@@ -1,0 +1,269 @@
+import { describe, expect, it } from "vitest";
+
+import { lacksTime, nextRange, stripStart } from "./DayStrip";
+import {
+  carried,
+  draftOf,
+  EMPTY,
+  kindOf,
+  overtimeOf,
+  type OwnDay,
+} from "./draft";
+import { fixOf } from "./fix";
+import type { MyRequest } from "./look";
+import { leavePayload, missingOf } from "./payload";
+
+const ZONE = "Asia/Bangkok";
+const at = (date: string, time: string) => Date.parse(`${date}T${time}+07:00`);
+const day = (fields: object = {}): OwnDay =>
+  ({
+    date: "2026-12-24",
+    kind: "WORK",
+    startTime: "08:00",
+    endTime: "17:00",
+    endsNextDay: false,
+    startAt: at("2026-12-24", "08:00"),
+    endAt: at("2026-12-24", "17:00"),
+    leave: false,
+    noFix: null,
+    ...fields,
+  }) as OwnDay;
+const night = (fields: object = {}) =>
+  day({
+    startTime: "20:00",
+    endTime: "05:00",
+    endsNextDay: true,
+    startAt: at("2026-12-24", "20:00"),
+    endAt: at("2026-12-25", "05:00"),
+    ...fields,
+  });
+
+describe("days", () => {
+  it("takes a day, then the last day, then starts again", () => {
+    let chosen = nextRange({ from: "", to: "" }, "2026-12-28", true);
+    expect(chosen).toEqual({ from: "2026-12-28", to: "2026-12-28" });
+    chosen = nextRange(chosen, "2026-12-30", true);
+    expect(chosen).toEqual({ from: "2026-12-28", to: "2026-12-30" });
+    expect(nextRange(chosen, "2026-12-29", true)).toEqual({
+      from: "2026-12-29",
+      to: "2026-12-29",
+    });
+  });
+  it("turns a range round when the earlier day comes second", () => {
+    const from = { from: "2026-12-28", to: "2026-12-28" };
+    expect(nextRange(from, "2026-12-26", true)).toEqual({
+      from: "2026-12-26",
+      to: "2026-12-28",
+    });
+    expect(nextRange(from, "2026-12-28", true)).toEqual({ from: "", to: "" });
+    expect(nextRange(from, "2026-12-30", false)).toEqual({
+      from: "2026-12-30",
+      to: "2026-12-30",
+    });
+  });
+  it("opens the two weeks that hold a day", () => {
+    expect(stripStart("2026-12-26", "2026-12-26")).toBe("2026-12-26");
+    expect(stripStart("2026-12-26", "2027-01-09")).toBe("2027-01-09");
+    expect(stripStart("2026-12-13", "2026-12-12")).toBe("2026-11-29");
+  });
+  it("marks a past day without a time, unless it takes no fix", () => {
+    const today = "2026-12-26";
+    expect(lacksTime(day(), today)).toBe(true);
+    expect(lacksTime(day({ workedFromAt: 1, workedToAt: 2 }), today)).toBe(
+      false,
+    );
+    expect(lacksTime(day({ noFix: "HR_PERIOD_CLOSED" }), today)).toBe(false);
+    expect(lacksTime(day({ date: today }), today)).toBe(false);
+  });
+});
+
+describe("a time fix", () => {
+  const came = {
+    clockInAt: at("2026-12-24", "07:55"),
+    workedFromAt: at("2026-12-24", "07:55"),
+  };
+  it("suggests the planned end and sends only what is new", () => {
+    const fix = fixOf(EMPTY, day(came), ZONE);
+    expect(fix).toMatchObject({
+      timeIn: "07:55",
+      timeOut: "17:00",
+      ready: true,
+      end: { minute: 1020, nextDay: false },
+    });
+    // The recorded arrival stays that exact event.
+    expect(fix).not.toHaveProperty("start");
+    expect(fix.marks.map(({ kind }) => kind)).toEqual(["SHIFT", "ADDED"]);
+  });
+  it("draws the part that is added around the time that counts", () => {
+    const fix = fixOf(
+      { timeIn: "08:00", timeOut: "19:00" },
+      day({
+        workedFromAt: at("2026-12-24", "09:00"),
+        workedToAt: at("2026-12-24", "17:00"),
+      }),
+      ZONE,
+    );
+    expect(fix.marks.slice(1)).toEqual([
+      { kind: "ADDED", from: 480, to: 540 },
+      { kind: "WORKED", from: 540, to: 1020 },
+      { kind: "ADDED", from: 1020, to: 1140 },
+    ]);
+  });
+  it("puts the end of a night shift on the next day, and a late arrival too", () => {
+    expect(fixOf(EMPTY, night(), ZONE)).toMatchObject({
+      outNextDay: true,
+      start: { minute: 1200, nextDay: false },
+      end: { minute: 300, nextDay: true },
+    });
+    expect(
+      fixOf({ timeIn: "00:30", timeOut: null }, night(), ZONE).start,
+    ).toEqual({ minute: 30, nextDay: true });
+  });
+  it("is not ready while nothing changes", () => {
+    const full = day({
+      workedFromAt: at("2026-12-24", "08:00"),
+      workedToAt: at("2026-12-24", "17:00"),
+    });
+    expect(fixOf(EMPTY, full, ZONE).ready).toBe(false);
+    expect(fixOf({ timeIn: "", timeOut: null }, full, ZONE).ready).toBe(false);
+  });
+});
+
+describe("overtime", () => {
+  it("starts when the shift ends, and before a night shift", () => {
+    expect(overtimeOf(EMPTY, day())).toEqual({
+      start: "17:00",
+      end: "19:00",
+      endsNextDay: false,
+    });
+    expect(overtimeOf(EMPTY, night())).toMatchObject({
+      start: "18:00",
+      end: "20:00",
+    });
+    expect(
+      overtimeOf({ otStart: "22:30", otMinutes: 180 }, day()),
+    ).toMatchObject({ end: "01:30", endsNextDay: true });
+  });
+});
+
+describe("the draft", () => {
+  const written = {
+    ...EMPTY,
+    from: "2026-12-28",
+    to: "2026-12-30",
+    reason: "Doctor",
+    files: [{ id: "f", name: "a.pdf" }],
+    otStart: "18:00",
+    colleague: "thana",
+  };
+  it("keeps the reason, the files and the days for another kind", () => {
+    expect(carried(written, "LEAVE", "OFFSITE")).toMatchObject({
+      from: "2026-12-28",
+      to: "2026-12-30",
+      reason: "Doctor",
+      files: written.files,
+      colleague: "",
+      otStart: null,
+    });
+    expect(carried(written, "LEAVE", "OVERTIME").to).toBe("2026-12-28");
+    expect(carried(written, "LEAVE", "TIME_FIX")).toMatchObject({
+      from: "",
+      reason: "Doctor",
+    });
+  });
+  it("knows a kind by its name in the address", () => {
+    expect(kindOf("fix")).toBe("TIME_FIX");
+    expect(kindOf("nothing")).toBeUndefined();
+    expect(kindOf(null)).toBeUndefined();
+  });
+  it("opens a request that was sent back with what was asked", () => {
+    const item = { from: "2026-12-24", to: "2026-12-24", reason: "Stock" };
+    const toTime = () => "09:00";
+    expect(
+      draftOf(
+        {
+          ...item,
+          source: "REQUEST",
+          details: {
+            kind: "OVERTIME",
+            date: "2026-12-24",
+            intervals: [
+              { startTime: "22:00", endTime: "01:00", endsNextDay: true },
+            ],
+          },
+        } as unknown as MyRequest,
+        toTime,
+      ),
+    ).toMatchObject({ reason: "Stock", otStart: "22:00", otMinutes: 180 });
+    expect(
+      draftOf(
+        {
+          ...item,
+          source: "REQUEST",
+          from: "2027-01-04",
+          to: "2027-01-04",
+          details: {
+            kind: "HOLIDAY_CHANGE",
+            holidayDate: "2027-01-01",
+            substituteDate: "2027-01-04",
+          },
+        } as unknown as MyRequest,
+        toTime,
+      ),
+    ).toMatchObject({ from: "2027-01-04", holiday: "2027-01-01" });
+    expect(
+      draftOf(
+        { ...item, source: "CORRECTION", startAt: 1, endAt: 2 } as MyRequest,
+        toTime,
+      ),
+    ).toMatchObject({ timeIn: "09:00", timeOut: "09:00" });
+  });
+});
+
+describe("what is still missing", () => {
+  const facts = {
+    day: day(),
+    fixReady: true,
+    leaveDays: 0,
+    reasonRequired: true,
+    fileRequired: false,
+  };
+  const chosen = { ...EMPTY, from: "2026-12-28", to: "2026-12-28" };
+  it("asks for one thing at a time, in the order of the form", () => {
+    expect(missingOf("OFFSITE", EMPTY, facts)).toBe("days");
+    expect(missingOf("OFFSITE", chosen, facts)).toBe("location");
+    const placed = { ...chosen, location: "Bang Na" };
+    expect(missingOf("OFFSITE", placed, facts)).toBe("reason");
+    expect(missingOf("OFFSITE", { ...placed, reason: "x" }, facts)).toBeNull();
+    expect(
+      missingOf("OFFSITE", { ...chosen, place: "HOME", reason: "x" }, facts),
+    ).toBeNull();
+  });
+  it("wants a certificate or a longer reason from three days of sick leave", () => {
+    const sick = { ...chosen, leaveType: "SICK" as const, reason: "Fever" };
+    const three = { ...facts, leaveDays: 3 };
+    expect(missingOf("LEAVE", sick, facts)).toBeNull();
+    expect(missingOf("LEAVE", sick, three)).toBe("certificate");
+    expect(
+      missingOf("LEAVE", { ...sick, certificateLater: true }, three),
+    ).toBeNull();
+    expect(
+      missingOf("LEAVE", { ...sick, reason: "High fever, in bed" }, three),
+    ).toBeNull();
+  });
+  it("does not move a holiday to a day off", () => {
+    const moved = { ...chosen, holiday: "2027-01-01", reason: "x" };
+    expect(missingOf("HOLIDAY_CHANGE", moved, facts)).toBeNull();
+    expect(
+      missingOf("HOLIDAY_CHANGE", moved, {
+        ...facts,
+        day: day({ kind: "OFF" }),
+      }),
+    ).toBe("workday");
+  });
+  it("counts the days before a reason is written, and sends the real one", () => {
+    const draft = { ...chosen, reason: "  Trip  " };
+    expect(leavePayload(EMPTY, true).reason.length).toBeGreaterThan(9);
+    expect(leavePayload(draft).reason).toBe("Trip");
+  });
+});

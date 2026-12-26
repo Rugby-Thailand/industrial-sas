@@ -225,6 +225,8 @@ function operationFor(intent: string): string | undefined {
     ["leave-resubmit:", "hr.leave.resubmit"],
     ["leave-submit:", "hr.leave.submit"],
     ["leave-cancel:", "hr.leave.cancel"],
+    ["request-submit:", "hr.request.submit"],
+    ["request-resubmit:", "hr.request.resubmit"],
     ["leave-renewal:", "hr.leave.renewEntitlements"],
     ["leave-review:", "hr.leave.decide"],
     ["leave-adjust:", "hr.leave.adjust"],

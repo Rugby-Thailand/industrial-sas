@@ -50,6 +50,8 @@ const OPERATIONS = new Map<string, readonly string[]>([
   ["hr.leave.submit", [HR_PERMISSION.selfAccess]],
   ["hr.leave.resubmit", [HR_PERMISSION.selfAccess]],
   ["hr.leave.cancel", [HR_PERMISSION.selfAccess]],
+  ["hr.request.submit", [HR_PERMISSION.selfAccess]],
+  ["hr.request.resubmit", [HR_PERMISSION.selfAccess]],
   ["hr.leave.renewEntitlements", [HR_PERMISSION.selfAccess]],
   ["hr.leave.decide", REVIEW_GATE],
   ["hr.leave.adjust", [HR_PERMISSION.requestsManage]],

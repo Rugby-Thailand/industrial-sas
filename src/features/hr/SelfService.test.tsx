@@ -1,10 +1,4 @@
-import {
-  waitFor,
-  cleanup,
-  fireEvent,
-  screen,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -47,7 +41,8 @@ import {
 } from "./FrozenPeriodsScreen";
 import { HrHolidaysScreen, HrUpcomingHoliday } from "./HolidaysScreen";
 import { HrHistoryScreen } from "./HistoryScreen";
-import { HrRequestDetailScreen, HrRequestsScreen } from "./RequestsScreen";
+import { HrRequestsScreen } from "./requests/RequestsPage";
+import { HrRequestDetailScreen } from "./RequestsScreen";
 
 const envelope = (value: unknown) => ({ ok: true, value });
 const employee = {
@@ -145,43 +140,68 @@ it("shows refused holiday queries without offering an export", () => {
   ).not.toBeInTheDocument();
 });
 
-it("browses older correction pages and opens the exact request record", () => {
-  state.query.mockImplementation((_ref, args: { cursor?: string }) =>
-    envelope({
+it("lists everything sent, says what came back, and shows more on request", () => {
+  const item = {
+    source: "CORRECTION",
+    id: "fix",
+    kind: "TIME_FIX",
+    status: "RETURNED",
+    from: "2026-12-30",
+    to: "2026-12-30",
+    startAt: 0,
+    endAt: 1,
+    reason: "Recent correction",
+    note: "Which gate?",
+    submittedAt: 2,
+    version: 1,
+  };
+  state.query.mockImplementation((ref, args: { limit: number }) => {
+    if (ref !== "hr/myRequests:list") return undefined;
+    return envelope({
       ok: true,
+      today: "2026-12-31",
+      timezone: "Asia/Bangkok",
       items: [
+        item,
         {
-          id: args.cursor ? "old-request" : "new-request",
-          businessDate: args.cursor ? "2024-01-02" : "2026-12-30",
-          status: "RETURNED",
-          reason: args.cursor
-            ? "Older retained correction"
-            : "Recent correction",
+          ...item,
+          source: "REQUEST",
+          id: "swap",
+          kind: "SHIFT_SWAP",
+          status: "PENDING",
+          note: undefined,
+          reason: "Doctor",
+          waitingFor: { hr: false, names: ["Thana Klahan"] },
         },
       ],
-      isDone: Boolean(args.cursor),
-      continueCursor: args.cursor ? "" : "next-cursor",
-    }),
-  );
+      complete: args.limit > 20,
+    });
+  });
+  window.history.replaceState({}, "", "/en/hr/requests");
   renderWithIntl(<HrRequestsScreen />, {
     hrWorkflow: "requests",
     locale: "en",
   });
-  expect(
-    screen.getByRole("link", { name: /Recent correction/ }),
-  ).toHaveAttribute("href", "/hr/requests/new-request");
-  fireEvent.click(screen.getByRole("button", { name: "Older page" }));
-  expect(state.query).toHaveBeenLastCalledWith("hr/self:requests", {
-    clockRefresh: expect.any(Number),
+  fireEvent.click(screen.getByRole("tab", { name: "Sent" }));
+  expect(state.query).toHaveBeenLastCalledWith("hr/myRequests:list", {
     limit: 20,
-    cursor: "next-cursor",
   });
   expect(
-    screen.getByRole("link", { name: /Older retained correction/ }),
-  ).toHaveAttribute("href", "/hr/requests/old-request");
-  expect(screen.getByRole("button", { name: "Older page" })).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Newer page" }));
-  expect(screen.getByText("Recent correction")).toBeInTheDocument();
+    screen.getByRole("link", { name: /Recent correction/ }),
+  ).toHaveAttribute("href", "/hr/requests/fix");
+  expect(screen.getByText("“Which gate?”")).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Correct and send again" }),
+  ).toHaveAttribute("href", "/hr/requests?edit=fix");
+  expect(screen.getByText("With Thana K.")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+  expect(state.query).toHaveBeenLastCalledWith("hr/myRequests:list", {
+    limit: 60,
+  });
+  expect(window.location.search).toBe("?view=sent&show=60");
+  expect(
+    screen.queryByRole("button", { name: "Show more" }),
+  ).not.toBeInTheDocument();
 });
 
 it("shows the full saved timeline with dates and times in the organization timezone", () => {
@@ -253,41 +273,6 @@ it("reconciles summary filters to the exact bounded attendance rows", () => {
   });
 });
 
-it("keeps scanning filtered requests and resets the cursor when applying search", async () => {
-  state.query.mockImplementation(
-    (_ref, args: { cursor?: string; text?: string }) =>
-      envelope({
-        ok: true,
-        timezone: "Asia/Bangkok",
-        items: [],
-        isDone: false,
-        continueCursor: args.cursor ? "page3" : "page2",
-      }),
-  );
-  renderWithIntl(<HrRequestsScreen />, {
-    hrWorkflow: "requests",
-    locale: "en",
-  });
-  expect(screen.getByText("No matches in this batch")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Older page" }));
-  fireEvent.click(screen.getByRole("button", { name: "Request filters" }));
-  fireEvent.change(screen.getByLabelText("Search requests"), {
-    target: { value: " missed punch " },
-  });
-  fireEvent.change(screen.getByLabelText("From date"), {
-    target: { value: "2026-10-01" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
-  await waitFor(() =>
-    expect(state.query).toHaveBeenLastCalledWith("hr/self:requests", {
-      clockRefresh: expect.any(Number),
-      limit: 20,
-      text: "missed punch",
-      from: "2026-10-01",
-    }),
-  );
-  expect(screen.getByRole("button", { name: "Newer page" })).toBeDisabled();
-});
 it("distinguishes empty frozen history batches from exhausted personal history", () => {
   state.query.mockImplementation((_ref, args: { cursor?: string }) =>
     envelope({

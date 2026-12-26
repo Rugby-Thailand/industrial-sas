@@ -24,7 +24,8 @@ type Correction = Doc<"hrCorrectionRequests">;
 type Step = Request["steps"][number];
 
 const PAGE = 20;
-const MAX_ITEMS = 100;
+/** One more is read to know whether the list goes on; 100 is the most. */
+const MAX_ITEMS = 99;
 /** Names of approvers shown for one step; any of them may decide. */
 const MAX_NAMES = 2;
 
@@ -52,6 +53,22 @@ const noteOf = (
   status === "RETURNED" || status === "REJECTED"
     ? history.filter((entry) => entry.action === status).at(-1)?.reason
     : undefined;
+
+/** A request to correct and send again shows the files it already has. */
+async function filesOf(
+  ctx: TenantFunctionContext,
+  row: Pick<Request | Leave, "status" | "attachmentIds">,
+) {
+  if (row.status !== "RETURNED") return undefined;
+  const files = await Promise.all(
+    (row.attachmentIds ?? []).map((id) =>
+      ctx.tenantDb.get<Doc<"hrAttachments">>("hrAttachments", id),
+    ),
+  );
+  return files.flatMap((file) =>
+    file === null ? [] : [{ id: file._id, name: file.fileName }],
+  );
+}
 
 const correctionItem = (row: Correction) => ({
   source: "CORRECTION" as const,
@@ -84,6 +101,10 @@ async function leaveItem(
     leaveType: row.type,
     days: row.days,
     partial: row.partial,
+    eventDate: row.eventDate,
+    evidence: row.evidence,
+    certificateLater: row.certificate === "DEFERRED",
+    files: await filesOf(ctx, row),
     reason: row.reason,
     note: noteOf(row.status, row.history),
     submittedAt: row.submittedAt,
@@ -123,7 +144,7 @@ async function requestItem(
     details,
     shiftName: shift?.name,
     colleagueName: colleague?.displayName,
-    attachmentIds: row.attachmentIds,
+    files: await filesOf(ctx, row),
     reason: row.reason,
     note: noteOf(row.status, row.history),
     submittedAt: row.submittedAt,

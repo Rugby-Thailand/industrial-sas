@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(140);
+    expect(coveredModules).toHaveLength(141);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -110,9 +110,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 157 representative functions, not every public export
+    // The inventory covers 158 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(157);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(158);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -541,6 +541,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/shiftPatterns:list": { ok: true, items: [] },
       "hr/myRequests:list": { ok: false, code: "HR_NOT_LINKED" },
       "hr/periodReadiness:open": { ok: true, items: expect.any(Array) },
+      "hr/requestForm:route": { ok: false, code: "HR_NOT_LINKED" },
       "hr/standIns:active": { ok: true, items: [] },
       "hr/teamToday:groups": { ok: true, groups: expect.any(Object) },
       "hr/timeExport:download": { written: true, rows: 0, nextCursor: null },

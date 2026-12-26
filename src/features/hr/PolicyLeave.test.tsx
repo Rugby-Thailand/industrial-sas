@@ -618,7 +618,7 @@ it("prepares the allowance for the selected leave date and keeps the draft for a
   );
   fireEvent.click(
     await screen.findByRole("button", {
-      name: "Prepare allowance for 2026-10-20",
+      name: "Prepare allowance for 20 October 2026",
     }),
   );
   await waitFor(() =>

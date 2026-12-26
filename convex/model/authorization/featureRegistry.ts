@@ -266,6 +266,7 @@ export const FEATURE_REGISTRY = {
       hr("requests"),
       hr("requestReads"),
       hr("myRequests"),
+      hr("requestForm"),
       hr("standIns"),
       hr("inbox"),
       hr("attachments"),

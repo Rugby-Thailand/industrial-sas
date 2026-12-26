@@ -69,7 +69,7 @@ import { HrNotificationsScreen } from "./NotificationsScreen";
 import { HrPayslipImportScreen } from "./PayslipImportScreen";
 import { HrPeriodsScreen } from "./PeriodsScreen";
 import { HrProfileScreen } from "./ProfileScreen";
-import { HrRequestsScreen } from "./RequestsScreen";
+import { HrRequestsScreen } from "./requests/RequestsPage";
 import { HrReviewScreen } from "./ReviewScreen";
 import { HrSettingsScreen } from "./SettingsScreen";
 import { HrShiftListScreen } from "./shifts/ShiftListScreen";

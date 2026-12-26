@@ -253,7 +253,7 @@ describe("each role sees only what it can act on", () => {
     expect(
       rows.map((row) => [row.textContent, row.getAttribute("href")]),
     ).toEqual([
-      ["OT 26 DecWith สมชาย ก.", "/hr/requests"],
+      ["OT 26 DecWith สมชาย ก.", "/hr/requests?view=sent"],
       ["Annual leave 2 Jan – 3 JanApproved", "/hr/leave/leave"],
       ["Time fix 22 DecSent back", "/hr/requests/fix"],
       ["New request", "/hr/requests"],

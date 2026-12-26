@@ -1035,9 +1035,10 @@ describe("today", () => {
       "link",
       { name: "Request a correction" },
     );
+    // The request form opens with the day filled in.
     expect(link).toHaveAttribute(
       "href",
-      "/hr/time/2026-10-08?focus=correction",
+      "/hr/requests?kind=fix&date=2026-10-08",
     );
     expect(
       within(screen.getByTestId("hr-open-day")).getByText(/08:29/),

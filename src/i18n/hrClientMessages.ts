@@ -43,8 +43,15 @@ const WORKFLOWS = {
     shared: ["AuthorizationRefusal", "Table"],
   },
   requests: {
-    hr: ["requests", "day", ...calendar, ...timeFacts],
-    shared: ["FilterCalendar", "Pagination"],
+    hr: [
+      "requests",
+      "requestForm",
+      "myRequests",
+      "leave",
+      "write",
+      "day",
+      ...timeFacts,
+    ],
   },
   review: {
     hr: [

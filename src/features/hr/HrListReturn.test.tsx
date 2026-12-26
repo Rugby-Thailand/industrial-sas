@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import {
   useSyncExternalStore,
@@ -88,11 +82,9 @@ vi.mock("@/i18n/navigation", () => {
   };
 });
 
-import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
-import { trackAppHistory } from "@/lib/browser/appHistory";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HrHistoryScreen } from "./HistoryScreen";
-import { HrRequestsScreen } from "./RequestsScreen";
+import { HrRequestsScreen } from "./requests/RequestsPage";
 
 const envelope = (value: unknown) => ({ ok: true, value });
 const at = (date: string, hhmm: string) =>
@@ -393,112 +385,46 @@ describe("History keeps its period and status filter across a day visit", () => 
   });
 });
 
-describe("Requests keep their status and page across a request visit", () => {
-  const requestsName = getFunctionName(hrRefs.requests);
+describe("Requests keep the list across a request visit", () => {
+  const requestsName = getFunctionName(hrRefs.myRequests);
   beforeEach(() => {
-    state.query.mockImplementation(
-      (name: string, args: { cursor?: string; status?: string }) =>
-        name === requestsName
-          ? envelope({
-              ok: true,
-              items: [
-                {
-                  id: args.cursor ? "older-request" : "newer-request",
-                  businessDate: args.cursor ? "2026-08-03" : "2026-10-13",
-                  status: args.status ?? "PENDING",
-                  reason: args.cursor ? "Older reason" : "Newer reason",
-                },
-              ],
-              isDone: args.cursor !== undefined,
-              ...(args.cursor ? {} : { continueCursor: "page-2" }),
-            })
-          : undefined,
+    state.query.mockImplementation((name: string, args: { limit: number }) =>
+      name === requestsName
+        ? envelope({
+            ok: true,
+            today: "2026-10-13",
+            timezone: "Asia/Bangkok",
+            items: [
+              {
+                source: "CORRECTION",
+                id: "older-request",
+                kind: "TIME_FIX",
+                status: "PENDING",
+                from: "2026-08-03",
+                to: "2026-08-03",
+                reason: "Older reason",
+                submittedAt: 1,
+                version: 1,
+              },
+            ],
+            complete: args.limit > 20,
+          })
+        : undefined,
     );
   });
 
-  it("Request filter native Back and Forward reopen only the applied draft before returning to the localized origin", async () => {
-    window.history.replaceState({ appNavigationIndex: 0 }, "", "/en/hr/today");
-    const stop = trackAppHistory();
-    window.history.pushState({}, "", "/en/hr/requests?from=2026-10-01#mine");
-    try {
-      renderWithIntl(
-        <NavigationGuardProvider>
-          <HrRequestsScreen />
-        </NavigationGuardProvider>,
-        { locale: "en", workspace: false },
-      );
-      fireEvent.click(
-        screen.getByRole("button", { name: "Request filters (1)" }),
-      );
-      const sheet = () =>
-        screen.getByRole("dialog", { name: "Request filters" });
-      fireEvent.click(
-        within(sheet()).getByRole("button", {
-          name: "Choose date for From date",
-        }),
-      );
-      const calendar = screen.getByRole("dialog", { name: "From date" });
-      fireEvent.click(
-        within(calendar).getByRole("button", { name: /October 2, 2026/ }),
-      );
-      await waitFor(() =>
-        expect(
-          screen.queryByRole("dialog", { name: "From date" }),
-        ).not.toBeInTheDocument(),
-      );
-      await waitFor(() =>
-        expect(within(sheet()).getByLabelText("From date")).toHaveValue(
-          "2026-10-02",
-        ),
-      );
-      expect(lastArgs(requestsName)?.from).toBe("2026-10-01");
-      fireEvent.change(within(sheet()).getByLabelText("To date"), {
-        target: { value: "2026-09-01" },
-      });
-      expect(within(sheet()).getByRole("status")).toHaveTextContent(
-        "The end date must be on or after the start date.",
-      );
-      expect(
-        within(sheet()).getByRole("button", { name: "Apply filters" }),
-      ).toBeDisabled();
-      expect(lastArgs(requestsName)?.to).toBeUndefined();
-      await nativeBack();
-      await waitFor(() =>
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-      );
-      expect(window.location.search).toBe("?from=2026-10-01");
-      await nativeForward();
-      expect(within(sheet()).getByLabelText("To date")).toHaveValue("");
-      fireEvent.click(within(sheet()).getByRole("button", { name: "Cancel" }));
-      await waitFor(() =>
-        expect(window.location.search).toBe("?from=2026-10-01"),
-      );
-      expect(window.location.hash).toBe("#mine");
-      await nativeBack();
-      expect(window.location.pathname).toBe("/en/hr/today");
-    } finally {
-      stop();
-    }
-  });
-
-  it("Requests status and older page -> request -> native Back restores the same page", async () => {
+  it("longer list -> request -> native Back restores the same list", async () => {
     window.history.pushState({}, "", "/en/hr/requests#mine");
     renderWithIntl(<App list={() => <HrRequestsScreen />} />, {
       locale: "en",
       workspace: false,
     });
-    fireEvent.click(screen.getByRole("radio", { name: "Returned" }));
-    expect(new URLSearchParams(window.location.search).get("status")).toBe(
-      "RETURNED",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Older page" }));
-    expect(screen.getByText("Page 2")).toBeVisible();
-    expect(lastArgs(requestsName)).toMatchObject({
-      status: "RETURNED",
-      cursor: "page-2",
-    });
+    fireEvent.click(screen.getByRole("tab", { name: "Sent" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(lastArgs(requestsName)).toMatchObject({ limit: 60 });
     const listUrl =
       window.location.pathname + window.location.search + window.location.hash;
+    expect(listUrl).toBe("/en/hr/requests?view=sent&show=60#mine");
     fireEvent.click(screen.getByRole("link", { name: /Older reason/ }));
     expect(window.location.pathname).toBe("/en/hr/requests/older-request");
 
@@ -506,12 +432,11 @@ describe("Requests keep their status and page across a request visit", () => {
     expect(
       window.location.pathname + window.location.search + window.location.hash,
     ).toBe(listUrl);
-    expect(screen.getByText("Page 2")).toBeVisible();
+    expect(screen.getByRole("tab", { name: "Sent" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(screen.getByText("Older reason")).toBeVisible();
-    expect(lastArgs(requestsName)).toMatchObject({
-      status: "RETURNED",
-      cursor: "page-2",
-    });
-    expect(screen.getByRole("radio", { name: "Returned" })).toBeChecked();
+    expect(lastArgs(requestsName)).toMatchObject({ limit: 60 });
   });
 });

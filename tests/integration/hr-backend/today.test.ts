@@ -334,6 +334,42 @@ describe("own requests", () => {
       complete: false,
       items: [{ from: dec(24) }],
     });
+    // More than one answer can hold is the most it gives, never an error.
+    expect((await f.list({ limit: 500 })).items).toHaveLength(items.length);
+  });
+
+  it("gives a request that was sent back its files, to send it again", async () => {
+    const f = await fixture(1);
+    const id = await f.overtime(23, [interval("17:30", "19:30")], false);
+    const fileId = await f.world.t.run((ctx) =>
+      ctx.db.insert("hrAttachments", {
+        orgId: f.world.orgA,
+        objectKey: "k",
+        fileName: "order.pdf",
+        contentType: "application/pdf",
+        size: 10,
+        purpose: "REQUEST",
+        uploadedByUserId: f.person("E001").userId,
+        ownerId: id,
+        createdAt: Date.now(),
+      }),
+    );
+    await f.world.t.run((ctx) => ctx.db.patch(id, { attachmentIds: [fileId] }));
+    expect((await f.list()).items[0]).not.toHaveProperty("files");
+    saved(
+      await f.call(HR_USER, requests.decide, {
+        requestId: hrRequestId(),
+        id,
+        expectedVersion: 1,
+        outcome: "RETURNED",
+        reason: "Which order?",
+      }),
+    );
+    expect((await f.list()).items[0]).toMatchObject({
+      status: "RETURNED",
+      note: "Which order?",
+      files: [{ id: fileId, name: "order.pdf" }],
+    });
   });
 
   it("names the approver who has it now", async () => {

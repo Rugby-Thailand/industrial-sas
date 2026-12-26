@@ -16,7 +16,6 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Notice } from "@/components/ui/Notice";
 import { Spinner } from "@/components/ui/spinner";
 import { TextLink } from "@/components/ui/TextLink";
-import { destinationHref, hrDayPath } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 import { WriteFeedback } from "../HrShared";
@@ -30,6 +29,7 @@ import {
 import { shortDate } from "../parts/shortDate";
 import { TimeBar } from "../parts/TimeBar";
 import { useDayWords } from "../parts/useDayWords";
+import { fixHref } from "../requests/look";
 import { useClock, type Clock, type LiveToday } from "./useClock";
 
 /** Somebody who has just clocked in and taps again did not mean to leave. */
@@ -439,13 +439,7 @@ function Remarks({
           <span className="text-muted">{t("openDayPending")}</span>
         ) : (
           <TextLink
-            href={
-              destinationHref({
-                key: "hr.selfDay",
-                date: openDay.businessDate,
-                focus: "correction",
-              }) ?? hrDayPath(openDay.businessDate)
-            }
+            href={fixHref(openDay.businessDate)}
             data-testid="hr-open-day-correct"
           >
             {t("requestCorrection")}

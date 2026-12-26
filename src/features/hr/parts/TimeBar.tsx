@@ -16,6 +16,8 @@ const LOOK: Readonly<Record<MarkKind, string>> = {
   LATE: "bg-warning forced-colors:bg-[Highlight]",
   MISSING:
     "border-l-3 border-data-1 bg-[repeating-linear-gradient(90deg,var(--token-warning)_0_4px,transparent_4px_8px)] forced-colors:border forced-colors:border-dotted forced-colors:border-[CanvasText]",
+  ADDED:
+    "bg-[repeating-linear-gradient(135deg,var(--token-data-1)_0_3px,transparent_3px_6px)] inset-ring inset-ring-data-1/60 forced-colors:border forced-colors:border-dashed forced-colors:border-[CanvasText]",
   LEAVE:
     "bg-[repeating-linear-gradient(135deg,var(--token-pending)_0_2px,transparent_2px_6px)] forced-colors:border forced-colors:border-dashed forced-colors:border-[CanvasText]",
   NOBODY:
@@ -53,7 +55,7 @@ export function TimeBar({
         const left = share(axis, mark.from);
         return (
           <span
-            key={mark.kind}
+            key={`${mark.kind}:${mark.from}`}
             data-mark={mark.kind}
             className={cn(
               "absolute top-1/2 h-3 min-w-1 -translate-y-1/2 rounded-[4px]",
