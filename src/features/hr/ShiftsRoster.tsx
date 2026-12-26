@@ -620,7 +620,6 @@ function RosterView() {
           <Label htmlFor={`${id}-month`}>{t("month")}</Label>
           <div className="flex items-center gap-1">
             <IconButton
-              variant="outline"
               label={t("previousMonth")}
               disabled={assigning || !validMonth}
               onClick={() => setMonth(shiftMonth(month, -1))}
@@ -636,7 +635,6 @@ function RosterView() {
               className="w-48"
             />
             <IconButton
-              variant="outline"
               label={t("nextMonth")}
               disabled={assigning || !validMonth}
               onClick={() => setMonth(shiftMonth(month, 1))}

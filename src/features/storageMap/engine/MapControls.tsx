@@ -40,9 +40,12 @@ const ALL_FLOORS = "all";
 const SCROLL_ROW =
   "-my-[5px] flex items-center overflow-x-auto py-[5px] [scrollbar-width:none]";
 
-/** Icon buttons joined into one, 32 px wide on a phone so the row fits. */
+/**
+ * Icon buttons on one shared surface, so they stand out beside the map.
+ * 32 px wide on a phone so the row fits.
+ */
 const JOINED =
-  "flex shrink-0 -space-x-px *:rounded-none *:first:rounded-l-md *:last:rounded-r-md *:focus-visible:z-10 max-sm:*:min-w-8";
+  "flex shrink-0 rounded-md border border-border-strong/40 bg-surface *:-my-px *:focus-visible:z-10 max-sm:*:min-w-8";
 /** On the narrowest phones the choices move closer together. */
 const CLOSE = "@max-[23.5rem]:[&_label]:px-2";
 const TOOL =
@@ -164,11 +167,7 @@ export function MapControls({
           >
             <RotateCw aria-hidden="true" />
           </IconButton>
-          <IconButton
-            label={labels.fit}
-            onClick={() => map?.fit()}
-            className="pointer-coarse:rounded-l-md"
-          >
+          <IconButton label={labels.fit} onClick={() => map?.fit()}>
             <Maximize aria-hidden="true" />
           </IconButton>
         </div>

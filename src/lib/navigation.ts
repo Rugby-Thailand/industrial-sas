@@ -1,5 +1,4 @@
 import {
-  HR_PERMISSION,
   NAVIGATION_PERMISSION,
   PROCUREMENT_PERMISSION,
 } from "../../convex/model/authorization/navigationPermissions";
@@ -7,6 +6,7 @@ import { CODE } from "../../convex/model/authorization/featureRegistry";
 import type { CustomerWorkspaceUrlState } from "./customerWorkspaceUrl";
 import { MODULE_ENTRY_PERMISSION } from "../../convex/model/home/quickMenu";
 import { isIsoDate } from "../../convex/model/hr/calendar";
+import { HR_CODES } from "./navigationHr";
 import {
   PURCHASING_QUEUES,
   PURCHASING_SETTINGS_PERMISSIONS,
@@ -15,20 +15,13 @@ import {
 } from "../../convex/model/procurement/queues";
 
 export type { PurchasingView } from "../../convex/model/procurement/queues";
+export { HR_CODES } from "./navigationHr";
 import {
   SETTINGS_SECTIONS,
   type EmployeeFocus,
   type PageKey,
   type SettingsSection,
 } from "../../convex/model/search/intent";
-
-export const HR_CODES = Object.freeze({
-  self: HR_PERMISSION.selfAccess,
-  review: HR_PERMISSION.teamReview,
-  admin: HR_PERMISSION.adminManage,
-  close: HR_PERMISSION.periodClose,
-  export: HR_PERMISSION.periodExport,
-} as const);
 
 export interface NavigationItem {
   readonly href: string;

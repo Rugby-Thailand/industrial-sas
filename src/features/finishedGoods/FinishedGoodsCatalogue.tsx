@@ -86,7 +86,6 @@ export function FinishedGoodsCatalogue() {
         {canManage && (
           <IconButton
             asChild
-            variant="outline"
             label={t("copy.scan-packages-27bf0c")}
             tooltip={t("copy.scan-packages-27bf0c")}
           >

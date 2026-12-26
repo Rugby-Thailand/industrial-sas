@@ -530,7 +530,6 @@ function PackageAssignment({
                       index >= firstMovableIndex && (
                         <>
                           <IconButton
-                            variant="outline"
                             className="size-11 aria-disabled:opacity-50"
                             aria-disabled={index === firstMovableIndex}
                             label={tr(
@@ -544,7 +543,6 @@ function PackageAssignment({
                             <ChevronUp aria-hidden="true" />
                           </IconButton>
                           <IconButton
-                            variant="outline"
                             className="size-11 aria-disabled:opacity-50"
                             aria-disabled={index === units.length - 1}
                             label={tr(

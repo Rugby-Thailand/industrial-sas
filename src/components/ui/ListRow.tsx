@@ -3,18 +3,29 @@ import { useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
-/** The frame around ListRows. `plain` is for a list inside a padded card. */
+/**
+ * The frame around ListRows. `plain` is for a list inside a padded card,
+ * `flush` for a list straight on the page: lines and space, no frame.
+ */
 export function RowList({
   plain = false,
+  flush = false,
   className,
   ...props
-}: ComponentPropsWithoutRef<"ul"> & { readonly plain?: boolean }) {
+}: ComponentPropsWithoutRef<"ul"> & {
+  readonly plain?: boolean;
+  readonly flush?: boolean;
+}) {
   return (
     <ul
       {...props}
       className={cn(
         "min-w-0 divide-y divide-border",
-        plain ? "-mx-3" : "rounded-lg border border-border bg-surface",
+        flush
+          ? "[--row-inset:0.25rem]"
+          : plain
+            ? "-mx-3"
+            : "rounded-lg border border-border bg-surface",
         className,
       )}
     />
@@ -113,7 +124,7 @@ export function ListRow({
     </>
   );
   const row = cn(
-    "flex min-h-[var(--row-height,3.5rem)] w-full min-w-0 flex-1 items-center gap-3 px-3 py-[var(--row-pad,0.5rem)] text-left dense:min-h-11 dense:py-1.5",
+    "flex min-h-[var(--row-height,3.5rem)] w-full min-w-0 flex-1 items-center gap-3 px-[var(--row-inset,0.75rem)] py-[var(--row-pad,0.5rem)] text-left dense:min-h-11 dense:py-1.5",
     opens &&
       "cursor-pointer transition-colors group-first/row:rounded-t-[7px] group-last/row:rounded-b-[7px] hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60",
     className,
@@ -159,11 +170,15 @@ export function ListRow({
           <div {...shared}>{body}</div>
         )}
         {actions ? (
-          <div className="flex shrink-0 items-center gap-1 pr-2">{actions}</div>
+          <div className="flex shrink-0 items-center gap-1 pr-[calc(var(--row-inset,0.75rem)-0.25rem)]">
+            {actions}
+          </div>
         ) : null}
       </div>
       {footer ? (
-        <div className="px-3 not-empty:pb-2 empty:hidden">{footer}</div>
+        <div className="px-[var(--row-inset,0.75rem)] not-empty:pb-2 empty:hidden">
+          {footer}
+        </div>
       ) : null}
     </li>
   );
