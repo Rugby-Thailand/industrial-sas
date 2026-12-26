@@ -873,7 +873,27 @@
       "FLOW_APPROVAL_REQUIRED": "This request needs at least one step.",
       "FLOW_APPROVERS_INVALID": "Somebody in these steps no longer has an account. Choose again.",
       "REQUEST_SETTING_INVALID": "This value cannot be used. Check it and save again.",
-      "STATUTORY_LEAVE_PROTECTED": "Leave the law grants cannot be switched off."
+      "STATUTORY_LEAVE_PROTECTED": "Leave the law grants cannot be switched off.",
+      "VALUE_INVALID": "This value is outside the allowed range",
+      "PLACE_NAME_INVALID": "Name the place in 120 characters or fewer",
+      "PLACE_NAME_TAKEN": "Another place here has this name",
+      "PLACE_LOCATION_INVALID": "This position is not valid. Use where you are, or enter it again.",
+      "PLACE_RADIUS_INVALID": "The distance must be 10 m to 5 km",
+      "PLACE_METHOD_FIXED": "How people clock in here cannot change. Add a new place instead.",
+      "PLACE_STALE": "This place changed while you were editing. Check it, then save again.",
+      "CLOCK_LAST_PLACE": "This is the last place that is on. Without it nobody could clock in.",
+      "CLOCK_NO_PLACE": "No place is on, so nobody could clock in.",
+      "CLOCK_SETTINGS_STALE": "These settings changed while you were editing. Check them, then save again.",
+      "CLOCK_QR_UNAVAILABLE": "QR codes are not switched on for this system yet",
+      "DOCUMENT_PREFIX_INVALID": "Use 1 to 8 letters A to Z or digits",
+      "DOCUMENT_PREFIX_USED": "Another document type uses these letters",
+      "DOCUMENT_DIGITS_INVALID": "Use 3 to 8 digits",
+      "DEVICE_NAME_INVALID": "Name the device in 120 characters or fewer",
+      "DEVICE_SERIAL_INVALID": "Use letters A to Z, digits and _ . : - in the serial number, up to 60",
+      "DEVICE_SERIAL_TAKEN": "A device with this serial number already exists",
+      "DEVICE_STALE": "This device changed while you were editing. Check it, then save again.",
+      "DEVICE_USER_INVALID": "Use letters A to Z, digits and _ . : - in the number, up to 60",
+      "DEVICE_EMPLOYEE_TAKEN": "This person already has a number on this device"
     },
     "selfService": {
       "title": "Your tasks",
@@ -2049,7 +2069,60 @@
         "holidayWorkUnpaidDay": "Day off, daily staff",
         "holidayOvertime": "OT on a day off"
       },
-      "legalStop": "Stops at the legal minimum."
+      "legalStop": "Stops at the legal minimum.",
+      "leavers": {
+        "close": "Close access when somebody leaves",
+        "roles": "Staff and Team lead roles only",
+        "others": "Other roles are removed by hand on the Access page",
+        "after": "After the last day",
+        "sameDay": "Same day",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "from": "For people who leave from"
+      },
+      "meters": "{amount} m",
+      "kilometers": "{amount} km",
+      "workplace": "Workplace",
+      "noWorkplace": "No workplace yet",
+      "places": {
+        "add": "Add a clock place",
+        "edit": "Edit clock place",
+        "here": "Use where I am",
+        "finding": "Finding where you are…",
+        "how": "How people clock in",
+        "GPS": "By place",
+        "QR": "QR code",
+        "within": "Can clock in within",
+        "reach": "Within {distance}",
+        "position": "Position",
+        "positionHint": "You can paste it from a map",
+        "accuracy": "Accurate to {distance}",
+        "vague": "Not exact: it may be {distance} off. Try with a phone at the place.",
+        "denied": "The browser does not share your location. Allow it and try again, or paste the position.",
+        "notFound": "Your location was not found. Try again, or paste the position.",
+        "name": "Name",
+        "nameExample": "For example, Front gate",
+        "nameMissing": "Name this place",
+        "kind": "Kind of place",
+        "type": {
+          "FACTORY": "Factory",
+          "OFFICE": "Office",
+          "CUSTOMER": "Customer",
+          "OTHER": "Other"
+        },
+        "on": "In use",
+        "off": "Off",
+        "only": "Only at these places",
+        "selfie": "Selfie",
+        "selfieRule": {
+          "OFF": "Off",
+          "OPTIONAL": "If they like",
+          "REQUIRED": "Required"
+        },
+        "scan": "People scan the code on a screen at the gate. It changes every 30 seconds.",
+        "showCode": "Show the code",
+        "codeOf": "Code for {name}",
+        "codeHint": "Keep this open on a screen at the gate. The code changes by itself."
+      }
     }
   }
 }

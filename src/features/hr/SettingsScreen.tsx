@@ -27,8 +27,10 @@ import { HrPagedState, HrSearchField, useHrPagedQuery } from "./HrPagedList";
 import { HrPolicySettings } from "./HrPolicySettings";
 import { HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
 import { ApprovalSteps } from "./settings/ApprovalSteps";
+import { ClockPlaces } from "./settings/ClockPlaces";
 import { HolidaysSettings } from "./settings/HolidaysSettings";
 import { LateRules } from "./settings/LateRules";
+import { LeaverRules } from "./settings/LeaverRules";
 import { OvertimeRules } from "./settings/OvertimeRules";
 import { ReminderRules } from "./settings/ReminderRules";
 import { RequestTypes } from "./settings/RequestTypes";
@@ -112,8 +114,12 @@ function SettingsPage({ section }: { readonly section: HrSettingsSection }) {
       return <ApprovalSteps />;
     case "requests":
       return <RequestTypes />;
+    case "places":
+      return <ClockPlaces />;
     case "overtime":
       return <OvertimeRules />;
+    case "leavers":
+      return <LeaverRules />;
     case "reminders":
       return <ReminderRules />;
     case "access":

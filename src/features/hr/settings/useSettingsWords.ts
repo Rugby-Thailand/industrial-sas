@@ -25,6 +25,10 @@ export function useSettingsWords() {
         ? t("hours", { amount: hours })
         : `${t("hours", { amount: hours })} ${t("minutes", { amount: rest })}`;
   };
+  const distance = (meters: number) =>
+    meters < 1000
+      ? t("meters", { amount: meters })
+      : t("kilometers", { amount: Math.round(meters / 100) / 10 });
   const date = (value: string) =>
     formatBusinessDate(value, locale, { short: true });
   const times = (basisPoints: number) =>
@@ -80,6 +84,7 @@ export function useSettingsWords() {
     t,
     locale,
     minutes,
+    distance,
     date,
     times,
     late,

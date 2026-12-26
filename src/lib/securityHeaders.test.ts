@@ -42,19 +42,14 @@ describe("securityHeaders", () => {
     );
   });
 
-  it("allows only the same-origin camera and denies unused browser features", () => {
+  it("allows only the same-origin camera and location and denies unused browser features", () => {
     const policy = asMap(true).get("Permissions-Policy") ?? "";
-    for (const feature of [
-      "microphone",
-      "geolocation",
-      "payment",
-      "usb",
-      "display-capture",
-    ]) {
+    for (const feature of ["microphone", "payment", "usb", "display-capture"]) {
       expect(policy, feature).toContain(`${feature}=()`);
     }
 
     expect(policy).toContain("camera=(self)");
+    expect(policy).toContain("geolocation=(self)");
     expect(policy).not.toMatch(/=\s*\*/);
   });
 

@@ -28,6 +28,12 @@ const OPERATIONS = new Map<string, readonly string[]>([
   ["hr.workRules.void", [HR_PERMISSION.rulesManage]],
   ["hr.approvalFlow.save", [HR_PERMISSION.rulesManage]],
   ["hr.requestSettings.save", [HR_PERMISSION.rulesManage]],
+  ["hr.peoplePolicy.save", [HR_PERMISSION.rulesManage]],
+  ["hr.clockPlace.save", [HR_PERMISSION.rulesManage]],
+  ["hr.clockSettings.save", [HR_PERMISSION.rulesManage]],
+  ["hr.documentFormat.save", [HR_PERMISSION.rulesManage]],
+  ["hr.clockDevice.save", [HR_PERMISSION.rulesManage]],
+  ["hr.clockDevice.enroll", [HR_PERMISSION.rulesManage]],
   // Saving a new date needs Create; over an existing date, Update.
   [
     "hr.holiday.save",
