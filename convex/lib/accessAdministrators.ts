@@ -2,6 +2,7 @@ import type { GenericDatabaseReader } from "convex/server";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { CODE } from "../model/authorization/featureRegistry";
+import { isBridged, splitGranting } from "../model/authorization/roleSplits";
 import type { DataModel } from "../schema";
 import type { TenantDocumentAccess } from "./tenantDb";
 
@@ -38,8 +39,8 @@ export function membershipEffective(
 /**
  * Every effective active holder of one permission: an active membership
  * within its effective window holding an active role with the code, mapped to
- * the roles that give it. Suspended, revoked, expired and future memberships
- * do not count (E6.2).
+ * the roles that give it, a bridged role of a split included. Suspended,
+ * revoked, expired and future memberships do not count (E6.2).
  */
 export async function permissionHolders(
   reader: AccessAdministratorReader,
@@ -48,9 +49,14 @@ export async function permissionHolders(
 ): Promise<ReadonlyMap<Id<"memberships">, ReadonlySet<Id<"roles">>>> {
   const holders = new Map<Id<"memberships">, Set<Id<"roles">>>();
   const memberships = new Map<string, Doc<"memberships"> | null>();
-  for (const roleId of await reader.rolesGranting(code)) {
+  const split = splitGranting(code);
+  const storing = new Set(await reader.rolesGranting(code));
+  const throughSplit =
+    split === undefined ? [] : await reader.rolesGranting(split.source);
+  for (const roleId of new Set([...storing, ...throughSplit])) {
     const role = await reader.role(roleId);
     if (role === null || role.status !== "ACTIVE") continue;
+    if (!storing.has(roleId) && !(split && isBridged(role, split))) continue;
     for (const holder of await reader.holdersOf(roleId)) {
       let membership = memberships.get(holder.membershipId);
       if (membership === undefined) {

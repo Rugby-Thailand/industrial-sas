@@ -1,6 +1,7 @@
 /** Immutable policy versions and explicit, audited opening-balance migration. */
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
+import { roleGrants } from "../lib/navigationGrants";
 import { HR_PERMISSION } from "../lib/permissions";
 import {
   mutationWithOrg,
@@ -75,19 +76,7 @@ async function canReviewAs(
     let held = false;
     for (const grant of grants) {
       const role = await ctx.tenantDb.get<Doc<"roles">>("roles", grant.roleId);
-      if (role?.status !== "ACTIVE") continue;
-      if (
-        await ctx.tenantDb
-          .byIndex<Doc<"rolePermissions">>(
-            "rolePermissions",
-            "by_orgId_roleId_permissionCode",
-            [
-              { field: "roleId", value: role._id },
-              { field: "permissionCode", value: permissionCode },
-            ],
-          )
-          .unique()
-      ) {
+      if (role && (await roleGrants(ctx.tenantDb, role, permissionCode))) {
         held = true;
         break;
       }

@@ -155,9 +155,11 @@ export const coreTables = {
       /**
        * When Finished Goods operations became this role's own cell (#353).
        * Unset on a role saved before the split: its Building layouts grant
-       * still grants Finished Goods operations (`operationsBridge.ts`).
+       * still grants Finished Goods operations (`roleSplits.ts`).
        */
       operationsSplitAt: v.optional(v.number()),
+      /** The same for HR administration, split by area (`roleSplits.ts`). */
+      hrSplitAt: v.optional(v.number()),
     }),
   )
     .index("by_orgId_key", byOrg("key"))

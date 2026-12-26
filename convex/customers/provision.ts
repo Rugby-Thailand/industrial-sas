@@ -17,6 +17,10 @@ import {
   STOCK_PERMISSION_CODES,
   withoutStockRights,
 } from "../lib/permissions";
+import {
+  UNLISTED_CODE_LIMIT,
+  comparableCodes,
+} from "../model/authorization/roleSplits";
 
 const BATCH_SIZE = 50;
 const CUSTOMER_DEFINITIONS = CUSTOMER_PERMISSION_CODES.map((code) =>
@@ -81,9 +85,14 @@ async function readOrgAdminGrants(
     .withIndex("by_orgId_roleId_permissionCode", (q) =>
       q.eq("orgId", orgId).eq("roleId", roleId),
     )
-    .take(CUSTOMER_ORG_ADMIN_GRANT_COUNT + STOCK_PERMISSION_CODES.length + 1);
-  const granted = withoutStockRights(
-    grants.map(({ permissionCode }) => permissionCode),
+    .take(
+      CUSTOMER_ORG_ADMIN_GRANT_COUNT +
+        STOCK_PERMISSION_CODES.length +
+        UNLISTED_CODE_LIMIT +
+        1,
+    );
+  const granted = comparableCodes(
+    withoutStockRights(grants.map(({ permissionCode }) => permissionCode)),
   );
   const codes = new Set(granted);
   if (

@@ -3,10 +3,13 @@ import type { GenericId } from "convex/values";
 
 import { CODE } from "../model/authorization/featureRegistry";
 import {
-  LAYOUT_EDIT_CODE,
-  OPERATIONS_CODE,
-  isBridgedRole,
-} from "../model/authorization/operationsBridge";
+  ROLE_SPLITS,
+  UNLISTED_CODE_LIMIT,
+  comparableCodes,
+  isBridged,
+  missingMarkers,
+  type RoleSplit,
+} from "../model/authorization/roleSplits";
 import {
   type PROCUREMENT_ENTITLEMENT,
   PROCUREMENT_PERMISSION_CODES,
@@ -74,68 +77,75 @@ export async function seedPermissionDefinitions(
 /** Most roles an organization holds (`roleRules.ts` MAX_ROLES). */
 const SPLIT_ROLE_LIMIT = 500;
 
-/**
- * #353: every role of the organization still on the bridge that holds
- * Building layouts editing gets Finished Goods operations, the daily work
- * that grant used to include, and is marked split. A role already split
- * keeps its cells as an administrator saved them. Idempotent.
- */
-export async function splitOperationsGrants(
-  ctx: GenericMutationCtx<DataModel>,
-  orgId: GenericId<"organizations">,
-): Promise<{
+interface SplitResult {
   readonly granted: number;
   readonly marked: number;
+  /** False when the organization has more roles than one run covers. */
   readonly complete: boolean;
-}> {
-  const now = Date.now();
-  await seedPermissionDefinitions(ctx, [
-    PERMISSIONS_BY_CODE.get(OPERATIONS_CODE)!,
-  ]);
-  const layoutGrants = await ctx.db
-    .query("rolePermissions")
-    .withIndex("by_orgId_permissionCode", (q) =>
-      q.eq("orgId", orgId).eq("permissionCode", LAYOUT_EDIT_CODE),
-    )
-    .take(SPLIT_ROLE_LIMIT + 1);
-  let granted = 0;
-  let marked = 0;
-  for (const roleId of new Set(
-    layoutGrants.slice(0, SPLIT_ROLE_LIMIT).map((row) => row.roleId),
-  )) {
-    const role = await ctx.db.get("roles", roleId);
-    if (role === null || role.orgId !== orgId || !isBridgedRole(role)) continue;
-    const existing = await ctx.db
-      .query("rolePermissions")
-      .withIndex("by_orgId_roleId_permissionCode", (q) =>
-        q
-          .eq("orgId", orgId)
-          .eq("roleId", roleId)
-          .eq("permissionCode", OPERATIONS_CODE),
-      )
-      .first();
-    if (existing === null) {
-      await ctx.db.insert("rolePermissions", {
-        orgId,
-        roleId,
-        permissionCode: OPERATIONS_CODE,
-      });
-      granted += 1;
-    }
-    await ctx.db.patch("roles", roleId, { operationsSplitAt: now });
-    marked += 1;
-  }
-  return {
-    granted,
-    marked,
-    complete: layoutGrants.length <= SPLIT_ROLE_LIMIT,
-  };
 }
 
 /**
- * Inserts the permission catalogue and any missing default role, then
- * splits Finished Goods operations from Building layouts (#353) so every
- * role compares against the current defaults.
+ * Every role of the organization still on a split's bridge that holds its
+ * source code gets the codes that grant used to include, and is marked
+ * split. The source stays. A role already split keeps its cells as an
+ * administrator saved them. Idempotent.
+ */
+export async function splitRoleGrants(
+  ctx: GenericMutationCtx<DataModel>,
+  orgId: GenericId<"organizations">,
+  splits: readonly RoleSplit[] = ROLE_SPLITS,
+): Promise<SplitResult> {
+  const now = Date.now();
+  let granted = 0;
+  let marked = 0;
+  let complete = true;
+  for (const split of splits) {
+    await seedPermissionDefinitions(
+      ctx,
+      split.targets.map((code) => PERMISSIONS_BY_CODE.get(code)!),
+    );
+    const sourceGrants = await ctx.db
+      .query("rolePermissions")
+      .withIndex("by_orgId_permissionCode", (q) =>
+        q.eq("orgId", orgId).eq("permissionCode", split.source),
+      )
+      .take(SPLIT_ROLE_LIMIT + 1);
+    if (sourceGrants.length > SPLIT_ROLE_LIMIT) complete = false;
+    for (const roleId of new Set(
+      sourceGrants.slice(0, SPLIT_ROLE_LIMIT).map((row) => row.roleId),
+    )) {
+      const role = await ctx.db.get("roles", roleId);
+      if (role === null || role.orgId !== orgId || !isBridged(role, split))
+        continue;
+      for (const permissionCode of split.targets) {
+        const existing = await ctx.db
+          .query("rolePermissions")
+          .withIndex("by_orgId_roleId_permissionCode", (q) =>
+            q
+              .eq("orgId", orgId)
+              .eq("roleId", roleId)
+              .eq("permissionCode", permissionCode),
+          )
+          .first();
+        if (existing !== null) continue;
+        await ctx.db.insert("rolePermissions", {
+          orgId,
+          roleId,
+          permissionCode,
+        });
+        granted += 1;
+      }
+      await ctx.db.patch("roles", roleId, { [split.marker]: now });
+      marked += 1;
+    }
+  }
+  return { granted, marked, complete };
+}
+
+/**
+ * Inserts the permission catalogue and any missing default role, then gives
+ * every bridged role the codes of its splits, so every role compares against
+ * the current defaults.
  */
 export async function seedAuthorizationForOrganization(
   ctx: GenericMutationCtx<DataModel>,
@@ -164,7 +174,7 @@ export async function seedAuthorizationForOrganization(
       description: definition.description,
       status: "ACTIVE",
       seeded: true,
-      operationsSplitAt: Date.now(),
+      ...missingMarkers(Date.now()),
     });
     rolesInserted += 1;
     for (const permissionCode of definition.permissionCodes) {
@@ -176,7 +186,7 @@ export async function seedAuthorizationForOrganization(
       rolePermissionsInserted += 1;
     }
   }
-  await splitOperationsGrants(ctx, orgId);
+  await splitRoleGrants(ctx, orgId);
 
   return {
     ...permissions,
@@ -222,7 +232,9 @@ export async function provisionHrForOrganization(
     )
     .take(200);
   const codes = new Set(
-    withoutStockRights(grants.map((grant) => grant.permissionCode)),
+    comparableCodes(
+      withoutStockRights(grants.map((grant) => grant.permissionCode)),
+    ),
   );
   const planner = [...PLANNER_PERMISSION_CODES, ...ACCESS_PERMISSION_CODES];
   const target = [...planner, ...HR_ADMIN_PERMISSION_CODES];
@@ -285,8 +297,8 @@ export async function grantModuleToOrgAdmin(
     ctx,
     codes.map((code) => PERMISSIONS_BY_CODE.get(code)!),
   );
-  // Compare against today's defaults, which list Finished Goods operations.
-  await splitOperationsGrants(ctx, orgId);
+  // Compare against today's defaults, which list the codes of every split.
+  await splitRoleGrants(ctx, orgId);
   const admin = await ctx.db
     .query("roles")
     .withIndex("by_orgId_key", (q) =>
@@ -310,11 +322,13 @@ export async function grantModuleToOrgAdmin(
     .withIndex("by_orgId_roleId_permissionCode", (q) =>
       q.eq("orgId", orgId).eq("roleId", admin._id),
     )
-    .take(allowedCodes.size + 1);
-  const current = new Set(grants.map((row) => row.permissionCode));
+    .take(allowedCodes.size + UNLISTED_CODE_LIMIT + 1);
+  const current = new Set(
+    comparableCodes(grants.map((row) => row.permissionCode)),
+  );
   if (
     !withoutStockRights(defaultCodes).every((code) => current.has(code)) ||
-    grants.some((row) => !allowedCodes.has(row.permissionCode))
+    [...current].some((code) => !allowedCodes.has(code))
   )
     return { orgAdmin: "customized" as const, added: 0 };
   let added = 0;

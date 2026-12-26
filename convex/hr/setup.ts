@@ -7,6 +7,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
+import { roleGrants } from "../lib/navigationGrants";
 import { createQueryDocumentReader } from "../lib/queryDocumentReader";
 import { memoizeLookup } from "../lib/tenantContextLookups";
 import {
@@ -102,18 +103,8 @@ async function memberHoldsHr(
       for (const grant of grants) {
         if (grant.membershipId !== member.membershipId) continue;
         const role = await readers.role(grant.roleId);
-        if (role === null || role.status !== "ACTIVE") continue;
-        const row = await ctx.tenantDb
-          .byIndex<Doc<"rolePermissions">>(
-            "rolePermissions",
-            "by_orgId_roleId_permissionCode",
-            [
-              { field: "roleId", value: role._id },
-              { field: "permissionCode", value: code },
-            ],
-          )
-          .unique();
-        if (row?.permissionCode === code) return true;
+        if (role !== null && (await roleGrants(ctx.tenantDb, role, code)))
+          return true;
       }
       return false;
     })();

@@ -321,7 +321,7 @@ import type * as model_aiUsage_usage from "../model/aiUsage/usage.js";
 import type * as model_authorization_denialCodes from "../model/authorization/denialCodes.js";
 import type * as model_authorization_featureRegistry from "../model/authorization/featureRegistry.js";
 import type * as model_authorization_navigationPermissions from "../model/authorization/navigationPermissions.js";
-import type * as model_authorization_operationsBridge from "../model/authorization/operationsBridge.js";
+import type * as model_authorization_roleSplits from "../model/authorization/roleSplits.js";
 import type * as model_chat_actions from "../model/chat/actions.js";
 import type * as model_chat_agents from "../model/chat/agents.js";
 import type * as model_chat_intent from "../model/chat/intent.js";
@@ -876,7 +876,7 @@ declare const fullApi: ApiFromModules<{
   "model/authorization/denialCodes": typeof model_authorization_denialCodes;
   "model/authorization/featureRegistry": typeof model_authorization_featureRegistry;
   "model/authorization/navigationPermissions": typeof model_authorization_navigationPermissions;
-  "model/authorization/operationsBridge": typeof model_authorization_operationsBridge;
+  "model/authorization/roleSplits": typeof model_authorization_roleSplits;
   "model/chat/actions": typeof model_chat_actions;
   "model/chat/agents": typeof model_chat_agents;
   "model/chat/intent": typeof model_chat_intent;

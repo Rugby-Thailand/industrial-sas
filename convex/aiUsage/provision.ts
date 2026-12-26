@@ -8,6 +8,7 @@ import {
   PLANNER_PERMISSION_CODES,
   withoutStockRights,
 } from "../lib/permissions";
+import { comparableCodes } from "../model/authorization/roleSplits";
 
 /** Explicit, idempotent upgrade. A customized administrator role needs a deliberate grant. */
 export const organization = internalMutation({
@@ -30,7 +31,7 @@ export const organization = internalMutation({
       )
       .take(201);
     const codes = new Set(
-      withoutStockRights(grants.map((g) => g.permissionCode)),
+      comparableCodes(withoutStockRights(grants.map((g) => g.permissionCode))),
     );
     const legacy = [
       ...PLANNER_PERMISSION_CODES,

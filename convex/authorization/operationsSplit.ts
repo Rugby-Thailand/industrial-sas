@@ -4,7 +4,7 @@
  *
  * Nothing has to run for access to stay the same: until a role is split,
  * its layout grant also grants Finished Goods operations
- * (`model/authorization/operationsBridge.ts`). Run the backfill after the
+ * (`model/authorization/roleSplits.ts`). Run the backfill after the
  * deploy so every role holds the new code explicitly:
  *
  *   npx convex run --prod authorization/operationsSplit:backfill '{}'
@@ -21,11 +21,8 @@ import {
   internalQuery,
   type QueryCtx,
 } from "../_generated/server";
-import { splitOperationsGrants } from "../lib/authorizationSeedConvex";
-import {
-  LAYOUT_EDIT_CODE,
-  isBridgedRole,
-} from "../model/authorization/operationsBridge";
+import { splitRoleGrants } from "../lib/authorizationSeedConvex";
+import { OPERATIONS_SPLIT, isBridged } from "../model/authorization/roleSplits";
 
 const ORGANIZATIONS_PER_BATCH = 20;
 /** Most roles an organization holds (`roleRules.ts` MAX_ROLES). */
@@ -59,7 +56,7 @@ export const backfill = internalMutation({
     let rolesMarked = 0;
     const incompleteOrgIds: Id<"organizations">[] = [];
     for (const { _id: orgId } of page) {
-      const result = await splitOperationsGrants(ctx, orgId);
+      const result = await splitRoleGrants(ctx, orgId, [OPERATIONS_SPLIT]);
       rolesGranted += result.granted;
       rolesMarked += result.marked;
       if (!result.complete) incompleteOrgIds.push(orgId);
@@ -97,13 +94,14 @@ export const verify = internalQuery({
       const layoutGrants = await ctx.db
         .query("rolePermissions")
         .withIndex("by_orgId_permissionCode", (q) =>
-          q.eq("orgId", orgId).eq("permissionCode", LAYOUT_EDIT_CODE),
+          q.eq("orgId", orgId).eq("permissionCode", OPERATIONS_SPLIT.source),
         )
         .take(ROLE_LIMIT + 1);
       const roleIds: Id<"roles">[] = [];
       for (const roleId of new Set(layoutGrants.map((row) => row.roleId))) {
         const role = await ctx.db.get("roles", roleId);
-        if (role !== null && isBridgedRole(role)) roleIds.push(roleId);
+        if (role !== null && isBridged(role, OPERATIONS_SPLIT))
+          roleIds.push(roleId);
       }
       if (roleIds.length > 0) bridged.push({ orgId, roleIds });
     }

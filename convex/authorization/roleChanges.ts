@@ -11,6 +11,7 @@ import { kickMenuSync } from "../lib/staffLineBindings";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CHAT_TOPIC_KEYS, webLevel } from "../model/chat/topics";
 import { sensitiveCodesAmong } from "../model/authorization/featureRegistry";
+import { missingMarkers } from "../model/authorization/roleSplits";
 import {
   administrators,
   applied,
@@ -127,7 +128,7 @@ export function roleChatRows(ctx: TenantFunctionContext, roleId: RoleId) {
 
 /**
  * Stores exactly `after`; rows outside it, unknown codes too, are deleted.
- * The saved cells are explicit, so the role leaves the #353 bridge.
+ * The saved cells are explicit, so the role leaves the bridge of every split.
  */
 export async function writeRoleCodes(
   ctx: TenantFunctionContext,
@@ -135,10 +136,9 @@ export async function writeRoleCodes(
   after: readonly string[],
 ) {
   const role = await ctx.tenantDb.get<Doc<"roles">>("roles", roleId);
-  if (role !== null && role.operationsSplitAt === undefined)
-    await ctx.tenantDb.patch("roles", roleId, {
-      operationsSplitAt: Date.now(),
-    });
+  const markers = role === null ? {} : missingMarkers(Date.now(), role);
+  if (Object.keys(markers).length > 0)
+    await ctx.tenantDb.patch("roles", roleId, { ...markers });
   const keep = new Set(after);
   const rows = await rolePermissionRows(ctx.tenantDb, roleId);
   for (const row of rows)
@@ -207,7 +207,7 @@ export async function createCustomRole(
     ...(text.description ? { description: text.description } : {}),
     status: "ACTIVE" as const,
     seeded: false,
-    operationsSplitAt: now,
+    ...missingMarkers(now),
   })) as RoleId;
   await writeRoleCodes(ctx, roleId, grantedNow);
   await auditAccessChange(ctx, {
