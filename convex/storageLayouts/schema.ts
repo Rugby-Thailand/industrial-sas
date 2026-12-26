@@ -95,11 +95,11 @@ export const storageLayoutTables = {
           stackable: v.optional(v.boolean()),
           maxStackLevels: v.optional(v.number()),
           /**
-           * Version 2+ stack facts: an active (RESERVED or IN_TRANSIT) move,
-           * and the pallets its held placements carry. Absent: none, unless
-           * `stackUnknown` (not computed; readers query them).
+           * Version 2+: an active (RESERVED or IN_TRANSIT) move. Absent: none,
+           * unless `stackUnknown` (not looked up; readers query it).
            */
           activeMove: v.optional(v.literal(true)),
+          /** Not used any longer; a row loses it when it is written again. */
           stackedPalletIds: v.optional(v.array(v.id("finishedGoodsPallets"))),
           stackUnknown: v.optional(v.literal(true)),
           /**
@@ -153,18 +153,16 @@ export const storageLayoutTables = {
       /** The current backfill run; continuations of any other run are refused. */
       runId: v.optional(v.string()),
       /**
-       * The storage layout generation (storageCatalogueSignals) zone surfaces
-       * are in step with. Maintaining writes advance both; code that does not
-       * maintain surfaces moves only the signal, so readers stop trusting them.
+       * Not used any longer: the layout generation `storageZoneSurfaces` was
+       * in step with. A backfill clears it.
        */
       layoutGeneration: v.optional(v.number()),
     }),
   ).index("by_orgId_warehouseId", byOrg("warehouseId")),
   /**
-   * Derived per-zone layout for recommendations (convex/lib/zoneSurfaces.ts):
-   * the zone's fields, whether it and its location are usable, and its ACTIVE
-   * positions with whether each position's location is usable. Maintained by
-   * tracked layout writes; read only while recommendationReadiness allows.
+   * Not used any longer: what the recommendations of the old pallet pages read
+   * of a zone. Nothing writes or reads these rows; the table waits for them to
+   * be deleted.
    */
   storageZoneSurfaces: defineTable(
     tenantFields({

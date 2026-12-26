@@ -1,7 +1,6 @@
 import type { GenericMutationCtx } from "convex/server";
 import { expect, it } from "vitest";
 
-import { recommend } from "../../convex/finishedGoods/workflow";
 import {
   storageCatalogueGeneration,
   summaryReadiness,
@@ -161,33 +160,6 @@ async function occupiedWorld(status: "RESERVED" | "STORED" = "RESERVED") {
   return { world, warehouseId, building, zone, placementId };
 }
 
-/** The answer of a read, and the table of every row or range it asked for. */
-async function measuredRead(
-  world: ConvexTenantWorld,
-  fn: unknown,
-  args: unknown,
-) {
-  const tables: string[] = [];
-  const result = await world.t
-    .withIdentity({ subject: "user_fixture_a", org_id: "org_fixture_a" })
-    .run(async (ctx) => {
-      const db = new Proxy(ctx.db, {
-        get(target, key, receiver) {
-          const member = Reflect.get(target, key, receiver);
-          if (key === "query" || key === "get")
-            return (...args: unknown[]) => {
-              // The tenant adapter asks by table and id.
-              tables.push(String(args[0]));
-              return Reflect.apply(member, target, args);
-            };
-          return typeof member === "function" ? member.bind(target) : member;
-        },
-      });
-      return await (fn as RuntimeFunction)._handler({ ...ctx, db }, args);
-    });
-  return { result: value(result as Record<string, unknown>), tables };
-}
-
 it("projects both move holds, one physical pallet and union area, marking in-transit sources honestly", async () => {
   const { world, warehouseId, placementId } = await occupiedWorld("STORED");
   const moveId = await world.t.run(async (ctx) => {
@@ -331,86 +303,4 @@ it("moves the layout generation for layout writes and not for inventory writes",
       initialStorageGeneration + 2,
     );
   });
-});
-
-it("shares recommendation parents and floor blocks across concurrently loaded zones", async () => {
-  const { world, warehouseId, building, placementId } =
-    await occupiedWorld("STORED");
-  const palletId = await world.t.run(async (ctx) => {
-    const template = (await ctx.db.query("storageZones").collect())[0]!;
-    const { _id, _creationTime, ...zone } = template;
-    void _id;
-    void _creationTime;
-    for (let index = 0; index < 30; index++)
-      await ctx.db.insert("storageZones", {
-        ...zone,
-        code: `RECOMMEND-${index}`,
-      });
-    return (await ctx.db.get("finishedGoodsPlacements", placementId))!.palletId;
-  });
-  const read = await measuredRead(world, recommend, { warehouseId, palletId });
-  expect(read.result).toHaveProperty("candidates");
-  expect(
-    read.tables.filter((table) => table === "storageFloorReservedBlocks"),
-  ).toHaveLength(1);
-  expect(read.tables.filter((table) => table === "storageFloors")).toHaveLength(
-    1,
-  );
-  // All zones share this parent; each query snapshot reads it once.
-  expect(
-    read.tables.filter((table) => table === "storageBuildings"),
-  ).toHaveLength(1);
-  expect(building._id).toBeTruthy();
-});
-
-it("does not offer a retired pallet with a stored placement as a recommendation support", async () => {
-  const { world, warehouseId, placementId } = await occupiedWorld("STORED");
-  const { lowerId, upperId } = await world.t.run(async (ctx) => {
-    const placement = (await ctx.db.get(
-      "finishedGoodsPlacements",
-      placementId,
-    ))!;
-    const lower = (await ctx.db.get(
-      "finishedGoodsPallets",
-      placement.palletId,
-    ))!;
-    await ctx.db.patch("finishedGoodsPallets", lower._id, {
-      placementId,
-      stackable: true,
-      maxStackLevels: 3,
-    });
-    const { _id, _creationTime, ...template } = lower;
-    void _id;
-    void _creationTime;
-    const upperId = await ctx.db.insert("finishedGoodsPallets", {
-      ...template,
-      code: "UPPER-REGRESSION",
-      quantity: 1,
-      status: "AWAITING_PLACEMENT",
-    });
-    return { lowerId: lower._id, upperId };
-  });
-  const candidates = async () => {
-    const read = await measuredRead(world, recommend, {
-      warehouseId,
-      palletId: upperId,
-    });
-    return [
-      ...(read.result.candidates as Array<{ supportPalletId?: string }>),
-      ...(read.result.previewCandidates as Array<{ supportPalletId?: string }>),
-    ];
-  };
-  expect(
-    (await candidates()).some(
-      (candidate) => candidate.supportPalletId === lowerId,
-    ),
-  ).toBe(true);
-  await world.t.run((ctx) =>
-    ctx.db.patch("finishedGoodsPallets", lowerId, { retiredAt: 2 }),
-  );
-  expect(
-    (await candidates()).some(
-      (candidate) => candidate.supportPalletId === lowerId,
-    ),
-  ).toBe(false);
 });

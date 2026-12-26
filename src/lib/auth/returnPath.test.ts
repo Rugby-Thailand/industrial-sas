@@ -4,8 +4,8 @@ import { plannerReturnPath } from "./returnPath";
 it("retains task IDs, filters and the open spot for sign-in", () => {
   const path = "/th/storage-map?building=a&at=spot&id=b";
   expect(plannerReturnPath(path, "th")).toBe(path);
-  expect(plannerReturnPath("/en/finished-goods/pallets/demo/move", "en")).toBe(
-    "/en/finished-goods/pallets/demo/move",
+  expect(plannerReturnPath("/en/finished-goods/products/demo", "en")).toBe(
+    "/en/finished-goods/products/demo",
   );
 });
 it.each([

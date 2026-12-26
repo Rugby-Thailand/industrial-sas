@@ -688,29 +688,4 @@ describe("bounded finished goods catalogue pages", () => {
     const legacy = await call<Page>(world, batches.pageLegacyUnits, args);
     expect(legacy.page).toHaveLength(1);
   });
-  it("direct unit resolver remains independent of batch and legacy pagination", async () => {
-    const { world, ids } = await setup(21);
-    const unit = await world.t.run((ctx) =>
-      ctx.db
-        .query("finishedGoodsPallets")
-        .withIndex("by_orgId_productId_status", (q) =>
-          q.eq("orgId", world.orgA).eq("productId", ids[0] as never),
-        )
-        .first(),
-    );
-    const value = await call<{
-      unit: { _id: string };
-      batchId: null;
-      editable: boolean;
-    }>(world, batches.resolveUnitBatch, {
-      warehouseId: world.warehouses.alphaA,
-      productId: ids[0],
-      palletId: unit!._id,
-    });
-    expect(value).toMatchObject({
-      batchId: null,
-      editable: true,
-      unit: { _id: unit!._id },
-    });
-  });
 });

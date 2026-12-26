@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  constrainPalletPlacement,
-  resolvePalletSupport,
-  type PlacementSurface,
   palletPlacementIssue,
   projectPalletPoint,
-  unprojectPalletDelta,
   validDimensions,
   type OccupiedPallet,
 } from "./palletGeometry";
@@ -86,55 +82,7 @@ describe("pallet placement geometry", () => {
     ).toBe("boundary");
   });
 
-  it("snaps to 100 mm and clamps to edges including fractional grid edges", () => {
-    expect(
-      constrainPalletPlacement(
-        { ...origin, xMm: 152, yMm: -99 },
-        dimensions,
-        area,
-      ),
-    ).toEqual({ ...origin, xMm: 200 });
-    expect(
-      constrainPalletPlacement(
-        { ...origin, xMm: Infinity, yMm: 9_999 },
-        dimensions,
-        { ...area, depthMm: 2_050 },
-      ),
-    ).toEqual({ ...origin, yMm: 1_050 });
-  });
-
-  it("fixes elevation to its support and prevents movement off its surface", () => {
-    const support = {
-      xMm: 500,
-      yMm: 500,
-      zMm: 1_500,
-      widthMm: 2_000,
-      depthMm: 2_000,
-      heightMm: 1_500,
-    };
-    expect(
-      constrainPalletPlacement(
-        { ...origin, xMm: -100, yMm: 5_000, zMm: 20 },
-        dimensions,
-        area,
-        support,
-      ),
-    ).toEqual({ rotation: 0, xMm: 500, yMm: 1_500, zMm: 1_500 });
-    expect(palletPlacementIssue(dimensions, area, origin, [], support)).toBe(
-      "support",
-    );
-    expect(
-      palletPlacementIssue(
-        dimensions,
-        area,
-        { ...origin, xMm: 500, yMm: 500, zMm: 1_500 },
-        [],
-        support,
-      ),
-    ).toBeUndefined();
-  });
-
-  it("distinguishes vertically separate rack levels and excludes blocked floor areas", () => {
+  it("distinguishes vertically separate rack levels", () => {
     const other: OccupiedPallet = {
       ...dimensions,
       id: "below",
@@ -149,130 +97,14 @@ describe("pallet placement geometry", () => {
         other,
       ]),
     ).toBeUndefined();
-    expect(
-      palletPlacementIssue(dimensions, area, origin, [], undefined, [
-        { xMm: 100, yMm: 100, widthMm: 100, depthMm: 100 },
-      ]),
-    ).toBe("overlap");
   });
 
-  it.each([0, 1, 2, 3])(
-    "pointer movement matches projection after camera quarter-turn %s",
-    (rotation) => {
-      for (const planView of [false, true]) {
-        const projected = projectPalletPoint(200, -100, 0, rotation, planView);
-        expect(
-          unprojectPalletDelta(projected.x, projected.y, rotation, planView),
-        ).toEqual({ x: 200, y: -100 });
-      }
-    },
-  );
-});
-
-describe("automatic pallet support", () => {
-  const base: PlacementSurface = { ...area, xMm: 0, yMm: 0, zMm: 0 };
-  const lower: PlacementSurface = {
-    ...dimensions,
-    xMm: 500,
-    yMm: 500,
-    zMm: 1400,
-    heightMm: 1600,
-    supportPalletId: "lower",
-  };
-  const resolve = (
-    p: typeof origin | { xMm: number; yMm: number; rotation: 0 | 90 },
-    surfaces: PlacementSurface[] = [lower],
-  ) => resolvePalletSupport(p, dimensions, base, surfaces);
-  it("raises a footprint onto the top even when only partially overlapping", () => {
-    const p = { ...origin, xMm: 400, yMm: 500 };
-    const support = resolve(p);
-    expect(support.zMm).toBe(1400);
-    expect(
-      palletPlacementIssue(
-        dimensions,
-        area,
-        { ...p, zMm: support.zMm },
-        [],
-        support,
-      ),
-    ).toBe("support");
-  });
-  it("allows an exact fit without intersecting the lower pallet volume", () => {
-    const p = { ...origin, xMm: 500, yMm: 500, zMm: 1400 };
-    expect(
-      palletPlacementIssue(
-        dimensions,
-        area,
-        p,
-        [
-          {
-            ...dimensions,
-            xMm: 500,
-            yMm: 500,
-            zMm: 0,
-            id: "lower",
-            label: "Lower",
-            status: "STORED",
-          },
-        ],
-        resolve(p),
-      ),
-    ).toBeUndefined();
-  });
-  it("keeps the preview above a small base or low ceiling", () => {
-    const p = { ...origin, xMm: 500, yMm: 500 };
-    for (const candidate of [
-      { ...lower, widthMm: 600 },
-      { ...lower, heightMm: 300 },
-    ]) {
-      const support = resolve(p, [candidate]);
-      expect(support.zMm).toBe(1400);
-      expect(
-        palletPlacementIssue(
-          dimensions,
-          area,
-          { ...p, zMm: support.zMm },
-          [],
-          support,
-        ),
-      ).toBe(candidate.widthMm === 600 ? "support" : "height");
-    }
-  });
-  it("keeps an overloaded support visible and carries its rejection", () => {
-    expect(
-      resolve({ ...origin, xMm: 500, yMm: 500 }, [
-        { ...lower, blockedReason: "STACK_LEVELS_EXCEEDED" },
-      ]),
-    ).toMatchObject({ zMm: 1400, blockedReason: "STACK_LEVELS_EXCEEDED" });
-  });
-  it("drops to the floor when clear or just touching the base", () => {
-    expect(resolve({ ...origin, xMm: 1700, yMm: 500 })).toBe(base);
-    expect(resolve({ ...origin, xMm: 1800, yMm: 1900 })).toBe(base);
-  });
-  it("chooses the highest intersecting top and ignores unrelated rack levels", () => {
-    expect(
-      resolve({ ...origin, xMm: 500, yMm: 500 }, [
-        lower,
-        { ...lower, zMm: 2800, supportPalletId: "upper" },
-        { ...lower, zMm: 4000, baseSupportPositionId: "other-rack" },
-      ]).zMm,
-    ).toBe(2800);
-  });
-  it("uses the rotated footprint and returns to an elevated rack", () => {
-    const rack = { ...base, zMm: 1000, supportPositionId: "rack" };
-    const top = {
-      ...lower,
-      xMm: 1100,
-      baseSupportPositionId: "rack",
-      zMm: 2000,
-    };
-    expect(
-      resolvePalletSupport({ ...origin, rotation: 0 }, dimensions, rack, [top])
-        .zMm,
-    ).toBe(2000);
-    expect(
-      resolvePalletSupport({ ...origin, rotation: 90 }, dimensions, rack, [top])
-        .zMm,
-    ).toBe(1000);
+  it.each([
+    [0, { x: 200, y: -100 }],
+    [1, { x: 100, y: 200 }],
+    [2, { x: -200, y: 100 }],
+    [3, { x: -100, y: -200 }],
+  ])("turns the plan with camera quarter-turn %s", (rotation, point) => {
+    expect(projectPalletPoint(200, -100, 0, rotation, true)).toEqual(point);
   });
 });

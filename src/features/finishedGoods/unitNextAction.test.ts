@@ -5,44 +5,41 @@ import { unitNextAction } from "./unitNextAction";
 vi.mock("@/i18n/navigation", () => ({ Link: () => null }));
 
 const unit = finishedGoodsList.pallets[0]!;
+const href = "/storage-map?at=pallet&id=pallet-a";
+const details = {
+  href,
+  label: ["View details", "ดูรายละเอียด"],
+  work: false,
+};
 
 describe("unit next action", () => {
-  it("lets legacy and batch unmeasured units continue to scanning", () => {
-    expect(unitNextAction(unit, true).href).toBe(
-      "/finished-goods/packages/scan?unitId=pallet-a",
-    );
-    expect(
-      unitNextAction({ ...unit, preparationBatchId: "batch-a" }, true).href,
-    ).toBe("/finished-goods/packages/scan?unitId=pallet-a");
+  it("asks for the size of a unit without one, also after simple packing", () => {
+    for (const status of [
+      "AWAITING_MEASUREMENT",
+      "AWAITING_PLACEMENT",
+    ] as const)
+      expect(unitNextAction({ ...unit, status }, true)).toEqual({
+        href,
+        label: ["Add size", "ใส่ขนาด"],
+        work: true,
+      });
   });
 
-  it("sends a dimensionless simple-packed unit to package-label storage", () => {
+  it("offers a spot to a measured unit, and the way on to a reserved one", () => {
     expect(
       unitNextAction(
-        {
-          ...unit,
-          status: "AWAITING_PLACEMENT",
-          preparationBatchId: "batch-a",
-          sameSize: false,
-        },
+        { ...unit, status: "AWAITING_PLACEMENT", heightMm: 1400 },
         true,
       ),
     ).toEqual({
-      href: "/finished-goods/packages/scan?unitId=pallet-a",
-      label: ["Scan Packages", "สแกนบรรจุภัณฑ์"],
-    });
-  });
-
-  it("takes measured units directly to storage and reservations to verification", () => {
-    expect(
-      unitNextAction({ ...unit, status: "AWAITING_PLACEMENT" }, true),
-    ).toEqual({
-      href: "/finished-goods/pallets/pallet-a/storage",
+      href,
       label: ["Choose storage", "เลือกจุดจัดเก็บ"],
+      work: true,
     });
     expect(unitNextAction({ ...unit, status: "RESERVED" }, true)).toEqual({
-      href: "/finished-goods/pallets/pallet-a",
+      href,
       label: ["Continue placement", "ดำเนินการจัดเก็บต่อ"],
+      work: true,
     });
   });
 
@@ -55,17 +52,17 @@ describe("unit next action", () => {
           true,
         ),
       ).toEqual({
-        href: "/finished-goods/pallets/pallet-a/move",
+        href,
         label: ["Continue move", "ดำเนินการย้ายต่อ"],
+        work: true,
       });
     },
   );
 
   it("does not offer a new move before the stored unit's support locks are known", () => {
-    expect(unitNextAction({ ...unit, status: "STORED" }, true)).toEqual({
-      href: "/finished-goods/pallets/pallet-a",
-      label: ["View details", "ดูรายละเอียด"],
-    });
+    expect(unitNextAction({ ...unit, status: "STORED" }, true)).toEqual(
+      details,
+    );
   });
 
   it("keeps read-only and retired records on detail without offering changes", () => {
@@ -79,11 +76,11 @@ describe("unit next action", () => {
         unitNextAction(
           { ...unit, status, moveStatus: "IN_TRANSIT", activeMoveId: "move-a" },
           false,
-        ).label[0],
-      ).toBe("View details");
+        ),
+      ).toEqual(details);
       expect(
-        unitNextAction({ ...unit, status, retiredAt: 1000 }, true).label[0],
-      ).toBe("View details");
+        unitNextAction({ ...unit, status, retiredAt: 1000 }, true),
+      ).toEqual(details);
     }
   });
 });

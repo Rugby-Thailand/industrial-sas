@@ -43,6 +43,8 @@ async function fixture() {
       import("../../convex/hr/announcements"),
     "../convex/finishedGoods/workflow.ts": () =>
       import("../../convex/finishedGoods/workflow"),
+    "../convex/stock/handling.ts": () => import("../../convex/stock/handling"),
+    "../convex/stock/moves.ts": () => import("../../convex/stock/moves"),
     "../convex/finishedGoods/jobScanLocations.ts": () =>
       import("../../convex/finishedGoods/jobScanLocations"),
     "../convex/hr/preferences.ts": () => import("../../convex/hr/preferences"),
@@ -102,6 +104,24 @@ const refused = (result: any, code: string) =>
     value: { written: false, error: { code } },
   });
 
+async function activeBuilding(w: Awaited<ReturnType<typeof fixture>>) {
+  const { documentId } = success(
+    await writeLayout(w.actor, createStorageBuilding, {
+      requestId: "retry-building",
+      warehouseId: w.warehouses.alphaA,
+      code: "RETRY",
+      name: "Retry building",
+      widthMm: 10000,
+      depthMm: 10000,
+      defaultFloorHeightMm: 3000,
+      floorCount: 1,
+    }),
+  );
+  const buildingId = documentId as Id<"storageBuildings">;
+  await w.t.run((ctx) => ctx.db.patch(buildingId, { status: "ACTIVE" }));
+  return buildingId;
+}
+
 // Create commands with unique business keys safely refuse after receipt expiry;
 // pallet creation intentionally allocates a new business identity after expiry.
 describe.each([-1, 0, 1])("business retries at expiry %d ms", (offset) => {
@@ -109,6 +129,7 @@ describe.each([-1, 0, 1])("business retries at expiry %d ms", (offset) => {
     "preserves creation invariants with cleanup=%s",
     async (cleanup) => {
       const w = await fixture();
+      const buildingId = await activeBuilding(w);
       const product = {
         warehouseId: w.warehouses.alphaA,
         requestId: "retry-product-create",
@@ -125,11 +146,14 @@ describe.each([-1, 0, 1])("business retries at expiry %d ms", (offset) => {
       );
       const pallet = {
         warehouseId: w.warehouses.alphaA,
+        buildingId,
         requestId: "retry-pallet-create",
         productId: p.documentId,
+        pieces: 500,
+        piecesPerPallet: 500,
       };
       const first = success(
-        await w.actor.mutation(api.finishedGoods.workflow.createPallet, pallet),
+        await w.actor.mutation(api.stock.handling.addPallets, pallet),
       );
       vi.setSystemTime(START + IDEMPOTENCY_RETENTION_MS + offset);
       if (cleanup) expect((await sweep(w)).deleted).toBe(offset < 0 ? 0 : 2);
@@ -157,7 +181,7 @@ describe.each([-1, 0, 1])("business retries at expiry %d ms", (offset) => {
         );
       }
       const second = success(
-        await w.actor.mutation(api.finishedGoods.workflow.createPallet, pallet),
+        await w.actor.mutation(api.stock.handling.addPallets, pallet),
       );
       expect(second.documentId === first.documentId).toBe(offset < 0);
       const state = await w.t.run(async (ctx) => ({
@@ -310,6 +334,7 @@ it.each([-1, 0, 1])(
 
 it("serializes concurrent deliveries to one pallet effect while the receipt is live", async () => {
   const w = await fixture();
+  const buildingId = await activeBuilding(w);
   const p = success(
     await w.actor.mutation(api.finishedGoods.workflow.saveProduct, {
       warehouseId: w.warehouses.alphaA,
@@ -323,12 +348,15 @@ it("serializes concurrent deliveries to one pallet effect while the receipt is l
   );
   const command = {
     warehouseId: w.warehouses.alphaA,
+    buildingId,
     requestId: "retry-concurrent-pallet",
     productId: p.documentId,
+    pieces: 500,
+    piecesPerPallet: 500,
   };
   const results = await Promise.all([
-    w.actor.mutation(api.finishedGoods.workflow.createPallet, command),
-    w.actor.mutation(api.finishedGoods.workflow.createPallet, command),
+    w.actor.mutation(api.stock.handling.addPallets, command),
+    w.actor.mutation(api.stock.handling.addPallets, command),
   ]);
   expect(
     new Set(results.map((result) => success(result).documentId)).size,
@@ -586,34 +614,34 @@ describe.each([-1, 0, 1])(
       async (cleanup) => {
         const w = await fixture();
         const warehouseId = w.warehouses.alphaA;
-        const buildingId = success(
-          await writeLayout(w.actor, createStorageBuilding, {
-            requestId: "retry-move-building",
-            warehouseId,
-            code: "MOVE",
-            name: "Move building",
-            widthMm: 10000,
-            depthMm: 10000,
-            defaultFloorHeightMm: 3000,
-            floorCount: 1,
-          }),
-        ).documentId as Id<"storageBuildings">;
-        await w.t.run((ctx) => ctx.db.patch(buildingId, { status: "ACTIVE" }));
-        const zone = success(
-          await writeLayout(w.actor, createStorageZone, {
-            requestId: "retry-zone-create",
-            warehouseId,
-            buildingId,
-            floorNumber: 1,
-            label: "Storage",
-            xMm: 0,
-            yMm: 0,
-            widthMm: 5000,
-            depthMm: 5000,
-            maxStackHeightMm: 3000,
-            storageCondition: "Dry",
-          }),
-        ) as unknown as { documentId: Id<"storageZones">; code: string };
+        const buildingId = await activeBuilding(w);
+        const placeAt = async (label: string, xMm: number) => {
+          const { documentId } = success(
+            await writeLayout(w.actor, createStorageZone, {
+              requestId: `retry-zone-${label}`,
+              warehouseId,
+              buildingId,
+              floorNumber: 1,
+              label,
+              xMm,
+              yMm: 0,
+              widthMm: 2000,
+              depthMm: 2000,
+              maxStackHeightMm: 3000,
+              storageCondition: "Dry",
+            }),
+          );
+          return w.t.run(async (ctx) => {
+            const zoneId = documentId as Id<"storageZones">;
+            const load = { high: 1, columns: 1, rows: 1 };
+            await ctx.db.patch(zoneId, {
+              load: { ...load, widthMm: 1200, depthMm: 1200, heightMm: 1500 },
+            });
+            return (await ctx.db.get(zoneId))!.locationId;
+          });
+        };
+        const from = await placeAt("From", 0);
+        const to = await placeAt("To", 5000);
         const locationCommand = {
           requestId: "retry-named-location",
           warehouseId,
@@ -640,82 +668,49 @@ describe.each([-1, 0, 1])(
             draft: false,
           }),
         ).documentId;
+        const { handling, moves } = api.stock;
+        const base = { warehouseId, buildingId };
         const palletId = success(
-          await w.actor.mutation(api.finishedGoods.workflow.createPallet, {
+          await w.actor.mutation(handling.addPallets, {
+            ...base,
             requestId: "retry-move-pallet",
-            warehouseId,
             productId,
-          }),
-        ).documentId;
-        const base = { warehouseId, palletId };
-        const pallet = await w.t.run((ctx) =>
-          ctx.db.get("finishedGoodsPallets", palletId),
-        );
-        success(
-          await w.actor.mutation(api.finishedGoods.workflow.saveMeasurement, {
-            ...base,
-            requestId: "retry-move-measure",
-            expectedMeasurementUpdatedAt: pallet!.updatedAt,
-            quantity: 500,
-            lengthMm: 1200,
-            widthMm: 1000,
-            heightMm: 1400,
-          }),
-        );
-        const sourcePlacementId = success(
-          await w.actor.mutation(api.finishedGoods.workflow.reserve, {
-            ...base,
-            requestId: "retry-move-store-reserve",
-            zoneId: zone.documentId,
-            xMm: 0,
-            yMm: 0,
-            rotation: 0,
+            pieces: 500,
+            piecesPerPallet: 500,
+            size: { widthMm: 1000, depthMm: 1200, heightMm: 1400 },
           }),
         ).documentId;
         success(
-          await w.actor.mutation(api.finishedGoods.workflow.verifyDestination, {
+          await w.actor.mutation(handling.putAway, {
             ...base,
-            requestId: "retry-move-store-verify",
-            code: zone.code,
-            method: "MANUAL",
+            requestId: "retry-move-store",
+            locationId: from,
+            palletIds: [palletId],
+            how: "PLACE",
           }),
         );
         success(
-          await w.actor.mutation(api.finishedGoods.workflow.confirmStored, {
+          await w.actor.mutation(moves.plan, {
             ...base,
-            requestId: "retry-move-store-final",
+            requestId: "retry-move-plan",
+            moves: [{ palletId, locationId: to }],
           }),
         );
-        const moveId = success(
-          await w.actor.mutation(api.finishedGoods.workflow.reserveMove, {
-            ...base,
-            requestId: "retry-move-reserve",
-            zoneId: zone.documentId,
-            expectedSourcePlacementId: sourcePlacementId,
-            xMm: 200,
-            yMm: 300,
-            rotation: 90,
-          }),
-        ).documentId;
-        const move = {
-          ...base,
-          moveId,
-          physicalConfirmed: true,
-          confirmationMethod: "ACKNOWLEDGEMENT" as const,
-        };
         success(
-          await w.actor.mutation(api.finishedGoods.workflow.startMove, {
-            ...move,
+          await w.actor.mutation(moves.pickUp, {
+            ...base,
             requestId: "retry-move-start",
+            palletIds: [palletId],
           }),
         );
-        const complete = { ...move, requestId: "retry-move-complete" };
-        success(
-          await w.actor.mutation(
-            api.finishedGoods.workflow.completeMove,
-            complete,
-          ),
-        );
+        const complete = {
+          ...base,
+          requestId: "retry-move-complete",
+          palletIds: [palletId],
+        };
+        const moved = success(
+          await w.actor.mutation(moves.arrive, complete),
+        ).documentId;
         const sources = () =>
           w.t.run(async (ctx) => ({
             zones: await ctx.db.query("storageZones").collect(),
@@ -726,8 +721,8 @@ describe.each([-1, 0, 1])(
             pallets: await ctx.db.query("finishedGoodsPallets").collect(),
           }));
         const before = await sources();
-        expect(before.zones).toHaveLength(1);
-        expect(before.locations).toHaveLength(2);
+        expect(before.zones).toHaveLength(2);
+        expect(before.locations).toHaveLength(3);
         expect(before.moves).toHaveLength(1);
         expect(before.placements.map((row) => row.status).sort()).toEqual([
           "RELEASED",
@@ -743,16 +738,13 @@ describe.each([-1, 0, 1])(
           api.finishedGoods.jobScanLocations.create,
           locationCommand,
         );
-        const moveRetry = await w.actor.mutation(
-          api.finishedGoods.workflow.completeMove,
-          complete,
-        );
+        const moveRetry = await w.actor.mutation(moves.arrive, complete);
         if (offset < 0) {
           expect(success(locationRetry).documentId).toBe(location.documentId);
-          expect(success(moveRetry).documentId).toBe(moveId);
+          expect(success(moveRetry).documentId).toBe(moved);
         } else {
           refused(locationRetry, "DUPLICATE_KEY");
-          refused(moveRetry, "MOVE_NOT_ACTIVE");
+          refused(moveRetry, "NOT_PLANNED");
         }
         expect(await sources()).toEqual(before);
         if (offset >= 0) {
@@ -764,7 +756,7 @@ describe.each([-1, 0, 1])(
           );
           expect(freshLocation.documentId).not.toBe(location.documentId);
           const after = await sources();
-          expect(after.locations).toHaveLength(3);
+          expect(after.locations).toHaveLength(4);
           expect(after.moves).toEqual(before.moves);
           expect(after.placements).toEqual(before.placements);
         }

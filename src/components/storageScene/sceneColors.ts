@@ -5,7 +5,6 @@ export const sceneColors = {
   reserved: "var(--token-warning)",
   selected: "var(--token-link)",
   invalid: "var(--token-danger)",
-  source: "var(--muted-foreground)",
   floor: "var(--scene-floor)",
   floorSide: "var(--scene-floor-side)",
   grid: "var(--scene-grid)",
@@ -15,7 +14,6 @@ export const sceneColors = {
   secondaryLabel: "var(--muted-foreground)",
   labelSurface: "var(--card)",
   shade: "var(--scene-shade)",
-  unavailable: "var(--scene-unavailable)",
 } as const;
 
 /** Subtle solid faces preserve volume without competing with status outlines. */

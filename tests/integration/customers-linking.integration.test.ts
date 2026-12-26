@@ -1032,16 +1032,6 @@ describe("customer v2 linking model and backend", () => {
     const batchId = (batchWrite as { written: true; documentId: string })
       .documentId as Id<"finishedGoodsBatches">;
 
-    const palletWrite = allowed(
-      await actorA.mutation(workflow.createPallet, {
-        warehouseId: alpha,
-        productId,
-        requestId: "rev-pallet-1",
-      }),
-    );
-    const palletId = (palletWrite as { written: true; documentId: string })
-      .documentId as Id<"finishedGoodsPallets">;
-
     allowed(
       await actorA.mutation(fgSummaryMaint.prepare, { warehouseId: alpha }),
     );
@@ -1131,12 +1121,6 @@ describe("customer v2 linking model and backend", () => {
     expect(gotProduct).toMatchObject({ customerReference: "PART-REF-42" });
     expect(gotProduct).not.toHaveProperty("customerId");
     expect(gotProduct).not.toHaveProperty("customerLinkSource");
-
-    const gotPallet = allowed(
-      await whOnly.query(workflow.getPallet, { warehouseId: alpha, palletId }),
-    );
-    expect(gotPallet?.product).not.toHaveProperty("customerId");
-    expect(gotPallet?.product).not.toHaveProperty("customerLinkSource");
 
     const foundSku = allowed(
       await whOnly.query(fgCatalogue.findSku, {

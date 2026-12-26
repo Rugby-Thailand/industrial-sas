@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
 import type { DataModel } from "../../convex/schema";
-import { resolveLocationCode } from "../../convex/finishedGoods/scanning";
+import { resolve as resolveLocation } from "../../convex/finishedGoods/jobScanLocations";
 import { detail } from "../../convex/storageLayouts/locationCatalogue";
 import { apply } from "../../convex/storageLayouts/plans";
 import {
@@ -112,7 +112,7 @@ describe("storage positions are tenant and warehouse confined", () => {
 
     const code = "ISOLATED-F01-Z01-P-12";
     const lookup = (org: "a" | "b", warehouseId: string, asked = code) =>
-      callAs(world, org, resolveLocationCode, { warehouseId, code: asked });
+      callAs(world, org, resolveLocation, { warehouseId, code: asked });
     expect(value(await lookup("a", world.warehouses.alphaA))).toMatchObject({
       ok: true,
     });

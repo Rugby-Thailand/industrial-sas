@@ -44,11 +44,9 @@ function mergePart(form: ProductDraft, latest: ProductDraft) {
 
 export function ProductScreen({
   productId,
-  resumePalletId,
   requestedWarehouseId,
 }: {
   productId: string;
-  resumePalletId?: string;
   requestedWarehouseId?: string;
 }) {
   const draftScope = useDraftKey("fg-product");
@@ -60,7 +58,6 @@ export function ProductScreen({
           draftScope={draftScope}
           activeWarehouseId={activeWarehouseId}
           productId={productId}
-          {...(resumePalletId ? { resumePalletId } : {})}
           {...(requestedWarehouseId ? { requestedWarehouseId } : {})}
         />
       )}
@@ -72,13 +69,11 @@ function ProductWarehouseView({
   draftScope,
   activeWarehouseId,
   productId,
-  resumePalletId,
   requestedWarehouseId,
 }: {
   draftScope: string;
   activeWarehouseId: string;
   productId: string;
-  resumePalletId?: string;
   requestedWarehouseId?: string;
 }) {
   const { warehouseId, crossWarehouseId } = useEffectiveWarehouse(
@@ -92,7 +87,6 @@ function ProductWarehouseView({
       warehouseId={warehouseId}
       productId={productId}
       {...(crossWarehouseId ? { crossWarehouseId } : {})}
-      {...(resumePalletId ? { resumePalletId } : {})}
     />
   );
 }
@@ -102,22 +96,14 @@ function ProductLoader({
   warehouseId,
   crossWarehouseId,
   productId,
-  resumePalletId,
 }: {
   draftScope: string;
   warehouseId: string;
   crossWarehouseId?: string;
   productId: string;
-  resumePalletId?: string;
 }) {
   const result = useQuery(fgRefs.getProduct, { warehouseId, productId });
-  const resume = useQuery(
-    fgRefs.getPallet,
-    resumePalletId
-      ? { warehouseId, palletId: resumePalletId, includeMoveHistory: false }
-      : "skip",
-  );
-  if (!result || (resumePalletId && !resume)) return <Loading />;
+  if (!result) return <Loading />;
   if (!result.ok) {
     return (
       <LedgerPanelStatus
@@ -126,36 +112,13 @@ function ProductLoader({
     );
   }
   if (!result.value) return <Missing />;
-  if (resumePalletId) {
-    if (!resume) return <Loading />;
-    if (!resume.ok) {
-      return (
-        <LedgerPanelStatus
-          state={{ kind: "DENIED", requestId: resume.requestId }}
-        />
-      );
-    }
-    if (
-      !resume.value ||
-      resume.value.pallet.productId !== productId ||
-      resume.value.pallet.warehouseId !== warehouseId ||
-      !["AWAITING_MEASUREMENT", "AWAITING_PLACEMENT"].includes(
-        resume.value.pallet.status,
-      )
-    ) {
-      return <Missing />;
-    }
-  }
   return (
-    <Fragment
-      key={`${draftScope}:${warehouseId}:${productId}:${resumePalletId ?? "new-pallet"}`}
-    >
+    <Fragment key={`${draftScope}:${warehouseId}:${productId}`}>
       <ProductForm
         draftScope={draftScope}
         warehouseId={warehouseId}
         {...(crossWarehouseId ? { crossWarehouseId } : {})}
         product={result.value}
-        {...(resumePalletId ? { resumePalletId } : {})}
         headingStatus={<Status value={result.value.status} />}
         renderConflict={(props) => <ProductDetailConflict {...props} />}
       />

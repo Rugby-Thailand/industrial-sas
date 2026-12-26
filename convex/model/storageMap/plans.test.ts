@@ -24,13 +24,14 @@ describe("which layouts a warehouse gets", () => {
   const keys = (site: Parameters<typeof plansFor>[0]) =>
     plansFor(site).map(({ key }) => key);
 
-  it("gives the factory its three buildings, never the samples", () => {
+  it("gives the factory its own buildings, never the samples", () => {
     expect(keys({ ...FACTORY_SITE, localSeed: false })).toEqual([
       "main-hall",
       "fg1",
       "pd",
+      "sb",
     ]);
-    expect(keys({ ...FACTORY_SITE, localSeed: true })).toHaveLength(3);
+    expect(keys({ ...FACTORY_SITE, localSeed: true })).toHaveLength(4);
   });
 
   it("gives any other warehouse or organization nothing", () => {
@@ -66,7 +67,7 @@ describe("the version of a layout", () => {
   it("stays the same until something in it changes", () => {
     for (const { key } of local)
       expect(rowsOf(key).revision, key).toBe(rowsOf(key).revision);
-    expect(new Set(local.map(({ key }) => rowsOf(key).revision)).size).toBe(5);
+    expect(new Set(local.map(({ key }) => rowsOf(key).revision)).size).toBe(6);
   });
 
   it("changes with a measured size, and not with the planned one", () => {

@@ -7,8 +7,8 @@
  *
  * 1. `trackFinishedGoodsWrites`: unit contributions and product summaries,
  *    warehouse totals, zone occupancy, daily history (stats and zone
- *    occupancy per business date), zone surfaces, the storage catalogue
- *    signal and the finished-goods change shards.
+ *    occupancy per business date), the storage catalogue signal and the
+ *    finished-goods change shards.
  * 2. `trackSearchIndexWrites`: job-scan, building-name and location search
  *    rows. It runs second because it follows the layout generation the first
  *    flush advanced; overflow is scheduled for re-indexing.
@@ -29,7 +29,7 @@ export const inventoryWriter: TenantWriteOwner = ({
   scheduler,
   timezone,
 }) => {
-  const summary = trackFinishedGoodsWrites(db, scheduler, timezone);
+  const summary = trackFinishedGoodsWrites(db, timezone);
   // Search derives from the summary-tracked view, but its own derived rows
   // go to the untracked database.
   const search = trackSearchIndexWrites(summary.db, db, orgId, scheduler);

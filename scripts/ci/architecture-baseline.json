@@ -1,9 +1,8 @@
 {
   "longFiles": {
     "convex/customers/linking.ts": 1166,
-    "convex/finishedGoods/catalogue.ts": 1048,
+    "convex/finishedGoods/catalogue.ts": 1047,
     "convex/finishedGoods/jobScans.ts": 1622,
-    "convex/finishedGoods/workflow.ts": 3171,
     "convex/hr/leave.ts": 1231,
     "convex/hr/periods.ts": 1176,
     "convex/hr/review.ts": 1079,
@@ -17,10 +16,7 @@
     "convex/procurement/orders.ts": 2329,
     "convex/procurement/receipts.ts": 1056,
     "src/components/navigation/NavigationGuardProvider.tsx": 1351,
-    "src/features/finishedGoods/MoveScreen.tsx": 1099,
-    "src/features/finishedGoods/PackingScreen.tsx": 1409,
-    "src/features/finishedGoods/PalletScene.tsx": 1183,
-    "src/features/finishedGoods/PalletScreens.tsx": 1618,
+    "src/features/finishedGoods/PackingScreen.tsx": 1406,
     "src/features/finishedGoods/jobScan/JobScanRecords.tsx": 1066,
     "src/features/finishedGoods/jobScan/JobScanScreen.tsx": 1117,
     "src/features/finishedGoods/jobScan/LocationPicker.tsx": 1276,

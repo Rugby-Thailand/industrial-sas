@@ -108,8 +108,8 @@ describe("observability dimension allowlist", () => {
     ).toBe(
       `en.master-data.storage-layouts.${ROUTE_PLACEHOLDER}.floors.${ROUTE_PLACEHOLDER}`,
     );
-    expect(normalizeRoute("/en/finished-goods/packages/scan")).toBe(
-      "en.finished-goods.packages.scan",
+    expect(normalizeRoute("/en/finished-goods/scan/records")).toBe(
+      "en.finished-goods.scan.records",
     );
     expect(
       normalizeRoute("/th/master-data/customers/line/fixture-group-id"),

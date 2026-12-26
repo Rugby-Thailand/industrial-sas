@@ -64,7 +64,10 @@ describe("planning a shipment", () => {
     ).toBeVisible();
     fireEvent.click(button("Pallets: one more"));
     await screen.findByText("2 pallets · 80 pieces");
-    expect([...now.layer().filter!.pallets!].sort()).toEqual(["2", "3"]);
+    // The map hears about it right after the page shows it.
+    await waitFor(() =>
+      expect([...now.layer().filter!.pallets!].sort()).toEqual(["2", "3"]),
+    );
     expect(now.layer().route?.stops).toHaveLength(2);
     fireEvent.click(button("Save for later"));
     await waitFor(() => expect(now.page()).toBe("b1/todo"));

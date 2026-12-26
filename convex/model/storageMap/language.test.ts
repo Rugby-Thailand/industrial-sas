@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fg1ApprovedPlan } from "../storageLayout/fg1ApprovedPlan";
-import { pdApprovedPlan } from "../storageLayout/pdApprovedPlan";
+import { fitLoad, roomFor } from "../stock/fit";
 import { layoutChange, layoutProblems } from "./checks";
 import { compileLayout, LayoutError, type LayoutApi } from "./language";
 import { fg1 } from "./layouts/fg1";
@@ -9,9 +8,10 @@ import { mainHall } from "./layouts/mainHall";
 import { pd } from "./layouts/pd";
 import { sampleOdd } from "./layouts/sampleOdd";
 import { sampleRacks } from "./layouts/sampleRacks";
+import { sb } from "./layouts/sb";
 import { cornersOf, onFloorAt } from "./shape";
 
-const LAYOUTS = { fg1, pd, mainHall, sampleOdd, sampleRacks };
+const LAYOUTS = { fg1, pd, mainHall, sb, sampleOdd, sampleRacks };
 const compile = (define: (api: LayoutApi) => void) => compileLayout(define);
 const place = (layout: ReturnType<typeof compileLayout>, code: string) =>
   layout.places.find((p) => p.code === code)!;
@@ -33,29 +33,17 @@ describe("the layouts in code", () => {
       fg1: 15,
       pd: 198,
       mainHall: 486,
+      sb: 52,
       sampleOdd: 57,
       sampleRacks: 162,
     });
   });
 
-  it("draws FG1 and PD exactly as approved", () => {
-    for (const [define, cells] of [
-      [fg1, fg1ApprovedPlan().cells],
-      [pd, pdApprovedPlan().cells],
-    ] as const) {
-      const layout = compile(define);
-      expect(layout.places).toHaveLength(cells.length);
-      for (const cell of cells) {
-        const { x, y, w, d } = place(layout, cell.code);
-        expect([cell.code, x, y, w, d]).toEqual([
-          cell.code,
-          cell.xMm,
-          cell.yMm,
-          cell.widthMm,
-          cell.depthMm,
-        ]);
-      }
-    }
+  it.each(Object.entries(LAYOUTS))("%s has room everywhere", (_, define) => {
+    const full = compile(define).places.filter(
+      (at) => roomFor(fitLoad(at, at.load)) < 1,
+    );
+    expect(full.map(({ code }) => code)).toEqual([]);
   });
 
   it("asks for the eleven sizes of the main hall that nobody checked yet", () => {
@@ -122,6 +110,42 @@ describe("the layout language", () => {
       "R-02-1",
       "R-02-2",
     ]);
+  });
+
+  it("counts the slots of a rack the way its bays are counted", () => {
+    const rack = (step: 1 | -1) =>
+      compile(({ building, rack }) => {
+        building("A", { width: 10, depth: 5 });
+        rack("R", {
+          code: "R-L%b-%l-%s",
+          bay: 2.4,
+          bays: 2,
+          levels: 2,
+          slots: 2,
+          from: step > 0 ? 1 : 2,
+          step,
+        });
+      }).places.filter(({ level }) => level === 2);
+    expect(rack(1).map(({ code, bay, x }) => [code, bay, x])).toEqual([
+      ["R-L1-2-1", "R-L1/1", 0],
+      ["R-L1-2-2", "R-L1/2", 1200],
+      ["R-L2-2-1", "R-L2/1", 2400],
+      ["R-L2-2-2", "R-L2/2", 3600],
+    ]);
+    expect(rack(-1).map(({ code, x }) => [code, x])).toEqual([
+      ["R-L2-2-2", 0],
+      ["R-L2-2-1", 1200],
+      ["R-L1-2-2", 2400],
+      ["R-L1-2-1", 3600],
+    ]);
+  });
+
+  it("keeps the slots of one bay apart without a dash before the level", () => {
+    const { places } = compile(({ building, rack }) => {
+      building("A", { width: 10, depth: 5 });
+      rack("R", { code: "R%b.%l%s", bays: 1, levels: 1, slots: 2 });
+    });
+    expect(new Set(places.map(({ bay }) => bay)).size).toBe(2);
   });
 
   it("knows the floor of an odd shape", () => {

@@ -27,8 +27,8 @@ describe("resolveWriteError", () => {
     expect(goods).toContain("actual outside dimensions");
     expect(packing).not.toBe(goods);
     expect(
-      unitCopy(resolveWriteError("MEASUREMENTS_REQUIRED", en), "BOX"),
-    ).toContain("box length");
+      unitCopy(resolveWriteError("LOCATION_OCCUPIED", en), "BOX"),
+    ).toContain("reserved or stored boxes");
   });
 
   it("resolves specific errors from the real English and Thai catalogues", () => {
@@ -38,10 +38,6 @@ describe("resolveWriteError", () => {
     expect(resolveWriteError("DUPLICATE_KEY", th)).toContain(
       "รหัสสินค้านี้มีแล้ว",
     );
-    expect(resolveWriteError("STACK_SUPPORT_MOVING", en)).toContain(
-      "active move",
-    );
-    expect(resolveWriteError("STACK_SUPPORT_MOVING", th)).toContain("งานย้าย");
   });
 
   it.each([
@@ -56,14 +52,9 @@ describe("resolveWriteError", () => {
       const codes = [
         "PRODUCT_ALREADY_ACTIVE",
         "PRODUCT_DRAFT",
-        "LOCATION_GEOMETRY_UNKNOWN",
-        "LOCATION_ONLY_ACTION_UNAVAILABLE",
         "SCAN_GROUP_SIZE_INVALID",
-        "STACK_SETTINGS_STALE",
         "PLACE_CLOSED",
         "PLACE_BEING_COUNTED",
-        "PALLET_ON_HOLD",
-        "PALLET_BOOKED",
       ];
       const generic = resolveWriteError("NOT_A_REAL_CODE", catalogue);
       const messages = codes.map((code) => resolveWriteError(code, catalogue));

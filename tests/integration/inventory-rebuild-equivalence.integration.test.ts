@@ -67,13 +67,14 @@ it("rebuilds the same summary after seeded packing writes and duplicate command 
       productId: w.productId,
       requestId: `equivalence-packing-${n}`,
       totalQuantity: packages.reduce((sum, row) => sum + row.quantity, 0),
+      storageFormat: "BOX" as const,
       packages,
     };
     expect(
-      await actor.mutation(api.finishedGoods.workflow.createPacking, args),
+      await actor.mutation(api.finishedGoods.batches.commitBatch, args),
     ).toMatchObject({ ok: true, value: { written: true, replayed: false } });
     expect(
-      await actor.mutation(api.finishedGoods.workflow.createPacking, args),
+      await actor.mutation(api.finishedGoods.batches.commitBatch, args),
     ).toMatchObject({ ok: true, value: { written: true, replayed: true } });
   }
   const incremental = await read();

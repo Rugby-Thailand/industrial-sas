@@ -6,7 +6,7 @@ import { TenantDbError, type TenantDocumentAccess } from "./tenantDb";
 /**
  * Derived per-zone occupancy.
  *
- * Readers (recommendations, the storage map, the dashboard) otherwise
+ * Readers (the storage map, the dashboard, the list of locations) otherwise
  * read every held placement and its pallet for every zone on every execution
  * and re-run. Tracked finished-goods mutations keep these rows exact inside
  * their own transaction; a resumable backfill fills existing zones; readers
@@ -63,33 +63,32 @@ type ZoneOccupancyEntries = Doc<"storageZoneOccupancyEntries">;
 type StoredPallet = ZoneOccupancyEntries["pallets"][number];
 /**
  * The pallet fields occupancy readers use. Everything else stays on the
- * pallet. `activeMove`/`stackedPalletIds` absent: unknown, query them.
+ * pallet. `activeMove` absent: unknown, query it.
  */
 export type OccupancyPallet = Omit<
   StoredPallet,
-  "warehouseId" | "stackUnknown" | "activeMove"
+  "warehouseId" | "stackUnknown" | "activeMove" | "stackedPalletIds"
 > & { warehouseId: Id<"warehouses">; activeMove?: boolean };
 /** Its active move: planned, or already picked up. */
 type MoveState = NonNullable<StoredPallet["moveState"]>;
 
 /**
- * Stored form: the row's warehouse, no active move and no stacked pallets are
- * left implicit (the common case), and unknown stack facts are marked.
+ * Stored form: the row's warehouse and no active move are left implicit (the
+ * common case), and an unknown move is marked.
  */
 function storedPallet(
   facts: OccupancyPallet,
   warehouseId: string,
 ): StoredPallet {
-  const { warehouseId: own, activeMove, stackedPalletIds, ...rest } = facts;
+  const { warehouseId: own, activeMove, ...rest } = facts;
   return {
     ...rest,
     ...(own === warehouseId ? {} : { warehouseId: own }),
-    ...(activeMove === undefined || stackedPalletIds === undefined
+    ...(activeMove === undefined
       ? { stackUnknown: true }
-      : {
-          ...(activeMove ? { activeMove: true as const } : {}),
-          ...(stackedPalletIds.length ? { stackedPalletIds } : {}),
-        }),
+      : activeMove
+        ? { activeMove }
+        : {}),
   };
 }
 function occupancyPallet(
@@ -98,15 +97,11 @@ function occupancyPallet(
 ): OccupancyPallet {
   const { warehouseId, stackUnknown, activeMove, stackedPalletIds, ...rest } =
     stored;
+  void stackedPalletIds;
   return {
     ...rest,
     warehouseId: warehouseId ?? row.warehouseId,
-    ...(stackUnknown
-      ? {}
-      : {
-          activeMove: activeMove === true,
-          stackedPalletIds: stackedPalletIds ?? [],
-        }),
+    ...(stackUnknown ? {} : { activeMove: activeMove === true }),
   };
 }
 const occupancyPallets = (row: ZoneOccupancyEntries) =>
@@ -155,79 +150,48 @@ export function palletFacts(pallet: Pallet): OccupancyPallet {
   };
 }
 
-/** Stack supports one pallet per level; more is malformed: leave it unknown. */
-const MAX_STACK_FACT_CHILDREN = 50;
 /**
- * Pallets one mutation computes stack facts for when it rebuilds a zone that
- * had no rows. Beyond it the facts stay unknown and readers query them, so a
- * write never pays four index ranges per pallet of a dense zone.
+ * Pallets one mutation looks up moves for when it rebuilds a zone that had no
+ * rows. Beyond it they stay unknown and readers query them, so a write never
+ * pays two index ranges per pallet of a dense zone.
  */
-const STACK_FACTS_PER_REBUILD = 50;
+const MOVES_PER_REBUILD = 50;
 
 /**
- * What stack validation asks of a support pallet besides its own fields:
- * whether it has an active move, and which pallets its held placements carry
- * (by_orgId_supportPalletId_status, creation order). Recommendations read
- * these here instead of four index ranges per supporting pallet; mutations
- * still query them. Maintained with the pallet's facts: move writes touch
- * their pallet, and placement writes touch the pallet they rest on.
+ * Whether a pallet has an active move, so a reader does not ask two index
+ * ranges per pallet; mutations still query it. Maintained with the pallet's
+ * facts: move writes touch their pallet.
  */
-async function stackFacts(
+async function moveFacts(
   db: Pick<TenantDocumentAccess, "byIndex">,
   palletId: string,
-): Promise<
-  Pick<OccupancyPallet, "activeMove" | "stackedPalletIds" | "moveState">
-> {
-  const [moves, children] = await Promise.all([
-    Promise.all(
-      (["RESERVED", "IN_TRANSIT"] as const).map((status) =>
-        db
-          .byIndex<Doc<"finishedGoodsMoves">>(
-            "finishedGoodsMoves",
-            "by_orgId_palletId_status",
-            [
-              { field: "palletId", value: palletId },
-              { field: "status", value: status },
-            ],
-          )
-          .first(),
-      ),
+): Promise<Pick<OccupancyPallet, "activeMove" | "moveState">> {
+  const [planned, moving] = await Promise.all(
+    (["RESERVED", "IN_TRANSIT"] as const).map((status) =>
+      db
+        .byIndex<Doc<"finishedGoodsMoves">>(
+          "finishedGoodsMoves",
+          "by_orgId_palletId_status",
+          [
+            { field: "palletId", value: palletId },
+            { field: "status", value: status },
+          ],
+        )
+        .first(),
     ),
-    Promise.all(
-      HELD.map((status) =>
-        db
-          .byIndex<Placement>(
-            "finishedGoodsPlacements",
-            "by_orgId_supportPalletId_status",
-            [
-              { field: "supportPalletId", value: palletId },
-              { field: "status", value: status },
-            ],
-          )
-          .take(MAX_STACK_FACT_CHILDREN + 1),
-      ),
-    ),
-  ]);
-  const held = children.flat();
-  const moveState: MoveState | undefined = moves[1]
+  );
+  const moveState: MoveState | undefined = moving
     ? "MOVING"
-    : moves[0]
+    : planned
       ? "PLANNED"
       : undefined;
   return {
     activeMove: moveState !== undefined,
     ...(moveState === undefined ? {} : { moveState }),
-    ...(held.length > MAX_STACK_FACT_CHILDREN
-      ? {}
-      : {
-          stackedPalletIds: held
-            .sort((a, b) => a._creationTime - b._creationTime)
-            .map((p) => p.palletId),
-        }),
   };
 }
-async function palletWithStackFacts(db: TenantDocumentAccess, pallet: Pallet) {
-  return { ...palletFacts(pallet), ...(await stackFacts(db, pallet._id)) };
+async function palletWithMove(db: TenantDocumentAccess, pallet: Pallet) {
+  return { ...palletFacts(pallet), ...(await moveFacts(db, pallet._id)) };
 }
 
 const present = <T extends Record<string, unknown>>(fields: T) =>
@@ -236,7 +200,7 @@ const present = <T extends Record<string, unknown>>(fields: T) =>
   ) as T;
 
 /** The reader projection of a placement document (see HeldPlacement). */
-export function heldPlacement(p: Placement | HeldPlacement): HeldPlacement {
+function heldPlacement(p: Placement | HeldPlacement): HeldPlacement {
   const base = {
     _id: p._id,
     _creationTime: p._creationTime,
@@ -373,7 +337,7 @@ async function rowsOf(db: TenantDocumentAccess, zoneId: string) {
  * Key-order-independent serialization: stored documents reorder fields.
  * Compare field values only, so an unchanged row is not rewritten.
  */
-export const canonical = (value: unknown): string =>
+const canonical = (value: unknown): string =>
   Array.isArray(value)
     ? `[${value.map(canonical).join(",")}]`
     : value !== null && typeof value === "object"
@@ -485,8 +449,8 @@ async function factsFor(
   db: TenantDocumentAccess,
   held: Held,
   known: ReadonlyMap<string, OccupancyPallet> = new Map(),
-  /** Pallets that may get stack facts (Infinity in the backfill). */
-  stackLimit = STACK_FACTS_PER_REBUILD,
+  /** Pallets whose moves may be looked up (Infinity in the backfill). */
+  moveLimit = MOVES_PER_REBUILD,
 ) {
   const facts = new Map(known);
   // Overflowed zones keep no entries, so their pallet facts would be discarded.
@@ -494,16 +458,14 @@ async function factsFor(
   const missing = [
     ...new Set(held.placements.map((p) => p.palletId as string)),
   ].filter((id) => !facts.has(id));
-  const withStack = missing.length <= stackLimit;
+  const withMoves = missing.length <= moveLimit;
   await Promise.all(
     missing.map(async (id) => {
       const pallet = await db.get<Pallet>("finishedGoodsPallets", id);
       if (pallet)
         facts.set(
           id,
-          withStack
-            ? await palletWithStackFacts(db, pallet)
-            : palletFacts(pallet),
+          withMoves ? await palletWithMove(db, pallet) : palletFacts(pallet),
         );
     }),
   );
@@ -522,12 +484,12 @@ export async function rebuildZoneOccupancy(
   const facts = await factsFor(db, held, new Map(), Infinity);
   await write(db, zone, held, facts, await rowsOf(db, zone._id));
   // An overflowed zone may have read up to cap+1 rows per status. Each
-  // pallet's stack facts take four index ranges: count them as documents so
-  // a page of dense zones stays far below the range limit too.
+  // pallet's move takes two index ranges: count them as documents so a page of
+  // dense zones stays far below the range limit too.
   const placements = held.complete
     ? held.placements.length
     : HELD.length * (MAX_ZONE_OCCUPANCY_ENTRIES + 1);
-  return placements + facts.size * 5 + 2;
+  return placements + facts.size * 3 + 2;
 }
 
 /** Overflowed zones of a warehouse, for the bounded hourly re-check. */
@@ -586,8 +548,7 @@ export async function refreshZoneOccupancy(
         ),
       ),
     ]);
-    if (pallet)
-      changedPallets.set(palletId, await palletWithStackFacts(db, pallet));
+    if (pallet) changedPallets.set(palletId, await palletWithMove(db, pallet));
     for (const hold of holds.flat()) {
       placementIds.add(hold._id);
       zones.add(hold.zoneId);
@@ -687,7 +648,7 @@ async function flagReadiness(
  * since the backfill means writes ran that did not maintain these rows (for
  * example a rollback followed by a roll-forward).
  */
-export async function legacyWriterGeneration(
+async function legacyWriterGeneration(
   db: Pick<TenantDocumentAccess, "byIndex">,
   warehouseId: string,
 ) {
@@ -714,7 +675,7 @@ export async function zoneOccupancyReady(
 }
 
 /** The readiness row says zone-scoped readers may use the rows. */
-export function zoneRowsTrusted(
+function zoneRowsTrusted(
   row: Readiness | null,
   legacyGeneration: number,
 ): row is Readiness {
@@ -724,14 +685,6 @@ export function zoneRowsTrusted(
     row.version === ZONE_OCCUPANCY_VERSION &&
     (row.summaryGeneration ?? 0) === legacyGeneration
   );
-}
-
-/** The warehouse's occupancy readiness row (null before any backfill). */
-export async function zoneOccupancyReadiness(
-  db: Pick<TenantDocumentAccess, "byIndex">,
-  warehouseId: string,
-) {
-  return readinessRow(db, warehouseId);
 }
 
 /**
@@ -784,24 +737,4 @@ export async function zoneOccupancyEntries(
       occupancyPallets(row).map((pallet) => [pallet._id as string, pallet]),
     ),
   };
-}
-
-/**
- * A zone's unmeasured held-placement count from its small summary row, or
- * null to count it from the placements. Both rows of a zone are written
- * together (`write`), so this equals the entries' LOCATION_ONLY count.
- */
-export async function zoneUnmeasuredCount(
-  db: Pick<TenantDocumentAccess, "byIndex">,
-  zoneId: Id<"storageZones"> | string,
-): Promise<number | null> {
-  const row = await db
-    .byIndex<ZoneOccupancySummary>("storageZoneOccupancy", "by_orgId_zoneId", [
-      { field: "zoneId", value: zoneId },
-    ])
-    .unique();
-  // As for entries: a ready warehouse has rows for every zone holding anything.
-  if (!row) return 0;
-  if (row.version !== ZONE_OCCUPANCY_VERSION || !row.complete) return null;
-  return row.unmeasured;
 }

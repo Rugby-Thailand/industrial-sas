@@ -14,7 +14,7 @@ import { createServer } from "vite";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const [task = "actions", folder] = process.argv.slice(2);
-const BUILDINGS = ["hall", "fg1", "pd", "racks", "odd", "big"];
+const BUILDINGS = ["hall", "fg1", "pd", "sb", "racks", "odd", "big"];
 const SIZES = [
   { width: 1440, height: 900 },
   { width: 390, height: 844, touch: true },

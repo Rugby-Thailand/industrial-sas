@@ -34,6 +34,7 @@ async function catalogueTableOn(viewport: "phone" | "desktop") {
       allProducts={products}
       allPallets={[]}
       canManage
+      canMove
     />,
     { locale: "en" },
   );
