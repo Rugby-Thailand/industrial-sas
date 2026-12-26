@@ -51,7 +51,7 @@ test("Phase1 company profile and bank accounts persist and dirty header Back pro
 }, info) => {
   const name = `Local company ${randomUUID().slice(0, 8)}`;
   await page.goto("/en/hr/today?origin=company-e2e#origin");
-  await page.getByRole("heading", { name: "My day", exact: true }).waitFor();
+  await page.getByTestId("hr-today").waitFor();
   // A real app link records header-Back provenance. page.goto is a direct
   // entry with no referrer, so a hub correctly has no synthetic Back button.
   await openSettingsLink(page);
@@ -168,7 +168,7 @@ test("Phase1 branch save persists and completion consumes modal history", async 
   const name = `E2E branch ${randomUUID().slice(0, 8)}`;
   const apiOrigin = "/en/hr/today?origin=branch-e2e#origin";
   await page.goto(apiOrigin);
-  await page.getByRole("heading", { name: "My day", exact: true }).waitFor();
+  await page.getByTestId("hr-today").waitFor();
   await page.goto("/en/hr/settings?section=branches#branches");
   const api = await convexAs(page);
   const existing = (await api.query("hr/org:listBranches")).value.items;
@@ -220,7 +220,7 @@ test("Phase1 branch Cancel then next Back and nested dirty dismissal preserve or
   page,
 }) => {
   await page.goto("/en/hr/today?origin=branch-cancel#origin");
-  await page.getByRole("heading", { name: "My day", exact: true }).waitFor();
+  await page.getByTestId("hr-today").waitFor();
   await page.goto("/en/hr/settings?section=branches#cancel");
   await page.getByRole("button", { name: "Add branch", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Add branch", exact: true });

@@ -82,6 +82,27 @@ export const requestSpans = (
   return resolved.ok ? resolved.value.spans : [];
 };
 
+/**
+ * When somebody's day is expected to end: the planned end or the end of
+ * approved overtime, whichever is later. Undefined when neither exists.
+ */
+export async function dayEnd(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  date: IsoDate,
+  { plan }: { readonly plan: DayPlan },
+  clock: OrgClock,
+): Promise<number | undefined> {
+  const overtime = await overtimeRequests(ctx, employee._id, date, date);
+  const ends = [
+    ...(plan.kind === "SCHEDULED" ? [plan.endAt] : []),
+    ...overtime.flatMap((request) =>
+      requestSpans(request, clock.offset).map((span) => span.endAt),
+    ),
+  ];
+  return ends.length === 0 ? undefined : Math.max(...ends);
+}
+
 /** Department, position and level as the rules name excluded groups. */
 export const overtimeGroupKeys = (employee: Employee): readonly string[] => [
   ...(employee.departmentId ? [`department:${employee.departmentId}`] : []),

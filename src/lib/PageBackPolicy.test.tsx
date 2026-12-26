@@ -25,7 +25,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => router,
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
-  useHrAccess: () => ({ status: "LOADING" }),
+  useHrAccess: () => ({ status: "LOADING", permissions: [] }),
   useHrCan: () => false,
 }));
 vi.mock("next/navigation", () => ({

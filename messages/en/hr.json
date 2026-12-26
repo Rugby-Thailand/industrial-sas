@@ -90,7 +90,6 @@
     },
     "today": {
       "title": "My day",
-      "summary": "Clock in and out and see your planned shift.",
       "timezoneUnsupported": "The organization timezone is not supported",
       "notLinked": "Your account is not linked to an employee record",
       "notLinkedHint": "HR must link your account to your employee record before you can clock in.",
@@ -104,30 +103,20 @@
         "UNRESOLVED_OPEN": "Earlier day unresolved",
         "OUTSIDE_EMPLOYMENT": "Outside employment"
       },
-      "planned": "Planned shift",
-      "site": "Workplace",
       "clockIn": "Clock in",
-      "confirmShortClockOut": "You clocked in less than a minute ago. Record your departure now?",
       "clockOut": "Clock out",
       "submitting": "Saving…",
-      "clockInLabel": "Clock-in",
-      "clockOutLabel": "Clock-out",
-      "dayDetail": "View this day",
-      "requests": "My correction requests",
-      "allRequests": "View all",
-      "noRequests": "No correction requests yet",
       "savedIn": "Clocked in at {time}",
       "savedOut": "Clocked out at {time}",
-      "viewHistory": "View time history",
-      "openDay": "{date}: clocked in at {time} with no clock-out",
-      "openDayHint": "Request a correction for the missing departure. A later arrival is recorded on its own day.",
-      "openDayPendingHint": "Your earlier correction is waiting for review. The original arrival is preserved.",
+      "openDay": "{date}: in at {time} with no clock-out",
       "requestCorrection": "Request a correction",
-      "outsideEmployment": "Today is outside your employment dates, so you cannot clock in.",
-      "nonworkingHint": "No shift today. Clocking in sends the day for review as unplanned work.",
-      "doneHint": "Today's attendance is complete.",
-      "notRecorded": "Not recorded yet",
-      "recoveredEarlier": "Recovered the clock for {date}. Today still needs its own clock."
+      "nonworkingHint": "No shift today. If you clock in, your lead reviews it.",
+      "recoveredEarlier": "Recovered the clock for {date}. Today still needs its own clock.",
+      "clock": "Clock",
+      "early": "The day ends at {time}. Clock out now?",
+      "justIn": "You have just clocked in. Clock out now?",
+      "stay": "Not yet",
+      "openDayPending": "Fix requested"
     },
     "history": {
       "title": "Attendance history",
@@ -955,8 +944,6 @@
       "clear": "Show all days"
     },
     "shortcuts": {
-      "homeTitle": "Shortcuts",
-      "customize": "Customize shortcuts",
       "title": "Customize shortcuts",
       "summary": "Choose which menus appear on Today and arrange their order.",
       "notLinked": "Link an employee profile to customize shortcuts.",
@@ -1268,24 +1255,6 @@
       "effective": "Certified time",
       "disposition": "Disposition",
       "originalUnknown": "Not captured in this older version"
-    },
-    "homeUpdates": {
-      "title": "Your updates",
-      "notifications": "Notifications",
-      "unread": "{count, plural, one {# unread notification} other {# unread notifications}}",
-      "unreadMore": "{count, plural, other {# + unread notifications}}",
-      "leave": "Leave balance",
-      "announcements": "Pinned announcements",
-      "payslips": "Latest payslip",
-      "view": "View {section}",
-      "unavailable": "This update is unavailable. Open the page for details.",
-      "policyGate": "HR must activate the company policy before this workflow is available.",
-      "leaveSetup": "HR must prepare your leave balance. Open Leave for the next step.",
-      "annualDays": "{days} annual leave days available",
-      "noPinned": "No pinned announcements.",
-      "statementPeriod": "Statement period: {from}–{to}",
-      "noPayslips": "No current payslip in the latest page. Open Payslips to browse all periods.",
-      "verificationHint": "Verify your identity on Payslips to view amounts or download the document."
     },
     "payslips": {
       "title": "Payslips",
@@ -2035,6 +2004,69 @@
       },
       "wholeMonth": "{name}",
       "dates": "{name}"
+    },
+    "waiting": {
+      "title": "Waiting for you",
+      "loading": "Loading what waits for you",
+      "failed": "Some of it did not load",
+      "retry": "Try again",
+      "nothing": "Nothing is waiting for you",
+      "others": "{count, plural, one {# more} other {# more}}",
+      "othersMore": "{count, plural, other {#+ more}}",
+      "standIn": "You also approve for {name}",
+      "until": "Until {date}",
+      "monthEnd": "Close {month}",
+      "monthEnds": "Close the month",
+      "places": "{count, plural, one {# workplace} other {# workplaces}} not closed",
+      "closing": "Closing",
+      "notClosed": "Not closed yet",
+      "ends": "Ends {date}",
+      "ready": "Ready to close",
+      "left": "{left} of {total} people left",
+      "due": {
+        "PROBATION": "Probation ends {date}",
+        "RETIREMENT": "Retirement age {date}",
+        "SOCIAL_SECURITY": "Social security age {date}"
+      },
+      "expires": "{title} ends {date}",
+      "expired": "{title} ended {date}",
+      "team": "Your team today",
+      "everybody": "Everybody today",
+      "people": "{count, plural, one {# person} other {# people}}"
+    },
+    "week": {
+      "title": "Hours this week",
+      "hours": "{hours} h",
+      "none": "No hours yet this week",
+      "day": "{day} {hours} h",
+      "leave": "{day} on leave",
+      "problem": "{day} time missing"
+    },
+    "myRequests": {
+      "title": "Your requests",
+      "new": "New request",
+      "kinds": {
+        "LEAVE": "Leave",
+        "TIME_FIX": "Time fix",
+        "OVERTIME": "OT",
+        "OFFSITE": "Off-site",
+        "SHIFT_SWAP": "Swap shift",
+        "SHIFT_CHANGE": "Change shift",
+        "HOLIDAY_CHANGE": "Move holiday",
+        "EXPENSE": "Expense",
+        "ADVANCE": "Advance"
+      },
+      "status": {
+        "PENDING": "Waiting",
+        "APPROVED": "Approved",
+        "RETURNED": "Sent back",
+        "REJECTED": "Refused",
+        "WITHDRAWN": "Cancelled",
+        "CANCELLATION_REQUESTED": "Cancelling",
+        "CANCELLED": "Cancelled"
+      },
+      "with": "With {name}",
+      "withHr": "With HR"
     }
   }
 }

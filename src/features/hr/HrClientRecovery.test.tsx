@@ -170,7 +170,11 @@ it("a fresh clock-in after remount on the next day must record the new day", asy
   const fresh = await backend.query(hrRefs.today, {});
   const receipt = screen.getByTestId("hr-clock-saved").textContent;
   expect(state.clockIn.mock.calls[2]![0].requestId).not.toBe(oldId);
-  expect(receipt).toContain("13 October 2026");
+  expect(receipt).toContain("Clocked in at");
+  // The page is named after the day the receipt belongs to.
+  expect(
+    screen.getByRole("heading", { name: "Tue 13 Oct" }),
+  ).toBeInTheDocument();
   expect(answer).toMatchObject({
     ok: true,
     value: { written: true, businessDate: "2026-10-13", replayed: false },

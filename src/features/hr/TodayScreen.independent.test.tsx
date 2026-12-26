@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import type { ComponentProps, ReactNode } from "react";
@@ -636,10 +637,6 @@ it("clears an old employee clock only after loading resolves to a different link
 });
 
 it("asks before a clock-out in the first minute and preserves the open day if dismissed", async () => {
-  const confirm = vi
-    .spyOn(window, "confirm")
-    .mockReturnValueOnce(false)
-    .mockReturnValueOnce(true);
   const clockInAt = Date.now() - 40000;
   mocks.query.mockReturnValue({
     ok: true,
@@ -662,8 +659,19 @@ it("asks before a clock-out in the first minute and preserves the open day if di
   });
   render(<HrTodayScreen />);
   fireEvent.click(screen.getByTestId("hr-clock-action"));
-  expect(confirm).toHaveBeenCalledTimes(1);
+  const dialog = await screen.findByTestId("hr-clock-early");
+  expect(dialog).toHaveTextContent("justIn");
+  expect(mocks.clockOut).not.toHaveBeenCalled();
+  fireEvent.click(within(dialog).getByRole("button", { name: "stay" }));
+  await waitFor(() =>
+    expect(screen.queryByTestId("hr-clock-early")).not.toBeInTheDocument(),
+  );
   expect(mocks.clockOut).not.toHaveBeenCalled();
   fireEvent.click(screen.getByTestId("hr-clock-action"));
+  fireEvent.click(
+    within(await screen.findByTestId("hr-clock-early")).getByRole("button", {
+      name: "clockOut",
+    }),
+  );
   await waitFor(() => expect(mocks.clockOut).toHaveBeenCalledTimes(1));
 });

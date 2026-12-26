@@ -82,9 +82,7 @@ async function expectSelfService(page: Page) {
   await authCheckpoint(page, "after-local-role-change");
   await page.goto("/en/hr/today");
   await authCheckpoint(page, "after-self-navigation");
-  await expect(
-    page.getByRole("heading", { name: "My day", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByTestId("hr-today")).toBeVisible();
   await expect(page.getByTestId("hr-denied")).toHaveCount(0);
   const today = await (await convexAs(page)).query("hr/self:today");
   expect(today.ok).toBe(true);

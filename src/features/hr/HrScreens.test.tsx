@@ -29,6 +29,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("convex/react", async () => {
   const { getFunctionName: name } = await import("convex/server");
+  const client = { query: () => new Promise(() => undefined) };
   return {
     useQuery: (reference: Parameters<typeof name>[0], args: unknown) =>
       args === "skip" ? undefined : state.queries.get(name(reference)),
@@ -38,6 +39,8 @@ vi.mock("convex/react", async () => {
       return state.mutations.get(key);
     },
     useConvexAuth: () => ({ isLoading: false, isAuthenticated: true }),
+    // What is read once on opening; no answer here says anything about time.
+    useConvex: () => client,
   };
 });
 vi.mock("@/components/providers/HrAccessProvider", () => ({
@@ -190,9 +193,6 @@ describe("Today clock action (HR-020 – HR-023, A14)", () => {
     expect(await screen.findByTestId("hr-clock-saved")).toHaveTextContent(
       "Clocked in at 08:23",
     );
-    expect(
-      screen.getByRole("link", { name: "View time history" }),
-    ).toHaveAttribute("href", "/hr/time");
   });
 
   it("keeps the request ID after a lost response and reuses it on retry", async () => {
@@ -243,7 +243,17 @@ describe("Today clock action (HR-020 – HR-023, A14)", () => {
   });
 
   it("explains unlinked accounts and unresolved earlier days instead of offering a clock action", () => {
-    today({ state: "NOT_LINKED" });
+    const permissions = state.access.permissions;
+    today({ state: "NOT_LINKED", nextAction: "NONE" });
+    // Whoever looks after others needs no record; only the clock goes.
+    const lead = renderWithIntl(<HrTodayScreen />, {
+      hrWorkflow: "today",
+      locale: "en",
+    });
+    expect(screen.queryByTestId("hr-not-linked")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("hr-today-action")).not.toBeInTheDocument();
+    lead.unmount();
+    state.access.permissions = ["hr.self.access"];
     const view = renderWithIntl(<HrTodayScreen />, {
       hrWorkflow: "today",
       locale: "en",
@@ -251,6 +261,7 @@ describe("Today clock action (HR-020 – HR-023, A14)", () => {
     expect(screen.getByTestId("hr-not-linked")).toBeInTheDocument();
     expect(screen.queryByTestId("hr-clock-action")).not.toBeInTheDocument();
     view.unmount();
+    state.access.permissions = permissions;
     today({
       state: "UNRESOLVED_OPEN",
       nextAction: "NONE",

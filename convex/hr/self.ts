@@ -53,6 +53,7 @@ import {
   clockReplay,
   recordClock,
 } from "./clockRecord";
+import { dayEnd } from "./overtimeEntries";
 import { hrCorrectionStatus } from "./schema/attendance";
 import { closedEmployeeRows } from "./periodData";
 import { yearHolidays } from "./yearHolidays";
@@ -329,10 +330,8 @@ export const today = queryWithOrg({
       return { ...base, state: "INACTIVE" as const, employee: summary };
 
     const state = await selfState(ctx, employee, clock);
-    const current = state.kind === "CLOCKED_IN" ? state.day : state.day;
     const date =
       state.kind === "CLOCKED_IN" ? state.day.businessDate : state.date;
-    const corrections = await recentCorrections(ctx, employee, clock);
     return {
       ...base,
       state: state.kind,
@@ -340,8 +339,9 @@ export const today = queryWithOrg({
       businessDate: date,
       plan: planView(state.plan),
       ...definedFields({
-        clockInAt: current?.clockInAt,
-        clockOutAt: current?.clockOutAt,
+        clockInAt: state.day?.clockInAt,
+        clockOutAt: state.day?.clockOutAt,
+        expectedClockOutAt: await dayEnd(ctx, employee, date, state, clock),
       }),
       nextAction:
         state.kind === "CLOCKED_IN"
@@ -362,7 +362,7 @@ export const today = queryWithOrg({
               }
             : undefined,
       }),
-      corrections,
+      corrections: await recentCorrections(ctx, employee, clock),
     };
   },
 });

@@ -18,13 +18,16 @@ const WORKFLOWS = {
   today: {
     hr: [
       "today",
+      "waiting",
+      "week",
+      "myRequests",
+      "groups",
+      "dayLine",
+      "ring",
       "news",
-      "plan",
-      "holidays",
+      "leave",
       "status",
       "write",
-      "homeUpdates",
-      "shortcuts",
     ],
   },
   history: {

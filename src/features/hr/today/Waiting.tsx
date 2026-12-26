@@ -1,0 +1,114 @@
+"use client";
+
+import { CircleCheck, RotateCw } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { ListRow, RowList } from "@/components/ui/ListRow";
+import { Skeleton } from "@/components/ui/skeleton";
+
+import {
+  useOpenPeriods,
+  usePeopleDue,
+  useStandIns,
+  useUnconfirmedNotice,
+  type WaitingItem,
+} from "./useWaiting";
+
+/** People shown before the rest is asked for. */
+const FEW = 3;
+
+const row = ({ key, leading, title, facts, end, href }: WaitingItem) => (
+  <ListRow
+    key={key}
+    leading={leading}
+    title={title}
+    facts={facts}
+    value={end}
+    {...(href === undefined ? {} : { href })}
+  />
+);
+
+/**
+ * Everything that waits for the reader, a row each and only when there is
+ * something. Approvals and leavers whose access is still open join it once
+ * their pages exist.
+ */
+export function Waiting() {
+  const t = useTranslations("Hr.waiting");
+  const standIns = useStandIns();
+  const periods = useOpenPeriods();
+  const people = usePeopleDue();
+  const notice = useUnconfirmedNotice();
+  const [all, setAll] = useState(false);
+  const sources = [standIns, periods, people, notice];
+  const loading = sources.some((source) => source.loading);
+  const failed = sources.filter((source) => source.failed);
+  const rest = people.items.length - FEW;
+  const shown = all ? people.items : people.items.slice(0, FEW);
+  const rows = [...standIns.items, ...periods.items, ...shown, ...notice.items]
+    .length;
+  return (
+    <section aria-label={t("title")} className="space-y-1">
+      {rows > 0 ? (
+        <RowList flush>
+          {standIns.items.map(row)}
+          {periods.items.map(row)}
+          {shown.map(row)}
+          {rest > 0 && !all ? (
+            <li>
+              <Button
+                type="button"
+                variant="ghost"
+                className="-ml-2 text-link"
+                aria-expanded={false}
+                onClick={() => setAll(true)}
+              >
+                {t(people.more ? "othersMore" : "others", { count: rest })}
+              </Button>
+            </li>
+          ) : null}
+          {notice.items.map(row)}
+        </RowList>
+      ) : null}
+      {loading && rows === 0 ? (
+        <div role="status" className="space-y-3 py-2">
+          <span className="sr-only">{t("loading")}</span>
+          <Skeleton aria-hidden="true" className="h-10" />
+        </div>
+      ) : null}
+      {failed.length > 0 ? (
+        <p
+          role="status"
+          className="flex flex-wrap items-center gap-x-2 text-sm leading-6 text-muted"
+        >
+          {t("failed")}
+          <Button
+            type="button"
+            variant="ghost"
+            className="text-link"
+            onClick={() => {
+              for (const source of failed) source.refresh?.();
+            }}
+          >
+            <RotateCw aria-hidden="true" />
+            {t("retry")}
+          </Button>
+        </p>
+      ) : null}
+      {!loading && failed.length === 0 && rows === 0 ? (
+        <p className="flex items-center gap-2 py-2 text-sm leading-6 text-success">
+          <CircleCheck aria-hidden="true" className="size-5 shrink-0" />
+          {t("nothing")}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+/** For staff only what somebody asked of them, and nothing when nobody did. */
+export function StaffWaiting() {
+  const { items } = useStandIns();
+  return items.length === 0 ? null : <RowList flush>{items.map(row)}</RowList>;
+}

@@ -137,7 +137,7 @@ test("home quick menu and the Admin section offer Access to a member with access
   for (const href of badged) expect(tiles).toContain(href);
 
   await page.goto("/en/hr/today");
-  await page.getByRole("heading", { name: "My day", exact: true }).waitFor();
+  await page.getByTestId("hr-today").waitFor();
   const nav = await primaryNavigation(page);
   const admin = nav.getByRole("list", { name: "Administration", exact: true });
   await admin.getByRole("link", { name: "Access", exact: true }).click();

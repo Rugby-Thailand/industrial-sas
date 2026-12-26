@@ -1,0 +1,198 @@
+/**
+ * Everything one employee asked for, in one list. Time fixes, leave and the
+ * other requests keep records of their own; whoever sent them sees no
+ * difference.
+ */
+import { v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
+import { HR_PERMISSION } from "../lib/permissions";
+import {
+  queryWithOrg,
+  type TenantFunctionContext,
+} from "../lib/tenantFunctions";
+import {
+  linkedEmployee,
+  memberName,
+  orgClock,
+  type Employee,
+  type MemberNameCache,
+} from "./shared";
+
+type Request = Doc<"hrRequests">;
+type Leave = Doc<"hrLeaveRequests">;
+type Correction = Doc<"hrCorrectionRequests">;
+type Step = Request["steps"][number];
+
+const PAGE = 20;
+const MAX_ITEMS = 100;
+/** Names of approvers shown for one step; any of them may decide. */
+const MAX_NAMES = 2;
+
+/** Who decides next: names, or HR as a whole. */
+async function waitingFor(
+  ctx: TenantFunctionContext,
+  step: Step | undefined,
+  names: MemberNameCache,
+) {
+  if (step === undefined) return undefined;
+  if (step.lane === "HR") return { hr: true, names: [] };
+  const found = await Promise.all(
+    step.approverUserIds
+      .slice(0, MAX_NAMES)
+      .map((userId) => memberName(ctx, userId, names)),
+  );
+  return { hr: false, names: found.filter((name) => name !== null) };
+}
+
+/** What the last person to send it back or refuse it wrote. */
+const noteOf = (
+  status: string,
+  history: readonly { readonly action: string; readonly reason?: string }[],
+) =>
+  status === "RETURNED" || status === "REJECTED"
+    ? history.filter((entry) => entry.action === status).at(-1)?.reason
+    : undefined;
+
+const correctionItem = (row: Correction) => ({
+  source: "CORRECTION" as const,
+  id: row._id,
+  kind: "TIME_FIX" as const,
+  // A certified fix is an approved request to whoever sent it.
+  status: row.status === "CERTIFIED" ? ("APPROVED" as const) : row.status,
+  from: row.businessDate,
+  to: row.businessDate,
+  startAt: row.proposedStartAt,
+  endAt: row.proposedEndAt,
+  reason: row.reason,
+  note: row.status === "RETURNED" ? row.decisionReason : undefined,
+  submittedAt: row.submittedAt,
+  version: row.version,
+});
+
+async function leaveItem(
+  ctx: TenantFunctionContext,
+  row: Leave,
+  names: MemberNameCache,
+) {
+  return {
+    source: "LEAVE" as const,
+    id: row._id,
+    kind: "LEAVE" as const,
+    status: row.status,
+    from: row.from,
+    to: row.to,
+    leaveType: row.type,
+    days: row.days,
+    partial: row.partial,
+    reason: row.reason,
+    note: noteOf(row.status, row.history),
+    submittedAt: row.submittedAt,
+    version: row.version,
+    waitingFor:
+      row.status === "PENDING"
+        ? await waitingFor(ctx, row.steps?.[row.currentStep ?? 0], names)
+        : undefined,
+  };
+}
+
+async function requestItem(
+  ctx: TenantFunctionContext,
+  row: Request,
+  names: MemberNameCache,
+) {
+  const { details } = row;
+  const shift =
+    details.kind === "SHIFT_CHANGE"
+      ? await ctx.tenantDb.get<Doc<"hrShifts">>("hrShifts", details.shiftId)
+      : null;
+  const colleague =
+    details.kind === "SHIFT_SWAP"
+      ? await ctx.tenantDb.get<Employee>(
+          "hrEmployees",
+          details.colleagueEmployeeId,
+        )
+      : null;
+  return {
+    source: "REQUEST" as const,
+    id: row._id,
+    kind: row.kind,
+    number: row.number,
+    status: row.status,
+    from: row.fromDate,
+    to: row.toDate,
+    details,
+    shiftName: shift?.name,
+    colleagueName: colleague?.displayName,
+    attachmentIds: row.attachmentIds,
+    reason: row.reason,
+    note: noteOf(row.status, row.history),
+    submittedAt: row.submittedAt,
+    version: row.version,
+    waitingFor:
+      row.status === "PENDING"
+        ? await waitingFor(ctx, row.steps[row.currentStep], names)
+        : undefined,
+  };
+}
+
+/** The caller's own requests, the last one sent first. */
+export const list = queryWithOrg({
+  args: { limit: v.optional(v.number()) },
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.selfAccess,
+  target: { table: "hrRequests" },
+  handler: async (ctx, args) => {
+    const clock = orgClock(ctx);
+    if (clock === null)
+      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+    const employee = await linkedEmployee(ctx);
+    if (employee === null) return { ok: false as const, code: "HR_NOT_LINKED" };
+    const limit = Number.isInteger(args.limit)
+      ? Math.max(1, Math.min(MAX_ITEMS, args.limit!))
+      : PAGE;
+    const own = [{ field: "employeeId", value: employee._id }];
+    const [corrections, leave, requests] = await Promise.all([
+      // Fixes are kept by the day they are about, never far from their sending.
+      ctx.tenantDb
+        .byIndex<Correction>(
+          "hrCorrectionRequests",
+          "by_orgId_employeeId_businessDate",
+          own,
+        )
+        .take(limit + 1, "desc"),
+      ctx.tenantDb
+        .byIndex<Leave>(
+          "hrLeaveRequests",
+          "by_orgId_employeeId_submittedAt",
+          own,
+        )
+        .take(limit + 1, "desc"),
+      ctx.tenantDb
+        .byIndex<Request>("hrRequests", "by_orgId_employeeId_submittedAt", own)
+        .take(limit + 1, "desc"),
+    ]);
+    const rows = [
+      ...corrections.map((row) => ({ source: "CORRECTION" as const, row })),
+      ...leave.map((row) => ({ source: "LEAVE" as const, row })),
+      ...requests.map((row) => ({ source: "REQUEST" as const, row })),
+    ].sort((a, b) => b.row.submittedAt - a.row.submittedAt);
+    const names: MemberNameCache = new Map();
+    return {
+      ok: true as const,
+      today: clock.today,
+      timezone: clock.timezone,
+      items: await Promise.all(
+        rows
+          .slice(0, limit)
+          .map((entry) =>
+            entry.source === "CORRECTION"
+              ? correctionItem(entry.row)
+              : entry.source === "LEAVE"
+                ? leaveItem(ctx, entry.row, names)
+                : requestItem(ctx, entry.row, names),
+          ),
+      ),
+      complete: rows.length <= limit,
+    };
+  },
+});

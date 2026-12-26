@@ -161,6 +161,9 @@ const NEW_CODES = Object.keys(OPENED_BY);
 const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/announcements:audience": ["hr.announcements.manage"],
   "hr/announcements:progress": ["hr.announcements.manage"],
+  "hr/myRequests:list": ["hr.self.access"],
+  "hr/periodReadiness:open": ["hr.period.close"],
+  "hr/standIns:active": ["hr.self.access"],
   "hr/teamToday:groups": ["hr.team.review"],
   "hr/teamToday:page": ["hr.team.review"],
   "hr/teamToday:remind": ["hr.team.review"],

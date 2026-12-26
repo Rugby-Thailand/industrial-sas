@@ -995,7 +995,7 @@ describe("today", () => {
     });
   }
 
-  it("leads with the state, recorded times and next action, with the result beside the action", async () => {
+  it("leads with the recorded time and next action, with the result beside the action", async () => {
     today();
     mutation(hrRefs.clockOut).mockRejectedValue(new Error("Connection lost"));
     renderWithIntl(<HrTodayScreen />, { locale: "en" });
@@ -1003,11 +1003,11 @@ describe("today", () => {
     expect(screen.getByTestId("hr-today-state")).toHaveTextContent(
       "Clocked in",
     );
-    expect(screen.getByTestId("hr-today-in")).toHaveTextContent("08:23");
-    expect(screen.getByTestId("hr-today-out")).toHaveTextContent("--:--");
-    expect(follows(screen.getByTestId("hr-today-out"), action)).toBe(true);
-    // Secondary plan detail comes after the action, not before it.
-    expect(follows(action, screen.getByText("Planned shift"))).toBe(true);
+    expect(screen.getByTestId("hr-today-state")).toHaveTextContent("08:23");
+    // What waits comes after the action, not before it.
+    expect(
+      follows(action, screen.getByRole("region", { name: "Waiting for you" })),
+    ).toBe(true);
     fireEvent.click(action);
     const group = screen.getByTestId("hr-today-action");
     expect(

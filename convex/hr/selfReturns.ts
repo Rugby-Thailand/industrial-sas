@@ -161,6 +161,8 @@ export const todayReturns = v.union(
     plan,
     clockInAt: v.optional(v.number()),
     clockOutAt: v.optional(v.number()),
+    /** When this day's work ends; absent when nothing is planned. */
+    expectedClockOutAt: v.optional(v.number()),
     nextAction: v.union(
       v.literal("CLOCK_IN"),
       v.literal("CLOCK_OUT"),
