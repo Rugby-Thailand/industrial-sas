@@ -176,7 +176,8 @@ describe("SignsScreen", () => {
     answer(() => {
       world.board = structuredClone(world.board);
       const [alpha] = world.board.companies[0]!.customers.splice(0, 1);
-      world.board.others.push({ ...alpha!, colour: undefined, version: 4 });
+      const { customerId, name } = alpha!;
+      world.board.others.push({ customerId, name, version: 4 });
       return new Promise((resolve) => {
         reply = () => resolve(ok());
       });
