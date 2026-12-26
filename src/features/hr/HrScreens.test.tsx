@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getFunctionName } from "convex/server";
 
@@ -47,6 +41,10 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => state.access,
   useHrCan: (code: string) =>
     (state.access.permissions as string[]).includes(code),
+}));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...props }: { href: string; children: unknown }) => (
@@ -547,11 +545,11 @@ describe("own profile (HR-012)", () => {
   });
 
   it.each([
-    ["en", "Employee code", "Workplace"],
-    ["th", "รหัสพนักงาน", "สถานที่ทำงาน"],
+    ["en", "Employee code", "Position", "Workplace", "Forklift driver"],
+    ["th", "รหัสพนักงาน", "ตำแหน่ง", "สถานที่ทำงาน", "คนขับโฟล์คลิฟท์"],
   ] as const)(
-    "shows the employee code and full site once in the %s profile card",
-    (locale, codeLabel, siteLabel) => {
+    "shows each fact of my job once in %s",
+    (locale, codeLabel, positionLabel, siteLabel, position) => {
       state.queries.set(ref(hrRefs.profile), {
         ok: true,
         requestId: "q",
@@ -565,19 +563,22 @@ describe("own profile (HR-012)", () => {
             displayName: "Somchai Jaidee",
             status: "ACTIVE",
             site: { id: "w1", code: "HQ", name: "Head office" },
+            position: { name: "คนขับโฟล์คลิฟท์", nameEn: "Forklift driver" },
+            department: null,
+            supervisorName: null,
             employmentStartDate: "2026-01-05",
           },
         },
       });
+      window.history.replaceState({}, "", `/${locale}/hr/profile?view=details`);
       renderWithIntl(<HrProfileScreen />, { hrWorkflow: "profile", locale });
-      const card = screen.getByRole("region", { name: "Somchai Jaidee" });
-      expect(within(card).getAllByText(/EMP-001/)).toHaveLength(1);
-      expect(within(card).getAllByText(/Head office/)).toHaveLength(1);
-      // The remaining facts keep their labels and the complete site identity.
       const fact = (label: string) =>
-        within(card).getByText(label, { selector: "dt" }).nextElementSibling;
+        screen.getByText(label).closest("dt")!.nextElementSibling;
       expect(fact(codeLabel)).toHaveTextContent("EMP-001");
+      expect(fact(positionLabel)).toHaveTextContent(position);
       expect(fact(siteLabel)).toHaveTextContent("HQ · Head office");
+      expect(screen.getAllByText(/EMP-001/)).toHaveLength(1);
+      expect(screen.getAllByText(/Head office/)).toHaveLength(1);
     },
   );
 });

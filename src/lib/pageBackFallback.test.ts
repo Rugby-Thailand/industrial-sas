@@ -7,10 +7,8 @@ import {
 describe("audited module parent destinations", () => {
   it.each([
     "/hr/today",
-    "/hr/time",
     "/hr/profile",
     "/hr/settings",
-    "/hr/holidays",
     "/hr/employees",
     "/hr/review?tab=certified",
     "/hr/periods",
@@ -25,6 +23,10 @@ describe("audited module parent destinations", () => {
     ["/th/hr/requests/request-a?focus=decision", "/hr/requests"],
     ["/en/hr/periods/period-a?version=2", "/hr/periods"],
     ["/th/hr/time/2026-10-13", "/hr/time"],
+    ["/th/hr/time?month=2026-09", "/hr/profile"],
+    ["/en/hr/holidays", "/hr/profile"],
+    ["/th/hr/profile?view=details", "/hr/profile"],
+    ["/en/hr/profile?view=documents", "/hr/profile"],
     ["/en/hr/customize", "/hr/today"],
     ["/th/hr/settings?section=late", "/hr/settings"],
     ["/th/hr/settings?section=rest", "/hr/settings"],

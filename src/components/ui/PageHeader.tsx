@@ -12,6 +12,7 @@ export function PageHeader({
   title,
   helpText,
   meta,
+  leading,
   children,
   compact = false,
   breadcrumbs,
@@ -24,6 +25,8 @@ export function PageHeader({
   readonly helpText?: ReactNode;
   /** Short identifying facts under the title, such as a record code and status. */
   readonly meta?: ReactNode;
+  /** A picture before the title, such as the person the page is about. */
+  readonly leading?: ReactNode;
   readonly children?: ReactNode;
   /** Keep brief context beside a short page title, at 20 px, on narrow screens. */
   readonly compact?: boolean;
@@ -75,6 +78,7 @@ export function PageHeader({
                 pending={backPending}
               />
             ) : null}
+            {leading}
             <h1
               className={cn(
                 "min-w-0 font-semibold tracking-tight break-words text-text sm:text-2xl",

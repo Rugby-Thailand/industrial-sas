@@ -185,7 +185,11 @@ describe("History keeps its period and status filter across a day visit", () => 
   ] as const)(
     "History month and status -> Day -> native Back restores the %s view, and Forward returns to the day",
     async (locale, monthLabel, needsReview) => {
-      window.history.pushState({}, "", `/${locale}/hr/time?view=1#days`);
+      window.history.pushState(
+        {},
+        "",
+        `/${locale}/hr/time?view=1&from=2026-10-01&to=2026-10-15#days`,
+      );
       renderWithIntl(<App list={() => <HrHistoryScreen />} />, {
         locale,
         workspace: false,
@@ -248,7 +252,11 @@ describe("History keeps its period and status filter across a day visit", () => 
   );
 
   it("retains a cleared History date while editing without replacing the other bound", () => {
-    window.history.pushState({}, "", "/en/hr/time?source=audit#days");
+    window.history.pushState(
+      {},
+      "",
+      "/en/hr/time?source=audit&from=2026-10-01&to=2026-10-15#days",
+    );
     renderWithIntl(<App list={() => <HrHistoryScreen />} />, {
       locale: "en",
       workspace: false,
@@ -286,7 +294,11 @@ describe("History keeps its period and status filter across a day visit", () => 
   ] as const)(
     "%s History keeps a cleared To bound local; a month pick, native Back and remount restore the URL range",
     async (locale, monthLabel, fromLabel, toLabel) => {
-      window.history.pushState({}, "", `/${locale}/hr/time?source=audit#days`);
+      window.history.pushState(
+        {},
+        "",
+        `/${locale}/hr/time?source=audit&from=2026-10-01&to=2026-10-15#days`,
+      );
       const view = renderWithIntl(<App list={() => <HrHistoryScreen />} />, {
         locale,
         workspace: false,

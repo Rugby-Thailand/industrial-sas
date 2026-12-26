@@ -4,7 +4,12 @@ import {
   SETTINGS_LIST_DEFAULTS,
   settingsParent,
 } from "./hrSettingsSections";
-import { readEmployeesUrl, readReviewUrl, ROUTES } from "./navigation";
+import {
+  readEmployeesUrl,
+  readMeView,
+  readReviewUrl,
+  ROUTES,
+} from "./navigation";
 
 const internalOrigin = "https://page-back.invalid";
 
@@ -70,6 +75,11 @@ function selectedListParent(url: URL): string | null {
     readReviewUrl(url.searchParams).selection
   )
     owned = ["employee", "date", "focus"];
+  else if (
+    url.pathname === ROUTES.hrProfile &&
+    readMeView(url.searchParams) !== null
+  )
+    owned = ["view"];
   else return null;
   const parent = new URL(url);
   for (const key of owned) parent.searchParams.delete(key);
@@ -85,6 +95,8 @@ export function moduleBackFallback(currentHref: string): string | null {
   const path = current.pathname;
   for (const [child, parent] of [
     [ROUTES.hrAnnouncementsManage, ROUTES.hrAnnouncements],
+    [ROUTES.hrTime, ROUTES.hrProfile],
+    [ROUTES.hrHolidays, ROUTES.hrProfile],
     [ROUTES.hrFrozenPeriods, ROUTES.hrTime],
     [ROUTES.hrRoster, ROUTES.hrShifts],
   ])

@@ -238,7 +238,13 @@ const PAGES: Readonly<
     () => "version=1",
     () => "version=1&focus=export",
   ],
-  profile: ["profile", () => <HrProfileScreen />],
+  profile: [
+    "profile",
+    () => <HrProfileScreen />,
+    () => "",
+    () => "view=details",
+    () => "view=documents",
+  ],
   requests: [
     "requests",
     () => <HrRequestsScreen />,
@@ -249,6 +255,8 @@ const PAGES: Readonly<
     () => "kind=swap",
     () => "kind=shift",
     () => "kind=holiday",
+    () => "kind=expense",
+    () => "kind=advance",
   ],
   "requests/[requestId]": [
     "requests",
@@ -266,7 +274,15 @@ const PAGES: Readonly<
   "settings/shifts": ["shifts", () => <HrShiftListScreen />],
   shifts: ["shifts", () => <HrShiftsScreen />],
   team: ["team", () => <TeamTodayScreen />],
-  time: ["history", () => <HrHistoryScreen />],
+  time: [
+    "history",
+    () => <HrHistoryScreen />,
+    () => "",
+    () => "month=2026-09",
+    (r) => `day=${r.day}`,
+    // The older list, for addresses made for it.
+    () => "from=2026-10-01&to=2026-10-31",
+  ],
   "time/[date]": ["day", (r) => <HrDayScreen businessDate={r.day} />],
   "time/periods": ["frozen", () => <HrFrozenPeriodsScreen />],
   "time/periods/[versionId]": [

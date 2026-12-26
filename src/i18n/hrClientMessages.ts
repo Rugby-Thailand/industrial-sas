@@ -37,7 +37,15 @@ const WORKFLOWS = {
     scanner: true,
   },
   history: {
-    hr: ["history", "historySummary", ...calendar, ...timeFacts, "plan"],
+    hr: [
+      "month",
+      "dayLine",
+      "history",
+      "historySummary",
+      ...calendar,
+      ...timeFacts,
+      "plan",
+    ],
     shared: ["FilterCalendar", "Table"],
   },
   day: {

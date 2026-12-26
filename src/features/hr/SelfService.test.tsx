@@ -25,6 +25,10 @@ vi.mock("convex/react", () => ({
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => state.access,
 }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...props }: ComponentProps<"a">) => (
     <a href={typeof href === "string" ? href : "#"} {...props}>
@@ -256,6 +260,12 @@ it("reconciles summary filters to the exact bounded attendance rows", () => {
   }));
   state.query.mockReturnValue(
     envelope({ ok: true, timezone: "Asia/Bangkok", rows }),
+  );
+  // The list opens for an address with a range; without one it is a month.
+  window.history.replaceState(
+    {},
+    "",
+    "/en/hr/time?from=2026-12-01&to=2026-12-31",
   );
   renderWithIntl(<HrHistoryScreen />, { hrWorkflow: "history", locale: "en" });
   fireEvent.click(screen.getByRole("button", { name: /Needs review\s*1/ }));

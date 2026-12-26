@@ -80,6 +80,15 @@ export const hrDayPath = (businessDate: string) =>
 export const hrPeriodPath = (periodId: string) =>
   `${HR_ROUTES.hrPeriods}/${encodeURIComponent(periodId)}`;
 
+/** Parts of Me that open in its place, with an address of their own. */
+const ME_VIEWS = ["details", "documents"] as const;
+export type MeView = (typeof ME_VIEWS)[number];
+export const mePath = (view: MeView) => `${HR_ROUTES.hrProfile}?view=${view}`;
+export const readMeView = (
+  params: Pick<URLSearchParams, "get">,
+): MeView | null =>
+  ME_VIEWS.find((view) => view === params.get("view")) ?? null;
+
 /**
  * Menu entries whose own page is not built yet, and the page that stands in
  * for each. Whoever builds the page changes its line here to the new address

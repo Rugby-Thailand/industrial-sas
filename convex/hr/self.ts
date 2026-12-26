@@ -54,6 +54,7 @@ import {
   recordClock,
 } from "./clockRecord";
 import { dayEnd } from "./overtimeEntries";
+import { ownJob } from "./ownJob";
 import { hrCorrectionStatus } from "./schema/attendance";
 import { closedEmployeeRows } from "./periodData";
 import { yearHolidays } from "./yearHolidays";
@@ -80,7 +81,6 @@ import {
   linkedEmployee,
   livePlan,
   localTimeValidator,
-  memberName,
   openDays,
   orgClock,
   planFromStored,
@@ -948,12 +948,7 @@ export const profile = queryWithOrg({
           : isEmployedOn(employmentOf(employee), clock.today),
       employee: {
         ...(await employeeSummary(ctx, employee)),
-        supervisorName: await memberName(ctx, employee.supervisorUserId),
-        employmentStartDate: employee.employmentStartDate,
-        ...definedFields({
-          employmentEndDate: employee.employmentEndDate,
-          schedule: employee.schedule,
-        }),
+        ...(await ownJob(ctx, employee)),
       },
     };
   },

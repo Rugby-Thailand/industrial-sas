@@ -28,6 +28,8 @@ export {
   hrDayPath,
   hrPeriodPath,
   isHrPath,
+  mePath,
+  readMeView,
 } from "./navigationHr";
 import {
   type EmployeeFocus,

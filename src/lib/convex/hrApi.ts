@@ -29,6 +29,8 @@ export const hrRefs = Object.freeze({
   standIns: clientRef(api.hr.standIns.active),
   inboxCount: clientRef(api.hr.inbox.count),
   openPeriods: clientRef(api.hr.periodReadiness.open),
+  myDocuments: clientRef(api.hr.employeeDocuments.mine),
+  openMyDocument: clientRef(api.hr.employeeDocuments.openOwnFile),
   expiringDocuments: clientRef(api.hr.employeeDocuments.expiring),
   peopleDue: clientRef(api.hr.peoplePolicy.due),
   homeStatus: clientRef(api.hr.self.homeStatus),

@@ -410,3 +410,47 @@ describe("own requests", () => {
     ]);
   });
 });
+
+describe("my job", () => {
+  it("names the position and department HR has set, and is empty before that", async () => {
+    const f = await fixture();
+    const job = async () =>
+      (await f.call(f.person().subject, self.profile, {})) as {
+        employee: Record<string, unknown>;
+      };
+    expect((await job()).employee).toMatchObject({
+      position: null,
+      department: null,
+    });
+    const { positionId, departmentId } = await f.world.t.run(async (ctx) => {
+      const me = (await ctx.db.get(f.person().id))!;
+      const base = {
+        orgId: me.orgId,
+        status: "ACTIVE" as const,
+        version: 1,
+        createdAt: 1,
+        createdByUserId: me.createdByUserId,
+        updatedAt: 1,
+        updatedByUserId: me.updatedByUserId,
+      };
+      return {
+        positionId: await ctx.db.insert("hrPositions", {
+          ...base,
+          name: "พนักงานคลัง",
+          nameEn: "Warehouse worker",
+          nameKey: "warehouse",
+        }),
+        departmentId: await ctx.db.insert("hrDepartments", {
+          ...base,
+          name: "คลังสินค้า",
+          nameKey: "store",
+        }),
+      };
+    });
+    await f.patch("E001", { positionId, departmentId });
+    expect((await job()).employee).toMatchObject({
+      position: { name: "พนักงานคลัง", nameEn: "Warehouse worker" },
+      department: { name: "คลังสินค้า" },
+    });
+  });
+});
