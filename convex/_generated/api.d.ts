@@ -126,6 +126,7 @@ import type * as finishedGoods_summaryMaintenance from "../finishedGoods/summary
 import type * as finishedGoods_totalsBackfill from "../finishedGoods/totalsBackfill.js";
 import type * as finishedGoods_workflow from "../finishedGoods/workflow.js";
 import type * as hr_access from "../hr/access.js";
+import type * as hr_accountEditors from "../hr/accountEditors.js";
 import type * as hr_advanceSalary from "../hr/advanceSalary.js";
 import type * as hr_announcementSchedule from "../hr/announcementSchedule.js";
 import type * as hr_announcements from "../hr/announcements.js";
@@ -193,6 +194,7 @@ import type * as hr_payrollCompare from "../hr/payrollCompare.js";
 import type * as hr_payrollDates from "../hr/payrollDates.js";
 import type * as hr_payrollFiles from "../hr/payrollFiles.js";
 import type * as hr_payrollInputs from "../hr/payrollInputs.js";
+import type * as hr_payrollPastEnd from "../hr/payrollPastEnd.js";
 import type * as hr_payrollPayments from "../hr/payrollPayments.js";
 import type * as hr_payrollPeriodLock from "../hr/payrollPeriodLock.js";
 import type * as hr_payrollProvision from "../hr/payrollProvision.js";
@@ -716,6 +718,7 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/totalsBackfill": typeof finishedGoods_totalsBackfill;
   "finishedGoods/workflow": typeof finishedGoods_workflow;
   "hr/access": typeof hr_access;
+  "hr/accountEditors": typeof hr_accountEditors;
   "hr/advanceSalary": typeof hr_advanceSalary;
   "hr/announcementSchedule": typeof hr_announcementSchedule;
   "hr/announcements": typeof hr_announcements;
@@ -783,6 +786,7 @@ declare const fullApi: ApiFromModules<{
   "hr/payrollDates": typeof hr_payrollDates;
   "hr/payrollFiles": typeof hr_payrollFiles;
   "hr/payrollInputs": typeof hr_payrollInputs;
+  "hr/payrollPastEnd": typeof hr_payrollPastEnd;
   "hr/payrollPayments": typeof hr_payrollPayments;
   "hr/payrollPeriodLock": typeof hr_payrollPeriodLock;
   "hr/payrollProvision": typeof hr_payrollProvision;

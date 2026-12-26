@@ -123,22 +123,36 @@ export function PayRunCheck({
  */
 function PaidPastEnd({ run }: { readonly run: PayRun }) {
   const t = useTranslations("Hr.payRun.pastEnd");
+  const others = useTranslations("Hr.payRun");
   const { people, more } = run.paidPastEnd;
   if (people.length === 0) return null;
   return (
-    <div className="flex gap-2 text-sm leading-6" data-testid="hr-pay-past-end">
-      <CircleAlert
-        aria-hidden="true"
-        className="mt-1 size-4 shrink-0 text-warning"
-      />
-      <Names label={t("title")} hint={t("hint")} more={more}>
+    <section
+      aria-label={t("title")}
+      className="space-y-1 text-sm leading-6 text-text"
+      data-testid="hr-pay-past-end"
+    >
+      <h2 className="flex items-center gap-2 font-semibold">
+        <CircleAlert
+          aria-hidden="true"
+          className="size-4 shrink-0 text-warning"
+        />
+        {t("title")}
+      </h2>
+      <p className="flex flex-wrap gap-x-4">
         {people.map((one) => (
           <span key={one.employeeId}>
             {t("person", { name: shortName(one.name), count: one.days })}
           </span>
         ))}
-      </Names>
-    </div>
+        {more === 0 ? null : (
+          <span className="text-muted">
+            {others("others", { count: more })}
+          </span>
+        )}
+      </p>
+      <p className="text-xs leading-5 text-muted">{t("hint")}</p>
+    </section>
   );
 }
 
@@ -480,12 +494,10 @@ function Aside({
 
 function Names({
   label,
-  hint,
   more = 0,
   children,
 }: {
   readonly label: string;
-  readonly hint?: string;
   /** People who are only counted. */
   readonly more?: number | undefined;
   readonly children: ReactNode;
@@ -500,9 +512,6 @@ function Names({
           <span className="text-muted">{t("others", { count: more })}</span>
         )}
       </div>
-      {hint === undefined ? null : (
-        <p className="text-xs leading-5 text-muted">{hint}</p>
-      )}
     </section>
   );
 }
