@@ -28,11 +28,13 @@ export function ApprovalList({
   words,
   timezone,
   canMove,
+  opened,
 }: {
   readonly items: readonly InboxItem[];
   readonly words: ItemWords;
   readonly timezone: string;
   readonly canMove: boolean;
+  readonly opened?: boolean;
 }) {
   const t = useTranslations("Hr.approvals");
   const area = useRef<HTMLDivElement>(null);
@@ -85,6 +87,7 @@ export function ApprovalList({
               words={words}
               timezone={timezone}
               canMove={canMove}
+              {...(opened && { opened })}
               onBusy={onBusy}
               onSay={setSaid}
               onLeave={onLeave}

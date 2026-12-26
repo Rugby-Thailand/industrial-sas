@@ -117,6 +117,7 @@ import {
 } from "../../../tests/fixtures/intl-render";
 import { HrAnnouncementsScreen } from "./AnnouncementsScreen";
 import { ApprovalsScreen } from "./approvals/ApprovalsScreen";
+import { HrLeaveReviewScreen } from "./approvals/LeaveReview";
 import { HrDayScreen } from "./DayScreen";
 import { HrPayslipsScreen } from "./EmployeePayslipsScreen";
 import { HrEmployeesScreen } from "./EmployeesScreen";
@@ -126,12 +127,6 @@ import {
 } from "./FrozenPeriodsScreen";
 import { HrHistoryScreen } from "./HistoryScreen";
 import { HrHolidaysScreen } from "./HolidaysScreen";
-import { HrLeaveDetailScreen } from "./LeaveDetailScreen";
-import {
-  HrLeaveReviewDetailScreen,
-  HrLeaveReviewScreen,
-} from "./LeaveReviewScreen";
-import { HrLeaveScreen } from "./LeaveScreen";
 import { HrNotificationsScreen } from "./NotificationsScreen";
 import { HrPayrollScreen } from "./payroll/PayrollScreen";
 import { HrPayrollSettingsScreen } from "./payroll/PayrollSettingsScreen";
@@ -141,7 +136,7 @@ import { HrPeriodDetailScreen } from "./PeriodDetailScreen";
 import { HrPeriodsScreen } from "./PeriodsScreen";
 import { HrPersonScreen } from "./person/PersonScreen";
 import { HrProfileScreen } from "./ProfileScreen";
-import { HrRequestDetailScreen } from "./RequestsScreen";
+import { HrOneRequestScreen } from "./requests/OneRequest";
 import { HrRequestsScreen } from "./requests/RequestsPage";
 import { HrReviewScreen } from "./ReviewScreen";
 import { HrSettingsScreen } from "./SettingsScreen";
@@ -219,15 +214,15 @@ const PAGES: Readonly<
     ...PERSON_TABS.map((tab) => () => `tab=${tab}`),
   ],
   holidays: ["holidays", () => <HrHolidaysScreen />],
-  leave: ["leave", () => <HrLeaveScreen />],
+  leave: null,
   "leave/[requestId]": [
-    "leave",
-    (r) => <HrLeaveDetailScreen requestId={r.leave} />,
+    "requests",
+    (r) => <HrOneRequestScreen requestId={r.leave} />,
   ],
-  "leave/review": ["leave", () => <HrLeaveReviewScreen />],
+  "leave/review": null,
   "leave/review/[requestId]": [
-    "leave",
-    (r) => <HrLeaveReviewDetailScreen requestId={r.reportLeave} />,
+    "approvals",
+    (r) => <HrLeaveReviewScreen requestId={r.reportLeave} />,
   ],
   approvals: ["approvals", () => <ApprovalsScreen />],
   notifications: ["notifications", () => <HrNotificationsScreen />],
@@ -262,6 +257,7 @@ const PAGES: Readonly<
     () => <HrRequestsScreen />,
     () => "",
     () => "view=sent",
+    () => "kind=leave",
     () => "kind=fix",
     () => "kind=ot",
     () => "kind=swap",
@@ -272,7 +268,7 @@ const PAGES: Readonly<
   ],
   "requests/[requestId]": [
     "requests",
-    (r) => <HrRequestDetailScreen requestId={r.correction} />,
+    (r) => <HrOneRequestScreen requestId={r.correction} />,
   ],
   review: ["review", () => <HrReviewScreen />],
   roster: null,

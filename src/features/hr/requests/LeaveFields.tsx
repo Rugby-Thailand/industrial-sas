@@ -38,14 +38,15 @@ export type LeaveCount = Extract<
  */
 function leftOf(
   leave: SelfLeave,
-  { leaveType: type, from }: Draft,
-  count: LeaveCount | undefined,
+  type: LeaveType,
+  day: string,
+  count?: LeaveCount,
 ): number | null {
   const now = leave.accounts.find((found) => found.type === type);
   const year =
     count?.type === type && count.left
       ? count.left
-      : now === undefined || from > now.periodEnd || from < now.periodStart
+      : now === undefined || day > now.periodEnd || day < now.periodStart
         ? undefined
         : now;
   if (year === undefined) return null;
@@ -77,7 +78,13 @@ export function LeaveFields({
   const t = useTranslations("Hr.requestForm");
   const types = useTranslations("Hr.leave.types");
   const id = useId();
-  const left = leftOf(leave, draft, count);
+  const noDay = draft.from === "";
+  const left = leftOf(
+    leave,
+    draft.leaveType,
+    noDay ? leave.today : draft.from,
+    count,
+  );
   const days = count?.days ?? 0;
   const skipped =
     count === undefined
@@ -85,6 +92,14 @@ export function LeaveFields({
       : inclusiveDayCount(count.from, count.to) - count.dates.length;
   const after = left === null ? 0 : Math.max(0, left - days);
   const paidOnly = countsPaidDays(draft.leaveType);
+  const account = leave.accounts.find(({ type }) => type === draft.leaveType);
+  /** This year's days left of a type, where there is a number of them. */
+  const detailOf = (type: LeaveType) => {
+    const now = leftOf(leave, type, leave.today);
+    return now === null
+      ? undefined
+      : t(countsPaidDays(type) ? "paidLeft" : "left", { days: now });
+  };
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
@@ -97,6 +112,7 @@ export function LeaveFields({
           options={leave.types.map((type) => ({
             value: type,
             label: types(type),
+            detail: detailOf(type),
           }))}
           onValueChange={(type) => onChange({ leaveType: type as LeaveType })}
           className={cn(FIELD_LINE, "w-full font-semibold sm:w-72")}
@@ -157,6 +173,13 @@ export function LeaveFields({
                     of: left,
                   }),
             days > 0 && count?.payPercent === 0 ? t("unpaid") : null,
+            // Before a day is chosen the line says how this year went so far.
+            noDay && account && account.used > 0
+              ? t("used", { days: account.used })
+              : null,
+            noDay && account && account.reserved > 0
+              ? t("waiting", { days: account.reserved })
+              : null,
           ]
             .filter((word) => word !== null)
             .join(" · ")}

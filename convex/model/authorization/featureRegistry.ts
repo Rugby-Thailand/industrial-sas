@@ -268,6 +268,7 @@ export const FEATURE_REGISTRY = {
       hr("requestSettings"),
       hr("claims"),
       hr("leaveFlow"),
+      hr("leaveReview"),
       hr("corrections"),
       hr("employeeDocuments"),
       hr("warnings"),

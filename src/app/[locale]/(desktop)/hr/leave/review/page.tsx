@@ -1,14 +1,7 @@
-import { HrLeaveReviewScreen } from "@/features/hr/LeaveReviewScreen";
-import { RouteMessages } from "@/i18n/RouteMessages";
+import { moved, type MovedPage } from "@/lib/movedPage";
+import { ROUTES } from "@/lib/navigation";
 
-export default function Page({
-  params,
-}: {
-  readonly params: Promise<{ locale: string }>;
-}) {
-  return (
-    <RouteMessages hrWorkflow="leave" params={params}>
-      <HrLeaveReviewScreen />
-    </RouteMessages>
-  );
+/** Leave waits with every other decision; old links keep working. */
+export default function Page(props: MovedPage) {
+  return moved(props, () => ROUTES.hrApprovals);
 }

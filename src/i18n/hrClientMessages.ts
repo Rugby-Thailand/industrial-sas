@@ -58,18 +58,20 @@ const WORKFLOWS = {
     shared: ["AuthorizationRefusal", "Table"],
   },
   requests: {
-    hr: [
-      "requests",
-      "requestForm",
-      "myRequests",
-      "leave",
-      "write",
-      "day",
-      ...timeFacts,
-    ],
+    hr: ["oneRequest", "requestForm", "myRequests", "leave", "write"],
   },
   approvals: {
-    hr: ["approvals", "leave", "form", "filterControls", "pager", "write"],
+    hr: [
+      "approvals",
+      "leaveReview",
+      "oneRequest",
+      "myRequests",
+      "leave",
+      "form",
+      "filterControls",
+      "pager",
+      "write",
+    ],
     access: ["features", "actions", "approvals", "builtinRoles"],
   },
   review: {
@@ -167,9 +169,6 @@ const WORKFLOWS = {
   },
   notifications: {
     hr: ["notifications", "pager", "write"],
-  },
-  leave: {
-    hr: ["leave", "write", "pager"],
   },
   payslips: {
     hr: ["payslips", "pay", "payRun", "pager"],

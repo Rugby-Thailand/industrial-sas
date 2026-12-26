@@ -76,7 +76,10 @@ async function fixture(people = 3) {
       );
     return id;
   };
-  const list = async (args: { limit?: number } = {}, code = "E001") =>
+  const list = async (
+    args: { limit?: number; before?: number } = {},
+    code = "E001",
+  ) =>
     ready(await f.call(f.person(code).subject, myRequests.list, args)) as {
       complete: boolean;
       items: Record<string, unknown>[];
@@ -399,6 +402,63 @@ describe("own requests", () => {
     const [taken] = (await f.list()).items;
     expect(taken).toMatchObject({ kind: "TIME_FIX", status: "WITHDRAWN" });
     expect(taken).not.toHaveProperty("note");
+  });
+
+  it("goes on before the last one of a page, and opens a fix with its day", async () => {
+    const f = await fixture(2);
+    saved(await f.clockIn("E001", at(21, 8)));
+    vi.setSystemTime(at(22, 9));
+    const fix = saved(
+      await f.call(f.person().subject, self.submitCorrection, {
+        requestId: hrRequestId(),
+        businessDate: dec(21),
+        end: { minute: 17 * 60, nextDay: false },
+        reason: "Forgot to clock out",
+      }),
+    ).documentId;
+    for (const [hour, day] of [
+      [10, 23],
+      [11, 24],
+    ] as const) {
+      vi.setSystemTime(at(22, hour));
+      await f.overtime(day, [interval("17:30", "19:30")], false);
+    }
+    const first = await f.list({ limit: 1 });
+    expect(first).toMatchObject({
+      complete: false,
+      items: [{ from: dec(24), submittedAt: at(22, 11) }],
+    });
+    // The last one comes again, so that nothing sent with it is missed.
+    const rest = await f.list({ limit: 3, before: at(22, 11) });
+    expect(rest.complete).toBe(true);
+    expect(rest.items.map(({ from }) => from)).toEqual([
+      dec(24),
+      dec(23),
+      dec(21),
+    ]);
+    expect(await f.list({ before: at(22, 9) })).toMatchObject({
+      complete: true,
+      items: [{ id: fix }],
+    });
+
+    const one = await f.call(f.person().subject, myRequests.one, {
+      id: String(fix),
+    });
+    expect(one).toMatchObject({
+      ok: true,
+      item: { source: "CORRECTION", status: "PENDING" },
+      day: {
+        clocked: { startAt: at(21, 8), endAt: null },
+        planned: { startAt: at(21, 8), endAt: at(21, 17) },
+      },
+      changedSince: false,
+      history: [{ action: "SUBMITTED", reason: "Forgot to clock out" }],
+    });
+    expect(
+      await f.call(f.person("E002").subject, myRequests.one, {
+        id: String(fix),
+      }),
+    ).toEqual({ ok: false, code: "NOT_FOUND" });
   });
 
   it("names the approver who has it now", async () => {

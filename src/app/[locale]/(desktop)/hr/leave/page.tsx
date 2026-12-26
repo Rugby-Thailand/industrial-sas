@@ -1,14 +1,10 @@
-import { HrLeaveScreen } from "@/features/hr/LeaveScreen";
-import { RouteMessages } from "@/i18n/RouteMessages";
+import { moved, type MovedPage } from "@/lib/movedPage";
+import { ROUTES } from "@/lib/navigation";
 
-export default function Page({
-  params,
-}: {
-  readonly params: Promise<{ locale: string }>;
-}) {
-  return (
-    <RouteMessages hrWorkflow="leave" params={params}>
-      <HrLeaveScreen />
-    </RouteMessages>
-  );
+/** Leave is asked for with every other request; old links keep working. */
+export default function Page(props: MovedPage) {
+  return moved(props, (query) => {
+    query.set("kind", "leave");
+    return ROUTES.hrRequests;
+  });
 }

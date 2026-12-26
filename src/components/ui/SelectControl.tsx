@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 export interface SelectControlOption {
   readonly value: string;
   readonly label: string;
+  /** A fact beside the name in the open list, such as what is left. */
+  readonly detail?: string | undefined;
   readonly disabled?: boolean;
 }
 
@@ -127,6 +129,7 @@ export function SelectControl({
               key={option.value}
               value={toInternal(option.value)}
               disabled={option.disabled === true}
+              detail={option.detail}
 
               data-value={option.value}
             >

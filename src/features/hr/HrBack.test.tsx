@@ -56,16 +56,12 @@ import { HrEmployeesScreen } from "./EmployeesScreen";
 import { ApprovalsScreen } from "./approvals/ApprovalsScreen";
 import { HrHistoryScreen } from "./HistoryScreen";
 import { HrHolidaysScreen } from "./HolidaysScreen";
-import {
-  HrLeaveReviewScreen,
-  HrLeaveReviewDetailScreen,
-} from "./LeaveReviewScreen";
-import { HrLeaveDetailScreen } from "./LeaveDetailScreen";
+import { HrLeaveReviewScreen } from "./approvals/LeaveReview";
+import { HrOneRequestScreen } from "./requests/OneRequest";
 import {
   HrFrozenPeriodsScreen,
   HrFrozenPeriodDetailScreen,
 } from "./FrozenPeriodsScreen";
-import { HrLeaveScreen } from "./LeaveScreen";
 import { HrNotificationsScreen } from "./NotificationsScreen";
 import { HrPayslipImportScreen } from "./PayslipImportScreen";
 import { HrPeriodsScreen } from "./PeriodsScreen";
@@ -102,8 +98,6 @@ const SCREENS: readonly (readonly [string, ComponentType])[] = [
   ["/hr/time", HrHistoryScreen],
   ["/hr/requests", HrRequestsScreen],
   ["/hr/holidays", HrHolidaysScreen],
-  ["/hr/leave", HrLeaveScreen],
-  ["/hr/leave/review", HrLeaveReviewScreen],
   ["/hr/announcements", HrAnnouncementsScreen],
   ["/hr/notifications", HrNotificationsScreen],
   ["/hr/payslips", HrPayslipsScreen],
@@ -121,10 +115,10 @@ const SCREENS: readonly (readonly [string, ComponentType])[] = [
     "/hr/time/periods/version-1",
     () => <HrFrozenPeriodDetailScreen versionId="version-1" />,
   ],
-  ["/hr/leave/request-1", () => <HrLeaveDetailScreen requestId="request-1" />],
+  ["/hr/leave/request-1", () => <HrOneRequestScreen requestId="request-1" />],
   [
     "/hr/leave/review/request-1",
-    () => <HrLeaveReviewDetailScreen requestId="request-1" />,
+    () => <HrLeaveReviewScreen requestId="request-1" />,
   ],
   ["/hr/payslips/statement-1", () => <HrPayslipsScreen rowId="statement-1" />],
 ];
@@ -204,13 +198,13 @@ describe("HR page Back", () => {
     ],
     [
       "/hr/leave/request-1",
-      () => <HrLeaveDetailScreen requestId="request-1" />,
-      "/hr/leave",
+      () => <HrOneRequestScreen requestId="request-1" />,
+      "/hr/requests?view=sent",
     ],
     [
       "/hr/leave/review/request-1",
-      () => <HrLeaveReviewDetailScreen requestId="request-1" />,
-      "/hr/leave/review",
+      () => <HrLeaveReviewScreen requestId="request-1" />,
+      "/hr/approvals",
     ],
     [
       "/hr/payslips/statement-1",

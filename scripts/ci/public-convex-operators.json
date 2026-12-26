@@ -81,5 +81,10 @@
   "procurement/policy:revokeDelegation": "no caller on 2026-12-05; review",
   "workspace/current:readCurrent": "Superseded by session/bootstrap:current on 2026-12-19; kept for tabs opened before that deploy. Remove after one release.",
   "hr/leave:homeBalance": "Read by the assistant (convex/chat/tools/people.ts); its card on Today went with the new Today page.",
-  "hr/self:requests": "The requests page reads hr/myRequests:list since 2026-12-26; kept for tabs opened before that deploy. Remove after one release."
+  "hr/self:requests": "The requests page reads hr/myRequests:list since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
+  "hr/leave:detail": "A leave request opens through hr/leaveReview:one since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
+  "hr/leave:history": "The requests page reads hr/myRequests:list since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
+  "hr/leave:queuePage": "Leave waits in hr/inbox:page since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
+  "hr/leave:selfDetail": "One's own leave request opens through hr/myRequests:one since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
+  "hr/self:requestDetail": "A time fix opens through hr/myRequests:one since 2026-12-26; kept for tabs opened before that deploy. Remove after one release."
 }

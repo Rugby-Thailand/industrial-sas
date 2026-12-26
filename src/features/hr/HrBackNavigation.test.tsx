@@ -73,7 +73,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { trackAppHistory, appHistoryIndex } from "@/lib/browser/appHistory";
 import { HrPeriodsScreen } from "@/features/hr/PeriodsScreen";
 import { HrReviewScreen } from "@/features/hr/ReviewScreen";
-import { HrRequestDetailScreen } from "@/features/hr/RequestsScreen";
+import { HrOneRequestScreen } from "@/features/hr/requests/OneRequest";
 import { HrPeriodDetailScreen } from "@/features/hr/PeriodDetailScreen";
 import { HrDayScreen } from "@/features/hr/DayScreen";
 
@@ -302,12 +302,14 @@ it("direct request detail header Back uses Requests parent", async () => {
     "",
     "/en/hr/requests/request-a?focus=decision",
   );
-  renderWithIntl(<HrRequestDetailScreen requestId="request-a" />, {
+  renderWithIntl(<HrOneRequestScreen requestId="request-a" />, {
     locale: "en",
     workspace: false,
   });
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
-  expect(window.location.pathname).toBe("/en/hr/requests");
+  expect(window.location.pathname + window.location.search).toBe(
+    "/en/hr/requests?view=sent",
+  );
 });
 it.each(["header", "native"] as const)(
   "%s Back collapses Period close confirmation before page departure",

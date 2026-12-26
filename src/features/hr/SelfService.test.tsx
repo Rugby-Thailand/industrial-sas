@@ -46,7 +46,7 @@ import {
 import { HrHolidaysScreen, HrUpcomingHoliday } from "./HolidaysScreen";
 import { HrHistoryScreen } from "./HistoryScreen";
 import { HrRequestsScreen } from "./requests/RequestsPage";
-import { HrRequestDetailScreen } from "./RequestsScreen";
+import { HrOneRequestScreen } from "./requests/OneRequest";
 
 const envelope = (value: unknown) => ({ ok: true, value });
 const employee = {
@@ -209,39 +209,102 @@ it("lists everything sent, says what came back, and shows more on request", () =
   ).not.toBeInTheDocument();
 });
 
-it("shows the full saved timeline with dates and times in the organization timezone", () => {
+it("goes on past the most one answer holds, and lists each request once", () => {
+  const sent = (id: number) => ({
+    source: "LEAVE",
+    id: `leave-${id}`,
+    kind: "LEAVE",
+    leaveType: "ANNUAL",
+    status: "APPROVED",
+    from: "2026-01-05",
+    to: "2026-01-05",
+    days: 1,
+    reason: `Trip ${id}`,
+    submittedAt: id,
+    version: 1,
+  });
+  // 150 requests, the last one sent first; an answer holds 99.
+  const all = Array.from({ length: 150 }, (_, index) => sent(150 - index));
+  state.query.mockImplementation(
+    (_name, { limit, before }: { limit: number; before?: number }) => {
+      const rest = all.filter(
+        ({ submittedAt }) => before === undefined || submittedAt <= before,
+      );
+      return envelope({
+        ok: true,
+        employeeId: "me",
+        today: "2026-12-26",
+        timezone: "Asia/Bangkok",
+        items: rest.slice(0, limit),
+        complete: rest.length <= limit,
+      });
+    },
+  );
+  window.history.replaceState({}, "", "/en/hr/requests?view=sent&show=100");
+  renderWithIntl(<HrRequestsScreen />, {
+    hrWorkflow: "requests",
+    locale: "en",
+  });
+  const trips = () =>
+    screen.getAllByText(/^Trip \d+$/).map((trip) => trip.textContent);
+  expect(trips()).toEqual(all.slice(0, 100).map(({ reason }) => reason));
+  fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+  expect(trips()).toHaveLength(140);
+  fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+  expect(trips()).toEqual(all.map(({ reason }) => reason));
+  expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+});
+
+it("shows what happened to a request in the organization timezone", () => {
   const at = Date.parse("2026-12-31T18:30:00Z");
   state.query.mockReturnValue(
     envelope({
       ok: true,
+      employeeId: "me",
+      today: "2027-01-02",
       timezone: "Asia/Bangkok",
-      businessDate: "2026-12-31",
-      detail: {
+      item: {
+        source: "CORRECTION",
+        id: "exact-request",
+        kind: "TIME_FIX",
         status: "RETURNED",
+        from: "2026-12-31",
+        to: "2026-12-31",
+        startAt: at,
+        endAt: at + 3_600_000,
         reason: "Correction",
-        proposedStartAt: at,
-        proposedEndAt: at + 3600000,
-        history: [
-          { action: "SUBMITTED", at, actorName: "Employee" },
-          {
-            action: "RETURNED",
-            at: at + 60000,
-            actorName: "Supervisor",
-            reason: "Please explain",
-          },
-        ],
+        submittedAt: at,
+        version: 1,
       },
+      attachments: [],
+      leave: null,
+      day: {
+        clocked: { startAt: null, endAt: null },
+        planned: { startAt: null, endAt: null },
+      },
+      changedSince: false,
+      earlier: [],
+      history: [
+        { action: "SUBMITTED", at, name: "Employee" },
+        {
+          action: "RETURNED",
+          at: at + 60_000,
+          name: "Supervisor",
+          reason: "Please explain",
+        },
+      ],
     }),
   );
-  renderWithIntl(<HrRequestDetailScreen requestId="exact-request" />, {
+  renderWithIntl(<HrOneRequestScreen requestId="exact-request" />, {
     hrWorkflow: "requests",
     locale: "en",
   });
   expect(screen.getByText(/1 Jan 2027, 01:30/)).toBeInTheDocument();
   expect(screen.getByText("Please explain")).toBeInTheDocument();
-  expect(
-    screen.getByRole("link", { name: /View attendance day/ }),
-  ).toHaveAttribute("href", "/hr/time/2026-12-31");
+  expect(screen.getByRole("link", { name: "See that day" })).toHaveAttribute(
+    "href",
+    "/hr/time/2026-12-31",
+  );
 });
 
 it("reconciles summary filters to the exact bounded attendance rows", () => {

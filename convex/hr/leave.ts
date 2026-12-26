@@ -1147,7 +1147,7 @@ export const adjust = mutationWithOrg({
     }),
 });
 
-async function requestRevisions(
+export async function requestRevisions(
   ctx: TenantFunctionContext,
   leaveRequestId: string,
 ) {

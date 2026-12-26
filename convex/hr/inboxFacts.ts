@@ -63,6 +63,18 @@ export function inboxReaders(ctx: TenantFunctionContext, today: string) {
 }
 export type InboxReaders = ReturnType<typeof inboxReaders>;
 
+/** What the clock recorded on a day, and the shift it is held against. */
+export const dayTimes = (day: Doc<"hrAttendanceDays"> | null) => ({
+  clocked: {
+    startAt: day?.clockInAt ?? null,
+    endAt: day?.clockOutAt ?? null,
+  },
+  planned: {
+    startAt: day?.plan.startAt ?? null,
+    endAt: day?.plan.endAt ?? null,
+  },
+});
+
 /** Days left in the leave's own account once this request is taken. */
 export async function leaveLeft(
   ctx: TenantFunctionContext,

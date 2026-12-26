@@ -86,9 +86,11 @@ export function useCancel(item: MyRequest, employeeId: string, today: string) {
         if (result.kind === "SAVED") setAsked(null);
       });
   };
+  const { kind } = write.state;
   return {
     step,
     write,
+    failed: kind !== "IDLE" && kind !== "SAVED" && kind !== "PENDING",
     asking: step !== null && asked === item.version,
     ask: () => {
       write.reset();

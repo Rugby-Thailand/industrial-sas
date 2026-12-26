@@ -182,6 +182,9 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/inbox:outcome": ["hr.self.access"],
   "hr/inbox:page": ["hr.self.access"],
   "hr/myRequests:list": ["hr.self.access"],
+  "hr/myRequests:one": ["hr.self.access"],
+  // Whoever may read or decide that leave, also without Team review.
+  "hr/leaveReview:one": ["hr.self.access"],
   "hr/periodReadiness:open": ["hr.period.close"],
   "hr/requestForm:days": ["hr.self.access"],
   "hr/requestForm:holidayChoices": ["hr.self.access"],
