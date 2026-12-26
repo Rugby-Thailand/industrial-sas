@@ -10,6 +10,8 @@ const timeFacts = ["duration", "noRecord", "status"] as const;
 type WorkflowMessages = {
   readonly hr: readonly HrMessageGroup[];
   readonly shared?: readonly Exclude<MessageNamespace, "Hr">[];
+  /** Names of permissions, without the rest of the Access screens. */
+  readonly access?: readonly (keyof MessageCatalogue["Access"])[];
 };
 
 // Include groups used by the whole workflow, including its dialogs and
@@ -42,6 +44,10 @@ const WORKFLOWS = {
   requests: {
     hr: ["requests", "day", ...calendar, ...timeFacts],
     shared: ["FilterCalendar", "Pagination"],
+  },
+  approvals: {
+    hr: ["approvals", "leave", "form", "filterControls", "pager", "write"],
+    access: ["features", "actions"],
   },
   review: {
     hr: [
@@ -135,15 +141,26 @@ export function pickHrRouteMessages(
   catalogue: Readonly<Record<string, unknown>>,
   workflow: HrMessageWorkflow,
 ) {
-  const { hr, shared = [] }: WorkflowMessages = WORKFLOWS[workflow];
+  const {
+    hr,
+    shared = [],
+    access = [],
+  }: WorkflowMessages = WORKFLOWS[workflow];
   // Errors are keyed by the server response. Keep the complete shared error
   // group so a known code never falls through to UNKNOWN due to route scoping.
   const groups = ["gate", "errors", ...hr] as const;
-  const { Hr } = pickMessages(catalogue, ["Hr"]);
+  const { Hr, Access } = pickMessages(catalogue, ["Hr", "Access"]);
   // Paged HR lists render the shared page controls.
   const paged = hr.includes("pager") ? (["Pagination"] as const) : [];
   return {
     ...pickMessages(catalogue, ["App", "Panel", ...paged, ...shared]),
     Hr: Object.fromEntries(groups.map((group) => [group, Hr[group]])),
+    ...(access.length > 0
+      ? {
+          Access: Object.fromEntries(
+            access.map((group) => [group, Access[group]]),
+          ),
+        }
+      : {}),
   };
 }

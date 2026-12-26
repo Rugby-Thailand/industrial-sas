@@ -111,8 +111,8 @@ export type QuickMenuKey = (typeof QUICK_MENU_KEYS)[number];
 interface StandardQuickMenuEntry {
   readonly key: StandardQuickMenuKey;
   readonly module: QuickMenuModule;
-  /** The destination's own permission, beside the module entry permission. */
-  readonly permissionCode: string;
+  /** Any one of these, beside the module entry permission. */
+  readonly permissionCodes: readonly string[];
   readonly badge?: QuickMenuBadge;
 }
 interface PurchasingQuickMenuEntry {
@@ -131,16 +131,16 @@ const planner = (
 ): QuickMenuEntry => ({
   key,
   module: "planner",
-  permissionCode,
+  permissionCodes: [permissionCode],
 });
 const hr = (
   key: StandardQuickMenuKey,
-  permissionCode: string = HR_PERMISSION.selfAccess,
+  permissionCodes: string | readonly string[] = HR_PERMISSION.selfAccess,
   badge?: QuickMenuBadge,
 ): QuickMenuEntry => ({
   key,
   module: "hr",
-  permissionCode,
+  permissionCodes: [permissionCodes].flat(),
   ...(badge === undefined ? {} : { badge }),
 });
 
@@ -159,7 +159,7 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
       hr("hr.payslips", undefined, "PAYSLIP_PUBLISHED"),
       hr("hr.profile"),
       hr("hr.team", HR_PERMISSION.teamReview),
-      hr("hr.approvals", HR_PERMISSION.teamReview),
+      hr("hr.approvals", [HR_PERMISSION.teamReview, RETIRED_HR_ADMIN]),
       hr("hr.employees", RETIRED_HR_ADMIN),
       hr("hr.shifts", RETIRED_HR_ADMIN),
       hr("hr.announcements", undefined, "ANNOUNCEMENT_PUBLISHED"),
@@ -175,17 +175,17 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
       {
         key: "admin.access",
         module: "admin",
-        permissionCode: CODE.accessAdministration.read,
+        permissionCodes: [CODE.accessAdministration.read],
       },
       {
         key: "admin.aiUsage",
         module: "admin",
-        permissionCode: NAVIGATION_PERMISSION.aiUsage,
+        permissionCodes: [NAVIGATION_PERMISSION.aiUsage],
       },
       {
         key: "admin.staffLine",
         module: "admin",
-        permissionCode: CODE.staffLine.read,
+        permissionCodes: [CODE.staffLine.read],
       },
       {
         key: NEW_REQUEST_KEY,
@@ -217,11 +217,14 @@ const STANDALONE_QUICK_MENU_KEYS: ReadonlySet<QuickMenuKey> = new Set([
 /** Permissions to examine for a tile, deduplicated. */
 export function quickMenuPermissions(entry: QuickMenuEntry): readonly string[] {
   if (entry.module === "purchasing") return entry.permissionCodes;
-  const entryCode = MODULE_ENTRY_PERMISSION[entry.module];
-  return STANDALONE_QUICK_MENU_KEYS.has(entry.key) ||
-    entryCode === entry.permissionCode
-    ? [entry.permissionCode]
-    : [entryCode, entry.permissionCode];
+  return STANDALONE_QUICK_MENU_KEYS.has(entry.key)
+    ? entry.permissionCodes
+    : [
+        ...new Set([
+          MODULE_ENTRY_PERMISSION[entry.module],
+          ...entry.permissionCodes,
+        ]),
+      ];
 }
 
 /**
@@ -327,17 +330,19 @@ export function readPinnedKeys(stored: readonly string[]): QuickMenuKey[] {
   ];
 }
 
-/** Keys whose every permission is granted, in catalog order. */
+/** Keys whose page the granted permissions open, in catalog order. */
 export function availableQuickMenuKeys(
   granted: Iterable<string>,
   purchasingEnabled = false,
 ): QuickMenuKey[] {
   const held = new Set(granted);
-  return QUICK_MENU_CATALOG.filter((entry) =>
-    entry.module === "purchasing"
-      ? purchasingEnabled &&
-        entry.permissionCodes.some((code) => held.has(code))
-      : quickMenuPermissions(entry).every((code) => held.has(code)),
+  return QUICK_MENU_CATALOG.filter(
+    (entry) =>
+      (entry.module === "purchasing"
+        ? purchasingEnabled
+        : STANDALONE_QUICK_MENU_KEYS.has(entry.key) ||
+          held.has(MODULE_ENTRY_PERMISSION[entry.module])) &&
+      entry.permissionCodes.some((code) => held.has(code)),
   ).map((entry) => entry.key);
 }
 

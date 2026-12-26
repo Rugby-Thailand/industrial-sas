@@ -54,7 +54,10 @@ describe("home quick-menu catalog", () => {
         ({ key }) => key === entry.key,
       )!;
       expect(destination.module).toBe(entry.module);
-      expect(destination.permissionCodes).toEqual([entry.permissionCode]);
+      expect(destination.permissionCodes).toEqual(entry.permissionCodes);
+      // A tile opens with any one of its codes, so its page must too.
+      if (entry.permissionCodes.length > 1)
+        expect(destination.permissionMode).toBe("ANY");
       const item = items.find(({ key }) => key === entry.key);
       if (item === undefined) continue;
       expect(new Set(quickMenuPermissions(entry))).toEqual(

@@ -1,10 +1,15 @@
+import { useContext } from "react";
+
 import { useAiUsageAccess } from "@/components/providers/AiUsageAccessProvider";
 import { useCustomerNavigationAccess } from "@/components/providers/CustomerNavigationAccessProvider";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
+import { EntryCounts } from "@/components/shell/entryCounts";
 import { useGrantedPermissions } from "@/components/shell/search/GlobalSearchProvider";
 import { usePurchasingAccess } from "@/features/purchasing/PurchasingGate";
+import { usePathname } from "@/i18n/navigation";
 import {
+  DESKTOP_NAVIGATION,
   hasNavigationPermission,
   isActivePath,
   PURCHASING_NAVIGATION,
@@ -15,6 +20,32 @@ import {
   type NavigationSection,
 } from "@/lib/navigation";
 import { HOME_ELIGIBILITY_PERMISSIONS } from "../../../convex/model/home/quickMenu";
+
+const APPROVALS = "hr.approvals";
+
+/**
+ * Approvals belongs to whoever reviews a team or HR's requests. Somebody who
+ * stands in for one, or is named on a flow, needs no permission of their own:
+ * they get the entry while something waits, and while they are on its page.
+ */
+function withApprovals(
+  sections: readonly NavigationSection[],
+): readonly NavigationSection[] {
+  const isApprovals = (item: NavigationItem) => item.key === APPROVALS;
+  const hr = DESKTOP_NAVIGATION.find((section) =>
+    section.items.some(isApprovals),
+  );
+  return sections.map((section) =>
+    section.labelKey === hr?.labelKey
+      ? {
+          ...section,
+          items: hr.items.filter(
+            (item) => isApprovals(item) || section.items.includes(item),
+          ),
+        }
+      : section,
+  );
+}
 
 /**
  * The member's permitted menu, as the sidebar shows it, and whether it is
@@ -42,7 +73,13 @@ export function useVisibleNavigation(): {
       item.permissionMode,
     ),
   );
-  const standard = visibleDesktopNavigation(granted);
+  const waiting = useContext(EntryCounts)[APPROVALS] ?? 0;
+  const pathname = usePathname();
+  const permitted = visibleDesktopNavigation(granted);
+  const standard =
+    waiting > 0 || isActivePath(pathname, ROUTES.hrApprovals)
+      ? withApprovals(permitted)
+      : permitted;
   // Customers are a module of their own in the menu.
   const ofCustomers = (item: NavigationItem) =>
     isActivePath(item.href, ROUTES.customers);

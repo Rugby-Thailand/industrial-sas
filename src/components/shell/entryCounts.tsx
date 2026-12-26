@@ -8,8 +8,7 @@ import { unreadBadgeText } from "../../../convex/model/home/quickMenu";
 /**
  * What waits behind a menu entry, by its registry key, such as
  * `{ "hr.approvals": 3 }`. The menu and the bottom bar draw the number beside
- * the entry's icon. Nothing supplies one yet: the layout that knows a count
- * wraps the shell in `EntryCounts.Provider`, so the shell needs no feature.
+ * the entry's icon. `ApprovalsCount` supplies the one there is now.
  */
 export const EntryCounts = createContext<Readonly<Record<string, number>>>({});
 
