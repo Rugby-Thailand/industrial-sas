@@ -23,7 +23,6 @@ export function PayLock<Value>({
   readonly onOpen: () => void;
 }) {
   const t = useTranslations("Hr.pay.lock");
-  const message = useHrError();
   const { pending, error, ready, hiddenAgain } = access;
   return (
     <div className="space-y-2 border-y border-border py-2">
@@ -42,16 +41,28 @@ export function PayLock<Value>({
           {t(hiddenAgain ? "show" : "signIn")}
         </Button>
       </div>
-      {error === undefined ? null : (
-        <p role="alert" className="text-sm leading-6 text-text">
-          {error === "EXPIRED"
-            ? t("expired")
-            : error === "FAILED"
-              ? t("failed")
-              : message(error)}
-        </p>
-      )}
+      <PayLockError error={error} />
     </div>
+  );
+}
+
+/** Why amounts, or a file with them, did not open. */
+export function PayLockError({
+  error,
+}: {
+  readonly error: string | undefined;
+}) {
+  const t = useTranslations("Hr.pay.lock");
+  const message = useHrError();
+  if (error === undefined) return null;
+  return (
+    <p role="alert" className="text-sm leading-6 text-text">
+      {error === "EXPIRED"
+        ? t("expired")
+        : error === "FAILED"
+          ? t("failed")
+          : message(error)}
+    </p>
   );
 }
 

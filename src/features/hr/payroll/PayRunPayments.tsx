@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, CircleCheck, Info } from "lucide-react";
+import { CircleCheck, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -11,6 +11,7 @@ import { PAYROLL_CODES } from "@/lib/navigationHr";
 
 import { InlineAsk } from "../parts/InlineAsk";
 import { keepWords } from "../parts/keepWords";
+import { PayMark } from "../parts/PayMark";
 import type { FreshAccess, Shown } from "../useFreshAccess";
 import { openEverybody, type RunAmounts } from "./amounts";
 import { PayPeople } from "./PayPeople";
@@ -165,18 +166,7 @@ function PaymentState({ row }: { readonly row: PayRow }) {
   const t = useTranslations("Hr.payRun.payments");
   if (row.payment.status === "UNPAID") return null;
   const paid = row.payment.status === "PAID";
-  const Icon = paid ? CircleCheck : CircleAlert;
-  return (
-    <span className="flex items-center gap-1 text-[0.8125rem] leading-5 text-muted">
-      <Icon
-        aria-hidden="true"
-        className={
-          paid ? "size-4 shrink-0 text-success" : "size-4 shrink-0 text-warning"
-        }
-      />
-      {t(paid ? "paid" : "failed")}
-    </span>
-  );
+  return <PayMark paid={paid} label={t(paid ? "paid" : "failed")} />;
 }
 
 function OnePayment({

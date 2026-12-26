@@ -780,6 +780,7 @@ describe("hr/notifications:unreadSummary", () => {
         LEAVE_DECIDED: 0,
         CORRECTION_DECIDED: 0,
         PAYSLIP_PUBLISHED: 0,
+        PAYROLL_SLIP_RELEASED: 0,
         PAYROLL_SENT_BACK: 0,
         REQUEST_UPDATED: 0,
         REQUEST_WAITING: 0,
@@ -798,6 +799,7 @@ describe("hr/notifications:unreadSummary", () => {
     await notify(world, own, "ANNOUNCEMENT_PUBLISHED", 3);
     await notify(world, own, "ANNOUNCEMENT_PUBLISHED", 2, false);
     await notify(world, own, "PAYSLIP_PUBLISHED", UNREAD_BADGE_CAP + 5);
+    await notify(world, own, "PAYROLL_SLIP_RELEASED", 2);
     await notify(world, own, "LEAVE_DECIDED", 1);
     await notify(world, other, "LEAVE_DECIDED", 4);
     const summary = value<HrUnreadSummary>(
@@ -814,6 +816,7 @@ describe("hr/notifications:unreadSummary", () => {
         LEAVE_DECIDED: 1,
         CORRECTION_DECIDED: 0,
         PAYSLIP_PUBLISHED: UNREAD_BADGE_CAP,
+        PAYROLL_SLIP_RELEASED: 2,
         PAYROLL_SENT_BACK: 0,
         REQUEST_UPDATED: 0,
         REQUEST_WAITING: 0,
@@ -822,7 +825,7 @@ describe("hr/notifications:unreadSummary", () => {
         CLOCK_IN_MISSING: 0,
         CLOCK_OUT_MISSING: 0,
       },
-      total: 4 + UNREAD_BADGE_CAP,
+      total: 6 + UNREAD_BADGE_CAP,
     });
   });
 

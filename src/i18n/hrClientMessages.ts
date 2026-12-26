@@ -119,7 +119,7 @@ const WORKFLOWS = {
     hr: ["leave", "write", "pager"],
   },
   payslips: {
-    hr: ["payslips", "pager"],
+    hr: ["payslips", "pay", "payRun", "pager"],
   },
   salaries: { hr: ["pay", "write"] },
   payroll: { hr: ["pay", "payRun", "payFiles", "write"] },

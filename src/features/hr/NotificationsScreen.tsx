@@ -47,7 +47,11 @@ export function notificationHref(row: NotificationRow): string | undefined {
     return `/hr/requests/${encodeURIComponent(row.resourceId)}`;
   if (row.event === "PAYROLL_SENT_BACK" && row.resourceId)
     return `/hr/payroll?month=${encodeURIComponent(row.resourceId)}`;
-  if (row.event === "PAYSLIP_PUBLISHED" && row.resourceId)
+  if (
+    (row.event === "PAYSLIP_PUBLISHED" ||
+      row.event === "PAYROLL_SLIP_RELEASED") &&
+    row.resourceId
+  )
     return `/hr/payslips/${encodeURIComponent(row.resourceId)}`;
   return undefined;
 }

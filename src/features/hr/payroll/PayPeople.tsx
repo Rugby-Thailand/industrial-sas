@@ -100,6 +100,7 @@ export function PayPeople({
               status={statusOf?.(row)}
               onOpen={() => setOpenId(open ? null : row.employeeId)}
               selected={open}
+              expanded={open}
               testId="hr-pay-person"
               footer={
                 open ? (

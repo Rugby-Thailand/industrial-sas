@@ -65,6 +65,7 @@ it("shows only owned update metadata and annual balance, without reading payslip
   expect(queries.read.mock.calls.map(([name]) => name)).toEqual([
     "hr/leave:homeBalance",
     "hr/announcements:self",
+    "hr/payrollSlips:self",
     "hr/payslips:list",
     "hr/notifications:list",
   ]);
@@ -72,6 +73,50 @@ it("shows only owned update metadata and annual balance, without reading payslip
     pinnedOnly: true,
     limit: 3,
   });
+});
+it("names the newest payslip of both kinds, also without a payslip policy", () => {
+  queries.values.set(
+    "hr/payrollSlips:self",
+    outcome({
+      ok: true,
+      items: [
+        {
+          id: "row-1",
+          payMonth: "2026-12",
+          from: "2026-11-26",
+          to: "2026-12-25",
+          payDate: "2026-12-30",
+          paid: true,
+        },
+      ],
+      nextCursor: null,
+    }),
+  );
+  queries.values.set(
+    "hr/payslips:list",
+    outcome({
+      ok: true,
+      items: [
+        {
+          id: "file-1",
+          from: "2026-11-01",
+          to: "2026-11-30",
+          paymentDate: "2026-11-30",
+          version: 1,
+          superseded: false,
+        },
+      ],
+    }),
+  );
+  renderWithIntl(<HrHomeUpdates />, { locale: "en" });
+  expect(screen.getByText(/Statement period: 26 Nov/)).toBeVisible();
+  cleanup();
+  queries.values.set(
+    "hr/payslips:list",
+    outcome({ ok: false, code: "POLICY_NOT_ACTIVE" }),
+  );
+  renderWithIntl(<HrHomeUpdates />, { locale: "en" });
+  expect(screen.getByText(/Statement period: 26 Nov/)).toBeVisible();
 });
 it("keeps history and working links available when policies are inactive and never invents a zero balance or unread count", () => {
   queries.values.set(

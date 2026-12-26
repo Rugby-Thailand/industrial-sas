@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -51,6 +51,7 @@ export function ListRow({
   actions,
   footer,
   selected = false,
+  expanded,
   disabled = false,
   prefetch,
   arrow,
@@ -77,6 +78,8 @@ export function ListRow({
   readonly footer?: ReactNode;
   /** The record that is open, or a ticked row. */
   readonly selected?: boolean;
+  /** For a row that opens its record underneath, in `footer`. */
+  readonly expanded?: boolean;
   readonly disabled?: boolean;
   /** `false` for a long list whose pages are costly to load. */
   readonly prefetch?: false;
@@ -88,6 +91,7 @@ export function ListRow({
 }) {
   const factsId = useId();
   const opens = href !== undefined || onOpen !== undefined;
+  const Arrow = expanded ? ChevronDown : ChevronRight;
   const body = (
     <>
       {leading}
@@ -116,7 +120,7 @@ export function ListRow({
         </span>
       ) : null}
       {opens && arrow !== false ? (
-        <ChevronRight
+        <Arrow
           aria-hidden="true"
           className="-mr-1 size-4 shrink-0 text-muted"
         />
@@ -163,6 +167,7 @@ export function ListRow({
             disabled={disabled}
             {...shared}
             aria-current={selected || undefined}
+            aria-expanded={expanded}
           >
             {body}
           </button>

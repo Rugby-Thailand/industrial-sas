@@ -102,6 +102,10 @@ commands, from clocking to an opened payslip. Start there.
   confirmed run until somebody is paid or a later month is confirmed.
 - The files of a confirmed run are read in parts. The page saves the bank file
   and the register only when the parts add up to the run (`runFile.ts`).
+- Staff find every payslip of their own at `/hr/payslips`: those calculated here
+  (`payrollSlips.self`, `open`) and the imported files (`payslips`), one row a
+  month. Neither list holds an amount. Import stays, for old months and as the
+  way back.
 - Without `hr.payroll.read`, a member with `hr.payslips.manage` finds the same
   address as "Payslip files" (`payslipOverview.overview`, counts only).
 
@@ -121,7 +125,8 @@ commands, from clocking to an opened payslip. Start there.
   request. Compare two whole months with the payroll that pays people now, outside
   the app, and write a reason for every difference. Confirm the first month
   before calculating the second, because tax builds on the confirmed months.
-  Once whoever runs payroll accepts both, an operator switches it on for that
+  Once whoever runs payroll accepts both and an accountant has gone through
+  [their list](payroll-accountant-check.md), an operator switches it on for that
   organization, and off again with `"enabled": false`:
 
   ```sh

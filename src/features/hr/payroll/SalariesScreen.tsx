@@ -233,6 +233,7 @@ function PersonRow({
       }
       onOpen={onOpen}
       selected={open}
+      expanded={open}
       testId="hr-salary-row"
       footer={open ? children(person.employeeId) : null}
     />

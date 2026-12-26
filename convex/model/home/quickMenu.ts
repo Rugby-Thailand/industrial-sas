@@ -53,6 +53,7 @@ export const HR_NOTIFICATION_EVENTS = [
   "LEAVE_DECIDED",
   "CORRECTION_DECIDED",
   "PAYSLIP_PUBLISHED",
+  "PAYROLL_SLIP_RELEASED",
   "PAYROLL_SENT_BACK",
   "REQUEST_UPDATED",
   "REQUEST_WAITING",
@@ -63,8 +64,11 @@ export const HR_NOTIFICATION_EVENTS = [
 ] as const;
 export type HrNotificationEvent = (typeof HR_NOTIFICATION_EVENTS)[number];
 
-/** A tile's badge: one event's unread count, or the sum of all of them. */
-type QuickMenuBadge = HrNotificationEvent | "AGGREGATE";
+/**
+ * A tile's badge: one event's unread count, the payslips of both kinds, which
+ * open on one page, or the sum of all events.
+ */
+type QuickMenuBadge = HrNotificationEvent | "PAYSLIPS" | "AGGREGATE";
 
 const STANDARD_QUICK_MENU_KEYS = [
   "planner.storageMap",
@@ -156,7 +160,7 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
       planner("planner.customers", NAVIGATION_PERMISSION.customers),
       hr("hr.today"),
       hr("hr.requests", undefined, "CORRECTION_DECIDED"),
-      hr("hr.payslips", undefined, "PAYSLIP_PUBLISHED"),
+      hr("hr.payslips", undefined, "PAYSLIPS"),
       hr("hr.profile"),
       hr("hr.team", HR_PERMISSION.teamReview),
       hr("hr.approvals", HR_PERMISSION.teamReview),
@@ -506,6 +510,7 @@ export const ZERO_UNREAD_COUNTS: HrUnreadCounts = Object.freeze({
   LEAVE_DECIDED: 0,
   CORRECTION_DECIDED: 0,
   PAYSLIP_PUBLISHED: 0,
+  PAYROLL_SLIP_RELEASED: 0,
   PAYROLL_SENT_BACK: 0,
   REQUEST_UPDATED: 0,
   REQUEST_WAITING: 0,
@@ -521,5 +526,9 @@ export function badgeCount(
   summary: Pick<HrUnreadSummary, "counts" | "total">,
 ): number | undefined {
   if (badge === undefined) return undefined;
-  return badge === "AGGREGATE" ? summary.total : summary.counts[badge];
+  const { counts, total } = summary;
+  if (badge === "AGGREGATE") return total;
+  if (badge === "PAYSLIPS")
+    return counts.PAYSLIP_PUBLISHED + counts.PAYROLL_SLIP_RELEASED;
+  return counts[badge];
 }

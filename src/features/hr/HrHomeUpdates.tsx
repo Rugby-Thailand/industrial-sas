@@ -9,8 +9,10 @@ import { OutcomeGate } from "@/components/system/DataGate";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { hrRefs } from "@/lib/convex/hrApi";
+import { payrollRefs } from "@/lib/convex/payrollApi";
 import { ROUTES } from "@/lib/navigation";
 import { formatBusinessDate } from "./format";
+import { importedSlip, newestFirst, payrollSlip } from "./payslips/slip";
 
 /** Optional employee updates load independently of the attendance action. */
 export function HrHomeUpdates() {
@@ -21,6 +23,7 @@ export function HrHomeUpdates() {
     pinnedOnly: true,
     limit: 3,
   });
+  const ownSlips = useQuery(payrollRefs.ownSlips, {});
   const payslips = useQuery(hrRefs.payslips, {});
   const notifications = useQuery(hrRefs.notifications, {
     unreadOnly: true,
@@ -111,7 +114,16 @@ export function HrHomeUpdates() {
         <Update title={t("payslips")} href={ROUTES.hrPayslips}>
           <OutcomeGate outcome={payslips}>
             {({ value }) => {
-              if (!value.ok)
+              // Both kinds are on the one payslip page.
+              const calculated =
+                ownSlips?.ok && ownSlips.value.ok ? ownSlips.value.items : [];
+              const [latest] = newestFirst([
+                ...calculated.map(payrollSlip),
+                ...(value.ok ? value.items : [])
+                  .filter((item) => !item.superseded)
+                  .map((item) => importedSlip(item, "")),
+              ]);
+              if (!latest && !value.ok)
                 return (
                   <p>
                     {t(
@@ -121,9 +133,6 @@ export function HrHomeUpdates() {
                     )}
                   </p>
                 );
-              const latest = value.items.find(
-                (item: { superseded: boolean }) => !item.superseded,
-              );
               return (
                 <p>
                   {latest
