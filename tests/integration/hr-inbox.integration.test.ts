@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
 import * as inbox from "../../convex/hr/inbox";
+import * as leaveFlow from "../../convex/hr/leaveFlow";
 import * as requestReads from "../../convex/hr/requestReads";
 import * as requests from "../../convex/hr/requests";
 import { hrRequestId, saved } from "../fixtures/hr-backend";
@@ -457,6 +458,59 @@ describe("what the count reads", () => {
     expect(ids((await f.page(f.helper.subject)).page)).toEqual([id]);
     expect(await f.waiting(f.helper.subject)).toBe(1);
   });
+
+  it.each(["PENDING", "CANCELLATION_REQUESTED"] as const)(
+    "gives leave (%s) to HR once everybody its step names has left",
+    async (status) => {
+      const f = await inboxWorld({ "hr/leaveFlow": leaveFlow });
+      await saveFlow(f, { type: "USERS", userIds: [f.helper.userId] });
+      const hr = await f.member("office");
+      await f.onlyCodes(hr.userId, ["hr.self.access", "hr.requests.manage"]);
+      const id = await f.leaveRequest(f.staffId, {
+        status,
+        steps: [
+          {
+            label: "USERS",
+            lane: "USERS",
+            approverUserIds: [f.helper.userId, f.boss.userId],
+          },
+        ],
+        currentStep: 0,
+        daySnapshots: [
+          {
+            date: dec(28),
+            revision: 0,
+            scheduled: true,
+            plan: {
+              kind: "SCHEDULED",
+              startAt: at(28, 8),
+              endAt: at(28, 17),
+              startTime: "08:00",
+              endTime: "17:00",
+              endsNextDay: false,
+              breakMinutes: 60,
+            },
+          },
+        ],
+      });
+      await f.suspend(f.helper.userId);
+      // One of the two can still act, so it stays with them.
+      expect(await f.waiting(hr.subject)).toBe(0);
+      await f.suspend(f.boss.userId);
+      expect(ids((await f.page(hr.subject)).page)).toEqual([id]);
+      expect(await f.waiting(hr.subject)).toBe(1);
+      saved(
+        await f.call(hr.subject, leaveFlow.decide, {
+          requestId: hrRequestId(),
+          leaveRequestId: id,
+          expectedVersion: 1,
+          ...(status === "PENDING"
+            ? { decision: "APPROVE" as const }
+            : { decision: "KEEP" as const, reason: "Still needed" }),
+        }),
+      );
+    },
+  );
 
   it("still lists leave for somebody who has left the post that named them", async () => {
     const f = await inboxWorld();

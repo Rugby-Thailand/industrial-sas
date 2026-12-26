@@ -311,7 +311,7 @@ async function leaveRanges(
   }
   const grants = new Map<string, Promise<boolean>>();
   const away = async (row: Leave, employee: Employee) => {
-    const step = stepOf(row);
+    const step = await stepOf(ctx, row);
     return await read.standsInFor(
       "LEAVE",
       step === undefined ? [employee.supervisorUserId] : step.approverUserIds,
