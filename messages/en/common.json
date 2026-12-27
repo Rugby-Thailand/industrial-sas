@@ -41,12 +41,14 @@
     "keptLook": "Go to it",
     "signOutKept": "{count, plural, one {# scan is} other {# scans are}} not sent yet",
     "signOutKeptHint": "Signing out throws them away.",
-    "signOutNoSignal": "No signal. They can be sent when it is back.",
+    "signOutNoSignal": "No signal. Sending and signing out need one.",
     "signOutAsks": "One needs an answer first, on its page.",
     "signOutSend": "Send now, then sign out",
     "signOutSending": "Sending",
     "signOutStay": "Stay",
-    "signOutThrow": "Sign out and throw away"
+    "signOutThrow": "Sign out and throw away",
+    "signOutFailed": "Signing out did not work.",
+    "signOutFailedHint": "You are still signed in, and nothing was thrown away."
   },
   "Locale": {
     "switchTo": "Switch language to"

@@ -1,27 +1,43 @@
 /** Signing out while scans wait on this phone. */
-import { act, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   configuredEnvironment,
   renderWithIntl,
 } from "@tests/fixtures/intl-render";
 
-const clerk = vi.hoisted(() => ({ signOut: vi.fn(() => Promise.resolve()) }));
+const clerk = vi.hoisted(() => ({
+  signedInSessions: [{}] as readonly object[],
+  removeSessions: vi.fn<() => Promise<unknown>>(),
+}));
+/** Where the page goes once Clerk has signed out and the phone is empty. */
+const leave = vi.hoisted(() => vi.fn(() => "#signed-out"));
 vi.mock("@clerk/nextjs", () => ({
   useUser: () => ({
     isLoaded: true,
     user: { id: "user-nok", fullName: "Nok", primaryEmailAddress: null },
   }),
-  useClerk: () => ({ openUserProfile: vi.fn(), signOut: clerk.signOut }),
+  useClerk: () => ({
+    openUserProfile: vi.fn(),
+    client: clerk,
+    buildAfterSignOutUrl: leave,
+  }),
 }));
 vi.mock("@/components/providers/IdentityProvider", () => ({
   usePrepareClerkUi: () => () => {},
 }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => window.location.pathname,
   Link: (props: ComponentProps<"a">) => <a {...props} />,
 }));
 vi.mock("@/hooks/useMyLine", () => ({ useMyLine: () => false }));
@@ -41,6 +57,9 @@ import {
 } from "@/lib/browser/scanOutbox";
 
 import { SidebarAccount } from "./AccountButton";
+import { ConnectionNotice } from "./ConnectionNotice";
+import { SIGN_OUT_LIMIT_MS, useSignOutNotice } from "./signOut";
+import { useKeptNotice } from "./useKeptNotice";
 
 const NOK: ScanOwner = { organizationId: "org-a", userId: "user-nok" };
 const keep = (owner = NOK) =>
@@ -52,11 +71,19 @@ const keep = (owner = NOK) =>
     kept: true,
     tried: false,
   })!;
+/** The strip as the shell has it. */
+function Strip() {
+  const kept = useKeptNotice();
+  const failed = useSignOutNotice("page");
+  return <ConnectionNotice focusFallbackId="page" instead={failed ?? kept} />;
+}
 const show = async (stall: ConnectionStall = null) => {
   renderWithIntl(
     <ConnectionStallContext value={stall}>
       <ScanOwnerContext value={NOK}>
+        <Strip />
         <SidebarAccount collapsed={false} />
+        <main id="page" tabIndex={-1} />
       </ScanOwnerContext>
     </ConnectionStallContext>,
     { environment: configuredEnvironment, workspace: false, locale: "en" },
@@ -64,6 +91,8 @@ const show = async (stall: ConnectionStall = null) => {
   await tap(/^Open account menu/);
   await tap("Sign out");
 };
+const question = () => within(screen.getByRole("dialog")).getByRole("status");
+const strip = () => screen.queryByTestId("connection-notice");
 const tap = (name: string | RegExp) =>
   userEvent.click(screen.getByRole("button", { name }));
 /** What the app does with them, wherever it does it. */
@@ -77,14 +106,18 @@ beforeEach(() => {
   );
   window.localStorage.clear();
   window.history.replaceState({}, "", "/en/dashboard");
-  clerk.signOut.mockClear();
+  leave.mockClear();
+  clerk.signedInSessions = [{}];
+  clerk.removeSessions.mockReset().mockImplementation(async () => {
+    clerk.signedInSessions = [];
+  });
 });
 afterEach(() => void vi.unstubAllEnvs());
 
 it("asks nothing when nothing of this person waits", async () => {
   keep({ ...NOK, userId: "user-dao" });
   await show();
-  await waitFor(() => expect(clerk.signOut).toHaveBeenCalledOnce());
+  await waitFor(() => expect(leave).toHaveBeenCalledOnce());
   // What somebody else scanned stays for them.
   expect(countScansOf("user-dao")).toBe(1);
 });
@@ -97,15 +130,13 @@ it("sends them first, and then signs out by itself", async () => {
   expect(
     screen.getByRole("heading", { name: "2 scans are not sent yet" }),
   ).toHaveFocus();
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "Signing out throws them away.",
-  );
+  expect(question()).toHaveTextContent("Signing out throws them away.");
   await tap("Send now, then sign out");
-  expect(clerk.signOut).not.toHaveBeenCalled();
+  expect(clerk.removeSessions).not.toHaveBeenCalled();
   // Somebody said so, also of the old one.
   expect(listScans(NOK).every(({ sendOld }) => sendOld)).toBe(true);
   await arrive();
-  await waitFor(() => expect(clerk.signOut).toHaveBeenCalledOnce());
+  await waitFor(() => expect(leave).toHaveBeenCalledOnce());
 });
 
 it("stays", async () => {
@@ -113,7 +144,7 @@ it("stays", async () => {
   await show();
   await tap("Stay");
   expect(screen.getByRole("button", { name: "Sign out" })).toBeVisible();
-  expect(clerk.signOut).not.toHaveBeenCalled();
+  expect(clerk.removeSessions).not.toHaveBeenCalled();
   expect(listScans(NOK)).toHaveLength(1);
 });
 
@@ -122,15 +153,15 @@ it("throws them away when somebody says so", async () => {
   keep({ ...NOK, organizationId: "org-b" });
   await show();
   await tap("Sign out and throw away");
-  await waitFor(() => expect(clerk.signOut).toHaveBeenCalledOnce());
+  await waitFor(() => expect(leave).toHaveBeenCalledOnce());
   expect(countScansOf(NOK.userId)).toBe(0);
 });
 
-it("cannot send without a signal, and says so", async () => {
+it("cannot sign out without a signal, and says so", async () => {
   keep();
   await show("dropped");
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "No signal. They can be sent when it is back.",
+  expect(question()).toHaveTextContent(
+    "No signal. Sending and signing out need one.",
   );
   expect(
     screen.getByRole("button", { name: "Send now, then sign out" }),
@@ -138,7 +169,7 @@ it("cannot send without a signal, and says so", async () => {
   expect(screen.getByRole("button", { name: "Stay" })).toBeEnabled();
   expect(
     screen.getByRole("button", { name: "Sign out and throw away" }),
-  ).toBeEnabled();
+  ).toBeDisabled();
 });
 
 it("stops when one of them needs an answer", async () => {
@@ -146,10 +177,10 @@ it("stops when one of them needs an answer", async () => {
   await show();
   await tap("Send now, then sign out");
   await act(async () => void changeScan(NOK, scan, { stopped: "ON_HOLD" }));
-  expect(screen.getByRole("status")).toHaveTextContent(
+  expect(question()).toHaveTextContent(
     "One needs an answer first, on its page.",
   );
-  expect(clerk.signOut).not.toHaveBeenCalled();
+  expect(clerk.removeSessions).not.toHaveBeenCalled();
 });
 
 it("asks nothing more when they go out while it asks", async () => {
@@ -157,7 +188,7 @@ it("asks nothing more when they go out while it asks", async () => {
   await show();
   await arrive();
   expect(screen.getByRole("button", { name: "Sign out" })).toBeVisible();
-  expect(clerk.signOut).not.toHaveBeenCalled();
+  expect(clerk.removeSessions).not.toHaveBeenCalled();
 });
 
 it("does not wait for scans of another organization", async () => {
@@ -172,5 +203,77 @@ it("does not wait for scans of another organization", async () => {
   expect(
     screen.getByRole("button", { name: "Send now, then sign out" }),
   ).toBeEnabled();
-  expect(clerk.signOut).not.toHaveBeenCalled();
+  expect(clerk.removeSessions).not.toHaveBeenCalled();
+});
+
+describe("when signing out does not work", () => {
+  const FAILED =
+    "Signing out did not work. You are still signed in, and nothing was thrown away.";
+  const nothing = () => new Promise<never>(() => {});
+  const throwAway = async () => {
+    keep();
+    keep({ ...NOK, organizationId: "org-b" });
+    localStorage.setItem("fg-job-scan-draft:user-nok:org-a:wh-1", "{}");
+    await show();
+    await tap("Sign out and throw away");
+  };
+  const allThere = () => {
+    expect(countScansOf(NOK.userId)).toBe(2);
+    expect(localStorage.getItem("fg-job-scan-draft:user-nok:org-a:wh-1")).toBe(
+      "{}",
+    );
+    expect(leave).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  };
+
+  it.each([
+    ["Clerk says that it failed", () => Promise.reject(new Error("503"))],
+    // Offline, Clerk answers as if nothing had been asked.
+    ["the phone is offline", () => Promise.resolve(null)],
+  ])("keeps everything and says so when %s", async (_why, answer) => {
+    clerk.removeSessions.mockImplementation(answer);
+    await throwAway();
+    await waitFor(() => expect(strip()).toHaveTextContent(FAILED));
+    allThere();
+  });
+
+  it("does not wait for ever for an answer, and keeps what it said when one comes after all", async () => {
+    let answer = () => {};
+    clerk.removeSessions.mockImplementation(async () => {
+      await new Promise<void>((resolve) => (answer = resolve));
+      clerk.signedInSessions = [];
+    });
+    const timers = vi.spyOn(window, "setTimeout");
+    await throwAway();
+    await waitFor(() => expect(clerk.removeSessions).toHaveBeenCalledOnce());
+    expect(strip()).not.toHaveTextContent(FAILED);
+    const limit = timers.mock.calls.find(([, ms]) => ms === SIGN_OUT_LIMIT_MS)!;
+    act(() => (limit[0] as () => void)());
+    await waitFor(() => expect(strip()).toHaveTextContent(FAILED));
+    await act(async () => answer());
+    allThere();
+    timers.mockRestore();
+  });
+
+  it("goes with the next try, which clears everything", async () => {
+    clerk.removeSessions.mockImplementationOnce(() => Promise.reject());
+    await throwAway();
+    await waitFor(() => expect(strip()).toHaveTextContent(FAILED));
+    await tap(/^Open account menu/);
+    await tap("Sign out");
+    await tap("Sign out and throw away");
+    await waitFor(() => expect(leave).toHaveBeenCalledOnce());
+    expect(countScansOf(NOK.userId)).toBe(0);
+    expect(strip()).toBeNull();
+  });
+
+  it("is said until somebody closes it", async () => {
+    clerk.removeSessions.mockImplementation(nothing);
+    clerk.removeSessions.mockImplementationOnce(() => Promise.reject());
+    await throwAway();
+    await waitFor(() => expect(strip()).toHaveTextContent(FAILED));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(strip()).toHaveTextContent("Sending 1 kept scan");
+    expect(document.getElementById("page")).toHaveFocus();
+  });
 });

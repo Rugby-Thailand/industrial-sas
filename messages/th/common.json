@@ -41,12 +41,14 @@
     "keptLook": "ไปดู",
     "signOutKept": "ยังไม่ได้ส่งสแกน {count, number} รายการ",
     "signOutKeptHint": "ถ้าออกจากระบบ สแกนจะถูกทิ้ง",
-    "signOutNoSignal": "ไม่มีสัญญาณ ส่งได้เมื่อมีสัญญาณ",
+    "signOutNoSignal": "ไม่มีสัญญาณ ต้องมีสัญญาณจึงจะส่งหรือออกจากระบบได้",
     "signOutAsks": "มีรายการที่ต้องตอบก่อนในหน้าของมัน",
     "signOutSend": "ส่งเลย แล้วออกจากระบบ",
     "signOutSending": "กำลังส่ง",
     "signOutStay": "ยังไม่ออก",
-    "signOutThrow": "ออกจากระบบและทิ้งสแกน"
+    "signOutThrow": "ออกจากระบบและทิ้งสแกน",
+    "signOutFailed": "ออกจากระบบไม่สำเร็จ",
+    "signOutFailedHint": "คุณยังอยู่ในระบบ และไม่มีอะไรถูกทิ้ง"
   },
   "Locale": {
     "switchTo": "เปลี่ยนภาษาเป็น"

@@ -1,18 +1,16 @@
 import { act, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useStillPage } from "./useStillPage";
 
 const VIEW = 600;
-const PADDING = 12;
 /** What jsdom has not: a window of 600 px with the strip above the page. */
 let content: number;
 let strip: number;
 let top: number;
 let page: HTMLElement;
 
-const added = () => parseFloat(page.style.paddingBottom) || PADDING;
-const most = () => Math.max(0, content - PADDING + added() - page.clientHeight);
+const most = () => Math.max(0, content - page.clientHeight);
 
 function Shell({ shown }: { readonly shown: boolean }) {
   return (
@@ -39,9 +37,6 @@ beforeEach(() => {
       },
     },
   });
-  const sheet = document.createElement("style");
-  sheet.textContent = `main { padding-bottom: ${PADDING}px }`;
-  page.append(sheet);
 });
 afterEach(() => page.remove());
 
@@ -64,10 +59,8 @@ const scrollTo = (to: number) =>
   });
 
 describe.each([
-  ["that is too short to scroll", 300, 0],
-  ["that just fits", 600, 0],
-  ["at its start", 1500, 0],
   ["in its middle", 1500, 400],
+  ["as far down as the strip is high", 1500, 49],
   ["at its end", 1500, 900],
 ])("a page %s", (_where, height, at) => {
   it("stays where it is while the strip comes, changes and goes", () => {
@@ -78,8 +71,37 @@ describe.each([
       setStrip(next);
       expect(above()).toBe(at);
     }
-    expect(page.style.paddingBottom).toBe("");
   });
+});
+
+describe.each([
+  ["that is too short to scroll", 300, 0],
+  ["that just fits", 600, 0],
+  ["at its start", 1500, 0],
+  ["whose start can still be seen", 1500, 20],
+])("a page %s", (_where, height, at) => {
+  it("moves down with the strip, so that nothing of it is covered", () => {
+    content = height;
+    const setStrip = show();
+    scrollTo(at);
+    for (const next of [49, 69]) {
+      setStrip(next);
+      expect(page.scrollTop).toBe(at);
+    }
+    setStrip(0);
+    expect(page.scrollTop).toBe(0);
+  });
+});
+
+it("covers nothing when the strip is there from the start", () => {
+  content = 1500;
+  strip = 49;
+  const height = vi
+    .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+    .mockImplementation(() => strip);
+  render(<Shell shown />);
+  expect(page.scrollTop).toBe(0);
+  height.mockRestore();
 });
 
 it("follows somebody who scrolls while the strip is there", () => {
@@ -92,10 +114,11 @@ it("follows somebody who scrolls while the strip is there", () => {
 });
 
 it("leaves a page alone that does not scroll by itself", () => {
-  content = 300;
+  content = 1500;
   page.style.overflowY = "hidden";
   const setStrip = show();
   setStrip(49);
-  expect(page.style.paddingBottom).toBe("");
-  expect(page.scrollTop).toBe(0);
+  scrollTo(100);
+  setStrip(29);
+  expect(page.scrollTop).toBe(100);
 });
