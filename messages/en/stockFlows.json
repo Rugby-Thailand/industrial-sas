@@ -41,7 +41,9 @@
       "truckPlanCancelled": "Truck {no, number} of {day} cancelled, {number}",
       "planJobOff": "{jobs} left the plan of truck {number}: {why, select, DAY {the delivery day moved} DONE {nothing is left to send} CANCELLED {the job was cancelled} CUSTOMER {the customer changed} other {the job changed}}",
       "planJobBack": "{jobs} came back to the plan of truck {number}",
-      "fetched": "Fetched {pallet} to {place}"
+      "fetched": "Fetched {pallet} to {place}",
+      "atCustomer": "All arrived{customers, plural, =0 {} other { at {to}}}: {pallets, plural, one {# pallet} other {# pallets}}, {pieces, number} {unit}, {number}",
+      "atCustomerShort": "Arrived{customers, plural, =0 {} other { at {to}}}: {pallets, plural, one {# pallet} other {# pallets}}, {pieces, number} {unit}{missing, plural, =0 {} other {, # missing}}{back, plural, =0 {} other {, # came back}}, {number}"
     },
     "errors": {
       "UNKNOWN": "This could not be saved. Try again.",
@@ -183,7 +185,12 @@
       "FETCH_FIRST": "Fetch {pallet} to the waiting area first.",
       "FETCHED_ALREADY": "{by} fetched {pallet} at {time}.",
       "ON_TRUCK_ALREADY": "{by} put {pallet} on the truck at {time}.",
-      "NOT_DUE": "{pallet} is for {customer} on {day}. It is not due yet."
+      "NOT_DUE": "{pallet} is for {customer} on {day}. It is not due yet.",
+      "ARRIVED_ALREADY": "{name} confirmed this at {time}.",
+      "ARRIVAL_NOT_ASKED": "Counting at the customer is switched off.",
+      "MORE_CAME_BACK": "{pieces, number} of {pallet} came back already. At least that many arrived.",
+      "ARRIVAL_SAID": "Somebody confirmed what arrived from this truck. Take that back first.",
+      "ARRIVAL_CHANGED_SINCE": "Something that came back was changed since. Undo that first."
     }
   }
 }

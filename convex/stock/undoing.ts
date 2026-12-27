@@ -63,6 +63,8 @@ export interface UndoProblem {
     | "FOLLOWED"
     /** Something later touched the same thing. */
     | "CHANGED_SINCE"
+    /** Of its truck somebody said what arrived. That is taken back first. */
+    | "ARRIVAL_SAID"
     /** Pieces of it are on a truck, so it was a pallet after all. */
     | "PARTLY_LEFT"
     /** A cancelled block is released instead. */
@@ -149,6 +151,22 @@ async function wentElsewhere(
   return buildingId !== undefined && buildingId !== entry.buildingId;
 }
 
+/** A truck was at the customer, so it did leave. */
+async function arrivedSince(
+  ctx: TenantFunctionContext,
+  entry: History,
+  records: readonly StoredRecord[],
+): Promise<UndoProblem | null> {
+  for (const { table, was, id } of records) {
+    if (table !== "stockDispatches" || was !== "CREATED") continue;
+    const sent = await ctx.tenantDb.get<Doc<"stockDispatches">>(table, id);
+    if (!sent?.arrival) continue;
+    const later = await laterChange(ctx, entry, [id]);
+    return { code: "ARRIVAL_SAID", ...(later ? { later } : {}) };
+  }
+  return null;
+}
+
 /** Why a change cannot be undone any more, or null when it can. */
 export async function undoProblem(
   ctx: TenantFunctionContext,
@@ -158,6 +176,8 @@ export async function undoProblem(
   const records = await recordsOf(ctx, entry);
   if (!records)
     return { code: isFollowed(entry) ? "FOLLOWED" : "TOO_LONG_AGO" };
+  const arrived = await arrivedSince(ctx, entry, records);
+  if (arrived) return arrived;
   for (const record of records) {
     const now = await ctx.tenantDb.get<TenantOwnedDocument>(
       record.table,

@@ -38,6 +38,8 @@ export interface StockEvent {
   readonly party?: string;
   /** Goods that were not on a pallet here, such as lost on the way. */
   readonly lines?: readonly Omit<HistoryLine, "value">[];
+  /** Pallets it is about although it did not write them. */
+  readonly about?: readonly Id<"finishedGoodsPallets">[];
   /** The job that is done with this change. */
   readonly endedJob?: History["endedJob"];
   /** The job that was made of its paper sheets with this change. */
@@ -306,6 +308,7 @@ async function writeHistory(
     ...changesOf<Placement>(changes, "finishedGoodsPlacements").map(
       ({ after }) => after.palletId,
     ),
+    ...(event.about ?? []),
   ]);
   const undoId = await writeUndo(ctx, warehouseId, changes);
   const historyId = await db.insert("stockHistory", {

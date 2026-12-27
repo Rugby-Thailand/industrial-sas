@@ -41,7 +41,9 @@
       "truckPlanCancelled": "ยกเลิกรถ {no, number} วันที่ {day} ({number})",
       "planJobOff": "{jobs} ออกจากแผนรถ {number}: {why, select, DAY {เลื่อนวันส่ง} DONE {ไม่มีของเหลือให้ส่ง} CANCELLED {ยกเลิกงาน} CUSTOMER {เปลี่ยนลูกค้า} other {งานเปลี่ยน}}",
       "planJobBack": "{jobs} กลับเข้าแผนรถ {number}",
-      "fetched": "ดึง {pallet} ไป {place}"
+      "fetched": "ดึง {pallet} ไป {place}",
+      "atCustomer": "{customers, plural, =0 {ของถึงครบ} other {{to} ได้รับครบ}} {pallets, number} พาเลท {pieces, number} {unit} ({number})",
+      "atCustomerShort": "{customers, plural, =0 {ของถึง} other {{to} ได้รับ}} {pallets, number} พาเลท {pieces, number} {unit}{missing, plural, =0 {} other { ขาด #}}{back, plural, =0 {} other { ส่งกลับ #}} ({number})"
     },
     "errors": {
       "UNKNOWN": "บันทึกไม่ได้ ลองอีกครั้ง",
@@ -183,7 +185,12 @@
       "FETCH_FIRST": "ดึง {pallet} มาจุดพักรอก่อน",
       "FETCHED_ALREADY": "{by} ดึง {pallet} ไปแล้วเมื่อ {time}",
       "ON_TRUCK_ALREADY": "{by} เอา {pallet} ขึ้นรถแล้วเมื่อ {time}",
-      "NOT_DUE": "{pallet} เป็นของ {customer} ส่ง {day} ยังไม่ถึงกำหนด"
+      "NOT_DUE": "{pallet} เป็นของ {customer} ส่ง {day} ยังไม่ถึงกำหนด",
+      "ARRIVED_ALREADY": "{name} ยืนยันแล้วเมื่อ {time}",
+      "ARRIVAL_NOT_ASKED": "ปิดการนับที่ลูกค้าอยู่",
+      "MORE_CAME_BACK": "{pallet} ส่งกลับมาแล้ว {pieces, number} จำนวนที่ถึงต้องไม่น้อยกว่านี้",
+      "ARRIVAL_SAID": "มีคนยืนยันของที่ถึงลูกค้าแล้ว ย้อนกลับข้อนั้นก่อน",
+      "ARRIVAL_CHANGED_SINCE": "ของที่ส่งกลับมีการเปลี่ยนแปลงหลังจากนั้น ย้อนกลับข้อนั้นก่อน"
     }
   }
 }

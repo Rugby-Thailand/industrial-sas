@@ -263,7 +263,7 @@ function CustomerColour({
 }
 
 /** Millimetres for the letters of a text: smaller the longer it is. */
-const fitting = (
+export const fitting = (
   text: string,
   usual: number,
   ...longer: readonly (readonly [over: number, size: number])[]
@@ -274,7 +274,7 @@ const fitting = (
  * A name breaks at its spaces first, so that a Thai word stays whole. Only a
  * part that is longer than the line breaks inside.
  */
-function Words({ text }: { readonly text: string }) {
+export function Words({ text }: { readonly text: string }) {
   return text.split(" ").map((part, index) => (
     // The parts of one name, which never move.
     <span key={index}>
@@ -286,7 +286,7 @@ function Words({ text }: { readonly text: string }) {
 
 /** CSS pixels in a millimetre. */
 export const MM = 96 / 25.4;
-const NUMBER = new Intl.NumberFormat("th-TH");
+export const NUMBER = new Intl.NumberFormat("th-TH");
 
 const dayOf = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
@@ -375,7 +375,7 @@ function onFonts(again: () => void) {
 }
 
 /** One line of big bold letters, made smaller until it fits. */
-function Fit({
+export function Fit({
   text,
   width,
   size,

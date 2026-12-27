@@ -50,6 +50,7 @@ export const BUILT: readonly FlowRule[] = [
   "order",
   "fetch",
   "scan",
+  "arrive",
 ];
 
 /**

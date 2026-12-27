@@ -29,7 +29,7 @@ import { JobsByDay } from "./JobsByDay";
 import { JobRow } from "./JobRow";
 import { OpenJob } from "./OpenJob";
 import { SaidBar } from "./SaidBar";
-import { FillingTrucks, useTrucks } from "./TruckRows";
+import { ArrivalsRow, FillingTrucks, useTrucks } from "./TruckRows";
 import { useJobActions, useOldStickers, type Said } from "./useJobActions";
 import { useJobInAddress } from "./useJobInAddress";
 
@@ -170,6 +170,7 @@ function Jobs({
         more={trucks?.moreFilling}
         today={today}
       />
+      <ArrivalsRow warehouseId={warehouseId} today={today} />
       {openId && !jobs.some((job) => job.id === openId) ? (
         <LinkedJob warehouseId={warehouseId} jobId={openId}>
           {row}

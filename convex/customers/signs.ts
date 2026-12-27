@@ -26,6 +26,7 @@ import {
   MAX_COMPANY_CODE_LENGTH,
   MAX_COMPANY_NAME_LENGTH,
 } from "../model/customers/signs";
+import { customerFloor } from "./validators";
 import { changeCustomer } from "./writes";
 
 type Customer = Doc<"customers">;
@@ -42,13 +43,16 @@ const signedCustomer = v.object({
   name: v.string(),
   version: v.number(),
   colour: v.optional(v.number()),
+  /** What the floor does for this customer although not for everybody. */
+  floor: v.optional(customerFloor),
 });
 
-const row = ({ _id, name, version, signColour }: Customer) => ({
+const row = ({ _id, name, version, signColour, floor }: Customer) => ({
   customerId: _id,
   name,
   version,
   ...(signColour === undefined ? {} : { colour: signColour }),
+  ...(floor === undefined ? {} : { floor }),
 });
 
 function listCompanies(ctx: Pick<TenantFunctionContext, "tenantDb">) {

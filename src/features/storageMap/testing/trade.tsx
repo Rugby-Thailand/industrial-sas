@@ -348,6 +348,9 @@ export const dispatch = (over: Partial<DeliveryNote> = {}): DeliveryNote =>
     sentAt: NOW - DAY,
     by: SOMCHAI,
     undone: false,
+    said: null,
+    can: false,
+    must: false,
     pallets: [
       {
         id: "8",
@@ -356,6 +359,8 @@ export const dispatch = (over: Partial<DeliveryNote> = {}): DeliveryNote =>
         lot: "",
         pieces: 40,
         returned: 0,
+        missing: 0,
+        back: 0,
       },
       {
         id: "9",
@@ -364,6 +369,8 @@ export const dispatch = (over: Partial<DeliveryNote> = {}): DeliveryNote =>
         lot: "",
         pieces: 40,
         returned: 30,
+        missing: 0,
+        back: 0,
       },
     ],
     pieces: 80,

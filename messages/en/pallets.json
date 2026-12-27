@@ -18,7 +18,8 @@
       "jobs": "{count, plural, one {# job} other {# jobs}}",
       "packedOf": "{packed} of {ordered} packed",
       "cancelled": "Cancelled",
-      "noProduct": "No product"
+      "noProduct": "No product",
+      "missing": "{pieces, number} did not arrive"
     },
     "pack": {
       "title": "Pack",
@@ -268,7 +269,11 @@
       "still": "{count, number} still here",
       "toMake": "{pieces} to make",
       "undo": "It has not left",
-      "next": "Next truck"
+      "next": "Next truck",
+      "atCustomer": "At the customer",
+      "arrivals": "What arrived",
+      "arrived": "Arrived, {pieces, number} pieces",
+      "missing": "{pieces, number} missing"
     },
     "today": {
       "title": "Today",
@@ -322,7 +327,9 @@
       "atMachine": "At the machine",
       "sheetOnPaper": "This is sheet {number}. It has no pallet number yet.",
       "toPallets": "Change into pallets",
-      "fetch": "Fetch"
+      "fetch": "Fetch",
+      "arrived": "Arrived, {pieces} pieces, {when}",
+      "notArrived": "{pieces} missing"
     },
     "store": {
       "title": "Store",
@@ -706,6 +713,41 @@
         "RIGHTS": "You may not do this any more."
       },
       "notRead": "This label is not from this warehouse"
+    },
+    "arrive": {
+      "title": "At the customer",
+      "loading": "Loading…",
+      "ask": "What arrived?",
+      "trucks": "{count, plural, one {# truck} other {# trucks}}{more, select, true { and more} other {}}",
+      "none": "Nothing to confirm",
+      "gone": "This truck is not here any more",
+      "off": "Nobody has to say what arrived here",
+      "truck": "Truck {number}",
+      "left": "Left {time}",
+      "pallets": "{count, plural, one {# pallet} other {# pallets}}",
+      "all": "All arrived",
+      "rest": "The rest is right",
+      "arrived": "Arrived, {pieces, number} pieces",
+      "missing": "{pieces, number} missing",
+      "back": "{count, plural, one {# pallet} other {# pallets}} back",
+      "goBack": "{pieces, number} back",
+      "complete": "All arrived",
+      "undo": "Undo: {customer}",
+      "done": "Done",
+      "mayNot": "You may not confirm this",
+      "noCustomer": "No customer",
+      "leftWith": "Left the factory with {pieces}",
+      "count": "Pieces that arrived",
+      "save": "Save {pieces, number}",
+      "sendBack": "The customer sends it back",
+      "sendRestBack": "{pieces} come back on the truck",
+      "goesBack": "{pallet} goes back",
+      "partGoesBack": "{pieces} of {pallet} go back",
+      "notTaken": "{customer} does not take it",
+      "why": "Why it goes back",
+      "scanIn": "It keeps its number, and nobody can load it until it was released.",
+      "scanInPart": "They get a new number, and nobody can load them until they were released.",
+      "takeBack": "Take it back"
     }
   },
   "PalletsOffice": {
@@ -774,7 +816,10 @@
       "left": "Left",
       "undone": "Undone",
       "removed": "Taken out",
-      "print": "Print the sticker of {pallet}"
+      "print": "Print the sticker of {pallet}",
+      "notArrived": "Left, {pieces, number} did not arrive",
+      "cameBack": "Left, came back later",
+      "onHold": "Came back, on hold"
     },
     "fromPhoto": "New job from a photo",
     "sheetSays": "The sheet says: {text}",
@@ -869,7 +914,8 @@
         "orderOff": "The first customer's pallets can stand at the back",
         "orderSkip": "Whoever loads too early has to unload on the way",
         "fetch": "The truck waits while goods come from the rows",
-        "fetchSkip": "Whoever does not fetch makes the truck wait"
+        "fetchSkip": "Whoever does not fetch makes the truck wait",
+        "arriveSkip": "Missing pieces show only when somebody says so"
       },
       "sheets": "Scan paper job tickets",
       "sheetsLink": "See the tickets in stock",
@@ -1013,6 +1059,28 @@
       "link": "Plan trucks",
       "elsewhere": "{count, number} in another building",
       "readyToFetch": "Ready to fetch"
+    },
+    "customers": {
+      "title": "Customers",
+      "meta": "The colours of your wall",
+      "loading": "Loading the customers",
+      "companies": "Companies",
+      "others": "Others",
+      "none": "No customers yet",
+      "more": "There are more customers than are shown here",
+      "find": "Find a customer",
+      "clear": "Clear the search",
+      "noMatch": "No customer matches",
+      "own": "has its own steps",
+      "colour": "Change the colour:",
+      "noColour": "No colour",
+      "scan": "Scan every pallet",
+      "arrive": "Count at the customer",
+      "sheet": "Print the old sheet too",
+      "locked": "Already a must for everybody",
+      "readOnly": "Only somebody who may change the places can change this",
+      "same": "All the same",
+      "exceptions": "{count, plural, one {# exception} other {# exceptions}}"
     }
   }
 }

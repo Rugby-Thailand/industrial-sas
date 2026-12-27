@@ -234,6 +234,9 @@ function Filling({
   useEffect(() => {
     learn(page.rows.flatMap((row) => row.pallets));
   }, [page.rows]);
+  // "off": nothing here scans, and nothing asks for it. A customer can want
+  // every pallet scanned although the others do not.
+  const scans = page.scan !== "off" || page.rows.some((row) => row.scans);
   const [stopped] = page.stopped;
   /** The stopped pallet that somebody tried to take off here. */
   const [tried, setTried] = useState<string>();
@@ -252,7 +255,7 @@ function Filling({
   });
   useScannerKeys((code) => {
     // Nothing goes on before the stopped pallet is off.
-    if (mayLoad && page.scan !== "off" && !stopped) scan(code);
+    if (mayLoad && scans && !stopped) scan(code);
   });
 
   // Shown at once; the server's answer puts it right.
@@ -286,12 +289,13 @@ function Filling({
     if (over) close();
   });
   const onIt = [...pallets.values()].filter(({ state }) => state === "on");
-  // "off": nothing here scans, and nothing asks for it.
-  const scans = page.scan !== "off";
   // Switched off while the camera is open: it closes, and stays closed.
   if (scanning && !scans) setScanning(false);
   const mustScan = page.scan === "must";
-  const toScan = mustScan ? onIt.filter(({ scanned }) => !scanned).length : 0;
+  const toScan = rows
+    .filter((row) => row.scans)
+    .flatMap((row) => row.pallets)
+    .filter(({ state, scanned }) => state === "on" && !scanned).length;
   const going = onIt.length + kept.unseen;
   const filling = page.load?.status === "LOADING" || going > 0 || plan !== null;
 
@@ -430,7 +434,7 @@ function Filling({
           key={row.key}
           row={row}
           mayLoad={mayLoad && stage === null}
-          scans={mustScan}
+          scans={row.scans}
           onRow={(at) => {
             const { free } = countsOf(row);
             tap(
@@ -532,7 +536,6 @@ function Filling({
             stage={stage}
             rows={rows}
             pallets={pallets}
-            scans={mustScan}
             loading={loading}
           />
         ) : (

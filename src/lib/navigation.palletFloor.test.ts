@@ -8,6 +8,7 @@ describe("the pages of the pallet floor", () => {
     ROUTES.palletStore,
     ROUTES.palletMachine,
     ROUTES.palletEvening,
+    ROUTES.palletArrival,
     ROUTES.palletPacking,
     ROUTES.palletLoading,
   ])

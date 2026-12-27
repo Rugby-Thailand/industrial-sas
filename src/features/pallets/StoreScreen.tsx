@@ -7,12 +7,22 @@ import { QueryGate } from "@/components/system/QueryGate";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { useBrowserQuery } from "@/hooks/useBrowserQuery";
 import { updateBrowserQuery } from "@/lib/browser/history";
-import { guardedNavigate } from "@/lib/navigationGuard";
+import { guardedNavigate, isGuardTraversal } from "@/lib/navigationGuard";
 import { StoreBlind } from "./kept/StoreBlind";
 import { PackHeader } from "./PackHeader";
 import { StorePalletView } from "./StorePalletView";
 import { StoreStart } from "./StoreStart";
 import { phoneBuilding, storeMemory } from "./phoneBuilding";
+
+/**
+ * Another pallet in the address. As a step it can be gone back from. While the
+ * page takes the mark of a write that is over out of the history, a change
+ * would be lost with it, so a fast scan waits for that.
+ */
+function go(write: () => void, asStep: boolean) {
+  if (asStep || isGuardTraversal()) guardedNavigate(write);
+  else write();
+}
 
 /**
  * The storekeeper's phone: scan a pallet, see its spot, tap "It stands here".
@@ -78,8 +88,7 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
           },
           { mode: asStep ? "push" : "replace" },
         );
-      if (asStep) guardedNavigate(write);
-      else write();
+      go(write, asStep);
     },
     [],
   );
@@ -93,8 +102,7 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
         },
         { mode: asStep ? "push" : "replace" },
       );
-    if (asStep) guardedNavigate(write);
-    else write();
+    go(write, asStep);
   };
   if (palletId === null && code !== null)
     return (

@@ -56,6 +56,24 @@ const dispatchedPallet = v.object({
   returned: v.number(),
   /** What went of each job, when several jobs share the pallet. */
   jobs: v.optional(jobPieces),
+  /** What the customer did not get, once somebody said what arrived. */
+  short: v.optional(
+    v.object({
+      pieces: v.number(),
+      /** Of which jobs. Missing: the pallet left without a job. */
+      jobs: v.optional(jobPieces),
+      /**
+       * It came back on the truck, as this pallet: the same one when all of it
+       * did. Missing: nobody knows where the pieces are.
+       */
+      back: v.optional(
+        v.object({
+          palletId: v.id("finishedGoodsPallets"),
+          reason: v.string(),
+        }),
+      ),
+    }),
+  ),
 });
 const deliveryLine = v.object({
   productId: v.id("finishedGoodsProducts"),
@@ -95,6 +113,8 @@ export const historyKind = v.union(
   v.literal("SENT_TO_BUILDING"),
   v.literal("CAME_FROM_BUILDING"),
   v.literal("CUSTOMER_RETURN"),
+  /** Somebody said what the customer got. */
+  v.literal("ARRIVED"),
   v.literal("SUPPLIER_RETURN"),
   v.literal("USED"),
   v.literal("WRITTEN_OFF"),
@@ -457,10 +477,23 @@ export const stockTables = {
       transferId: v.optional(v.id("stockTransfers")),
       /** Undone: the pallets are back in stock. */
       undoneAt: v.optional(v.number()),
+      /**
+       * Nobody said yet what arrived, and it must be said or can be, as the
+       * rule and the customer were when it left.
+       */
+      awaits: v.optional(v.union(v.literal("skip"), v.literal("must"))),
+      /** Somebody said what arrived: all of it, but for `short`. */
+      arrival: v.optional(
+        v.object({ at: v.number(), byUserId: v.id("users") }),
+      ),
     }),
   )
     .index("by_orgId_buildingId_sentAt", byOrg("buildingId", "sentAt"))
-    .index("by_orgId_shipmentId", byOrg("shipmentId")),
+    .index("by_orgId_shipmentId", byOrg("shipmentId"))
+    .index(
+      "by_orgId_warehouseId_awaits_sentAt",
+      byOrg("warehouseId", "awaits", "sentAt"),
+    ),
 
   /**
    * A job that is packed on pallets, not on paper sheets. What is packed and
@@ -513,6 +546,8 @@ export const stockTables = {
       left: v.number(),
       palletsHere: v.number(),
       palletsLeft: v.number(),
+      /** Pieces that left and did not arrive. They are not in `left`. */
+      missing: v.optional(v.number()),
       /** When the first was packed of the pallets that are here or left. */
       firstPackedAt: v.optional(v.number()),
       /** When the last left of what is still out: not of an undone truck. */
@@ -583,8 +618,10 @@ export const stockTables = {
       no: v.number(),
       /** Pieces of the job on the pallet now. */
       pieces: v.number(),
-      /** Pieces that left from this pallet. */
+      /** Pieces that left from this pallet, and arrived as far as known. */
       left: v.number(),
+      /** Those that did not arrive. They are not in `left`. */
+      missing: v.optional(v.number()),
       /**
        * When the last of those left, and when the first of these pieces were
        * packed while any of them count. Lines from before `jobTimes` do not
