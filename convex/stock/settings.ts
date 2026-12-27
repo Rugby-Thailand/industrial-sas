@@ -5,12 +5,14 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { dashboardSettingsRow, settingsValues } from "../dashboard";
 import { created, stamp } from "../finishedGoods";
 import { inventoryWriter } from "../lib/inventoryWriter";
+import { jobScanHistoryRange } from "../lib/jobScanStock";
 import { appendDomainAudit, diffFields } from "../lib/masterDataStore";
 import {
   mutationWithOrg,
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { sheetsOn } from "../lib/sheetsSwitch";
 import { CODE } from "../model/authorization/featureRegistry";
 import {
   DASHBOARD_SETTING_LIMITS,
@@ -76,6 +78,31 @@ function rangeProblem(values: StockSettingsValues): StockRefusal | null {
   return null;
 }
 
+/**
+ * How many sheets one look counts. It reads that many documents at most, and
+ * none that were shipped or deleted.
+ */
+export const MAX_SHEETS_COUNTED = 1_000;
+
+/**
+ * Sheets cannot be switched off while some are still in stock. The range that
+ * is read here is the one a new sheet goes into, so a sheet saved in the same
+ * moment makes one of the two mutations run again.
+ */
+async function sheetsInStockProblem(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+): Promise<StockRefusal | null> {
+  const { index, equality } = jobScanHistoryRange(warehouseId, "ALL");
+  const { rows, truncated } = await ctx.tenantDb
+    .byIndex("finishedGoodsJobScans", index, equality)
+    .upTo(MAX_SHEETS_COUNTED);
+  if (!rows.length) return null;
+  const values = { sheets: rows.length };
+  if (truncated) return refused("MORE_SHEETS_IN_STOCK", values);
+  return refused("SHEETS_IN_STOCK", values);
+}
+
 /** "Full" and "old" are the dashboard's, saved by the dashboard's rules. */
 async function saveDashboard(
   ctx: TenantFunctionContext,
@@ -138,6 +165,7 @@ export const save = mutationWithOrg({
       oldDays: v.optional(v.number()),
       /** Only the steps that change; the others stay as they are. */
       flow: fields.flow,
+      sheets: fields.sheets,
     }),
   },
   returns: v.any(),
@@ -164,7 +192,8 @@ export const save = mutationWithOrg({
           args.expectedVersion !== versionOf(own, row)
         )
           return refused("SETTINGS_CHANGED_MEANWHILE");
-        const { fullPercent, oldDays, flow, ...set } = args.set;
+        const { fullPercent, oldDays, flow, sheets, ...set } = args.set;
+        const switched = sheets !== undefined && sheets !== sheetsOn(own);
         const before: StockSettingsValues = own ?? DEFAULT_STOCK_SETTINGS;
         const next = Object.fromEntries(
           STOCK_SETTING_FIELDS.map((field) => [
@@ -182,7 +211,9 @@ export const save = mutationWithOrg({
               },
             }
           : {};
+        const nextSheets: { sheets?: boolean } = switched ? { sheets } : {};
         const changed =
+          Number(switched) +
           steps.length +
           STOCK_SETTING_FIELDS.filter((field) => next[field] !== before[field])
             .length;
@@ -206,6 +237,10 @@ export const save = mutationWithOrg({
         }
         const changesShared = !sameDashboardSettings(shared, nextShared);
         if (!changed && !changesShared) return refused("NOTHING_CHANGED");
+        if (switched && !sheets) {
+          const inStock = await sheetsInStockProblem(ctx, warehouseId);
+          if (inStock) return inStock;
+        }
 
         if (changesShared) await saveDashboard(ctx, args, row, nextShared);
         const documentId =
@@ -214,12 +249,14 @@ export const save = mutationWithOrg({
             warehouseId,
             ...next,
             ...nextFlow,
+            ...nextSheets,
             ...created(ctx),
           }));
         if (own && changed)
           await ctx.tenantDb.patch("stockSettings", own._id, {
             ...next,
             ...nextFlow,
+            ...nextSheets,
             ...stamp(ctx),
           });
         return {

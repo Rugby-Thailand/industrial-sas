@@ -52,6 +52,8 @@ export const STOCK_SETTING_LIMITS = {
 export interface StockRules extends StockSettingsValues {
   /** The steps of the floor, with the defaults filled in. */
   readonly flow: Flow;
+  /** New paper sheets can be scanned. */
+  readonly sheets: boolean;
   readonly fullPercent: number;
   readonly oldDays: number;
 }

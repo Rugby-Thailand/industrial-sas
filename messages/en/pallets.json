@@ -503,7 +503,9 @@
         "next": "Unfinished goods can end up on a truck",
         "arrive": "The app does not know what arrived",
         "plan": "Nobody sees beforehand if it all fits"
-      }
+      },
+      "sheets": "Scan paper job tickets",
+      "sheetsLink": "See the tickets in stock"
     }
   }
 }

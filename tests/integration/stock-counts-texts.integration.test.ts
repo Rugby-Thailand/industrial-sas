@@ -44,6 +44,8 @@ const ERRORS = {
   OWN_COUNT: {},
   SETTINGS_CHANGED_MEANWHILE: {},
   SETTING_OUT_OF_RANGE: { least: 1, most: 365 },
+  SHEETS_IN_STOCK: { sheets: 1 },
+  MORE_SHEETS_IN_STOCK: { sheets: 1_000 },
   TIME_INVALID: {},
   NOTHING_TO_IMPORT: {},
   ROW_NO_PRODUCT: {},

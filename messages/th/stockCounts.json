@@ -49,7 +49,9 @@
       "ROW_WITHOUT_SIZE": "{product} ยังไม่มีขนาดพาเลท พาเลทเหล่านี้จะรอจนกว่าจะวัดขนาด",
       "ROW_NO_ROOM": "ช่อง {place} เต็มแล้ว พาเลทเหล่านี้จะรอหาช่อง",
       "ROW_ONLY_FIT": "ช่อง {place} วางได้อีกแค่ {free, number} พาเลท พาเลททั้งแถวนี้จะรอหาช่อง",
-      "ROW_DOES_NOT_FIT": "{product} วางที่ช่อง {place} ไม่ได้ พาเลทเหล่านี้จะรอหาช่อง"
+      "ROW_DOES_NOT_FIT": "{product} วางที่ช่อง {place} ไม่ได้ พาเลทเหล่านี้จะรอหาช่อง",
+      "SHEETS_IN_STOCK": "ยังมีใบ Job ในสต๊อก {sheets, number} ใบ ส่งออกให้หมดก่อน จึงปิดได้",
+      "MORE_SHEETS_IN_STOCK": "ยังมีใบ Job ในสต๊อกมากกว่า {sheets, number} ใบ ส่งออกให้หมดก่อน จึงปิดได้"
     },
     "summary": {
       "toLoad": "มีของต้องส่งวันนี้ {count, number} รายการ{late, plural, =0 {} other { เลยกำหนดแล้ว # รายการ}}",

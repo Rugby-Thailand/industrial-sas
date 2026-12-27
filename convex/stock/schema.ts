@@ -171,6 +171,8 @@ export const stockTables = {
       overReceivePercent: v.number(),
       /** The steps of the floor that were chosen, see `model/stock/flow.ts`. */
       flow: v.optional(flow),
+      /** False: no new paper sheets. Missing is on. */
+      sheets: v.optional(v.boolean()),
       ...stamps,
     }),
   ).index("by_orgId_warehouseId", byOrg("warehouseId")),

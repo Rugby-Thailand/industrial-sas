@@ -66,6 +66,8 @@ export interface NavigationItem {
   /** The module's entry permission, needed whatever `permissionMode` says. */
   readonly entryCode?: string;
   readonly permissionCodes: readonly string[];
+  /** A switch of the chosen warehouse that takes the destination away. */
+  readonly unless?: string;
   readonly permissionMode?: "ALL" | "ANY";
 }
 
@@ -103,6 +105,13 @@ export const ROUTES = Object.freeze({
   purchasingNewRequest: "/purchasing/requests/new",
   purchasingSettings: "/purchasing/settings",
 });
+
+/**
+ * Travels with the grants while the chosen warehouse takes no new paper
+ * sheets, so every menu and search that asks what may be opened leaves
+ * scanning out. It is not a permission: the server refuses the save itself.
+ */
+export const SHEETS_OFF = "warehouse.sheets.off";
 
 /**
  * Organization-record pages whose own queries authorize them. They need a
@@ -203,6 +212,8 @@ export interface StaticDestination {
   readonly parent?: StaticDestinationKey;
   readonly aliases: readonly string[];
   readonly permissionCodes: readonly string[];
+  /** A switch of the chosen warehouse that takes the destination away. */
+  readonly unless?: string;
   readonly permissionMode?: "ALL" | "ANY";
   /** Shown in the sidebar, in this order within its module. */
   readonly menu?: boolean;
@@ -314,6 +325,7 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     module: "planner",
     href: ROUTES.jobScan,
     labelKey: "jobScan",
+    unless: SHEETS_OFF,
     aliases: [
       "สแกน",
       "สแกนใบงาน",
@@ -543,6 +555,7 @@ const menuItems = (module: StaticDestination["module"]): NavigationItem[] =>
       permissionCodes: entry.permissionCodes,
       ...(entryCode === undefined ? {} : { entryCode }),
       ...(entry.covers === undefined ? {} : { covers: entry.covers }),
+      ...(entry.unless === undefined ? {} : { unless: entry.unless }),
       ...(entry.menuLabelKey === undefined
         ? {}
         : { menuLabelKey: entry.menuLabelKey }),
@@ -625,6 +638,15 @@ function targetPermissions(target: DestinationTarget): readonly string[] {
   }
 }
 
+/** True while the warehouse's own switch takes this place away. */
+export function isSwitchedOff(
+  key: string,
+  granted: readonly string[],
+): boolean {
+  const unless = DESTINATION_BY_KEY.get(key as StaticDestinationKey)?.unless;
+  return unless !== undefined && granted.includes(unless);
+}
+
 /** Recheck the module, page and parent page grants at the point of dispatch. */
 export function canOpenTarget(
   target: DestinationTarget,
@@ -634,6 +656,7 @@ export function canOpenTarget(
   if (entry) {
     const entryCode = entryCodeOf(entry);
     return (
+      !isSwitchedOff(entry.key, granted) &&
       (entryCode === undefined || granted.includes(entryCode)) &&
       hasNavigationPermission(
         entry.permissionCodes,
@@ -954,6 +977,7 @@ export function visibleDesktopNavigation(
     ...section,
     items: section.items.filter(
       (item) =>
+        !isSwitchedOff(item.key, granted) &&
         (item.entryCode === undefined || permissionSet.has(item.entryCode)) &&
         matchesPermissionSet(
           item.permissionCodes,

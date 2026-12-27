@@ -409,6 +409,8 @@
       "dueBy": "Due by {date}",
       "removeDue": "Remove the due date filter",
       "noMatches": "No jobs match these filters."
-    }
+    },
+    "switchedOff": "Job ticket scanning is off in this warehouse. Add jobs under Pallet jobs.",
+    "toPalletJobs": "Open pallet jobs"
   }
 }

@@ -8,10 +8,25 @@ import { palletJobByNumber } from "../lib/palletJobs";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { numberKey } from "../model/stock/packJobs";
 import { failure } from "./commands";
+import { sheetsSwitchedOff } from "../lib/sheetsSwitch";
 
 type Ticket = Pick<Doc<"finishedGoodsJobScans">, "factoryOrder">;
 
 const keyOf = (ticket: Ticket) => numberKey(ticket.factoryOrder);
+
+/**
+ * Whoever brings in a new paper sheet asks this first: the warehouse may take
+ * none any more, and a job that is on pallets has no sheet.
+ */
+export async function newSheetRefusal(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  tickets: readonly Ticket[],
+) {
+  return (await sheetsSwitchedOff(ctx.tenantDb, warehouseId))
+    ? failure("SHEETS_ARE_OFF")
+    : palletJobRefusal(ctx, warehouseId, tickets);
+}
 
 /** Names the first sheet whose job is on pallets. */
 export async function palletJobRefusal(

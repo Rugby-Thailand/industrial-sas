@@ -1,6 +1,7 @@
 /** The settings and product facts the stock commands decide with. */
 import type { Doc, Id } from "../_generated/dataModel";
 import { dashboardSettingsRow, settingsValues } from "../dashboard";
+import { sheetsOn } from "../lib/sheetsSwitch";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { sharedUnit } from "../model/stock/amounts";
 import { conditionKey, type BoardProduct } from "../model/stock/board";
@@ -39,7 +40,13 @@ export async function stockRules(
     : DEFAULT_STOCK_SETTINGS;
   // Not one of the fields above: a row without it gets the defaults.
   const flow = flowRules(row);
-  return { ...own, flow, fullPercent: zoneFullPct, oldDays: oldStockDays };
+  return {
+    ...own,
+    flow,
+    sheets: sheetsOn(row),
+    fullPercent: zoneFullPct,
+    oldDays: oldStockDays,
+  };
 }
 
 export async function stockProductRow(

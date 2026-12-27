@@ -56,6 +56,7 @@ const mocks = vi.hoisted(() => ({
   unread: undefined as unknown,
   calls: [] as { name: string; args: unknown }[],
   openMenus: vi.fn(),
+  sheetsOff: false,
   save: vi.fn(),
   verify: vi.fn(),
   auth: vi.fn(),
@@ -73,6 +74,10 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
           employee: { id: "employee-a" },
         }
       : { status: "UNAVAILABLE", permissions: [] },
+}));
+
+vi.mock("@/hooks/useSheetsOff", () => ({
+  useSheetsOff: () => mocks.sheetsOff,
 }));
 
 vi.mock("@clerk/nextjs", () => ({
@@ -207,6 +212,7 @@ beforeEach(() => {
   mocks.clerkLoaded = true;
   mocks.convexAuthLoading = false;
   mocks.hrAccess = false;
+  mocks.sheetsOff = false;
   mocks.recent = [];
   mocks.current = current();
   mocks.unread = unread(1, 100);
@@ -1091,5 +1097,45 @@ describe("Dashboard quick menus before the live read settles", () => {
     expect(
       quickMenu().querySelector("[data-home-loading-cue]"),
     ).toHaveTextContent("Loading quick menus…");
+  });
+
+  it("leaves out a switched-off place, and keeps it pinned for later", async () => {
+    startAtHome();
+    mocks.sheetsOff = true;
+    mocks.recent = ["planner.jobScan"];
+    mocks.current = current({
+      ...snapshot,
+      availableKeys: [...snapshot.availableKeys, "planner.jobScan"],
+      pinnedKeys: [
+        "planner.finishedGoods",
+        "planner.jobScan",
+        "hr.announcements",
+      ],
+    });
+    mocks.save.mockResolvedValue({
+      ok: true,
+      value: { ok: true, version: 3 },
+    });
+    const view = renderHome();
+    const scan = () => screen.queryByRole("link", { name: "Scan job tickets" });
+    expect(scan()).not.toBeInTheDocument();
+    const editor = await openEditor();
+    expect(
+      within(editor).queryByRole("button", { name: /Scan job tickets/ }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      within(editor).getByRole("button", { name: "Unpin Announcements" }),
+    );
+    fireEvent.click(within(editor).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+    expect(mocks.save.mock.calls[0]![0]).toMatchObject({
+      pinnedKeys: ["planner.finishedGoods", "planner.jobScan"],
+    });
+    // Switched on again, it is back where it was.
+    mocks.sheetsOff = false;
+    view.rerender(ui());
+    expect(
+      await screen.findByRole("link", { name: "Scan job tickets" }),
+    ).toBeInTheDocument();
   });
 });

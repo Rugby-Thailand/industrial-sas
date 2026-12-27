@@ -16,16 +16,18 @@ import { useTranslations } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
+import AnimatedToggle from "@/components/ui/animated-toggle";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
+import { TextLink } from "@/components/ui/TextLink";
 import { useStockCommand } from "@/features/storageKit";
 import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import { stockSettingsRefs } from "@/lib/convex/stockApi";
-import { ROUTES } from "@/lib/navigation";
+import { jobScanRecordsPath, ROUTES } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import {
   BUILT,
@@ -89,6 +91,7 @@ function Steps({
   const save = useStockCommand(stockSettingsRefs.save);
   /** Shown at once; the server's answer puts it right. */
   const [wanted, setWanted] = useState<ChosenFlow>();
+  const [wantedSheets, setWantedSheets] = useState<boolean>();
   if (!outcome?.ok)
     return (
       <>
@@ -108,6 +111,17 @@ function Steps({
   const disabled = !mayChange || save.busy;
   const offered = offersPresets(built);
   const preset = presetOf(flow, built);
+  const sheets: boolean = wantedSheets ?? rules.sheets;
+  const sheetsStay = save.failure?.code.endsWith("SHEETS_IN_STOCK");
+  const chooseSheets = (next: boolean) => {
+    setWantedSheets(next);
+    const done = () => setWantedSheets(undefined);
+    save.run(
+      { warehouseId, expectedVersion: version, set: { sheets: next } },
+      done,
+      done,
+    );
+  };
   const choose = (next: ChosenFlow) => {
     setWanted(next);
     const done = () => setWanted(undefined);
@@ -144,7 +158,24 @@ function Steps({
           disabled={disabled}
           onChoose={choose}
         />
+        <div className="flex min-h-11 items-center justify-between gap-3 border-y border-border">
+          <span className="text-sm leading-5 font-semibold">{t("sheets")}</span>
+          <AnimatedToggle
+            label={t("sheets")}
+            checked={sheets}
+            disabled={disabled}
+            onChange={chooseSheets}
+          />
+        </div>
         <ErrorNotice message={save.failure?.message ?? null} />
+        {sheetsStay ? (
+          <TextLink
+            href={jobScanRecordsPath({ warehouseId, search: "" })}
+            className="inline-flex min-h-11 items-center"
+          >
+            {t("sheetsLink")}
+          </TextLink>
+        ) : null}
         <StepsInUse flow={flow} built={built} />
         <Price flow={flow} built={built} />
         <AlwaysOn rules={["number", "hold", "trail"]} />
