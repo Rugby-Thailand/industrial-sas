@@ -321,6 +321,10 @@
     "drag": {
       "start": "Drag it to another spot",
       "to": "Move {count, plural, one {# pallet} other {# pallets}} to {spot}"
+    },
+    "countFirst": {
+      "count": "Count {pallet}",
+      "without": "Store the others"
     }
   }
 }

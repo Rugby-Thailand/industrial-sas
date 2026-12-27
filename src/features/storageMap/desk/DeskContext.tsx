@@ -18,11 +18,15 @@ import type { LegendKey, MapMode } from "../engine/types";
 import { createMapLayers, type MapLayer, type MapLayers } from "./mapLayers";
 import type { DeskPage } from "./pages";
 import type { DeskNavigation } from "./useDeskPage";
+import { forgetLeftPicked, pickedBack } from "./leftPicked";
 
 export interface DeskMessage {
   readonly text: string;
   /** The history entry that Undo takes back. */
   readonly historyId?: string | undefined;
+  /** A way on from what is said, such as to a pallet that has to be counted. */
+  readonly action?:
+    { readonly label: string; readonly run: () => void } | undefined;
 }
 interface ShownMessage extends DeskMessage {
   /** The same sentence twice is two messages. */
@@ -170,7 +174,8 @@ export function DeskProvider({
   readonly children: ReactNode;
 }) {
   const [layers] = useState(createMapLayers);
-  const [picked, setPicked] = useState(NONE);
+  const [picked, setPicked] = useState(pickedBack);
+  useEffect(forgetLeftPicked, []);
   const [chosen, setChosen] = useState(NONE);
   const [query, setQuery] = useState("");
   const [floor, setFloor] = useState<string | null>(null);

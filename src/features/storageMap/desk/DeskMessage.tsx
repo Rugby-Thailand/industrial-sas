@@ -68,6 +68,11 @@ export function DeskMessage() {
           <p key={message.key} className="min-w-0 flex-1 wrap-anywhere">
             {message.text}
           </p>
+          {message.action ? (
+            <Button variant="ghost" size="sm" onClick={message.action.run}>
+              {message.action.label}
+            </Button>
+          ) : null}
           {historyId === undefined ? null : (
             <Button
               variant="ghost"

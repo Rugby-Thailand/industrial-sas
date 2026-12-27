@@ -321,6 +321,10 @@
     "drag": {
       "start": "ลากไปช่องอื่น",
       "to": "ย้าย {count, number} พาเลทไปช่อง {spot}"
+    },
+    "countFirst": {
+      "count": "นับ {pallet}",
+      "without": "เก็บพาเลทที่เหลือ"
     }
   }
 }

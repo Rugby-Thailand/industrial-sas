@@ -15,7 +15,9 @@ import { PanelPage } from "../desk/PanelPage";
 import { HOME } from "../desk/pages";
 import { NothingHere } from "./NothingHere";
 import { topFirst, withAllAbove } from "./plan";
+import { CountFirst } from "../parts/CountFirst";
 import { inParts } from "../parts/inParts";
+import { useCountFirst, useUncounted } from "../parts/useCountFirst";
 import { PlaceChoice, useChoiceFacts } from "./PlaceChoice";
 import { Hint, MainButton, TaskState, useSaid } from "../parts/TaskParts";
 import { useHeldDesk, useParts } from "../parts/useParts";
@@ -60,17 +62,30 @@ export function PutPage({ start }: { readonly start?: string | undefined }) {
   const { stored, waiting, measured } = usePicks(board, picked);
   const said = useSaid();
   const factsOf = useChoiceFacts();
-  const all = measured.waiting;
+  /** Left for later, because they have to be counted first. */
+  const [without, setWithout] = useState<ReadonlySet<string>>(new Set());
+  const all = useMemo(
+    () => measured.waiting.filter(({ id }) => !without.has(id)),
+    [measured.waiting, without],
+  );
   const [wanted, setWanted] = useState<number | null>(null);
   const count = Math.min(wanted ?? all.length, all.length);
   const pallets = useMemo(() => all.slice(0, count), [all, count]);
   const choice = usePlaceChoice({ board, pallets, start });
   const { chosen, fits, scanned } = choice;
   const scan = board.rules.flow.label === "must";
-  const unmeasured = waiting.length - all.length;
+  const unmeasured = waiting.length - measured.waiting.length;
+  const counting = useCountFirst();
+  // One pallet that has to be counted is stored on its own storing page.
+  const only =
+    Math.min(pallets.length, fits) === 1 ? pallets[0]?.id : undefined;
+  const leadsOn = useUncounted(only) ? only : undefined;
 
   function put(how: "PLACE" | "RESERVE") {
-    if (!chosen || (how === "PLACE" && scan && !scanned)) return;
+    if (!chosen) return;
+    if (how === "PLACE" && leadsOn !== undefined)
+      return counting.open(leadsOn, chosen.state.place.id);
+    if (how === "PLACE" && scan && !scanned) return;
     const { id, code } = chosen.state.place;
     const going = pallets.slice(0, fits);
     const rest = all.length - fits;
@@ -148,7 +163,10 @@ export function PutPage({ start }: { readonly start?: string | undefined }) {
             >
               {t("reserve")}
             </Button>
-            <MainButton busy={task.busy} disabled={scan && !scanned}>
+            <MainButton
+              busy={task.busy}
+              disabled={scan && !scanned && leadsOn === undefined}
+            >
               {t("done", { count: fits })}
             </MainButton>
           </>
@@ -171,6 +189,15 @@ export function PutPage({ start }: { readonly start?: string | undefined }) {
         scanFor={scan ? "placed" : undefined}
       />
       <TaskState task={task} />
+      <CountFirst
+        task={task}
+        pallets={pallets}
+        onCount={(id) => counting.open(id, chosen?.state.place.id)}
+        onWithout={(id) => {
+          task.clear();
+          setWithout((before) => new Set([...before, id]));
+        }}
+      />
     </PanelPage>
   );
 }
