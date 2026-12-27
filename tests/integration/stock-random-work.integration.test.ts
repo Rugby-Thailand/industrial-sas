@@ -433,8 +433,10 @@ function packedTimes(start: State) {
         ({ jobId, pieces }) => pieces > piecesIn(had, jobId),
       );
       const there = before.stockPalletLines.filter(
-        (line) => line.palletId === target && isIn(line),
+        (line) => line.palletId === target,
       );
+      // Also of a part that is empty now: undoing an older change brings its
+      // pieces back, with the time they had.
       old.set(
         merged._id,
         there.map(({ jobId }) => {
@@ -443,7 +445,7 @@ function packedTimes(start: State) {
         }),
       );
       for (const { jobId } of came) {
-        const own = there.some((line) => line.jobId === jobId);
+        const own = there.some((line) => line.jobId === jobId && isIn(line));
         const id = key(target, jobId);
         times.set(
           id,
