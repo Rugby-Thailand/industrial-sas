@@ -24,6 +24,7 @@ import {
 } from "@/components/system/connectionStall";
 import { Button } from "@/components/ui/button";
 import { useObservability } from "@/components/providers/ObservabilityProvider";
+import { watchForSignal } from "@/lib/browser/signalReturn";
 import { createConnectionDiagnostics } from "@/lib/observability/connectionDiagnostics";
 import { nullObservabilityPort } from "@/lib/observability/port";
 import { guardedNavigate } from "@/lib/navigationGuard";
@@ -188,6 +189,12 @@ export function ConnectionStallProvider({
     );
     return () => window.clearTimeout(timer);
   }, [episode, diagnostics]);
+  // Once it was open, somebody waits for it with a page that they work on.
+  const dropped = episode.startsWith("down:");
+  const url = client?.url;
+  useEffect(() => {
+    if (dropped && url) return watchForSignal(url);
+  }, [dropped, url]);
 
   const safety = useMemo<ReloadSafety>(
     () => ({
