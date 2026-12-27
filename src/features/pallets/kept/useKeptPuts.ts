@@ -236,4 +236,3 @@ export function useKeptPuts({
     },
   };
 }
-export type KeptPuts = ReturnType<typeof useKeptPuts>;
