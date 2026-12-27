@@ -144,7 +144,69 @@ const flow = v.object({
   arrive: step,
 } satisfies Record<FlowRule, typeof step>);
 
+/** What another system said of a job; a field it did not name is left out. */
+const importedFields = {
+  number: v.optional(v.string()),
+  customerId: v.optional(v.id("customers")),
+  productId: v.optional(v.id("finishedGoodsProducts")),
+  productText: v.optional(v.string()),
+  ordered: v.optional(v.number()),
+  orderedFirst: v.optional(v.number()),
+  perPallet: v.optional(v.number()),
+  deliveryOn: v.optional(v.string()),
+};
+const imported = v.object({
+  ...importedFields,
+  importId: v.id("stockJobImports"),
+});
+/** A row of an import that was not saved, and why. */
+export const skippedRow = v.object({
+  ref: v.number(),
+  number: v.string(),
+  code: v.string(),
+  values: v.optional(v.record(v.string(), v.union(v.string(), v.number()))),
+});
+
 export const stockTables = {
+  /** One import of jobs from another system, so it can be taken back. */
+  stockJobImports: defineTable(
+    tenantFields({
+      ...warehouse,
+      /** What the sender calls it. */
+      label: v.optional(v.string()),
+      ...stamps,
+      added: v.number(),
+      changed: v.number(),
+      same: v.number(),
+      /** The first of them; `skippedCount` counts all. */
+      skipped: v.array(skippedRow),
+      skippedCount: v.number(),
+      takenBackAt: v.optional(v.number()),
+      /** Jobs that stayed because pallets were packed for them. */
+      kept: v.optional(v.number()),
+    }),
+  ).index("by_orgId_warehouseId_createdAt", byOrg("warehouseId", "createdAt")),
+  /** What an import did to one job. */
+  stockJobImportChanges: defineTable(
+    tenantFields({
+      ...warehouse,
+      importId: v.id("stockJobImports"),
+      jobId: v.id("stockPackJobs"),
+      /** Taken back, or left as it is. */
+      done: v.boolean(),
+      created: v.boolean(),
+      /** The last "pallet 3" then: more since means packed since. */
+      lastNo: v.number(),
+      /** The fields of the job that the import set, before and after. */
+      before: v.object(importedFields),
+      after: v.object(importedFields),
+      importedBefore: v.optional(imported),
+      importKeyBefore: v.optional(v.string()),
+    }),
+  )
+    .index("by_orgId_importId_done", byOrg("importId", "done"))
+    .index("by_orgId_importId_jobId", byOrg("importId", "jobId")),
+
   /** Last number given out, one row per warehouse and kind of document. */
   stockCounters: defineTable(
     tenantFields({ ...warehouse, kind: v.string(), last: v.number() }),
@@ -356,6 +418,10 @@ export const stockTables = {
       deliveryOn: v.string(),
       madeOn: v.optional(v.string()),
       productBarcode: v.optional(v.string()),
+      /** What the last import said, to tell a change made by hand. */
+      imported: v.optional(imported),
+      /** `numberKey` as the imports say it; it stays when the job is cancelled. */
+      importKey: v.optional(v.string()),
       source: v.union(
         v.literal("MANUAL"),
         v.literal("PHOTO"),
@@ -380,6 +446,7 @@ export const stockTables = {
       ...stamps,
     }),
   )
+    .index("by_orgId_warehouseId_importKey", byOrg("warehouseId", "importKey"))
     .index("by_orgId_warehouseId_numberKey", byOrg("warehouseId", "numberKey"))
     .index(
       "by_orgId_warehouseId_status_deliveryOn",

@@ -105,17 +105,13 @@ export async function palletJobByNumber(
 export const MAX_WITHOUT_KEY = 2_000;
 
 /**
- * Whether a paper sheet with this number is still in the warehouse, however
- * it is written there. Sheets from before they had a `numberKey` are compared
- * one by one until `finishedGoods/jobScanNumberKeys` has filled it in; with
- * more of them than one read allows, nobody can tell.
+ * Whether a paper sheet with a number is still in the warehouse, however it is
+ * written there. Sheets from before they had a `numberKey` are compared one by
+ * one until `finishedGoods/jobScanNumberKeys` has filled it in; with more of
+ * them than one read allows, nobody can tell. They are read once, for a change
+ * that asks about many numbers and writes no sheet.
  */
-export async function sheetsInStock(
-  db: TenantDocumentAccess,
-  warehouseId: string,
-  number: string,
-): Promise<"NONE" | "HERE" | "UNKNOWN"> {
-  const key = numberKey(number);
+export function sheetChecker(db: TenantDocumentAccess, warehouseId: string) {
   const inStock = (numberKeyIs: { value: string } | "MISSING") =>
     db.byIndex<Doc<"finishedGoodsJobScans">>(
       "finishedGoodsJobScans",
@@ -129,11 +125,21 @@ export async function sheetsInStock(
           : { field: "numberKey", ...numberKeyIs },
       ],
     );
-  const [same, old] = await Promise.all([
-    inStock({ value: key }).first(),
-    inStock("MISSING").upTo(MAX_WITHOUT_KEY),
-  ]);
-  if (same || old.rows.some((sheet) => numberKey(sheet.factoryOrder) === key))
-    return "HERE";
-  return old.truncated ? "UNKNOWN" : "NONE";
+  let without: ReturnType<ReturnType<typeof inStock>["upTo"]> | undefined;
+  return async (number: string): Promise<"NONE" | "HERE" | "UNKNOWN"> => {
+    const key = numberKey(number);
+    const [same, old] = await Promise.all([
+      inStock({ value: key }).first(),
+      (without ??= inStock("MISSING").upTo(MAX_WITHOUT_KEY)),
+    ]);
+    if (same || old.rows.some((sheet) => numberKey(sheet.factoryOrder) === key))
+      return "HERE";
+    return old.truncated ? "UNKNOWN" : "NONE";
+  };
 }
+
+export const sheetsInStock = (
+  db: TenantDocumentAccess,
+  warehouseId: string,
+  number: string,
+) => sheetChecker(db, warehouseId)(number);

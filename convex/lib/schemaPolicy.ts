@@ -228,6 +228,8 @@ export const TENANT_TABLES = [
   "stockShipmentPallets",
   "stockDispatches",
   "stockPackJobs",
+  "stockJobImports",
+  "stockJobImportChanges",
   "stockPalletLines",
   "stockTransfers",
   "stockDeliveries",

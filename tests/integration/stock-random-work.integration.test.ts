@@ -12,6 +12,7 @@ import * as counts from "../../convex/stock/counts";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
 import * as jobs from "../../convex/stock/jobs";
+import * as jobsImport from "../../convex/stock/jobsImport";
 import * as loads from "../../convex/stock/loads";
 import * as lots from "../../convex/stock/lots";
 import * as moves from "../../convex/stock/moves";
@@ -45,6 +46,7 @@ const TABLES = [
   "stockHistory",
   "stockPackJobs",
   "stockPalletLines",
+  "stockJobImports",
   "finishedGoodsDailyStats",
 ] as const satisfies readonly TableNames[];
 type State = { readonly [Table in (typeof TABLES)[number]]: Doc<Table>[] };
@@ -690,7 +692,12 @@ type Choice = readonly [
   step: readonly [fn: unknown, args: object] | false | undefined,
 ];
 
-async function work(seed: number, happened: Set<string>) {
+async function work(
+  seed: number,
+  happened: Set<string>,
+  /** Another system sends jobs too, and takes an import back. */
+  importing = false,
+) {
   const { below, likely, one, some } = chance(seed);
   vi.setSystemTime(START);
   const world = await createStockWorld();
@@ -893,6 +900,7 @@ async function work(seed: number, happened: Set<string>) {
       ...(likely(0.3) ? { scanned: true } : {}),
     });
     const job = one(state.stockPackJobs);
+    const imported = importing ? one(state.stockJobImports) : undefined;
     const onJob = job && { jobId: job._id, rev: job.updatedAt };
     const begun = one(
       state.stockPackJobs.filter(
@@ -1365,6 +1373,31 @@ async function work(seed: number, happened: Set<string>) {
           { ...onJob, ordered: one([100, 150, 250, 400])! },
         ],
       ],
+      // Another system orders more or less, and its import is taken back.
+      [
+        1,
+        importing &&
+          job && [
+            jobsImport.run,
+            {
+              rows: [
+                {
+                  ref: 1,
+                  number: job.number,
+                  ordered: one([100, 150, 250, 400])!,
+                },
+              ],
+            },
+          ],
+      ],
+      [
+        1,
+        importing &&
+          imported && [
+            jobsImport.takeBack,
+            { importId: imported._id, others: true },
+          ],
+      ],
     ];
   };
 
@@ -1395,7 +1428,13 @@ async function work(seed: number, happened: Set<string>) {
     // An office page that is open can still save after work on the floor,
     // unless that changed what the office sets: how much is ordered.
     const [fn] = action;
-    if (fn !== jobs.finish && fn !== jobs.change)
+    const office: unknown[] = [
+      jobs.finish,
+      jobs.change,
+      jobsImport.run,
+      jobsImport.takeBack,
+    ];
+    if (!office.includes(fn))
       expect(revs(after), where).toEqual(
         revs(before).map((rev, at) =>
           ordered(after)[at] === ordered(before)[at]
@@ -1406,6 +1445,16 @@ async function work(seed: number, happened: Set<string>) {
     for (const what of seen(before, after)) happened.add(what);
     before = after;
   }
+  if (importing)
+    for (const {
+      added,
+      changed,
+      same,
+      takenBackAt,
+    } of before.stockJobImports) {
+      if (added + changed + same) happened.add("an import of jobs");
+      if (takenBackAt) happened.add("an import was taken back");
+    }
   return done.filter((text) => text.endsWith("written")).length;
 }
 
@@ -1442,5 +1491,19 @@ it(
         "all of a job left",
         "an empty truck was filled again",
       ]);
+  },
+);
+
+it(
+  "keeps jobs and their pallets right when another system changes them",
+  { timeout: 600_000 },
+  async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const happened = new Set<string>();
+    for (let seed = FROM; seed < FROM + Math.ceil(SEEDS / 3); seed++)
+      await work(seed, happened, true);
+    expect([...happened]).toEqual(
+      expect.arrayContaining(["an import of jobs", "an import was taken back"]),
+    );
   },
 );
