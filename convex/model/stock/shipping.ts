@@ -167,6 +167,22 @@ export function shortOf<P extends string>(
   });
 }
 
+/** Is more booked for a line than it asks for? By hand comes on top of it. */
+export const asksForLess = <P extends string>(
+  lines: readonly WantedLine<P>[],
+  booked: readonly (BookedPallet & { readonly productId: P })[],
+) =>
+  lines.some(({ productId, unit, quantity }) => {
+    const mine = booked.filter(
+      (pallet) => !pallet.byHand && pallet.productId === productId,
+    );
+    const has =
+      unit === "PALLETS"
+        ? mine.length
+        : roundPieces(mine.reduce((sum, { pieces }) => sum + pieces, 0));
+    return has > quantity;
+  });
+
 /**
  * The lines after a pallet was taken off a shipment. Kept short: the shipment
  * still asks for it. Not allowed to be short: it asks for that much less.

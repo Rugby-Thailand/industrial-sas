@@ -6,7 +6,7 @@ import { CODE } from "../model/authorization/featureRegistry";
 import type { HistoryKind } from "./command";
 import { isStaging } from "../model/stock/fit";
 import { fieldsBefore, fieldsChanged, placesPallet } from "../model/stock/undo";
-import { shortOf } from "../model/stock/shipping";
+import { asksForLess, shortOf } from "../model/stock/shipping";
 import { palletsOfLot } from "./lotsReading";
 import { activeMove, openPlaces } from "./places";
 import { bookedNow, bookingsOf, countsAs } from "./shipmentsBooking";
@@ -298,8 +298,40 @@ async function bookedOn(
       .upTo(500);
     if (truncated || rows.some(({ createdAt }) => createdAt > entry.at))
       return id;
+    if (await grewSince(ctx, records, id, rows, back.get(id) ?? [])) return id;
   }
   return null;
+}
+
+/**
+ * A booking can also get more pieces from what a shipment asks for since. Then
+ * it cannot ask for less again.
+ */
+async function grewSince(
+  ctx: TenantFunctionContext,
+  records: readonly StoredRecord[],
+  shipmentId: string,
+  active: readonly Booking[],
+  coming: readonly Coming[],
+) {
+  const own = records.find(({ id }) => id === shipmentId);
+  const lines =
+    own?.was === "CHANGED" &&
+    (fieldsBefore(own).lines as Shipment["lines"] | undefined);
+  if (!lines) return false;
+  const booked = coming.map(({ booking, pallet }) =>
+    countsAs(bookedNow(booking, pallet)),
+  );
+  for (const row of active) {
+    const record = records.find(({ id }) => id === row._id);
+    // One that the change made goes away with it.
+    if (record?.was === "CREATED") continue;
+    const booking = { ...row, ...(record ? fieldsBefore(record) : {}) };
+    const pallet = await palletAfter(ctx, records, row.palletId);
+    if (pallet && booking.active)
+      booked.push(countsAs(bookedNow(booking, pallet)));
+  }
+  return asksForLess(lines, booked);
 }
 
 /** A booking that would come back, with its pallet as it is then. */
