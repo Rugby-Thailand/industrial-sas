@@ -74,6 +74,7 @@ import * as loads from "../../../convex/stock/loads";
 import * as packing from "../../../convex/stock/packing";
 import * as settings from "../../../convex/stock/settings";
 import { JobsScreen, LoadScreen } from ".";
+import { stickerCode } from "./Sticker";
 
 // The first answer waits for the server's files, also on a busy machine.
 configure({ asyncUtilTimeout: 10_000 });
@@ -400,8 +401,9 @@ describe("a hand scanner", () => {
   it("puts on what it reads, without a field and in any order", async () => {
     show();
     await button(/^Siam/);
-    const [first, second] = [await codeOf(s[1]!), await codeOf(h)];
-    gun(first);
+    const second = await codeOf(h);
+    // The square code of a sticker, and the number that is written on it.
+    gun(stickerCode(s[1]!));
     gun(second);
     await isOn(s[1]!, h);
     expect(await screen.findByText(`${second} is on`)).toBeVisible();
