@@ -254,6 +254,91 @@
       "undone": "Undone",
       "removed": "Taken out",
       "print": "Print the sticker of {pallet}"
+    },
+    "settings": {
+      "title": "Settings",
+      "loading": "Loading the settings",
+      "steps": "Steps",
+      "always": "Always on",
+      "fixed": {
+        "number": {
+          "name": "Every pallet has a number",
+          "why": "Without it, nobody can say which one left."
+        },
+        "hold": {
+          "name": "A pallet on hold cannot leave",
+          "why": "One tap would send bad goods. A lead can release it."
+        },
+        "trail": {
+          "name": "Every change keeps a name and a time",
+          "why": "Undo and Quality need it."
+        },
+        "oneTruck": {
+          "name": "A pallet is on one truck only",
+          "why": "Or it would leave twice."
+        },
+        "paperOrPallets": {
+          "name": "A job is on paper or on pallets",
+          "why": "Or it would count twice."
+        },
+        "oneProduct": {
+          "name": "One product on one sticker",
+          "why": "Stock is counted by product. A second one gets its own."
+        }
+      }
+    },
+    "steps": {
+      "title": "Steps",
+      "loading": "Loading the steps",
+      "way": "Way of working",
+      "readOnly": "Only somebody who may change spots can change this.",
+      "presets": {
+        "simple": "Simple",
+        "careful": "Careful",
+        "all": "Everything",
+        "own": "Your own way"
+      },
+      "states": {
+        "off": "Off",
+        "skip": "Can skip",
+        "must": "Must"
+      },
+      "rules": {
+        "next": "Sign for the next machine",
+        "store": "Store in a spot",
+        "deep": "Keep rows free",
+        "label": "Scan floor label",
+        "count": "Check the count",
+        "height": "Height on the pole",
+        "plan": "Plan the truck",
+        "order": "Loading order",
+        "fetch": "Waiting area",
+        "scan": "Scan onto the truck",
+        "arrive": "Count at the customer"
+      },
+      "more": "More steps",
+      "fewer": "Fewer steps",
+      "inUse": "Steps in use",
+      "strip": {
+        "pack": "Pack",
+        "next": "Sign",
+        "store": "Store",
+        "plan": "Plan",
+        "fetch": "Fetch",
+        "load": "Load",
+        "arrive": "Arrive"
+      },
+      "price": {
+        "title": "What you give up",
+        "speed": "Speed. It is the slowest way.",
+        "store": "The map does not know where pallets stand",
+        "scan": "A wrong pallet can leave unnoticed",
+        "label": "A wrong spot shows only when somebody looks",
+        "count": "Nobody has to check the count",
+        "next": "Unfinished goods can end up on a truck",
+        "arrive": "The app does not know what arrived",
+        "plan": "Nobody sees beforehand if it all fits"
+      }
     }
   }
 }

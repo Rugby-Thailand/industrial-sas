@@ -11,6 +11,7 @@ import type {
 } from "@/lib/convex/stockApi";
 import { useProducts, useSameItems, valueOf } from "@/features/storageKit";
 import type { BoardProduct } from "../../../../convex/model/stock/board";
+import { flowRules } from "../../../../convex/model/stock/flow";
 import {
   DEFAULT_STOCK_SETTINGS,
   type StockRules,
@@ -27,6 +28,7 @@ const NO_UNPLACED: StockUnplaced = {
 const NO_MARKS: StockMarks = { settings: [], counting: [], problems: [] };
 const FALLBACK_RULES: StockRules = {
   ...DEFAULT_STOCK_SETTINGS,
+  flow: flowRules(null),
   fullPercent: 95,
   oldDays: 90,
 };

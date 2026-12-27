@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Truck } from "lucide-react";
+import { Plus, Settings, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -40,6 +40,7 @@ export function JobsScreen() {
   const t = useTranslations("PalletsOffice");
   const mayPlan = useCan("stock", "planWork");
   const mayLoad = useCan("stock", "handleGoods");
+  const maySet = useCan("stock", "changePlaces");
   const [form, setForm] = useState<Form>(null);
   return (
     <PageContainer size="wide">
@@ -57,6 +58,13 @@ export function JobsScreen() {
             onClick={() => setForm({ job: undefined })}
           >
             <Plus aria-hidden="true" />
+          </IconButton>
+        ) : null}
+        {maySet ? (
+          <IconButton asChild label={t("settings.title")}>
+            <Link href={ROUTES.palletSettings}>
+              <Settings aria-hidden="true" />
+            </Link>
           </IconButton>
         ) : null}
       </PageHeader>

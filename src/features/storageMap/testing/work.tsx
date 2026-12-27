@@ -11,6 +11,7 @@ import type { StockBuilding } from "@/lib/convex/stockApi";
 import { CODE } from "../../../../convex/model/authorization/featureRegistry";
 import type { BoardPlace } from "../../../../convex/model/stock/board";
 import { DEFAULT_STOCK_SETTINGS } from "../../../../convex/model/stock/settings";
+import { withFlow } from "./withFlow";
 import { renderWithIntl } from "../../../../tests/fixtures/intl-render";
 import { boardAssembler } from "../data/boardStock";
 import type { Board } from "../data/useBoard";
@@ -195,12 +196,12 @@ function boardOf({
     marks: allMarks,
     unplaced: { waiting, missing, countedElsewhere: [], truncated: false },
     unplacedLoading: loading,
-    rules: {
+    rules: withFlow({
       ...DEFAULT_STOCK_SETTINGS,
       fullPercent: 95,
       oldDays: 90,
       ...rules,
-    },
+    }),
     products: new Map(
       [
         ["film", "Film", ""],

@@ -122,6 +122,11 @@ At `/storage-map/load` somebody taps a customer or scans pallets, and the truck 
 - Everything about planned shipments reads `PLANNED` rows only, and `plannedShipment` refuses a truck without a plan (`LOAD_IS_OPEN`). A new reader of `stockShipments` or `stockShipmentPallets` has to know which of the two it means: add it to `tests/integration/stock-loads-readers.integration.test.ts`.
 - A hold takes the booking of a pallet away but leaves its `loadedAt`: it is still on the truck. The truck cannot leave until somebody takes it off or the hold ends, which puts it back on (`stoppedOn` and `backOnTruck` in `shipmentsBooking.ts`).
 - `takeBack` is the undo of the change that sent the truck, on the day it left. After that only the map's own undo takes it back.
+
+### Steps of the floor
+
+A business chooses Off, Can skip or Must for each step at `/storage-map/settings/steps`. `convex/model/stock/flow.ts` is the only place that knows the rules, their defaults, parents and presets; `stockRules` hands the effective values out as `flow`. A rule that nobody chose is not stored. `BUILT` lists the rules whose step exists: the page shows only those. `label` and `scan` still follow the old `scanLabels` until somebody chooses them, so keep that field.
+
 - The page is an ordered list of what somebody tapped or scanned (`src/features/pallets/useLoading.ts`). One thing is done at a time, a question holds up the rest, and the phone shows each tap at once.
 
 ## Architecture scorecard

@@ -8,6 +8,7 @@ import {
   Ruler,
   Sunrise,
   Users,
+  Workflow,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCan } from "@/hooks/useCan";
@@ -23,7 +24,7 @@ import { useRights } from "../parts/useRights";
 export function SettingsLinks() {
   const t = useTranslations("StockOffice.settings.links");
   const { warehouseId, building, board, open } = useDesk();
-  const { approve } = useRights();
+  const { approve, places } = useRights();
   const go = useGo();
   const seesPeople = useCan("accessAdministration", "read");
   const changesLayouts = useCan("buildingLayouts", "update");
@@ -39,6 +40,12 @@ export function SettingsLinks() {
   return (
     <ActionTiles
       actions={[
+        places && {
+          icon: Workflow,
+          label: t("steps"),
+          said: t("stepsHelp"),
+          href: ROUTES.palletSettings,
+        },
         {
           icon: ListChecks,
           label: t("setup"),

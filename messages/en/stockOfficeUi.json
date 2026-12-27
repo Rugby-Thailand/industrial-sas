@@ -172,8 +172,6 @@
         "FILL": "Part-full spots first, so whole spots stay free",
         "EMPTY": "Empty spots first, which are easier to reach"
       },
-      "scanLabels": "Scan to finish",
-      "scanLabelsHelp": "The spot label when putting away or moving, each pallet label when shipping",
       "goods": "Goods in and out",
       "shortShipments": "Not enough to ship",
       "short": {
@@ -211,7 +209,9 @@
         "people": "People",
         "peopleHelp": "People and what they may do",
         "labels": "Labels",
-        "labelsHelp": "Labels: all spots of {building}"
+        "labelsHelp": "Labels: all spots of {building}",
+        "steps": "Steps",
+        "stepsHelp": "Off, can skip or must"
       },
       "areas": {
         "title": "What fits in each place",

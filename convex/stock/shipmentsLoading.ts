@@ -190,8 +190,8 @@ export async function tickPallet(
     if (at && at.open.zone.buildingId !== shipment.buildingId)
       return refused("PALLET_NOT_IN_A_SPOT", { pallet: pallet.code });
     if (!args.scanned && !loaded.has(pallet._id)) {
-      const { scanLabels } = await stockRules(ctx, args.warehouseId);
-      if (scanLabels)
+      const { flow } = await stockRules(ctx, args.warehouseId);
+      if (flow.scan === "must")
         return refused("SCAN_THE_PALLET", { pallet: pallet.code });
     }
     const top = at && blockedBy(at.open, at.seat, loaded);
@@ -233,8 +233,8 @@ async function loadProblem(
   leaving: readonly Booked[],
   places: Places,
 ) {
-  const { scanLabels } = await stockRules(ctx, warehouseId);
-  if (scanLabels && leaving.some(({ row }) => !row.loadedAt))
+  const { flow } = await stockRules(ctx, warehouseId);
+  if (flow.scan === "must" && leaving.some(({ row }) => !row.loadedAt))
     return refused("SCAN_THE_PALLETS");
   const today = dayOf(ctx);
   const ids = new Set<string>(leaving.map(({ pallet }) => pallet._id));

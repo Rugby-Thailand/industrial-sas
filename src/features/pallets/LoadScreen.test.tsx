@@ -428,6 +428,33 @@ describe("a hand scanner", () => {
   });
 });
 
+describe("a change of the rule", () => {
+  const rule = (scan: "off" | "skip" | "must") =>
+    done(settings.save, { set: { flow: { scan } } });
+
+  it("is followed by the open window, without a reload", async () => {
+    show();
+    await press(/^Siam/);
+    await isOn(...s);
+    expect(await button("Truck leaves with 2")).toBeEnabled();
+
+    await rule("must");
+    expect(await button("2 to scan")).toBeDisabled();
+    expect(screen.getByText("Scan each pallet, in any order")).toBeVisible();
+
+    await rule("off");
+    expect(await button("Truck leaves with 2")).toBeEnabled();
+    // Nothing to scan with, and nothing about it.
+    expect(screen.queryByRole("button", { name: /camera/i })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+
+    await rule("skip");
+    expect(await screen.findByRole("textbox")).toBeVisible();
+    await leaves(2);
+    await hasLeft();
+  });
+});
+
 describe("what somebody has to look at", () => {
   it("stops at a pallet on hold, and no tap passes it", async () => {
     await done(handling.hold, {

@@ -103,7 +103,7 @@ export async function loadScreen(
   const building = await buildingOf(ctx, { warehouseId, buildingId });
   if (!building) return null;
 
-  const [{ scanLabels }, here, booked, stopped] = await Promise.all([
+  const [{ flow }, here, booked, stopped] = await Promise.all([
     stockRules(ctx, warehouseId),
     jobsHere(ctx, warehouseId),
     filling ? bookingsOf(ctx, filling._id) : [],
@@ -138,7 +138,8 @@ export async function loadScreen(
       code: pallet.code,
       reason: pallet.holdReason ?? "",
     })),
-    scanLabels,
+    /** Whether stickers are read at the truck. */
+    scan: flow.scan,
     more: here.truncated || listed.more,
   };
 }

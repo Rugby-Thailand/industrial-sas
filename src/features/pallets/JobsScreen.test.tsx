@@ -355,6 +355,18 @@ it("shows jobs without any button to somebody who may only look", async () => {
     expect(screen.queryByRole("button", { name })).toBeNull();
 });
 
+it("has the gear of the settings only for who may change spots", async () => {
+  const gear = () => screen.queryByRole("link", { name: "Settings" });
+  const first = show();
+  await screen.findByText("No open jobs");
+  expect(gear()).toBeNull();
+  first.unmount();
+  who.rights.add("stock.changePlaces");
+  show();
+  await screen.findByText("No open jobs");
+  expect(gear()).toHaveAttribute("href", "/storage-map/settings");
+});
+
 it("tells a planner who may not see customers why nothing can be added", async () => {
   who.rights.delete("customers.read");
   show();

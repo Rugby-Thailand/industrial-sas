@@ -212,8 +212,8 @@ export async function scanFirst(
   place: string,
 ): Promise<StockRefusal | null> {
   if (verified) return null;
-  const { scanLabels } = await stockRules(ctx, warehouseId);
-  return scanLabels ? refused("SCAN_FIRST", { place }) : null;
+  const { flow } = await stockRules(ctx, warehouseId);
+  return flow.label === "must" ? refused("SCAN_FIRST", { place }) : null;
 }
 
 type Products = ReturnType<typeof productReader>;

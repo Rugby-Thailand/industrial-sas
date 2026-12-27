@@ -158,8 +158,10 @@ function Filling({
     ),
   );
   const onIt = [...pallets.values()].filter(({ state }) => state === "on");
-  const { scanLabels } = page;
-  const toScan = scanLabels ? onIt.filter(({ scanned }) => !scanned).length : 0;
+  // "off": nothing here scans, and nothing asks for it.
+  const scans = page.scan !== "off";
+  const mustScan = page.scan === "must";
+  const toScan = mustScan ? onIt.filter(({ scanned }) => !scanned).length : 0;
   const filling = page.load?.status === "LOADING" || onIt.length > 0;
 
   const leave = (at: number) => {
@@ -222,13 +224,13 @@ function Filling({
     );
   return (
     <>
-      <PackHeader title={t("title")} meta={t(scanLabels ? "scan" : "tap")}>
+      <PackHeader title={t("title")} meta={t(mustScan ? "scan" : "tap")}>
         {filling ? (
           <IconButton label={t("otherTrucks")} onClick={onOther}>
             <Truck aria-hidden="true" />
           </IconButton>
         ) : null}
-        {mayLoad ? (
+        {mayLoad && scans ? (
           <>
             <IconButton label={t("camera")} onClick={() => setCamera(true)}>
               <ScanIcon aria-hidden="true" />
@@ -254,7 +256,7 @@ function Filling({
               key={row.key}
               row={row}
               mayLoad={mayLoad && stage === null}
-              scans={scanLabels}
+              scans={mustScan}
               onRow={(at) => {
                 const { on, free } = countsOf(row);
                 const all = row.pallets.map(({ id }) => id);
@@ -287,7 +289,7 @@ function Filling({
         <EmptyState title={t("nothing")} />
       )}
       {page.more ? <p className="text-sm text-muted">{t("more")}</p> : null}
-      {mayLoad ? (
+      {mayLoad && scans ? (
         <div className="max-w-72">
           <ScanField
             label={t("number")}
@@ -323,7 +325,7 @@ function Filling({
                   <Truck aria-hidden="true" className="size-5" />
                 )}
                 {onIt.length === 0
-                  ? t(scanLabels ? "noScan" : "none")
+                  ? t(mustScan ? "noScan" : "none")
                   : toScan
                     ? t("toScan", { count: toScan })
                     : t("leaves", { count: onIt.length })}

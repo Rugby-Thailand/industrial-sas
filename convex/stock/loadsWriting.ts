@@ -357,9 +357,9 @@ async function truckStays(
   const [stopped] = await stoppedOn(ctx, load);
   if (stopped) return onHold(stopped.pallet);
   if (!leaving.length) return refused("NOTHING_ON_TRUCK");
-  const { scanLabels } = await stockRules(ctx, load.warehouseId);
+  const { flow } = await stockRules(ctx, load.warehouseId);
   const unread = leaving.filter(({ row }) => row.scannedAt === undefined);
-  if (scanLabels && unread.length)
+  if (flow.scan === "must" && unread.length)
     return refused("SCAN_THE_TRUCK", { pallets: unread.length });
   const today = dayOf(ctx);
   for (const { row, pallet } of leaving) {
