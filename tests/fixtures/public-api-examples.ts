@@ -467,6 +467,10 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     buildingId: w.buildingId,
     rows: [],
   })),
+  example("stock/jobsImport:check", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    rows: [],
+  })),
   example("stock/summary:mine", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     buildingId: w.buildingId,
