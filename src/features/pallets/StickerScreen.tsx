@@ -263,9 +263,10 @@ function Stickers({
       {numberList}
       {undone || recounting !== null ? null : (
         <div className="grid justify-items-center gap-1">
-          {single ? (
-            // What will come out, small. The words on it are for paper.
-            <div aria-hidden="true" className="[zoom:0.33]">
+          {single && !atBay.stuck ? (
+            // What will come out, small. The words on it are for paper. While
+            // no station takes it, the ways on need the room on a phone.
+            <div data-preview="" aria-hidden="true" className="[zoom:0.33]">
               <div className="border-2 border-border">
                 <Sticker
                   pallet={single}

@@ -338,8 +338,12 @@ it("says after 8 s that nobody took it, and prints it once at the other bay", as
   expect(await button("Next pallet")).toBeDefined();
   await pass(5000);
   expect(screen.queryByText(UNTAKEN)).toBeNull();
+  const preview = () => document.querySelector("[data-preview]");
+  expect(preview()).not.toBeNull();
   await pass(3000);
   await screen.findByText(UNTAKEN);
+  // On a phone the picture would push "Print on this device" under the bar.
+  expect(preview()).toBeNull();
 
   // Bay A was never said to be open, and is offered all the same.
   fireEvent.click(await button("Print at Bay A"));
