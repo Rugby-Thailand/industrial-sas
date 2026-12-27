@@ -667,12 +667,11 @@ function whatLeft(before: State, after: State, id: string, check: Check) {
   const expected = new Map<string, string[]>();
   for (const { row, pallet } of onTruck(before, id)) {
     check(pallet.holdReason === undefined, "a pallet on hold left");
-    const line = before.stockPalletLines.find(
-      ({ palletId }) => palletId === pallet._id,
-    );
+    // A job with nothing left on it may have another customer by now.
+    const [owner] = withPieces(partsOn(before, pallet));
     const customer =
-      before.stockPackJobs.find(({ _id }) => _id === line?.jobId)?.customerId ??
-      "";
+      before.stockPackJobs.find(({ _id }) => _id === owner?.jobId)
+        ?.customerId ?? "";
     const pieces = Math.min(row.pieces ?? pallet.quantity, pallet.quantity);
     const whole = pieces === pallet.quantity;
     const there = withPieces(pallet.jobs ?? []);

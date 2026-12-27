@@ -123,6 +123,18 @@ describe("A job that has nothing on the pallet any more", () => {
     expect(await at.customers(small, large)).toEqual(["right", "wrong"]);
   });
 
+  it("has no say in whom the pallet leaves for", async () => {
+    const at = await wrongCustomer();
+    const { world, small, customerId, share, recount, change } = at;
+    const { pallet } = await share();
+    expectWritten(await recount(pallet, 0, 100));
+    // It was the first job on it, and is for somebody else now.
+    expectWritten(await change(small));
+    await at.goes(await at.put([pallet]));
+    const notes = await world.rows("stockDispatches");
+    expect(notes.map(({ to }) => to)).toMatchObject([{ customerId }]);
+  });
+
   it("goes back with the others when they are undone", async () => {
     const at = await wrongCustomer();
     const { small, large, customerId, share, recount, change } = at;
