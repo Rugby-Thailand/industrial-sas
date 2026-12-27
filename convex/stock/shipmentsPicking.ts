@@ -5,6 +5,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { IsoDate } from "../model/hr/calendar";
+import { nextSignOf, type NextSign } from "../model/stock/nextSigns";
 import {
   isExpired,
   leaveOrder,
@@ -18,9 +19,11 @@ import {
 import {
   bookingsOf,
   countsAs,
+  notFinished,
   type Booked,
   type ShipmentLine,
 } from "./shipmentsBooking";
+import { stockRules } from "./rules";
 import { goesWhole, wholeOnly } from "./palletJobs";
 import { activeMove, placeIdOf, type OpenPlace, type Places } from "./places";
 import {
@@ -113,6 +116,12 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
       : null;
   };
   const day = (at: number) => dayOf(ctx, at);
+  let signs: Promise<readonly NextSign[]> | undefined;
+  /** A customer gets no pallet that still goes to a machine. */
+  const holding = () =>
+    (signs ??= toBuilding
+      ? Promise.resolve([])
+      : stockRules(ctx, warehouseId).then(({ nextSigns }) => nextSigns));
 
   const known = new Map<string, ReturnType<typeof readCandidates>>();
   const candidates = (productId: string) => {
@@ -129,6 +138,7 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
       .upTo(Math.max(0, Math.min(MAX_OF_PRODUCT, MAX_READ - read)));
     read += rows.length;
     cut ||= truncated;
+    const unfinished = await holding();
     return rows
       .filter(
         (pallet) =>
@@ -137,7 +147,9 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
           pallet.placementId !== undefined &&
           pallet.holdReason === undefined &&
           !isExpired({ expires: pallet.expiresOn }, today) &&
-          (pallet.shipmentId === undefined || pallet.shipmentId === shipmentId),
+          (pallet.shipmentId === undefined
+            ? !nextSignOf(unfinished, pallet)
+            : pallet.shipmentId === shipmentId),
       )
       .map((pallet) => ({
         pallet,
@@ -208,6 +220,7 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
           today,
           dayOf: day,
           taken,
+          unfinished: await holding(),
         });
         const next = list[from + BATCH];
         if (!next || full) return order;
@@ -288,6 +301,10 @@ async function handPick(
     return refused("PALLET_BOOKED", values, "byHand");
   if (!own && (await activeMove(ctx, pallet._id)))
     return refused("PALLET_BEING_MOVED", values, "byHand");
+  const unfinished =
+    !own && !scope.toBuilding && (await notFinished(ctx, pallet));
+  if (unfinished)
+    return refused(unfinished.error.code, unfinished.error.values, "byHand");
   return {
     palletId: pallet._id,
     code: pallet.code,

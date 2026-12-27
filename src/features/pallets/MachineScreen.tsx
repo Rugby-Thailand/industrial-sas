@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Pencil, ScanLine } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -25,7 +25,6 @@ import {
   type StickerPallet,
 } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
-import { guardedNavigate } from "@/lib/navigationGuard";
 import { countsWhole } from "../../../convex/model/stock/amounts";
 import {
   usualAfter,
@@ -35,8 +34,9 @@ import {
 import { CustomerSign } from "./CustomerSign";
 import { NextChoices, NextMark, useSignName } from "./NextSign";
 import { PackHeader } from "./PackHeader";
-import { SharedCount, useSharedCount } from "./SharedPallet";
+import { SharedCount } from "./SharedPallet";
 import { StickerScreen } from "./StickerScreen";
+import { CountedElsewhere, useRecount } from "./useRecount";
 
 /**
  * At a machine: the pallet was scanned, and now it says what comes after this.
@@ -118,7 +118,8 @@ function Pallet({
           busy={!step.active}
           change={{ historyId: printed, onUndone: step.back }}
           nextLabel={t("finish")}
-          onNext={() => guardedNavigate(() => router.push(ROUTES.palletFloor))}
+          // Back from the start page must not show this sticker again.
+          onNext={() => step.complete(() => router.push(ROUTES.palletFloor))}
         />
       </>
     );
@@ -163,7 +164,6 @@ function AtMachine({
   readonly onDone: (historyId: string) => void;
 }) {
   const t = useTranslations("PalletsFloor.next");
-  const format = useFormatter();
   const name = useSignName();
   const mayPack = useCan("stock", "handleGoods");
   const now: NextChoice = pallet.next ?? "READY";
@@ -172,21 +172,20 @@ function AtMachine({
     picked !== null && (picked === "READY" || signs.includes(picked))
       ? picked
       : usualAfter(signs, now === "READY" ? null : (now as NextSign));
-  // The pallet as it was when somebody started to count it.
-  const [counting, setCounting] = useState<StickerPallet | null>(null);
-  const [all, setAll] = useState<number | null>(null);
-  const count = useSharedCount((counting ?? pallet).shares);
-  const was = counting?.pieces ?? pallet.pieces;
-  const pieces = !counting ? was : count.shared ? count.total : all;
-  const changed =
-    counting !== null && (count.shared ? count.changed : all !== was);
+  const [asked, setAsked] = useState(false);
+  // Only while it waits here can it be counted again.
+  const counting = asked && pallet.open;
+  const count = useRecount(pallet, { hold: done.busy, onRestart: done.clear });
+  const pieces = counting ? count.pieces : pallet.pieces;
+  const changed = counting && count.changed;
+  const stopCounting = () => {
+    setAsked(false);
+    count.reset();
+  };
   const draft = useNavigationDraft({
     dirty: changed,
     pending: false,
-    discard: () => {
-      setCounting(null);
-      count.reset();
-    },
+    discard: stopCounting,
   });
   const header = (
     <PackHeader
@@ -240,7 +239,7 @@ function AtMachine({
       {
         warehouseId,
         palletId: pallet.id,
-        rev: counting?.rev ?? pallet.rev,
+        rev: count.rev,
         next: to,
         ...(changed && pieces
           ? {
@@ -252,7 +251,7 @@ function AtMachine({
       },
       ({ historyId }) => {
         draft.settle();
-        setCounting(null);
+        count.settle();
         onDone(historyId!);
       },
     );
@@ -280,39 +279,52 @@ function AtMachine({
               variant="ghost"
               size="sm"
               disabled={done.busy}
-              onClick={() => {
-                setCounting(pallet);
-                setAll(pallet.pieces);
-              }}
+              onClick={() => setAsked(true)}
             >
-              {t("count", { pieces: format.number(was), unit })}
+              {t("count", { pieces: pallet.pieces, unit })}
               <Pencil aria-hidden="true" />
             </Button>
           ) : null
-        ) : count.shared ? (
-          <SharedCount
-            count={count}
-            label={t("pieces")}
-            unit={unit}
-            disabled={done.busy}
-            onChange={done.clear}
-          />
         ) : (
-          <NumberBox
-            big
-            steps
-            className="w-full max-w-72 text-center"
-            label={t("pieces")}
-            unit={unit}
-            whole={whole}
-            min={whole ? 1 : 0.001}
-            value={all}
-            disabled={done.busy}
-            onChange={(next) => {
-              done.clear();
-              setAll(next);
-            }}
-          />
+          <>
+            <CountedElsewhere pieces={count.news} />
+            {count.shared ? (
+              <SharedCount
+                count={count}
+                label={t("pieces")}
+                unit={unit}
+                disabled={done.busy}
+                onChange={done.clear}
+              />
+            ) : (
+              <NumberBox
+                big
+                steps
+                className="w-full max-w-72 text-center"
+                label={t("pieces")}
+                unit={unit}
+                whole={whole}
+                min={whole ? 1 : 0.001}
+                value={count.all}
+                disabled={done.busy}
+                onChange={(next) => {
+                  done.clear();
+                  count.setAll(next);
+                }}
+              />
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={done.busy}
+              onClick={() => {
+                done.clear();
+                stopCounting();
+              }}
+            >
+              {t("noCount")}
+            </Button>
+          </>
         )}
       </div>
       <StickyActionBar placement="responsive">

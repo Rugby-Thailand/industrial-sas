@@ -13,7 +13,7 @@ import { goingStops, isTruck } from "../model/stock/truckPlan";
 import { palletState } from "./handlingPages";
 import { buildingWith } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
-import { goesOn, loadOf, type Load } from "./loadsShared";
+import { fillingSince, goesOn, loadOf, type Load } from "./loadsShared";
 import {
   jobLinesOf,
   ownerReader,
@@ -30,7 +30,7 @@ import { placeCodeReader } from "./reportsStock";
 import { stockRules } from "./rules";
 import { trucksOf } from "./dayChecksRules";
 import { buildingOf, dayOf } from "./shared";
-import { bookingsOf, stoppedOn, type Booked } from "./shipmentsBooking";
+import { bookingsOf, mustComeOff, type Booked } from "./shipmentsBooking";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Job = Doc<"stockPackJobs">;
@@ -208,7 +208,7 @@ export async function loadScreen(
   ]);
   // On hold, or not finished: the machine sign came back, or the rule was
   // switched on, while it was on the truck.
-  const held = stoppedOn(all);
+  const held = mustComeOff(all, nextSigns);
   const owner = ownerReader(ctx);
   const plan = await planShown(ctx, filling, flow, today);
   /** On a planned truck: of a job that is not on its plan any more. */
@@ -224,10 +224,7 @@ export async function loadScreen(
       : [],
   );
   const stopped = all.filter(
-    (item) =>
-      held.includes(item) ||
-      off.has(item.pallet._id) ||
-      nextSignOf(nextSigns, item.pallet),
+    (item) => held.includes(item) || off.has(item.pallet._id),
   );
   const booked = all.filter((item) => !stopped.includes(item));
   const listed = plan
@@ -258,7 +255,7 @@ export async function loadScreen(
       id: load._id,
       number: load.number,
       status: load.status,
-      since: load.createdAt,
+      since: fillingSince(load, all),
     },
     /** Another page asked for a truck that nobody can fill or look at here. */
     gone: args.shipmentId !== undefined && (!load || over),
@@ -495,13 +492,14 @@ export async function openLoads(
   const building = buildingReader(ctx);
   const customer = signedCustomerReader(ctx);
   const owner = ownerReader(ctx);
+  const { nextSigns } = await stockRules(ctx, warehouseId);
   const signsOf = (ids: readonly (Id<"customers"> | undefined)[]) =>
     Promise.all([...new Set(ids)].flatMap((id) => (id ? [customer(id)] : [])));
 
   const filling = await Promise.all(
     loads.flatMap(latest(MAX_TRUCKS)).map(async (load) => {
       const booked = await bookingsOf(ctx, load._id);
-      const stopped = stoppedOn(booked).length;
+      const stopped = mustComeOff(booked, nextSigns).length;
       const owners = await Promise.all(
         booked.map(({ pallet }) => owner(pallet)),
       );
@@ -509,10 +507,10 @@ export async function openLoads(
         id: load._id,
         number: load.number,
         building: await building(load.buildingId),
-        since: load.createdAt,
+        since: fillingSince(load, booked),
         by: await person(load.createdByUserId),
         pallets: booked.length - stopped,
-        /** On hold, and still to be taken off. */
+        /** On hold or not finished, and still to be taken off. */
         stopped,
         customers: await signsOf(owners.map((one) => one?.job.customerId)),
         /** "Truck 2" of its day, when it was planned. */

@@ -20,7 +20,14 @@ import {
   type PalletHere,
 } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
-import { goesOn, loadOf, onHold, sinceOf, type Load } from "./loadsShared";
+import {
+  fillingSince,
+  goesOn,
+  loadOf,
+  onHold,
+  sinceText,
+  type Load,
+} from "./loadsShared";
 import { jobTaken, ownerReader, type JobId } from "./palletJobs";
 import { byStop, offThePlan, planRules } from "./plansLoading";
 import { productReader, stockRules, unitOf } from "./rules";
@@ -238,7 +245,10 @@ async function staysHere(
     return other.status === "LOADING"
       ? refused("PALLET_ON_OTHER_TRUCK", {
           pallet: pallet.code,
-          since: sinceOf(ctx, other),
+          since: sinceText(
+            ctx,
+            fillingSince(other, await bookingsOf(ctx, other._id)),
+          ),
         })
       : refused("PALLET_IS_PLANNED", {
           pallet: pallet.code,

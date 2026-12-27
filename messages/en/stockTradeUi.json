@@ -109,7 +109,8 @@
         "EXPIRED": "{count, plural, one {# expired} other {# expired}}",
         "BOOKED": "{count, plural, one {# in another shipment} other {# in other shipments}}",
         "COUNTING": "{count, plural, one {# being counted} other {# being counted}}",
-        "UNDER": "{count, plural, one {# under another pallet} other {# under other pallets}}"
+        "UNDER": "{count, plural, one {# under another pallet} other {# under other pallets}}",
+        "UNFINISHED": "{count, plural, one {# not finished} other {# not finished}}"
       }
     },
     "shipment": {

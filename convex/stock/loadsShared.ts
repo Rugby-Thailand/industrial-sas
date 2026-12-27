@@ -52,11 +52,20 @@ export const onHold = ({
 }: Pick<Pallet, "code" | "holdReason">): StockRefusal =>
   refused("PALLET_ON_HOLD", { pallet: code, reason: holdReason });
 
-/** When filling began: the time of today, or else the day. */
-export const sinceOf = (
-  ctx: TenantFunctionContext,
-  { createdAt }: Pick<Load, "createdAt">,
-) =>
-  dayOf(ctx, createdAt) === dayOf(ctx)
-    ? businessClock(ctx.tenant.organization.settings.timezone, createdAt).time
-    : dayOf(ctx, createdAt);
+/**
+ * When filling began. One with stops was made when it was planned, so there
+ * its first pallet tells.
+ */
+export const fillingSince = (
+  { stops, createdAt }: Pick<Load, "stops" | "createdAt">,
+  booked: readonly { readonly row: { readonly loadedAt?: number } }[],
+) => {
+  const times = stops ? booked.flatMap(({ row }) => row.loadedAt ?? []) : [];
+  return times.length ? Math.min(...times) : createdAt;
+};
+
+/** A moment as the time of today, or else as its day. */
+export const sinceText = (ctx: TenantFunctionContext, at: number) =>
+  dayOf(ctx, at) === dayOf(ctx)
+    ? businessClock(ctx.tenant.organization.settings.timezone, at).time
+    : dayOf(ctx, at);

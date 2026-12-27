@@ -27,7 +27,7 @@ export function StopMark({
         {stop}
       </span>
       {customer.company ? (
-        <Sign kind="goods" company={customer.company} size={24} decorative />
+        <Sign kind="goods" company={customer.company} size={28} decorative />
       ) : null}
     </span>
   );

@@ -171,18 +171,19 @@ export function JobsOnIt({
   );
 }
 
-/**
- * How many are of each job on a shared pallet, as somebody counts it again.
- * Nobody can see that from the total, so it is asked job by job. Empty for a
- * pallet of one job.
- */
-export function useSharedCount(shares: StickerPallet["shares"]) {
-  // As they were when somebody started to count.
-  const [was] = useState(shares);
-  const [parts, setParts] =
-    useState<readonly { id: string; number: string; pieces: number | null }[]>(
-      was,
-    );
+/** What somebody types for each job. */
+type Typed = readonly {
+  readonly id: string;
+  readonly number: string;
+  readonly pieces: number | null;
+}[];
+
+/** What a count of these jobs says, with what was typed for each. */
+export function sharedCount(
+  was: StickerPallet["shares"],
+  parts: Typed,
+  setParts: (next: (parts: Typed) => Typed) => void,
+) {
   const most = (i: number) => roundPieces(was[i]!.toMake + was[i]!.pieces);
   return {
     shared: was.length > 0,
@@ -208,6 +209,20 @@ export function useSharedCount(shares: StickerPallet["shares"]) {
       setParts((all) =>
         all.map((part) => (part.id === id ? { ...part, pieces } : part)),
       ),
+  };
+}
+
+/**
+ * How many are of each job on a shared pallet, as somebody counts it again.
+ * Nobody can see that from the total, so it is asked job by job. Empty for a
+ * pallet of one job.
+ */
+export function useSharedCount(shares: StickerPallet["shares"]) {
+  // As they were when somebody started to count.
+  const [was] = useState(shares);
+  const [parts, setParts] = useState<Typed>(was);
+  return {
+    ...sharedCount(was, parts, setParts),
     reset: () => setParts(was),
   };
 }
@@ -220,7 +235,7 @@ export function SharedCount({
   disabled,
   onChange,
 }: {
-  readonly count: ReturnType<typeof useSharedCount>;
+  readonly count: ReturnType<typeof sharedCount>;
   readonly label: string;
   readonly unit: string;
   readonly disabled: boolean;
