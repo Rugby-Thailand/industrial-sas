@@ -3,6 +3,10 @@ import { Sign } from "@/components/signs/Sign";
 import type { PackJob } from "@/lib/convex/stockApi";
 import { cn } from "@/lib/utils";
 
+/** A sticker needs both: a colour and the company that has it. */
+export const hasSign = ({ colour, company }: PackJob["customer"]) =>
+  colour !== null && company !== null;
+
 /**
  * The customer's round sticker as it is on the wall; nothing for a customer
  * without one. Its name is always written beside it.
@@ -45,7 +49,7 @@ export function CustomerMark({
     <span
       className={cn(
         "relative grid size-8 shrink-0 place-items-center rounded-full",
-        !(customer?.company && customer.colour !== null) &&
+        !(customer && hasSign(customer)) &&
           "border-2 border-dashed border-muted",
         className,
       )}

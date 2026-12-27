@@ -148,7 +148,8 @@
         "title": "{customer}, {on, number} / {all, number}",
         "ask": "{count, plural, one {# pallet is} other {# pallets are}} not on yet. What is right?",
         "all": "All {count, number} are on",
-        "stay": "{count, plural, one {# stays here} other {# stay here}}"
+        "stay": "{count, plural, one {# stays here} other {# stay here}}",
+        "scan": "{count, plural, one {# pallet is} other {# pallets are}} not scanned"
       },
       "stop": {
         "title": "On hold",
@@ -164,7 +165,12 @@
         "ask": "{pallet} is for {customer}, {day}."
       },
       "along": "Take it along",
-      "leaveHere": "Leave it here"
+      "leaveHere": "Leave it here",
+      "later": "Later",
+      "gone": "This truck is not here",
+      "newTruck": "New truck",
+      "notFromHere": "This label is not from this warehouse",
+      "hold": "On hold"
     },
     "trucks": {
       "filling": "Being loaded",
@@ -186,6 +192,9 @@
       "toMake": "{pieces} to make",
       "undo": "It has not left",
       "next": "Next truck"
+    },
+    "today": {
+      "shelf": "This is the label of shelf {place}, not a pallet"
     }
   },
   "PalletsOffice": {

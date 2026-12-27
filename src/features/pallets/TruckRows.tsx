@@ -10,7 +10,7 @@ import { useQuery } from "@/lib/convex/react";
 import { loadRefs, type Trucks } from "@/lib/convex/stockApi";
 import { palletLoadPath } from "@/lib/storageMapPaths";
 import { cn } from "@/lib/utils";
-import { CustomerSign } from "./CustomerSign";
+import { CustomerSign, hasSign } from "./CustomerSign";
 import { useMoment } from "./useMoment";
 
 export const useTrucks = (warehouseId: string, today: string | undefined) =>
@@ -130,14 +130,15 @@ function TruckRow({
       title={title}
       facts={[when, by.name, building?.name].filter(Boolean).join(" · ")}
       status={
-        <span className="flex flex-wrap items-center justify-end gap-1">
+        // Wide enough that two customers are not read as one name.
+        <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
           {status}
           {customers.map((customer) => (
             <span key={customer.id} title={customer.name}>
               <CustomerSign customer={customer} size={20} />
               <span
                 className={cn(
-                  customer.company
+                  hasSign(customer)
                     ? "sr-only"
                     : "block max-w-24 truncate text-xs text-muted",
                 )}
