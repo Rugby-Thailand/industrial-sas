@@ -1861,7 +1861,7 @@ async function work(seed: number, happened: Set<string>) {
         ],
       ],
       [
-        2,
+        5,
         state.stockDayChecks.length > 0 && [
           dayChecks.reopen,
           (({ buildingId, day }) => ({ buildingId, day }))(
