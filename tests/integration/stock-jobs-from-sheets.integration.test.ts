@@ -9,6 +9,7 @@ import * as history from "../../convex/stock/history";
 import * as jobs from "../../convex/stock/jobs";
 import * as jobsFromSheets from "../../convex/stock/jobsFromSheets";
 import * as packing from "../../convex/stock/packing";
+import * as reports from "../../convex/stock/reports";
 import * as storing from "../../convex/stock/storing";
 import { dashboardRows } from "../fixtures/dashboard-world";
 import { expectRefused } from "../fixtures/domain-results";
@@ -146,6 +147,28 @@ describe("three sheets of one job", () => {
     ]);
   });
 
+  it("are told apart from new goods in the report of in and out", async () => {
+    const { world } = await threeSheets();
+    const cameIn = async () => {
+      const { weeks, fromSheets } = expectAllowed(
+        await world.ask(reports.flow, { buildingId: world.buildingId }),
+      ) as unknown as { weeks: { in: number }[]; fromSheets: number };
+      return [weeks.at(-1)!.in, fromSheets];
+    };
+    expect(await cameIn()).toEqual([0, 0]);
+    const { historyId } = converted(await world.convert());
+    expectWritten(
+      await world.ask(handling.addPallets, {
+        buildingId: world.buildingId,
+        productId: world.products.film,
+        ...{ pieces: 500, piecesPerPallet: 500 },
+      }),
+    );
+    expect(await cameIn()).toEqual([3_500, 3_000]);
+    expectWritten(await undo(world, historyId));
+    expect(await cameIn()).toEqual([500, 0]);
+  });
+
   it("answers the same request twice with the same pallets", async () => {
     const { world } = await threeSheets();
     const args = { ...(await world.args()), requestId: "one-tap" };
@@ -174,7 +197,7 @@ describe("three sheets of one job", () => {
     expect(await world.rows("stockPackJobs")).toHaveLength(1);
     expect(await world.seen()).toMatchObject({
       number: "FO-1",
-      job: { id: documentId, pallets: "P-000001–P-000003" },
+      job: { id: documentId, codes: "P-000001–P-000003" },
       sheets: [],
       count: 0,
     });
@@ -574,6 +597,37 @@ describe("all sheets of the job, or none", () => {
 });
 
 describe("where the pallets are", () => {
+  it("lists them in their order, with the spots of the sheets", async () => {
+    const { world } = await threeSheets();
+    const { historyId, palletIds } = converted(await world.convert());
+    const row = (i: number, spot: "A01" | "A02" | "SH1") => ({
+      id: palletIds[i],
+      code: `P-00000${i + 1}`,
+      pieces: 1_000,
+      ...{ building: "A", spot, spotId: world.places[spot].id, place: spot },
+      waits: true,
+    });
+    const job = async () => (await world.seen())!.job;
+    expect(await job()).toMatchObject({
+      pallets: [row(0, "A01"), row(1, "A02"), row(2, "SH1")],
+      undo: historyId,
+    });
+    later();
+    expectWritten(
+      await world.ask(handling.putAway, {
+        buildingId: world.buildingId,
+        palletIds: [palletIds[0]],
+        locationId: world.places.A01.id,
+        how: "PLACE",
+      }),
+    );
+    // One is stored, so not all of it can be taken back any more.
+    expect(await job()).toMatchObject({
+      pallets: [{ waits: false }, { waits: true }, { waits: true }],
+      undo: null,
+    });
+  });
+
   it("offers the spot of the old sheet first", async () => {
     const { world } = await threeSheets();
     const { palletIds } = converted(await world.convert());

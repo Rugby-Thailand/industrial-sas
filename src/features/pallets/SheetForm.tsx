@@ -27,6 +27,7 @@ import { JobBlocks } from "./JobBlocks";
 import { filled, sameDraft, type FilledJob, type JobDraft } from "./jobDraft";
 import { SheetMark } from "./SheetMark";
 import type { SheetRead } from "./sheetRead";
+import { useOnPaper } from "./useOnPaper";
 
 /**
  * The values of a read sheet, to look over and add. Nothing is saved before
@@ -43,6 +44,7 @@ export function SheetForm({
   onSaving,
   onDone,
   onOpenJob,
+  onSheets,
 }: {
   readonly warehouseId: string;
   readonly read: SheetRead;
@@ -56,6 +58,7 @@ export function SheetForm({
   readonly onSaving: (saving: boolean) => void;
   readonly onDone: (jobId: string, saved: FilledJob) => void;
   readonly onOpenJob: (jobId: string) => void;
+  readonly onSheets: (number: string) => void;
 }) {
   const t = useTranslations("PalletsFloor.photo");
   const mayReadCustomers = useCan("customers", "read");
@@ -103,6 +106,7 @@ export function SheetForm({
   // Without the right to see customers, only the matched one can be saved.
   const stuck = !mayReadCustomers && !read.customer;
   const taken = failure?.code === "JOB_EXISTS" && failure.values?.jobId;
+  const onPaper = useOnPaper(failure);
 
   function submit() {
     const result = filled(draft, productMayWait);
@@ -162,6 +166,18 @@ export function SheetForm({
           }}
         >
           {t("openIt")}
+        </Button>
+      ) : null}
+      {onPaper ? (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            then.current = () => onSheets(onPaper);
+            leave();
+          }}
+        >
+          {t("toPallets")}
         </Button>
       ) : null}
       <Marked

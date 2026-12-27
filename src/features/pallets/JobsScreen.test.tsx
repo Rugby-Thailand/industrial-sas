@@ -264,6 +264,40 @@ it("refuses a number that is there and opens that job", async () => {
   expect(url()).toContain(`job=${known}`);
 });
 
+it("leads to the old sheets of a number that is still on paper", async () => {
+  await world.t.run((ctx) =>
+    ctx.db.insert("finishedGoodsJobScans", {
+      orgId: world.orgA,
+      warehouseId: world.warehouses.alphaA,
+      factoryOrder: "FO-9",
+      numberKey: "FO-9",
+      productBarcodeText: "BOX",
+      locationText: "Loose",
+      mapped: false,
+      source: "MANUAL",
+      version: 1,
+      createdAt: 1,
+      createdByUserId: world.userA,
+      updatedAt: 1,
+      updatedByUserId: world.userA,
+    } as never),
+  );
+  who.rights.add("scanRecords.update");
+  await job("FO-1", 1);
+  show();
+  await row("FO-1");
+  const form = await fillForm();
+  type("Job number", "FO-9");
+  press("Add a job", form);
+  expect(
+    await screen.findByText(
+      "Job FO-9 is still on paper sheets. Change those into pallets first.",
+    ),
+  ).toBeVisible();
+  press("Open the sheets", form);
+  await waitFor(() => expect(url()).toBe("/en/storage-map/sheets?number=FO-9"));
+});
+
 it("moves a job to another day with one tap, and back with Undo", async () => {
   await job("FO-1", 0);
   show();

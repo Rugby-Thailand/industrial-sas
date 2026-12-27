@@ -5,22 +5,22 @@ import { useQuery } from "@/lib/convex/react";
 import { packingRefs } from "@/lib/convex/stockApi";
 import { StickerPrint } from "./StickerPrint";
 
-/** The sticker of one pallet, read and sent to the printer. */
+/** The stickers of these pallets, read and sent to the printer in this order. */
 export default function StickerFetch({
   warehouseId,
-  palletId,
+  palletIds,
   onSent,
   onFail,
 }: {
   readonly warehouseId: string;
-  readonly palletId: string;
+  readonly palletIds: readonly string[];
   readonly onSent: () => void;
-  /** The pallet cannot be read. */
+  /** The pallets cannot be read. */
   readonly onFail: () => void;
 }) {
   const answer = useQuery(packingRefs.stickers, {
     warehouseId,
-    palletIds: [palletId],
+    palletIds,
   });
   const failed = answer !== undefined && !(answer.ok && answer.value);
   useEffect(() => {

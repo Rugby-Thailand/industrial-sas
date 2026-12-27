@@ -334,9 +334,9 @@ it("opens the job when its sheet is here already", async () => {
   expect(await jobs()).toHaveLength(1);
 });
 
-it("says why a job on paper sheets is not added", async () => {
-  await known();
-  await world.t.run((ctx) =>
+/** A sheet of the example job is in stock, as the office scanned it. */
+const onPaper = () =>
+  world.t.run((ctx) =>
     ctx.db.insert("finishedGoodsJobScans", {
       orgId: world.orgA,
       warehouseId: world.warehouseId,
@@ -353,13 +353,39 @@ it("says why a job on paper sheets is not added", async () => {
       updatedByUserId: world.userA,
     } as never),
   );
+const address = () => window.location.pathname + window.location.search;
+const SHEETS_PAGE = "/en/storage-map/sheets?number=FO69070073";
+
+it("leads from the photo of a sheet in stock to its pallets", async () => {
+  await known();
+  await onPaper();
   show();
   await photograph();
+  expect(await screen.findByText("1 sheet of FO69070073 here")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Add job" })).toBeNull();
+  await press("Change into pallets");
+  await waitFor(() => expect(address()).toBe(SHEETS_PAGE));
+  expect(await jobs()).toEqual([]);
+});
+
+it("leads there too when the number was read wrong and somebody corrects it", async () => {
+  who.rights.add("scanRecords.update");
+  await known();
+  await onPaper();
+  sheet = { ...SHEET, factory_order: "FO6907007" };
+  show();
+  await photograph();
+  fireEvent.change(await screen.findByLabelText("Job number"), {
+    target: { value: "FO69070073" },
+  });
   await press("Add job");
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Job FO69070073 has paper tickets in stock.",
+    "Job FO69070073 is still on paper sheets. Change those into pallets first.",
   );
   expect(await jobs()).toEqual([]);
+  // Nobody is asked whether to throw the photo away: it is not needed.
+  await press("Change into pallets");
+  await waitFor(() => expect(address()).toBe(SHEETS_PAGE));
 });
 
 it("shows no camera to somebody who may not read sheets", async () => {

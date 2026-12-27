@@ -35,14 +35,14 @@ import { recordedChange, type StockChange, type StockOutcome } from "./command";
 import { checkLot } from "./handlingLots";
 import { isRefusal, piecesOk } from "./handlingPallets";
 import { insertPallets, usualSize } from "./handlingStock";
+import { whyNotUndo } from "./historyUndo";
 import { dayOk, insertJob, jobProblem } from "./jobs";
-import { signedCustomerReader } from "./jobsReading";
-import { voidSheets, type Sheet, type Taken } from "./oldSheets";
+import { jobReader, signedCustomerReader } from "./jobsReading";
+import { sheetOf, voidSheets, type Sheet, type Taken } from "./oldSheets";
 import { numberOnJob, type JobId } from "./palletJobs";
 import { mayRead } from "./people";
-import { MAX_PIECES } from "./productsShared";
 import { readOnce } from "./readOnce";
-import { productReader } from "./rules";
+import { productReader, stockRules } from "./rules";
 import {
   ofWarehouse,
   refused,
@@ -124,7 +124,7 @@ async function goneOnPaper(
     .upTo(MAX_COUNTED);
   const pieces = rows
     .filter(({ voided, shippedAt }) => !voided && shippedAt !== undefined)
-    .map((sheet) => piecesOnSheet(sheet, "", MAX_PIECES));
+    .map((sheet) => piecesOnSheet(sheet, ""));
   const known = pieces.filter((one) => one !== null);
   return {
     sheets: pieces.length,
@@ -135,14 +135,14 @@ async function goneOnPaper(
   };
 }
 
-/** The numbers of the pallets a job has. */
-async function palletCodes(ctx: TenantFunctionContext, jobId: JobId) {
+/** The pallets a job has, the first of them. */
+async function palletsOf(ctx: TenantFunctionContext, jobId: JobId) {
   const { rows } = await ctx.tenantDb
     .byIndex<Doc<"stockPalletLines">>("stockPalletLines", "by_orgId_jobId_no", [
       { field: "jobId", value: jobId },
     ])
     .upTo(MAX_SHEETS);
-  const pallets = await Promise.all(
+  return Promise.all(
     rows.map(({ palletId }) =>
       ctx.tenantDb.getX<Doc<"finishedGoodsPallets">>(
         "finishedGoodsPallets",
@@ -150,8 +150,77 @@ async function palletCodes(ctx: TenantFunctionContext, jobId: JobId) {
       ),
     ),
   );
-  return codesText(pallets.map(({ code }) => code));
 }
+
+const palletCodes = async (ctx: TenantFunctionContext, jobId: JobId) =>
+  codesText((await palletsOf(ctx, jobId)).map(({ code }) => code));
+
+/**
+ * The pallets that the sheets of a job became, in the order of their numbers:
+ * that is the way somebody walks to put the stickers on.
+ */
+async function madeFrom(
+  ctx: TenantFunctionContext,
+  buildings: Awaited<ReturnType<typeof buildingsHere>>,
+  jobId: JobId,
+) {
+  const [pallets, first] = await Promise.all([
+    palletsOf(ctx, jobId),
+    // They made the job, so nothing about it is older.
+    ctx.tenantDb
+      .byIndex<Doc<"stockHistorySubjects">>(
+        "stockHistorySubjects",
+        "by_orgId_subject_at",
+        [{ field: "subject", value: jobId }],
+      )
+      .first(),
+  ]);
+  const entry =
+    first &&
+    (await ctx.tenantDb.get<Doc<"stockHistory">>(
+      "stockHistory",
+      first.historyId,
+    ));
+  const made = await Promise.all(
+    pallets.map(async (pallet) => {
+      const sheet = await sheetOf(ctx, pallet._id);
+      if (!sheet) return [];
+      const stands = await standsOn(ctx, buildings, sheet);
+      return [
+        {
+          id: pallet._id,
+          code: pallet.code,
+          pieces: pallet.quantity,
+          building: stands.building,
+          spot: stands.spot,
+          spotId: stands.spotId,
+          place: placeText(sheet),
+          /** Nobody stored it yet: it is where its sheet was, or near it. */
+          waits:
+            pallet.retiredAt === undefined &&
+            pallet.transferId === undefined &&
+            !pallet.placementId,
+          /** It left, or was taken off: nobody needs its sticker. */
+          gone: pallet.retiredAt !== undefined,
+        },
+      ];
+    }),
+  );
+  return {
+    pallets: made.flat(),
+    /** All of it can still be taken back with this one. */
+    undo:
+      entry?.fromSheets === jobId &&
+      entry.undoneAt === undefined &&
+      (await whyNotUndo(ctx, entry)) === null
+        ? entry._id
+        : null,
+  };
+}
+
+/** The place as the sheet says it, also one that is gone. */
+const placeText = ({ locationCode, locationText }: Sheet) =>
+  locationCode?.trim() || locationText.trim();
 
 /** The customer of a sheet, linked or named exactly. Never a likely one. */
 function customerReader(ctx: TenantFunctionContext) {
@@ -251,8 +320,7 @@ export const sheets = queryWithOrg({
           ...owner,
           id: sheet._id,
           version: sheet.version ?? 1,
-          /** The place as the sheet says it, also one that is gone. */
-          place: sheet.locationCode?.trim() || sheet.locationText.trim(),
+          place: placeText(sheet),
           quantity: sheet.quantity,
           factoryQuantity: sheet.factoryQuantity,
           /** Null: it says no day, or one that cannot be right. */
@@ -266,13 +334,16 @@ export const sheets = queryWithOrg({
         };
       }),
     );
+    const { flow } = await stockRules(ctx, warehouseId);
     return {
       number: found.rows[0]?.factoryOrder.trim() ?? job?.number ?? number,
+      /** Whether this business stores pallets on a spot at all. */
+      storing: flow.store !== "off",
       /** It is on pallets already. */
       job: job && {
-        id: job._id,
-        number: job.number,
-        pallets: await palletCodes(ctx, job._id),
+        ...(await jobReader(ctx, warehouseId)(job)),
+        codes: await palletCodes(ctx, job._id),
+        ...(await madeFrom(ctx, buildings, job._id)),
       },
       count: found.rows.length,
       most: MAX_SHEETS,
@@ -378,7 +449,7 @@ async function goingOver(
   const typed = new Map(args.sheets.map(({ id, pieces }) => [id, pieces]));
   const going: Going[] = [];
   for (const sheet of rows) {
-    const said = piecesOnSheet(sheet, unit, MAX_PIECES);
+    const said = piecesOnSheet(sheet, unit);
     const own = typed.get(sheet._id);
     // Nobody types over what a sheet says without seeing it.
     if (said !== null && own !== undefined)
@@ -458,11 +529,7 @@ async function convertSheets(ctx: TenantFunctionContext, args: ConvertArgs) {
   const totals = rows.map(({ quantity }) => quantity);
   const here = roundPieces(going.reduce((sum, { pieces }) => sum + pieces, 0));
   const { pieces: gone } = await goneOnPaper(ctx, warehouseId, args.number);
-  const choices = orderedChoices(
-    { totals, here, gone },
-    product.unit,
-    MAX_PIECES,
-  );
+  const choices = orderedChoices({ totals, here, gone }, product.unit);
   if (!choices.includes(ordered))
     return refused("PIECES_INVALID", undefined, "ordered");
   const fields = {

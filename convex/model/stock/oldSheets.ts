@@ -3,7 +3,7 @@
  * numbers of a sheet can be used, what has to be asked, and in which order
  * the stickers come. Nothing here fills in what no sheet says.
  */
-import { amountOk } from "./amounts";
+import { amountOk, MOST_ON_PALLET, MOST_PIECES } from "./amounts";
 import { roundPieces } from "./shipping";
 
 /** Each sheet becomes a pallet, and one change holds so many of those. */
@@ -25,10 +25,9 @@ export interface SheetPieces {
 export const piecesOnSheet = (
   { quantity, factoryQuantity }: SheetPieces,
   unit: string,
-  most: number,
 ): number | null =>
   factoryQuantity !== undefined &&
-  amountOk(factoryQuantity, unit, most) &&
+  amountOk(factoryQuantity, unit, MOST_ON_PALLET) &&
   (!quantity || quantity <= 0 || factoryQuantity <= quantity)
     ? factoryQuantity
     : null;
@@ -50,11 +49,10 @@ export interface JobSize {
 export function orderedChoices(
   { totals, here, gone }: JobSize,
   unit: string,
-  most: number,
 ): number[] {
   const said = totals.flatMap((total) => {
     const left = roundPieces((total ?? 0) - (gone ?? 0));
-    return amountOk(left, unit, most) ? [left] : [];
+    return amountOk(left, unit, MOST_PIECES) ? [left] : [];
   });
   return [...new Set([...said, here])].sort((a, b) => a - b);
 }

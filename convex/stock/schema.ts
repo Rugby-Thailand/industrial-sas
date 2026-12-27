@@ -703,7 +703,7 @@ export const stockTables = {
       day: v.string(),
       productId: v.id("finishedGoodsProducts"),
       kind: historyKind,
-      /** Losses keep their reason. */
+      /** Losses keep their reason. `ON_PALLET`: made of old sheets. */
       reason: v.string(),
       pallets: v.number(),
       pieces: v.number(),

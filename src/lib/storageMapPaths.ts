@@ -56,6 +56,10 @@ export const palletPackListPath = () => `${ROUTES.palletPacking}?pick=1`;
 export const palletEveningPath = (buildingId: string) =>
   `${ROUTES.palletEvening}?${new URLSearchParams({ building: buildingId })}`;
 
+/** The old sheets of a job, to change into pallets. */
+export const oldSheetsPath = (number: string) =>
+  `${ROUTES.palletSheets}?${new URLSearchParams({ number })}`;
+
 /** Loading a truck; with an id the one that is being filled, or that left. */
 export const palletLoadPath = (truckId: string) =>
   `${ROUTES.palletLoading}?${new URLSearchParams({ truck: truckId })}`;

@@ -409,6 +409,7 @@
       "dueBy": "Due by {date}",
       "removeDue": "Remove the due date filter",
       "noMatches": "No jobs match these filters."
-    }
+    },
+    "toPallets": "Change into pallets"
   }
 }

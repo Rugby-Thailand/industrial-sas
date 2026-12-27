@@ -138,7 +138,9 @@
         "officeChooses": "Not found in the app. Add the job, and the office chooses the product."
       },
       "fromFile": "Choose a photo",
-      "findProduct": "Find in list"
+      "findProduct": "Find in list",
+      "sheetsHere": "{count, plural, one {# sheet} other {# sheets}} of {number} here",
+      "toPallets": "Change into pallets"
     },
     "load": {
       "title": "On the truck",
@@ -285,7 +287,9 @@
       "keptAt": "A place is kept: {place}",
       "travelTo": "On the way to {building}",
       "unit": "pieces",
-      "pieces": "{pieces} pieces"
+      "pieces": "{pieces} pieces",
+      "sheetOnPaper": "This is sheet {number}. It has no pallet number yet.",
+      "toPallets": "Change into pallets"
     },
     "store": {
       "title": "Store",
@@ -397,6 +401,68 @@
       },
       "late": "{count, plural, one {# job late} other {# jobs late}}",
       "lateMore": "{count, number} or more jobs late"
+    },
+    "sheets": {
+      "title": "Sheets of {number}",
+      "untitled": "Old sheets",
+      "loading": "Loading…",
+      "number": "Job number, or scan the sheet",
+      "open": "Open the sheets",
+      "count": "{count, plural, one {# sheet} other {# sheets}}",
+      "leaves": "Leaves {day}",
+      "correct": "Change the customer or product",
+      "gone": "{sheets, plural, one {# sheet} other {# sheets}} left on paper",
+      "goneWith": "{sheets, plural, one {# sheet} other {# sheets}} left on paper, {pieces}",
+      "list": "Sheets that are here",
+      "noPlace": "Place not known",
+      "ask": {
+        "customerId": "Which customer?",
+        "productId": "Which product?",
+        "deliveryOn": "Which day does it leave?",
+        "buildingId": "In which building are the pallets without a place?",
+        "ordered": "How many is the whole job?"
+      },
+      "needs": {
+        "customerId": "Choose the customer",
+        "productId": "Choose the product",
+        "deliveryOn": "Choose the day",
+        "buildingId": "Choose the building",
+        "pieces": "Enter the pieces on the pallet",
+        "ordered": "Choose how many"
+      },
+      "onSheets": "{count, plural, one {on # sheet} other {on # sheets}}",
+      "notSaid": "The sheets do not say",
+      "sheetSays": "The sheet says: {text}",
+      "choose": "Choose",
+      "findCustomer": "Find a customer",
+      "askOffice": "This customer is not in the app. Ask the office to change these sheets.",
+      "complete": "All made, no more to come",
+      "stillToMake": "{pieces} still to make",
+      "piecesAt": "Pieces on the pallet at {place}",
+      "sameForAll": "{pieces} on every empty one",
+      "useTotal": "Use {pieces}, the whole job",
+      "oneLine": "{count, plural, =1 {From now on the pallet counts, not the sheet.} other {From now on the lists show this job as one line instead of #.}}",
+      "convert": "{count, plural, one {Change into # pallet} other {Change into # pallets}}",
+      "tooMany": "This job has {count, number} sheets. At most {most, number} can change at once. Send some on paper first.",
+      "none": "No sheets of {number} are here",
+      "mayNot": "You may not change these sheets",
+      "undone": "Undone. The sheets count again as before. Throw away stickers you printed.",
+      "made": {
+        "title": "Job {number}",
+        "on": "This job is on pallets: {codes}",
+        "stick": "Stick the stickers on in this order",
+        "list": "Pallets of this job",
+        "print": "{count, plural, one {Print # sticker} other {Print # stickers}}",
+        "again": "Print again",
+        "store": "Store {pallet}",
+        "storeAt": "Store {pallet} at {place}",
+        "openJob": "Open the job",
+        "undo": "Undo",
+        "isJob": "Job {number} is here already"
+      },
+      "unit": "pieces",
+      "addProduct": "Add a new product",
+      "findProduct": "Find a product"
     }
   },
   "PalletsOffice": {
@@ -569,6 +635,7 @@
       "late": "Late jobs, every morning",
       "asks": "Asks at {time}",
       "off": "Does not ask"
-    }
+    },
+    "openSheets": "Open the sheets"
   }
 }

@@ -89,6 +89,12 @@ it("fills the layouts with stock and work in every state", async () => {
   // Two jobs of one customer share one pallet.
   const ofJobs = lines.map(({ palletId }) => palletId);
   expect(ofJobs.length - new Set(ofJobs).size).toBe(1);
+  // Two jobs are still on paper, with five sheets.
+  const sheets = await world.t.run((ctx) =>
+    ctx.db.query("finishedGoodsJobScans").collect(),
+  );
+  expect(new Set(sheets.map(({ factoryOrder }) => factoryOrder)).size).toBe(2);
+  expect(sheets.map(({ mapped }) => mapped)).toEqual(Array(5).fill(true));
   const left = await world.t.run((ctx) =>
     ctx.db
       .query("stockShipments")

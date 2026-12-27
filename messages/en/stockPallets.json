@@ -8,6 +8,7 @@
       "released": "{products, plural, =1 {{pallets, number} × {product}} other {{pallets, plural, one {# pallet} other {# pallets}}}} released from {places, plural, =1 {{place}} other {# spots}}",
       "measured": "{products, plural, =1 {{pallets, number} × {product}} other {{pallets, plural, one {# pallet} other {# pallets}}}} measured: {width, number} × {depth, number} × {height, number} m",
       "added": "{products, plural, =1 {{pallets, number} × {product}} other {{pallets, plural, one {# pallet} other {# pallets}}}} added to the stock",
+      "fromSheets": "{pallets, plural, one {# old sheet} other {# old sheets}} of {job} became pallets: {product}",
       "packed": "{pallet} packed: {product}, pallet {no, number} of {job}{pallets, plural, =1 {} other {, and {spare} without a job}}",
       "packedLast": "{pallet} packed: {product}, pallet {no, number} and the last one of {job}{pallets, plural, =1 {} other {, and {spare} without a job}}",
       "packedShared": "{pallet} packed: {product}, pallet {no, number}{last, select, yes { and the last one} other {}} of {job}, together with {others}{pallets, plural, =1 {} other {, and {spare} without a job}}",

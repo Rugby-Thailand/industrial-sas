@@ -25,6 +25,7 @@ import { guardedNavigate, navigateBack } from "@/lib/navigationGuard";
 import {
   mapPalletPath,
   palletLoadPath,
+  oldSheetsPath,
   palletStorePath,
 } from "@/lib/storageMapPaths";
 import { clearCode, useStockCommand } from "@/features/storageKit";
@@ -64,6 +65,8 @@ export function FloorAnswer({
   readonly onPick: (code: string) => void;
 }) {
   const t = useTranslations("PalletsFloor.today");
+  const mayPack = useCan("stock", "handleGoods");
+  const mayTake = useCan("scanRecords", "update");
   const answer = useQuery(floorRefs.seen, { warehouseId, code });
   if (!answer)
     return (
@@ -121,6 +124,17 @@ export function FloorAnswer({
           >
             {t("openThere")}
           </Link>
+        </Button>
+      </Said>
+    );
+  if (seen.kind === "sheet" && seen.onPaper && mayPack && mayTake)
+    return (
+      <Said
+        icon={CircleAlert}
+        text={t("sheetOnPaper", { number: seen.number })}
+      >
+        <Button asChild className="h-14 text-lg">
+          <Link href={oldSheetsPath(seen.number)}>{t("toPallets")}</Link>
         </Button>
       </Said>
     );
