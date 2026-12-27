@@ -6,12 +6,16 @@ import type { RefValue } from "@/lib/convex/clientRef";
 import { Notice } from "@/components/ui/Notice";
 import { useQuery } from "@/lib/convex/react";
 import { transferRefs } from "@/lib/convex/stockApi";
-import { TextLine, useStockTexts } from "@/features/storageKit";
+import {
+  type ScanAnswer,
+  ScanField,
+  TextLine,
+  useStockTexts,
+} from "@/features/storageKit";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Choices } from "../parts/Choices";
 import { Group } from "../parts/Group";
-import { ScanField, type ScanAnswer } from "../parts/ScanField";
 import { TaskFailure, TaskFoot } from "../parts/TaskFoot";
 import { TickRow } from "../parts/TickRow";
 import { useReadsCodes } from "../parts/useReadsCodes";

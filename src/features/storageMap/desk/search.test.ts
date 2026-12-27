@@ -6,8 +6,8 @@ import type {
   SeatedPallet,
 } from "../../../../convex/model/stock/board";
 import type { PlacedPallet } from "../data/boardStock";
-import { clearCode, hitOf, searchBoard } from "./search";
-import { fromThaiKeys } from "./thaiKeys";
+import { clearCode, fromThaiKeys } from "@/features/storageKit";
+import { hitOf, searchBoard } from "./search";
 
 const pallet = (id: string, code: string, productId: string, lot = "") =>
   ({ id, code, productId, lot }) as BoardPallet;

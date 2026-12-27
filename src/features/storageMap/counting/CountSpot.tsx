@@ -14,13 +14,16 @@ import { Button } from "@/components/ui/button";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { cn } from "@/lib/utils";
 import type { countRefs, CountPage } from "@/lib/convex/stockApi";
-import { NumberBox, type StockCommand } from "@/features/storageKit";
+import {
+  NumberBox,
+  type ScanAnswer,
+  type StockCommand,
+} from "@/features/storageKit";
 import type { PlaceState } from "../../../../convex/model/stock/board";
 import { fitOf, roomFor } from "../../../../convex/model/stock/fit";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { ActionTiles } from "../parts/ActionTiles";
-import type { ScanAnswer } from "../parts/ScanField";
 import { TaskFailure } from "../parts/TaskFoot";
 import type { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";

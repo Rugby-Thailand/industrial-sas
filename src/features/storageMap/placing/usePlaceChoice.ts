@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
-import { useStockTexts } from "@/features/storageKit";
+import { type ScanAnswer, useStockTexts } from "@/features/storageKit";
 import type {
   BoardPallet,
   PlaceState,
@@ -13,7 +13,6 @@ import type { Board } from "../data/useBoard";
 import { useMapLayer } from "../desk/DeskContext";
 import type { MapLayer } from "../desk/mapLayers";
 import { hitOf, isPrinted } from "../desk/search";
-import type { ScanAnswer } from "../parts/ScanField";
 import { countNoRoom, rankPlaces, refusalError } from "./plan";
 
 const BEST = 4;

@@ -4,12 +4,14 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useConvex } from "@/lib/convex/react";
 import { stockBoardRefs, type StockFound } from "@/lib/convex/stockApi";
-import { useStockTexts } from "@/features/storageKit";
+import {
+  fromThaiKeys,
+  type ScanAnswer,
+  useStockTexts,
+} from "@/features/storageKit";
 import type { PlaceState } from "../../../../convex/model/stock/board";
 import { useDesk } from "../desk/DeskContext";
 import { isLabel } from "../desk/search";
-import { fromThaiKeys } from "../desk/thaiKeys";
-import type { ScanAnswer } from "../parts/ScanField";
 import { scanned, type Seen } from "./marks";
 
 /**
