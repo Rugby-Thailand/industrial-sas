@@ -465,7 +465,7 @@
       "choose": "Choose a bay",
       "ready": "Ready to print",
       "printing": "Printing {pallets}",
-      "keepOpen": "Keep this page open and do not minimise the window",
+      "keepOpen": "Keep this page open and in sight: do not minimise or cover it",
       "silent": "To print without being asked: start Chrome with --kiosk-printing",
       "offline": "No answer from the server. Check the internet.",
       "again": "{pallets} may be printed a second time. If two come out, throw one away.",

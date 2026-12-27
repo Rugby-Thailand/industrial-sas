@@ -1,6 +1,6 @@
 "use client";
 
-import { Printer, Smartphone } from "lucide-react";
+import { MapPin, Printer, Smartphone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -53,30 +53,46 @@ export function BayChooser({
     );
   }
   return (
-    <div className="grid w-60 max-w-full gap-2">
-      <SelectControl
-        size="compact"
-        label={t("at")}
-        value={bay?.id ?? ""}
-        options={options}
-        placeholder={t("choose")}
-        emptyLabel={t("choose")}
-        disabled={disabled}
-        onValueChange={(bayId) =>
-          // A new bay prints at its own station again.
-          onChoose({ bayId, printAt: null })
-        }
-      />
-      <SelectControl
-        size="compact"
-        label={t("printAt")}
-        value={station?.id ?? PRINT_HERE}
-        options={[{ value: PRINT_HERE, label: t("here") }, ...options]}
-        placeholder={t("here")}
-        emptyLabel={t("here")}
-        disabled={disabled}
-        onValueChange={(printAt) => onChoose({ printAt })}
-      />
+    <div className="grid w-64 max-w-full gap-2">
+      <div className="flex items-center gap-2 *:last:min-w-0 *:last:flex-1">
+        <MapPin
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground"
+        />
+        <div>
+          <SelectControl
+            size="compact"
+            label={t("at")}
+            value={bay?.id ?? ""}
+            options={options}
+            placeholder={t("choose")}
+            emptyLabel={t("choose")}
+            disabled={disabled}
+            onValueChange={(bayId) =>
+              // A new bay prints at its own station again.
+              onChoose({ bayId, printAt: null })
+            }
+          />
+        </div>
+      </div>
+      <div className="flex items-center gap-2 *:last:min-w-0 *:last:flex-1">
+        <Printer
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground"
+        />
+        <div>
+          <SelectControl
+            size="compact"
+            label={t("printAt")}
+            value={station?.id ?? PRINT_HERE}
+            options={[{ value: PRINT_HERE, label: t("here") }, ...options]}
+            placeholder={t("here")}
+            emptyLabel={t("here")}
+            disabled={disabled}
+            onValueChange={(printAt) => onChoose({ printAt })}
+          />
+        </div>
+      </div>
       <Button
         variant="ghost"
         size="sm"
