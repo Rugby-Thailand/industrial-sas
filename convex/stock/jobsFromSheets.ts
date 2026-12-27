@@ -474,9 +474,11 @@ async function goingOver(
   return going.sort((a, b) => inSpotOrder(a.stands, b.stands));
 }
 
-/** The first text of these that says something. */
-const firstOf = (texts: readonly (string | undefined)[]) =>
-  texts.map((text) => text?.trim()).find(Boolean);
+/** What the sheets say, if all that say something say the same. */
+const agreedOf = (texts: readonly (string | undefined)[]) => {
+  const said = new Set(texts.flatMap((text) => text?.trim() || []));
+  return said.size === 1 ? [...said][0] : undefined;
+};
 
 /**
  * One tap: the job, a pallet for each of its sheets, and the sheets are void.
@@ -551,9 +553,9 @@ async function convertSheets(ctx: TenantFunctionContext, args: ConvertArgs) {
   if (lot && isRefusal(lot)) return lot;
 
   const first = orderedAtFirst(totals, ordered);
-  const text = firstOf(rows.map(({ partName }) => partName));
-  const bars = firstOf(rows.map(({ productBarcodeText: bar }) => bar));
-  const madeOn = firstOf(rows.map(({ manufacturedOn }) => manufacturedOn));
+  const text = agreedOf(rows.map(({ partName }) => partName));
+  const bars = agreedOf(rows.map(({ productBarcodeText: bar }) => bar));
+  const madeOn = agreedOf(rows.map(({ manufacturedOn }) => manufacturedOn));
   const jobId = (await insertJob(ctx, warehouseId, fields, {
     source: "SHEET",
     ...(first === undefined ? {} : { orderedFirst: first }),

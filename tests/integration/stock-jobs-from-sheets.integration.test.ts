@@ -447,6 +447,30 @@ describe("sheets that disagree", () => {
     expect((await world.get(documentId))!.deliveryOn).toBe(other);
   });
 
+  it("prints a production day only when no sheet says another", async () => {
+    const world = await oldSheetsWorld();
+    const [day, other] = [thaiDay(-20), thaiDay(-19)];
+    const printed = async (number: string) => {
+      const { palletIds } = converted(
+        await world.convert(number, { ordered: 2_000 }),
+      );
+      const page = expectAllowed(
+        await world.ask(packing.stickers, { palletIds }),
+      ) as unknown as { pallets: { job: { madeOn: string | null } }[] };
+      return page.pallets.map(({ job }) => job.madeOn);
+    };
+    await world.sheet({ manufacturingDate: onSheet(day) });
+    await world.sheet({ at: "A02" });
+    expect(await printed("FO-1")).toEqual([day, day]);
+    const two = { number: "FO-2" };
+    await world.sheet({ ...two, manufacturingDate: onSheet(day) });
+    await world.sheet({
+      ...{ ...two, at: "A02" },
+      manufacturingDate: onSheet(other),
+    });
+    expect(await printed("FO-2")).toEqual([null, null]);
+  });
+
   it("shows both customers", async () => {
     const world = await oldSheetsWorld();
     const other = await world.world.t.run((ctx) =>

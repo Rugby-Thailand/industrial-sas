@@ -41,6 +41,7 @@ export interface SheetOptions {
   readonly partName?: string;
   readonly productBarcodeText?: string;
   readonly deliveryDate?: string;
+  readonly manufacturingDate?: string;
   /** Left out of the sheet. */
   readonly without?: readonly (keyof SheetOptions)[];
 }
