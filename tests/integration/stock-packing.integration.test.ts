@@ -64,9 +64,9 @@ async function bayWorld() {
     (await pack(pieces, more)).palletIds[0]!;
   const undo = (historyId: string) => ask(history.undo, { historyId });
   const lastChange = async () =>
-    (await world.rows("stockHistory")).findLast(
-      ({ undoneAt }) => undoneAt === undefined,
-    )!;
+    (await world.rows("stockHistory"))
+      .filter(({ undoneAt }) => undoneAt === undefined)
+      .at(-1)!;
   const undoLast = async () =>
     expectWritten(await undo((await lastChange())._id));
   const store = async (

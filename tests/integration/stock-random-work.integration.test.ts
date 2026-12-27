@@ -453,7 +453,7 @@ async function work(seed: number, happened: Set<string>) {
     const kind = one([...new Set(undoable.map(({ text }) => text.key))]);
     const change = one(undoable.filter(({ text }) => text.key === kind));
     // The truck comes back, or it was the wrong one.
-    const truck = undoable.findLast(({ kind }) => kind === "SHIPPED");
+    const truck = undoable.filter(({ kind }) => kind === "SHIPPED").at(-1);
     const job = one(state.stockPackJobs);
     const onJob = job && { jobId: job._id, rev: job.updatedAt };
     // A job is only done once its pallets were stored, booked and sent.
