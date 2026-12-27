@@ -82,6 +82,28 @@ export function useRecount(
   };
 }
 
+/**
+ * A number somebody confirmed, to be sent along later. It counts only while the
+ * pallet's numbers are those it was said about; after that it is `outdated`.
+ */
+export function useConfirmedCount(live: Counted | null) {
+  const [said, setSaid] = useState<{ pieces: number; numbers?: string }>();
+  // A saved count comes with its numbers once the pallet shows it.
+  if (said && said.numbers === undefined && live?.pieces === said.pieces)
+    setSaid({ pieces: said.pieces, numbers: numbersOf(live) });
+  const holds =
+    said !== undefined &&
+    live !== null &&
+    (said.numbers === undefined
+      ? live.pieces === said.pieces
+      : numbersOf(live) === said.numbers);
+  return {
+    counted: holds ? said.pieces : undefined,
+    outdated: said !== undefined && !holds,
+    confirm: (pieces: number) => setSaid({ pieces }),
+  };
+}
+
 export function CountedElsewhere({
   pieces,
 }: {
