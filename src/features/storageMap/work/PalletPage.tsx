@@ -175,7 +175,9 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
       ),
     },
     page.sent !== undefined &&
-      page.sent.arrival !== null && {
+      page.sent.arrival !== null &&
+      // Nobody took it, and it is here again.
+      !(page.sent.arrival.pieces === 0 && page.sent.cameBackAt) && {
         label: t("facts.arrived"),
         value: words.line(
           words.pieces(page.sent.arrival.pieces, pallet.productId),

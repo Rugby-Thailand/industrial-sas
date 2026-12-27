@@ -61,6 +61,19 @@ describe("a pallet that left", () => {
     expect(screen.queryByText("Job", { selector: "dt" })).toBeNull();
   });
 
+  it("says only that it came back when the customer did not take it", () => {
+    const at = LEFT + 60_000;
+    show({
+      ...{ state: "waiting", ended: undefined, buildingId: "house" },
+      sent: sent({
+        arrival: { at, by: { name: "Nok" }, pieces: 0, missing: 0 },
+        cameBackAt: at,
+      }),
+    });
+    expect(fact("Came back")).toHaveTextContent("PROTERIAL");
+    expect(screen.queryByText("Arrived", { selector: "dt" })).toBeNull();
+  });
+
   it("says it in Thai too", () => {
     show(
       {
