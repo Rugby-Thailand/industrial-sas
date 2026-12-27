@@ -98,13 +98,19 @@ function Load({ warehouseId }: { readonly warehouseId: string }) {
       ) : null}
       <FillingTrucks
         trucks={trucks?.filling ?? []}
+        more={trucks?.moreFilling}
         today={today}
         onOpen={openTruck}
       />
     </>
   );
   const below = (
-    <LeftTrucks trucks={trucks?.left ?? []} today={today} onOpen={openTruck} />
+    <LeftTrucks
+      trucks={trucks?.left ?? []}
+      more={trucks?.moreLeft}
+      today={today}
+      onOpen={openTruck}
+    />
   );
   if (buildingId === undefined)
     return (

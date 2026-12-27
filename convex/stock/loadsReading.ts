@@ -27,7 +27,8 @@ const MAX_JOBS = 500;
 const MAX_LISTED = 400;
 const MAX_BUILDINGS = 50;
 const MAX_TRUCKS = 30;
-const MAX_LEFT = 100;
+/** One read takes at most a hundred, and one more is read than is listed. */
+const MAX_LEFT = 99;
 
 /** Open jobs that have pallets here, the first to leave first. */
 async function jobsHere(ctx: TenantFunctionContext, warehouseId: Warehouse) {
@@ -292,7 +293,7 @@ export async function openLoads(
               { field: "status", value: "LOADING" },
             ],
           )
-          .take(MAX_TRUCKS, "desc"),
+          .take(MAX_TRUCKS + 1, "desc"),
       ),
     ),
     Promise.all(
@@ -304,7 +305,7 @@ export async function openLoads(
             [{ field: "buildingId", value: _id }],
             { field: "sentAt", lower: { value: since, inclusive: true } },
           )
-          .take(MAX_LEFT, "desc"),
+          .take(MAX_LEFT + 1, "desc"),
       ),
     ),
   ]);
@@ -316,7 +317,7 @@ export async function openLoads(
     Promise.all([...new Set(ids)].flatMap((id) => (id ? [customer(id)] : [])));
 
   const filling = await Promise.all(
-    loads.flat().map(async (load) => {
+    loads.flatMap(latest(MAX_TRUCKS)).map(async (load) => {
       const booked = await bookingsOf(ctx, load._id);
       const stopped = stoppedOn(booked).length;
       const owners = await Promise.all(
@@ -336,7 +337,7 @@ export async function openLoads(
     }),
   );
   const trucks = new Map<Id<"stockShipments">, Dispatch[]>();
-  for (const row of sendings.flat())
+  for (const row of sendings.flatMap(latest(MAX_LEFT)))
     if (row.undoneAt === undefined)
       trucks.set(row.shipmentId, [...(trucks.get(row.shipmentId) ?? []), row]);
   const left = await Promise.all(
@@ -362,9 +363,16 @@ export async function openLoads(
       .filter(({ pallets, stopped }) => pallets + stopped > 0)
       .sort((a, b) => a.since - b.since),
     left: left.flat().sort((a, b) => b.leftAt - a.leftAt),
+    /** A building has more of them than are listed. */
+    moreFilling: loads.some((rows) => rows.length > MAX_TRUCKS),
+    moreLeft: sendings.some((rows) => rows.length > MAX_LEFT),
   };
 }
 
+const latest =
+  (most: number) =>
+  <T>(rows: readonly T[]) =>
+    rows.slice(0, most);
 const customerOf = ({ to }: Dispatch) =>
   to?.kind === "CUSTOMER" ? to.customerId : undefined;
 

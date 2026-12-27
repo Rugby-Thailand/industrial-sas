@@ -30,10 +30,13 @@ type OnOpen = (truckId: string) => void;
 /** Trucks that somebody fills now. A tap goes on with one, on any phone. */
 export function FillingTrucks({
   trucks,
+  more,
   today,
   onOpen,
 }: {
   readonly trucks: Trucks["filling"];
+  /** There are more than these. */
+  readonly more?: boolean | undefined;
   readonly today: string;
   readonly onOpen?: OnOpen;
 }) {
@@ -60,6 +63,7 @@ export function FillingTrucks({
           />
         ))}
       </RowList>
+      {more ? <p className="text-sm text-muted">{t("more")}</p> : null}
     </section>
   );
 }
@@ -67,10 +71,13 @@ export function FillingTrucks({
 /** A truck that is gone: what it took, and the way to "It has not left". */
 export function LeftTrucks({
   trucks,
+  more,
   today,
   onOpen,
 }: {
   readonly trucks: Trucks["left"];
+  /** There are more than these. */
+  readonly more?: boolean | undefined;
   readonly today: string;
   readonly onOpen?: OnOpen;
 }) {
@@ -94,6 +101,7 @@ export function LeftTrucks({
           />
         ))}
       </RowList>
+      {more ? <p className="text-sm text-muted">{t("more")}</p> : null}
     </section>
   );
 }

@@ -143,7 +143,11 @@ function Jobs({
   );
   return (
     <>
-      <FillingTrucks trucks={trucks?.filling ?? []} today={today} />
+      <FillingTrucks
+        trucks={trucks?.filling ?? []}
+        more={trucks?.moreFilling}
+        today={today}
+      />
       {openId && !jobs.some((job) => job.id === openId) ? (
         <LinkedJob warehouseId={warehouseId} jobId={openId}>
           {row}

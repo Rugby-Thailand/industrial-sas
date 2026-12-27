@@ -172,7 +172,8 @@
       "since": "Since {time}",
       "stopped": "On hold",
       "left": "Left today",
-      "pallets": "{count, plural, one {# pallet} other {# pallets}}"
+      "pallets": "{count, plural, one {# pallet} other {# pallets}}",
+      "more": "There are more"
     },
     "left": {
       "title": "Truck left",

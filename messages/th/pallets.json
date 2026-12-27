@@ -172,7 +172,8 @@
       "since": "ตั้งแต่ {time}",
       "stopped": "พักไว้",
       "left": "ออกวันนี้",
-      "pallets": "{count, number} พาเลท"
+      "pallets": "{count, number} พาเลท",
+      "more": "ยังมีอีก"
     },
     "left": {
       "title": "รถออกแล้ว",

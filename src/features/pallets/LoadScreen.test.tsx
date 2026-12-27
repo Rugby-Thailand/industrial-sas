@@ -327,10 +327,12 @@ describe("a customer or a pallet", () => {
     await waitFor(async () =>
       expect(await trucks()).toMatchObject([{ status: "CANCELLED" }]),
     );
-    // The next pallet opens another truck without a word.
+    // It was the wrong customer: the same truck goes on without a word.
     await press(/^Siam/);
     await isOn(...s);
-    await waitFor(async () => expect(await trucks()).toHaveLength(2));
+    await waitFor(async () =>
+      expect(await trucks()).toMatchObject([{ status: "LOADING" }]),
+    );
     await leaves(2);
     await hasLeft();
   });

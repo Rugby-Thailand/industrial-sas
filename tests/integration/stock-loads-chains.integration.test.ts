@@ -6,6 +6,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { Doc } from "../../convex/_generated/dataModel";
 import { CANCELLED_BLOCK } from "../../convex/model/stock/reasons";
 import * as counts from "../../convex/stock/counts";
 import * as handling from "../../convex/stock/handling";
@@ -341,6 +342,43 @@ describe("Two phones at one truck", () => {
       ...{ number: "S-000002", leavesOn: "2026-12-29" },
     });
     expect((await world.get(truck))!.status).toBe("CANCELLED");
+  });
+});
+
+describe("The list of trucks", () => {
+  it("says when there are more than it shows", async () => {
+    const { world, put, goes, read } = await truckWorld();
+    const list = async () => {
+      const { filling, left, ...more } = await read<Values>(loads.open);
+      return {
+        filling: (filling as []).length,
+        left: (left as []).length,
+        more,
+      };
+    };
+    const trucks: string[] = [];
+    const open = async () => trucks.push(await put([await world.pallet()]));
+    for (let i = 0; i < 30; i++) await open();
+    expect(await list()).toEqual({
+      ...{ filling: 30, left: 0 },
+      more: { moreFilling: false, moreLeft: false },
+    });
+    await open();
+    expect(await list()).toMatchObject({
+      ...{ filling: 30, more: { moreFilling: true, moreLeft: false } },
+    });
+    await goes(trucks[0]!);
+    // As if a hundred others had left today as well.
+    await world.t.run(async (ctx) => {
+      const [{ _id, _creationTime, ...sent }] = (await ctx.db
+        .query("stockDispatches")
+        .collect()) as [Doc<"stockDispatches">];
+      for (let i = 0; i < 100; i++)
+        await ctx.db.insert("stockDispatches", { ...sent, number: `X-${i}` });
+    });
+    expect(await list()).toMatchObject({
+      ...{ filling: 30, more: { moreFilling: false, moreLeft: true } },
+    });
   });
 });
 
