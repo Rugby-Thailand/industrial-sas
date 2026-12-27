@@ -67,3 +67,28 @@ export function withJobs(
   }
   return next;
 }
+
+/**
+ * Jobs that were put on a moment ago are not on the screen until the server
+ * has counted them. What somebody changes meanwhile keeps them.
+ */
+export function withUncounted(
+  next: SavedStops,
+  saved: SavedStops | undefined,
+  counted: PlannedTruck["stops"],
+): SavedStops {
+  const known = new Set(
+    counted.flatMap(({ jobs }) => jobs.map(({ id }) => id)),
+  );
+  return (saved ?? []).reduce<SavedStops>((stops, { customerId, jobs }) => {
+    const fresh = jobs.filter(({ jobId }) => !known.has(jobId));
+    if (!fresh.length) return stops;
+    return stops.some((stop) => stop.customerId === customerId)
+      ? stops.map((stop) =>
+          stop.customerId === customerId
+            ? { ...stop, jobs: [...stop.jobs, ...fresh] }
+            : stop,
+        )
+      : [...stops, { customerId, jobs: fresh }];
+  }, next);
+}

@@ -26,7 +26,13 @@ import { ROUTES } from "@/lib/navigation";
 import { palletLoadPath } from "@/lib/storageMapPaths";
 import { PackQuestion } from "./PackQuestion";
 import { ChooseJobs } from "./PlanJobs";
-import { asSaved, stopsShown, withJobs, type SavedStops } from "./plannedStops";
+import {
+  asSaved,
+  stopsShown,
+  withJobs,
+  withUncounted,
+  type SavedStops,
+} from "./plannedStops";
 import { PlanStops } from "./PlanStops";
 import { useQueuedChoices } from "./settings/useQueuedChoices";
 import { TruckMeters } from "./TruckMeters";
@@ -104,6 +110,8 @@ export function PlanTruck({
   const [asking, setAsking] = useState(false);
 
   const stops = stopsShown(truck.stops, unsaved.stops);
+  const changeStops = (next: SavedStops) =>
+    change({ stops: withUncounted(next, unsaved.stops, truck.stops) });
   const day = unsaved.leavesOn ?? truck.day;
   const size =
     sizes.find(({ id }) => id === (unsaved.sizeId ?? truck.size.id)) ??
@@ -125,7 +133,7 @@ export function PlanTruck({
         onPut={(jobs) =>
           step.complete(() => {
             setAdding(false);
-            change({ stops: withJobs(asSaved(stops), jobs) });
+            changeStops(withJobs(asSaved(stops), jobs));
           })
         }
       />
@@ -246,7 +254,7 @@ export function PlanTruck({
           <PlanStops
             stops={stops}
             day={day}
-            onChange={mayPlan ? (next) => change({ stops: next }) : undefined}
+            onChange={mayPlan ? changeStops : undefined}
           />
         ) : (
           <p className="text-sm text-muted">{t("empty")}</p>

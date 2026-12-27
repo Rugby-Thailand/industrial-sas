@@ -123,6 +123,21 @@ describe("the order of the stops", () => {
     await ordered("Mali, Siam, Hana");
   });
 
+  it("keeps the jobs that were put on a moment before", async () => {
+    const { siam, hana } = own;
+    const truck = await own.plan([[siam], [hana]]);
+    openTruck(truck);
+    await ordered("Siam, Hana");
+    const letThrough = own.holdWrites();
+    await press("Add jobs");
+    await tick(/Mali/);
+    await press("Put 1 job on the truck");
+    await press("Hana one stop earlier");
+    await letThrough();
+    await ordered("Hana, Siam, Mali");
+    await saved(truck, "Hana 2, Siam 3, Mali 3");
+  });
+
   it("says so when somebody else changed the truck first", async () => {
     const { siam, hana, mali } = own;
     const truck = await own.plan([[siam], [hana]]);
