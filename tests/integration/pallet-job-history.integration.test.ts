@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { internal } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
+import type * as DailyStock from "../../convex/lib/dailyStock";
+import { DEFAULT_DASHBOARD_SETTINGS } from "../../convex/model/dashboard/settings";
 import { fromLocal } from "../../convex/model/hr/calendar";
 import * as jobScans from "../../convex/finishedGoods/jobScans";
 import * as jobShipments from "../../convex/finishedGoods/jobShipments";
@@ -24,6 +26,18 @@ import {
   expectAllowed,
   expectWritten,
 } from "../fixtures/stock-world";
+
+/** A page small enough to go through in a test; 0 keeps the real one. */
+const stockPage = vi.hoisted(() => ({ size: 0 }));
+vi.mock("../../convex/lib/dailyStock", async (importOriginal) => {
+  const actual = await importOriginal<typeof DailyStock>();
+  return {
+    ...actual,
+    get STOCK_PAGE_SIZE() {
+      return stockPage.size || actual.STOCK_PAGE_SIZE;
+    },
+  };
+});
 
 type PalletId = Id<"finishedGoodsPallets">;
 type JobId = Id<"stockPackJobs">;
@@ -390,6 +404,79 @@ describe("a job on pallets in the daily history", () => {
       daysInStockSum: 9,
     });
   });
+});
+
+describe("the stock counted each night", () => {
+  afterEach(() => {
+    stockPage.size = 0;
+  });
+
+  it.each([
+    ["one job per page", 1],
+    ["the real page size", 0],
+  ])(
+    "has the jobs with a pallet here, after the sheets (%s)",
+    async (_, size) => {
+      const { world, job, pack, packAll, leave, done } = await setup();
+      await world.t.run((ctx) =>
+        ctx.db.insert("dashboardSettings", {
+          orgId: world.orgA,
+          warehouseId: world.warehouseId,
+          ...DEFAULT_DASHBOARD_SETTINGS,
+          oldStockDays: 5,
+          version: 1,
+          updatedAt: 1,
+          updatedByUserId: world.userA,
+        }),
+      );
+      await done(jobScans.saveJobScans, {
+        locationText: "Loose",
+        items: [
+          {
+            factoryOrder: "SHEET-1",
+            productBarcodeText: "FILM",
+            quantity: 10,
+            source: "MANUAL",
+          },
+        ],
+      });
+      // Old and partly gone; old and all gone; here for a day; nothing packed.
+      const [first] = await packAll(await job("FO-1"));
+      await leave([first!]);
+      await leave(await packAll(await job("FO-2")));
+      go(9);
+      await pack(await job("FO-3"), 400);
+      await job("FO-4");
+      // After midnight: this one belongs to the next night.
+      vi.setSystemTime(at(10, 0) + 60_000);
+      await pack(await job("FO-5"), 400);
+
+      stockPage.size = size;
+      vi.setSystemTime(at(10, 0) + 300_000);
+      for (let run = 0; run < 2; run++) {
+        await world.t.mutation(
+          internal.finishedGoods.dailyHistorySweep.sweep,
+          {},
+        );
+        await world.t.finishAllScheduledFunctions(() => vi.runAllTimers());
+      }
+      const names = new Map(
+        (await world.rows("customers")).map(({ _id, code }) => [_id, code]),
+      );
+      const nights = (await world.rows("finishedGoodsDailyStock"))
+        .filter(({ warehouseId }) => warehouseId === world.warehouseId)
+        .map((night) => [
+          `${night.businessDate.slice(-2)}|${night.customerId ? names.get(night.customerId) : "ALL"}`,
+          { stock: night.stockJobs, old: night.oldStockJobs },
+        ]);
+      expect(nights).toHaveLength(3);
+      expect(Object.fromEntries(nights)).toEqual({
+        "09|ALL": { stock: 3, old: 2 },
+        "09|C-FO-1": { stock: 1, old: 1 },
+        "09|C-FO-3": { stock: 1, old: 0 },
+      });
+    },
+  );
 });
 
 /** Two jobs that left before anybody counted, one that is here, one cancelled. */
