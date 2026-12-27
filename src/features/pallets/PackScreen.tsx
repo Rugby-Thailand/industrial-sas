@@ -1,11 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { QueryGate } from "@/components/system/QueryGate";
 import { PageContainer } from "@/components/ui/PageContainer";
+import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { ChooseJob } from "./ChooseJob";
+import { FindSticker } from "./FindSticker";
 import { PackHeader } from "./PackHeader";
 import { PackingBay } from "./PackingBay";
 import { useJobInAddress } from "./useJobInAddress";
@@ -38,9 +40,19 @@ function Pack({ warehouseId }: { readonly warehouseId: string }) {
       setJobId(choice.jobId);
     opening.current = false;
   }, [jobId, choice.jobId, setJobId]);
+  const [finding, setFinding] = useState(false);
+  const step = useWorkflowStep("find", "pallet-find", finding, () =>
+    setFinding(false),
+  );
+  const find = () => {
+    setFinding(true);
+    step.enter();
+  };
+  if (finding) return <FindSticker warehouseId={warehouseId} />;
   return jobId === null ? (
     <ChooseJob
       warehouseId={warehouseId}
+      onFind={find}
       onChoose={(next) => setJobId(next, true)}
     />
   ) : (
@@ -51,6 +63,7 @@ function Pack({ warehouseId }: { readonly warehouseId: string }) {
       buildingId={choice.buildingId}
       remember={remember}
       onOtherJob={() => setJobId(null, true)}
+      onFind={find}
     />
   );
 }

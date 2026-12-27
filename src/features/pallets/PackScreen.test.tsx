@@ -475,6 +475,109 @@ it("says when the job is closed or gone, and does not choose it again", async ()
   ).toBeVisible();
 });
 
+/** The print window of the browser, and what was on the paper each time. */
+function printer() {
+  const sheets: { codes: string[]; page: string; text: string }[] = [];
+  const print = vi.fn(() => {
+    const root = document.querySelector("[data-print-root]")!;
+    sheets.push({
+      codes: [...root.querySelectorAll("[data-sticker]")].map((sticker) =>
+        sticker.getAttribute("data-sticker")!,
+      ),
+      page: root.querySelector("style")?.textContent ?? "",
+      text: root.textContent ?? "",
+    });
+  });
+  vi.stubGlobal("print", print);
+  Object.defineProperty(document, "fonts", {
+    configurable: true,
+    value: { ready: Promise.resolve(), load: () => Promise.resolve([]) },
+  });
+  const closed = () => fireEvent(window, new Event("afterprint"));
+  return { sheets, print, closed };
+}
+
+it("sends one sticker to the printer, and only then offers the next pallet first", async () => {
+  const paper = printer();
+  await open();
+  await press("Full");
+  await numbers();
+  expect(paper.print).not.toHaveBeenCalled();
+  await press("Print the sticker");
+  await waitFor(() => expect(paper.print).toHaveBeenCalledTimes(1));
+  const [{ codes, page, text }] = paper.sheets as [(typeof paper.sheets)[0]];
+  expect(codes).toEqual(["P-000001"]);
+  expect(page).toBe("@page { size: 100mm 150mm; margin: 0 }");
+  // Thai in an English app, and "pallet 1", never "1 of 3".
+  for (const words of ["P-000001", "400", "จ. 28 ธ.ค.", "พาเลทที่ 1", "FO-1"])
+    expect(text).toContain(words);
+  expect(text).not.toMatch(/1\s*(\/|จาก|of)\s*3/);
+  expect(screen.queryByText("Sent to the printer")).toBeNull();
+  paper.closed();
+  expect(await screen.findByText("Sent to the printer")).toBeVisible();
+  // The paper and its size are gone with the window.
+  expect(document.querySelector("[data-print-root]")).toBeNull();
+  expect(document.head.innerHTML + document.body.innerHTML).not.toContain(
+    "@page",
+  );
+  await press("Print again");
+  await waitFor(() => expect(paper.print).toHaveBeenCalledTimes(2));
+  paper.closed();
+  await press("Next pallet");
+});
+
+it("prints at once after Full when this device is set so", async () => {
+  const paper = printer();
+  await open();
+  await press("Full");
+  await numbers();
+  fireEvent.click(screen.getByLabelText("Print at once after Full"));
+  // Not what is on the screen already: only from the next Full on.
+  await press("Next pallet");
+  await press("Full");
+  await waitFor(() => expect(paper.print).toHaveBeenCalledTimes(1));
+  paper.closed();
+  expect(await screen.findByText("Sent to the printer")).toBeVisible();
+  expect(paper.sheets[0]!.codes).toEqual(["P-000002"]);
+  // Looking at it again prints nothing.
+  await press("Next pallet");
+  await press("Show P-000002 again");
+  await numbers();
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(paper.print).toHaveBeenCalledTimes(1);
+});
+
+it("prints both stickers of a tap that made two pallets", async () => {
+  const paper = printer();
+  await open();
+  await setPieces("1100");
+  await press("Full");
+  await press("Keep 100 here, without a day");
+  await press("Print the sticker");
+  await waitFor(() => expect(paper.print).toHaveBeenCalled());
+  expect(paper.sheets[0]!.codes).toEqual(["P-000001", "P-000002"]);
+  expect(paper.sheets[0]!.text).toContain("ไม่มีงาน");
+});
+
+it("finds a pallet by a part of its number and prints its sticker again", async () => {
+  const paper = printer();
+  await open();
+  await press("Full");
+  await press("Next pallet");
+  await press("Print a sticker again");
+  await waitFor(() => expect(url()).toContain("find=1"));
+  fireEvent.change(await screen.findByLabelText("Pallet number, or a part"), {
+    target: { value: "1" },
+  });
+  await press(/P-000001/);
+  await waitFor(() => expect(paper.print).toHaveBeenCalledTimes(1));
+  expect(paper.sheets[0]!.codes).toEqual(["P-000001"]);
+  paper.closed();
+  expect(await screen.findByText("Sent to the printer")).toBeVisible();
+  await nativeBack();
+  expect(await pieces()).toBeVisible();
+});
+
 it("only shows the job to somebody who may not pack", async () => {
   who.rights.clear();
   show();
@@ -544,6 +647,17 @@ it("lists the pallets of a job on the jobs page, with where each of them is", as
     { locale: "en", workspace: false },
   );
   const list = await screen.findByRole("list", { name: "Pallets of this job" });
+  // Only a pallet that is still here can get its sticker again.
+  await waitFor(() =>
+    expect(
+      within(list)
+        .getAllByRole("button")
+        .map((one) => one.getAttribute("aria-label")),
+    ).toEqual([
+      "Print the sticker of P-000002",
+      "Print the sticker of P-000001",
+    ]),
+  );
   await waitFor(() =>
     expect(
       within(list)

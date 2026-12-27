@@ -56,7 +56,21 @@
       "sendAll": "Send all {pieces, number}",
       "jobDone": "This job is done",
       "undo": "Undo",
-      "next": "Next pallet"
+      "next": "Next pallet",
+      "print": "Print the sticker",
+      "again": "Print again",
+      "sent": "Sent to the printer",
+      "stick": "Stick it outside the film",
+      "stickDot": "Stick it outside the film, then this dot",
+      "atOnce": "Print at once after Full"
+    },
+    "find": {
+      "open": "Print a sticker again",
+      "title": "Print again",
+      "number": "Pallet number, or a part",
+      "list": "Pallets found",
+      "none": "No pallet with this number",
+      "sent": "Sent to the printer"
     }
   },
   "PalletsOffice": {
@@ -130,7 +144,9 @@
       "missing": "Missing",
       "left": "Left",
       "undone": "Undone",
-      "removed": "Taken out"
+      "removed": "Taken out",
+      "print": "Print the sticker of {pallet}",
+      "sent": "{pallet}: sent to the printer"
     }
   }
 }

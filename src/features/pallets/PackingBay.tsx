@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, ClipboardList, Tag } from "lucide-react";
+import { CircleCheck, ClipboardList, Printer, Tag } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -49,6 +49,8 @@ interface PackingBayProps {
   readonly buildingId: string | null;
   readonly remember: (change: Partial<PackChoice>) => void;
   readonly onOtherJob: () => void;
+  /** To print the sticker of any pallet again. */
+  readonly onFind: () => void;
 }
 
 /** One job at the bay. It is read again whenever a pallet of it changes. */
@@ -111,6 +113,7 @@ type Stage =
   | { readonly ask: "less" | "over" }
   | {
       readonly palletIds: readonly string[];
+      readonly fresh?: boolean;
       readonly finished?: FinishedJob;
     };
 
@@ -122,12 +125,14 @@ function Packing({
   buildingId,
   remember,
   onOtherJob,
+  onFind,
 }: Omit<PackingBayProps, "jobId"> & {
   readonly page: PackBay;
   readonly buildings: readonly StockBuilding[];
   readonly today: string;
 }) {
   const t = useTranslations("PalletsFloor.pack");
+  const tFind = useTranslations("PalletsFloor.find");
   const format = useFormatter();
   const mayPack = useCan("stock", "handleGoods");
   const mayFinish = useCan("stock", "planWork");
@@ -163,7 +168,7 @@ function Packing({
       { warehouseId, jobId: job.id, buildingId: building.id, ...amounts },
       ({ palletIds = [] }) => {
         setTyped(undefined);
-        setStage({ palletIds });
+        setStage({ palletIds, fresh: true });
         // After a question the step is there already, and it stays.
         if (!step.active) full.complete(step.enter);
         if (enough)
@@ -173,6 +178,7 @@ function Packing({
               if (rev !== undefined)
                 setStage({
                   palletIds,
+                  fresh: true,
                   finished: { jobId: job.id, rev, ordered: job.ordered },
                 });
             },
@@ -200,6 +206,7 @@ function Packing({
         <StickerScreen
           warehouseId={warehouseId}
           palletIds={stage.palletIds}
+          fresh={stage.fresh}
           finished={stage.finished}
           // Leaving is a step back, so it waits until the step is there.
           busy={finish.busy || !step.active}
@@ -224,9 +231,14 @@ function Packing({
   return (
     <>
       {header(
-        <IconButton label={t("otherJob")} onClick={onOtherJob}>
-          <ClipboardList aria-hidden="true" />
-        </IconButton>,
+        <>
+          <IconButton label={tFind("open")} onClick={onFind}>
+            <Printer aria-hidden="true" />
+          </IconButton>
+          <IconButton label={t("otherJob")} onClick={onOtherJob}>
+            <ClipboardList aria-hidden="true" />
+          </IconButton>
+        </>,
       )}
       <div className="grid justify-items-center gap-3">
         <PalletPicture

@@ -13,12 +13,18 @@ export function PrintSheet({
   children,
   onDone,
   ready = true,
+  page,
   className,
 }: {
   readonly children: ReactNode;
   readonly onDone: () => void;
   /** More is still being drawn: the print window waits for it. */
   readonly ready?: boolean;
+  /**
+   * The paper, as CSS says it (`100mm 150mm`), without margins. Only for as
+   * long as this is up. Without it the printer's own paper is used.
+   */
+  readonly page?: string;
   readonly className?: string;
 }) {
   const done = useRef(onDone);
@@ -46,6 +52,7 @@ export function PrintSheet({
       data-print-root=""
       className={cn("hidden text-sm leading-5 print:block", className)}
     >
+      {page ? <style>{`@page { size: ${page}; margin: 0 }`}</style> : null}
       {children}
     </div>,
     document.body,

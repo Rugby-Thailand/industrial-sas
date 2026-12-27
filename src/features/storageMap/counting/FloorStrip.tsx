@@ -1,4 +1,4 @@
-import { code128 } from "./code128";
+import { code128 } from "@/lib/code128";
 
 /** Millimetres: one strip is as wide as the text of an A4 page. */
 const WIDE = 190;

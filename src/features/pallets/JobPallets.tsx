@@ -1,13 +1,16 @@
 "use client";
 
+import { Printer } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/IconButton";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { usePaged } from "@/features/storageKit";
 import { packingRefs, type JobPallet } from "@/lib/convex/stockApi";
 import { mapPalletPath } from "@/lib/storageMapPaths";
 import { cn } from "@/lib/utils";
 import { Block } from "./JobBlocks";
+import { useStickerPrint } from "./useStickerPrint";
 
 const FIRST = 20;
 
@@ -23,6 +26,10 @@ export function JobPallets({
   const format = useFormatter();
   const whereIs = useWhere();
   const pallets = usePaged(packingRefs.bay, { warehouseId, jobId }, FIRST);
+  const { asked, sheet, print } = useStickerPrint(warehouseId);
+  const sent = pallets.items.find(
+    ({ id }) => asked?.state === "sent" && asked.palletId === id,
+  );
   return (
     <>
       <RowList
@@ -68,10 +75,27 @@ export function JobPallets({
               value={
                 off ? null : format.number(left ? pallet.left : pallet.pieces)
               }
+              actions={
+                // A pallet that is gone needs no sticker. Its row stays level.
+                pallet.state === "gone" ? (
+                  <span className="size-9" />
+                ) : (
+                  <IconButton
+                    label={t("pallets.print", { pallet: pallet.code })}
+                    onClick={() => print(pallet.id)}
+                  >
+                    <Printer aria-hidden="true" />
+                  </IconButton>
+                )
+              }
             />
           );
         })}
       </RowList>
+      <p role="status" className="text-xs text-muted empty:hidden">
+        {sent ? t("pallets.sent", { pallet: sent.code }) : null}
+      </p>
+      {sheet}
       {pallets.more ? (
         <Button
           type="button"

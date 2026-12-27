@@ -17,7 +17,7 @@ import {
 import type { DeliveryNote, ShipmentPage } from "@/lib/convex/stockApi";
 import { useDesk } from "../desk/DeskContext";
 import { ActionTiles, type ActionTile } from "../parts/ActionTiles";
-import { PrintSheet } from "../parts/PrintSheet";
+import { PrintSheet } from "@/components/system/PrintSheet";
 import { useWords } from "../parts/useWords";
 import type { Walk } from "./useWalk";
 
