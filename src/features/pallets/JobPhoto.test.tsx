@@ -86,8 +86,13 @@ import { dashboardRows } from "@tests/fixtures/dashboard-world";
 import { ORG_A } from "@tests/fixtures/hr-backend";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { insertPackJob } from "@tests/fixtures/pack-jobs";
-import { createStockWorld } from "@tests/fixtures/stock-world";
+import {
+  call,
+  createStockWorld,
+  expectWritten,
+} from "@tests/fixtures/stock-world";
 import thai from "../../../messages/th/pallets.json";
+import * as settings from "../../../convex/stock/settings";
 import { JobsScreen, PackScreen } from ".";
 import { packMemory } from "./packMemory";
 
@@ -302,6 +307,25 @@ it("goes from an unknown sheet to a first Full in one photo and two taps", async
   expect(await world.rows("aiUsageOperations")).toMatchObject([
     { feature: "JOB_TICKET_SCAN", status: "SUCCEEDED" },
   ]);
+});
+
+it("still reads a sheet's photo with paper sheets switched off", async () => {
+  await known();
+  expectWritten(
+    await call(world, settings.save, {
+      warehouseId: world.warehouseId,
+      requestId: "sheets-off",
+      set: { sheets: false },
+    }),
+  );
+  show();
+  await photograph();
+  expect(await line("Job number")).toHaveTextContent("FO69070073");
+  expect(await line("Pieces")).toHaveTextContent("2,000");
+  await press("Add job");
+  await press("Full");
+  await screen.findByRole("list", { name: "Pallet number" });
+  expect(await jobs()).toMatchObject([{ source: "PHOTO", lastNo: 1 }]);
 });
 
 it("leaves an unknown product to the office, and shows no Full", async () => {

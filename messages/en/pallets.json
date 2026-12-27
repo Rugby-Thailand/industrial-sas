@@ -723,7 +723,9 @@
         "labelSkip": "Whoever does not scan can choose a wrong spot unnoticed",
         "countOff": "The count is not checked when a pallet is stored",
         "countSkip": "Nobody has to check the count"
-      }
+      },
+      "sheets": "Scan paper job tickets",
+      "sheetsLink": "See the tickets in stock"
     },
     "trucks": {
       "title": "Trucks",

@@ -205,6 +205,8 @@ export const stockTables = {
           undo: v.optional(v.boolean()),
         }),
       ),
+      /** False: no new paper sheets. Missing is on. */
+      sheets: v.optional(v.boolean()),
       ...stamps,
     }),
   ).index("by_orgId_warehouseId", byOrg("warehouseId")),

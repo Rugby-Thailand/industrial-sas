@@ -266,6 +266,7 @@ function boardOf({ standing: all = STANDING, coming, rules }: World): Board {
     } as StockUnplaced,
     rules: withFlow({
       ...DEFAULT_STOCK_SETTINGS,
+      sheets: true,
       scanLabels: false,
       fullPercent: 95,
       oldDays: 90,

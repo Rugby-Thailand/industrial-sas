@@ -54,7 +54,9 @@
       "ROW_WITHOUT_SIZE": "{product} has no pallet size yet. These pallets wait until they are measured.",
       "ROW_NO_ROOM": "{place} is full. These pallets wait for a spot.",
       "ROW_ONLY_FIT": "{place} has room for only {free, plural, one {# pallet} other {# pallets}}. All pallets of this row wait for a spot.",
-      "ROW_DOES_NOT_FIT": "{product} does not fit on {place}. These pallets wait for a spot."
+      "ROW_DOES_NOT_FIT": "{product} does not fit on {place}. These pallets wait for a spot.",
+      "SHEETS_IN_STOCK": "{sheets, plural, one {# job ticket is} other {# job tickets are}} still in stock. Ship them out before you switch this off.",
+      "MORE_SHEETS_IN_STOCK": "More than {sheets, number} job tickets are still in stock. Ship them out before you switch this off."
     },
     "summary": {
       "toLoad": "{count, plural, one {# shipment} other {# shipments}} to load today{late, plural, =0 {} other {, # of them late}}",

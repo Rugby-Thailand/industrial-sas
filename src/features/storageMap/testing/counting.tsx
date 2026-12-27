@@ -254,6 +254,7 @@ function boardOf(world: World): Board {
     unplacedLoading: world.unplacedLoading ?? false,
     rules: withFlow({
       ...DEFAULT_STOCK_SETTINGS,
+      sheets: true,
       blindCounts: false,
       fullPercent: 95,
       oldDays: 90,

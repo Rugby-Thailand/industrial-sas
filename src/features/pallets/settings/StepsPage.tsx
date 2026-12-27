@@ -16,16 +16,18 @@ import { useTranslations } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
+import AnimatedToggle from "@/components/ui/animated-toggle";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
+import { TextLink } from "@/components/ui/TextLink";
 import { useStockCommand } from "@/features/storageKit";
 import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import { stockSettingsRefs } from "@/lib/convex/stockApi";
-import { ROUTES } from "@/lib/navigation";
+import { jobScanRecordsPath, ROUTES } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import {
   BUILT,
@@ -103,14 +105,19 @@ function Steps({
         />
       </>
     );
-  const { chosen, version } = outcome.value;
+  const { chosen, rules, version } = outcome.value;
+  const { sheets = rules.sheets, ...unsaved } = choices.unsaved;
   // The server's own rule for what sits under what, with what is not saved yet.
-  const flow = flowRules({ flow: { ...chosen, ...choices.unsaved } });
+  const flow = flowRules({ flow: { ...chosen, ...unsaved } });
   const disabled = !mayChange;
   const offered = offersPresets(built);
   const preset = presetOf(flow, built);
-  const choose = (next: ChosenFlow) =>
-    choices.choose(next, { chosen, version });
+  const sheetsStay = choices.failure?.code.endsWith("SHEETS_IN_STOCK");
+  const choose = (next: Choices) =>
+    choices.choose(next, {
+      chosen: { ...chosen, sheets: rules.sheets },
+      version,
+    });
   return (
     <>
       {head(offered ? t(`presets.${preset ?? "own"}`) : undefined)}
@@ -138,7 +145,24 @@ function Steps({
           disabled={disabled}
           onChoose={choose}
         />
+        <div className="flex min-h-11 items-center justify-between gap-3 border-y border-border">
+          <span className="text-sm leading-5 font-semibold">{t("sheets")}</span>
+          <AnimatedToggle
+            label={t("sheets")}
+            checked={sheets}
+            disabled={disabled}
+            onChange={(next) => choose({ sheets: next })}
+          />
+        </div>
         <ErrorNotice message={choices.failure?.message ?? null} />
+        {sheetsStay ? (
+          <TextLink
+            href={jobScanRecordsPath({ warehouseId, search: "" })}
+            className="inline-flex min-h-11 items-center"
+          >
+            {t("sheetsLink")}
+          </TextLink>
+        ) : null}
         <StepsInUse flow={flow} built={built} />
         <Price flow={flow} built={built} />
         <AlwaysOn rules={["number", "hold", "trail"]} />
@@ -147,14 +171,22 @@ function Steps({
   );
 }
 
+/** The steps, and whether paper sheets can still be added. */
+type Choices = ChosenFlow & { readonly sheets?: boolean };
+
 function useChoices(warehouseId: string) {
   const save = useStockCommand(stockSettingsRefs.save);
-  const queued = useQueuedChoices<ChosenFlow>((flow, version, done, refused) =>
-    save.run(
-      { warehouseId, expectedVersion: version!, set: { flow } },
-      done,
-      refused,
-    ),
+  const queued = useQueuedChoices<Choices>(
+    ({ sheets, ...flow }, version, done, refused) =>
+      save.run(
+        {
+          warehouseId,
+          expectedVersion: version!,
+          set: { flow, ...(sheets === undefined ? {} : { sheets }) },
+        },
+        done,
+        refused,
+      ),
   );
   return { ...queued, failure: save.failure };
 }

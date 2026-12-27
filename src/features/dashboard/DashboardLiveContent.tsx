@@ -23,6 +23,7 @@ import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useConnectionStall } from "@/components/system/connectionStall";
 import { HR_CODES } from "@/lib/navigation";
 import { useEntryLabel } from "@/components/shell/useEntryLabel";
+import { useShownTiles } from "./useShownTiles";
 import { useOpenAllMenus } from "@/components/shell/useOpenAllMenus";
 import { Notice } from "@/components/ui/Notice";
 import { Button } from "@/components/ui/button";
@@ -346,6 +347,7 @@ export function DashboardLiveContent({
     available.includes(key),
   );
   const draftPinned = activeDraft?.pinned ?? pinned;
+  const { shownTile, withPins } = useShownTiles();
   const dirty =
     !!activeDraft && !equalKeys(activeDraft.pinned, activeDraft.baseKeys);
   const stale =
@@ -719,7 +721,7 @@ export function DashboardLiveContent({
               readFailed={readFailed}
               loading={!shown}
               onRetry={retryRead}
-              pinned={pinned}
+              pinned={pinned.filter(shownTile)}
               count={(key) =>
                 unreadSummary
                   ? (badgeCount(quickMenuTile(key).badge, unreadSummary) ?? 0)
@@ -747,7 +749,9 @@ export function DashboardLiveContent({
           />
           {shown ? (
             <DashboardRecent
-              availableKeys={available.filter((key) => !pinned.includes(key))}
+              availableKeys={available.filter(
+                (key) => !pinned.includes(key) && shownTile(key),
+              )}
             />
           ) : null}
         </div>
@@ -755,11 +759,9 @@ export function DashboardLiveContent({
       <Suspense fallback={null}>
         {sheetWanted ? (
           <QuickMenuCustomizeSheet
-            pinned={draftPinned}
-            available={available}
-            onChange={(next) =>
-              setDraft((current) => current && { ...current, pinned: next })
-            }
+            pinned={draftPinned.filter(shownTile)}
+            available={available.filter(shownTile)}
+            onChange={(next) => setDraft((current) => withPins(current, next))}
             canEdit={canSave && !op.busy}
             dirty={dirty}
             pending={op.busy}

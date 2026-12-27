@@ -1,6 +1,7 @@
 /** The settings and product facts the stock commands decide with. */
 import type { Doc, Id } from "../_generated/dataModel";
 import { dashboardSettingsRow, settingsValues } from "../dashboard";
+import { sheetsOn } from "../lib/sheetsSwitch";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { sharedUnit } from "../model/stock/amounts";
 import { conditionKey, type BoardProduct } from "../model/stock/board";
@@ -46,6 +47,7 @@ export async function stockRules(
     flow,
     signs,
     nextSigns: signsInUse(flow.next, signs),
+    sheets: sheetsOn(row),
     fullPercent: zoneFullPct,
     oldDays: oldStockDays,
   };

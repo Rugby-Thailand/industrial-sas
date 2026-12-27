@@ -336,6 +336,7 @@ import type * as lib_schemaPolicy from "../lib/schemaPolicy.js";
 import type * as lib_searchIndexWrites from "../lib/searchIndexWrites.js";
 import type * as lib_searchProvider from "../lib/searchProvider.js";
 import type * as lib_searchReadiness from "../lib/searchReadiness.js";
+import type * as lib_sheetsSwitch from "../lib/sheetsSwitch.js";
 import type * as lib_signedCatalogueCursor from "../lib/signedCatalogueCursor.js";
 import type * as lib_staffLineBindings from "../lib/staffLineBindings.js";
 import type * as lib_stockGuards from "../lib/stockGuards.js";
@@ -972,6 +973,7 @@ declare const fullApi: ApiFromModules<{
   "lib/searchIndexWrites": typeof lib_searchIndexWrites;
   "lib/searchProvider": typeof lib_searchProvider;
   "lib/searchReadiness": typeof lib_searchReadiness;
+  "lib/sheetsSwitch": typeof lib_sheetsSwitch;
   "lib/signedCatalogueCursor": typeof lib_signedCatalogueCursor;
   "lib/staffLineBindings": typeof lib_staffLineBindings;
   "lib/stockGuards": typeof lib_stockGuards;

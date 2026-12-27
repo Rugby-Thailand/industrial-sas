@@ -37,7 +37,7 @@ import { ErrorNotice, Heading, Loading, useOperation } from "../shared";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { useCan } from "@/hooks/useCan";
-import { ScanJobTicketsAction } from "./scanRecordPermissions";
+import { ScanJobTicketsAction, useRecordsBack } from "./scanRecordPermissions";
 import { JobScanRecordEditor } from "./JobScanRecordEditor";
 import { JobScanRecordAssist } from "./JobScanRecordAssist";
 import { JobScanRecordRow } from "./JobScanRecordRow";
@@ -72,7 +72,7 @@ export function JobScanRecordsScreen({
   return (
     <PageContainer size="wide" actionInset="responsive">
       <Heading
-        backFallbackHref="/finished-goods/scan"
+        backFallbackHref={useRecordsBack()}
         title={t("records")}
         helpText={`${t("recordsSubtitle")} ${t("locationNotStock")}`}
       >
