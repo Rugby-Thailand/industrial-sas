@@ -12,7 +12,7 @@ import {
   palletStatusPatch,
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
-import { arrivedOf } from "../model/stock/arrivals";
+import { arrivedOf, backOf } from "../model/stock/arrivals";
 import { CAME_BACK_HOLD } from "../model/stock/reasons";
 import { roundPieces } from "../model/stock/shipping";
 import { packedAtOf } from "./jobTimes";
@@ -72,7 +72,8 @@ export async function bringBack(
     );
     if (
       wentWhole(pallet, dispatch) &&
-      !left.returned &&
+      // What was not taken came back at once, and never was the customer's.
+      roundPieces(left.returned - backOf(left)) === 0 &&
       pieces >= arrivedOf(left)
     ) {
       await ctx.tenantDb.patch("finishedGoodsPallets", palletId, {

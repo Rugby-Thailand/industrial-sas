@@ -34,6 +34,8 @@ export interface StockEvent {
   readonly values?: Readonly<Record<string, string | number>>;
   /** A code of the reason lists, or what somebody typed. */
   readonly reason?: string;
+  /** Pallets that each have their own, when `reason` names several. */
+  readonly reasonOf?: ReadonlyMap<Id<"finishedGoodsPallets">, string>;
   /** Customer, supplier, team or building. */
   readonly party?: string;
   /** Goods that were not on a pallet here, such as lost on the way. */
@@ -220,7 +222,7 @@ export const inStock = (pallet: Pallet | null): pallet is Pallet =>
   pallet.retiredAt === undefined &&
   pallet.transferId === undefined;
 
-/** What a change did to the stock, by product and lot. */
+/** What a change did to the stock, by product, lot and reason. */
 function linesOf(
   changes: readonly RecordedChange[],
   event: StockEvent,
@@ -231,7 +233,7 @@ function linesOf(
   ) => {
     // A count can miss and find the same lot; both have to stay visible.
     const side = event.kind === "COUNTED" ? Math.sign(line.pieces) : 0;
-    const key = `${line.productId}|${line.lot ?? ""}|${side}`;
+    const key = `${line.productId}|${line.lot ?? ""}|${side}|${line.reason ?? ""}`;
     const sum = sums.get(key);
     sums.set(
       key,
@@ -252,10 +254,12 @@ function linesOf(
     const has = inStock(after) ? after.quantity : 0;
     const pallets = Number(inStock(after)) - Number(inStock(before));
     if (had === has && !pallets) continue;
+    const reason = event.reasonOf?.get(after._id);
     add({
       productId: after.productId,
       ...(after.lot === undefined ? {} : { lot: after.lot }),
       ...(after.lotId === undefined ? {} : { lotId: after.lotId }),
+      ...(reason === undefined ? {} : { reason }),
       pallets,
       pieces: roundPieces(has - had),
     });
@@ -372,8 +376,9 @@ export async function addToDays(
   const db = ctx.tenantDb;
   const day = dayOf(ctx, entry.at);
   // Old sheets that became pallets were here before: reports tell them apart.
-  const reason = entry.reason ?? (entry.fromSheets ? ON_PALLET : "");
+  const shared = entry.reason ?? (entry.fromSheets ? ON_PALLET : "");
   for (const line of entry.lines) {
+    const reason = line.reason ?? shared;
     // Pieces a count found are not less of a loss: they get their own row.
     const kind: HistoryKind =
       entry.kind === "COUNTED" && line.pieces > 0 ? "FOUND" : entry.kind;

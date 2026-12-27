@@ -123,8 +123,8 @@ export function ArrivalsRow({
 }) {
   const t = useTranslations("PalletsFloor.arrive");
   const waiting = valueOf(useQuery(arrivalRefs.open, { warehouseId, today }));
-  if (!waiting?.items.length) return null;
-  const { items } = waiting;
+  if (!waiting?.items.length && !waiting?.more) return null;
+  const { items, more } = waiting;
   const customers = new Map(
     items.flatMap((truck) => truck.customers.map((one) => [one.id, one])),
   );
@@ -137,10 +137,11 @@ export function ArrivalsRow({
           <Factory aria-hidden="true" className="size-5 shrink-0 text-link" />
         }
         title={t("ask")}
-        facts={t("trucks", {
-          count: items.length,
-          more: String(waiting.more),
-        })}
+        facts={
+          items.length
+            ? t("trucks", { count: items.length, more: String(more) })
+            : t("tooMany")
+        }
         status={<CustomerSigns customers={[...customers.values()]} />}
       />
     </RowList>

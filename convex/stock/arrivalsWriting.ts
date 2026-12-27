@@ -24,7 +24,6 @@ import { bringBack, type Left } from "./comingBack";
 import type { StockChange } from "./command";
 import { floorReader } from "./customerFloor";
 import { piecesOk } from "./handlingPallets";
-import { pageAbout } from "./historyEntries";
 import { whyNotUndo } from "./historyUndo";
 import { jobLinesOf, type Part } from "./palletJobs";
 import { peopleReader } from "./people";
@@ -215,7 +214,9 @@ export async function sayArrived(
   const sum = (some: readonly Short[]) =>
     roundPieces(some.reduce((all, { pieces }) => all + pieces, 0));
   const got = pallets.filter((one) => arrivedOf(one) > 0);
-  const reason = coming[0]?.back;
+  const reasons = RETURN_REASONS.filter((code) =>
+    coming.some(({ back }) => back === code),
+  );
   return {
     documentId: dispatch._id,
     answer: { palletIds },
@@ -242,15 +243,43 @@ export async function sayArrived(
             }
           : {}),
       },
-      ...(reason ? { reason } : {}),
+      ...(reasons.length ? { reason: reasons.join(",") } : {}),
+      ...(reasons.length > 1
+        ? {
+            reasonOf: new Map(
+              coming.map(({ back }, i) => [palletIds[i]!, back!]),
+            ),
+          }
+        : {}),
       ...(to ? { party: to.name } : {}),
       about: pallets.map(({ palletId }) => palletId),
     },
   };
 }
 
-/** Changes of one sending: it left, arrived, and some of it came back. */
-const MAX_BACK = 20;
+/** Changes of one sending that were made at the same moment. */
+const MAX_AT_ONCE = 20;
+
+/** The change in which somebody said it, however many came after it. */
+async function saidIn(ctx: TenantFunctionContext, { _id, arrival }: Dispatch) {
+  const rows = await ctx.tenantDb
+    .byIndex<Doc<"stockHistorySubjects">>(
+      "stockHistorySubjects",
+      "by_orgId_subject_at",
+      [{ field: "subject", value: _id }],
+      { field: "at", lower: { value: arrival!.at, inclusive: true } },
+    )
+    .take(MAX_AT_ONCE);
+  for (const { historyId } of rows) {
+    const entry = await ctx.tenantDb.get<Doc<"stockHistory">>(
+      "stockHistory",
+      historyId,
+    );
+    if (entry && isArrival(entry.text.key) && entry.undoneAt === undefined)
+      return entry;
+  }
+  return null;
+}
 
 /** Nobody said it after all: the sending waits for it again. */
 export async function takeArrivalBack(
@@ -261,14 +290,8 @@ export async function takeArrivalBack(
   if (!dispatch) return refused("DISPATCH_NOT_FOUND");
   // Somebody else, or a second tap, was faster.
   if (!dispatch.arrival) return { documentId: dispatch._id };
-  const { items } = await pageAbout(ctx, args.warehouseId, dispatch._id, {
-    limit: MAX_BACK,
-  });
-  const entry = items.find(
-    ({ text, undoneAt }: Doc<"stockHistory">) =>
-      isArrival(text.key) && undoneAt === undefined,
-  );
-  if (!entry) return refused("DISPATCH_NOT_FOUND");
+  const entry = await saidIn(ctx, dispatch);
+  if (!entry) return refused("ARRIVAL_CHANGED_SINCE");
   const problem = await whyNotUndo(ctx, entry);
   if (problem)
     return refused(
