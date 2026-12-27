@@ -47,8 +47,9 @@
     "signOutSending": "Sending",
     "signOutStay": "Stay",
     "signOutThrow": "Sign out and throw away",
+    "signingOut": "Signing out",
     "signOutFailed": "Signing out did not work.",
-    "signOutFailedHint": "You are still signed in, and nothing was thrown away."
+    "signOutFailedHint": "Nothing was thrown away."
   },
   "Locale": {
     "switchTo": "Switch language to"

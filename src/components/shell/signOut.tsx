@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
 import { clearActorDrafts } from "@/lib/browser/actorDrafts";
+import { noteEndedSessions } from "@/lib/browser/endedSessions";
 
 import type { ShellNotice } from "./ConnectionNotice";
 
@@ -17,27 +18,33 @@ type Clerk = Pick<
 
 /** With bars but no connection the answer may never come. */
 export const SIGN_OUT_LIMIT_MS = 10_000;
+/** An answer usually comes faster, and then nothing has to be said. */
+export const SIGN_OUT_SAYS_MS = 1_000;
 
 const listeners = new Set<() => void>();
-/** The page on which signing out did not work. */
-let failedOn: string | null = null;
-function setFailedOn(path: string | null) {
-  failedOn = path;
+/** What the strip says: it takes a while, or it failed on this page. */
+let said: "busy" | `/${string}` | null = null;
+function say(next: typeof said) {
+  said = next;
   listeners.forEach((listener) => listener());
 }
 
 /**
  * Clerk's own `signOut` empties the page before it asks the server, so here
  * the session is ended first. Without a signal Clerk says nothing: whether it
- * has ended is seen from what is left.
+ * has ended is seen from what is left. Clerk does not tell the other tabs of
+ * a session that ended this way, so they are told here.
  */
 async function endSession({ client }: Clerk) {
+  const sessionIds = client?.signedInSessions.map(({ id }) => id) ?? [];
   try {
     await client?.removeSessions();
   } catch {
     // The session is still there.
   }
-  return client?.signedInSessions.length === 0;
+  const ended = client?.signedInSessions.length === 0;
+  if (ended) noteEndedSessions(sessionIds);
+  return ended;
 }
 
 /**
@@ -47,31 +54,38 @@ async function endSession({ client }: Clerk) {
  * there for the next time they sign in.
  */
 export async function signOut(clerk: Clerk, userId: string | undefined) {
-  setFailedOn(null);
+  say(null);
+  const slow = window.setTimeout(say, SIGN_OUT_SAYS_MS, "busy");
   const ended = await Promise.race([
     endSession(clerk),
     new Promise<false>((resolve) =>
       window.setTimeout(resolve, SIGN_OUT_LIMIT_MS, false),
     ),
   ]);
-  if (!ended) return setFailedOn(window.location.pathname);
+  window.clearTimeout(slow);
+  say(ended ? null : (window.location.pathname as `/${string}`));
+  if (!ended) return;
   await clearActorDrafts(userId);
   // A new page keeps nothing in memory of the person who left.
   window.location.assign(clerk.buildAfterSignOutUrl());
 }
 
-/** Said until it is closed, tried again or another page is opened. */
+/**
+ * That it takes a while, or that it did not work: said until it is closed,
+ * tried again or another page is opened.
+ */
 export function useSignOutNotice(pageId: string): ShellNotice | null {
   const t = useTranslations("App");
-  const failed = useSyncExternalStore(
+  const now = useSyncExternalStore(
     (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    () => failedOn !== null && failedOn === window.location.pathname,
-    () => false,
+    () => (said === "busy" || said === window.location.pathname ? said : null),
+    () => null,
   );
-  if (!failed) return null;
+  if (now === null) return null;
+  if (now === "busy") return { Icon: LogOut, title: t("signingOut") };
   return {
     Icon: LogOut,
     title: t("signOutFailed"),
@@ -84,7 +98,7 @@ export function useSignOutNotice(pageId: string): ShellNotice | null {
         onClick={() => {
           // The button goes away with the strip.
           document.getElementById(pageId)?.focus({ preventScroll: true });
-          setFailedOn(null);
+          say(null);
         }}
       >
         {t("close")}
