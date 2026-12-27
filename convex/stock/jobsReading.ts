@@ -1,0 +1,101 @@
+/** Jobs on pallets as the pages show them. Registers no functions. */
+import type { Doc, Id } from "../_generated/dataModel";
+import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { palletState, placeOf } from "./handlingPages";
+import { labelReader } from "./productsShared";
+import { rowOf } from "./shared";
+
+type Job = Doc<"stockPackJobs">;
+type Pallet = Doc<"finishedGoodsPallets">;
+
+export const jobOf = (
+  ctx: TenantFunctionContext,
+  args: { readonly warehouseId: string; readonly jobId: string },
+) => rowOf<Job>(ctx, "stockPackJobs", args.warehouseId, args.jobId);
+
+/**
+ * A customer with the sign it has on the wall. All of it is part of the job,
+ * so it needs no right to see customers.
+ */
+export function signedCustomerReader(ctx: TenantFunctionContext) {
+  const companies = new Map<string, Promise<Doc<"customerCompanies"> | null>>();
+  const companyOf = (id: Id<"customerCompanies">) => {
+    const company =
+      companies.get(id) ??
+      ctx.tenantDb.get<Doc<"customerCompanies">>("customerCompanies", id);
+    companies.set(id, company);
+    return company;
+  };
+  const read = async (id: Id<"customers">) => {
+    const customer = await ctx.tenantDb.get<Doc<"customers">>("customers", id);
+    const company =
+      customer?.companyId && (await companyOf(customer.companyId));
+    return {
+      id,
+      name: customer?.name ?? "—",
+      colour: customer?.signColour ?? null,
+      company: company
+        ? { code: company.code, name: company.name, colour: company.colour }
+        : null,
+    };
+  };
+  const customers = new Map<string, ReturnType<typeof read>>();
+  return (id: Id<"customers">) => {
+    const customer = customers.get(id) ?? read(id);
+    customers.set(id, customer);
+    return customer;
+  };
+}
+
+export function jobReader(ctx: TenantFunctionContext, warehouseId: string) {
+  const label = labelReader(ctx, warehouseId);
+  const customer = signedCustomerReader(ctx);
+  return async (job: Job) => ({
+    id: job._id,
+    rev: job.updatedAt,
+    number: job.number,
+    customer: await customer(job.customerId),
+    product: await label(job.productId),
+    ordered: job.ordered,
+    orderedFirst: job.orderedFirst ?? null,
+    perPallet: job.perPallet,
+    deliveryOn: job.deliveryOn,
+    status: job.status,
+    // Its number is on the pallets, so that and the product stay as they are.
+    started: job.lastNo > 0,
+    closedBecause: job.closedBecause ?? null,
+    closedAt: job.closedAt ?? null,
+    here: job.here,
+    left: job.left,
+    palletsHere: job.palletsHere,
+    palletsLeft: job.palletsLeft,
+  });
+}
+
+/** One pallet of a job, and where it is now. */
+export async function jobPallet(
+  ctx: TenantFunctionContext,
+  line: Doc<"stockPalletLines">,
+) {
+  const pallet = await ctx.tenantDb.getX<Pallet>(
+    "finishedGoodsPallets",
+    line.palletId,
+  );
+  const state = palletState(pallet);
+  const place =
+    state === "stored" && pallet.placementId
+      ? await placeOf(ctx, pallet.placementId)
+      : null;
+  return {
+    id: pallet._id,
+    code: pallet.code,
+    no: line.no,
+    pieces: line.pieces,
+    left: line.left,
+    packedAt: pallet.packedAt ?? pallet.createdAt,
+    state,
+    /** How a pallet that is gone ended. */
+    ended: state === "gone" ? (pallet.retirementKind ?? "OTHER") : null,
+    place: place && { id: place.id, code: place.code },
+  };
+}

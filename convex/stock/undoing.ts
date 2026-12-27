@@ -26,6 +26,7 @@ import {
   type Fields,
 } from "../model/stock/undo";
 import { addToDays, followBatches } from "./command";
+import { followJobs } from "./followJobs";
 import { buildingWith, lotDate } from "./handlingPallets";
 import {
   activeCountLines,
@@ -257,6 +258,7 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
       });
   const changes = recorder.changes();
   await followBatches(ctx, changes);
+  await followJobs(ctx, changes, { kind: entry.kind, undone: true });
   const resized: Placement[] = [];
   for (const { before, after } of pallets)
     if (

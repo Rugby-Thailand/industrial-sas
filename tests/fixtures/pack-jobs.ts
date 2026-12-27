@@ -59,3 +59,25 @@ export function insertPackJob(
     });
   });
 }
+
+/** So large is a pallet of the product, so a packed one can be stored. */
+export const usualPallet = (
+  world: ConvexTenantWorld,
+  productId: Id<"finishedGoodsProducts">,
+  more: Partial<Doc<"stockProducts">> = {},
+) =>
+  world.t.run((ctx) =>
+    ctx.db.insert("stockProducts", {
+      orgId: world.orgA,
+      warehouseId: world.warehouses.alphaA,
+      productId,
+      palletWidthMm: 1_100,
+      palletDepthMm: 1_000,
+      palletHeightMm: 1_000,
+      createdAt: 1,
+      createdByUserId: world.userA,
+      updatedAt: 1,
+      updatedByUserId: world.userA,
+      ...more,
+    }),
+  );

@@ -330,6 +330,7 @@ export const stockTables = {
       palletsHere: v.number(),
       palletsLeft: v.number(),
       firstPackedAt: v.optional(v.number()),
+      /** The last time some of it left. An undone truck only clears it when nothing is out. */
       lastLeftAt: v.optional(v.number()),
       ...stamps,
     }),
@@ -343,6 +344,30 @@ export const stockTables = {
       "by_orgId_warehouseId_customerId_status_deliveryOn",
       byOrg("warehouseId", "customerId", "status", "deliveryOn"),
     ),
+
+  /**
+   * What a pallet holds of a job. Only `followJobs` writes the pieces, after
+   * every change of the pallet, so they are never typed. A pallet without a
+   * row has no job.
+   */
+  stockPalletLines: defineTable(
+    tenantFields({
+      ...warehouse,
+      palletId: v.id("finishedGoodsPallets"),
+      jobId: v.id("stockPackJobs"),
+      /** "Pallet 3" of the job. It stays taken when the pallet is undone. */
+      no: v.number(),
+      /** Pieces of the job on the pallet now. */
+      pieces: v.number(),
+      /** Pieces that left from this pallet. */
+      left: v.number(),
+      /** The pallet is in stock. */
+      here: v.boolean(),
+    }),
+  )
+    .index("by_orgId_palletId", byOrg("palletId"))
+    .index("by_orgId_jobId_no", byOrg("jobId", "no"))
+    .index("by_orgId_jobId_here_no", byOrg("jobId", "here", "no")),
 
   /** Pallets on the way between two of our buildings. */
   stockTransfers: defineTable(

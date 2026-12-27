@@ -6,7 +6,9 @@ import {
   numberKey,
   packedOf,
   palletsToMake,
+  partAfter,
   stateOf,
+  sumsAfter,
   toMakeOf,
 } from "./packJobs";
 
@@ -32,6 +34,50 @@ describe("what is still to make", () => {
     expect(toMakeOf({ ...job, here: 2400 })).toBe(0);
     expect(palletsToMake({ ...job, here: 2400 })).toBe(0);
     expect(toMakeOf({ ordered: 0.3, here: 0.1, left: 0.2 })).toBe(0);
+  });
+});
+
+describe("what a pallet holds of a job", () => {
+  const full = { pieces: 400, left: 0, here: true };
+  const after = (
+    part: Parameters<typeof partAfter>[0],
+    pieces: number,
+    here: boolean,
+    byTruck = false,
+  ) => partAfter(part, { pieces, here, byTruck });
+
+  it("counts as left only when a truck took it", () => {
+    expect(after(full, 0, false, true)).toEqual({
+      ...{ pieces: 0, left: 400, here: false },
+    });
+    expect(after(full, 0, false)).toEqual({ pieces: 0, left: 0, here: false });
+    const part = after(full, 249.9, true, true);
+    expect(part).toEqual({ pieces: 249.9, left: 150.1, here: true });
+    // A loss from the rest of it, and then the truck comes back.
+    const less = after(part, 200, true);
+    expect(less).toEqual({ pieces: 200, left: 150.1, here: true });
+    expect(after(less, 350.1, true, true)).toEqual({
+      ...{ pieces: 350.1, left: 0, here: true },
+    });
+  });
+
+  it("adds up to what the job says", () => {
+    const none = { here: 0, left: 0, palletsHere: 0, palletsLeft: 0 };
+    const empty = { pieces: 0, left: 0, here: false };
+    const sent = { pieces: 0, left: 400, here: false };
+    const packed = sumsAfter(none, [
+      { before: empty, after: full },
+      { before: empty, after: full },
+    ]);
+    expect(packed).toEqual({ ...none, here: 800, palletsHere: 2 });
+    expect(sumsAfter(packed, [{ before: full, after: sent }])).toEqual({
+      ...{ here: 400, left: 400, palletsHere: 1, palletsLeft: 1 },
+    });
+    // A pallet that left in part is here, so it is counted once.
+    const part = { pieces: 100, left: 300, here: true };
+    expect(sumsAfter(packed, [{ before: full, after: part }])).toEqual({
+      ...{ here: 500, left: 300, palletsHere: 2, palletsLeft: 0 },
+    });
   });
 });
 

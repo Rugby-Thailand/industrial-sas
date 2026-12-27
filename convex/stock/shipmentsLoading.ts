@@ -21,6 +21,7 @@ import {
   shortOf,
 } from "../model/stock/shipping";
 import type { HistoryKind, StockChange } from "./command";
+import { refuseJobPallets } from "./followJobs";
 import { activeMove, type OpenPlace, type Places } from "./places";
 import { tooLong, typed } from "./productsShared";
 import { productReader, stockRules, unitOf } from "./rules";
@@ -280,7 +281,14 @@ export async function sendShipment(
   if (target === null || (target && target.status !== "ACTIVE"))
     return refused("DESTINATION_NOT_FOUND");
   const seats = seating(ctx, warehouseId);
-  const problem = await loadProblem(ctx, shipment, leaving, seats.places);
+  // Only between our own buildings do the pieces get a new pallet.
+  const split = target ? leaving.filter(({ part }) => part) : [];
+  const problem =
+    (await loadProblem(ctx, shipment, leaving, seats.places)) ??
+    (await refuseJobPallets(
+      ctx,
+      split.map(({ pallet }) => pallet),
+    ));
   if (problem) return problem;
 
   const now = Date.now();

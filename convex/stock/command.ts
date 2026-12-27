@@ -10,6 +10,7 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { TenantTableName } from "../lib/tenantDb";
 import { roundPieces } from "../model/stock/shipping";
 import { undoRecord } from "../model/stock/undo";
+import { followJobs } from "./followJobs";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
 import { readOnce } from "./readOnce";
 import { changesOf, recordWrites, type RecordedChange } from "./recorder";
@@ -90,8 +91,9 @@ export async function stockCommand(
     const changes = recorder.changes();
     const places = await placesOf(own, changes);
     await refuseCountedPlaces(own, places);
-    await followBatches(own, changes);
     const { documentId, event } = result;
+    await followBatches(own, changes);
+    await followJobs(own, changes, { kind: event?.kind });
     const historyId =
       event &&
       (await writeHistory(own, args.warehouseId, documentId, event, changes, [

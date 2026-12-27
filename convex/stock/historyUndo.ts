@@ -74,6 +74,7 @@ const RIGHT_BY_KEY: Readonly<Record<string, readonly string[]>> = {
   "pallets.measured": [movePallets],
   "pallets.split": [movePallets],
   "pallets.merged": [movePallets],
+  "pallets.recounted": [handleGoods],
 };
 
 /** The rights that let somebody take this back; one of them is enough. */

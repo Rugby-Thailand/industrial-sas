@@ -4,6 +4,8 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import * as jobScans from "../../convex/finishedGoods/jobScans";
 import * as jobShipments from "../../convex/finishedGoods/jobShipments";
 import * as handling from "../../convex/stock/handling";
+import * as history from "../../convex/stock/history";
+import * as packing from "../../convex/stock/packing";
 import type * as DailyStock from "../../convex/lib/dailyStock";
 import { trackFinishedGoodsWrites } from "../../convex/lib/finishedGoodsSummary";
 import {
@@ -22,7 +24,8 @@ import {
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
 
-import { call, expectWritten } from "../fixtures/domain-results";
+import { call, expectAllowed, expectWritten } from "../fixtures/domain-results";
+import { insertPackJob, usualPallet } from "../fixtures/pack-jobs";
 import {
   dashboardRows,
   jobScan,
@@ -480,6 +483,118 @@ describe("pallets and zones", () => {
       ),
     ).toEqual({ written: 0, isDone: true });
     expect(await zoneDays()).toEqual([yesterday, today]);
+  });
+});
+
+describe("pallets that were packed here", () => {
+  async function bay() {
+    const setup = await setupWorld();
+    const { world, warehouseId, buildingId, locationId, productId, pallets } =
+      await storePallets(setup.world);
+    await usualPallet(world, productId, {
+      palletWidthMm: 500,
+      palletDepthMm: 800,
+      palletHeightMm: 1_000,
+    });
+    const jobId = await insertPackJob(world, "FO-1", { productId });
+    let requests = 0;
+    const ask = async (fn: unknown, args: object) => {
+      const outcome = await call(world, fn, {
+        warehouseId,
+        requestId: `bay-${++requests}`,
+        ...args,
+      });
+      expectWritten(outcome);
+      return expectAllowed(outcome) as {
+        palletIds?: Id<"finishedGoodsPallets">[];
+        historyId?: string;
+      };
+    };
+    const takeOut = (palletIds: readonly Id<"finishedGoodsPallets">[]) =>
+      ask(handling.takeOut, { buildingId, palletIds, reason: "DAMAGED" });
+    // The three that the place came with are out of the way.
+    await takeOut(pallets);
+    const start = await inAndOut(setup.stats);
+    return {
+      full: async () => {
+        const { palletIds, historyId } = await ask(packing.full, {
+          jobId,
+          buildingId,
+          pieces: 10,
+        });
+        return { palletId: palletIds![0]!, historyId };
+      },
+      store: (palletId: string) =>
+        ask(handling.putAway, {
+          buildingId,
+          locationId,
+          palletIds: [palletId],
+          how: "PLACE",
+        }),
+      undo: ({ historyId }: { historyId?: string | undefined }) =>
+        ask(history.undo, { historyId }),
+      takeOut: (palletId: Id<"finishedGoodsPallets">) => takeOut([palletId]),
+      /** By day, less what the start day had before the first Full. */
+      counted: async () => {
+        const days = await inAndOut(setup.stats);
+        const first = "2026-12-10";
+        return {
+          ...days,
+          [first]: days[first]!.map((n, i) => n - start[first]![i]!),
+        };
+      },
+    };
+  }
+  const inAndOut = async (
+    stats: Awaited<ReturnType<typeof setupWorld>>["stats"],
+  ): Promise<Record<string, number[]>> =>
+    Object.fromEntries(
+      Object.entries(await stats()).map(([key, row]) => {
+        const { palletsIn = 0, palletsOut = 0 } = row as Record<string, number>;
+        return [key.split("|")[0]!, [palletsIn, palletsOut]];
+      }),
+    );
+
+  it("come in on the day of Full, not on the day they are stored", async () => {
+    const { full, store, undo, counted } = await bay();
+    const { palletId } = await full();
+    expect(await counted()).toEqual({ "2026-12-10": [1, 0] });
+    vi.setSystemTime(at("2026-12-11", 9));
+    const stored = await store(palletId);
+    expect(await counted()).toEqual({ "2026-12-10": [1, 0] });
+    await undo(stored);
+    expect(await counted()).toEqual({ "2026-12-10": [1, 0] });
+  });
+
+  it("were never there when Full is undone, also a day later", async () => {
+    const { full, undo, counted } = await bay();
+    await full();
+    const wrong = await full();
+    expect(await counted()).toEqual({ "2026-12-10": [2, 0] });
+    vi.setSystemTime(at("2026-12-11", 9));
+    await undo(wrong);
+    expect(await counted()).toEqual({ "2026-12-10": [1, 0] });
+  });
+
+  it("go out once, with or without a spot, so in and out stay equal", async () => {
+    const { full, store, takeOut, undo, counted } = await bay();
+    const waiting = await full();
+    const stored = await full();
+    vi.setSystemTime(at("2026-12-11", 9));
+    await store(stored.palletId);
+    vi.setSystemTime(at("2026-12-12", 9));
+    await takeOut(waiting.palletId);
+    const gone = await takeOut(stored.palletId);
+    expect(await counted()).toEqual({
+      "2026-12-10": [2, 0],
+      "2026-12-12": [0, 2],
+    });
+    vi.setSystemTime(at("2026-12-13", 9));
+    await undo(gone);
+    expect(await counted()).toEqual({
+      "2026-12-10": [2, 0],
+      "2026-12-12": [0, 1],
+    });
   });
 });
 

@@ -73,6 +73,7 @@ const WATCHED: Partial<Record<TenantTableName, readonly string[]>> = {
     "warehouseId",
     "status",
     "storedAt",
+    "packedAt",
     "retiredAt",
     "retirementKind",
   ],

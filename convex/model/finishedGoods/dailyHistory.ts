@@ -176,6 +176,7 @@ interface PalletFactsInput {
   readonly warehouseId: string;
   readonly status: string;
   readonly storedAt?: number;
+  readonly packedAt?: number;
   readonly retiredAt?: number;
   readonly retirementKind?: string;
 }
@@ -185,6 +186,11 @@ interface PalletFactsInput {
  * time (`storedAt` appears). Out: it is retired after being stored, or
  * shipped. Retiring a pallet that never reached storage (a repacked or
  * cancelled label) moves nothing.
+ *
+ * A pallet that was packed here (`packedAt`) is in the warehouse from then
+ * on: it counts in on that day and not again when it is stored, and out
+ * however it ends. `packedAt` is never cleared, so only undoing the packing
+ * takes it off its day.
  *
  * Undoing a change on the storage map, or finding a missing pallet, takes the
  * event off the day it was counted on instead of adding the opposite one.
@@ -203,18 +209,35 @@ export function palletFacts(
       at,
       counts: { [field]: count },
     });
+  const { packedAt } = after;
+  const packed = packedAt !== undefined;
   if (before?.retiredAt !== undefined && after.retiredAt === undefined) {
-    if (before.retirementKind === "SHIPPED" || after.storedAt !== undefined)
+    if (
+      packed ||
+      before.retirementKind === "SHIPPED" ||
+      after.storedAt !== undefined
+    )
       fact(before.retiredAt, "palletsOut", -1);
     return facts;
   }
+  if (packed) {
+    if (!before) fact(packedAt, "palletsIn");
+    else if (
+      before.retiredAt === undefined &&
+      after.retiredAt !== undefined &&
+      after.retirementKind === "UNDONE"
+    )
+      fact(packedAt, "palletsIn", -1);
+  }
   if (
+    !packed &&
     before?.storedAt !== undefined &&
     after.storedAt === undefined &&
     (after.retiredAt === undefined || after.retirementKind === "UNDONE")
   )
     fact(before.storedAt, "palletsIn", -1);
   if (
+    !packed &&
     before?.storedAt === undefined &&
     after.storedAt !== undefined &&
     after.retiredAt === undefined
@@ -225,7 +248,8 @@ export function palletFacts(
     before.retiredAt === undefined &&
     after.retiredAt !== undefined &&
     after.retirementKind !== "UNDONE" &&
-    (after.retirementKind === "SHIPPED" ||
+    (packed ||
+      after.retirementKind === "SHIPPED" ||
       before.storedAt !== undefined ||
       before.status === "STORED")
   )

@@ -58,5 +58,13 @@ export async function storePallets(world: ConvexTenantWorld) {
       how: "PLACE",
     }),
   );
-  return { world, warehouseId, buildingId, zoneId, productId, pallets };
+  return {
+    world,
+    warehouseId,
+    buildingId,
+    zoneId,
+    locationId,
+    productId,
+    pallets,
+  };
 }
