@@ -139,6 +139,7 @@
         "sheetSays": "The sheet says: {text}",
         "leftForOffice": "The sheet says: {text}. Not in the list? Add the job, and the office chooses it.",
         "officeChooses": "Not found in the app. Add the job, and the office chooses the product.",
+        "otherCode": "Its code is not the one on the sheet. If it is another one, add the job, and the office chooses the product.",
         "moreThanJob": "More than the whole job",
         "unknownCustomer": "Not found in the app"
       },

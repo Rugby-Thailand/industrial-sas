@@ -313,7 +313,9 @@ export function SheetForm({
             {product?.name}
           </SheetLine>
         ) : draft.productId === null && !searching ? (
-          <Marked mark={t("mark.officeChooses")}>
+          <Marked
+            mark={t(read.offer ? "mark.otherCode" : "mark.officeChooses")}
+          >
             <Unmatched
               label={t("product")}
               text={read.productText}
