@@ -11,6 +11,7 @@ import { asksForLess, shortOf } from "../model/stock/shipping";
 import { mayEndJobs } from "./followJobs";
 import { buildingWith } from "./handlingPallets";
 import { palletsOfLot } from "./lotsReading";
+import { builtOnJob, madeTogether } from "./oldSheets";
 import {
   isRecount,
   jobLinesOf,
@@ -138,11 +139,39 @@ async function changesCost(
   return false;
 }
 
+type WhyNot = UndoProblem | { readonly code: "NOT_ALLOWED" } | null;
+
 /** Why this change cannot be taken back now, or null when it can. */
 export async function whyNotUndo(
   ctx: TenantFunctionContext,
   entry: History,
-): Promise<UndoProblem | { readonly code: "NOT_ALLOWED" } | null> {
+): Promise<WhyNot> {
+  const together = await madeTogether(ctx, entry);
+  for (const one of together) {
+    const problem = await whyNotOne(ctx, one);
+    if (problem) return problem;
+  }
+  if (!entry.fromSheets) return null;
+  // It also brings the paper sheets back.
+  if (!(await holdsOneOf(ctx, [CODE.scanRecords.update])))
+    return { code: "NOT_ALLOWED" };
+  const subject = await builtOnJob(ctx, entry.fromSheets, together);
+  return subject === null ? null : changedSince(ctx, entry, subject);
+}
+
+async function changedSince(
+  ctx: TenantFunctionContext,
+  entry: History,
+  subject: string,
+): Promise<UndoProblem> {
+  const later = await laterChange(ctx, entry, [subject]);
+  return { code: "CHANGED_SINCE", ...(later ? { later } : {}) };
+}
+
+async function whyNotOne(
+  ctx: TenantFunctionContext,
+  entry: History,
+): Promise<WhyNot> {
   if (
     !(await holdsOneOf(ctx, rightsToUndo(entry))) ||
     (entry.endedJob && !(await mayEndJobs(ctx)))
@@ -161,9 +190,7 @@ export async function whyNotUndo(
     (await bookedOn(ctx, entry, records)) ??
     (await takesMore(ctx, records)) ??
     (await datedOn(ctx, records));
-  if (subject === null) return null;
-  const later = await laterChange(ctx, entry, [subject]);
-  return { code: "CHANGED_SINCE", ...(later ? { later } : {}) };
+  return subject === null ? null : changedSince(ctx, entry, subject);
 }
 
 /** Whoever ends a cancelled block says why, which undoing does not ask for. */

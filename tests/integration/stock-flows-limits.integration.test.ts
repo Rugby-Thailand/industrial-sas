@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
+import { MAX_SHEETS } from "../../convex/model/stock/oldSheets";
 import { MAX_JOBS } from "../../convex/model/stock/palletParts";
 import * as counts from "../../convex/stock/counts";
 import * as dayChecks from "../../convex/stock/dayChecks";
@@ -9,6 +10,7 @@ import { MAX_ANSWER } from "../../convex/stock/dayChecksOffer";
 import * as deliveries from "../../convex/stock/deliveries";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
+import * as jobsFromSheets from "../../convex/stock/jobsFromSheets";
 import * as loads from "../../convex/stock/loads";
 import * as lots from "../../convex/stock/lots";
 import * as moves from "../../convex/stock/moves";
@@ -16,6 +18,7 @@ import { MAX_PALLETS } from "../../convex/stock/shared";
 import * as shipments from "../../convex/stock/shipments";
 import * as transfers from "../../convex/stock/transfers";
 import type * as tenantWorld from "../fixtures/convex-tenant-world";
+import { oldSheetsWorld } from "../fixtures/old-sheets";
 import { insertPackJob } from "../fixtures/pack-jobs";
 import {
   call,
@@ -654,6 +657,68 @@ it("answers the evening question for as much as it offers", async () => {
   expect(await world.rows("stockDayChecks")).toEqual([]);
   vi.useRealTimers();
 }, 120_000);
+
+it("makes pallets of as many old sheets, and gives them all back", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const world = await oldSheetsWorld();
+  const spots = await spotsLikeA01(world, MAX_SHEETS);
+  const first = await world.sheet({ days: 60 });
+  // Each stands somewhere else, was scanned at another time, names the
+  // customer and the product in its own way, and has a long text from its
+  // photo.
+  await world.t.run(async (ctx) => {
+    const {
+      _id: _a,
+      _creationTime: _b,
+      ...linked
+    } = (await ctx.db.get(first))!;
+    const { customerId: _c, customerLinkSource: _d, ...sheet } = linked;
+    for (let i = 1; i < MAX_SHEETS; i++)
+      await ctx.db.insert("finishedGoodsJobScans", {
+        ...sheet,
+        ...spots[i]!,
+        createdAt: sheet.createdAt + i * DAY,
+        customer: `Siam Print ${i}`,
+        partName: `Film roll ${i}`,
+        customerReviewPending: true,
+        aiRaw: "x".repeat(4_000),
+      });
+  });
+  const more = { ordered: MAX_SHEETS * 1_000 };
+  const args = { ...(await world.args("FO-1", more)), requestId: "all" };
+  expect(args.sheets).toHaveLength(MAX_SHEETS);
+  const one = expectAllowed(
+    await call(world, jobsFromSheets.convert, {
+      warehouseId: world.warehouseId,
+      ...args,
+    }),
+  ) as { written: boolean; historyId: string; palletIds: string[] };
+  expect(one).toMatchObject({ written: true });
+  expect(one.palletIds).toHaveLength(MAX_SHEETS);
+  const voided = async () =>
+    (await world.rows("finishedGoodsJobScans")).filter((row) => row.voided);
+  expect(await voided()).toHaveLength(MAX_SHEETS);
+  // The page that prints their stickers reads all of them at once.
+  expect((await world.seen())!.job!.pallets).toHaveLength(MAX_SHEETS);
+
+  vi.setSystemTime(Date.now() + 60_000);
+  await done(world, history.undo, { historyId: one.historyId });
+  expect(await voided()).toEqual([]);
+
+  // With one more nobody takes some of them: that is for the office.
+  const extra = await world.sheet();
+  const page = (await world.seen())!;
+  expect(page).toMatchObject({ count: MAX_SHEETS + 1, sheets: [] });
+  const answer = await ask(world, jobsFromSheets.convert, {
+    ...args,
+    sheets: [...args.sheets, { id: extra, version: 1 }],
+    requestId: "too many",
+  });
+  expect(expectAllowed(answer)).toMatchObject({
+    error: { code: "TOO_MANY_SHEETS", values: { most: MAX_SHEETS } },
+  });
+  expect(await voided()).toEqual([]);
+});
 
 it("lists what one building has, however much is due first in another", async () => {
   const world = await createStockWorld();

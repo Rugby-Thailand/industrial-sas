@@ -8,6 +8,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { batchUnitsChanged, command } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { TenantTableName } from "../lib/tenantDb";
+import { ON_PALLET } from "../model/stock/oldSheets";
 import { roundPieces } from "../model/stock/shipping";
 import { undoRecord } from "../model/stock/undo";
 import { followJobs } from "./followJobs";
@@ -38,6 +39,8 @@ export interface StockEvent {
   readonly lines?: readonly Omit<HistoryLine, "value">[];
   /** The job that is done with this change. */
   readonly endedJob?: History["endedJob"];
+  /** The job that was made of its paper sheets with this change. */
+  readonly fromSheets?: History["fromSheets"];
 }
 
 export interface StockChange {
@@ -294,6 +297,7 @@ async function writeHistory(
     locationIds: places.slice(0, MAX_LISTED),
     ...(undoId ? { undoId } : {}),
     ...(event.endedJob ? { endedJob: event.endedJob } : {}),
+    ...(event.fromSheets ? { fromSheets: event.fromSheets } : {}),
   });
   const subjects = new Set<string>([
     documentId,
@@ -331,15 +335,14 @@ async function writeUndo(
 /** Adds an entry to its day's numbers, or takes it off again (-1). */
 export async function addToDays(
   ctx: TenantFunctionContext,
-  entry: Pick<
-    History,
-    "warehouseId" | "buildingId" | "kind" | "at" | "lines"
-  > & { readonly reason?: string | undefined },
+  entry: Pick<History, "warehouseId" | "buildingId" | "kind" | "at" | "lines"> &
+    Partial<Record<"reason" | "fromSheets", string | undefined>>,
   sign: 1 | -1,
 ) {
   const db = ctx.tenantDb;
   const day = dayOf(ctx, entry.at);
-  const reason = entry.reason ?? "";
+  // Old sheets that became pallets were here before: reports tell them apart.
+  const reason = entry.reason ?? (entry.fromSheets ? ON_PALLET : "");
   for (const line of entry.lines) {
     // Pieces a count found are not less of a loss: they get their own row.
     const kind: HistoryKind =

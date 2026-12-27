@@ -25,6 +25,7 @@ import { palletState } from "./handlingPages";
 import { pageAbout } from "./historyEntries";
 import { signedCustomerReader } from "./jobsReading";
 import { loadOf } from "./loadsShared";
+import { sheetOf } from "./oldSheets";
 import { ownerReader, sharesToCount } from "./palletJobs";
 import {
   openPlaces,
@@ -180,11 +181,12 @@ export const spotFor = queryWithOrg({
     const products = productReader(ctx, warehouseId);
     const product = await products(pallet.productId);
     const conditionOf = () => product?.condition ?? "";
-    const chosen = args.spot
+    const asked = args.spot ?? (await oldSpotOf(ctx, pallet, args.skip));
+    const chosen = asked
       ? (plan.zones.find(
           (zone) =>
-            zone.locationId === args.spot ||
-            zone.code === args.spot!.trim().toUpperCase(),
+            zone.locationId === asked ||
+            zone.code === asked.trim().toUpperCase(),
         ) ?? null)
       : null;
     const held = await heldByZone(ctx, warehouseId, building._id);
@@ -242,6 +244,21 @@ async function activeBuildings(
     ])
     .upTo(MAX_BUILDINGS);
   return rows;
+}
+
+/**
+ * Where a pallet with an old paper sheet was last seen. It mostly stands
+ * there, so that spot is offered first until somebody passes it over.
+ */
+async function oldSpotOf(
+  ctx: TenantFunctionContext,
+  { _id, storedAt, arrivedAt }: Pallet,
+  passed: readonly string[] = [],
+) {
+  // One from the bay came when it was packed, and has no old sheet.
+  if (storedAt !== undefined || arrivedAt === undefined) return undefined;
+  const spot = (await sheetOf(ctx, _id))?.locationId;
+  return spot && !passed.includes(spot) ? spot : undefined;
 }
 
 /** The pallet that waits longest, and how many wait. */

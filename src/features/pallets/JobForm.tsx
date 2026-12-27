@@ -28,8 +28,11 @@ import {
 } from "@/features/storageKit";
 import { useCan } from "@/hooks/useCan";
 import { useFinishSaved } from "@/hooks/useFinishSaved";
+import { useRouter } from "@/i18n/navigation";
 import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
+import { guardedNavigate } from "@/lib/navigationGuard";
+import { oldSheetsPath } from "@/lib/storageMapPaths";
 import { JOB_TICKET_CODE_LIMITS } from "../../../convex/model/finishedGoods/jobTicketCodes";
 import { countsWhole } from "../../../convex/model/stock/amounts";
 import { palletsToMake } from "../../../convex/model/stock/packJobs";
@@ -44,6 +47,7 @@ import {
 } from "./jobDraft";
 import { JobPhoto, useMayPhotograph } from "./JobPhoto";
 import { SheetMark } from "./SheetMark";
+import { useOnPaper } from "./useOnPaper";
 
 export interface JobFormProps {
   readonly warehouseId: string;
@@ -70,6 +74,9 @@ export function JobFormDialog({
   const [saving, setSaving] = useState(false);
   const [taking, setTaking] = useState(false);
   const mayPhotograph = useMayPhotograph();
+  const router = useRouter();
+  const toSheets = (number: string) =>
+    guardedNavigate(() => router.push(oldSheetsPath(number)));
   if (!open && taking) setTaking(false);
   const leave = (then: () => void) =>
     completion.current?.complete(() => {
@@ -111,10 +118,12 @@ export function JobFormDialog({
             onSaving={setSaving}
             onDone={(jobId, saved) => leave(() => form.onDone(jobId, saved))}
             onOpenJob={(jobId) => leave(() => form.onOpenJob(jobId))}
+            onSheets={(number) => leave(() => toSheets(number))}
           />
         ) : open ? (
           <JobForm
             {...form}
+            onSheets={toSheets}
             completion={completion}
             close={onClose}
             saving={saving}
@@ -131,11 +140,14 @@ function JobForm({
   job,
   onDone,
   onOpenJob,
+  onSheets,
   completion,
   close,
   saving,
   onSaving,
 }: JobFormProps & {
+  /** The job is on paper sheets: goes to where they become pallets. */
+  readonly onSheets: (number: string) => void;
   readonly completion: RefObject<DialogCompletionHandle | null>;
   readonly close: () => void;
   /** The dialog can't be left yet, as it last heard. */
@@ -191,6 +203,7 @@ function JobForm({
     ...(job && !mayReadCustomers ? { customerId: job.customer.name } : {}),
   };
   const taken = failure?.code === "JOB_EXISTS" && failure.values?.jobId;
+  const onPaper = useOnPaper(failure);
 
   function submit() {
     const result = filled(draft);
@@ -246,6 +259,19 @@ function JobForm({
           }}
         >
           {t("openIt")}
+        </Button>
+      ) : null}
+      {onPaper ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            then.current = () => onSheets(onPaper);
+            leave();
+          }}
+        >
+          {t("openSheets")}
         </Button>
       ) : null}
       {fixed.customerId ? (

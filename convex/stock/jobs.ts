@@ -129,11 +129,13 @@ export const get = queryWithOrg({
  * The first thing that is wrong with a job, or null. What `was` already has
  * is not checked again: a customer may have been archived since.
  */
-async function jobProblem(
+export async function jobProblem(
   ctx: TenantFunctionContext,
   warehouseId: string,
   job: JobFields,
   was?: Job,
+  /** Its paper sheets are void with this change, so they are not in the way. */
+  sheetsToo = false,
 ): Promise<StockRefusal | null> {
   const key = numberKey(job.number);
   if (!key) return refused("JOB_NUMBER_NEEDED", undefined, "number");
@@ -150,7 +152,9 @@ async function jobProblem(
         { number: same.number, jobId: same._id },
         "number",
       );
-    const sheets = await sheetsInStock(ctx.tenantDb, warehouseId, job.number);
+    const sheets = sheetsToo
+      ? "NONE"
+      : await sheetsInStock(ctx.tenantDb, warehouseId, job.number);
     if (sheets !== "NONE")
       return refused(
         sheets === "HERE" ? "JOB_HAS_SHEETS" : "JOB_SHEETS_NOT_READY",
@@ -199,7 +203,7 @@ async function jobProblem(
 }
 
 /** A day that has passed is fine: a late job can be added too. */
-function dayOk(ctx: TenantFunctionContext, day: string) {
+export function dayOk(ctx: TenantFunctionContext, day: string) {
   const today = dayOf(ctx);
   return (
     isIsoDate(day) &&
@@ -242,13 +246,20 @@ export const create = mutationWithOrg({
     ),
 });
 
-async function insertJob(
+export async function insertJob(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   job: JobFields,
   more: Pick<Job, "source"> &
     Partial<
-      Pick<Job, "productText" | "photoAssetId" | "madeOn" | "productBarcode">
+      Pick<
+        Job,
+        | "orderedFirst"
+        | "productText"
+        | "photoAssetId"
+        | "madeOn"
+        | "productBarcode"
+      >
     >,
 ) {
   const now = Date.now();

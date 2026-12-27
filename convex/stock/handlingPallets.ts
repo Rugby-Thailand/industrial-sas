@@ -12,7 +12,7 @@ import {
   palletStatusPatch,
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
-import { amountOk } from "../model/stock/amounts";
+import { amountOk, MOST_ON_PALLET } from "../model/stock/amounts";
 import type { HeldSeat, PalletRow } from "../model/stock/assemble";
 import type { BoardProduct, Seat } from "../model/stock/board";
 import { freeSeats, hasBoards, roomIn, type Refusal } from "../model/stock/fit";
@@ -430,10 +430,9 @@ export function typed(text: string | undefined, max = MAX_REASON) {
   return line.length > 0 && line.length <= max ? line : null;
 }
 
-const MAX_PIECES = 999_999;
 /** Pieces on one pallet, as fine as the unit of the product allows. */
 export const piecesOk = (pieces: number, unit = "") =>
-  amountOk(pieces, unit, MAX_PIECES);
+  amountOk(pieces, unit, MOST_ON_PALLET);
 export const lessPieces = (from: number, pieces: number) =>
   (Math.round(from * 1000) - Math.round(pieces * 1000)) / 1000;
 

@@ -9,6 +9,7 @@ export { LoadScreen } from "./LoadScreen";
 export { MachineScreen } from "./MachineScreen";
 export { PackScreen } from "./PackScreen";
 export { PrintStickerButton } from "./PrintStickerButton";
+export { SheetToPalletScreen } from "./SheetToPallet";
 export { StoreScreen } from "./StoreScreen";
 export { SignSettingsScreen } from "./settings/SignsPage";
 export { PalletSettingsScreen } from "./settings/PalletSettings";

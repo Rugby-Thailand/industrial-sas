@@ -8,6 +8,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantIndexPage, TenantOwnedDocument } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { isIsoDate, type IsoDate } from "../model/hr/calendar";
+import { MOST_PIECES } from "../model/stock/amounts";
 import { productReader } from "./rules";
 import { buildingOf, dayOf, refused, type StockRefusal } from "./shared";
 
@@ -82,7 +83,7 @@ export function tooLong(
 }
 
 /** Pieces of one product in one line, whatever its unit (`amountOk`). */
-export const MAX_PIECES = 9_999_999;
+export const MAX_PIECES = MOST_PIECES;
 /** Pallets and days are whole numbers. */
 export const isCount = (value: number, max = MAX_PIECES) =>
   Number.isInteger(value) && value >= 1 && value <= max;

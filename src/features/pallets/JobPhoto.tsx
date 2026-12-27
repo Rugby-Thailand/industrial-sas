@@ -16,8 +16,11 @@ import {
 import { useProducts, valueOf } from "@/features/storageKit";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { useCan } from "@/hooks/useCan";
+import { useRouter } from "@/i18n/navigation";
 import { useQuery } from "@/lib/convex/react";
-import { packJobRefs } from "@/lib/convex/stockApi";
+import { oldSheetRefs, packJobRefs } from "@/lib/convex/stockApi";
+import { guardedNavigate } from "@/lib/navigationGuard";
+import { oldSheetsPath } from "@/lib/storageMapPaths";
 import type { FilledJob } from "./jobDraft";
 import { SheetForm } from "./SheetForm";
 import { sheetRead, type SheetRead } from "./sheetRead";
@@ -36,11 +39,17 @@ export interface JobPhotoProps {
   readonly onDone: (jobId: string, saved: FilledJob) => void;
   /** The job is here already: goes to it. */
   readonly onOpenJob: (jobId: string) => void;
+  /** Its sheets are here: goes to where they become pallets. */
+  readonly onSheets?: (number: string) => void;
 }
 
-/** A new job from one photo of its old sheet: photograph, look, add. */
-export function JobPhoto({ warehouseId, ...form }: JobPhotoProps) {
+/**
+ * A new job from one photo of its old sheet: photograph, look, add. When the
+ * sheets of the job are in stock already, they become pallets instead.
+ */
+export function JobPhoto({ warehouseId, onSheets, ...form }: JobPhotoProps) {
   const t = useTranslations("PalletsFloor.photo");
+  const router = useRouter();
   const { photo, take, clear, retryUpload } = useSheetPhoto(warehouseId);
   if (!photo) return <TakePhoto onPhoto={take} />;
   if (photo.notice === "photoProcessingFailed")
@@ -89,6 +98,12 @@ export function JobPhoto({ warehouseId, ...form }: JobPhotoProps) {
           key={photo.key}
           {...form}
           warehouseId={warehouseId}
+          onSheets={
+            onSheets ??
+            // The photo is done with: Back goes to what was before it.
+            ((number) =>
+              guardedNavigate(() => router.replace(oldSheetsPath(number))))
+          }
           values={photo.values}
           photoAssetId={photo.imageAssetId}
           photoPending={photo.uploadState === "uploading"}
@@ -119,15 +134,23 @@ function Matched({
       productCode: values.productBarcodeText ?? "",
     }),
   );
+  const number = values.factoryOrder?.trim() ?? "";
+  const here = useQuery(
+    oldSheetRefs.sheets,
+    number ? { warehouseId, number } : "skip",
+  );
   // Kept as it was first found: the job that is being added is not "here".
   const [found, setFound] = useState<{
     readonly read: SheetRead;
     readonly job: { readonly id: string; readonly number: string } | null;
+    /** Of this job, in stock on paper. */
+    readonly sheets: { readonly number: string; readonly count: number } | null;
   }>();
-  if (!found && match && !loading && today !== undefined)
+  if (!found && match && !loading && today !== undefined && (!number || here))
     setFound({
       read: sheetRead(values, match, products, Date.parse(today)),
       job: match.job,
+      sheets: valueOf(here) ?? null,
     });
   if (!found || today === undefined)
     return (
@@ -140,6 +163,20 @@ function Matched({
         <Notice title={t("here", { number })} />
         <Button className="h-14 w-full text-lg" onClick={() => onOpenJob(id)}>
           {t("openIt")}
+        </Button>
+      </>
+    );
+  }
+  if (found.sheets?.count) {
+    const { sheets } = found;
+    return (
+      <>
+        <Notice title={t("sheetsHere", sheets)} />
+        <Button
+          className="h-14 w-full text-lg"
+          onClick={() => form.onSheets(sheets.number)}
+        >
+          {t("toPallets")}
         </Button>
       </>
     );

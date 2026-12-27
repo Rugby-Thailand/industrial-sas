@@ -7,6 +7,11 @@ import { quantityPrecision, quantityToMinor } from "../finishedGoods/packing";
 
 export const countsWhole = (unit: string) => quantityPrecision(unit) === 0;
 
+/** More pieces than one pallet has is a typing mistake. */
+export const MOST_ON_PALLET = 999_999;
+/** And so is more than this of one product, or in one job. */
+export const MOST_PIECES = 9_999_999;
+
 /** Above zero, and no finer than the unit allows. */
 export const amountOk = (value: number, unit: string, most: number) =>
   value <= most && quantityToMinor(value, unit) !== null;
