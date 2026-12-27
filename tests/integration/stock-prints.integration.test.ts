@@ -363,7 +363,9 @@ describe("the daily clean-up", () => {
     pass(DAY / 2);
     await at.world.t.run((ctx) =>
       (
-        sweep as unknown as { _handler: (c: unknown, a: object) => unknown }
+        sweep as unknown as {
+          _handler: (c: unknown, a: object) => Promise<unknown>;
+        }
       )._handler(ctx, {
         orgId: at.world.orgA,
         table: "stockPrints",
