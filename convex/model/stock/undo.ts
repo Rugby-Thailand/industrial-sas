@@ -31,10 +31,13 @@ const STAMPS = new Set([
 ]);
 
 /**
- * A pallet that was put on hold on a truck is not booked any more. Only these
- * say that it is still on it, so then they do count.
+ * A truck without a plan is open while something is on it, and over while
+ * nothing is. That follows from what is on it, so it is no change of its own.
  */
-const ON_TRUCK = ["loadedAt", "loadedByUserId", "scannedAt"];
+const asOpen = (fields: Fields): Fields =>
+  fields.unplanned && fields.status === "CANCELLED"
+    ? { ...fields, status: "LOADING" }
+    : fields;
 
 /** The same text for the same value, whatever the order of its keys. */
 function canonical(value: unknown): string {
@@ -117,9 +120,11 @@ function watched(table: string, changed: readonly string[]) {
 export function undoRecord(
   table: string,
   id: string,
-  before: Fields | null,
-  after: Fields,
+  was: Fields | null,
+  is: Fields,
 ): UndoRecord | null {
+  const before = was && asOpen(was);
+  const after = asOpen(is);
   if (!before)
     return {
       table,
@@ -133,10 +138,8 @@ export function undoRecord(
   const changed = [...new Set([...counted(before), ...counted(after)])]
     .filter(differs)
     .sort();
-  if (table === "stockShipmentPallets" && !before.active && !after.active)
-    changed.push(...ON_TRUCK.filter(differs));
   if (!changed.length) return null;
-  const was = { ...before };
+  const old = { ...before };
   // Undoing renews `updatedAt`, the only time a row of older pages has.
   if (
     table === "finishedGoodsPlacements" &&
@@ -145,14 +148,14 @@ export function undoRecord(
     before.seatedAt === undefined &&
     after.seatedAt === undefined
   ) {
-    was.seatedAt = before.updatedAt;
+    old.seatedAt = before.updatedAt;
     changed.push("seatedAt");
   }
   return {
     table,
     id,
     was: "CHANGED",
-    before: JSON.stringify(pairs(was, changed)),
+    before: JSON.stringify(pairs(old, changed)),
     digest: digestFields(after, watched(table, changed)),
   };
 }
@@ -172,9 +175,10 @@ export function fieldsBefore(record: UndoRecord): Record<string, unknown> {
   return Object.fromEntries(list.map(([key, value]) => [key, value]));
 }
 
-/** Did nothing touch what this change did? `now` is null when it is gone. */
-export function untouchedSince(record: UndoRecord, now: Fields | null) {
-  if (!now) return false;
+/** Did nothing touch what this change did? `row` is null when it is gone. */
+export function untouchedSince(record: UndoRecord, row: Fields | null) {
+  if (!row) return false;
+  const now = asOpen(row);
   if (record.was === "CREATED")
     return digestFields(now, counted(now)) === record.digest;
   const keys = watched(record.table, fieldsChanged(record));

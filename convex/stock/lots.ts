@@ -15,7 +15,7 @@ import { CANCELLED_BLOCK, LOT_REASONS } from "../model/stock/reasons";
 import { lotKey } from "../model/stock/receiving";
 import { stockCommand, type StockChange } from "./command";
 import { giveLot } from "./handlingLots";
-import { palletsOfLot, readLot } from "./lotsReading";
+import { LOT_HELD, LOT_RELEASED, palletsOfLot, readLot } from "./lotsReading";
 import { lotByCode, lotChecker } from "./lotsShared";
 import { costProblem } from "./products";
 import {
@@ -38,7 +38,7 @@ import {
   writeArgs,
   type StockRefusal,
 } from "./shared";
-import { backOnTruck, unbook } from "./shipmentsBooking";
+import { unbook } from "./shipmentsBooking";
 
 type Lot = Doc<"stockLots">;
 type Changed = StockRefusal | StockChange;
@@ -298,18 +298,13 @@ async function holdLot(
       holdReason: args.on ? reason : undefined,
       ...stamp(ctx),
     });
-  if (!args.on)
-    await backOnTruck(
-      ctx,
-      pallets.map(({ _id }) => _id),
-    );
   return {
     documentId: lot._id,
     answer: { left: all.length - pallets.length },
     event: {
       buildingId: args.buildingId,
       kind: "HOLD",
-      key: args.on ? "flows.lotHeld" : "flows.lotReleased",
+      key: args.on ? LOT_HELD : LOT_RELEASED,
       values: { lot: lot.code, pallets: pallets.length },
       ...(reason ? { reason } : {}),
     },

@@ -5,6 +5,7 @@ import { useId, useRef, useState } from "react";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { CodeCameraButton } from "@/features/finishedGoods";
+import { cn } from "@/lib/utils";
 
 /** What a code did: a sentence, and whether it was refused. */
 export interface ScanAnswer {
@@ -26,7 +27,8 @@ export function ScanField({
 }: {
   readonly label: string;
   readonly placeholder?: string;
-  readonly hint: string;
+  /** Said to the picture of the camera. Left out: the page has its own. */
+  readonly hint?: string;
   readonly onCode: (code: string) => ScanAnswer | void;
   /** The camera reads one label after the other. */
   readonly keepOpen?: boolean;
@@ -68,7 +70,7 @@ export function ScanField({
               spellCheck={false}
               enterKeyHint="done"
               maxLength={500}
-              className="min-h-9 py-1 pr-11"
+              className={cn("min-h-9 py-1", hint && "pr-11")}
               onChange={(event) => {
                 setCode(event.target.value);
                 setAnswer(null);
@@ -81,15 +83,17 @@ export function ScanField({
                 input.current?.select();
               }}
             />
-            <div className="absolute inset-y-0 right-0.5 flex items-center [--button-height:2.25rem]">
-              <CodeCameraButton
-                label={t("scanWithCamera")}
-                hint={hint}
-                onCode={read}
-                keepOpen={keepOpen}
-                disabled={disabled}
-              />
-            </div>
+            {hint ? (
+              <div className="absolute inset-y-0 right-0.5 flex items-center [--button-height:2.25rem]">
+                <CodeCameraButton
+                  label={t("scanWithCamera")}
+                  hint={hint}
+                  onCode={read}
+                  keepOpen={keepOpen}
+                  disabled={disabled}
+                />
+              </div>
+            ) : null}
           </div>
         )}
       </FormField>
