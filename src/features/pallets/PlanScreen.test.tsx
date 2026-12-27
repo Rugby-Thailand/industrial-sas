@@ -138,6 +138,27 @@ describe("the order of the stops", () => {
     await saved(truck, "Hana 2, Siam 3, Mali 3");
   });
 
+  it("loses nothing when a tap comes the moment the stops are back", async () => {
+    const { siam, hana } = own;
+    const truck = await own.plan([[siam], [hana]]);
+    openTruck(truck);
+    await ordered("Siam, Hana");
+    await press("Add jobs");
+    await tick(/Mali/);
+    const watch = new MutationObserver(() => {
+      const earlier = screen.queryByRole("button", {
+        name: "Hana one stop earlier",
+      });
+      if (!earlier) return;
+      watch.disconnect();
+      fireEvent.click(earlier);
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    await press("Put 1 job on the truck");
+    await saved(truck, "Hana 2, Siam 3, Mali 3");
+    await ordered("Hana, Siam, Mali");
+  });
+
   it("says so when somebody else changed the truck first", async () => {
     const { siam, hana, mali } = own;
     const truck = await own.plan([[siam], [hana]]);
