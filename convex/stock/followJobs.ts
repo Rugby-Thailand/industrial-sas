@@ -22,6 +22,13 @@ import {
 import { piecesOf, sameParts, totalOf } from "../model/stock/palletParts";
 import { roundPieces } from "../model/stock/shipping";
 import type { HistoryKind } from "./command";
+import {
+  counts,
+  firstOf,
+  jobTimes,
+  packedAtOf,
+  type JobTimes,
+} from "./jobTimes";
 import { jobLinesOf, mayHaveJob, partsAmong, type JobId } from "./palletJobs";
 import { changesOf, type RecordedChange } from "./recorder";
 import { refused, type StockRefusal } from "./shared";
@@ -54,6 +61,8 @@ export async function followJobs(
   changes: readonly RecordedChange[],
   change: Change,
 ) {
+  const now = Date.now();
+  const times = jobTimes(ctx);
   const jobs = new Map<JobId, Moved[]>();
   for (const { before, after } of changesOf<Pallet>(
     changes,
@@ -72,7 +81,7 @@ export async function followJobs(
       throw new Error(`The jobs of ${after.code} are not what is on it`);
     const here = after.retiredAt === undefined;
     const sent = byTruck(before, after, change);
-    const packedAt = after.packedAt ?? after.createdAt;
+    const packedAt = packedAtOf(after);
     for (const line of lines) {
       const pieces = here ? piecesOf(parts, line.jobId) : 0;
       const part = partAfter(line, {
@@ -90,14 +99,22 @@ export async function followJobs(
         !part.left && !parts.some(({ jobId }) => jobId === line.jobId);
       if (gone) await ctx.tenantDb.delete("stockPalletLines", line._id);
       else if (same) continue;
-      else await ctx.tenantDb.patch("stockPalletLines", line._id, { ...part });
+      else
+        await ctx.tenantDb.patch("stockPalletLines", line._id, {
+          ...part,
+          packedAt: counts(part) ? packedAt : undefined,
+          leftAt: await lastTime(
+            { was: line.left, is: part.left, at: line.leftAt, now },
+            () => times.leftFrom(line),
+          ),
+        });
       jobs.set(line.jobId, [
         ...(jobs.get(line.jobId) ?? []),
         { before: line, after: gone ? NOTHING : part, packedAt },
       ]);
     }
   }
-  for (const [jobId, moved] of jobs) await addUp(ctx, jobId, moved);
+  for (const [jobId, moved] of jobs) await addUp(ctx, jobId, moved, now, times);
 }
 
 const live = (pallet: Pallet | null) =>
@@ -118,21 +135,59 @@ function byTruck(before: Pallet | null, after: Pallet, change: Change) {
   return change.kind === "SHIPPED" && more === (change.undone ?? false);
 }
 
+/**
+ * When the last of it left: now, if more is out than before. Trucks can come
+ * back in any order, so what is still out says it, not what was known before
+ * the last one. That is only asked when some of it came back, and not all.
+ */
+const lastTime = async (
+  {
+    was,
+    is,
+    at,
+    now,
+  }: {
+    readonly was: number;
+    readonly is: number;
+    readonly at: number | undefined;
+    readonly now: number;
+  },
+  stillOut: () => Promise<number | undefined>,
+) => {
+  if (is > was) return now;
+  if (!is) return undefined;
+  return is === was ? at : ((await stillOut()) ?? at);
+};
+
 async function addUp(
   ctx: TenantFunctionContext,
   jobId: JobId,
   moved: readonly Moved[],
+  now: number,
+  times: JobTimes,
 ) {
   const job = await ctx.tenantDb.getX<Job>("stockPackJobs", jobId);
-  const now = Date.now();
   const sums = sumsAfter(job, moved);
   const packed = packedOf(sums) > 0;
-  const first = Math.min(...moved.map(({ packedAt }) => packedAt));
+  const first = firstOf([
+    job.firstPackedAt,
+    ...moved.flatMap(({ after, packedAt }) => (counts(after) ? packedAt : [])),
+  ]);
+  // The pallet that was packed first may be the one that does not count now.
+  const fewer = moved.some(
+    ({ before, after }) => counts(before) && !counts(after),
+  );
   await ctx.tenantDb.patch("stockPackJobs", jobId, {
     ...sums,
-    firstPackedAt: packed ? (job.firstPackedAt ?? first) : undefined,
-    lastLeftAt:
-      sums.left > job.left ? now : sums.left ? job.lastLeftAt : undefined,
+    firstPackedAt: !packed
+      ? undefined
+      : fewer
+        ? ((await times.firstPacked(jobId)) ?? first)
+        : first,
+    lastLeftAt: await lastTime(
+      { was: job.left, is: sums.left, at: job.lastLeftAt, now },
+      () => times.lastLeft(jobId),
+    ),
     // A cancelled job stays that way until a pallet of it turns up after all.
     ...(job.closedBecause === "CANCELLED" && !packed
       ? {}

@@ -6,6 +6,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { Doc, TableNames } from "../../convex/_generated/dataModel";
+import { TENANT_DB_ERROR_CODES } from "../../convex/lib/tenantDb";
 import { packedOf, toMakeOf } from "../../convex/model/stock/packJobs";
 import { MAX_JOBS } from "../../convex/model/stock/palletParts";
 import { roundPieces } from "../../convex/model/stock/shipping";
@@ -31,6 +32,9 @@ import {
 const SEEDS = Number(process.env.SEEDS ?? 30);
 const STEPS = Number(process.env.STEPS ?? 90);
 const FROM = Number(process.env.FROM ?? 1);
+/** So rare that only a long run is sure to get there. */
+const ONLY_LONG = "a pallet last left with an earlier truck again";
+const FAULTS = new Set<string>([...TENANT_DB_ERROR_CODES, "INTERNAL_ERROR"]);
 
 const TABLES = [
   "finishedGoodsPallets",
@@ -85,10 +89,16 @@ function jobMistakes(state: State): string[] {
     state.finishedGoodsPallets.map((row) => [row._id, row]),
   );
   // What left is only known from the delivery notes, which no job writes.
-  const sent = state.stockDispatches.flatMap((row) =>
-    row.transferId || row.undoneAt !== undefined ? [] : row.pallets,
+  const sent = state.stockDispatches.flatMap(
+    ({ transferId, undoneAt, sentAt, pallets }) =>
+      transferId || undoneAt !== undefined
+        ? []
+        : pallets.map((row) => ({ ...row, sentAt })),
   );
   const lines = state.stockPalletLines;
+  // By the pallets and the trucks that count now, never by what a job says.
+  const firstIn = new Map<string, number>();
+  const lastOut = new Map<string, number>();
   const labelled = new Set<string>();
   for (const { palletId, jobId, no, pieces, left, here } of lines) {
     const pallet = pallets.get(palletId)!;
@@ -108,20 +118,26 @@ function jobMistakes(state: State): string[] {
       pieces === mine,
       `${mine} of a job on a pallet (here: ${live}), ${pieces} on its line`,
     );
-    const gone = sum(
-      sent.filter((row) => row.palletId === palletId),
-      ({ jobs, ...row }) =>
-        jobs
-          ? sum(
-              jobs.filter((part) => part.jobId === jobId),
-              (part) => part.pieces,
-            )
-          : // Then it was only of the job that it was packed for.
-            parts[0]?.jobId === jobId
-            ? row.pieces
-            : 0,
-    );
+    let gone = 0;
+    for (const { jobs, sentAt, ...row } of sent) {
+      if (row.palletId !== palletId) continue;
+      const some = jobs
+        ? sum(
+            jobs.filter((part) => part.jobId === jobId),
+            (part) => part.pieces,
+          )
+        : // Then it was only of the job that it was packed for.
+          parts[0]?.jobId === jobId
+          ? row.pieces
+          : 0;
+      gone = roundPieces(gone + some);
+      if (some)
+        lastOut.set(jobId, Math.max(sentAt, lastOut.get(jobId) ?? sentAt));
+    }
     check(left === gone, `${gone} left on trucks, a line says ${left}`);
+    const packedAt = pallet.packedAt ?? pallet.createdAt;
+    if (mine + gone > 0)
+      firstIn.set(jobId, Math.min(packedAt, firstIn.get(jobId) ?? packedAt));
   }
   for (const { jobs, pieces } of sent)
     check(
@@ -181,12 +197,12 @@ function jobMistakes(state: State): string[] {
     );
     const packed = sums.here + sums.left > 0;
     check(
-      (job.firstPackedAt !== undefined) === packed,
-      "a job does not know when it was packed",
+      job.firstPackedAt === firstIn.get(job._id),
+      `a job was packed at ${firstIn.get(job._id)}, it says ${job.firstPackedAt}`,
     );
     check(
-      (job.lastLeftAt !== undefined) === sums.left > 0,
-      "a job does not know when it left",
+      job.lastLeftAt === lastOut.get(job._id),
+      `a job last left at ${lastOut.get(job._id)}, it says ${job.lastLeftAt}`,
     );
     const all = sums.left > 0 && sums.left >= job.ordered && sums.here === 0;
     check(
@@ -732,6 +748,22 @@ function seen(before: State, after: State): string[] {
   const gone = trucks(after, "SENT").length - trucks(before, "SENT").length;
   const find = (state: State, id: string) =>
     state.finishedGoodsPallets.find(({ _id }) => _id === id);
+  /** When it was first packed, as it said before. */
+  const packedAt = (id: string) =>
+    before.stockPackJobs.find(({ _id }) => _id === id)?.firstPackedAt ?? NaN;
+  /** It left at this time, and before it said a later one. */
+  const earlier = (
+    rows: readonly {
+      readonly _id: string;
+      readonly lastLeftAt?: number;
+      readonly leftAt?: number;
+    }[],
+    id: string,
+    at: number | undefined,
+  ) => {
+    const was = rows.find(({ _id }) => _id === id);
+    return at !== undefined && at < (was?.lastLeftAt ?? was?.leftAt ?? at);
+  };
   /** What was on a truck, before and after this. */
   const onIt = trucks(before, "LOADING").flatMap(({ _id }) =>
     onTruck(before, _id).map(({ pallet }) => ({
@@ -828,6 +860,18 @@ function seen(before: State, after: State): string[] {
     "a job opened again":
       closed(after, "ALL_LEFT") < closed(before, "ALL_LEFT") &&
       left(after) < left(before),
+    "a job was first packed with a later pallet": after.stockPackJobs.some(
+      ({ _id, firstPackedAt: at }) => at !== undefined && at > packedAt(_id),
+    ),
+    "a job was first packed with an earlier pallet": after.stockPackJobs.some(
+      ({ _id, firstPackedAt: at }) => at !== undefined && at < packedAt(_id),
+    ),
+    "a job last left with an earlier truck again": after.stockPackJobs.some(
+      ({ _id, lastLeftAt }) => earlier(before.stockPackJobs, _id, lastLeftAt),
+    ),
+    [ONLY_LONG]: after.stockPalletLines.some(({ _id, leftAt }) =>
+      earlier(before.stockPalletLines, _id, leftAt),
+    ),
     "a part of a pallet left": after.stockPalletLines.some(
       ({ here, left }) => here && left > 0,
     ),
@@ -925,8 +969,9 @@ async function work(seed: number, happened: Set<string>) {
       return answer.value.written ? "written" : answer.value.error.code;
     } catch (error) {
       const { data } = error as { data?: { code: string } };
-      if (data) return data.code;
-      throw error;
+      // Those are faults in the code, not answers somebody can get.
+      if (!data || FAULTS.has(data.code)) throw error;
+      return data.code;
     }
   };
   for (const [pieces, code] of [
@@ -1841,13 +1886,19 @@ it(
       written += await work(seed, happened);
     // Most of it has to be real work, or this proves little.
     expect(written).toBeGreaterThan((SEEDS * STEPS) / 4);
+    // Two parts of a pallet on two trucks, and the second one comes back.
+    if (SEEDS >= 100) expect(happened).toContain(ONLY_LONG);
+    happened.delete(ONLY_LONG);
     if (SEEDS >= 30)
       expect([...happened].sort()).toEqual([
         "a count missed a pallet on a truck",
+        "a job last left with an earlier truck again",
         "a job opened again",
         "a job was cancelled",
         "a job was closed short",
         "a job was done with its last pallet",
+        "a job was first packed with a later pallet",
+        "a job was first packed with an earlier pallet",
         "a job went on after its last pallet",
         "a pallet came back on hold",
         "a pallet on a truck was put on hold",
