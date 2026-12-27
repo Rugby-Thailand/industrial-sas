@@ -303,3 +303,34 @@ it("never counts one number on both sides: the second is refused", async () => {
   );
   expect(await late()).toEqual(both);
 });
+
+/** A job from a photo can wait for the office to choose its product. */
+it("shows a late job without a product on the Delivery tab, and loads trucks", async () => {
+  const { world, late, pack, buildingId } = await lateWorld();
+  await pack(400);
+  const waiting = await insertPackJob(world, "FO-WAIT", {
+    ordered: 500,
+    deliveryOn: day(-1),
+  });
+  await world.t.run((ctx) =>
+    ctx.db.patch(waiting, {
+      productId: undefined,
+      productText: "Divider 6x4",
+    }),
+  );
+  expect((await late()).list).toEqual(["FO-1", "FO-WAIT"]);
+  const live = { warehouseId: world.warehouseId, today };
+  const page = expectAllowed(await call(world, delivery.late, live)) as {
+    items: readonly object[];
+  };
+  expect(page.items[1]).toMatchObject({ factoryOrder: "FO-WAIT" });
+  expect(JSON.stringify(page.items[1])).toContain("Divider 6x4");
+  expectAllowed(await call(world, delivery.soon, live));
+  expectAllowed(
+    await call(world, loads.screen, {
+      warehouseId: world.warehouseId,
+      buildingId,
+      today,
+    }),
+  );
+});
