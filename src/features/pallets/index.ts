@@ -11,6 +11,7 @@ export { PackScreen } from "./PackScreen";
 export { PrintStickerButton } from "./PrintStickerButton";
 export { PrintStation } from "./PrintStation";
 export { StickerSettingsScreen } from "./settings/StickerPage";
+export { SheetToPalletScreen } from "./SheetToPallet";
 export { StoreScreen } from "./StoreScreen";
 export { SignSettingsScreen } from "./settings/SignsPage";
 export { PalletSettingsScreen } from "./settings/PalletSettings";

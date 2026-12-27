@@ -1,6 +1,7 @@
 /** The start screen of the floor on the real functions of the server. */
 import {
   act,
+  cleanup,
   configure,
   fireEvent,
   screen,
@@ -532,6 +533,38 @@ describe("one scan", () => {
     expect(screen.queryByText(/No pallet/)).toBeNull();
     expect(url()).toBe(PAGE);
     refused.length = 0;
+  });
+
+  it("of an old sheet leads to where it becomes a pallet", async () => {
+    await world.t.run((ctx) =>
+      ctx.db.insert("finishedGoodsJobScans", {
+        orgId: world.orgA,
+        warehouseId: world.warehouseId,
+        factoryOrder: "FO-PAPER",
+        numberKey: "FO-PAPER",
+        productBarcodeText: "FILM",
+        locationText: "Loose",
+        mapped: false,
+        source: "MANUAL",
+        version: 1,
+        createdAt: 1,
+        createdByUserId: world.userA,
+        updatedAt: 1,
+        updatedByUserId: world.userA,
+      } as never),
+    );
+    // Who may not change sheets only reads what it is.
+    show(`${PAGE}?seen=FO-PAPER`, true);
+    await screen.findByText(/^This is the sheet of job FO-PAPER/);
+    cleanup();
+    who.rights.add("scanRecords.update");
+    show(`${PAGE}?seen=FO-PAPER`, true);
+    expect(
+      await screen.findByRole("link", { name: "Change into pallets" }),
+    ).toHaveAttribute("href", "/storage-map/sheets?number=FO-PAPER");
+    expect(
+      screen.getByText("This is sheet FO-PAPER. It has no pallet number yet."),
+    ).toBeVisible();
   });
 
   it("cuts a very long code on the screen and in the address", async () => {

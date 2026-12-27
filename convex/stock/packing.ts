@@ -19,7 +19,7 @@ import {
   nextSignOf,
   type NextChoice,
 } from "../model/stock/nextSigns";
-import { toMakeOf } from "../model/stock/packJobs";
+import { packedOf, toMakeOf } from "../model/stock/packJobs";
 import { palletDigits } from "../model/stock/palletDigits";
 import {
   goodsOf,
@@ -32,7 +32,13 @@ import {
 import { stickerStyle } from "../model/stock/prints";
 import { roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockChange } from "./command";
-import { endJob, mayEndJobs, type LastPallet } from "./followJobs";
+import {
+  endJob,
+  mayEndJobs,
+  openShortJob,
+  type LastPallet,
+  type OrderChange,
+} from "./followJobs";
 import { checkLot } from "./handlingLots";
 import {
   buildingWith,
@@ -60,6 +66,7 @@ import {
   RECOUNTED,
   RECOUNTED_SHARED,
   sharesToCount,
+  strangerAmong,
   type Part,
 } from "./palletJobs";
 import { labelReader, nextOf, pageArgs, pageOf } from "./productsShared";
@@ -449,7 +456,10 @@ const packArgs = {
   buildingId: v.id("storageBuildings"),
   /** Pieces of the job. 0 only when all of it is `spare`. */
   pieces: v.number(),
-  /** More than this many too many are refused with `MORE_THAN_ORDERED`. */
+  /**
+   * More than this many too many are refused with `MORE_THAN_ORDERED`. It
+   * counts for a pallet of one job only.
+   */
   over: v.optional(v.number()),
   /** Pieces for a second pallet that stays here, without a job. */
   spare: v.optional(v.number()),
@@ -491,9 +501,9 @@ export const full = mutationWithOrg({
     ),
 });
 
-/** More of this job than still has to be made. */
-const jobNeedsFewer = (job: Job, most: number) =>
-  refused("JOB_NEEDS_FEWER", { job: job.number, pieces: most }, "also");
+/** More of one of several jobs than can be on this pallet. */
+const jobNeedsFewer = (job: Job, most: number, field: string) =>
+  refused("JOB_NEEDS_FEWER", { job: job.number, pieces: most }, field);
 
 /** The other jobs of a pallet, when their pieces may stand on it with `job`. */
 async function jobsWith(
@@ -520,7 +530,8 @@ async function jobsWith(
       return refused("JOB_CLOSED", { job: other.number });
     if (!piecesOk(some, unit))
       return refused("PIECES_INVALID", undefined, "also");
-    if (some > toMakeOf(other)) return jobNeedsFewer(other, toMakeOf(other));
+    if (some > toMakeOf(other))
+      return jobNeedsFewer(other, toMakeOf(other), "also");
     others.push(other);
   }
   return others;
@@ -550,8 +561,12 @@ async function pack(
   const goods = goodsOf([{ jobId: job._id, pieces }, ...also]);
   if (others.length && !piecesOk(goods.quantity, product.unit))
     return refused("PIECES_INVALID", undefined, "pieces");
-  const more = pieces ? moreThanOrdered(job, pieces, args.over) : null;
-  if (more) return more;
+  // Of one of several nobody is asked: the office can order more.
+  const more = pieces
+    ? moreThanOrdered(job, pieces, others.length ? 0 : args.over)
+    : null;
+  if (more)
+    return others.length ? jobNeedsFewer(job, toMakeOf(job), "pieces") : more;
   const { flow, nextSigns } = await stockRules(ctx, warehouseId);
   if (flow.next === "must" && nextSigns.length && !args.next)
     return refused("SAY_WHAT_NEXT", undefined, "next");
@@ -702,23 +717,38 @@ async function recount(
   const goods = { quantity: pieces, jobs };
   if (pieces === was && sameParts(pallet, goods))
     return refused("NOTHING_CHANGED");
+  const differ = await strangerAmong(ctx, now);
+  if (differ) return refused("JOBS_DO_NOT_MATCH", differ);
   // What is said of its end is about the job that was said first.
   const about =
     args.jobs?.[0]?.jobId ?? now.find((part) => part.pieces > 0)?.jobId;
-  let ended: Awaited<ReturnType<typeof endJob>> = null;
+  // The order of a job only changes when all of them can be as they were said.
+  let done: { readonly job: Job; readonly last: LastPallet } | undefined;
+  const cameOff: Job[] = [];
   for (const [i, { jobId, pieces: some }] of now.entries()) {
     const had = parts[i]!.pieces;
     const last = jobId === about ? args.last : undefined;
-    if (some <= had && !last) continue;
+    if (some === had && !last) continue;
     const job = await ctx.tenantDb.getX<Job>("stockPackJobs", jobId);
     const others = { ...job, here: roundPieces(job.here - had) };
-    const more = some > had && moreThanOrdered(others, some, args.over);
     // Of one of several nobody is asked: the office can order more.
-    if (more) return shared ? jobNeedsFewer(job, toMakeOf(others)) : more;
+    const several = shared || isShared(goods);
+    const more =
+      some > had && moreThanOrdered(others, some, several ? 0 : args.over);
+    if (more)
+      return several ? jobNeedsFewer(job, toMakeOf(others), "jobs") : more;
     const all = { ...job, here: roundPieces(others.here + some) };
-    // The job was done with this pallet, and still is with fewer on it.
-    if (last) ended = await endJob(ctx, all, last);
-    if (ended && isRefusal(ended)) return ended;
+    // The job was done with this pallet, and still is with fewer on it. With
+    // nothing packed at all it is not.
+    if (last && packedOf(all) > 0) done = { job: all, last };
+    else if (had > 0 && some === 0) cameOff.push(job);
+  }
+  const ended = done ? await endJob(ctx, done.job, done.last) : null;
+  if (ended && isRefusal(ended)) return ended;
+  const openedJobs: OrderChange[] = [];
+  for (const job of cameOff) {
+    const opened = await openShortJob(ctx, job);
+    if (opened) openedJobs.push(opened);
   }
   await ctx.tenantDb.patch("finishedGoodsPallets", palletId, {
     quantity: pieces,
@@ -732,6 +762,7 @@ async function recount(
       kind: "CORRECTED",
       key: shared ? RECOUNTED_SHARED : RECOUNTED,
       ...(ended ? { endedJob: ended } : {}),
+      openedJobs,
       values: {
         pallet: name,
         from: was,
@@ -745,7 +776,8 @@ async function recount(
 
 /**
  * The parts of a pallet with these pieces on it. Null: what was said does not
- * add up, or is of a job that is not on it. One job alone gets them all.
+ * add up, says a job twice, or is of one that is not on it. One job alone gets
+ * them all.
  */
 function partsSaid(
   parts: readonly Part[],
@@ -755,11 +787,13 @@ function partsSaid(
   if (!parts.length) return parts;
   const alone = parts.find((part) => part.pieces > 0)?.jobId;
   const said = jobs ?? (alone ? [{ jobId: alone, pieces }] : []);
-  const ok = said.every(
-    (one) =>
-      (one.pieces === 0 || piecesOk(one.pieces, unit)) &&
-      parts.some(({ jobId }) => jobId === one.jobId),
-  );
+  const ok =
+    new Set(said.map(({ jobId }) => jobId)).size === said.length &&
+    said.every(
+      (one) =>
+        (one.pieces === 0 || piecesOk(one.pieces, unit)) &&
+        parts.some(({ jobId }) => jobId === one.jobId),
+    );
   const now = parts.map(({ jobId }) => ({
     jobId,
     pieces: piecesOf(said, jobId),
@@ -844,6 +878,7 @@ async function machined(
       buildingId,
       kind: "CORRECTED",
       key: counted ? MACHINED_COUNTED : MACHINED,
+      openedJobs: counted?.event?.openedJobs,
       values: {
         ...counted?.event?.values,
         pallet: name,

@@ -9,17 +9,20 @@ import { cn } from "@/lib/utils";
 // the pages that only offer it.
 const StickerFetch = lazy(() => import("./StickerFetch"));
 
-/** What happened to the last sticker that was asked for. */
+/** What happened to the last stickers that were asked for. */
 export interface StickerAsked {
+  /** The first of them, and the only one where a row was tapped. */
   readonly palletId: string;
+  readonly palletIds: readonly string[];
   readonly state: "sending" | "sent" | "failed";
   /** Each tap prints anew, also when the last window never closed. */
   readonly turn: number;
 }
 
 /**
- * Prints one pallet's sticker again. Put `sheet` anywhere on the page. A
- * browser does not say whether paper came out, so it is only ever "sent".
+ * Prints one pallet's sticker again, or those of several one after another.
+ * Put `sheet` anywhere on the page. A browser does not say whether paper came
+ * out, so it is only ever "sent".
  */
 export function useStickerPrint(warehouseId: string) {
   const [asked, setAsked] = useState<StickerAsked | null>(null);
@@ -31,7 +34,7 @@ export function useStickerPrint(warehouseId: string) {
         <StickerFetch
           key={asked.turn}
           warehouseId={warehouseId}
-          palletId={asked.palletId}
+          palletIds={asked.palletIds}
           onSent={end("sent")}
           onFail={end("failed")}
         />
@@ -40,9 +43,10 @@ export function useStickerPrint(warehouseId: string) {
   return {
     asked,
     sheet,
-    print: (palletId: string) =>
+    print: (palletId: string, ...others: readonly string[]) =>
       setAsked((last) => ({
         palletId,
+        palletIds: [palletId, ...others],
         state: "sending",
         turn: (last?.turn ?? 0) + 1,
       })),

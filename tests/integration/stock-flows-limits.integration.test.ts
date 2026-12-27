@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
+import { MAX_SHEETS } from "../../convex/model/stock/oldSheets";
 import { MAX_JOBS } from "../../convex/model/stock/palletParts";
 import * as counts from "../../convex/stock/counts";
 import * as dayChecks from "../../convex/stock/dayChecks";
@@ -9,6 +10,8 @@ import { MAX_ANSWER } from "../../convex/stock/dayChecksOffer";
 import * as deliveries from "../../convex/stock/deliveries";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
+import * as jobsFromSheets from "../../convex/stock/jobsFromSheets";
+import * as jobs from "../../convex/stock/jobs";
 import * as loads from "../../convex/stock/loads";
 import * as lots from "../../convex/stock/lots";
 import * as moves from "../../convex/stock/moves";
@@ -16,6 +19,7 @@ import { MAX_PALLETS } from "../../convex/stock/shared";
 import * as shipments from "../../convex/stock/shipments";
 import * as transfers from "../../convex/stock/transfers";
 import type * as tenantWorld from "../fixtures/convex-tenant-world";
+import { oldSheetsWorld } from "../fixtures/old-sheets";
 import { insertPackJob } from "../fixtures/pack-jobs";
 import {
   call,
@@ -417,7 +421,7 @@ it.each([
   120_000,
 );
 
-it("keeps the first time of a job that has more old lines than one change looks at", async () => {
+it("finds the first time of a job among more undone pallets than one change looks at", async () => {
   const world = await createStockWorld();
   const { buildingId, warehouseId, products } = world;
   const jobId = await insertPackJob(world, "FO-1", {
@@ -444,7 +448,87 @@ it("keeps the first time of a job that has more old lines than one change looks 
   await done(world, handling.takeOut, {
     ...{ buildingId, palletIds: [pallets[0]], reason: "LOST" },
   });
-  expect(await world.get(jobId)).toMatchObject({ here: 100, firstPackedAt: 1 });
+  expect(await world.get(jobId)).toMatchObject({
+    ...{ here: 100, firstPackedAt: 1_102 },
+  });
+}, 60_000);
+
+it("finds the first time of each job, however many lost pallets the others have", async () => {
+  const world = await createStockWorld();
+  const { buildingId, warehouseId, orgA } = world;
+  const packed: PalletId[] = [];
+  for (let i = 0; i < MOST; i++) packed.push(await world.pallet({ days: i }));
+  await packForJobs(world, packed, MAX_JOBS);
+  const [lost, next] = [
+    await world.pallet({ pieces: 100 }),
+    await world.pallet({ pieces: 100 }),
+  ];
+  await world.t.run(async (ctx) => {
+    for (const { _id } of await ctx.db.query("stockPalletLines").collect())
+      await ctx.db.patch(_id, { packedAt: 1 });
+    for (const { _id: jobId, here } of await ctx.db
+      .query("stockPackJobs")
+      .collect()) {
+      const line = { orgId: orgA, warehouseId, jobId, left: 0 };
+      // More of these than one change reads, over all of its jobs.
+      for (let no = 2; no < 8; no++)
+        await ctx.db.insert("stockPalletLines", {
+          ...{ ...line, palletId: lost, no, pieces: 0, here: false },
+        });
+      await ctx.db.insert("stockPalletLines", {
+        ...{ ...line, palletId: next, no: 9, pieces: 10, here: true },
+        packedAt: 777,
+      });
+      await ctx.db.patch(jobId, { lastNo: 9, here: here + 10, palletsHere: 2 });
+    }
+  });
+  await done(world, handling.takeOut, {
+    ...{ buildingId, palletIds: packed, reason: "LOST" },
+  });
+  const times = (await world.rows("stockPackJobs")).map(
+    ({ firstPackedAt }) => firstPackedAt,
+  );
+  expect(times).toHaveLength(MOST * MAX_JOBS);
+  expect(new Set(times)).toEqual(new Set([777]));
+}, 60_000);
+
+it("gives a job with more than 1,000 pallets another customer, also with one that shares some", async () => {
+  const world = await createStockWorld();
+  const { warehouseId, products, orgA } = world;
+  const job = (number: string, more: object = {}) =>
+    insertPackJob(world, number, { productId: products.film, ...more });
+  const large = await job("FO-1", { ordered: 200_000, lastNo: 1_001 });
+  const { customerId } = (await world.get(large))!;
+  const small = await job("FO-2", { customerId, lastNo: 1_001 });
+  const { customerId: right } = (await world.get(await job("FO-3")))!;
+  const palletId = await world.pallet({ pieces: 100 });
+  const line = { orgId: orgA, warehouseId, left: 0, pieces: 50, here: true };
+  await world.t.run(async (ctx) => {
+    await ctx.db.patch(palletId, {
+      ofJob: true,
+      jobs: [large, small].map((jobId) => ({ jobId, pieces: 50 })),
+    });
+    for (let no = 1; no <= 1_001; no++)
+      await ctx.db.insert("stockPalletLines", {
+        ...{ ...line, palletId, jobId: large, no },
+      });
+  });
+  const change = async (more: object = {}) =>
+    ask(world, jobs.change, {
+      ...{ jobId: large, customerId: right, ...more },
+      rev: (await world.get(large))!.updatedAt,
+    });
+  expect(await change()).toMatchObject({ value: { written: true } });
+  expect((await world.get(large))!.customerId).toBe(right);
+  // As many as that on shared pallets are too many to look at.
+  await world.t.run(async (ctx) => {
+    await ctx.db.patch(large, { customerId });
+    for (const { _id } of await ctx.db.query("stockPalletLines").collect())
+      await ctx.db.patch(_id, { shares: true });
+  });
+  expect(await change({ together: [small] })).toMatchObject({
+    value: { written: false, error: { code: "JOBS_SHARE_TOO_MUCH" } },
+  });
 }, 60_000);
 
 it("takes a truck back of which every job had a part on an earlier one", async () => {
@@ -654,6 +738,68 @@ it("answers the evening question for as much as it offers", async () => {
   expect(await world.rows("stockDayChecks")).toEqual([]);
   vi.useRealTimers();
 }, 120_000);
+
+it("makes pallets of as many old sheets, and gives them all back", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const world = await oldSheetsWorld();
+  const spots = await spotsLikeA01(world, MAX_SHEETS);
+  const first = await world.sheet({ days: 60 });
+  // Each stands somewhere else, was scanned at another time, names the
+  // customer and the product in its own way, and has a long text from its
+  // photo.
+  await world.t.run(async (ctx) => {
+    const {
+      _id: _a,
+      _creationTime: _b,
+      ...linked
+    } = (await ctx.db.get(first))!;
+    const { customerId: _c, customerLinkSource: _d, ...sheet } = linked;
+    for (let i = 1; i < MAX_SHEETS; i++)
+      await ctx.db.insert("finishedGoodsJobScans", {
+        ...sheet,
+        ...spots[i]!,
+        createdAt: sheet.createdAt + i * DAY,
+        customer: `Siam Print ${i}`,
+        partName: `Film roll ${i}`,
+        customerReviewPending: true,
+        aiRaw: "x".repeat(4_000),
+      });
+  });
+  const more = { ordered: MAX_SHEETS * 1_000 };
+  const args = { ...(await world.args("FO-1", more)), requestId: "all" };
+  expect(args.sheets).toHaveLength(MAX_SHEETS);
+  const one = expectAllowed(
+    await call(world, jobsFromSheets.convert, {
+      warehouseId: world.warehouseId,
+      ...args,
+    }),
+  ) as { written: boolean; historyId: string; palletIds: string[] };
+  expect(one).toMatchObject({ written: true });
+  expect(one.palletIds).toHaveLength(MAX_SHEETS);
+  const voided = async () =>
+    (await world.rows("finishedGoodsJobScans")).filter((row) => row.voided);
+  expect(await voided()).toHaveLength(MAX_SHEETS);
+  // The page that prints their stickers reads all of them at once.
+  expect((await world.seen())!.job!.pallets).toHaveLength(MAX_SHEETS);
+
+  vi.setSystemTime(Date.now() + 60_000);
+  await done(world, history.undo, { historyId: one.historyId });
+  expect(await voided()).toEqual([]);
+
+  // With one more nobody takes some of them: that is for the office.
+  const extra = await world.sheet();
+  const page = (await world.seen())!;
+  expect(page).toMatchObject({ count: MAX_SHEETS + 1, sheets: [] });
+  const answer = await ask(world, jobsFromSheets.convert, {
+    ...args,
+    sheets: [...args.sheets, { id: extra, version: 1 }],
+    requestId: "too many",
+  });
+  expect(expectAllowed(answer)).toMatchObject({
+    error: { code: "TOO_MANY_SHEETS", values: { most: MAX_SHEETS } },
+  });
+  expect(await voided()).toEqual([]);
+});
 
 it("lists what one building has, however much is due first in another", async () => {
   const world = await createStockWorld();

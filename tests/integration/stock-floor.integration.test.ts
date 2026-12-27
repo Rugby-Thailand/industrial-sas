@@ -373,17 +373,29 @@ describe("one scan", () => {
       await ctx.db.patch(job!._id, { productBarcode: "Abc-123x" });
     });
     expect(await seen("A01")).toEqual({ kind: "shelf", place: "A01" });
-    expect(await seen("fo-1")).toEqual({ kind: "sheet", number: "FO-1" });
+    expect(await seen("fo-1")).toEqual({
+      kind: "sheet",
+      number: "FO-1",
+      // It is on pallets already.
+      onPaper: false,
+    });
     expect(await seen("69/120044")).toEqual({
       kind: "sheet",
       number: "69/120044",
+      onPaper: true,
     });
     expect(await seen("FO77001")).toEqual({
       kind: "sheet",
       number: "fo 77 001",
+      onPaper: true,
     });
     // Thai digits, wherever they are in the text.
-    expect(await seen("FO-๑")).toEqual({ kind: "sheet", number: "FO-1" });
+    expect(await seen("FO-๑")).toEqual({
+      kind: "sheet",
+      number: "FO-1",
+      // It is on pallets already.
+      onPaper: false,
+    });
     expect(await seen("film")).toEqual({ kind: "product", name: "Film roll" });
     expect(await seen("ABC-123X")).toEqual({
       kind: "product",

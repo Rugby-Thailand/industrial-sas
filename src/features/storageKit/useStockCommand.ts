@@ -36,6 +36,8 @@ export interface StockDone {
   readonly historyId?: string | undefined;
   /** The revision after this change. Only jobs on pallets have it. */
   readonly rev?: number | undefined;
+  /** Of the settings after this change. Only saving them has it. */
+  readonly version?: number | undefined;
   /** What left, for its delivery note. Only a shipment that was sent has it. */
   readonly dispatchId?: string | undefined;
   /** New pallets that wait for a place, after goods came in. */

@@ -404,6 +404,10 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     customerName: "Siam Print",
     productCode: "PART-1",
   })),
+  example("stock/jobsFromSheets:sheets", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    number: "FO-1",
+  })),
   example("stock/packing:stickers", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     palletIds: [w.palletId],

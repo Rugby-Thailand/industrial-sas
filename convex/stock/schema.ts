@@ -105,8 +105,8 @@ export const historyKind = v.union(
   v.literal("PLANNED"),
   v.literal("SETTINGS"),
 );
-/** What was ordered, and what it became as "this was the last pallet". */
-const endedJobFields = v.object({
+/** What a change made of the order of a job, and what it was before. */
+const orderChange = v.object({
   jobId: v.id("stockPackJobs"),
   ordered: v.number(),
   orderedFirst: v.optional(v.number()),
@@ -493,18 +493,25 @@ export const stockTables = {
       /** Pieces that left from this pallet. */
       left: v.number(),
       /**
-       * When the last of those left, and when the pallet was packed while any
-       * of these pieces count. Lines from before `jobTimes` do not have them.
+       * When the last of those left, and when the first of these pieces were
+       * packed while any of them count. Lines from before `jobTimes` do not
+       * have them.
        */
       leftAt: v.optional(v.number()),
       packedAt: v.optional(v.number()),
+      /** Other jobs have pieces on the pallet too, or left with it. */
+      shares: v.optional(v.literal(true)),
       /** The pallet is in stock. */
       here: v.boolean(),
     }),
   )
     .index("by_orgId_palletId", byOrg("palletId"))
-    .index("by_orgId_jobId_leftAt", byOrg("jobId", "leftAt"))
-    .index("by_orgId_jobId_packedAt", byOrg("jobId", "packedAt"))
+    .index("by_orgId_jobId_leftAt_left", byOrg("jobId", "leftAt", "left"))
+    .index(
+      "by_orgId_jobId_packedAt_here_left",
+      byOrg("jobId", "packedAt", "here", "left"),
+    )
+    .index("by_orgId_jobId_shares", byOrg("jobId", "shares"))
     .index("by_orgId_jobId_no", byOrg("jobId", "no"))
     .index("by_orgId_jobId_here_no", byOrg("jobId", "here", "no")),
 
@@ -712,8 +719,16 @@ export const stockTables = {
       locationIds: v.array(v.id("locations")),
       /** Absent: too much was changed to undo it here. */
       undoId: v.optional(v.id("stockHistoryUndo")),
-      /** The job that was done with it, as it was before. */
-      endedJob: v.optional(endedJobFields),
+      /** The job that was done with it: "this was the last pallet". */
+      endedJob: v.optional(orderChange),
+      /** Jobs that were done with fewer, until their pieces came off again. */
+      openedJobs: v.optional(v.array(orderChange)),
+      /**
+       * The job that was made of its old paper sheets with this. Sheets in
+       * more than one building have an entry in the book of each, and Undo of
+       * one takes all of them back.
+       */
+      fromSheets: v.optional(v.id("stockPackJobs")),
       undoneAt: v.optional(v.number()),
       undoneByUserId: v.optional(v.id("users")),
     }),
@@ -749,7 +764,7 @@ export const stockTables = {
       day: v.string(),
       productId: v.id("finishedGoodsProducts"),
       kind: historyKind,
-      /** Losses keep their reason. */
+      /** Losses keep their reason. `ON_PALLET`: made of old sheets. */
       reason: v.string(),
       pallets: v.number(),
       pieces: v.number(),

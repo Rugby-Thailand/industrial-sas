@@ -7,6 +7,7 @@ import * as handling from "./handling";
 import * as history from "./history";
 import * as importing from "./importing";
 import * as jobs from "./jobs";
+import * as jobsFromSheets from "./jobsFromSheets";
 import * as loads from "./loads";
 import * as moves from "./moves";
 import * as packing from "./packing";
@@ -28,6 +29,7 @@ export const stockFunctions = {
   history,
   importing,
   jobs,
+  jobsFromSheets,
   loads,
   moves,
   packing,

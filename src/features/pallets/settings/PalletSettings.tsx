@@ -17,7 +17,6 @@ import {
 import { ROUTES } from "@/lib/navigation";
 import {
   BUILT,
-  offersPresets,
   presetOf,
   type Flow,
   type FlowRule,
@@ -126,7 +125,7 @@ function Overview({ warehouseId }: { readonly warehouseId: string }) {
 export function useStepsNow(built: readonly FlowRule[] = BUILT) {
   const t = useTranslations("PalletsOffice.steps");
   return (flow: Flow) =>
-    offersPresets(built)
-      ? t(`presets.${presetOf(flow, built) ?? "own"}`)
-      : t(`states.${flow[built[0]!]}`);
+    built.length === 1
+      ? t(`states.${flow[built[0]!]}`)
+      : t(`presets.${presetOf(flow, built) ?? "own"}`);
 }

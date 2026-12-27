@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
 import {
   BUILT,
+  changedRules,
   FLOW_RULES,
+  flowRules,
   PRESET_IDS,
   PRESETS,
   presetChoice,
@@ -44,6 +46,7 @@ async function flowWorld() {
       await call(world, settings.get, { warehouseId }),
     ) as unknown as {
       rules: { flow: Flow; scanLabels: boolean };
+      chosen: Flow;
       version: number;
     };
   const save = (set: object, more: object = {}) =>
@@ -173,20 +176,22 @@ describe("choosing the steps", () => {
     const { read, save } = await flowWorld();
     for (const preset of [...PRESET_IDS].reverse()) {
       await save({ flow: PRESETS[preset] });
-      expect((await read()).rules.flow).toEqual(PRESETS[preset]);
+      // As far as its steps are built.
+      expect((await read()).rules.flow).toEqual(
+        flowRules({ flow: presetChoice(preset) }),
+      );
     }
     expect(Object.keys(PRESETS.all)).toHaveLength(FLOW_RULES.length);
   });
 
   it("changes only what is built when the page takes a set", async () => {
     const { saved, row } = await flowWorld();
-    await saved({ flow: presetChoice("careful", BUILT) });
-    // Counting already was "can skip", so nothing is written about it.
-    expect((await row())?.flow).toEqual({
-      store: "must",
-      label: "must",
-      scan: "must",
-    });
+    const set = presetChoice("careful");
+    await saved({ flow: set });
+    // What already was so, such as counting, is not written.
+    expect((await row())?.flow).toEqual(
+      Object.fromEntries(changedRules(null, set).map((id) => [id, set[id]])),
+    );
   });
 
   it("switches a rule off under a step that is off", async () => {
@@ -230,6 +235,81 @@ describe("choosing the steps", () => {
       code: "SETTINGS_CHANGED_MEANWHILE",
     });
     expect((await read()).rules.flow.scan).toBe("must");
+  });
+});
+
+describe("what a save takes", () => {
+  it("ignores the old switch that an open page still sends", async () => {
+    const { read, oldRow, save, saved, row } = await flowWorld();
+    await oldRow(true);
+    expect(
+      (expectAllowed(await save({ scanLabels: false })) as Values).error,
+    ).toMatchObject({ code: "NOTHING_CHANGED" });
+    await saved({ scanLabels: false, countEveryDays: 7 });
+    expect(await row()).toMatchObject({
+      scanLabels: true,
+      countEveryDays: 7,
+    });
+    expect((await read()).rules.flow.scan).toBe("must");
+  });
+
+  const unbuilt = FLOW_RULES.find(({ id }) => !BUILT.includes(id))?.id;
+
+  it.skipIf(!unbuilt)("ignores a step that is not built", async () => {
+    const { save, saved, row } = await flowWorld();
+    expect(
+      (expectAllowed(await save({ flow: { [unbuilt!]: "must" } })) as Values)
+        .error,
+    ).toMatchObject({ code: "NOTHING_CHANGED" });
+    expect(await row()).toBeUndefined();
+    await saved({ flow: { [unbuilt!]: "must", scan: "must" } });
+    expect((await row())?.flow).toEqual({ scan: "must" });
+  });
+
+  it("gives what was chosen under a step that is off", async () => {
+    const { read, saved } = await flowWorld();
+    await saved({ flow: { store: "off", label: "must" } });
+    const { rules, chosen } = await read();
+    expect(rules.flow.label).toBe("off");
+    expect(chosen).toMatchObject({ store: "off", label: "must" });
+  });
+
+  it("answers with the version that the next change starts from", async () => {
+    const { read, save } = await flowWorld();
+    for (const set of [
+      { flow: { scan: "must" } },
+      { flow: { scan: "off" } },
+      { fullPercent: 70 },
+    ]) {
+      const answer = expectAllowed(await save(set)) as Values;
+      expect(answer.version).toBe((await read()).version);
+    }
+  });
+});
+
+describe("the history", () => {
+  it("names the one step, or counts several, and keeps other texts", async () => {
+    const { saved, world } = await flowWorld();
+    const said = async (set: object) => {
+      const id = await saved(set);
+      const rows = await world.rows("stockHistory");
+      return rows.find((entry) => entry._id === id)!.text;
+    };
+    expect(await said({ flow: { scan: "must" } })).toEqual({
+      key: "counts.step",
+      values: { rule: "scan", state: "must" },
+    });
+    expect(
+      await said({ flow: { scan: "off", count: "must", label: "off" } }),
+    ).toEqual({ key: "counts.steps", values: { changed: 3 } });
+    expect(await said({ flow: { scan: "must" }, countEveryDays: 7 })).toEqual({
+      key: "counts.settings",
+      values: { changed: 2 },
+    });
+    expect(await said({ countEveryDays: 9 })).toEqual({
+      key: "counts.settings",
+      values: { changed: 1 },
+    });
   });
 });
 

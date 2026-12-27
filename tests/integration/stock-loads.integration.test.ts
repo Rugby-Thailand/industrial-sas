@@ -486,7 +486,7 @@ describe("What does not go", () => {
 
   it("wants every sticker read when the building asks for it", async () => {
     const { s, put, leave, done, goes } = await truckWorld();
-    await done(settings.save, { set: { scanLabels: true } });
+    await done(settings.save, { set: { flow: { scan: "must" } } });
     const truck = await put([s[0]!, s[1]!]);
     expect(expectAllowed(await leave(truck))).toMatchObject({
       error: { code: "SCAN_THE_TRUCK", values: { pallets: 2 } },

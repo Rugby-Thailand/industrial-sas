@@ -25,6 +25,7 @@ import { palletCount } from "../model/stock/receiving";
 import { stockCommand, type StockChange } from "./command";
 import { piecesOk } from "./handlingPallets";
 import { jobOf, jobReader, signedCustomerReader } from "./jobsReading";
+import { goWithJob } from "./jobsTogether";
 import { peopleReader } from "./people";
 import {
   MAX_PIECES,
@@ -129,11 +130,13 @@ export const get = queryWithOrg({
  * The first thing that is wrong with a job, or null. What `was` already has
  * is not checked again: a customer may have been archived since.
  */
-async function jobProblem(
+export async function jobProblem(
   ctx: TenantFunctionContext,
   warehouseId: string,
   job: JobFields,
   was?: Job,
+  /** Its paper sheets are void with this change, so they are not in the way. */
+  sheetsToo = false,
 ): Promise<StockRefusal | null> {
   const key = numberKey(job.number);
   if (!key) return refused("JOB_NUMBER_NEEDED", undefined, "number");
@@ -150,7 +153,9 @@ async function jobProblem(
         { number: same.number, jobId: same._id },
         "number",
       );
-    const sheets = await sheetsInStock(ctx.tenantDb, warehouseId, job.number);
+    const sheets = sheetsToo
+      ? "NONE"
+      : await sheetsInStock(ctx.tenantDb, warehouseId, job.number);
     if (sheets !== "NONE")
       return refused(
         sheets === "HERE" ? "JOB_HAS_SHEETS" : "JOB_SHEETS_NOT_READY",
@@ -199,7 +204,7 @@ async function jobProblem(
 }
 
 /** A day that has passed is fine: a late job can be added too. */
-function dayOk(ctx: TenantFunctionContext, day: string) {
+export function dayOk(ctx: TenantFunctionContext, day: string) {
   const today = dayOf(ctx);
   return (
     isIsoDate(day) &&
@@ -242,13 +247,20 @@ export const create = mutationWithOrg({
     ),
 });
 
-async function insertJob(
+export async function insertJob(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   job: JobFields,
   more: Pick<Job, "source"> &
     Partial<
-      Pick<Job, "productText" | "photoAssetId" | "madeOn" | "productBarcode">
+      Pick<
+        Job,
+        | "orderedFirst"
+        | "productText"
+        | "photoAssetId"
+        | "madeOn"
+        | "productBarcode"
+      >
     >,
 ) {
   const now = Date.now();
@@ -449,6 +461,11 @@ export const change = mutationWithOrg({
     ordered: v.optional(jobFields.ordered),
     perPallet: v.optional(jobFields.perPallet),
     deliveryOn: v.optional(jobFields.deliveryOn),
+    /**
+     * Jobs that get the new customer too, because they share a pallet: those
+     * that `JOB_SHARES_A_PALLET` named. Undo names them again.
+     */
+    together: v.optional(v.array(v.id("stockPackJobs"))),
   },
   returns: v.any(),
   permissionCode: CODE.stock.planWork,
@@ -471,12 +488,20 @@ export const change = mutationWithOrg({
           FIXED_ONCE_PACKED.find((field) => job[field] !== was[field]);
         if (fixed)
           return refused("JOB_IS_PACKED", { number: was.number }, fixed);
-        const problem =
-          (await jobProblem(inner, args.warehouseId, job, was)) ??
-          (job.customerId === was.customerId
-            ? null
-            : await sharesPallet(inner, was));
+        const problem = await jobProblem(inner, args.warehouseId, job, was);
         if (problem) return problem;
+        const { customerId } = job;
+        const others =
+          customerId === was.customerId
+            ? []
+            : await goWithJob(inner, was, args.together);
+        if ("written" in others) return others;
+        for (const other of others)
+          await inner.tenantDb.patch("stockPackJobs", other._id, {
+            customerId,
+            updatedAt: Math.max(now, other.updatedAt + 1),
+            updatedByUserId: inner.tenant.actor._id,
+          });
         const fewer = job.ordered < (was.orderedFirst ?? 0);
         const { status, closedAt, closedBecause } = stateOf(
           { ...was, ordered: job.ordered },
@@ -493,34 +518,6 @@ export const change = mutationWithOrg({
       }),
     ),
 });
-
-/** A pallet goes to one customer, so jobs that share one keep theirs. */
-async function sharesPallet(ctx: TenantFunctionContext, job: Job) {
-  if (!job.lastNo) return null;
-  const lines = await ctx.tenantDb
-    .byIndex<Doc<"stockPalletLines">>("stockPalletLines", "by_orgId_jobId_no", [
-      { field: "jobId", value: job._id },
-    ])
-    .all(2 * MAX_JOB_PALLETS);
-  const pallets = await Promise.all(
-    lines.map(({ palletId }) =>
-      ctx.tenantDb.getX<Doc<"finishedGoodsPallets">>(
-        "finishedGoodsPallets",
-        palletId,
-      ),
-    ),
-  );
-  const pallet = pallets.find(
-    ({ jobs, retirementKind }) => jobs && retirementKind !== "UNDONE",
-  );
-  return pallet
-    ? refused(
-        "JOB_SHARES_A_PALLET",
-        { number: job.number, pallet: pallet.code },
-        "customerId",
-      )
-    : null;
-}
 
 /** Done, no more to make. With nothing packed the job is cancelled. */
 export const finish = mutationWithOrg({

@@ -29,7 +29,7 @@ const codes = new Set(
       .flatMap((name) =>
         [
           ...readFileSync(`${folder}/${name}`, "utf8").matchAll(
-            /\brefused\(\s*"([A-Z_]+)"/g,
+            /\b(?:refused|rollBack)\(\s*"([A-Z_]+)"/g,
           ),
         ].map(([, code]) => code!),
       ),
@@ -44,5 +44,15 @@ describe("refusals of the stock functions", () => {
       TEXTS[locale].flatMap((errors) => Object.keys(errors)),
     );
     expect([...codes].filter((code) => !known.has(code)).sort()).toEqual([]);
+  });
+
+  // Somebody who counts a pallet again types all of it, so "300 more" is wrong.
+  it("say how many of a job a pallet can have, not how many more", () => {
+    const { JOB_NEEDS_FEWER: thai } = thFlows.StockFlows.errors;
+    expect(thai).toContain("ใส่ได้ไม่เกิน {pieces, number}");
+    expect(thai).not.toContain("อีก");
+    const { JOB_NEEDS_FEWER: english } = enFlows.StockFlows.errors;
+    expect(english).toContain("at most {pieces, number}");
+    expect(english).not.toContain("more");
   });
 });

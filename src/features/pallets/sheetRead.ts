@@ -47,8 +47,8 @@ const amount = (text: string | undefined) => {
 };
 
 /** The one product that the codes or the name are exactly. Two are none. */
-function productOf(
-  values: SheetValues,
+export function productOf(
+  values: Pick<SheetValues, "productBarcodeText" | "partName">,
   byPartNumber: readonly string[],
   products: ReadonlyMap<string, BoardProduct>,
 ) {

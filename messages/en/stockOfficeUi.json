@@ -125,6 +125,7 @@
       "weekFrom": "Week from {date}",
       "cameIn": "Came in",
       "wentOut": "Went out",
+      "fromSheets": "{amount} of what came in were old sheets that became pallets, not new goods.",
       "lasting": "Stock lasts",
       "lastingHelp": "Worked out from what left in the last eight weeks.",
       "here": "{amount} here",

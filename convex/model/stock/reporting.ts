@@ -5,6 +5,7 @@
 import { addDays, dayNumber, type IsoDate } from "../hr/calendar";
 import type { BoardPlace, PlaceSettings } from "./board";
 import { roomIn } from "./fit";
+import { ON_PALLET } from "./oldSheets";
 import { lastsDays, USE_DAYS, USE_KINDS } from "./ordering";
 import { roundPieces } from "./shipping";
 
@@ -121,6 +122,17 @@ export function weeksOf(rows: readonly DayRow[], today: IsoDate) {
   }
   return weeks;
 }
+
+/**
+ * Pieces of what came in that were here before, on old sheets that became
+ * pallets in these days.
+ */
+export const fromSheetsOf = (rows: readonly DayRow[]) =>
+  roundPieces(
+    rows
+      .filter(({ kind, reason }) => CAME_IN.has(kind) && reason === ON_PALLET)
+      .reduce((sum, { pieces }) => sum + pieces, 0),
+  );
 
 /** Pieces a day that leave, by product. */
 export function dailyUse(rows: readonly DayRow[], today: IsoDate) {

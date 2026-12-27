@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  BUILT,
   changedRules,
+  chosenFlow,
   FLOW_RULES,
   flowRules,
+  knownChoice,
   offersPresets,
   PRESET_IDS,
   presetChoice,
@@ -66,21 +67,29 @@ describe("the rules of the floor", () => {
     }
     expect(PRESETS.simple).toEqual(flowRules(null));
     expect(presetOf({ ...PRESETS.simple, count: "must" }, ALL)).toBeUndefined();
-    expect(presetChoice("careful")).toEqual({
-      next: "skip",
+    expect(presetChoice("careful", ["store", "height"])).toEqual({
       store: "must",
-      label: "must",
-      count: "skip",
-      scan: "must",
+      height: "skip",
     });
   });
 
   it("offers the sets only when what is built tells them apart", () => {
-    expect(offersPresets()).toBe(true);
     expect(offersPresets(["scan"])).toBe(false);
     expect(offersPresets(["scan", "next"])).toBe(true);
     expect(offersPresets(["scan", "store", "label", "count"])).toBe(true);
-    expect(BUILT).toEqual(["next", "store", "label", "count", "scan"]);
+  });
+
+  it("takes a value it does not know as not chosen", () => {
+    // What a newer version stored, read after going back to this one.
+    const flow = { scan: "twice", label: "later", count: "must" } as never;
+    expect(flowRules({ scanLabels: true, flow })).toMatchObject({
+      scan: "must",
+      label: "must",
+      count: "must",
+    });
+    expect(flowRules({ flow }).scan).toBe("skip");
+    expect(chosenFlow({ flow }).label).toBe("skip");
+    expect(knownChoice(flow)).toEqual({ count: "must" });
   });
 
   it("counts only the rules that a choice changes", () => {

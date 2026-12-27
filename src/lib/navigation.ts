@@ -89,6 +89,7 @@ export const ROUTES = Object.freeze({
   palletSettings: "/storage-map/settings",
   palletStepSettings: "/storage-map/settings/steps",
   palletEvening: "/storage-map/evening",
+  palletSheets: "/storage-map/sheets",
   palletTruckSettings: "/storage-map/settings/trucks",
   palletSignSettings: "/storage-map/settings/signs",
   palletStickerSettings: "/storage-map/settings/sticker",
