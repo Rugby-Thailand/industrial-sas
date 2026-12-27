@@ -157,6 +157,8 @@ export function useLoading({
   const closed = () => {
     const asked = wish;
     asking.current = undefined;
+    // Back without an answer is one too: from here on a scan may follow.
+    answer.current ??= [];
     // Back is still under way: a write now would look like unsaved work that
     // Back leaves behind. It has arrived once this task is over.
     setTimeout(() => {
@@ -409,8 +411,10 @@ export function useLoading({
       setWishes((now) => [...now, ...next]);
     },
     scan(code: string) {
-      // Who is asked something looks at the screen first.
-      if (stage || isAgain(code, performance.now())) return;
+      // Who is asked something looks at the screen first. Once that has its
+      // answer, a scan waits until the question is gone, and is not lost.
+      const asked = stage !== null && answer.current === null;
+      if (asked || isAgain(code, performance.now())) return;
       setSaid(null);
       setWishes((now) => [...now, { do: "scan", code }]);
     },
