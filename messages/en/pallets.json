@@ -585,6 +585,8 @@
       "keepOpen": "Keep this page open. {count, plural, one {It goes out by itself} other {They go out by themselves}} when the signal is back.",
       "isKept": "Kept: {pallet}",
       "already": "{pallet} is kept already",
+      "onItsWay": "{pallet} is on its way to {spot}. Once it is sent, scan the new spot again.",
+      "scanAgain": "{pallet} is in {spot} now. Scan the new spot again.",
       "full": "This phone has no room, so it is not kept. Do it again when there is a signal.",
       "needsSignal": "This needs a signal",
       "isSent": "It is being sent. Take it off in a moment.",
