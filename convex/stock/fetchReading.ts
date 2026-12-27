@@ -41,6 +41,12 @@ const MAX_ROW = 100;
 const MAX_TRUCKS = 30;
 /** Listed to fetch at once. The rest follows as these are done. */
 const MAX_LISTED = 60;
+/**
+ * So many of the list are looked at spot by spot, for what stands on them and
+ * in front of them. To open every row for all of them is more than one page
+ * may read, and nobody needs it for the fortieth.
+ */
+const LOOKED_AT = 10;
 /** A report with this reason says that the pallet is not on its spot. */
 export const NOT_THERE = "WRONG_SPOT";
 
@@ -425,11 +431,10 @@ export interface Blocker {
   readonly place: string;
 }
 
-/** What stands on a pallet or in front of it, in the order it is moved. */
-export function blockerReader(ctx: TenantFunctionContext, places: Places) {
+/** The spots that a forklift passes to reach one, each row read once. */
+function frontReader(ctx: TenantFunctionContext) {
   const rows = new Map<string, Promise<readonly Zone[]>>();
-  const rowOf = async (zone: Zone) => {
-    const { buildingId, floorId, rowName } = zone;
+  const rowOf = async ({ buildingId, floorId, rowName }: Zone) => {
     if (rowName === undefined) return [];
     const key = `${floorId}|${rowName}`;
     let row = rows.get(key);
@@ -449,6 +454,26 @@ export function blockerReader(ctx: TenantFunctionContext, places: Places) {
     }
     return row;
   };
+  return async (of: Zone) =>
+    spotsInFront(
+      (await rowOf(of)).map((zone) => ({
+        zone,
+        id: zone._id as string,
+        planOrder: zone.planOrder ?? 0,
+        xMm: zone.xMm,
+        yMm: zone.yMm,
+        widthMm: zone.widthMm,
+        depthMm: zone.depthMm,
+      })),
+      of._id,
+    );
+}
+
+/** What stands on a pallet or in front of it, in the order it is moved. */
+export function blockerReader(
+  places: Places,
+  inFront: ReturnType<typeof frontReader>,
+) {
   const listed = (open: OpenPlace, seats: PlaceState["seats"]) =>
     [...seats]
       // One on a truck does not stand in the way any more.
@@ -474,19 +499,7 @@ export function blockerReader(ctx: TenantFunctionContext, places: Places) {
     const seat = open?.seats.find(({ pallet: { id } }) => id === pallet._id);
     if (!open || !seat) return { place: null, above: [], front: [] };
     const front: Blocker[] = [];
-    const inRow = await rowOf(open.zone);
-    for (const spot of spotsInFront(
-      inRow.map((zone) => ({
-        zone,
-        id: zone._id as string,
-        planOrder: zone.planOrder ?? 0,
-        xMm: zone.xMm,
-        yMm: zone.yMm,
-        widthMm: zone.widthMm,
-        depthMm: zone.depthMm,
-      })),
-      open.zone._id,
-    )) {
+    for (const spot of await inFront(open.zone)) {
       const other = await places.open(spot.zone.locationId);
       if (other) front.push(...listed(other, other.seats));
     }
@@ -539,34 +552,90 @@ export async function inOrder(
       ),
     })),
   );
-  grouped.sort((a, b) => a.group.localeCompare(b.group));
-  const blockers = blockerReader(ctx, places);
-  type Grouped = (typeof grouped)[number];
-  const looked = async (one: Grouped) => ({
-    ...one,
-    ...(await blockers(one.entry.pallet, one.entry.placement)),
-  });
-  type Looked = Awaited<ReturnType<typeof looked>>;
-  const isLooked = (one: Grouped | Looked): one is Looked => "above" in one;
-  const reach = ({ above, front }: Looked) => above.length + front.length;
-  const byReach = (a: Looked, b: Looked) =>
-    reach(a) - reach(b) ||
-    (a.place ?? "").localeCompare(b.place ?? "", "en", { numeric: true }) ||
-    a.entry.pallet.code.localeCompare(b.entry.pallet.code);
-  const head = await Promise.all(grouped.slice(0, MAX_LISTED).map(looked));
-  head.sort((a, b) => a.group.localeCompare(b.group) || byReach(a, b));
-  const door: (Grouped | Looked)[] = [];
-  const straight: (Grouped | Looked)[] = [];
-  for (const one of [...head, ...grouped.slice(MAX_LISTED)])
+  const inFront = frontReader(ctx);
+  /** Where in its row it stands, without opening the spots before it. */
+  const stands = await Promise.all(
+    grouped.map(async (one) => {
+      const { pallet, placement } = one.entry;
+      const zone =
+        pallet.status === "STORED" && placement?.zoneId
+          ? await ctx.tenantDb.get<Zone>("storageZones", placement.zoneId)
+          : null;
+      return {
+        ...one,
+        place: zone?.code ?? null,
+        before: zone ? (await inFront(zone)).length : 0,
+        level: placement && "slot" in placement ? (placement.slot?.l ?? 0) : 0,
+      };
+    }),
+  );
+  const byPlace = (a: string | null, b: string | null) =>
+    (a ?? "").localeCompare(b ?? "", "en", { numeric: true });
+  stands.sort(
+    (a, b) =>
+      a.group.localeCompare(b.group) ||
+      a.before - b.before ||
+      b.level - a.level ||
+      byPlace(a.place, b.place) ||
+      a.entry.pallet.code.localeCompare(b.entry.pallet.code),
+  );
+  const door: typeof stands = [];
+  const straight: typeof stands = [];
+  for (const one of stands)
     ((await take(one.entry.pallet)) ? door : straight).push(one);
   // Without a plan there are no stops, and the order stays.
   straight.sort((a, b) => (b.entry.stop ?? 0) - (a.entry.stop ?? 0));
   const goesOn = new Set(straight.map(({ entry }) => entry.pallet._id));
-  return Promise.all(
-    [...door, ...straight].slice(0, MAX_LISTED).map(async (one) => ({
-      ...(isLooked(one) ? one : await looked(one)),
-      straight: goesOn.has(one.entry.pallet._id),
-    })),
+  const ordered = [...door, ...straight].slice(0, MAX_LISTED);
+
+  const blockers = blockerReader(places, inFront);
+  const looked = new Map<string, Awaited<ReturnType<typeof blockers>>>();
+  const lookAt = (some: typeof ordered) =>
+    Promise.all(
+      some.map(async ({ entry: { pallet, placement } }) =>
+        looked.set(pallet._id, await blockers(pallet, placement)),
+      ),
+    );
+  const first = ordered.slice(0, LOOKED_AT);
+  await lookAt(first);
+  // Those in the way of the first ones: their spots are open already.
+  const inTheWay = new Set(
+    first.flatMap(({ entry }) => {
+      const { above, front } = looked.get(entry.pallet._id)!;
+      return [...above, ...front].map(({ id }) => id as string);
+    }),
+  );
+  await lookAt(
+    ordered.filter(
+      ({ entry: { pallet } }) =>
+        inTheWay.has(pallet._id) && !looked.has(pallet._id),
+    ),
+  );
+  /** Of one stop, the one with the least in the way comes first. */
+  const run = ({ entry, group }: (typeof ordered)[number]) =>
+    `${goesOn.has(entry.pallet._id)}|${group}`;
+  const runs = [...new Set(first.map(run))];
+  const reach = ({ entry }: (typeof ordered)[number]) => {
+    const { above, front } = looked.get(entry.pallet._id)!;
+    return above.length + front.length;
+  };
+  first.sort(
+    (a, b) =>
+      runs.indexOf(run(a)) - runs.indexOf(run(b)) || reach(a) - reach(b),
+  );
+  return [...first, ...ordered.slice(LOOKED_AT)].map(
+    ({ entry, group, place }) => {
+      const seen = looked.get(entry.pallet._id);
+      return {
+        entry,
+        group,
+        place: seen ? seen.place : place,
+        above: seen?.above ?? [],
+        front: seen?.front ?? [],
+        straight: goesOn.has(entry.pallet._id),
+        looked: seen !== undefined,
+      };
+    },
   );
 }
 

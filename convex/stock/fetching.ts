@@ -181,9 +181,10 @@ async function fetchScreen(
     fetched: waits.length + onIt.length,
     total: waits.length + onIt.length + done("fetch").length,
     list: await Promise.all(
-      listed.map(async ({ entry, place, above, front, straight }) => {
+      listed.map(async (one) => {
+        const { entry, place, above, front, straight, looked } = one;
         const { pallet, owner: of, stop } = entry;
-        const other = instead(pallet._id);
+        const other = looked ? instead(pallet._id) : null;
         return {
           id: pallet._id,
           code: pallet.code,
