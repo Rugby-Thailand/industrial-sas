@@ -658,7 +658,7 @@
       "stays": "It stays here",
       "allFetched": "{on, plural, =0 {{wait, plural, one {# waits at the door} other {# wait at the door}}} other {{wait, plural, one {# waits} other {# wait}}, {on, plural, one {# is} other {# are}} on the truck}}",
       "truckWaits": "The truck waits for {count, plural, one {# pallet} other {# pallets}} of a later stop",
-      "truckWaitsDoor": "Put {count, plural, one {the one} other {the # ones}} at the door on first",
+      "truckWaitsDoor": "Put the {count, plural, one {one} other {#}} at the door on first",
       "truckWaitsNotHere": "They are not here or not packed yet",
       "nothing": "Nothing to fetch",
       "coming": "{count, plural, one {# pallet is} other {# pallets are}} not packed yet",
