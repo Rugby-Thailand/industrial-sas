@@ -714,6 +714,8 @@
   "stock/deliveries:orders": "public",
   "stock/deliveries:receive": "public",
   "stock/deliveries:save": "public",
+  "stock/fetching:fetch": "public",
+  "stock/fetching:screen": "public",
   "stock/floor:seen": "public",
   "stock/floor:today": "public",
   "stock/handling:addPallets": "public",

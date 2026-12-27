@@ -432,7 +432,7 @@ async function fetchPallet(
   // It stands at the door already: only for whom it waits is new.
   if (there && open && isStaging(open.place)) {
     await ctx.tenantDb.patch("finishedGoodsPallets", palletId, {
-      ...mark,
+      fetched: mark.fetched,
       ...stamp(ctx),
     });
     return {
@@ -462,7 +462,7 @@ async function fetchPallet(
       : { ...put, answer: { ...put.answer, straight: 1 } };
   }
   await ctx.tenantDb.patch("finishedGoodsPallets", palletId, {
-    ...mark,
+    fetched: mark.fetched,
     ...stamp(ctx),
   });
   // Seated from the row as it is now, so that the mark stays on it.
