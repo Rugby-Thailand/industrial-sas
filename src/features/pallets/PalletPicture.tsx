@@ -57,20 +57,38 @@ export function Box({
   ));
 }
 
+/** Cardboard, and paler for each other job that shares the pallet. */
+export const jobPaint = (index: number) =>
+  `color-mix(in srgb, var(--plan-wood) ${[100, 50, 25, 8][index] ?? 8}%, var(--plan-background))`;
+
+/** Which job each box is of, from the wood up: of every other one at least one. */
+function boxesOf(full: number, others: readonly number[]) {
+  const boxes = (part: number) =>
+    Math.round(Math.min(1, Math.max(0, part)) * ALONG * ACROSS * UP);
+  const above = others.flatMap((part, index) =>
+    Array<number>(Math.max(1, boxes(part))).fill(index + 1),
+  );
+  const own = Math.max(0, boxes(full) - above.length);
+  return [...Array<number>(own).fill(0), ...above];
+}
+
 /** The pallet that is being packed, as full as its number of pieces says. */
 export function PalletPicture({
   full,
+  others = [],
+  job: first = 0,
   place,
 }: {
   /** 1 is a pallet as it was planned. */
   readonly full: number;
+  /** How much of that is of each other job on it. */
+  readonly others?: readonly number[];
+  /** Which job of the pallet it is, when it is not the first one. */
+  readonly job?: number;
   /** Written on the floor beside it. */
   readonly place?: string | undefined;
 }) {
   const [w, d] = [ALONG * BOX.x, ACROSS * BOX.y];
-  const boxes = Math.round(
-    Math.min(1, Math.max(0, full)) * ALONG * ACROSS * UP,
-  );
   const name =
     place && place.length > PLACE.letters
       ? `${place.slice(0, PLACE.letters - 1)}…`
@@ -110,7 +128,7 @@ export function PalletPicture({
         </text>
       ) : null}
       <Box at={[0, 0, 0]} size={[w, d, WOOD]} />
-      {Array.from({ length: boxes }, (_, i) => {
+      {boxesOf(full, others).map((job, i) => {
         const at = i % (ALONG * ACROSS);
         return (
           <Box
@@ -121,6 +139,7 @@ export function PalletPicture({
               WOOD + Math.floor(i / (ALONG * ACROSS)) * BOX.z,
             ]}
             size={[BOX.x, BOX.y, BOX.z]}
+            paint={job + first ? jobPaint(job + first) : undefined}
           />
         );
       })}

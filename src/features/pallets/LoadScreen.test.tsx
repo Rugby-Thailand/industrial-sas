@@ -392,6 +392,46 @@ describe("a customer or a pallet", () => {
     expect(await world.get(h)).toMatchObject({ quantity: 250 });
   });
 
+  it("goes in part of the job that somebody names, when jobs share it", async () => {
+    const { customerId } = (await world.get(siam))!;
+    const later = await newJob("FO-3", "Siam", day(2));
+    await world.t.run((ctx) => ctx.db.patch(later, { customerId }));
+    const shared = expectAllowed(
+      await call(world, packing.full, {
+        warehouseId: world.warehouseId,
+        requestId: "shared",
+        ...{ ...inBuilding(), jobId: siam, pieces: 200 },
+        also: [{ jobId: later, pieces: 100 }],
+      }),
+    ) as { palletIds: PalletId[] };
+    const id = shared.palletIds[0]!;
+    const { container } = show();
+    expect(await picture(id)).toHaveAccessibleName(/FO-1 \+ FO-3/);
+    fireEvent.click(await picture(id));
+    await isOn(id);
+    await new Promise((resolve) => setTimeout(resolve, 620));
+    fireEvent.click(await picture(id));
+    await press("Only some of it goes");
+    expect(await screen.findByText("Which job goes?")).toBeVisible();
+    // Nobody has said it yet, so nothing can go.
+    expect(await button("Only some of it goes")).toBeDisabled();
+    expect((await axe(container)).violations).toEqual([]);
+    fireEvent.click(screen.getByRole("radio", { name: /FO-1/ }));
+    expect(await screen.findByLabelText("Pieces for this truck")).toHaveValue(
+      "200",
+    );
+    fireEvent.click(screen.getByRole("radio", { name: /FO-3/ }));
+    await press("Load 100 pcs");
+    await waitFor(async () =>
+      expect(await picture(id)).toHaveAccessibleName(/100 of 300/),
+    );
+    await leaves(1);
+    await press(/stay here/);
+    await hasLeft();
+    expect(await world.get(later)).toMatchObject({ here: 0, left: 100 });
+    expect(await world.get(siam)).toMatchObject({ here: 1000, left: 0 });
+  });
+
   it("comes off again when somebody says so", async () => {
     show();
     await press(/^Siam/);

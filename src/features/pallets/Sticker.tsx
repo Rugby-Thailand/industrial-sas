@@ -40,7 +40,7 @@ const DOT = 25.4 / 203;
  * The number, the day and the pieces are read from two metres away.
  */
 export function Sticker({
-  pallet: { id, code, pieces, packedAt, product, job, barcode },
+  pallet: { id, code, pieces, packedAt, product, job, shares, barcode },
   timeZone,
   dot,
 }: {
@@ -52,6 +52,8 @@ export function Sticker({
 }) {
   const colour = job?.customer.colour ?? null;
   const company = job?.customer.company ?? null;
+  // Its own job, and so many others whose pieces stand on it as well.
+  const number = `${job?.number}${shares.length > 1 ? ` +${shares.length - 1}` : ""}`;
   const bars = code128(barcode);
   // Whole dots, four at most. Under two no scanner reads them: then the code
   // is only written.
@@ -167,9 +169,9 @@ export function Sticker({
             <div className="flex items-baseline justify-between gap-[3mm]">
               <p
                 className="line-clamp-2 min-w-0 font-bold"
-                style={{ fontSize: fitting(job.number, 5.5, [16, 4.5]) }}
+                style={{ fontSize: fitting(number, 5.5, [16, 4.5]) }}
               >
-                {WORDS.job} {job.number}
+                {WORDS.job} {number}
               </p>
               <p className="shrink-0 text-[5.5mm] font-bold whitespace-nowrap">
                 {WORDS.no} {job.no}

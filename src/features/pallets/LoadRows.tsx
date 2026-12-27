@@ -173,7 +173,8 @@ function OnePallet({
 }) {
   const t = useTranslations("PalletsFloor.load");
   const format = useFormatter();
-  const { code, no, pieces, onPallet, place, state, scanned, product } = pallet;
+  const { code, no, pieces, onPallet, place, state, scanned, product, shares } =
+    pallet;
   const on = state === "on";
   const part = onPallet > 0 ? pieces / onPallet : 1;
   const amount =
@@ -186,6 +187,7 @@ function OnePallet({
   const said = [
     code,
     ...(no === null ? [] : [t("no", { no })]),
+    ...(shares.length ? [shares.map(({ number }) => number).join(" + ")] : []),
     product.name,
     `${amount} ${product.unit}`,
     ...(place ? [place] : []),

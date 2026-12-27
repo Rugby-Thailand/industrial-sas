@@ -149,8 +149,9 @@ function isOver(
 /** Whose pallet it is and what is on it. A refusal only names it. */
 function listed(rows: LoadPage["rows"], code: string) {
   for (const { customer, pallets } of rows)
-    for (const { code: one, no, product } of pallets)
-      if (one === code) return { customer, no, product };
+    for (const { code: one, no, product, shares } of pallets)
+      if (one === code)
+        return { customer, no, product, more: shares.length - 1 };
   return {};
 }
 
@@ -292,8 +293,8 @@ function Filling({
         <TakePart
           pallet={part}
           ready={loading.ready}
-          onLoad={(pieces) =>
-            answer({ do: "put", palletIds: [part.id], pieces })
+          onLoad={(pieces, jobId) =>
+            answer({ do: "put", palletIds: [part.id], pieces, jobId })
           }
         />
       </>

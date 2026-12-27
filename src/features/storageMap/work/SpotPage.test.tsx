@@ -255,8 +255,8 @@ describe("one pallet", () => {
     expect(seen.options).toEqual([{ buildingId: "other" }]);
   });
 
-  it("names the job of a pallet, whose pieces only leave the stock", async () => {
-    const job = { id: "j1", number: "FO-1", no: 3, deliveryOn: "2026-12-28" };
+  it("names the job of a pallet, whose pieces are taken off like others", async () => {
+    const job = { id: "j1", number: "FO-1", no: 3, shares: [] };
     const seen = open({ job });
     expect(
       screen.getByRole("link", { name: "FO-1, pallet 3" }),
@@ -264,11 +264,27 @@ describe("one pallet", () => {
       "href",
       expect.stringContaining("/storage-map/jobs?job=j1"),
     );
-    expect(
-      screen.queryByRole("button", { name: "Take pieces off" }),
-    ).toBeNull();
-    await press("Take pieces out of stock");
-    expect(seen.opened).toEqual([{ at: "pieces", id: "top", tab: "out" }]);
+    await press("Take pieces off");
+    expect(seen.opened).toEqual([{ at: "pieces", id: "top" }]);
+  });
+
+  it("names every job that shares a pallet, with its pieces", () => {
+    const share = (id: string, number: string, no: number, pieces: number) => ({
+      ...{ id, number, no, pieces, deliveryOn: "2026-12-28" },
+    });
+    const shares = [share("j1", "FO-1", 3, 60), share("j2", "FO-2", 1, 40)];
+    open({ job: { ...shares[0]!, shares } });
+    for (const [name, id, pieces] of [
+      ["FO-1, pallet 3", "j1", "60"],
+      ["FO-2, pallet 1", "j2", "40"],
+    ] as const) {
+      const link = screen.getByRole("link", { name });
+      expect(link).toHaveAttribute(
+        "href",
+        expect.stringContaining(`/storage-map/jobs?job=${id}`),
+      );
+      expect(link.closest("li")).toHaveTextContent(pieces);
+    }
   });
 
   it("finds a missing pallet again", async () => {

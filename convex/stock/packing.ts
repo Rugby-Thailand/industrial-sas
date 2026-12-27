@@ -337,15 +337,17 @@ async function undoOf(
     waiting.push(...together);
   }
   // The job would ask for more again, and that is for who may end it.
-  const ends = [...entries.values()].some(({ endedJob }) => endedJob);
-  if (ends && !(await mayEndJobs(ctx))) return null;
+  const ended = [...entries.values()].flatMap(
+    ({ endedJob }) => endedJob?.jobId ?? [],
+  )[0];
+  if (ended && !(await mayEndJobs(ctx))) return null;
   return {
     ids: [...entries.values()]
       .sort((a, b) => b._creationTime - a._creationTime)
       .map(({ _id }) => _id),
     codes: [...codes.values()].sort(),
-    /** Somebody said "the job is done" with one of them. */
-    endedJob: ends,
+    /** The job of which somebody said "it is done" with one of them. */
+    endedJob: ended ?? null,
   };
 }
 
@@ -644,10 +646,13 @@ async function recount(
   const goods = parts.length ? goodsOf(now) : { quantity: pieces };
   if (pieces === was && sameParts(pallet, goods))
     return refused("NOTHING_CHANGED");
+  // What is said of its end is about the job that was said first.
+  const about =
+    args.jobs?.[0]?.jobId ?? now.find((part) => part.pieces > 0)?.jobId;
   let ended: Awaited<ReturnType<typeof endJob>> = null;
   for (const [i, { jobId, pieces: some }] of now.entries()) {
     const had = parts[i]!.pieces;
-    const last = i === 0 ? args.last : undefined;
+    const last = jobId === about ? args.last : undefined;
     if (some <= had && !last) continue;
     const job = await ctx.tenantDb.getX<Job>("stockPackJobs", jobId);
     const others = { ...job, here: roundPieces(job.here - had) };

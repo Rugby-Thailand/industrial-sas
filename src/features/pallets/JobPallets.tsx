@@ -58,6 +58,12 @@ export function JobPallets({
                   )}
                 >
                   {pallet.code}
+                  {/* The jobs that share it with this one. */}
+                  {pallet.others.length ? (
+                    <span className="ml-2 text-xs font-normal text-muted">
+                      + {pallet.others.join(", ")}
+                    </span>
+                  ) : null}
                 </span>
               }
               status={

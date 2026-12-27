@@ -25,6 +25,8 @@ interface Put {
   /** The number that was read. Left out for a tap. */
   readonly scanned?: string;
   readonly pieces?: number;
+  /** Of which job they are, when several share the pallet. */
+  readonly jobId?: string | undefined;
   readonly anyway?: readonly Asked[];
 }
 
@@ -184,7 +186,7 @@ export function useLoading({
   }
 
   function putOn(now: Put) {
-    const { palletIds, scanned, pieces, anyway } = now;
+    const { palletIds, scanned, pieces, jobId, anyway } = now;
     put.run(
       {
         warehouseId,
@@ -193,6 +195,7 @@ export function useLoading({
         palletIds: [...palletIds],
         ...(scanned === undefined ? {} : { scanned: true }),
         ...(pieces === undefined ? {} : { pieces }),
+        ...(jobId === undefined ? {} : { jobId }),
         ...(anyway ? { anyway: [...anyway] } : {}),
       },
       ({ documentId, skipped = 0, left = 0, room }) => {
