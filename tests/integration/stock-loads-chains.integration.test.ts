@@ -329,6 +329,20 @@ describe("Two phones at one truck", () => {
     ]);
   });
 
+  it("open a new one where somebody chose another building since", async () => {
+    const { world, s, put, done } = await truckWorld();
+    const truck = await put([s[0]!]);
+    await done(loads.takeOff, { shipmentId: truck, palletIds: [s[0]] });
+    const there = await world.pallet({ at: ["B01", 0, 0] });
+    const next = await put([there], {
+      ...{ shipmentId: truck, buildingId: world.otherBuildingId },
+    });
+    expect(await world.get(next)).toMatchObject({
+      ...{ number: "S-000002", buildingId: world.otherBuildingId },
+    });
+    expect((await world.get(truck))!.status).toBe("CANCELLED");
+  });
+
   it("open a new one for a truck that was emptied on another day", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.parse("2026-12-28T16:00:00+07:00"));

@@ -162,7 +162,7 @@ export async function followBatches(
     if (quantity) await batchUnitsChanged(ctx, batchId, quantity);
 }
 
-const inStock = (pallet: Pallet | null): pallet is Pallet =>
+export const inStock = (pallet: Pallet | null): pallet is Pallet =>
   pallet !== null &&
   pallet.retiredAt === undefined &&
   pallet.transferId === undefined;

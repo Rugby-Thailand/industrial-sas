@@ -205,7 +205,7 @@
       "lotHere": "{count, plural, one {# pallet} other {# pallets}} in this building",
       "lotAlready": "{count, plural, one {# is on hold already and keeps its reason.} other {# are on hold already and keep their reason.}}",
       "hint": "Stays where it is. It can be moved, but not shipped.",
-      "booked": "{count, plural, one {# is booked to go out and will be taken off the shipment.} other {# are booked to go out and will be taken off the shipment.}}",
+      "booked": "{count, plural, one {# is booked to go out and will not go along.} other {# are booked to go out and will not go along.}}",
       "already": "{count, plural, one {# is on hold already and gets this reason.} other {# are on hold already and get this reason.}}",
       "reason": "Reason",
       "save": "Put {count, plural, other {#}} on hold"

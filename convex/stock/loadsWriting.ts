@@ -74,8 +74,17 @@ export interface PutArgs {
   readonly anyway?: readonly Asked[] | undefined;
 }
 
-const openedToday = (ctx: TenantFunctionContext, { createdAt }: Load) =>
-  dayOf(ctx, createdAt) === dayOf(ctx);
+/**
+ * Two phones fill one truck. When one of them empties it, both go on with that
+ * one, while it is still that day and nobody chose another building.
+ */
+const goesOn = (
+  ctx: TenantFunctionContext,
+  { status, createdAt, buildingId }: Load,
+  args: PutArgs,
+) =>
+  status === "LOADING" ||
+  (dayOf(ctx, createdAt) === dayOf(ctx) && buildingId === args.buildingId);
 const hasLeft = (load: Load) =>
   refused("TRUCK_HAS_LEFT", { number: load.number });
 
@@ -90,12 +99,7 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
     : undefined;
   if (known === null) return refused("LOAD_NOT_FOUND");
   if (known?.status === "SENT") return hasLeft(known);
-  // Two phones fill one truck. When one of them empties it, both go on with
-  // that one, until the day is over.
-  const load =
-    known && (known.status === "LOADING" || openedToday(ctx, known))
-      ? known
-      : undefined;
+  const load = known && goesOn(ctx, known, args) ? known : undefined;
   const buildingId = load?.buildingId ?? args.buildingId;
   const building = await buildingOf(ctx, { warehouseId, buildingId });
   if (building?.status !== "ACTIVE") return refused("BUILDING_NOT_FOUND");

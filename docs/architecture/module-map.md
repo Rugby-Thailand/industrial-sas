@@ -120,8 +120,9 @@ At `/storage-map/load` somebody taps a customer or scans pallets, and the truck 
 
 - `convex/stock/loads.ts` has the functions: `put`, `takeOff`, `leave`, `takeBack`, and `screen`, `open`, `left` to read. The work is in `loadsWriting.ts` and `loadsReading.ts`.
 - Everything about planned shipments reads `PLANNED` rows only, and `plannedShipment` refuses a truck without a plan (`LOAD_IS_OPEN`). A new reader of `stockShipments` or `stockShipmentPallets` has to know which of the two it means: add it to `tests/integration/stock-loads-readers.integration.test.ts`.
-- A hold takes the booking of a pallet away but leaves its `loadedAt`: it is still on the truck. The truck cannot leave until somebody takes it off or the hold ends, which puts it back on (`stoppedOn` and `backOnTruck` in `shipmentsBooking.ts`).
-- `takeBack` is the undo of the change that sent the truck, on the day it left. After that only the map's own undo takes it back.
+- A pallet is on such a truck exactly as long as its row in `stockShipmentPallets` is active and its `shipmentId` names the truck. Three things end that: `takeOff`, the truck leaving, or the pallet leaving the stock. A hold only stops the truck (`stoppedOn` in `shipmentsBooking.ts`), so a pallet can be on hold and booked at the same time. In a plan a hold still ends the booking.
+- Whether the truck is `LOADING` or `CANCELLED` follows from its rows: `openWhileFilled` sets it, and undoing does not record it. A truck that was emptied goes on with the next `put` that names it on the same day in the same building.
+- `takeBack` is the undo of the change that sent the truck, on the day it left. After that only the map's own undo takes it back. Pallets whose lot was put on hold meanwhile come back on hold.
 - The page is an ordered list of what somebody tapped or scanned (`src/features/pallets/useLoading.ts`). One thing is done at a time, a question holds up the rest, and the phone shows each tap at once.
 
 ## Architecture scorecard

@@ -25,7 +25,12 @@ import {
   untouchedSince,
   type Fields,
 } from "../model/stock/undo";
-import { addToDays, followBatches, refuseCountedPlaces } from "./command";
+import {
+  addToDays,
+  followBatches,
+  inStock,
+  refuseCountedPlaces,
+} from "./command";
 import { followJobs, openJobAgain } from "./followJobs";
 import { buildingWith, lotDate } from "./handlingPallets";
 import { lotHeldSince } from "./lotsReading";
@@ -267,7 +272,7 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
     recorded,
     entry,
     pallets.flatMap(({ before, after }) =>
-      !isInStock(before) && isInStock(after) ? [after] : [],
+      !inStock(before) && inStock(after) ? [after] : [],
     ),
   );
   const bookings = changesOf<Booking>(
@@ -316,11 +321,6 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
     undoneByUserId: ctx.tenant.actor._id,
   });
 }
-
-const isInStock = (pallet: Pallet | null) =>
-  pallet !== null &&
-  pallet.retiredAt === undefined &&
-  pallet.transferId === undefined;
 
 /**
  * Goods of a lot that was put on hold while they were away come back on hold.
