@@ -390,6 +390,7 @@ import type * as model_customers_setupAi from "../model/customers/setupAi.js";
 import type * as model_customers_signs from "../model/customers/signs.js";
 import type * as model_dashboard_dataQuality from "../model/dashboard/dataQuality.js";
 import type * as model_dashboard_layout from "../model/dashboard/layout.js";
+import type * as model_dashboard_palletJobs from "../model/dashboard/palletJobs.js";
 import type * as model_dashboard_period from "../model/dashboard/period.js";
 import type * as model_dashboard_settings from "../model/dashboard/settings.js";
 import type * as model_dashboard_spaceInsights from "../model/dashboard/spaceInsights.js";
@@ -996,6 +997,7 @@ declare const fullApi: ApiFromModules<{
   "model/customers/signs": typeof model_customers_signs;
   "model/dashboard/dataQuality": typeof model_dashboard_dataQuality;
   "model/dashboard/layout": typeof model_dashboard_layout;
+  "model/dashboard/palletJobs": typeof model_dashboard_palletJobs;
   "model/dashboard/period": typeof model_dashboard_period;
   "model/dashboard/settings": typeof model_dashboard_settings;
   "model/dashboard/spaceInsights": typeof model_dashboard_spaceInsights;
