@@ -229,104 +229,105 @@ describe("the spot that is offered", () => {
   });
 });
 
-describe("free spots that are hard to find", () => {
-  /** A spot like A01 for each code, each with what `held` puts on it. */
-  const spotsLikeA01 = (
-    world: Awaited<ReturnType<typeof createStockWorld>>,
-    count: number,
-    held: "reserved" | "counted",
-  ) =>
-    world.t.run(async (ctx) => {
-      const { id, zoneId } = world.places.A01;
-      const { _id, _creationTime, ...zone } = (await ctx.db.get(zoneId))!;
-      for (let i = 0; i < count; i++) {
-        const location = (await ctx.db.get(id))!;
-        const { _id: _a, _creationTime: _b, ...place } = location;
-        const locationId = await ctx.db.insert("locations", {
-          ...place,
-          code: `Z${i}`,
-        });
-        const made = await ctx.db.insert("storageZones", {
-          ...zone,
-          locationId,
-          code: `Z${i}`,
-          label: `Z${i}`,
-          qrValue: `ISAS:LOCATION:1:${locationId}`,
-          // Before every other spot in the order in which they are looked at.
-          planOrder: i - 1_000,
-        });
-        if (held === "counted")
-          await ctx.db.insert("stockCountLines", {
+/** A spot like A01 for each code, each with what `held` puts on it. */
+const spotsLikeA01 = (
+  world: Awaited<ReturnType<typeof createStockWorld>>,
+  count: number,
+  held: "reserved" | "counted" | "other",
+) =>
+  world.t.run(async (ctx) => {
+    const { id, zoneId } = world.places.A01;
+    const { _id, _creationTime, ...zone } = (await ctx.db.get(zoneId))!;
+    for (let i = 0; i < count; i++) {
+      const location = (await ctx.db.get(id))!;
+      const { _id: _a, _creationTime: _b, ...place } = location;
+      const locationId = await ctx.db.insert("locations", {
+        ...place,
+        code: `Z${i}`,
+      });
+      const made = await ctx.db.insert("storageZones", {
+        ...zone,
+        locationId,
+        code: `Z${i}`,
+        label: `Z${i}`,
+        qrValue: `ISAS:LOCATION:1:${locationId}`,
+        // Before every other spot in the order in which they are looked at.
+        planOrder: i - 1_000,
+      });
+      if (held === "counted")
+        await ctx.db.insert("stockCountLines", {
+          orgId: world.orgA,
+          warehouseId: world.warehouseId,
+          buildingId: world.buildingId,
+          countId: await ctx.db.insert("stockCounts", {
             orgId: world.orgA,
             warehouseId: world.warehouseId,
             buildingId: world.buildingId,
-            countId: await ctx.db.insert("stockCounts", {
-              orgId: world.orgA,
-              warehouseId: world.warehouseId,
-              buildingId: world.buildingId,
-              number: `C-${i}`,
-              status: "OPEN",
-              scope: { kind: "BUILDING" },
-              blind: true,
-              still: true,
-              places: 1,
-              counted: 0,
-              createdAt: 1,
-              createdByUserId: world.userA,
-              updatedAt: 1,
-              updatedByUserId: world.userA,
-            } as never),
-            locationId,
-            active: true,
+            number: `C-${i}`,
+            status: "OPEN",
+            scope: { kind: "BUILDING" },
+            blind: true,
             still: true,
-            status: "WAITING",
-            order: i,
-            expected: [],
-            missing: [],
-            found: [],
-          } as never);
-        // A place is kept on each stack, so nothing goes on top of it.
-        for (const c of held === "reserved" ? [0, 1] : []) {
-          const shared = { orgId: world.orgA, warehouseId: world.warehouseId };
-          const stamps = {
+            places: 1,
+            counted: 0,
             createdAt: 1,
             createdByUserId: world.userA,
             updatedAt: 1,
             updatedByUserId: world.userA,
-          };
-          const palletId = await ctx.db.insert("finishedGoodsPallets", {
-            ...shared,
-            productId: world.products.film,
-            code: `Z${i}-${c}`,
-            quantity: 1,
-            status: "RESERVED",
-            ...stamps,
-          } as never);
-          await ctx.db.insert("finishedGoodsPlacements", {
-            ...shared,
-            palletId,
-            buildingId: world.buildingId,
-            floorId: zone.floorId,
-            zoneId: made,
-            locationId,
-            positionCode: `Z${i}-${c}`,
-            qrValue: `Z${i}-${c}`,
-            mode: "GEOMETRIC",
-            slot: { c, l: 0 },
-            xMm: 100,
-            yMm: 100,
-            zMm: 0,
-            widthMm: 1_100,
-            depthMm: 1_000,
-            heightMm: 1_000,
-            rotation: 0,
-            status: "RESERVED",
-            ...stamps,
-          } as never);
-        }
+          } as never),
+          locationId,
+          active: true,
+          still: true,
+          status: "WAITING",
+          order: i,
+          expected: [],
+          missing: [],
+          found: [],
+        } as never);
+      // A place is kept on each stack, so nothing goes on top of it.
+      const columns = { reserved: [0, 1], counted: [], other: [0] }[held];
+      for (const c of columns) {
+        const shared = { orgId: world.orgA, warehouseId: world.warehouseId };
+        const stamps = {
+          createdAt: 1,
+          createdByUserId: world.userA,
+          updatedAt: 1,
+          updatedByUserId: world.userA,
+        };
+        const palletId = await ctx.db.insert("finishedGoodsPallets", {
+          ...shared,
+          productId: world.products[held === "other" ? "label" : "film"],
+          code: `Z${i}-${c}`,
+          quantity: 1,
+          status: "RESERVED",
+          ...stamps,
+        } as never);
+        await ctx.db.insert("finishedGoodsPlacements", {
+          ...shared,
+          palletId,
+          buildingId: world.buildingId,
+          floorId: zone.floorId,
+          zoneId: made,
+          locationId,
+          positionCode: `Z${i}-${c}`,
+          qrValue: `Z${i}-${c}`,
+          mode: "GEOMETRIC",
+          slot: { c, l: 0 },
+          xMm: 100,
+          yMm: 100,
+          zMm: 0,
+          widthMm: 1_100,
+          depthMm: 1_000,
+          heightMm: 1_000,
+          rotation: 0,
+          status: "RESERVED",
+          ...stamps,
+        } as never);
       }
-    });
+    }
+  });
 
+describe("free spots that are hard to find", () => {
   it("asks for a scan when it could not look at every spot", async () => {
     const { world, suggest, packOne } = await storeWorld();
     await spotsLikeA01(world, 210, "reserved");
@@ -339,7 +340,7 @@ describe("free spots that are hard to find", () => {
   it("does not stop at spots that are being counted", async () => {
     const { world, suggest, packOne } = await storeWorld();
     // They come before A02 and the rest in the order of what is offered.
-    await spotsLikeA01(world, 40, "counted");
+    await spotsLikeA01(world, 210, "counted");
     const found = await suggest(await packOne());
     expect(found.spot?.code).toMatch(/^(A01|A02|SH1)$/);
   });
@@ -351,11 +352,15 @@ describe("how many a spot holds", () => {
     await world.pallet({ at: ["A02", 0, 0] });
     await world.pallet({ at: ["A02", 0, 1] });
     const shared = { orgId: world.orgA, warehouseId: world.warehouseId };
+    const palletId = await packOne();
+    const [summaries] = await world.rows("finishedGoodsSummaryReadiness");
     await world.t.run(async (ctx) => {
       await ctx.db.insert("storageZoneOccupancyReadiness", {
         ...shared,
         version: ZONE_OCCUPANCY_VERSION,
         ready: true,
+        // Else no row is trusted and the test proves nothing.
+        summaryGeneration: summaries?.generation ?? 0,
       });
       // More than the row keeps: it says nothing about what is there.
       await ctx.db.insert("storageZoneOccupancy", {
@@ -370,8 +375,17 @@ describe("how many a spot holds", () => {
         storedFootprintAreaSqMm: 0,
         heldFootprintAreaSqMm: 0,
       });
+      // A real zone past the cap has no entries to read either.
+      await ctx.db.insert("storageZoneOccupancyEntries", {
+        ...shared,
+        buildingId: world.buildingId,
+        zoneId: places.A02.zoneId,
+        version: ZONE_OCCUPANCY_VERSION,
+        complete: false,
+        placements: [],
+        pallets: [],
+      });
     });
-    const palletId = await packOne();
     const answer = await spotFor(palletId, { spot: places.A02.id });
     expect(answer.row?.spots).toEqual([
       expect.objectContaining({ held: 2, free: 0 }),
@@ -411,6 +425,8 @@ describe("what waits", () => {
 describe("the same product", () => {
   it("looks past newer pallets of other buildings", async () => {
     const { world, suggest, packOne } = await storeWorld();
+    // Ten spots with something else come before A02 in the order of the plan.
+    await spotsLikeA01(world, 10, "other");
     await world.pallet({ at: ["A02", 0, 0] });
     for (let i = 0; i < 61; i++) await world.pallet({ at: ["B01", 0, 0] });
     expect((await suggest(await packOne())).spot?.code).toBe("A02");
