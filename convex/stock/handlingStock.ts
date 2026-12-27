@@ -16,7 +16,7 @@ import {
   type OutReason,
 } from "../model/stock/reasons";
 import type { BoardProduct } from "../model/stock/board";
-import { isShared } from "../model/stock/palletParts";
+import { isShared, type Goods } from "../model/stock/palletParts";
 import { palletCount, splitOver } from "../model/stock/receiving";
 import type { StockChange } from "./command";
 import { checkLot, lotRow, type LotInput, type LotToUse } from "./handlingLots";
@@ -473,7 +473,7 @@ export async function correctPallet(
 export async function bookedPieces(
   ctx: TenantFunctionContext,
   pallet: Pallet,
-  staying: Pick<Pallet, "quantity" | "jobs">,
+  staying: Goods,
 ): Promise<StockRefusal | null> {
   if (!pallet.shipmentId || staying.quantity >= pallet.quantity) return null;
   const booking = await bookingOf(ctx, pallet._id);

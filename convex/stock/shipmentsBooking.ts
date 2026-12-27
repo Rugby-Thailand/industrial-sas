@@ -15,7 +15,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { isStaging } from "../model/stock/fit";
-import { isShared, piecesOf } from "../model/stock/palletParts";
+import { isShared, piecesOf, type Goods } from "../model/stock/palletParts";
 import { linesWithout, type BookedPallet } from "../model/stock/shipping";
 import { activeMove } from "./places";
 import { changesOf, type RecordedChange } from "./recorder";
@@ -46,7 +46,7 @@ export const bookedNow = (row: Booking, pallet: Pallet): Booked => {
 /** So many pieces of the pallet can leave with this booking at most. */
 export const mostFor = (
   { jobId }: Pick<Booking, "jobId">,
-  { quantity, jobs }: Pick<Pallet, "quantity" | "jobs">,
+  { quantity, jobs }: Goods,
 ) => (jobId && jobs ? piecesOf(jobs, jobId) : quantity);
 
 export const countsAs = ({ row, pallet, pieces }: Booked) => ({

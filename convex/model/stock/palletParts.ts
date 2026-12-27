@@ -58,7 +58,9 @@ export const partsWithout = <J extends string>(
   );
 
 /** What a pallet with these parts says about its goods. */
-export const goodsOf = <J extends string>(parts: readonly JobPart<J>[]) =>
+export const goodsOf = <J extends string>(
+  parts: readonly JobPart<J>[],
+): { quantity: number; jobs?: JobPart<J>[] } =>
   parts.length > 1
     ? { quantity: totalOf(parts), jobs: [...parts] }
     : { quantity: totalOf(parts) };

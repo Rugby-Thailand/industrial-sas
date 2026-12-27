@@ -109,9 +109,8 @@ export async function takePiecesOff(
   // Without a job in particular, these are all pieces of all its jobs.
   const parts = await partsOf(ctx, pallet);
   const moving = ofJob ? [{ jobId: ofJob, pieces }] : holding(parts);
-  const staying = parts.length
-    ? goodsOf(partsWithout(parts, moving))
-    : { quantity: left };
+  const { jobs } = goodsOf(partsWithout(parts, moving));
+  const staying = { quantity: left, jobs };
   const to = await checkTarget(ctx, args, { pallet, buildingId, left, moving });
   if (isRefusal(to)) return to;
   const refusal =
@@ -129,7 +128,8 @@ export async function takePiecesOff(
   );
   if (left)
     await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
-      ...staying,
+      quantity: left,
+      jobs,
       ...stamp(ctx),
     });
   else {
@@ -309,9 +309,8 @@ async function putPieces(
         if (!known.some((line) => line.jobId === jobId))
           await numberOnJob(ctx, to.pallet, jobId);
       await db.patch("finishedGoodsPallets", to.pallet._id, {
-        ...(to.parts.length
-          ? goodsOf(to.parts)
-          : { quantity: lessPieces(to.pallet.quantity, -pieces) }),
+        quantity: lessPieces(to.pallet.quantity, -pieces),
+        jobs: goodsOf(to.parts).jobs,
         // The older goods decide when it leaves.
         arrivedAt: Math.min(
           pallet.arrivedAt ?? pallet.createdAt,

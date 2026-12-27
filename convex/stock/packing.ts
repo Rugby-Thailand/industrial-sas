@@ -642,7 +642,8 @@ async function recount(
     return refused("SAY_WHICH_JOB", { pallet: name }, "jobs");
   const now = partsSaid(parts, args, product?.unit);
   if (!now) return refused("PIECES_INVALID", undefined, "pieces");
-  const goods = parts.length ? goodsOf(now) : { quantity: pieces };
+  const { jobs } = goodsOf(now);
+  const goods = { quantity: pieces, jobs };
   if (pieces === was && sameParts(pallet, goods))
     return refused("NOTHING_CHANGED");
   // What is said of its end is about the job that was said first.
@@ -664,7 +665,8 @@ async function recount(
     if (ended && isRefusal(ended)) return ended;
   }
   await ctx.tenantDb.patch("finishedGoodsPallets", palletId, {
-    ...goods,
+    quantity: pieces,
+    jobs,
     ...stamp(ctx),
   });
   return {

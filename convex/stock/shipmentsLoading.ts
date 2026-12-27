@@ -428,9 +428,11 @@ export async function takeAway(
     const parts = pallet.jobs && partsLeaving(row, pallet, pieces, part);
     if (part) {
       await db.patch("finishedGoodsPallets", pallet._id, {
-        ...(pallet.jobs && parts
-          ? goodsOf(partsWithout(pallet.jobs, parts))
-          : { quantity: roundPieces(pallet.quantity - pieces) }),
+        quantity: roundPieces(pallet.quantity - pieces),
+        jobs:
+          pallet.jobs && parts
+            ? goodsOf(partsWithout(pallet.jobs, parts)).jobs
+            : undefined,
         shipmentId: undefined,
         ...stamp(ctx),
       });
