@@ -549,7 +549,6 @@
       "history": "ที่นำเข้าแล้ว",
       "sums": "ใหม่ {added, number} · เปลี่ยน {changed, number} · เหมือนเดิม {same, number}",
       "forYou": "ต้องดูเอง {count, number}",
-      "by": "{name} · {when}",
       "takeBack": "ยกเลิกการนำเข้า",
       "takenBack": "ยกเลิกแล้ว",
       "takeBackRest": "ยกเลิกต่อให้จบ",

@@ -549,7 +549,6 @@
       "history": "Imports",
       "sums": "{added, number} new · {changed, number} changed · {same, number} same",
       "forYou": "{count, number} for you",
-      "by": "{name} · {when}",
       "takeBack": "Take back",
       "takenBack": "Taken back",
       "takeBackRest": "Finish taking back",

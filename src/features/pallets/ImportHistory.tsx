@@ -60,10 +60,7 @@ export function ImportHistory({
         {imports.map((one) => (
           <ListRow
             key={one.id}
-            title={t("by", {
-              when: format.dateTime(one.at, WHEN),
-              name: one.by.name,
-            })}
+            title={[one.by.name, format.dateTime(one.at, WHEN)].join(" · ")}
             facts={t("sums", {
               added: one.added,
               changed: one.changed,
