@@ -571,6 +571,7 @@ async function work(seed: number, happened: Set<string>) {
     const partly = one(
       trucks.filter(({ palletIds }) => palletIds.some((id) => parts.has(id))),
     );
+    const ended = one(undoable.filter(({ endedJob }) => endedJob));
     const load = one(
       state.stockShipments.filter(({ status }) => status === "LOADING"),
     );
@@ -666,6 +667,7 @@ async function work(seed: number, happened: Set<string>) {
       [9, change && [history.undo, { historyId: change._id }]],
       [4, truck && [history.undo, { historyId: truck._id }]],
       [15, partly && [history.undo, { historyId: partly._id }]],
+      [4, ended && [history.undo, { historyId: ended._id }]],
       [
         5,
         [
