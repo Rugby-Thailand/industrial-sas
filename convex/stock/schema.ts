@@ -308,7 +308,15 @@ export const stockTables = {
        */
       numberKey: v.optional(v.string()),
       customerId: v.id("customers"),
-      productId: v.id("finishedGoodsProducts"),
+      /**
+       * Missing while a job from a photo waits for the office to choose it;
+       * no pallet is packed without one.
+       */
+      productId: v.optional(v.id("finishedGoodsProducts")),
+      /** The product as the photographed sheet names it. */
+      productText: v.optional(v.string()),
+      /** The photo of its old sheet. It is evidence, not a saved ticket. */
+      photoAssetId: v.optional(v.id("jobTicketAssets")),
       /** Pieces. */
       ordered: v.number(),
       /** What was ordered first, when the job was closed with fewer. */

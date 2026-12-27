@@ -373,8 +373,10 @@ async function pack(
   if (job.status !== "OPEN") return refused("JOB_CLOSED", { job: job.number });
   const building = await buildingOf(ctx, args);
   if (building?.status !== "ACTIVE") return refused("BUILDING_NOT_FOUND");
+  const { productId } = job;
+  if (!productId) return refused("JOB_NEEDS_PRODUCT", { job: job.number });
   const products = productReader(ctx, warehouseId);
-  const product = await products(job.productId);
+  const product = await products(productId);
   if (!product) return refused("PRODUCT_NOT_FOUND");
   if (!(pieces === 0 && spare) && !piecesOk(pieces, product.unit))
     return refused("PIECES_INVALID", undefined, "pieces");
@@ -393,7 +395,7 @@ async function pack(
   const palletIds = await insertPallets(ctx, {
     warehouseId,
     buildingId,
-    productId: job.productId,
+    productId,
     quantities: [...(pieces ? [pieces] : []), ...(spare ? [spare] : [])],
     lot,
     size: usualSize(product),

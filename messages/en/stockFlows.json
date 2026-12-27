@@ -59,6 +59,8 @@
       "SCAN_THE_PALLET": "Scan the label of {pallet}.",
       "PALLET_NOT_IN_SHIPMENT": "This pallet is not in this shipment.",
       "JOB_NUMBER_NEEDED": "Enter the job number.",
+      "JOB_NEEDS_PRODUCT": "The office has to choose the product of job {job} first.",
+      "JOB_PHOTO_GONE": "The photo was not kept. Take it again.",
       "JOB_EXISTS": "Job {number} is here already.",
       "JOB_HAS_SHEETS": "Job {number} has paper tickets in stock. Finish it on paper.",
       "JOB_SHEETS_NOT_READY": "Old paper tickets are being prepared. Try again in a few minutes.",

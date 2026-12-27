@@ -17,7 +17,8 @@
       "lateSince": "Late, {day}",
       "jobs": "{count, plural, one {# job} other {# jobs}}",
       "packedOf": "{packed} of {ordered} packed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "noProduct": "No product"
     },
     "pack": {
       "title": "Pack",
@@ -56,7 +57,8 @@
         "send": "Send all {pieces, number}"
       },
       "atOnce": "Print at once: on",
-      "notAtOnce": "Print at once: off"
+      "notAtOnce": "Print at once: off",
+      "needsProduct": "The office has to choose the product first"
     },
     "sticker": {
       "gone": "This pallet is not here any more",
@@ -95,6 +97,46 @@
       "sending": "Sending to the printer…",
       "sent": "Sent to the printer",
       "failed": "Could not print, try again"
+    },
+    "photo": {
+      "open": "The job is not here: photograph its sheet",
+      "title": "New job",
+      "subtitle": "One photo of its sheet",
+      "take": "Take the photo",
+      "choose": "Choose",
+      "again": "Take the photo again",
+      "reading": "Reading the sheet…",
+      "unread": "The sheet could not be read. Type it, or take the photo again.",
+      "unusable": "This photo cannot be used. Take it again.",
+      "notKept": "The photo is not kept",
+      "retry": "Send it again",
+      "here": "Job {number} is here already.",
+      "openIt": "Open that job",
+      "number": "Job number",
+      "leaves": "Leaves on",
+      "product": "Product",
+      "customer": "Customer",
+      "ordered": "Pieces",
+      "perPallet": "On a pallet",
+      "findCustomer": "Find a customer",
+      "add": "Add job",
+      "askOffice": "This customer is not in the app. Ask the office to add the job.",
+      "needs": {
+        "number": "Enter the job number.",
+        "customerId": "Choose the customer.",
+        "productId": "Choose the product.",
+        "ordered": "Enter how many are ordered.",
+        "perPallet": "Enter how many go on a pallet.",
+        "deliveryOn": "Choose the day it leaves."
+      },
+      "mark": {
+        "notRead": "Not read from the sheet",
+        "dayPassed": "This day has passed",
+        "usual": "Usual for this product, not from the sheet",
+        "sheetSays": "The sheet says: {text}",
+        "leftForOffice": "The sheet says: {text}. Not in the list? Add the job, and the office chooses it."
+      },
+      "fromFile": "Choose a photo"
     }
   },
   "PalletsOffice": {
@@ -163,6 +205,9 @@
       "undone": "Undone",
       "removed": "Taken out",
       "print": "Print the sticker of {pallet}"
-    }
+    },
+    "fromPhoto": "New job from a photo",
+    "sheetSays": "The sheet says: {text}",
+    "needsProduct": "The sheet says {text}. Choose the product with Change."
   }
 }

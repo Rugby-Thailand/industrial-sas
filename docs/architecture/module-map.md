@@ -23,6 +23,7 @@ its types. Permitted external entry points are:
 
 - **Route screens:** `src/app/[locale]/(desktop)/finished-goods/scan/page.tsx` may import `JobScanScreen`, and `src/app/[locale]/(desktop)/finished-goods/scan/records/page.tsx` may import `JobScanRecords`.
 - **Read-only warehouse location picker:** `src/features/finishedGoods/FinishedGoodsCatalogue.tsx` and `src/features/storageLayouts/StorageLocationCatalogue.tsx` may import `WarehouseLocationLookup` (`src/features/finishedGoods/jobScan/WarehouseLocationLookup.tsx`). Both catalogues reuse the same read-only picker (`allowUnmapped={false}`, `allowRegistration={false}`) instead of duplicating warehouse location lookup UI. Reuse this entry when a workflow needs read-only warehouse location lookup, but keep the ESLint allowlist under deliberate review before adding any new caller.
+- **One sheet photo for another feature:** `src/features/finishedGoods/index.ts` may import `jobScan/sheetPhoto` (the camera, the preview and `useSheetPhoto`, which reads and stores a photo and saves no ticket). The packing page uses it to start a job from a photo.
 
 Barcode consumers share `classifyTicketBarcode` directly from
 `convex/model/finishedGoods/jobScans`; they do not depend on ticket drafts.

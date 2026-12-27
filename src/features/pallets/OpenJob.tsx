@@ -22,6 +22,7 @@ import { palletPackingPath } from "@/lib/storageMapPaths";
 import { addDays, isIsoDate } from "../../../convex/model/hr/calendar";
 import { packedOf, toMakeOf } from "../../../convex/model/stock/packJobs";
 import { JobPallets } from "./JobPallets";
+import { SheetMark } from "./SheetMark";
 import type { JobActions } from "./useJobActions";
 import { useDayWords } from "./useDayWords";
 
@@ -75,6 +76,13 @@ export function OpenJob({
             : [t("closedOn", { day: format.dateTime(job.closedAt, DAY) })]),
         ].join(" · ")}
       </p>
+      {job.product.productId ? null : (
+        <SheetMark
+          text={t(actions ? "needsProduct" : "sheetSays", {
+            text: job.productText ?? job.product.name,
+          })}
+        />
+      )}
       {job.started ? (
         <JobPallets warehouseId={warehouseId} jobId={job.id} />
       ) : null}
@@ -91,7 +99,7 @@ export function OpenJob({
         />
       ) : (
         <div className="-ml-2.5 flex flex-wrap gap-x-1 empty:hidden">
-          {open && mayPack ? (
+          {open && mayPack && job.product.productId ? (
             <Button asChild variant="ghost" size="sm">
               <Link href={palletPackingPath(job.id)}>
                 <PackagePlus aria-hidden="true" />
