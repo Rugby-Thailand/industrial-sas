@@ -63,6 +63,7 @@ import { registerTestMutation } from "./convex-mutation";
 import { ORG_A } from "./hr-backend";
 import { renderWithIntl } from "./intl-render";
 import { planWorld } from "./plan-world";
+export { nativeBack } from "./native-back";
 
 const MODULES = Object.fromEntries(
   Object.entries(
@@ -160,11 +161,6 @@ export const press = async (name: string | RegExp) => {
   );
   fireEvent.click(screen.getByRole("button", { name }));
 };
-export const nativeBack = () =>
-  act(async () => {
-    window.history.back();
-    await new Promise((resolve) => setTimeout(resolve, 35));
-  });
 /** What a page still does by itself is over before the next test. */
 export const settled = () =>
   act(() => new Promise((resolve) => setTimeout(resolve, 0)));
