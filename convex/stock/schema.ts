@@ -662,6 +662,12 @@ export const stockTables = {
       undoId: v.optional(v.id("stockHistoryUndo")),
       /** The job that was done with it, as it was before. */
       endedJob: v.optional(endedJobFields),
+      /**
+       * The job that was made of its old paper sheets with this. Sheets in
+       * more than one building have an entry in the book of each, and Undo of
+       * one takes all of them back.
+       */
+      fromSheets: v.optional(v.id("stockPackJobs")),
       undoneAt: v.optional(v.number()),
       undoneByUserId: v.optional(v.id("users")),
     }),

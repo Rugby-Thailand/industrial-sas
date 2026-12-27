@@ -38,6 +38,8 @@ export interface StockEvent {
   readonly lines?: readonly Omit<HistoryLine, "value">[];
   /** The job that is done with this change. */
   readonly endedJob?: History["endedJob"];
+  /** The job that was made of its paper sheets with this change. */
+  readonly fromSheets?: History["fromSheets"];
 }
 
 export interface StockChange {
@@ -294,6 +296,7 @@ async function writeHistory(
     locationIds: places.slice(0, MAX_LISTED),
     ...(undoId ? { undoId } : {}),
     ...(event.endedJob ? { endedJob: event.endedJob } : {}),
+    ...(event.fromSheets ? { fromSheets: event.fromSheets } : {}),
   });
   const subjects = new Set<string>([
     documentId,

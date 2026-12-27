@@ -4,7 +4,7 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
-import { MAX_WITHOUT_KEY } from "../lib/palletJobs";
+import { sheetsHere } from "../lib/palletJobs";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { numberKey } from "../model/stock/packJobs";
 import { palletByCode, placeByCode } from "./board";
@@ -297,27 +297,14 @@ async function seenSheet(
       { field: "numberKey", value: key },
     ])
     .first();
-  if (job) return { kind: "sheet" as const, number: job.number };
-  const inStock = (numberKeyIs: { value: string } | "MISSING") =>
-    ctx.tenantDb.byIndex<Doc<"finishedGoodsJobScans">>(
-      "finishedGoodsJobScans",
-      "by_orgId_warehouseId_voided_shippedAt_numberKey",
-      [
-        { field: "warehouseId", value: warehouseId },
-        { field: "voided", value: undefined, missing: true },
-        { field: "shippedAt", value: undefined, missing: true },
-        numberKeyIs === "MISSING"
-          ? { field: "numberKey", value: undefined, missing: true }
-          : { field: "numberKey", ...numberKeyIs },
-      ],
-    );
-  let sheet = await inStock({ value: key }).first();
-  // As `sheetsInStock`: sheets from before the key are compared one by one.
-  sheet ??=
-    (await inStock("MISSING").upTo(MAX_WITHOUT_KEY)).rows.find(
-      ({ factoryOrder }) => numberKey(factoryOrder) === key,
-    ) ?? null;
-  return sheet ? { kind: "sheet" as const, number: sheet.factoryOrder } : null;
+  if (job)
+    return { kind: "sheet" as const, number: job.number, onPaper: false };
+  const {
+    rows: [sheet],
+  } = await sheetsHere(ctx.tenantDb, warehouseId, code, 1);
+  return sheet
+    ? { kind: "sheet" as const, number: sheet.factoryOrder, onPaper: true }
+    : null;
 }
 
 /** The bars on a sticker say the product, not the pallet. */

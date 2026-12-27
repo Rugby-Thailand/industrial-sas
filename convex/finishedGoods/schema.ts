@@ -434,6 +434,11 @@ export const finishedGoodsTables = {
       voidReason: v.optional(v.string()),
       voidedAt: v.optional(v.number()),
       voidedByUserId: v.optional(v.id("users")),
+      /**
+       * The pallet this sheet became. It is void since then, with the reason
+       * `ON_PALLET` (`convex/stock/oldSheets.ts`), so it is counted once.
+       */
+      palletId: v.optional(v.id("finishedGoodsPallets")),
       /** Set while the job has left the warehouse; return to stock clears it and the shipment fields. */
       shippedAt: v.optional(v.number()),
       shippedByUserId: v.optional(v.id("users")),
@@ -541,6 +546,10 @@ export const finishedGoodsTables = {
       "by_orgId_warehouseId_voided_shippedAt_numberKey",
       byOrg("warehouseId", "voided", "shippedAt", "numberKey"),
     )
+    /** Every sheet of a job, also those that left. */
+    .index("by_orgId_warehouseId_numberKey", byOrg("warehouseId", "numberKey"))
+    /** The old sheet of a pallet: where it stood, and what Undo brings back. */
+    .index("by_orgId_palletId", byOrg("palletId"))
     /**
      * Search reconciliation (`convex/lib/searchReadiness.ts`): scans changed
      * or created since the search watermark, whoever wrote them.

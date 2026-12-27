@@ -179,6 +179,11 @@ export async function insertPallets(
     readonly size: ReturnType<typeof sizeFields> | undefined;
     /** They were just packed here, so they count as in from this moment. */
     readonly packedAt?: number;
+    /**
+     * They stand here for longer already, on paper, and each is for a job:
+     * when each of them came.
+     */
+    readonly cameAt?: readonly number[];
     /** The first one is for a job, or for these. */
     readonly ofJob?: boolean;
     readonly jobs?: Part[] | undefined;
@@ -189,7 +194,8 @@ export async function insertPallets(
   const codes = await nextPalletCodes(ctx, warehouseId, quantities.length);
   const now = Date.now();
   const ids: Id<"finishedGoodsPallets">[] = [];
-  for (const [i, quantity] of quantities.entries())
+  for (const [i, quantity] of quantities.entries()) {
+    const came = goods.cameAt?.[i];
     ids.push(
       (await ctx.tenantDb.insert("finishedGoodsPallets", {
         warehouseId,
@@ -208,12 +214,16 @@ export async function insertPallets(
         ...(lot?.expiresOn === undefined ? {} : { expiresOn: lot.expiresOn }),
         waitingBuildingId: buildingId,
         ...(goods.packedAt === undefined ? {} : { packedAt: goods.packedAt }),
-        ...(goods.ofJob && i === 0 ? { ofJob: true as const } : {}),
+        ...(came === undefined ? {} : { packedAt: came, arrivedAt: came }),
+        ...(came !== undefined || (goods.ofJob && i === 0)
+          ? { ofJob: true as const }
+          : {}),
         ...(goods.jobs && i === 0 ? { jobs: goods.jobs } : {}),
         ...palletStatusPatch(unplacedStatus(size ?? {}), now),
         ...created(ctx),
       })) as Id<"finishedGoodsPallets">,
     );
+  }
   return ids;
 }
 

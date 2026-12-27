@@ -102,22 +102,30 @@ export async function palletJobByNumber(
  * Read at once. An old sheet is a few kB with its AI text, and one change may
  * read 16 MiB.
  */
-export const MAX_WITHOUT_KEY = 2_000;
+const MAX_WITHOUT_KEY = 2_000;
+
+type Sheet = Doc<"finishedGoodsJobScans">;
 
 /**
- * Whether a paper sheet with this number is still in the warehouse, however
- * it is written there. Sheets from before they had a `numberKey` are compared
- * one by one until `finishedGoods/jobScanNumberKeys` has filled it in; with
- * more of them than one read allows, nobody can tell.
+ * The paper sheets with this number that are still in the warehouse, however
+ * it is written there, the first `most` of them. Sheets from before they had
+ * a `numberKey` are compared one by one until
+ * `finishedGoods/jobScanNumberKeys` has filled it in; with more of them than
+ * one read allows, `unknown` says that there may be others.
  */
-export async function sheetsInStock(
+export async function sheetsHere(
   db: TenantDocumentAccess,
   warehouseId: string,
   number: string,
-): Promise<"NONE" | "HERE" | "UNKNOWN"> {
+  most: number,
+): Promise<{
+  readonly rows: readonly Sheet[];
+  readonly truncated: boolean;
+  readonly unknown: boolean;
+}> {
   const key = numberKey(number);
   const inStock = (numberKeyIs: { value: string } | "MISSING") =>
-    db.byIndex<Doc<"finishedGoodsJobScans">>(
+    db.byIndex<Sheet>(
       "finishedGoodsJobScans",
       "by_orgId_warehouseId_voided_shippedAt_numberKey",
       [
@@ -130,10 +138,26 @@ export async function sheetsInStock(
       ],
     );
   const [same, old] = await Promise.all([
-    inStock({ value: key }).first(),
+    inStock({ value: key }).upTo(most),
     inStock("MISSING").upTo(MAX_WITHOUT_KEY),
   ]);
-  if (same || old.rows.some((sheet) => numberKey(sheet.factoryOrder) === key))
-    return "HERE";
-  return old.truncated ? "UNKNOWN" : "NONE";
+  const rows = [
+    ...same.rows,
+    ...old.rows.filter((sheet) => numberKey(sheet.factoryOrder) === key),
+  ];
+  return {
+    rows: rows.slice(0, most),
+    truncated: same.truncated || rows.length > most,
+    unknown: old.truncated,
+  };
+}
+
+/** Whether a paper sheet with this number is still in the warehouse. */
+export async function sheetsInStock(
+  db: TenantDocumentAccess,
+  warehouseId: string,
+  number: string,
+): Promise<"NONE" | "HERE" | "UNKNOWN"> {
+  const { rows, unknown } = await sheetsHere(db, warehouseId, number, 1);
+  return rows.length ? "HERE" : unknown ? "UNKNOWN" : "NONE";
 }
