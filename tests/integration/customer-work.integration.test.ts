@@ -14,6 +14,7 @@ import { addDays } from "../../convex/model/hr/calendar";
 import { customerWorld, FLOOR_STAFF } from "../fixtures/customer-world";
 import { at, TODAY } from "../fixtures/dashboard-world";
 import { call, expectRefused } from "../fixtures/domain-results";
+import { insertPackJob } from "../fixtures/pack-jobs";
 
 type Scan = Id<"finishedGoodsJobScans">;
 type Work = {
@@ -25,8 +26,14 @@ type Work = {
     oldest: { factoryOrder: string; days: number } | null;
     ready: { name: string; jobs: number }[];
     ages: { jobs: number }[];
+    palletJobs: {
+      count: number;
+      complete: boolean;
+      first: { number: string; pallets: object }[];
+    };
   } | null;
   shipped: Record<string, number | string | null> | null;
+  palletJobs: boolean;
 };
 
 describe("what is due for a customer", () => {
@@ -86,6 +93,13 @@ describe("what is due for a customer", () => {
       shipped: null,
     });
     expect(work.stock!.ages.reduce((sum, { jobs }) => sum + jobs, 0)).toBe(6);
+    // They never had a job on pallets, so nothing on the page speaks of them.
+    expect(work.palletJobs).toBe(false);
+    expect(work.stock!.palletJobs).toEqual({
+      count: 0,
+      complete: true,
+      first: [],
+    });
 
     const bravo = await run<Work>(due.getCustomerWork, {
       customerId,
@@ -199,6 +213,162 @@ describe("what is due for a customer", () => {
       await run(due.getCustomerWork, { customerId, today: TODAY }),
     ).toBeNull();
     expect(await run(due.listDueCustomers, { today: TODAY })).toBeNull();
+  });
+});
+
+describe("what is due for a customer with jobs on pallets", () => {
+  it("counts sheets and jobs on pallets together, and names the jobs due first", async () => {
+    const { world, customerId, run, seed, seeEveryWarehouse } =
+      await customerWorld();
+    await seeEveryWarehouse();
+    const { alphaA, bravoA } = world.warehouses;
+    const read = (args: object = {}) =>
+      run<Work>(due.getCustomerWork, { customerId, today: TODAY, ...args });
+    const job = (
+      number: string,
+      deliveryOn: string,
+      fields: Parameters<typeof insertPackJob>[2] = {},
+    ) => insertPackJob(world, number, { customerId, deliveryOn, ...fields });
+    await seed(async (_ctx, { scan }) => {
+      await scan("FO-LATE", "2026-12-01", {
+        customerId,
+        deliveryOn: "2026-12-07",
+      });
+      await scan("FO-NONE", "2026-12-01", { customerId });
+    });
+    // The same day as the sheet. Three of its five pallets left.
+    const half = await job("P-HALF", "2026-12-07", {
+      ordered: 5_000,
+      here: 1_000,
+      palletsHere: 1,
+      left: 3_000,
+      palletsLeft: 3,
+    });
+    await job("P-TODAY", TODAY, { warehouseId: bravoA });
+    await job("P-SOON", "2026-12-13");
+    for (const number of ["P-L1", "P-L2", "P-L3"])
+      await job(number, "2027-01-05");
+    await job("P-DONE", "2026-12-01", { status: "CLOSED", left: 2310 });
+    await insertPackJob(world, "P-OTHER", { deliveryOn: TODAY });
+
+    const work = await read();
+    expect(work).toMatchObject({
+      complete: true,
+      palletJobs: true,
+      stock: {
+        due: { late: 2, today: 1, soon: 1, later: 3, undated: 1 },
+        // Stock and what can be shipped by sheet stay sheets only.
+        jobs: 2,
+        ready: [{ name: "Warehouse ALPHA", jobs: 1 }],
+        palletJobs: { count: 6, complete: true },
+      },
+    });
+    expect(work.stock!.palletJobs.first).toEqual([
+      {
+        jobId: half,
+        warehouseId: alphaA,
+        number: "P-HALF",
+        deliveryOn: "2026-12-07",
+        pallets: { left: 3, due: 2, all: 5 },
+      },
+      expect.objectContaining({ number: "P-TODAY", warehouseId: bravoA }),
+      expect.objectContaining({
+        number: "P-SOON",
+        pallets: { left: 0, due: 3, all: 3 },
+      }),
+      expect.objectContaining({ number: "P-L1" }),
+      expect.objectContaining({ number: "P-L2" }),
+    ]);
+    expect((await read({ warehouseId: bravoA })).stock).toMatchObject({
+      due: { late: 0, today: 1, soon: 0, later: 0, undated: 0 },
+      jobs: 0,
+      palletJobs: { count: 1 },
+    });
+  });
+
+  it("still knows of a job on pallets once all of it left", async () => {
+    const { world, customerId, run } = await customerWorld();
+    const read = () =>
+      run<Work>(due.getCustomerWork, { customerId, today: TODAY });
+    expect((await read()).palletJobs).toBe(false);
+    await insertPackJob(world, "P-DONE", { customerId, status: "CLOSED" });
+    expect(await read()).toMatchObject({
+      palletJobs: true,
+      stock: { due: { late: 0, today: 0 }, palletJobs: { count: 0 } },
+    });
+  });
+
+  it("lists a customer with only jobs on pallets, and puts both kinds in one line", async () => {
+    const { world, customerId, run, seed } = await customerWorld();
+    await seed((_ctx, { scan }) =>
+      scan("FO-1", "2026-12-08", { customerId, deliveryOn: "2026-12-09" }),
+    );
+    await insertPackJob(world, "P-1", { customerId, deliveryOn: "2026-12-05" });
+    await insertPackJob(world, "P-2", { customerId, deliveryOn: TODAY });
+    await insertPackJob(world, "P-3", { deliveryOn: "2026-12-12" });
+    // Not due yet, closed, or in a warehouse the member does not see.
+    await insertPackJob(world, "P-4", { deliveryOn: "2027-02-01" });
+    await insertPackJob(world, "P-5", {
+      deliveryOn: "2026-12-01",
+      status: "CLOSED",
+    });
+    await insertPackJob(world, "P-6", {
+      deliveryOn: TODAY,
+      warehouseId: world.warehouses.bravoA,
+    });
+    expect(await run(due.listDueCustomers, { today: TODAY })).toEqual({
+      soonDays: 3,
+      complete: true,
+      unlinked: 0,
+      undated: { jobs: 0, complete: true },
+      customers: [
+        {
+          customerId,
+          name: "Acme Parts",
+          code: "ACME",
+          group: "LATE",
+          late: 2,
+          today: 1,
+          soon: 0,
+          earliestOn: "2026-12-05",
+        },
+        expect.objectContaining({ code: "C-P-3", group: "SOON", soon: 1 }),
+      ],
+    });
+    expect(
+      await run(due.listDueCustomers, { today: TODAY, summaryOnly: true }),
+    ).toMatchObject({ dueCustomerCount: 2, complete: true });
+  });
+
+  it("says when there are more jobs on pallets than one read holds", async () => {
+    const { world, customerId, run, seed } = await customerWorld();
+    const one = await insertPackJob(world, "P-0", {
+      customerId,
+      deliveryOn: "2026-12-05",
+    });
+    await seed(async (ctx) => {
+      const { _id, _creationTime, ...row } = (await ctx.db.get(one))!;
+      for (let i = 1; i <= 500; i += 1)
+        await ctx.db.insert("stockPackJobs", {
+          ...row,
+          number: `P-${i}`,
+          numberKey: `P${i}`,
+          deliveryOn: i <= 400 ? TODAY : "2026-12-12",
+        });
+    });
+    // The latest delivery day is what is left out.
+    expect(
+      await run<Work>(due.getCustomerWork, { customerId, today: TODAY }),
+    ).toMatchObject({
+      stock: {
+        due: { late: 1, today: 400, soon: 99 },
+        palletJobs: { count: 500, complete: false },
+      },
+    });
+    expect(await run(due.listDueCustomers, { today: TODAY })).toMatchObject({
+      complete: false,
+      customers: [{ customerId, late: 1, today: 400, soon: 99 }],
+    });
   });
 });
 

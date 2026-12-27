@@ -24,6 +24,21 @@ export const palletsToMake = (
   job: JobPieces & { readonly perPallet: number },
 ) => palletCount(toMakeOf(job), job.perPallet);
 
+/**
+ * A job in pallets: how many left, and how many still have to, packed or not.
+ * A pallet of which only a part left still has to.
+ */
+export const palletsOf = (
+  job: JobPieces & {
+    readonly perPallet: number;
+    readonly palletsHere: number;
+    readonly palletsLeft: number;
+  },
+) => {
+  const due = job.palletsHere + palletsToMake(job);
+  return { left: job.palletsLeft, due, all: job.palletsLeft + due };
+};
+
 /** What one pallet holds of a job. */
 export interface PalletPart {
   /** Pieces on it now: 0 once it is not in stock any more. */

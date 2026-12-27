@@ -1,22 +1,29 @@
 /**
- * Inventory dashboard delivery widgets: jobs still here past their delivery
- * date, and jobs due soon. Both read the in-stock delivery-date range only.
+ * Inventory dashboard delivery widgets: jobs past their delivery date that are
+ * not delivered yet, and jobs due soon. A sheet is due while it is here, a job
+ * on pallets from the day it is added until all of it left.
  */
 import { v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
+import { MAX_OPEN_PALLET_JOBS } from "../lib/palletJobs";
 import { queryWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import {
   DUE_SOON,
-  LATE,
   MAX_JOB_ROWS,
   jobRow,
   jobsByDeliveryDate,
+  leavesPalletJobsOut,
   matchesFilters,
+  openPalletJobs,
+  palletJobRow,
 } from "./jobReads";
+import { lateJobsPage } from "./lateJobs";
 import {
   customerNames,
   dashboardInput,
   liveArgs,
+  rowsOfAll,
   rowsUpTo,
   unappliedFilters,
 } from "./shared";
@@ -44,33 +51,42 @@ export const late = queryWithOrg({
     if (!input.ok) return input;
     const { warehouseId, today, filters, timezone } = input;
     const size = Math.trunc(args.pageSize ?? 20);
-    const range = jobsByDeliveryDate(ctx.tenantDb, warehouseId, LATE(today));
-    const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, size));
-    // LINE needs only the first cards. Workspace selection already consumed
-    // the transaction's one native pagination call, so read one lookahead row.
-    const preview =
-      ctx.channel === "LINE" && args.cursor === null
-        ? await range.take(limit + 1)
-        : null;
-    const page = preview
-      ? {
-          page: preview.slice(0, limit),
-          isDone: preview.length <= limit,
-          continueCursor: "",
-        }
-      : await range.page({ limit, cursor: args.cursor ?? undefined });
-    const rows = page.page.filter((scan) =>
-      matchesFilters(scan, filters, today),
+    const { page, isDone, continueCursor } = await lateJobsPage(
+      ctx.tenantDb,
+      warehouseId,
+      {
+        today,
+        limit: Math.min(MAX_PAGE_SIZE, Math.max(1, size)),
+        cursor: args.cursor ?? null,
+        palletJobs: !leavesPalletJobsOut(filters),
+      },
     );
-    const names = await customerNames(
-      ctx,
-      rows.map((scan) => scan.customerId),
-    );
+    const jobs = page.filter(({ row }) => matchesFilters(row, filters, today));
+    const [names, products] = await Promise.all([
+      customerNames(
+        ctx,
+        jobs.map(({ row }) => row.customerId),
+      ),
+      Promise.all(
+        jobs.map((job) =>
+          job.kind === "PALLETS"
+            ? ctx.tenantDb.get<Doc<"finishedGoodsProducts">>(
+                "finishedGoodsProducts",
+                job.row.productId,
+              )
+            : null,
+        ),
+      ),
+    ]);
     return {
       ok: true as const,
-      items: rows.map((scan) => jobRow(scan, timezone, today, names)),
-      isDone: page.isDone,
-      continueCursor: page.continueCursor,
+      items: jobs.map((job, index) =>
+        job.kind === "SHEET"
+          ? jobRow(job.row, timezone, today, names)
+          : palletJobRow(job.row, today, names, products[index]?.name ?? null),
+      ),
+      isDone,
+      continueCursor,
     };
   },
 });
@@ -85,52 +101,71 @@ export const soon = queryWithOrg({
     const input = await dashboardInput(ctx, args);
     if (!input.ok) return input;
     const { warehouseId, today, filters, settings } = input;
+    const window = DUE_SOON(today, settings.soonDays);
     // Nothing due soon is late.
-    const read = filters.lateOnly
-      ? []
-      : await rowsUpTo(
-          jobsByDeliveryDate(
-            ctx.tenantDb,
-            warehouseId,
-            DUE_SOON(today, settings.soonDays),
+    const [sheets, palletJobs] = filters.lateOnly
+      ? [[], []]
+      : await Promise.all([
+          rowsUpTo(
+            jobsByDeliveryDate(ctx.tenantDb, warehouseId, window),
+            MAX_JOB_ROWS,
           ),
-          MAX_JOB_ROWS,
-        );
-    if (read === null)
+          rowsOfAll(
+            openPalletJobs(ctx.tenantDb, warehouseId, filters, window),
+            MAX_OPEN_PALLET_JOBS,
+          ),
+        ]);
+    if (sheets === null || palletJobs === null)
       return {
         ok: true as const,
         soonDays: settings.soonDays,
         capped: true,
         // The limit is a lower bound only when no filter is checked on the rows.
-        count: unappliedFilters(filters, []).length ? null : MAX_JOB_ROWS,
+        count: unappliedFilters(filters, []).length
+          ? null
+          : (sheets?.length ?? MAX_JOB_ROWS) +
+            (palletJobs?.length ?? MAX_OPEN_PALLET_JOBS),
         days: [],
       };
-    const rows = read.filter((scan) => matchesFilters(scan, filters, today));
+    const rows = [
+      ...sheets
+        .filter((scan) => matchesFilters(scan, filters, today))
+        .map(({ deliveryOn, customerId, customer }) => ({
+          deliveryOn: deliveryOn!,
+          customerId,
+          customer,
+        })),
+      ...palletJobs.map(({ deliveryOn, customerId }) => ({
+        deliveryOn,
+        customerId,
+        customer: undefined,
+      })),
+    ].sort((a, b) => a.deliveryOn.localeCompare(b.deliveryOn));
     const names = await customerNames(
       ctx,
-      rows.map((scan) => scan.customerId),
+      rows.map((job) => job.customerId),
     );
     const days = new Map<
       string,
       { jobs: number; customers: Map<string, number> }
     >();
-    for (const scan of rows) {
-      const day = days.get(scan.deliveryOn!) ?? {
+    for (const job of rows) {
+      const day = days.get(job.deliveryOn) ?? {
         jobs: 0,
         customers: new Map(),
       };
       const name =
-        (scan.customerId && names.get(scan.customerId)) ?? scan.customer ?? "";
+        (job.customerId && names.get(job.customerId)) ?? job.customer ?? "";
       day.jobs += 1;
       if (name) day.customers.set(name, (day.customers.get(name) ?? 0) + 1);
-      days.set(scan.deliveryOn!, day);
+      days.set(job.deliveryOn, day);
     }
     return {
       ok: true as const,
       soonDays: settings.soonDays,
       capped: false,
       count: rows.length,
-      // Rows arrive in delivery-date order, so the days do too.
+      // The rows are in delivery-date order, so the days are too.
       days: [...days].map(([deliveryOn, day]) => ({
         deliveryOn,
         jobs: day.jobs,

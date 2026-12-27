@@ -127,6 +127,14 @@ export async function inventory({
           add(
             row.factoryOrder + " · " + row.deliveryOn,
             row.customerName ?? "",
+            ...(row.kind === "PALLETS"
+              ? [
+                  t(
+                    `Pallets still due ${row.pallets.due} of ${row.pallets.all}`,
+                    `เหลือส่ง ${row.pallets.due} จาก ${row.pallets.all} พาเลท`,
+                  ),
+                ]
+              : []),
           );
         for (const day of days)
           add(

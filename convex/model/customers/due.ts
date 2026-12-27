@@ -1,5 +1,5 @@
 /**
- * What a customer has coming due, from the delivery dates on jobs in stock.
+ * What a customer has coming due, from the delivery dates of their jobs.
  * Pure. Dates are business dates (`YYYY-MM-DD`), so text order is date order.
  */
 import { addDays } from "../hr/calendar";
@@ -55,7 +55,7 @@ export const sumDue = (counts: readonly DueCounts[]): DueCounts =>
 
 export interface DueEntry {
   readonly group: DueGroup;
-  /** The earliest delivery date still here. */
+  /** The earliest delivery date still due. */
   readonly earliestOn: string;
 }
 export const byUrgency = (a: DueEntry, b: DueEntry) =>
