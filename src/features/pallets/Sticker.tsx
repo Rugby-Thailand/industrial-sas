@@ -190,7 +190,8 @@ const fitting = (
   text: string,
   usual: number,
   ...longer: readonly (readonly [over: number, size: number])[]
-) => `${longer.findLast(([over]) => text.length > over)?.[1] ?? usual}mm`;
+) =>
+  `${[...longer].reverse().find(([over]) => text.length > over)?.[1] ?? usual}mm`;
 
 /**
  * A name breaks at its spaces first, so that a Thai word stays whole. Only a
@@ -292,8 +293,8 @@ function fitted(
 
 /** Measures again when a font has arrived. */
 function onFonts(again: () => void) {
-  document.fonts?.addEventListener("loadingdone", again);
-  return () => document.fonts?.removeEventListener("loadingdone", again);
+  document.fonts?.addEventListener?.("loadingdone", again);
+  return () => document.fonts?.removeEventListener?.("loadingdone", again);
 }
 
 /** One line of big bold letters, made smaller until it fits. */

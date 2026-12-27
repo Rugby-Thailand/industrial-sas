@@ -218,7 +218,7 @@ function Stickers({
         <div className="grid justify-items-center gap-1">
           {single ? (
             // What will come out, small. The words on it are for paper.
-            <div aria-hidden="true" className="[zoom:0.36]">
+            <div aria-hidden="true" className="[zoom:0.33]">
               <div className="border-2 border-border">
                 <Sticker
                   pallet={single}
