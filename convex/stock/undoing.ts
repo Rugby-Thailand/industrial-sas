@@ -97,11 +97,12 @@ export async function recordsOf(
   );
 }
 
-/** The next change in the book about one of these things. */
+/** The next change in the book about one of these things, of `kind` if given. */
 export async function laterChange(
   ctx: TenantFunctionContext,
   entry: History,
   subjects: readonly string[],
+  kind?: History["kind"],
 ) {
   for (const subject of subjects) {
     const rows = await ctx.tenantDb
@@ -117,6 +118,7 @@ export async function laterChange(
       const other = await ctx.tenantDb.get<History>("stockHistory", historyId);
       if (!other || other.undoneAt !== undefined) continue;
       if (other._creationTime < entry._creationTime) continue;
+      if (kind && other.kind !== kind) continue;
       const { _id, text, at, buildingId } = other;
       return { _id, text, at, buildingId };
     }
@@ -231,6 +233,8 @@ async function endCreated(ctx: TenantFunctionContext, record: StoredRecord) {
     case "stockCountLines":
       return db.patch(table, id, { active: false });
     case "stockDispatches":
+      // Nobody is asked what arrived of a truck that did not leave.
+      return db.patch(table, id, { undoneAt: Date.now(), awaits: undefined });
     case "stockReceipts":
       return db.patch(table, id, { undoneAt: Date.now() });
     case "stockSettings":

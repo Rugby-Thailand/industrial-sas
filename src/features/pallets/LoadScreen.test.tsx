@@ -647,6 +647,22 @@ describe("what somebody has to look at", () => {
     expect(await world.rows("stockShipmentPallets")).toHaveLength(0);
   });
 
+  it("takes a scan right after the answer, while the question closes", async () => {
+    await done(handling.hold, {
+      ...inBuilding(),
+      ...{ palletIds: [h], on: true, reason: CANCELLED_BLOCK },
+    });
+    show();
+    await button(/^Siam/);
+    gun(await codeOf(h));
+    await screen.findByRole("alert");
+    const next = await codeOf(s[0]!);
+    await press("Put it back");
+    // Nobody waits until the list is there again.
+    gun(next);
+    await isOn(s[0]!);
+  });
+
   it("turns red when a pallet on the truck is put on hold", async () => {
     show();
     await press(/^Siam/);

@@ -114,7 +114,8 @@ export async function followJobs(
     // The jobs that share it, also once they left with it: it is on a paper.
     const held =
       here || after.retirementKind === "SHIPPED" ? holding(parts) : [];
-    if (here) await oneCustomer(ctx, held);
+    // Also one that is at the customer again: its return was undone.
+    if (here || (before?.noJob && !after.noJob)) await oneCustomer(ctx, held);
     for (const line of lines) {
       const pieces = here ? piecesOf(parts, line.jobId) : 0;
       const part = partAfter(line, {

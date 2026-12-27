@@ -104,6 +104,8 @@ const historyLine = v.object({
   pieces: v.number(),
   /** Baht at the lot's cost that day. Only for people who may see costs. */
   value: v.optional(v.number()),
+  /** Of these pieces, when the change has several reasons. */
+  reason: v.optional(v.string()),
 });
 export const historyKind = v.union(
   v.literal("RECEIVED"),

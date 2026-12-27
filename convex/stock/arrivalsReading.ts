@@ -26,7 +26,10 @@ type Dispatch = Doc<"stockDispatches">;
 type Shipment = Doc<"stockShipments">;
 type Warehouse = Id<"warehouses">;
 
-/** Sendings that wait. More than these are not listed, and that is said. */
+/**
+ * Sendings that wait: the newest of them, as those that nobody is asked about
+ * any more are older. There can be more, and that is said.
+ */
 const MAX_WAITING = 99;
 /** More customers than one truck has. */
 const MAX_SENDINGS = 99;
@@ -64,6 +67,7 @@ export async function arrivalView(
 /**
  * The trucks of which nobody said yet what arrived, the oldest first: all of
  * those where it is a must, and those of the last days where it only can be.
+ * `more` can be true without any: then nobody may say that nothing waits.
  */
 export async function waitingTrucks(
   ctx: TenantFunctionContext,
@@ -75,8 +79,8 @@ export async function waitingTrucks(
     ctx.tenant.organization.settings.timezone,
     addDays(today, 1 - OFFERED_DAYS),
   );
-  const waiting = (awaits: "must" | "skip") =>
-    db
+  const waiting = async (awaits: "must" | "skip") => {
+    const rows = await db
       .byIndex<Dispatch>(
         "stockDispatches",
         "by_orgId_warehouseId_awaits_sentAt",
@@ -88,7 +92,12 @@ export async function waitingTrucks(
           ? { field: "sentAt", lower: { value: since, inclusive: true } }
           : undefined,
       )
-      .upTo(MAX_WAITING);
+      .take(MAX_WAITING + 1, "desc");
+    return {
+      rows: rows.slice(0, MAX_WAITING).reverse(),
+      truncated: rows.length > MAX_WAITING,
+    };
+  };
   const found = await Promise.all([waiting("must"), waiting("skip")]);
   const floor = floorReader(ctx, warehouseId);
   const customer = signedCustomerReader(ctx);

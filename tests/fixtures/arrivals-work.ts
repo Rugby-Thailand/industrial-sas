@@ -89,6 +89,26 @@ export function arrivalMistakes(state: State): string[] {
   return [...new Set(wrong)];
 }
 
+/**
+ * Changes from before a pallet came back without a job. The arrivals and the
+ * returns themselves are not among them.
+ */
+export function olderThanReturn(state: State) {
+  const back = new Map<string, number>(
+    state.finishedGoodsPallets.flatMap(({ _id, noJob, cameBackAt }) =>
+      noJob && cameBackAt !== undefined ? [[_id, cameBackAt] as const] : [],
+    ),
+  );
+  return state.stockHistory.filter(
+    ({ kind, at, undoId, undoneAt, palletIds }) =>
+      undoId &&
+      undoneAt === undefined &&
+      kind !== "ARRIVED" &&
+      kind !== "CUSTOMER_RETURN" &&
+      palletIds.some((id) => at < (back.get(id) ?? 0)),
+  );
+}
+
 type Chance = ReturnType<typeof chance>;
 type Choice = readonly [
   often: number,
@@ -174,16 +194,119 @@ export function arrivalChoices(
   );
   // Mostly the last one, which nothing else was built on.
   const change = likely(0.7) ? undoable.at(-1) : one(undoable);
+  // Its last truck, while nobody said yet what arrived.
   const again = state.stockHistory
     .filter(
-      ({ kind, undoId, undoneAt, palletIds }) =>
+      ({ kind, at, undoId, undoneAt, palletIds }) =>
         kind === "SHIPPED" &&
         undoId &&
         undoneAt === undefined &&
-        palletIds.some((id) => pallets.get(id)?.cameBackAt !== undefined),
+        palletIds.some((id) => (pallets.get(id)?.cameBackAt ?? at) < at) &&
+        sent.some(
+          (dispatch) =>
+            !dispatch.arrival &&
+            dispatch.sentAt === at &&
+            dispatch.pallets.some(({ palletId }) =>
+              palletIds.includes(palletId),
+            ),
+        ),
     )
     .at(-1);
+  /** Weeks later is not so after all, before anything else happens to it. */
+  const notBack = undoable
+    .filter(({ palletIds }) =>
+      palletIds.some((id) => {
+        const { noJob, placementId, shipmentId } = pallets.get(id) ?? {};
+        return noJob && !placementId && !shipmentId;
+      }),
+    )
+    .at(-1);
+  // Pieces went on or off it before its truck left, and nothing came back of
+  // it yet: once it does, that older change is asked to be undone.
+  const wrotePieces = state.stockHistory.filter(
+    ({ kind, undoId, undoneAt }) =>
+      undoId &&
+      undoneAt === undefined &&
+      (kind === "SHIPPED" || kind === "CORRECTED"),
+  );
+  const changedFirst = one(
+    sent.flatMap((dispatch) =>
+      dispatch.pallets.flatMap((pallet) => {
+        const { retiredAt } = pallets.get(pallet.palletId) ?? {};
+        return retiredAt === dispatch.sentAt &&
+          pallet.returned < arrivedOf(pallet) &&
+          wrotePieces.some(
+            ({ at, palletIds }) =>
+              at < dispatch.sentAt && palletIds.includes(pallet.palletId),
+          )
+          ? [{ dispatch, pallet }]
+          : [];
+      }),
+    ),
+  );
+  /** A part of it left, or it was put together or taken apart: it is here. */
+  const changedHere = one(
+    state.finishedGoodsPallets.filter(
+      ({ _id, retiredAt, transferId, holdReason, shipmentId, noJob }) =>
+        [retiredAt, transferId, holdReason, shipmentId, noJob].every(
+          (value) => value === undefined,
+        ) &&
+        wrotePieces.some(
+          ({ kind, text, palletIds }) =>
+            (kind === "SHIPPED" ||
+              text.key === "pallets.merged" ||
+              text.key === "pallets.split") &&
+            palletIds.includes(_id),
+        ),
+    ),
+  );
+  const older = one(olderThanReturn(state));
+  const olderPieces = one(
+    olderThanReturn(state).filter(
+      ({ _id, at, palletIds }) =>
+        wrotePieces.some((entry) => entry._id === _id) &&
+        // Not the truck that it came back from.
+        sent.some(
+          ({ sentAt, pallets: gone }) =>
+            at < sentAt &&
+            gone.some(
+              ({ palletId, returned }) =>
+                returned > 0 && palletIds.includes(palletId),
+            ),
+        ),
+    ),
+  );
   return [
+    [2, older && [history.undo, { historyId: older._id }]],
+    [
+      5,
+      changedHere && [
+        loads.put,
+        {
+          buildingId: buildingOf(changedHere),
+          palletIds: [changedHere._id],
+          anyway: ["SAME_COLOUR", "OTHER_DAY"],
+        },
+      ],
+    ],
+    [20, olderPieces && [history.undo, { historyId: olderPieces._id }]],
+    [
+      7,
+      changedFirst && [
+        returns.comeBack,
+        {
+          dispatchId: changedFirst.dispatch._id,
+          lines: [
+            {
+              palletId: changedFirst.pallet.palletId,
+              pieces: arrivedOf(changedFirst.pallet),
+            },
+          ],
+          reason: "TOO_MANY",
+          hold: false,
+        },
+      ],
+    ],
     [3, waits && [arrivals.confirm, { dispatchId: waits._id, notAll: [] }]],
     [
       4,
@@ -206,7 +329,7 @@ export function arrivalChoices(
       ],
     ],
     [
-      4,
+      9,
       sharedWaits && [
         arrivals.confirm,
         {
@@ -218,7 +341,7 @@ export function arrivalChoices(
       ],
     ],
     [
-      9,
+      16,
       twice &&
         (twice.dispatch.arrival
           ? [
@@ -281,7 +404,7 @@ export function arrivalChoices(
       ],
     ],
     [
-      9,
+      14,
       ready && [
         loads.put,
         {
@@ -305,7 +428,8 @@ export function arrivalChoices(
           },
         ],
     ],
-    [4, again && [history.undo, { historyId: again._id }]],
+    [6, notBack && [history.undo, { historyId: notBack._id }]],
+    [16, again && [history.undo, { historyId: again._id }]],
   ];
 }
 
