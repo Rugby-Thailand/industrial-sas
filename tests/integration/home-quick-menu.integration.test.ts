@@ -289,6 +289,7 @@ describe("workspace/quickMenus:current", () => {
     );
     expect(current.availableKeys).toEqual([
       "planner.storageMap",
+      "planner.palletFloor",
       "planner.finishedGoods",
       "planner.jobScan",
       "planner.jobScanRecords",
@@ -300,9 +301,9 @@ describe("workspace/quickMenus:current", () => {
       "planner.finishedGoods",
       "planner.jobScan",
       "planner.storageMap",
+      "planner.palletFloor",
       "planner.jobScanRecords",
       "planner.inventoryDashboard",
-      "planner.storageLocations",
     ]);
   });
 
