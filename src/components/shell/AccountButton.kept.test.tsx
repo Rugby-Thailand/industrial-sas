@@ -16,7 +16,7 @@ import {
 } from "@tests/fixtures/intl-render";
 
 const clerk = vi.hoisted(() => ({
-  signedInSessions: [{}] as readonly object[],
+  signedInSessions: [] as readonly { readonly id: string }[],
   removeSessions: vi.fn<() => Promise<unknown>>(),
 }));
 /** Where the page goes once Clerk has signed out and the phone is empty. */
@@ -47,6 +47,7 @@ import {
   type ConnectionStall,
 } from "@/components/system/connectionStall";
 import { ScanOwnerContext } from "@/components/system/keptScans";
+import { isEndedSession } from "@/lib/browser/endedSessions";
 import {
   addScan,
   changeScan,
@@ -58,7 +59,11 @@ import {
 
 import { SidebarAccount } from "./AccountButton";
 import { ConnectionNotice } from "./ConnectionNotice";
-import { SIGN_OUT_LIMIT_MS, useSignOutNotice } from "./signOut";
+import {
+  SIGN_OUT_LIMIT_MS,
+  SIGN_OUT_SAYS_MS,
+  useSignOutNotice,
+} from "./signOut";
 import { useKeptNotice } from "./useKeptNotice";
 
 const NOK: ScanOwner = { organizationId: "org-a", userId: "user-nok" };
@@ -107,7 +112,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.history.replaceState({}, "", "/en/dashboard");
   leave.mockClear();
-  clerk.signedInSessions = [{}];
+  clerk.signedInSessions = [{ id: "session-of-nok" }];
   clerk.removeSessions.mockReset().mockImplementation(async () => {
     clerk.signedInSessions = [];
   });
@@ -118,6 +123,9 @@ it("asks nothing when nothing of this person waits", async () => {
   keep({ ...NOK, userId: "user-dao" });
   await show();
   await waitFor(() => expect(leave).toHaveBeenCalledOnce());
+  // The other tabs find out, and nothing is said about it here.
+  expect(isEndedSession("session-of-nok")).toBe(true);
+  expect(strip()).toBeNull();
   // What somebody else scanned stays for them.
   expect(countScansOf("user-dao")).toBe(1);
 });
@@ -207,8 +215,7 @@ it("does not wait for scans of another organization", async () => {
 });
 
 describe("when signing out does not work", () => {
-  const FAILED =
-    "Signing out did not work. You are still signed in, and nothing was thrown away.";
+  const FAILED = "Signing out did not work. Nothing was thrown away.";
   const nothing = () => new Promise<never>(() => {});
   const throwAway = async () => {
     keep();
@@ -235,6 +242,7 @@ describe("when signing out does not work", () => {
     await throwAway();
     await waitFor(() => expect(strip()).toHaveTextContent(FAILED));
     allThere();
+    expect(isEndedSession("session-of-nok")).toBe(false);
   });
 
   it("does not wait for ever for an answer, and keeps what it said when one comes after all", async () => {
@@ -247,11 +255,24 @@ describe("when signing out does not work", () => {
     await throwAway();
     await waitFor(() => expect(clerk.removeSessions).toHaveBeenCalledOnce());
     expect(strip()).not.toHaveTextContent(FAILED);
-    const limit = timers.mock.calls.find(([, ms]) => ms === SIGN_OUT_LIMIT_MS)!;
-    act(() => (limit[0] as () => void)());
+    // The test itself waits for a second at times as well.
+    const after = (limit: number, input: unknown) => {
+      const calls = timers.mock.calls as readonly (readonly unknown[])[];
+      const [then, , ...given] = calls.find(
+        ([, ms, what]) => ms === limit && what === input,
+      )!;
+      act(() => (then as (...all: unknown[]) => void)(...given));
+    };
+    // Somebody who waits sees what the phone is doing.
+    expect(strip()).not.toHaveTextContent("Signing out");
+    after(SIGN_OUT_SAYS_MS, "busy");
+    expect(strip()).toHaveTextContent(/^Signing out$/);
+    after(SIGN_OUT_LIMIT_MS, false);
     await waitFor(() => expect(strip()).toHaveTextContent(FAILED));
     await act(async () => answer());
     allThere();
+    // It has ended after all, so the other tabs are told.
+    expect(isEndedSession("session-of-nok")).toBe(true);
     timers.mockRestore();
   });
 

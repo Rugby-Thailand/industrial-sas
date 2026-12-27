@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { clearCode, fromThaiKeys } from "@/features/storageKit";
 import { useConvex } from "@/lib/convex/react";
 import { stockBoardRefs, type StockFound } from "@/lib/convex/stockApi";
@@ -23,6 +23,11 @@ export function useStoreScan(
   const latest = useRef(0);
   /** Asked, and not answered yet. */
   const open = useRef<string>(undefined);
+  // The page may have changed since: what counts is what it shows now.
+  const told = useRef({ onFound, onUnknown });
+  useLayoutEffect(() => {
+    told.current = { onFound, onUnknown };
+  });
   useEffect(() => {
     const text = open.current;
     if (!noSignal || text === undefined) return;
@@ -45,11 +50,11 @@ export function useStoreScan(
           .catch(() => null);
         if (turn !== latest.current) return;
         if (!answer?.ok || answer.value) open.current = undefined;
-        if (!answer?.ok) return onUnknown(t("notAsked"));
-        if (answer.value) return onFound(answer.value);
+        if (!answer?.ok) return told.current.onUnknown(t("notAsked"));
+        if (answer.value) return told.current.onFound(answer.value);
       }
       open.current = undefined;
-      onUnknown(t("unknown", { code: clearCode(text) }));
+      told.current.onUnknown(t("unknown", { code: clearCode(text) }));
     })();
   };
 }

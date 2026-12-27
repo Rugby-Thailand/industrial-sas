@@ -14,11 +14,12 @@ import { ScanField, useScannerKeys } from "@/features/storageKit";
 import { useCan } from "@/hooks/useCan";
 import { Aim } from "../Aim";
 import { PackHeader } from "../PackHeader";
+import { OldSteps } from "../OldSteps";
 import { useStoreScan } from "../useStoreScan";
 import { KeptLines } from "./KeptLines";
 import { nameOf } from "./memory";
 import { useKeptTexts } from "./useKeptTexts";
-import { useKeptStoring, type Known } from "./useKeptStoring";
+import { isSame, useKeptStoring, type Known } from "./useKeptStoring";
 
 /**
  * A pallet of which nothing is on this phone, because it was scanned without a
@@ -31,6 +32,8 @@ export function StoreBlind({
   spot,
   onOpen,
   onCode,
+  late,
+  onLate,
 }: {
   readonly warehouseId: string;
   readonly pallet: Known;
@@ -39,6 +42,9 @@ export function StoreBlind({
   readonly onOpen: (palletId: string) => void;
   /** Another pallet of which only the number was typed. */
   readonly onCode: (code: string) => void;
+  /** Its new spot was scanned while it was being sent to the old one. */
+  readonly late: Known | undefined;
+  readonly onLate: (pallet?: Known) => void;
 }) {
   const t = useTranslations("PalletsFloor.store");
   const keptText = useTranslations("PalletsFloor.kept");
@@ -52,8 +58,15 @@ export function StoreBlind({
   const camera = useRef<DialogCompletionHandle>(null);
   const kept = storing.of(known);
 
-  const store = (at: Known) =>
-    setSaid(storing.keep("putAway", known, at, { scanned: "SCAN" }));
+  const store = (at: Known) => {
+    const tooLate = storing.isTooLate(known, at);
+    onLate(tooLate ? known : undefined);
+    setSaid(
+      tooLate
+        ? undefined
+        : storing.keep("putAway", known, at, { scanned: "SCAN" }),
+    );
+  };
   const scan = useStoreScan(
     warehouseId,
     // Only for the moment between the signal and the page of the pallet.
@@ -85,9 +98,17 @@ export function StoreBlind({
     scan(code);
   });
 
+  const tooLate =
+    kept && !kept.stopped && isSame(late, known)
+      ? keptText("onItsWay", {
+          pallet: known.code ?? keptText("aPallet"),
+          spot: spotOf(kept),
+        })
+      : undefined;
   const first = spot === null ? undefined : { id: spot, code: nameOf(spot) };
   return (
     <>
+      <OldSteps of="store" />
       <PackHeader title={known.code ?? keptText("aPallet")}>
         <IconButton label={t("camera")} onClick={() => setLooking(true)}>
           <ScanIcon aria-hidden="true" />
@@ -115,7 +136,7 @@ export function StoreBlind({
         <KeptLines outbox={storing.outbox} loading={false} />
       </div>
       <StickyActionBar placement="responsive">
-        <ErrorNotice message={said ?? null} />
+        <ErrorNotice message={said ?? tooLate ?? null} />
         {!mayStore ? (
           <p className="text-center text-sm text-muted">{t("mayNot")}</p>
         ) : first && !kept ? (
