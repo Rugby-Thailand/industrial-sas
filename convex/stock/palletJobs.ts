@@ -62,6 +62,10 @@ export async function partsOf(
     : [];
 }
 
+/** Only the jobs that still have pieces on it: a count can leave one with 0. */
+export const heldParts = async (ctx: TenantFunctionContext, pallet: Packed) =>
+  holding(await partsOf(ctx, pallet));
+
 /**
  * The first of these pallets of which a plan only sends all: one that jobs
  * share, as a plan does not say whose pieces go. And to one of our own
@@ -98,7 +102,7 @@ export async function jobTaken(
   pieces: number,
   named: JobId | undefined,
 ): Promise<JobId | null | StockRefusal> {
-  const parts = holding(await partsOf(ctx, pallet));
+  const parts = await heldParts(ctx, pallet);
   if (!named && (pieces >= pallet.quantity || !parts.length)) return null;
   const said = named ?? (parts.length === 1 ? parts[0]!.jobId : undefined);
   const part = parts.find((one) => one.jobId === said);

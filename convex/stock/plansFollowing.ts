@@ -18,7 +18,7 @@ import {
 import { fieldsBefore, fieldsChanged } from "../model/stock/undo";
 import type { StockEvent } from "./command";
 import type { Load } from "./loadsShared";
-import { partsOf, type JobId } from "./palletJobs";
+import { heldParts, type JobId } from "./palletJobs";
 import {
   lookAtJob,
   openPlans,
@@ -245,7 +245,7 @@ export async function plannedSince(
       stops.flatMap(({ jobs }) => jobs.map(({ jobId }) => jobId)),
     );
     for (const { pallet } of on) {
-      const parts = await partsOf(ctx, pallet);
+      const parts = await heldParts(ctx, pallet);
       if (parts.length && !parts.some(({ jobId }) => has.has(jobId)))
         return now._id;
     }

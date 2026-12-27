@@ -567,6 +567,37 @@ describe("Loading a planned truck", () => {
     await own.goes(second);
     expect(await told(first)).toBe("Shared 1");
   });
+
+  it("does not take a pallet on which its job has no pieces left", async () => {
+    const own = await planWorld();
+    const { world, done, newJob, plan, scan, buildingId } = own;
+    const one = await newJob("SH-1", "Shared", { ordered: 400 });
+    const { customerId } = (await world.get(one))!;
+    const two = await newJob("SH-2", "Shared", { ordered: 600, customerId });
+    const answer = await done(packing.full, {
+      ...{ jobId: one, buildingId, pieces: 200 },
+      also: [{ jobId: two, pieces: 200 }],
+    });
+    const [both] = answer.palletIds as Id<"finishedGoodsPallets">[];
+    const first = await plan([[one]]);
+    // A count found that all of it is of the second job.
+    await done(packing.change, {
+      palletId: both!,
+      rev: (await world.get(both!))!.updatedAt,
+      pieces: 200,
+      jobs: [
+        { jobId: one, pieces: 0 },
+        { jobId: two, pieces: 200 },
+      ],
+    });
+    expect((await world.get(both!))!.jobs).toMatchObject([
+      { jobId: one, pieces: 0 },
+      { jobId: two, pieces: 200 },
+    ]);
+    expectRefused(await scan(first, both!), "NOT_THIS_TRUCK");
+    // Nor does a truck without a plan ask about the truck of that job.
+    expectWritten(await scan(undefined, both!));
+  });
 });
 
 describe("The evening question", () => {

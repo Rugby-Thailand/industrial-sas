@@ -209,7 +209,7 @@ function OneJob({
     <li>
       <label
         className={cn(
-          "flex min-h-14 items-center gap-3 px-1 py-2 has-focus-visible:outline-2 has-focus-visible:outline-ring",
+          "flex min-h-14 items-center gap-2 px-1 py-2 has-focus-visible:outline-2 has-focus-visible:outline-ring sm:gap-3",
           none
             ? "text-muted"
             : "cursor-pointer hover:bg-raised has-checked:bg-selected",

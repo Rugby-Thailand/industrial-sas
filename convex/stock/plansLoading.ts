@@ -17,7 +17,7 @@ import {
 } from "../model/stock/truckPlan";
 import { signedCustomerReader } from "./jobsReading";
 import type { Load } from "./loadsShared";
-import { ownerReader, partsOf, type JobId, type Owner } from "./palletJobs";
+import { heldParts, ownerReader, type JobId, type Owner } from "./palletJobs";
 import {
   countIn,
   lookAtPlan,
@@ -125,7 +125,7 @@ function onPlan(
     decided: true,
     stays: async (pallet) => {
       if (on.has(pallet._id)) return null;
-      const parts = await partsOf(ctx, pallet);
+      const parts = await heldParts(ctx, pallet);
       const at = stopOf(stops, parts);
       if (at < 0) return notThisTruck(ctx, load, pallet);
       const { now } = await look();
@@ -160,7 +160,9 @@ function onPlan(
         return null;
       const { now } = await look();
       const at = await Promise.all(
-        added.map(async (pallet) => stopOf(stops, await partsOf(ctx, pallet))),
+        added.map(async (pallet) =>
+          stopOf(stops, await heldParts(ctx, pallet)),
+        ),
       );
       // Those that go on with the same tap are not missing any more.
       const left = now.map(({ waiting }, i) => ({
@@ -203,9 +205,9 @@ async function onAPlan(
   const count = (parts: readonly { jobId: JobId }[]) => {
     for (const { jobId } of parts) goes.set(jobId, (goes.get(jobId) ?? 0) + 1);
   };
-  for (const { pallet } of booked) count(await partsOf(ctx, pallet));
+  for (const { pallet } of booked) count(await heldParts(ctx, pallet));
   for (const pallet of added) {
-    const parts = await partsOf(ctx, pallet);
+    const parts = await heldParts(ctx, pallet);
     count(parts);
     for (const { jobId } of parts) {
       const takes = takesOf(plans, jobId);
@@ -242,7 +244,7 @@ export async function offThePlan(
   if (!isPlanned(load) || flow.plan === "off") return null;
   const stops = goingStops(load.stops);
   for (const { pallet } of leaving)
-    if (stopOf(stops, await partsOf(ctx, pallet)) < 0)
+    if (stopOf(stops, await heldParts(ctx, pallet)) < 0)
       return notThisTruck(ctx, load, pallet);
   return null;
 }
