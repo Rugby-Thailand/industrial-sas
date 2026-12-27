@@ -132,7 +132,7 @@ const render = () =>
     <NavigationGuardProvider>
       <ImportJobs />
     </NavigationGuardProvider>,
-    "th",
+    { locale: "th" },
   );
 
 it("shows what will happen, saves once, and takes it back", async () => {
@@ -201,7 +201,7 @@ it("is reached from the form of a new job", async () => {
         onOpenJob={() => undefined}
       />
     </NavigationGuardProvider>,
-    "th",
+    { locale: "th" },
   );
   await press("นำเข้างานจากไฟล์");
   await waitFor(() =>
