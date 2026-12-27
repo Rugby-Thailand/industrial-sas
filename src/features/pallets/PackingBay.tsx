@@ -1,7 +1,7 @@
 "use client";
 
-import { CircleCheck, ClipboardList, Tag } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { ClipboardList, PackagePlus, Tag } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
@@ -16,8 +16,8 @@ import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useQuery } from "@/lib/convex/react";
 import {
   packingRefs,
-  packJobRefs,
   stockBoardRefs,
+  type JobPallet,
   type PackBay,
   type StockBuilding,
 } from "@/lib/convex/stockApi";
@@ -26,17 +26,16 @@ import { countsWhole } from "../../../convex/model/stock/amounts";
 import {
   isLate,
   packedOf,
-  palletsToMake,
   toMakeOf,
 } from "../../../convex/model/stock/packJobs";
 import { roundPieces } from "../../../convex/model/stock/shipping";
+import { AllPacked, JobProgress } from "./AllPacked";
 import { CustomerSign } from "./CustomerSign";
-import { JobBlocks } from "./JobBlocks";
 import { PackHeader } from "./PackHeader";
 import type { PackChoice } from "./packMemory";
 import { PackQuestion } from "./PackQuestion";
 import { PalletPicture } from "./PalletPicture";
-import { StickerScreen, type FinishedJob } from "./StickerScreen";
+import { StickerScreen } from "./StickerScreen";
 import { useDayWords } from "./useDayWords";
 import { WhereYouPack } from "./WhereYouPack";
 
@@ -48,6 +47,8 @@ interface PackingBayProps {
   readonly jobId: string;
   readonly buildingId: string | null;
   readonly remember: (change: Partial<PackChoice>) => void;
+  /** The device does not open with this job any more. */
+  readonly forget: (jobId: string) => void;
   readonly onOtherJob: () => void;
 }
 
@@ -56,7 +57,7 @@ export function PackingBay({ warehouseId, jobId, ...rest }: PackingBayProps) {
   const t = useTranslations("PalletsFloor.pack");
   const { organization } = useWorkspace();
   const today = useBusinessDate(organization?.timezone);
-  const { remember, onOtherJob } = rest;
+  const { remember, forget, onOtherJob } = rest;
   const answer = useQuery(packingRefs.bay, {
     warehouseId,
     jobId,
@@ -66,11 +67,15 @@ export function PackingBay({ warehouseId, jobId, ...rest }: PackingBayProps) {
     useQuery(stockBoardRefs.buildings, { warehouseId }),
   );
   const page = answer?.ok ? answer.value : undefined;
-  const open = page === undefined ? undefined : page?.job.status === "OPEN";
+  const goesOn =
+    page === undefined
+      ? undefined
+      : page?.job.status === "OPEN" && toMakeOf(page.job) > 0;
   useEffect(() => {
-    // A job that is closed by now is not chosen again tomorrow.
-    if (open !== undefined) remember({ jobId: open ? jobId : null });
-  }, [open, jobId, remember]);
+    if (goesOn) remember({ jobId });
+    // One that is packed, closed or gone is not chosen again tomorrow.
+    else if (goesOn === false) forget(jobId);
+  }, [goesOn, jobId, remember, forget]);
   if (answer && !answer.ok)
     return (
       <>
@@ -106,13 +111,30 @@ export function PackingBay({ warehouseId, jobId, ...rest }: PackingBayProps) {
   );
 }
 
+/** A question, with the job and the number as they were at that tap. */
+interface Question {
+  readonly ask: "less" | "over";
+  readonly about: string;
+  readonly pieces: number;
+  /** Fewer than usual, or more than was ordered. */
+  readonly by: number;
+  readonly packed: number;
+  readonly ordered: number;
+}
+/** What is packed with one tap. */
+interface Amounts {
+  readonly pieces: number;
+  readonly over?: number;
+  readonly spare?: number;
+  readonly last?: { readonly packed: number; readonly ordered: number };
+}
 /** What the screen shows in place of the number and Full. */
 type Stage =
-  | { readonly ask: "less" | "over" }
-  | {
-      readonly palletIds: readonly string[];
-      readonly finished?: FinishedJob;
-    };
+  | Question
+  /** One more pallet for a job that has enough. */
+  | { readonly extra: true }
+  | { readonly palletIds: readonly string[] };
+type Note = "chooseBuilding" | "enterPieces" | "jobChanged";
 
 function Packing({
   warehouseId,
@@ -121,6 +143,7 @@ function Packing({
   today,
   buildingId,
   remember,
+  forget,
   onOtherJob,
 }: Omit<PackingBayProps, "jobId"> & {
   readonly page: PackBay;
@@ -128,36 +151,64 @@ function Packing({
   readonly today: string;
 }) {
   const t = useTranslations("PalletsFloor.pack");
-  const format = useFormatter();
   const mayPack = useCan("stock", "handleGoods");
   const mayFinish = useCan("stock", "planWork");
   const full = useStockCommand(packingRefs.full);
-  const finish = useStockCommand(packJobRefs.finish);
   // Undefined until somebody sets another number than the usual one.
   const [typed, setTyped] = useState<number | null>();
-  const [noBuilding, setNoBuilding] = useState(false);
+  const [note, setNote] = useState<Note | null>(null);
   const [stage, setStage] = useState<Stage | null>(null);
-  const step = useWorkflowStep("packed", "pallet-packing", stage !== null, () =>
-    setStage(null),
-  );
   const { unit } = job.product;
+  const isOpen = job.status === "OPEN";
+  const packed = packedOf(job);
   const toMake = toMakeOf(job);
   const usual = Math.min(job.perPallet, toMake || job.perPallet);
   const pieces = typed === undefined ? usual : typed;
-  const more = pieces === null ? 0 : roundPieces(pieces - toMake);
   const building =
     buildings.length === 1
       ? buildings[0]
       : buildings.find(({ id }) => id === buildingId);
 
+  // Another phone or the office can change the job while a question is open.
+  // Then it is another question, so this one is taken back. While the answer
+  // is on its way, such a change is most likely the answer itself.
+  const about = [job.status, job.ordered, packed, job.perPallet].join();
+  const expired =
+    stage !== null &&
+    !full.busy &&
+    ("ask" in stage
+      ? stage.about !== about
+      : "extra" in stage && !(isOpen && toMake === 0));
+  const question = stage && "ask" in stage && !expired ? stage : undefined;
+  const step = useWorkflowStep(
+    "packed",
+    "pallet-packing",
+    stage !== null,
+    () => {
+      full.clear();
+      setStage(null);
+    },
+  );
+  useEffect(() => {
+    if (expired) step.back();
+  });
+  if (expired && !step.active) {
+    // It has left the address by now, and then it leaves the screen.
+    if ("ask" in stage) setNote("jobChanged");
+    setStage(null);
+  }
+
   const show = (next: Stage) => {
     setStage(next);
     step.enter();
   };
-  const pack = (
-    amounts: { pieces: number; over?: number; spare?: number },
-    enough = false,
-  ) => {
+  // The list comes after the job, not after a question about it.
+  const leave = () =>
+    step.complete(() => {
+      forget(job.id);
+      onOtherJob();
+    });
+  const pack = (amounts: Amounts) => {
     if (!building) return;
     full.run(
       { warehouseId, jobId: job.id, buildingId: building.id, ...amounts },
@@ -166,25 +217,18 @@ function Packing({
         setStage({ palletIds });
         // After a question the step is there already, and it stays.
         if (!step.active) full.complete(step.enter);
-        if (enough)
-          finish.run(
-            { warehouseId, jobId: job.id, rev: job.rev, cancel: false },
-            ({ rev }) => {
-              if (rev !== undefined)
-                setStage({
-                  palletIds,
-                  finished: { jobId: job.id, rev, ordered: job.ordered },
-                });
-            },
-          );
       },
     );
   };
   const tapFull = () => {
-    setNoBuilding(!building);
+    full.clear();
+    setNote(building ? (pieces ? null : "enterPieces") : "chooseBuilding");
     if (!building || !pieces) return;
-    if (more > 0) show({ ask: "over" });
-    else if (pieces < usual) show({ ask: "less" });
+    const asked = { about, pieces, packed, ordered: job.ordered };
+    const more = roundPieces(pieces - toMake);
+    if (more > 0) show({ ...asked, ask: "over", by: more });
+    else if (pieces < usual)
+      show({ ...asked, ask: "less", by: roundPieces(usual - pieces) });
     else pack({ pieces });
   };
 
@@ -200,31 +244,62 @@ function Packing({
         <StickerScreen
           warehouseId={warehouseId}
           palletIds={stage.palletIds}
-          finished={stage.finished}
           // Leaving is a step back, so it waits until the step is there.
-          busy={finish.busy || !step.active}
-          problem={finish.failure?.message}
-          onNext={() => {
-            finish.clear();
-            step.back();
-          }}
+          busy={!step.active}
+          onNext={step.back}
         />
       </>
     );
-  if (job.status !== "OPEN")
+  if (!isOpen)
     return (
       <>
         {header(null)}
         <Notice title={t("closed")} />
-        <OtherJob onOtherJob={onOtherJob} />
+        <OtherJob onOtherJob={leave} />
       </>
     );
-  const asked = stage?.ask;
   const last = items.find(({ ended }) => ended !== "UNDONE");
+  const showLast = (pallet: JobPallet) => show({ palletIds: [pallet.id] });
+  const { failure } = full;
+  const failed =
+    failure?.code === "LOT_NEEDED"
+      ? t("lotNeeded")
+      : (failure?.message ?? null);
+  if (toMake === 0 && !full.busy && (stage === null || expired))
+    return (
+      <>
+        {header(null)}
+        <AllPacked job={job} last={last} onLast={showLast} />
+        <StickyActionBar placement="responsive">
+          <ErrorNotice message={failed} />
+          <div className="grid gap-2">
+            <Button className="h-14 text-lg" onClick={leave}>
+              {t("chooseJob")}
+            </Button>
+            {mayPack ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="justify-self-center"
+                disabled={expired}
+                onClick={() => {
+                  setNote(null);
+                  show({ extra: true });
+                }}
+              >
+                <PackagePlus aria-hidden="true" />
+                {t("oneMore")}
+              </Button>
+            ) : null}
+          </div>
+        </StickyActionBar>
+      </>
+    );
+  const fixed = question !== undefined || expired || full.busy;
   return (
     <>
       {header(
-        <IconButton label={t("otherJob")} onClick={onOtherJob}>
+        <IconButton label={t("otherJob")} onClick={leave}>
           <ClipboardList aria-hidden="true" />
         </IconButton>,
       )}
@@ -237,10 +312,10 @@ function Packing({
           <WhereYouPack
             buildings={buildings}
             building={building}
-            missing={noBuilding}
-            disabled={asked !== undefined || full.busy}
+            missing={note === "chooseBuilding"}
+            disabled={fixed}
             onChoose={(next) => {
-              setNoBuilding(false);
+              setNote(null);
               remember({ buildingId: next });
             }}
           />
@@ -249,48 +324,30 @@ function Packing({
           <NumberBox
             big
             steps
-            className="w-full max-w-72"
+            className="w-full max-w-72 text-center"
             label={t("pieces")}
             unit={unit}
             whole={countsWhole(unit)}
             min={countsWhole(unit) ? 1 : 0.001}
             value={pieces}
-            disabled={asked !== undefined || full.busy}
+            error={note === "enterPieces" ? t(note) : undefined}
+            disabled={fixed}
             onChange={(next) => {
               full.clear();
+              setNote(null);
               setTyped(next);
             }}
           />
         ) : null}
         <div className="grid justify-items-center gap-1">
-          <JobBlocks
-            counts={{
-              left: job.palletsLeft,
-              here: job.palletsHere,
-              make: palletsToMake(job),
-            }}
-            className="justify-center"
-          />
-          <p
-            className={cn(
-              "inline-flex items-center gap-1 text-sm tabular-nums",
-              toMake ? "text-muted" : "font-medium text-success",
-            )}
-          >
-            {toMake ? null : (
-              <CircleCheck aria-hidden="true" className="size-4" />
-            )}
-            {t(toMake ? "packedOf" : "allPacked", {
-              packed: format.number(packedOf(job)),
-              ordered: format.number(job.ordered),
-            })}
-          </p>
+          <JobProgress job={job} />
           {last ? (
             <Button
               variant="ghost"
               size="sm"
               aria-label={t("last", { pallet: last.code })}
-              onClick={() => show({ palletIds: [last.id] })}
+              disabled={fixed}
+              onClick={() => showLast(last)}
             >
               <Tag aria-hidden="true" />
               {last.code}
@@ -300,75 +357,90 @@ function Packing({
       </div>
       <StickyActionBar placement="responsive">
         <ErrorNotice
-          message={
-            noBuilding ? t("chooseBuilding") : (full.failure?.message ?? null)
-          }
+          message={note && note !== "enterPieces" ? t(note) : failed}
         />
         {!mayPack ? (
           <p className="text-center text-sm text-muted">{t("mayNotPack")}</p>
-        ) : asked === "less" ? (
-          <PackQuestion
-            title={t("less.title", { fewer: roundPieces(usual - pieces!) })}
-            text={t("less.ask")}
+        ) : question ? (
+          <Asked
+            question={question}
+            customer={job.customer.name}
+            mayFinish={mayFinish}
             busy={full.busy}
             onBack={step.back}
-            answers={[
-              {
-                label: t("less.more"),
-                onChoose: () => pack({ pieces: pieces! }),
-              },
-              ...(mayFinish
-                ? [
-                    {
-                      label: t("less.done", {
-                        total: roundPieces(packedOf(job) + pieces!),
-                      }),
-                      onChoose: () => pack({ pieces: pieces! }, true),
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        ) : asked === "over" ? (
-          <PackQuestion
-            title={t("over.title", { more })}
-            text={t("over.ask", {
-              customer: job.customer.name,
-              ordered: job.ordered,
-            })}
-            busy={full.busy}
-            onBack={step.back}
-            answers={[
-              {
-                label: t("over.keep", { more }),
-                onChoose: () =>
-                  pack({ pieces: roundPieces(pieces! - more), spare: more }),
-              },
-              {
-                label: t("over.send", { pieces: pieces! }),
-                onChoose: () => pack({ pieces: pieces!, over: more }),
-              },
-            ]}
+            onAnswer={pack}
           />
         ) : (
-          <div className="grid gap-2">
-            {toMake ? null : (
-              <Button className="h-14 text-lg" onClick={onOtherJob}>
-                {t("chooseJob")}
-              </Button>
-            )}
-            <Button
-              className="h-14 text-lg"
-              variant={toMake ? "default" : "outline"}
-              pending={full.busy}
-              onClick={tapFull}
-            >
-              {t("full")}
-            </Button>
-          </div>
+          <Button
+            className="h-14 w-full text-lg"
+            pending={full.busy}
+            disabled={expired}
+            onClick={tapFull}
+          >
+            {t("full")}
+          </Button>
         )}
       </StickyActionBar>
     </>
+  );
+}
+
+/** Says what is unusual about the number, and what can be done with it. */
+function Asked({
+  question: { ask, pieces, by, packed, ordered },
+  customer,
+  mayFinish,
+  onAnswer,
+  ...rest
+}: {
+  readonly question: Question;
+  readonly customer: string;
+  /** Only who plans the work can say that a job is done. */
+  readonly mayFinish: boolean;
+  readonly busy: boolean;
+  readonly onBack: () => void;
+  readonly onAnswer: (amounts: Amounts) => void;
+}) {
+  const t = useTranslations("PalletsFloor.pack");
+  if (ask === "less") {
+    const total = roundPieces(packed + pieces);
+    return (
+      <PackQuestion
+        {...rest}
+        title={t("less.title", { fewer: by })}
+        text={t("less.ask")}
+        answers={[
+          { label: t("less.more"), onChoose: () => onAnswer({ pieces }) },
+          ...(mayFinish
+            ? [
+                {
+                  label: t("less.done", { total }),
+                  onChoose: () =>
+                    onAnswer({ pieces, last: { packed: total, ordered } }),
+                },
+              ]
+            : []),
+        ]}
+      />
+    );
+  }
+  return (
+    <PackQuestion
+      {...rest}
+      title={t("over.title", { more: by })}
+      text={t("over.ask", { customer, ordered })}
+      answers={[
+        {
+          label: t("over.keep", { more: by }),
+          onChoose: () =>
+            onAnswer({ pieces: roundPieces(pieces - by), spare: by }),
+        },
+        {
+          label: t("over.send", { pieces }),
+          onChoose: () => onAnswer({ pieces, over: by }),
+        },
+      ]}
+    />
   );
 }
 

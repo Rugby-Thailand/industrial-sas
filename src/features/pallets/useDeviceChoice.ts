@@ -17,5 +17,13 @@ export function useDeviceChoice<Name extends string>(
     },
     [memory, warehouseId],
   );
-  return [choice, remember] as const;
+  /** Only this one: another may be chosen on the device by now. */
+  const forget = useCallback(
+    (name: Name, value: string) => {
+      if (memory.read(warehouseId)[name] === value)
+        remember({ [name]: null } as Partial<typeof choice>);
+    },
+    [memory, warehouseId, remember],
+  );
+  return [choice, remember, forget] as const;
 }

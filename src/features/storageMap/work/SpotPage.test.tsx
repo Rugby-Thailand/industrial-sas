@@ -264,7 +264,10 @@ describe("one pallet", () => {
       "href",
       expect.stringContaining("/storage-map/jobs?job=j1"),
     );
-    await press("Take pieces off");
+    expect(
+      screen.queryByRole("button", { name: "Take pieces off" }),
+    ).toBeNull();
+    await press("Take pieces out of stock");
     expect(seen.opened).toEqual([{ at: "pieces", id: "top", tab: "out" }]);
   });
 

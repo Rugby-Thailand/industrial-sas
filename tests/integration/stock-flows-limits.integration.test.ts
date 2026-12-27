@@ -192,7 +192,7 @@ const spotsLikeA01 = (world: StockWorld, count: number) =>
     return made;
   });
 
-/** Puts a new pallet on one of these spots, on the floor or on another one. */
+/** Puts a pallet on spot number `i`, on the floor (0) or on another one. */
 const standOn =
   (world: StockWorld, spots: Awaited<ReturnType<typeof spotsLikeA01>>) =>
   async (i: number, l: number, on?: PalletId) => {
@@ -263,6 +263,35 @@ it("fills one truck with as many, each for another customer, and it comes back",
   expect(await world.get(shipmentId as Id<"stockShipments">)).toMatchObject({
     status: "CANCELLED",
   });
+}, 60_000);
+
+it("sends as many pallets of as many jobs to a customer, and takes the truck back", async () => {
+  const world = await createStockWorld();
+  // Each comes from another spot, and has to go back to it.
+  const stand = standOn(world, await spotsLikeA01(world, MOST));
+  const packed: PalletId[] = [];
+  for (let i = 0; i < MOST; i++) packed.push(await stand(i, 0));
+  await packForJobs(world, packed);
+  const { documentId: shipmentId } = await done(world, shipments.save, {
+    buildingId: world.buildingId,
+    to: { kind: "CUSTOMER", name: "Siam" },
+    leavesOn: isoDay(1),
+    lines: [],
+    byHand: packed,
+  });
+  const sent = await done(world, shipments.send, {
+    shipmentId,
+    palletIds: [],
+    rest: "KEEP",
+  });
+  const every = (job: object) => packed.map(() => job);
+  const states = async () =>
+    (await world.rows("stockPackJobs")).map((job) => job.closedBecause);
+  expect(await jobsNow(world)).toEqual(every({ here: false, left: true }));
+  expect(await states()).toEqual(packed.map(() => "ALL_LEFT"));
+  await done(world, history.undo, { historyId: sent.historyId });
+  expect(await jobsNow(world)).toEqual(every({ here: true, left: false }));
+  expect(await states()).toEqual(packed.map(() => undefined));
 }, 60_000);
 
 it("moves, counts and takes out as many that all stand somewhere else", async () => {

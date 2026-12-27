@@ -8,6 +8,8 @@ const [ALONG, ACROSS, UP] = [2, 2, 4];
 const BOX = { x: 30, y: 25, z: 19 };
 const WOOD = 7;
 const EDGE = 14;
+/** What fits in front of the pallet, still large enough to read. */
+const PLACE = { letters: 12, width: 74 };
 
 type Corner = readonly [x: number, y: number, z: number];
 const face = (corners: readonly Corner[]) =>
@@ -69,6 +71,10 @@ export function PalletPicture({
   const boxes = Math.round(
     Math.min(1, Math.max(0, full)) * ALONG * ACROSS * UP,
   );
+  const name =
+    place && place.length > PLACE.letters
+      ? `${place.slice(0, PLACE.letters - 1)}…`
+      : place;
   const word = projectIsometricPoint({ x: w / 2, y: d + EDGE + 5, z: 0 });
   return (
     <svg
@@ -88,15 +94,19 @@ export function PalletPicture({
         strokeWidth="1.5"
         strokeLinejoin="round"
       />
-      {place ? (
+      {name ? (
         <text
           transform={`matrix(1 0.5 -1 0.5 ${word.x} ${word.y})`}
           textAnchor="middle"
-          fontSize={Math.min(12, 130 / place.length)}
+          fontSize={Math.min(12, 100 / name.length)}
+          // A wide letter would otherwise reach over the edge of the floor.
+          {...(name.length > 8
+            ? { textLength: PLACE.width, lengthAdjust: "spacingAndGlyphs" }
+            : {})}
           fontWeight="700"
           fill="var(--plan-muted)"
         >
-          {place}
+          {name}
         </text>
       ) : null}
       <Box at={[0, 0, 0]} size={[w, d, WOOD]} />

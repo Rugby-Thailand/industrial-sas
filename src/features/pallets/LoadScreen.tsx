@@ -39,7 +39,7 @@ function Load({ warehouseId }: { readonly warehouseId: string }) {
   const { organization } = useWorkspace();
   const today = useBusinessDate(organization?.timezone);
   const [truckId, setTruckId] = useInAddress("truck");
-  const [choice, remember] = useDeviceChoice(loadMemory, warehouseId);
+  const [choice, remember, forget] = useDeviceChoice(loadMemory, warehouseId);
   const buildings = valueOf(
     useQuery(stockBoardRefs.buildings, { warehouseId }),
   );
@@ -61,7 +61,8 @@ function Load({ warehouseId }: { readonly warehouseId: string }) {
         recalled.current = "";
         remember({ truckId });
       } else {
-        remember({ truckId: null });
+        // The device may fill another one while somebody looks at this one.
+        if (truckId !== null) forget("truckId", truckId);
         // Somebody else let it leave while this device was away.
         if (recalled.current === truckId) {
           recalled.current = "";
@@ -69,7 +70,7 @@ function Load({ warehouseId }: { readonly warehouseId: string }) {
         }
       }
     },
-    [remember, truckId, setTruckId],
+    [remember, forget, truckId, setTruckId],
   );
   const building =
     buildings?.length === 1

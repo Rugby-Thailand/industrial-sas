@@ -3,6 +3,7 @@
 import {
   Lock,
   PackageMinus,
+  PackageOpen,
   Pencil,
   Scissors,
   Tag,
@@ -395,9 +396,9 @@ function Links({
           free &&
           !shipment &&
           (!job || rights.approve) && {
-            icon: Scissors,
-            label: t("short.pieces"),
-            said: t("pieces"),
+            icon: job ? PackageOpen : Scissors,
+            label: t(job ? "short.piecesOut" : "short.pieces"),
+            said: t(job ? "piecesOut" : "pieces"),
             onPress: () =>
               open({ at: "pieces", id, ...(job ? { tab: ONLY_OUT } : {}) }),
           },

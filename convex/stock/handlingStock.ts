@@ -177,6 +177,8 @@ export async function insertPallets(
     readonly size: ReturnType<typeof sizeFields> | undefined;
     /** They were just packed here, so they count as in from this moment. */
     readonly packedAt?: number;
+    /** The first one is for a job. */
+    readonly ofJob?: boolean;
   },
 ) {
   const { warehouseId, buildingId, productId, quantities, lot, size } = goods;
@@ -203,6 +205,7 @@ export async function insertPallets(
         ...(lot?.expiresOn === undefined ? {} : { expiresOn: lot.expiresOn }),
         waitingBuildingId: buildingId,
         ...(goods.packedAt === undefined ? {} : { packedAt: goods.packedAt }),
+        ...(goods.ofJob && i === 0 ? { ofJob: true as const } : {}),
         ...palletStatusPatch(unplacedStatus(size ?? {}), now),
         ...created(ctx),
       })) as Id<"finishedGoodsPallets">,

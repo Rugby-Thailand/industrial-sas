@@ -35,6 +35,8 @@ export interface StockEvent {
   readonly party?: string;
   /** Goods that were not on a pallet here, such as lost on the way. */
   readonly lines?: readonly Omit<HistoryLine, "value">[];
+  /** The job that is done with this change. */
+  readonly endedJob?: History["endedJob"];
 }
 
 export interface StockChange {
@@ -129,7 +131,7 @@ async function placesOf(
  * it is counted. Commands check places they put something on; this catches
  * every other way in or out.
  */
-async function refuseCountedPlaces(
+export async function refuseCountedPlaces(
   ctx: TenantFunctionContext,
   places: ReadonlyMap<Id<"locations">, boolean>,
 ) {
@@ -269,6 +271,7 @@ async function writeHistory(
     palletIds: [...touched].slice(0, MAX_LISTED),
     locationIds: places.slice(0, MAX_LISTED),
     ...(undoId ? { undoId } : {}),
+    ...(event.endedJob ? { endedJob: event.endedJob } : {}),
   });
   const subjects = new Set<string>([
     documentId,

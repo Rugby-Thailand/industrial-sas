@@ -175,6 +175,28 @@ describe("planning a shipment", () => {
     });
   });
 
+  it("says while it is planned that a job's pallet only goes there whole", async () => {
+    serve(shipmentRefs.pick, ({ toBuilding }) =>
+      toBuilding
+        ? {
+            error: {
+              code: "JOB_PALLET_GOES_WHOLE",
+              values: { pallet: "P-000003" },
+            },
+          }
+        : { pallets: [booked("3", "A2")], short: [], cut: false },
+    );
+    openPage("ship//film~b2");
+    expect(
+      await screen.findByText(
+        "P-000003 belongs to a job, so it only goes to another building as a whole. Send the whole pallet.",
+      ),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: "Customer" }));
+    await ready();
+    expect(screen.queryByText(/belongs to a job/)).toBeNull();
+  });
+
   it("does not offer it to somebody who may only look", () => {
     openPage("ship", { rights: [] });
     expect(
