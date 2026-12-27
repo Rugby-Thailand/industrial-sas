@@ -9,6 +9,7 @@ import type { Doc, TableNames } from "../../convex/_generated/dataModel";
 import { packedOf, toMakeOf } from "../../convex/model/stock/packJobs";
 import { roundPieces } from "../../convex/model/stock/shipping";
 import * as counts from "../../convex/stock/counts";
+import * as dayChecks from "../../convex/stock/dayChecks";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
 import * as jobs from "../../convex/stock/jobs";
@@ -44,6 +45,7 @@ const TABLES = [
   "stockHistory",
   "stockPackJobs",
   "stockPalletLines",
+  "stockDayChecks",
 ] as const satisfies readonly TableNames[];
 type State = { readonly [Table in (typeof TABLES)[number]]: Doc<Table>[] };
 const stateOf = async (world: StockWorld) =>
@@ -391,6 +393,11 @@ function seen(before: State, after: State): string[] {
     "a job opened again":
       closed(after, "ALL_LEFT") < closed(before, "ALL_LEFT") &&
       left(after) < left(before),
+    "the evening question sent a truck":
+      after.stockDayChecks.some(({ historyIds }) => historyIds.length) &&
+      !before.stockDayChecks.length,
+    "the evening answer was taken back":
+      after.stockDayChecks.length < before.stockDayChecks.length,
     "a part of a pallet left": after.stockPalletLines.some(
       ({ here, left }) => here && left > 0,
     ),
@@ -494,6 +501,8 @@ async function work(seed: number, happened: Set<string>) {
       perPallet: 100,
       productId: products.film,
     });
+  // The evening question comes at noon here, so that a run gets to it.
+  await run(dayChecks.saveSettings, { set: { hour: 12 } });
   const spots = (["A01", "A02", "SH1", "OUT", "B01"] as const).map(
     (code) => places[code].id,
   );
@@ -974,6 +983,31 @@ async function work(seed: number, happened: Set<string>) {
           { ...onJob, ordered: one([100, 150, 250, 400])! },
         ],
       ],
+      // What left today and nobody said so, and taking that answer back.
+      [
+        4,
+        [
+          dayChecks.answer,
+          {
+            ...at,
+            day: day(0),
+            truckIds: load && likely(0.5) ? [load._id] : [],
+            palletIds:
+              stored.length && likely(0.8)
+                ? stored.filter((id) => !loaded.includes(id))
+                : [],
+          },
+        ],
+      ],
+      [
+        3,
+        state.stockDayChecks.length > 0 && [
+          dayChecks.reopen,
+          (({ buildingId, day }) => ({ buildingId, day }))(
+            one(state.stockDayChecks)!,
+          ),
+        ],
+      ],
     ];
   };
 
@@ -1034,6 +1068,8 @@ it(
         "a truck without a plan left",
         "a truck without a plan took a part",
         "all of a job left",
+        "the evening answer was taken back",
+        "the evening question sent a truck",
       ]);
   },
 );
