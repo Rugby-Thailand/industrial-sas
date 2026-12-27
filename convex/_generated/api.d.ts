@@ -92,6 +92,7 @@ import type * as dashboard_commands from "../dashboard/commands.js";
 import type * as dashboard_delivery from "../dashboard/delivery.js";
 import type * as dashboard_index from "../dashboard/index.js";
 import type * as dashboard_jobReads from "../dashboard/jobReads.js";
+import type * as dashboard_lateJobs from "../dashboard/lateJobs.js";
 import type * as dashboard_layouts from "../dashboard/layouts.js";
 import type * as dashboard_quality from "../dashboard/quality.js";
 import type * as dashboard_settings from "../dashboard/settings.js";
@@ -697,6 +698,7 @@ declare const fullApi: ApiFromModules<{
   "dashboard/delivery": typeof dashboard_delivery;
   "dashboard/index": typeof dashboard_index;
   "dashboard/jobReads": typeof dashboard_jobReads;
+  "dashboard/lateJobs": typeof dashboard_lateJobs;
   "dashboard/layouts": typeof dashboard_layouts;
   "dashboard/quality": typeof dashboard_quality;
   "dashboard/settings": typeof dashboard_settings;
