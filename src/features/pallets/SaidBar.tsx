@@ -26,7 +26,12 @@ export function SaidBar({
   const back = said?.undo;
   // Why Undo was refused is about what was said then, not about what came next.
   const [undone, setUndone] = useState<Said>();
-  const refusal = undone === said ? undo.failure?.message : undefined;
+  const why = undone === said ? undo.failure : undefined;
+  // Another job came onto the pallet since. The form asks about that one.
+  const refusal =
+    why?.code === "JOB_SHARES_A_PALLET"
+      ? t("sharesNow", { others: why.values?.others ?? "" })
+      : why?.message;
   return (
     // Not a box of its own, or the bar could not stick to the screen.
     <div role="status" className="contents">

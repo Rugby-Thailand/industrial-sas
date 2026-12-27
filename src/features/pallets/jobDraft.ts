@@ -33,6 +33,15 @@ export const sameDraft = (a: JobDraft, b: JobDraft) =>
     (field) => a[field] === b[field],
   );
 
+/** The fields of `was` that are something else now, to put them back. */
+export const changedFrom = (was: JobDraft, now: JobDraft): Partial<FilledJob> =>
+  Object.fromEntries(
+    Object.entries(was).filter(
+      ([field, value]) =>
+        value !== null && value !== now[field as keyof JobDraft],
+    ),
+  );
+
 export type FilledJob = {
   readonly [Field in keyof JobDraft]: NonNullable<JobDraft[Field]>;
 };
