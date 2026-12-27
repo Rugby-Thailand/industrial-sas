@@ -11,7 +11,7 @@ import type { TenantTableName } from "../lib/tenantDb";
 import { ON_PALLET } from "../model/stock/oldSheets";
 import { roundPieces } from "../model/stock/shipping";
 import { undoRecord } from "../model/stock/undo";
-import { followJobs } from "./followJobs";
+import { followJobs, ordersOf } from "./followJobs";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
 import { readOnce } from "./readOnce";
 import { changesOf, recordWrites, type RecordedChange } from "./recorder";
@@ -129,7 +129,10 @@ export async function recordedChange(
   await refuseCountedPlaces(own, places);
   const { documentId, event } = result;
   await followBatches(own, changes);
-  await followJobs(own, changes, { kind: event?.kind });
+  await followJobs(own, changes, {
+    kind: event?.kind,
+    orders: ordersOf(event),
+  });
   const historyId =
     event &&
     (await writeHistory(own, warehouseId, documentId, event, changes, [
