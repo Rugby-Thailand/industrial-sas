@@ -938,6 +938,27 @@ export const finishedGoodsTables = {
       byOrg("warehouseId", "businessDate"),
     ),
   /**
+   * What each job on pallets counts in `finishedGoodsDailyStats`, as it was
+   * counted (`palletJobCount`): one row per job that counts anything. A change
+   * takes away what is written here, and a backfill that runs twice finds
+   * nothing to do. Only `convex/lib/dailyHistory.ts` writes it.
+   */
+  finishedGoodsCountedJobs: defineTable(
+    tenantFields({
+      jobId: v.id("stockPackJobs"),
+      warehouseId: v.id("warehouses"),
+      customerId: v.id("customers"),
+      /** A job in on this day. */
+      inOn: v.optional(v.string()),
+      /** A job shipped on this day, and the delivery date it had then. */
+      shippedOn: v.optional(v.string()),
+      dueOn: v.optional(v.string()),
+      daysInStock: v.optional(v.number()),
+      /** `finishedGoods/palletJobHistory:fill` counted it, not a change. */
+      backfilled: v.optional(v.boolean()),
+    }),
+  ).index("by_orgId_jobId", byOrg("jobId")),
+  /**
    * End-of-day stock per warehouse and business date, counted by the
    * midnight sweep (`convex/lib/dailyStock.ts`): one row without
    * `customerId` for all customers, plus one per customer with stock. No

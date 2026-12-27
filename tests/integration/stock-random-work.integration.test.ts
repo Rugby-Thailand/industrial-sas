@@ -19,6 +19,7 @@ import * as packing from "../../convex/stock/packing";
 import * as returns from "../../convex/stock/returns";
 import * as shipments from "../../convex/stock/shipments";
 import * as transfers from "../../convex/stock/transfers";
+import { jobDays } from "../fixtures/job-days";
 import { insertPackJob, usualPallet } from "../fixtures/pack-jobs";
 import {
   call,
@@ -28,7 +29,7 @@ import {
 } from "../fixtures/stock-world";
 
 const SEEDS = Number(process.env.SEEDS ?? 30);
-const STEPS = Number(process.env.STEPS ?? 60);
+const STEPS = Number(process.env.STEPS ?? 90);
 const FROM = Number(process.env.FROM ?? 1);
 
 const TABLES = [
@@ -593,6 +594,8 @@ function seen(before: State, after: State): string[] {
   const closed = ({ stockPackJobs }: State, why: string) =>
     stockPackJobs.filter(({ closedBecause }) => closedBecause === why).length;
   const left = (state: State) => sum(state.stockPalletLines, (row) => row.left);
+  const late = (state: State) =>
+    sum(state.finishedGoodsDailyStats, (row) => row.shippedLate);
   const trucks = ({ stockShipments }: State, status: string) =>
     stockShipments.filter((row) => row.unplanned && row.status === status);
   const gone = trucks(after, "SENT").length - trucks(before, "SENT").length;
@@ -612,6 +615,25 @@ function seen(before: State, after: State): string[] {
     "a job opened again":
       closed(after, "ALL_LEFT") < closed(before, "ALL_LEFT") &&
       left(after) < left(before),
+    "a job that had left got another day": after.stockPackJobs.some(
+      ({ _id, deliveryOn, closedBecause }) =>
+        closedBecause === "ALL_LEFT" &&
+        before.stockPackJobs.some(
+          (was) =>
+            was._id === _id &&
+            was.closedBecause === "ALL_LEFT" &&
+            was.deliveryOn !== deliveryOn,
+        ),
+    ),
+    "a job left late": late(after) > late(before),
+    "a day that was over was put right": before.finishedGoodsDailyStats.some(
+      ({ _id, businessDate, customerId, jobsShipped }) =>
+        customerId === undefined &&
+        businessDate < day(0) &&
+        jobsShipped >
+          (after.finishedGoodsDailyStats.find((row) => row._id === _id)
+            ?.jobsShipped ?? 0),
+    ),
     "a part of a pallet left": after.stockPalletLines.some(
       ({ here, left }) => here && left > 0,
     ),
@@ -894,6 +916,9 @@ async function work(seed: number, happened: Set<string>) {
     });
     const job = one(state.stockPackJobs);
     const onJob = job && { jobId: job._id, rev: job.updatedAt };
+    const gone = state.stockPackJobs.find(
+      ({ closedBecause }) => closedBecause === "ALL_LEFT",
+    );
     const begun = one(
       state.stockPackJobs.filter(
         (row) => row.here + row.left > 0 && toMakeOf(row) > 0,
@@ -1343,7 +1368,7 @@ async function work(seed: number, happened: Set<string>) {
       ],
       [8, chained && [history.undo, { historyId: chained._id }]],
       [
-        2,
+        4,
         lot && [
           lots.hold,
           {
@@ -1365,12 +1390,29 @@ async function work(seed: number, happened: Set<string>) {
           { ...onJob, ordered: one([100, 150, 250, 400])! },
         ],
       ],
+      // Its days follow the customer, and not a date that is changed too late.
+      [
+        1,
+        onJob && [
+          jobs.change,
+          { ...onJob, customerId: state.stockPackJobs[0]!.customerId },
+        ],
+      ],
+      [1, onJob && [jobs.change, { ...onJob, deliveryOn: day(-1) }]],
+      [
+        4,
+        gone && [
+          jobs.change,
+          { jobId: gone._id, rev: gone.updatedAt, deliveryOn: day(1) },
+        ],
+      ],
     ];
   };
 
   let before = await stateOf(world);
   const chartMistakes = charts();
   const truckMistakes = trucksOf();
+  const dayMistakes = jobDays();
   expect(chartMistakes(before)).toEqual([]);
   const done: string[] = [];
   for (let step = 0; step < STEPS; step++) {
@@ -1387,6 +1429,7 @@ async function work(seed: number, happened: Set<string>) {
       [
         ...mistakes(after),
         ...chartMistakes(after),
+        ...dayMistakes(after),
         ...truckMistakes(before, after, action),
       ],
       where,
@@ -1423,7 +1466,10 @@ it(
     if (SEEDS >= 30)
       expect([...happened].sort()).toEqual([
         "a count missed a pallet on a truck",
+        "a day that was over was put right",
+        "a job left late",
         "a job opened again",
+        "a job that had left got another day",
         "a job was cancelled",
         "a job was closed short",
         "a job was done with its last pallet",

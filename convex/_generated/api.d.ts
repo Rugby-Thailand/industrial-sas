@@ -124,6 +124,7 @@ import type * as finishedGoods_jobScanText from "../finishedGoods/jobScanText.js
 import type * as finishedGoods_jobScans from "../finishedGoods/jobScans.js";
 import type * as finishedGoods_jobShipments from "../finishedGoods/jobShipments.js";
 import type * as finishedGoods_locationImage from "../finishedGoods/locationImage.js";
+import type * as finishedGoods_palletJobHistory from "../finishedGoods/palletJobHistory.js";
 import type * as finishedGoods_productRules from "../finishedGoods/productRules.js";
 import type * as finishedGoods_records from "../finishedGoods/records.js";
 import type * as finishedGoods_scanning from "../finishedGoods/scanning.js";
@@ -737,6 +738,7 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/jobScans": typeof finishedGoods_jobScans;
   "finishedGoods/jobShipments": typeof finishedGoods_jobShipments;
   "finishedGoods/locationImage": typeof finishedGoods_locationImage;
+  "finishedGoods/palletJobHistory": typeof finishedGoods_palletJobHistory;
   "finishedGoods/productRules": typeof finishedGoods_productRules;
   "finishedGoods/records": typeof finishedGoods_records;
   "finishedGoods/scanning": typeof finishedGoods_scanning;

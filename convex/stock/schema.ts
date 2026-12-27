@@ -360,6 +360,15 @@ export const stockTables = {
     .index(
       "by_orgId_warehouseId_customerId_status_deliveryOn",
       byOrg("warehouseId", "customerId", "status", "deliveryOn"),
+    )
+    /** What is in stock, the longest here first (`startedPalletJobs`). */
+    .index(
+      "by_orgId_warehouseId_status_firstPackedAt",
+      byOrg("warehouseId", "status", "firstPackedAt"),
+    )
+    .index(
+      "by_orgId_warehouseId_customerId_status_firstPackedAt",
+      byOrg("warehouseId", "customerId", "status", "firstPackedAt"),
     ),
 
   /**

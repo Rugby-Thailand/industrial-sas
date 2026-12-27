@@ -3,8 +3,8 @@
  *
  * - carry each zone's floor use forward when nothing changed it that day, so
  *   "days full" counts every day (`convex/lib/dailyHistory.ts`);
- * - record each warehouse's jobs in stock and old stock, for the old-stock
- *   share over time (`convex/lib/dailyStock.ts`).
+ * - record each warehouse's jobs in stock and old stock, on sheets and on
+ *   pallets, for the old-stock share over time (`convex/lib/dailyStock.ts`).
  *
  * Bounded and idempotent: one page of warehouses, zones or jobs per
  * transaction; a zone with a row for the day, or a warehouse whose stock is
@@ -20,6 +20,7 @@ import { carryZoneDayForward, historyStartedAt } from "../lib/dailyHistory";
 import {
   STOCK_PAGE_SIZE,
   countStockPage,
+  hasPalletJobs,
   stockRecorded,
   stockWindow,
   writeStock,
@@ -159,6 +160,8 @@ export const recordStock = internalMutation({
   args: {
     warehouseId: v.id("warehouses"),
     businessDate: v.string(),
+    /** The sheets are counted; now the jobs on pallets. */
+    pallets: v.optional(v.boolean()),
     cursor: v.optional(v.string()),
     tally: v.optional(stockTally),
   },
@@ -172,7 +175,9 @@ export const recordStock = internalMutation({
     );
     if (!day) return { counted: 0, isDone: true };
     const { db, timezone } = day;
+    const { pallets = false } = args;
     if (
+      !pallets &&
       args.cursor === undefined &&
       (await stockRecorded(db, args.warehouseId, args.businessDate))
     )
@@ -188,17 +193,22 @@ export const recordStock = internalMutation({
       args.warehouseId,
       window,
       args.tally ?? [],
-      { cursor: args.cursor, limit: STOCK_PAGE_SIZE },
+      { pallets, cursor: args.cursor, limit: STOCK_PAGE_SIZE },
     );
     const counted = page.tally.find(({ key }) => key === "")?.stockJobs ?? 0;
-    if (page.isDone)
-      await writeStock(db, args.warehouseId, args.businessDate, page.tally);
-    else
+    const { warehouseId, businessDate: date } = args;
+    const next = !page.isDone
+      ? { pallets, cursor: page.cursor }
+      : !pallets && (await hasPalletJobs(db, warehouseId, window))
+        ? { pallets: true }
+        : null;
+    if (next)
       await ctx.scheduler.runAfter(
         0,
         internal.finishedGoods.dailyHistorySweep.recordStock,
-        { ...args, cursor: page.cursor, tally: page.tally },
+        { warehouseId, businessDate: date, ...next, tally: page.tally },
       );
-    return { counted, isDone: page.isDone };
+    else await writeStock(db, warehouseId, date, page.tally);
+    return { counted, isDone: next === null };
   },
 });

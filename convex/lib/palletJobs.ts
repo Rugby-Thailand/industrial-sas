@@ -59,6 +59,42 @@ export const customerPalletJobsByDay = (
   );
 
 /**
+ * Open jobs of which a pallet was packed, the one that was packed first at the
+ * top: a warehouse's, or one customer's there. `packedBefore` keeps only those
+ * from before that instant. Every job in stock is among them (`isInStock`);
+ * one of which everything left that was made so far is too.
+ */
+export const startedPalletJobs = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  customerId?: Id<"customers">,
+  packedBefore?: number,
+) =>
+  db.byIndex<PalletJob>(
+    "stockPackJobs",
+    customerId
+      ? "by_orgId_warehouseId_customerId_status_firstPackedAt"
+      : "by_orgId_warehouseId_status_firstPackedAt",
+    [
+      inWarehouse(warehouseId),
+      ...(customerId ? [{ field: "customerId", value: customerId }] : []),
+      OPEN,
+    ],
+    {
+      field: "firstPackedAt",
+      // Without one nothing is packed yet; that sorts before every number.
+      lower: { value: 0, inclusive: true },
+      ...(packedBefore === undefined
+        ? {}
+        : { upper: { value: packedBefore, inclusive: false } }),
+    },
+  );
+
+/** A job is in stock while a pallet of it is here, once, however many. */
+export const isInStock = ({ palletsHere }: Pick<PalletJob, "palletsHere">) =>
+  palletsHere > 0;
+
+/**
  * Whether a warehouse has or had a job on pallets, or one customer there.
  * Reads one row.
  */

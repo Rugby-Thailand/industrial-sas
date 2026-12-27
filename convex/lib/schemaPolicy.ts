@@ -106,6 +106,7 @@ export const TENANT_TABLES = [
   "finishedGoodsMoves",
   "finishedGoodsHistoryStarts",
   "finishedGoodsDailyStats",
+  "finishedGoodsCountedJobs",
   "finishedGoodsDailyStock",
   "storageZoneDailyOccupancy",
   "storageZoneMonthlyOccupancy",
@@ -275,6 +276,7 @@ export const PROJECTED_SOURCE_TABLES: ReadonlySet<TenantTableName> = new Set([
   "finishedGoodsPlacements",
   "finishedGoodsMoves",
   "finishedGoodsJobScans",
+  "stockPackJobs",
 ] as const satisfies readonly TenantTableName[]);
 
 export const FORBIDDEN_FIELD_WORDS = [

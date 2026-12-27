@@ -669,6 +669,8 @@ describe("module import boundaries", () => {
         "moves the deprecated aiRaw field, which feeds no projection",
       "convex/finishedGoods/jobScanNumberKeys.ts":
         "fills numberKey, which feeds no projection",
+      "convex/finishedGoods/palletJobHistory.ts":
+        "reads jobs on pallets and adds them to the daily stats",
       "convex/finishedGoods/searchIndexBackfill.ts":
         "reads sources and rebuilds the search projection",
       "convex/finishedGoods/totalsBackfill.ts":

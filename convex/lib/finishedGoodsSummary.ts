@@ -367,6 +367,7 @@ export const FINISHED_GOODS_SOURCE_TABLES: ReadonlySet<string> = new Set([
   "finishedGoodsPlacements",
   // Daily history only (`./dailyHistory`).
   "finishedGoodsJobScans",
+  "stockPackJobs",
 ]);
 
 /**
