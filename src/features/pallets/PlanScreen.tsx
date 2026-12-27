@@ -2,7 +2,7 @@
 
 import { Plus, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
@@ -14,12 +14,14 @@ import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { Tag } from "@/components/ui/Tag";
+import { useStockCommand } from "@/features/storageKit";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { useCan } from "@/hooks/useCan";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useQuery } from "@/lib/convex/react";
 import { planRefs, type PlanPage } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
+import { navigateBack } from "@/lib/navigationGuard";
 import { palletLoadPath } from "@/lib/storageMapPaths";
 import { cn } from "@/lib/utils";
 import { CustomerSigns } from "./CustomerSigns";
@@ -62,6 +64,15 @@ function Plan({ warehouseId }: { readonly warehouseId: string }) {
   const [truckId, setTruckId] = useInAddress("truck");
   const [choice] = useDeviceChoice(loadMemory, warehouseId);
   const isNew = truckId === NEW;
+  // Here and not on the truck's own view, which is gone before the answer.
+  const cancel = useStockCommand(planRefs.cancel);
+  /** The list is one step behind the truck that is open. */
+  const [fromList, setFromList] = useState(false);
+  const router = useRouter();
+  const openFromList = (id: string) => {
+    setFromList(true);
+    setTruckId(id, true);
+  };
   const answer = useQuery(
     planRefs.screen,
     today === undefined
@@ -123,19 +134,25 @@ function Plan({ warehouseId }: { readonly warehouseId: string }) {
         page={page}
         truck={page.truck}
         today={today}
-        onCancelled={() => setTruckId(null)}
+        cancel={cancel}
+        onCancelled={() => {
+          if (fromList) navigateBack(router, null);
+          else setTruckId(null);
+        }}
       />
     );
   return (
     <>
       <PlanHeader title={t("title")} />
-      {page.gone ? <Over page={page} truckId={truckId} /> : null}
-      <Trucks trucks={page.trucks} onOpen={(id) => setTruckId(id, true)} />
+      {page.gone && !cancel.busy ? (
+        <Over page={page} truckId={truckId} />
+      ) : null}
+      <Trucks trucks={page.trucks} onOpen={openFromList} />
       {mayPlan && first ? (
         <StickyActionBar placement="responsive">
           <Button
             className="h-14 w-full text-lg"
-            onClick={() => setTruckId(NEW, true)}
+            onClick={() => openFromList(NEW)}
           >
             <Plus aria-hidden="true" className="size-5" />
             {t("new")}

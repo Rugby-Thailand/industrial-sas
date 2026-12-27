@@ -60,8 +60,8 @@ export function PlanStops({
               title={
                 <>
                   <span className="sr-only">
-                    {`${tPlan("stop", { stop: i + 1 })}, `}
-                  </span>
+                    {`${tPlan("stop", { stop: i + 1 })},`}
+                  </span>{" "}
                   {customer.name}
                 </>
               }

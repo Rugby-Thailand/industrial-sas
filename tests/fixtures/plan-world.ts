@@ -57,8 +57,11 @@ export interface PlanView {
 }
 
 /** Siam has three pallets, Hana two, and Mali three of which one is packed. */
-export async function planWorld(flow: ChosenFlow = { plan: "skip" }) {
-  const own = await truckWorld();
+export async function planWorld(
+  flow: ChosenFlow = { plan: "skip" },
+  options?: Parameters<typeof truckWorld>[0],
+) {
+  const own = await truckWorld(options);
   const { world, ask, done, read, newJob, pack, buildingId, siam, hana } = own;
   // As many as are packed, so that this job is done once they left.
   await world.t.run((ctx) => ctx.db.patch(hana, { ordered: 800 }));

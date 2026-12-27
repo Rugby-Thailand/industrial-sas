@@ -9,7 +9,11 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
-import { DayField, useStockCommand } from "@/features/storageKit";
+import {
+  DayField,
+  useStockCommand,
+  type StockCommand,
+} from "@/features/storageKit";
 import { useCan } from "@/hooks/useCan";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { Link } from "@/i18n/navigation";
@@ -45,12 +49,14 @@ export function PlanTruck({
   page: { sizes, buildings },
   truck,
   today,
+  cancel,
   onCancelled,
 }: {
   readonly warehouseId: string;
   readonly page: PlanPage;
   readonly truck: PlannedTruck;
   readonly today: string;
+  readonly cancel: StockCommand<typeof planRefs.cancel>;
   readonly onCancelled: () => void;
 }) {
   const t = useTranslations("PalletsOffice.plan");
@@ -60,7 +66,6 @@ export function PlanTruck({
   const { full } = useDayWords();
   const save = useStockCommand(planRefs.save);
   const seen = useStockCommand(planRefs.seen);
-  const cancel = useStockCommand(planRefs.cancel);
   // Every tap is saved by itself, one after the other, and shown at once.
   const { unsaved, choose } = useQueuedChoices<Choices>(
     ({ stops, ...set }, rev, done, refused) =>
