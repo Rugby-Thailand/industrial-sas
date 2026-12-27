@@ -56,6 +56,43 @@ export async function palletsOfLot(
   });
 }
 
+/** How the book calls a lot that is put on hold, and the end of that. */
+export const LOT_HELD = "flows.lotHeld";
+export const LOT_RELEASED = "flows.lotReleased";
+
+/**
+ * Why a lot is on hold in a building since then. Its hold is on each of its
+ * pallets, so for pallets that were away only the book can tell.
+ */
+export async function lotHeldSince(
+  ctx: TenantFunctionContext,
+  args: {
+    readonly lotId: Id<"stockLots">;
+    readonly buildingId: Id<"storageBuildings">;
+    readonly at: number;
+  },
+): Promise<string | undefined> {
+  const since = await ctx.tenantDb
+    .byIndex<Doc<"stockHistorySubjects">>(
+      "stockHistorySubjects",
+      "by_orgId_subject_at",
+      [{ field: "subject", value: args.lotId }],
+      { field: "at", lower: { value: args.at, inclusive: true } },
+    )
+    .take(MAX_ENTRIES, "desc");
+  for (const { historyId } of since) {
+    const entry = await ctx.tenantDb.get<Doc<"stockHistory">>(
+      "stockHistory",
+      historyId,
+    );
+    if (entry?.buildingId !== args.buildingId || entry.undoneAt !== undefined)
+      continue;
+    if (entry.text.key === LOT_HELD) return entry.reason;
+    if (entry.text.key === LOT_RELEASED) return undefined;
+  }
+  return undefined;
+}
+
 export async function readLot(
   ctx: TenantFunctionContext,
   args: {

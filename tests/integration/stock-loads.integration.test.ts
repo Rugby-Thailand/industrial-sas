@@ -9,139 +9,19 @@ import * as history from "../../convex/stock/history";
 import * as loads from "../../convex/stock/loads";
 import * as lots from "../../convex/stock/lots";
 import * as moves from "../../convex/stock/moves";
-import * as packing from "../../convex/stock/packing";
 import * as settings from "../../convex/stock/settings";
 import * as shipments from "../../convex/stock/shipments";
 import { expectDenied, expectRefused } from "../fixtures/domain-results";
-import { insertPackJob, usualPallet } from "../fixtures/pack-jobs";
+import { expectAllowed, expectWritten } from "../fixtures/stock-world";
 import {
-  call,
-  createStockWorld,
-  DAY,
-  expectAllowed,
-  expectWritten,
-  type PlaceCode,
-} from "../fixtures/stock-world";
-
-type PalletId = Id<"finishedGoodsPallets">;
-type LoadId = Id<"stockShipments">;
-type Values = Record<string, unknown>;
-interface Row {
-  readonly customer: { readonly name: string } | null;
-  readonly day: string | null;
-  readonly late: boolean;
-  readonly pallets: readonly {
-    readonly id: PalletId;
-    readonly state: string;
-    readonly pieces: number;
-    readonly scanned: boolean;
-    readonly place: string;
-  }[];
-}
+  day,
+  truckWorld,
+  type LoadId,
+  type PalletId,
+  type Values,
+} from "../fixtures/truck-world";
 
 afterEach(() => void vi.useRealTimers());
-const day = (days = 0) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(
-    Date.now() + days * DAY,
-  );
-
-let requests = 0;
-/** Two customers with a job each: three pallets for Siam, two for Hana. */
-async function truckWorld() {
-  const world = await createStockWorld();
-  const { warehouseId, buildingId, places, products } = world;
-  await usualPallet(world, products.film);
-  const ask = (fn: unknown, args: object, requestId = `load-${++requests}`) =>
-    call(world, fn, { warehouseId, requestId, ...args });
-  const done = async (fn: unknown, args: object, requestId?: string) => {
-    const answer = await ask(fn, args, requestId);
-    expectWritten(answer);
-    return expectAllowed(answer) as Values;
-  };
-  const read = async <T>(fn: unknown, args: object = {}) =>
-    expectAllowed(
-      await call(world, fn, { warehouseId, today: day(), ...args }),
-    ) as unknown as T;
-  const newJob = async (
-    number: string,
-    name: string,
-    fields: Parameters<typeof insertPackJob>[2] = {},
-  ) => {
-    const jobId = await insertPackJob(world, number, {
-      productId: products.film,
-      ordered: 1_000,
-      perPallet: 400,
-      deliveryOn: day(),
-      ...fields,
-    });
-    const { customerId } = (await world.get(jobId))!;
-    await world.t.run((ctx) => ctx.db.patch(customerId, { name }));
-    return jobId;
-  };
-  const siam = await newJob("FO-1", "Siam");
-  const hana = await newJob("FO-2", "Hana");
-  const pack = async (jobId: Id<"stockPackJobs">, pieces: number) => {
-    const { palletIds } = await done(packing.full, {
-      ...{ jobId, buildingId, pieces },
-    });
-    return (palletIds as PalletId[])[0]!;
-  };
-  const s = [
-    await pack(siam, 400),
-    await pack(siam, 400),
-    await pack(siam, 200),
-  ];
-  const h = [await pack(hana, 400), await pack(hana, 400)];
-  const store = (palletIds: readonly PalletId[], place: PlaceCode = "A01") =>
-    done(handling.putAway, {
-      buildingId,
-      locationId: places[place].id,
-      palletIds,
-      how: "PLACE",
-    });
-  const putting = (palletIds: readonly PalletId[], more: object = {}) =>
-    ask(loads.put, { buildingId, palletIds, ...more });
-  /** Puts them on, on a new truck unless one is given. */
-  const put = async (palletIds: readonly PalletId[], more: object = {}) =>
-    expectWritten(await putting(palletIds, more)) as LoadId;
-  const leave = (shipmentId: string, requestId?: string) =>
-    ask(loads.leave, { shipmentId }, requestId);
-  const goes = async (shipmentId: string) =>
-    expectWritten(await leave(shipmentId));
-  const back = (shipmentId: string) => ask(loads.takeBack, { shipmentId });
-  const hold = (palletIds: readonly PalletId[], more: object = {}) =>
-    ask(handling.hold, {
-      ...{ buildingId, palletIds, on: true, reason: "DAMAGED" },
-      ...more,
-    });
-  const screen = (shipmentId?: string, args: object = {}) =>
-    read<{
-      readonly load: { readonly status: string } | null;
-      readonly rows: readonly Row[];
-      readonly stopped: readonly { readonly id: PalletId; reason: string }[];
-    }>(loads.screen, {
-      buildingId,
-      ...(shipmentId ? { shipmentId } : {}),
-      ...args,
-    });
-  const sendings = async () =>
-    (await world.rows("stockDispatches"))
-      .filter(({ undoneAt }) => undoneAt === undefined)
-      .map(({ number, to, pallets }) => ({
-        number,
-        to: to?.name,
-        pallets: pallets.map(({ palletId }) => palletId),
-      }));
-  const sums = async (jobId: Id<"stockPackJobs">) => {
-    const { here, left, status } = (await world.get(jobId))!;
-    return { here, left, status };
-  };
-  return {
-    ...{ world, warehouseId, buildingId, places, products, s, h, siam, hana },
-    ...{ ask, done, read, newJob, pack, store, putting, put, leave, goes },
-    ...{ back, hold, screen, sendings, sums },
-  };
-}
 const codeOf = (work: Promise<unknown>) =>
   work.then(
     (answer) =>
@@ -194,7 +74,7 @@ describe("Filling a truck", () => {
     expect(gone).not.toHaveProperty("waitingBuildingId");
   });
 
-  it("is over once it is empty, and goes on with a new number", async () => {
+  it("is over once it is empty, until somebody goes on filling it", async () => {
     const { world, s, put, done, leave } = await truckWorld();
     const truck = await put([s[0]!]);
     const takeOff = { shipmentId: truck, palletIds: [s[0]] };
@@ -204,8 +84,10 @@ describe("Filling a truck", () => {
     // A second tap changes nothing.
     await done(loads.takeOff, takeOff);
     expectRefused(await leave(truck), "NOTHING_ON_TRUCK");
-    const next = await put([s[0]!], { shipmentId: truck });
-    expect(next).not.toBe(truck);
+    expect(await put([s[0]!], { shipmentId: truck })).toBe(truck);
+    expect((await world.get(truck))!.status).toBe("LOADING");
+    // Whoever names no truck opens a new one.
+    const next = await put([s[1]!]);
     expect((await world.get(next))!.number).toBe("S-000002");
   });
 
@@ -457,13 +339,20 @@ describe("What does not go", () => {
       await truckWorld();
     const truck = await put([s[0]!, h[0]!]);
     expectWritten(await hold([h[0]!]));
-    expect((await world.get(h[0]!))!.shipmentId).toBeUndefined();
-    expect((await screen(truck)).stopped).toEqual([
+    // It is still on it, only the truck has to wait.
+    expect((await world.get(h[0]!))!.shipmentId).toBe(truck);
+    const { stopped, rows } = await screen(truck);
+    expect(stopped).toEqual([
       expect.objectContaining({ id: h[0], reason: "DAMAGED" }),
     ]);
+    const stateOf = (id: PalletId) =>
+      rows.flatMap(({ pallets }) => pallets).find((one) => one.id === id)
+        ?.state;
+    expect([stateOf(h[0]!), stateOf(s[0]!)]).toEqual(["hold", "on"]);
     expectRefused(await leave(truck), "PALLET_ON_HOLD");
-    // Somebody takes it off for real.
+    // Somebody takes it off.
     await done(loads.takeOff, { shipmentId: truck, palletIds: [h[0]] });
+    expect((await world.get(h[0]!))!.shipmentId).toBeUndefined();
     expect((await screen(truck)).stopped).toEqual([]);
     await goes(truck);
     expect(await sendings()).toEqual([
@@ -484,8 +373,9 @@ describe("What does not go", () => {
   });
 
   it("has a pallet on it again once a lead releases it", async () => {
-    const { world, s, h, put, hold, goes, sendings, screen, done, store } =
-      await truckWorld();
+    const at = await truckWorld();
+    const { world, s, h, put, hold, goes, sendings, screen, done } = at;
+    const { store, leave } = at;
     const truck = await put([s[0]!, h[0]!], { pieces: undefined });
     await put([s[1]!], { shipmentId: truck, pieces: 150 });
     const release = (palletIds: PalletId[]) =>
@@ -496,15 +386,18 @@ describe("What does not go", () => {
     expect((await screen(truck)).stopped).toEqual([]);
     expect((await world.get(s[0]!))!.shipmentId).toBe(truck);
 
-    // This one was taken off, and that one was put away: they stay here.
+    // This one was taken off, so it stays here.
     expectWritten(await hold([h[0]!]));
     await done(loads.takeOff, { shipmentId: truck, palletIds: [h[0]] });
     expectWritten(await release([h[0]!]));
     expect(await world.get(h[0]!)).not.toHaveProperty("shipmentId");
+    // That one was put away meanwhile. Somebody says so before it leaves.
     expectWritten(await hold([s[0]!]));
     await new Promise((resolve) => setTimeout(resolve, 3));
     await store([s[0]!]);
     expectWritten(await release([s[0]!]));
+    expectRefused(await leave(truck), "PALLET_PUT_AWAY");
+    await done(loads.takeOff, { shipmentId: truck, palletIds: [s[0]] });
     expect(await world.get(s[0]!)).not.toHaveProperty("shipmentId");
     await goes(truck);
     expect(await sendings()).toMatchObject([{ pallets: [s[1]] }]);
@@ -525,30 +418,28 @@ describe("What does not go", () => {
   });
 
   it("has a stopped pallet on it again when what took it off is undone", async () => {
-    const { world, ask, s, put, hold, buildingId, store, done, screen } =
-      await truckWorld();
+    const at = await truckWorld();
+    const { world, ask, s, put, hold, buildingId, undo, done, screen } = at;
     const truck = await put([s[0]!], { scanned: true });
     const [row] = await world.rows("stockShipmentPallets");
     expectWritten(await hold([s[0]!]));
-    const undone = async (answer: Awaited<ReturnType<typeof ask>>) => {
-      expect(answer).toMatchObject({ value: { written: true } });
-      expect((await world.get(truck))!.status).toBe("CANCELLED");
-      const { historyId } = expectAllowed(answer) as Values;
-      await done(history.undo, { historyId });
-      expect((await world.get(truck))!.status).toBe("LOADING");
-      expect((await screen(truck)).stopped).toMatchObject([{ id: s[0] }]);
-      expect(await world.rows("stockShipmentPallets")).toEqual([
-        { ...row!, active: false },
-      ]);
-    };
-    await undone(
-      await ask(handling.takeOut, {
-        ...{ buildingId, palletIds: [s[0]], reason: "DAMAGED" },
-      }),
-    );
-    await new Promise((resolve) => setTimeout(resolve, 3));
-    await store([s[0]!]);
-    await undone(await hold([s[0]!], { on: false }));
+    const out = await ask(handling.takeOut, {
+      ...{ buildingId, palletIds: [s[0]], reason: "DAMAGED" },
+    });
+    expectWritten(out);
+    expect((await world.get(truck))!.status).toBe("CANCELLED");
+    expect((await screen(truck)).stopped).toEqual([]);
+    expectWritten(await undo(expectAllowed(out) as Values));
+    expect((await world.get(truck))!.status).toBe("LOADING");
+    expect((await screen(truck)).stopped).toMatchObject([{ id: s[0] }]);
+    expect(await world.rows("stockShipmentPallets")).toEqual([row]);
+    // Its hold ends and comes back, and it stays on the truck all the time.
+    const released = await hold([s[0]!], { on: false });
+    expectWritten(released);
+    expect((await screen(truck)).stopped).toEqual([]);
+    expectWritten(await undo(expectAllowed(released) as Values));
+    expect((await screen(truck)).stopped).toMatchObject([{ id: s[0] }]);
+    expect(await world.rows("stockShipmentPallets")).toEqual([row]);
     await done(loads.takeOff, { shipmentId: truck, palletIds: [s[0]] });
     expect((await world.get(truck))!.status).toBe("CANCELLED");
   });

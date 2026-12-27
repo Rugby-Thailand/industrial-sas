@@ -103,12 +103,13 @@ export async function loadScreen(
   const building = await buildingOf(ctx, { warehouseId, buildingId });
   if (!building) return null;
 
-  const [{ scanLabels }, here, booked, stopped] = await Promise.all([
+  const [{ scanLabels }, here, all] = await Promise.all([
     stockRules(ctx, warehouseId),
     jobsHere(ctx, warehouseId),
     filling ? bookingsOf(ctx, filling._id) : [],
-    filling ? stoppedOn(ctx, filling) : [],
   ]);
+  const stopped = stoppedOn(all);
+  const booked = all.filter((item) => !stopped.includes(item));
   const listed = await palletsOfJobs(ctx, here.jobs);
   const owner = ownerReader(ctx);
   const known = new Set<string>(listed.pallets.map(({ pallet }) => pallet._id));
@@ -182,18 +183,19 @@ function palletReader(
         : null;
     const at = place?.buildingId ?? pallet.waitingBuildingId;
     if (!mine && at !== buildingId) return null;
+    const held = pallet.holdReason !== undefined;
     const other =
-      pallet.shipmentId && pallet.shipmentId !== filling?._id
+      !held && pallet.shipmentId && pallet.shipmentId !== filling?._id
         ? await shipmentOf(pallet.shipmentId)
         : null;
     const state = mine
       ? ("on" as const)
-      : other?.status === "LOADING"
-        ? ("other" as const)
-        : other
-          ? ("planned" as const)
-          : pallet.holdReason !== undefined
-            ? ("hold" as const)
+      : held
+        ? ("hold" as const)
+        : other?.status === "LOADING"
+          ? ("other" as const)
+          : other
+            ? ("planned" as const)
             : ("free" as const);
     return {
       owner,
@@ -315,10 +317,8 @@ export async function openLoads(
 
   const filling = await Promise.all(
     loads.flat().map(async (load) => {
-      const [booked, stopped] = await Promise.all([
-        bookingsOf(ctx, load._id),
-        stoppedOn(ctx, load),
-      ]);
+      const booked = await bookingsOf(ctx, load._id);
+      const stopped = stoppedOn(booked).length;
       const owners = await Promise.all(
         booked.map(({ pallet }) => owner(pallet)),
       );
@@ -328,9 +328,9 @@ export async function openLoads(
         building: await building(load.buildingId),
         since: load.createdAt,
         by: await person(load.createdByUserId),
-        pallets: booked.length,
+        pallets: booked.length - stopped,
         /** On hold, and still to be taken off. */
-        stopped: stopped.length,
+        stopped,
         customers: await signsOf(owners.map((one) => one?.job.customerId)),
       };
     }),

@@ -1,7 +1,13 @@
 /**
- * Pallets booked for a planned shipment. A booked pallet carries its
- * shipment, so nobody else can ship it; `stockShipmentPallets` says how much
- * of it leaves and whether it was loaded.
+ * Pallets booked for a shipment. A booked pallet carries its shipment, so
+ * nobody else can ship it; `stockShipmentPallets` says how much of it leaves
+ * and whether it was loaded.
+ *
+ * On a truck that is filled without a plan the booking says that the pallet is
+ * on it, and only that: a pallet is on the truck exactly as long as its
+ * booking is active. Three things end it: somebody takes the pallet off, the
+ * truck leaves, or the pallet leaves the stock. A hold does not. It only stops
+ * the truck until the hold ends or somebody takes the pallet off.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import { stamp } from "../finishedGoods";
@@ -169,8 +175,7 @@ export async function freeBooked(
  * Pallets that are not booked are skipped.
  *
  * A truck that is being filled asks for nothing, so it only loses them. With
- * `held` it stays open even when it is empty then: somebody still has to take
- * these pallets off it.
+ * `held` it keeps them: they are still on it.
  *
  * Call it before the change writes the pallets, and pass the change's own
  * `seats` when it has any, so both see the same places.
@@ -185,22 +190,18 @@ export async function unbook(
   const taken = new Map<Id<"stockShipments">, Booked[]>();
   for (const palletId of palletIds) {
     const row = await bookingOf(ctx, palletId);
-    if (!row) {
-      // Held on a truck before, and now it is gone from there as well.
-      const was = held ? null : await heldOnTruck(ctx, palletId);
-      if (was) await offForReal(ctx, was);
-      continue;
-    }
+    if (!row) continue;
     const pallet = await db.getX<Pallet>("finishedGoodsPallets", palletId);
     const list = taken.get(row.shipmentId) ?? [];
     taken.set(row.shipmentId, [...list, bookedNow(row, pallet)]);
   }
   for (const [shipmentId, booked] of taken) {
     const shipment = await db.getX<Shipment>("stockShipments", shipmentId);
+    if (held && shipment.unplanned) continue;
     const { shortShipments } = await stockRules(ctx, shipment.warehouseId);
     await freeBooked(ctx, booked, seats ?? seating(ctx, shipment.warehouseId));
-    if (shipment.status === "LOADING") {
-      if (!held) await endEmpty(ctx, shipmentId);
+    if (shipment.unplanned) {
+      await openWhileFilled(ctx, shipmentId);
       continue;
     }
     const lines = booked.reduce<ShipmentLine[]>(
@@ -221,90 +222,24 @@ export async function unbook(
   }
 }
 
-/** More were put on and taken off again than anybody does with one truck. */
-const MAX_TAKEN_OFF = 500;
-
-/** What was taken off a truck again. */
-export const takenOff = async (
-  ctx: TenantFunctionContext,
-  load: Pick<Shipment, "_id">,
-) =>
-  (
-    await ctx.tenantDb
-      .byIndex<Booking>("stockShipmentPallets", "by_orgId_shipmentId_active", [
-        { field: "shipmentId", value: load._id },
-        { field: "active", value: false },
-      ])
-      .upTo(MAX_TAKEN_OFF)
-  ).rows;
-
-/**
- * Pallets that were put on hold while they were on this truck. The hold took
- * their booking away, but somebody has to take them off for real: until then
- * the truck may not leave.
- */
-export async function stoppedOn(
-  ctx: TenantFunctionContext,
-  load: Pick<Shipment, "_id">,
-): Promise<Booked[]> {
-  const stopped = new Map<string, Booked>();
-  for (const row of await takenOff(ctx, load)) {
-    if (row.loadedAt === undefined || stopped.has(row.palletId)) continue;
-    const pallet = await ctx.tenantDb.getX<Pallet>(
-      "finishedGoodsPallets",
-      row.palletId,
-    );
-    if (
-      pallet.holdReason !== undefined &&
-      pallet.shipmentId === undefined &&
-      pallet.retiredAt === undefined
-    )
-      stopped.set(row.palletId, bookedNow(row, pallet));
-  }
-  return [...stopped.values()];
-}
-
-/**
- * Where a pallet was loaded before a hold took its booking away. Null: it is
- * on no truck that is being filled, or somebody took it off for real.
- */
-async function heldOnTruck(ctx: TenantFunctionContext, palletId: string) {
-  const { rows } = await ctx.tenantDb
-    .byIndex<Booking>("stockShipmentPallets", "by_orgId_palletId_active", [
-      { field: "palletId", value: palletId },
-      { field: "active", value: false },
-    ])
-    .upTo(MAX_TAKEN_OFF);
-  for (const row of rows) {
-    if (row.loadedAt === undefined) continue;
-    const { status } = await ctx.tenantDb.getX<Shipment>(
-      "stockShipments",
-      row.shipmentId,
-    );
-    if (status === "LOADING") return row;
-  }
-  return null;
-}
+/** Pallets on hold that somebody still has to take off this truck. */
+export const stoppedOn = (booked: readonly Booked[]) =>
+  booked.filter(({ pallet }) => pallet.holdReason !== undefined);
 
 export const NOT_LOADED = {
   loadedAt: undefined,
   loadedByUserId: undefined,
 } as const;
 
-async function offForReal(ctx: TenantFunctionContext, row: Booking) {
-  await ctx.tenantDb.patch("stockShipmentPallets", row._id, {
-    ...NOT_LOADED,
-    scannedAt: undefined,
-  });
-  await endEmpty(ctx, row.shipmentId);
-}
-
-/** Where a pallet was put after it was loaded: then it is not on the truck. */
+/**
+ * Where a whole pallet was put after it was loaded: then it is not on the
+ * truck. Of a part that goes, only the rest was put away.
+ */
 export async function putAwaySince(
   ctx: TenantFunctionContext,
-  { row, pallet }: Pick<Booked, "row" | "pallet">,
+  { row, pallet, part }: Booked,
 ) {
-  if (!pallet.placementId) return false;
+  if (part || !pallet.placementId) return false;
   const placement = await ctx.tenantDb.getX<Doc<"finishedGoodsPlacements">>(
     "finishedGoodsPlacements",
     pallet.placementId,
@@ -314,46 +249,22 @@ export async function putAwaySince(
 }
 
 /**
- * The hold of these pallets has ended. Those that nobody took off their truck
- * meanwhile are still on it, and leave with it.
+ * A truck without a plan is `LOADING` while something is on it, and
+ * `CANCELLED` while nothing is. Call it after pallets went on or came off. As
+ * it follows from the bookings, undoing never writes it back by itself.
  */
-export async function backOnTruck(
-  ctx: TenantFunctionContext,
-  palletIds: readonly Id<"finishedGoodsPallets">[],
-) {
-  for (const palletId of palletIds) {
-    const row = await heldOnTruck(ctx, palletId);
-    if (!row) continue;
-    const pallet = await ctx.tenantDb.getX<Pallet>(
-      "finishedGoodsPallets",
-      palletId,
-    );
-    if (await putAwaySince(ctx, { row, pallet })) {
-      await offForReal(ctx, row);
-      continue;
-    }
-    const { part, pieces } = bookedNow(row, pallet);
-    await ctx.tenantDb.patch("stockShipmentPallets", row._id, {
-      active: true,
-      pieces: part ? pieces : undefined,
-    });
-    await ctx.tenantDb.patch("finishedGoodsPallets", palletId, {
-      shipmentId: row.shipmentId,
-      ...stamp(ctx),
-    });
-  }
-}
-
-/** A truck that is being filled is over once nothing is on it any more. */
-export async function endEmpty(
+export async function openWhileFilled(
   ctx: TenantFunctionContext,
   shipmentId: Id<"stockShipments">,
 ) {
-  if ((await activeBookings(ctx, shipmentId)).length) return;
-  // Somebody still has to take these off.
-  if ((await stoppedOn(ctx, { _id: shipmentId })).length) return;
-  await ctx.tenantDb.patch("stockShipments", shipmentId, {
-    status: "CANCELLED",
-    ...stamp(ctx),
-  });
+  const load = await ctx.tenantDb.getX<Shipment>("stockShipments", shipmentId);
+  if (!load.unplanned || load.status === "SENT") return;
+  const status = (await activeBookings(ctx, shipmentId)).length
+    ? "LOADING"
+    : "CANCELLED";
+  if (status !== load.status)
+    await ctx.tenantDb.patch("stockShipments", shipmentId, {
+      status,
+      ...stamp(ctx),
+    });
 }

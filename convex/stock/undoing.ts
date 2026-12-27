@@ -28,6 +28,7 @@ import {
 import { addToDays, followBatches, refuseCountedPlaces } from "./command";
 import { followJobs, openJobAgain } from "./followJobs";
 import { buildingWith, lotDate } from "./handlingPallets";
+import { lotHeldSince } from "./lotsReading";
 import {
   activeCountLines,
   isTooBig,
@@ -36,12 +37,14 @@ import {
   placeIdOf,
 } from "./places";
 import { recordWrites, changesOf } from "./recorder";
+import { openWhileFilled, unbook } from "./shipmentsBooking";
 import { rollBack } from "./shared";
 
 type History = Doc<"stockHistory">;
 type Pallet = Doc<"finishedGoodsPallets">;
 type Placement = Doc<"finishedGoodsPlacements">;
 type Lot = Doc<"stockLots">;
+type Booking = Doc<"stockShipmentPallets">;
 
 export interface UndoProblem {
   readonly code:
@@ -50,7 +53,9 @@ export interface UndoProblem {
     /** Something later touched the same thing. */
     | "CHANGED_SINCE"
     /** Pieces of it are on a truck, so it was a pallet after all. */
-    | "PARTLY_LEFT";
+    | "PARTLY_LEFT"
+    /** A cancelled block is released instead. */
+    | "RELEASE_WITH_REASON";
   /** The later change, when it is in the book. */
   readonly later?: Pick<History, "_id" | "text" | "at" | "buildingId">;
 }
@@ -258,6 +263,19 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
       await recorder.db.patch("finishedGoodsPallets", after._id, {
         expiresOn: await lotDate(ctx, after),
       });
+  const withLot = await holdWithLot(
+    recorded,
+    entry,
+    pallets.flatMap(({ before, after }) =>
+      !isInStock(before) && isInStock(after) ? [after] : [],
+    ),
+  );
+  const bookings = changesOf<Booking>(
+    recorder.changes(),
+    "stockShipmentPallets",
+  );
+  for (const id of new Set(bookings.map(({ after }) => after.shipmentId)))
+    await openWhileFilled(recorded, id);
   const changes = recorder.changes();
   await followBatches(ctx, changes);
   if (entry.endedJob) await openJobAgain(ctx, entry.endedJob);
@@ -289,6 +307,7 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
       ),
     ),
     resized,
+    withLot,
   });
   await endLots(ctx, entry, records);
   await addToDays(ctx, entry, -1);
@@ -296,6 +315,37 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
     undoneAt: Date.now(),
     undoneByUserId: ctx.tenant.actor._id,
   });
+}
+
+const isInStock = (pallet: Pallet | null) =>
+  pallet !== null &&
+  pallet.retiredAt === undefined &&
+  pallet.transferId === undefined;
+
+/**
+ * Goods of a lot that was put on hold while they were away come back on hold.
+ * Returns them.
+ */
+async function holdWithLot(
+  ctx: TenantFunctionContext,
+  { buildingId, at }: History,
+  pallets: readonly Pallet[],
+) {
+  const reasons = new Map<string, string | undefined>();
+  const held = new Set<Id<"finishedGoodsPallets">>();
+  for (const { _id, lotId, holdReason } of pallets) {
+    if (!lotId || holdReason !== undefined) continue;
+    if (!reasons.has(lotId))
+      reasons.set(lotId, await lotHeldSince(ctx, { lotId, buildingId, at }));
+    const reason = reasons.get(lotId);
+    if (reason === undefined) continue;
+    await unbook(ctx, [_id], undefined, { held: true });
+    await ctx.tenantDb.patch("finishedGoodsPallets", _id, {
+      holdReason: reason,
+    });
+    held.add(_id);
+  }
+  return held;
 }
 
 /** The places these pallets stand on by now. */
@@ -378,6 +428,7 @@ async function checkPlaces(
     written,
     returned,
     resized,
+    withLot,
   }: {
     /** Places whose limits are as before again. */
     readonly limited: readonly Id<"locations">[];
@@ -386,6 +437,8 @@ async function checkPlaces(
     readonly returned: ReadonlyMap<string, boolean>;
     /** Their pallets have another size again, on the same position. */
     readonly resized: readonly Placement[];
+    /** Pallets that are on hold with their lot now, so nothing books them. */
+    readonly withLot: ReadonlySet<string>;
   },
 ) {
   const places = openPlaces(ctx, warehouseId, {
@@ -420,7 +473,12 @@ async function checkPlaces(
       const wasTooBig = returned.get(holdId);
       const back = wasTooBig !== undefined;
       // It was unbooked since, and only goods that leave may go there.
-      if (back && isStaging(open.place) && !pallet.shipmentId)
+      if (
+        back &&
+        isStaging(open.place) &&
+        !pallet.shipmentId &&
+        !withLot.has(pallet.id)
+      )
         rollBack("PLACE_FOR_BOOKED", { place });
       if (!back && !limited.includes(id) && !sized.has(holdId)) continue;
       if (

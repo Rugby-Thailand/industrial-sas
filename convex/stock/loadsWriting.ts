@@ -33,12 +33,11 @@ import {
 import {
   book,
   bookingsOf,
-  endEmpty,
   freeBooked,
   NOT_LOADED,
+  openWhileFilled,
   putAwaySince,
   stoppedOn,
-  takenOff,
   type Booked,
 } from "./shipmentsBooking";
 import {
@@ -75,6 +74,8 @@ export interface PutArgs {
   readonly anyway?: readonly Asked[] | undefined;
 }
 
+const openedToday = (ctx: TenantFunctionContext, { createdAt }: Load) =>
+  dayOf(ctx, createdAt) === dayOf(ctx);
 const hasLeft = (load: Load) =>
   refused("TRUCK_HAS_LEFT", { number: load.number });
 
@@ -89,8 +90,12 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
     : undefined;
   if (known === null) return refused("LOAD_NOT_FOUND");
   if (known?.status === "SENT") return hasLeft(known);
-  // An emptied truck is over: whoever goes on loading fills a new one.
-  const load = known?.status === "LOADING" ? known : undefined;
+  // Two phones fill one truck. When one of them empties it, both go on with
+  // that one, until the day is over.
+  const load =
+    known && (known.status === "LOADING" || openedToday(ctx, known))
+      ? known
+      : undefined;
   const buildingId = load?.buildingId ?? args.buildingId;
   const building = await buildingOf(ctx, { warehouseId, buildingId });
   if (building?.status !== "ACTIVE") return refused("BUILDING_NOT_FOUND");
@@ -127,9 +132,7 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
   const parts = await piecesFor(ctx, args, going);
   if (isRefusal(parts)) return parts;
   const fresh = going.filter(({ pallet }) => !on.has(pallet._id));
-  // One that was put on hold still stands on the truck.
-  const stopped = load ? await stoppedOn(ctx, load) : [];
-  const room = MAX_PALLETS - on.size - stopped.length;
+  const room = MAX_PALLETS - on.size;
   if (fresh.length && room <= 0)
     return refused("TRUCK_IS_FULL", { most: MAX_PALLETS });
   const added = fresh.slice(0, room);
@@ -163,6 +166,7 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
       ...parts,
     })),
   );
+  await openWhileFilled(ctx, loadId);
   // Older pallets do not say where they wait. This one is here.
   for (const item of added)
     if (!buildingWith(item))
@@ -286,8 +290,11 @@ async function asksFirst(
     for (const { pallet, job } of added) {
       if (customers.has(job.customerId)) continue;
       const { id, name, colour } = await customer(job.customerId);
+      // Those that go on with the same tap are compared as well.
+      const others = [...customers];
+      customers.add(job.customerId);
       if (colour === null) continue;
-      for (const otherId of customers) {
+      for (const otherId of others) {
         const other = await customer(otherId);
         if (other.colour === colour)
           return refused("SAME_COLOUR", {
@@ -334,16 +341,12 @@ export async function takeOffLoad(
     wanted.has(pallet._id),
   );
   await freeBooked(ctx, mine, seating(ctx, args.warehouseId));
-  // Also those that a hold took off: now they are off for real.
-  const before = (await takenOff(ctx, load)).filter(
-    ({ palletId, loadedAt }) => wanted.has(palletId) && loadedAt !== undefined,
-  );
-  for (const { _id } of [...mine.map(({ row }) => row), ...before])
-    await ctx.tenantDb.patch("stockShipmentPallets", _id, {
+  for (const { row } of mine)
+    await ctx.tenantDb.patch("stockShipmentPallets", row._id, {
       ...NOT_LOADED,
       scannedAt: undefined,
     });
-  await endEmpty(ctx, load._id);
+  await openWhileFilled(ctx, load._id);
   return done;
 }
 
@@ -354,7 +357,7 @@ async function truckStays(
   leaving: readonly Booked[],
   places: ReturnType<typeof seating>["places"],
 ): Promise<StockRefusal | null> {
-  const [stopped] = await stoppedOn(ctx, load);
+  const [stopped] = stoppedOn(leaving);
   if (stopped) return onHold(stopped.pallet);
   if (!leaving.length) return refused("NOTHING_ON_TRUCK");
   const { scanLabels } = await stockRules(ctx, load.warehouseId);
@@ -362,8 +365,8 @@ async function truckStays(
   if (scanLabels && unread.length)
     return refused("SCAN_THE_TRUCK", { pallets: unread.length });
   const today = dayOf(ctx);
-  for (const { row, pallet } of leaving) {
-    if (pallet.holdReason !== undefined) return onHold(pallet);
+  for (const item of leaving) {
+    const { pallet } = item;
     const problem = await mayNotLeave(ctx, pallet, today);
     if (problem) return problem;
     const at = await standing(ctx, places, pallet);
@@ -373,7 +376,7 @@ async function truckStays(
       return refused("PALLET_ELSEWHERE", { pallet: pallet.code });
     if (at.open.counting)
       return refused("PLACE_BEING_COUNTED", { place: at.open.place.code });
-    if (await putAwaySince(ctx, { row, pallet }))
+    if (await putAwaySince(ctx, item))
       return refused("PALLET_PUT_AWAY", {
         pallet: pallet.code,
         place: at.open.place.code,
