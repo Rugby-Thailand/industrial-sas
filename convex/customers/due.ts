@@ -1,8 +1,10 @@
 /**
  * What is due, in stock and shipped on time for a customer, and the customers
- * list's Due mode. Needs customer read and warehouse access, not the
- * dashboard permission. A warehouse the member cannot see adds nothing. The
- * caller passes `today`, so the clock never enters a cached query.
+ * list's Due mode. Due is a sheet while it is in stock and a job on pallets
+ * from the day it is added until all of it left. Needs customer read and
+ * warehouse access, not the dashboard permission. A warehouse the member
+ * cannot see adds nothing. The caller passes `today`, so the clock never
+ * enters a cached query.
  */
 import { v } from "convex/values";
 
@@ -15,12 +17,15 @@ import {
   dashboardSettingsRow,
   daysInStock,
   jobsByDeliveryDate,
+  palletJobsByUrgency,
+  palletJobsDue,
   rowsUpTo,
   settingsValues,
   undatedJobs,
 } from "../dashboard";
 import { historyStartedAt } from "../lib/dailyHistory";
 import { customerStockJobs } from "../lib/jobScanStock";
+import { everHadPalletJob } from "../lib/palletJobs";
 import {
   queryWithOrg,
   type TenantFunctionContext,
@@ -37,9 +42,11 @@ import {
   type DueCounts,
 } from "../model/customers/due";
 import { onTimeShare } from "../model/customers/records";
+import { DUE_STEPS } from "../model/dashboard/palletJobs";
 import { isDashboardDate } from "../model/dashboard/period";
 import { businessDate } from "../model/finishedGoods/dailyHistory";
 import { addDays, inclusiveDayCount } from "../model/hr/calendar";
+import { palletsOf } from "../model/stock/packJobs";
 import { customerReadArgs, readCustomerRecords } from "./childWrites";
 import { allowedCustomerWarehouses } from "./warehouseScope";
 
@@ -55,6 +62,8 @@ const MAX_SHIPPED_ROWS = 2_000;
 const MAX_DUE_ROWS = 1_000;
 const MAX_UNDATED_ROWS = 500;
 const DUE_CUSTOMERS_LISTED = 200;
+/** Jobs on pallets the customer page names; the Jobs page has them all. */
+const PALLET_JOBS_NAMED = 5;
 /** Read past the list, for linked customers that no longer exist. */
 const DUE_CUSTOMERS_SPARE = 20;
 
@@ -95,6 +104,15 @@ async function dueScope(
     complete: allowed.complete && allowed.warehouses.length <= MAX_WAREHOUSES,
   };
 }
+
+type DueScope = NonNullable<Awaited<ReturnType<typeof dueScope>>>;
+/** A job on pallets names its warehouse, which has its own soon days. */
+const soonDaysByWarehouse = ({ warehouses }: DueScope) => {
+  const days = new Map(
+    warehouses.map(({ warehouse, soonDays }) => [warehouse._id, soonDays]),
+  );
+  return (warehouseId: Id<"warehouses">) => days.get(warehouseId) ?? 0;
+};
 
 /**
  * The customer's shipments since history began, at most a year back. A
@@ -164,6 +182,36 @@ async function shippedOnTime(
   };
 }
 
+/** The customer's open jobs on pallets, the earliest delivery day first. */
+async function openPallets(
+  ctx: TenantFunctionContext,
+  customerId: Id<"customers">,
+  today: string,
+  warehouses: DueScope["warehouses"],
+) {
+  const { jobs, cut } = await palletJobsByUrgency(
+    warehouses.map(({ warehouse, soonDays }) => ({
+      soonDays,
+      due: palletJobsDue(ctx.tenantDb, warehouse._id, customerId),
+    })),
+    today,
+  );
+  const some =
+    jobs.length > 0 ||
+    (
+      await Promise.all(
+        warehouses.map(({ warehouse }) =>
+          everHadPalletJob(ctx.tenantDb, warehouse._id, customerId),
+        ),
+      )
+    ).includes(true);
+  return {
+    jobs: jobs.sort((a, b) => a.deliveryOn.localeCompare(b.deliveryOn)),
+    cut,
+    some,
+  };
+}
+
 export const getCustomerWork = queryWithOrg({
   ...readCustomerRecords,
   args: { ...customerReadArgs, ...scopeArgs },
@@ -175,7 +223,30 @@ export const getCustomerWork = queryWithOrg({
       stock: v.union(
         v.null(),
         v.object({
+          /** Sheets in stock and open jobs on pallets; the rest is sheets only. */
           due: dueCounts,
+          /** Open jobs on pallets, the first few by delivery day. */
+          palletJobs: v.object({
+            count: v.number(),
+            /**
+             * The first of late, soon and later with more jobs than one read
+             * covers: that figure of `due` and those after it are at least.
+             */
+            cut: v.union(v.null(), ...DUE_STEPS.map((step) => v.literal(step))),
+            first: v.array(
+              v.object({
+                jobId: v.id("stockPackJobs"),
+                warehouseId: v.id("warehouses"),
+                number: v.string(),
+                deliveryOn: v.string(),
+                pallets: v.object({
+                  left: v.number(),
+                  due: v.number(),
+                  all: v.number(),
+                }),
+              }),
+            ),
+          }),
           soonDays: v.union(v.number(), v.null()),
           jobs: v.number(),
           /** Jobs per age band, as on the dashboard; the last band is open. */
@@ -194,7 +265,7 @@ export const getCustomerWork = queryWithOrg({
               days: v.number(),
             }),
           ),
-          /** Late or due today, by warehouse: shipping works in one at a time. */
+          /** Sheets late or due today, by warehouse: shipping works in one at a time. */
           ready: v.array(
             v.object({
               warehouseId: v.id("warehouses"),
@@ -216,6 +287,8 @@ export const getCustomerWork = queryWithOrg({
           share: v.union(v.number(), v.null()),
         }),
       ),
+      /** They have or had a job on pallets, which `shipped` does not count yet. */
+      palletJobs: v.boolean(),
     }),
   ),
   handler: async (ctx, { customerId, today, warehouseId }) => {
@@ -241,11 +314,18 @@ export const getCustomerWork = queryWithOrg({
       }
       return read;
     };
-    const [{ shipped, complete }, read] = await Promise.all([
+    const [{ shipped, complete }, read, pallets] = await Promise.all([
       shippedOnTime(ctx, customer._id, ids, today),
       readStock(),
+      openPallets(ctx, customer._id, today, scope.warehouses),
     ]);
-    if (read === null) return { complete: false, stock: null, shipped };
+    if (read === null)
+      return {
+        complete: false,
+        stock: null,
+        shipped,
+        palletJobs: pallets.some,
+      };
     const byWarehouse = read.map(({ rows, index }) => {
       const { warehouse, soonDays } = scope.warehouses[index]!;
       const due = rows.reduce(
@@ -255,6 +335,15 @@ export const getCustomerWork = queryWithOrg({
       );
       return { warehouse, due };
     });
+    const soonDaysOf = soonDaysByWarehouse(scope);
+    const palletsDue = pallets.jobs.reduce(
+      (counts, job) =>
+        addDue(
+          counts,
+          dueKeyOf(job.deliveryOn, today, soonDaysOf(job.warehouseId)),
+        ),
+      NOTHING_DUE,
+    );
     const jobs = read
       .flatMap(({ rows }) => rows)
       .map((scan) => ({ scan, days: daysInStock(scan, timezone, today) }));
@@ -266,7 +355,18 @@ export const getCustomerWork = queryWithOrg({
     return {
       complete: scope.complete && complete,
       stock: {
-        due: sumDue(byWarehouse.map(({ due }) => due)),
+        due: sumDue([...byWarehouse.map(({ due }) => due), palletsDue]),
+        palletJobs: {
+          count: pallets.jobs.length,
+          cut: pallets.cut,
+          first: pallets.jobs.slice(0, PALLET_JOBS_NAMED).map((job) => ({
+            jobId: job._id,
+            warehouseId: job.warehouseId,
+            number: job.number,
+            deliveryOn: job.deliveryOn,
+            pallets: palletsOf(job),
+          })),
+        },
         soonDays: scope.soonDays,
         jobs: jobs.length,
         ages: [...AGE_BUCKET_EDGES, null].map((maxDays, index) => {
@@ -299,6 +399,7 @@ export const getCustomerWork = queryWithOrg({
         }),
       },
       shipped,
+      palletJobs: pallets.some,
     };
   },
 });
@@ -324,7 +425,7 @@ export const listDueCustomers = queryWithOrg({
           late: v.number(),
           today: v.number(),
           soon: v.number(),
-          /** The earliest delivery date still here. */
+          /** The earliest delivery date still due. */
           earliestOn: v.string(),
         }),
       ),
@@ -350,6 +451,38 @@ export const listDueCustomers = queryWithOrg({
     let complete = scope.complete;
     let remaining = MAX_DUE_ROWS;
     const undated = { jobs: 0, complete: scope.complete };
+    const add = (
+      job: Pick<Scan, "customerId" | "deliveryOn">,
+      soonDays: number,
+    ) => {
+      if (!job.customerId) {
+        unlinked += 1;
+        return;
+      }
+      const group = groups.get(job.customerId);
+      const deliveryOn = job.deliveryOn ?? today;
+      groups.set(job.customerId, {
+        counts: addDue(
+          group?.counts ?? NOTHING_DUE,
+          dueKeyOf(job.deliveryOn, today, soonDays),
+        ),
+        earliestOn:
+          group && group.earliestOn < deliveryOn
+            ? group.earliestOn
+            : deliveryOn,
+      });
+    };
+    const pallets = await palletJobsByUrgency(
+      scope.warehouses.map(({ warehouse, soonDays }) => ({
+        soonDays,
+        due: palletJobsDue(ctx.tenantDb, warehouse._id),
+      })),
+      today,
+      ["late", "soon"],
+    );
+    if (pallets.cut) complete = false;
+    const soonDaysOf = soonDaysByWarehouse(scope);
+    for (const job of pallets.jobs) add(job, soonDaysOf(job.warehouseId));
     for (const { warehouse, soonDays } of scope.warehouses) {
       const readDue = remaining > 0 || complete;
       const readUndated =
@@ -382,24 +515,7 @@ export const listDueCustomers = queryWithOrg({
       if (dueResult) {
         if (dueResult.truncated) complete = false;
         remaining -= dueResult.rows.length;
-        for (const scan of dueResult.rows) {
-          if (!scan.customerId) {
-            unlinked += 1;
-            continue;
-          }
-          const group = groups.get(scan.customerId);
-          const deliveryOn = scan.deliveryOn ?? today;
-          groups.set(scan.customerId, {
-            counts: addDue(
-              group?.counts ?? NOTHING_DUE,
-              dueKeyOf(scan.deliveryOn, today, soonDays),
-            ),
-            earliestOn:
-              group && group.earliestOn < deliveryOn
-                ? group.earliestOn
-                : deliveryOn,
-          });
-        }
+        for (const scan of dueResult.rows) add(scan, soonDays);
       }
       if (undatedResult) {
         undated.jobs += undatedResult.rows.length;

@@ -5,6 +5,7 @@ import {
   isLate,
   numberKey,
   packedOf,
+  palletsOf,
   palletsToMake,
   partAfter,
   stateOf,
@@ -35,6 +36,29 @@ describe("what is still to make", () => {
     expect(palletsToMake({ ...job, here: 2400 })).toBe(0);
     expect(toMakeOf({ ordered: 0.3, here: 0.1, left: 0.2 })).toBe(0);
   });
+});
+
+it("tells a job in pallets: what left, and what still has to", () => {
+  const job = { ordered: 2310, perPallet: 1000, here: 0, left: 0 };
+  // Nothing is packed yet, so all of it is due.
+  expect(palletsOf({ ...job, palletsHere: 0, palletsLeft: 0 })).toEqual({
+    left: 0,
+    due: 3,
+    all: 3,
+  });
+  expect(
+    palletsOf({
+      ...job,
+      here: 1000,
+      left: 1000,
+      palletsHere: 1,
+      palletsLeft: 1,
+    }),
+  ).toEqual({ left: 1, due: 2, all: 3 });
+  // More pallets than planned: the job has as many as there are.
+  expect(
+    palletsOf({ ...job, here: 2310, palletsHere: 4, palletsLeft: 0 }),
+  ).toEqual({ left: 0, due: 4, all: 4 });
 });
 
 describe("what a pallet holds of a job", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Minus, Truck } from "lucide-react";
+import { Check, Minus, OctagonX, Truck } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Sign } from "@/components/signs/Sign";
 import type { LoadCustomer, LoadPallet } from "@/lib/convex/stockApi";
@@ -13,16 +13,19 @@ import { useDayWords } from "./useDayWords";
 const rowOf = (place: string) => place.replace(/-\d+$/, "");
 const MOST_PLACES = 3;
 
-/** What can go on this truck, or is on it already. */
-const isMine = ({ state }: LoadPallet) =>
-  state === "on" || state === "free" || state === "hold";
-
-/** How many of a customer's pallets are on, of those that can be. */
-export const countsOf = ({ pallets }: LoadCustomer) => ({
-  on: pallets.filter(({ state }) => state === "on").length,
-  all: pallets.filter(isMine).length,
-  free: pallets.filter(({ state }) => state === "free").map(({ id }) => id),
-});
+/**
+ * How many of a customer's pallets are on, of those that can be. One on hold
+ * cannot: a row is complete without it.
+ */
+export function countsOf({ pallets }: LoadCustomer) {
+  const on = pallets.filter(({ state }) => state === "on").length;
+  const free = pallets.flatMap(({ id, state }) =>
+    state === "free" ? [id] : [],
+  );
+  return { on, all: on + free.length, free };
+}
+/** Why none of them can go, in the order in which it is said. */
+const AWAY = ["other", "planned", "hold"] as const;
 
 /** One customer: a tap on it takes all of its pallets, a tap on one only that. */
 export function LoadRow({
@@ -44,11 +47,12 @@ export function LoadRow({
   const { short } = useDayWords();
   const { customer, day, late, pallets } = row;
   const { on, all } = countsOf(row);
+  const why = AWAY.filter((one) => pallets.some(({ state }) => state === one));
   const elsewhere = all === 0;
-  const planned = pallets.every(({ state }) => state === "planned");
   const places = [
     ...new Set(pallets.flatMap(({ place }) => (place ? [rowOf(place)] : []))),
   ];
+  const Away = why[0] === "hold" ? OctagonX : Truck;
   const facts = [
     ...(day === null
       ? []
@@ -94,11 +98,11 @@ export function LoadRow({
             late && !elsewhere ? "text-danger" : "text-muted",
           )}
         >
-          {elsewhere ? t(planned ? "planned" : "other") : facts}
+          {elsewhere ? why.map((one) => t(one)).join(" · ") : facts}
         </span>
       </span>
       {elsewhere ? (
-        <Truck aria-hidden="true" className="size-4.5 shrink-0 text-muted" />
+        <Away aria-hidden="true" className="size-4.5 shrink-0 text-muted" />
       ) : (
         <span className="shrink-0 text-sm text-muted tabular-nums">
           <span className="sr-only">

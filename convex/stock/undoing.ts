@@ -25,9 +25,15 @@ import {
   untouchedSince,
   type Fields,
 } from "../model/stock/undo";
-import { addToDays, followBatches, refuseCountedPlaces } from "./command";
+import {
+  addToDays,
+  followBatches,
+  inStock,
+  refuseCountedPlaces,
+} from "./command";
 import { followJobs, openJobAgain } from "./followJobs";
 import { buildingWith, lotDate } from "./handlingPallets";
+import { lotsHeldSince } from "./lotsReading";
 import {
   activeCountLines,
   isTooBig,
@@ -36,12 +42,14 @@ import {
   placeIdOf,
 } from "./places";
 import { recordWrites, changesOf } from "./recorder";
+import { goneByTruck, openWhileFilled, unbook } from "./shipmentsBooking";
 import { rollBack } from "./shared";
 
 type History = Doc<"stockHistory">;
 type Pallet = Doc<"finishedGoodsPallets">;
 type Placement = Doc<"finishedGoodsPlacements">;
 type Lot = Doc<"stockLots">;
+type Booking = Doc<"stockShipmentPallets">;
 
 export interface UndoProblem {
   readonly code:
@@ -50,7 +58,9 @@ export interface UndoProblem {
     /** Something later touched the same thing. */
     | "CHANGED_SINCE"
     /** Pieces of it are on a truck, so it was a pallet after all. */
-    | "PARTLY_LEFT";
+    | "PARTLY_LEFT"
+    /** A cancelled block is released instead. */
+    | "RELEASE_WITH_REASON";
   /** The later change, when it is in the book. */
   readonly later?: Pick<History, "_id" | "text" | "at" | "buildingId">;
 }
@@ -258,6 +268,19 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
       await recorder.db.patch("finishedGoodsPallets", after._id, {
         expiresOn: await lotDate(ctx, after),
       });
+  const withLot = await holdWithLot(
+    recorded,
+    entry,
+    pallets.flatMap(({ before, after }) =>
+      !inStock(before) && inStock(after) ? [after] : [],
+    ),
+  );
+  const bookings = changesOf<Booking>(
+    recorder.changes(),
+    "stockShipmentPallets",
+  );
+  for (const id of new Set(bookings.map(({ after }) => after.shipmentId)))
+    await openWhileFilled(recorded, id);
   const changes = recorder.changes();
   await followBatches(ctx, changes);
   if (entry.endedJob) await openJobAgain(ctx, entry.endedJob);
@@ -289,6 +312,8 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
       ),
     ),
     resized,
+    withLot,
+    byTruck: await goneByTruck(ctx, changes),
   });
   await endLots(ctx, entry, records);
   await addToDays(ctx, entry, -1);
@@ -296,6 +321,36 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
     undoneAt: Date.now(),
     undoneByUserId: ctx.tenant.actor._id,
   });
+}
+
+/**
+ * Goods of a lot that was put on hold while they were away come back on hold.
+ * Returns them.
+ */
+async function holdWithLot(
+  ctx: TenantFunctionContext,
+  { buildingId, at }: History,
+  pallets: readonly Pallet[],
+): Promise<ReadonlySet<string>> {
+  const ofLot = pallets.filter(
+    ({ lot, holdReason }) => lot && holdReason === undefined,
+  );
+  if (!ofLot.length) return new Set();
+  const lots = await lotsHeldSince(ctx, buildingId, at);
+  const held = ofLot.flatMap(({ _id, lot }) => {
+    const holdReason = lots.get(lotKey(lot!));
+    return holdReason === undefined ? [] : [{ _id, holdReason }];
+  });
+  // As with any hold, a plan is short by them, and a truck stops for them.
+  await unbook(
+    ctx,
+    held.map(({ _id }) => _id),
+    undefined,
+    { held: true },
+  );
+  for (const { _id, holdReason } of held)
+    await ctx.tenantDb.patch("finishedGoodsPallets", _id, { holdReason });
+  return new Set(held.map(({ _id }) => _id));
 }
 
 /** The places these pallets stand on by now. */
@@ -378,6 +433,8 @@ async function checkPlaces(
     written,
     returned,
     resized,
+    withLot,
+    byTruck,
   }: {
     /** Places whose limits are as before again. */
     readonly limited: readonly Id<"locations">[];
@@ -386,6 +443,10 @@ async function checkPlaces(
     readonly returned: ReadonlyMap<string, boolean>;
     /** Their pallets have another size again, on the same position. */
     readonly resized: readonly Placement[];
+    /** Pallets that are on hold with their lot now, so nothing books them. */
+    readonly withLot: ReadonlySet<string>;
+    /** Pallets that are on a truck again. Their spots only know of them. */
+    readonly byTruck: ReadonlySet<string>;
   },
 ) {
   const places = openPlaces(ctx, warehouseId, {
@@ -394,12 +455,14 @@ async function checkPlaces(
   });
   const ids = new Set(limited);
   const held = new Set<Id<"locations">>();
+  const left = new Set<Id<"locations">>();
   const changed = new Set<string>(written.map(({ _id }) => _id));
   const sized = new Set<string>(resized.map(({ _id }) => _id));
   for (const placement of [...written, ...resized]) {
     const id = await placeIdOf(ctx, placement);
     ids.add(id);
     if (placement.status !== "RELEASED") held.add(id);
+    if (byTruck.has(placement.palletId)) left.add(id);
   }
   /** It got this place because of the limits or the size taken back now. */
   const cameSince = async (holdId: string) =>
@@ -411,7 +474,7 @@ async function checkPlaces(
     // Its place was taken out of the layout since.
     if (held.has(id) && !open.active)
       rollBack("PLACE_NOT_IN_USE", { place: open.place.code });
-    if ((await activeCountLines(ctx, id)).some(keptStill))
+    if (!left.has(id) && (await activeCountLines(ctx, id)).some(keptStill))
       rollBack("PLACE_BEING_COUNTED", { place: open.place.code });
     const place = open.place.code;
     const problem = seatProblem(open, changed);
@@ -420,7 +483,12 @@ async function checkPlaces(
       const wasTooBig = returned.get(holdId);
       const back = wasTooBig !== undefined;
       // It was unbooked since, and only goods that leave may go there.
-      if (back && isStaging(open.place) && !pallet.shipmentId)
+      if (
+        back &&
+        isStaging(open.place) &&
+        !pallet.shipmentId &&
+        !withLot.has(pallet.id)
+      )
         rollBack("PLACE_FOR_BOOKED", { place });
       if (!back && !limited.includes(id) && !sized.has(holdId)) continue;
       if (

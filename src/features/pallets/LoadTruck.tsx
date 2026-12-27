@@ -2,12 +2,12 @@
 
 import { Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
-import { ErrorNotice } from "@/components/ui/Notice";
+import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { ScanIcon } from "@/components/ui/ScanIcon";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { CodeCameraDialog } from "@/features/finishedGoods";
@@ -16,6 +16,7 @@ import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import {
   loadRefs,
+  type LoadCustomer,
   type LoadPage,
   type LoadPallet,
 } from "@/lib/convex/stockApi";
@@ -25,8 +26,7 @@ import { LoadQuestion } from "./LoadQuestion";
 import { PackHeader } from "./PackHeader";
 import { Stop } from "./Stop";
 import { TakePart } from "./TakePart";
-import { useInAddress } from "./useInAddress";
-import { useLoading } from "./useLoading";
+import { useLoading, type Stage } from "./useLoading";
 
 interface LoadTruckProps {
   readonly warehouseId: string;
@@ -37,15 +37,19 @@ interface LoadTruckProps {
   readonly onOpened: (truckId: string) => void;
   /** Whether this truck is still being filled, so the device keeps it. */
   readonly onStatus: (filling: boolean) => void;
-  /** To the other trucks, where the next one starts too. */
+  /** To the other trucks. Back returns to this one. */
   readonly onOther: () => void;
+  /** A new truck in place of this one. */
+  readonly onNext: () => void;
+  /** The building, while it can still be chosen. */
+  readonly where?: ReactNode;
   readonly above?: ReactNode;
   readonly below?: ReactNode;
 }
 
 /** One truck, filled in any order, until somebody taps that it leaves. */
 export function LoadTruck(props: LoadTruckProps) {
-  const { warehouseId, buildingId, truckId, today, onOther, onStatus } = props;
+  const { warehouseId, buildingId, truckId, today, onNext, onStatus } = props;
   const t = useTranslations("PalletsFloor.load");
   const answer = useQuery(loadRefs.screen, {
     warehouseId,
@@ -91,8 +95,22 @@ export function LoadTruck(props: LoadTruckProps) {
         warehouseId={warehouseId}
         truckId={truckId}
         today={today}
-        onNext={onOther}
+        onNext={onNext}
       />
+    );
+  if (page.gone)
+    return (
+      <>
+        <PackHeader title={t("title")} />
+        <Notice title={t("gone")} />
+        {props.above}
+        {props.below}
+        <StickyActionBar placement="responsive">
+          <Button className="h-14 w-full text-lg" onClick={onNext}>
+            {t("newTruck")}
+          </Button>
+        </StickyActionBar>
+      </>
     );
   return (
     <Filling
@@ -107,14 +125,45 @@ export function LoadTruck(props: LoadTruckProps) {
   );
 }
 
+/**
+ * Whether nobody has to answer this any more: another phone took away what it
+ * is about, or a pallet on the truck has to come off first.
+ */
+function isOver(
+  stage: Stage,
+  { rows, stopped }: Pick<LoadPage, "rows"> & { readonly stopped: boolean },
+) {
+  if (stage.ask === "stop") return false;
+  if (stopped) return true;
+  if (stage.ask === "anyway") return false;
+  if (stage.ask === "half") {
+    const row = rows.find(({ key }) => key === stage.rows[0]);
+    const { on, free } = row ? countsOf(row) : { on: 0, free: [] };
+    return on === 0 || free.length === 0;
+  }
+  return !rows.some(({ pallets }) =>
+    pallets.some(({ id, state }) => id === stage.palletId && state === "on"),
+  );
+}
+
+/** Whose pallet it is and what is on it. A refusal only names it. */
+function listed(rows: LoadPage["rows"], code: string) {
+  for (const { customer, pallets } of rows)
+    for (const { code: one, no, product } of pallets)
+      if (one === code) return { customer, no, product };
+  return {};
+}
+
 function Filling({
   warehouseId,
   truckId,
+  today,
   page,
   opened,
   onOpened,
   onStatus,
   onOther,
+  where,
   above,
   below,
 }: Omit<LoadTruckProps, "onOpened"> & {
@@ -125,7 +174,8 @@ function Filling({
 }) {
   const t = useTranslations("PalletsFloor.load");
   const mayLoad = useCan("stock", "handleGoods");
-  const [camera, setCamera] = useState(false);
+  const id = useId();
+  const [scanning, setScanning] = useState(false);
   const loading = useLoading({
     warehouseId,
     buildingId: page.building.id,
@@ -140,17 +190,6 @@ function Filling({
   useScannerKeys((code) => {
     // Nothing goes on before the stopped pallet is off.
     if (mayLoad && !stopped) scan(code);
-  });
-
-  // Scanned on the start screen of the floor: it goes on as if scanned here.
-  const [handed, setHanded] = useInAddress("scan");
-  const taken = useRef<string>(undefined);
-  useEffect(() => {
-    if (handed === null || taken.current === handed || !mayLoad || stopped)
-      return;
-    taken.current = handed;
-    setHanded(null);
-    scan(handed);
   });
 
   // Shown at once; the server's answer puts it right.
@@ -169,6 +208,11 @@ function Filling({
       row.pallets.map((pallet) => [pallet.id, pallet] as const),
     ),
   );
+  const over = stage !== null && isOver(stage, { rows, stopped: !!stopped });
+  const { close } = loading;
+  useEffect(() => {
+    if (over) close();
+  });
   const onIt = [...pallets.values()].filter(({ state }) => state === "on");
   const { scanLabels } = page;
   const toScan = scanLabels ? onIt.filter(({ scanned }) => !scanned).length : 0;
@@ -191,10 +235,59 @@ function Filling({
     );
   };
 
-  const part = stage?.ask === "part" ? pallets.get(stage.palletId) : undefined;
-  if (part)
+  // In front of every view, so that it is closed in its own way before a stop.
+  const camera = mayLoad ? (
+    <CodeCameraDialog
+      label={t("camera")}
+      hint={t("cameraHint")}
+      keepOpen
+      said={said?.text}
+      completionRef={loading.camera}
+      open={scanning && !stopped}
+      onOpenChange={setScanning}
+      onCode={scan}
+    />
+  ) : null;
+  const held = stage?.ask === "stop" ? stage : undefined;
+  if (held || stopped)
     return (
       <>
+        {camera}
+        <PackHeader title={t("title")} />
+        {held ? (
+          <Stop
+            pallet={{
+              ...listed(rows, held.pallet),
+              ...{ code: held.pallet, reason: held.reason },
+            }}
+            ready={loading.ready}
+            onPutBack={() => answer()}
+          />
+        ) : null}
+        {stopped && !held ? (
+          <Stop
+            key={stopped.id}
+            pallet={stopped}
+            busy={wanted.has(stopped.id)}
+            problem={tried === stopped.id && said?.bad ? said.text : undefined}
+            onPutBack={
+              mayLoad
+                ? (at) => {
+                    setScanning(false);
+                    setTried(stopped.id);
+                    tap(stopped.id, at, { do: "off", palletIds: [stopped.id] });
+                  }
+                : undefined
+            }
+          />
+        ) : null}
+      </>
+    );
+  const part = stage?.ask === "part" ? pallets.get(stage.palletId) : undefined;
+  if (part && !over)
+    return (
+      <>
+        {camera}
         <PackHeader title={t("partTitle")} meta={part.code} />
         <TakePart
           pallet={part}
@@ -205,35 +298,48 @@ function Filling({
         />
       </>
     );
-  const held = stage?.ask === "stop" ? stage : undefined;
-  if (held ?? stopped)
-    return (
-      <>
-        <PackHeader title={t("title")} />
-        {held ? (
-          <Stop
-            pallet={held.pallet}
-            reason={held.reason}
-            ready={loading.ready}
-            onPutBack={() => answer()}
-          />
-        ) : (
-          <Stop
-            key={stopped!.id}
-            pallet={stopped!.code}
-            reason={stopped!.reason}
-            busy={wanted.has(stopped!.id)}
-            problem={tried === stopped!.id && said?.bad ? said.text : undefined}
-            onPutBack={(at) => {
-              setTried(stopped!.id);
-              tap(stopped!.id, at, { do: "off", palletIds: [stopped!.id] });
-            }}
-          />
-        )}
-      </>
-    );
+  const list = (some: readonly LoadCustomer[]) => (
+    <ul className="divide-y divide-border">
+      {some.map((row) => (
+        <LoadRow
+          key={row.key}
+          row={row}
+          mayLoad={mayLoad && stage === null}
+          scans={scanLabels}
+          onRow={(at) => {
+            const { free } = countsOf(row);
+            tap(
+              row.key,
+              at,
+              free.length
+                ? { do: "put", palletIds: free }
+                : {
+                    do: "off",
+                    palletIds: row.pallets.flatMap(({ id, state }) =>
+                      state === "on" ? [id] : [],
+                    ),
+                  },
+            );
+          }}
+          onPallet={({ id, state }, at) =>
+            tap(
+              id,
+              at,
+              state === "on"
+                ? { do: "show", stage: { ask: "pallet", palletId: id } }
+                : { do: "put", palletIds: [id] },
+            )
+          }
+        />
+      ))}
+    </ul>
+  );
+  const isLater = ({ day }: LoadCustomer) => day !== null && day > today;
+  const later = rows.filter(isLater);
+  const due = rows.filter((row) => !isLater(row));
   return (
     <>
+      {camera}
       <PackHeader title={t("title")} meta={t(scanLabels ? "scan" : "tap")}>
         {filling ? (
           <IconButton label={t("otherTrucks")} onClick={onOther}>
@@ -241,69 +347,28 @@ function Filling({
           </IconButton>
         ) : null}
         {mayLoad ? (
-          <>
-            <IconButton label={t("camera")} onClick={() => setCamera(true)}>
-              <ScanIcon aria-hidden="true" />
-            </IconButton>
-            <CodeCameraDialog
-              label={t("camera")}
-              hint={t("cameraHint")}
-              keepOpen
-              said={said?.text}
-              completionRef={loading.camera}
-              open={camera}
-              onOpenChange={setCamera}
-              onCode={scan}
-            />
-          </>
+          <IconButton label={t("camera")} onClick={() => setScanning(true)}>
+            <ScanIcon aria-hidden="true" />
+          </IconButton>
         ) : null}
       </PackHeader>
+      {filling ? null : where}
       {filling ? null : above}
-      {rows.length ? (
-        <ul className="divide-y divide-border">
-          {rows.map((row) => (
-            <LoadRow
-              key={row.key}
-              row={row}
-              mayLoad={mayLoad && stage === null}
-              scans={scanLabels}
-              onRow={(at) => {
-                const { on, free } = countsOf(row);
-                const all = row.pallets.map(({ id }) => id);
-                if (free.length || !on)
-                  tap(row.key, at, {
-                    do: "put",
-                    palletIds: free.length ? free : all,
-                  });
-                else
-                  tap(row.key, at, {
-                    do: "off",
-                    palletIds: row.pallets.flatMap(({ id, state }) =>
-                      state === "on" ? [id] : [],
-                    ),
-                  });
-              }}
-              onPallet={({ id, state }, at) =>
-                tap(
-                  id,
-                  at,
-                  state === "on"
-                    ? { do: "show", stage: { ask: "pallet", palletId: id } }
-                    : { do: "put", palletIds: [id] },
-                )
-              }
-            />
-          ))}
-        </ul>
-      ) : (
-        <EmptyState title={t("nothing")} />
-      )}
+      {due.length ? list(due) : null}
+      {later.length ? (
+        <section aria-labelledby={`${id}-later`}>
+          <h2 id={`${id}-later`} className="text-sm font-medium text-muted">
+            {t("later")}
+          </h2>
+          {list(later)}
+        </section>
+      ) : null}
+      {rows.length || page.more ? null : <EmptyState title={t("nothing")} />}
       {page.more ? <p className="text-sm text-muted">{t("more")}</p> : null}
       {mayLoad ? (
-        <div className="max-w-72">
+        <div className="max-w-72 pb-3">
           <ScanField
             label={t("number")}
-            hint={t("cameraHint")}
             disabled={stage !== null}
             onCode={scan}
           />
@@ -316,6 +381,7 @@ function Filling({
             stage={stage}
             rows={rows}
             pallets={pallets}
+            scans={scanLabels}
             loading={loading}
           />
         ) : (

@@ -435,9 +435,7 @@ describe("pallets on hold", () => {
     const hold = command(palletRefs.hold);
     openPage("hold", world, { picked: ["1", "2"] });
     expect(
-      screen.getByText(
-        "1 is booked to go out and will be taken off the shipment.",
-      ),
+      screen.getByText("1 is booked to go out and will not go along."),
     ).toBeVisible();
     expect(screen.getByRole("radio", { name: "Quality check" })).toBeChecked();
     choose("Something else");

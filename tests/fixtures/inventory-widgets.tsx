@@ -28,6 +28,7 @@ export function dashboardContext(
     page: pagePeriod(null, TODAY, 25),
     settings: DEFAULT_DASHBOARD_SETTINGS,
     hasPlacements: true,
+    hasPalletJobs: false,
   };
 }
 

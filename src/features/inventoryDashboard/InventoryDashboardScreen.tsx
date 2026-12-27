@@ -123,6 +123,7 @@ function WarehouseDashboard({
               settings={value.settings}
               settingsVersion={value.version}
               timezone={value.timezone}
+              hasPalletJobs={value.hasPalletJobs}
               saved={saved}
               actions={actions}
             />
@@ -139,6 +140,7 @@ function Dashboard({
   settings,
   settingsVersion,
   timezone,
+  hasPalletJobs,
   saved,
   actions,
 }: {
@@ -147,6 +149,7 @@ function Dashboard({
   readonly settings: DashboardSettingsValues;
   readonly settingsVersion: number;
   readonly timezone: string;
+  readonly hasPalletJobs: boolean;
   readonly saved: SavedLayouts;
   /** The page header's slot for the Customize icon. */
   readonly actions: HTMLElement | null;
@@ -165,6 +168,7 @@ function Dashboard({
     page: pagePeriod(state.period, today, settings.cutoffDay),
     settings,
     hasPlacements: false,
+    hasPalletJobs,
   };
   // The whole warehouse: building choices, and whether Space has anything to show.
   // Keep the loaded warehouse metadata while a period step refreshes so the

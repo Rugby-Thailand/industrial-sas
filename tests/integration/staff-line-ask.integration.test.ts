@@ -17,6 +17,7 @@ import { FX_SOURCE_URL } from "../../convex/model/aiUsage/fxQuote";
 import { CHAT_TOPICS } from "../../convex/model/chat/topics";
 import { tools, isTool } from "../../convex/model/chat/intent";
 import { dashboardRows } from "../fixtures/dashboard-world";
+import { insertPackJob } from "../fixtures/pack-jobs";
 import { answer } from "../../convex/chat";
 import { chatAccess } from "../../convex/model/chat/locks";
 import { api, internal } from "../../convex/_generated/api";
@@ -331,6 +332,35 @@ describe("Staff LINE Ask", () => {
       },
     );
   }
+  it("counts jobs on pallets as late and due, and says how much of one still has to leave", async () => {
+    const f = await enabled();
+    await seed(f);
+    // Five pallets, three of them left; and one job nobody packed yet.
+    await insertPackJob(f.world, "ON-PALLETS", {
+      deliveryOn: "2026-11-29",
+      ordered: 5_000,
+      here: 1_000,
+      palletsHere: 1,
+      left: 3_000,
+      palletsLeft: 3,
+    });
+    await insertPackJob(f.world, "NOT-PACKED", { deliveryOn: "2026-12-02" });
+    const ask = (tool: string, language: "en" | "th") =>
+      send(f, buttons.find(({ id }) => id === tool)!.question[language]);
+
+    expect(await ask("today.attention", "en")).toMatch(
+      /Late 2.*Due soon 1.*Old stock 1/,
+    );
+    const deliveries = await ask("today.deliveries", "en");
+    expect(deliveries).toMatch(/Late 2.*Due this week 1/);
+    expect(deliveries).toMatch(
+      /VISIBLE · 2026-11-27.*ON-PALLETS · 2026-11-29.*Pallets still due 2 of 5/,
+    );
+    expect(deliveries).toContain("2026-12-02 · 1");
+    expect(await ask("today.deliveries", "th")).toMatch(
+      /ล่าช้า 2.*เหลือส่ง 2 จาก 5 พาเลท/,
+    );
+  });
   it("names each lock for every question before reading business data", async () => {
     const f = await enabled();
     await f.t.run(async (ctx) => {

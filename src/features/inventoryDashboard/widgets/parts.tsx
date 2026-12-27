@@ -18,6 +18,7 @@ import { STATUS_TONES } from "@/components/ui/statusTones";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { activeFilterNames } from "../dashboardState";
+import { leavesPalletJobsOut } from "../../../../convex/model/dashboard/palletJobs";
 import type { DashboardContext, ReadState } from "../dashboardApi";
 import { formatDay } from "../period";
 import { ChartViewScope, useChartView } from "./charts";
@@ -84,6 +85,25 @@ export function useFilterScope(
   };
 }
 
+/**
+ * What a card says about jobs on pallets, where there are any: from when it
+ * counts them, or that it leaves them out (`leftOut`), because of a filter or
+ * because daily history does not have them yet.
+ */
+function usePalletJobsNote(
+  { hasPalletJobs, filters }: DashboardContext,
+  { palletJobs, ticketsOnly }: WidgetDefinition,
+) {
+  const t = useTranslations("InventoryDashboard.palletJobs");
+  if (!hasPalletJobs || !(palletJobs || ticketsOnly)) return null;
+  const leftOut = ticketsOnly || leavesPalletJobsOut(filters);
+  return {
+    leftOut,
+    note: t(ticketsOnly ? "notYet" : leftOut ? "leftOut" : "due"),
+    tag: t("tag"),
+  };
+}
+
 /** Below Tailwind's `sm` (40rem): the phone layout. */
 const PHONE = "(width < 40rem)";
 /** A phone's width, where secondary cards fold and trends start small. */
@@ -143,6 +163,7 @@ export function WidgetCard({
   const title = useWidgetTitle(ctx.settings)(definition);
   const id = useId();
   const scope = useFilterScope(ctx, definition.filters);
+  const palletJobs = usePalletJobsNote(ctx, definition);
   const chart = useChartView();
   const folded = fold?.open === false;
   const body = (
@@ -151,9 +172,10 @@ export function WidgetCard({
     </CardTitle.Provider>
   );
   const about =
-    info || scope.note ? (
+    info || palletJobs || scope.note ? (
       <>
         {typeof info === "string" ? <p>{info}</p> : info}
+        {palletJobs ? <p>{palletJobs.note}</p> : null}
         {scope.note ? <p>{scope.note}</p> : null}
       </>
     ) : null;
@@ -194,6 +216,11 @@ export function WidgetCard({
             ) : null}
           </div>
           {scope.filtered ? <Tag>{t("filtered")}</Tag> : null}
+          {palletJobs?.leftOut ? (
+            <Tag tone="muted" title={palletJobs.note}>
+              {palletJobs.tag}
+            </Tag>
+          ) : null}
           {scope.note ? <WholeWarehouseTag note={scope.note} /> : null}
           <TimeTag ctx={ctx} definition={definition} />
         </div>

@@ -86,30 +86,45 @@ function Load({ warehouseId }: { readonly warehouseId: string }) {
       </>
     );
   const openTruck = (id: string) => setTruckId(id, true);
-  const above = (
-    <>
-      {buildings.length > 1 ? (
-        <WhereYouPack
-          use="load"
-          buildings={buildings}
-          building={building}
-          onChoose={(next) => remember({ buildingId: next })}
-        />
-      ) : null}
-      <FillingTrucks
-        trucks={trucks?.filling ?? []}
-        today={today}
-        onOpen={openTruck}
+  const startNew = (asStep = false) => {
+    remember({ truckId: null });
+    setHere(undefined);
+    if (truckId !== null) setTruckId(null, asStep);
+  };
+  const where =
+    buildings.length > 1 ? (
+      <WhereYouPack
+        use="load"
+        buildings={buildings}
+        building={building}
+        onChoose={(next) => {
+          remember({ buildingId: next });
+          // A truck that was emptied stays where it stood.
+          startNew();
+        }}
       />
-    </>
+    ) : null;
+  const above = (
+    <FillingTrucks
+      trucks={trucks?.filling ?? []}
+      more={trucks?.moreFilling}
+      today={today}
+      onOpen={openTruck}
+    />
   );
   const below = (
-    <LeftTrucks trucks={trucks?.left ?? []} today={today} onOpen={openTruck} />
+    <LeftTrucks
+      trucks={trucks?.left ?? []}
+      more={trucks?.moreLeft}
+      today={today}
+      onOpen={openTruck}
+    />
   );
   if (buildingId === undefined)
     return (
       <>
         <PackHeader title={t("title")} />
+        {where}
         {above}
         {below}
       </>
@@ -127,11 +142,9 @@ function Load({ warehouseId }: { readonly warehouseId: string }) {
         remember({ truckId: id });
       }}
       onStatus={onStatus}
-      onOther={() => {
-        remember({ truckId: null });
-        setHere(undefined);
-        setTruckId(null, true);
-      }}
+      onOther={() => startNew(true)}
+      onNext={() => startNew()}
+      where={where}
       above={above}
       below={below}
     />

@@ -6,14 +6,17 @@ import { CODE } from "../model/authorization/featureRegistry";
 import type { HistoryKind } from "./command";
 import { isStaging } from "../model/stock/fit";
 import { fieldsBefore, fieldsChanged, placesPallet } from "../model/stock/undo";
+import { CANCELLED_BLOCK } from "../model/stock/reasons";
 import { asksForLess, shortOf } from "../model/stock/shipping";
 import { jobLineOf, mayEndJobs } from "./followJobs";
+import { buildingWith } from "./handlingPallets";
 import { palletsOfLot } from "./lotsReading";
 import { activeMove, openPlaces } from "./places";
 import { MAX_PALLETS } from "./shared";
 import {
   activeBookings,
   bookedNow,
+  bookingOf,
   bookingsOf,
   countsAs,
 } from "./shipmentsBooking";
@@ -139,6 +142,7 @@ export async function whyNotUndo(
   const problem = await undoProblem(ctx, entry);
   if (problem) return problem;
   const records = (await recordsOf(ctx, entry)) ?? [];
+  if (await endsBlock(ctx, records)) return { code: "RELEASE_WITH_REASON" };
   if ((await changesCost(ctx, records)) && !(await holdsOneOf(ctx, [seeCosts])))
     return { code: "NOT_ALLOWED" };
   const packed = await packedSince(ctx, entry, records);
@@ -146,10 +150,29 @@ export async function whyNotUndo(
   const subject =
     (await movedOn(ctx, entry, records)) ??
     (await bookedOn(ctx, entry, records)) ??
+    (await takesMore(ctx, records)) ??
     (await datedOn(ctx, records));
   if (subject === null) return null;
   const later = await laterChange(ctx, entry, [subject]);
   return { code: "CHANGED_SINCE", ...(later ? { later } : {}) };
+}
+
+/** Whoever ends a cancelled block says why, which undoing does not ask for. */
+async function endsBlock(
+  ctx: TenantFunctionContext,
+  records: readonly StoredRecord[],
+) {
+  for (const record of records) {
+    if (
+      record.table !== "finishedGoodsPallets" ||
+      !fieldsChanged(record).includes("holdReason") ||
+      fieldsBefore(record).holdReason === CANCELLED_BLOCK
+    )
+      continue;
+    const pallet = await ctx.tenantDb.get<Pallet>(record.table, record.id);
+    if (pallet?.holdReason === CANCELLED_BLOCK) return true;
+  }
+  return false;
 }
 
 /**
@@ -308,24 +331,20 @@ async function bookedOn(
     ) {
       const booking = await db.get<Booking>("stockShipmentPallets", record.id);
       if (!booking || booking.active) continue;
-      // It is stopped on its truck again. That books nothing.
-      if (fieldsChanged(record).includes("loadedAt")) continue;
       const { shipmentId, palletId, buildingId } = booking;
       const pallet = await palletAfter(ctx, records, palletId);
-      const placement =
-        pallet?.status === "STORED" && pallet.placementId
-          ? await db.get<Placement>(
-              "finishedGoodsPlacements",
-              pallet.placementId,
-            )
-          : null;
-      const filled = await isFilled(shipmentId);
-      const at =
-        placement?.buildingId ??
-        (filled ? pallet?.waitingBuildingId : undefined);
-      if (!pallet || at !== buildingId) return palletId;
-      // Somebody took it off the truck for real since.
-      if (filled && booking.loadedAt === undefined) return palletId;
+      const placement = pallet?.placementId
+        ? await db.get<Placement>("finishedGoodsPlacements", pallet.placementId)
+        : null;
+      // A plan needs it on its spot. A truck takes it from anywhere in the
+      // building, also while a spot is only kept for it.
+      const ready = pallet?.status === "STORED" || (await isFilled(shipmentId));
+      if (
+        !pallet ||
+        !ready ||
+        buildingWith({ pallet, placement }) !== buildingId
+      )
+        return palletId;
       shipments.add(shipmentId);
       back.set(shipmentId, [
         ...(back.get(shipmentId) ?? []),
@@ -362,6 +381,21 @@ async function bookedOn(
   return null;
 }
 
+/** A truck takes more pieces of a pallet than there would be on it again. */
+async function takesMore(
+  ctx: TenantFunctionContext,
+  records: readonly StoredRecord[],
+) {
+  for (const record of records) {
+    if (record.table !== "finishedGoodsPallets") continue;
+    const { quantity } = fieldsBefore(record) as Partial<Pallet>;
+    if (quantity === undefined) continue;
+    const booking = await bookingOf(ctx, record.id);
+    if ((booking?.pieces ?? 0) > quantity) return record.id;
+  }
+  return null;
+}
+
 /** The trucks these records are about, as they are afterwards. */
 function loadsAfter(
   ctx: TenantFunctionContext,
@@ -374,7 +408,11 @@ function loadsAfter(
   };
   return {
     load,
-    isFilled: async (id: string) => (await load(id))?.status === "LOADING",
+    /** Also one that is over, as nothing is on it now: it goes on then. */
+    isFilled: async (id: string) => {
+      const row = await load(id);
+      return row?.unplanned === true && row.status !== "SENT";
+    },
   };
 }
 
