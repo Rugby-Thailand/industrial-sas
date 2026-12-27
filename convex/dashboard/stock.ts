@@ -1,14 +1,16 @@
 /**
- * Inventory dashboard stock widgets: sheets in stock now, by time since scan
- * and by customer. Both read the in-stock range (one per filtered customer)
- * and refuse with TOO_MANY_ROWS rather than answer from part of it. Who is
- * late (`lateBy`) counts open jobs on pallets too.
+ * Inventory dashboard stock widgets: jobs in stock now, on sheets and on
+ * pallets, by time in stock and by customer. Both read each kind's in-stock
+ * range (one per filtered customer) and refuse with TOO_MANY_ROWS rather than
+ * answer from part of it. Who is late (`lateBy`) counts every open job on
+ * pallets, in stock or not.
  */
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   MAX_OPEN_PALLET_JOBS,
   customerPalletJobsByDay,
+  isInStock,
   palletJobsByDay,
 } from "../lib/palletJobs";
 import {
@@ -22,13 +24,13 @@ import {
 } from "../model/customers/customers";
 import {
   MAX_JOB_ROWS,
-  daysInStock,
   filteredPalletJobs,
-  jobRow,
+  listedStock,
   matchesFilters,
   palletJobsByUrgency,
+  palletJobsInStock,
+  stockByAge,
   stockJobs,
-  type Scan,
 } from "./jobReads";
 import {
   MAX_FILTER_VALUES,
@@ -40,7 +42,7 @@ import {
   type DashboardInput,
 } from "./shared";
 
-/** Upper edges (days since scan, inclusive) of the aging buckets; the last is open. */
+/** Upper edges (days in stock, inclusive) of the aging buckets; the last is open. */
 export const AGE_BUCKET_EDGES = [7, 30, 60, 90, 180, 365] as const;
 const OLDEST_LISTED = 5;
 const CUSTOMERS_LISTED = 50;
@@ -51,20 +53,16 @@ export const CUSTOMER_CHOICES_CHECKED = 100;
 /** "Longer than usual" ignores jobs in stock for less than a month. */
 const MIN_LONGER_THAN_USUAL_DAYS = 30;
 
-type Aged = { scan: Scan; days: number };
-
-/** Jobs in stock that match the filters, with their days since scan, oldest first. */
-async function agedStock(ctx: TenantFunctionContext, input: DashboardInput) {
-  const { warehouseId, today, filters, timezone } = input;
+/** Sheets in stock that match the filters; null when there are too many. */
+async function sheetsInStock(
+  ctx: TenantFunctionContext,
+  { warehouseId, filters, today }: DashboardInput,
+) {
   const rows = await rowsOfAll(
     stockJobs(ctx.tenantDb, warehouseId, filters.customerIds),
     MAX_JOB_ROWS,
   );
-  if (rows === null) return null;
-  return rows
-    .filter((scan) => matchesFilters(scan, filters, today))
-    .sort((a, b) => a.createdAt - b.createdAt)
-    .map((scan): Aged => ({ scan, days: daysInStock(scan, timezone, today) }));
+  return rows && rows.filter((scan) => matchesFilters(scan, filters, today));
 }
 
 /** The first `CUSTOMERS_LISTED` of a ranking, and those after them. */
@@ -103,14 +101,13 @@ export const aging = queryWithOrg({
   handler: async (ctx, args) => {
     const input = await dashboardInput(ctx, args);
     if (!input.ok) return input;
-    const aged = await agedStock(ctx, input);
-    if (aged === null) return refused("TOO_MANY_ROWS");
-    const { settings, today, timezone } = input;
-    const oldest = aged.slice(0, OLDEST_LISTED).map(({ scan }) => scan);
-    const names = await customerNames(
-      ctx,
-      oldest.map((scan) => scan.customerId),
-    );
+    const [sheets, palletJobs] = await Promise.all([
+      sheetsInStock(ctx, input),
+      palletJobsInStock(ctx.tenantDb, input),
+    ]);
+    if (sheets === null || palletJobs === null) return refused("TOO_MANY_ROWS");
+    const aged = stockByAge(sheets, palletJobs, input);
+    const { settings } = input;
     return {
       ok: true as const,
       total: aged.length,
@@ -127,7 +124,7 @@ export const aging = queryWithOrg({
       }),
       oldStockDays: settings.oldStockDays,
       oldStock: aged.filter(({ days }) => days >= settings.oldStockDays).length,
-      oldest: oldest.map((scan) => jobRow(scan, timezone, today, names)),
+      oldest: await listedStock(ctx, aged.slice(0, OLDEST_LISTED), input),
     };
   },
 });
@@ -141,8 +138,8 @@ export const byCustomer = queryWithOrg({
     const input = await dashboardInput(ctx, args);
     if (!input.ok) return input;
     const { warehouseId, filters, settings, today } = input;
-    const [aged, pallets] = await Promise.all([
-      agedStock(ctx, input),
+    const [sheets, pallets] = await Promise.all([
+      sheetsInStock(ctx, input),
       palletJobsByUrgency(
         filteredPalletJobs(ctx.tenantDb, warehouseId, filters).map((due) => ({
           due,
@@ -152,19 +149,22 @@ export const byCustomer = queryWithOrg({
         filters.lateOnly ? ["late"] : undefined,
       ),
     ]);
-    if (aged === null) return refused("TOO_MANY_ROWS");
+    // With every open job read, those in stock are among them.
+    const palletJobs =
+      pallets.cut === null
+        ? pallets.jobs.filter(isInStock)
+        : await palletJobsInStock(ctx.tenantDb, input);
+    if (sheets === null || palletJobs === null) return refused("TOO_MANY_ROWS");
+    const aged = stockByAge(sheets, palletJobs, input);
     const isLate = (job: { deliveryOn?: string | undefined }) =>
       job.deliveryOn !== undefined && job.deliveryOn < today;
     const { listed, rest } = firstCustomers(
-      byCustomerId(aged, ({ scan }) => scan.customerId).sort(
+      byCustomerId(aged, ({ row }) => row.customerId).sort(
         (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]),
       ),
     );
     const late = firstCustomers(
-      byCustomerId(
-        [...aged.map(({ scan }) => scan), ...pallets.jobs],
-        (job) => job.customerId,
-      )
+      byCustomerId([...sheets, ...pallets.jobs], (job) => job.customerId)
         .map(([key, jobs]) => ({
           key,
           late: jobs.filter(isLate).length,
@@ -197,7 +197,7 @@ export const byCustomer = queryWithOrg({
         return {
           ...customer(key),
           jobs: jobs.length,
-          late: jobs.filter(({ scan }) => isLate(scan)).length,
+          late: jobs.filter(({ row }) => isLate(row)).length,
           oldStock: days.filter((d) => d >= settings.oldStockDays).length,
           oldestDays: days[days.length - 1]!,
           medianDaysInStock: medianInStock,

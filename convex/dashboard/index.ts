@@ -7,10 +7,10 @@ export {
   DUE_SOON,
   LATE,
   MAX_JOB_ROWS,
-  daysInStock,
   jobsByDeliveryDate,
   palletJobsByUrgency,
   palletJobsDue,
+  stockByAge,
   undatedJobs,
 } from "./jobReads";
 export { dashboardSettingsRow, rowsUpTo, settingsValues } from "./shared";

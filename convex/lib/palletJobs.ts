@@ -90,6 +90,26 @@ export const startedPalletJobs = (
     },
   );
 
+/**
+ * A customer's closed jobs of which something left, by the last time some of
+ * it did. A job that was cancelled is not among them: nothing of it is out.
+ */
+export const leftPalletJobs = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  customerId: Id<"customers">,
+) =>
+  db.byIndex<PalletJob>(
+    "stockPackJobs",
+    "by_orgId_warehouseId_customerId_status_lastLeftAt",
+    [
+      inWarehouse(warehouseId),
+      { field: "customerId", value: customerId },
+      { field: "status", value: "CLOSED" },
+    ],
+    { field: "lastLeftAt", lower: { value: 0, inclusive: true } },
+  );
+
 /** A job is in stock while a pallet of it is here, once, however many. */
 export const isInStock = ({ palletsHere }: Pick<PalletJob, "palletsHere">) =>
   palletsHere > 0;

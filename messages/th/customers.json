@@ -22,7 +22,7 @@
       "noCustomers": "ไม่พบลูกค้าที่ตรงกับตัวกรอง",
       "deliveryInstructions": "คำแนะนำการจัดส่ง",
       "warehouseSummary": "สรุปงานคลัง",
-      "linkedJobs": "ใบ Job ที่เชื่อม",
+      "jobsInStock": "งานในสต็อก",
       "linkedProducts": "สินค้าที่เชื่อม",
       "latestJobs": "ใบ Job ล่าสุด",
       "atLeast": "อย่างน้อย {count, number}",
@@ -647,11 +647,11 @@
       "bandOver": "เกิน {days} วัน",
       "bandJobs": "{band}: {count, number} งาน",
       "oldest": "เก่าสุด: {job} อยู่มา {days, number} วัน",
-      "latest": "ล่าสุด"
+      "latest": "ใบ Job ล่าสุด"
     },
     "shipped": {
       "title": "ส่งออกตรงเวลา",
-      "help": "เทียบวันที่งานออกจากคลังกับวันส่งบนใบ Job ไม่ได้นับวันที่ลูกค้าได้รับ และไม่ได้นับว่าส่งครบจำนวนหรือไม่ แสดงเป็นเปอร์เซ็นต์เมื่อมีข้อมูลครบ 90 วันและมีวันส่งอย่างน้อย 20 งาน",
+      "help": "เทียบวันที่งานออกจากคลังกับวันส่งของงาน ไม่ได้นับวันที่ลูกค้าได้รับ และไม่ได้นับว่าส่งครบจำนวนหรือไม่ แสดงเป็นเปอร์เซ็นต์เมื่อมีข้อมูลครบ 90 วันและมีวันส่งอย่างน้อย 20 งาน",
       "counts": "{onTime, number} จาก {dated, number} งาน",
       "since": "ตั้งแต่ {date}",
       "countsSince": "{onTime, number} จาก {dated, number} งาน ตั้งแต่ {date}",
@@ -659,13 +659,12 @@
       "late": "ส่งช้า",
       "averageLate": "ช้าเฉลี่ย",
       "days": "{days, number} วัน",
-      "undated": "ไม่มีวันส่งบนใบ Job",
-      "ticketsOnly": "นับเฉพาะใบงาน ยังไม่รวมงานพาเลท"
+      "undated": "ไม่มีวันส่ง"
     },
     "activity": {
       "title": "ความเคลื่อนไหวล่าสุด",
-      "scanned": "สแกนเข้า {count, number} งาน",
-      "scannedMore": "สแกนเข้าอย่างน้อย {count, number} งาน",
+      "scanned": "เข้าคลัง {count, number} งาน",
+      "scannedMore": "เข้าคลังอย่างน้อย {count, number} งาน",
       "shipped": "ส่งออก {count, number} งาน",
       "shippedMore": "ส่งออกอย่างน้อย {count, number} งาน",
       "jobsAndMore": "{jobs} และอีก {count, number} งาน",

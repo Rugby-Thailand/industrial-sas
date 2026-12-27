@@ -320,11 +320,17 @@ function WarehouseOverview({
     count: number;
     complete: boolean;
   }) => (complete ? format.number(count) : t("atLeast", { count }));
-  const anything = [
-    rollup.linkedJobs,
-    rollup.linkedProducts,
-    rollup.storedPallets,
-  ].some(({ count, complete }) => count > 0 || !complete);
+  // Jobs on pallets come with the ages. A server from before them has none.
+  const onPallets = stock?.jobsOnPallets ?? 0;
+  const jobs = {
+    count: rollup.linkedJobs.count + onPallets,
+    complete: rollup.linkedJobs.complete && stock !== null,
+  };
+  const anything =
+    onPallets > 0 ||
+    [rollup.linkedJobs, rollup.linkedProducts, rollup.storedPallets].some(
+      ({ count, complete }) => count > 0 || !complete,
+    );
   return (
     <>
       <WarehouseAttention
@@ -359,7 +365,7 @@ function WarehouseOverview({
         <StockCard
           stock={stock}
           figures={{
-            jobs: bounded(rollup.linkedJobs),
+            jobs: bounded(jobs),
             products: bounded(rollup.linkedProducts),
             pallets:
               !rollup.storedPallets.complete &&
@@ -371,6 +377,7 @@ function WarehouseOverview({
                 bounded(rollup.storedPallets)
               ),
           }}
+          hasTickets={rollup.linkedJobs.count > 0 || !onPallets}
           onOpen={onSection}
         >
           {shell.latestJobs.length ? (

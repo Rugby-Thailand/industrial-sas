@@ -145,7 +145,8 @@ function FilterForm({
   );
   const searchId = useId();
   const choices = useCustomerOptions(ctx.warehouseId, search);
-  // The count is of sheets in stock, so with jobs on pallets there is none.
+  // The count is of jobs in stock. A job on pallets is due before any of it is
+  // packed, so where there are such jobs the page can show more than that.
   const uncounted = ctx.hasPalletJobs;
   const result = useAging(ctx, { filters: draft, skip: uncounted });
   const listed: Option[] =

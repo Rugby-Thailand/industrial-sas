@@ -1,16 +1,19 @@
 /**
  * Job reads for the inventory dashboard. A job is on paper sheets or on
- * pallets, never on both (`convex/lib/palletJobs.ts`), so what is due is the
- * sum of the two. A sheet is in stock while it is neither voided nor shipped;
- * every range fixes both as missing, so voided and shipped rows never consume
- * a read. Filters that no index covers (building, storage type, late only)
- * are checked on the rows read.
+ * pallets, never on both (`convex/lib/palletJobs.ts`), so what is due and what
+ * is in stock is the sum of the two. A sheet is in stock while it is neither
+ * voided nor shipped; every range fixes both as missing, so voided and shipped
+ * rows never consume a read. A job on pallets is in stock while one of its
+ * pallets is here. Filters that no index covers (building, storage type, late
+ * only) are checked on the rows read.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   MAX_OPEN_PALLET_JOBS,
   customerPalletJobsByDay,
+  isInStock,
   palletJobsByDay,
+  startedPalletJobs,
   type PalletJob,
 } from "../lib/palletJobs";
 import type {
@@ -21,6 +24,7 @@ import type {
   TenantIndexRange,
   TenantIndexReader,
 } from "../lib/tenantDb";
+import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
   DUE_STEPS,
   leavesPalletJobsOut,
@@ -32,7 +36,12 @@ import {
 } from "../model/finishedGoods/dailyHistory";
 import { addDays, inclusiveDayCount } from "../model/hr/calendar";
 import { palletsOf } from "../model/stock/packJobs";
-import type { DashboardFilters } from "./shared";
+import {
+  customerNames,
+  rowsOfAll,
+  type DashboardFilters,
+  type DashboardInput,
+} from "./shared";
 
 const TABLE = "finishedGoodsJobScans";
 export type Scan = Doc<typeof TABLE>;
@@ -165,7 +174,7 @@ export const undatedJobs = (
   ]);
 
 /**
- * Jobs in stock, oldest scan first: one range per filtered customer, or the
+ * Sheets in stock, oldest scan first: one range per filtered customer, or the
  * whole warehouse. `scannedBefore` keeps only scans before that instant.
  */
 export function stockJobs(
@@ -205,7 +214,7 @@ export function stockJobs(
   );
 }
 
-/** One zone's jobs in stock, oldest scan first. */
+/** One zone's sheets in stock, oldest scan first. */
 export const zoneStockJobs = (
   db: TenantDocumentAccess,
   zoneId: Id<"storageZones">,
@@ -216,7 +225,7 @@ export const zoneStockJobs = (
     IN_STOCK,
   ]);
 
-/** Scans before this instant have been in stock at least `days` days. */
+/** What came in before this instant has been in stock at least `days` days. */
 export const inStockSince = (timezone: string, today: string, days: number) =>
   oldStockBefore(timezone, today, days);
 
@@ -249,11 +258,73 @@ export function matchesFilters(
 export const daysAfter = (from: string, to: string) =>
   Math.max(0, inclusiveDayCount(from, to) - 1);
 
-export const daysInStock = (scan: Scan, timezone: string, today: string) =>
-  daysAfter(businessDate(timezone, scan.createdAt), today);
+const daysSince = (since: number, timezone: string, today: string) =>
+  daysAfter(businessDate(timezone, since), today);
+
+type ListedJob =
+  | { readonly kind: "SHEET"; readonly row: Scan }
+  | { readonly kind: "PALLETS"; readonly row: PalletJob };
+/** A job in stock: since when, and for how many days. */
+export type StockJob = ListedJob & {
+  readonly since: number;
+  readonly days: number;
+};
+
+/**
+ * Sheets and jobs on pallets in stock together, what is here longest first: a
+ * sheet since its scan, a job on pallets since its first pallet was packed.
+ */
+export const stockByAge = (
+  sheets: readonly Scan[],
+  palletJobs: readonly PalletJob[],
+  { timezone, today }: Pick<DashboardInput, "timezone" | "today">,
+): StockJob[] =>
+  [
+    ...sheets.map((row) => ({
+      kind: "SHEET" as const,
+      row,
+      since: row.createdAt,
+    })),
+    ...palletJobs.map((row) => ({
+      kind: "PALLETS" as const,
+      row,
+      since: row.firstPackedAt!,
+    })),
+  ]
+    .sort((a, b) => a.since - b.since)
+    .map((job) => ({ ...job, days: daysSince(job.since, timezone, today) }));
+
+/**
+ * Jobs on pallets in stock that match the filters, or null when more were
+ * started than one read covers. `packedBefore` keeps those here since before
+ * that instant.
+ */
+export async function palletJobsInStock(
+  db: TenantDocumentAccess,
+  { warehouseId, filters, today }: DashboardInput,
+  packedBefore?: number,
+): Promise<PalletJob[] | null> {
+  if (leavesPalletJobsOut(filters)) return [];
+  const customers = filters.customerIds?.length
+    ? [...new Set(filters.customerIds)]
+    : [undefined];
+  const started = await rowsOfAll(
+    customers.map((customerId) =>
+      startedPalletJobs(db, warehouseId, customerId, packedBefore),
+    ),
+    MAX_JOB_ROWS,
+  );
+  return (
+    started &&
+    started.filter(
+      (job) =>
+        isInStock(job) && matchesFilters(palletJobFacts(job), filters, today),
+    )
+  );
+}
 
 /** One sheet in stock as the dashboard lists it. */
-export function jobRow(
+function jobRow(
   scan: Scan,
   timezone: string,
   today: string,
@@ -274,7 +345,7 @@ export function jobRow(
     daysLate:
       scan.deliveryOn === undefined ? 0 : daysAfter(scan.deliveryOn, today),
     scannedOn: businessDate(timezone, scan.createdAt),
-    daysInStock: daysInStock(scan, timezone, today),
+    daysInStock: daysSince(scan.createdAt, timezone, today),
     buildingId: scan.buildingId ?? null,
     zoneId: scan.zoneId ?? null,
     location: scan.locationCode ?? scan.locationText,
@@ -283,7 +354,7 @@ export function jobRow(
 }
 
 /** One open job on pallets as the dashboard lists it: how much of it left. */
-export function palletJobRow(
+function palletJobRow(
   job: PalletJob,
   today: string,
   customerNames: ReadonlyMap<string, string>,
@@ -302,3 +373,48 @@ export function palletJobRow(
     pallets: palletsOf(job),
   };
 }
+
+/** Jobs as the dashboard lists them, with their customer and product names. */
+export async function listedJobs(
+  ctx: TenantFunctionContext,
+  jobs: readonly ListedJob[],
+  { timezone, today }: Pick<DashboardInput, "timezone" | "today">,
+) {
+  const [names, products] = await Promise.all([
+    customerNames(
+      ctx,
+      jobs.map(({ row }) => row.customerId),
+    ),
+    Promise.all(
+      jobs.map((job) =>
+        job.kind === "PALLETS"
+          ? ctx.tenantDb.get<Doc<"finishedGoodsProducts">>(
+              "finishedGoodsProducts",
+              job.row.productId,
+            )
+          : null,
+      ),
+    ),
+  ]);
+  return jobs.map((job, index) =>
+    job.kind === "SHEET"
+      ? jobRow(job.row, timezone, today, names)
+      : palletJobRow(job.row, today, names, products[index]?.name ?? null),
+  );
+}
+
+/** The same for jobs in stock: for how long, and on how many pallets. */
+export const listedStock = async (
+  ctx: TenantFunctionContext,
+  jobs: readonly StockJob[],
+  input: Pick<DashboardInput, "timezone" | "today">,
+) =>
+  (await listedJobs(ctx, jobs, input)).map((row, index) => {
+    const job = jobs[index]!;
+    return {
+      ...row,
+      daysInStock: job.days,
+      /** Null: a sheet does not say. */
+      palletsHere: job.kind === "PALLETS" ? job.row.palletsHere : null,
+    };
+  });

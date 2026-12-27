@@ -568,10 +568,7 @@ function WorkspaceContent({
                   />
                 ) : null}
                 {work?.shipped ? (
-                  <ShippedOnTimeCard
-                    shipped={work.shipped}
-                    palletJobs={work.palletJobs}
-                  />
+                  <ShippedOnTimeCard shipped={work.shipped} />
                 ) : null}
                 {containers ? (
                   <ContainersCard

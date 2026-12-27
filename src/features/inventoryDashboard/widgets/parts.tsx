@@ -86,22 +86,19 @@ export function useFilterScope(
 }
 
 /**
- * What a card says about jobs on pallets, where there are any: from when it
- * counts them, or that it leaves them out (`leftOut`), because of a filter or
- * because daily history does not have them yet.
+ * What a card says about jobs on pallets, where there are any: from when to
+ * when it counts them, or that a filter leaves them out (`leftOut`).
  */
 function usePalletJobsNote(
   { hasPalletJobs, filters }: DashboardContext,
-  { palletJobs, ticketsOnly }: WidgetDefinition,
+  { palletJobs, filters: applied }: WidgetDefinition,
 ) {
   const t = useTranslations("InventoryDashboard.palletJobs");
-  if (!hasPalletJobs || !(palletJobs || ticketsOnly)) return null;
-  const leftOut = ticketsOnly || leavesPalletJobsOut(filters);
-  return {
-    leftOut,
-    note: t(ticketsOnly ? "notYet" : leftOut ? "leftOut" : "due"),
-    tag: t("tag"),
-  };
+  if (!hasPalletJobs || !palletJobs) return null;
+  // Both filters that do it are in the same cards.
+  const leftOut =
+    applied.includes("buildingIds") && leavesPalletJobsOut(filters);
+  return { leftOut, note: t(leftOut ? "leftOut" : palletJobs), tag: t("tag") };
 }
 
 /** Below Tailwind's `sm` (40rem): the phone layout. */

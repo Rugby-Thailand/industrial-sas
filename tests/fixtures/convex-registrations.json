@@ -211,6 +211,8 @@
   "finishedGoods/jobShipments:returnJobScansToStock": "public",
   "finishedGoods/jobShipments:shipJobScans": "public",
   "finishedGoods/locationImage:extractLocationLabel": "public",
+  "finishedGoods/palletJobHistory:fill": "internal",
+  "finishedGoods/palletJobHistory:takeBack": "internal",
   "finishedGoods/searchIndexBackfill:invalidate": "internal",
   "finishedGoods/searchIndexBackfill:reconcile": "internal",
   "finishedGoods/searchIndexBackfill:reconcileSweep": "internal",
