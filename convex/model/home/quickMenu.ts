@@ -71,13 +71,13 @@ type QuickMenuBadge = HrNotificationEvent | "PAYSLIPS" | "AGGREGATE";
 
 const STANDARD_QUICK_MENU_KEYS = [
   "planner.storageMap",
+  "planner.palletFloor",
   "planner.finishedGoods",
   "planner.jobScan",
   "planner.jobScanRecords",
   "planner.inventoryDashboard",
   "planner.storageLocations",
   "planner.customers",
-  "planner.palletFloor",
   "hr.today",
   "hr.requests",
   "hr.payslips",
@@ -152,13 +152,13 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
   (
     [
       planner("planner.storageMap"),
+      planner("planner.palletFloor"),
       planner("planner.finishedGoods"),
       planner("planner.jobScan"),
       planner("planner.jobScanRecords", CODE.scanRecords.read),
       planner("planner.inventoryDashboard", CODE.inventoryDashboard.read),
       planner("planner.storageLocations"),
       planner("planner.customers", NAVIGATION_PERMISSION.customers),
-      planner("planner.palletFloor"),
       hr("hr.today"),
       hr("hr.requests", undefined, "CORRECTION_DECIDED"),
       hr("hr.payslips", undefined, "PAYSLIPS"),

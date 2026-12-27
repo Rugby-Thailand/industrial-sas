@@ -212,7 +212,7 @@ describe("the three rows", () => {
     fireEvent.click(load);
     expect(url()).toBe("/en/storage-map/load");
     await nativeBack();
-    expect(url()).toBe(PAGE);
+    await waitFor(() => expect(url()).toBe(PAGE));
   });
 
   it("change the language from the button in the header", async () => {
@@ -233,7 +233,7 @@ describe("one scan", () => {
     expect((await axe(container)).violations).toEqual([]);
 
     await nativeBack();
-    expect(url()).toBe(PAGE);
+    await waitFor(() => expect(url()).toBe(PAGE));
     expect(await button("Scan a pallet")).toBeVisible();
   });
 
@@ -264,7 +264,7 @@ describe("one scan", () => {
     gun(await codeOf(waiting));
     await waitFor(() => expect(url()).toContain(`id=${waiting}`));
     await nativeBack();
-    expect(url()).toBe(PAGE);
+    await waitFor(() => expect(url()).toBe(PAGE));
   });
 
   it("of a pallet on a truck opens the truck", async () => {

@@ -646,11 +646,11 @@ describe("AI Search", () => {
     ).getAllByRole("option");
     expect(places.map((option) => option.textContent)).toEqual([
       "Storage mapWarehouse",
+      "Pallet floorWarehouse",
       "Finished goodsWarehouse",
       "Scanned recordsWarehouse",
       "LocationsWarehouse",
       "TodayHR",
-      "My requestsHR",
     ]);
     fireEvent.change(input(), { target: { value: "s" } });
     expect(screen.queryByRole("group", { name: "Go to" })).toBeNull();

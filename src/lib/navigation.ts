@@ -218,27 +218,6 @@ const CUSTOMER_MANAGE = [
 
 export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
   {
-    key: "planner.palletFloor",
-    kind: "PAGE",
-    module: "planner",
-    href: ROUTES.palletFloor,
-    labelKey: "palletFloor",
-    // Packing and loading are its rows, so it is the current place there.
-    covers: [ROUTES.palletPacking, ROUTES.palletLoading],
-    aliases: [
-      "พาเลท",
-      "หน้างาน",
-      "สแกนพาเลท",
-      "แพ็กของ",
-      "ขึ้นรถ",
-      "pallet floor",
-      "scan pallet",
-      "floor",
-    ],
-    permissionCodes: STORAGE_READ,
-    menu: true,
-  },
-  {
     key: "planner.storageMap",
     kind: "PAGE",
     module: "planner",
@@ -265,6 +244,27 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "shipments",
       "deliveries",
       "stock count",
+    ],
+    permissionCodes: STORAGE_READ,
+    menu: true,
+  },
+  {
+    key: "planner.palletFloor",
+    kind: "PAGE",
+    module: "planner",
+    href: ROUTES.palletFloor,
+    labelKey: "palletFloor",
+    // Packing and loading are its rows, so it is the current place there.
+    covers: [ROUTES.palletPacking, ROUTES.palletLoading],
+    aliases: [
+      "พาเลท",
+      "หน้างาน",
+      "สแกนพาเลท",
+      "แพ็กของ",
+      "ขึ้นรถ",
+      "pallet floor",
+      "scan pallet",
+      "floor",
     ],
     permissionCodes: STORAGE_READ,
     menu: true,
