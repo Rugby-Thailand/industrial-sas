@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { makeFunctionReference } from "convex/server";
+import { makeFunctionReference, type FunctionReference } from "convex/server";
 import { axe } from "jest-axe";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -58,6 +58,7 @@ import {
   signalReturns,
 } from "@tests/fixtures/floor-phone";
 import { ORG_A } from "@tests/fixtures/hr-backend";
+import { nativeBack } from "@tests/fixtures/native-back";
 import { insertPackJob, usualPallet } from "@tests/fixtures/pack-jobs";
 import {
   call,
@@ -85,6 +86,7 @@ const MODULES = Object.fromEntries(
 );
 type PalletId = Id<"finishedGoodsPallets">;
 
+const identity = { subject: "user_fixture_a", org_id: ORG_A };
 let world: Awaited<ReturnType<typeof createStockWorld>>;
 let pallets: PalletId[];
 let stopHistory = () => {};
@@ -127,7 +129,6 @@ beforeEach(async () => {
         ) as { palletIds: PalletId[] }
       ).palletIds,
     );
-  const identity = { subject: "user_fixture_a", org_id: ORG_A };
   signIn(world, identity);
   for (const [ref, name] of [
     [palletRefs.putAway, "handling:putAway"],
@@ -354,9 +355,86 @@ describe("a pallet that is on the screen", () => {
     expect(await screen.findByText("Another label")).toBeVisible();
     await press(/^It stands in/);
     await waitFor(() => expect(kept()).toHaveLength(1));
+    // The next one can be scanned right away.
+    await waitFor(() => expect(query("label")).toBeNull());
+    await scan(palletLabel(pallets[1]!));
+    await waitFor(() => expect(query("pallet")).toBe(pallets[1]));
     await signalReturns();
     await waitFor(() => expect(kept()).toHaveLength(0));
     expect((await placed())["P-000001"]).toEqual([other]);
+    await nativeBack();
+    expect(await screen.findByText("3 wait")).toBeVisible();
+  });
+
+  it("is stored where its last scan says, also while that is sent", async () => {
+    // Looking up the first spot takes its time.
+    let look = () => {};
+    const slow = new Promise<void>((resolve) => (look = resolve));
+    const looked = vi.fn();
+    signIn(
+      {
+        ...world,
+        t: {
+          withIdentity: (who: never) => {
+            const as = world.t.withIdentity(who);
+            return {
+              query: async (
+                ref: FunctionReference<"query">,
+                args: { readonly code?: string },
+              ) => {
+                if (args.code === "a01") {
+                  looked();
+                  await slow;
+                }
+                return as.query(ref, args);
+              },
+            };
+          },
+        },
+      } as never,
+      identity,
+    );
+    show();
+    await start();
+    await signalGoes();
+    // Only the numbers are known, so they are looked up before it goes.
+    type("Pallet number", "2");
+    await waitFor(() => expect(query("code")).toBe("P-000002"));
+    type("Floor label or spot", "a01");
+    await screen.findByText("Waits");
+    await signalReturns();
+    await waitFor(() => expect(looked).toHaveBeenCalled());
+    type("Floor label or spot", "a02");
+    await waitFor(() => expect(kept()[0]).toMatchObject({ spot: "A02" }));
+    expect(sent).toEqual([]);
+    await act(async () => look());
+    await waitFor(() => expect(kept()).toHaveLength(0));
+    expect((await placed())["P-000002"]).toEqual(["A02"]);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("says once that there is no such spot", async () => {
+    show();
+    await start();
+    await signalGoes();
+    await scan(palletLabel(pallets[0]!));
+    type("Floor label or spot", "x99");
+    await waitFor(() => expect(kept()).toHaveLength(1));
+    const says = async () => {
+      await waitFor(() =>
+        expect(
+          screen.getByText("There is no such spot. Read its label again."),
+        ).toBeVisible(),
+      );
+      expect(screen.queryByText(/^Nobody knows this number/)).toBeNull();
+    };
+    await signalReturns();
+    // On its own page, and on the first one.
+    await says();
+    await nativeBack();
+    await screen.findByText("4 wait");
+    await says();
+    expect(screen.getByRole("button", { name: "Throw away" })).toBeVisible();
   });
 
   it("corrects the spot of one that still waits", async () => {

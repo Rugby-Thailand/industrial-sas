@@ -121,10 +121,17 @@ export function useLoading({
   const t = useTranslations("PalletsFloor.load");
   const seenText = useTranslations("PalletsFloor.today");
   const convex = useConvex();
+  const truck = useRef(truckId);
+  useEffect(() => {
+    truck.current = truckId;
+  }, [truckId]);
   // Without a signal, pallets are kept on this phone: see `kept/`.
   const kept = useKeptPuts({
     ...{ warehouseId, buildingId, truckId, pallets },
-    onOpened,
+    onOpened: (id, palletIds) => {
+      truck.current = id;
+      onOpened(id, palletIds);
+    },
   });
   const put = useStockCommand(loadRefs.put, kept.outbox.journal("put"));
   const off = useStockCommand(loadRefs.takeOff);
@@ -150,10 +157,6 @@ export function useLoading({
   /** Somebody has to look at the screen before anything else. */
   const asksNow = () => stage !== null && answer.current?.to !== wish;
   const last = useRef({ what: "", at: 0 });
-  const truck = useRef(truckId);
-  useEffect(() => {
-    truck.current = truckId;
-  }, [truckId]);
 
   const say = (text: string, bad = true) => setSaid({ text, bad });
   const done = (instead: readonly Wish[] = []) =>

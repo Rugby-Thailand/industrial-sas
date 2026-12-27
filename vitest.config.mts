@@ -38,6 +38,7 @@ const domUnitTests = [
   "src/features/pallets/kept/sendKept.test.ts",
   "src/lib/browser/history.test.ts",
   "src/lib/browser/scanOutbox.test.ts",
+  "src/lib/browser/signalReturn.test.ts",
   "src/lib/browser/storage.test.ts",
 ] as const;
 

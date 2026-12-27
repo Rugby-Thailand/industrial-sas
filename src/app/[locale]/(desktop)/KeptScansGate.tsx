@@ -4,11 +4,24 @@ import { useConvex } from "convex/react";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { useConnectionStall } from "@/components/system/connectionStall";
-import { useScanOwner } from "@/components/system/keptScans";
-import { scansWait, subscribeScans } from "@/lib/browser/scanOutbox";
+import { setSenderMissing, useScanOwner } from "@/components/system/keptScans";
+import {
+  forgetOldTrucks,
+  scansWait,
+  subscribeScans,
+} from "@/lib/browser/scanOutbox";
 
 /** Scans that a closed page left behind are not told about by anybody. */
 const LOOK_MS = 5_000;
+/** So often the code for sending is asked for before the app says so. */
+const LOAD_TIMES = 3;
+
+/** Without a signal that nobody has noticed yet, no code comes either. */
+const reaches = () =>
+  fetch(window.location.href, { method: "HEAD", cache: "no-store" }).then(
+    () => true,
+    () => false,
+  );
 
 /**
  * Sends the scans that wait on this phone, on whatever page of the app
@@ -24,18 +37,32 @@ export function KeptScansGate() {
     () => scansWait(owner),
     () => false,
   );
+  useEffect(() => forgetOldTrucks(), []);
   useEffect(() => {
     if (!owner || !signal || !waits) return;
     const end = new AbortController();
     let sending = false;
     let changed = false;
+    let failed = 0;
+    const load = async () => {
+      try {
+        const loaded = await import("@/features/pallets/kept/sendKept");
+        setSenderMissing(false);
+        return loaded.sendKept;
+      } catch {
+        failed += 1;
+        if (failed >= LOAD_TIMES && (await reaches()) && !end.signal.aborted)
+          setSenderMissing(true);
+        return undefined;
+      }
+    };
     const send = async () => {
       changed = true;
       if (sending) return;
       sending = true;
       try {
-        const { sendKept } = await import("@/features/pallets/kept/sendKept");
-        while (changed && !end.signal.aborted) {
+        const sendKept = await load();
+        while (sendKept && changed && !end.signal.aborted) {
           changed = false;
           await sendKept(client, owner, end.signal);
         }

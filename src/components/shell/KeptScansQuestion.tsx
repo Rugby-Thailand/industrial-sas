@@ -87,7 +87,12 @@ export function KeptScansQuestion({
       <Button type="button" variant="outline" onClick={onStay}>
         {t("signOutStay")}
       </Button>
-      <Button type="button" variant="ghost" onClick={onSignOut}>
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={noSignal}
+        onClick={onSignOut}
+      >
         {t("signOutThrow")}
       </Button>
     </section>

@@ -33,18 +33,22 @@
     "keptNoSignal": "No signal. {count, plural, one {# scan is} other {# scans are}} kept.",
     "keptStayOpen": "Keep the app open.",
     "keptSending": "Sending {count, plural, one {# kept scan} other {# kept scans}}",
+    "keptNewVersion": "There is a new version of the app.",
+    "keptReload": "Load the page again to send {count, plural, one {# kept scan} other {# kept scans}}.",
     "keptAsks": "A kept scan needs an answer.",
     "keptOld": "A kept scan is older than a day.",
     "keptCount": "{count, plural, one {# scan waits} other {# scans wait}} on this phone.",
     "keptLook": "Go to it",
     "signOutKept": "{count, plural, one {# scan is} other {# scans are}} not sent yet",
     "signOutKeptHint": "Signing out throws them away.",
-    "signOutNoSignal": "No signal. They can be sent when it is back.",
+    "signOutNoSignal": "No signal. Sending and signing out need one.",
     "signOutAsks": "One needs an answer first, on its page.",
     "signOutSend": "Send now, then sign out",
     "signOutSending": "Sending",
     "signOutStay": "Stay",
-    "signOutThrow": "Sign out and throw away"
+    "signOutThrow": "Sign out and throw away",
+    "signOutFailed": "Signing out did not work.",
+    "signOutFailedHint": "You are still signed in, and nothing was thrown away."
   },
   "Locale": {
     "switchTo": "Switch language to"

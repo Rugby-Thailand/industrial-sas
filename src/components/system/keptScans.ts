@@ -35,6 +35,27 @@ export function useKeptScans(): readonly KeptScan[] {
   );
 }
 
+const listeners = new Set<() => void>();
+let missing = false;
+/**
+ * The code that sends them cannot be loaded, although there is a signal: a new
+ * version of the app is online. Only loading the page again helps.
+ */
+export function setSenderMissing(is: boolean) {
+  if (missing === is) return;
+  missing = is;
+  listeners.forEach((listener) => listener());
+}
+export const useSenderMissing = () =>
+  useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => missing,
+    () => false,
+  );
+
 const MINUTE_MS = 60_000;
 
 /** Whether a scan is too old to go by itself, also when it turns old here. */

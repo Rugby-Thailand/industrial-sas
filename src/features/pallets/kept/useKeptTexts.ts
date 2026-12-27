@@ -6,6 +6,7 @@ import type { KeptScan } from "@/lib/browser/scanOutbox";
 import {
   nameOf,
   NO_ANSWER,
+  NO_SPOT,
   NOT_FOUND,
   NUMBER_LOST,
   refusals,
@@ -13,7 +14,7 @@ import {
 } from "./memory";
 import { palletCode, readCode } from "./readCode";
 
-const OWN = [NO_ANSWER, NOT_FOUND, NUMBER_LOST, SOME_STAYED] as const;
+const OWN = [NO_ANSWER, NO_SPOT, NOT_FOUND, NUMBER_LOST, SOME_STAYED] as const;
 const isOwn = (code: string): code is (typeof OWN)[number] =>
   (OWN as readonly string[]).includes(code);
 /** A refusal of rights has other codes than one of the stock. */

@@ -7,9 +7,9 @@ const pageOf = (id: string | undefined) =>
 
 /**
  * A strip above the page takes room as it comes and gives it back as it goes.
- * The page is scrolled by as much, so that what somebody is about to tap stays
- * under the finger. A page that is too short to scroll gets the room for it
- * below its end, as long as the strip is there.
+ * At its start the page moves down with it, so that its title and Back are not
+ * covered. Further down it is scrolled by as much, so that what somebody is
+ * about to tap stays under the finger.
  */
 export function useStillPage(pageId: string | undefined, shown: boolean) {
   const strip = useRef<HTMLDivElement>(null);
@@ -27,21 +27,10 @@ export function useStillPage(pageId: string | undefined, shown: boolean) {
     height.current = now;
     // The map does not scroll, and a phone on its side scrolls everything.
     if (!/auto|scroll/.test(getComputedStyle(page).overflowY)) return;
-    const wanted = Math.max(
-      0,
-      (before ? top.current : page.scrollTop) + now - before,
-    );
-    const { style, clientHeight } = page;
-    style.removeProperty("padding-bottom");
-    if (now) {
-      const own = parseFloat(getComputedStyle(page).paddingBottom) || 0;
-      // So much is added that its end is seen: a short page tells no height.
-      style.paddingBottom = `${own + clientHeight}px`;
-      const missing = wanted + 2 * clientHeight - page.scrollHeight;
-      if (missing > 0) style.paddingBottom = `${own + missing}px`;
-      else style.removeProperty("padding-bottom");
-    }
-    page.scrollTop = wanted;
+    const from = before ? top.current : page.scrollTop;
+    // Scrolled by less than the strip is high, its start can still be seen.
+    if (now < before || from >= now)
+      page.scrollTop = Math.max(0, from + now - before);
     top.current = page.scrollTop;
   });
 

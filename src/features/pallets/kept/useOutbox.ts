@@ -12,6 +12,7 @@ import {
   othersWait,
   removeScan,
   subscribeScans,
+  truckOf,
   type KeptScan,
   type NewScan,
   type ScanContent,
@@ -125,13 +126,18 @@ export function useOutbox(warehouseId: string) {
         answer.catch(() => {});
         pending.set(requestId, answer);
         if (amounts) numbers.set(scan.id, amounts);
-        changeScan(owner, scan.id, { kept: true });
+        changeScan(owner, scan, { kept: true });
         askToStay();
         return KEPT;
       };
     };
 
   return {
+    /** Which truck a new one became, once the server has said it. */
+    truckOf: (name: string | undefined) =>
+      owner && name !== undefined
+        ? truckOf(owner, warehouseId, name)
+        : undefined,
     /** Whether this phone keeps anything at all: somebody is signed in. */
     keeps: owner !== null,
     noSignal,
@@ -165,30 +171,36 @@ export function useOutbox(warehouseId: string) {
     },
     /** Done in another way: a new request in the place of the old one. */
     instead(
-      { id }: KeptScan,
+      scan: KeptScan,
       change: Partial<Pick<KeptScan, "kind" | "pallet" | "spot">> & {
         readonly content: ScanContent;
       },
       amounts: Readonly<Record<string, number>> | undefined,
     ) {
       if (!owner) return false;
-      if (amounts) numbers.set(id, amounts);
-      else numbers.delete(id);
-      return (
-        changeScan(owner, id, {
-          ...change,
-          requestId: crypto.randomUUID(),
-          number: amounts ? true : undefined,
-          stopped: undefined,
-          tried: false,
-        }) !== null
-      );
+      const { id } = scan;
+      const write = (some: typeof amounts) => {
+        if (some) numbers.set(id, some);
+        else numbers.delete(id);
+      };
+      // Before it can be sent, and as it was when it could not be changed.
+      const before = numbers.get(id);
+      write(amounts);
+      const done = changeScan(owner, scan, {
+        ...change,
+        requestId: crypto.randomUUID(),
+        number: amounts ? true : undefined,
+        stopped: undefined,
+        tried: false,
+      });
+      if (!done) write(before);
+      return done !== null;
     },
     /** The same again, also when it is older than a day. */
-    again({ id, requestId }: KeptScan) {
+    again(scan: KeptScan) {
       if (!owner) return;
-      refusals.delete(requestId);
-      changeScan(owner, id, { stopped: undefined, sendOld: true });
+      refusals.delete(scan.requestId);
+      changeScan(owner, scan, { stopped: undefined, sendOld: true });
     },
     drop(scan: KeptScan) {
       if (!owner) return;
