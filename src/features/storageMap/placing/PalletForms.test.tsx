@@ -255,7 +255,10 @@ describe("taking pieces off", () => {
     const take = command(palletRefs.takePieces);
     openPage("pieces/1/out", world);
     expect(screen.queryByRole("radio", { name: /Another pallet/ })).toBeNull();
-    type(/Pieces to take off/, "40");
+    expect(
+      screen.getByRole("heading", { name: "Take pieces of P-1 out of stock" }),
+    ).toBeVisible();
+    type(/Pieces to take out/, "40");
     fireEvent.click(screen.getByRole("radio", { name: "Damaged" }));
     fireEvent.click(button(/out of stock/i));
     await waitFor(() =>

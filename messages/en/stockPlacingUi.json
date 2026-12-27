@@ -250,7 +250,9 @@
     },
     "pieces": {
       "title": "Take pieces off {pallet}",
+      "titleOut": "Take pieces of {pallet} out of stock",
       "pieces": "Pieces to take off",
+      "piecesOut": "Pieces to take out",
       "of": "On the pallet: {amount}",
       "nothingLeft": "That is every piece. There is nothing to split.",
       "onTop": "{pallet} stands on it, so it cannot be emptied.",

@@ -198,7 +198,7 @@ function Pieces({
   };
   return (
     <PanelPage
-      title={t("title", { pallet: code })}
+      title={t(onlyOut ? "titleOut" : "title", { pallet: code })}
       facts={words.line(
         words.product(pallet.productId),
         words.pieces(pallet.pieces, pallet.productId),
@@ -211,7 +211,7 @@ function Pieces({
       }
     >
       <NumberBox
-        label={t("pieces")}
+        label={t(onlyOut ? "piecesOut" : "pieces")}
         hint={t("of", {
           amount: words.pieces(pallet.pieces, pallet.productId),
         })}
