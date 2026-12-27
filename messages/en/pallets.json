@@ -828,10 +828,17 @@
         "countSkip": "Nobody has to check the count",
         "planSkip": "A truck without a plan can take what another one needs",
         "orderOff": "The first customer's pallets can stand at the back",
-        "orderSkip": "Whoever loads too early has to unload on the way"
+        "orderSkip": "Whoever loads too early has to unload on the way",
+        "fetch": "The truck waits while goods come from the rows",
+        "fetchSkip": "Whoever does not fetch makes the truck wait"
       },
       "sheets": "Scan paper job tickets",
-      "sheetsLink": "See the tickets in stock"
+      "sheetsLink": "See the tickets in stock",
+      "places": {
+        "title": "Waiting places",
+        "fewer": "One place fewer",
+        "more": "One place more"
+      }
     },
     "trucks": {
       "title": "Trucks",

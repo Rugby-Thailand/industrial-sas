@@ -45,6 +45,7 @@ import {
 } from "../../../../convex/model/stock/flow";
 import { AlwaysOn } from "./AlwaysOn";
 import { useQueuedChoices } from "./useQueuedChoices";
+import { WaitPlaces } from "./WaitPlaces";
 
 /** Off, can be skipped or must, for each step of the floor that is built. */
 export function StepsScreen({
@@ -106,7 +107,11 @@ function Steps({
       </>
     );
   const { chosen, rules, version } = outcome.value;
-  const { sheets = rules.sheets, ...unsaved } = choices.unsaved;
+  const {
+    sheets = rules.sheets,
+    waitPlaces = rules.waitPlaces,
+    ...unsaved
+  } = choices.unsaved;
   // The server's own rule for what sits under what, with what is not saved yet.
   const flow = flowRules({ flow: { ...chosen, ...unsaved } });
   const disabled = !mayChange;
@@ -115,7 +120,11 @@ function Steps({
   const sheetsStay = choices.failure?.code.endsWith("SHEETS_IN_STOCK");
   const choose = (next: Choices) =>
     choices.choose(next, {
-      chosen: { ...chosen, sheets: rules.sheets },
+      chosen: {
+        ...chosen,
+        sheets: rules.sheets,
+        waitPlaces: rules.waitPlaces,
+      },
       version,
     });
   return (
@@ -145,6 +154,13 @@ function Steps({
           disabled={disabled}
           onChoose={choose}
         />
+        {built.includes("fetch") && flow.fetch !== "off" ? (
+          <WaitPlaces
+            places={waitPlaces}
+            disabled={disabled}
+            onChange={(next) => choose({ waitPlaces: next })}
+          />
+        ) : null}
         <div className="flex min-h-11 items-center justify-between gap-3 border-y border-border">
           <span className="text-sm leading-5 font-semibold">{t("sheets")}</span>
           <AnimatedToggle
@@ -172,17 +188,24 @@ function Steps({
 }
 
 /** The steps, and whether paper sheets can still be added. */
-type Choices = ChosenFlow & { readonly sheets?: boolean };
+type Choices = ChosenFlow & {
+  readonly sheets?: boolean;
+  readonly waitPlaces?: number;
+};
 
 function useChoices(warehouseId: string) {
   const save = useStockCommand(stockSettingsRefs.save);
   const queued = useQueuedChoices<Choices>(
-    ({ sheets, ...flow }, version, done, refused) =>
+    ({ sheets, waitPlaces, ...flow }, version, done, refused) =>
       save.run(
         {
           warehouseId,
           expectedVersion: version!,
-          set: { flow, ...(sheets === undefined ? {} : { sheets }) },
+          set: {
+            flow,
+            ...(sheets === undefined ? {} : { sheets }),
+            ...(waitPlaces === undefined ? {} : { waitPlaces }),
+          },
         },
         done,
         refused,
@@ -386,6 +409,12 @@ const PRICE: readonly (readonly [
       plan === "off" ? "plan" : plan === "skip" ? "planSkip" : null,
   ],
   [
+    "fetch",
+    Forklift,
+    ({ fetch }) =>
+      fetch === "off" ? "fetch" : fetch === "skip" ? "fetchSkip" : null,
+  ],
+  [
     "order",
     Route,
     // Without a plan there is no order to give up.
@@ -410,7 +439,9 @@ type PriceText =
   | "plan"
   | "planSkip"
   | "orderOff"
-  | "orderSkip";
+  | "orderSkip"
+  | "fetch"
+  | "fetchSkip";
 const MOST_PRICES = 5;
 
 function Price({
