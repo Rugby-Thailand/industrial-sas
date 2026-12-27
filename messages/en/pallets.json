@@ -581,7 +581,7 @@
       "otherWarehouse": "another warehouse",
       "aPallet": "Scanned pallet",
       "andMore": "{pallet} and {count, number} more",
-      "aSpot": "scanned spot",
+      "aSpot": "Scanned spot",
       "keepOpen": "Keep this page open. {count, plural, one {It goes out by itself} other {They go out by themselves}} when the signal is back.",
       "isKept": "Kept: {pallet}",
       "already": "{pallet} is kept already",
