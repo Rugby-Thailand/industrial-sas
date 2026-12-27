@@ -20,7 +20,13 @@ const clerk = vi.hoisted(() => ({
   isLoaded: true,
   user: null as ClerkUser | null,
   openUserProfile: vi.fn(),
-  signOut: vi.fn(() => Promise.resolve()),
+  /** What Clerk's client says and does: it still has one session. */
+  client: {
+    signedInSessions: [{}] as readonly object[],
+    removeSessions: vi.fn<() => Promise<unknown>>(),
+  },
+  /** Where the page goes once everything of this person is off the phone. */
+  leave: vi.fn(() => "#signed-out"),
   prepareClerkUi: vi.fn(),
 }));
 
@@ -28,7 +34,8 @@ vi.mock("@clerk/nextjs", () => ({
   useUser: () => ({ isLoaded: clerk.isLoaded, user: clerk.user }),
   useClerk: () => ({
     openUserProfile: clerk.openUserProfile,
-    signOut: clerk.signOut,
+    client: clerk.client,
+    buildAfterSignOutUrl: clerk.leave,
   }),
 }));
 vi.mock("@/components/providers/IdentityProvider", () => ({
@@ -58,7 +65,11 @@ beforeEach(() => {
     primaryEmailAddress: { emailAddress: "tester@example.com" },
   };
   clerk.openUserProfile.mockClear();
-  clerk.signOut.mockClear();
+  clerk.leave.mockClear();
+  clerk.client.signedInSessions = [{}];
+  clerk.client.removeSessions.mockReset().mockImplementation(async () => {
+    clerk.client.signedInSessions = [];
+  });
   clerk.prepareClerkUi.mockClear();
 });
 afterEach(() => {
@@ -236,7 +247,7 @@ describe("account menu", () => {
       await screen.findByRole("button", { name: "Keep editing" }),
     );
     expect(discard).not.toHaveBeenCalled();
-    expect(clerk.signOut).not.toHaveBeenCalled();
+    expect(clerk.client.removeSessions).not.toHaveBeenCalled();
   });
 
   it("signs out from the menu", async () => {
@@ -246,26 +257,40 @@ describe("account menu", () => {
 
     await user.click(screen.getByRole("button", { name: "ออกจากระบบ" }));
 
-    await waitFor(() => expect(clerk.signOut).toHaveBeenCalledOnce());
+    await waitFor(() => expect(window.location.hash).toBe("#signed-out"));
+    expect(clerk.client.removeSessions).toHaveBeenCalledOnce();
     expect(clerk.openUserProfile).not.toHaveBeenCalled();
   });
 
-  it("removes this person's unsaved job-scan drafts before signing out, and nobody else's", async () => {
+  it("removes this person's unsaved job-scan drafts once Clerk has signed out and before the page leaves, and nobody else's", async () => {
     const user = userEvent.setup();
     clerk.user = { ...clerk.user!, id: "user_a" };
     localStorage.setItem("fg-job-scan-draft:user_a:org:wh-1", "{}");
     localStorage.setItem("fg-job-scan-draft:user_a:org:wh-2", "{}");
     localStorage.setItem("fg-job-scan-draft:user_ab:org:wh-1", "{}");
+    const drafts = () =>
+      Object.keys(localStorage).filter((key) =>
+        key.startsWith("fg-job-scan-draft:"),
+      );
+    const seen: [string, number][] = [];
+    clerk.client.removeSessions.mockImplementation(async () => {
+      seen.push(["ends", drafts().length]);
+      clerk.client.signedInSessions = [];
+    });
+    clerk.leave.mockImplementationOnce(() => {
+      seen.push(["leaves", drafts().length]);
+      return "#signed-out";
+    });
     render();
     await user.click(trigger());
     await user.click(screen.getByRole("button", { name: "ออกจากระบบ" }));
 
-    await waitFor(() => expect(clerk.signOut).toHaveBeenCalledOnce());
-    expect(
-      Object.keys(localStorage).filter((key) =>
-        key.startsWith("fg-job-scan-draft:"),
-      ),
-    ).toEqual(["fg-job-scan-draft:user_ab:org:wh-1"]);
+    await waitFor(() => expect(window.location.hash).toBe("#signed-out"));
+    expect(seen).toEqual([
+      ["ends", 3],
+      ["leaves", 1],
+    ]);
+    expect(drafts()).toEqual(["fg-job-scan-draft:user_ab:org:wh-1"]);
     localStorage.clear();
   });
 
@@ -281,6 +306,6 @@ describe("account menu", () => {
     expect(window.location.pathname).toBe("/th/dashboard");
     await waitFor(() => expect(trigger()).toHaveFocus());
     expect(clerk.openUserProfile).not.toHaveBeenCalled();
-    expect(clerk.signOut).not.toHaveBeenCalled();
+    expect(clerk.client.removeSessions).not.toHaveBeenCalled();
   });
 });

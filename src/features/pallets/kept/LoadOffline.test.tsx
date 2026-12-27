@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { makeFunctionReference } from "convex/server";
+import { makeFunctionReference, type FunctionReference } from "convex/server";
 import { axe } from "jest-axe";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -59,7 +59,9 @@ import {
   someoneSignsIn,
 } from "@tests/fixtures/floor-phone";
 import { ORG_A } from "@tests/fixtures/hr-backend";
+import { nativeBack } from "@tests/fixtures/native-back";
 import { insertPackJob, usualPallet } from "@tests/fixtures/pack-jobs";
+import { scannerKeys } from "@tests/fixtures/scanner";
 import {
   call,
   createStockWorld,
@@ -188,17 +190,9 @@ const press = async (name: string | RegExp) => {
 };
 const codeOf = async (id: PalletId) => (await world.get(id))!.code;
 const label = (id: PalletId) => `ISAS:PALLET:1:${id}`;
-let clock = 10_000;
-/** A hand scanner: letters 5 ms apart and Enter, without a field. */
+/** Somebody scans, and looks for a second before the next one. */
 function gun(code: string, apart = 1000) {
-  for (const [i, key] of [...code, "Enter"].entries()) {
-    clock += i ? 5 : 500;
-    const event = new KeyboardEvent("keydown", {
-      ...{ key, bubbles: true, cancelable: true },
-    });
-    Object.defineProperty(event, "timeStamp", { value: clock });
-    act(() => void document.body.dispatchEvent(event));
-  }
+  scannerKeys(code);
   now += apart;
 }
 let now = 0;
@@ -513,10 +507,7 @@ describe("a scan that the server does not take", () => {
         screen.getAllByRole("button", { name: "Back" }).at(-1),
       ).toBeEnabled(),
     );
-    await act(async () => {
-      window.history.back();
-      await new Promise((resolve) => setTimeout(resolve, 35));
-    });
+    await nativeBack();
     await waitFor(() =>
       expect(screen.queryByRole("heading", { name: title })).toBeNull(),
     );
@@ -547,7 +538,7 @@ describe("a scan that the server does not take", () => {
       await screen.findByRole("heading", { name: "P-009999 did not go on" }),
     ).toBeVisible();
     expect(
-      screen.getAllByText("Nobody knows this number. Read it again.")[0],
+      screen.getByText("Nobody knows this number. Read it again."),
     ).toBeVisible();
     await answer("Throw away");
     await arrived(hana);
@@ -564,9 +555,9 @@ describe("a scan that the server does not take", () => {
       denial: { code: "AUTHORIZATION_DENIED", reason: "NO_PERMISSION" },
     }));
     await signalReturns();
-    expect(
-      (await screen.findAllByText("You may not do this any more."))[0],
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByText("You may not do this any more.")).toBeVisible(),
+    );
     expect(kept()).toHaveLength(1);
   });
 
@@ -588,7 +579,174 @@ describe("a scan that the server does not take", () => {
     expect(
       rows.filter(({ shipmentId }) => shipmentId === second._id),
     ).toHaveLength(2);
+    // The page goes on with that truck, and so does the next scan.
+    await waitFor(() =>
+      expect(window.location.search).toContain(`truck=${second._id}`),
+    );
+    await screen.findByRole("button", { name: "Truck leaves with 2" });
+    gun(label(siam[2]!));
+    await waitFor(async () => expect(await onTrucks()).toHaveLength(4));
+    expect(await trucks()).toHaveLength(2);
   });
+
+  it("scans on for the same new truck before it is open", async () => {
+    show();
+    await hanaIsOn();
+    const [truck] = await trucks();
+    await signalGoes();
+    gun(label(siam[0]!));
+    await waitFor(() => expect(kept()).toHaveLength(1));
+    expectWritten(await elsewhere(loads.leave, { shipmentId: truck!._id }));
+    await signalReturns();
+    await act(refresh);
+    await screen.findByRole("button", { name: "On a new truck" });
+    await signalGoes();
+    await press("On a new truck");
+    await waitFor(() => expect(window.location.search).not.toContain("truck="));
+    gun(label(siam[1]!));
+    await waitFor(() => expect(kept()).toHaveLength(2));
+    await signalReturns();
+    await waitFor(() => expect(kept()).toHaveLength(0));
+    expect(await trucks()).toHaveLength(2);
+  });
+});
+
+describe("a truck that the first pallet opens", () => {
+  /** Another tab of this phone sends, and this page has not noticed a signal. */
+  const otherTabSends = async (most = Infinity) => {
+    const { sendKept } = await import("./sendKept");
+    const end = new AbortController();
+    const as = world.t.withIdentity({
+      subject: "user_fixture_a",
+      org_id: ORG_A,
+    });
+    let count = 0;
+    await act(() =>
+      sendKept(
+        {
+          query: (ref: FunctionReference<"query">, args: object) =>
+            as.query(ref, args),
+          mutation: async (_ref: unknown, args: object) => {
+            if (++count > most) {
+              end.abort();
+              return new Promise(() => {});
+            }
+            return as.mutation(
+              makeFunctionReference<"mutation">("stock/loads:put"),
+              args,
+            );
+          },
+        } as never,
+        NOK,
+        end.signal,
+      ),
+    );
+  };
+
+  it("is known when another tab sends the first pallet", async () => {
+    show();
+    await ready();
+    await signalGoes();
+    gun(label(siam[0]!));
+    await waitFor(() => expect(kept()).toHaveLength(1));
+    await otherTabSends();
+    expect(kept()).toHaveLength(0);
+    const [truck] = await trucks();
+    await waitFor(() =>
+      expect(window.location.search).toContain(`truck=${truck!._id}`),
+    );
+    // Without a signal, and with one again.
+    gun(label(siam[1]!));
+    await waitFor(() => expect(kept()).toHaveLength(1));
+    await signalReturns();
+    await arrived(siam[0]!, siam[1]!);
+    gun(label(hana));
+    await waitFor(async () => expect(await onTrucks()).toHaveLength(3));
+    await arrived(siam[0]!, siam[1]!, hana);
+  });
+
+  it("is known after a reload, with the first pallet sent before it", async () => {
+    show();
+    await ready();
+    await signalGoes();
+    gun(label(siam[0]!));
+    gun(label(siam[1]!));
+    await waitFor(() => expect(kept()).toHaveLength(2));
+    cleanup();
+    await otherTabSends(1);
+    expect(kept()).toHaveLength(1);
+    await reload();
+    const [truck] = await trucks();
+    await waitFor(() =>
+      expect(window.location.search).toContain(`truck=${truck!._id}`),
+    );
+    await ready();
+    gun(label(hana));
+    await waitFor(async () => expect(await onTrucks()).toHaveLength(3));
+    await arrived(siam[0]!, siam[1]!, hana);
+  });
+
+  it("takes what is scanned next when only a part of a customer went on", async () => {
+    show();
+    await ready();
+    await signalGoes();
+    await press(/^Siam/);
+    await waitFor(() => expect(kept()).toHaveLength(1));
+    // One of the three went on another truck meanwhile.
+    const other = expectWritten(
+      await elsewhere(loads.put, {
+        buildingId: world.buildingId,
+        palletIds: [siam[0]!],
+      }),
+    );
+    await signalReturns();
+    await waitFor(() =>
+      expect(screen.getByText("1 pallet could not go on.")).toBeVisible(),
+    );
+    const mine = (await trucks()).find(({ _id }) => _id !== other)!;
+    await waitFor(() =>
+      expect(window.location.search).toContain(`truck=${mine._id}`),
+    );
+    await answer("Throw away");
+    await waitFor(() => expect(kept()).toHaveLength(0));
+    await screen.findByRole("button", { name: "Truck leaves with 2" });
+    gun(label(hana));
+    await waitFor(async () => expect(await onTrucks()).toHaveLength(4));
+    expect(await trucks()).toHaveLength(2);
+    expect(
+      (await onTrucks()).filter(({ shipmentId }) => shipmentId === mine._id),
+    ).toHaveLength(3);
+  });
+});
+
+it("says that a pallet is being sent, and not that it needs a signal", async () => {
+  show();
+  await ready();
+  await signalGoes();
+  gun(label(siam[0]!));
+  await waitFor(() => expect(kept()).toHaveLength(1));
+  let go = () => {};
+  const held = new Promise<void>((resolve) => (go = resolve));
+  registerTestMutation(loadRefs.put, async (args: object) => {
+    await held;
+    const answer: unknown = await world.t
+      .withIdentity({ subject: "user_fixture_a", org_id: ORG_A })
+      .mutation(makeFunctionReference<"mutation">("stock/loads:put"), args);
+    await refresh();
+    return answer;
+  });
+  await signalReturns();
+  await waitFor(() => expect(kept()[0]!.tried).toBe(true));
+  fireEvent.click(
+    screen.getByRole("button", { name: new RegExp(await codeOf(siam[0]!)) }),
+  );
+  await press("Take it off");
+  expect(
+    await screen.findByText("It is being sent. Take it off in a moment."),
+  ).toBeVisible();
+  expect(screen.queryByText("This needs a signal")).toBeNull();
+  await act(async () => go());
+  await arrived(siam[0]!);
 });
 
 describe("whose scans, and how old", () => {
@@ -623,7 +781,7 @@ describe("whose scans, and how old", () => {
     gun(label(siam[0]!));
     await waitFor(() => expect(kept()).toHaveLength(1));
     act(() => {
-      changeScan(NOK, kept()[0]!.id, { at: Date.now() - DAY_MS - 1000 });
+      changeScan(NOK, kept()[0]!, { at: Date.now() - DAY_MS - 1000 });
     });
     await reload();
     expect(await screen.findByText("Older than a day")).toBeVisible();
@@ -648,12 +806,11 @@ describe("whose scans, and how old", () => {
     await waitFor(() => expect(kept()).toHaveLength(1));
     expect(JSON.stringify({ ...window.localStorage })).not.toMatch(/\b123\b/);
     await reload();
-    expect(
-      (
-        await screen.findAllByText(
-          "The number of pieces was not kept. Do it again.",
-        )
-      )[0],
-    ).toBeVisible();
+    // It is said once, where the question is.
+    await waitFor(() =>
+      expect(
+        screen.getByText("The number of pieces was not kept. Do it again."),
+      ).toBeVisible(),
+    );
   });
 });

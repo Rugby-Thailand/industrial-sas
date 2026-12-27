@@ -46,7 +46,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
-import { trackAppHistory } from "@/lib/browser/appHistory";
+import { appHistoryIndex, trackAppHistory } from "@/lib/browser/appHistory";
 import {
   historyRefs,
   packingRefs,
@@ -91,6 +91,8 @@ let palletId: Id<"finishedGoodsPallets">;
 let stopHistory = () => {};
 /** The next write does not get to the server, or its answer does not. */
 let lose: "request" | "answer" | undefined;
+/** So many milliseconds an answer takes. */
+let slow: number;
 let requests = 0;
 
 beforeEach(async () => {
@@ -99,6 +101,7 @@ beforeEach(async () => {
   who.warehouseId = world.warehouseId;
   who.rights = new Set(["stock.movePallets", "stock.handleGoods"]);
   lose = undefined;
+  slow = 0;
   await usualPallet(world, world.products.film);
   palletId = await packOne();
   const identity = { subject: "user_fixture_a", org_id: ORG_A };
@@ -118,6 +121,7 @@ beforeEach(async () => {
       const answer: unknown = await world.t
         .withIdentity(identity)
         .mutation(makeFunctionReference<"mutation">(`stock/${name}`), args);
+      if (slow) await new Promise((resolve) => setTimeout(resolve, slow));
       await refresh();
       if (lose === "answer") {
         lose = undefined;
@@ -258,6 +262,33 @@ it("asks which is meant when another label is scanned", async () => {
   await press(`It stands in ${other}`);
   expect(await screen.findByText("Stored")).toBeVisible();
   expect(screen.getByText(other)).toBeVisible();
+});
+
+it("goes on with the next scan after that question, and Back as before", async () => {
+  const next = await packOne();
+  show();
+  const offered = await open();
+  const other = offered === "A02" ? "A01" : "A02";
+  const before = window.history.length;
+  // As slow as a server is: Back arrives long before the answer.
+  slow = 100;
+  await scan(other);
+  await press(`It stands in ${other}`);
+  expect(await screen.findByText("Stored")).toBeVisible();
+  await waitFor(() =>
+    expect(new URLSearchParams(window.location.search).get("label")).toBeNull(),
+  );
+  // The page takes its mark of an unfinished write out of the history.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+  await scan((await world.get(next))!.code);
+  expect(
+    await screen.findByRole("heading", { name: "P-000002" }),
+  ).toBeVisible();
+  // The question and the write have left nothing to go back through.
+  expect(appHistoryIndex()).toBe(1);
+  expect(window.history.length).toBeLessThanOrEqual(before + 1);
+  await nativeBack();
+  expect(await screen.findByText("1 waits")).toBeVisible();
 });
 
 it("stores on the label alone when the label is a must", async () => {

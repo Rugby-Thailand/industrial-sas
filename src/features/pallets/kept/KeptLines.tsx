@@ -25,15 +25,21 @@ export function KeptLines({
   outbox,
   loading,
   onAnswer,
+  onNewTruck,
   here: own,
+  told,
 }: {
   readonly outbox: Outbox;
   /** Of the loading page. The other ones are of the storing page. */
   readonly loading: boolean;
   /** Opens the question that the page has for it. */
   readonly onAnswer?: ((scan: KeptScan) => void) | undefined;
-  /** The scan that the page is about already. */
+  /** These pallets go on a new truck, and not on this one any more. */
+  readonly onNewTruck?: ((truckId: string | undefined) => void) | undefined;
+  /** The scan that the page is about: it says itself why that did not go. */
   readonly here?: string | undefined;
+  /** The one that the page asks about right now, with all that can be done. */
+  readonly told?: string | undefined;
 }) {
   const t = useTranslations("PalletsFloor.kept");
   const id = useId();
@@ -57,7 +63,8 @@ export function KeptLines({
       <ul className="divide-y divide-border">
         {lines.map((scan) => {
           const old = isOld(scan);
-          const why = whyNot(scan);
+          const why =
+            scan.id === own || scan.id === told ? undefined : whyNot(scan);
           const code = scan.stopped ?? "";
           const known = scans.includes(scan);
           return (
@@ -99,7 +106,7 @@ export function KeptLines({
                 </span>
               </div>
               {why ? <p className="mt-1 pl-8 text-sm">{why}</p> : null}
-              {old || scan.stopped ? (
+              {(old || scan.stopped) && scan.id !== told ? (
                 <div className="mt-1 flex flex-wrap gap-2 pl-8">
                   {old ? (
                     <Button
@@ -126,6 +133,7 @@ export function KeptLines({
                               { content: { ...one.content, shipmentId } },
                               numbers.get(one.id),
                             );
+                        onNewTruck?.(scan.content.shipmentId);
                       }}
                     >
                       {t("newTruck")}

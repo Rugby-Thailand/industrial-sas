@@ -1,4 +1,3 @@
-import type { KeptScan } from "@/lib/browser/scanOutbox";
 import type { StockRefusal } from "@/features/storageKit";
 
 /**
@@ -25,24 +24,9 @@ export function learn(
   for (const one of known) if (one) names.set(one.id, one.code);
 }
 
-/** A kept scan arrived. */
-export interface Sent {
-  readonly scan: KeptScan;
-  /** The truck, or the pallet that was stored. */
-  readonly documentId: string;
-}
-const listeners = new Set<(sent: Sent) => void>();
-export function onSent(listener: (sent: Sent) => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-export const tellSent = (sent: Sent) =>
-  listeners.forEach((listener) => listener(sent));
-
 /** Why this phone stopped a scan by itself, next to the codes of the server. */
 export const NOT_FOUND = "KEPT_NOT_FOUND";
+export const NO_SPOT = "KEPT_NO_SPOT";
 export const NUMBER_LOST = "KEPT_NUMBER_LOST";
 export const SOME_STAYED = "KEPT_SOME_STAYED";
 export const NO_ANSWER = "KEPT_NO_ANSWER";

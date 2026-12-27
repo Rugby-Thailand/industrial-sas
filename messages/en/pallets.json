@@ -587,6 +587,7 @@
       "already": "{pallet} is kept already",
       "full": "This phone has no room, so it is not kept. Do it again when there is a signal.",
       "needsSignal": "This needs a signal",
+      "isSent": "It is being sent. Take it off in a moment.",
       "leave": "The truck can leave once everything is sent",
       "leaveSignal": "The truck can leave when there is a signal",
       "shelf": "This is the label of a spot",
@@ -598,6 +599,7 @@
       "lookAgain": "Look for a spot again",
       "errors": {
         "KEPT_NOT_FOUND": "Nobody knows this number. Read it again.",
+        "KEPT_NO_SPOT": "There is no such spot. Read its label again.",
         "KEPT_NUMBER_LOST": "The number of pieces was not kept. Do it again.",
         "KEPT_SOME_STAYED": "{count, plural, =0 {Some pallets} one {# pallet} other {# pallets}} could not go on.",
         "KEPT_NO_ANSWER": "The server did not answer.",
