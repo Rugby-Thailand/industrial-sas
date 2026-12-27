@@ -132,6 +132,7 @@ async function sendNext(
   // Asked already. After a reload the reason is not known any more, so the
   // server is asked once again: it may be possible by now.
   if (first.stopped && refusals.has(first.requestId)) return false;
+  if (first.stopped) changeScan(owner, first.id, { stopped: undefined });
   for (let tries = 0; ; tries++) {
     // Meanwhile it may have been changed, or thrown away.
     const scan = next();
