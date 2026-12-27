@@ -4,6 +4,7 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
+import { MAX_WITHOUT_KEY } from "../lib/palletJobs";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { numberKey } from "../model/stock/packJobs";
 import { palletByCode, placeByCode } from "./board";
@@ -11,9 +12,11 @@ import { palletState, placeOf } from "./handlingPages";
 import { pageAbout } from "./historyEntries";
 import { MAX_OPEN } from "./jobs";
 import { signedCustomerReader } from "./jobsReading";
+import { palletsEndingIn } from "./packing";
 import { ownerReader } from "./loadsShared";
 import { peopleReader } from "./people";
 import { buildingReader, labelReader } from "./productsShared";
+import { stockRules } from "./rules";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Job = Doc<"stockPackJobs">;
@@ -32,14 +35,14 @@ interface SeenArgs {
   readonly code: string;
 }
 
-/** Thai digits, when that is all that was typed. */
-const asDigits = (text: string) =>
-  /^(?:P-?)?[๐-๙]+$/i.test(text)
-    ? text.replace(/[๐-๙]/g, (digit) => String(digit.charCodeAt(0) - 0x0e50))
-    : text;
+/** A number that was typed, with or without "P-". */
+const NUMBER = /^(?:P-?)?\d{1,6}$/i;
+
+const withDigits = (text: string) =>
+  text.replace(/[๐-๙]/g, (digit) => String(digit.charCodeAt(0) - 0x0e50));
 
 export async function seenBy(ctx: TenantFunctionContext, args: SeenArgs) {
-  const code = asDigits(args.code.trim());
+  const code = withDigits(args.code.trim());
   if (!code || code.length > MAX_CODE) return { kind: "unknown" as const };
   if (code.startsWith(PALLET_LABEL)) {
     // Only the square code names a pallet of another warehouse: the numbers
@@ -59,10 +62,25 @@ export async function seenBy(ctx: TenantFunctionContext, args: SeenArgs) {
     return { kind: "shelf" as const, place: place.code };
   return (
     (await seenSheet(ctx, args.warehouseId, code)) ??
-    (await seenProduct(ctx, args.warehouseId, code)) ?? {
+    (await seenProduct(ctx, args.warehouseId, code)) ??
+    (await choices(ctx, args.warehouseId, code)) ?? {
       kind: "unknown" as const,
     }
   );
+}
+
+/**
+ * Several pallets may end in a short number, and none of them is it: somebody
+ * chooses.
+ */
+async function choices(
+  ctx: TenantFunctionContext,
+  warehouseId: Warehouse,
+  code: string,
+) {
+  if (!NUMBER.test(code)) return null;
+  const items = await palletsEndingIn(ctx, { warehouseId }, code);
+  return items.length ? { kind: "choose" as const, items } : null;
 }
 
 /** A pallet of a warehouse that this person may see, but is not looking at. */
@@ -116,7 +134,13 @@ async function seenPallet(ctx: TenantFunctionContext, pallet: Pallet) {
         }
       : null,
   };
-  return { ...card, ...(await nextFor(ctx, pallet, state)) };
+  const { flow } = await stockRules(ctx, pallet.warehouseId);
+  return {
+    ...card,
+    /** Whether this business stores pallets on a spot at all. */
+    storing: flow.store !== "off",
+    ...(await nextFor(ctx, pallet, state)),
+  };
 }
 
 /** The one thing that comes next, in the order that matters on the floor. */
@@ -135,15 +159,29 @@ async function nextFor(
       ? { next: "missing" as const }
       : { next: "gone" as const, ended: pallet.retirementKind ?? "OTHER" };
   }
-  if (state === "travelling") return { next: "travelling" as const };
+  if (state === "travelling")
+    return {
+      next: "travelling" as const,
+      to: await destinationOf(ctx, pallet),
+    };
   // On hold goes before everything else: nobody may move it on.
+  const shipment = pallet.shipmentId
+    ? await ctx.tenantDb.get<Doc<"stockShipments">>(
+        "stockShipments",
+        pallet.shipmentId,
+      )
+    : null;
   if (pallet.holdReason !== undefined)
-    return { next: "hold" as const, hold: await heldBy(ctx, pallet) };
-  if (pallet.shipmentId) {
-    const shipment = await ctx.tenantDb.get<Doc<"stockShipments">>(
-      "stockShipments",
-      pallet.shipmentId,
-    );
+    return {
+      next: "hold" as const,
+      hold: await heldBy(ctx, pallet),
+      /** Still on a truck that is being filled: it has to come off there. */
+      truck:
+        shipment?.status === "LOADING"
+          ? { id: shipment._id, number: shipment.number }
+          : null,
+    };
+  if (shipment) {
     if (shipment?.status === "LOADING")
       return {
         next: "truck" as const,
@@ -155,12 +193,28 @@ async function nextFor(
         truck: { id: shipment._id, number: shipment.number },
       };
   }
-  if (state === "waiting" || state === "reserved")
-    return { next: "store" as const };
   const placement = pallet.placementId
     ? await placeOf(ctx, pallet.placementId)
     : null;
+  if (state === "waiting" || state === "reserved")
+    return {
+      next: "store" as const,
+      /** The spot that is kept for it. */
+      place: state === "reserved" ? (placement?.code ?? null) : null,
+    };
   return { next: "stored" as const, place: placement?.code ?? "" };
+}
+
+async function destinationOf(ctx: TenantFunctionContext, pallet: Pallet) {
+  const transfer = pallet.transferId
+    ? await ctx.tenantDb.get<Doc<"stockTransfers">>(
+        "stockTransfers",
+        pallet.transferId,
+      )
+    : null;
+  return transfer
+    ? (await buildingReader(ctx)(transfer.toBuildingId)).name
+    : null;
 }
 
 /** Why, and who put it on hold, and when. */
@@ -242,19 +296,26 @@ async function seenSheet(
     ])
     .first();
   if (job) return { kind: "sheet" as const, number: job.number };
-  const [scan] = await ctx.tenantDb
-    .byIndex<Doc<"finishedGoodsJobScans">>(
+  const inStock = (numberKeyIs: { value: string } | "MISSING") =>
+    ctx.tenantDb.byIndex<Doc<"finishedGoodsJobScans">>(
       "finishedGoodsJobScans",
       "by_orgId_warehouseId_voided_shippedAt_numberKey",
       [
         { field: "warehouseId", value: warehouseId },
         { field: "voided", value: undefined, missing: true },
         { field: "shippedAt", value: undefined, missing: true },
-        { field: "numberKey", value: key },
+        numberKeyIs === "MISSING"
+          ? { field: "numberKey", value: undefined, missing: true }
+          : { field: "numberKey", ...numberKeyIs },
       ],
-    )
-    .take(1);
-  return scan ? { kind: "sheet" as const, number: scan.factoryOrder } : null;
+    );
+  let sheet = await inStock({ value: key }).first();
+  // As `sheetsInStock`: sheets from before the key are compared one by one.
+  sheet ??=
+    (await inStock("MISSING").upTo(MAX_WITHOUT_KEY)).rows.find(
+      ({ factoryOrder }) => numberKey(factoryOrder) === key,
+    ) ?? null;
+  return sheet ? { kind: "sheet" as const, number: sheet.factoryOrder } : null;
 }
 
 /** The bars on a sticker say the product, not the pallet. */
@@ -282,7 +343,8 @@ async function seenProduct(
     ])
     .upTo(MAX_OPEN);
   const job = rows.find(
-    ({ productBarcode }) => productBarcode?.trim() === code,
+    ({ productBarcode }) =>
+      productBarcode?.trim().toUpperCase() === code.toUpperCase(),
   );
   return job
     ? {

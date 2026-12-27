@@ -6,31 +6,22 @@ import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
-import { useRouter } from "@/i18n/navigation";
 import { useQuery } from "@/lib/convex/react";
 import { floorRefs, type FloorToday } from "@/lib/convex/stockApi";
-import { guardedNavigate } from "@/lib/navigationGuard";
-import { mapPutAwayPath, palletPackListPath } from "@/lib/storageMapPaths";
 import { ROUTES } from "@/lib/navigation";
+import { palletPackListPath, palletStorePath } from "@/lib/storageMapPaths";
 import { CustomerSign } from "./CustomerSign";
-import { useTrucks } from "./TruckRows";
 import { loadMemory } from "./loadMemory";
 import { useDeviceChoice } from "./useDeviceChoice";
 
-type Building = FloorToday["buildings"][number];
-type Signs = Building["load"]["customers"];
+type Signs = FloorToday["load"]["customers"];
 
-/**
- * Pack, Store and Load with what waits. With several buildings, Store and Load
- * have a row for each one that has something, as their pages show one building.
- */
+/** Pack, Store and Load with what waits in the whole warehouse. */
 export function FloorRows({ warehouseId }: { readonly warehouseId: string }) {
   const t = useTranslations("PalletsFloor.today");
   const { organization } = useWorkspace();
   const today = useBusinessDate(organization?.timezone);
-  const router = useRouter();
-  const trucks = useTrucks(warehouseId, today);
-  const [choice, remember] = useDeviceChoice(loadMemory, warehouseId);
+  const [choice] = useDeviceChoice(loadMemory, warehouseId);
   const answer = useQuery(
     floorRefs.today,
     today === undefined ? "skip" : { warehouseId, today },
@@ -45,29 +36,9 @@ export function FloorRows({ warehouseId }: { readonly warehouseId: string }) {
     return (
       <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
     );
-  const { pack, buildings } = answer.value;
-  const several = buildings.length > 1;
-  const rowsOf = (has: (building: Building) => number) => {
-    const some = buildings.filter((building) => has(building) > 0);
-    return some.length ? some : buildings.slice(0, 1);
-  };
-  /** Which building a count is of, where there are several. */
-  const inBuilding = (count: number, building: Building, text: string) =>
-    several && count > 0
-      ? t("inBuilding", { text, building: building.name })
-      : text;
+  const { pack, store, load } = answer.value;
   const counted = (text: string, more: boolean) =>
     more ? t("orMore", { text }) : text;
-  // The loading page shows the building this device chose last.
-  const load = (buildingId: string) => {
-    const filled = trucks?.filling.find(({ id }) => id === choice.truckId);
-    remember({
-      buildingId,
-      ...(filled && filled.building.id !== buildingId ? { truckId: null } : {}),
-    });
-    guardedNavigate(() => router.push(ROUTES.palletLoading));
-  };
-  // Step 8: a rule that switches a step off leaves its row out here.
   return (
     <RowList flush>
       <Row
@@ -77,45 +48,31 @@ export function FloorRows({ warehouseId }: { readonly warehouseId: string }) {
         customers={pack.customers}
         href={palletPackListPath()}
       />
-      {rowsOf(({ store }) => store.pallets).map((building) => (
+      {/* A step that the business switched off has no row. */}
+      {store ? (
         <Row
-          key={`store-${building.id}`}
           icon={MapPin}
           title={t("store")}
-          count={inBuilding(
-            building.store.pallets,
-            building,
-            counted(
-              t("waits", { count: building.store.pallets }),
-              building.store.more,
+          count={[
+            counted(t("waits", { count: store.pallets }), store.more),
+            ...store.buildings.map(({ name, pallets }) =>
+              t("inBuilding", { count: pallets, building: name }),
             ),
-          )}
-          customers={building.store.customers}
-          href={mapPutAwayPath(undefined, building.id)}
+          ].join(" · ")}
+          customers={store.customers}
+          href={palletStorePath({
+            buildingId: choice.buildingId ?? undefined,
+          })}
         />
-      ))}
-      {rowsOf(({ load }) => load.pallets).map((building) => (
-        <Row
-          key={`load-${building.id}`}
-          icon={Truck}
-          title={t("load")}
-          count={inBuilding(
-            building.load.pallets,
-            building,
-            counted(
-              t("pallets", { count: building.load.pallets }),
-              building.load.more,
-            ),
-          )}
-          late={
-            building.load.late
-              ? t("late", { count: building.load.late })
-              : undefined
-          }
-          customers={building.load.customers}
-          onOpen={() => load(building.id)}
-        />
-      ))}
+      ) : null}
+      <Row
+        icon={Truck}
+        title={t("load")}
+        count={counted(t("pallets", { count: load.pallets }), load.more)}
+        late={load.late ? t("late", { count: load.late }) : undefined}
+        customers={load.customers}
+        href={ROUTES.palletLoading}
+      />
     </RowList>
   );
 }
@@ -126,17 +83,18 @@ function Row({
   count,
   late,
   customers,
-  ...opens
+  href,
 }: {
   readonly icon: LucideIcon;
   readonly title: string;
   readonly count: string;
   readonly late?: string | undefined;
   readonly customers: Signs;
-} & ({ readonly href: string } | { readonly onOpen: () => void })) {
+  readonly href: string;
+}) {
   return (
     <ListRow
-      {...opens}
+      href={href}
       className="min-h-18"
       leading={
         <Icon aria-hidden="true" className="size-6 shrink-0 text-link" />
@@ -158,6 +116,7 @@ function Row({
             {customers.map((customer) => (
               <span key={customer.id} title={customer.name}>
                 <CustomerSign customer={customer} size={20} />
+                <span className="sr-only">{customer.name}</span>
               </span>
             ))}
           </span>

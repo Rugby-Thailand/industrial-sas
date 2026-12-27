@@ -22,6 +22,7 @@ import {
 } from "@/lib/convex/stockApi";
 import { LeftScreen } from "./LeftScreen";
 import { countsOf, LoadRow } from "./LoadRows";
+import { takeHanded } from "./handOver";
 import { LoadQuestion } from "./LoadQuestion";
 import { PackHeader } from "./PackHeader";
 import { Stop } from "./Stop";
@@ -187,9 +188,22 @@ function Filling({
   const [stopped] = page.stopped;
   /** The stopped pallet that somebody tried to take off here. */
   const [tried, setTried] = useState<string>();
+  // What "Put it on the truck" on the floor's start page could not finish: it
+  // is put here, so that the question or the stop is asked here.
+  useEffect(() => {
+    if (!mayLoad) return;
+    const handed = takeHanded(warehouseId);
+    if (!handed || stopped) return;
+    const { palletId, scanned } = handed;
+    tap(palletId, performance.now(), {
+      do: "put",
+      palletIds: [palletId],
+      ...(scanned === undefined ? {} : { scanned }),
+    });
+  });
   useScannerKeys((code) => {
     // Nothing goes on before the stopped pallet is off.
-    if (mayLoad && !stopped) scan(code);
+    if (mayLoad && page.scan !== "off" && !stopped) scan(code);
   });
 
   // Shown at once; the server's answer puts it right.
@@ -214,8 +228,10 @@ function Filling({
     if (over) close();
   });
   const onIt = [...pallets.values()].filter(({ state }) => state === "on");
-  const { scanLabels } = page;
-  const toScan = scanLabels ? onIt.filter(({ scanned }) => !scanned).length : 0;
+  // "off": nothing here scans, and nothing asks for it.
+  const scans = page.scan !== "off";
+  const mustScan = page.scan === "must";
+  const toScan = mustScan ? onIt.filter(({ scanned }) => !scanned).length : 0;
   const filling = page.load?.status === "LOADING" || onIt.length > 0;
 
   const leave = (at: number) => {
@@ -305,7 +321,7 @@ function Filling({
           key={row.key}
           row={row}
           mayLoad={mayLoad && stage === null}
-          scans={scanLabels}
+          scans={mustScan}
           onRow={(at) => {
             const { free } = countsOf(row);
             tap(
@@ -340,13 +356,13 @@ function Filling({
   return (
     <>
       {camera}
-      <PackHeader title={t("title")} meta={t(scanLabels ? "scan" : "tap")}>
+      <PackHeader title={t("title")} meta={t(mustScan ? "scan" : "tap")}>
         {filling ? (
           <IconButton label={t("otherTrucks")} onClick={onOther}>
             <Truck aria-hidden="true" />
           </IconButton>
         ) : null}
-        {mayLoad ? (
+        {mayLoad && scans ? (
           <IconButton label={t("camera")} onClick={() => setScanning(true)}>
             <ScanIcon aria-hidden="true" />
           </IconButton>
@@ -365,7 +381,7 @@ function Filling({
       ) : null}
       {rows.length || page.more ? null : <EmptyState title={t("nothing")} />}
       {page.more ? <p className="text-sm text-muted">{t("more")}</p> : null}
-      {mayLoad ? (
+      {mayLoad && scans ? (
         <div className="max-w-72 pb-3">
           <ScanField
             label={t("number")}
@@ -381,7 +397,7 @@ function Filling({
             stage={stage}
             rows={rows}
             pallets={pallets}
-            scans={scanLabels}
+            scans={mustScan}
             loading={loading}
           />
         ) : (
@@ -401,7 +417,7 @@ function Filling({
                   <Truck aria-hidden="true" className="size-5" />
                 )}
                 {onIt.length === 0
-                  ? t(scanLabels ? "noScan" : "none")
+                  ? t(mustScan ? "noScan" : "none")
                   : toScan
                     ? t("toScan", { count: toScan })
                     : t("leaves", { count: onIt.length })}

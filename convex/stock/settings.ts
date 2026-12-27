@@ -17,6 +17,7 @@ import {
   dashboardSettingProblem,
   sameDashboardSettings,
 } from "../model/dashboard/settings";
+import { changedRules, type ChosenFlow } from "../model/stock/flow";
 import {
   DEFAULT_STOCK_SETTINGS,
   STOCK_SETTING_FIELDS,
@@ -135,6 +136,8 @@ export const save = mutationWithOrg({
       overReceivePercent: v.optional(v.number()),
       fullPercent: v.optional(v.number()),
       oldDays: v.optional(v.number()),
+      /** Only the steps that change; the others stay as they are. */
+      flow: fields.flow,
     }),
   },
   returns: v.any(),
@@ -161,7 +164,7 @@ export const save = mutationWithOrg({
           args.expectedVersion !== versionOf(own, row)
         )
           return refused("SETTINGS_CHANGED_MEANWHILE");
-        const { fullPercent, oldDays, ...set } = args.set;
+        const { fullPercent, oldDays, flow, ...set } = args.set;
         const before: StockSettingsValues = own ?? DEFAULT_STOCK_SETTINGS;
         const next = Object.fromEntries(
           STOCK_SETTING_FIELDS.map((field) => [
@@ -169,9 +172,20 @@ export const save = mutationWithOrg({
             set[field] ?? before[field],
           ]),
         ) as unknown as StockSettingsValues;
-        const changed = STOCK_SETTING_FIELDS.filter(
-          (field) => next[field] !== before[field],
-        ).length;
+        const steps = changedRules(own, flow ?? {});
+        // What was not changed stays unsaved, and keeps following its default.
+        const nextFlow: { flow?: ChosenFlow } = steps.length
+          ? {
+              flow: {
+                ...own?.flow,
+                ...Object.fromEntries(steps.map((id) => [id, flow![id]])),
+              },
+            }
+          : {};
+        const changed =
+          steps.length +
+          STOCK_SETTING_FIELDS.filter((field) => next[field] !== before[field])
+            .length;
         const problem = rangeProblem(next);
         if (problem) return problem;
 
@@ -199,11 +213,13 @@ export const save = mutationWithOrg({
           (await ctx.tenantDb.insert("stockSettings", {
             warehouseId,
             ...next,
+            ...nextFlow,
             ...created(ctx),
           }));
         if (own && changed)
           await ctx.tenantDb.patch("stockSettings", own._id, {
             ...next,
+            ...nextFlow,
             ...stamp(ctx),
           });
         return {

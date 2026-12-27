@@ -788,6 +788,7 @@
   "stock/shipments:send": "public",
   "stock/shipments:sent": "public",
   "stock/shipments:tick": "public",
+  "stock/storing:spotFor": "public",
   "stock/summary:mine": "public",
   "stock/summary:preview": "public",
   "stock/summary:subscribe": "public",

@@ -19,6 +19,8 @@ import {
 } from "./intent";
 
 const PAGE_HELP: Readonly<Record<(typeof PAGE_KEYS)[number], string>> = {
+  "planner.palletFloor":
+    "floor work on pallets: scan a pallet, pack, store, load a truck",
   "planner.storageMap":
     "warehouse map: buildings, floors, spots, moving pallets, shipments, deliveries and stock counts",
   "planner.finishedGoods": "finished-goods products, batches and pallets",

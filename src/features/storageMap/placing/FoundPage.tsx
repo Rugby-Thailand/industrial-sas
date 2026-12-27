@@ -56,7 +56,7 @@ function Found({
   if (!here && !found.busy && !asks) return <GonePallet />;
 
   const { chosen, scanned } = choice;
-  const scan = board.rules.scanLabels;
+  const scan = board.rules.flow.label === "must";
   const measured = pallet.h !== null;
   const put = () => {
     if (!chosen || (scan && !scanned)) return;

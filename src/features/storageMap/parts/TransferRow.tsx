@@ -51,7 +51,7 @@ export function TransferRow({ transfer }: { readonly transfer: Transfer }) {
             pending={task.busy}
             aria-label={t("allArrived", about)}
             onClick={() => {
-              if (board.rules.scanLabels) look();
+              if (board.rules.flow.label === "must") look();
               else
                 task.act(
                   {

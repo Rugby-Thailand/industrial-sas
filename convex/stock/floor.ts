@@ -10,26 +10,25 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import type { IsoDate } from "../model/hr/calendar";
 import { toMakeOf } from "../model/stock/packJobs";
-import { waitingPallets } from "./board";
 import { seenBy } from "./floorScan";
-import { palletState } from "./handlingPages";
 import { MAX_OPEN } from "./jobs";
 import { signedCustomerReader } from "./jobsReading";
-import { jobsHere, palletsOfJobs } from "./loadsReading";
 import { ownerReader } from "./loadsShared";
 import { todayArg, todayOf } from "./productsShared";
+import { stockRules } from "./rules";
 import { ofWarehouse, warehouseArgs } from "./shared";
 
 type Job = Doc<"stockPackJobs">;
-type Placement = Doc<"finishedGoodsPlacements">;
+type Pallet = Doc<"finishedGoodsPallets">;
+type Building = Doc<"storageBuildings">;
 
 const MAX_BUILDINGS = 50;
-/** More than this many wait for a place only in a warehouse that is stuck. */
+/** As many as the store page counts before it says "or more". */
 const MAX_WAITING = 500;
 /** Stickers shown on one row. */
 const MAX_SIGNS = 3;
-/** Pallets looked at for the stickers of a row. */
-const MAX_SIGNED = 40;
+/** Waiting pallets looked at for the stickers of the Store row. */
+const MAX_SIGNED = 6;
 
 /** The first different customers, in the order given. */
 async function signsOf(
@@ -40,10 +39,15 @@ async function signsOf(
   return Promise.all([...new Set(ids)].slice(0, MAX_SIGNS).map(customer));
 }
 
-/** Jobs that still need pallets: the list of the packing page. */
-async function toPack(
+/**
+ * Pack and Load, from the open jobs alone: each job knows how many pieces are
+ * still to make and how many of its pallets are here. The loading page lists
+ * those pallets. It leaves out one that is on its way to another building.
+ */
+async function ofJobs(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
+  today: IsoDate,
 ) {
   const { rows, truncated } = await ctx.tenantDb
     .byIndex<Job>("stockPackJobs", "by_orgId_warehouseId_status_deliveryOn", [
@@ -51,133 +55,101 @@ async function toPack(
       { field: "status", value: "OPEN" },
     ])
     .upTo(MAX_OPEN);
-  const jobs = rows.filter((job) => toMakeOf(job) > 0);
-  return {
-    jobs: jobs.length,
-    more: truncated,
-    customers: await signsOf(
-      ctx,
-      jobs.map(({ customerId }) => customerId),
+  const toMake = rows.filter((job) => toMakeOf(job) > 0);
+  const here = rows.filter(({ palletsHere }) => palletsHere > 0);
+  const sum = (jobs: readonly Job[]) =>
+    jobs.reduce((total, { palletsHere }) => total + palletsHere, 0);
+  const [packSigns, loadSigns] = await Promise.all(
+    [toMake, here].map((jobs) =>
+      signsOf(
+        ctx,
+        jobs.map(({ customerId }) => customerId),
+      ),
     ),
+  );
+  return {
+    pack: { jobs: toMake.length, more: truncated, customers: packSigns! },
+    load: {
+      pallets: sum(here),
+      late: sum(here.filter(({ deliveryOn }) => deliveryOn < today)),
+      more: truncated,
+      customers: loadSigns!,
+    },
   };
 }
 
 /**
- * Pallets that have a place kept for them and are not on it yet, in each
- * building. The storage map lists them with what is to be put away.
+ * What the store page counts as waiting: not stored, not on a truck and not on
+ * hold. A pallet that does not say where it waits counts in the first building.
  */
-async function keptFor(
-  ctx: TenantFunctionContext,
-  warehouseId: Id<"warehouses">,
-) {
-  const { rows, truncated } = await ctx.tenantDb
-    .byIndex<Doc<"finishedGoodsPallets">>(
-      "finishedGoodsPallets",
-      "by_orgId_warehouseId_waiting",
-      [
-        { field: "warehouseId", value: warehouseId },
-        { field: "retiredAt", value: undefined, missing: true },
-        { field: "status", value: "RESERVED" },
-        { field: "transferId", value: undefined, missing: true },
-      ],
-    )
-    .upTo(MAX_WAITING);
-  const kept = await Promise.all(
-    rows.map(async (pallet) => {
-      const placement = pallet.placementId
-        ? await ctx.tenantDb.get<Placement>(
-            "finishedGoodsPlacements",
-            pallet.placementId,
-          )
-        : null;
-      return placement ? [{ buildingId: placement.buildingId, pallet }] : [];
-    }),
-  );
-  return { kept: kept.flat(), more: truncated };
-}
-
-/** What is not stored yet in a building: the list of the storage map. */
 async function toStore(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
-  buildingId: Id<"storageBuildings">,
-  reserved: Awaited<ReturnType<typeof keptFor>>,
 ) {
-  const { waiting, truncated } = await waitingPallets(
-    ctx,
-    warehouseId,
-    buildingId,
-    MAX_WAITING,
-  );
-  const here = [
-    ...waiting,
-    ...reserved.kept
-      .filter((item) => item.buildingId === buildingId)
-      .map(({ pallet }) => pallet),
-  ];
+  const [buildings, groups] = await Promise.all([
+    ctx.tenantDb
+      .byIndex<Building>(
+        "storageBuildings",
+        "by_orgId_warehouseId_status_code",
+        [
+          { field: "warehouseId", value: warehouseId },
+          { field: "status", value: "ACTIVE" },
+        ],
+      )
+      .take(MAX_BUILDINGS),
+    Promise.all(
+      (["AWAITING_MEASUREMENT", "AWAITING_PLACEMENT"] as const).map((status) =>
+        ctx.tenantDb
+          .byIndex<Pallet>(
+            "finishedGoodsPallets",
+            "by_orgId_warehouseId_waiting",
+            [
+              { field: "warehouseId", value: warehouseId },
+              { field: "retiredAt", value: undefined, missing: true },
+              { field: "status", value: status },
+              { field: "transferId", value: undefined, missing: true },
+            ],
+          )
+          .upTo(MAX_WAITING),
+      ),
+    ),
+  ]);
+  const known = new Set<string>(buildings.map(({ _id }) => _id));
+  const inBuilding = new Map<string, number>();
+  const waiting = groups
+    .flatMap(({ rows }) => rows)
+    .filter((pallet) => {
+      if (pallet.shipmentId || pallet.holdReason !== undefined) return false;
+      const id = pallet.waitingBuildingId ?? buildings[0]?._id;
+      if (!id || !known.has(id)) return false;
+      inBuilding.set(id, (inBuilding.get(id) ?? 0) + 1);
+      return true;
+    });
   const owner = ownerReader(ctx);
-  const owners = await Promise.all(here.slice(0, MAX_SIGNED).map(owner));
+  const owners = await Promise.all(waiting.slice(0, MAX_SIGNED).map(owner));
   return {
-    pallets: here.length,
-    more: truncated || reserved.more,
+    pallets: Math.min(waiting.length, MAX_WAITING - 1),
+    more:
+      groups.some(({ truncated }) => truncated) ||
+      waiting.length >= MAX_WAITING,
     customers: await signsOf(
       ctx,
       owners.flatMap((one) => (one ? [one.job.customerId] : [])),
     ),
+    /** Only where pallets wait in more than one building. */
+    buildings:
+      inBuilding.size > 1
+        ? buildings.flatMap(({ _id, name }) => {
+            const pallets = inBuilding.get(_id);
+            return pallets ? [{ name, pallets }] : [];
+          })
+        : [],
   };
 }
 
 /**
- * What the loading page lists in each building: the pallets of open jobs that
- * are in it (`loadScreen`), read once for all buildings.
- */
-async function toLoad(
-  ctx: TenantFunctionContext,
-  warehouseId: Id<"warehouses">,
-  today: IsoDate,
-) {
-  const here = await jobsHere(ctx, warehouseId);
-  const { pallets, more } = await palletsOfJobs(ctx, here.jobs);
-  const listed = await Promise.all(
-    pallets.map(async ({ pallet, owner }) => {
-      const state = palletState(pallet);
-      if (!["stored", "waiting", "reserved"].includes(state)) return [];
-      const placement =
-        state === "stored" && pallet.placementId
-          ? await ctx.tenantDb.get<Placement>(
-              "finishedGoodsPlacements",
-              pallet.placementId,
-            )
-          : null;
-      const buildingId = placement?.buildingId ?? pallet.waitingBuildingId;
-      return buildingId ? [{ buildingId, job: owner.job }] : [];
-    }),
-  );
-  return { listed: listed.flat(), more: here.truncated || more, today };
-}
-
-async function loadOfBuilding(
-  ctx: TenantFunctionContext,
-  { listed, more, today }: Awaited<ReturnType<typeof toLoad>>,
-  buildingId: Id<"storageBuildings">,
-) {
-  const own = listed
-    .filter((item) => item.buildingId === buildingId)
-    .sort((a, b) => a.job.deliveryOn.localeCompare(b.job.deliveryOn));
-  return {
-    pallets: own.length,
-    late: own.filter(({ job }) => job.deliveryOn < today).length,
-    more,
-    customers: await signsOf(
-      ctx,
-      own.map(({ job }) => job.customerId),
-    ),
-  };
-}
-
-/**
- * The counts of the three rows. Each one is the length of the list behind it.
- * A rule that switches a step off (step 8) takes its row out here.
+ * The counts of the three rows, for the whole warehouse. Store is null where
+ * the business switched storing off.
  */
 export const today = queryWithOrg({
   args: { ...warehouseArgs, ...todayArg },
@@ -187,33 +159,12 @@ export const today = queryWithOrg({
   warehouseId: ofWarehouse,
   handler: async (ctx, args) => {
     const { warehouseId } = args;
-    const buildings = await ctx.tenantDb
-      .byIndex<Doc<"storageBuildings">>(
-        "storageBuildings",
-        "by_orgId_warehouseId_status_code",
-        [
-          { field: "warehouseId", value: warehouseId },
-          { field: "status", value: "ACTIVE" },
-        ],
-      )
-      .take(MAX_BUILDINGS);
-    const [pack, loads, reserved] = await Promise.all([
-      toPack(ctx, warehouseId),
-      toLoad(ctx, warehouseId, todayOf(ctx, args)),
-      keptFor(ctx, warehouseId),
+    const { flow } = await stockRules(ctx, warehouseId);
+    const [{ pack, load }, store] = await Promise.all([
+      ofJobs(ctx, warehouseId, todayOf(ctx, args)),
+      flow.store === "off" ? null : toStore(ctx, warehouseId),
     ]);
-    return {
-      pack,
-      buildings: await Promise.all(
-        buildings.map(async ({ _id, name }) => {
-          const [store, load] = await Promise.all([
-            toStore(ctx, warehouseId, _id, reserved),
-            loadOfBuilding(ctx, loads, _id),
-          ]);
-          return { id: _id, name, store, load };
-        }),
-      ),
-    };
+    return { pack, store, load };
   },
 });
 

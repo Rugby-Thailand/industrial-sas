@@ -25,8 +25,11 @@ export const mapSpotPath = (buildingId: string, locationId: string) =>
  * Without a building the map opens the one that was open last. `warehouseId`
  * is for links between warehouses: the map opens that one.
  */
-export const mapPalletPath = (palletId: string, warehouseId?: string) =>
-  mapPath({ at: "pallet", id: palletId, warehouseId });
+export const mapPalletPath = (
+  palletId: string,
+  warehouseId?: string,
+  buildingId?: string,
+) => mapPath({ building: buildingId, at: "pallet", id: palletId, warehouseId });
 
 export const mapProductPath = (productId: string, warehouseId?: string) =>
   mapPath({ at: "product", id: productId, warehouseId });
@@ -49,10 +52,26 @@ export const palletPackingPath = (jobId: string) =>
 /** Packing, with the list of jobs even when this device packed one before. */
 export const palletPackListPath = () => `${ROUTES.palletPacking}?pick=1`;
 
-/** Loading, and the pallet with this number goes on as if it were scanned. */
-export const palletLoadScanPath = (code: string) =>
-  `${ROUTES.palletLoading}?${new URLSearchParams({ scan: code })}`;
-
 /** Loading a truck; with an id the one that is being filled, or that left. */
 export const palletLoadPath = (truckId: string) =>
   `${ROUTES.palletLoading}?${new URLSearchParams({ truck: truckId })}`;
+
+/**
+ * Storing with a phone. With a pallet it opens on that pallet, and with a spot
+ * (its `locations` id or its code) that spot is the one offered.
+ */
+export const palletStorePath = (
+  target: {
+    readonly palletId?: string | undefined;
+    readonly spot?: string | undefined;
+    /** Without a pallet: whose waiting pallets come first. */
+    readonly buildingId?: string | undefined;
+  } = {},
+) => {
+  const query = new URLSearchParams();
+  if (target.palletId) query.set("pallet", target.palletId);
+  if (target.spot) query.set("spot", target.spot);
+  if (target.buildingId) query.set("building", target.buildingId);
+  const text = query.toString();
+  return `${ROUTES.storageMap}/store${text ? `?${text}` : ""}`;
+};

@@ -66,7 +66,7 @@ export function PutPage({ start }: { readonly start?: string | undefined }) {
   const pallets = useMemo(() => all.slice(0, count), [all, count]);
   const choice = usePlaceChoice({ board, pallets, start });
   const { chosen, fits, scanned } = choice;
-  const scan = board.rules.scanLabels;
+  const scan = board.rules.flow.label === "must";
   const unmeasured = waiting.length - all.length;
 
   function put(how: "PLACE" | "RESERVE") {
@@ -196,7 +196,7 @@ export function MovePage({ start }: { readonly start?: string | undefined }) {
   const pallets = useMemo(() => going.map(({ pallet }) => pallet), [going]);
   const choice = usePlaceChoice({ board, pallets, start });
   const { chosen, fits, scanned } = choice;
-  const scan = board.rules.scanLabels;
+  const scan = board.rules.flow.label === "must";
   const change = all.length > 0 && all.every(({ seat }) => seat.move);
 
   const taken = new Set(pallets.map((pallet) => pallet.id));

@@ -9,6 +9,7 @@ import * as jobs from "./jobs";
 import * as loads from "./loads";
 import * as moves from "./moves";
 import * as packing from "./packing";
+import * as storing from "./storing";
 import * as placeSettings from "./placeSettings";
 import * as problems from "./problems";
 import * as products from "./products";
@@ -27,6 +28,7 @@ export const stockFunctions = {
   loads,
   moves,
   packing,
+  storing,
   placeSettings,
   problems,
   products,

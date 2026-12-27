@@ -9,6 +9,7 @@ import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
 import type { DialogCompletionHandle } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/IconButton";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { ErrorNotice } from "@/components/ui/Notice";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -19,9 +20,10 @@ import { useRouter } from "@/i18n/navigation";
 import { useConvex } from "@/lib/convex/react";
 import { useQueryParams } from "@/lib/deepLink";
 import { floorRefs, type FloorSeen } from "@/lib/convex/stockApi";
+import { updateBrowserQuery } from "@/lib/browser/history";
 import { ROUTES } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
-import { mapPalletPath, palletLoadPath } from "@/lib/storageMapPaths";
+import { palletLoadPath, palletStorePath } from "@/lib/storageMapPaths";
 import { FloorRows } from "./FloorRows";
 import { FloorAnswer } from "./FloorAnswer";
 import { loadMemory } from "./loadMemory";
@@ -34,6 +36,14 @@ export function FloorScreen() {
   const { readiness, selectedWarehouseId } = useWorkspace();
   const ready =
     readiness.kind === "READY_TO_QUERY" && selectedWarehouseId !== undefined;
+  // An answer is about one warehouse: another one starts on the start page.
+  const shown = useRef(selectedWarehouseId);
+  useEffect(() => {
+    if (selectedWarehouseId === undefined) return;
+    if (shown.current && shown.current !== selectedWarehouseId)
+      updateBrowserQuery((query) => query.delete("seen"), { mode: "replace" });
+    shown.current = selectedWarehouseId;
+  }, [selectedWarehouseId]);
   return (
     <PageContainer size="compact">
       {ready ? null : <FloorHeader title={t("title")} />}
@@ -59,7 +69,9 @@ function FloorHeader({
   return (
     <PageHeader compact title={title} backFallbackHref={back ?? null}>
       {children}
+      {/* A wider screen has its switch at the top. */}
       <IconButton
+        className="sm:hidden"
         label={t("language")}
         pending={language.isPending}
         onClick={language.choose}
@@ -70,13 +82,17 @@ function FloorHeader({
   );
 }
 
+/** Longer than any code of ours: the rest is cut from the address. */
+const MAX_SHOWN = 80;
+
 /** Where a fresh scan goes at once; anything else is shown here. */
 function straightTo(seen: FloorSeen, building: string | null) {
   if (seen.kind !== "pallet") return null;
   // One of another building than the device works in: say where it is first.
   if (building !== null && seen.building && seen.building.id !== building)
     return null;
-  if (seen.next === "store") return mapPalletPath(seen.id);
+  if (seen.next === "store" && seen.storing)
+    return palletStorePath({ palletId: seen.id });
   if (seen.next === "truck") return palletLoadPath(seen.truck.id);
   return null;
 }
@@ -93,6 +109,8 @@ function Floor({ warehouseId }: { readonly warehouseId: string }) {
   const [camera, setCamera] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** The code that was read or typed here, not only linked. */
+  const [read, setRead] = useState<string>();
   const dialog = useRef<DialogCompletionHandle>(null);
   // Only the newest scan counts, and none after the page is left.
   const latest = useRef(0);
@@ -114,7 +132,11 @@ function Floor({ warehouseId }: { readonly warehouseId: string }) {
       const answer = await convex
         .query(floorRefs.seen, { warehouseId, code: one })
         .catch(() => null);
-      if (!answer?.ok) break;
+      // Without an answer nobody knows whether there is such a pallet.
+      if (!answer?.ok) {
+        found = null;
+        break;
+      }
       const unknown = answer.value.kind === "unknown";
       // Said as it was read, unless the other spelling knows it.
       if (!found || !unknown) found = { code: one, seen: answer.value };
@@ -125,17 +147,16 @@ function Floor({ warehouseId }: { readonly warehouseId: string }) {
     if (!found) return setFailed(true);
     const to = straightTo(found.seen, choice.buildingId);
     if (to) return guardedNavigate(() => router.push(to));
+    const shown = found.code.slice(0, MAX_SHOWN);
+    setRead(shown);
     // A second answer takes the place of the first, so Back leaves both.
-    setCode(found.code, code === null);
+    setCode(shown, code === null);
   }
   useScannerKeys((read) => void scan(read));
 
+  // To type a number. The camera has its own button.
   const field = (
-    <ScanField
-      label={t("number")}
-      hint={t("camera")}
-      onCode={(read) => void scan(read)}
-    />
+    <ScanField label={t("number")} onCode={(text) => void scan(text)} />
   );
   return (
     <>
@@ -144,7 +165,11 @@ function Floor({ warehouseId }: { readonly warehouseId: string }) {
         {...(code === null ? {} : { back: ROUTES.palletFloor })}
       >
         {code === null ? null : (
-          <IconButton label={t("again")} onClick={() => setCamera(true)}>
+          <IconButton
+            label={t("again")}
+            pending={busy}
+            onClick={() => setCamera(true)}
+          >
             <ScanIcon aria-hidden="true" />
           </IconButton>
         )}
@@ -175,12 +200,22 @@ function Floor({ warehouseId }: { readonly warehouseId: string }) {
           <div className="max-w-72">{field}</div>
         </>
       ) : (
-        <FloorAnswer
-          key={code}
-          warehouseId={warehouseId}
-          code={code}
-          field={field}
-        />
+        <>
+          {busy ? (
+            <LedgerPanelStatus
+              state={{ kind: "LOADING" }}
+              label={t("loading")}
+            />
+          ) : null}
+          <FloorAnswer
+            key={code}
+            warehouseId={warehouseId}
+            code={code}
+            scanned={read === code}
+            field={field}
+            onPick={(picked) => void scan(picked)}
+          />
+        </>
       )}
     </>
   );

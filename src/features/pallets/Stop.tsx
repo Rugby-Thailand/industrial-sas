@@ -2,7 +2,7 @@
 
 import { OctagonX } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Sign } from "@/components/signs/Sign";
 import { Spinner } from "@/components/ui/spinner";
 import { useStockTexts } from "@/features/storageKit";
@@ -30,6 +30,8 @@ export function Stop({
   busy = false,
   problem,
   by,
+  action,
+  more,
   onPutBack,
 }: {
   readonly pallet: Stopped;
@@ -40,6 +42,10 @@ export function Stop({
   readonly problem?: string | undefined;
   /** Who stopped it, and when, where that is known. */
   readonly by?: string | undefined;
+  /** The button's words where it does not take the pallet off. */
+  readonly action?: string | undefined;
+  /** A second way on, under the button. */
+  readonly more?: ReactNode;
   /** Left out for somebody who may not load. */
   readonly onPutBack?: ((at: number) => void) | undefined;
 }) {
@@ -104,9 +110,10 @@ export function Stop({
           className="mt-4 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg bg-sign-16-contrast px-7 text-base font-semibold text-sign-16 focus-ring"
         >
           {busy ? <Spinner aria-hidden="true" /> : null}
-          {t("stop.putBack")}
+          {action ?? t("stop.putBack")}
         </button>
       ) : null}
+      {more}
     </div>
   );
 }
