@@ -28,6 +28,8 @@ import { createConnectionDiagnostics } from "@/lib/observability/connectionDiagn
 import { nullObservabilityPort } from "@/lib/observability/port";
 import { guardedNavigate } from "@/lib/navigationGuard";
 
+import { useStillPage } from "./useStillPage";
+
 /** A first connection may take a while; a dropped one usually returns fast. */
 export const FIRST_CONNECTION_GRACE_MS = 8_000;
 export const RECONNECTION_GRACE_MS = 4_000;
@@ -210,26 +212,6 @@ export interface ShellNotice {
   readonly title: string;
   readonly hint?: string | undefined;
   readonly action?: ReactNode;
-}
-
-/**
- * The strip takes room above the page as it comes and gives it back as it
- * goes. The page is scrolled by as much, so that what somebody is about to tap
- * stays under the finger, as far as the page can be scrolled.
- */
-function useStillPage(pageId: string | undefined, shown: boolean) {
-  const strip = useRef<HTMLDivElement>(null);
-  const before = useRef(0);
-  useLayoutEffect(() => {
-    const box = strip.current;
-    const page = pageId === undefined ? null : document.getElementById(pageId);
-    // Its margins are part of what it takes.
-    const now = shown && box ? box.offsetHeight : 0;
-    const moved = now - before.current;
-    before.current = now;
-    if (page && moved) page.scrollTop += moved;
-  }, [pageId, shown]);
-  return strip;
 }
 
 /**
