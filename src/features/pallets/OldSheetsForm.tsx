@@ -393,7 +393,7 @@ export function OldSheetsForm({
               : null
           }
         />
-        <p className="mb-2 text-center text-base">
+        <p className="mb-2 text-center text-base text-balance">
           {t("oneLine", { count: sheets.length })}
         </p>
         <Button
