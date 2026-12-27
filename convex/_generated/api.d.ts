@@ -111,6 +111,7 @@ import type * as finishedGoods_batches from "../finishedGoods/batches.js";
 import type * as finishedGoods_catalogue from "../finishedGoods/catalogue.js";
 import type * as finishedGoods_catalogueFilters from "../finishedGoods/catalogueFilters.js";
 import type * as finishedGoods_commands from "../finishedGoods/commands.js";
+import type * as finishedGoods_dailyHistorySchema from "../finishedGoods/dailyHistorySchema.js";
 import type * as finishedGoods_dailyHistorySweep from "../finishedGoods/dailyHistorySweep.js";
 import type * as finishedGoods_index from "../finishedGoods/index.js";
 import type * as finishedGoods_jobRequirements from "../finishedGoods/jobRequirements.js";
@@ -725,6 +726,7 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/catalogue": typeof finishedGoods_catalogue;
   "finishedGoods/catalogueFilters": typeof finishedGoods_catalogueFilters;
   "finishedGoods/commands": typeof finishedGoods_commands;
+  "finishedGoods/dailyHistorySchema": typeof finishedGoods_dailyHistorySchema;
   "finishedGoods/dailyHistorySweep": typeof finishedGoods_dailyHistorySweep;
   "finishedGoods/index": typeof finishedGoods_index;
   "finishedGoods/jobRequirements": typeof finishedGoods_jobRequirements;
