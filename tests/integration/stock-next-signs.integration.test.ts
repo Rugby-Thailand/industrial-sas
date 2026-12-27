@@ -1,5 +1,5 @@
 /** A pallet carries the sign of its next machine until that is done. */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { presetChoice } from "../../convex/model/stock/flow";
 import * as dayChecks from "../../convex/stock/dayChecks";
@@ -242,6 +242,8 @@ describe("the parts of a pallet", () => {
 });
 
 describe("the rest of the floor", () => {
+  afterEach(() => void vi.useRealTimers());
+
   it("says on a scan that the pallet goes to its machine first", async () => {
     const { pack, row, machine, read } = await signWorld();
     const id = await pack("CUT");
@@ -255,10 +257,10 @@ describe("the rest of the floor", () => {
   });
 
   it("does not let the evening question send it", async () => {
-    const at = await signWorld();
-    const { pack, ask, read, rule, buildingId } = at;
-    // The question comes from early in the morning.
-    await ask(dayChecks.saveSettings, { set: { hour: 12 } });
+    // It is asked from 17:00, whatever time these tests run.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-28T18:00:00+07:00"));
+    const { pack, read, rule, buildingId } = await signWorld();
     const id = await pack("CUT");
     const question = () =>
       read<{ customers: { palletIds: string[]; blocked: unknown[] }[] }>(
