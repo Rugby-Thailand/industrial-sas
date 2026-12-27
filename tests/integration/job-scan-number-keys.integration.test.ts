@@ -56,7 +56,7 @@ async function setup() {
       requestId: `job-${++requests}`,
       number,
       customerId,
-      productId,
+      productId: productId!,
       ordered: 2310,
       perPallet: 1000,
       deliveryOn,

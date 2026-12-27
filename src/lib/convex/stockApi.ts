@@ -108,6 +108,8 @@ export const packJobRefs = {
   create: typedClientRef(api.stock.jobs.create),
   change: typedClientRef(api.stock.jobs.change),
   finish: typedClientRef(api.stock.jobs.finish),
+  sheetMatch: typedClientRef(api.stock.jobs.sheetMatch),
+  addFromPhoto: typedClientRef(api.stock.jobs.addFromPhoto),
 };
 export type PackJob = RefValue<typeof packJobRefs.list>["items"][number];
 export type PackJobPage = NonNullable<RefValue<typeof packJobRefs.get>>;

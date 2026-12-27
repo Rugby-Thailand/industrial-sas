@@ -36,11 +36,17 @@ export const sameDraft = (a: JobDraft, b: JobDraft) =>
 export type FilledJob = {
   readonly [Field in keyof JobDraft]: NonNullable<JobDraft[Field]>;
 };
-/** The first field that is still empty, or the whole job. */
+/**
+ * The first field that is still empty, or the whole job. A job from a photo
+ * may leave its product to the office.
+ */
 export function filled(
   draft: JobDraft,
+  productMayWait = false,
 ): { readonly missing: keyof JobDraft } | { readonly job: FilledJob } {
-  for (const field of Object.keys(draft) as (keyof JobDraft)[])
+  for (const field of Object.keys(draft) as (keyof JobDraft)[]) {
+    if (field === "productId" && productMayWait) continue;
     if (draft[field] === null || draft[field] === "") return { missing: field };
+  }
   return { job: { ...draft, number: draft.number.trim() } as FilledJob };
 }
