@@ -15,7 +15,7 @@ export function LoadQuestion({
   stage,
   rows,
   pallets,
-  loading: { ask, answer },
+  loading: { ready, ask, answer },
 }: {
   readonly stage: Question;
   readonly rows: LoadPage["rows"];
@@ -25,7 +25,7 @@ export function LoadQuestion({
   const t = useTranslations("PalletsFloor.load");
   const format = useFormatter();
   const { full } = useDayWords();
-  const shared = { busy: false, onBack: () => answer() };
+  const shared = { busy: !ready, onBack: () => answer() };
   if (stage.ask === "pallet") {
     const pallet = pallets.get(stage.palletId);
     if (!pallet) return null;

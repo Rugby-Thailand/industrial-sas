@@ -104,7 +104,17 @@ A job (a factory order, `FO…`) is on paper sheets or on pallets, never both. `
 - A sheet has a `numberKey` as well: `withReadText` (`convex/finishedGoods/jobScanText.ts`) writes it with every `factoryOrder`, and `sheetsInStock` finds a sheet by it, however the number is written. Sheets from before that get theirs from `finishedGoods/jobScanNumberKeys:fill`, once per deployment. Until it has run, `sheetsInStock` compares the ones without a key itself, up to 2,000 in stock; with more it refuses the job (`JOB_SHEETS_NOT_READY`).
 - `change` and `finish` answer the job's new `rev`. Undo sends that one, so it never takes back what somebody else did since. Once a pallet was made (`lastNo`), the number and the product stay.
 - The commands of `jobs.ts` go through `stockCommand()` for the audit and the request receipt. They change no stock, so they are not in `stockHistory`. `stockPackJobs` and `stockPalletLines` are not in `RECORDED` either: undoing a change of a pallet runs `followJobs` instead of putting old sums back.
-- `src/features/storageKit` has what the map and the pages without a map share: `useStockCommand`, `useProducts`, `usePaged`, `ProductPicker`, `NumberBox` and the plain fields.
+- `src/features/storageKit` has what the map and the pages without a map share: `useStockCommand`, `useProducts`, `usePaged`, `ProductPicker`, `NumberBox`, the scanner (`ScanField`, `useScannerKeys`) and the plain fields.
+
+## Trucks without a plan
+
+At `/storage-map/load` somebody taps a customer or scans pallets, and the truck leaves. Such a truck is a row of `stockShipments` that is `LOADING` and `unplanned`, with no `lines`. The first pallet opens it. It ends as `SENT`, or as `CANCELLED` once nothing is on it. Who a pallet is for is on its job, so a truck that leaves writes one sending (`stockDispatches`) for each customer, and one without a customer for pallets without a job.
+
+- `convex/stock/loads.ts` has the functions: `put`, `takeOff`, `leave`, `takeBack`, and `screen`, `open`, `left` to read. The work is in `loadsWriting.ts` and `loadsReading.ts`.
+- Everything about planned shipments reads `PLANNED` rows only, and `plannedShipment` refuses a truck without a plan (`LOAD_IS_OPEN`). A new reader of `stockShipments` or `stockShipmentPallets` has to know which of the two it means: add it to `tests/integration/stock-loads-readers.integration.test.ts`.
+- A hold takes the booking of a pallet away but leaves its `loadedAt`: it is still on the truck. The truck cannot leave until somebody takes it off or the hold ends, which puts it back on (`stoppedOn` and `backOnTruck` in `shipmentsBooking.ts`).
+- `takeBack` is the undo of the change that sent the truck, on the day it left. After that only the map's own undo takes it back.
+- The page is an ordered list of what somebody tapped or scanned (`src/features/pallets/useLoading.ts`). One thing is done at a time, a question holds up the rest, and the phone shows each tap at once.
 
 ## Architecture scorecard
 

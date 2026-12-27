@@ -183,6 +183,7 @@ function Filling({
         <PackHeader title={t("partTitle")} meta={part.code} />
         <TakePart
           pallet={part}
+          ready={loading.ready}
           onLoad={(pieces) =>
             answer({ do: "put", palletIds: [part.id], pieces })
           }
@@ -198,6 +199,7 @@ function Filling({
           <Stop
             pallet={held.pallet}
             reason={held.reason}
+            ready={loading.ready}
             onPutBack={() => answer()}
           />
         ) : (

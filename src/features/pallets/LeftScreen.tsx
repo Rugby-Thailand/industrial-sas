@@ -12,7 +12,7 @@ import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import { loadRefs, type LeftPage } from "@/lib/convex/stockApi";
 import { mapPalletPath } from "@/lib/storageMapPaths";
-import { CustomerSign } from "./CustomerSign";
+import { CustomerMark } from "./CustomerSign";
 import { PackHeader } from "./PackHeader";
 import { useMoment } from "./useMoment";
 
@@ -112,11 +112,7 @@ function Sending({
   return (
     <ListRow
       {...(palletId === null ? {} : { href: mapPalletPath(palletId) })}
-      leading={
-        <span className="grid size-6 shrink-0 place-items-center">
-          {customer ? <CustomerSign customer={customer} size={24} /> : null}
-        </span>
-      }
+      leading={<CustomerMark customer={customer} />}
       title={customer?.name ?? t("noCustomer")}
       facts={t("pallets", { count: pallets })}
       status={

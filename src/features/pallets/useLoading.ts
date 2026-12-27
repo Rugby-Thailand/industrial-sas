@@ -59,6 +59,11 @@ type Wish =
 
 /** The same thing tapped twice this fast was meant once. */
 const TWICE_MS = 600;
+/** The question that is open, in the address. */
+const ASKED = "asked";
+const AGAIN_MS = 50;
+/** The second of two quick taps must not answer what the first one asked. */
+const SEEN_MS = 400;
 
 /**
  * Everything somebody does at a truck, one after the other: they tap and scan
@@ -114,16 +119,38 @@ export function useLoading({
     ]);
 
   const closed = () => {
-    const next = answer.current;
-    answer.current = [];
-    done(next);
+    const asked = wish;
+    // Back is still under way: a write now would look like unsaved work that
+    // Back leaves behind. It has arrived once this task is over.
+    setTimeout(() => {
+      const next = answer.current;
+      answer.current = [];
+      setWishes((now) => (now[0] === asked ? [...next, ...now.slice(1)] : now));
+    }, 0);
   };
-  const step = useWorkflowStep(
-    "asked",
-    "truck-loading",
-    stage !== null,
-    closed,
-  );
+  const step = useWorkflowStep(ASKED, "truck-loading", stage !== null, closed);
+  /** Back closes a question. The camera is in front of it, so it goes first. */
+  const enter = () => {
+    // It is there already, only this render does not know it yet.
+    if (new URLSearchParams(window.location.search).has(ASKED)) return;
+    step.enter();
+  };
+  useEffect(() => {
+    if (stage === null || step.active) return;
+    // A write that has just ended still leaves the history, and until it has,
+    // no step can be added.
+    const timer = setInterval(() => {
+      if (!camera.current) enter();
+    }, AGAIN_MS);
+    return () => clearInterval(timer);
+  });
+
+  const [seen, setSeen] = useState<Stage | null>(null);
+  useEffect(() => {
+    if (stage === null) return;
+    const timer = setTimeout(() => setSeen(stage), SEEN_MS);
+    return () => clearTimeout(timer);
+  }, [stage]);
 
   /** The pallet a sticker or a typed number names, or what to say instead. */
   async function find(code: string) {
@@ -205,9 +232,8 @@ export function useLoading({
           done([{ do: "put", palletIds: [found.id], scanned: found.code }]);
       });
     else if (now.do === "show")
-      // Back closes a question. The camera is in front of it, so it goes first.
-      if (camera.current) camera.current.complete(step.enter);
-      else step.enter();
+      if (camera.current) camera.current.complete(enter);
+      else enter();
     // Nothing was put on yet, so there is nothing to take off or to send.
     else if (truck.current === null) done();
     else if (now.do === "off")
@@ -240,6 +266,8 @@ export function useLoading({
     camera,
     /** The question that is on the screen. */
     stage,
+    /** Whether it takes an answer already. */
+    ready: stage !== null && seen === stage && step.active,
     said,
     /** True or false for pallets that are being put on or taken off. */
     wanted: new Map(

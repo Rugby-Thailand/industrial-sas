@@ -107,7 +107,7 @@
       "partStays": "เหลือไว้ที่นี่ {pieces} ใช้สติกเกอร์เดิม",
       "partLoad": "ขึ้นรถ {pieces}",
       "half": {
-        "title": "{customer} {on, number} / {all, number}",
+        "title": "{customer} ขึ้นแล้ว {on, number} / {all, number}",
         "ask": "ยังไม่ขึ้นรถ {count, number} พาเลท ข้อไหนถูก",
         "all": "ขึ้นครบ {count, number}",
         "stay": "เหลือไว้ {count, number}"

@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Sign } from "@/components/signs/Sign";
 import type { LoadCustomer, LoadPallet } from "@/lib/convex/stockApi";
 import { cn } from "@/lib/utils";
-import { CustomerSign } from "./CustomerSign";
+import { CustomerMark } from "./CustomerSign";
 import { PalletMini } from "./PalletMini";
 import { useDayWords } from "./useDayWords";
 
@@ -62,15 +62,13 @@ export function LoadRow({
   ].join(" · ");
   const head = (
     <>
-      <span
+      <CustomerMark
+        customer={customer}
         className={cn(
-          "relative grid size-8 shrink-0 place-items-center rounded-full",
-          !customer?.company && "border-2 border-dashed border-muted",
           on > 0 && "outline-[2.5px] outline-offset-2 outline-link",
           elsewhere && "opacity-40",
         )}
       >
-        {customer ? <CustomerSign customer={customer} size={32} /> : null}
         {on > 0 ? (
           <span className="absolute -right-1.5 -bottom-1.5 grid size-4.5 place-items-center rounded-full bg-link text-background">
             {on === all ? (
@@ -80,7 +78,7 @@ export function LoadRow({
             )}
           </span>
         ) : null}
-      </span>
+      </CustomerMark>
       <span className="min-w-0 flex-1">
         <span
           className={cn(

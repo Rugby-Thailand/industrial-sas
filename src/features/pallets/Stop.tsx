@@ -15,11 +15,14 @@ import { CANCELLED_BLOCK } from "../../../convex/model/stock/reasons";
 export function Stop({
   pallet,
   reason,
+  ready = true,
   busy = false,
   onPutBack,
 }: {
   readonly pallet: string;
   readonly reason: string;
+  /** Not yet for a tap that was meant for what was here before. */
+  readonly ready?: boolean;
   readonly busy?: boolean;
   readonly onPutBack: () => void;
 }) {
@@ -53,9 +56,9 @@ export function Stop({
       <p className="text-sm">{t("stop.who")}</p>
       <button
         type="button"
-        disabled={busy}
+        disabled={!ready || busy}
         onClick={onPutBack}
-        className="mt-4 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg bg-sign-16-contrast px-7 text-base font-semibold text-sign-16 focus-ring disabled:opacity-70"
+        className="mt-4 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg bg-sign-16-contrast px-7 text-base font-semibold text-sign-16 focus-ring"
       >
         {busy ? <Spinner aria-hidden="true" /> : null}
         {t("stop.putBack")}

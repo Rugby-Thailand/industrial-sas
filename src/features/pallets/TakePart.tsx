@@ -13,9 +13,11 @@ import { PalletPicture } from "./PalletPicture";
 /** Only so many pieces of a pallet go. The rest stays under its number. */
 export function TakePart({
   pallet: { pieces: now, onPallet, product },
+  ready,
   onLoad,
 }: {
   readonly pallet: LoadPallet;
+  readonly ready: boolean;
   readonly onLoad: (pieces: number) => void;
 }) {
   const t = useTranslations("PalletsFloor.load");
@@ -48,7 +50,7 @@ export function TakePart({
       <StickyActionBar placement="responsive">
         <Button
           className="h-14 w-full text-lg"
-          disabled={!fits}
+          disabled={!fits || !ready}
           onClick={() => {
             if (pieces) onLoad(pieces);
           }}
