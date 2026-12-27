@@ -2,34 +2,31 @@
 
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
-import { CountBadge } from "@/components/ui/CountBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
 import { RowList } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { TabList, tabPanelProps } from "@/components/ui/Tabs";
 import { valueOf } from "@/features/storageKit";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
-import { cn } from "@/lib/utils";
 import { ClosedJobs } from "./ClosedJobs";
 import { BlocksLegend } from "./JobBlocks";
-import { ALL, jobDays, LATE, tabOf, type JobDay } from "./jobDays";
+import { jobDays } from "./jobDays";
 import { JobFormDialog } from "./JobForm";
+import { JobsByDay } from "./JobsByDay";
 import { JobRow } from "./JobRow";
 import { OpenJob } from "./OpenJob";
 import { SaidBar } from "./SaidBar";
-import { useDayWords } from "./useDayWords";
 import { useJobActions, useOldStickers, type Said } from "./useJobActions";
 import { useJobInAddress } from "./useJobInAddress";
 
@@ -203,101 +200,5 @@ function LinkedJob({
     <RowList flush>{children(job)}</RowList>
   ) : (
     <Notice title={t("gone")} />
-  );
-}
-
-function JobsByDay({
-  days,
-  children,
-}: {
-  readonly days: readonly JobDay<PackJob>[];
-  readonly children: (job: PackJob) => ReactNode;
-}) {
-  const t = useTranslations("PalletsOffice");
-  const id = useId();
-  const { short } = useDayWords();
-  const [chosen, setChosen] = useState(ALL);
-  const counts = new Map<string, number>();
-  for (const day of days)
-    counts.set(tabOf(day), (counts.get(tabOf(day)) ?? 0) + day.jobs.length);
-  // The last job of the day that was chosen has left.
-  const value = counts.has(chosen) ? chosen : ALL;
-  return (
-    <>
-      <TabList
-        id={id}
-        low
-        onePanel
-        label={t("days")}
-        value={value}
-        onValueChange={setChosen}
-        tabs={[
-          { value: ALL, label: t("all") },
-          ...[...counts].map(([tab, count]) => ({
-            value: tab,
-            label:
-              tab === LATE ? (
-                <span className="text-danger">{t("late")}</span>
-              ) : (
-                short(tab)
-              ),
-            badge: (
-              <CountBadge
-                count={count}
-                tone={tab === LATE ? "danger" : "neutral"}
-                label={t("jobs", { count })}
-              />
-            ),
-          })),
-        ]}
-      />
-      <div {...tabPanelProps(id, value, { shared: true })}>
-        {days
-          .filter((day) => value === ALL || tabOf(day) === value)
-          .map((day) => (
-            <section
-              key={day.day}
-              aria-labelledby={`${id}-${day.day}`}
-              className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 border-t border-border first:border-t-0 sm:grid-cols-[3.5rem_minmax(0,1fr)]"
-            >
-              <DayHead id={`${id}-${day.day}`} day={day} />
-              <RowList flush>{day.jobs.map(children)}</RowList>
-            </section>
-          ))}
-      </div>
-    </>
-  );
-}
-
-function DayHead({
-  id,
-  day: { day, late },
-}: {
-  readonly id: string;
-  readonly day: JobDay<PackJob>;
-}) {
-  const t = useTranslations("PalletsOffice");
-  const words = useDayWords();
-  return (
-    <h2
-      id={id}
-      aria-label={
-        late ? t("lateSince", { day: words.full(day) }) : words.full(day)
-      }
-      className={cn(
-        "sticky top-0 self-start pt-2 text-center",
-        late ? "text-danger" : "text-text",
-      )}
-    >
-      <span className="block text-xs leading-4 font-medium">
-        {late ? t("late") : words.weekday(day)}
-      </span>
-      <span className="block text-xl leading-6 font-semibold tabular-nums">
-        {words.date(day)}
-      </span>
-      <span className="block text-xs leading-4 font-normal text-muted">
-        {words.month(day)}
-      </span>
-    </h2>
   );
 }

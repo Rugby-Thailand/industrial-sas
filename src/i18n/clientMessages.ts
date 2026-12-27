@@ -114,6 +114,7 @@ export const ROUTE_NAMESPACES = {
     "StockCounts",
     "PalletsFloor",
     "PalletsOffice",
+    "Signs",
     "Pagination",
     "Panel",
     "Table",

@@ -6,6 +6,7 @@ import { ListRow } from "@/components/ui/ListRow";
 import { Tag } from "@/components/ui/Tag";
 import type { PackJob } from "@/lib/convex/stockApi";
 import { packedOf, palletsToMake } from "../../../convex/model/stock/packJobs";
+import { CustomerSign } from "./CustomerSign";
 import { JobBlocks } from "./JobBlocks";
 
 /** One job: what it is, its pallets, and how much of it is packed. */
@@ -17,12 +18,13 @@ export function JobRow({
   children,
 }: {
   readonly job: PackJob;
-  readonly open: boolean;
+  /** Left out where a tap leads away instead of opening the row. */
+  readonly open?: boolean;
   /** A number, new each time, brings the open row into view. */
   readonly arrival?: number | undefined;
   readonly onOpenChange: (open: boolean) => void;
   /** Under the row while it is open. */
-  readonly children: ReactNode;
+  readonly children?: ReactNode;
 }) {
   const t = useTranslations("PalletsOffice");
   const format = useFormatter();
@@ -36,10 +38,14 @@ export function JobRow({
   const ordered = format.number(job.ordered);
   return (
     <ListRow
-      // The customer's sign comes here, as `leading` (step 3).
       title={job.product.name}
-      facts={`${job.customer.name} · ${job.number}`}
-      expanded={open}
+      facts={
+        <>
+          <CustomerSign customer={job.customer} className="mr-1.5" />
+          {job.customer.name} · {job.number}
+        </>
+      }
+      {...(open === undefined ? {} : { expanded: open })}
       onOpen={() => onOpenChange(!open)}
       status={
         cancelled ? (

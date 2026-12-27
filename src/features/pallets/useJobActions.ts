@@ -74,7 +74,8 @@ export function useJobActions(
     /** Done, no more to make. With nothing packed the job is cancelled. */
     finish(job: PackJob) {
       const packed = packedOf(job);
-      finish.run(start(job), (done) => {
+      // A pallet that was packed since makes it something else than was said.
+      finish.run({ ...start(job), cancel: !packed }, (done) => {
         const { number } = job;
         say({
           text: packed

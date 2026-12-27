@@ -4,6 +4,7 @@ import {
   Ban,
   CalendarClock,
   Flag,
+  PackagePlus,
   Pencil,
   RotateCcw,
   type LucideIcon,
@@ -13,12 +14,16 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/Notice";
 import { DayField, valueOf } from "@/features/storageKit";
+import { useCan } from "@/hooks/useCan";
+import { Link } from "@/i18n/navigation";
 import { useQuery } from "@/lib/convex/react";
 import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
 import { addDays, isIsoDate } from "../../../convex/model/hr/calendar";
 import { packedOf, toMakeOf } from "../../../convex/model/stock/packJobs";
+import { JobPallets } from "./JobPallets";
 import type { JobActions } from "./useJobActions";
 import { useDayWords } from "./useDayWords";
+import { packingHref } from "./useJobInAddress";
 
 /** The days somebody moves a job to, one tap each. */
 const NEXT_DAYS = 7;
@@ -42,6 +47,7 @@ export function OpenJob({
   const t = useTranslations("PalletsOffice");
   const format = useFormatter();
   const [moving, setMoving] = useState(false);
+  const mayPack = useCan("stock", "handleGoods");
   const page = valueOf(
     useQuery(packJobRefs.get, { warehouseId, jobId: job.id }),
   );
@@ -51,7 +57,6 @@ export function OpenJob({
     <div className="space-y-2 pb-1">
       <p className="text-xs leading-5 text-muted">
         {[
-          // The pallets of the job are listed here from step 3 on.
           ...(packed ? [] : [t("nothingPacked")]),
           t("onEach", { pieces: job.perPallet, unit: job.product.unit }),
           ...(job.orderedFirst === null
@@ -70,6 +75,9 @@ export function OpenJob({
             : [t("closedOn", { day: format.dateTime(job.closedAt, DAY) })]),
         ].join(" · ")}
       </p>
+      {job.started ? (
+        <JobPallets warehouseId={warehouseId} jobId={job.id} />
+      ) : null}
       {actions && moving ? (
         <MoveDay
           job={job}
@@ -81,52 +89,89 @@ export function OpenJob({
           }}
           onCancel={() => setMoving(false)}
         />
-      ) : actions ? (
-        <div className="-ml-2.5 flex flex-wrap gap-x-1">
-          {open ? (
-            <Action
-              icon={CalendarClock}
-              label={t("moveDay")}
-              disabled={actions.busy}
-              onClick={() => setMoving(true)}
-            />
+      ) : (
+        <div className="-ml-2.5 flex flex-wrap gap-x-1 empty:hidden">
+          {open && mayPack ? (
+            <Button asChild variant="ghost" size="sm">
+              <Link href={packingHref(job.id)}>
+                <PackagePlus aria-hidden="true" />
+                {t("pack")}
+              </Link>
+            </Button>
           ) : null}
-          {open && packed && toMakeOf(job) ? (
-            <Action
-              icon={Flag}
-              label={t("finish")}
-              disabled={actions.busy}
-              onClick={() => actions.finish(job)}
-            />
-          ) : null}
-          {open ? (
-            <Action
-              icon={Pencil}
-              label={t("change")}
-              disabled={actions.busy}
-              onClick={() => onChange(job)}
-            />
-          ) : null}
-          {open && !packed ? (
-            <Action
-              icon={Ban}
-              label={t("cancelJob")}
-              disabled={actions.busy}
-              onClick={() => actions.finish(job)}
-            />
-          ) : null}
-          {job.closedBecause === "CANCELLED" ? (
-            <Action
-              icon={RotateCcw}
-              label={t("reopen")}
-              disabled={actions.busy}
-              onClick={() => actions.reopen(job)}
+          {actions ? (
+            <Changes
+              job={job}
+              actions={actions}
+              onChange={onChange}
+              onMove={() => setMoving(true)}
             />
           ) : null}
         </div>
-      ) : null}
+      )}
       <ErrorNotice message={actions?.failureOf(job) ?? null} />
     </div>
+  );
+}
+
+/** What the office changes with one tap. */
+function Changes({
+  job,
+  actions,
+  onChange,
+  onMove,
+}: {
+  readonly job: PackJob;
+  readonly actions: JobActions;
+  readonly onChange: (job: PackJob) => void;
+  readonly onMove: () => void;
+}) {
+  const t = useTranslations("PalletsOffice");
+  const packed = packedOf(job);
+  const open = job.status === "OPEN";
+  return (
+    <>
+      {open ? (
+        <Action
+          icon={CalendarClock}
+          label={t("moveDay")}
+          disabled={actions.busy}
+          onClick={onMove}
+        />
+      ) : null}
+      {open && packed && toMakeOf(job) ? (
+        <Action
+          icon={Flag}
+          label={t("finish")}
+          disabled={actions.busy}
+          onClick={() => actions.finish(job)}
+        />
+      ) : null}
+      {open ? (
+        <Action
+          icon={Pencil}
+          label={t("change")}
+          disabled={actions.busy}
+          onClick={() => onChange(job)}
+        />
+      ) : null}
+      {open && !packed ? (
+        <Action
+          icon={Ban}
+          label={t("cancelJob")}
+          disabled={actions.busy}
+          onClick={() => actions.finish(job)}
+        />
+      ) : null}
+      {job.closedBecause === "CANCELLED" ? (
+        <Action
+          icon={RotateCcw}
+          label={t("reopen")}
+          disabled={actions.busy}
+          onClick={() => actions.reopen(job)}
+        />
+      ) : null}
+    </>
   );
 }
 

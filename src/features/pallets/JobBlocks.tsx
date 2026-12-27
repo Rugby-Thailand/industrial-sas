@@ -17,7 +17,7 @@ type State = keyof typeof LOOKS;
 export type PalletCounts = Readonly<Record<State, number>>;
 const STATES: readonly State[] = ["left", "here", "make"];
 
-function Block({ state }: { readonly state: State }) {
+export function Block({ state }: { readonly state: State }) {
   return (
     <span
       aria-hidden="true"

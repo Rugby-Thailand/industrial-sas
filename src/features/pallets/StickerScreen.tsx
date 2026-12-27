@@ -1,0 +1,275 @@
+"use client";
+
+import { CircleCheck, Pencil, Undo2 } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
+import { DataGate } from "@/components/system/DataGate";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorNotice } from "@/components/ui/Notice";
+import { StickyActionBar } from "@/components/ui/StickyActionBar";
+import { NumberBox, useStockCommand } from "@/features/storageKit";
+import { useCan } from "@/hooks/useCan";
+import { useQuery } from "@/lib/convex/react";
+import {
+  historyRefs,
+  packingRefs,
+  packJobRefs,
+  type StickerPage,
+  type StickerPallet,
+} from "@/lib/convex/stockApi";
+import { cn } from "@/lib/utils";
+import { countsWhole } from "../../../convex/model/stock/amounts";
+
+/** A job that was finished together with its last pallet. */
+export interface FinishedJob {
+  readonly jobId: string;
+  /** The job as finishing it left it. */
+  readonly rev: number;
+  /** What was ordered before. */
+  readonly ordered: number;
+}
+interface StickerScreenProps {
+  readonly warehouseId: string;
+  /** One pallet, or the job's and the one with what was too many. */
+  readonly palletIds: readonly string[];
+  readonly finished?: FinishedJob | undefined;
+  /** The job is still being finished. */
+  readonly busy: boolean;
+  readonly problem?: string | undefined;
+  readonly onNext: () => void;
+}
+
+/**
+ * After Full: the number of the pallet, to write on the film. The sticker is
+ * drawn and printed from here (step 4): `packingRefs.stickers` already
+ * answers everything that stands on it.
+ */
+export function StickerScreen(props: StickerScreenProps) {
+  const t = useTranslations("PalletsFloor.sticker");
+  const { warehouseId, palletIds } = props;
+  const answer = useQuery(packingRefs.stickers, {
+    warehouseId,
+    palletIds,
+  });
+  return (
+    <DataGate outcome={answer}>
+      {(page) =>
+        page ? (
+          <Stickers page={page} {...props} />
+        ) : (
+          <EmptyState title={t("gone")} />
+        )
+      }
+    </DataGate>
+  );
+}
+
+function Stickers({
+  page: { pallets, undo },
+  warehouseId,
+  finished,
+  busy,
+  problem,
+  onNext,
+}: StickerScreenProps & { readonly page: StickerPage }) {
+  const t = useTranslations("PalletsFloor.sticker");
+  const mayPack = useCan("stock", "handleGoods");
+  const history = useStockCommand(historyRefs.undo);
+  const reopen = useStockCommand(packJobRefs.change);
+  const [recounting, setRecounting] = useState<string | null>(null);
+  const numbers = useRef<HTMLUListElement>(null);
+  // Read out as it comes. A scanner's Enter must not tap a button here.
+  useEffect(() => numbers.current?.focus(), []);
+  const undone = pallets.every((pallet) => pallet.undone);
+  const working = busy || history.busy || reopen.busy;
+
+  /** The newest change first, and then the job is open for more again. */
+  const takeBack = ([historyId, ...rest]: readonly string[]) => {
+    if (historyId !== undefined)
+      history.run({ warehouseId, historyId }, () => takeBack(rest));
+    else if (finished) reopen.run({ warehouseId, ...finished }, () => {});
+  };
+  return (
+    <>
+      <p className="text-center text-sm text-muted">
+        {t(undone ? "throwAway" : "write")}
+      </p>
+      <ul
+        ref={numbers}
+        tabIndex={-1}
+        aria-label={t("numbers")}
+        className="grid gap-6 py-4 outline-none"
+      >
+        {pallets.map((pallet) => (
+          <li key={pallet.id} className="grid justify-items-center gap-1">
+            <p
+              className={cn(
+                "text-[clamp(3rem,16vw,5.5rem)] leading-none font-bold tracking-tight whitespace-nowrap tabular-nums",
+                pallet.undone ? "text-muted line-through" : "text-text",
+              )}
+            >
+              {pallet.code}
+            </p>
+            {recounting === pallet.id ? (
+              <Recount
+                warehouseId={warehouseId}
+                pallet={pallet}
+                onDone={() => setRecounting(null)}
+              />
+            ) : (
+              <Amount
+                pallet={pallet}
+                {...(mayPack && pallet.open && !working
+                  ? { onRecount: () => setRecounting(pallet.id) }
+                  : {})}
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+      {finished && !undone ? (
+        <p className="flex items-center justify-center gap-1 text-sm font-medium text-success">
+          <CircleCheck aria-hidden="true" className="size-4" />
+          {t("jobDone")}
+        </p>
+      ) : null}
+      <StickyActionBar placement="responsive">
+        <ErrorNotice
+          message={
+            problem ??
+            history.failure?.message ??
+            reopen.failure?.message ??
+            null
+          }
+        />
+        <div className="grid gap-2">
+          {mayPack && undo && recounting === null ? (
+            <Button
+              variant="ghost"
+              pending={working}
+              onClick={() => takeBack(undo.ids)}
+            >
+              <Undo2 aria-hidden="true" />
+              {t("undo")}
+            </Button>
+          ) : null}
+          <Button
+            className="h-14 text-lg"
+            disabled={working || recounting !== null}
+            onClick={onNext}
+          >
+            {t("next")}
+          </Button>
+        </div>
+      </StickyActionBar>
+    </>
+  );
+}
+
+/** What is on it, whose it is, and "Not full" while it can still be set. */
+function Amount({
+  pallet: { pieces, product, job, code, undone },
+  onRecount,
+}: {
+  readonly pallet: StickerPallet;
+  readonly onRecount?: () => void;
+}) {
+  const t = useTranslations("PalletsFloor.sticker");
+  const format = useFormatter();
+  return (
+    <>
+      <p
+        className={cn(
+          "text-2xl font-semibold tabular-nums",
+          undone && "text-muted",
+        )}
+      >
+        {format.number(pieces)}{" "}
+        <span className="text-sm font-normal text-muted">{product.unit}</span>
+      </p>
+      <p className="text-sm text-muted">
+        {job ? t("no", { no: job.no }) : t("spare")}
+      </p>
+      {onRecount ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={t("notFullOf", { pallet: code })}
+          onClick={onRecount}
+        >
+          <Pencil aria-hidden="true" />
+          {t("notFull")}
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+/** Other pieces on the same number, and the sticker is the same one. */
+function Recount({
+  warehouseId,
+  pallet: { id, rev, pieces: was, product },
+  onDone,
+}: {
+  readonly warehouseId: string;
+  readonly pallet: StickerPallet;
+  readonly onDone: () => void;
+}) {
+  const t = useTranslations("PalletsFloor.sticker");
+  const change = useStockCommand(packingRefs.change);
+  const [pieces, setPieces] = useState<number | null>(was);
+  // The pallet as it was when somebody started to set it.
+  const [seen] = useState(rev);
+  const whole = countsWhole(product.unit);
+  const more =
+    change.failure?.code === "MORE_THAN_ORDERED"
+      ? Number(change.failure.values?.more)
+      : undefined;
+  return (
+    <div className="grid w-full justify-items-center gap-2">
+      <NumberBox
+        big
+        steps
+        className="w-full max-w-72"
+        label={t("pieces")}
+        unit={product.unit}
+        whole={whole}
+        min={whole ? 1 : 0.001}
+        value={pieces}
+        disabled={change.busy}
+        onChange={(next) => {
+          change.clear();
+          setPieces(next);
+        }}
+      />
+      <ErrorNotice message={change.failure?.message ?? null} />
+      <div className="flex gap-2">
+        <Button variant="ghost" disabled={change.busy} onClick={onDone}>
+          {t("back")}
+        </Button>
+        <Button
+          pending={change.busy}
+          disabled={!pieces || pieces === was}
+          onClick={() => {
+            if (pieces)
+              change.run(
+                {
+                  warehouseId,
+                  palletId: id,
+                  rev: seen,
+                  pieces,
+                  ...(more === undefined ? {} : { over: more }),
+                },
+                onDone,
+              );
+          }}
+        >
+          {more === undefined
+            ? t("save")
+            : t("sendAll", { pieces: pieces ?? 0 })}
+        </Button>
+      </div>
+    </div>
+  );
+}

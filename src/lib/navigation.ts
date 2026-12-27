@@ -82,6 +82,8 @@ export const ROUTES = Object.freeze({
   myLine: "/my-line",
   lineLink: "/line/link",
   storageMap: "/storage-map",
+  palletJobs: "/storage-map/jobs",
+  palletPacking: "/storage-map/pack",
   storageLocations: "/master-data/storage-layouts/locations",
   customers: "/master-data/customers",
   customerReview: "/master-data/customers/review",
