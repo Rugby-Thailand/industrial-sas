@@ -483,6 +483,47 @@ describe("What does not go", () => {
     expect((await world.get(truck))!.status).toBe("CANCELLED");
   });
 
+  it("has a pallet on it again once a lead releases it", async () => {
+    const { world, s, h, put, hold, goes, sendings, screen, done, store } =
+      await truckWorld();
+    const truck = await put([s[0]!, h[0]!], { pieces: undefined });
+    await put([s[1]!], { shipmentId: truck, pieces: 150 });
+    const release = (palletIds: PalletId[]) =>
+      hold(palletIds, { on: false, reason: "Asked the office" });
+    expectWritten(await hold([s[0]!, s[1]!], { reason: CANCELLED_BLOCK }));
+    expectWritten(await release([s[0]!, s[1]!]));
+    // Nobody took them off, so they are on it, also the part of one.
+    expect((await screen(truck)).stopped).toEqual([]);
+    expect((await world.get(s[0]!))!.shipmentId).toBe(truck);
+
+    // This one was taken off, and that one was put away: they stay here.
+    expectWritten(await hold([h[0]!]));
+    await done(loads.takeOff, { shipmentId: truck, palletIds: [h[0]] });
+    expectWritten(await release([h[0]!]));
+    expect(await world.get(h[0]!)).not.toHaveProperty("shipmentId");
+    expectWritten(await hold([s[0]!]));
+    await new Promise((resolve) => setTimeout(resolve, 3));
+    await store([s[0]!]);
+    expectWritten(await release([s[0]!]));
+    expect(await world.get(s[0]!)).not.toHaveProperty("shipmentId");
+    await goes(truck);
+    expect(await sendings()).toMatchObject([{ pallets: [s[1]] }]);
+    expect(await world.get(s[1]!)).toMatchObject({ quantity: 250 });
+  });
+
+  it("is over when its last pallet is taken out of the stock on hold", async () => {
+    const { world, ask, s, put, hold, buildingId } = await truckWorld();
+    const truck = await put([s[0]!]);
+    expectWritten(await hold([s[0]!]));
+    expect((await world.get(truck))!.status).toBe("LOADING");
+    expectWritten(
+      await ask(handling.takeOut, {
+        ...{ buildingId, palletIds: [s[0]], reason: "DAMAGED" },
+      }),
+    );
+    expect((await world.get(truck))!.status).toBe("CANCELLED");
+  });
+
   it("brings a pallet back onto the truck when its hold is undone", async () => {
     const { world, ask, s, h, put, hold, goes, sendings, done } =
       await truckWorld();

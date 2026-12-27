@@ -41,6 +41,7 @@ import {
   countsAs,
   freeBooked,
   type Booked,
+  NOT_LOADED,
 } from "./shipmentsBooking";
 import { plannedShipment } from "./shipmentsPlanning";
 
@@ -210,11 +211,6 @@ export async function tickPallet(
   }
   return { documentId: shipment._id };
 }
-export const NOT_LOADED = {
-  loadedAt: undefined,
-  loadedByUserId: undefined,
-} as const;
-
 /** Why this pallet may not leave now, wherever it stands. */
 export async function mayNotLeave(
   ctx: TenantFunctionContext,

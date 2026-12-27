@@ -438,6 +438,34 @@ describe("pallets on hold", () => {
     });
   });
 
+  it("releases a cancelled block only with a reason", async () => {
+    const release = command(palletRefs.hold);
+    const block = pallet("1", { hold: "CANCELLED_BLOCK" });
+    openPage(
+      "hold//release",
+      { standing: [on("A1", block)] },
+      { picked: ["1"] },
+    );
+    expect(
+      screen.getByRole("heading", { name: "Release a cancelled block" }),
+    ).toBeVisible();
+    fireEvent.click(button("Release 1"));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Choose or type a reason.",
+    );
+    expect(release).not.toHaveBeenCalled();
+    type("Why may it leave?", "  The customer wants it after all ");
+    fireEvent.click(button("Release 1"));
+    await waitFor(() => expect(now.page()).toBe("todo"));
+    expect(release).toHaveBeenCalledWith({
+      warehouseId: "w1",
+      buildingId: "b1",
+      palletIds: ["1"],
+      reason: "The customer wants it after all",
+      on: false,
+    });
+  });
+
   it("takes the whole lot along, and lets go of it again", async () => {
     const hold = command(palletRefs.hold);
     const film = (id: string, lot: string) => pallet(id, { lot });

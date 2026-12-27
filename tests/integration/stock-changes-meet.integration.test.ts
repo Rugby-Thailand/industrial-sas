@@ -11,6 +11,7 @@ import * as deliveries from "../../convex/stock/deliveries";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
 import * as importing from "../../convex/stock/importing";
+import * as loads from "../../convex/stock/loads";
 import * as lots from "../../convex/stock/lots";
 import * as moves from "../../convex/stock/moves";
 import * as placeSettings from "../../convex/stock/placeSettings";
@@ -59,6 +60,8 @@ const undoCode = async (w: StockWorld, { historyId }: Written) => {
     return (error as { data: { code: string } }).data.code;
   }
 };
+const codeOf = (answer: StockOutcome) =>
+  answer.written ? "WRITTEN" : answer.error.code;
 const at = (w: StockWorld, code: PlaceCode) => w.places[code].id;
 const later = () => new Promise((resolve) => setTimeout(resolve, 3));
 const inBuilding = (w: StockWorld) => ({ buildingId: w.buildingId });
@@ -1563,6 +1566,136 @@ describe("shipments", () => {
       ...first,
       replayed: true,
     });
+  });
+});
+
+describe("trucks without a plan", () => {
+  const put = (w: StockWorld, palletIds: PalletId[], more: object = {}) =>
+    ask(w, loads.put, { ...inBuilding(w), palletIds, ...more });
+  const truckWith = async (w: StockWorld, ...palletIds: PalletId[]) => {
+    const answer = await put(w, palletIds);
+    expect(answer).toMatchObject({ written: true });
+    return { shipmentId: (answer as Written).documentId };
+  };
+
+  it("give a pallet that two phones tap at once to one of them", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet({ at: ["A01", 0, 0] });
+    const q = await w.pallet({ at: ["A01", 1, 0] });
+    const r = await w.pallet();
+    const [first, second] = [await truckWith(w, q), await truckWith(w, r)];
+    const answers = await Promise.all([
+      put(w, [p], first),
+      put(w, [p], second),
+    ]);
+    expect(answers.map(({ written }) => written).sort()).toEqual([false, true]);
+    expect(answers.find(({ written }) => !written)).toMatchObject({
+      error: {
+        code: "PALLET_ON_OTHER_TRUCK",
+        values: { since: expect.stringMatching(/^\d\d:\d\d$/) },
+      },
+    });
+    await done(w, loads.leave, first);
+    await done(w, loads.leave, second);
+    // Each pallet left once.
+    const sent = (await w.rows("stockDispatches")).flatMap((row) =>
+      row.pallets.map(({ palletId }) => palletId),
+    );
+    expect([...sent].sort()).toEqual([p, q, r].sort());
+  });
+
+  it("leave once when two people say so, and come back once", async () => {
+    const w = await createStockWorld();
+    const truck = await truckWith(w, await w.pallet({ at: ["A01", 0, 0] }));
+    const twice = (fn: Fn) =>
+      Promise.all([ask(w, fn, truck), ask(w, fn, truck)]);
+    // The second one is told, and sees the truck that left.
+    expect((await twice(loads.leave)).map(codeOf).sort()).toEqual([
+      "TRUCK_HAS_LEFT",
+      "WRITTEN",
+    ]);
+    expect(await w.rows("stockDispatches")).toHaveLength(1);
+    expect((await twice(loads.takeBack)).map(codeOf)).toEqual([
+      "WRITTEN",
+      "WRITTEN",
+    ]);
+    expect(await w.get(truck.shipmentId as Id<"stockShipments">)).toMatchObject(
+      { status: "LOADING" },
+    );
+  });
+
+  it("do not leave with a pallet that is put on hold at the last moment", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet({ at: ["A01", 0, 0] });
+    const q = await w.pallet({ at: ["A02", 0, 0] });
+    const truck = await truckWith(w, p, q);
+    const hold = (palletId: PalletId) =>
+      ask(w, handling.hold, {
+        ...{ ...inBuilding(w), palletIds: [palletId] },
+        ...{ reason: "CANCELLED_BLOCK", on: true },
+      });
+    const [held, left] = await Promise.all([
+      hold(p),
+      ask(w, loads.leave, truck),
+    ]);
+    // Whoever came first is right, and the other one is told.
+    expect([held.written, left.written].sort()).toEqual([false, true]);
+    const now = (await w.get(p))!;
+    expect(now.retirementKind === "SHIPPED").toBe(left.written);
+    expect(now.holdReason !== undefined).toBe(held.written);
+    if (held.written) {
+      expect(left).toMatchObject({ error: { code: "PALLET_ON_HOLD" } });
+      await done(w, loads.takeOff, { ...truck, palletIds: [p] });
+      await done(w, loads.leave, truck);
+    }
+    expect((await w.get(q))!.retirementKind).toBe("SHIPPED");
+  });
+
+  it("go before a planned move, but wait for a pallet on a forklift", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet({ at: ["A01", 0, 0] });
+    const move = {
+      ...inBuilding(w),
+      moves: [{ palletId: p, locationId: at(w, "A02") }],
+    };
+    await done(w, moves.plan, move);
+    const first = await truckWith(w, p);
+    await done(w, moves.pickUp, { ...inBuilding(w), palletIds: [p] });
+    expect(codeOf(await ask(w, loads.leave, first))).toBe("PALLET_IN_HAND");
+    await done(w, moves.putBack, { ...inBuilding(w), palletIds: [p] });
+    // Nobody fetches it any more, and its new place is free again.
+    await done(w, loads.leave, first);
+    expect(
+      (await w.rows("finishedGoodsPlacements")).filter(
+        ({ status }) => status !== "RELEASED",
+      ),
+    ).toEqual([]);
+  });
+
+  it("give their pallets back exactly, also when a plan wants them since", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet({ at: ["A01", 0, 0] });
+    const q = await w.pallet();
+    const truck = await truckWith(w, p, q);
+    await done(w, loads.leave, truck);
+    await done(w, loads.takeBack, truck);
+    expect(await standsOn(w, p)).toBe(at(w, "A01"));
+    expect(await w.get(q)).toMatchObject({ waitingBuildingId: w.buildingId });
+    // They are on the truck, so a plan that is made now does not get them.
+    const short = await ask(w, shipments.save, {
+      ...{ ...inBuilding(w), to: { kind: "CUSTOMER", name: "Siam" } },
+      ...{ leavesOn: day(1), byHand: [], acceptShort: true },
+      lines: [{ productId: w.products.film, unit: "PALLETS", quantity: 2 }],
+    });
+    expect(short).toMatchObject({ written: true });
+    expect(
+      (await w.rows("stockShipmentPallets")).filter(({ active }) => active),
+    ).toMatchObject([
+      { shipmentId: truck.shipmentId },
+      { shipmentId: truck.shipmentId },
+    ]);
+    await done(w, loads.leave, truck);
+    expect((await pieces(w)).here).toBe(0);
   });
 });
 

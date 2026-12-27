@@ -10,12 +10,12 @@ import { toMakeOf } from "../model/stock/packJobs";
 import { roundPieces } from "../model/stock/shipping";
 import { palletState, placeOf } from "./handlingPages";
 import { signedCustomerReader } from "./jobsReading";
-import { loadOf, ownerReader, stoppedOn, type Load } from "./loadsShared";
+import { loadOf, ownerReader, type Load } from "./loadsShared";
 import { peopleReader } from "./people";
 import { buildingReader, labelReader } from "./productsShared";
 import { stockRules } from "./rules";
 import { buildingOf, dayOf } from "./shared";
-import { bookingsOf, type Booked } from "./shipmentsBooking";
+import { bookingsOf, stoppedOn, type Booked } from "./shipmentsBooking";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Job = Doc<"stockPackJobs">;

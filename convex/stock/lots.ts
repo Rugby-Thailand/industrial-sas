@@ -38,7 +38,7 @@ import {
   writeArgs,
   type StockRefusal,
 } from "./shared";
-import { unbook } from "./shipmentsBooking";
+import { backOnTruck, unbook } from "./shipmentsBooking";
 
 type Lot = Doc<"stockLots">;
 type Changed = StockRefusal | StockChange;
@@ -298,6 +298,11 @@ async function holdLot(
       holdReason: args.on ? reason : undefined,
       ...stamp(ctx),
     });
+  if (!args.on)
+    await backOnTruck(
+      ctx,
+      pallets.map(({ _id }) => _id),
+    );
   return {
     documentId: lot._id,
     answer: { left: all.length - pallets.length },

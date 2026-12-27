@@ -19,15 +19,7 @@ import {
   type PalletHere,
 } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
-import {
-  loadOf,
-  onHold,
-  ownerReader,
-  sinceOf,
-  stoppedOn,
-  takenOff,
-  type Load,
-} from "./loadsShared";
+import { loadOf, onHold, ownerReader, sinceOf, type Load } from "./loadsShared";
 import { productReader, stockRules, unitOf } from "./rules";
 import { seating } from "./seating";
 import {
@@ -43,12 +35,15 @@ import {
   bookingsOf,
   endEmpty,
   freeBooked,
+  NOT_LOADED,
+  putAwaySince,
+  stoppedOn,
+  takenOff,
   type Booked,
 } from "./shipmentsBooking";
 import {
   mayNotLeave,
   nextSending,
-  NOT_LOADED,
   standing,
   takeAway,
 } from "./shipmentsLoading";
@@ -346,7 +341,7 @@ export async function takeOffLoad(
       ...NOT_LOADED,
       scannedAt: undefined,
     });
-  if (!(await stoppedOn(ctx, load)).length) await endEmpty(ctx, load._id);
+  await endEmpty(ctx, load._id);
   return done;
 }
 
@@ -376,12 +371,7 @@ async function truckStays(
       return refused("PALLET_ELSEWHERE", { pallet: pallet.code });
     if (at.open.counting)
       return refused("PLACE_BEING_COUNTED", { place: at.open.place.code });
-    const placement = await ctx.tenantDb.getX<Doc<"finishedGoodsPlacements">>(
-      "finishedGoodsPlacements",
-      pallet.placementId!,
-    );
-    const seatedAt = "seatedAt" in placement ? placement.seatedAt : undefined;
-    if ((seatedAt ?? 0) > (row.loadedAt ?? 0))
+    if (await putAwaySince(ctx, { row, pallet }))
       return refused("PALLET_PUT_AWAY", {
         pallet: pallet.code,
         place: at.open.place.code,

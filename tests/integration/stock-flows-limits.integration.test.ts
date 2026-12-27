@@ -6,6 +6,7 @@ import * as counts from "../../convex/stock/counts";
 import * as deliveries from "../../convex/stock/deliveries";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
+import * as loads from "../../convex/stock/loads";
 import * as lots from "../../convex/stock/lots";
 import * as moves from "../../convex/stock/moves";
 import { MAX_PALLETS } from "../../convex/stock/shared";
@@ -191,11 +192,10 @@ const spotsLikeA01 = (world: StockWorld, count: number) =>
     return made;
   });
 
-it("moves, counts and takes out as many that all stand somewhere else", async () => {
-  const world = await createStockWorld();
-  const { buildingId } = world;
-  const spots = await spotsLikeA01(world, 2 * MOST);
-  const stand = async (i: number, l: number, on?: PalletId) => {
+/** Puts a new pallet on one of these spots, on the floor or on another one. */
+const standOn =
+  (world: StockWorld, spots: Awaited<ReturnType<typeof spotsLikeA01>>) =>
+  async (i: number, l: number, on?: PalletId) => {
     const id = await world.pallet({ at: ["A01", i, l], days: i });
     await world.t.run(async (ctx) => {
       const { placementId } = (await ctx.db.get(id))!;
@@ -208,6 +208,68 @@ it("moves, counts and takes out as many that all stand somewhere else", async ()
     });
     return id;
   };
+
+it("fills one truck with as many, each for another customer, and it comes back", async () => {
+  const world = await createStockWorld();
+  const { buildingId, warehouseId } = world;
+  // Each stands on another one, at a spot of its own.
+  const stand = standOn(world, await spotsLikeA01(world, MOST));
+  const packed: PalletId[] = [];
+  for (let i = 0; i < MOST; i++)
+    packed.push(await stand(i, 1, await stand(i, 0)));
+  await packForJobs(world, packed);
+  // What waits in the building for the same customers is on the screen too.
+  for (let i = 0; i < 20; i++) await world.pallet({ days: i });
+  const read = async (fn: unknown, args: object) =>
+    expectAllowed(
+      await call(world, fn, { warehouseId, today: isoDay(), ...args }),
+    );
+  const { documentId: shipmentId } = await done(world, loads.put, {
+    ...{ buildingId, palletIds: packed, anyway: ["SAME_COLOUR", "OTHER_DAY"] },
+  });
+  const truck = { shipmentId };
+  // Every sticker is read once more, and the last tap comes twice.
+  await done(world, loads.put, {
+    ...{ ...truck, buildingId, palletIds: packed, scanned: true },
+  });
+  expect(await read(loads.screen, { ...truck, buildingId })).toMatchObject({
+    load: { status: "LOADING" },
+  });
+  await done(world, loads.leave, truck);
+  expect(await world.rows("stockDispatches")).toHaveLength(MOST);
+  expect(await jobsNow(world)).toEqual(
+    Array.from({ length: MOST }, () => ({ here: false, left: true })),
+  );
+  for (const [fn, args] of [
+    [loads.left, truck],
+    [loads.open, {}],
+    [shipments.sent, { buildingId }],
+  ] as const)
+    await read(fn, args);
+
+  await done(world, loads.takeBack, truck);
+  expect(await jobsNow(world)).toEqual(
+    Array.from({ length: MOST }, () => ({ here: true, left: false })),
+  );
+  const { historyId } = await done(world, loads.leave, truck);
+  await done(world, history.undo, { historyId });
+  await done(world, handling.hold, {
+    ...{ buildingId, palletIds: packed, reason: "DAMAGED", on: true },
+  });
+  expect(await read(loads.screen, { ...truck, buildingId })).toMatchObject({
+    stopped: { length: MOST },
+  });
+  await done(world, loads.takeOff, { ...truck, palletIds: packed });
+  expect(await world.get(shipmentId as Id<"stockShipments">)).toMatchObject({
+    status: "CANCELLED",
+  });
+}, 60_000);
+
+it("moves, counts and takes out as many that all stand somewhere else", async () => {
+  const world = await createStockWorld();
+  const { buildingId } = world;
+  const spots = await spotsLikeA01(world, 2 * MOST);
+  const stand = standOn(world, spots);
   // Every spot has a pallet that stays. Half of them carry one that goes.
   const below: PalletId[] = [];
   for (let i = 0; i < 2 * MOST; i++) below.push(await stand(i, 0));
