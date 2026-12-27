@@ -75,6 +75,7 @@ import * as handling from "../../../convex/stock/handling";
 import * as history from "../../../convex/stock/history";
 import * as packing from "../../../convex/stock/packing";
 import { JobsScreen, PackScreen } from ".";
+import { nativeBack } from "@tests/fixtures/native-back";
 
 // The first answer waits for the server's files, also on a busy machine.
 configure({ asyncUtilTimeout: 10_000 });
@@ -175,11 +176,6 @@ const press = async (name: string | RegExp) => {
   );
   fireEvent.click(screen.getByRole("button", { name }));
 };
-const nativeBack = () =>
-  act(async () => {
-    window.history.back();
-    await new Promise((resolve) => setTimeout(resolve, 35));
-  });
 const pieces = () => screen.findByLabelText("Pieces on the pallet");
 const setPieces = async (value: string) =>
   fireEvent.change(await pieces(), { target: { value } });
