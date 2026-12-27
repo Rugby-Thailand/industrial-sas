@@ -39,6 +39,12 @@ const SHARED = { first: "FO69120045", other: "FO69120053", pieces: [100, 150] };
 const STOPPED_JOB = "FO69120029";
 /** The customer cancelled the last pallet of this job, so it may not leave. */
 const JOB_WITH_CANCELLED = "FO69120051";
+/**
+ * Pallets of these jobs stand on spots, so that there is something to fetch
+ * once the waiting area is switched on in Settings.
+ */
+const ON_SPOTS = ["FO69120050", "FO69120051"];
+export const SPOTS_FOR_JOBS = 12;
 /** A truck took these pallets today: all of one job, a part of another. */
 const LEFT_TODAY = { FO69120043: 2, FO69120044: 1 } as const;
 /** And these are on a truck that is still being filled. */
@@ -51,6 +57,7 @@ export async function seedJobs(
     today,
     productOf,
     spot,
+    spots,
     customersOf,
   }: {
     readonly buildingId: Id<"storageBuildings">;
@@ -58,6 +65,8 @@ export async function seedJobs(
     readonly productOf: (sku: string) => Id<"finishedGoodsProducts">;
     /** An empty one, for a pallet that is put away already. */
     readonly spot: Id<"locations">;
+    /** Empty ones, `SPOTS_FOR_JOBS` of them. */
+    readonly spots: readonly Id<"locations">[];
     readonly customersOf: (names: string[]) => Promise<Id<"customers">[]>;
   },
 ) {
@@ -109,6 +118,18 @@ export async function seedJobs(
     const { rev } = await read<{ rev: number }>("jobs.get", { jobId });
     await write("jobs.finish", { jobId, rev });
   }
+
+  const standing = ON_SPOTS.flatMap((number) => packedOf.get(number)!).slice(
+    0,
+    spots.length,
+  );
+  for (const [at, palletId] of standing.entries())
+    await write("handling.putAway", {
+      buildingId,
+      locationId: spots[at],
+      palletIds: [palletId],
+      how: "PLACE",
+    });
 
   const [rest, start] = SHARED.pieces;
   await write("packing.full", {
