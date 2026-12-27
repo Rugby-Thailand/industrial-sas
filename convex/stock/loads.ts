@@ -70,6 +70,8 @@ export const put = mutationWithOrg({
     palletIds,
     scanned: v.optional(v.boolean()),
     pieces: v.optional(v.number()),
+    /** Whose they are, when several jobs have pieces on it. */
+    jobId: v.optional(v.id("stockPackJobs")),
     /** What somebody was asked and said yes to. */
     anyway: v.optional(
       v.array(v.union(v.literal("SAME_COLOUR"), v.literal("OTHER_DAY"))),

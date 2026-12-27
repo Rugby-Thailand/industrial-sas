@@ -52,6 +52,10 @@ const dispatchedPallet = v.object({
   pieces: v.number(),
   /** Pieces that came back since. */
   returned: v.number(),
+  /** What went of each job, when several jobs share the pallet. */
+  jobs: v.optional(
+    v.array(v.object({ jobId: v.id("stockPackJobs"), pieces: v.number() })),
+  ),
 });
 const deliveryLine = v.object({
   productId: v.id("finishedGoodsProducts"),
@@ -268,6 +272,8 @@ export const stockTables = {
       palletId: v.id("finishedGoodsPallets"),
       /** Only this many pieces leave; the rest stays. */
       pieces: v.optional(v.number()),
+      /** Of this job they are, when several jobs share the pallet. */
+      jobId: v.optional(v.id("stockPackJobs")),
       /** Picked by a person, so it does not count for a line. */
       byHand: v.boolean(),
       /** Without a plan this says that it is on the truck, and only this. */

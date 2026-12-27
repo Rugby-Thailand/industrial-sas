@@ -100,8 +100,12 @@ const PAPERS = new Set(["stockShipments", "stockDeliveries"]);
  * each other, so none of them goes back alone when another one changed. And
  * one that came or went does not go back while it got a place since. A
  * delivery is no request again once some of it came.
+ *
+ * `row` is the record now. Its `jobs` are goods too, where it has them: a
+ * pallet that no jobs share is watched as it always was.
  */
-function watched(table: string, changed: readonly string[]) {
+function watched(table: string, changed: readonly string[], row: Fields) {
+  const goods = row.jobs === undefined ? GOODS : [...GOODS, "jobs"];
   const also = PAPERS.has(table)
     ? table === "stockDeliveries" && changed.includes("status")
       ? ["status", "lines"]
@@ -111,8 +115,8 @@ function watched(table: string, changed: readonly string[]) {
       : changed.every((key) => SEAT.has(key))
         ? LEFT
         : changed.some((key) => LEFT.includes(key))
-          ? [...GOODS, "placementId", "status"]
-          : GOODS;
+          ? [...goods, "placementId", "status"]
+          : goods;
   return [...new Set([...changed, ...also])].sort();
 }
 
@@ -156,7 +160,7 @@ export function undoRecord(
     id,
     was: "CHANGED",
     before: JSON.stringify(pairs(old, changed)),
-    digest: digestFields(after, watched(table, changed)),
+    digest: digestFields(after, watched(table, changed, after)),
   };
 }
 
@@ -181,6 +185,6 @@ export function untouchedSince(record: UndoRecord, row: Fields | null) {
   const now = asOpen(row);
   if (record.was === "CREATED")
     return digestFields(now, counted(now)) === record.digest;
-  const keys = watched(record.table, fieldsChanged(record));
+  const keys = watched(record.table, fieldsChanged(record), now);
   return digestFields(now, keys) === record.digest;
 }

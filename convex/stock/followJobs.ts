@@ -2,9 +2,11 @@
  * Jobs keep describing the pallets they are packed on. Every stock change and
  * every undo ends here: it looks at the pallets that were written, moves the
  * pieces of their lines and adds up the jobs. Nothing else writes those
- * numbers, so no command has to remember that a pallet has a job.
+ * numbers, so no command has to remember that a pallet has a job. Only a
+ * command that changes the pieces of a pallet that jobs share says of which
+ * job they are, on the pallet itself.
  */
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Doc } from "../_generated/dataModel";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
@@ -17,44 +19,16 @@ import {
   toMakeOf,
   type PalletPart,
 } from "../model/stock/packJobs";
+import { piecesOf, sameParts, totalOf } from "../model/stock/palletParts";
+import { roundPieces } from "../model/stock/shipping";
 import type { HistoryKind } from "./command";
+import { jobLinesOf, mayHaveJob, partsAmong, type JobId } from "./palletJobs";
 import { changesOf, type RecordedChange } from "./recorder";
 import { refused, type StockRefusal } from "./shared";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Job = Doc<"stockPackJobs">;
-type PalletLine = Doc<"stockPalletLines">;
 type EndedJob = NonNullable<Doc<"stockHistory">["endedJob"]>;
-
-/** What a pallet holds of a job. Null: it has no job. */
-export const jobLineOf = (ctx: TenantFunctionContext, palletId: string) =>
-  ctx.tenantDb
-    .byIndex<PalletLine>("stockPalletLines", "by_orgId_palletId", [
-      { field: "palletId", value: palletId },
-    ])
-    .unique();
-
-/**
- * The number on a pallet stands for one job, so its pieces go nowhere without
- * it, and no others come to it. Null when none of these has a job.
- */
-export async function refuseJobPallets(
-  ctx: TenantFunctionContext,
-  pallets: readonly Pick<Pallet, "_id" | "code" | "packedAt">[],
-): Promise<StockRefusal | null> {
-  const pallet = await jobPalletAmong(ctx, pallets);
-  return pallet && refused("PALLET_HAS_A_JOB", { pallet: pallet.code });
-}
-
-/** The first of these pallets that was packed for a job. */
-export async function jobPalletAmong<
-  P extends Pick<Pallet, "_id" | "packedAt">,
->(ctx: TenantFunctionContext, pallets: readonly P[]): Promise<P | null> {
-  for (const pallet of pallets)
-    if (pallet.packedAt !== undefined && (await jobLineOf(ctx, pallet._id)))
-      return pallet;
-  return null;
-}
 
 /** The book's word for the change, and whether it is being taken back. */
 interface Change {
@@ -68,6 +42,8 @@ interface Moved {
   readonly packedAt: number;
 }
 
+const NOTHING: PalletPart = { pieces: 0, left: 0, here: false };
+
 /**
  * Call it once, after everything else of the change is written. It never
  * stamps `updatedAt`: that is the `rev` of the job on an open office page, and
@@ -78,32 +54,59 @@ export async function followJobs(
   changes: readonly RecordedChange[],
   change: Change,
 ) {
-  const jobs = new Map<Id<"stockPackJobs">, Moved[]>();
+  const jobs = new Map<JobId, Moved[]>();
   for (const { before, after } of changesOf<Pallet>(
     changes,
     "finishedGoodsPallets",
   )) {
     // Most changes only move pallets, and most pallets have no job: neither
     // costs a read.
-    if (after.packedAt === undefined || live(before) === live(after)) continue;
-    const line = await jobLineOf(ctx, after._id);
-    if (!line) continue;
-    const part = partAfter(line, {
-      pieces: live(after),
-      here: after.retiredAt === undefined,
-      byTruck: byTruck(before, after, change),
-    });
-    await ctx.tenantDb.patch("stockPalletLines", line._id, { ...part });
-    jobs.set(line.jobId, [
-      ...(jobs.get(line.jobId) ?? []),
-      { before: line, after: part, packedAt: after.packedAt },
-    ]);
+    if (!mayHaveJob(after) || sameGoods(before, after)) continue;
+    const lines = await jobLinesOf(ctx, after._id);
+    if (!lines.length) continue;
+    const parts = partsAmong(after, lines);
+    if (
+      totalOf(parts) !== roundPieces(after.quantity) ||
+      parts.some(({ jobId }) => !lines.some((line) => line.jobId === jobId))
+    )
+      throw new Error(`The jobs of ${after.code} are not what is on it`);
+    const here = after.retiredAt === undefined;
+    const sent = byTruck(before, after, change);
+    const packedAt = after.packedAt ?? after.createdAt;
+    for (const line of lines) {
+      const pieces = here ? piecesOf(parts, line.jobId) : 0;
+      const part = partAfter(line, {
+        pieces,
+        // A job whose pieces all came off is not on it any more.
+        here: here && pieces > 0,
+        byTruck: sent,
+      });
+      const same =
+        part.pieces === line.pieces &&
+        part.left === line.left &&
+        part.here === line.here;
+      // It came with pieces that were put on here, and that was undone.
+      const gone =
+        !part.left && !parts.some(({ jobId }) => jobId === line.jobId);
+      if (gone) await ctx.tenantDb.delete("stockPalletLines", line._id);
+      else if (same) continue;
+      else await ctx.tenantDb.patch("stockPalletLines", line._id, { ...part });
+      jobs.set(line.jobId, [
+        ...(jobs.get(line.jobId) ?? []),
+        { before: line, after: gone ? NOTHING : part, packedAt },
+      ]);
+    }
   }
   for (const [jobId, moved] of jobs) await addUp(ctx, jobId, moved);
 }
 
 const live = (pallet: Pallet | null) =>
   pallet && pallet.retiredAt === undefined ? pallet.quantity : 0;
+
+/** As many pieces in stock as before, of the same jobs. */
+const sameGoods = (before: Pallet | null, after: Pallet) =>
+  live(before) === live(after) &&
+  (!before || live(after) === 0 || sameParts(before, after));
 
 /** Did these pieces go out on a truck, or is that being taken back? */
 function byTruck(before: Pallet | null, after: Pallet, change: Change) {
@@ -117,7 +120,7 @@ function byTruck(before: Pallet | null, after: Pallet, change: Change) {
 
 async function addUp(
   ctx: TenantFunctionContext,
-  jobId: Id<"stockPackJobs">,
+  jobId: JobId,
   moved: readonly Moved[],
 ) {
   const job = await ctx.tenantDb.getX<Job>("stockPackJobs", jobId);

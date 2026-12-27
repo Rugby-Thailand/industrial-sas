@@ -13,6 +13,7 @@ import {
 } from "../model/finishedGoods/palletLifecycle";
 import type { BoardPallet } from "../model/stock/board";
 import { freeSeats, isStaging, roomIn } from "../model/stock/fit";
+import { goodsOf, holding, partsWithout } from "../model/stock/palletParts";
 import {
   alsoUnloaded,
   blockedBy,
@@ -21,7 +22,7 @@ import {
   shortOf,
 } from "../model/stock/shipping";
 import type { HistoryKind, StockChange } from "./command";
-import { jobPalletAmong } from "./followJobs";
+import { goesWhole, wholeOnly } from "./palletJobs";
 import { activeMove, type OpenPlace, type Places } from "./places";
 import { tooLong, typed } from "./productsShared";
 import { productReader, stockRules, unitOf } from "./rules";
@@ -41,6 +42,7 @@ import {
   countsAs,
   freeBooked,
   type Booked,
+  type Booking,
   NOT_LOADED,
 } from "./shipmentsBooking";
 import { plannedShipment } from "./shipmentsPlanning";
@@ -291,15 +293,14 @@ export async function sendShipment(
   if (target === null || (target && target.status !== "ACTIVE"))
     return refused("DESTINATION_NOT_FOUND");
   const seats = seating(ctx, warehouseId);
-  // Only between our own buildings do the pieces get a new pallet.
-  const split = target ? leaving.filter(({ part }) => part) : [];
   const problem = await loadProblem(ctx, shipment, leaving, seats.places);
   if (problem) return problem;
-  const ofJob = await jobPalletAmong(
+  const whole = await wholeOnly(
     ctx,
-    split.map(({ pallet }) => pallet),
+    leaving.flatMap(({ part, pallet }) => (part ? [pallet] : [])),
+    !!target,
   );
-  if (ofJob) return refused("JOB_PALLET_GOES_WHOLE", { pallet: ofJob.code });
+  if (whole) return goesWhole(whole, !!target);
 
   const now = Date.now();
   const reference = typed(args.reference) ?? shipment.reference;
@@ -424,9 +425,12 @@ export async function takeAway(
   for (const { row, pallet, pieces, part } of leaving) {
     let { _id: palletId, code } = pallet;
     await db.patch("stockShipmentPallets", row._id, { active: false });
+    const parts = pallet.jobs && partsLeaving(row, pallet, pieces, part);
     if (part) {
       await db.patch("finishedGoodsPallets", pallet._id, {
-        quantity: roundPieces(pallet.quantity - pieces),
+        ...(pallet.jobs && parts
+          ? goodsOf(partsWithout(pallet.jobs, parts))
+          : { quantity: roundPieces(pallet.quantity - pieces) }),
         shipmentId: undefined,
         ...stamp(ctx),
       });
@@ -465,10 +469,24 @@ export async function takeAway(
         : { expiresOn: pallet.expiresOn }),
       pieces,
       returned: 0,
+      ...(parts ? { jobs: parts } : {}),
     });
   }
   return gone;
 }
+
+/** Of which jobs these pieces are, on a pallet that jobs share. */
+const partsLeaving = (
+  { jobId }: Booking,
+  { jobs = [] }: Pallet,
+  pieces: number,
+  part: boolean,
+) => {
+  const there = holding(jobs);
+  if (!part) return there;
+  const mine = jobId ?? there[0]!.jobId;
+  return [{ jobId: mine, pieces }];
+};
 
 async function splitForTransfer(
   ctx: TenantFunctionContext,

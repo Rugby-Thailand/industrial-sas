@@ -314,10 +314,17 @@ export const finishedGoodsTables = {
        */
       packedAt: v.optional(v.number()),
       /**
-       * It was packed for a job (`stockPalletLines` says which one), so its
-       * pieces are not split or put together with others. Never cleared.
+       * It was packed for a job (`stockPalletLines` says which one), or its
+       * pieces came off such a pallet. Never cleared.
        */
       ofJob: v.optional(v.literal(true)),
+      /**
+       * Several jobs share it: the pieces of each, which add up to `quantity`.
+       * A job stays in it with 0. Missing: all of it is of its one job.
+       */
+      jobs: v.optional(
+        v.array(v.object({ jobId: v.id("stockPackJobs"), pieces: v.number() })),
+      ),
       /** Where it stood when a count did not find it. */
       missingFromLocationId: v.optional(v.id("locations")),
       lengthMm: v.optional(v.number()),

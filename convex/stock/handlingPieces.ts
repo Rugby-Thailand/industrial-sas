@@ -1,5 +1,5 @@
 /** Pieces come off a pallet: onto a new one, onto another one, or out. */
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
@@ -7,10 +7,16 @@ import {
   palletStatusPatch,
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
+import {
+  goodsOf,
+  holding,
+  MAX_JOBS,
+  partsWith,
+  partsWithout,
+} from "../model/stock/palletParts";
 import { OUT_REASONS } from "../model/stock/reasons";
 import { lotKey } from "../model/stock/receiving";
 import type { StockChange, StockEvent } from "./command";
-import { refuseJobPallets } from "./followJobs";
 import {
   beingCounted,
   buildingWith,
@@ -31,6 +37,14 @@ import {
   retirePallet,
   type OutInput,
 } from "./handlingStock";
+import {
+  jobLinesOf,
+  jobTaken,
+  numberOnJob,
+  partsOf,
+  type JobId,
+  type Part,
+} from "./palletJobs";
 import { productReader } from "./rules";
 import { seating } from "./seating";
 import { nextPalletCodes, refused, type StockRefusal } from "./shared";
@@ -43,7 +57,12 @@ export type PiecesTo =
 
 type Checked =
   | { readonly kind: "NEW"; readonly heightMm?: number | undefined }
-  | { readonly kind: "PALLET"; readonly pallet: Pallet }
+  | {
+      readonly kind: "PALLET";
+      readonly pallet: Pallet;
+      /** What is of which job on it afterwards. Empty: it has no job. */
+      readonly parts: readonly Part[];
+    }
   | {
       readonly kind: "OUT";
       readonly details: Exclude<ReturnType<typeof outDetails>, StockRefusal>;
@@ -56,6 +75,8 @@ export async function takePiecesOff(
     readonly buildingId?: Id<"storageBuildings"> | undefined;
     readonly palletId: Id<"finishedGoodsPallets">;
     readonly pieces: number;
+    /** Of which job, when several have pieces on it and not all of it goes. */
+    readonly jobId?: JobId | undefined;
     readonly to: PiecesTo;
     readonly rev?: number | undefined;
   },
@@ -83,18 +104,32 @@ export async function takePiecesOff(
     );
   const counted = beingCounted(here);
   if (counted) return counted;
-  const to = await checkTarget(ctx, args, { pallet, buildingId, left });
+  const ofJob = await jobTaken(ctx, pallet, pieces, args.jobId);
+  if (ofJob && typeof ofJob !== "string") return ofJob;
+  // Without a job in particular, these are all pieces of all its jobs.
+  const parts = await partsOf(ctx, pallet);
+  const moving = ofJob ? [{ jobId: ofJob, pieces }] : holding(parts);
+  const staying = parts.length
+    ? goodsOf(partsWithout(parts, moving))
+    : { quantity: left };
+  const to = await checkTarget(ctx, args, { pallet, buildingId, left, moving });
   if (isRefusal(to)) return to;
   const refusal =
     (left ? null : underAnother(here)) ??
     // An empty pallet that leaves takes its booking along.
-    (to.kind === "OUT" && !left ? null : await bookedPieces(ctx, pallet, left));
+    (to.kind === "OUT" && !left
+      ? null
+      : await bookedPieces(ctx, pallet, staying));
   if (refusal) return refusal;
 
-  const event = await putPieces(ctx, { pallet, buildingId, pieces }, to);
+  const event = await putPieces(
+    ctx,
+    { pallet, buildingId, pieces, moving },
+    to,
+  );
   if (left)
     await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
-      quantity: left,
+      ...staying,
       ...stamp(ctx),
     });
   else {
@@ -129,13 +164,15 @@ export async function takePiecesOff(
 interface Source {
   readonly pallet: Pallet;
   readonly buildingId: Id<"storageBuildings">;
+  /** What comes off it, job by job. Empty: it has no job. */
+  readonly moving: readonly Part[];
 }
 
 /** Where the pieces go, checked before anything is written. */
 async function checkTarget(
   ctx: TenantFunctionContext,
   args: { readonly warehouseId: Id<"warehouses">; readonly to: PiecesTo },
-  { pallet, buildingId, left }: Source & { readonly left: number },
+  { pallet, buildingId, left, moving }: Source & { readonly left: number },
 ): Promise<Checked | StockRefusal> {
   const { to, warehouseId } = args;
   if (to.kind === "NEW") {
@@ -147,7 +184,7 @@ async function checkTarget(
       );
     if (to.heightMm !== undefined && !heightOk(to.heightMm))
       return refused("SIZE_INVALID", undefined, "heightMm");
-    return (await refuseJobPallets(ctx, [pallet])) ?? to;
+    return to;
   }
   if (to.kind === "OUT") {
     if (!(await mayAlso(ctx, CODE.stock.approveStock)))
@@ -177,23 +214,52 @@ async function checkTarget(
   if (other.holdReason !== pallet.holdReason)
     return refused("OTHER_HOLD", codes);
   if (other.shipmentId) return refused("PALLET_BOOKED", { pallet: other.code });
-  const moving = target.open?.seats.some(
+  const onItsWay = target.open?.seats.some(
     (seat) => seat.pallet.id === other._id && seat.move,
   );
-  if (moving) return refused("PALLET_MOVING", { pallet: other.code });
-  return (
-    beingCounted(here) ??
-    (await refuseJobPallets(ctx, [pallet, other])) ?? {
-      kind: "PALLET",
-      pallet: other,
-    }
+  if (onItsWay) return refused("PALLET_MOVING", { pallet: other.code });
+  const counted = beingCounted(here);
+  if (counted) return counted;
+  const parts = await partsTogether(ctx, codes, moving, other);
+  return isRefusal(parts) ? parts : { kind: "PALLET", pallet: other, parts };
+}
+
+/**
+ * What is of which job on `other` once these pieces are on it. Pieces of a job
+ * only go onto a pallet for the same customer. With one that has no job they
+ * are not put together: nobody could tell any more which of them are ordered.
+ */
+async function partsTogether(
+  ctx: TenantFunctionContext,
+  codes: { readonly pallet: string; readonly other: string },
+  moving: readonly Part[],
+  other: Pallet,
+): Promise<readonly Part[] | StockRefusal> {
+  const there = await partsOf(ctx, other);
+  if (!moving.length && !there.length) return [];
+  if (!moving.length || !there.length)
+    return refused("ONLY_ONE_HAS_A_JOB", codes);
+  const together = partsWith(there, moving);
+  if (together.length > MAX_JOBS)
+    return refused("TOO_MANY_JOBS", { most: MAX_JOBS });
+  const jobs = await Promise.all(
+    together.map(({ jobId }) =>
+      ctx.tenantDb.getX<Doc<"stockPackJobs">>("stockPackJobs", jobId),
+    ),
   );
+  const stranger = jobs.find((job) => job.customerId !== jobs[0]!.customerId);
+  return stranger
+    ? refused("JOBS_DO_NOT_MATCH", {
+        job: jobs[0]!.number,
+        other: stranger.number,
+      })
+    : together;
 }
 
 /** Writes the pieces where they go, and says so for the book. */
 async function putPieces(
   ctx: TenantFunctionContext,
-  { pallet, buildingId, pieces }: Source & { readonly pieces: number },
+  { pallet, buildingId, pieces, moving }: Source & { readonly pieces: number },
   to: Checked,
 ): Promise<Omit<StockEvent, "buildingId">> {
   const db = ctx.tenantDb;
@@ -206,7 +272,7 @@ async function putPieces(
         widthMm !== undefined &&
         lengthMm !== undefined &&
         heightMm !== undefined;
-      await db.insert("finishedGoodsPallets", {
+      const palletId = (await db.insert("finishedGoodsPallets", {
         warehouseId,
         productId,
         code: code!,
@@ -224,18 +290,28 @@ async function putPieces(
           ? {}
           : { holdReason: pallet.holdReason }),
         arrivedAt: pallet.arrivedAt ?? pallet.createdAt,
+        ...(moving.length ? { ofJob: true as const } : {}),
         waitingBuildingId: buildingId,
         ...palletStatusPatch(
           unplacedStatus(measured ? { widthMm, lengthMm, heightMm } : {}),
           Date.now(),
         ),
         ...created(ctx),
-      });
+      })) as Id<"finishedGoodsPallets">;
+      // It is a pallet of the job like any other, with the next number.
+      for (const { jobId } of moving)
+        await numberOnJob(ctx, { _id: palletId, warehouseId }, jobId);
       return { kind: "CORRECTED", key: "pallets.split", values: { to: code! } };
     }
-    case "PALLET":
+    case "PALLET": {
+      const known = await jobLinesOf(ctx, to.pallet._id);
+      for (const { jobId } of moving)
+        if (!known.some((line) => line.jobId === jobId))
+          await numberOnJob(ctx, to.pallet, jobId);
       await db.patch("finishedGoodsPallets", to.pallet._id, {
-        quantity: lessPieces(to.pallet.quantity, -pieces),
+        ...(to.parts.length
+          ? goodsOf(to.parts)
+          : { quantity: lessPieces(to.pallet.quantity, -pieces) }),
         // The older goods decide when it leaves.
         arrivedAt: Math.min(
           pallet.arrivedAt ?? pallet.createdAt,
@@ -248,6 +324,7 @@ async function putPieces(
         key: "pallets.merged",
         values: { to: to.pallet.code },
       };
+    }
     case "OUT":
       return {
         kind: OUT_REASONS[to.details.reason],

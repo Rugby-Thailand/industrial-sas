@@ -6,11 +6,9 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { businessClock } from "../model/finishedGoods/dailyHistory";
-import { jobLineOf } from "./followJobs";
 import { dayOf, refused, rowOf, type StockRefusal } from "./shared";
 
 type Pallet = Doc<"finishedGoodsPallets">;
-type Job = Doc<"stockPackJobs">;
 export type Load = Doc<"stockShipments">;
 
 /** A truck without a plan, whatever became of it. */
@@ -41,21 +39,6 @@ export const goesOn = (
 ) =>
   status === "LOADING" ||
   (dayOf(ctx, createdAt) === dayOf(ctx) && buildingId === chosen.buildingId);
-
-/** The job a pallet belongs to, with its number on the job. Null: no job. */
-export function ownerReader(ctx: TenantFunctionContext) {
-  const jobs = new Map<string, Promise<Job>>();
-  return async ({ _id, packedAt }: Pick<Pallet, "_id" | "packedAt">) => {
-    // Only a pallet that was packed on this way can have one.
-    const line = packedAt === undefined ? null : await jobLineOf(ctx, _id);
-    if (!line) return null;
-    const job =
-      jobs.get(line.jobId) ??
-      ctx.tenantDb.getX<Job>("stockPackJobs", line.jobId);
-    jobs.set(line.jobId, job);
-    return { job: await job, no: line.no };
-  };
-}
 
 /** The full stop at the truck, with the reason of the hold. */
 export const onHold = ({

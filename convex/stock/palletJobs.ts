@@ -1,0 +1,222 @@
+/**
+ * Whose pieces are on a pallet. Mostly all of them are of one job. Several
+ * jobs of one customer can share it: then the pallet says how many are of
+ * each, see `palletParts`. Registers no functions.
+ */
+import type { Doc, Id } from "../_generated/dataModel";
+import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import type { IsoDate } from "../model/hr/calendar";
+import {
+  goodsOf,
+  holding,
+  isShared,
+  partsCounted,
+  type JobPart,
+} from "../model/stock/palletParts";
+import { refused, type StockRefusal } from "./shared";
+
+type Pallet = Doc<"finishedGoodsPallets">;
+type Job = Doc<"stockPackJobs">;
+export type JobId = Id<"stockPackJobs">;
+export type PalletLine = Doc<"stockPalletLines">;
+export type Part = JobPart<JobId>;
+type Packed = Pick<Pallet, "_id" | "quantity" | "packedAt" | "ofJob" | "jobs">;
+
+/** More than a pallet ever has: `MAX_JOBS` can share it. */
+const MOST_LINES = 20;
+
+/** What it holds of each job, the job that got it first in front. */
+export const jobLinesOf = (
+  ctx: TenantFunctionContext,
+  palletId: string,
+): Promise<readonly PalletLine[]> =>
+  ctx.tenantDb
+    .byIndex<PalletLine>("stockPalletLines", "by_orgId_palletId", [
+      { field: "palletId", value: palletId },
+    ])
+    .take(MOST_LINES);
+
+/** Most pallets have no job, and that costs no read. */
+export const mayHaveJob = ({ packedAt, ofJob }: Omit<Packed, "_id">) =>
+  ofJob === true || packedAt !== undefined;
+
+/** The pieces of each job, as the pallet itself says it. */
+export const partsAmong = (
+  { quantity, jobs }: Pick<Pallet, "quantity" | "jobs">,
+  [first]: readonly PalletLine[],
+): readonly Part[] =>
+  jobs ?? (first ? [{ jobId: first.jobId, pieces: quantity }] : []);
+
+/** The same for one pallet. Empty: it has no job. */
+export async function partsOf(
+  ctx: TenantFunctionContext,
+  pallet: Packed,
+): Promise<readonly Part[]> {
+  if (pallet.jobs) return pallet.jobs;
+  return mayHaveJob(pallet)
+    ? partsAmong(pallet, await jobLinesOf(ctx, pallet._id))
+    : [];
+}
+
+/**
+ * The first of these pallets of which a plan only sends all: one that jobs
+ * share, as a plan does not say whose pieces go. And to one of our own
+ * buildings any pallet with a job, because its number stands for the job.
+ */
+export async function wholeOnly<P extends Packed>(
+  ctx: TenantFunctionContext,
+  pallets: readonly P[],
+  toBuilding: boolean,
+): Promise<P | null> {
+  for (const pallet of pallets)
+    if (isShared(pallet) || (toBuilding && (await partsOf(ctx, pallet)).length))
+      return pallet;
+  return null;
+}
+export const goesWhole = (
+  { code }: Pick<Pallet, "code">,
+  toBuilding: boolean,
+  field?: string,
+) =>
+  toBuilding
+    ? refused("JOB_PALLET_GOES_WHOLE", { pallet: code }, field)
+    : refused("SHARED_PALLET_GOES_WHOLE", { pallet: code }, field);
+
+/**
+ * Of which job these pieces are. Nobody is asked while only one job has pieces
+ * on the pallet, and all of the pallet is of all its jobs: that is `null`.
+ */
+export async function jobTaken(
+  ctx: TenantFunctionContext,
+  pallet: Pallet,
+  pieces: number,
+  jobId: JobId | undefined,
+): Promise<JobId | null | StockRefusal> {
+  const parts = holding(await partsOf(ctx, pallet));
+  if (pieces >= pallet.quantity || !parts.length) return null;
+  const said = parts.length === 1 ? parts[0]!.jobId : jobId;
+  const part = parts.find((one) => one.jobId === said);
+  if (!part) return refused("SAY_WHICH_JOB", { pallet: pallet.code }, "jobId");
+  if (pieces <= part.pieces) return part.jobId;
+  const { number } = await ctx.tenantDb.getX<Job>("stockPackJobs", part.jobId);
+  return refused(
+    "NOT_ENOUGH_OF_JOB",
+    { pallet: pallet.code, job: number, pieces: part.pieces },
+    "pieces",
+  );
+}
+
+/**
+ * What a pallet says about its goods when all of it was counted again. Nobody
+ * can see of which job the difference is: see `partsCounted`.
+ */
+export async function countedAgain(
+  ctx: TenantFunctionContext,
+  pallet: Pick<Pallet, "jobs">,
+  pieces: number,
+): Promise<Pick<Pallet, "quantity" | "jobs">> {
+  if (!pallet.jobs) return { quantity: pieces };
+  const jobs = await Promise.all(
+    pallet.jobs.map(({ jobId }) =>
+      ctx.tenantDb.getX<Job>("stockPackJobs", jobId),
+    ),
+  );
+  const lastFirst = jobs
+    .reverse()
+    .sort((a, b) => b.deliveryOn.localeCompare(a.deliveryOn))
+    .map(({ _id }) => _id);
+  return goodsOf(partsCounted(pallet.jobs, pieces, lastFirst));
+}
+
+/**
+ * The next "pallet 4" of a job goes to this pallet. `followJobs` counts the
+ * pieces. The job keeps its `updatedAt`, so an open office page can still save.
+ */
+export async function numberOnJob(
+  ctx: TenantFunctionContext,
+  { _id: palletId, warehouseId }: Pick<Pallet, "_id" | "warehouseId">,
+  jobId: JobId,
+) {
+  const { lastNo } = await ctx.tenantDb.getX<Job>("stockPackJobs", jobId);
+  const no = lastNo + 1;
+  await ctx.tenantDb.insert("stockPalletLines", {
+    ...{ warehouseId, palletId, jobId, no },
+    ...{ pieces: 0, left: 0, here: false },
+  });
+  await ctx.tenantDb.patch("stockPackJobs", jobId, { lastNo: no });
+  return no;
+}
+
+/** One job on a pallet: "pallet 3", and its pieces. */
+export interface Share {
+  readonly job: Job;
+  readonly no: number;
+  readonly pieces: number;
+}
+export interface Owner extends Share {
+  /** With the first one, the jobs that have pieces on it. */
+  readonly all: readonly Share[];
+  /** The first day one of them leaves. */
+  readonly day: IsoDate;
+}
+
+/**
+ * Whose pallet it is, as its sticker says it: the first of its jobs that has
+ * pieces on it, with its number there. Null: it has no job.
+ */
+export function ownerReader(ctx: TenantFunctionContext) {
+  const jobs = new Map<string, Promise<Job>>();
+  const jobOf = (jobId: JobId) => {
+    const job =
+      jobs.get(jobId) ?? ctx.tenantDb.getX<Job>("stockPackJobs", jobId);
+    jobs.set(jobId, job);
+    return job;
+  };
+  return async (pallet: Packed): Promise<Owner | null> => {
+    if (!mayHaveJob(pallet)) return null;
+    const lines = await jobLinesOf(ctx, pallet._id);
+    const parts = partsAmong(pallet, lines);
+    const all = await Promise.all(
+      // What is left of one that was mixed is mostly of one job again.
+      (pallet.jobs ? holding(parts) : parts).map(async ({ jobId, pieces }) => ({
+        job: await jobOf(jobId),
+        no: lines.find((line) => line.jobId === jobId)!.no,
+        pieces,
+      })),
+    );
+    const [first] = all;
+    const [day] = all.map(({ job }) => job.deliveryOn).sort();
+    return first && day ? { ...first, all, day } : null;
+  };
+}
+
+/** What a page shows of the jobs that share a pallet. Empty: only one. */
+export const sharesOf = (owner: Owner | null) =>
+  owner && owner.all.length > 1
+    ? owner.all.map(({ job, no, pieces }) => ({
+        id: job._id,
+        number: job.number,
+        deliveryOn: job.deliveryOn,
+        ...{ no, pieces },
+      }))
+    : [];
+
+/** "FO66120 300, FO66121 200", for the book. */
+export async function partsText(
+  ctx: TenantFunctionContext,
+  parts: readonly Part[],
+) {
+  const texts = await Promise.all(
+    parts.map(async ({ jobId, pieces }) => {
+      const { number } = await ctx.tenantDb.getX<Job>("stockPackJobs", jobId);
+      return `${number} ${pieces}`;
+    }),
+  );
+  return texts.join(", ");
+}
+
+/** What the book calls other pieces that were said at the bay. */
+export const RECOUNTED = "pallets.recounted";
+export const RECOUNTED_SHARED = "pallets.recountedShared";
+export const isRecount = (key: string) =>
+  key === RECOUNTED || key === RECOUNTED_SHARED;
