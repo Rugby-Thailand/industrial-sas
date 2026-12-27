@@ -5,7 +5,7 @@
  * a loopback Convex URL and the literal confirmation.
  *
  * Everything goes through the same functions as the screens, as a member of the
- * organisation, except the customers of the jobs. Only the days are changed
+ * organisation, except new customers of the jobs. Only the days are changed
  * afterwards, so the stock has a past.
  */
 import { v } from "convex/values";
@@ -130,21 +130,28 @@ const LONG_NAME: DemoProduct = {
 const GOODS = [...PRODUCTS, ...DATED];
 const ALL_PRODUCTS = [...GOODS, UNMEASURED, LONG_NAME];
 
-/** Jobs that are packed on pallets, `days` from today. */
+/**
+ * Jobs that are packed on pallets, `days` from today, and how many pallets of
+ * them are full already. Most customers have a sign, see `SIGN_COMPANIES`.
+ */
 const JOBS = [
-  [-3, "FO69120038", "Harbour Retail", "DS-01", 320, 40],
-  [-1, "FO69120041", "Northgate Foods", "SC-4030", 960, 240],
-  [0, "FO69120044", "Northgate Foods", "TI-12", 1800, 300],
-  [0, "FO69120046", "Sunrise Cosmetics", "GB-M", 500, 180],
-  [0, "FO69120047", "Lotus Paper", LONG_NAME.sku, 1050, 150],
-  [1, "FO69120050", "Blue River Trading", "SP-08", 800, 200],
-  [1, "FO69120051", "Sunrise Cosmetics", "GB-M", 5400, 180],
-  [2, "FO69120053", "Harbour Retail", "CG-90", 1250, 250],
-  [4, "FO69120056", "Northgate Foods", "SC-4030", 2300, 240],
-  [6, "FO69120058", "Lotus Paper", "SP-08", 200, 200],
-  [18, "FO69120063", "Blue River Trading", "DS-01", 90, 40],
-  [-6, "FO69120029", "Blue River Trading", "TI-12", 900, 300],
+  [-3, "FO69120038", "Kanda Motor", "DS-01", 320, 40, 3],
+  [-1, "FO69120041", "Northgate Foods", "SC-4030", 960, 240, 4],
+  [0, "FO69120044", "Northgate Foods", "TI-12", 1800, 300, 2],
+  [0, "FO69120046", "ศรีเมฆา อิเล็กทรอนิกส์", "GB-M", 500, 180, 0],
+  [0, "FO69120047", "Sunpeak", LONG_NAME.sku, 1050, 150, 0],
+  [1, "FO69120050", "Wintermark", "SP-08", 800, 200, 1],
+  [1, "FO69120051", "ศรีเมฆา อิเล็กทรอนิกส์", "GB-M", 5400, 180, 12],
+  [2, "FO69120053", "Kanda Motor", "CG-90", 1250, 250, 0],
+  [4, "FO69120056", "Northgate Foods", "SC-4030", 2300, 240, 0],
+  [6, "FO69120058", "Sunpeak", "SP-08", 200, 200, 0],
+  [18, "FO69120063", "Wintermark", "DS-01", 90, 40, 0],
+  [-6, "FO69120029", "Wintermark", "TI-12", 900, 300, 0],
 ] as const;
+/** One more pallet of this job was tapped by mistake. */
+const JOB_WITH_UNDONE = "FO69120044";
+/** One pallet of this job is on its spot already. */
+const JOB_WITH_STORED = "FO69120038";
 /** This one is not made any more. */
 const STOPPED_JOB = "FO69120029";
 /** When the stock came, in days before today. The oldest labels expired. */
@@ -791,7 +798,7 @@ export const seed = internalAction({
       internal.staging.stockDemo.addCustomers,
       { ...site, names },
     );
-    for (const [days, number, name, sku, ordered, perPallet] of JOBS) {
+    for (const [days, number, name, sku, ordered, perPallet, full] of JOBS) {
       const { documentId: jobId } = await write<{ documentId: string }>(
         "jobs.create",
         {
@@ -803,6 +810,25 @@ export const seed = internalAction({
           deliveryOn: addDays(today, days),
         },
       );
+      const pack = () =>
+        write<{ palletIds: Pallets; historyId: string }>("packing.full", {
+          jobId,
+          buildingId,
+          pieces: perPallet,
+        });
+      const packed: Pallets = [];
+      for (let i = 0; i < full; i++) packed.push(...(await pack()).palletIds);
+      if (number === JOB_WITH_UNDONE) {
+        const { historyId } = await pack();
+        await write("history.undo", { historyId });
+      }
+      if (number === JOB_WITH_STORED)
+        await write("handling.putAway", {
+          buildingId,
+          locationId: one("job", empty(1)).id,
+          palletIds: packed.slice(0, 1),
+          how: "PLACE",
+        });
       if (number !== STOPPED_JOB) continue;
       const { rev } = await read<{ rev: number }>("jobs.get", { jobId });
       await write("jobs.finish", { jobId, rev });
@@ -818,7 +844,10 @@ export const seed = internalAction({
   },
 });
 
-/** Customers with nothing but a name. Their ids come in the same order. */
+/**
+ * The customers of the jobs, in the same order: the one with this name, or a
+ * new one with nothing but a name.
+ */
 export const addCustomers = internalMutation({
   args: {
     ...memberArgs,
@@ -839,22 +868,31 @@ export const addCustomers = internalMutation({
     if (!warehouse || !user) throw new Error("Stock seed: no such member");
     const now = Date.now();
     const ids: Id<"customers">[] = [];
-    for (const [at, name] of names.entries())
+    for (const [at, name] of names.entries()) {
+      const normalizedName = normalizeCustomerName(name);
+      const known = await db
+        .query("customers")
+        .withIndex("by_orgId_normalizedName", (q) =>
+          q.eq("orgId", warehouse.orgId).eq("normalizedName", normalizedName),
+        )
+        .first();
       ids.push(
-        await db.insert("customers", {
-          name,
-          normalizedName: normalizeCustomerName(name),
-          nameStem: compactCustomerStem(name),
-          orgId: warehouse.orgId,
-          code: `DEMO-${at + 1}`,
-          status: "ACTIVE",
-          version: 1,
-          createdAt: now,
-          createdByUserId: user._id,
-          updatedAt: now,
-          updatedByUserId: user._id,
-        }),
+        known?._id ??
+          (await db.insert("customers", {
+            name,
+            normalizedName,
+            nameStem: compactCustomerStem(name),
+            orgId: warehouse.orgId,
+            code: `DEMO-${at + 1}`,
+            status: "ACTIVE",
+            version: 1,
+            createdAt: now,
+            createdByUserId: user._id,
+            updatedAt: now,
+            updatedByUserId: user._id,
+          })),
       );
+    }
     return ids;
   },
 });

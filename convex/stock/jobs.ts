@@ -17,9 +17,9 @@ import { finished, numberKey, stateOf } from "../model/stock/packJobs";
 import { palletCount } from "../model/stock/receiving";
 import { stockCommand, type StockChange } from "./command";
 import { piecesOk } from "./handlingPallets";
+import { jobOf, jobReader } from "./jobsReading";
 import { peopleReader } from "./people";
 import {
-  labelReader,
   MAX_PIECES,
   nextOf,
   pageArgs,
@@ -60,44 +60,6 @@ type JobPatch = {
   [Field in keyof Omit<Job, "_id" | "_creationTime" | "orgId">]?:
     Job[Field] | undefined;
 };
-
-function jobReader(ctx: TenantFunctionContext, warehouseId: string) {
-  const label = labelReader(ctx, warehouseId);
-  const customers = new Map<string, Promise<string>>();
-  // The name is part of the job, so it needs no right to see customers.
-  const customerName = (id: Id<"customers">) => {
-    const name =
-      customers.get(id) ??
-      ctx.tenantDb
-        .get<Doc<"customers">>("customers", id)
-        .then((customer) => customer?.name ?? "—");
-    customers.set(id, name);
-    return name;
-  };
-  return async (job: Job) => ({
-    id: job._id,
-    rev: job.updatedAt,
-    number: job.number,
-    customer: {
-      id: job.customerId,
-      name: await customerName(job.customerId),
-    },
-    product: await label(job.productId),
-    ordered: job.ordered,
-    orderedFirst: job.orderedFirst ?? null,
-    perPallet: job.perPallet,
-    deliveryOn: job.deliveryOn,
-    status: job.status,
-    // Its number is on the pallets, so that and the product stay as they are.
-    started: job.lastNo > 0,
-    closedBecause: job.closedBecause ?? null,
-    closedAt: job.closedAt ?? null,
-    here: job.here,
-    left: job.left,
-    palletsHere: job.palletsHere,
-    palletsLeft: job.palletsLeft,
-  });
-}
 
 /** Open jobs, the oldest day first; or closed ones in pages, newest day first. */
 export const list = queryWithOrg({
@@ -155,11 +117,6 @@ export const get = queryWithOrg({
       : null;
   },
 });
-
-const jobOf = (
-  ctx: TenantFunctionContext,
-  args: { warehouseId: string; jobId: string },
-) => rowOf<Job>(ctx, "stockPackJobs", args.warehouseId, args.jobId);
 
 /**
  * The first thing that is wrong with a job, or null. What `was` already has
@@ -379,7 +336,15 @@ export const change = mutationWithOrg({
 
 /** Done, no more to make. With nothing packed the job is cancelled. */
 export const finish = mutationWithOrg({
-  args: changeArgs,
+  args: {
+    ...changeArgs,
+    /**
+     * What the person was told: true, it is cancelled. A pallet that was
+     * packed or taken back since makes it something else, so then it is
+     * refused. A new pallet leaves the `rev` as it is.
+     */
+    cancel: v.optional(v.boolean()),
+  },
   returns: v.any(),
   permissionCode: CODE.stock.planWork,
   target: { table: "stockPackJobs", id: (args) => args.jobId },
@@ -389,9 +354,44 @@ export const finish = mutationWithOrg({
     stockCommand(ctx, args, "stock.jobs.finish", "stockPackJobs", (inner) =>
       onJob(inner, args, async (was, now) => {
         const job = finished(was, was.closedAt ?? now);
-        return job.closedBecause === "CANCELLED"
+        const cancelled = job.closedBecause === "CANCELLED";
+        if (args.cancel !== undefined && args.cancel !== cancelled)
+          return refused("CHANGED_MEANWHILE", { pallet: was.number });
+        return cancelled && !(await palletMayComeBack(inner, was))
           ? { ...job, numberKey: undefined }
           : job;
       }),
     ),
 });
+
+/** More pallets than this that all came to nothing: then it keeps its number. */
+const MAX_ENDED = 100;
+
+/**
+ * A pallet that was lost or written off can still turn up, with the number of
+ * its job on it. Then the job opens again, so nobody else may have the number.
+ * One that was undone never comes back.
+ */
+async function palletMayComeBack(ctx: TenantFunctionContext, job: Job) {
+  if (!job.lastNo) return false;
+  const { rows, truncated } = await ctx.tenantDb
+    .byIndex<Doc<"stockPalletLines">>(
+      "stockPalletLines",
+      "by_orgId_jobId_here_no",
+      [
+        { field: "jobId", value: job._id },
+        { field: "here", value: false },
+      ],
+    )
+    .upTo(MAX_ENDED);
+  if (truncated) return true;
+  const pallets = await Promise.all(
+    rows.map(({ palletId }) =>
+      ctx.tenantDb.getX<Doc<"finishedGoodsPallets">>(
+        "finishedGoodsPallets",
+        palletId,
+      ),
+    ),
+  );
+  return pallets.some(({ retirementKind }) => retirementKind !== "UNDONE");
+}

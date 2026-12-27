@@ -10,6 +10,7 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { TenantTableName } from "../lib/tenantDb";
 import { roundPieces } from "../model/stock/shipping";
 import { undoRecord } from "../model/stock/undo";
+import { followJobs } from "./followJobs";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
 import { readOnce } from "./readOnce";
 import { changesOf, recordWrites, type RecordedChange } from "./recorder";
@@ -34,6 +35,8 @@ export interface StockEvent {
   readonly party?: string;
   /** Goods that were not on a pallet here, such as lost on the way. */
   readonly lines?: readonly Omit<HistoryLine, "value">[];
+  /** The job that is done with this change. */
+  readonly endedJob?: History["endedJob"];
 }
 
 export interface StockChange {
@@ -90,8 +93,9 @@ export async function stockCommand(
     const changes = recorder.changes();
     const places = await placesOf(own, changes);
     await refuseCountedPlaces(own, places);
-    await followBatches(own, changes);
     const { documentId, event } = result;
+    await followBatches(own, changes);
+    await followJobs(own, changes, { kind: event?.kind });
     const historyId =
       event &&
       (await writeHistory(own, args.warehouseId, documentId, event, changes, [
@@ -127,7 +131,7 @@ async function placesOf(
  * it is counted. Commands check places they put something on; this catches
  * every other way in or out.
  */
-async function refuseCountedPlaces(
+export async function refuseCountedPlaces(
   ctx: TenantFunctionContext,
   places: ReadonlyMap<Id<"locations">, boolean>,
 ) {
@@ -267,6 +271,7 @@ async function writeHistory(
     palletIds: [...touched].slice(0, MAX_LISTED),
     locationIds: places.slice(0, MAX_LISTED),
     ...(undoId ? { undoId } : {}),
+    ...(event.endedJob ? { endedJob: event.endedJob } : {}),
   });
   const subjects = new Set<string>([
     documentId,

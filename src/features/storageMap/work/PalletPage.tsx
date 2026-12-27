@@ -3,6 +3,7 @@
 import {
   Lock,
   PackageMinus,
+  PackageOpen,
   Pencil,
   Scissors,
   Tag,
@@ -18,7 +19,9 @@ import {
 } from "@/components/ui/DescriptionList";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
+import { TextLink as PageLink } from "@/components/ui/TextLink";
 import { useQuery } from "@/lib/convex/react";
+import { palletJobPath } from "@/lib/storageMapPaths";
 import {
   historyRefs,
   palletRefs,
@@ -30,6 +33,7 @@ import { isExpired } from "../../../../convex/model/stock/leave";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { ActionTiles } from "../parts/ActionTiles";
+import { ONLY_OUT } from "../parts/address";
 import { HistoryFold } from "../parts/History";
 import { Person } from "../parts/Person";
 import { usePalletWords } from "../parts/usePalletWords";
@@ -115,6 +119,26 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
     {
       label: t("facts.pieces"),
       value: words.pieces(pallet.pieces, pallet.productId),
+    },
+    page.job !== undefined && {
+      label: t("facts.job"),
+      value: (
+        <PageLink
+          href={palletJobPath(page.job.id)}
+          // As low as the other facts, with the same room for a finger.
+          className="relative min-h-0 font-semibold after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] dense:min-h-0"
+        >
+          <span>
+            {t.rich("jobPallet", {
+              job: page.job.number,
+              no: page.job.no,
+              whole: (part) => (
+                <span className="whitespace-nowrap">{part}</span>
+              ),
+            })}
+          </span>
+        </PageLink>
+      ),
     },
     lot !== undefined && {
       label: t("facts.lot"),
@@ -337,7 +361,7 @@ function Links({
   const t = useTranslations("StockWork.pallet.links");
   const { open } = useDesk();
   const go = useGo();
-  const { pallet, state, move, shipment, onTop } = page;
+  const { pallet, state, move, shipment, onTop, job } = page;
   const { id, lot } = pallet;
   const here = state !== "missing";
   const free = here && !move;
@@ -352,13 +376,16 @@ function Links({
             said: t("correct"),
             onPress: () => open({ at: "correct", id }),
           },
+        // Pieces of a job stay together: they only go out of the stock.
         rights.move &&
           free &&
-          !shipment && {
-            icon: Scissors,
-            label: t("short.pieces"),
-            said: t("pieces"),
-            onPress: () => open({ at: "pieces", id }),
+          !shipment &&
+          (!job || rights.approve) && {
+            icon: job ? PackageOpen : Scissors,
+            label: t(job ? "short.piecesOut" : "short.pieces"),
+            said: t(job ? "piecesOut" : "pieces"),
+            onPress: () =>
+              open({ at: "pieces", id, ...(job ? { tab: ONLY_OUT } : {}) }),
           },
         rights.approve &&
           here && {

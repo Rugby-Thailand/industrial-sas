@@ -25,6 +25,7 @@ export function NumberBox({
   min = 0,
   max = Number.MAX_SAFE_INTEGER,
   steps = false,
+  big = false,
   required = false,
   disabled = false,
   placeholder,
@@ -42,6 +43,8 @@ export function NumberBox({
   readonly max?: number;
   /** One less and one more, for counting by thumb. */
   readonly steps?: boolean;
+  /** The one number of a screen: very large, its unit under it, no box. */
+  readonly big?: boolean;
   readonly required?: boolean;
   readonly disabled?: boolean;
   readonly placeholder?: string;
@@ -69,6 +72,7 @@ export function NumberBox({
       label={label}
       hint={hint}
       required={required}
+      srOnlyLabel={big}
       error={
         error ??
         (unclear
@@ -104,9 +108,13 @@ export function NumberBox({
               className={cn(
                 "min-h-9 py-1 tabular-nums",
                 steps && "text-center",
+                big &&
+                  "border-transparent bg-transparent p-0 text-6xl leading-none font-semibold tracking-tight disabled:border-transparent disabled:bg-transparent dense:py-0 dense:text-6xl",
               )}
               style={
-                unit ? { paddingRight: `${1.1 + unit.length * 0.5}rem` } : {}
+                unit && !big
+                  ? { paddingRight: `${1.1 + unit.length * 0.5}rem` }
+                  : {}
               }
               value={text ?? (value === null ? "" : String(value))}
               {...(unclear ? { "data-unclear": "" } : {})}
@@ -132,7 +140,12 @@ export function NumberBox({
             {unit ? (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted"
+                className={cn(
+                  "pointer-events-none text-muted",
+                  big
+                    ? "block text-center text-sm"
+                    : "absolute inset-y-0 right-3 flex items-center text-xs",
+                )}
               >
                 {unit}
               </span>

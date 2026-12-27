@@ -662,6 +662,12 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "warehouseId", "numberKey"],
     condition: whenPresent("numberKey"),
   },
+  // "Pallet 3" of a job is given once, also when that pallet is undone.
+  {
+    table: "stockPalletLines",
+    key: ["orgId", "jobId", "no"],
+    condition: ALWAYS,
+  },
   {
     table: "stockDailyFlow",
     key: ["orgId", "buildingId", "productId", "day", "kind", "reason"],

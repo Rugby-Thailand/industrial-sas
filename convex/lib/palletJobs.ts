@@ -9,7 +9,8 @@ import type { TenantDocumentAccess } from "./tenantDb";
 
 /**
  * The job on pallets with this number, open or closed. A job that was
- * cancelled gave its number back, so it is not found.
+ * cancelled gave its number back, so it is not found; unless a pallet of it is
+ * missing or written off and can still turn up.
  */
 export async function palletJobByNumber(
   db: TenantDocumentAccess,

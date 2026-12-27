@@ -3,6 +3,8 @@ import type { DeskPage } from "../desk/pages";
 
 export const GOING_OUT: DeskPage = { at: "io", tab: "out" };
 export const COMING_IN: DeskPage = { at: "io", tab: "in" };
+/** The `tab` of the page "pieces" when they only go out of the stock. */
+export const ONLY_OUT = "out";
 
 /**
  * What the page "ship" starts with. It is kept in the `tab` of the address,

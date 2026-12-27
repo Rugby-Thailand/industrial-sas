@@ -284,6 +284,7 @@
         "spot": "ช่อง",
         "lastSpot": "ช่องล่าสุด",
         "pieces": "จำนวน",
+        "job": "งาน",
         "lot": "ล็อต",
         "bestBefore": "หมดอายุ",
         "size": "ขนาด",
@@ -293,6 +294,7 @@
         "added": "เพิ่มเมื่อ"
       },
       "inBuilding": "ช่อง {spot} ที่ {building}",
+      "jobPallet": "{job} <whole>พาเลท {no, number}</whole>",
       "notMeasured": "ยังไม่ได้วัด",
       "sinceToday": "ตั้งแต่วันนี้",
       "goTo": "ไปที่ {building}",
@@ -316,6 +318,7 @@
       "noHistory": "ยังไม่มีอะไรเปลี่ยนตั้งแต่เพิ่มเข้ามา",
       "links": {
         "pieces": "แบ่งของออก",
+        "piecesOut": "ตัดบางชิ้นออกจากสต็อก",
         "correct": "แก้จำนวนหรือขนาด",
         "setLot": "ระบุล็อต",
         "changeLot": "เปลี่ยนล็อต",
@@ -324,6 +327,7 @@
         "report": "แจ้งปัญหา",
         "short": {
           "pieces": "แบ่งของ",
+          "piecesOut": "ตัดบางชิ้น",
           "correct": "แก้จำนวน",
           "lot": "ล็อต",
           "hold": "พักไว้",

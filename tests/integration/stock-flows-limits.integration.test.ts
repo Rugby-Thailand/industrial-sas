@@ -12,6 +12,7 @@ import { MAX_PALLETS } from "../../convex/stock/shared";
 import * as shipments from "../../convex/stock/shipments";
 import * as transfers from "../../convex/stock/transfers";
 import type * as tenantWorld from "../fixtures/convex-tenant-world";
+import { insertPackJob } from "../fixtures/pack-jobs";
 import {
   call,
   createStockWorld,
@@ -56,6 +57,35 @@ const done = async (world: StockWorld, fn: unknown, args: object = {}) => {
 type PalletId = Id<"finishedGoodsPallets">;
 const MOST = MAX_PALLETS;
 
+/** Each of these is packed for a job of its own, which follows it. */
+async function packForJobs(world: StockWorld, palletIds: readonly PalletId[]) {
+  for (const [i, palletId] of palletIds.entries()) {
+    const pieces = (await world.get(palletId))!.quantity;
+    const jobId = await insertPackJob(world, `FO-${i}`, {
+      productId: world.products.film,
+      ordered: pieces,
+      perPallet: pieces,
+      firstPackedAt: 1,
+      lastNo: 1,
+      here: pieces,
+      palletsHere: 1,
+    });
+    await world.t.run(async (ctx) => {
+      await ctx.db.patch(palletId, { packedAt: 1 });
+      await ctx.db.insert("stockPalletLines", {
+        orgId: world.orgA,
+        warehouseId: world.warehouseId,
+        ...{ palletId, jobId, no: 1, pieces, left: 0, here: true },
+      });
+    });
+  }
+}
+const jobsNow = async (world: StockWorld) =>
+  (await world.rows("stockPackJobs")).map(({ here, left }) => ({
+    here: here > 0,
+    left: left > 0,
+  }));
+
 it("refuses more pieces than one change may hold", async () => {
   const world = await createStockWorld();
   for (let i = 0; i < MOST + 5; i++)
@@ -81,8 +111,10 @@ it("receives, books, sends, takes in and holds as many pallets as one change may
   const world = await createStockWorld();
   const productId = world.products.film;
   // The shelf is far too small for them; places are not what this is about.
+  const packed: PalletId[] = [];
   for (let i = 0; i < MOST; i++)
-    await world.pallet({ at: ["SH1", i, 0], days: i });
+    packed.push(await world.pallet({ at: ["SH1", i, 0], days: i }));
+  await packForJobs(world, packed);
   const { documentId: shipmentId } = await done(world, shipments.save, {
     buildingId: world.buildingId,
     to: { kind: "BUILDING", buildingId: world.otherBuildingId, name: "" },
@@ -159,11 +191,10 @@ const spotsLikeA01 = (world: StockWorld, count: number) =>
     return made;
   });
 
-it("moves, counts and takes out as many that all stand somewhere else", async () => {
-  const world = await createStockWorld();
-  const { buildingId } = world;
-  const spots = await spotsLikeA01(world, 2 * MOST);
-  const stand = async (i: number, l: number, on?: PalletId) => {
+/** Puts a pallet on spot number `i`, on the floor (0) or on another one. */
+const standOn =
+  (world: StockWorld, spots: Awaited<ReturnType<typeof spotsLikeA01>>) =>
+  async (i: number, l: number, on?: PalletId) => {
     const id = await world.pallet({ at: ["A01", i, l], days: i });
     await world.t.run(async (ctx) => {
       const { placementId } = (await ctx.db.get(id))!;
@@ -176,11 +207,47 @@ it("moves, counts and takes out as many that all stand somewhere else", async ()
     });
     return id;
   };
+
+it("sends as many pallets of as many jobs to a customer, and takes the truck back", async () => {
+  const world = await createStockWorld();
+  // Each comes from another spot, and has to go back to it.
+  const stand = standOn(world, await spotsLikeA01(world, MOST));
+  const packed: PalletId[] = [];
+  for (let i = 0; i < MOST; i++) packed.push(await stand(i, 0));
+  await packForJobs(world, packed);
+  const { documentId: shipmentId } = await done(world, shipments.save, {
+    buildingId: world.buildingId,
+    to: { kind: "CUSTOMER", name: "Siam" },
+    leavesOn: isoDay(1),
+    lines: [],
+    byHand: packed,
+  });
+  const sent = await done(world, shipments.send, {
+    shipmentId,
+    palletIds: [],
+    rest: "KEEP",
+  });
+  const every = (job: object) => packed.map(() => job);
+  const states = async () =>
+    (await world.rows("stockPackJobs")).map((job) => job.closedBecause);
+  expect(await jobsNow(world)).toEqual(every({ here: false, left: true }));
+  expect(await states()).toEqual(packed.map(() => "ALL_LEFT"));
+  await done(world, history.undo, { historyId: sent.historyId });
+  expect(await jobsNow(world)).toEqual(every({ here: true, left: false }));
+  expect(await states()).toEqual(packed.map(() => undefined));
+}, 60_000);
+
+it("moves, counts and takes out as many that all stand somewhere else", async () => {
+  const world = await createStockWorld();
+  const { buildingId } = world;
+  const spots = await spotsLikeA01(world, 2 * MOST);
+  const stand = standOn(world, spots);
   // Every spot has a pallet that stays. Half of them carry one that goes.
   const below: PalletId[] = [];
   for (let i = 0; i < 2 * MOST; i++) below.push(await stand(i, 0));
   const palletIds: PalletId[] = [];
   for (let i = 0; i < MOST; i++) palletIds.push(await stand(i, 1, below[i]));
+  await packForJobs(world, palletIds);
   const at = { buildingId };
   const to = (from: number) => ({
     ...at,
@@ -205,7 +272,10 @@ it("moves, counts and takes out as many that all stand somewhere else", async ()
   });
   const takeOut = { ...at, palletIds, reason: "DAMAGED" };
   const out = await done(world, handling.takeOut, takeOut);
+  const every = (job: object) => palletIds.map(() => job);
+  expect(await jobsNow(world)).toEqual(every({ here: false, left: false }));
   await done(world, history.undo, { historyId: out.historyId });
+  expect(await jobsNow(world)).toEqual(every({ here: true, left: false }));
   // Out while they are on their way: both spots become free.
   await done(world, moves.plan, to(0));
   const again = await done(world, handling.takeOut, takeOut);

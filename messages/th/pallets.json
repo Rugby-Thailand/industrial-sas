@@ -9,24 +9,82 @@
         "here": "อยู่ที่นี่ {count, number} พาเลท",
         "make": "ต้องทำอีก {count, number} พาเลท"
       }
+    },
+    "jobs": {
+      "days": "วันส่งของ",
+      "all": "ทั้งหมด",
+      "late": "ช้า",
+      "lateSince": "ช้า {day}",
+      "jobs": "{count, number} งาน",
+      "packedOf": "แพ็กแล้ว {packed} จาก {ordered}",
+      "cancelled": "ยกเลิก"
+    },
+    "pack": {
+      "title": "แพ็กของ",
+      "loading": "กำลังโหลด…",
+      "chooseJob": "เลือกงาน",
+      "otherJob": "งานอื่น",
+      "nothingToPack": "ไม่มีงานที่ต้องแพ็ก",
+      "packed": "แพ็กครบแล้ว ของยังอยู่",
+      "gone": "ไม่พบงานนี้แล้ว",
+      "closed": "งานนี้ปิดแล้ว",
+      "mayNotPack": "คุณไม่มีสิทธิ์แพ็กของ",
+      "pieces": "จำนวนบนพาเลท",
+      "building": "อาคารที่แพ็ก",
+      "chooseBuilding": "เลือกอาคาร",
+      "enterPieces": "ใส่จำนวนบนพาเลทก่อน",
+      "jobChanged": "งานนี้เพิ่งเปลี่ยน ดูจำนวนอีกครั้ง แล้วกด “เต็มแล้ว” ใหม่",
+      "lotNeeded": "สินค้านี้ต้องมีเลขล็อต ใส่ที่หน้านี้ไม่ได้ แจ้งออฟฟิศ",
+      "changeBuilding": "แพ็กที่ {building} เปลี่ยนอาคาร",
+      "packedOf": "แพ็กแล้ว {packed} จาก {ordered}",
+      "allPacked": "ครบแล้ว {packed} จาก {ordered}",
+      "last": "ดูเลข {pallet} อีกครั้ง",
+      "lastPallet": "พาเลทล่าสุด {no, number}",
+      "oneMore": "แพ็กเพิ่มอีกพาเลท",
+      "full": "เต็มแล้ว",
+      "back": "กลับ",
+      "less": {
+        "title": "ยังขาด {fewer, number}",
+        "ask": "งานนี้ยังทำเพิ่มอีกไหม",
+        "more": "ใช่ อีกพาเลท",
+        "done": "ไม่ งานครบแล้วที่ {total, number}"
+      },
+      "over": {
+        "title": "เกินจากที่สั่ง {more, number}",
+        "ask": "{customer} สั่ง {ordered, number}",
+        "keep": "เก็บ {more, number} ไว้ที่นี่ ไม่มีวันส่ง",
+        "send": "ส่งทั้งหมด {pieces, number}"
+      }
+    },
+    "sticker": {
+      "gone": "ไม่พบพาเลทนี้แล้ว",
+      "numbers": "เลขพาเลท",
+      "write": "เขียนเลขนี้บนฟิล์ม",
+      "throwAway": "เลิกทำแล้ว ทิ้งสติกเกอร์ได้เลย เลขนี้จะไม่ใช้อีก",
+      "throwBoth": "เลิกทำแล้ว ทิ้งสติกเกอร์ทั้งสองใบได้เลย เลขเหล่านี้จะไม่ใช้อีก",
+      "undoBoth": "เลิกทำทั้งสองพาเลท",
+      "no": "พาเลท {no, number}",
+      "spare": "ไม่มีงาน เก็บไว้ที่นี่",
+      "notFull": "ไม่เต็ม",
+      "notFullOf": "{pallet} ไม่เต็ม",
+      "pieces": "จำนวนบนพาเลท",
+      "back": "กลับ",
+      "save": "บันทึก",
+      "sendAll": "ส่งทั้งหมด {pieces, number}",
+      "jobDone": "งานนี้ครบแล้ว",
+      "undo": "เลิกทำ",
+      "next": "พาเลทถัดไป"
     }
   },
   "PalletsOffice": {
     "title": "งานพาเลท",
     "loading": "กำลังโหลดงาน…",
     "add": "เพิ่มงาน",
-    "days": "วันส่งของ",
-    "all": "ทั้งหมด",
-    "late": "ช้า",
-    "lateSince": "ช้า {day}",
-    "jobs": "{count, number} งาน",
-    "packedOf": "แพ็กแล้ว {packed} จาก {ordered}",
     "none": "ไม่มีงานที่เปิดอยู่",
     "cut": "แสดงเฉพาะ {count, number} งานแรกที่เปิดอยู่",
     "gone": "ไม่พบงานนี้แล้ว",
     "closed": "งานที่ปิดแล้ว",
     "noneClosed": "ยังไม่มีงานที่ปิด",
-    "cancelled": "ยกเลิก",
     "more": "ดูเพิ่ม",
     "close": "ปิด",
     "undo": "เลิกทำ",
@@ -72,6 +130,17 @@
       "ordered": "ใส่จำนวนที่สั่ง",
       "perPallet": "ใส่จำนวนต่อพาเลท",
       "deliveryOn": "เลือกวันส่งของ"
+    },
+    "pack": "แพ็ก",
+    "pallets": {
+      "list": "พาเลทของงานนี้",
+      "reserved": "จองช่องแล้ว",
+      "waiting": "รออยู่",
+      "travelling": "กำลังไปอาคารอื่น",
+      "missing": "หาย",
+      "left": "ออกแล้ว",
+      "undone": "เลิกทำแล้ว",
+      "removed": "ตัดออกแล้ว"
     }
   }
 }

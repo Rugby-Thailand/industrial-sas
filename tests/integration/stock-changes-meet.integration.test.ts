@@ -1649,3 +1649,25 @@ describe("what the map reads", () => {
     expect(answer.truncated).toBe(false);
   });
 });
+
+it("keeps a lost pallet off a shipment that got its pieces from another one since", async () => {
+  const w = await createStockWorld();
+  const large = await w.pallet({ at: ["A01", 0, 0], pieces: 100 });
+  const small = await w.pallet({ at: ["A01", 1, 0], pieces: 20 });
+  const shipment = await plan(w, {
+    lines: [{ productId: w.products.film, unit: "PIECES", quantity: 29 }],
+    byHand: [small],
+    acceptShort: true,
+  });
+  const lost = await takeOut(w, small);
+  const { documentId: shipmentId } = shipment;
+  await done(w, shipments.fill, { shipmentId });
+  const booked = async () =>
+    (await w.rows("stockShipmentPallets"))
+      .filter(({ active }) => active)
+      .map(({ palletId, pieces }) => [palletId, pieces]);
+  expect(await booked()).toEqual([[large, 49]]);
+  // It would ask for 29 again, with 49 booked for them.
+  expect(await undoCode(w, lost)).toBe("CHANGED_SINCE");
+  expect(await booked()).toEqual([[large, 49]]);
+});

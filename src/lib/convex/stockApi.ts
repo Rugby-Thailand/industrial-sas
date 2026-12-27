@@ -112,6 +112,18 @@ export const packJobRefs = {
 export type PackJob = RefValue<typeof packJobRefs.list>["items"][number];
 export type PackJobPage = NonNullable<RefValue<typeof packJobRefs.get>>;
 
+/** The packing bay: a full pallet gets its number and its job. */
+export const packingRefs = {
+  bay: typedClientRef(api.stock.packing.bay),
+  stickers: typedClientRef(api.stock.packing.stickers),
+  full: typedClientRef(api.stock.packing.full),
+  change: typedClientRef(api.stock.packing.change),
+};
+export type PackBay = NonNullable<RefValue<typeof packingRefs.bay>>;
+export type JobPallet = PackBay["items"][number];
+export type StickerPage = NonNullable<RefValue<typeof packingRefs.stickers>>;
+export type StickerPallet = StickerPage["pallets"][number];
+
 /** Goods that come in, and what was kept apart. */
 export const deliveryRefs = {
   list: typedClientRef(api.stock.deliveries.list),

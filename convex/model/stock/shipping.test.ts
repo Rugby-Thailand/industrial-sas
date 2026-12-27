@@ -143,6 +143,32 @@ describe("pallets for a line", () => {
     expect(pick("PIECES", 350)).toMatchObject({ short: 50 });
     expect(pick("PALLETS", 5)).toMatchObject({ short: 2 });
   });
+  it("leaves out one that only goes whole and has more, and what is below it", () => {
+    const order = ["a1:100:job", "b1:300:job", "b2:20", "c1:300", "d1:30"];
+    const pickWhole = (quantity: number, items = order) =>
+      pickFor(
+        { unit: "PIECES", quantity },
+        items,
+        (item) => Number(item.split(":")[1]),
+        {
+          is: (item) => item.endsWith("job"),
+          stack: (item) => item[0]!,
+        },
+      );
+    expect(pickWhole(130)).toEqual({
+      picked: [{ item: "a1:100:job" }, { item: "c1:300", pieces: 30 }],
+      short: 0,
+      tooMuch: "b1:300:job",
+    });
+    expect(pickWhole(400)).toEqual({
+      picked: [{ item: "a1:100:job" }, { item: "b1:300:job" }],
+      short: 0,
+    });
+    expect(pickWhole(130, order.slice(0, 3))).toMatchObject({
+      short: 30,
+      tooMuch: "b1:300:job",
+    });
+  });
   it("adds parts of pieces without rounding errors", () => {
     expect(
       pickFor({ unit: "PIECES", quantity: 0.3 }, [0.1, 0.2], (n) => n).short,

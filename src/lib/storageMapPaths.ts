@@ -34,3 +34,11 @@ export const mapProductPath = (productId: string, warehouseId?: string) =>
 /** What waits for a spot. Every page of the map takes a scanned label. */
 export const mapPutAwayPath = (warehouseId?: string) =>
   mapPath({ at: "todo", tab: "put", warehouseId });
+
+/** The jobs on pallets, with this one open. */
+export const palletJobPath = (jobId: string) =>
+  `${ROUTES.palletJobs}?${new URLSearchParams({ job: jobId })}`;
+
+/** The packing screen with this job chosen. */
+export const palletPackingPath = (jobId: string) =>
+  `${ROUTES.palletPacking}?${new URLSearchParams({ job: jobId })}`;

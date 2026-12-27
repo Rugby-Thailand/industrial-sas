@@ -12,8 +12,10 @@ import {
   pickFor,
   roundPieces,
   shortOf,
+  stackOf,
   type Leaving,
 } from "../model/stock/shipping";
+import { jobPalletAmong } from "./followJobs";
 import {
   bookingsOf,
   countsAs,
@@ -78,6 +80,11 @@ interface Scope {
   readonly shipmentId?: Id<"stockShipments"> | undefined;
   readonly today: IsoDate;
   readonly places: Places;
+  /**
+   * It goes to one of our own buildings, where the pieces get a new pallet. No
+   * part of a job's pallet may: the number on it stands for the job.
+   */
+  readonly toBuilding: boolean;
 }
 
 /**
@@ -86,7 +93,8 @@ interface Scope {
  * not seen could leave earlier.
  */
 export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
-  const { buildingId, shipmentId, today, places, warehouseId } = scope;
+  const { buildingId, shipmentId, today, places, warehouseId, toBuilding } =
+    scope;
   /** What the products that come first may have read. */
   let read = 0;
   let cut = false;
@@ -167,7 +175,23 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
     }
   };
 
+  /** Pallets of jobs among what was opened, where that matters. */
+  const ofJobs = new Set<string>();
+  const markJobs = async (pallets: readonly Pallet[]) => {
+    if (!toBuilding) return;
+    const found = await Promise.all(
+      pallets.map((pallet) => jobPalletAmong(ctx, [pallet])),
+    );
+    for (const pallet of found) if (pallet) ofJobs.add(pallet._id);
+  };
+  const pick = (line: ShipmentLine, order: readonly Leaving[]) =>
+    pickFor(line, order, ({ seat }) => seat.pallet.pieces, {
+      is: ({ seat }) => ofJobs.has(seat.pallet.id),
+      stack: stackOf,
+    });
+
   return {
+    pick,
     /** Pallets for one line, after `taken` left. */
     async order(
       line: ShipmentLine,
@@ -175,7 +199,10 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
     ): Promise<Leaving[]> {
       const list = await candidates(line.productId);
       for (let from = 0; ; from += BATCH) {
-        await open(list.slice(from, from + BATCH).map(({ pallet }) => pallet));
+        const batch = list.slice(from, from + BATCH);
+        await open(batch.map(({ pallet }) => pallet));
+        if (line.unit === "PIECES")
+          await markJobs(batch.map(({ pallet }) => pallet));
         const order = leaveOrder([...opened.values()], {
           productId: line.productId,
           shipmentId,
@@ -188,11 +215,7 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
         // Something not looked at yet could leave before the rest of these.
         const later = order.findIndex(({ rank }) => rank > next.rank);
         const sure = later < 0 ? order : order.slice(0, later);
-        const { picked, short } = pickFor(
-          line,
-          sure,
-          ({ seat }) => seat.pallet.pieces,
-        );
+        const { picked, short } = pick(line, sure);
         // More than leaves at once is refused, so nobody needs the rest.
         if (short <= 0 || picked.length > MAX_PALLETS) return sure;
       }
@@ -206,11 +229,19 @@ async function pickLines(
   reader: LeavingReader,
   lines: readonly ShipmentLine[],
   taken: Set<string>,
-): Promise<Pick[]> {
+): Promise<{ readonly picks: Pick[]; readonly problem: StockRefusal | null }> {
   const picks: Pick[] = [];
+  let problem: StockRefusal | null = null;
   for (const line of lines) {
     const order = await reader.order(line, taken);
-    const { picked } = pickFor(line, order, ({ seat }) => seat.pallet.pieces);
+    const { picked, short, tooMuch } = reader.pick(line, order);
+    // Not short of goods: only a part of this one would have been enough.
+    if (short > 0 && tooMuch)
+      problem ??= refused(
+        "JOB_PALLET_GOES_WHOLE",
+        { pallet: tooMuch.seat.pallet.code },
+        "lines",
+      );
     for (const { item, pieces } of picked) {
       const { id, code, pieces: onPallet } = item.seat.pallet;
       taken.add(id);
@@ -224,7 +255,7 @@ async function pickLines(
       });
     }
   }
-  return picks;
+  return { picks, problem };
 }
 
 /** Why a pallet cannot be picked by hand for this shipment. */
@@ -303,7 +334,9 @@ export async function planPicks(
     if (
       sameLines(lines, was.lines) &&
       hand.length === byHand.length &&
-      hand.every(({ pallet }) => byHand.includes(pallet._id))
+      hand.every(({ pallet }) => byHand.includes(pallet._id)) &&
+      // It went to a customer until now, who can get a part of any pallet.
+      !(scope.toBuilding && (await splitsJob(ctx, booked)))
     )
       return {
         picks: booked.map(pickOfBooked),
@@ -318,9 +351,16 @@ export async function planPicks(
     picks.push(pick);
   }
   const reader = leavingReader(ctx, scope);
-  picks.push(...(await pickLines(reader, lines, new Set<string>(byHand))));
-  return tooBig(lines, picks) ?? plan(lines, picks, reader);
+  const found = await pickLines(reader, lines, new Set<string>(byHand));
+  picks.push(...found.picks);
+  return found.problem ?? tooBig(lines, picks) ?? plan(lines, picks, reader);
 }
+
+const splitsJob = (ctx: TenantFunctionContext, booked: readonly Booked[]) =>
+  jobPalletAmong(
+    ctx,
+    booked.flatMap(({ part, pallet }) => (part ? [pallet] : [])),
+  );
 
 const plan = (
   lines: readonly ShipmentLine[],
@@ -381,8 +421,9 @@ export async function planFill(
   }
   const reader = leavingReader(ctx, { ...scope, shipmentId: shipment._id });
   const taken = new Set<string>(booked.map(({ pallet }) => pallet._id));
-  const picks = await pickLines(reader, short, taken);
-  if (!picks.length && !more.length) return refused("NOTHING_TO_ADD");
+  const { picks, problem } = await pickLines(reader, short, taken);
+  if (!picks.length && !more.length)
+    return problem ?? refused("NOTHING_TO_ADD");
   if (booked.length + picks.length > MAX_PALLETS)
     return refused("SHIPMENT_TOO_BIG", { most: MAX_PALLETS });
   return { more, picks };

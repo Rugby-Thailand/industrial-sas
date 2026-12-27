@@ -70,4 +70,16 @@ it("fills the layouts with stock and work in every state", async () => {
   expect(await states("stockProblems")).toEqual({ OPEN: 2 });
   expect(await states("stockKeptApart")).toEqual({ WAITING: 1 });
   expect(await states("stockPackJobs")).toEqual({ OPEN: 11, CLOSED: 1 });
+  // Jobs with none, some and all of their pallets, and one tapped by mistake.
+  const { jobs, lines } = await world.t.run(async (ctx) => ({
+    jobs: await ctx.db.query("stockPackJobs").collect(),
+    lines: await ctx.db.query("stockPalletLines").collect(),
+  }));
+  const packed = jobs.map((job) => job.here / job.ordered);
+  expect(packed.filter((part) => part === 0).length).toBeGreaterThan(1);
+  expect(packed.filter((part) => part > 0 && part < 1).length).toBeGreaterThan(
+    1,
+  );
+  expect(packed).toContain(1);
+  expect(lines.filter(({ here }) => !here)).toHaveLength(1);
 }, 180_000);

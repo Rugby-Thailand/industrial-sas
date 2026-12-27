@@ -6,7 +6,8 @@ import { CODE } from "../model/authorization/featureRegistry";
 import type { HistoryKind } from "./command";
 import { isStaging } from "../model/stock/fit";
 import { fieldsBefore, fieldsChanged, placesPallet } from "../model/stock/undo";
-import { shortOf } from "../model/stock/shipping";
+import { asksForLess, shortOf } from "../model/stock/shipping";
+import { jobLineOf, mayEndJobs } from "./followJobs";
 import { palletsOfLot } from "./lotsReading";
 import { activeMove, openPlaces } from "./places";
 import { bookedNow, bookingsOf, countsAs } from "./shipmentsBooking";
@@ -74,6 +75,7 @@ const RIGHT_BY_KEY: Readonly<Record<string, readonly string[]>> = {
   "pallets.measured": [movePallets],
   "pallets.split": [movePallets],
   "pallets.merged": [movePallets],
+  "pallets.recounted": [handleGoods],
 };
 
 /** The rights that let somebody take this back; one of them is enough. */
@@ -123,13 +125,18 @@ export async function whyNotUndo(
   ctx: TenantFunctionContext,
   entry: History,
 ): Promise<UndoProblem | { readonly code: "NOT_ALLOWED" } | null> {
-  if (!(await holdsOneOf(ctx, rightsToUndo(entry))))
+  if (
+    !(await holdsOneOf(ctx, rightsToUndo(entry))) ||
+    (entry.endedJob && !(await mayEndJobs(ctx)))
+  )
     return { code: "NOT_ALLOWED" };
   const problem = await undoProblem(ctx, entry);
   if (problem) return problem;
   const records = (await recordsOf(ctx, entry)) ?? [];
   if ((await changesCost(ctx, records)) && !(await holdsOneOf(ctx, [seeCosts])))
     return { code: "NOT_ALLOWED" };
+  const packed = await packedSince(ctx, entry, records);
+  if (packed) return packed;
   const subject =
     (await movedOn(ctx, entry, records)) ??
     (await bookedOn(ctx, entry, records)) ??
@@ -137,6 +144,32 @@ export async function whyNotUndo(
   if (subject === null) return null;
   const later = await laterChange(ctx, entry, [subject]);
   return { code: "CHANGED_SINCE", ...(later ? { later } : {}) };
+}
+
+/**
+ * What was packed or counted at the bay went on from there. On a spot its
+ * pieces are only corrected by who may approve that. And a pallet that partly
+ * left on a truck did exist, even with as many pieces on it again.
+ */
+async function packedSince(
+  ctx: TenantFunctionContext,
+  { text: { key } }: History,
+  records: readonly StoredRecord[],
+) {
+  for (const { table, id, was } of records) {
+    if (table !== "finishedGoodsPallets") continue;
+    const pallet = await ctx.tenantDb.get<Pallet>(table, id);
+    if (pallet?.packedAt === undefined) continue;
+    if (was === "CREATED" && (await jobLineOf(ctx, id))?.left)
+      return { code: "PARTLY_LEFT" } as const;
+    if (
+      key === "pallets.recounted" &&
+      pallet.status === "STORED" &&
+      !(await holdsOneOf(ctx, [approveStock]))
+    )
+      return { code: "NOT_ALLOWED" } as const;
+  }
+  return null;
 }
 
 /*
@@ -298,8 +331,40 @@ async function bookedOn(
       .upTo(500);
     if (truncated || rows.some(({ createdAt }) => createdAt > entry.at))
       return id;
+    if (await grewSince(ctx, records, id, rows, back.get(id) ?? [])) return id;
   }
   return null;
+}
+
+/**
+ * A booking can also get more pieces from what a shipment asks for since. Then
+ * it cannot ask for less again.
+ */
+async function grewSince(
+  ctx: TenantFunctionContext,
+  records: readonly StoredRecord[],
+  shipmentId: string,
+  active: readonly Booking[],
+  coming: readonly Coming[],
+) {
+  const own = records.find(({ id }) => id === shipmentId);
+  const lines =
+    own?.was === "CHANGED" &&
+    (fieldsBefore(own).lines as Shipment["lines"] | undefined);
+  if (!lines) return false;
+  const booked = coming.map(({ booking, pallet }) =>
+    countsAs(bookedNow(booking, pallet)),
+  );
+  for (const row of active) {
+    const record = records.find(({ id }) => id === row._id);
+    // One that the change made goes away with it.
+    if (record?.was === "CREATED") continue;
+    const booking = { ...row, ...(record ? fieldsBefore(record) : {}) };
+    const pallet = await palletAfter(ctx, records, row.palletId);
+    if (pallet && booking.active)
+      booked.push(countsAs(bookedNow(booking, pallet)));
+  }
+  return asksForLess(lines, booked);
 }
 
 /** A booking that would come back, with its pallet as it is then. */

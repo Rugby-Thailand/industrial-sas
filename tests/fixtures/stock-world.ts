@@ -54,10 +54,12 @@ export interface PalletOptions {
 
 export interface StockWorldOptions {
   readonly role?: string;
+  /** For screens that ask the functions by name. */
+  readonly modules?: Parameters<typeof createConvexTenantWorld>[0];
 }
 
 export async function createStockWorld(options: StockWorldOptions = {}) {
-  const world = await createConvexTenantWorld();
+  const world = await createConvexTenantWorld(options.modules);
   await seedConvexAuthorization(world, { roleA: options.role ?? "ORG_ADMIN" });
   const warehouseId = world.warehouses.alphaA;
   const orgId = world.orgA;

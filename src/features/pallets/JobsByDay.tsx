@@ -1,0 +1,116 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useId, useState, type ReactNode } from "react";
+import { CountBadge } from "@/components/ui/CountBadge";
+import { RowList } from "@/components/ui/ListRow";
+import { TabList, tabPanelProps } from "@/components/ui/Tabs";
+import type { PackJob } from "@/lib/convex/stockApi";
+import { cn } from "@/lib/utils";
+import { ALL, LATE, tabOf, type JobDay } from "./jobDays";
+import { useDayWords } from "./useDayWords";
+
+/** Jobs under the day they leave, late days first, and one tab per day. */
+export function JobsByDay({
+  days,
+  children,
+}: {
+  readonly days: readonly JobDay<PackJob>[];
+  readonly children: (job: PackJob) => ReactNode;
+}) {
+  const t = useTranslations("PalletsFloor.jobs");
+  const id = useId();
+  const { short } = useDayWords();
+  const [chosen, setChosen] = useState(ALL);
+  const counts = new Map<string, number>();
+  for (const day of days)
+    counts.set(tabOf(day), (counts.get(tabOf(day)) ?? 0) + day.jobs.length);
+  // The last job of the day that was chosen has left.
+  const value = counts.has(chosen) ? chosen : ALL;
+  return (
+    <>
+      <TabList
+        id={id}
+        low
+        onePanel
+        label={t("days")}
+        value={value}
+        onValueChange={setChosen}
+        tabs={[
+          { value: ALL, label: t("all") },
+          ...[...counts].map(([tab, count]) => ({
+            value: tab,
+            label:
+              tab === LATE ? (
+                <span className="text-danger">{t("late")}</span>
+              ) : (
+                short(tab)
+              ),
+            badge: (
+              <CountBadge
+                count={count}
+                tone={tab === LATE ? "danger" : "neutral"}
+                label={t("jobs", { count })}
+              />
+            ),
+          })),
+        ]}
+      />
+      <div {...tabPanelProps(id, value, { shared: true })}>
+        <JobDays
+          days={days.filter((day) => value === ALL || tabOf(day) === value)}
+        >
+          {children}
+        </JobDays>
+      </div>
+    </>
+  );
+}
+
+/** The same without tabs. */
+export function JobDays({ days, children }: Parameters<typeof JobsByDay>[0]) {
+  const id = useId();
+  return days.map((day) => (
+    <section
+      key={day.day}
+      aria-labelledby={`${id}-${day.day}`}
+      className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 border-t border-border first:border-t-0 sm:grid-cols-[3.5rem_minmax(0,1fr)]"
+    >
+      <DayHead id={`${id}-${day.day}`} day={day} />
+      <RowList flush>{day.jobs.map(children)}</RowList>
+    </section>
+  ));
+}
+
+function DayHead({
+  id,
+  day: { day, late },
+}: {
+  readonly id: string;
+  readonly day: JobDay<PackJob>;
+}) {
+  const t = useTranslations("PalletsFloor.jobs");
+  const words = useDayWords();
+  return (
+    <h2
+      id={id}
+      aria-label={
+        late ? t("lateSince", { day: words.full(day) }) : words.full(day)
+      }
+      className={cn(
+        "sticky top-0 self-start pt-2 text-center",
+        late ? "text-danger" : "text-text",
+      )}
+    >
+      <span className="block text-xs leading-4 font-medium">
+        {late ? t("late") : words.weekday(day)}
+      </span>
+      <span className="block text-xl leading-6 font-semibold tabular-nums">
+        {words.date(day)}
+      </span>
+      <span className="block text-xs leading-4 font-normal text-muted">
+        {words.month(day)}
+      </span>
+    </h2>
+  );
+}

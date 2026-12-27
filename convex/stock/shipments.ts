@@ -68,6 +68,8 @@ export const pick = queryWithOrg({
     shipmentId: v.optional(v.id("stockShipments")),
     lines: v.array(shipmentLine),
     byHand: palletIds,
+    /** It goes to one of our own buildings. */
+    toBuilding: v.optional(v.boolean()),
     ...todayArg,
   },
   returns: v.any(),
@@ -91,6 +93,7 @@ export const pick = queryWithOrg({
       shipmentId,
       today: todayOf(ctx, args),
       places: openPlaces(ctx, warehouseId),
+      toBuilding: args.toBuilding ?? false,
       lines,
       byHand,
       was: found ? found.shipment : undefined,

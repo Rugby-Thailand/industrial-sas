@@ -110,6 +110,7 @@ export const storageLayoutTables = {
           expiresOn: v.optional(v.string()),
           holdReason: v.optional(v.string()),
           shipmentId: v.optional(v.id("stockShipments")),
+          ofJob: v.optional(v.literal(true)),
           since: v.optional(v.number()),
           rev: v.optional(v.number()),
           sizeMm: v.optional(
