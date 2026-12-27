@@ -1,4 +1,5 @@
 export { DayField, INLINE, PAIR, TextLine } from "./fields";
+export { decodeTable, readTable, type ReadFile } from "./importFile";
 export { NumberBox } from "./NumberBox";
 export { ProductPicker } from "./ProductPicker";
 export { QrCode } from "./QrCode";

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import en from "../../../messages/en/pallets.json";
+import th from "../../../messages/th/pallets.json";
 import { oneEach, readDay, readJobTable, type JobRow } from "./jobRows";
 
 describe("a day in an exported table", () => {
@@ -53,6 +55,21 @@ describe("the columns", () => {
       { ref: 2, number: "FO-1", customer: "Siam Print, Ltd", product: "Box" },
     ]);
   });
+
+  it.each(["th", "en"])("are the ones of the template (%s)", (locale) => {
+    const { columns } = (locale === "th" ? th : en).PalletsOffice.import;
+    const table = readJobTable(Object.values(columns).join(","));
+    expect(table?.columns).toEqual(Object.keys(columns));
+  });
+
+  it.each(["วันส่ง", "วันที่ส่ง", "วันที่จัดส่ง", "กำหนดส่ง", "Due date"])(
+    "know the day by %s",
+    (name) =>
+      expect(readJobTable(`เลขที่งาน,${name}`)?.columns).toEqual([
+        "number",
+        "deliveryOn",
+      ]),
+  );
 
   it("must name the job number: nothing is read by its place", () => {
     expect(readJobTable("FO-1\tSiam\t100")).toBeNull();

@@ -237,9 +237,7 @@ describe("a changed day", () => {
     // Still kept when the same comes again.
     await send(next);
     expect(await job("FO-1")).toMatchObject({ deliveryOn: isoDay(9) });
-    const [{ differs }] = (await listed()) as [
-      { differs: { field: string; value: string }[] },
-    ];
+    const { differs } = (await listed())[0]!;
     expect(differs).toMatchObject([{ value: isoDay(5) }]);
     await change("FO-1", { deliveryOn: differs[0]!.value });
     expect((await listed())[0]!.differs).toEqual([]);
@@ -368,9 +366,9 @@ describe("what waits for a person", () => {
     });
     const id = await send([row("FO-1"), row("FO-2", { customer: "Old Co" })]);
     expect(await all()).toEqual([]);
-    expect((await record(id)).skipped.map(({ code }) => code)).toEqual([
-      "IMPORT_CUSTOMER_TWO",
-      "IMPORT_CUSTOMER_ARCHIVED",
+    expect((await record(id)).skipped).toMatchObject([
+      { code: "IMPORT_CUSTOMER_TWO", values: { name: "Siam Print" } },
+      { code: "IMPORT_CUSTOMER_ARCHIVED", values: { name: "Old Co" } },
     ]);
   });
 

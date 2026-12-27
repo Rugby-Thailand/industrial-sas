@@ -227,10 +227,11 @@ export function jobPlanner(
       ordered: row.ordered,
       perPallet: row.perPallet,
       deliveryOn: row.deliveryOn,
-    });
+    }) as Omit<Imported, "importId">;
 
     if (!job) {
-      if (customerProblem) return skip(customerProblem.code, found as never);
+      if (customerProblem)
+        return skip(customerProblem.code, customerProblem.values);
       const perPallet =
         row.perPallet ??
         (product

@@ -17,11 +17,12 @@ import { MAX_JOB_ROWS, MAX_ROWS_A_CALL, oneEach } from "../model/stock/jobRows";
 import { stateOf } from "../model/stock/packJobs";
 import { stockCommand } from "./command";
 import { insertJob } from "./jobs";
-import { jobPlanner, type Plan } from "./jobsImportRows";
+import { jobPlanner, type Plan, type Problem } from "./jobsImportRows";
 import {
   differencesOf,
   IMPORTED_FIELDS,
   valueReader,
+  type ImportedField,
 } from "./jobsImportValues";
 import { signedCustomerReader } from "./jobsReading";
 import { peopleReader } from "./people";
@@ -56,6 +57,26 @@ const jobRow = v.object({
   deliveryOn: v.optional(v.string()),
 });
 
+interface Shown {
+  readonly field: ImportedField;
+  readonly value: string | number;
+  /** The name of a customer or product. */
+  readonly label: string | null;
+}
+/** What the import would do with one row. */
+export interface CheckedRow {
+  readonly ref: number;
+  readonly number: string;
+  readonly kind: Plan["kind"] | "CHANGED" | "SAME";
+  /** A new job that the office still chooses the product of. */
+  readonly waits?: boolean;
+  readonly changes?: readonly Shown[];
+  /** Values that stay as somebody set them here. */
+  readonly kept?: readonly Shown[];
+  /** Why the row, or a name in it, is not taken. */
+  readonly problem?: Problem;
+}
+
 /** What the import would do with each row. Nothing changes. */
 export const check = queryWithOrg({
   args: { ...warehouseArgs, rows: v.array(jobRow) },
@@ -69,7 +90,7 @@ export const check = queryWithOrg({
       signedCustomerReader(ctx),
       labelReader(ctx, args.warehouseId),
     );
-    const items = [];
+    const items: CheckedRow[] = [];
     for (const row of args.rows.slice(0, MAX_ROWS_A_CALL)) {
       const made = await plan(row);
       const { ref, number } = row;

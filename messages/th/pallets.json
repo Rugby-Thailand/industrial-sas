@@ -504,6 +504,76 @@
         "arrive": "ระบบไม่รู้ว่าลูกค้าได้รับอะไร",
         "plan": "ไม่มีใครรู้ก่อนว่าจะขึ้นรถหมดไหม"
       }
-    }
+    },
+    "import": {
+      "title": "นำเข้างานจากไฟล์",
+      "file": "เลือกไฟล์",
+      "template": "แบบฟอร์ม",
+      "templateName": "แบบฟอร์มงาน.csv",
+      "columns": {
+        "number": "เลขที่งาน",
+        "customer": "ลูกค้า",
+        "product": "สินค้า",
+        "productCode": "รหัสสินค้า",
+        "ordered": "จำนวนสั่ง",
+        "perPallet": "จำนวนต่อพาเลท",
+        "deliveryOn": "วันส่ง"
+      },
+      "notText": "ใน Excel ให้บันทึกเป็น CSV (UTF-8) แล้วเลือกใหม่",
+      "tooLarge": "ไฟล์ใหญ่เกินไป",
+      "noColumns": "ไม่พบช่องเลขที่งาน ใช้ชื่อช่องตามแบบฟอร์ม",
+      "tooMany": "ไฟล์หนึ่งรับได้ {most, number} งาน กรุณาแบ่งไฟล์",
+      "nothing": "ไม่มีงานในไฟล์นี้",
+      "checking": "กำลังตรวจ {count, number} งาน…",
+      "count": {
+        "added": "ใหม่",
+        "changed": "เปลี่ยน",
+        "same": "เหมือนเดิม",
+        "person": "ต้องดูเอง",
+        "waits": "{count, number} งานรอเลือกสินค้า"
+      },
+      "person": "ต้องดูเอง",
+      "changed": "ที่จะเปลี่ยน",
+      "kept": "คงค่าที่แก้เอง",
+      "row": "แถว {row, number}",
+      "save": "บันทึก {count, number} งาน",
+      "saveNothing": "ไม่มีอะไรต้องบันทึก",
+      "other": "ไฟล์อื่น",
+      "progress": "{done, number} จาก {total, number}",
+      "stop": "หยุด",
+      "goOn": "ทำต่อ",
+      "forget": "ไม่ทำต่อ",
+      "stopped": "หยุดแล้ว ที่บันทึกแล้วยังอยู่",
+      "done": "บันทึกแล้ว",
+      "noAnswer": "ไม่มีการตอบกลับ ตรวจสัญญาณแล้วทำต่อ",
+      "history": "ที่นำเข้าแล้ว",
+      "sums": "ใหม่ {added, number} · เปลี่ยน {changed, number} · เหมือนเดิม {same, number}",
+      "forYou": "ต้องดูเอง {count, number}",
+      "by": "{name} · {when}",
+      "takeBack": "ยกเลิกการนำเข้า",
+      "takenBack": "ยกเลิกแล้ว",
+      "takeBackRest": "ยกเลิกต่อให้จบ",
+      "backTitle": "ยกเลิกการนำเข้านี้?",
+      "removes": "ลบงานใหม่ {count, number} งาน",
+      "restores": "คืนค่าเดิม {count, number} งาน",
+      "packed": "{count, number} งานมีพาเลทแล้ว จะคงไว้",
+      "nothingBack": "ไม่มีอะไรเหลือให้ยกเลิก",
+      "confirmBack": "ยกเลิกการนำเข้า",
+      "confirmOthers": "ยกเลิกงานที่เหลือ",
+      "no": "ไม่",
+      "differences": "ไม่ตรงกับไฟล์",
+      "says": "ในไฟล์: {field} {value}",
+      "take": "ใช้ค่านี้",
+      "field": {
+        "number": "เลขที่",
+        "customerId": "ลูกค้า",
+        "productId": "สินค้า",
+        "ordered": "จำนวน",
+        "perPallet": "ต่อพาเลท",
+        "deliveryOn": "วันส่ง"
+      },
+      "toJobs": "ดูงาน"
+    },
+    "fromFile": "นำเข้างานจากไฟล์"
   }
 }

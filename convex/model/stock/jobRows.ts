@@ -56,7 +56,7 @@ const COLUMNS: readonly (readonly [JobColumn, RegExp])[] = [
   ],
   [
     "deliveryOn",
-    /^((วันที่?|กำหนด)(ส่ง|จัดส่ง|ส่งของ|ส่งมอบ)|deliver|due|ship)/i,
+    /^((วัน(ที่)?|กำหนด)(ส่ง|จัดส่ง|ส่งของ|ส่งมอบ)|deliver|due|ship)/i,
   ],
   [
     "ordered",

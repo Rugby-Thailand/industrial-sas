@@ -107,6 +107,7 @@ export function moduleBackFallback(currentHref: string): string | null {
   }
   for (const [child, parent] of [
     [ROUTES.hrAnnouncementsManage, ROUTES.hrAnnouncements],
+    [ROUTES.palletJobImport, ROUTES.palletJobs],
     [ROUTES.hrTime, ROUTES.hrProfile],
     [ROUTES.hrHolidays, ROUTES.hrProfile],
     [ROUTES.hrFrozenPeriods, ROUTES.hrTime],

@@ -126,7 +126,21 @@
       "PALLET_PUT_AWAY": "{pallet} was put on {place} after it was loaded. If it is on the truck, take it off and put it on again.",
       "SAME_COLOUR": "{customer} has the same colour as {other}.",
       "OTHER_DAY": "{pallet} is for {customer}, {day}.",
-      "TRUCK_LEFT_EARLIER": "This truck left on {day}. Undo it on the storage map."
+      "TRUCK_LEFT_EARLIER": "This truck left on {day}. Undo it on the storage map.",
+      "IMPORT_CUSTOMER_UNKNOWN": "No customer is called “{name}”.",
+      "IMPORT_CUSTOMER_TWO": "Two customers are called “{name}”.",
+      "IMPORT_CUSTOMER_ARCHIVED": "The customer “{name}” is archived.",
+      "IMPORT_CUSTOMER_UNKNOWN_KEPT": "No customer is called “{name}”. The customer of the job stays.",
+      "IMPORT_CUSTOMER_TWO_KEPT": "Two customers are called “{name}”. The customer of the job stays.",
+      "IMPORT_CUSTOMER_ARCHIVED_KEPT": "The customer “{name}” is archived. The customer of the job stays.",
+      "IMPORT_MISSING": "Missing: {columns}",
+      "IMPORT_TWICE": "This number stands twice with other words.",
+      "IMPORT_CANCELLED": "Job {number} was cancelled here.",
+      "IMPORT_NO_NUMBER": "No job number.",
+      "IMPORT_TOO_LARGE": "This import is too large.",
+      "IMPORT_NOT_FOUND": "This import is not here any more.",
+      "IMPORT_TAKEN_BACK": "This import was taken back.",
+      "IMPORT_PACKED": "{count, number} jobs have pallets now, such as {number}."
     }
   }
 }

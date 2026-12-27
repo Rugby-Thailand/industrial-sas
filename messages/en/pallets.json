@@ -504,6 +504,76 @@
         "arrive": "The app does not know what arrived",
         "plan": "Nobody sees beforehand if it all fits"
       }
-    }
+    },
+    "import": {
+      "title": "Jobs from a file",
+      "file": "Choose a file",
+      "template": "Template",
+      "templateName": "jobs-template.csv",
+      "columns": {
+        "number": "Job number",
+        "customer": "Customer",
+        "product": "Product",
+        "productCode": "Part number",
+        "ordered": "Ordered",
+        "perPallet": "Per pallet",
+        "deliveryOn": "Delivery date"
+      },
+      "notText": "Save the file as CSV (UTF-8) in Excel, then choose it again.",
+      "tooLarge": "This file is too large.",
+      "noColumns": "No column with the job numbers was found. Use the names of the template.",
+      "tooMany": "One file holds {most, number} jobs. Split it.",
+      "nothing": "There is no job in this file.",
+      "checking": "Checking {count, plural, one {# job} other {# jobs}}…",
+      "count": {
+        "added": "New",
+        "changed": "Changed",
+        "same": "Same",
+        "person": "For you",
+        "waits": "{count, plural, one {# waits for its product} other {# wait for their product}}"
+      },
+      "person": "For you to look at",
+      "changed": "Changes",
+      "kept": "Yours is kept",
+      "row": "Row {row, number}",
+      "save": "Save {count, plural, one {# job} other {# jobs}}",
+      "saveNothing": "Nothing to save",
+      "other": "Another file",
+      "progress": "{done, number} of {total, number}",
+      "stop": "Stop",
+      "goOn": "Go on",
+      "forget": "Leave the rest",
+      "stopped": "Stopped. What is saved stays.",
+      "done": "Saved",
+      "noAnswer": "No answer. Check the signal and go on.",
+      "history": "Imports",
+      "sums": "{added, number} new · {changed, number} changed · {same, number} same",
+      "forYou": "{count, number} for you",
+      "by": "{name} · {when}",
+      "takeBack": "Take back",
+      "takenBack": "Taken back",
+      "takeBackRest": "Finish taking back",
+      "backTitle": "Take this import back?",
+      "removes": "{count, plural, one {# new job goes} other {# new jobs go}}",
+      "restores": "{count, plural, one {# job gets} other {# jobs get}} the old values",
+      "packed": "{count, plural, one {# job has pallets and stays} other {# jobs have pallets and stay}}",
+      "nothingBack": "There is nothing left to take back.",
+      "confirmBack": "Take back",
+      "confirmOthers": "Take back the others",
+      "no": "No",
+      "differences": "Not what the file said",
+      "says": "File: {field} {value}",
+      "take": "Use this",
+      "field": {
+        "number": "number",
+        "customerId": "customer",
+        "productId": "product",
+        "ordered": "pieces",
+        "perPallet": "per pallet",
+        "deliveryOn": "leaves"
+      },
+      "toJobs": "To the jobs"
+    },
+    "fromFile": "Jobs from a file"
   }
 }
