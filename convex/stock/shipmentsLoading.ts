@@ -3,7 +3,6 @@
  * ticking what is on the truck, and sending it to a customer or to one of our
  * own buildings.
  */
-import { nextSignOf } from "../model/stock/nextSigns";
 import type { Doc, Id } from "../_generated/dataModel";
 import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
@@ -27,7 +26,7 @@ import { customerIdOf, floorReader } from "./customerFloor";
 import { goesWhole, wholeOnly } from "./palletJobs";
 import { activeMove, type OpenPlace, type Places } from "./places";
 import { tooLong, typed } from "./productsShared";
-import { productReader, stockRules, unitOf } from "./rules";
+import { productReader, unitOf } from "./rules";
 import { seating, type Seating } from "./seating";
 import {
   buildingOf,
@@ -46,6 +45,7 @@ import {
   type Booked,
   type Booking,
   NOT_LOADED,
+  notFinished,
 } from "./shipmentsBooking";
 import { plannedShipment } from "./shipmentsPlanning";
 
@@ -221,22 +221,6 @@ export async function tickPallet(
   }
   return { documentId: shipment._id };
 }
-/**
- * The machine it still has to go to before a customer gets it, as a refusal.
- * To one of our own buildings it may go: the machine can stand there.
- */
-export async function notFinished(
-  ctx: TenantFunctionContext,
-  { _id, code, next, warehouseId }: Pallet,
-) {
-  // Most pallets are ready, and that costs no read.
-  if (next === undefined) return null;
-  const { nextSigns } = await stockRules(ctx, warehouseId);
-  return nextSignOf(nextSigns, { next })
-    ? refused("PALLET_NOT_FINISHED", { pallet: code, next, palletId: _id })
-    : null;
-}
-
 /** Why this pallet may not leave now, wherever it stands. */
 export async function mayNotLeave(
   ctx: TenantFunctionContext,

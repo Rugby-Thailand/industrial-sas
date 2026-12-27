@@ -58,7 +58,9 @@ import {
   signedCustomerReader,
 } from "./jobsReading";
 import {
-  isRecount,
+  isBayRecount,
+  MACHINED,
+  MACHINED_COUNTED,
   numberOnJob,
   ownerReader,
   partsOf,
@@ -91,9 +93,6 @@ const PACKED = "pallets.packed";
 const PACKED_LAST = "pallets.packedLast";
 const PACKED_SHARED = "pallets.packedShared";
 const PACKED_SPARE = "pallets.packedSpare";
-/** A pallet goes on to another machine, or is finished. */
-const MACHINED = "pallets.machined";
-const MACHINED_COUNTED = "pallets.machinedCounted";
 const MAKES_PALLETS = new Set([
   PACKED,
   PACKED_LAST,
@@ -364,7 +363,8 @@ async function undoOf(
     if (
       !made ||
       !MAKES_PALLETS.has(made.text.key) ||
-      own.slice(0, -1).some(({ text }) => !isRecount(text.key))
+      // What a machine said stays: taking Full back would lose its sign.
+      own.slice(0, -1).some(({ text }) => !isBayRecount(text.key))
     )
       return null;
     for (const entry of own) entries.set(entry._id, entry);
@@ -858,15 +858,23 @@ async function machined(
   if (args.next !== "READY" && !next)
     return refused("SIGN_IS_OFF", undefined, "next");
   const before = nextSignOf(nextSigns, pallet);
-  const recounted =
-    pieces !== undefined &&
-    (pieces !== was ||
-      (args.jobs ?? []).some(
-        (said) => piecesOf(pallet.jobs ?? [], said.jobId) !== said.pieces,
-      ));
+  const all = pieces ?? was;
+  let recounted = all !== was;
+  // Said parts are checked, also when the total is the one it has.
+  if (args.jobs) {
+    const parts = await partsOf(ctx, pallet);
+    const product = await productReader(ctx, warehouseId)(pallet.productId);
+    const said = { pieces: all, jobs: args.jobs };
+    const now = partsSaid(parts, said, product?.unit);
+    if (!now || (!parts.length && args.jobs.length))
+      return refused("PIECES_INVALID", undefined, "pieces");
+    recounted ||= now.some((part, i) => part.pieces !== parts[i]!.pieces);
+  }
   if (!recounted && (next ?? null) === before)
     return refused("NOTHING_CHANGED");
-  const counted = recounted ? await recount(ctx, { ...args, pieces }) : null;
+  const counted = recounted
+    ? await recount(ctx, { ...args, pieces: all })
+    : null;
   if (counted && isRefusal(counted)) return counted;
   await ctx.tenantDb.patch("finishedGoodsPallets", palletId, {
     next,

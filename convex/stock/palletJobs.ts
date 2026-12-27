@@ -280,5 +280,12 @@ export async function partsText(
 /** What the book calls other pieces that were said at the bay. */
 export const RECOUNTED = "pallets.recounted";
 export const RECOUNTED_SHARED = "pallets.recountedShared";
-export const isRecount = (key: string) =>
+export const isBayRecount = (key: string) =>
   key === RECOUNTED || key === RECOUNTED_SHARED;
+/** A pallet goes on to another machine, or is finished. */
+export const MACHINED = "pallets.machined";
+/** The same, with fewer or more pieces said after the machine. */
+export const MACHINED_COUNTED = "pallets.machinedCounted";
+/** Pieces were counted again, at the bay or at a machine. */
+export const isRecount = (key: string) =>
+  isBayRecount(key) || key === MACHINED_COUNTED;

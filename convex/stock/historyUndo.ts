@@ -15,6 +15,8 @@ import { builtOnJob, madeTogether } from "./oldSheets";
 import {
   isRecount,
   jobLinesOf,
+  MACHINED,
+  MACHINED_COUNTED,
   RECOUNTED,
   RECOUNTED_SHARED,
   wasPacked,
@@ -96,6 +98,8 @@ const RIGHT_BY_KEY: Readonly<Record<string, readonly string[]>> = {
   "pallets.merged": [movePallets],
   [RECOUNTED]: [handleGoods],
   [RECOUNTED_SHARED]: [handleGoods],
+  [MACHINED]: [handleGoods],
+  [MACHINED_COUNTED]: [handleGoods],
 };
 
 /** The rights that let somebody take this back; one of them is enough. */

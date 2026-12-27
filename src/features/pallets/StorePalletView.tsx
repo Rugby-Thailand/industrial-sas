@@ -45,6 +45,7 @@ import { StoreCount } from "./StoreCount";
 import { FloorRows, RowSpots } from "./StoreSpot";
 import { useDayWords } from "./useDayWords";
 import { useStoreScan } from "./useStoreScan";
+import { useConfirmedCount } from "./useRecount";
 import { useStoreSuggestion } from "./useStoreSuggestion";
 
 type Spot = { readonly id: string; readonly code: string };
@@ -137,7 +138,7 @@ function Pallet({
   const busy = put.busy || confirm.busy || undo.busy || report.busy;
   const { pallet, rules, building, waiting } = page;
 
-  const [counted, setCounted] = useState<number>();
+  const { counted, outdated, confirm: setCounted } = useConfirmedCount(pallet);
   const [changed, setChanged] = useState(false);
   const [counting, setCounting] = useState(false);
   const countStep = useWorkflowStep("count", "store-count", counting, () =>
@@ -301,7 +302,8 @@ function Pallet({
     (waits || kept) &&
     mayStore &&
     pallet.uncounted &&
-    rules.count === "must" &&
+    // A number that somebody confirmed is asked again when it is another now.
+    (rules.count === "must" || outdated) &&
     counted === undefined;
   const mustScan = rules.label === "must";
   /** Questions that a scan must not answer for somebody. */
@@ -509,6 +511,7 @@ function Pallet({
         <StoreCount
           warehouseId={warehouseId}
           pallet={pallet}
+          outdated={outdated}
           onCounted={(pieces, didChange) => {
             setCounted(pieces);
             if (didChange) setChanged(true);

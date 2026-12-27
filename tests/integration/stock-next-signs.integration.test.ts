@@ -1,9 +1,10 @@
 /** A pallet carries the sign of its next machine until that is done. */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { presetChoice } from "../../convex/model/stock/flow";
 import * as dayChecks from "../../convex/stock/dayChecks";
 import * as floor from "../../convex/stock/floor";
+import * as counts from "../../convex/stock/counts";
 import * as handling from "../../convex/stock/handling";
 import * as loads from "../../convex/stock/loads";
 import * as packing from "../../convex/stock/packing";
@@ -144,9 +145,10 @@ describe("a pallet that is not finished", () => {
   });
 
   it("is not loaded onto a planned truck to a customer, but moves to another building", async () => {
-    const { pack, ask, done, world, buildingId, siam } = await signWorld();
+    const { pack, ask, done, world, buildingId, siam, machine } =
+      await signWorld();
     const { customerId } = (await world.get(siam))!;
-    const id = await pack("CUT");
+    const id = await pack();
     await done(handling.putAway, {
       ...{ buildingId, palletIds: [id], how: "PLACE" },
       locationId: world.places.A01.id,
@@ -159,6 +161,7 @@ describe("a pallet that is not finished", () => {
       byHand: [id],
       acceptShort: true,
     });
+    expectWritten(await machine(id, "CUT"));
     expectRefused(
       await ask(shipments.tick, {
         shipmentId: planned.documentId,
@@ -239,6 +242,8 @@ describe("the parts of a pallet", () => {
 });
 
 describe("the rest of the floor", () => {
+  afterEach(() => void vi.useRealTimers());
+
   it("says on a scan that the pallet goes to its machine first", async () => {
     const { pack, row, machine, read } = await signWorld();
     const id = await pack("CUT");
@@ -252,10 +257,10 @@ describe("the rest of the floor", () => {
   });
 
   it("does not let the evening question send it", async () => {
-    const at = await signWorld();
-    const { pack, ask, read, rule, buildingId } = at;
-    // The question comes from early in the morning.
-    await ask(dayChecks.saveSettings, { set: { hour: 12 } });
+    // It is asked from 17:00, whatever time these tests run.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-28T18:00:00+07:00"));
+    const { pack, read, rule, buildingId } = await signWorld();
     const id = await pack("CUT");
     const question = () =>
       read<{ customers: { palletIds: string[]; blocked: unknown[] }[] }>(
@@ -273,6 +278,191 @@ describe("the rest of the floor", () => {
     ).not.toContain(id);
     await rule({ flow: { next: "off" } });
     expect(await blocked()).toEqual([]);
+  });
+});
+
+/** Takes one right away from every role. */
+const without = (
+  world: Awaited<ReturnType<typeof signWorld>>["world"],
+  code: string,
+) =>
+  world.t.run(async (ctx) => {
+    for (const row of await ctx.db.query("rolePermissions").collect())
+      if (row.permissionCode === code) await ctx.db.delete(row._id);
+  });
+
+describe("taking a machine step back", () => {
+  it("needs no more than making it did", async () => {
+    const { pack, row, machine, world, undo } = await signWorld();
+    const [plain, counted] = [await pack("CUT"), await pack("CUT")];
+    await without(world, "stock.approve");
+    const answers = [
+      await machine(plain, "READY"),
+      await machine(counted, "READY", { pieces: 90 }),
+    ];
+    for (const answer of answers)
+      expectWritten(await undo(expectAllowed(answer) as Values));
+    expect(await row(plain)).toMatchObject({ next: "CUT" });
+    expect(await row(counted)).toMatchObject({ next: "CUT", quantity: 100 });
+  });
+
+  /** Counted at the machine, then stored. */
+  async function countedAndStored() {
+    const at = await signWorld();
+    const id = await at.pack("CUT");
+    const answer = await at.machine(id, "READY", { pieces: 90 });
+    await at.done(handling.putAway, {
+      ...{ buildingId: at.buildingId, palletIds: [id], how: "PLACE" },
+      locationId: at.world.places.A01.id,
+    });
+    return { ...at, id, entry: expectAllowed(answer) as Values };
+  }
+
+  it("is a recount: not while the place is being counted", async () => {
+    const { ask, world, buildingId, undo, row, id, entry } =
+      await countedAndStored();
+    expectWritten(
+      await ask(counts.start, {
+        buildingId,
+        scope: { kind: "PICKED" },
+        locationIds: [world.places.A01.id],
+      }),
+    );
+    await expect(undo(entry)).rejects.toThrow("PLACE_BEING_COUNTED");
+    expect(await row(id)).toMatchObject({ quantity: 90 });
+  });
+
+  it("is a recount: on a stored pallet only with approval", async () => {
+    const { world, undo, row, id, entry } = await countedAndStored();
+    await without(world, "stock.approve");
+    expectRefused(await undo(entry), "NOT_ALLOWED");
+    expect(await row(id)).toMatchObject({ quantity: 90 });
+  });
+
+  it("is not part of taking Full back, or the sign would go with it", async () => {
+    const { pack, machine, shown } = await signWorld();
+    const id = await pack("CUT");
+    expectWritten(await machine(id, "MIX", { pieces: 90 }));
+    expect((await shown(id)) as unknown as Values).toMatchObject({
+      next: "MIX",
+      pieces: 90,
+    });
+  });
+});
+
+describe("a planned truck", () => {
+  async function planWorld() {
+    const at = await signWorld();
+    const { pack, done, world, buildingId, siam, read } = at;
+    const { customerId } = (await world.get(siam))!;
+    const id = await pack("CUT");
+    await done(handling.putAway, {
+      ...{ buildingId, palletIds: [id], how: "PLACE" },
+      locationId: world.places.A01.id,
+    });
+    const customer = { kind: "CUSTOMER", customerId, name: "Siam" };
+    const plan = (to: object, byHand: PalletId[] = [], quantity = 1) => ({
+      ...{ buildingId, leavesOn: day(), to, byHand, acceptShort: true },
+      lines: [{ productId: world.products.film, unit: "PALLETS", quantity }],
+    });
+    const picked = async () =>
+      (await world.rows("stockShipmentPallets"))
+        .filter(({ active }) => active)
+        .map(({ palletId }) => palletId);
+    return { ...at, id, customer, plan, picked, read };
+  }
+
+  it("does not pick an unfinished pallet for a customer", async () => {
+    const { done, plan, customer, picked, id } = await planWorld();
+    await done(shipments.save, plan(customer));
+    expect(await picked()).not.toContain(id);
+  });
+
+  it("refuses one that is chosen by hand", async () => {
+    const { ask, plan, customer, id } = await planWorld();
+    expectRefused(
+      await ask(shipments.save, plan(customer, [id])),
+      "PALLET_NOT_FINISHED",
+    );
+  });
+
+  it("picks it for one of our own buildings", async () => {
+    const { done, plan, picked, id, world } = await planWorld();
+    await done(
+      shipments.save,
+      plan({ kind: "BUILDING", buildingId: world.otherBuildingId, name: "" }),
+    );
+    expect(await picked()).toContain(id);
+  });
+
+  it("keeps one that got its sign after it was planned, also when changed", async () => {
+    const { done, plan, customer, picked, machine, id } = await planWorld();
+    expectWritten(await machine(id, "READY"));
+    const { documentId } = await done(shipments.save, plan(customer, [id]));
+    expectWritten(await machine(id, "CUT"));
+    await done(shipments.save, {
+      ...plan(customer, [id], 2),
+      shipmentId: documentId,
+    });
+    expect(await picked()).toContain(id);
+  });
+});
+
+describe("the list of trucks", () => {
+  it("counts an unfinished pallet on a truck as stopped", async () => {
+    const { pack, rule, done, read, buildingId } = await signWorld();
+    const [ready, not] = [await pack(), await pack("CUT")];
+    await rule({ flow: { next: "off" } });
+    await done(loads.put, { buildingId, palletIds: [ready, not] });
+    await rule({ flow: { next: "skip" } });
+    const { filling } = await read<{ filling: Values[] }>(loads.open);
+    expect(filling).toEqual([
+      expect.objectContaining({ pallets: 1, stopped: 1 }),
+    ]);
+  });
+});
+
+describe("putting pallets together", () => {
+  it.each(["takes", "gives"] as const)(
+    "drops a switched-off sign when the one that %s the goods had it",
+    async (which) => {
+      const { pack, rule, row, ask, world, buildingId } = await signWorld();
+      const [signed, ready] = [await pack("CUT"), await pack()];
+      for (const [id, place] of [
+        [signed, "A01"],
+        [ready, "A02"],
+      ] as const)
+        expectWritten(
+          await ask(handling.putAway, {
+            ...{ buildingId, palletIds: [id], how: "PLACE" },
+            locationId: world.places[place].id,
+          }),
+        );
+      await rule({ signs: { cut: false } });
+      const [from, to] = which === "takes" ? [ready, signed] : [signed, ready];
+      expectWritten(
+        await ask(handling.takePieces, {
+          ...{ buildingId, palletId: from, pieces: 10 },
+          to: { kind: "PALLET", palletId: to },
+        }),
+      );
+      await rule({ signs: { cut: true } });
+      expect((await row(to)).next).toBeUndefined();
+    },
+  );
+});
+
+describe("the parts said at the machine", () => {
+  it("are checked also when the total is the same, or left out", async () => {
+    const { pack, machine, row, hana } = await signWorld();
+    const id = await pack("CUT");
+    const strange = [{ jobId: hana, pieces: 0 }];
+    for (const more of [
+      { pieces: 100, jobs: strange },
+      { jobs: [{ jobId: hana, pieces: 5 }] },
+    ])
+      expectRefused(await machine(id, "READY", more), "PIECES_INVALID");
+    expect(await row(id)).toMatchObject({ next: "CUT", quantity: 100 });
   });
 });
 

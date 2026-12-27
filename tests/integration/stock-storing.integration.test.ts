@@ -1,5 +1,5 @@
 /** Storing with a phone: the spot that is offered, and what the rules refuse. */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
 import type { StepState } from "../../convex/model/stock/flow";
@@ -536,13 +536,16 @@ describe("check the count", () => {
 });
 
 describe("the evening question where storing is a must", () => {
+  afterEach(() => void vi.useRealTimers());
+
   it("still takes a pallet that was never stored", async () => {
+    // It is asked from 17:00, whatever time these tests run.
+    const today = "2026-12-28";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${today}T18:00:00+07:00`));
     const { world, ask, packOne, rule, jobId } = await storeWorld();
     await rule({ store: "must" });
     const palletId = await packOne();
-    const today = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Bangkok",
-    }).format(Date.now());
     await world.t.run((ctx) => ctx.db.patch(jobId, { deliveryOn: today }));
     // It asks what has already happened: a refusal would only make people
     // say it stood somewhere. The rule is for loading.

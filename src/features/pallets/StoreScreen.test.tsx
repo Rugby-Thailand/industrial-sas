@@ -292,6 +292,76 @@ it("asks the number first when counting is a must", async () => {
   expect((await pallet()).quantity).toBe(380);
 });
 
+/** Another phone at the bay says another number. */
+const countElsewhere = (pieces: number) =>
+  act(async () => {
+    expectWritten(await write(packing.change, { palletId, pieces }));
+    await refresh();
+  });
+const counting = async () => {
+  await rule({ count: "must" });
+  show();
+  await press("Next: P-000001");
+  await screen.findByText("How many are on P-000001?");
+};
+
+it("starts the count again when another phone counted meanwhile", async () => {
+  await counting();
+  fireEvent.change(screen.getByLabelText("Pieces"), {
+    target: { value: "390" },
+  });
+  await countElsewhere(380);
+  expect(
+    await screen.findByText("Somebody else counted it: 380 now"),
+  ).toBeVisible();
+  expect(screen.getByLabelText("Pieces")).toHaveValue("380");
+  await press("Save 380");
+  await press("It stands here");
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect((await pallet()).quantity).toBe(380);
+});
+
+it("shows the new number to somebody who has typed nothing", async () => {
+  await counting();
+  await countElsewhere(380);
+  await waitFor(() =>
+    expect(screen.getByLabelText("Pieces")).toHaveValue("380"),
+  );
+  expect(screen.queryByText(/Somebody else counted/)).toBeNull();
+  await press("Save 380");
+  await press("It stands here");
+  expect(await screen.findByText("Stored")).toBeVisible();
+});
+
+it("asks a confirmed number again when the pallet has another", async () => {
+  await counting();
+  await press("Save 400");
+  await screen.findByRole("button", { name: "It stands here" });
+  await countElsewhere(380);
+  expect(await screen.findByText("How many are on P-000001?")).toBeVisible();
+  expect(screen.getByText("Somebody else counted it: 380 now")).toBeVisible();
+  await press("Save 380");
+  await press("It stands here");
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect((await pallet()).quantity).toBe(380);
+});
+
+it("asks again also where nobody had to count", async () => {
+  show();
+  await press("Next: P-000001");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Change the number of pieces" }),
+  );
+  await press("Save 400");
+  await screen.findByRole("button", { name: "It stands here" });
+  await countElsewhere(380);
+  expect(await screen.findByText("How many are on P-000001?")).toBeVisible();
+  await press("Save 380");
+  await press("It stands here");
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect((await pallet()).quantity).toBe(380);
+});
+
 it("asks of each job when the pallet that is counted is shared", async () => {
   await rule({ count: "must" });
   const first = (await world.get(jobId!))!;
