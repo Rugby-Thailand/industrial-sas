@@ -87,6 +87,7 @@ function Evening({ warehouseId }: { readonly warehouseId: string }) {
         if (!next.delete(key)) next.add(key);
         setTicked(next);
       }}
+      onSaid={() => setTicked(new Set<string>())}
     />
   );
 }
@@ -97,12 +98,15 @@ function Question({
   at,
   ticked,
   onTick,
+  onSaid,
 }: {
   readonly warehouseId: string;
   readonly buildingId: string;
   readonly at: string | undefined;
   readonly ticked: ReadonlySet<string>;
   readonly onTick: (key: string) => void;
+  /** The answer is taken: what was ticked is done with. */
+  readonly onSaid: () => void;
 }) {
   const t = useTranslations("PalletsFloor.evening");
   const { organization } = useWorkspace();
@@ -240,7 +244,10 @@ function Question({
                   truckIds: trucks.map(({ id }) => id),
                   palletIds,
                 },
-                () => reopen.clear(),
+                () => {
+                  reopen.clear();
+                  onSaid();
+                },
               )
             }
           >

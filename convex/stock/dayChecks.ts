@@ -93,6 +93,31 @@ async function answerOf(
   return { row, stands: entries.every((e) => e.undoneAt === undefined) };
 }
 
+/** The trucks of an answer that are still gone after some were taken back. */
+async function stillGone(ctx: TenantFunctionContext, row: Check | null) {
+  const historyIds: Id<"stockHistory">[] = [];
+  const madeIds: Id<"stockShipments">[] = [];
+  let pallets = 0;
+  for (const id of row?.historyIds ?? []) {
+    const entry = await ctx.tenantDb.getX<Doc<"stockHistory">>(
+      "stockHistory",
+      id,
+    );
+    if (entry.undoneAt !== undefined) continue;
+    historyIds.push(id);
+    pallets += Number(entry.text.values["pallets"] ?? 0);
+  }
+  for (const id of row?.madeIds ?? []) {
+    const load = await ctx.tenantDb.getX<Doc<"stockShipments">>(
+      "stockShipments",
+      id,
+    );
+    // One that was taken back is somebody's truck now.
+    if (load.status === "SENT") madeIds.push(id);
+  }
+  return { historyIds, madeIds, pallets };
+}
+
 const answered = async (ctx: TenantFunctionContext, row: Check) => ({
   at: row.answeredAt,
   by: await peopleReader(ctx)(row.answeredByUserId),
@@ -358,12 +383,14 @@ export const answer = mutationWithOrg({
 
       // More than one answer can send: what is left is asked again.
       if (offer.more && pallets) return { documentId: buildingId };
+      // What of an earlier answer of today still stands stays part of it.
+      const kept = await stillGone(own, row);
       const said = {
         answeredAt: Date.now(),
         answeredByUserId: own.tenant.actor._id,
-        pallets,
-        historyIds,
-        madeIds,
+        pallets: pallets + kept.pallets,
+        historyIds: [...kept.historyIds, ...historyIds],
+        madeIds: [...kept.madeIds, ...madeIds],
       };
       if (row) {
         await own.tenantDb.patch(TABLE, row._id, said);

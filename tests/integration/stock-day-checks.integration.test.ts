@@ -344,8 +344,7 @@ describe("Taking the answer back", () => {
   });
 
   it("asks again after one truck is taken back where it left", async () => {
-    const { s, put, say, done, question, warehouseId, world } =
-      await eveningWorld();
+    const { s, put, say, done, question } = await eveningWorld();
     const truck = await put([s[0]!]);
     at("17:30");
     await say([], [truck]);
@@ -354,7 +353,21 @@ describe("Taking the answer back", () => {
       status: "ask",
       trucks: [{ id: truck }],
     });
-    expect(warehouseId).toBe(world.warehouseId);
+  });
+
+  it("keeps the other trucks in the answer that follows", async () => {
+    const { s, h, put, say, done, question, world } = await eveningWorld();
+    const truck = await put([s[0]!]);
+    at("17:30");
+    await say([...h], [truck]);
+    await done(loads.takeBack, { shipmentId: truck });
+    await say([]);
+    expect(await question()).toMatchObject({ answered: { pallets: 2 } });
+    const [check] = await world.rows("stockDayChecks");
+    expect(check!.madeIds).toHaveLength(1);
+    // The truck that was taken back is not taken apart with the answer.
+    await done(dayChecks.reopen, { buildingId: world.buildingId, day: today });
+    expect((await question()).trucks).toMatchObject([{ id: truck }]);
   });
 
   it("asks again after Undo on the storage map", async () => {
