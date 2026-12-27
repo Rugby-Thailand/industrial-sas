@@ -141,7 +141,12 @@
       "NOT_ASKED_YET": "This question is not asked now.",
       "QUESTION_CHANGED": "Something changed. Look again, then tick.",
       "TOO_MANY_AT_ONCE": "At most {most, number} pallets at once. Tick fewer, then the rest.",
-      "PALLET_NOT_FINISHED": "{pallet} is not finished: it still goes to {next, select, PRINT {printing} CUT {the die cutter} MIX {foam mixing} other {a machine}}"
+      "PALLET_NOT_FINISHED": "{pallet} is not finished: it still goes to {next, select, PRINT {printing} CUT {the die cutter} MIX {foam mixing} other {a machine}}",
+      "BAY_NAME_NEEDED": "Type a name for the bay",
+      "BAY_NAME_LONG": "The name is longer than {most, number} letters",
+      "BAY_NAME_TAKEN": "There is a bay called {name} already",
+      "TOO_MANY_BAYS": "There can be {most, number} bays at most",
+      "BAY_NOT_FOUND": "This bay is not there any more"
     }
   }
 }

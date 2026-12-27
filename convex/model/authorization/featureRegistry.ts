@@ -70,6 +70,7 @@ const STOCK_MODULES = [
   stock("dayChecks"),
   stock("jobs"),
   stock("packing"),
+  stock("prints"),
   stock("floor"),
   stock("storing"),
   stock("transfers"),

@@ -27,6 +27,10 @@ export default function StickerFetch({
     if (failed) onFail();
   });
   return answer?.ok && answer.value ? (
-    <StickerPrint pallets={answer.value.pallets} onDone={onSent} />
+    <StickerPrint
+      pallets={answer.value.pallets}
+      style={answer.value.sticker}
+      onDone={onSent}
+    />
   ) : null;
 }

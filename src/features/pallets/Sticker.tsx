@@ -6,6 +6,10 @@ import { Sign } from "@/components/signs/Sign";
 import { code128 } from "@/lib/code128";
 import type { StickerPallet } from "@/lib/convex/stockApi";
 import { SIGN_KINDS } from "../../../convex/model/stock/nextSigns";
+import {
+  DEFAULT_STICKER,
+  type StickerStyle,
+} from "../../../convex/model/stock/prints";
 
 /** The paper in the printer beside the bay, as CSS says it. */
 export const STICKER_PAGE = "100mm 150mm";
@@ -46,12 +50,15 @@ export function Sticker({
   pallet: { id, code, pieces, packedAt, product, job, shares, barcode, next },
   timeZone,
   dot,
+  style = DEFAULT_STICKER,
 }: {
   readonly pallet: StickerPallet;
   /** Says which day a pallet was packed. */
   readonly timeZone: string | undefined;
   /** On the screen only: the customer's round sticker, on its ring. */
   readonly dot?: ReactNode;
+  /** What the business switched on in Settings. */
+  readonly style?: StickerStyle;
 }) {
   const colour = job?.customer.colour ?? null;
   const company = job?.customer.company ?? null;
@@ -115,27 +122,32 @@ export function Sticker({
         className="mt-[2mm] min-h-0 overflow-hidden border-t-[0.6mm] border-black pt-[1.5mm]"
       >
         {job ? (
-          <div className="flex items-start gap-[2mm]">
-            <div className="min-w-0 flex-1">
-              <p className="text-[3.2mm]">{WORDS.customer}</p>
-              <p
-                className="line-clamp-3 font-bold"
-                style={{
-                  fontSize: fitting(job.customer.name, 6, [30, 4.2], [60, 3.6]),
-                }}
-              >
-                <Words text={job.customer.name} />
-              </p>
-            </div>
-            {/* The customer's round sticker goes on here by hand. */}
+          <div className="flex items-start justify-end gap-[2mm]">
+            {style.customer ? (
+              <div className="min-w-0 flex-1">
+                <p className="text-[3.2mm]">{WORDS.customer}</p>
+                <p
+                  className="line-clamp-3 font-bold"
+                  style={{
+                    fontSize: fitting(
+                      job.customer.name,
+                      6,
+                      [30, 4.2],
+                      [60, 3.6],
+                    ),
+                  }}
+                >
+                  <Words text={job.customer.name} />
+                </p>
+              </div>
+            ) : null}
             {colour === null || !company ? null : (
-              <span
-                data-ring=""
-                className="grid shrink-0 place-items-center rounded-full border-[0.4mm] border-black"
-                style={{ width: `${RING}mm`, height: `${RING}mm` }}
-              >
-                {dot}
-              </span>
+              <CustomerColour
+                style={style}
+                colour={colour}
+                company={company}
+                dot={dot}
+              />
             )}
             {company ? (
               <Sign
@@ -158,7 +170,7 @@ export function Sticker({
         </p>
       </div>
       <div className="mt-auto shrink-0 pt-[1.5mm]">
-        {bars && thick >= 2 ? (
+        {!style.barcode ? null : bars && thick >= 2 ? (
           <>
             <svg
               viewBox={`0 0 ${bars.width} 10`}
@@ -195,12 +207,58 @@ export function Sticker({
               </p>
             </div>
           ) : null}
-          <p className="text-[4mm]">
-            {WORDS.made} {madeDay(job?.madeOn || null, packedAt, timeZone)}
-          </p>
+          {style.madeOn ? (
+            <p className="text-[4mm]">
+              {WORDS.made} {madeDay(job?.madeOn || null, packedAt, timeZone)}
+            </p>
+          ) : null}
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Whose colour it is: an empty ring for the round sticker that is put on by
+ * hand, the sign itself from a colour printer, or only the colour's number.
+ */
+function CustomerColour({
+  style,
+  colour,
+  company,
+  dot,
+}: {
+  readonly style: StickerStyle;
+  readonly colour: number;
+  readonly company: { readonly code: string; readonly name: string };
+  readonly dot: ReactNode;
+}) {
+  if (style.colour === "printer")
+    return (
+      <span data-colour="printer" className="shrink-0">
+        <Sign
+          kind="customer"
+          colour={colour}
+          company={company}
+          size={MM * RING}
+          decorative
+          className="[&>svg]:size-[19mm] [&>svg]:[print-color-adjust:exact]"
+        />
+      </span>
+    );
+  const number = style.colour === "none";
+  return (
+    <span
+      {...(number ? { "data-colour": "none" } : { "data-ring": "" })}
+      className="grid shrink-0 place-items-center rounded-full border-[0.4mm] border-black"
+      style={{ width: `${RING}mm`, height: `${RING}mm` }}
+    >
+      {number ? (
+        <span className="text-[9mm] leading-none font-extrabold">{colour}</span>
+      ) : (
+        dot
+      )}
+    </span>
   );
 }
 

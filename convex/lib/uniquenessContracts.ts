@@ -657,6 +657,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     condition: ALWAYS,
   },
   {
+    table: "stockPrintStations",
+    key: ["orgId", "warehouseId", "bay"],
+    condition: ALWAYS,
+  },
+  {
     table: "stockDayChecks",
     key: ["orgId", "buildingId", "day"],
     condition: ALWAYS,

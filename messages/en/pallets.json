@@ -82,7 +82,9 @@
       "again": "Print again",
       "sent": "Sent to the printer",
       "stickDot": "Stick this dot on the sticker",
-      "printerEmpty": "Printer empty?"
+      "printerEmpty": "Printer empty?",
+      "copies": "{copies, number} stickers print",
+      "printAt": "Print at {bay}"
     },
     "find": {
       "open": "Print a sticker again",
@@ -434,6 +436,42 @@
       "finish": "Done",
       "back": "Back",
       "loading": "Loading…"
+    },
+    "bay": {
+      "choose": "Choose a bay",
+      "none": "not chosen",
+      "here": "This device",
+      "at": "This device is at",
+      "printAt": "Stickers print at",
+      "change": "At {bay}, prints at {printer}. Change",
+      "done": "Done",
+      "sendTo": "Print at {bay}",
+      "printHere": "Print on this device",
+      "waiting": "Waiting to print at {bay}",
+      "printing": "Printing at {bay}",
+      "sent": "Sent to the printer at {bay}",
+      "closed": "No print station is open at {bay}",
+      "late": "{bay} has not taken it yet",
+      "waits": "The sticker stays waiting. It prints by itself if the station opens within a day.",
+      "failed": "Not sent. Try again."
+    },
+    "station": {
+      "title": "Print station",
+      "titleAt": "Print station, {bay}",
+      "loading": "Loading…",
+      "noBays": "No packing bays are named yet. Name them under Settings > Sticker.",
+      "mayNot": "You may not print this warehouse's stickers",
+      "bay": "Bay",
+      "choose": "Choose a bay",
+      "ready": "Ready to print",
+      "printing": "Printing {pallets}",
+      "keepOpen": "Keep this page open and do not minimise the window",
+      "silent": "To print without being asked: start Chrome with --kiosk-printing",
+      "offline": "No answer from the server. Check the internet.",
+      "again": "{pallets} may be printed a second time. If two come out, throw one away.",
+      "waiting": "Waiting",
+      "printed": "Printed",
+      "printAgain": "Print {pallets} again"
     }
   },
   "PalletsOffice": {
@@ -614,6 +652,45 @@
       "readOnly": "Only somebody who may change spots can change this.",
       "stepOff": "The sign for the next machine is off under Steps.",
       "why": "Switch off a machine you do not have. Its pallets count as ready."
+    },
+    "sticker": {
+      "title": "Sticker and bays",
+      "loading": "Loading…",
+      "readOnly": "You can only look. Changing needs the right to change places.",
+      "preview": "Example of the sticker, {copies, number} printed",
+      "colour": "Colour of the customer",
+      "colours": {
+        "hand": "Dot by hand",
+        "printer": "Printed",
+        "none": "Number"
+      },
+      "customer": "Customer name",
+      "barcode": "Product barcode",
+      "madeOn": "Made on",
+      "copies": "Stickers for a pallet",
+      "bays": "Packing bays",
+      "noBays": "None yet. Each device prints its own stickers.",
+      "noBaysShort": "No bays",
+      "newBay": "Name of a new bay",
+      "add": "Add the bay",
+      "nameOf": "Name of {bay}",
+      "save": "Save",
+      "back": "Back",
+      "station": "Open the print station of {bay}",
+      "rename": "Rename {bay}",
+      "remove": "Remove {bay}",
+      "removeTitle": "Remove {bay}?",
+      "removeWhy": "Its print station closes, and stickers that wait for it will not print.",
+      "removeConfirm": "Remove",
+      "silent": {
+        "title": "Print without being asked",
+        "paper": "Set the paper to 100 × 150 mm in the printer's driver",
+        "default": "Make the sticker printer the computer's default printer",
+        "close": "Close every Chrome window",
+        "start": "Start Chrome with --kiosk-printing (Windows: right-click the shortcut > Properties, add it at the end of Target), then open the print station",
+        "try": "Tap Full once: paper must come out without a window that asks",
+        "without": "Without this, Chrome opens its print window each time."
+      }
     }
   }
 }
