@@ -6,6 +6,7 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { stamp } from "../finishedGoods";
+import { jobPieces } from "../lib/inventorySchemaValidators";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import {
   mutationWithOrg,
@@ -405,9 +406,7 @@ function moreThanOrdered(
 const last = v.optional(v.object({ packed: v.number(), ordered: v.number() }));
 
 /** How many pieces are of which job. */
-const jobParts = v.optional(
-  v.array(v.object({ jobId: v.id("stockPackJobs"), pieces: v.number() })),
-);
+const jobParts = v.optional(jobPieces);
 
 const packArgs = {
   ...writeArgs,

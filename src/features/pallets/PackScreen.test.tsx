@@ -1221,7 +1221,8 @@ it("can say that its job is done, on a pallet with another job", async () => {
   await setOfJob("FO-1", "150");
   await press("Full");
   await press("No, the job is done with 150");
-  const { code } = (await numbers()) && (await palletsNow())[0]!;
+  await numbers();
+  const { code } = (await palletsNow())[0]!;
   expect(await jobNow()).toMatchObject({ ordered: 150, orderedFirst: 200 });
   // It stays done with fewer, and the other one is not.
   await press(`${code} is not full`);

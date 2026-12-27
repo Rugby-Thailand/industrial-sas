@@ -9,6 +9,7 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { jobPieces } from "../lib/inventorySchemaValidators";
 import { byOrg, tenantFields } from "../lib/tenantTable";
 
 const warehouse = { warehouseId: v.id("warehouses") };
@@ -53,9 +54,7 @@ const dispatchedPallet = v.object({
   /** Pieces that came back since. */
   returned: v.number(),
   /** What went of each job, when several jobs share the pallet. */
-  jobs: v.optional(
-    v.array(v.object({ jobId: v.id("stockPackJobs"), pieces: v.number() })),
-  ),
+  jobs: v.optional(jobPieces),
 });
 const deliveryLine = v.object({
   productId: v.id("finishedGoodsProducts"),
