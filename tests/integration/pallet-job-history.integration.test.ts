@@ -326,6 +326,101 @@ describe("a job on pallets in the daily history", () => {
     });
   });
 
+  it("stays late when it is opened and closed again without another truck", async () => {
+    const { job, packAll, leave, days, change } = await setup();
+    const jobId = await job("FO-1", { deliveryOn: date(4) });
+    const pallets = await packAll(jobId);
+    go(6);
+    await leave(pallets);
+    const late = await days();
+    expect(late).toMatchObject({
+      "06|ALL": { jobsShipped: 1, shippedLate: 1, daysLateSum: 2 },
+    });
+    // More was ordered, for a later day, and then not after all.
+    await change(jobId, { ordered: 1200 });
+    expect(await days()).toEqual(both(1, { jobsIn: 1 }));
+    go(7);
+    await change(jobId, { deliveryOn: date(20) });
+    await change(jobId, { ordered: 1000 });
+    expect(await days()).toEqual(late);
+  });
+
+  it("closed short after its date was moved, is late by the date its last truck had", async () => {
+    const { job, pack, leave, days, change, finish } = await setup();
+    const jobId = await job("FO-1", { deliveryOn: date(4) });
+    const pallet = await pack(jobId, 400);
+    go(5);
+    await leave([pallet]);
+    go(6);
+    await change(jobId, { deliveryOn: date(20) });
+    await finish(jobId);
+    expect(await days()).toEqual({
+      ...both(1, { jobsIn: 1 }),
+      ...both(5, {
+        jobsShipped: 1,
+        shippedLate: 1,
+        daysLateSum: 1,
+        daysInStockSum: 4,
+      }),
+    });
+  });
+
+  it("judges only a new last truck by the date of that moment", async () => {
+    const { job, pack, leave, days, change, finish } = await setup();
+    const jobId = await job("FO-1", { deliveryOn: date(4) });
+    const [first, second] = [await pack(jobId, 400), await pack(jobId, 400)];
+    go(5);
+    await leave([first]);
+    await change(jobId, { deliveryOn: date(20) });
+    go(8);
+    const truck = await leave([second]);
+    const rev = await finish(jobId);
+    expect(rev.written).toBe(true);
+    expect(await days()).toMatchObject({
+      "08|ALL": { ...SHIPPED, daysInStockSum: 7 },
+    });
+    // It leaves another time: that is a new truck again.
+    await truck.undo();
+    await change(jobId, { deliveryOn: date(7) });
+    go(9);
+    await truck.again();
+    expect(await days()).toMatchObject({
+      "09|ALL": { jobsShipped: 1, shippedLate: 1, daysLateSum: 2 },
+    });
+  });
+
+  it("starts the history of a warehouse with its first pallet, not when it is typed", async () => {
+    const { world, ask, job, pack, days, change } = await setup();
+    const starts = async () =>
+      (await world.rows("finishedGoodsHistoryStarts")).map(
+        ({ startedAt }) => startedAt,
+      );
+    await world.t.run(async (ctx) => {
+      for (const start of await ctx.db
+        .query("finishedGoodsHistoryStarts")
+        .collect())
+        await ctx.db.delete(start._id);
+    });
+    const other = (await world.get(await job("FO-0")))!.customerId;
+    const typed = expectWritten(
+      await ask(jobs.create, {
+        number: "FO-1",
+        customerId: other,
+        productId: world.products.film,
+        ordered: 1000,
+        perPallet: 400,
+        deliveryOn: date(10),
+      }),
+    ) as JobId;
+    const { customerId } = (await world.get(await job("FO-2")))!;
+    await change(typed, { customerId, deliveryOn: date(12) });
+    expect(await starts()).toEqual([]);
+    go(3);
+    await pack(typed, 400);
+    expect(await starts()).toEqual([at(3)]);
+    expect(await days()).toEqual(both(3, { jobsIn: 1 }, "C-FO-2"));
+  });
+
   it("is never in or shipped when it is cancelled, or when all it had is undone or lost", async () => {
     const { world, job, pack, done, days, finish } = await setup();
     await finish(await job("FO-1"));
@@ -559,6 +654,34 @@ describe("the jobs from before they were counted", () => {
     });
     await world.run("fill");
     expect(await world.days()).toEqual(later);
+  });
+
+  it("stay whole when a truck left with them since", async () => {
+    const world = await setup();
+    const { job, pack, packAll, leave, days, run } = world;
+    const [all, part, same] = [
+      await packAll(await job("FO-1")),
+      [await pack(await job("FO-2"), 400)],
+      await job("FO-3"),
+    ];
+    await pack(same, 400);
+    await forget(world);
+    go(3);
+    await run("fill");
+    go(5);
+    await leave(all);
+    await leave(part);
+    const left = await days();
+    expect(left).toMatchObject({
+      "01|ALL": { jobsIn: 3 },
+      "05|ALL": { ...SHIPPED, daysInStockSum: 4 },
+    });
+    // Only the one that did not change since is taken off.
+    await run("takeBack", { chain: true });
+    const { "01|C-FO-3": _, ...others } = left;
+    expect(await days()).toEqual({ ...others, "01|ALL": { jobsIn: 2 } });
+    await run("fill");
+    expect(await days()).toEqual(left);
   });
 
   it("never take a sheet's count away when their truck is undone before it ran", async () => {

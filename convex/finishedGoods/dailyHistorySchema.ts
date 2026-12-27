@@ -48,9 +48,10 @@ export const dailyHistoryTables = {
     ),
   /**
    * What each job on pallets counts in `finishedGoodsDailyStats`, as it was
-   * counted (`palletJobCount`): one row per job that counts anything. A change
-   * takes away what is written here, and a backfill that runs twice finds
-   * nothing to do. Only `convex/lib/dailyHistory.ts` writes it.
+   * counted (`palletJobCount`): one row per job that was packed or of which
+   * some left since history began. A change takes away what is written here,
+   * and a backfill that runs twice finds nothing to do. Only
+   * `convex/lib/dailyHistory.ts` writes it.
    */
   finishedGoodsCountedJobs: defineTable(
     tenantFields({
@@ -59,11 +60,20 @@ export const dailyHistoryTables = {
       customerId: v.id("customers"),
       /** A job in on this day. */
       inOn: v.optional(v.string()),
-      /** A job shipped on this day, and the delivery date it had then. */
+      /** A job shipped on this day, and how long it was here then. */
       shippedOn: v.optional(v.string()),
-      dueOn: v.optional(v.string()),
       daysInStock: v.optional(v.number()),
-      /** `finishedGoods/palletJobHistory:fill` counted it, not a change. */
+      /**
+       * The delivery dates its trucks were judged by (`JudgedTrucks`), the
+       * oldest first: one entry for all trucks in a row with the same date.
+       */
+      judged: v.optional(
+        v.array(v.object({ dueOn: v.string(), leftAt: v.number() })),
+      ),
+      /**
+       * `finishedGoods/palletJobHistory:fill` counted it, and no change has
+       * counted it anew since.
+       */
       backfilled: v.optional(v.boolean()),
     }),
   ).index("by_orgId_jobId", byOrg("jobId")),
