@@ -698,6 +698,8 @@ it("makes pallets of as many old sheets, and gives them all back", async () => {
   const voided = async () =>
     (await world.rows("finishedGoodsJobScans")).filter((row) => row.voided);
   expect(await voided()).toHaveLength(MAX_SHEETS);
+  // The page that prints their stickers reads all of them at once.
+  expect((await world.seen())!.job!.pallets).toHaveLength(MAX_SHEETS);
 
   vi.setSystemTime(Date.now() + 60_000);
   await done(world, history.undo, { historyId: one.historyId });

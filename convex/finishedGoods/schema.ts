@@ -434,10 +434,7 @@ export const finishedGoodsTables = {
       voidReason: v.optional(v.string()),
       voidedAt: v.optional(v.number()),
       voidedByUserId: v.optional(v.id("users")),
-      /**
-       * The pallet this sheet became. It is void since then, with the reason
-       * `ON_PALLET` (`convex/stock/oldSheets.ts`), so it is counted once.
-       */
+      /** The pallet it became: void since then (`convex/stock/oldSheets.ts`). */
       palletId: v.optional(v.id("finishedGoodsPallets")),
       /** Set while the job has left the warehouse; return to stock clears it and the shipment fields. */
       shippedAt: v.optional(v.number()),
