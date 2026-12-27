@@ -247,6 +247,7 @@ export async function loadScreen(
   const read = palletReader(ctx, {
     ...{ filling, booked, label, nextSigns },
     mustStand: flow.store === "must",
+    atDoor: flow.fetch !== "off",
   });
   const items = (
     await Promise.all([...listed.pallets, ...others].map(read))
@@ -271,6 +272,8 @@ export async function loadScreen(
     plan: plan?.view ?? null,
     /** Whether trucks are planned here at all. */
     planning: flow.plan,
+    /** Whether pallets are fetched to the door first. */
+    fetch: flow.fetch !== "off",
     /** Put on hold while they were on this truck: they have to come off. */
     stopped: await Promise.all(
       stopped.map(async ({ pallet }) => {
@@ -330,9 +333,12 @@ function palletReader(
     label,
     nextSigns,
     mustStand,
+    atDoor,
   }: {
     /** Storing is a must: one without a spot does not go on. */
     readonly mustStand: boolean;
+    /** Whether pallets are fetched to the door first. */
+    readonly atDoor: boolean;
     readonly filling: Load | null;
     readonly booked: readonly Booked[];
     readonly label: ReturnType<typeof labelReader>;
@@ -370,6 +376,8 @@ function palletReader(
               : mustStand && where !== "stored"
                 ? ("unstored" as const)
                 : ("free" as const);
+    /** Fetched: it stands in the waiting area. */
+    const waits = atDoor && where === "stored" && pallet.fetched !== undefined;
     return {
       owner,
       view: {
@@ -389,9 +397,10 @@ function palletReader(
         onPallet: pallet.quantity,
         scanned: mine?.row.scannedAt !== undefined,
         place:
-          where === "stored" && placement
+          where === "stored" && placement && !waits
             ? await code(await placeIdOf(ctx, placement))
             : "",
+        ...(waits ? { waits } : {}),
       },
     };
   };

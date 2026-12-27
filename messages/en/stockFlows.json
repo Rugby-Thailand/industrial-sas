@@ -40,7 +40,8 @@
       "truckPlanChanged": "Truck {no, number} of {day}: {what, select, ORDER {another order of the stops} JOBS {other jobs or pallets} DAY {moved to this day} SIZE {another size} BUILDING {stands at another building} other {changed}}, {number}",
       "truckPlanCancelled": "Truck {no, number} of {day} cancelled, {number}",
       "planJobOff": "{jobs} left the plan of truck {number}: {why, select, DAY {the delivery day moved} DONE {nothing is left to send} CANCELLED {the job was cancelled} CUSTOMER {the customer changed} other {the job changed}}",
-      "planJobBack": "{jobs} came back to the plan of truck {number}"
+      "planJobBack": "{jobs} came back to the plan of truck {number}",
+      "fetched": "Fetched {pallet} to {place}"
     },
     "errors": {
       "UNKNOWN": "This could not be saved. Try again.",
@@ -177,7 +178,12 @@
       "TRUCK_SIZES_COUNT": "Keep between 1 and {sizes, number} truck sizes",
       "TRUCK_SIZE_NAME": "Each size needs a name of its own",
       "TRUCK_SIZE_PALLETS": "Enter a whole number of pallets from 1 to {most, number}",
-      "TRUCK_SIZE_WEIGHT": "Enter whole kilos, at most {most, number}"
+      "TRUCK_SIZE_WEIGHT": "Enter whole kilos, at most {most, number}",
+      "FETCH_OFF": "Fetching to the waiting area is switched off.",
+      "FETCH_FIRST": "Fetch {pallet} to the waiting area first.",
+      "FETCHED_ALREADY": "{by} fetched {pallet} at {time}.",
+      "ON_TRUCK_ALREADY": "{by} put {pallet} on the truck at {time}.",
+      "NOT_DUE": "{pallet} is for {customer} on {day}. It is not due yet."
     }
   }
 }

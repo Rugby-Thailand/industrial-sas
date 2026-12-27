@@ -178,6 +178,14 @@ export type LoadPallet = LoadCustomer["pallets"][number];
 export type Trucks = RefValue<typeof loadRefs.open>;
 export type LeftPage = NonNullable<RefValue<typeof loadRefs.left>>;
 
+/** Fetching the goods of the next truck to the waiting area. */
+export const fetchRefs = {
+  screen: typedClientRef(api.stock.fetching.screen),
+  fetch: typedClientRef(api.stock.fetching.fetch),
+};
+export type FetchPage = RefValue<typeof fetchRefs.screen>;
+export type FetchReady = Extract<FetchPage, { kind: "ready" }>;
+
 /** Trucks that the office plans: which jobs, and in the order of the stops. */
 export const planRefs = {
   screen: typedClientRef(api.stock.plans.screen),

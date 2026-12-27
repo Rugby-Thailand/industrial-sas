@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Truck } from "lucide-react";
+import { Forklift, Pencil, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
@@ -21,7 +21,11 @@ import {
   type LoadPage,
   type LoadPallet,
 } from "@/lib/convex/stockApi";
-import { palletMachinePath, palletPlanPath } from "@/lib/storageMapPaths";
+import {
+  palletFetchPath,
+  palletMachinePath,
+  palletPlanPath,
+} from "@/lib/storageMapPaths";
 import { LeftScreen } from "./LeftScreen";
 import { comingOf, countsOf, LoadRow } from "./LoadRows";
 import { takeHanded } from "./handOver";
@@ -435,6 +439,18 @@ function Filling({
         {filling ? (
           <IconButton label={t("otherTrucks")} onClick={onOther}>
             <Truck aria-hidden="true" />
+          </IconButton>
+        ) : null}
+        {mayLoad && page.fetch ? (
+          <IconButton asChild label={t("fetch")}>
+            <Link
+              href={palletFetchPath({
+                truckId: page.load?.id,
+                buildingId: page.building.id,
+              })}
+            >
+              <Forklift aria-hidden="true" />
+            </Link>
           </IconButton>
         ) : null}
         {mayLoad && scans ? (

@@ -44,6 +44,8 @@ export interface StockDone {
   readonly palletIds?: readonly string[] | undefined;
   /** More than one change can do was asked for: this many are still to do. */
   readonly left?: number | undefined;
+  /** Fetched straight onto the truck, as 1: the waiting area took no more. */
+  readonly straight?: number | undefined;
   /** So many more fit on this truck. */
   readonly room?: number | undefined;
   /** A count left these pallets alone, as they changed since. */

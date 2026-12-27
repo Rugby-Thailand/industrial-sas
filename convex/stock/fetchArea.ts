@@ -5,7 +5,7 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { isStaging } from "../model/stock/fit";
+import { allAbove, isStaging } from "../model/stock/fit";
 import { goingStops } from "../model/stock/truckPlan";
 import type { PalletHere } from "./handlingPallets";
 import { heldParts } from "./palletJobs";
@@ -98,6 +98,60 @@ export async function notGoing(
     }
   }
   return stale;
+}
+
+/** Does this one pallet stand in a waiting area with no truck to go on? */
+export async function needsSpot(ctx: TenantFunctionContext, pallet: Pallet) {
+  if (
+    !pallet.fetched ||
+    pallet.status !== "STORED" ||
+    pallet.shipmentId ||
+    pallet.retiredAt !== undefined
+  )
+    return false;
+  const { flow } = await stockRules(ctx, pallet.warehouseId);
+  return (
+    flow.fetch !== "off" &&
+    !(await goingReader(ctx, flow.plan !== "off")(pallet))
+  );
+}
+
+/**
+ * Pallets that get a spot out of the waiting area give up their place there
+ * first, so that storing them is what it is for any pallet that waits. False
+ * when none of them stands there.
+ */
+export async function leaveForSpot(
+  here: readonly PalletHere[],
+  seats: Seating,
+  buildingId: Building,
+): Promise<boolean> {
+  const there = here.filter(
+    (item) =>
+      item.pallet.fetched && inWaitingArea(item) && !underAnother(item, here),
+  );
+  if (!there.length) return false;
+  await seats.unplace(
+    there.map(({ pallet }) => pallet),
+    buildingId,
+  );
+  await seats.settle();
+  return true;
+}
+
+/** One that stays where it is stands on this one. */
+function underAnother(
+  { pallet, open }: PalletHere,
+  moving: readonly PalletHere[],
+) {
+  const seat = open?.seats.find(({ pallet: { id } }) => id === pallet._id);
+  return (
+    !!open &&
+    !!seat &&
+    allAbove(open, seat).some(
+      (other) => !moving.some((item) => item.pallet._id === other.pallet.id),
+    )
+  );
 }
 
 /** Is this a pallet that stands in a waiting area? */

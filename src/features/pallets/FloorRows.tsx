@@ -1,6 +1,12 @@
 "use client";
 
-import { MapPin, Package, Truck, type LucideIcon } from "lucide-react";
+import {
+  Forklift,
+  MapPin,
+  Package,
+  Truck,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -9,9 +15,14 @@ import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { useQuery } from "@/lib/convex/react";
 import { floorRefs, type FloorToday } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
-import { palletPackListPath, palletStorePath } from "@/lib/storageMapPaths";
+import {
+  palletFetchPath,
+  palletPackListPath,
+  palletStorePath,
+} from "@/lib/storageMapPaths";
 import { CustomerSign } from "./CustomerSign";
 import { loadMemory } from "./loadMemory";
+import { useDayWords } from "./useDayWords";
 import { useDeviceChoice } from "./useDeviceChoice";
 
 type Signs = FloorToday["load"]["customers"];
@@ -19,6 +30,7 @@ type Signs = FloorToday["load"]["customers"];
 /** Pack, Store and Load with what waits in the whole warehouse. */
 export function FloorRows({ warehouseId }: { readonly warehouseId: string }) {
   const t = useTranslations("PalletsFloor.today");
+  const { short } = useDayWords();
   const { organization } = useWorkspace();
   const today = useBusinessDate(organization?.timezone);
   const [choice] = useDeviceChoice(loadMemory, warehouseId);
@@ -36,7 +48,7 @@ export function FloorRows({ warehouseId }: { readonly warehouseId: string }) {
     return (
       <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
     );
-  const { pack, store, load } = answer.value;
+  const { pack, store, load, fetch } = answer.value;
   const counted = (text: string, more: boolean) =>
     more ? t("orMore", { text }) : text;
   return (
@@ -63,6 +75,19 @@ export function FloorRows({ warehouseId }: { readonly warehouseId: string }) {
           href={palletStorePath({
             buildingId: choice.buildingId ?? undefined,
           })}
+        />
+      ) : null}
+      {fetch ? (
+        <Row
+          icon={Forklift}
+          title={t("fetch")}
+          count={
+            fetch.truck?.no
+              ? t("truck", { number: fetch.truck.no })
+              : short(fetch.day)
+          }
+          customers={[]}
+          href={palletFetchPath({ truckId: fetch.truck?.id })}
         />
       ) : null}
       <Row

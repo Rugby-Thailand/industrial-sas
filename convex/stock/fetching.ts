@@ -155,6 +155,8 @@ async function fetchScreen(
     kind: "ready" as const,
     rule: flow.fetch,
     scan: flow.scan,
+    /** Whether a pallet that goes in later may go in anyway. */
+    order: flow.order,
     buildingId: aim.buildingId,
     buildings: names,
     truck: aim.load ? { id: aim.load._id, no: aim.load.no ?? null } : null,

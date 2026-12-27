@@ -64,6 +64,20 @@ export const oldSheetsPath = (number: string) =>
 export const palletLoadPath = (truckId: string) =>
   `${ROUTES.palletLoading}?${new URLSearchParams({ truck: truckId })}`;
 
+/** Fetching to the waiting area: for one planned truck, or the next one. */
+export const palletFetchPath = (
+  target: {
+    readonly truckId?: string | undefined;
+    readonly buildingId?: string | undefined;
+  } = {},
+) => {
+  const params = new URLSearchParams();
+  if (target.truckId) params.set("truck", target.truckId);
+  if (target.buildingId) params.set("building", target.buildingId);
+  const query = params.toString();
+  return `${ROUTES.palletFetch}${query ? `?${query}` : ""}`;
+};
+
 /** Planning the trucks; with an id the one that is planned. */
 export const palletPlanPath = (truckId?: string) =>
   `${ROUTES.palletPlan}${truckId ? `?${new URLSearchParams({ truck: truckId })}` : ""}`;

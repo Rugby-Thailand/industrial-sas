@@ -70,6 +70,8 @@ export async function planScreen(
   return {
     plan: flow.plan,
     order: flow.order,
+    /** Whether pallets are fetched to the door first. */
+    fetch: flow.fetch !== "off",
     sizes,
     buildings: buildings.map(({ _id, name }) => ({ id: _id, name })),
     trucks: await Promise.all(
