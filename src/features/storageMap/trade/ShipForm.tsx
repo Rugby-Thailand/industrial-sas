@@ -47,6 +47,7 @@ import { useWalk } from "./useWalk";
 const MOST_PRODUCTS = 20;
 const NOBODY: ReadonlySet<string> = new Set();
 const NO_CODES: readonly string[] = [];
+const NO_SIGNS: readonly never[] = [];
 
 /**
  * What leaves, for whom and when. The pallets are picked while it is filled
@@ -256,6 +257,9 @@ export function ShipForm({
           used={new Set(form.lines.flatMap(({ productId }) => productId ?? []))}
           taken={taken}
           shipmentId={shipmentId}
+          unfinished={
+            form.to?.kind === "BUILDING" ? NO_SIGNS : board.rules.nextSigns
+          }
           booked={bookedOf(line.productId)}
           hold={task.busy}
           productError={

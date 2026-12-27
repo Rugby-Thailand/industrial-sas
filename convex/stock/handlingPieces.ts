@@ -66,6 +66,8 @@ type Checked =
       readonly pallet: Pallet;
       /** What is of which job on it afterwards. Empty: it has no job. */
       readonly parts: readonly Part[];
+      /** Its sign once the goods are on it. */
+      readonly next: Pallet["next"];
     }
   | {
       readonly kind: "OUT";
@@ -225,13 +227,19 @@ async function checkTarget(
   const counted = beingCounted(here);
   if (counted) return counted;
   // One number has one sign, so two that differ stay two pallets.
-  if (pallet.next !== other.next) {
+  let next = other.next;
+  if (pallet.next !== undefined || other.next !== undefined) {
     const { nextSigns } = await stockRules(ctx, pallet.warehouseId);
-    if (nextSignOf(nextSigns, pallet) !== nextSignOf(nextSigns, other))
+    const sign = nextSignOf(nextSigns, other);
+    if (nextSignOf(nextSigns, pallet) !== sign)
       return refused("OTHER_NEXT", codes);
+    // A switched-off one does not come back later with these goods.
+    next = sign ?? undefined;
   }
   const parts = await partsTogether(ctx, codes, moving, other);
-  return isRefusal(parts) ? parts : { kind: "PALLET", pallet: other, parts };
+  return isRefusal(parts)
+    ? parts
+    : { kind: "PALLET", pallet: other, parts, next };
 }
 
 /**
@@ -321,6 +329,7 @@ async function putPieces(
       await db.patch("finishedGoodsPallets", to.pallet._id, {
         quantity: lessPieces(to.pallet.quantity, -pieces),
         jobs: goodsOf(to.parts).jobs,
+        next: to.next,
         jobsPackedAt: timesTogether(
           to.pallet,
           known,

@@ -84,8 +84,12 @@ function Stickers({
   onNext,
 }: StickerScreenProps & { readonly page: StickerPage }) {
   const t = useTranslations("PalletsFloor.sticker");
-  // Full's own changes, or else the one change that brought somebody here.
-  const undo = change ? { ids: [change.historyId], endedJob: null } : madeBy;
+  // What was set here after a machine, the newest first.
+  const [after, setAfter] = useState<readonly string[]>([]);
+  // Full's own changes, or else what was done since the machine.
+  const undo = change
+    ? { ids: [...after, change.historyId], endedJob: null }
+    : madeBy;
   const mayPack = useCan("stock", "handleGoods");
   const history = useStockCommand(historyRefs.undo);
   const [recounting, setRecounting] = useState<string | null>(null);
@@ -156,6 +160,7 @@ function Stickers({
     stop();
     if (historyId === undefined) return;
     history.run({ warehouseId, historyId }, () => {
+      setAfter((ids) => ids.filter((id) => id !== historyId));
       if (rest.length) takeBack(rest);
       else if (change) history.complete(change.onUndone);
     });
@@ -185,6 +190,7 @@ function Stickers({
               warehouseId={warehouseId}
               pallet={pallet}
               endedJob={undo?.endedJob ?? null}
+              onSaved={(id) => setAfter((ids) => [id, ...ids])}
               onBack={recount.back}
             />
           ) : (
@@ -475,12 +481,15 @@ function Recount({
   warehouseId,
   pallet,
   endedJob,
+  onSaved,
   onBack,
 }: {
   readonly warehouseId: string;
   readonly pallet: StickerPallet;
   /** The job that was done with it, and stays done with fewer pieces on it. */
   readonly endedJob: string | null;
+  /** With the change in the book, for Undo. */
+  readonly onSaved: (historyId: string) => void;
   readonly onBack: () => void;
 }) {
   const t = useTranslations("PalletsFloor.sticker");
@@ -529,7 +538,8 @@ function Recount({
         ...(more === undefined ? {} : { over: more }),
         ...(last ? { last } : {}),
       },
-      () => {
+      ({ historyId }) => {
+        onSaved(historyId!);
         // It is saved now, so nobody is asked whether to throw it away.
         draft.settle();
         change.complete(onBack);

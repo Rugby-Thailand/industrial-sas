@@ -11,6 +11,7 @@
  * not either: the pallet is not on its spot, so the truck may leave while that
  * spot has to stay as it is.
  */
+import { nextSignOf, type NextSign } from "../model/stock/nextSigns";
 import type { Doc, Id } from "../_generated/dataModel";
 import { stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
@@ -269,6 +270,36 @@ export async function unbook(
 /** Pallets on hold that somebody still has to take off this truck. */
 export const stoppedOn = (booked: readonly Booked[]) =>
   booked.filter(({ pallet }) => pallet.holdReason !== undefined);
+
+/**
+ * All that has to come off again: on hold, or with a machine sign that came
+ * back, or counts again, while it was on the truck.
+ */
+export const mustComeOff = (
+  booked: readonly Booked[],
+  nextSigns: readonly NextSign[],
+) => {
+  const held = stoppedOn(booked);
+  return booked.filter(
+    (item) => held.includes(item) || nextSignOf(nextSigns, item.pallet),
+  );
+};
+
+/**
+ * The machine it still has to go to before a customer gets it, as a refusal.
+ * To one of our own buildings it may go: the machine can stand there.
+ */
+export async function notFinished(
+  ctx: TenantFunctionContext,
+  { _id, code, next, warehouseId }: Pallet,
+) {
+  // Most pallets are ready, and that costs no read.
+  if (next === undefined) return null;
+  const { nextSigns } = await stockRules(ctx, warehouseId);
+  return nextSignOf(nextSigns, { next })
+    ? refused("PALLET_NOT_FINISHED", { pallet: code, next, palletId: _id })
+    : null;
+}
 
 export const NOT_LOADED = {
   loadedAt: undefined,

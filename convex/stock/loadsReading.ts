@@ -27,7 +27,7 @@ import { placeCodeReader } from "./reportsStock";
 import { stockRules } from "./rules";
 import { trucksOf } from "./dayChecksRules";
 import { buildingOf, dayOf } from "./shared";
-import { bookingsOf, stoppedOn, type Booked } from "./shipmentsBooking";
+import { bookingsOf, mustComeOff, type Booked } from "./shipmentsBooking";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Job = Doc<"stockPackJobs">;
@@ -201,12 +201,7 @@ export async function loadScreen(
     jobsHere(ctx, warehouseId),
     filling ? bookingsOf(ctx, filling._id) : [],
   ]);
-  // On hold, or not finished: the machine sign came back, or the rule was
-  // switched on, while it was on the truck.
-  const held = stoppedOn(all);
-  const stopped = all.filter(
-    (item) => held.includes(item) || nextSignOf(nextSigns, item.pallet),
-  );
+  const stopped = mustComeOff(all, nextSigns);
   const booked = all.filter((item) => !stopped.includes(item));
   const listed = (await palletsOfJobs(ctx, here.jobs, [buildingId])).get(
     buildingId,
@@ -440,13 +435,14 @@ export async function openLoads(
   const building = buildingReader(ctx);
   const customer = signedCustomerReader(ctx);
   const owner = ownerReader(ctx);
+  const { nextSigns } = await stockRules(ctx, warehouseId);
   const signsOf = (ids: readonly (Id<"customers"> | undefined)[]) =>
     Promise.all([...new Set(ids)].flatMap((id) => (id ? [customer(id)] : [])));
 
   const filling = await Promise.all(
     loads.flatMap(latest(MAX_TRUCKS)).map(async (load) => {
       const booked = await bookingsOf(ctx, load._id);
-      const stopped = stoppedOn(booked).length;
+      const stopped = mustComeOff(booked, nextSigns).length;
       const owners = await Promise.all(
         booked.map(({ pallet }) => owner(pallet)),
       );
@@ -457,7 +453,7 @@ export async function openLoads(
         since: load.createdAt,
         by: await person(load.createdByUserId),
         pallets: booked.length - stopped,
-        /** On hold, and still to be taken off. */
+        /** On hold or not finished, and still to be taken off. */
         stopped,
         customers: await signsOf(owners.map((one) => one?.job.customerId)),
       };
