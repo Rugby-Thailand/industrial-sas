@@ -114,6 +114,9 @@ export const stickers = queryWithOrg({
               number: job.number,
               deliveryOn: job.deliveryOn,
               customer: await customer(job.customerId),
+              ordered: job.ordered,
+              here: job.here,
+              left: job.left,
               /** "Pallet 3". Never "of 3": there can always be one more. */
               no: line.no,
             },
@@ -184,6 +187,8 @@ async function undoOf(
       .sort((a, b) => b._creationTime - a._creationTime)
       .map(({ _id }) => _id),
     codes: [...codes.values()].sort(),
+    /** Somebody said "the job is done" with one of them. */
+    endedJob: ends,
   };
 }
 
@@ -206,12 +211,16 @@ async function madeWith(
     for (const id of made?.palletIds ?? []) if (!asked.has(id)) others.add(id);
   }
   const rows = await palletRows(ctx, warehouseId, [...others]);
-  return (isRefusal(rows) ? [] : rows).map((pallet) => ({
-    id: pallet._id,
-    code: pallet.code,
-    pieces: pallet.quantity,
-    undone: isUndone(pallet),
-  }));
+  return Promise.all(
+    (isRefusal(rows) ? [] : rows).map(async (pallet) => ({
+      id: pallet._id,
+      code: pallet.code,
+      pieces: pallet.quantity,
+      /** Null without a job. */
+      no: (await jobLineOf(ctx, pallet._id))?.no ?? null,
+      undone: isUndone(pallet),
+    })),
+  );
 }
 
 /**

@@ -14,5 +14,13 @@ export function usePackChoice(warehouseId: string) {
     },
     [warehouseId],
   );
-  return [choice, remember] as const;
+  /** Only this job: another one may be chosen on the device by now. */
+  const forget = useCallback(
+    (jobId: string) => {
+      if (readPackChoice(warehouseId).jobId === jobId)
+        remember({ jobId: null });
+    },
+    [warehouseId, remember],
+  );
+  return [choice, remember, forget] as const;
 }

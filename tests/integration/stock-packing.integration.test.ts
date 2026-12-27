@@ -250,8 +250,8 @@ describe("Full", () => {
     });
     // One tap made both, so one Undo takes both, from either of them.
     const [forJob, spare] = [
-      { code: "P-000003", pieces: 200 },
-      { code: "P-000004", pieces: 50 },
+      { code: "P-000003", pieces: 200, no: 3 },
+      { code: "P-000004", pieces: 50, no: null },
     ];
     const other = [spare, forJob];
     for (const [i, id] of palletIds.entries())
@@ -363,7 +363,11 @@ describe("the job is done with its last pallet", () => {
       values: { pallet: "P-000002", no: 2, job: "FO-1" },
     });
     const { undo: back } = await stickers(answer.palletIds as PalletId[]);
-    expect(back).toEqual({ ids: [answer.historyId], codes: ["P-000002"] });
+    expect(back).toEqual({
+      ids: [answer.historyId],
+      codes: ["P-000002"],
+      endedJob: true,
+    });
     const again = await undo(back!.ids[0]!);
     expectWritten(again);
     const { updatedAt, updatedByUserId, ...open } = await job();
@@ -593,13 +597,18 @@ describe("the page after Full", () => {
         product: { name: "Film roll", unit: "pcs" },
         job: {
           ...{ id: jobId, number: "FO-1", no: 2, deliveryOn: "2026-12-28" },
+          ...{ ordered: 1000, here: 800, left: 0 },
           customer: { name: "Siam Print", colour: null, company: null },
         },
         open: true,
         undone: false,
       },
     ]);
-    expect(page.undo).toEqual({ ids: [historyId], codes: ["P-000002"] });
+    expect(page.undo).toEqual({
+      ids: [historyId],
+      codes: ["P-000002"],
+      endedJob: false,
+    });
     const recounted = expectAllowed(
       await ask(packing.change, { palletId, pieces: 300 }),
     ).historyId as string;
