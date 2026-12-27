@@ -324,7 +324,7 @@ function Packing({
           <NumberBox
             big
             steps
-            className="w-full max-w-72"
+            className="w-full max-w-72 text-center"
             label={t("pieces")}
             unit={unit}
             whole={countsWhole(unit)}
