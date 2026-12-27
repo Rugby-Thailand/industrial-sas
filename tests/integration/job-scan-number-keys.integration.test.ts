@@ -2,13 +2,14 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 import { api, internal } from "../../convex/_generated/api";
-import type { TableNames } from "../../convex/_generated/dataModel";
+import type { Id, TableNames } from "../../convex/_generated/dataModel";
 import schema from "../../convex/schema";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
 } from "../fixtures/convex-tenant-world";
 import { jobScan } from "../fixtures/dashboard-world";
+import { expectAllowed, expectWritten } from "../fixtures/domain-results";
 import { insertPackJob } from "../fixtures/pack-jobs";
 
 const { fill } = internal.finishedGoods.jobScanNumberKeys;
@@ -60,7 +61,7 @@ async function setup() {
       perPallet: 1000,
       deliveryOn,
     });
-    return answer.value;
+    return expectAllowed(answer);
   };
   return { world, warehouseId, person, old, sheets, addJob };
 }
@@ -82,12 +83,14 @@ it("gives every sheet its key in pages and changes nothing else", async () => {
       items: [{ factoryOrder, productBarcodeText: "BOX", source: "MANUAL" }],
     });
   await save("Fo 6912 0145");
-  const left = (await save("FO69120146")).value;
+  const left = expectWritten(
+    await save("FO69120146"),
+  ) as Id<"finishedGoodsJobScans">;
   await person.mutation(api.finishedGoods.jobShipments.shipJobScans, {
     warehouseId,
     requestId: "ship",
-    ids: [left.documentId],
-    expectedVersions: [{ id: left.documentId, version: 1 }],
+    ids: [left],
+    expectedVersions: [{ id: left, version: 1 }],
   });
   expect((await sheets()).map((sheet) => sheet.numberKey)).toEqual([
     "FO69120145",

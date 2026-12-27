@@ -30,7 +30,10 @@ export async function palletJobByNumber(
     .unique();
 }
 
-/** Sheets of one read, at most about 4 kB each: half of what Convex allows. */
+/**
+ * Read at once. An old sheet is a few kB with its AI text, and one change may
+ * read 16 MiB.
+ */
 const MAX_WITHOUT_KEY = 2_000;
 
 /**
