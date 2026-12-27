@@ -705,6 +705,8 @@
   "stock/deliveries:orders": "public",
   "stock/deliveries:receive": "public",
   "stock/deliveries:save": "public",
+  "stock/floor:seen": "public",
+  "stock/floor:today": "public",
   "stock/handling:addPallets": "public",
   "stock/handling:confirm": "public",
   "stock/handling:correct": "public",

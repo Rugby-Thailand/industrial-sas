@@ -10,7 +10,7 @@ import { guardedNavigate } from "@/lib/navigationGuard";
  * can name it and coming back finds it open. Opening one is no step of its
  * own, unless the whole view changes: Back then returns to the view before it.
  */
-export function useInAddress(key: "job" | "truck") {
+export function useInAddress(key: "job" | "truck" | "seen" | "scan") {
   const { search } = useBrowserQuery();
   const id = new URLSearchParams(search).get(key);
   const open = useCallback(

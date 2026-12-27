@@ -36,7 +36,9 @@ function Pack({ warehouseId }: { readonly warehouseId: string }) {
   // The job this device packed last is chosen again, only when the page opens.
   const opening = useRef(true);
   useLayoutEffect(() => {
-    if (opening.current && jobId === null && choice.jobId !== null)
+    // Somebody who came for the list of jobs is shown the list.
+    const list = new URLSearchParams(window.location.search).has("pick");
+    if (opening.current && !list && jobId === null && choice.jobId !== null)
       setJobId(choice.jobId);
     opening.current = false;
   }, [jobId, choice.jobId, setJobId]);

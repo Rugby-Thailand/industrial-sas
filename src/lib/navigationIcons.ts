@@ -13,6 +13,7 @@ import {
   Contact,
   FilePlus2,
   FileText,
+  Forklift,
   Gauge,
   History,
   KeyRound,
@@ -44,6 +45,7 @@ import { ScanIcon } from "@/components/ui/ScanIcon";
  * most of the telling apart, so places shown side by side never share one.
  */
 const ICONS = {
+  "planner.palletFloor": Forklift,
   "planner.storageMap": MapIcon,
   "planner.finishedGoods": Boxes,
   "planner.jobScan": ScanIcon,
