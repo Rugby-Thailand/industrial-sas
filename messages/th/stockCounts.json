@@ -8,6 +8,7 @@
       "approved": "อนุมัติการนับ {number} แล้ว แก้สต็อก {places, number} ช่อง หาย {missing, number} พาเลท เจอเพิ่ม {found, number} พาเลท",
       "approvedOwn": "คนนับอนุมัติการนับ {number} เอง แก้สต็อก {places, number} ช่อง หาย {missing, number} พาเลท เจอเพิ่ม {found, number} พาเลท",
       "settings": "แก้การตั้งค่า {changed, number} รายการ",
+      "steps": "เปลี่ยน {changed, number} ขั้นตอน",
       "imported": "เพิ่ม {pallets, number} พาเลทจากไฟล์",
       "importedMore": "เพิ่มอีก {pallets, number} พาเลทจากไฟล์เดิม"
     },

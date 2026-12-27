@@ -8,6 +8,7 @@
       "approved": "Count {number} approved: {places, plural, one {# spot} other {# spots}} corrected, {missing, number} missing, {found, number} found",
       "approvedOwn": "Count {number} approved by the person who counted: {places, plural, one {# spot} other {# spots}} corrected, {missing, number} missing, {found, number} found",
       "settings": "{changed, plural, one {# setting} other {# settings}} changed",
+      "steps": "{changed, plural, one {# step} other {# steps}} changed",
       "imported": "{pallets, plural, one {# pallet} other {# pallets}} added from a file",
       "importedMore": "{pallets, plural, one {# more pallet} other {# more pallets}} added from the same file"
     },

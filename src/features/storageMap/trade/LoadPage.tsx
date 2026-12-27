@@ -174,7 +174,13 @@ function LoadForm({
     }),
     [walk, loaded],
   );
-  const onCode = useReadsCodes(readLabel);
+  const reads = useReadsCodes(readLabel);
+  // While nothing is scanned, the label of a pallet of this truck does nothing.
+  const passes = useCallback(
+    (text: string) => palletIn(pallets, text) !== undefined,
+    [pallets],
+  );
+  const onCode = scan === "off" ? passes : reads;
   useMapLayer(
     useMemo(() => ({ filter, route, onCode }), [filter, route, onCode]),
   );
