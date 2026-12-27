@@ -223,7 +223,10 @@ export async function loadScreen(
         whereIs(ctx, { pallet, owner: await owner(pallet) }),
       ),
   );
-  const read = palletReader(ctx, { filling, booked, label, nextSigns });
+  const read = palletReader(ctx, {
+    ...{ filling, booked, label, nextSigns },
+    mustStand: flow.store === "must",
+  });
   const items = (
     await Promise.all([...listed.pallets, ...others].map(read))
   ).flatMap((item) => (item ? [item] : []));
@@ -274,7 +277,10 @@ function palletReader(
     booked,
     label,
     nextSigns,
+    mustStand,
   }: {
+    /** Storing is a must: one without a spot does not go on. */
+    readonly mustStand: boolean;
     readonly filling: Load | null;
     readonly booked: readonly Booked[];
     readonly label: ReturnType<typeof labelReader>;
@@ -309,7 +315,9 @@ function palletReader(
             ? ("planned" as const)
             : nextSignOf(nextSigns, pallet)
               ? ("machine" as const)
-              : ("free" as const);
+              : mustStand && where !== "stored"
+                ? ("unstored" as const)
+                : ("free" as const);
     return {
       owner,
       view: {

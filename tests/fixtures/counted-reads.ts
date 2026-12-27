@@ -7,8 +7,12 @@ export async function countedReads(
   args: unknown,
 ) {
   const reads = new Map<string, number>();
-  const count = (table: string, more: number) =>
-    reads.set(table, (reads.get(table) ?? 0) + more);
+  /** Which documents those were. */
+  const ids = new Set<string>();
+  const count = (table: string, rows: readonly unknown[]) => {
+    reads.set(table, (reads.get(table) ?? 0) + rows.length);
+    for (const row of rows) ids.add((row as { _id: string })._id);
+  };
   const chain = (table: string, query: object): object =>
     new Proxy(query, {
       get(target, name) {
@@ -16,7 +20,7 @@ export async function countedReads(
         if (name === Symbol.asyncIterator)
           return async function* () {
             for await (const row of target as AsyncIterable<unknown>) {
-              count(table, 1);
+              count(table, [row]);
               yield row;
             }
           };
@@ -32,7 +36,7 @@ export async function countedReads(
                 ? found
                 : ((found as { page?: unknown[] } | null)?.page ??
                   (found ? [found] : []));
-              count(table, rows.length);
+              count(table, rows);
               return found;
             });
           return chain(table, out as object);
@@ -52,7 +56,7 @@ export async function countedReads(
               const found = await (
                 target.get as (...all: unknown[]) => Promise<unknown>
               )(...input);
-              if (found) count(input.length > 1 ? input[0] : "byId", 1);
+              if (found) count(input.length > 1 ? input[0] : "byId", [found]);
               return found;
             };
           const member = Reflect.get(target, name) as unknown;
@@ -66,5 +70,5 @@ export async function countedReads(
       )._handler({ ...ctx, db }, args);
     });
   const total = [...reads.values()].reduce((sum, n) => sum + n, 0);
-  return { value, reads, total };
+  return { value, reads, total, ids };
 }

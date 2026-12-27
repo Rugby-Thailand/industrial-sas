@@ -170,7 +170,8 @@
         "other": "on the other truck",
         "planned": "on a planned shipment",
         "hold": "on hold",
-        "machine": "not finished"
+        "machine": "not finished",
+        "unstored": "not in a spot yet"
       },
       "scanned": "scanned",
       "more": "There are more. Scan the ones you do not see.",
@@ -227,7 +228,8 @@
         },
         "finished": "It is finished"
       },
-      "machine": "Not finished"
+      "machine": "Not finished",
+      "unstored": "Not in a spot yet"
     },
     "trucks": {
       "filling": "Being loaded",
@@ -363,7 +365,16 @@
       "full": "No free spot in {building} takes this pallet",
       "map": "Open the map",
       "mayNot": "You may not store pallets",
-      "noBuilding": "There is no building yet"
+      "noBuilding": "There is no building yet",
+      "fullNow": "{spot} is full now.",
+      "noOther": "No other spot is free.",
+      "search": "No free spot found. Scan the one you want.",
+      "mustCount": "Somebody who packs has to count it first",
+      "waitsIn": "{count, plural, one {# waits} other {# wait}} in {building}",
+      "again": "Try again",
+      "building": "Building you store in",
+      "chooseBuilding": "Choose the building",
+      "changeBuilding": "{building}, change the building"
     },
     "shared": {
       "jobs": "Jobs on this pallet",

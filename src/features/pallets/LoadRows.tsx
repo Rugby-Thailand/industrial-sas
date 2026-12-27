@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Minus, OctagonX, Truck } from "lucide-react";
+import { Check, MapPin, Minus, OctagonX, Truck } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Sign } from "@/components/signs/Sign";
 import type { LoadCustomer, LoadPallet } from "@/lib/convex/stockApi";
@@ -26,7 +26,7 @@ export function countsOf({ pallets }: LoadCustomer) {
   return { on, all: on + free.length, free };
 }
 /** Why none of them can go, in the order in which it is said. */
-const AWAY = ["other", "planned", "hold", "machine"] as const;
+const AWAY = ["other", "planned", "hold", "machine", "unstored"] as const;
 /** So many unfinished pallets of a customer are named; the rest are counted. */
 const MOST_NAMED = 3;
 
@@ -55,7 +55,12 @@ export function LoadRow({
   const places = [
     ...new Set(pallets.flatMap(({ place }) => (place ? [rowOf(place)] : []))),
   ];
-  const Away = why[0] === "hold" || why[0] === "machine" ? OctagonX : Truck;
+  const Away =
+    why[0] === "hold" || why[0] === "machine"
+      ? OctagonX
+      : why[0] === "unstored"
+        ? MapPin
+        : Truck;
   const unfinished = pallets.filter(({ state }) => state === "machine");
   const facts = [
     ...(day === null
@@ -226,6 +231,7 @@ function OnePallet({
         state === "other" ||
         state === "planned" ||
         state === "machine" ||
+        state === "unstored" ||
         (scans && on && !scanned)
       }
       mark={

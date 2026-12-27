@@ -346,6 +346,39 @@ export const unplaced = queryWithOrg({
   },
 });
 
+export const WAITING_STATUSES = [
+  "AWAITING_PLACEMENT",
+  "AWAITING_MEASUREMENT",
+] as const;
+
+/**
+ * The pallets that wait in one status: in this building, or, without one,
+ * those that do not say where. Oldest rows first.
+ */
+export const waitingRange = (
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  status: (typeof WAITING_STATUSES)[number],
+  buildingId: Id<"storageBuildings"> | undefined,
+) =>
+  ctx.tenantDb.byIndex<Doc<"finishedGoodsPallets">>(
+    "finishedGoodsPallets",
+    "by_orgId_warehouseId_waiting",
+    [
+      { field: "warehouseId", value: warehouseId },
+      { field: "retiredAt", value: undefined, missing: true },
+      { field: "status", value: status },
+      // Not the ones that are on their way to another building.
+      { field: "transferId", value: undefined, missing: true },
+      {
+        field: "waitingBuildingId",
+        ...(buildingId
+          ? { value: buildingId }
+          : { value: undefined, missing: true as const }),
+      },
+    ],
+  );
+
 /**
  * What waits for a place in one building, longest first. Older pallets do not
  * say where they wait, so every building shows them.
@@ -356,25 +389,10 @@ export async function waitingPallets(
   buildingId: Id<"storageBuildings">,
   most = MAX_WAITING,
 ) {
-  const statuses = ["AWAITING_MEASUREMENT", "AWAITING_PLACEMENT"] as const;
   const groups = await Promise.all(
-    statuses.flatMap((status) =>
-      [{ value: buildingId }, { value: undefined, missing: true as const }].map(
-        (where) =>
-          ctx.tenantDb
-            .byIndex<Doc<"finishedGoodsPallets">>(
-              "finishedGoodsPallets",
-              "by_orgId_warehouseId_waiting",
-              [
-                { field: "warehouseId", value: warehouseId },
-                { field: "retiredAt", value: undefined, missing: true },
-                { field: "status", value: status },
-                // Not the ones that are on their way to another building.
-                { field: "transferId", value: undefined, missing: true },
-                { field: "waitingBuildingId", ...where },
-              ],
-            )
-            .upTo(most),
+    WAITING_STATUSES.flatMap((status) =>
+      [buildingId, undefined].map((where) =>
+        waitingRange(ctx, warehouseId, status, where).upTo(most),
       ),
     ),
   );

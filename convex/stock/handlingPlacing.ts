@@ -112,10 +112,17 @@ export async function putAwayPallets(
       values: {
         ...(await namesOf(pallets, products)),
         ...placeValues([place]),
+        ...countedValue(args.counted),
       },
     },
   };
 }
+
+/** Kept in the history: the number somebody checked when storing. */
+const countedValue = (
+  counted: number | undefined,
+): Readonly<Record<string, number>> =>
+  counted === undefined ? {} : { counted };
 
 /** Places are kept for many pallets at once, each group at its own place. */
 export async function reserveInGroups(
@@ -214,6 +221,7 @@ export async function endReservation(
       values: {
         ...(await namesOf(pallets, productReader(ctx, args.warehouseId))),
         ...placeValues(codes),
+        ...countedValue(how === "CONFIRM" ? args.counted : undefined),
       },
     },
   };

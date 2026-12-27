@@ -36,3 +36,29 @@ describe("a change of the steps in the history", () => {
       expect(document.body.textContent).not.toMatch(/rules\.|later/);
     });
 });
+
+describe("a pallet that was counted on storing", () => {
+  for (const [locale, said] of [
+    ["en", "counted: 400"],
+    ["th", "นับได้ 400"],
+  ] as const)
+    it(`is said with the number, ${locale}`, () => {
+      renderWithIntl(
+        <History
+          text={{
+            key: "pallets.placed",
+            values: {
+              pallets: 1,
+              products: 1,
+              product: "Film",
+              places: 1,
+              place: "A1",
+              counted: 400,
+            },
+          }}
+        />,
+        { locale, workspace: false },
+      );
+      expect(document.body.textContent).toContain(said);
+    });
+});

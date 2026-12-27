@@ -39,7 +39,8 @@
       "reported": "Problem {number} reported",
       "settled": "Problem {number} settled",
       "machined": "{pallet}: {before, select, PRINT {print} CUT {die cut} MIX {mixed paper} other {ready to ship}} → {after, select, PRINT {print} CUT {die cut} MIX {mixed paper} other {ready to ship}}",
-      "machinedCounted": "{pallet}: {before, select, PRINT {print} CUT {die cut} MIX {mixed paper} other {ready to ship}} → {after, select, PRINT {print} CUT {die cut} MIX {mixed paper} other {ready to ship}}, corrected from {from, number} to {to, number} {unit}"
+      "machinedCounted": "{pallet}: {before, select, PRINT {print} CUT {die cut} MIX {mixed paper} other {ready to ship}} → {after, select, PRINT {print} CUT {die cut} MIX {mixed paper} other {ready to ship}}, corrected from {from, number} to {to, number} {unit}",
+      "countedNote": "counted: {counted, number}"
     },
     "errors": {
       "UNKNOWN": "This could not be saved. Try again.",

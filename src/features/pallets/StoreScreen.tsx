@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { QueryGate } from "@/components/system/QueryGate";
 import { PageContainer } from "@/components/ui/PageContainer";
@@ -11,6 +11,7 @@ import { guardedNavigate } from "@/lib/navigationGuard";
 import { PackHeader } from "./PackHeader";
 import { StorePalletView } from "./StorePalletView";
 import { StoreStart } from "./StoreStart";
+import { phoneBuilding, storeMemory } from "./phoneBuilding";
 
 /**
  * The storekeeper's phone: scan a pallet, see its spot, tap "It stands here".
@@ -37,6 +38,20 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
   const query = new URLSearchParams(search);
   const palletId = query.get("pallet");
   const spot = query.get("spot");
+  const [chosen, setChosen] = useState(() => phoneBuilding(warehouseId));
+  const buildingId = chosen ?? query.get("building") ?? undefined;
+  /** Works in another building from now on. */
+  function work(next: string) {
+    storeMemory.write(warehouseId, { buildingId: next });
+    setChosen(next);
+    // A pallet of the other building is not fetched from here.
+    updateBrowserQuery(
+      (params) => {
+        for (const name of ["pallet", "spot", "building"]) params.delete(name);
+      },
+      { mode: "replace" },
+    );
+  }
   const setSpot = useCallback((next: string | null) => {
     updateBrowserQuery(
       (params) => {
@@ -67,7 +82,8 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
     <StoreStart
       warehouseId={warehouseId}
       spot={spot}
-      buildingId={query.get("building")}
+      buildingId={buildingId}
+      onBuilding={work}
       onSpot={setSpot}
       onOpen={(next) => open(next, true, spot)}
     />
@@ -77,6 +93,8 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
       key={palletId}
       warehouseId={warehouseId}
       palletId={palletId}
+      buildingId={buildingId}
+      onBuilding={work}
       spot={spot}
       onSpot={setSpot}
       onOpen={(next) => open(next, false)}

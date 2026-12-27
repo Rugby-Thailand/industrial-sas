@@ -85,9 +85,13 @@ export function useStockTexts() {
       const texts =
         part === "flows" ? flows : part === "counts" ? counts : pallets;
       const key = `events.${name.join(".")}` as never;
-      return texts.has(key)
+      const sentence = texts.has(key)
         ? texts(key, text.values)
         : pallets("events.changed" as never);
+      // Somebody checked the number when storing it: that is kept in sight.
+      return text.values.counted === undefined
+        ? sentence
+        : `${sentence} · ${pallets("events.countedNote" as never, text.values)}`;
     },
     [pallets, flows, counts, stepTexts],
   );
