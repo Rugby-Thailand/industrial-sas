@@ -1,7 +1,7 @@
 "use client";
 
 import { QRCodeSVG } from "qrcode.react";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { Sign } from "@/components/signs/Sign";
 import { code128 } from "@/lib/code128";
 import type { StickerPallet } from "@/lib/convex/stockApi";
@@ -91,14 +91,19 @@ export function Sticker({
           )}
         </div>
       </div>
-      <div className="mt-[2mm] min-h-0 overflow-hidden border-t-[0.6mm] border-black pt-[1.5mm]">
+      <div
+        data-middle=""
+        className="mt-[2mm] min-h-0 overflow-hidden border-t-[0.6mm] border-black pt-[1.5mm]"
+      >
         {job ? (
           <div className="flex items-start gap-[2mm]">
             <div className="min-w-0 flex-1">
               <p className="text-[3.2mm]">{WORDS.customer}</p>
               <p
                 className="line-clamp-3 font-bold"
-                style={{ fontSize: fitting(job.customer.name, 6, 4.2, 30) }}
+                style={{
+                  fontSize: fitting(job.customer.name, 6, [30, 4.2], [60, 3.6]),
+                }}
               >
                 <Words text={job.customer.name} />
               </p>
@@ -128,7 +133,7 @@ export function Sticker({
         <p className="mt-[1mm] text-[3.2mm]">{WORDS.product}</p>
         <p
           className="line-clamp-3 font-bold"
-          style={{ fontSize: fitting(product.name, 5.5, 4.2, 60) }}
+          style={{ fontSize: fitting(product.name, 5.5, [60, 4.2], [90, 3.6]) }}
         >
           <Words text={product.name} />
         </p>
@@ -141,7 +146,7 @@ export function Sticker({
               preserveAspectRatio="none"
               aria-hidden="true"
               data-bars={(thick * DOT).toFixed(3)}
-              className="mx-auto block h-[9mm]"
+              className="mx-auto block h-[8mm]"
               style={{ width: `${bars.width * thick * DOT}mm` }}
             >
               {bars.bars.map(([x, width]) => (
@@ -162,7 +167,7 @@ export function Sticker({
             <div className="flex items-baseline justify-between gap-[3mm]">
               <p
                 className="line-clamp-2 min-w-0 font-bold"
-                style={{ fontSize: fitting(job.number, 5.5, 4.5, 16) }}
+                style={{ fontSize: fitting(job.number, 5.5, [16, 4.5]) }}
               >
                 {WORDS.job} {job.number}
               </p>
@@ -180,9 +185,12 @@ export function Sticker({
   );
 }
 
-/** Millimetres for the letters of a text: smaller when it is a long one. */
-const fitting = (text: string, usual: number, long: number, most: number) =>
-  `${text.length > most ? long : usual}mm`;
+/** Millimetres for the letters of a text: smaller the longer it is. */
+const fitting = (
+  text: string,
+  usual: number,
+  ...longer: readonly (readonly [over: number, size: number])[]
+) => `${longer.findLast(([over]) => text.length > over)?.[1] ?? usual}mm`;
 
 /**
  * A name breaks at its spaces first, so that a Thai word stays whole. Only a
@@ -229,9 +237,64 @@ const madeDay = (
 /** Thai vowels and tone marks above or below take no room of their own. */
 const MARKS = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/u;
 
-/** At most this wide, for each letter and millimetre of its size. */
-const widthOf = (letter: string) =>
-  MARKS.test(letter) ? 0 : /[,. ]/.test(letter) ? 0.32 : 0.66;
+/** A guess at how wide, in sizes of its letters, where nothing can measure. */
+const guessed = (text: string) =>
+  [...text].reduce(
+    (sum, letter) =>
+      sum + (MARKS.test(letter) ? 0 : /[,. ]/.test(letter) ? 0.32 : 0.66),
+    0,
+  );
+
+/** Set on the line and on its measure alike, whatever is around them. */
+const FIGURES = {
+  fontVariantNumeric: "tabular-nums",
+  letterSpacing: "normal",
+} as const;
+
+/**
+ * How wide the bold letters really are, in sizes of their letters: fonts differ
+ * from device to device. An unseen line of the same drawing tells.
+ */
+function measured(text: string, size: number) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const line = svg.appendChild(
+    document.createElementNS(svg.namespaceURI, "text"),
+  );
+  if (!("getComputedTextLength" in line)) return guessed(text);
+  const drawn = line as SVGTextElement;
+  drawn.textContent = text;
+  drawn.setAttribute("font-size", String(size));
+  drawn.setAttribute("font-weight", "800");
+  Object.assign(drawn.style, FIGURES);
+  svg.setAttribute("style", "position:absolute;visibility:hidden;width:0");
+  document.body.append(svg);
+  const ems = drawn.getComputedTextLength() / size;
+  svg.remove();
+  return ems || guessed(text);
+}
+
+/**
+ * The size at which a line is at most `width` wide. Some fonts are wider in
+ * small letters than in large, so it is asked again at the size found.
+ */
+function fitted(
+  text: string,
+  width: number,
+  size: number,
+  emsAt: (text: string, size: number) => number,
+) {
+  let fits = size;
+  for (let turn = 0; turn < 3; turn++)
+    // A little to spare for letters that lean out of their room.
+    fits = Math.min(fits, width / (emsAt(text, fits) * 1.02));
+  return fits;
+}
+
+/** Measures again when a font has arrived. */
+function onFonts(again: () => void) {
+  document.fonts?.addEventListener("loadingdone", again);
+  return () => document.fonts?.removeEventListener("loadingdone", again);
+}
 
 /** One line of big bold letters, made smaller until it fits. */
 function Fit({
@@ -246,8 +309,11 @@ function Fit({
   readonly size: number;
   readonly className?: string;
 }) {
-  const units = [...text].reduce((sum, letter) => sum + widthOf(letter), 0);
-  const fits = Math.min(size, width / units);
+  const fits = useSyncExternalStore(
+    onFonts,
+    () => fitted(text, width, size, measured),
+    () => fitted(text, width, size, guessed),
+  );
   return (
     <svg
       viewBox={`0 0 ${width} ${size * 1.15}`}
@@ -258,7 +324,7 @@ function Fit({
         height: `${size * 1.15}mm`,
       }}
     >
-      <text y={size * 0.9} fontSize={fits} fontWeight={800}>
+      <text y={size * 0.9} fontSize={fits} fontWeight={800} style={FIGURES}>
         {text}
       </text>
     </svg>

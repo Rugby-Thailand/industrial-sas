@@ -8,6 +8,7 @@ import { JobScanScreen } from "@/features/finishedGoods/jobScan/JobScanScreen";
 import { readBarcodeImage } from "@/features/finishedGoods/barcodeImage";
 import { previewCalls, previewConfig } from "./adapters";
 import "./regression";
+import { Stickers } from "./stickers";
 import "./synthetic";
 import "../../src/app/globals.css";
 
@@ -62,7 +63,13 @@ function App() {
         </div>
       </div>
       <NavigationGuardProvider>
-        {screen === "records" ? <JobScanRecordsScreen /> : <JobScanScreen />}
+        {screen === "stickers" ? (
+          <Stickers />
+        ) : screen === "records" ? (
+          <JobScanRecordsScreen />
+        ) : (
+          <JobScanScreen />
+        )}
       </NavigationGuardProvider>
     </NextIntlClientProvider>
   );
