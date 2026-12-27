@@ -42,3 +42,7 @@ export const palletJobPath = (jobId: string) =>
 /** The packing screen with this job chosen. */
 export const palletPackingPath = (jobId: string) =>
   `${ROUTES.palletPacking}?${new URLSearchParams({ job: jobId })}`;
+
+/** Loading a truck; with an id the one that is being filled, or that left. */
+export const palletLoadPath = (truckId: string) =>
+  `${ROUTES.palletLoading}?${new URLSearchParams({ truck: truckId })}`;

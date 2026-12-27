@@ -1,16 +1,17 @@
 "use client";
 
-import { Printer, Scissors, Truck } from "lucide-react";
+import { Printer, Scissors, Truck, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { CANCELLED_SIGN_COLOUR } from "../../../convex/model/customers/signs";
 
 /**
  * The signs on the factory's wall: a shape says what, a colour says whose.
  *
  * `<Sign kind="customer" colour={8} company={company} />` is the round sticker,
  * `kind="goods" | "raw"` the company's heart or square, and `print`, `cut`,
- * `mix` and `ready` what happens to a pallet. `black` is how a ribbon printer
+ * `mix` and `ready` what happens to a pallet; `cancelled` stops it. `black` is how a ribbon printer
  * prints it. The company's code is always written with its sign: inside it
  * from 28 px, beside it when smaller. Every sign has a spoken name;
  * `decorative` hides it where words next to it already say the same.
@@ -36,7 +37,7 @@ export type SignProps = {
         readonly colour: number;
       };
     }
-  | { readonly kind: "print" | "cut" | "mix" | "ready" }
+  | { readonly kind: "print" | "cut" | "mix" | "ready" | "cancelled" }
 );
 
 /** Where the words of a sign fit inside it; smaller signs put them beside. */
@@ -149,6 +150,13 @@ export function Sign(props: SignProps) {
         fill: `url(#${rainbow})`,
         ink: inkOn(9),
         icon: { Icon: Truck, x: 8.2, y: 9.2, size: 7.6 },
+        solid: true,
+      },
+      cancelled: {
+        shape: "circle" as const,
+        fill: paint(CANCELLED_SIGN_COLOUR),
+        ink: inkOn(CANCELLED_SIGN_COLOUR),
+        icon: { Icon: X, x: 5, y: 5, size: 14 },
         solid: true,
       },
     }[props.kind];

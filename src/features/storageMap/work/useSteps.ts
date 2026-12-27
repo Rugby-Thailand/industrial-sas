@@ -10,6 +10,7 @@ import {
   placeSettingsRefs,
 } from "@/lib/convex/stockApi";
 import { useStockTexts } from "@/features/storageKit";
+import { CANCELLED_BLOCK } from "../../../../convex/model/stock/reasons";
 import { useDesk } from "../desk/DeskContext";
 import { MOST_AT_ONCE } from "../parts/inParts";
 import { useGo } from "../parts/useGo";
@@ -26,6 +27,8 @@ export interface StepPallet {
   readonly to?: string | undefined;
   /** Where it goes, for the page that asks to scan the spot. */
   readonly toId?: string | undefined;
+  /** Why it is on hold. */
+  readonly hold?: string | undefined;
 }
 
 /**
@@ -111,6 +114,7 @@ export function useSteps() {
                 from: placed?.at.place.code,
                 to: to?.place.code,
                 toId: to?.place.id,
+                hold: pallet.hold,
               },
             ]
           : [];
@@ -144,6 +148,11 @@ export function useSteps() {
       release.act({ ...at, palletIds: idsOf(now) }, said("released", now));
     },
     endHold(pallets: readonly StepPallet[]) {
+      if (pallets.some(({ hold }) => hold === CANCELLED_BLOCK)) {
+        // Whoever lets a cancelled block go says why, on a page of its own.
+        go.withPallets({ at: "hold", tab: "release" }, idsOf(pallets));
+        return;
+      }
       const now = some(pallets);
       hold.act(
         { ...at, palletIds: idsOf(now), reason: "", on: false },

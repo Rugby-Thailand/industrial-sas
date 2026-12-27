@@ -872,7 +872,8 @@
       "print": "Print",
       "cut": "Die cut",
       "mix": "Mixed paper",
-      "ready": "Ready to ship"
+      "ready": "Ready to ship",
+      "cancelled": "Cancelled"
     },
     "spoken": {
       "customer": "Customer, {company}, {colour}",

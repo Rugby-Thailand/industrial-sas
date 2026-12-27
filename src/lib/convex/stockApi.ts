@@ -124,6 +124,22 @@ export type JobPallet = PackBay["items"][number];
 export type StickerPage = NonNullable<RefValue<typeof packingRefs.stickers>>;
 export type StickerPallet = StickerPage["pallets"][number];
 
+/** Trucks that are filled without a plan. */
+export const loadRefs = {
+  screen: typedClientRef(api.stock.loads.screen),
+  open: typedClientRef(api.stock.loads.open),
+  left: typedClientRef(api.stock.loads.left),
+  put: typedClientRef(api.stock.loads.put),
+  takeOff: typedClientRef(api.stock.loads.takeOff),
+  leave: typedClientRef(api.stock.loads.leave),
+  takeBack: typedClientRef(api.stock.loads.takeBack),
+};
+export type LoadPage = NonNullable<RefValue<typeof loadRefs.screen>>;
+export type LoadCustomer = LoadPage["rows"][number];
+export type LoadPallet = LoadCustomer["pallets"][number];
+export type Trucks = RefValue<typeof loadRefs.open>;
+export type LeftPage = NonNullable<RefValue<typeof loadRefs.left>>;
+
 /** Goods that come in, and what was kept apart. */
 export const deliveryRefs = {
   list: typedClientRef(api.stock.deliveries.list),

@@ -210,6 +210,12 @@
       "reason": "Reason",
       "save": "Put {count, plural, other {#}} on hold"
     },
+    "release": {
+      "title": "Release a cancelled block",
+      "hint": "It can be shipped again. The history keeps your name and the reason.",
+      "reason": "Why may it leave?",
+      "save": "Release {count, plural, other {#}}"
+    },
     "takeOut": {
       "title": "Take {count, plural, one {# pallet} other {# pallets}} out of stock",
       "titleNone": "Take out of stock",
