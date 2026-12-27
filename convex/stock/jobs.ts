@@ -20,7 +20,12 @@ import {
 } from "../model/finishedGoods/jobTicketCodes";
 import { addDays, isIsoDate } from "../model/hr/calendar";
 import { amountOk } from "../model/stock/amounts";
-import { finished, numberKey, stateOf } from "../model/stock/packJobs";
+import {
+  finished,
+  keptMadeDay,
+  numberKey,
+  stateOf,
+} from "../model/stock/packJobs";
 import { palletCount } from "../model/stock/receiving";
 import { stockCommand, type StockChange } from "./command";
 import { piecesOk } from "./handlingPallets";
@@ -30,6 +35,7 @@ import {
   MAX_PIECES,
   nextOf,
   pageArgs,
+  productsByPart,
   pageOf,
   tooLong,
 } from "./productsShared";
@@ -316,24 +322,14 @@ export const sheetMatch = queryWithOrg({
     );
     const customerId = match.kind === "MATCHED" ? match.customerId : null;
     const partKey = customerPartKey(args.productCode);
-    const parts =
+    const productIds =
       customerId && partKey
-        ? await ctx.tenantDb
-            .byIndex<Doc<"finishedGoodsProducts">>(
-              "finishedGoodsProducts",
-              "by_orgId_warehouseId_customerId_customerPartKey",
-              [
-                { field: "warehouseId", value: args.warehouseId },
-                { field: "customerId", value: customerId },
-                { field: "customerPartKey", value: partKey },
-              ],
-            )
-            .take(2)
+        ? await productsByPart(ctx, args.warehouseId, customerId, partKey)
         : [];
     return {
       job: same && { id: same._id, number: same.number },
       customer: customerId ? await signedCustomerReader(ctx)(customerId) : null,
-      productIds: parts.map(({ _id }) => _id as string),
+      productIds,
     };
   },
 });
@@ -381,6 +377,7 @@ export const addFromPhoto = mutationWithOrg({
         if (long) return long;
         const problem = await jobProblem(inner, warehouseId, args);
         if (problem) return problem;
+        const madeOn = keptMadeDay(args.madeOn, dayOf(inner));
         if (photoAssetId) {
           const photo = await validateSaveJobAttachments(inner, warehouseId, [
             { source: "AI", imageAssetId: photoAssetId },
@@ -392,9 +389,7 @@ export const addFromPhoto = mutationWithOrg({
           source: "PHOTO",
           ...(productText ? { productText } : {}),
           ...(productBarcode ? { productBarcode } : {}),
-          ...(args.madeOn && isIsoDate(args.madeOn)
-            ? { madeOn: args.madeOn }
-            : {}),
+          ...(madeOn ? { madeOn } : {}),
           ...(photoAssetId ? { photoAssetId } : {}),
         });
         // Attached photos are never cleaned up.
@@ -440,6 +435,35 @@ async function onJob(
   // For Undo, which takes back this change and nobody else's.
   return { documentId: job._id, answer: { rev: now } };
 }
+
+/**
+ * Whoever added a job from a photo by mistake takes it back themselves, as
+ * long as nothing was packed on it. That needs no right to plan the work. It
+ * is cancelled, which frees its number.
+ */
+export const takeBack = mutationWithOrg({
+  args: changeArgs,
+  returns: v.any(),
+  permissionCode: CODE.stock.handleGoods,
+  target: { table: "stockPackJobs", id: (args) => args.jobId },
+  warehouseId: ofWarehouse,
+  writer: inventoryWriter,
+  handler: async (ctx, args) =>
+    stockCommand(ctx, args, "stock.jobs.takeBack", "stockPackJobs", (inner) =>
+      onJob(inner, args, async (was, now) => {
+        if (
+          was.source !== "PHOTO" ||
+          was.createdByUserId !== inner.tenant.actor._id
+        )
+          return refused("NOT_ALLOWED");
+        if (was.lastNo > 0)
+          return refused("JOB_IS_PACKED", { number: was.number });
+        if (was.status !== "OPEN")
+          return refused("CHANGED_MEANWHILE", { pallet: was.number });
+        return { ...finished(was, now), numberKey: undefined };
+      }),
+    ),
+});
 
 /** What its pallets and their stickers say. */
 const FIXED_ONCE_PACKED = ["number", "productId"] as const;

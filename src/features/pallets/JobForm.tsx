@@ -119,6 +119,8 @@ export function JobFormDialog({
             onDone={(jobId, saved) => leave(() => form.onDone(jobId, saved))}
             onOpenJob={(jobId) => leave(() => form.onOpenJob(jobId))}
             onSheets={(number) => leave(() => toSheets(number))}
+            onType={() => setTaking(false)}
+            bar="sticky"
           />
         ) : open ? (
           <JobForm
@@ -205,8 +207,10 @@ function JobForm({
   const taken = failure?.code === "JOB_EXISTS" && failure.values?.jobId;
   const onPaper = useOnPaper(failure);
 
+  /** A job from a photo may go on without its product for now. */
+  const mayWait = job !== undefined && !job.product.productId;
   function submit() {
-    const result = filled(draft);
+    const result = filled(draft, mayWait && draft.productId === null);
     if ("missing" in result) {
       setMissing(result.missing);
       return;
@@ -217,7 +221,14 @@ function JobForm({
     };
     if (job)
       change.run(
-        { warehouseId, jobId: job.id, rev: job.rev, ...result.job },
+        {
+          warehouseId,
+          jobId: job.id,
+          rev: job.rev,
+          ...result.job,
+          // Null is no product yet: nothing is sent, and it stays so.
+          productId: result.job.productId ?? undefined,
+        },
         ({ documentId }) => done(documentId),
       );
     else

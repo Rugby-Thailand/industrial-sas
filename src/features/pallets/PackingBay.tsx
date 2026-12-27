@@ -22,6 +22,7 @@ import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useQuery } from "@/lib/convex/react";
 import {
   packingRefs,
+  packJobRefs,
   stockBoardRefs,
   type JobPallet,
   type PackBay,
@@ -56,6 +57,8 @@ const LATEST = 5;
 interface PackingBayProps {
   readonly warehouseId: string;
   readonly jobId: string;
+  /** This person just added it from a photo. */
+  readonly added?: boolean;
   readonly buildingId: string | null;
   readonly remember: (change: Partial<PackChoice>) => void;
   /** The device does not open with this job any more. */
@@ -83,7 +86,10 @@ export function PackingBay({ warehouseId, jobId, ...rest }: PackingBayProps) {
   const goesOn =
     page === undefined
       ? undefined
-      : page?.job.status === "OPEN" && toMakeOf(page.job) > 0;
+      : page?.job.status === "OPEN" &&
+        toMakeOf(page.job) > 0 &&
+        // Waiting for the office: nothing to open the phone with.
+        Boolean(page.job.product.productId);
   useEffect(() => {
     if (goesOn) remember({ jobId });
     // One that is packed, closed or gone is not chosen again tomorrow.
@@ -166,6 +172,7 @@ function Packing({
   forget,
   onOtherJob,
   onFind,
+  added,
 }: Omit<PackingBayProps, "jobId"> & {
   readonly page: PackBay;
   readonly buildings: readonly StockBuilding[];
@@ -178,6 +185,9 @@ function Packing({
   const mayPack = useCan("stock", "handleGoods");
   const mayFinish = useCan("stock", "planWork");
   const full = useStockCommand(packingRefs.full);
+  // Held here: the job closes before the answer is back.
+  const undo = useStockCommand(packJobRefs.takeBack);
+  const [takenBack, setTakenBack] = useState(false);
   // Undefined until somebody sets another number than the usual one.
   const [typed, setTyped] = useState<number | null>();
   const [note, setNote] = useState<Note | null>(null);
@@ -345,6 +355,19 @@ function Packing({
         />
       </>
     );
+  const undoAdd =
+    added && mayPack && isOpen && !job.started ? (
+      <AddedUndo
+        number={job.number}
+        busy={undo.busy}
+        failed={undo.failure?.message}
+        onUndo={() =>
+          undo.run({ warehouseId, jobId: job.id, rev: job.rev }, () =>
+            setTakenBack(true),
+          )
+        }
+      />
+    ) : null;
   const findButton = (
     <IconButton label={tFind("open")} onClick={onFind}>
       <Printer aria-hidden="true" />
@@ -354,7 +377,11 @@ function Packing({
     return (
       <>
         {header(findButton)}
-        <Notice title={t("closed")} />
+        <Notice
+          title={
+            takenBack ? t("takenBack", { number: job.number }) : t("closed")
+          }
+        />
         <OtherJob onOtherJob={leave} />
       </>
     );
@@ -364,7 +391,7 @@ function Packing({
       <>
         {header(findButton)}
         <Notice tone="warning" title={t("needsProduct")} />
-        <OtherJob onOtherJob={leave} />
+        <OtherJob onOtherJob={leave}>{undoAdd}</OtherJob>
       </>
     );
   const last = items.find(({ ended }) => ended !== "UNDONE");
@@ -516,6 +543,7 @@ function Packing({
         </div>
       </div>
       <StickyActionBar placement="responsive">
+        {undoAdd}
         <ErrorNotice
           message={note && note !== "enterPieces" ? t(note) : failed}
         />
@@ -658,10 +686,49 @@ function JobHeader({
   );
 }
 
-function OtherJob({ onOtherJob }: { readonly onOtherJob: () => void }) {
+/** The usual Undo, for a job that was added by mistake. */
+function AddedUndo({
+  number,
+  busy,
+  failed,
+  onUndo,
+}: {
+  readonly number: string;
+  readonly busy: boolean;
+  readonly failed: string | undefined;
+  readonly onUndo: () => void;
+}) {
+  const t = useTranslations("PalletsFloor.pack");
+  return (
+    <div role="status">
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <p className="min-w-0 wrap-anywhere">{t("added", { number })}</p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          pending={busy}
+          onClick={onUndo}
+        >
+          {t("undo")}
+        </Button>
+      </div>
+      <ErrorNotice message={failed ?? null} />
+    </div>
+  );
+}
+
+function OtherJob({
+  onOtherJob,
+  children,
+}: {
+  readonly onOtherJob: () => void;
+  readonly children?: ReactNode;
+}) {
   const t = useTranslations("PalletsFloor.pack");
   return (
     <StickyActionBar placement="responsive">
+      {children}
       <Button className="h-14 w-full text-lg" onClick={onOtherJob}>
         {t("chooseJob")}
       </Button>

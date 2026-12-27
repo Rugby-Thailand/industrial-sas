@@ -23,6 +23,8 @@ export interface Asked<Value> {
   readonly said: readonly Said<Value>[];
   /** What other sheets say, and the app does not know. */
   readonly unknown: readonly string[];
+  /** What some of those may mean: a person is asked. */
+  readonly offered: readonly Value[];
 }
 
 export interface SheetsRead {
@@ -37,7 +39,9 @@ function asked<Value>(
     sheet: OldSheet,
   ) => { readonly id: string; readonly value: Value } | null,
   text: (sheet: OldSheet) => string,
+  offer: (sheet: OldSheet) => Value | undefined = () => undefined,
 ): Asked<Value> {
+  const offered = new Set<Value>();
   const said = new Map<string, Said<Value>>();
   const unknown = new Set<string>();
   for (const sheet of sheets) {
@@ -47,9 +51,17 @@ function asked<Value>(
         ...own,
         sheets: (said.get(own.id)?.sheets ?? 0) + 1,
       });
-    else if (text(sheet)) unknown.add(text(sheet));
+    else {
+      if (text(sheet)) unknown.add(text(sheet));
+      const maybe = offer(sheet);
+      if (maybe !== undefined) offered.add(maybe);
+    }
   }
-  return { said: [...said.values()], unknown: [...unknown] };
+  return {
+    said: [...said.values()],
+    unknown: [...unknown],
+    offered: [...offered],
+  };
 }
 
 export const readSheets = (
@@ -69,17 +81,19 @@ export const readSheets = (
   ),
   products: asked(
     sheets,
-    ({ barcode, partName, productIds }) => {
-      const product = productOf(
-        { productBarcodeText: barcode, partName },
-        productIds,
-        products,
-      );
+    (sheet) => {
+      const { product } = meantBy(sheet, products);
       return product ? { id: product.id, value: product } : null;
     },
     ({ barcode, partName }) => partName || barcode,
+    (sheet) => meantBy(sheet, products).offer,
   ),
 });
+
+const meantBy = (
+  { barcode, partName, productIds }: OldSheet,
+  products: ReadonlyMap<string, BoardProduct>,
+) => productOf({ productBarcodeText: barcode, partName }, productIds, products);
 
 /** The one answer of all sheets that say something, if there is one. */
 export const agreed = <Value>({

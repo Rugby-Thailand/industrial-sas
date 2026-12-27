@@ -3,9 +3,11 @@
  * A value is taken only when it is certain; the rest stays empty and is asked.
  */
 import type { PackJob } from "@/lib/convex/stockApi";
+import { customerPartKey } from "../../../convex/model/customers/partNumbers";
 import { normalizeCustomerName as plain } from "../../../convex/model/customers/customers";
 import { parseTicketDate } from "../../../convex/model/finishedGoods/ticketDates";
 import type { BoardProduct } from "../../../convex/model/stock/board";
+import { keptMadeDay } from "../../../convex/model/stock/packJobs";
 import type { JobDraft } from "./jobDraft";
 
 /** The fields of a job ticket that a job needs, as the reading gives them. */
@@ -34,6 +36,8 @@ export interface SheetRead {
   /** As the sheet names them, for what could not be matched. */
   readonly customerText: string;
   readonly productText: string;
+  /** Has the name on the sheet, but not its code: asked, not chosen. */
+  readonly offer: BoardProduct | undefined;
   readonly barcode: string;
   /** An ISO day, or "". */
   readonly madeOn: string;
@@ -46,23 +50,35 @@ const amount = (text: string | undefined) => {
   return Number.isFinite(value) && value > 0 ? value : null;
 };
 
-/** The one product that the codes or the name are exactly. Two are none. */
+/**
+ * The product a sheet means. A code on the sheet alone chooses, by the
+ * customer's own part number or the SKU; the name chooses only where there is
+ * no code. Two are none. Where the code is none of the app's and one product
+ * has the name, that one is offered: a person says whether it is it.
+ */
 export function productOf(
   values: Pick<SheetValues, "productBarcodeText" | "partName">,
   byPartNumber: readonly string[],
   products: ReadonlyMap<string, BoardProduct>,
-) {
-  const code = plain(values.productBarcodeText ?? "");
+): { readonly product?: BoardProduct; readonly offer?: BoardProduct } {
+  const code = customerPartKey(values.productBarcodeText ?? "");
   const name = plain(values.partName ?? "");
-  const found = [...products.values()].filter(
+  const active = [...products.values()].filter((product) => !product.inactive);
+  const named = active.filter(
     (product) =>
-      !product.inactive &&
-      (byPartNumber.includes(product.id) ||
-        (code !== "" && plain(product.sku) === code) ||
-        (name !== "" &&
-          (plain(product.name) === name || plain(product.sku) === name))),
+      name !== "" &&
+      (plain(product.name) === name || plain(product.sku) === name),
   );
-  return found.length === 1 ? found[0] : undefined;
+  const coded = active.filter(
+    (product) =>
+      byPartNumber.includes(product.id) ||
+      (code !== "" && customerPartKey(product.sku) === code),
+  );
+  const found = code ? coded : [...new Set([...coded, ...named])];
+  if (found.length === 1) return { product: found[0]! };
+  return code && !found.length && named.length === 1
+    ? { offer: named[0]! }
+    : {};
 }
 
 export function sheetRead(
@@ -75,29 +91,30 @@ export function sheetRead(
     const parsed = parseTicketDate(text, now);
     return "date" in parsed ? parsed.date : "";
   };
-  const product = productOf(values, match.productIds, products);
+  const { product, offer } = productOf(values, match.productIds, products);
   const ordered = amount(values.quantity);
   const onSheet = amount(values.factoryQuantity);
-  // More on one pallet than the whole job is a misread box.
-  const fromSheet =
-    onSheet !== null && (ordered === null || onSheet <= ordered)
-      ? onSheet
-      : null;
   return {
     draft: {
       number: values.factoryOrder?.trim() ?? "",
       customerId: match.customer?.id ?? "",
       productId: product?.id ?? null,
       ordered,
-      perPallet: fromSheet ?? product?.perPallet ?? null,
+      // Also when it is more than the whole job: the page marks it.
+      perPallet: onSheet ?? product?.perPallet ?? null,
       deliveryOn: day(values.deliveryDate),
     },
     customer: match.customer,
     customerText: values.customer?.trim() ?? "",
     productText:
       values.partName?.trim() || values.productBarcodeText?.trim() || "",
+    offer,
     barcode: values.productBarcodeText?.trim() ?? "",
-    madeOn: day(values.manufacturingDate),
-    usualPerPallet: fromSheet === null && product?.perPallet !== undefined,
+    madeOn:
+      keptMadeDay(
+        day(values.manufacturingDate),
+        new Date(now).toISOString().slice(0, 10),
+      ) ?? "",
+    usualPerPallet: onSheet === null && product?.perPallet !== undefined,
   };
 }

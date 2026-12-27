@@ -58,7 +58,10 @@
       },
       "atOnce": "Print at once: on",
       "notAtOnce": "Print at once: off",
-      "needsProduct": "The office has to choose the product first"
+      "needsProduct": "The office has to choose the product first",
+      "added": "Job {number} added",
+      "undo": "Undo",
+      "takenBack": "{number} was taken back. Its number is free again."
     },
     "sticker": {
       "gone": "This pallet is not here any more",
@@ -135,12 +138,22 @@
         "usual": "Usual for this product, not from the sheet",
         "sheetSays": "The sheet says: {text}",
         "leftForOffice": "The sheet says: {text}. Not in the list? Add the job, and the office chooses it.",
-        "officeChooses": "Not found in the app. Add the job, and the office chooses the product."
+        "officeChooses": "Not found in the app. Add the job, and the office chooses the product.",
+        "moreThanJob": "More than the whole job",
+        "unknownCustomer": "Not found in the app"
       },
       "fromFile": "Choose a photo",
       "findProduct": "Find in list",
       "sheetsHere": "{count, plural, one {# sheet} other {# sheets}} of {number} here",
-      "toPallets": "Change into pallets"
+      "toPallets": "Change into pallets",
+      "isItThis": "Is it this one?",
+      "numberWrong": "The number is wrong",
+      "onlyBars": "The sheet could not be read. Only the bars were.",
+      "tooMany": "Too many photos just now. Type it in, or wait ten minutes.",
+      "typeInstead": "Type it instead",
+      "made": "Made {day}",
+      "removeMade": "Leave the production day out",
+      "piecesLine": "{pieces}, so {pallets, plural, one {# pallet} other {# pallets}}"
     },
     "load": {
       "title": "On the truck",

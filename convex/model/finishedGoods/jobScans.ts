@@ -5,6 +5,7 @@ import {
   JOB_TICKET_TEXT_LIMITS,
   MAX_JOB_TICKET_QUANTITY,
 } from "./jobTicketCodes";
+import { arabicDigits } from "../stock/amounts";
 import { JOB_SCAN_FILTERS } from "./jobShipments";
 
 export {
@@ -106,7 +107,7 @@ function toNumber(value: unknown): number | undefined {
   if (typeof value === "number")
     return Number.isFinite(value) ? value : undefined;
   if (typeof value !== "string") return undefined;
-  const cleaned = value.replace(/[,\s]/g, "");
+  const cleaned = arabicDigits(value).replace(/[,\s]/g, "");
   if (!cleaned) return undefined;
   const parsed = Number(cleaned);
   return Number.isFinite(parsed) ? parsed : undefined;

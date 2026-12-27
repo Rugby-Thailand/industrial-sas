@@ -385,3 +385,15 @@ it("speaks Thai", async () => {
   await press("เปลี่ยนเป็น 3 พาเลท");
   await screen.findByRole("button", { name: "พิมพ์สติกเกอร์ 3 ใบ" });
 });
+
+it("asks whether a product with the sheet's name and another code is it", async () => {
+  await world.world.t.run((ctx) =>
+    ctx.db.patch(world.products.film, { name: "Film roll" }),
+  );
+  await world.sheet({ productBarcodeText: "NEW-CODE", quantity: 1_000 });
+  show();
+  await press("Is it this one?");
+  await press("Change into 1 pallet");
+  await screen.findByText(/^P-000001/);
+  expect(await jobs()).toMatchObject([{ productId: world.products.film }]);
+});

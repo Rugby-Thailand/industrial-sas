@@ -57,9 +57,14 @@ export function useProducts(warehouseId: string) {
       ),
     [pages],
   );
+  const no = Object.values(answers).find(
+    (answer) => answer && !(answer instanceof Error) && !answer.ok,
+  );
   return {
     products,
     loading: next !== null || pages.some((page) => page === undefined),
+    /** The request of a part that was not allowed: it never loads. */
+    denied: no && !(no instanceof Error) && !no.ok ? no.requestId : undefined,
   };
 }
 const NONE: readonly number[] = [];
