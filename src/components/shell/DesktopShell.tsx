@@ -47,6 +47,7 @@ import {
   SidebarSearchTriggers,
 } from "@/components/shell/search/SearchTriggers";
 import { SidebarNavigation } from "@/components/shell/SidebarNavigation";
+import { useSignOutNotice } from "@/components/shell/signOut";
 import { useKeptNotice } from "@/components/shell/useKeptNotice";
 import { useDrawerSearchHandoff } from "@/components/shell/useDrawerSearchHandoff";
 import { useOrganizationName } from "@/components/shell/useOrganizationName";
@@ -182,10 +183,15 @@ function ScanOwnerProvider({ children }: { readonly children: ReactNode }) {
   return <ScanOwnerContext value={owner}>{children}</ScanOwnerContext>;
 }
 
-/** The strip below the header: the connection, and the scans it holds up. */
+/**
+ * The strip below the header: the connection, the scans it holds up, and a
+ * sign-out that did not work.
+ */
 function HeaderNotice() {
+  const kept = useKeptNotice();
+  const failed = useSignOutNotice(MAIN_ID);
   return (
-    <ConnectionNotice focusFallbackId={MAIN_ID} instead={useKeptNotice()} />
+    <ConnectionNotice focusFallbackId={MAIN_ID} instead={failed ?? kept} />
   );
 }
 

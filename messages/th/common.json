@@ -33,18 +33,22 @@
     "keptNoSignal": "ไม่มีสัญญาณ เก็บสแกนไว้ {count, number} รายการ",
     "keptStayOpen": "เปิดแอปค้างไว้",
     "keptSending": "กำลังส่งสแกนที่เก็บไว้ {count, number} รายการ",
+    "keptNewVersion": "แอปมีเวอร์ชันใหม่",
+    "keptReload": "โหลดหน้าใหม่เพื่อส่งสแกนที่เก็บไว้ {count, number} รายการ",
     "keptAsks": "มีสแกนที่ต้องตอบก่อน",
     "keptOld": "มีสแกนค้างเกินหนึ่งวัน",
     "keptCount": "รออยู่ในเครื่องนี้ {count, number} รายการ",
     "keptLook": "ไปดู",
     "signOutKept": "ยังไม่ได้ส่งสแกน {count, number} รายการ",
     "signOutKeptHint": "ถ้าออกจากระบบ สแกนจะถูกทิ้ง",
-    "signOutNoSignal": "ไม่มีสัญญาณ ส่งได้เมื่อมีสัญญาณ",
+    "signOutNoSignal": "ไม่มีสัญญาณ ต้องมีสัญญาณจึงจะส่งหรือออกจากระบบได้",
     "signOutAsks": "มีรายการที่ต้องตอบก่อนในหน้าของมัน",
     "signOutSend": "ส่งเลย แล้วออกจากระบบ",
     "signOutSending": "กำลังส่ง",
     "signOutStay": "ยังไม่ออก",
-    "signOutThrow": "ออกจากระบบและทิ้งสแกน"
+    "signOutThrow": "ออกจากระบบและทิ้งสแกน",
+    "signOutFailed": "ออกจากระบบไม่สำเร็จ",
+    "signOutFailedHint": "คุณยังอยู่ในระบบ และไม่มีอะไรถูกทิ้ง"
   },
   "Locale": {
     "switchTo": "เปลี่ยนภาษาเป็น"

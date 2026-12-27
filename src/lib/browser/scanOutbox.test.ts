@@ -3,7 +3,9 @@ import { clearActorDrafts } from "./actorDrafts";
 import {
   addScan,
   changeScan,
+  clearScansOf,
   countScansOf,
+  forgetOldTrucks,
   isNewTruck,
   isOldScan,
   keptScans,
@@ -13,7 +15,10 @@ import {
   removeScan,
   scansWait,
   sendAll,
+  stillWaits,
   subscribeScans,
+  truckOf,
+  writeTruck,
   type KeptScan,
   type NewScan,
   type ScanOwner,
@@ -58,13 +63,13 @@ it("changes and removes one, and says so", () => {
   const stop = subscribeScans(told);
   const first = addScan(NOK, scan("a"))!;
   addScan(NOK, scan("b"));
-  expect(changeScan(NOK, first.id, { stopped: "HELD" })).toMatchObject({
+  expect(changeScan(NOK, first, { stopped: "HELD" })).toMatchObject({
     requestId: "request-a",
     stopped: "HELD",
   });
   removeScan(NOK, first);
   // Thrown away, also when another tab did it: there is nothing to change.
-  expect(changeScan(NOK, first.id, { tried: true })).toBeNull();
+  expect(changeScan(NOK, first, { tried: true })).toBeNull();
   expect(pallets(NOK)).toEqual(["b"]);
   expect(told).toHaveBeenCalledTimes(4);
   // Another tab changed something, or something that is not ours.
@@ -79,13 +84,23 @@ it("changes and removes one, and says so", () => {
   expect(told).toHaveBeenCalledTimes(6);
 });
 
+it("leaves a scan alone that was changed since somebody saw it", () => {
+  const seen = addScan(NOK, scan("a", { spot: "A01" }))!;
+  const now = changeScan(NOK, seen, { requestId: "request-new", spot: "A02" })!;
+  expect(stillWaits(NOK, seen)).toBe(false);
+  expect(changeScan(NOK, seen, { spot: "A01", tried: true })).toBeNull();
+  removeScan(NOK, seen);
+  expect(listScans(NOK)).toEqual([now]);
+  expect(stillWaits(NOK, now)).toBe(true);
+});
+
 it("keeps nothing when the phone has no room", () => {
   const first = addScan(NOK, scan("a"))!;
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
     throw new DOMException("Full", "QuotaExceededError");
   });
   expect(addScan(NOK, scan("b"))).toBeNull();
-  expect(changeScan(NOK, first.id, { tried: true })).toBeNull();
+  expect(changeScan(NOK, first, { tried: true })).toBeNull();
   // What was written before is as it was.
   expect(listScans(NOK)).toEqual([first]);
 });
@@ -106,6 +121,58 @@ it("passes over an entry that it cannot read", () => {
   window.localStorage.setItem(`${key}x`, "{");
   window.localStorage.setItem(`${key}y`, '{"id":"y","kind":"full"}');
   expect(pallets(NOK)).toEqual(["a"]);
+  // Nobody could send it, so nobody is asked about it either.
+  expect(countScansOf(NOK.userId)).toBe(1);
+  window.localStorage.removeItem(key!);
+  expect(countScansOf(NOK.userId)).toBe(0);
+  expect(othersWait(DAO.userId)).toBe(false);
+  // Signing out leaves nothing behind.
+  clearScansOf(NOK.userId);
+  expect(window.localStorage).toHaveLength(0);
+});
+
+describe("which truck a new one became", () => {
+  const name = newTruck();
+  const known = (owner = NOK, warehouseId = "warehouse-1") =>
+    truckOf(owner, warehouseId, name);
+  afterEach(() => vi.useRealTimers());
+
+  it("is known to one person in one warehouse, and is no scan", () => {
+    const told = vi.fn();
+    const stop = subscribeScans(told);
+    expect(known()).toBeUndefined();
+    expect(writeTruck(NOK, "warehouse-1", name, "truck-9")).toBe(true);
+    expect(told).toHaveBeenCalledOnce();
+    expect(known()).toBe("truck-9");
+    expect(known(DAO)).toBeUndefined();
+    expect(known(NOK, "warehouse-2")).toBeUndefined();
+    expect(countScansOf(NOK.userId)).toBe(0);
+    expect(scansWait(NOK)).toBe(false);
+    expect(othersWait(DAO.userId)).toBe(false);
+    // Another tab wrote one.
+    const [key] = Object.keys({ ...window.localStorage });
+    window.dispatchEvent(new StorageEvent("storage", { key: key! }));
+    expect(told).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it("is forgotten after two days, and when that person signs out", async () => {
+    vi.useFakeTimers({ now: Date.now(), toFake: ["Date"] });
+    writeTruck(NOK, "warehouse-1", name, "truck-9");
+    vi.advanceTimersByTime(2 * DAY_MS);
+    forgetOldTrucks();
+    expect(known()).toBe("truck-9");
+    vi.advanceTimersByTime(1);
+    expect(known()).toBeUndefined();
+    writeTruck(DAO, "warehouse-1", newTruck(), "truck-8");
+    expect(window.localStorage).toHaveLength(2);
+    forgetOldTrucks();
+    expect(window.localStorage).toHaveLength(1);
+    writeTruck(NOK, "warehouse-1", name, "truck-9");
+    await clearActorDrafts(NOK.userId);
+    expect(known()).toBeUndefined();
+    expect(window.localStorage).toHaveLength(1);
+  });
 });
 
 describe("what a page is only sending", () => {
@@ -114,9 +181,9 @@ describe("what a page is only sending", () => {
     expect(keptScans(NOK)).toEqual([]);
     expect(scansWait(NOK)).toBe(false);
     // Of another tab it could have been left behind.
-    changeScan(NOK, sending.id, { tab: "another" });
+    changeScan(NOK, sending, { tab: "another" });
     expect(scansWait(NOK)).toBe(true);
-    changeScan(NOK, sending.id, { kept: true });
+    changeScan(NOK, sending, { kept: true });
     expect(keptScans(NOK)).toHaveLength(1);
   });
 

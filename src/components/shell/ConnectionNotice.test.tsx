@@ -16,6 +16,7 @@ const link = vi.hoisted(() => ({
 
 vi.mock("convex/react", () => {
   const client = {
+    url: "https://fixture.convex.cloud",
     connectionState: () => link.state,
     subscribeToConnectionState: (listener: () => void) => {
       link.listeners.add(listener);
@@ -25,6 +26,7 @@ vi.mock("convex/react", () => {
   return { useConvex: () => (link.client ? client : undefined) };
 });
 
+import { LOOK_MS } from "@/lib/browser/signalReturn";
 import { registerNavigationGuardOwner } from "@/lib/navigationGuard";
 import { useConnectionStall } from "@/components/system/connectionStall";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
@@ -590,4 +592,30 @@ describe("ConnectionNotice", () => {
     advance(FIRST_CONNECTION_GRACE_MS * 2);
     expect(notice()).toBeNull();
   });
+});
+
+it("looks for the signal only while an open connection is gone", async () => {
+  const asked = vi.fn(async () => new Response());
+  vi.stubGlobal("fetch", asked);
+  const online = vi.fn();
+  window.addEventListener("online", online);
+  try {
+    renderNotice();
+    // The first one says nothing about a page that somebody works on.
+    advance(60_000);
+    setLink(connected(1));
+    advance(60_000);
+    expect(asked).not.toHaveBeenCalled();
+    setLink({ isWebSocketConnected: false });
+    advance(LOOK_MS);
+    await act(async () => {});
+    expect(asked).toHaveBeenCalledOnce();
+    expect(online).toHaveBeenCalledOnce();
+    setLink(connected(2));
+    advance(60_000);
+    expect(asked).toHaveBeenCalledOnce();
+  } finally {
+    window.removeEventListener("online", online);
+    vi.unstubAllGlobals();
+  }
 });
