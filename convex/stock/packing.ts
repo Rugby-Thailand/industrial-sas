@@ -53,7 +53,7 @@ import {
   partsText,
   RECOUNTED,
   RECOUNTED_SHARED,
-  sharesOf,
+  sharesToCount,
   type Part,
 } from "./palletJobs";
 import { labelReader, nextOf, pageArgs, pageOf } from "./productsShared";
@@ -196,10 +196,7 @@ export const stickers = queryWithOrg({
               madeOn: job.madeOn ?? null,
             },
             /** The jobs that share it, the one above first. */
-            shares: sharesOf(own).map((share, i) => ({
-              ...share,
-              toMake: toMakeOf(own!.all[i]!.job),
-            })),
+            shares: sharesToCount(own),
             /** Its pieces can still be set here: see `change`. */
             open: isOpen(pallet),
             undone: isUndone(pallet),

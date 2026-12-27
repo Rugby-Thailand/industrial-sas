@@ -290,6 +290,45 @@ it("asks the number first when counting is a must", async () => {
   expect((await pallet()).quantity).toBe(380);
 });
 
+it("asks of each job when the pallet that is counted is shared", async () => {
+  await rule({ count: "must" });
+  const first = (await world.get(jobId!))!;
+  const more = await insertPackJob(world, "FO-2", {
+    productId: world.products.film,
+    customerId: first.customerId,
+    ordered: 1_000,
+    perPallet: 400,
+  });
+  const shared = (
+    expectAllowed(
+      await write(packing.full, {
+        jobId,
+        buildingId: world.buildingId,
+        pieces: 300,
+        also: [{ jobId: more, pieces: 100 }],
+      }),
+    ) as { palletIds: Id<"finishedGoodsPallets">[] }
+  ).palletIds[0]!;
+  show();
+  await screen.findByText("2 wait");
+  await scan((await world.get(shared))!.code);
+  await screen.findByRole("button", { name: "Save 400" });
+  fireEvent.change(screen.getByLabelText("Pieces of FO-2"), {
+    target: { value: "80" },
+  });
+  await press("Save 380");
+  await press("It stands here");
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect(await world.get(shared)).toMatchObject({
+    status: "STORED",
+    quantity: 380,
+    jobs: [
+      { jobId, pieces: 300 },
+      { jobId: more, pieces: 80 },
+    ],
+  });
+});
+
 it("shows the next spot at once when another phone was faster", async () => {
   // A02 takes two pallets.
   const others = [await packOne(), await packOne()];
