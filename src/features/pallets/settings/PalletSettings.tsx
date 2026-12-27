@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardList, Lock, Truck } from "lucide-react";
+import { ClipboardList, Lock, Signpost, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
@@ -19,6 +19,7 @@ import {
   type FlowRule,
 } from "../../../../convex/model/stock/flow";
 import { valueOf } from "@/features/storageKit";
+import { useSignName } from "../NextSign";
 import { ALWAYS_ON, AlwaysOn } from "./AlwaysOn";
 
 /** One line for each page of the settings, with what it says now. */
@@ -46,6 +47,8 @@ function Overview({ warehouseId }: { readonly warehouseId: string }) {
   const now = useStepsNow();
   const trucks = valueOf(useQuery(dayCheckRefs.settings, { warehouseId }));
   const tTrucks = useTranslations("PalletsOffice.trucks");
+  const tSigns = useTranslations("PalletsOffice.signs");
+  const name = useSignName();
   if (outcome && !outcome.ok)
     return (
       <LedgerPanelStatus
@@ -66,6 +69,16 @@ function Overview({ warehouseId }: { readonly warehouseId: string }) {
           }
           title={t("steps")}
           value={now(outcome.value.rules.flow)}
+        />
+        <ListRow
+          href={ROUTES.palletSignSettings}
+          leading={
+            <Signpost aria-hidden="true" className="size-5 text-muted" />
+          }
+          title={tSigns("title")}
+          value={
+            outcome.value.rules.nextSigns.map(name).join(", ") || tSigns("off")
+          }
         />
         <ListRow
           href={ROUTES.palletTruckSettings}

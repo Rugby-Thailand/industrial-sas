@@ -21,16 +21,21 @@ import { Notice } from "@/components/ui/Notice";
 import { TextLink as PageLink } from "@/components/ui/TextLink";
 import { useQuery } from "@/lib/convex/react";
 import { Link } from "@/i18n/navigation";
-import { palletJobPath, palletLoadPath } from "@/lib/storageMapPaths";
+import {
+  palletJobPath,
+  palletLoadPath,
+  palletMachinePath,
+} from "@/lib/storageMapPaths";
 import {
   historyRefs,
   palletRefs,
   type PalletPage as PalletAnswer,
 } from "@/lib/convex/stockApi";
-import { PrintStickerButton } from "@/features/pallets";
+import { NextMark, PrintStickerButton, useSignName } from "@/features/pallets";
 import { usePaged, useStockTexts } from "@/features/storageKit";
 import { conditionKey, needsCare } from "../../../../convex/model/stock/board";
 import { isExpired } from "../../../../convex/model/stock/leave";
+import { nextSignOf } from "../../../../convex/model/stock/nextSigns";
 import { CANCELLED_BLOCK } from "../../../../convex/model/stock/reasons";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
@@ -65,7 +70,8 @@ export function PalletPage({ id }: { readonly id: string }) {
 
 function Pallet({ page }: { readonly page: PalletAnswer }) {
   const t = useTranslations("StockWork.pallet");
-  const { warehouseId, building, buildings, open, today } = useDesk();
+  const { warehouseId, building, buildings, board, open, today } = useDesk();
+  const signName = useSignName();
   const { reasonText } = useStockTexts();
   const { age } = usePalletWords();
   const words = useWords();
@@ -82,6 +88,7 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
   const [top] = onTop;
   const { id, code } = pallet;
   const expired = isExpired(pallet, today);
+  const sign = nextSignOf(board.rules.nextSigns, page.pallet) ?? "READY";
   const elsewhere =
     page.buildingId !== undefined && page.buildingId !== building.id
       ? buildings.find((one) => one.id === page.buildingId)
@@ -121,6 +128,21 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
       label: t("facts.pieces"),
       value: words.pieces(pallet.pieces, pallet.productId),
     },
+    state !== "gone" &&
+      board.rules.nextSigns.length > 0 && {
+        label: t("facts.next"),
+        value: (
+          <span className="inline-flex items-center gap-1.5">
+            <NextMark next={sign} size={20} />
+            {signName(sign)}
+            {rights.goods && works ? (
+              <PageLink href={palletMachinePath(id)}>
+                {t("changeNext")}
+              </PageLink>
+            ) : null}
+          </span>
+        ),
+      },
     page.job !== undefined && {
       label: t("facts.job"),
       fullWidth: page.job.shares.length > 0,

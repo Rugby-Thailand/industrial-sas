@@ -11,6 +11,7 @@ import {
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useConvex } from "@/lib/convex/react";
 import { loadRefs, stockBoardRefs } from "@/lib/convex/stockApi";
+import type { NextSign } from "../../../convex/model/stock/nextSigns";
 import { SEEN_MS } from "./Stop";
 
 type Values = NonNullable<StockFailure["values"]>;
@@ -50,7 +51,16 @@ export type Stage =
       readonly put: Put;
     }
   /** Nobody at the truck can pass it. */
-  | { readonly ask: "stop"; readonly pallet: string; readonly reason: string };
+  | {
+      readonly ask: "stop";
+      readonly pallet: string;
+      readonly reason: string;
+      /** It is not finished: the machine it still goes to. */
+      readonly unfinished?: {
+        readonly next: NextSign;
+        readonly palletId: string;
+      };
+    };
 
 type Wish =
   | Put
@@ -219,6 +229,21 @@ export function useLoading({
                 ask: "stop",
                 pallet: String(values.pallet ?? ""),
                 reason: String(values.reason ?? ""),
+              },
+            },
+          ]);
+        else if (code === "PALLET_NOT_FINISHED")
+          stop([
+            {
+              do: "show",
+              stage: {
+                ask: "stop",
+                pallet: String(values.pallet ?? ""),
+                reason: "",
+                unfinished: {
+                  next: values.next as NextSign,
+                  palletId: String(values.palletId),
+                },
               },
             },
           ]);

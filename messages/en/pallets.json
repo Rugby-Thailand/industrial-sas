@@ -167,7 +167,8 @@
         "free": "not on the truck",
         "other": "on the other truck",
         "planned": "on a planned shipment",
-        "hold": "on hold"
+        "hold": "on hold",
+        "machine": "not finished"
       },
       "scanned": "scanned",
       "more": "There are more. Scan the ones you do not see.",
@@ -214,7 +215,17 @@
       "gone": "This truck is not here",
       "newTruck": "New truck",
       "notFromHere": "This label is not from this warehouse",
-      "hold": "On hold"
+      "hold": "On hold",
+      "unfinished": {
+        "title": "Not finished yet",
+        "ask": {
+          "PRINT": "{pallet} still goes to printing",
+          "CUT": "{pallet} still goes to the die cutter",
+          "MIX": "{pallet} still goes to mixed paper"
+        },
+        "finished": "It is finished"
+      },
+      "machine": "Not finished"
     },
     "trucks": {
       "filling": "Being loaded",
@@ -285,7 +296,8 @@
       "keptAt": "A place is kept: {place}",
       "travelTo": "On the way to {building}",
       "unit": "pieces",
-      "pieces": "{pieces} pieces"
+      "pieces": "{pieces} pieces",
+      "atMachine": "At the machine"
     },
     "store": {
       "title": "Store",
@@ -385,7 +397,8 @@
         "PALLET_EXPIRED": "{count, number} expired",
         "PALLET_IN_HAND": "{count, number} being moved",
         "PLACE_BEING_COUNTED": "{count, number} being counted",
-        "PALLET_IS_PLANNED": "{count, number} on a planned shipment"
+        "PALLET_IS_PLANNED": "{count, number} on a planned shipment",
+        "PALLET_NOT_FINISHED": "{count, number} not finished"
       },
       "stays": {
         "PALLET_ON_HOLD": "A pallet on it is on hold",
@@ -397,6 +410,30 @@
       },
       "late": "{count, plural, one {# job late} other {# jobs late}}",
       "lateMore": "{count, number} or more jobs late"
+    },
+    "next": {
+      "title": "What is next?",
+      "change": "Next: {sign}. Change it",
+      "at": {
+        "PRINT": "At the printing machine",
+        "CUT": "At the die cutter",
+        "MIX": "At the mixed paper machine",
+        "READY": "Ready to ship"
+      },
+      "printedCut": "Printed, now die cut",
+      "done": "Done, ready to ship",
+      "now": "Next: {sign}",
+      "save": "Save",
+      "sendAll": "Send all {pieces, number}",
+      "pieces": "Pieces on the pallet",
+      "count": "{pieces, number} {unit}, change it",
+      "gone": "This pallet is not in the warehouse",
+      "off": "No machine signs are switched on in Settings",
+      "mayNot": "You may not change pallets here",
+      "scan": "Scan a pallet",
+      "finish": "Done",
+      "back": "Back",
+      "loading": "Loading…"
     }
   },
   "PalletsOffice": {
@@ -569,6 +606,14 @@
       "late": "Late jobs, every morning",
       "asks": "Asks at {time}",
       "off": "Does not ask"
+    },
+    "signs": {
+      "title": "Machine signs",
+      "loading": "Loading the signs",
+      "off": "None",
+      "readOnly": "Only somebody who may change spots can change this.",
+      "stepOff": "The sign for the next machine is off under Steps.",
+      "why": "Switch off a machine you do not have. Its pallets count as ready."
     }
   }
 }

@@ -36,7 +36,9 @@
       "opened": "เปิด{places, plural, =1 {ช่อง {place}} other {# ช่อง}} อีกครั้ง",
       "limits": "เปลี่ยนการตั้งค่าของ{places, plural, =1 {ช่อง {place}} other {# ช่อง}}",
       "reported": "แจ้งปัญหา {number}",
-      "settled": "แก้ปัญหา {number} แล้ว"
+      "settled": "แก้ปัญหา {number} แล้ว",
+      "machined": "{pallet}: {before, select, PRINT {พิมพ์} CUT {ไดคัท} MIX {กระดาษผสมโฟม} other {พร้อมจัดส่ง}} → {after, select, PRINT {พิมพ์} CUT {ไดคัท} MIX {กระดาษผสมโฟม} other {พร้อมจัดส่ง}}",
+      "machinedCounted": "{pallet}: {before, select, PRINT {พิมพ์} CUT {ไดคัท} MIX {กระดาษผสมโฟม} other {พร้อมจัดส่ง}} → {after, select, PRINT {พิมพ์} CUT {ไดคัท} MIX {กระดาษผสมโฟม} other {พร้อมจัดส่ง}} และแก้จำนวนจาก {from, number} เป็น {to, number} {unit}"
     },
     "errors": {
       "UNKNOWN": "บันทึกไม่สำเร็จ โปรดลองอีกครั้ง",
@@ -121,7 +123,10 @@
       "UNDO_TAKEN": "ตำแหน่งเดิมในช่อง {place} มีของวางแล้ว",
       "UNDO_NOTHING_BELOW": "พาเลทที่อยู่ข้างใต้ในช่อง {place} ไม่อยู่แล้ว",
       "UNDO_NO_LONGER_FITS": "วางในช่อง {place} ไม่ได้แล้ว",
-      "CANCELLED_BLOCK_STAYS": "{pallet} เป็นบล็อกยกเลิก ต้องเลิกพักก่อน"
+      "CANCELLED_BLOCK_STAYS": "{pallet} เป็นบล็อกยกเลิก ต้องเลิกพักก่อน",
+      "SAY_WHAT_NEXT": "เลือกก่อนว่าพาเลทนี้ไปไหนต่อ",
+      "SIGN_IS_OFF": "ป้ายนี้ปิดใช้แล้ว เลือกใหม่",
+      "OTHER_NEXT": "{pallet} กับ {other} มีป้ายขั้นต่อไปไม่เหมือนกัน"
     },
     "reasons": {
       "QUALITY_CHECK": "รอตรวจคุณภาพ",

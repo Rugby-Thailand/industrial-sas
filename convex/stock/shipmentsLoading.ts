@@ -3,6 +3,7 @@
  * ticking what is on the truck, and sending it to a customer or to one of our
  * own buildings.
  */
+import { nextSignOf } from "../model/stock/nextSigns";
 import type { Doc, Id } from "../_generated/dataModel";
 import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
@@ -189,6 +190,9 @@ export async function tickPallet(
     booked.flatMap(({ row, pallet: { _id } }) => (row.loadedAt ? [_id] : [])),
   );
   if (args.on) {
+    const unfinished =
+      shipment.to?.kind !== "BUILDING" && (await notFinished(ctx, pallet));
+    if (unfinished) return unfinished;
     if (at && at.open.zone.buildingId !== shipment.buildingId)
       return refused("PALLET_NOT_IN_A_SPOT", { pallet: pallet.code });
     if (!args.scanned && !loaded.has(pallet._id)) {
@@ -213,16 +217,36 @@ export async function tickPallet(
   }
   return { documentId: shipment._id };
 }
+/**
+ * The machine it still has to go to before a customer gets it, as a refusal.
+ * To one of our own buildings it may go: the machine can stand there.
+ */
+export async function notFinished(
+  ctx: TenantFunctionContext,
+  { _id, code, next, warehouseId }: Pallet,
+) {
+  // Most pallets are ready, and that costs no read.
+  if (next === undefined) return null;
+  const { nextSigns } = await stockRules(ctx, warehouseId);
+  return nextSignOf(nextSigns, { next })
+    ? refused("PALLET_NOT_FINISHED", { pallet: code, next, palletId: _id })
+    : null;
+}
+
 /** Why this pallet may not leave now, wherever it stands. */
 export async function mayNotLeave(
   ctx: TenantFunctionContext,
   pallet: Pallet,
   today = dayOf(ctx),
+  /** It goes to one of our own buildings, not to a customer. */
+  toBuilding = false,
 ) {
   const values = { pallet: pallet.code };
   if (isExpired({ expires: pallet.expiresOn }, today))
     return refused("PALLET_EXPIRED", values);
   if (pallet.holdReason !== undefined) return refused("PALLET_ON_HOLD", values);
+  const unfinished = !toBuilding && (await notFinished(ctx, pallet));
+  if (unfinished) return unfinished;
   return (await activeMove(ctx, pallet._id))?.status === "IN_TRANSIT"
     ? refused("PALLET_IN_HAND", values)
     : null;
@@ -231,7 +255,11 @@ export async function mayNotLeave(
 /** Why these pallets cannot leave now. */
 async function loadProblem(
   ctx: TenantFunctionContext,
-  { warehouseId, buildingId }: Pick<Shipment, "warehouseId" | "buildingId">,
+  {
+    warehouseId,
+    buildingId,
+    to,
+  }: Pick<Shipment, "warehouseId" | "buildingId" | "to">,
   leaving: readonly Booked[],
   places: Places,
 ) {
@@ -242,7 +270,8 @@ async function loadProblem(
   const ids = new Set<string>(leaving.map(({ pallet }) => pallet._id));
   for (const { pallet } of leaving) {
     const values = { pallet: pallet.code };
-    const stays = await mayNotLeave(ctx, pallet, today);
+    const toBuilding = to?.kind === "BUILDING";
+    const stays = await mayNotLeave(ctx, pallet, today, toBuilding);
     if (stays) return stays;
     const at = await standing(ctx, places, pallet);
     // The older pages may have moved it to another building meanwhile.
@@ -511,6 +540,7 @@ async function splitForTransfer(
     ...(from.storageFormat === undefined
       ? {}
       : { storageFormat: from.storageFormat }),
+    ...(from.next === undefined ? {} : { next: from.next }),
     arrivedAt: from.arrivedAt ?? from.createdAt,
     // Fewer pieces are lower than the pallet they came from: measure it there.
     ...palletStatusPatch("AWAITING_MEASUREMENT", Date.now()),

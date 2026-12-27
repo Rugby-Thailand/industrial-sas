@@ -5,6 +5,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { Sign } from "@/components/signs/Sign";
 import { code128 } from "@/lib/code128";
 import type { StickerPallet } from "@/lib/convex/stockApi";
+import { SIGN_KINDS } from "../../../convex/model/stock/nextSigns";
 
 /** The paper in the printer beside the bay, as CSS says it. */
 export const STICKER_PAGE = "100mm 150mm";
@@ -30,6 +31,8 @@ export const stickerCode = (palletId: string) => `ISAS:PALLET:1:${palletId}`;
 /** Millimetres across, inside the white edge. */
 const WIDE = 88;
 const QR = 38;
+/** The sign of what comes next, beside the number, in millimetres. */
+const NEXT = 15;
 /** The ring for the customer's round sticker, in millimetres. */
 export const RING = 19;
 /** A dot of the printer, 203 to the inch. A bar is never thinner than two. */
@@ -40,7 +43,7 @@ const DOT = 25.4 / 203;
  * The number, the day and the pieces are read from two metres away.
  */
 export function Sticker({
-  pallet: { id, code, pieces, packedAt, product, job, shares, barcode },
+  pallet: { id, code, pieces, packedAt, product, job, shares, barcode, next },
   timeZone,
   dot,
 }: {
@@ -63,7 +66,21 @@ export function Sticker({
       data-sticker={code}
       className="flex h-[149.6mm] w-[100mm] flex-col overflow-hidden bg-white px-[6mm] py-[4mm] text-left leading-[1.35] [overflow-wrap:break-word] [word-break:normal] text-black"
     >
-      <Fit text={code} width={WIDE} size={18} className="shrink-0" />
+      {next ? (
+        // Beside the number, so the sticker is no longer than without it.
+        <div className="flex shrink-0 items-center justify-between">
+          <Fit text={code} width={WIDE - NEXT - 2} size={18} />
+          <Sign
+            kind={next === "READY" ? "ready" : SIGN_KINDS[next]}
+            size={MM * NEXT}
+            black
+            decorative
+            className="[&>svg]:size-[15mm]"
+          />
+        </div>
+      ) : (
+        <Fit text={code} width={WIDE} size={18} className="shrink-0" />
+      )}
       <div className="mt-[2mm] flex shrink-0 gap-[3mm]">
         <QRCodeSVG
           value={stickerCode(id)}

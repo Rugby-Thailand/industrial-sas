@@ -29,6 +29,7 @@ import {
 } from "@/lib/convex/stockApi";
 import { cn } from "@/lib/utils";
 import { countsWhole } from "../../../convex/model/stock/amounts";
+import type { NextChoice } from "../../../convex/model/stock/nextSigns";
 import {
   isLate,
   packedOf,
@@ -37,6 +38,7 @@ import {
 import { roundPieces } from "../../../convex/model/stock/shipping";
 import { AllPacked, JobProgress } from "./AllPacked";
 import { CustomerSign } from "./CustomerSign";
+import { NextButton, NextQuestion } from "./NextSign";
 import { PackHeader } from "./PackHeader";
 import type { PackChoice } from "./packMemory";
 import { PackQuestion } from "./PackQuestion";
@@ -138,10 +140,15 @@ interface Amounts {
   readonly over?: number;
   readonly spare?: number;
   readonly last?: { readonly packed: number; readonly ordered: number };
+  readonly next?: NextChoice;
 }
 /** What the screen shows in place of the number and Full. */
 type Stage =
   | Question
+  /** What comes next for it, asked at Full where that is a must. */
+  | { readonly choose: Amounts; readonly about: string }
+  /** Somebody changes what comes next, before Full. */
+  | { readonly choosing: true }
   /** One more pallet for a job that has enough. */
   | { readonly extra: true }
   /** Another job for the same pallet. */
@@ -174,6 +181,10 @@ function Packing({
   // Undefined until somebody sets another number than the usual one.
   const [typed, setTyped] = useState<number | null>();
   const [note, setNote] = useState<Note | null>(null);
+  const [next, setNext] = useState<NextChoice>("READY");
+  const { signs, must } = page.next;
+  // A machine that was switched off meanwhile is not sent.
+  const nextSign = next !== "READY" && signs.includes(next) ? next : "READY";
   const [stage, setStage] = useState<Stage | null>(null);
   const { unit } = job.product;
   const isOpen = job.status === "OPEN";
@@ -195,7 +206,7 @@ function Packing({
   const expired =
     stage !== null &&
     !full.busy &&
-    ("ask" in stage
+    ("about" in stage
       ? stage.about !== about
       : "another" in stage
         ? !others.free.length
@@ -215,12 +226,12 @@ function Packing({
   });
   if (expired && !step.active) {
     // It has left the address by now, and then it leaves the screen.
-    if ("ask" in stage) setNote("jobChanged");
+    if ("about" in stage) setNote("jobChanged");
     setStage(null);
   }
 
-  const show = (next: Stage) => {
-    setStage(next);
+  const show = (to: Stage) => {
+    setStage(to);
     step.enter();
   };
   // The list comes after the job, not after a question about it.
@@ -231,11 +242,18 @@ function Packing({
     });
   const pack = (amounts: Amounts) => {
     if (!building) return;
+    if (must && signs.length && !amounts.next) {
+      full.clear();
+      setStage({ choose: amounts, about });
+      if (!step.active) step.enter();
+      return;
+    }
     full.run(
       {
         warehouseId,
         jobId: job.id,
         buildingId: building.id,
+        ...(signs.length && !must ? { next: nextSign } : {}),
         ...amounts,
         ...(shares
           ? {
@@ -248,6 +266,7 @@ function Packing({
       },
       ({ palletIds = [] }) => {
         setTyped(undefined);
+        setNext("READY");
         others.clear();
         setStage({ palletIds, fresh: true });
         // After a question the step is there already, and it stays.
@@ -298,6 +317,31 @@ function Packing({
           unit={unit}
           busy={!step.active}
           onChoose={(match) => step.complete(() => others.add(match))}
+        />
+      </>
+    );
+  if (stage && "choose" in stage && !expired)
+    return (
+      <>
+        {header(null)}
+        <NextQuestion
+          signs={signs}
+          disabled={full.busy || !step.active}
+          onChoose={(to) => pack({ ...stage.choose, next: to })}
+        >
+          <ErrorNotice message={full.failure?.message ?? null} />
+        </NextQuestion>
+      </>
+    );
+  if (stage && "choosing" in stage)
+    return (
+      <>
+        {header(null)}
+        <NextQuestion
+          signs={signs}
+          chosen={nextSign}
+          disabled={!step.active}
+          onChoose={(to) => step.complete(() => setNext(to))}
         />
       </>
     );
@@ -442,6 +486,13 @@ function Packing({
             onChange={(next) => setAmount(() => setTyped(next))}
           />
         )}
+        {mayPack && signs.length && !must ? (
+          <NextButton
+            next={nextSign}
+            disabled={fixed}
+            onOpen={() => show({ choosing: true })}
+          />
+        ) : null}
         {mayPack && others.free.length ? (
           <AnotherJob disabled={fixed} onOpen={() => show({ another: true })} />
         ) : null}

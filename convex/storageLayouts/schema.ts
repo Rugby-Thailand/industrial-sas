@@ -111,6 +111,9 @@ export const storageLayoutTables = {
           holdReason: v.optional(v.string()),
           shipmentId: v.optional(v.id("stockShipments")),
           ofJob: v.optional(v.literal(true)),
+          next: v.optional(
+            v.union(v.literal("PRINT"), v.literal("CUT"), v.literal("MIX")),
+          ),
           since: v.optional(v.number()),
           rev: v.optional(v.number()),
           sizeMm: v.optional(

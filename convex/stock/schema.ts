@@ -147,6 +147,12 @@ const flow = v.object({
   arrive: step,
 } satisfies Record<FlowRule, typeof step>);
 
+const signs = v.object({
+  print: v.optional(v.boolean()),
+  cut: v.optional(v.boolean()),
+  mix: v.optional(v.boolean()),
+});
+
 export const stockTables = {
   /** Last number given out, one row per warehouse and kind of document. */
   stockCounters: defineTable(
@@ -174,6 +180,8 @@ export const stockTables = {
       overReceivePercent: v.number(),
       /** The steps of the floor that were chosen, see `model/stock/flow.ts`. */
       flow: v.optional(flow),
+      /** The machine signs a business has, see `model/stock/nextSigns.ts`. */
+      signs: v.optional(signs),
       /** What was chosen about trucks, see `model/stock/trucks.ts`. */
       trucks: v.optional(
         v.object({

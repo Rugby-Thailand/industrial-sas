@@ -670,11 +670,26 @@ function isAsBefore(then: State, now: State, id: string, check: Check) {
   }
 }
 
+/** Only what was finished leaves the business: the rule of the signs is on. */
+function unfinishedLeft(before: State, after: State): string[] {
+  const had = new Set<string>(before.stockDispatches.map(({ _id }) => _id));
+  return after.stockDispatches.flatMap(({ _id, transferId, pallets }) =>
+    // To another building of the business it may go: a machine may be there.
+    had.has(_id) || transferId
+      ? []
+      : pallets.flatMap(({ palletId, code }) =>
+          before.finishedGoodsPallets.find((row) => row._id === palletId)?.next
+            ? [`${code} left, and it was not finished`]
+            : [],
+        ),
+  );
+}
+
 /** Only these change how many pieces of a job there are, here and gone. */
 const COUNTS_AGAIN = new Set<unknown>([
   ...[packing.full, packing.change, handling.correct, handling.takeOut],
   ...[handling.found, handling.writeOffMissing, counts.approve],
-  ...[transfers.arrive, history.undo],
+  ...[transfers.arrive, history.undo, packing.machineDone],
 ]);
 /** And taking these back does not either. */
 const KEEPS_PIECES = new Set(["pallets.split", "pallets.merged"]);
@@ -1247,11 +1262,15 @@ async function work(seed: number, happened: Set<string>) {
       ),
       3,
     ).map(({ _id }) => _id);
+    const unfinished = one(here.filter(({ next }) => next));
+    const signed = () =>
+      likely(0.2) ? { next: one(["PRINT", "CUT", "MIX"] as const)! } : {};
     const toPack = () => {
       const left = job ? toMakeOf(job) : 0;
       const pieces = one([100, 50, left, left + 30])!;
       const more = pieces - left;
       return {
+        ...signed(),
         buildingId: likely(0.8) ? buildingId : otherBuildingId,
         pieces: more > 0 && likely(0.4) ? left : pieces,
         ...(more > 0 ? (likely(0.5) ? { over: more } : { spare: more }) : {}),
@@ -1525,6 +1544,19 @@ async function work(seed: number, happened: Set<string>) {
         ],
       ],
       [10, job && [packing.full, { jobId: job._id, ...toPack() }]],
+      // At a machine: what comes next, and sometimes fewer pieces.
+      [
+        6,
+        unfinished && [
+          packing.machineDone,
+          {
+            palletId: unfinished._id,
+            next: one(["READY", "READY", "PRINT", "CUT"] as const),
+            rev: unfinished.updatedAt,
+            ...(likely(0.2) ? { pieces: 1 + below(unfinished.quantity) } : {}),
+          },
+        ],
+      ],
       [
         7,
         begun && [
@@ -1893,6 +1925,7 @@ async function work(seed: number, happened: Set<string>) {
         ...chartMistakes(after),
         ...truckMistakes(before, after, action),
         ...piecesOfJobs(before, after, action),
+        ...unfinishedLeft(before, after),
       ],
       where,
     ).toEqual([]);
@@ -1909,6 +1942,10 @@ async function work(seed: number, happened: Set<string>) {
         ),
       );
     for (const what of seen(before, after)) happened.add(what);
+    if (answer === "PALLET_NOT_FINISHED")
+      happened.add("an unfinished pallet was stopped");
+    if (fn === packing.machineDone && answer === "written")
+      happened.add("a machine was done with a pallet");
     before = after;
   }
   return done.filter((text) => text.endsWith("written")).length;
@@ -1939,6 +1976,7 @@ it(
         "a job was first packed with a later pallet",
         "a job was first packed with an earlier pallet",
         "a job went on after its last pallet",
+        "a machine was done with a pallet",
         "a pallet came back on hold",
         "a pallet on a truck was put on hold",
         "a pallet on a truck was released",
@@ -1961,6 +1999,7 @@ it(
         "a truck without a plan took a part",
         "all of a job left",
         "an empty truck was filled again",
+        "an unfinished pallet was stopped",
         "and taken apart again",
         "and that was undone",
         "and the correction was undone",

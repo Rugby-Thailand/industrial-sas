@@ -29,6 +29,9 @@ const NO_MARKS: StockMarks = { settings: [], counting: [], problems: [] };
 const FALLBACK_RULES: StockRules = {
   ...DEFAULT_STOCK_SETTINGS,
   flow: flowRules(null),
+  signs: {},
+  // Until the warehouse's rules are here, no pallet is called unfinished.
+  nextSigns: [],
   fullPercent: 95,
   oldDays: 90,
 };

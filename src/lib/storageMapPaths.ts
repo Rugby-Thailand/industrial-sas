@@ -79,3 +79,7 @@ export const palletStorePath = (
   const text = query.toString();
   return `${ROUTES.storageMap}/store${text ? `?${text}` : ""}`;
 };
+
+/** At a machine: says what comes next for this pallet. */
+export const palletMachinePath = (palletId: string) =>
+  `${ROUTES.storageMap}/machine?${new URLSearchParams({ pallet: palletId })}`;

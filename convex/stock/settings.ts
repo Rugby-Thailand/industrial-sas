@@ -18,6 +18,7 @@ import {
   sameDashboardSettings,
 } from "../model/dashboard/settings";
 import { changedRules, type ChosenFlow } from "../model/stock/flow";
+import { SIGN_KINDS, type ChosenSigns } from "../model/stock/nextSigns";
 import {
   DEFAULT_STOCK_SETTINGS,
   STOCK_SETTING_FIELDS,
@@ -40,6 +41,7 @@ import {
 } from "./shared";
 
 type Dashboard = ReturnType<typeof settingsValues>;
+const SIGN_NAMES = Object.values(SIGN_KINDS);
 
 /**
  * Changes with every save of these settings, or of the dashboard's, which
@@ -138,6 +140,8 @@ export const save = mutationWithOrg({
       oldDays: v.optional(v.number()),
       /** Only the steps that change; the others stay as they are. */
       flow: fields.flow,
+      /** Only the signs that change; the others stay as they are. */
+      signs: fields.signs,
     }),
   },
   returns: v.any(),
@@ -164,7 +168,7 @@ export const save = mutationWithOrg({
           args.expectedVersion !== versionOf(own, row)
         )
           return refused("SETTINGS_CHANGED_MEANWHILE");
-        const { fullPercent, oldDays, flow, ...set } = args.set;
+        const { fullPercent, oldDays, flow, signs, ...set } = args.set;
         const before: StockSettingsValues = own ?? DEFAULT_STOCK_SETTINGS;
         const next = Object.fromEntries(
           STOCK_SETTING_FIELDS.map((field) => [
@@ -182,8 +186,17 @@ export const save = mutationWithOrg({
               },
             }
           : {};
+        const switched = SIGN_NAMES.filter(
+          (name) =>
+            signs?.[name] !== undefined &&
+            signs[name] !== (own?.signs?.[name] ?? true),
+        );
+        const nextSigns: { signs?: ChosenSigns } = switched.length
+          ? { signs: { ...own?.signs, ...signs } }
+          : {};
         const changed =
           steps.length +
+          switched.length +
           STOCK_SETTING_FIELDS.filter((field) => next[field] !== before[field])
             .length;
         const problem = rangeProblem(next);
@@ -214,12 +227,14 @@ export const save = mutationWithOrg({
             warehouseId,
             ...next,
             ...nextFlow,
+            ...nextSigns,
             ...created(ctx),
           }));
         if (own && changed)
           await ctx.tenantDb.patch("stockSettings", own._id, {
             ...next,
             ...nextFlow,
+            ...nextSigns,
             ...stamp(ctx),
           });
         return {

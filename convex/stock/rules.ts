@@ -11,6 +11,7 @@ import {
   type StockSettingsValues,
 } from "../model/stock/settings";
 import { flowRules } from "../model/stock/flow";
+import { signsInUse } from "../model/stock/nextSigns";
 
 export async function stockSettingsRow(
   ctx: TenantFunctionContext,
@@ -39,7 +40,15 @@ export async function stockRules(
     : DEFAULT_STOCK_SETTINGS;
   // Not one of the fields above: a row without it gets the defaults.
   const flow = flowRules(row);
-  return { ...own, flow, fullPercent: zoneFullPct, oldDays: oldStockDays };
+  const signs = row?.signs ?? {};
+  return {
+    ...own,
+    flow,
+    signs,
+    nextSigns: signsInUse(flow.next, signs),
+    fullPercent: zoneFullPct,
+    oldDays: oldStockDays,
+  };
 }
 
 export async function stockProductRow(

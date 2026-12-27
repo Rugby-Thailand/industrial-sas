@@ -7,8 +7,10 @@ import { Sign } from "@/components/signs/Sign";
 import { Spinner } from "@/components/ui/spinner";
 import { useStockTexts } from "@/features/storageKit";
 import type { LoadPage, LoadPallet } from "@/lib/convex/stockApi";
+import type { NextSign } from "../../../convex/model/stock/nextSigns";
 import { CANCELLED_BLOCK } from "../../../convex/model/stock/reasons";
 import { CustomerSign } from "./CustomerSign";
+import { NextMark } from "./NextSign";
 import { MoreJobs } from "./SharedPallet";
 
 /** The second of two quick taps must not answer what the first one asked. */
@@ -21,6 +23,8 @@ export type Stopped = Pick<LoadPage["stopped"][number], "code" | "reason"> & {
   readonly no?: number | null | undefined;
   /** So many other jobs share it. */
   readonly more?: number | undefined;
+  /** Not finished: the machine it still goes to. */
+  readonly next?: NextSign | null | undefined;
 };
 
 /**
@@ -28,7 +32,7 @@ export type Stopped = Pick<LoadPage["stopped"][number], "code" | "reason"> & {
  * somebody sees it from where they stand.
  */
 export function Stop({
-  pallet: { code, reason, customer, product, no = null, more = 0 },
+  pallet: { code, reason, customer, product, no = null, more = 0, next },
   ready = true,
   busy = false,
   problem,
@@ -74,7 +78,11 @@ export function Stop({
       tabIndex={-1}
       className="grid min-h-[min(34rem,70dvh)] content-center justify-items-center gap-2 rounded-xl bg-sign-16 px-6 py-8 text-center text-sign-16-contrast outline-none"
     >
-      {reason === CANCELLED_BLOCK ? (
+      {next ? (
+        <span className="rounded-full bg-sign-16-contrast p-3">
+          <NextMark next={next} size={72} />
+        </span>
+      ) : reason === CANCELLED_BLOCK ? (
         <Sign
           kind="cancelled"
           size={72}
@@ -84,7 +92,14 @@ export function Stop({
       ) : (
         <OctagonX aria-hidden="true" className="size-18" />
       )}
-      <p className="text-3xl leading-tight font-bold">{t("stop.title")}</p>
+      <p className="text-3xl leading-tight font-bold">
+        {t(next ? "unfinished.title" : "stop.title")}
+      </p>
+      {next ? (
+        <p className="text-lg wrap-anywhere">
+          {t(`unfinished.ask.${next}`, { pallet: code })}
+        </p>
+      ) : null}
       {reason ? (
         <p className="text-lg wrap-anywhere">{reasonText(reason)}</p>
       ) : null}
@@ -108,7 +123,7 @@ export function Stop({
         ) : null}
       </div>
       {by ? <p className="text-sm tabular-nums">{by}</p> : null}
-      <p className="text-sm">{t("stop.who")}</p>
+      {next ? null : <p className="text-sm">{t("stop.who")}</p>}
       {problem ? <p className="mt-2 font-semibold">{problem}</p> : null}
       {onPutBack ? (
         <button

@@ -39,6 +39,12 @@ interface StickerScreenProps {
   /** It cannot be left yet. */
   readonly busy: boolean;
   readonly onNext: () => void;
+  readonly nextLabel?: string;
+  /** What made this sticker new was one change to the pallet, at a machine. */
+  readonly change?: {
+    readonly historyId: string;
+    readonly onUndone: () => void;
+  };
 }
 
 /**
@@ -66,13 +72,17 @@ export function StickerScreen(props: StickerScreenProps) {
 }
 
 function Stickers({
-  page: { pallets, undo, together },
+  page: { pallets, undo: madeBy, together },
+  nextLabel,
+  change,
   warehouseId,
   fresh = false,
   busy,
   onNext,
 }: StickerScreenProps & { readonly page: StickerPage }) {
   const t = useTranslations("PalletsFloor.sticker");
+  // Full's own changes, or else the one change that brought somebody here.
+  const undo = change ? { ids: [change.historyId], endedJob: null } : madeBy;
   const mayPack = useCan("stock", "handleGoods");
   const history = useStockCommand(historyRefs.undo);
   const [recounting, setRecounting] = useState<string | null>(null);
@@ -130,8 +140,11 @@ function Stickers({
   /** The newest change first. */
   const takeBack = ([historyId, ...rest]: readonly string[]) => {
     stop();
-    if (historyId !== undefined)
-      history.run({ warehouseId, historyId }, () => takeBack(rest));
+    if (historyId === undefined) return;
+    history.run({ warehouseId, historyId }, () => {
+      if (rest.length) takeBack(rest);
+      else if (change) history.complete(change.onUndone);
+    });
   };
   const next = (
     <Button
@@ -140,7 +153,7 @@ function Stickers({
       disabled={working || recounting !== null}
       onClick={onNext}
     >
-      {t("next")}
+      {nextLabel ?? t("next")}
     </Button>
   );
   const numberList = (
@@ -322,7 +335,7 @@ function Stickers({
                 onClick={onNext}
               >
                 <PackagePlus aria-hidden="true" />
-                {t("next")}
+                {nextLabel ?? t("next")}
               </Button>
             )}
           </div>
@@ -335,8 +348,8 @@ function Stickers({
 /** What of these pallets stands on paper: a change to it is a new sticker. */
 const paperOf = (pallets: readonly StickerPallet[]) =>
   pallets
-    .map(({ id, pieces, job, shares }) =>
-      [id, pieces, job?.id, job?.deliveryOn, shares.length].join(":"),
+    .map(({ id, pieces, job, shares, next }) =>
+      [id, pieces, job?.id, job?.deliveryOn, shares.length, next].join(":"),
     )
     .join();
 

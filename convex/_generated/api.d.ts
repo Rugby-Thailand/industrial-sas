@@ -466,6 +466,7 @@ import type * as model_stock_fit from "../model/stock/fit.js";
 import type * as model_stock_flow from "../model/stock/flow.js";
 import type * as model_stock_importRows from "../model/stock/importRows.js";
 import type * as model_stock_leave from "../model/stock/leave.js";
+import type * as model_stock_nextSigns from "../model/stock/nextSigns.js";
 import type * as model_stock_ordering from "../model/stock/ordering.js";
 import type * as model_stock_packJobs from "../model/stock/packJobs.js";
 import type * as model_stock_palletDigits from "../model/stock/palletDigits.js";
@@ -1091,6 +1092,7 @@ declare const fullApi: ApiFromModules<{
   "model/stock/flow": typeof model_stock_flow;
   "model/stock/importRows": typeof model_stock_importRows;
   "model/stock/leave": typeof model_stock_leave;
+  "model/stock/nextSigns": typeof model_stock_nextSigns;
   "model/stock/ordering": typeof model_stock_ordering;
   "model/stock/packJobs": typeof model_stock_packJobs;
   "model/stock/palletDigits": typeof model_stock_palletDigits;

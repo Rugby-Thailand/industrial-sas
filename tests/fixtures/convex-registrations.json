@@ -766,6 +766,7 @@
   "stock/packing:change": "public",
   "stock/packing:find": "public",
   "stock/packing:full": "public",
+  "stock/packing:machineDone": "public",
   "stock/packing:stickers": "public",
   "stock/papers:find": "public",
   "stock/placeSettings:save": "public",

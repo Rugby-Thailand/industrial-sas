@@ -6,6 +6,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
 import { MAX_WITHOUT_KEY } from "../lib/palletJobs";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { nextSignOf } from "../model/stock/nextSigns";
 import { numberKey } from "../model/stock/packJobs";
 import { palletByCode, placeByCode } from "./board";
 import { palletState, placeOf } from "./handlingPages";
@@ -136,12 +137,26 @@ async function seenPallet(ctx: TenantFunctionContext, pallet: Pallet) {
         }
       : null,
   };
-  const { flow } = await stockRules(ctx, pallet.warehouseId);
+  const { flow, nextSigns } = await stockRules(ctx, pallet.warehouseId);
+  const comes = await nextFor(ctx, pallet, state);
+  const sign = nextSignOf(nextSigns, pallet);
   return {
     ...card,
     /** Whether this business stores pallets on a spot at all. */
     storing: flow.store !== "off",
-    ...(await nextFor(ctx, pallet, state)),
+    /** Its sign. Null: the business uses none, or the pallet is gone. */
+    sign:
+      nextSigns.length && pallet.retiredAt === undefined
+        ? (sign ?? ("READY" as const))
+        : null,
+    // Before anything else is done with it, it goes to its machine.
+    ...(sign && (comes.next === "store" || comes.next === "stored")
+      ? {
+          ...comes,
+          next: "machine" as const,
+          stored: comes.next === "stored",
+        }
+      : comes),
   };
 }
 

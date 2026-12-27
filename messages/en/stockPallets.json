@@ -36,7 +36,9 @@
       "opened": "{places, plural, =1 {{place} opened again} other {# spots opened again}}",
       "limits": "Settings of {places, plural, =1 {{place}} other {# spots}} changed",
       "reported": "Problem {number} reported",
-      "settled": "Problem {number} settled"
+      "settled": "Problem {number} settled",
+      "machined": "{pallet}: {before, select, PRINT {print} CUT {die cut} MIX {mixed paper} other {ready to ship}} → {after, select, PRINT {print} CUT {die cut} MIX {mixed paper} other {ready to ship}}",
+      "machinedCounted": "{pallet}: {before, select, PRINT {print} CUT {die cut} MIX {mixed paper} other {ready to ship}} → {after, select, PRINT {print} CUT {die cut} MIX {mixed paper} other {ready to ship}}, corrected from {from, number} to {to, number} {unit}"
     },
     "errors": {
       "UNKNOWN": "This could not be saved. Try again.",
@@ -121,7 +123,10 @@
       "UNDO_TAKEN": "The position on {place} is taken now.",
       "UNDO_NOTHING_BELOW": "The pallet below it on {place} is gone.",
       "UNDO_NO_LONGER_FITS": "It does not fit on {place} any more.",
-      "CANCELLED_BLOCK_STAYS": "{pallet} is a cancelled block. End that hold first."
+      "CANCELLED_BLOCK_STAYS": "{pallet} is a cancelled block. End that hold first.",
+      "SAY_WHAT_NEXT": "Say first where this pallet goes next",
+      "SIGN_IS_OFF": "This sign is switched off. Choose again",
+      "OTHER_NEXT": "{pallet} and {other} do not have the same next sign"
     },
     "reasons": {
       "QUALITY_CHECK": "Quality check",
