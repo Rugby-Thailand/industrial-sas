@@ -78,6 +78,7 @@ import * as loads from "../../../convex/stock/loads";
 import * as packing from "../../../convex/stock/packing";
 import * as settings from "../../../convex/stock/settings";
 import { LoadScreen, MachineScreen, PackScreen, SignSettingsScreen } from ".";
+import { nativeBack } from "@tests/fixtures/native-back";
 
 // The first answer waits for the server's files, also on a busy machine.
 configure({ asyncUtilTimeout: 10_000 });
@@ -186,11 +187,6 @@ const press = async (name: string | RegExp) => {
   );
   fireEvent.click(screen.getByRole("button", { name }));
 };
-const nativeBack = () =>
-  act(async () => {
-    window.history.back();
-    await new Promise((resolve) => setTimeout(resolve, 35));
-  });
 const counted = async () =>
   (await screen.findByRole("textbox", {
     name: "Pieces on the pallet",
