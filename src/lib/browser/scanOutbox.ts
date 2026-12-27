@@ -203,17 +203,18 @@ export const newTruck = () => `${NEW_TRUCK}${crypto.randomUUID()}`;
 export const isNewTruck = (shipmentId: string | undefined) =>
   shipmentId?.startsWith(NEW_TRUCK) ?? false;
 
-let lastKept = { of: NONE, scans: NONE };
+let lastKept = { of: NONE, text: "[]", scans: NONE };
 /** Those that somebody was told about. A scan that is just sent is not one. */
 export function keptScans(owner: ScanOwner | null): readonly KeptScan[] {
   const all = listScans(owner);
   if (lastKept.of !== all) {
     const scans = all.filter(({ kept }) => kept);
+    const text = JSON.stringify(scans);
     // The same list while pages only send, so nothing is drawn again.
-    const same =
-      scans.length === lastKept.scans.length &&
-      scans.every((scan, i) => scan === lastKept.scans[i]);
-    lastKept = { of: all, scans: same ? lastKept.scans : scans };
+    lastKept =
+      text === lastKept.text
+        ? { ...lastKept, of: all }
+        : { of: all, text, scans };
   }
   return lastKept.scans;
 }

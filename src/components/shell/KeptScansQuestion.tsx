@@ -8,6 +8,7 @@ import { useKeptScans, useScanOwner } from "@/components/system/keptScans";
 import { Button } from "@/components/ui/button";
 import {
   countScansOf,
+  listScans,
   sendAll,
   subscribeScans,
 } from "@/lib/browser/scanOutbox";
@@ -37,15 +38,22 @@ export function KeptScansQuestion({
   const [sending, setSending] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
-  const arrived = sending && count === 0;
+  const mine = useSyncExternalStore(
+    subscribeScans,
+    () => listScans(owner).length,
+    () => 0,
+  );
   const done = useRef(false);
   useEffect(() => {
-    if (!arrived || done.current) return;
+    if (count > 0 || done.current) return;
     done.current = true;
-    onSignOut();
-  }, [arrived, onSignOut]);
-  // One needs an answer on its page: nothing more goes out from here.
-  if (sending && stopped) setSending(false);
+    // They may also have gone out by themselves: then nothing is asked.
+    if (sending) onSignOut();
+    else onStay();
+  }, [count, sending, onSignOut, onStay]);
+  // Nothing more goes out from here: one needs an answer on its page, or the
+  // rest was scanned in another organization.
+  if (sending && count > 0 && (stopped || mine === 0)) setSending(false);
   return (
     <section className="grid gap-2">
       <h3
