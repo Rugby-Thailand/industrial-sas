@@ -111,6 +111,7 @@ export function WaitingPicture({
   next,
   onTruck,
   label,
+  truck,
 }: {
   readonly places: number;
   readonly waiting: readonly DrawnPallet[];
@@ -118,6 +119,8 @@ export function WaitingPicture({
   readonly next: DrawnPallet | null;
   readonly onTruck: readonly DrawnPallet[];
   readonly label: string;
+  /** The word on the truck while nothing went straight onto it. */
+  readonly truck: string;
 }) {
   // What the map put there may be more than the places it is meant for.
   const cells = Math.max(places, waiting.length);
@@ -135,6 +138,7 @@ export function WaitingPicture({
   const right = Math.max(...points.map(({ x }) => x)) + 4;
   const up = Math.min(...points.map(({ y }) => y)) - 4;
   const down = Math.max(...points.map(({ y }) => y)) + 6;
+  const word = at([0.6 * M + BED.w / 2, top + BED.d / 2, BED.h]);
   return (
     <svg
       viewBox={`${left} ${up} ${right - left} ${down - up}`}
@@ -169,6 +173,18 @@ export function WaitingPicture({
         size={[BED.w, BED.d, BED.h]}
         paint="color-mix(in srgb, var(--plan-wall) 45%, var(--plan-floor))"
       />
+      {onTruck.length ? null : (
+        <text
+          transform={`matrix(1 0.5 -1 0.5 ${word.x} ${word.y})`}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={0.5 * M}
+          fontWeight="700"
+          fill="var(--plan-text)"
+        >
+          {truck}
+        </text>
+      )}
       {onTruck.slice(0, ON_BED).map((pallet, i) => (
         <OnePallet
           key={pallet.id}

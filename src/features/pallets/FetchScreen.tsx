@@ -216,6 +216,7 @@ function FetchList({
         <Notice title={t("noArea")} />
       ) : page.places || page.onTruck.length ? (
         <WaitingPicture
+          truck={t("truck")}
           places={page.places}
           waiting={page.waiting.map((one) =>
             drawn(one.id, one.customer, one.stop, one.ours),

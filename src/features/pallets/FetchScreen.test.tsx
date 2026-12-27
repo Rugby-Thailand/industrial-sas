@@ -170,10 +170,9 @@ describe("the rule", () => {
       <FloorRows warehouseId={world.warehouseId} />,
       "floor",
     );
-    expect(await screen.findByRole("link", { name: /^Fetch/ })).toHaveAttribute(
-      "href",
-      `/storage-map/fetch?truck=${truck}`,
-    );
+    const row = await screen.findByRole("link", { name: /^Fetch/ });
+    expect(row).toHaveTextContent("Truck 1");
+    expect(row).toHaveAttribute("href", `/storage-map/fetch?truck=${truck}`);
     floor.unmount();
     const plan = own.show(<PlanScreen />, `plan?truck=${truck}`);
     expect(

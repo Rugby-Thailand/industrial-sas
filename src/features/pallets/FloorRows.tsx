@@ -83,7 +83,7 @@ export function FloorRows({ warehouseId }: { readonly warehouseId: string }) {
           title={t("fetch")}
           count={
             fetch.truck?.no
-              ? t("truck", { number: fetch.truck.no })
+              ? t("truck", { truck: fetch.truck.no })
               : short(fetch.day)
           }
           customers={[]}

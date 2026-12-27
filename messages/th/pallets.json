@@ -666,7 +666,8 @@
         "PALLET_NOT_FINISHED": "{pallet} ยังทำไม่เสร็จ",
         "PALLET_NOT_THERE": "{pallet} แจ้งไว้ว่าไม่พบ",
         "PALLET_ELSEWHERE": "{pallet} อยู่อาคารอื่น"
-      }
+      },
+      "truck": "รถ"
     }
   },
   "PalletsOffice": {
