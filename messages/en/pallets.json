@@ -243,7 +243,7 @@
       "off": "Storing is switched off",
       "notMeasured": "Nobody measured this pallet yet",
       "measure": "Measure it",
-      "full": "No free spot takes this pallet",
+      "full": "No free spot in {building} takes this pallet",
       "map": "Open the map",
       "mayNot": "You may not store pallets",
       "noBuilding": "There is no building yet"

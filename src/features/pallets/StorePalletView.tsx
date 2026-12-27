@@ -612,7 +612,9 @@ function Pallet({
           </div>
         ) : (
           <div className="grid justify-items-center gap-2 text-center">
-            <p className="text-lg">{t("full")}</p>
+            <p className="text-lg">
+              {t("full", { building: building?.code ?? "" })}
+            </p>
             <Button asChild variant="ghost">
               <Link href={mapPalletPath(pallet.id)}>{t("map")}</Link>
             </Button>
