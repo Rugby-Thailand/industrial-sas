@@ -93,6 +93,8 @@ function Pieces({
             other.lot === pallet.lot &&
             other.hold === pallet.hold &&
             !other.shipmentId &&
+            // The pieces of a job stay together, and no others come to them.
+            !other.ofJob &&
             seat.state === "stored" &&
             !seat.move &&
             !at.counting,

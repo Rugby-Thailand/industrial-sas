@@ -315,6 +315,7 @@ async function pack(
     lot,
     size: usualSize(product),
     packedAt,
+    ofJob: pieces > 0,
   });
   const no = job.lastNo + 1;
   if (pieces) {

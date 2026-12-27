@@ -1,5 +1,8 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { chooseOption } from "@tests/fixtures/select-control";
+import {
+  chooseOption,
+  selectOptionLabels,
+} from "@tests/fixtures/select-control";
 import { describe, expect, it, vi } from "vitest";
 import { historyRefs, lotRefs, palletRefs } from "@/lib/convex/stockApi";
 import {
@@ -289,6 +292,19 @@ describe("taking pieces off", () => {
     await waitFor(() => expect(take).toHaveBeenCalledOnce());
     await waitFor(() => expect(now.page()).not.toBe("pieces/1"));
     expect(now.page()).not.toBe("pallet/new");
+  });
+
+  it("does not offer the pallet of a job for them", () => {
+    const ofJob = on(
+      "A2",
+      pallet("4", { lot: "L1", pieces: 20, ofJob: true }),
+      { seat: { c: 2, l: 0 } },
+    );
+    openPage("pieces/1", { ...world, standing: [...world.standing, ofJob] });
+    choose(/Another pallet/);
+    expect(selectOptionLabels("Which pallet?")).toEqual([
+      "P-2 · A2 · 30 rolls",
+    ]);
   });
 
   it("puts them on another pallet of the lot", async () => {

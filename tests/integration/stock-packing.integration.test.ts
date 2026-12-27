@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Doc, Id } from "../../convex/_generated/dataModel";
+import { ZONE_OCCUPANCY_VERSION } from "../../convex/lib/zoneOccupancy";
 import * as counts from "../../convex/stock/counts";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
@@ -11,6 +12,7 @@ import * as returns from "../../convex/stock/returns";
 import * as shipments from "../../convex/stock/shipments";
 import { expectDenied, expectRefused } from "../fixtures/domain-results";
 import { insertPackJob, usualPallet } from "../fixtures/pack-jobs";
+import { boardOf } from "../fixtures/stock-board";
 import {
   call,
   createStockWorld,
@@ -912,6 +914,30 @@ describe("a job follows its pallets", () => {
     expect(await job()).toEqual(before);
     // One without a job is as it always was.
     expectWritten(await off(plain, { kind: "NEW", heightMm: 500 }));
+  });
+
+  it.each([
+    ["read directly", false],
+    ["from the rows per area", true],
+  ])("is marked on the map, so it is no target, %s", async (_, ready) => {
+    const { world, pack, store } = await bayWorld();
+    if (ready)
+      await world.t.run((ctx) =>
+        ctx.db.insert("storageZoneOccupancyReadiness", {
+          orgId: world.orgA,
+          warehouseId: world.warehouseId,
+          version: ZONE_OCCUPANCY_VERSION,
+          ready: true,
+        } as Doc<"storageZoneOccupancyReadiness">),
+      );
+    const plain = await world.pallet({ at: ["A02", 0, 0] });
+    const [ofJob, spare] = (await pack(400, { spare: 100 })).palletIds;
+    await store([ofJob!, spare!]);
+    const { pallets } = (await boardOf(world)).stock;
+    expect(pallets.get(ofJob!)?.pallet.ofJob).toBe(true);
+    // One that was kept here without a job can still take pieces.
+    for (const id of [spare!, plain])
+      expect(pallets.get(id)?.pallet).not.toHaveProperty("ofJob");
   });
 });
 

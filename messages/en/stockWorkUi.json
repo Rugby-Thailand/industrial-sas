@@ -318,6 +318,7 @@
       "noHistory": "Nothing has changed since it was added.",
       "links": {
         "pieces": "Take pieces off",
+        "piecesOut": "Take pieces out of stock",
         "correct": "Correct pieces or size",
         "setLot": "Set lot",
         "changeLot": "Change lot",
@@ -326,6 +327,7 @@
         "report": "Report a problem",
         "short": {
           "pieces": "Pieces",
+          "piecesOut": "Pieces out",
           "correct": "Correct",
           "lot": "Lot",
           "hold": "Hold",
