@@ -7,6 +7,7 @@
 import {
   useCallback,
   useLayoutEffect,
+  useMemo,
   useRef,
   type CSSProperties,
   type ReactNode,
@@ -46,6 +47,7 @@ import {
   SidebarSearchTriggers,
 } from "@/components/shell/search/SearchTriggers";
 import { SidebarNavigation } from "@/components/shell/SidebarNavigation";
+import { useKeptNotice } from "@/components/shell/useKeptNotice";
 import { useDrawerSearchHandoff } from "@/components/shell/useDrawerSearchHandoff";
 import { useOrganizationName } from "@/components/shell/useOrganizationName";
 import {
@@ -53,6 +55,7 @@ import {
   WorkspaceContextBar,
 } from "@/components/shell/WorkspaceContextBar";
 import { useConnectionStall } from "@/components/system/connectionStall";
+import { ScanOwnerContext } from "@/components/system/keptScans";
 import type { SheetCompletionHandle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -101,59 +104,63 @@ export function DesktopShell({
                 {/* One stall answer for the notice and every loading presenter,
                 including the phone drawer's portal. */}
                 <ConnectionStallProvider>
-                  <SidebarProvider
-                    defaultOpen={defaultOpen}
-                    className="relative h-dvh min-h-0 w-full overflow-hidden bg-canvas text-text"
-                    style={
-                      {
-                        "--sidebar-width-icon": "4rem",
-                        "--sidebar-width": "15rem",
-                      } as CSSProperties
-                    }
-                  >
-                    <SkipToContentLink targetId={MAIN_ID}>
-                      {t("skipToContent")}
-                    </SkipToContentLink>
-                    <HrLandingRedirect />
-                    <AppSidebar menuOpener={menuOpener} />
-                    {/* On a short viewport (a phone in landscape, large text)
+                  <ScanOwnerProvider>
+                    <SidebarProvider
+                      defaultOpen={defaultOpen}
+                      className="relative h-dvh min-h-0 w-full overflow-hidden bg-canvas text-text"
+                      style={
+                        {
+                          "--sidebar-width-icon": "4rem",
+                          "--sidebar-width": "15rem",
+                        } as CSSProperties
+                      }
+                    >
+                      <SkipToContentLink targetId={MAIN_ID}>
+                        {t("skipToContent")}
+                      </SkipToContentLink>
+                      <HrLandingRedirect />
+                      <AppSidebar menuOpener={menuOpener} />
+                      {/* On a short viewport (a phone in landscape, large text)
                     the header and page share one scroll flow, so wrapped
                     notices and navigation cannot take all the height. */}
-                    <SidebarInset className="min-w-0 overflow-hidden [@media(max-height:30rem)]:overflow-y-auto">
-                      <header className="shrink-0 border-b border-border bg-surface px-3 py-2 lg:px-6">
-                        <div className="flex items-center gap-1 sm:gap-2">
-                          <MobileNavigationDisclosure menuOpener={menuOpener} />
-                          <HeaderBrand />
-                          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-                            <HeaderSearchTrigger />
-                            <NotificationBell />
-                            {/* A phone keeps these two in its menu. */}
-                            <div className="hidden items-center gap-2 sm:flex">
-                              <LocaleSwitcher />
-                              <ThemeToggle />
+                      <SidebarInset className="min-w-0 overflow-hidden [@media(max-height:30rem)]:overflow-y-auto">
+                        <header className="shrink-0 border-b border-border bg-surface px-3 py-2 lg:px-6">
+                          <div className="flex items-center gap-1 sm:gap-2">
+                            <MobileNavigationDisclosure
+                              menuOpener={menuOpener}
+                            />
+                            <HeaderBrand />
+                            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+                              <HeaderSearchTrigger />
+                              <NotificationBell />
+                              {/* A phone keeps these two in its menu. */}
+                              <div className="hidden items-center gap-2 sm:flex">
+                                <LocaleSwitcher />
+                                <ThemeToggle />
+                              </div>
                             </div>
                           </div>
-                        </div>
-                        <ConnectionNotice focusFallbackId={MAIN_ID} />
-                      </header>
-                      <main
-                        id={MAIN_ID}
-                        tabIndex={0}
-                        className={cn(
-                          "min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [@media(max-height:30rem)]:flex-none [@media(max-height:30rem)]:overflow-visible",
-                          fills
-                            ? "flex flex-col overflow-hidden p-1.5 *:min-h-0 *:flex-1 sm:p-2 lg:p-3 [@media(max-height:30rem)]:h-dvh"
-                            : usageReport
-                              ? "bg-surface px-3.5 py-5 sm:px-6 sm:py-6 lg:px-9 lg:py-7"
-                              : "p-3 sm:p-4 lg:px-6 lg:py-4",
-                          home && "bg-surface",
-                        )}
-                      >
-                        <NavigationContent>{children}</NavigationContent>
-                      </main>
-                      <ModulePhoneBar />
-                    </SidebarInset>
-                  </SidebarProvider>
+                          <HeaderNotice />
+                        </header>
+                        <main
+                          id={MAIN_ID}
+                          tabIndex={0}
+                          className={cn(
+                            "min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [@media(max-height:30rem)]:flex-none [@media(max-height:30rem)]:overflow-visible",
+                            fills
+                              ? "flex flex-col overflow-hidden p-1.5 *:min-h-0 *:flex-1 sm:p-2 lg:p-3 [@media(max-height:30rem)]:h-dvh"
+                              : usageReport
+                                ? "bg-surface px-3.5 py-5 sm:px-6 sm:py-6 lg:px-9 lg:py-7"
+                                : "p-3 sm:p-4 lg:px-6 lg:py-4",
+                            home && "bg-surface",
+                          )}
+                        >
+                          <NavigationContent>{children}</NavigationContent>
+                        </main>
+                        <ModulePhoneBar />
+                      </SidebarInset>
+                    </SidebarProvider>
+                  </ScanOwnerProvider>
                 </ConnectionStallProvider>
               </ApprovalsCount>
             </GlobalSearchProvider>
@@ -161,6 +168,24 @@ export function DesktopShell({
         </NavigationGuardProvider>
       </NavigationProgressProvider>
     </TooltipProvider>
+  );
+}
+
+/** Scans that this phone keeps belong to one person in one organization. */
+function ScanOwnerProvider({ children }: { readonly children: ReactNode }) {
+  const { userId } = useAuth();
+  const organizationId = useWorkspace().organization?.id;
+  const owner = useMemo(
+    () => (userId && organizationId ? { userId, organizationId } : null),
+    [userId, organizationId],
+  );
+  return <ScanOwnerContext value={owner}>{children}</ScanOwnerContext>;
+}
+
+/** The strip below the header: the connection, and the scans it holds up. */
+function HeaderNotice() {
+  return (
+    <ConnectionNotice focusFallbackId={MAIN_ID} instead={useKeptNotice()} />
   );
 }
 

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useConnectionStall } from "@/components/system/connectionStall";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/Notice";
@@ -37,7 +38,14 @@ import {
 } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
 import { mapPalletPath } from "@/lib/storageMapPaths";
+import { Aim } from "./Aim";
 import { CustomerSign } from "./CustomerSign";
+import { KeptAsk } from "./kept/KeptAsk";
+import { KeptLines } from "./kept/KeptLines";
+import { learn } from "./kept/memory";
+import { StoreBlind } from "./kept/StoreBlind";
+import { useKeptStoring, type Known } from "./kept/useKeptStoring";
+import { useKeptTexts } from "./kept/useKeptTexts";
 import { PackHeader } from "./PackHeader";
 import { PrintStickerButton } from "./PrintStickerButton";
 import { StoreBuilding, WaitsElsewhere } from "./StoreBuilding";
@@ -62,7 +70,9 @@ interface Props {
   readonly spot: string | null;
   readonly onSpot: (id: string | null) => void;
   /** To another pallet, in place of this one. */
-  readonly onOpen: (palletId: string) => void;
+  readonly onOpen: (palletId: string, spot?: string | null) => void;
+  /** To one of which only the number was typed, without a signal. */
+  readonly onCode: (code: string) => void;
 }
 
 /** One pallet: where it goes, and what to do when that is not possible. */
@@ -85,6 +95,7 @@ export function StorePalletView(props: Props) {
   const live = answer?.ok ? answer.value : undefined;
   if (live && live !== last) setLast(live);
   const page = live ?? last;
+  const noSignal = useConnectionStall() !== null;
   if (answer && !answer.ok)
     return (
       <>
@@ -93,6 +104,16 @@ export function StorePalletView(props: Props) {
           state={{ kind: "DENIED", requestId: answer.requestId }}
         />
       </>
+    );
+  if (!page && noSignal)
+    return (
+      <StoreBlind
+        warehouseId={warehouseId}
+        pallet={{ id: palletId }}
+        spot={spot}
+        onOpen={props.onOpen}
+        onCode={props.onCode}
+      />
     );
   if (!page)
     return (
@@ -120,6 +141,7 @@ function Pallet({
   spot,
   onSpot,
   onOpen,
+  onCode,
   onBuilding,
 }: Omit<Props, "palletId" | "buildingId"> & {
   readonly page: StorePage;
@@ -131,12 +153,26 @@ function Pallet({
   const { short } = useDayWords();
   const mayStore = useCan("stock", "movePallets");
   const mayCount = useCan("stock", "handleGoods");
-  const put = useStockCommand(palletRefs.putAway);
-  const confirm = useStockCommand(palletRefs.confirm);
+  const keptText = useTranslations("PalletsFloor.kept");
+  const { spotOf, whyNot } = useKeptTexts();
+  // Without a signal, where a pallet stands is kept on this phone: see `kept/`.
+  const keeping = useKeptStoring(warehouseId);
+  const { outbox } = keeping;
+  const { noSignal } = outbox;
+  const put = useStockCommand(palletRefs.putAway, outbox.journal("putAway"));
+  const confirm = useStockCommand(
+    palletRefs.confirm,
+    outbox.journal("confirm"),
+  );
   const undo = useStockCommand(historyRefs.undo);
   const report = useStockCommand(problemRefs.report);
   const busy = put.busy || confirm.busy || undo.busy || report.busy;
   const { pallet, rules, building, waiting } = page;
+  /** What waits on this phone for this pallet. */
+  const held = pallet ? keeping.of(pallet) : undefined;
+  useEffect(() => {
+    learn([page.pallet, page.pallet?.place, page.spot, page.waiting.next]);
+  }, [page]);
 
   const { counted, outdated, confirm: setCounted } = useConfirmedCount(pallet);
   const [changed, setChanged] = useState(false);
@@ -145,7 +181,7 @@ function Pallet({
     setCounting(false),
   );
   /** A label of another spot than the one on the screen. */
-  const [other, setOther] = useState<Spot>();
+  const [other, setOther] = useState<Known>();
   const wrongStep = useWorkflowStep(
     "label",
     "store-label",
@@ -309,9 +345,23 @@ function Pallet({
   /** Questions that a scan must not answer for somebody. */
   const ignores = other !== undefined || asking || counting;
 
-  const store = (at: Spot, scanned?: "SCAN") => {
+  /** A spot of which only the number was read has no ID yet. */
+  const store = (at: Known, scanned?: "SCAN") => {
     if (!pallet || !building || busy) return;
     setSaid(undefined);
+    const stays = kept && at.id === pallet.place?.id;
+    if (outbox.on || at.id === undefined) {
+      setSaid(
+        keeping.keep(
+          stays ? "confirm" : "putAway",
+          pallet,
+          at,
+          { buildingId: building.id, ...(scanned ? { scanned } : {}) },
+          counted,
+        ),
+      );
+      return;
+    }
     const content = {
       warehouseId,
       buildingId: building.id,
@@ -319,7 +369,7 @@ function Pallet({
       ...(scanned ? { scanned } : {}),
       ...(counted === undefined ? {} : { counted }),
     };
-    if (kept && at.id === pallet.place?.id) confirm.run(content, () => {});
+    if (stays) confirm.run(content, () => {});
     else
       put.run(
         { ...content, locationId: at.id, how: "PLACE" as const },
@@ -344,6 +394,30 @@ function Pallet({
       wrongStep.enter();
     },
     setSaid,
+    noSignal,
+    (text) =>
+      keeping.read(text, {
+        digits: false,
+        onPallet: ({ id, code }) => {
+          setSaid(undefined);
+          if (id === pallet?.id || code === pallet?.code) return;
+          if (id !== undefined) onOpen(id);
+          else if (code !== undefined) onCode(code);
+        },
+        onSpot: (at) => {
+          setSaid(undefined);
+          if (!(waits || kept) || !storing || !mayStore || mustCount) return;
+          const same = at.id
+            ? at.id === shown?.id
+            : at.code?.toUpperCase() === shown?.code.toUpperCase();
+          // It waits already, or no spot is known: the label says where.
+          if (held || !shown || blocked) return store(at, "SCAN");
+          if (same) return store(shown, "SCAN");
+          setOther(at);
+          wrongStep.enter();
+        },
+        onUnknown: setSaid,
+      }),
   );
   const read = (code: string) => {
     // Somebody who is asked something looks at the screen first.
@@ -387,16 +461,28 @@ function Pallet({
     </PackHeader>
   );
 
+  const next =
+    waiting.next && !keeping.of(waiting.next) ? waiting.next : undefined;
   const nextButton = (primary: boolean) =>
-    waiting.next ? (
+    next ? (
       <Button
         variant={primary ? "default" : "ghost"}
         className={primary ? "h-14 w-full text-lg" : undefined}
-        onClick={() => onOpen(waiting.next!.id)}
+        onClick={() => onOpen(next.id)}
       >
-        {t("next", { pallet: waiting.next.code })}
+        {t("next", { pallet: next.code })}
       </Button>
     ) : null;
+  const lines = (
+    <KeptLines
+      outbox={outbox}
+      loading={false}
+      here={held?.id}
+      onAnswer={({ content }) =>
+        onOpen(content.palletIds![0]!, content.locationId)
+      }
+    />
+  );
   const left = (
     <>
       <p className="text-center text-sm text-muted">
@@ -417,6 +503,7 @@ function Pallet({
     confirm.failure?.message ??
     undo.failure?.message ??
     report.failure?.message ??
+    (held && whyNot(held)) ??
     null;
 
   /** Nothing to store: what is so, and the next pallet that waits. */
@@ -428,14 +515,39 @@ function Pallet({
         {more}
         {left}
       </div>
+      {lines}
       <StickyActionBar placement="responsive">
         <ErrorNotice message={problem} />
+        {held ? null : <KeptAsk storing={keeping} onLook={onOpen} />}
         {nextButton(true)}
       </StickyActionBar>
     </>
   );
 
   if (!pallet) return done(t("notFound"));
+  // It stands there, and the server does not know it yet.
+  if (held && !held.stopped)
+    return (
+      <>
+        {header}
+        <div className="grid gap-4">
+          <Aim code={spotOf(held)} />
+          {lines}
+        </div>
+        <StickyActionBar placement="responsive">
+          <ErrorNotice message={problem} />
+          {nextButton(true) ?? (
+            <Button
+              className="h-14 w-full text-lg"
+              onClick={() => setLooking(true)}
+            >
+              <ScanLine aria-hidden="true" />
+              {keptText("nextPallet")}
+            </Button>
+          )}
+        </StickyActionBar>
+      </>
+    );
   if (pallet.state === "stored") {
     const undoId = pallet.stored?.historyId;
     return done(
@@ -459,6 +571,7 @@ function Pallet({
           <Button
             variant="ghost"
             pending={undo.busy}
+            disabled={noSignal}
             onClick={() =>
               undo.run({ warehouseId, historyId: undoId }, () => {})
             }
@@ -530,7 +643,7 @@ function Pallet({
           <p className="text-sm text-success">{t("wrong.here")}</p>
           <Aim code={shown.code} />
           <p className="text-sm text-warning">{t("wrong.scanned")}</p>
-          <Aim code={other.code} />
+          <Aim code={other.code ?? keptText("aSpot")} />
         </div>
         <StickyActionBar placement="responsive">
           <div className="grid gap-2">
@@ -539,11 +652,13 @@ function Pallet({
               onClick={() => {
                 // The scanned label is read, so it can be stored there.
                 wrongStep.back();
-                choose(other.id);
+                if (other.id) choose(other.id);
                 store(other, "SCAN");
               }}
             >
-              {t("wrong.useScanned", { spot: other.code })}
+              {t("wrong.useScanned", {
+                spot: other.code ?? keptText("aSpot"),
+              })}
             </Button>
             <Button variant="ghost" onClick={wrongStep.back}>
               {t(mustScan ? "wrong.again" : "wrong.keep", {
@@ -697,7 +812,7 @@ function Pallet({
               <RowSpots
                 row={page.row}
                 current={shown.id}
-                disabled={busy || kept}
+                disabled={busy || kept || noSignal}
                 onChoose={choose}
               />
             ) : null}
@@ -706,7 +821,7 @@ function Pallet({
                 <Button
                   variant="ghost"
                   size="sm"
-                  disabled={busy || stale}
+                  disabled={busy || stale || noSignal}
                   onClick={() => skipFrom(shown.id)}
                 >
                   <MapPin aria-hidden="true" />
@@ -715,7 +830,7 @@ function Pallet({
                 <Button
                   variant="ghost"
                   size="sm"
-                  disabled={busy}
+                  disabled={busy || noSignal}
                   onClick={() => {
                     setAsking(true);
                     askStep.enter();
@@ -747,6 +862,8 @@ function Pallet({
               <Link href={mapPalletPath(pallet.id)}>{t("map")}</Link>
             </Button>
           </div>
+        ) : noSignal ? (
+          <p className="text-center text-lg">{keptText("scanSpot")}</p>
         ) : suggestion.failed ? (
           <div className="grid justify-items-center gap-2 text-center">
             <p role="alert">{t("notAsked")}</p>
@@ -757,6 +874,7 @@ function Pallet({
         ) : (
           <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
         )}
+        {lines}
       </div>
       <StickyActionBar placement="responsive">
         <ErrorNotice message={problem} />
@@ -785,7 +903,7 @@ function Pallet({
           </div>
           {!mayStore ? (
             <p className="text-center text-sm text-muted">{t("mayNot")}</p>
-          ) : stuck || (!shown && !seeking) ? (
+          ) : stuck || (!shown && (noSignal || !seeking)) ? (
             <>
               {none === "NOT_MEASURED" ? null : scanButton}
               {nextButton(none === "NOT_MEASURED")}
@@ -806,15 +924,5 @@ function Pallet({
         </div>
       </StickyActionBar>
     </>
-  );
-}
-
-/** The spot in letters that are read from a step away. */
-function Aim({ code }: { readonly code: string }) {
-  return (
-    <p className="flex items-center gap-1 text-[clamp(1.75rem,9vw,2.75rem)] leading-tight font-bold tracking-tight wrap-anywhere tabular-nums">
-      <MapPin aria-hidden="true" className="size-7 shrink-0" />
-      {code}
-    </p>
   );
 }

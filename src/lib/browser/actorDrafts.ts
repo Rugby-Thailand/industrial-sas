@@ -1,4 +1,5 @@
 import { dropDraftPhotos } from "./draftPhotos";
+import { clearScansOf } from "./scanOutbox";
 
 /**
  * Unsaved job-scan batches on this device: a localStorage document per
@@ -9,7 +10,8 @@ import { dropDraftPhotos } from "./draftPhotos";
 export const JOB_SCAN_DRAFTS = "fg-job-scan-draft";
 
 /**
- * Explicit sign-out removes this person's unsaved drafts and photos. Other
+ * Explicit sign-out removes this person's unsaved drafts and photos, and the
+ * scans that still wait on this phone. Other
  * people's drafts stay; they are scoped to their own actor and never shown
  * to anyone else.
  */
@@ -26,5 +28,6 @@ export async function clearActorDrafts(
   } catch {
     // Blocked storage holds nothing of ours.
   }
+  clearScansOf(actor);
   await dropDraftPhotos(prefix);
 }
