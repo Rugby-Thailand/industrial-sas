@@ -169,10 +169,10 @@ beforeEach(async () => {
   const identity = { subject: "user_fixture_a", org_id: ORG_A };
   const real = world.t.withIdentity(identity);
   const slow = {
-    query: async (...input: Parameters<typeof real.query>) => {
+    query: async (...input: unknown[]) => {
       await gate;
       if (lost) throw new Error("offline");
-      return real.query(...input);
+      return (real.query as (...all: unknown[]) => Promise<unknown>)(...input);
     },
   };
   signIn({ ...world, t: { withIdentity: () => slow } } as never, identity);
