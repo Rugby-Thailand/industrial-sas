@@ -21,13 +21,21 @@ export const useTrucks = (warehouseId: string, today: string | undefined) =>
     ),
   );
 
+/**
+ * On the loading page itself a truck opens in place; from other pages it is a
+ * link there. The page would not hear of a link to its own address.
+ */
+type OnOpen = (truckId: string) => void;
+
 /** Trucks that somebody fills now. A tap goes on with one, on any phone. */
 export function FillingTrucks({
   trucks,
   today,
+  onOpen,
 }: {
   readonly trucks: Trucks["filling"];
   readonly today: string;
+  readonly onOpen?: OnOpen;
 }) {
   const t = useTranslations("PalletsFloor.trucks");
   const id = useId();
@@ -43,6 +51,7 @@ export function FillingTrucks({
           <TruckRow
             key={truck.id}
             truck={truck}
+            onOpen={onOpen}
             title={t("on", { count: truck.pallets })}
             when={t("since", { time: moment(truck.since) })}
             status={
@@ -59,9 +68,11 @@ export function FillingTrucks({
 export function LeftTrucks({
   trucks,
   today,
+  onOpen,
 }: {
   readonly trucks: Trucks["left"];
   readonly today: string;
+  readonly onOpen?: OnOpen;
 }) {
   const t = useTranslations("PalletsFloor.trucks");
   const id = useId();
@@ -77,6 +88,7 @@ export function LeftTrucks({
           <TruckRow
             key={truck.id}
             truck={truck}
+            onOpen={onOpen}
             title={t("pallets", { count: truck.pallets })}
             when={moment(truck.leftAt)}
           />
@@ -91,15 +103,19 @@ function TruckRow({
   title,
   when,
   status,
+  onOpen,
 }: {
   readonly truck: Trucks["filling"][number] | Trucks["left"][number];
   readonly title: string;
   readonly when: string;
   readonly status?: ReactNode;
+  readonly onOpen: OnOpen | undefined;
 }) {
   return (
     <ListRow
-      href={palletLoadPath(id)}
+      {...(onOpen
+        ? { onOpen: () => onOpen(id) }
+        : { href: palletLoadPath(id) })}
       leading={
         <Truck aria-hidden="true" className="size-5 shrink-0 text-link" />
       }

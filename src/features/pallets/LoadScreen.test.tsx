@@ -582,10 +582,10 @@ describe("two trucks", () => {
     // The other trucks are one tap away, and this one is among them.
     await press("Other trucks");
     expect(await screen.findByText("Being loaded")).toBeVisible();
-    expect(
-      screen.getByRole("link", { name: /1 pallet on/ }).getAttribute("href"),
-    ).toContain(truck!._id);
     expect(url()).toBe(PAGE);
+    await press(/1 pallet on/);
+    await isOn(h);
+    expect(url()).toBe(at(truck!._id));
     second.unmount();
 
     // It left on another phone, so this one starts a new truck.
@@ -634,6 +634,23 @@ describe("a truck that has not left", () => {
     await leaves(3);
     await hasLeft();
     expect(await sendings()).toHaveLength(2);
+  });
+
+  it("is found again among those that left today, also on another phone", async () => {
+    const truck = await done(loads.put, {
+      ...{ ...inBuilding(), palletIds: [h] },
+    });
+    await done(loads.leave, { shipmentId: truck });
+    show();
+    await press(/^1 pallet.*Hana/);
+    await hasLeft();
+    expect(url()).toBe(at(truck));
+    await nativeBack();
+    expect(url()).toBe(PAGE);
+    await press(/^1 pallet.*Hana/);
+    await press("It has not left");
+    await isOn(h);
+    expect(await sendings()).toHaveLength(0);
   });
 
   it("says why it cannot come back", async () => {

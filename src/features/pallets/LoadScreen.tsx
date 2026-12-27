@@ -84,6 +84,7 @@ function Load({ warehouseId }: { readonly warehouseId: string }) {
         <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
       </>
     );
+  const openTruck = (id: string) => setTruckId(id, true);
   const above = (
     <>
       {buildings.length > 1 ? (
@@ -94,10 +95,16 @@ function Load({ warehouseId }: { readonly warehouseId: string }) {
           onChoose={(next) => remember({ buildingId: next })}
         />
       ) : null}
-      <FillingTrucks trucks={trucks?.filling ?? []} today={today} />
+      <FillingTrucks
+        trucks={trucks?.filling ?? []}
+        today={today}
+        onOpen={openTruck}
+      />
     </>
   );
-  const below = <LeftTrucks trucks={trucks?.left ?? []} today={today} />;
+  const below = (
+    <LeftTrucks trucks={trucks?.left ?? []} today={today} onOpen={openTruck} />
+  );
   if (buildingId === undefined)
     return (
       <>
