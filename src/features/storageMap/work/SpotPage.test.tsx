@@ -255,6 +255,19 @@ describe("one pallet", () => {
     expect(seen.options).toEqual([{ buildingId: "other" }]);
   });
 
+  it("names the job of a pallet, whose pieces only leave the stock", async () => {
+    const job = { id: "j1", number: "FO-1", no: 3, deliveryOn: "2026-12-28" };
+    const seen = open({ job });
+    expect(
+      screen.getByRole("link", { name: "FO-1, pallet 3" }),
+    ).toHaveAttribute(
+      "href",
+      expect.stringContaining("/storage-map/jobs?job=j1"),
+    );
+    await press("Take pieces off");
+    expect(seen.opened).toEqual([{ at: "pieces", id: "top", tab: "out" }]);
+  });
+
   it("finds a missing pallet again", async () => {
     const seen = open({ state: "missing", place: undefined });
     await press("Found it");

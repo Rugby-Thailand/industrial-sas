@@ -18,12 +18,12 @@ import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
 import { useQuery } from "@/lib/convex/react";
 import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
+import { palletPackingPath } from "@/lib/storageMapPaths";
 import { addDays, isIsoDate } from "../../../convex/model/hr/calendar";
 import { packedOf, toMakeOf } from "../../../convex/model/stock/packJobs";
 import { JobPallets } from "./JobPallets";
 import type { JobActions } from "./useJobActions";
 import { useDayWords } from "./useDayWords";
-import { packingHref } from "./useJobInAddress";
 
 /** The days somebody moves a job to, one tap each. */
 const NEXT_DAYS = 7;
@@ -93,7 +93,7 @@ export function OpenJob({
         <div className="-ml-2.5 flex flex-wrap gap-x-1 empty:hidden">
           {open && mayPack ? (
             <Button asChild variant="ghost" size="sm">
-              <Link href={packingHref(job.id)}>
+              <Link href={palletPackingPath(job.id)}>
                 <PackagePlus aria-hidden="true" />
                 {t("pack")}
               </Link>

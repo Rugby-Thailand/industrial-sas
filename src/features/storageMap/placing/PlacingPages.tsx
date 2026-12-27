@@ -9,6 +9,7 @@ import { useCan } from "@/hooks/useCan";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { HOME, type DeskPage, type PlacingPage } from "../desk/pages";
+import { ONLY_OUT } from "../parts/address";
 import { AddPallets } from "./AddPallets";
 import { BatchPage } from "./BatchPage";
 import { CorrectPage } from "./CorrectPage";
@@ -52,7 +53,7 @@ function pageOf({ at, id, tab }: Page): ReactNode {
     case "size":
       return <SizePage all={tab === "all"} />;
     case "pieces":
-      return <PiecesPage id={id} />;
+      return <PiecesPage id={id} onlyOut={tab === ONLY_OUT} />;
     case "correct":
       return <CorrectPage id={id} />;
     case "setLot":

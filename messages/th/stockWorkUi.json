@@ -284,6 +284,7 @@
         "spot": "ช่อง",
         "lastSpot": "ช่องล่าสุด",
         "pieces": "จำนวน",
+        "job": "งาน",
         "lot": "ล็อต",
         "bestBefore": "หมดอายุ",
         "size": "ขนาด",
@@ -293,6 +294,7 @@
         "added": "เพิ่มเมื่อ"
       },
       "inBuilding": "ช่อง {spot} ที่ {building}",
+      "jobPallet": "{job} พาเลท {no, number}",
       "notMeasured": "ยังไม่ได้วัด",
       "sinceToday": "ตั้งแต่วันนี้",
       "goTo": "ไปที่ {building}",

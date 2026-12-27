@@ -248,6 +248,23 @@ describe("taking pieces off", () => {
     });
   });
 
+  it("only takes pieces of a job out of the stock", async () => {
+    const take = command(palletRefs.takePieces);
+    openPage("pieces/1/out", world);
+    expect(screen.queryByRole("radio", { name: /Another pallet/ })).toBeNull();
+    type(/Pieces to take off/, "40");
+    fireEvent.click(screen.getByRole("radio", { name: "Damaged" }));
+    fireEvent.click(button(/out of stock/i));
+    await waitFor(() =>
+      expect(take).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pieces: 40,
+          to: { kind: "OUT", reason: "DAMAGED" },
+        }),
+      ),
+    );
+  });
+
   it.each(["a height", "another pallet"])(
     "asks before %s is lost that was chosen first",
     async (what) => {

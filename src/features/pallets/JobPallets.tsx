@@ -5,15 +5,11 @@ import { Button } from "@/components/ui/button";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { usePaged } from "@/features/storageKit";
 import { packingRefs, type JobPallet } from "@/lib/convex/stockApi";
-import { ROUTES } from "@/lib/navigation";
+import { mapPalletPath } from "@/lib/storageMapPaths";
 import { cn } from "@/lib/utils";
 import { Block } from "./JobBlocks";
 
 const FIRST = 20;
-
-/** The page of a pallet on the storage map. */
-const palletHref = (palletId: string) =>
-  `${ROUTES.storageMap}?${new URLSearchParams({ at: "pallet", id: palletId })}`;
 
 /** The pallets of a job, the newest first, and where each of them is. */
 export function JobPallets({
@@ -40,7 +36,7 @@ export function JobPallets({
           return (
             <ListRow
               key={pallet.id}
-              href={palletHref(pallet.id)}
+              href={mapPalletPath(pallet.id)}
               prefetch={false}
               arrow={false}
               className="dense:min-h-8 dense:py-1"

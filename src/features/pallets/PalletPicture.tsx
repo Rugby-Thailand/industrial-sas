@@ -70,7 +70,7 @@ export function PalletPicture({
   const word = projectIsometricPoint({ x: w / 2, y: d + EDGE + 5, z: 0 });
   return (
     <svg
-      viewBox="-82 -92 164 178"
+      viewBox="-90 -92 180 176"
       aria-hidden="true"
       className="mx-auto h-44 max-w-full [@media(max-height:40rem)]:h-28"
     >
@@ -90,7 +90,7 @@ export function PalletPicture({
         <text
           transform={`matrix(1 0.5 -1 0.5 ${word.x} ${word.y})`}
           textAnchor="middle"
-          fontSize="12"
+          fontSize={Math.min(12, 130 / place.length)}
           fontWeight="700"
           fill="var(--plan-muted)"
         >

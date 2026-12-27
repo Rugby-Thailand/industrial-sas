@@ -22,6 +22,7 @@
       "pieces": "จำนวนบนพาเลท",
       "building": "อาคารที่แพ็ก",
       "chooseBuilding": "เลือกอาคาร",
+      "changeBuilding": "แพ็กที่ {building} เปลี่ยนอาคาร",
       "packedOf": "แพ็กแล้ว {packed} จาก {ordered}",
       "allPacked": "ครบแล้ว {packed} จาก {ordered}",
       "last": "ดูเลข {pallet} อีกครั้ง",

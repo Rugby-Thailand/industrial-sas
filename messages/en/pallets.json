@@ -22,6 +22,7 @@
       "pieces": "Pieces on the pallet",
       "building": "Building you pack in",
       "chooseBuilding": "Choose the building",
+      "changeBuilding": "Packing in {building}, change it",
       "packedOf": "{packed} of {ordered} packed",
       "allPacked": "All packed, {packed} of {ordered}",
       "last": "Show {pallet} again",

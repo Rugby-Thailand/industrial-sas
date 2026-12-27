@@ -8,7 +8,6 @@ import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
-import { SelectControl } from "@/components/ui/SelectControl";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { NumberBox, useStockCommand, valueOf } from "@/features/storageKit";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
@@ -39,6 +38,10 @@ import { PackQuestion } from "./PackQuestion";
 import { PalletPicture } from "./PalletPicture";
 import { StickerScreen, type FinishedJob } from "./StickerScreen";
 import { useDayWords } from "./useDayWords";
+import { WhereYouPack } from "./WhereYouPack";
+
+/** Enough to find the last pallet that was not undone. */
+const LATEST = 5;
 
 interface PackingBayProps {
   readonly warehouseId: string;
@@ -54,7 +57,11 @@ export function PackingBay({ warehouseId, jobId, ...rest }: PackingBayProps) {
   const { organization } = useWorkspace();
   const today = useBusinessDate(organization?.timezone);
   const { remember, onOtherJob } = rest;
-  const answer = useQuery(packingRefs.bay, { warehouseId, jobId, limit: 1 });
+  const answer = useQuery(packingRefs.bay, {
+    warehouseId,
+    jobId,
+    limit: LATEST,
+  });
   const buildings = valueOf(
     useQuery(stockBoardRefs.buildings, { warehouseId }),
   );
@@ -157,7 +164,8 @@ function Packing({
       ({ palletIds = [] }) => {
         setTyped(undefined);
         setStage({ palletIds });
-        full.complete(step.enter);
+        // After a question the step is there already, and it stays.
+        if (!step.active) full.complete(step.enter);
         if (enough)
           finish.run(
             { warehouseId, jobId: job.id, rev: job.rev, cancel: false },
@@ -193,7 +201,8 @@ function Packing({
           warehouseId={warehouseId}
           palletIds={stage.palletIds}
           finished={stage.finished}
-          busy={finish.busy}
+          // Leaving is a step back, so it waits until the step is there.
+          busy={finish.busy || !step.active}
           problem={finish.failure?.message}
           onNext={() => {
             finish.clear();
@@ -211,7 +220,7 @@ function Packing({
       </>
     );
   const asked = stage?.ask;
-  const [last] = items;
+  const last = items.find(({ ended }) => ended !== "UNDONE");
   return (
     <>
       {header(
@@ -225,25 +234,16 @@ function Packing({
           place={building?.code}
         />
         {buildings.length > 1 && mayPack ? (
-          <div className="w-44">
-            <SelectControl
-              size="compact"
-              label={t("building")}
-              value={building?.id ?? ""}
-              options={buildings.map(({ id, name }) => ({
-                value: id,
-                label: name,
-              }))}
-              placeholder={t("chooseBuilding")}
-              emptyLabel={t("chooseBuilding")}
-              invalid={noBuilding}
-              disabled={asked !== undefined}
-              onValueChange={(next) => {
-                setNoBuilding(false);
-                remember({ buildingId: next });
-              }}
-            />
-          </div>
+          <WhereYouPack
+            buildings={buildings}
+            building={building}
+            missing={noBuilding}
+            disabled={asked !== undefined || full.busy}
+            onChoose={(next) => {
+              setNoBuilding(false);
+              remember({ buildingId: next });
+            }}
+          />
         ) : null}
         {mayPack ? (
           <NumberBox
@@ -285,7 +285,7 @@ function Packing({
               ordered: format.number(job.ordered),
             })}
           </p>
-          {last && last.ended !== "UNDONE" ? (
+          {last ? (
             <Button
               variant="ghost"
               size="sm"

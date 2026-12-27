@@ -284,6 +284,7 @@
         "spot": "Spot",
         "lastSpot": "Last spot",
         "pieces": "Pieces",
+        "job": "Job",
         "lot": "Lot",
         "bestBefore": "Best before",
         "size": "Size",
@@ -293,6 +294,7 @@
         "added": "Added"
       },
       "inBuilding": "{spot} in {building}",
+      "jobPallet": "{job}, pallet {no, number}",
       "notMeasured": "Not measured",
       "sinceToday": "Since today",
       "goTo": "Go to {building}",

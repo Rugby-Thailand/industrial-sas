@@ -109,7 +109,7 @@ export function NumberBox({
                 "min-h-9 py-1 tabular-nums",
                 steps && "text-center",
                 big &&
-                  "border-transparent bg-transparent px-0 text-6xl font-semibold tracking-tight dense:text-6xl",
+                  "border-transparent bg-transparent p-0 text-6xl leading-none font-semibold tracking-tight disabled:border-transparent disabled:bg-transparent dense:py-0 dense:text-6xl",
               )}
               style={
                 unit && !big
