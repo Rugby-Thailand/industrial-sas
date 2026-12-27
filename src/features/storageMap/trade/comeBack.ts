@@ -8,6 +8,14 @@ export const leftOf = ({
 }: Pick<DeliveryNote["pallets"][number], "pieces" | "returned">) =>
   roundPieces(pieces - returned);
 
+/** The same without the pieces of which the customer said they never came. */
+export const arrivedLeft = (
+  pallet: Pick<
+    DeliveryNote["pallets"][number],
+    "pieces" | "returned" | "missing"
+  >,
+) => roundPieces(leftOf(pallet) - pallet.missing);
+
 /** Goods for one of our own buildings are confirmed there instead. */
 export const canComeBack = ({
   to,

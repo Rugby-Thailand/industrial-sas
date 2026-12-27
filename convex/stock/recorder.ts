@@ -31,6 +31,8 @@ export const RECORDED: ReadonlySet<TenantTableName> = new Set<TenantTableName>([
   "stockCountLines",
   "stockProblems",
   "dashboardSettings",
+  // Only what the floor does for one of them, see `settings.saveCustomer`.
+  "customers",
 ]);
 
 /** What the plan of a truck follows of a job. */

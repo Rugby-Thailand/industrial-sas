@@ -13,6 +13,7 @@ export function PalletMini({
   part = 1,
   mark,
   pale = false,
+  size = "small",
 }: {
   /** Left out: the colour of cardboard. */
   readonly paint?: string | undefined;
@@ -20,11 +21,13 @@ export function PalletMini({
   readonly part?: number;
   readonly mark?: "scanned" | "hold" | "truck" | undefined;
   readonly pale?: boolean;
+  /** Big where a few of them are the whole screen. */
+  readonly size?: "small" | "big";
 }) {
   const high = Math.max(6, LOAD * part);
   const Icon = mark && { scanned: Check, hold: OctagonX, truck: Truck }[mark];
   return (
-    <span className="relative block w-9">
+    <span className={cn("relative block", size === "big" ? "w-16" : "w-9")}>
       <svg
         viewBox="-27 -39 58 69"
         aria-hidden="true"

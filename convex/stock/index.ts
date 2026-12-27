@@ -1,3 +1,4 @@
+import * as arrivals from "./arrivals";
 import * as board from "./board";
 import * as counts from "./counts";
 import * as dayChecks from "./dayChecks";
@@ -17,10 +18,12 @@ import * as plans from "./plans";
 import * as prints from "./prints";
 import * as problems from "./problems";
 import * as products from "./products";
+import * as settings from "./settings";
 import * as shipments from "./shipments";
 
 /** The local seed fills the map through the functions people use. */
 export const stockFunctions = {
+  arrivals,
   board,
   counts,
   dayChecks,
@@ -40,6 +43,7 @@ export const stockFunctions = {
   prints,
   problems,
   products,
+  settings,
   shipments,
 };
 

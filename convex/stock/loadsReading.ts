@@ -10,6 +10,8 @@ import { nextSignOf, type NextSign } from "../model/stock/nextSigns";
 import { toMakeOf } from "../model/stock/packJobs";
 import { roundPieces } from "../model/stock/shipping";
 import { goingStops, isTruck } from "../model/stock/truckPlan";
+import { arrivalView } from "./arrivalsReading";
+import { floorReader, type FloorReader } from "./customerFloor";
 import { palletState } from "./handlingPages";
 import { buildingWith } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
@@ -211,6 +213,7 @@ export async function loadScreen(
   const held = mustComeOff(all, nextSigns);
   const owner = ownerReader(ctx);
   const plan = await planShown(ctx, filling, flow, today);
+  const floor = floorReader(ctx, warehouseId);
   /** On a planned truck: of a job that is not on its plan any more. */
   const off = new Set(
     plan
@@ -260,8 +263,8 @@ export async function loadScreen(
     /** Another page asked for a truck that nobody can fill or look at here. */
     gone: args.shipmentId !== undefined && (!load || over),
     rows: plan
-      ? await plan.rows(items)
-      : (await rowsOf(items, today, customer)).map(
+      ? await plan.rows(items, floor)
+      : (await rowsOf(items, today, customer, floor)).map(
           (row): typeof row & Partial<OfStop> => row,
         ),
     /** How the truck is planned. Null: it is not. */
@@ -401,6 +404,7 @@ async function rowsOf(
   items: readonly ReadPallet[],
   today: IsoDate,
   customer: ReturnType<typeof signedCustomerReader>,
+  floor: FloorReader,
 ) {
   const groups = new Map<string, ReadPallet[]>();
   for (const item of items) {
@@ -422,6 +426,8 @@ async function rowsOf(
         /** The day of the oldest of them. */
         day,
         late: day !== null && day < today,
+        /** The sticker of every pallet is read, also when others need it not. */
+        scans: await floor.scans(first?.owner?.job.customerId),
         pallets: group.map(({ view }) => view),
       };
     }),
@@ -592,6 +598,7 @@ export async function loadLeft(
     .filter(({ undoneAt }) => undoneAt === undefined)
     .reverse();
   const customer = signedCustomerReader(ctx);
+  const floor = floorReader(ctx, args.warehouseId);
   const { jobs } = await jobsHere(ctx, args.warehouseId);
   const [last] = sendings;
   return {
@@ -630,6 +637,8 @@ export async function loadLeft(
           toMake: roundPieces(own.reduce((sum, job) => sum + toMakeOf(job), 0)),
           closed:
             own.length > 0 && own.every(({ status }) => status === "CLOSED"),
+          /** What arrived, or whether somebody is asked to say it. */
+          arrival: await arrivalView(ctx, floor, row),
         };
       }),
     ),

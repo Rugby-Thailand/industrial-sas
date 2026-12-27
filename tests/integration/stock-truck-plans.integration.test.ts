@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
+import * as arrivals from "../../convex/stock/arrivals";
 import * as dayChecks from "../../convex/stock/dayChecks";
 import * as history from "../../convex/stock/history";
 import * as jobs from "../../convex/stock/jobs";
@@ -761,6 +762,81 @@ describe("Who may plan", () => {
       await call(world, plans.screen, { ...on, today: day() }),
     ).toMatchObject({ value: { trucks: [], truck: null, gone: true } });
     expect((await world.get(truck))!.updatedAt).toBe(rev);
+  });
+});
+
+describe("A planned truck at its customers", () => {
+  const arriving = async () => {
+    const own = await planWorld({ plan: "skip", arrive: "must" });
+    const { siam, hana, s, h, plan, scan } = own;
+    const truck = await plan([[siam], [hana]]);
+    for (const id of [...h, ...s]) expectWritten(await scan(truck, id));
+    await own.goes(truck);
+    const page = await own.read<{
+      sendings: readonly { id: string; customer: { name: string } }[];
+    }>(arrivals.truck, { shipmentId: truck, today: undefined });
+    const say = (at: number, notAll: readonly object[] = []) =>
+      own.ask(arrivals.confirm, {
+        ...{ dispatchId: page.sendings[at]!.id, notAll },
+      });
+    return { ...own, truck, page, say };
+  };
+
+  it("asks for them in the order of its stops", async () => {
+    const { page } = await arriving();
+    expect(page.sendings.map(({ customer }) => customer.name)).toEqual([
+      ...["Siam", "Hana"],
+    ]);
+  });
+
+  it("makes a pallet that was not taken ready for the next plan", async () => {
+    const own = await arriving();
+    const { world, siam, s, say, plan, view, told, scan } = own;
+    const planned = async () =>
+      ((await own.read<{ jobs: { id: string }[] }>(plans.jobs)).jobs ?? []).map(
+        ({ id }) => id,
+      );
+    expect((await world.get(siam))!.status).toBe("CLOSED");
+    expect(await planned()).not.toContain(siam);
+    expectWritten(
+      await say(0, [{ palletId: s[0]!, arrived: 0, back: "DAMAGED" }]),
+    );
+    expect(await world.get(siam)).toMatchObject({
+      ...{ status: "OPEN", here: 400, left: 600, palletsHere: 1 },
+    });
+    expect(await planned()).toContain(siam);
+    const next = await plan([[siam]]);
+    expect(await told(next)).toBe("Siam 1");
+    // It waits until somebody looked at it.
+    expectRefused(await scan(next, s[0]!), "PALLET_ON_HOLD");
+    // Taken back, all of it left again, so the new plan has nothing to load.
+    expectWritten(
+      await own.ask(arrivals.takeBack, {
+        dispatchId: own.page.sendings[0]!.id,
+      }),
+    );
+    expect((await world.get(siam))!.status).toBe("CLOSED");
+    expect((await view(next)).truck!.moved).toMatchObject([{ why: "DONE" }]);
+  });
+
+  it("makes sure that every pallet of one customer is scanned", async () => {
+    const own = await planWorld({ plan: "skip" });
+    const { world, siam, hana, s, h, plan, putting, leave, screen } = own;
+    const { customerId } = (await world.get(siam))!;
+    await own.done(settings.saveCustomer, { customerId, set: { scan: true } });
+    const truck = await plan([[siam], [hana]]);
+    expectWritten(await putting(h, { shipmentId: truck }));
+    expectWritten(await putting(s, { shipmentId: truck }));
+    expect((await screen(truck)).rows).toMatchObject([
+      { customer: { name: "Hana" }, scans: false },
+      { customer: { name: "Siam" }, scans: true },
+    ]);
+    expect(errorOf(await leave(truck))).toMatchObject({
+      ...{ code: "SCAN_THE_TRUCK", values: { pallets: 3 } },
+    });
+    for (const id of s)
+      expectWritten(await putting([id], { shipmentId: truck, scanned: true }));
+    expectWritten(await leave(truck));
   });
 });
 

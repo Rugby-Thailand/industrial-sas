@@ -228,7 +228,8 @@ export interface JobCount<Customer extends string = string> {
   readonly daysInStock?: number | undefined;
   /**
    * Its trucks, the last one at the end. Also while the job is open: it may
-   * be closed afterwards without another truck.
+   * be closed afterwards without another truck. Before it are also those that
+   * were taken back or did not arrive, so only the end says something.
    */
   readonly judged?: JudgedTruck[] | undefined;
 }
@@ -249,14 +250,15 @@ export const countsChange = (
 /**
  * Its trucks now that the last one left at `leftAt`. A truck is judged once,
  * by the date of the moment it is the last one. When a later one is taken
- * back, the one before it has its own date again.
+ * back, the one before it has its own date again. And so has one of which
+ * nothing arrived, once it did arrive after all: none is forgotten.
  */
 const judgedTrucks = (
   was: readonly JudgedTruck[],
   leftAt: number,
   deliveryOn: string,
 ): JudgedTruck[] => [
-  ...was.filter((truck) => truck.leftAt < leftAt),
+  ...was.filter((truck) => truck.leftAt !== leftAt),
   was.find((truck) => truck.leftAt === leftAt) ?? {
     dueOn: deliveryOn,
     leftAt,
@@ -288,21 +290,16 @@ export function palletJobCount<Customer extends string>(
   const { customerId, firstPackedAt, lastLeftAt, counted } = job;
   const packed = firstPackedAt !== undefined && firstPackedAt >= startedAt;
   const left = lastLeftAt !== undefined && lastLeftAt >= startedAt;
-  if (!packed && !left) return null;
+  const judged = left
+    ? judgedTrucks(counted?.judged ?? [], lastLeftAt, job.deliveryOn)
+    : counted?.judged;
+  if (!packed && !left) return judged ? { customerId, judged } : null;
   const packedOn = businessDate(timezone, firstPackedAt ?? lastLeftAt!);
   const leftOn = left ? businessDate(timezone, lastLeftAt) : undefined;
   return {
     customerId,
     ...(packed ? { inOn: packedOn } : {}),
-    ...(left
-      ? {
-          judged: judgedTrucks(
-            counted?.judged ?? [],
-            lastLeftAt,
-            job.deliveryOn,
-          ),
-        }
-      : {}),
+    ...(judged ? { judged } : {}),
     ...(leftOn !== undefined && allLeft(job)
       ? {
           shippedOn: leftOn,
@@ -347,6 +344,8 @@ interface PalletFactsInput {
   readonly packedAt?: number;
   readonly retiredAt?: number;
   readonly retirementKind?: string;
+  /** The last time a customer sent it back. */
+  readonly cameBackAt?: number | undefined;
 }
 
 /**
@@ -362,7 +361,9 @@ interface PalletFactsInput {
  * takes it off its day.
  *
  * Undoing a change on the storage map, or finding a missing pallet, takes the
- * event off the day it was counted on instead of adding the opposite one.
+ * event off the day it was counted on instead of adding the opposite one. A
+ * pallet that a customer sent back did leave: it stays out on that day, and is
+ * in once more on the day it came back.
  */
 export function palletFacts(
   before: PalletFactsInput | null,
@@ -379,7 +380,17 @@ export function palletFacts(
       counts: { [field]: count },
     });
   const { packedAt } = after;
-  const packed = packedAt !== undefined;
+  if (before && before.cameBackAt !== after.cameBackAt) {
+    // Undone, it is out as it was before it came back.
+    const [at, count] =
+      after.retiredAt === undefined
+        ? [after.cameBackAt, 1]
+        : [before.cameBackAt, -1];
+    if (at !== undefined) fact(at, "palletsIn", count);
+    return facts;
+  }
+  /** It was counted in before it had a place: packed here, or sent back. */
+  const packed = packedAt !== undefined || after.cameBackAt !== undefined;
   /** Nothing counted it in while it was here. */
   const neverIn = ({ storedAt, status }: PalletFactsInput) =>
     !packed && storedAt === undefined && status !== "STORED";
@@ -390,7 +401,7 @@ export function palletFacts(
       fact(before.retiredAt, "palletsOut", -1);
     return facts;
   }
-  if (packed) {
+  if (packedAt !== undefined) {
     if (!before) fact(packedAt, "palletsIn");
     else if (
       before.retiredAt === undefined &&

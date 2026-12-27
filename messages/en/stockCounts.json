@@ -14,7 +14,8 @@
       "bayAdded": "Packing bay added: {name}",
       "bayRemoved": "Packing bay removed: {name}",
       "bayRenamed": "Packing bay renamed: {name} to {to}",
-      "sticker": "Sticker: {what, select, customerOn {customer name shown} customerOff {customer name left off} barcodeOn {barcode shown} barcodeOff {barcode left off} madeOnOn {made-on day shown} madeOnOff {made-on day left off} copies1 {1 for each pallet} copies2 {2 for each pallet} colourHand {colour put on by hand} colourPrinter {colour printed} colourNone {colour as a number only} other {changed}}"
+      "sticker": "Sticker: {what, select, customerOn {customer name shown} customerOff {customer name left off} barcodeOn {barcode shown} barcodeOff {barcode left off} madeOnOn {made-on day shown} madeOnOff {made-on day left off} copies1 {1 for each pallet} copies2 {2 for each pallet} colourHand {colour put on by hand} colourPrinter {colour printed} colourNone {colour as a number only} other {changed}}",
+      "customer": "{customer}{scan, select, on {, scan every pallet} off {, no scan of every pallet} other {}}{arrive, select, on {, count at the customer} off {, no count at the customer} other {}}{sheet, select, on {, print the old sheet too} off {, no old sheet} other {}}"
     },
     "errors": {
       "UNKNOWN": "This could not be saved. Try again.",

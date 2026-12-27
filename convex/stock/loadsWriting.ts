@@ -9,6 +9,7 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { standsOn } from "../model/stock/leave";
 import { roundPieces } from "../model/stock/shipping";
 import type { StockChange } from "./command";
+import { floorReader, scanFirst } from "./customerFloor";
 import {
   buildingWith,
   isRefusal,
@@ -459,11 +460,18 @@ export async function truckLeaves(
   if (problem) return problem;
 
   const sendings = byStop(load, await byCustomer(ctx, leaving));
+  const floor = floorReader(ctx, warehouseId);
+  // Nobody can scan a truck that is gone already.
+  const unread = !args.toldLater && (await scanFirst(floor, leaving, sendings));
+  if (unread) return unread;
+  const now = Date.now();
   const gone = new Map(
-    (await takeAway(ctx, leaving, seats)).map((one) => [one.palletId, one]),
+    (await takeAway(ctx, leaving, seats, now)).map((one) => [
+      one.palletId,
+      one,
+    ]),
   );
   const pieces = [...gone.values()].reduce((sum, p) => sum + p.pieces, 0);
-  const now = Date.now();
   await db.patch("stockShipments", load._id, {
     status: "SENT",
     ...stamp(ctx),
@@ -479,6 +487,7 @@ export async function truckLeaves(
       sentAt: now,
       sentByUserId: ctx.tenant.actor._id,
       pallets: palletIds.map((id): Dispatched => gone.get(id)!),
+      ...(await floor.awaits(to)),
     });
   await seats.settle();
   const names = sendings.flatMap(({ to }) => (to ? [to.name] : []));

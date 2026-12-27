@@ -15,6 +15,7 @@ import {
   overPlanned,
   palletsIn,
 } from "../model/stock/truckPlan";
+import type { FloorReader } from "./customerFloor";
 import { signedCustomerReader } from "./jobsReading";
 import type { Load } from "./loadsShared";
 import { heldParts, ownerReader, type JobId, type Owner } from "./palletJobs";
@@ -311,6 +312,7 @@ export async function planShown(
     /** The rows of the page, the stop that goes in first on top. */
     rows: async <View>(
       items: readonly { readonly owner: Owner | null; readonly view: View }[],
+      floor: FloorReader,
     ) =>
       Promise.all(
         loadingOrder(now.map((stop, i) => ({ ...stop, i }))).map(
@@ -325,6 +327,7 @@ export async function planShown(
               customer: await customer(customerId),
               day,
               late: day !== null && day < today,
+              scans: await floor.scans(customerId),
               pallets: own.map(({ view }) => view),
               /** Where the truck stops for it: 1 is the first. */
               stop: i + 1,

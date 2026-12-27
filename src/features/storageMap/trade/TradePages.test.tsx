@@ -399,6 +399,52 @@ describe("what left", () => {
     expect(now.page()).toBe("b2/ship/again~d1");
   });
 
+  it("says what arrived, and leads to where that is said", () => {
+    serveAll();
+    const { pallets, by, sentAt } = dispatch();
+    serve(
+      shipmentRefs.dispatch,
+      dispatch({
+        said: {
+          ...{ at: sentAt, by, pieces: 70, pallets: 2 },
+          ...{ missing: 10, back: 0 },
+        },
+        pallets: [pallets[0]!, { ...pallets[1]!, returned: 0, missing: 10 }],
+      } as never),
+    );
+    openPage("sent/d1");
+    expect(screen.getByText("Arrived: 70 pieces")).toBeVisible();
+    expect(
+      screen.getAllByText(/10 (rolls|pieces) did not arrive/),
+    ).toHaveLength(2);
+    expect(
+      screen.getByRole("link", { name: "What arrived at the customer" }),
+    ).toHaveAttribute("href", "/storage-map/arrive?truck=s1");
+  });
+
+  it("does not speak of an arrival that nobody asks for", () => {
+    serveAll();
+    openPage("sent/d1");
+    expect(screen.queryByRole("link", { name: /arrived/ })).toBeNull();
+    expect(screen.queryByText(/Arrived/)).toBeNull();
+  });
+
+  it("comes back with all that arrived, unless somebody types more", () => {
+    serveAll();
+    const [first, second] = dispatch().pallets;
+    serve(
+      shipmentRefs.dispatch,
+      dispatch({ pallets: [first!, { ...second!, returned: 0, missing: 10 }] }),
+    );
+    openPage("comeBack/d1");
+    fireEvent.click(screen.getByRole("checkbox", { name: /^P-000009/ }));
+    const amount = screen.getByRole("textbox", { name: "How many came back" });
+    expect(amount).toHaveValue("30");
+    // The missing ones can turn up as well.
+    fireEvent.change(amount, { target: { value: "40" } });
+    expect(button("Take back 40 rolls")).toBeEnabled();
+  });
+
   it("comes back in part, on hold, with a reason", async () => {
     serveAll();
     const back = command(returnRefs.comeBack);

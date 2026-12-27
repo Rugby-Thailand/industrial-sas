@@ -66,6 +66,13 @@ export const editableCustomerFields = {
   notes: v.optional(v.string()),
 };
 
+/** See `model/customers/floor.ts`. */
+export const customerFloor = v.object({
+  scan: v.optional(v.boolean()),
+  arrive: v.optional(v.boolean()),
+  sheet: v.optional(v.boolean()),
+});
+
 export const customerFields = {
   ...editableCustomerFields,
   code: v.string(),
@@ -84,6 +91,8 @@ export const customerFields = {
   companyId: v.optional(v.id("customerCompanies")),
   /** 1–15: the colour of the round sticker, `sign-N`. */
   signColour: v.optional(v.number()),
+  /** What is done for this customer although the floor's rules do not ask it. */
+  floor: v.optional(customerFloor),
 };
 
 export const customerTagFields = {

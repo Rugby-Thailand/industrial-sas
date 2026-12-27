@@ -40,7 +40,9 @@
       "truckPlanChanged": "Truck {no, number} of {day}: {what, select, ORDER {another order of the stops} JOBS {other jobs or pallets} DAY {moved to this day} SIZE {another size} BUILDING {stands at another building} other {changed}}, {number}",
       "truckPlanCancelled": "Truck {no, number} of {day} cancelled, {number}",
       "planJobOff": "{jobs} left the plan of truck {number}: {why, select, DAY {the delivery day moved} DONE {nothing is left to send} CANCELLED {the job was cancelled} CUSTOMER {the customer changed} other {the job changed}}",
-      "planJobBack": "{jobs} came back to the plan of truck {number}"
+      "planJobBack": "{jobs} came back to the plan of truck {number}",
+      "atCustomer": "All arrived{customers, plural, =0 {} other { at {to}}}: {pallets, plural, one {# pallet} other {# pallets}}, {pieces, number} {unit}, {number}",
+      "atCustomerShort": "Arrived{customers, plural, =0 {} other { at {to}}}: {pallets, plural, one {# pallet} other {# pallets}}, {pieces, number} {unit}{missing, plural, =0 {} other {, # missing}}{back, plural, =0 {} other {, # came back}}, {number}"
     },
     "errors": {
       "UNKNOWN": "This could not be saved. Try again.",
@@ -177,7 +179,12 @@
       "TRUCK_SIZES_COUNT": "Keep between 1 and {sizes, number} truck sizes",
       "TRUCK_SIZE_NAME": "Each size needs a name of its own",
       "TRUCK_SIZE_PALLETS": "Enter a whole number of pallets from 1 to {most, number}",
-      "TRUCK_SIZE_WEIGHT": "Enter whole kilos, at most {most, number}"
+      "TRUCK_SIZE_WEIGHT": "Enter whole kilos, at most {most, number}",
+      "ARRIVED_ALREADY": "{name} confirmed this at {time}.",
+      "ARRIVAL_NOT_ASKED": "Counting at the customer is switched off.",
+      "MORE_CAME_BACK": "{pieces, number} of {pallet} came back already. At least that many arrived.",
+      "ARRIVAL_SAID": "Somebody confirmed what arrived from this truck. Take that back first.",
+      "ARRIVAL_CHANGED_SINCE": "Something that came back was changed since. Undo that first."
     }
   }
 }

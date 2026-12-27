@@ -40,7 +40,9 @@
       "truckPlanChanged": "รถ {no, number} วันที่ {day}: {what, select, ORDER {เปลี่ยนลำดับจุดส่ง} JOBS {เปลี่ยนงานหรือจำนวนพาเลท} DAY {ย้ายมาวันนี้} SIZE {เปลี่ยนขนาดรถ} BUILDING {จอดที่อาคารอื่น} other {แก้ไขแล้ว}} ({number})",
       "truckPlanCancelled": "ยกเลิกรถ {no, number} วันที่ {day} ({number})",
       "planJobOff": "{jobs} ออกจากแผนรถ {number}: {why, select, DAY {เลื่อนวันส่ง} DONE {ไม่มีของเหลือให้ส่ง} CANCELLED {ยกเลิกงาน} CUSTOMER {เปลี่ยนลูกค้า} other {งานเปลี่ยน}}",
-      "planJobBack": "{jobs} กลับเข้าแผนรถ {number}"
+      "planJobBack": "{jobs} กลับเข้าแผนรถ {number}",
+      "atCustomer": "{customers, plural, =0 {ของถึงครบ} other {{to} ได้รับครบ}} {pallets, number} พาเลท {pieces, number} {unit} ({number})",
+      "atCustomerShort": "{customers, plural, =0 {ของถึง} other {{to} ได้รับ}} {pallets, number} พาเลท {pieces, number} {unit}{missing, plural, =0 {} other { ขาด #}}{back, plural, =0 {} other { ส่งกลับ #}} ({number})"
     },
     "errors": {
       "UNKNOWN": "บันทึกไม่ได้ ลองอีกครั้ง",
@@ -177,7 +179,12 @@
       "TRUCK_SIZES_COUNT": "ต้องมีขนาดรถ 1 ถึง {sizes, number} แบบ",
       "TRUCK_SIZE_NAME": "รถแต่ละขนาดต้องมีชื่อไม่ซ้ำกัน",
       "TRUCK_SIZE_PALLETS": "ใส่จำนวนพาเลทเป็นเลขเต็ม 1 ถึง {most, number}",
-      "TRUCK_SIZE_WEIGHT": "ใส่น้ำหนักเป็นกิโลกรัมเต็ม ไม่เกิน {most, number}"
+      "TRUCK_SIZE_WEIGHT": "ใส่น้ำหนักเป็นกิโลกรัมเต็ม ไม่เกิน {most, number}",
+      "ARRIVED_ALREADY": "{name} ยืนยันแล้วเมื่อ {time}",
+      "ARRIVAL_NOT_ASKED": "ปิดการนับที่ลูกค้าอยู่",
+      "MORE_CAME_BACK": "{pallet} ส่งกลับมาแล้ว {pieces, number} จำนวนที่ถึงต้องไม่น้อยกว่านี้",
+      "ARRIVAL_SAID": "มีคนยืนยันของที่ถึงลูกค้าแล้ว ย้อนกลับข้อนั้นก่อน",
+      "ARRIVAL_CHANGED_SINCE": "ของที่ส่งกลับมีการเปลี่ยนแปลงหลังจากนั้น ย้อนกลับข้อนั้นก่อน"
     }
   }
 }

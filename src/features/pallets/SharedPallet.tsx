@@ -217,10 +217,20 @@ export function sharedCount(
  * Nobody can see that from the total, so it is asked job by job. Empty for a
  * pallet of one job.
  */
-export function useSharedCount(shares: StickerPallet["shares"]) {
+export function useSharedCount(
+  shares: StickerPallet["shares"],
+  /** What was typed for each job before, to go on from. */
+  before?: readonly { readonly jobId: string; readonly pieces: number }[],
+) {
   // As they were when somebody started to count.
   const [was] = useState(shares);
-  const [parts, setParts] = useState<Typed>(was);
+  const [parts, setParts] = useState<Typed>(() =>
+    was.map((share) => ({
+      ...share,
+      pieces:
+        before?.find(({ jobId }) => jobId === share.id)?.pieces ?? share.pieces,
+    })),
+  );
   return {
     ...sharedCount(was, parts, setParts),
     reset: () => setParts(was),

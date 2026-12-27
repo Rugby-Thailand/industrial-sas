@@ -210,6 +210,36 @@ describe("palletFacts", () => {
     expect(palletFacts(base, undone, TZ)).toEqual([]);
   });
 
+  it("counts a pallet that came back in on that day, and out where it was", () => {
+    const left = at("2026-12-08", 9);
+    const packed = { ...base, packedAt: at("2026-12-07", 9) };
+    const out = { ...packed, retiredAt: left, retirementKind: "SHIPPED" };
+    const back = { ...packed, cameBackAt: now };
+    const day = (...facts: Parameters<typeof palletFacts>) =>
+      palletFacts(...facts).map(({ businessDate, counts }) => [
+        businessDate,
+        counts,
+      ]);
+    expect(day(out, back, TZ)).toEqual([["2026-12-10", { palletsIn: 1 }]]);
+    // It was not brought back after all: the day it left stays as it is.
+    expect(day(back, out, TZ)).toEqual([["2026-12-10", { palletsIn: -1 }]]);
+    // It leaves again, comes back again, and that is undone.
+    const later = at("2026-12-12", 9);
+    const again = { ...back, retiredAt: later, retirementKind: "SHIPPED" };
+    expect(day(back, again, TZ)).toEqual([["2026-12-12", { palletsOut: 1 }]]);
+    expect(day(again, back, TZ)).toEqual([["2026-12-12", { palletsOut: -1 }]]);
+    const twice = { ...packed, cameBackAt: at("2026-12-14", 9) };
+    expect(day(again, twice, TZ)).toEqual([["2026-12-14", { palletsIn: 1 }]]);
+    expect(day(twice, again, TZ)).toEqual([["2026-12-14", { palletsIn: -1 }]]);
+    // One from before pallets were packed here gets no second day by a place.
+    const old = { ...base, status: "AWAITING_PLACEMENT", cameBackAt: now };
+    const stored = { ...old, status: "STORED", storedAt: later };
+    expect(day(old, stored, TZ)).toEqual([]);
+    expect(day(stored, { ...stored, retiredAt: later }, TZ)).toEqual([
+      ["2026-12-12", { palletsOut: 1 }],
+    ]);
+  });
+
   describe("of a pallet that was packed here", () => {
     const packedAt = at("2026-12-08", 15);
     const waiting = { ...base, status: "AWAITING_PLACEMENT", packedAt };

@@ -292,7 +292,10 @@
         "age": "อยู่มาแล้ว",
         "value": "มูลค่า",
         "added": "เพิ่มเมื่อ",
-        "next": "ต่อไป"
+        "next": "ต่อไป",
+        "arrived": "ถึงลูกค้า",
+        "cameBack": "ส่งกลับมา",
+        "madeFor": "ทำให้งาน"
       },
       "inBuilding": "ช่อง {spot} ที่ {building}",
       "jobPallet": "{job} <whole>พาเลท {no, number}</whole>",
@@ -355,7 +358,8 @@
           "expired": "พาเลทนี้หมดอายุแล้ว จึงส่งออกไม่ได้"
         }
       },
-      "changeNext": "เปลี่ยน"
+      "changeNext": "เปลี่ยน",
+      "missing": "ขาด {amount}"
     },
     "spots": {
       "title": "เลือกช่อง",
