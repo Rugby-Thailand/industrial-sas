@@ -181,7 +181,12 @@ describe("choosing the steps", () => {
   it("changes only what is built when the page takes a set", async () => {
     const { saved, row } = await flowWorld();
     await saved({ flow: presetChoice("careful", BUILT) });
-    expect((await row())?.flow).toEqual({ scan: "must" });
+    // Counting already was "can skip", so nothing is written about it.
+    expect((await row())?.flow).toEqual({
+      store: "must",
+      label: "must",
+      scan: "must",
+    });
   });
 
   it("switches a rule off under a step that is off", async () => {

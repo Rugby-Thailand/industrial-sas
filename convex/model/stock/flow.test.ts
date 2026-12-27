@@ -66,14 +66,20 @@ describe("the rules of the floor", () => {
     }
     expect(PRESETS.simple).toEqual(flowRules(null));
     expect(presetOf({ ...PRESETS.simple, count: "must" }, ALL)).toBeUndefined();
-    expect(presetChoice("careful")).toEqual({ scan: "must" });
+    expect(presetChoice("careful")).toEqual({
+      store: "must",
+      label: "must",
+      count: "skip",
+      scan: "must",
+    });
   });
 
   it("offers the sets only when what is built tells them apart", () => {
-    expect(offersPresets()).toBe(false);
+    expect(offersPresets()).toBe(true);
+    expect(offersPresets(["scan"])).toBe(false);
     expect(offersPresets(["scan", "next"])).toBe(true);
     expect(offersPresets(["scan", "store", "label", "count"])).toBe(true);
-    expect(BUILT).toEqual(["scan"]);
+    expect(BUILT).toEqual(["store", "label", "count", "scan"]);
   });
 
   it("counts only the rules that a choice changes", () => {

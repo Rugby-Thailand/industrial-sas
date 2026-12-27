@@ -223,7 +223,6 @@
       "stored": "Stored",
       "standsIn": "{pallet} stands here",
       "undo": "Undo",
-      "done": "Back to the list",
       "loaded": "{pallet} is on a truck",
       "gone": "{pallet} is not in stock",
       "travelling": "{pallet} is on its way to another building",

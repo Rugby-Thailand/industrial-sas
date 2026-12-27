@@ -102,11 +102,12 @@ const show = (page: ReactNode) =>
 const radio = (name: string) => screen.findByRole("radio", { name });
 
 describe("the Steps page", () => {
-  it("shows only the step that is built, and saves a tap at once", async () => {
+  it("shows only the steps that are built, and saves a tap at once", async () => {
     const { container } = show(<StepsScreen />);
     expect(await radio("Scan onto the truck: Can skip")).toBeChecked();
-    expect(screen.getAllByRole("radiogroup")).toHaveLength(1);
-    expect(screen.queryByText("Simple")).toBeNull();
+    // The ready-made sets, and one each for storing, labels, counting and scan.
+    expect(screen.getAllByRole("radiogroup")).toHaveLength(5);
+    expect(screen.queryByText("Plan the truck")).toBeNull();
     expect(
       screen.getByText("A wrong pallet can leave unnoticed"),
     ).toBeVisible();
@@ -115,7 +116,7 @@ describe("the Steps page", () => {
     fireEvent.click(await radio("Scan onto the truck: Must"));
     await waitFor(async () => expect(await flow()).toEqual({ scan: "must" }));
     expect(await radio("Scan onto the truck: Must")).toBeChecked();
-    expect(screen.getByText("Speed. It is the slowest way.")).toBeVisible();
+    expect(screen.queryByText("A wrong pallet can leave unnoticed")).toBeNull();
   });
 
   it("shows what somebody else chose", async () => {
@@ -159,14 +160,14 @@ describe("the Steps page", () => {
 });
 
 describe("the first page of the settings", () => {
-  it("says the step's state now and the six rules that stay", async () => {
+  it("says the way of working now and the six rules that stay", async () => {
     show(<PalletSettingsScreen />);
     const line = await screen.findByRole("link", { name: /Steps/ });
     expect(line).toHaveAttribute("href", "/storage-map/settings/steps");
-    expect(line).toHaveTextContent("Can skip");
+    expect(line).toHaveTextContent("Simple");
     fireEvent.click(screen.getByRole("button", { name: /Always on/ }));
     expect(screen.getByText("One product on one sticker")).toBeVisible();
     await save({ flow: { scan: "must" } });
-    await waitFor(() => expect(line).toHaveTextContent("Must"));
+    await waitFor(() => expect(line).toHaveTextContent("Your own way"));
   });
 });
