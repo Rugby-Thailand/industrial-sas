@@ -15,7 +15,12 @@ import {
 } from "../fixtures/domain-results";
 import { fetchWorld } from "../fixtures/fetch-world";
 import { call, createStockWorld } from "../fixtures/stock-world";
-import { day, type PalletId, type Values } from "../fixtures/truck-world";
+import {
+  day,
+  type LoadId,
+  type PalletId,
+  type Values,
+} from "../fixtures/truck-world";
 
 afterEach(() => void vi.useRealTimers());
 
@@ -374,5 +379,101 @@ describe("Who may fetch", () => {
       }),
     ).rejects.toThrow("WAREHOUSE_OUT_OF_SCOPE");
     expect(await own.standsOn(s[2]!)).toBe("A01");
+  });
+});
+
+/** Scans the first of the list until there is nothing left to scan. */
+async function fetchInTurn(
+  own: Awaited<ReturnType<typeof fetchWorld>>,
+  truck: LoadId,
+) {
+  const went: string[] = [];
+  for (;;) {
+    const page = await own.screen(truck);
+    const [next] = page.list;
+    if (!next || page.truckWaits) return { went, page };
+    await own.fetch(next.id, truck, { scanned: true });
+    went.push(`${next.stop} ${next.straight ? "truck" : "door"}`);
+  }
+}
+
+describe("Where the order of the stops is a must", () => {
+  it("sends the last stops straight on, and keeps the first ones at the door", async () => {
+    const own = await planned({ plan: "skip", fetch: "skip", order: "must" });
+    await own.done(settings.save, { set: { waitPlaces: 1 } });
+    const { went, page } = await fetchInTurn(own, own.truck);
+    expect(went).toEqual([
+      ...["1 door", "2 truck", "2 truck", "1 truck", "1 truck"],
+    ]);
+    expect(page).toMatchObject({ fetched: 5, total: 5, truckWaits: null });
+  });
+
+  it("says that the truck waits, instead of asking for a scan it refuses", async () => {
+    const own = await planned({ plan: "skip", fetch: "skip", order: "must" });
+    const { h, truck, screen, fetch } = own;
+    await own.done(settings.save, { set: { waitPlaces: 1 } });
+    // One of the last stop goes to the door, the other one onto the truck.
+    await fetch(h[1]!, truck, { scanned: true });
+    await fetch(h[0]!, truck, { scanned: true });
+    const page = await screen(truck);
+    expect(page.list[0]).toMatchObject({ stop: 1, straight: true });
+    expect(page.truckWaits).toEqual({ pallets: 1, atDoor: 1 });
+    expectRefused(await own.request(page.list[0]!.id, truck), "TOO_EARLY");
+  });
+});
+
+describe("Where storing in a spot is a must", () => {
+  it("does not fetch a pallet that never had one, in the words of the truck", async () => {
+    const own = await fetchWorld();
+    const { screen, request, newJob } = own;
+    const job = await newJob("FO-9", "Loose", { ordered: 400 });
+    const loose = await own.pack(job, 400);
+    const truck = await own.plan([[own.siam], [job]]);
+    await own.rule({ plan: "skip", fetch: "skip", store: "must" });
+    const page = await screen(truck);
+    expect(page.list.map(({ id }) => id)).not.toContain(loose);
+    expect(page.cannot).toMatchObject([
+      { id: loose, why: "PALLET_NOT_IN_A_SPOT" },
+    ]);
+    expectRefused(await request(loose, truck), "PALLET_NOT_IN_A_SPOT");
+    // Where it can be skipped, it goes to the door like any other.
+    await own.rule({ plan: "skip", fetch: "skip", store: "skip" });
+    await own.fetch(loose, truck);
+    expect(await own.standsOn(loose)).toBe("OUT");
+  });
+});
+
+describe("One that was reported as not there", () => {
+  it("is found by fetching it, and undo opens the report again", async () => {
+    const own = await planned();
+    const { truck, s, buildingId, world } = own;
+    const report = async () =>
+      (await world.rows("stockProblems")).map(({ status }) => status);
+    await own.done(problems.report, {
+      ...{ buildingId, palletId: s[2], reason: "WRONG_SPOT" },
+    });
+    expect((await own.screen(truck)).cannot).toMatchObject([
+      { why: "PALLET_NOT_THERE" },
+    ]);
+    const answer = await own.fetch(s[2]!, truck, { scanned: true });
+    expect(await report()).toEqual(["SETTLED"]);
+    const page = await own.screen(truck);
+    expect(page).toMatchObject({ fetched: 1, cannot: [] });
+    expect(page.waiting).toMatchObject([{ id: s[2], ours: true }]);
+    expectWritten(await own.undo(answer));
+    expect(await report()).toEqual(["OPEN"]);
+  });
+
+  it("is found as well when it was reported at the door", async () => {
+    const own = await planned();
+    const { truck, s, buildingId, world } = own;
+    await own.fetch(s[2]!, truck);
+    await own.done(problems.report, {
+      ...{ buildingId, palletId: s[2], reason: "WRONG_SPOT" },
+    });
+    await own.fetch(s[2]!, truck);
+    expect(await world.rows("stockProblems")).toMatchObject([
+      { status: "SETTLED" },
+    ]);
   });
 });

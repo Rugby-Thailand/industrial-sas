@@ -657,6 +657,9 @@
       "anyway": "ขึ้นรถอยู่ดี",
       "stays": "ไว้ที่เดิม",
       "allFetched": "{on, plural, =0 {รออยู่ที่ประตู {wait, number}} other {รออยู่ {wait, number} ขึ้นรถแล้ว {on, number}}}",
+      "truckWaits": "รถยังรออีก {count, number} พาเลทของจุดส่งถัดไป",
+      "truckWaitsDoor": "ขึ้น {count, number} พาเลทที่รออยู่หน้าประตูก่อน",
+      "truckWaitsNotHere": "ยังไม่มาถึงหรือยังไม่ได้แพ็ก",
       "nothing": "ไม่มีของต้องดึง",
       "coming": "ยังไม่ได้แพ็ก {count, number} พาเลท",
       "skip": "ข้าม ขึ้นรถจากแถวเลย",
@@ -672,6 +675,7 @@
         "PALLET_EXPIRED": "{pallet} หมดอายุแล้ว",
         "PALLET_NOT_FINISHED": "{pallet} ยังทำไม่เสร็จ",
         "PALLET_NOT_THERE": "{pallet} แจ้งไว้ว่าไม่พบ",
+        "PALLET_NOT_IN_A_SPOT": "{pallet}: ยังไม่ได้เก็บเข้าช่อง",
         "PALLET_ELSEWHERE": "{pallet} อยู่อาคารอื่น"
       },
       "truck": "รถ"

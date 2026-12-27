@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import * as fetching from "../../../convex/stock/fetching";
 import * as loads from "../../../convex/stock/loads";
+import * as settings from "../../../convex/stock/settings";
 
 import { refused } from "@tests/fixtures/live-convex";
 import {
@@ -101,6 +102,26 @@ describe("the fetch page", () => {
     const view = own.show(<LoadScreen />, `load?truck=${truck}`);
     expect(await screen.findByText("3 of 3 on the truck")).toBeVisible();
     expect(view.container.textContent).not.toContain("Waiting");
+  });
+
+  it("says that the truck waits, and asks for no scan", async () => {
+    const { truck, h } = await open({
+      ...{ plan: "skip", fetch: "skip", order: "must" },
+    });
+    await own.done(settings.save, { set: { waitPlaces: 1 } });
+    // One of the last stop goes to the door, the other one onto the truck.
+    for (const palletId of [h[1], h[0]])
+      await own.done(fetching.fetch, {
+        ...{ buildingId: own.buildingId, palletId, truckId: truck },
+      });
+    show(truck);
+    expect(
+      await screen.findByText("The truck waits for 1 pallet of a later stop"),
+    ).toBeVisible();
+    expect(screen.getByText("Put the one at the door on first")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Scan/ })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByRole("link", { name: "Start loading" })).toBeVisible();
   });
 
   it("says who fetched one that is scanned again, and follows the other forklift", async () => {

@@ -657,6 +657,9 @@
       "anyway": "Put it on anyway",
       "stays": "It stays here",
       "allFetched": "{on, plural, =0 {{wait, plural, one {# waits at the door} other {# wait at the door}}} other {{wait, plural, one {# waits} other {# wait}}, {on, plural, one {# is} other {# are}} on the truck}}",
+      "truckWaits": "The truck waits for {count, plural, one {# pallet} other {# pallets}} of a later stop",
+      "truckWaitsDoor": "Put {count, plural, one {the one} other {the # ones}} at the door on first",
+      "truckWaitsNotHere": "They are not here or not packed yet",
       "nothing": "Nothing to fetch",
       "coming": "{count, plural, one {# pallet is} other {# pallets are}} not packed yet",
       "skip": "Skip, load from the rows",
@@ -672,6 +675,7 @@
         "PALLET_EXPIRED": "{pallet} has expired",
         "PALLET_NOT_FINISHED": "{pallet} is not finished",
         "PALLET_NOT_THERE": "{pallet} was reported as not there",
+        "PALLET_NOT_IN_A_SPOT": "{pallet}: Not in a spot yet",
         "PALLET_ELSEWHERE": "{pallet} is in another building"
       },
       "truck": "Truck"

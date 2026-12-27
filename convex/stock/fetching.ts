@@ -17,6 +17,7 @@ import { CODE } from "../model/authorization/featureRegistry";
 import type { IsoDate } from "../model/hr/calendar";
 import { isStaging } from "../model/stock/fit";
 import { standsOn } from "../model/stock/leave";
+import { inTheWay } from "../model/stock/truckPlan";
 import { stockCommand, type StockChange } from "./command";
 import { goingReader, waitingRoom } from "./fetchArea";
 import {
@@ -24,6 +25,7 @@ import {
   dueJobs,
   fetchAim,
   inOrder,
+  notThereReports,
   onTruck,
   readFetch,
   standsThere,
@@ -48,6 +50,7 @@ import {
   type StockRefusal,
 } from "./shared";
 import { mayNotLeave } from "./shipmentsLoading";
+import { mustStandSomewhere } from "./storingRules";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Warehouse = Id<"warehouses">;
@@ -92,7 +95,7 @@ async function fetchScreen(
   }));
   if (aim === "gone" || aim === "noTruck" || !aim)
     return { kind: aim ?? ("noTruck" as const), buildings: names };
-  const { entries, coming, instead, places } = await readFetch(
+  const { entries, coming, instead, places, stops } = await readFetch(
     ctx,
     warehouseId,
     aim,
@@ -108,12 +111,9 @@ async function fetchScreen(
     ctx,
     places,
     entries.filter(({ state }) => state === "fetch"),
+    async (pallet) => (await room.take(pallet)) !== null,
   );
   const codes = new Set(listed.map(({ entry }) => entry.pallet._id));
-  // What still fits goes to the door, in the order of the list.
-  const straight = new Set<string>();
-  for (const { entry } of listed)
-    if (!(await room.take(entry.pallet))) straight.add(entry.pallet._id);
   const spot = async (pallet: Pallet) => {
     const placement = pallet.placementId
       ? await ctx.tenantDb.get<Doc<"finishedGoodsPlacements">>(
@@ -151,6 +151,13 @@ async function fetchScreen(
   const done = (state: Entry["state"]) =>
     entries.filter((entry) => entry.state === state);
   const [waits, onIt] = [done("waits"), done("on")];
+  /** The truck refuses the first of the list until later stops are on. */
+  const [first] = listed;
+  const at = first?.entry.stop;
+  const before =
+    flow.order === "must" && first?.straight && at
+      ? inTheWay(stops, at - 1)
+      : 0;
   return {
     kind: "ready" as const,
     rule: flow.fetch,
@@ -174,7 +181,7 @@ async function fetchScreen(
     fetched: waits.length + onIt.length,
     total: waits.length + onIt.length + done("fetch").length,
     list: await Promise.all(
-      listed.map(async ({ entry, place, above, front }) => {
+      listed.map(async ({ entry, place, above, front, straight }) => {
         const { pallet, owner: of, stop } = entry;
         const other = instead(pallet._id);
         return {
@@ -185,7 +192,7 @@ async function fetchScreen(
           job: of?.job.number ?? null,
           customer: await signOf(of?.job.customerId),
           /** It goes straight on the truck. */
-          straight: straight.has(pallet._id),
+          straight,
           /** On top of it, then in front of it, in the order to move them. */
           behind: [...above, ...front].map((one) => ({
             ...one,
@@ -213,6 +220,12 @@ async function fetchScreen(
       })),
     ),
     coming,
+    truckWaits: before
+      ? {
+          pallets: before,
+          atDoor: waits.filter(({ stop }) => stop! > at!).length,
+        }
+      : null,
   };
 }
 
@@ -381,11 +394,25 @@ async function fetchPallet(
     });
   }
   const there = await standsThere(seats.places, pallet, placement);
+  // Somebody has it in front of them: it was found.
+  const reports = (await notThereReports(ctx, aim.buildingId)).filter(
+    (one) => one.palletId === palletId,
+  );
+  const found = async () => {
+    for (const { _id } of reports)
+      await ctx.tenantDb.patch("stockProblems", _id, {
+        status: "SETTLED",
+        settledAt: Date.now(),
+        settledByUserId: ctx.tenant.actor._id,
+        ...stamp(ctx),
+      });
+  };
   const { fetched } = pallet;
   const mine = aim.load
     ? fetched?.truckId === aim.load._id
     : fetched !== undefined;
   if (
+    !reports.length &&
     there &&
     mine &&
     fetched &&
@@ -400,6 +427,8 @@ async function fetchPallet(
   if (unwanted) return unwanted;
   const stays = await mayNotLeave(ctx, pallet);
   if (stays) return stays;
+  const unstored = await mustStandSomewhere(ctx, warehouseId, pallet);
+  if (unstored) return unstored;
   if (flow.scan === "must" && !args.scanned)
     return refused("SCAN_THE_PALLET", code);
   if (open && pallet.status === "STORED") {
@@ -435,6 +464,7 @@ async function fetchPallet(
       fetched: mark.fetched,
       ...stamp(ctx),
     });
+    await found();
     return {
       documentId: palletId,
       answer: { straight: 0 },
@@ -457,9 +487,9 @@ async function fetchPallet(
       scanned: args.scanned,
       anyway: args.anyway,
     });
-    return isRefusal(put)
-      ? put
-      : { ...put, answer: { ...put.answer, straight: 1 } };
+    if (isRefusal(put)) return put;
+    await found();
+    return { ...put, answer: { ...put.answer, straight: 1 } };
   }
   await ctx.tenantDb.patch("finishedGoodsPallets", palletId, {
     fetched: mark.fetched,
@@ -472,6 +502,7 @@ async function fetchPallet(
     { verified: args.scanned ? "SCAN" : undefined },
   );
   await seats.settle();
+  await found();
   return {
     documentId: palletId,
     answer: { straight: 0 },

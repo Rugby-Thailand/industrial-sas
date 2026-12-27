@@ -27,6 +27,7 @@ import { lookAtPlan, openPlans } from "./plansReading";
 import { stockRules } from "./rules";
 import { dayOf } from "./shared";
 import { bookingsOf } from "./shipmentsBooking";
+import { mustStandSomewhere } from "./storingRules";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Placement = Doc<"finishedGoodsPlacements">;
@@ -126,6 +127,7 @@ export type Cannot =
   | "PALLET_EXPIRED"
   | "PALLET_NOT_FINISHED"
   | "PALLET_NOT_THERE"
+  | "PALLET_NOT_IN_A_SPOT"
   | "PALLET_ELSEWHERE";
 
 export interface Entry {
@@ -138,8 +140,8 @@ export interface Entry {
   readonly why?: Cannot;
 }
 
-/** The pallets that somebody said are not where they should be. */
-export async function reportedMissing(
+/** The open reports that a pallet of this building is not on its spot. */
+export async function notThereReports(
   ctx: TenantFunctionContext,
   buildingId: Id<"storageBuildings">,
 ) {
@@ -153,10 +155,18 @@ export async function reportedMissing(
       ],
     )
     .upTo(MAX_PROBLEMS);
+  return rows.filter(
+    ({ reason, palletId }) => reason === NOT_THERE && palletId,
+  );
+}
+
+/** The pallets that somebody said are not where they should be. */
+export async function reportedMissing(
+  ctx: TenantFunctionContext,
+  buildingId: Id<"storageBuildings">,
+) {
   return new Set<string>(
-    rows.flatMap(({ reason, palletId }) =>
-      reason === NOT_THERE && palletId ? [palletId] : [],
-    ),
+    (await notThereReports(ctx, buildingId)).map(({ palletId }) => palletId!),
   );
 }
 
@@ -188,6 +198,9 @@ async function cannot(
     return "PALLET_EXPIRED";
   if (nextSignOf(nextSigns, pallet)) return "PALLET_NOT_FINISHED";
   if (building && building !== target.buildingId) return "PALLET_ELSEWHERE";
+  // As at the truck: fetched to the door it would count as stored.
+  if (await mustStandSomewhere(ctx, pallet.warehouseId, pallet))
+    return "PALLET_NOT_IN_A_SPOT";
   return missing.has(pallet._id) && pallet._id !== found
     ? "PALLET_NOT_THERE"
     : null;
@@ -209,6 +222,8 @@ interface Listed {
   readonly coming: number;
   /** What another pallet could take the place of. */
   readonly instead: (palletId: string) => Pallet | null;
+  /** The stops as the truck itself counts them. Without a plan: none. */
+  readonly stops: readonly StopTally<JobId>[];
   /** How many of a job go with this truck, and how many are done. */
   readonly counts: ReadonlyMap<JobId, { takes: number; done: number }>;
 }
@@ -312,6 +327,7 @@ async function ofPlan(reading: Reading, load: Load): Promise<Listed> {
     entries,
     coming,
     counts,
+    stops: looked.now,
     instead: (palletId) => {
       const without = new Map(
         [...adjusted].map(([jobId, job]) => [
@@ -387,6 +403,7 @@ async function ofDay(reading: Reading): Promise<Listed> {
     entries,
     coming,
     counts: new Map(),
+    stops: [],
     // Every pallet of a due job is listed, so the next one of it goes instead.
     instead: (palletId) => {
       const own = entries.find((one) => one.pallet._id === palletId);
@@ -498,11 +515,19 @@ export async function readFetch(
   return { ...list, places };
 }
 
-/** The order to fetch in: stop by stop, and in it the front of a row first. */
+/**
+ * The order to fetch in. What waits at the door is fetched stop by stop, and in
+ * a stop the front of a row first. What the door does not take goes straight on
+ * the truck, so it comes in loading order: the last stop first. The door keeps
+ * the first stops, and the truck never refuses the first of the list for the
+ * sake of one that the list has further down.
+ */
 export async function inOrder(
   ctx: TenantFunctionContext,
   places: Places,
   entries: readonly Entry[],
+  /** Takes one more to the door. False: it goes straight on the truck. */
+  take: (pallet: Pallet) => Promise<boolean>,
 ) {
   const customer = signedCustomerReader(ctx);
   const grouped = await Promise.all(
@@ -516,19 +541,32 @@ export async function inOrder(
   );
   grouped.sort((a, b) => a.group.localeCompare(b.group));
   const blockers = blockerReader(ctx, places);
-  const listed = await Promise.all(
-    grouped.slice(0, MAX_LISTED).map(async ({ entry, group }) => ({
-      entry,
-      group,
-      ...(await blockers(entry.pallet, entry.placement)),
+  type Grouped = (typeof grouped)[number];
+  const looked = async (one: Grouped) => ({
+    ...one,
+    ...(await blockers(one.entry.pallet, one.entry.placement)),
+  });
+  type Looked = Awaited<ReturnType<typeof looked>>;
+  const isLooked = (one: Grouped | Looked): one is Looked => "above" in one;
+  const reach = ({ above, front }: Looked) => above.length + front.length;
+  const byReach = (a: Looked, b: Looked) =>
+    reach(a) - reach(b) ||
+    (a.place ?? "").localeCompare(b.place ?? "", "en", { numeric: true }) ||
+    a.entry.pallet.code.localeCompare(b.entry.pallet.code);
+  const head = await Promise.all(grouped.slice(0, MAX_LISTED).map(looked));
+  head.sort((a, b) => a.group.localeCompare(b.group) || byReach(a, b));
+  const door: (Grouped | Looked)[] = [];
+  const straight: (Grouped | Looked)[] = [];
+  for (const one of [...head, ...grouped.slice(MAX_LISTED)])
+    ((await take(one.entry.pallet)) ? door : straight).push(one);
+  // Without a plan there are no stops, and the order stays.
+  straight.sort((a, b) => (b.entry.stop ?? 0) - (a.entry.stop ?? 0));
+  const goesOn = new Set(straight.map(({ entry }) => entry.pallet._id));
+  return Promise.all(
+    [...door, ...straight].slice(0, MAX_LISTED).map(async (one) => ({
+      ...(isLooked(one) ? one : await looked(one)),
+      straight: goesOn.has(one.entry.pallet._id),
     })),
-  );
-  return listed.sort(
-    (a, b) =>
-      a.group.localeCompare(b.group) ||
-      a.above.length + a.front.length - (b.above.length + b.front.length) ||
-      (a.place ?? "").localeCompare(b.place ?? "", "en", { numeric: true }) ||
-      a.entry.pallet.code.localeCompare(b.entry.pallet.code),
   );
 }
 

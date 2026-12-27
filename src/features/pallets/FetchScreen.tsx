@@ -188,6 +188,8 @@ function FetchList({
     ? palletLoadPath(page.truck.id)
     : ROUTES.palletLoading;
   const none = page.places === 0 && page.list.length > 0;
+  /** The next one would be refused: words, and no scan is asked for. */
+  const held = picked ? null : page.truckWaits;
   const drawn = (
     id: string,
     customer: FetchReady["waiting"][number]["customer"],
@@ -241,7 +243,16 @@ function FetchList({
         />
       ) : null}
       <Signs waiting={page.waiting} />
-      {next ? (
+      {held ? (
+        <Notice
+          title={t("truckWaits", { count: held.pallets })}
+          body={
+            held.atDoor
+              ? t("truckWaitsDoor", { count: held.atDoor })
+              : t("truckWaitsNotHere")
+          }
+        />
+      ) : next ? (
         <NextPallet
           next={next}
           busy={fetching.busy}
@@ -273,7 +284,7 @@ function FetchList({
           {t("coming", { count: page.coming })}
         </p>
       ) : null}
-      {mayFetch && scans && next ? (
+      {mayFetch && scans && next && !held ? (
         <div className="max-w-72 pb-3">
           <ScanField
             label={t("number")}
@@ -358,7 +369,7 @@ function FetchList({
             </p>
             {!mayFetch ? (
               <p className="text-center text-sm text-muted">{t("mayNot")}</p>
-            ) : next && !none ? (
+            ) : next && !none && !held ? (
               <>
                 <Button
                   className="h-14 text-lg"

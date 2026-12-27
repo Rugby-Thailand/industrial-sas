@@ -15,6 +15,10 @@ export interface FetchView {
   readonly fetched: number;
   readonly total: number;
   readonly coming: number;
+  readonly truckWaits: {
+    readonly pallets: number;
+    readonly atDoor: number;
+  } | null;
   readonly waiting: readonly {
     readonly id: PalletId;
     readonly ours: boolean;
