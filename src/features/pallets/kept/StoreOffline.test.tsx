@@ -42,9 +42,13 @@ vi.mock("@/i18n/navigation", () => ({
   }),
 }));
 
+vi.mock("@/features/finishedGoods/BarcodeCameraBox", () => ({
+  BarcodeCameraBox: () => null,
+}));
+
 import { trackAppHistory } from "@/lib/browser/appHistory";
-import { listScans } from "@/lib/browser/scanOutbox";
-import { historyRefs, palletRefs } from "@/lib/convex/stockApi";
+import { addScan, listScans } from "@/lib/browser/scanOutbox";
+import { historyRefs, moveRefs, palletRefs } from "@/lib/convex/stockApi";
 import { isGuardTraversal } from "@/lib/navigationGuard";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import {
@@ -134,6 +138,7 @@ beforeEach(async () => {
     [palletRefs.putAway, "handling:putAway"],
     [palletRefs.confirm, "handling:confirm"],
     [historyRefs.undo, "history:undo"],
+    [moveRefs.moveNow, "moves:moveNow"],
   ] as const)
     registerTestMutation(ref, async (args: Record<string, unknown>) => {
       await signal();
@@ -286,17 +291,41 @@ it("sends them after the page was closed and opened again", async () => {
   });
 });
 
-describe("a pallet that is on the screen", () => {
-  const open = async () => {
-    show();
-    await start();
-    await press("Next: P-000001");
-    await screen.findByRole("button", { name: "It stands here" });
-    await waitFor(() => expect(query("spot")).not.toBeNull());
-    return (await world.get(query("spot") as Id<"locations">))!.code as
-      "A01" | "A02";
-  };
+/** A server that takes its time to look up what starts like this. */
+const slowly = (until: Promise<void>, what: string, onAsked = () => {}) =>
+  ({
+    ...world,
+    t: {
+      withIdentity: (who: never) => {
+        const as = world.t.withIdentity(who);
+        return {
+          query: async (
+            ref: FunctionReference<"query">,
+            args: { readonly code?: string },
+          ) => {
+            if (args.code?.startsWith(what)) {
+              onAsked();
+              await until;
+            }
+            return as.query(ref, args);
+          },
+        };
+      },
+    },
+  }) as never;
+/** The page of the first pallet, with the spot that it shows. */
+const open = async () => {
+  show();
+  await start();
+  await press("Next: P-000001");
+  await screen.findByRole("button", { name: "It stands here" });
+  await waitFor(() => expect(query("spot")).not.toBeNull());
+  return (await world.get(query("spot") as Id<"locations">))!.code as
+    "A01" | "A02";
+};
+const not = (spot: string) => (spot === "A01" ? "A02" : "A01");
 
+describe("a pallet that is on the screen", () => {
   it("is stored in its spot with the button", async () => {
     const spot = await open();
     await signalGoes();
@@ -371,29 +400,7 @@ describe("a pallet that is on the screen", () => {
     let look = () => {};
     const slow = new Promise<void>((resolve) => (look = resolve));
     const looked = vi.fn();
-    signIn(
-      {
-        ...world,
-        t: {
-          withIdentity: (who: never) => {
-            const as = world.t.withIdentity(who);
-            return {
-              query: async (
-                ref: FunctionReference<"query">,
-                args: { readonly code?: string },
-              ) => {
-                if (args.code === "a01") {
-                  looked();
-                  await slow;
-                }
-                return as.query(ref, args);
-              },
-            };
-          },
-        },
-      } as never,
-      identity,
-    );
+    signIn(slowly(slow, "a01", looked), identity);
     show();
     await start();
     await signalGoes();
@@ -448,6 +455,245 @@ describe("a pallet that is on the screen", () => {
     await signalReturns();
     await waitFor(() => expect(kept()).toHaveLength(0));
     expect((await placed())["P-000001"]).toEqual([other]);
+  });
+});
+
+describe("while the camera is open", () => {
+  const camera = async (name: string) => {
+    await press(name);
+    await screen.findByRole("button", { name: "Close camera" });
+    await waitFor(() => expect(window.location.search).toContain("overlay"));
+  };
+  const isClosed = async () => {
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Close camera" })).toBeNull(),
+    );
+    await waitFor(() =>
+      expect(window.location.search).not.toContain("overlay"),
+    );
+  };
+
+  for (const [way, close] of [
+    ["the phone's Back", nativeBack],
+    ["its button", () => press("Close camera")],
+  ] as const)
+    it(`a new spot stays when it is closed with ${way}`, async () => {
+      const spot = await open();
+      const before = query("spot");
+      await camera("Scan");
+      // Somebody else fills it, so another spot is shown.
+      expectWritten(
+        await elsewhere(handling.putAway, {
+          buildingId: world.buildingId,
+          palletIds: [pallets[2]!, pallets[3]!],
+          locationId: world.places[spot].id,
+          how: "PLACE",
+        }),
+      );
+      await act(refresh);
+      await waitFor(() => expect(query("spot")).not.toBe(before));
+      const after = query("spot");
+      expect(after).not.toBeNull();
+      await close();
+      await isClosed();
+      expect(query("spot")).toBe(after);
+      expect(query("pallet")).toBe(pallets[0]);
+      // Back leads where it did.
+      await nativeBack();
+      expect(await screen.findByText("2 wait")).toBeVisible();
+      expect(query("pallet")).toBeNull();
+    });
+
+  it("a pallet that was looked up opens, and Back returns to the list", async () => {
+    let look = () => {};
+    const slow = new Promise<void>((resolve) => (look = resolve));
+    signIn(slowly(slow, "ISAS:PALLET:"), identity);
+    show();
+    await start();
+    await scan(palletLabel(pallets[0]!));
+    await camera("Scan with the camera");
+    await act(async () => look());
+    await waitFor(() => expect(query("pallet")).toBe(pallets[0]));
+    await isClosed();
+    await screen.findByRole("button", { name: "It stands here" });
+    await nativeBack();
+    expect(await screen.findByText("4 wait")).toBeVisible();
+    await isClosed();
+    expect(window.location.search).toBe("");
+  });
+});
+
+describe("another spot for a pallet that waits, with the signal back", () => {
+  /** The first pallet that is sent takes its time. */
+  let arrives: () => void;
+  let reached: number;
+  beforeEach(() => {
+    reached = 0;
+    const until = new Promise<void>((resolve) => (arrives = resolve));
+    registerTestMutation(
+      palletRefs.putAway,
+      async (args: Record<string, unknown>) => {
+        if (++reached === 1) await until;
+        const answer: unknown = await world.t
+          .withIdentity(identity)
+          .mutation(
+            makeFunctionReference<"mutation">("stock/handling:putAway"),
+            args,
+          );
+        await refresh();
+        return answer;
+      },
+    );
+  });
+  const sends = () => waitFor(() => expect(reached).toBe(1));
+  const allSent = async () => {
+    await act(async () => arrives());
+    await waitFor(() => expect(kept()).toHaveLength(0));
+  };
+  /** What another tab of this phone keeps for a pallet. */
+  const keeps = (at: 0 | 2, spot: "A01" | "A02" | "SH1") =>
+    act(async () => {
+      addScan(NOK, {
+        warehouseId: world.warehouseId,
+        kind: "putAway",
+        requestId: `another-tab-${at}`,
+        pallet: `P-00000${at + 1}`,
+        spot,
+        content: {
+          buildingId: world.buildingId,
+          palletIds: [pallets[at]!],
+          locationId: world.places[spot].id,
+          how: "PLACE",
+        },
+        kept: true,
+        tried: false,
+      });
+    });
+  const nextWorks = async () => {
+    await scan(palletLabel(pallets[1]!));
+    await waitFor(() => expect(query("pallet")).toBe(pallets[1]));
+    for (const step of ["label", "count", "taken"])
+      expect(query(step)).toBeNull();
+  };
+
+  it("is taken as long as the pallet is not on its way", async () => {
+    const spot = await open();
+    await signalGoes();
+    // Another pallet goes first.
+    await keeps(2, "SH1");
+    await press("It stands here");
+    await screen.findAllByText("Waits");
+    await signalReturns();
+    await sends();
+    const mine = () => kept().find(({ pallet }) => pallet === "P-000001");
+    expect(mine()).toMatchObject({ tried: false, spot });
+
+    await scan(spotLabel(not(spot)));
+    await waitFor(() => expect(mine()).toMatchObject({ spot: not(spot) }));
+    expect(screen.getAllByText(not(spot), { selector: "p" })[0]).toBeVisible();
+    await allSent();
+    expect(await placed()).toMatchObject({
+      "P-000001": [not(spot)],
+      "P-000003": ["SH1"],
+    });
+    await nextWorks();
+  });
+
+  it("has to be scanned again when the pallet is on its way", async () => {
+    const spot = await open();
+    await signalGoes();
+    await press("It stands here");
+    await screen.findByText("Waits");
+    await signalReturns();
+    await sends();
+    // The spot that it goes to is no news.
+    await scan(spotLabel(spot));
+    await scan(spotLabel(not(spot)));
+    expect(
+      await screen.findByText(
+        `P-000001 is on its way to ${spot}. Once it is sent, scan the new spot again.`,
+      ),
+    ).toBeVisible();
+    expect(kept()).toMatchObject([{ spot }]);
+
+    await allSent();
+    expect(
+      await screen.findByText(
+        `P-000001 is in ${spot} now. Scan the new spot again.`,
+      ),
+    ).toBeVisible();
+    await scan(spotLabel(not(spot)));
+    await waitFor(async () =>
+      expect((await placed())["P-000001"]!.at(-1)).toBe(not(spot)),
+    );
+    await waitFor(() => expect(screen.queryByText(/Scan the new/)).toBeNull());
+    expect(await screen.findByText(not(spot), { selector: "p" })).toBeVisible();
+    await nextWorks();
+  });
+
+  it("frees the scanner also for somebody who does not scan it again", async () => {
+    const spot = await open();
+    await signalGoes();
+    await press("It stands here");
+    await screen.findByText("Waits");
+    await signalReturns();
+    await sends();
+    await scan(spotLabel(not(spot)));
+    await screen.findByText(/is on its way to/);
+    await nextWorks();
+    // What was said about the first one is not said about this one.
+    expect(screen.queryByText(/on its way|Scan the new spot/)).toBeNull();
+    await allSent();
+    expect((await placed())["P-000001"]).toEqual([spot]);
+  });
+
+  it("counts from where the pallet is once its label is looked up", async () => {
+    // The label of the new spot is looked up until the pallet has arrived.
+    let look = () => {};
+    const slow = new Promise<void>((resolve) => (look = resolve));
+    signIn(slowly(slow, "ISAS:LOCATION:"), identity);
+    const spot = await open();
+    await signalGoes();
+    await press("It stands here");
+    await screen.findByText("Waits");
+    await signalReturns();
+    await sends();
+    await scan(spotLabel(not(spot)));
+    await allSent();
+    await screen.findByText("Stored");
+    await act(async () => look());
+    await waitFor(async () =>
+      expect((await placed())["P-000001"]!.at(-1)).toBe(not(spot)),
+    );
+    await nextWorks();
+  });
+
+  it("is told apart from the first spot when the signal goes in between", async () => {
+    const spot = await open();
+    signalGoesQuietly();
+    // Its label is looked up, and the button is faster than the answer.
+    await scan(spotLabel(not(spot)));
+    await press("It stands here");
+    await shellNotices();
+    expect(
+      await screen.findByText(new RegExp(`is on its way to ${spot}`)),
+    ).toBeVisible();
+    expect(kept()).toMatchObject([{ spot, tried: true }]);
+    await nextWorks();
+  });
+
+  it("is not asked about any more once another tab kept the pallet", async () => {
+    const spot = await open();
+    await signalGoes();
+    await scan(spotLabel(not(spot)));
+    await screen.findByText("Another label");
+    expect(query("label")).toBe("1");
+    await keeps(0, spot);
+    expect(await screen.findByText("Waits")).toBeVisible();
+    await waitFor(() => expect(query("label")).toBeNull());
+    await nextWorks();
+    await nativeBack();
+    expect(query("pallet")).toBeNull();
   });
 });
 

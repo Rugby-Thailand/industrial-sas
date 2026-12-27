@@ -6,9 +6,10 @@ import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { QueryGate } from "@/components/system/QueryGate";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { useBrowserQuery } from "@/hooks/useBrowserQuery";
-import { updateBrowserQuery } from "@/lib/browser/history";
+import { updatePageAddress } from "@/lib/browser/pageAddress";
 import { guardedNavigate, isGuardTraversal } from "@/lib/navigationGuard";
 import { StoreBlind } from "./kept/StoreBlind";
+import type { Known } from "./kept/useKeptStoring";
 import { PackHeader } from "./PackHeader";
 import { StorePalletView } from "./StorePalletView";
 import { StoreStart } from "./StoreStart";
@@ -51,6 +52,8 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
   const spot = query.get("spot");
   /** The number of a pallet that nobody could look up yet. */
   const code = query.get("code");
+  /** One that was being sent when its new spot was scanned. */
+  const [late, setLate] = useState<Known>();
   const [chosen, setChosen] = useState(() => phoneBuilding(warehouseId));
   const buildingId = chosen ?? query.get("building") ?? undefined;
   /** Works in another building from now on. */
@@ -58,35 +61,29 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
     storeMemory.write(warehouseId, { buildingId: next }, true);
     setChosen(next);
     // A pallet of the other building is not fetched from here.
-    updateBrowserQuery(
-      (params) => {
-        for (const name of ["pallet", "code", "spot", "building"])
-          params.delete(name);
-      },
-      { mode: "replace" },
-    );
+    updatePageAddress((params) => {
+      for (const name of ["pallet", "code", "spot", "building"])
+        params.delete(name);
+    });
   }
   const setSpot = useCallback((next: string | null) => {
-    updateBrowserQuery(
-      (params) => {
-        if (next === null) params.delete("spot");
-        else params.set("spot", next);
-      },
-      { mode: "replace" },
-    );
+    updatePageAddress((params) => {
+      if (next === null) params.delete("spot");
+      else params.set("spot", next);
+    });
   }, []);
   /** Opened from the list it is a step, so Back returns to the list. */
   const open = useCallback(
     (next: string, asStep: boolean, keepSpot?: string | null) => {
       const write = () =>
-        updateBrowserQuery(
+        updatePageAddress(
           (params) => {
             params.delete("code");
             params.set("pallet", next);
             if (keepSpot) params.set("spot", keepSpot);
             else params.delete("spot");
           },
-          { mode: asStep ? "push" : "replace" },
+          asStep ? "push" : "replace",
         );
       go(write, asStep);
     },
@@ -94,13 +91,13 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
   );
   const openCode = (next: string, asStep: boolean) => {
     const write = () =>
-      updateBrowserQuery(
+      updatePageAddress(
         (params) => {
           params.delete("pallet");
           if (!asStep) params.delete("spot");
           params.set("code", next);
         },
-        { mode: asStep ? "push" : "replace" },
+        asStep ? "push" : "replace",
       );
     go(write, asStep);
   };
@@ -113,6 +110,8 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
         spot={spot}
         onOpen={(next) => open(next, false, spot)}
         onCode={(next) => openCode(next, false)}
+        late={late}
+        onLate={setLate}
       />
     );
   return palletId === null ? (
@@ -137,6 +136,8 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
       onSpot={setSpot}
       onOpen={(next, at) => open(next, false, at)}
       onCode={(next) => openCode(next, false)}
+      late={late}
+      onLate={setLate}
     />
   );
 }

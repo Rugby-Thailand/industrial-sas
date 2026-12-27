@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useBrowserQuery } from "@/hooks/useBrowserQuery";
-import { updateBrowserQuery } from "@/lib/browser/history";
+import { updatePageAddress } from "@/lib/browser/pageAddress";
 import { guardedNavigate } from "@/lib/navigationGuard";
 
 /**
@@ -16,12 +16,12 @@ export function useInAddress(key: "job" | "truck" | "seen" | "building") {
   const open = useCallback(
     (next: string | null, asStep = false) => {
       const write = () =>
-        updateBrowserQuery(
+        updatePageAddress(
           (query) => {
             if (next === null) query.delete(key);
             else query.set(key, next);
           },
-          { mode: asStep ? "push" : "replace" },
+          asStep ? "push" : "replace",
         );
       if (asStep) guardedNavigate(write);
       else write();

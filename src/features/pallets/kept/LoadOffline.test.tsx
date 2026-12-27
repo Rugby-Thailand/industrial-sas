@@ -42,9 +42,19 @@ vi.mock("@/i18n/navigation", () => ({
   }),
 }));
 
+/** What the camera reads. */
+const eye = vi.hoisted(() => ({ read: (_code: string) => {} }));
+vi.mock("@/features/finishedGoods/BarcodeCameraBox", () => ({
+  BarcodeCameraBox: ({ onCode }: { onCode: (code: string) => void }) => {
+    eye.read = onCode;
+    return null;
+  },
+}));
+
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { changeScan, listScans } from "@/lib/browser/scanOutbox";
 import { loadRefs } from "@/lib/convex/stockApi";
+import { isGuardTraversal } from "@/lib/navigationGuard";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import {
   DAO,
@@ -718,6 +728,164 @@ describe("a truck that the first pallet opens", () => {
     expect(
       (await onTrucks()).filter(({ shipmentId }) => shipmentId === mine._id),
     ).toHaveLength(3);
+  });
+});
+
+describe("a truck that is opened while something lies over its page", () => {
+  const inAddress = () =>
+    new URLSearchParams(window.location.search).get("truck");
+  const camera = async () => {
+    await press("Scan pallets");
+    await screen.findByRole("button", { name: "Close camera" });
+    await waitFor(() => expect(window.location.search).toContain("overlay"));
+  };
+  const see = async (id: PalletId) => {
+    await act(async () => eye.read(label(id)));
+    now += 1000;
+  };
+  const opens = async () => {
+    await waitFor(async () => expect(await trucks()).toHaveLength(1));
+    const [truck] = await trucks();
+    await waitFor(() => expect(inAddress()).toBe(truck!._id));
+    return truck!._id;
+  };
+  /** The next pallet goes on the same truck, and Back leaves the page. */
+  const stays = async (truckId: string) => {
+    await waitFor(() => expect(window.location.search).not.toContain("=1"));
+    expect(inAddress()).toBe(truckId);
+    await waitFor(() => expect(isGuardTraversal()).toBe(false));
+    gun(label(siam[1]!));
+    await waitFor(async () => expect(await onTrucks()).toHaveLength(2));
+    await arrived(siam[0]!, siam[1]!);
+    expect(window.history.state).toMatchObject({ appNavigationIndex: 1 });
+    await nativeBack();
+    expect(window.location.pathname).toBe("/en/storage-map");
+  };
+  beforeEach(() => {
+    // The page is opened from the one before it.
+    window.history.replaceState(window.history.state, "", "/en/storage-map");
+    window.history.pushState({ __NA: true }, "", "/en/storage-map/load");
+  });
+
+  for (const [way, close] of [
+    ["the phone's Back", nativeBack],
+    ["its button", () => press("Close camera")],
+    [
+      "a key",
+      async () =>
+        void fireEvent.keyDown(document.activeElement!, { key: "Escape" }),
+    ],
+  ] as const) {
+    it(`stays open when the camera is closed with ${way}`, async () => {
+      show();
+      await ready();
+      await camera();
+      await see(siam[0]!);
+      const truckId = await opens();
+      await close();
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("button", { name: "Close camera" }),
+        ).toBeNull(),
+      );
+      await stays(truckId);
+    });
+  }
+
+  it("stays open when its kept pallets went out behind the camera", async () => {
+    show();
+    await ready();
+    await signalGoes();
+    await camera();
+    await see(siam[0]!);
+    await waitFor(() => expect(kept()).toHaveLength(1));
+    await signalReturns();
+    const truckId = await opens();
+    await nativeBack();
+    await stays(truckId);
+  });
+
+  it("stays open when they went out behind a question", async () => {
+    show();
+    await ready();
+    await signalGoes();
+    gun(label(siam[0]!));
+    await waitFor(() => expect(kept()).toHaveLength(1));
+    await press(new RegExp(await codeOf(siam[0]!)));
+    await screen.findByRole("button", { name: "Take it off" });
+    await waitFor(() => expect(window.location.search).toContain("asked=1"));
+    await signalReturns();
+    const truckId = await opens();
+    expect(window.location.search).toContain("asked=1");
+    await nativeBack();
+    await stays(truckId);
+  });
+});
+
+describe("a question that something else comes in front of", () => {
+  const hold = async (id: PalletId) =>
+    expectWritten(
+      await elsewhere(handling.hold, {
+        buildingId: world.buildingId,
+        palletIds: [id],
+        reason: "DAMAGED",
+        on: true,
+      }),
+    );
+
+  it("lets a pallet on hold come off the truck, and is asked again", async () => {
+    show();
+    await hanaIsOn();
+    await signalGoes();
+    gun(label(siam[0]!));
+    await waitFor(() => expect(kept()).toHaveLength(1));
+    // It went on another truck meanwhile, so it is asked about.
+    expectWritten(
+      await elsewhere(loads.put, {
+        buildingId: world.buildingId,
+        palletIds: [siam[0]!],
+      }),
+    );
+    await signalReturns();
+    const title = `${await codeOf(siam[0]!)} did not go on`;
+    await screen.findByRole("heading", { name: title });
+
+    await hold(hana);
+    await act(refresh);
+    expect(await screen.findByText("On hold")).toBeVisible();
+    await waitFor(() => expect(window.location.search).not.toContain("asked"));
+    await press("Put it back");
+    const rows = async () =>
+      (await world.rows(
+        "stockShipmentPallets",
+      )) as Doc<"stockShipmentPallets">[];
+    await waitFor(async () =>
+      expect(
+        (await rows()).find(({ palletId }) => palletId === hana),
+      ).toMatchObject({ active: false }),
+    );
+    // Once the stop is over it needs its answer as before.
+    expect(await screen.findByRole("heading", { name: title })).toBeVisible();
+    await answer("Throw away");
+    await waitFor(() => expect(kept()).toHaveLength(0));
+  });
+
+  it("is gone from the address when the truck has left", async () => {
+    show();
+    await hanaIsOn();
+    await press(new RegExp(await codeOf(hana)));
+    await screen.findByRole("button", { name: "Take it off" });
+    await waitFor(() => expect(window.location.search).toContain("asked=1"));
+    const [truck] = await trucks();
+    expectWritten(await elsewhere(loads.leave, { shipmentId: truck!._id }));
+    await act(refresh);
+    await press("Next truck");
+    await waitFor(() =>
+      expect(window.location.search).not.toMatch(/asked|truck/),
+    );
+    await ready();
+    gun(label(siam[0]!));
+    await waitFor(async () => expect(await trucks()).toHaveLength(2));
   });
 });
 

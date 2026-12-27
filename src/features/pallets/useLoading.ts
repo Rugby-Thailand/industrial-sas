@@ -105,6 +105,7 @@ export function useLoading({
   buildingId,
   truckId,
   pallets,
+  stopped,
   onOpened,
   onLeft,
 }: {
@@ -114,6 +115,8 @@ export function useLoading({
   readonly truckId: string | null;
   /** The pallets on the screen. */
   readonly pallets: readonly Pick<LoadPallet, "id" | "code">[];
+  /** A pallet has to come off first, and the page shows nothing else. */
+  readonly stopped: boolean;
   /** The first pallet opened a truck. */
   readonly onOpened: (truckId: string, palletIds: readonly string[]) => void;
   readonly onLeft: () => void;
@@ -394,7 +397,8 @@ export function useLoading({
     setWishes([{ do: "show", stage: kept.asks.stage() }]);
   };
   useEffect(() => {
-    if (!kept.asks || wish || askedKept.current === kept.asks.id) return;
+    if (!kept.asks || wish || stopped) return;
+    if (askedKept.current === kept.asks.id) return;
     askedKept.current = kept.asks.id;
     askKept();
   });
@@ -444,7 +448,10 @@ export function useLoading({
     ask: (next: Stage) => done([{ do: "show", stage: next }]),
     /** Nobody has to answer any more. An answer that was given still counts. */
     close() {
-      if (step.active && asksNow()) give([]);
+      if (!step.active || !asksNow()) return;
+      // Nobody saw it any more behind the stop, so it is asked again after it.
+      if (stopped) askedKept.current = undefined;
+      give([]);
     },
     /** Closes the question, and then does this. */
     answer(...next: readonly Wish[]) {

@@ -219,6 +219,8 @@ export function useKeptPuts({
     waits: here.length > 0,
     /** Pallets that are shown as on the truck. */
     wanted: idsOf(going),
+    /** They were sent, and the page is about to open their truck. */
+    opening: became !== undefined,
     /** Those of which the sticker was read. */
     scanned: new Set(idsOf(going.filter(({ content }) => content.scanned))),
     /** So many more go on that are not on the screen. */

@@ -47,8 +47,9 @@
     "signOutSending": "กำลังส่ง",
     "signOutStay": "ยังไม่ออก",
     "signOutThrow": "ออกจากระบบและทิ้งสแกน",
+    "signingOut": "กำลังออกจากระบบ",
     "signOutFailed": "ออกจากระบบไม่สำเร็จ",
-    "signOutFailedHint": "คุณยังอยู่ในระบบ และไม่มีอะไรถูกทิ้ง"
+    "signOutFailedHint": "ไม่มีอะไรถูกทิ้ง"
   },
   "Locale": {
     "switchTo": "เปลี่ยนภาษาเป็น"

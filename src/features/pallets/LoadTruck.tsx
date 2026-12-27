@@ -33,6 +33,7 @@ import { LeftScreen } from "./LeftScreen";
 import { comingOf, countsOf, LoadRow } from "./LoadRows";
 import { takeHanded } from "./handOver";
 import { LoadQuestion } from "./LoadQuestion";
+import { OldSteps } from "./OldSteps";
 import { PackHeader } from "./PackHeader";
 import { PlanOnTruck, usePlanHead } from "./PlanOnTruck";
 import { PlanStop } from "./PlanStop";
@@ -110,6 +111,7 @@ export function LoadTruck(props: LoadTruckProps) {
   if (truckId !== null && page.load?.status === "SENT")
     return (
       <>
+        <OldSteps of="load" />
         <LeftScreen
           warehouseId={warehouseId}
           truckId={truckId}
@@ -122,6 +124,7 @@ export function LoadTruck(props: LoadTruckProps) {
   if (page.gone)
     return (
       <>
+        <OldSteps of="load" />
         <PackHeader title={t("title")} />
         <Notice title={t("gone")} />
         <KeptLines outbox={outbox} loading onNewTruck={toNewTruck} />
@@ -137,6 +140,7 @@ export function LoadTruck(props: LoadTruckProps) {
   if (truckId === null && page.planning === "must")
     return (
       <>
+        <OldSteps of="load" />
         <PackHeader title={tPlan("choose")} />
         <KeptLines outbox={outbox} loading />
         {props.above}
@@ -159,16 +163,16 @@ export function LoadTruck(props: LoadTruckProps) {
 
 /**
  * Whether nobody has to answer this any more: another phone took away what it
- * is about, or a pallet on the truck has to come off first.
+ * is about.
  */
-function isOver(
-  stage: Stage,
-  { rows, stopped }: Pick<LoadPage, "rows"> & { readonly stopped: boolean },
-) {
-  if (stage.ask === "stop" || stage.ask === "plan" || stage.ask === "kept")
+function isOver(stage: Stage, rows: LoadPage["rows"]) {
+  if (
+    stage.ask === "stop" ||
+    stage.ask === "plan" ||
+    stage.ask === "kept" ||
+    stage.ask === "anyway"
+  )
     return false;
-  if (stopped) return true;
-  if (stage.ask === "anyway") return false;
   if (stage.ask === "half") {
     const row = rows.find(({ key }) => key === stage.rows[0]);
     if (!row) return true;
@@ -228,11 +232,13 @@ function Filling({
   const planHead = usePlanHead(plan, today);
   const title = planHead?.title ?? t("title");
   const [scanning, setScanning] = useState(false);
+  const [stopped] = page.stopped;
   const loading = useLoading({
     warehouseId,
     buildingId: page.building.id,
     truckId,
     pallets: page.rows.flatMap((row) => row.pallets),
+    stopped: stopped !== undefined,
     onOpened,
     onLeft: () => onStatus(false),
   });
@@ -244,7 +250,6 @@ function Filling({
   // "off": nothing here scans, and nothing asks for it. A customer can want
   // every pallet scanned although the others do not.
   const scans = page.scan !== "off" || page.rows.some((row) => row.scans);
-  const [stopped] = page.stopped;
   /** The stopped pallet that somebody tried to take off here. */
   const [tried, setTried] = useState<string>();
   // What "Put it on the truck" on the floor's start page could not finish: it
@@ -288,9 +293,15 @@ function Filling({
   const keptId = stage ? keptOf(stage) : undefined;
   const over =
     stage !== null &&
-    (keptId === undefined
-      ? isOver(stage, { rows, stopped: !!stopped })
-      : !kept.byId(keptId)?.stopped);
+    // The stop is on the screen, so nobody could answer what is behind it.
+    ((!!stopped && stage.ask !== "stop" && stage.ask !== "plan") ||
+      (keptId === undefined
+        ? // Before its truck is read, its pallets seem to be on another one.
+          !opened &&
+          !kept.opening &&
+          !("palletId" in stage && wanted.get(stage.palletId)) &&
+          isOver(stage, rows)
+        : !kept.byId(keptId)?.stopped));
   const { close } = loading;
   useEffect(() => {
     if (over) close();

@@ -16,6 +16,7 @@ import type { AppLocale } from "@/i18n/routing";
 import { resolveClerkPublishableKey } from "@/lib/clerkConfiguration";
 
 import { useAppEnvironment } from "./EnvironmentProvider";
+import { SignedOutElsewhere } from "./SignedOutElsewhere";
 
 type ClerkLocalization = NonNullable<
   ComponentProps<typeof ClerkProvider>["localization"]
@@ -96,6 +97,7 @@ export function IdentityProvider({
       publishableKey={publishableKey}
       {...(localization === undefined ? {} : { localization })}
     >
+      <SignedOutElsewhere />
       <ClerkUiRequest.Provider value={request}>
         {children}
       </ClerkUiRequest.Provider>

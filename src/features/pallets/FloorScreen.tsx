@@ -20,7 +20,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useConvex } from "@/lib/convex/react";
 import { useQueryParams } from "@/lib/deepLink";
 import { floorRefs, type FloorSeen } from "@/lib/convex/stockApi";
-import { updateBrowserQuery } from "@/lib/browser/history";
+import { updatePageAddress } from "@/lib/browser/pageAddress";
 import { ROUTES } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { palletLoadPath, palletStorePath } from "@/lib/storageMapPaths";
@@ -42,7 +42,7 @@ export function FloorScreen() {
   useEffect(() => {
     if (selectedWarehouseId === undefined) return;
     if (shown.current && shown.current !== selectedWarehouseId)
-      updateBrowserQuery((query) => query.delete("seen"), { mode: "replace" });
+      updatePageAddress((query) => query.delete("seen"));
     shown.current = selectedWarehouseId;
   }, [selectedWarehouseId]);
   return (
