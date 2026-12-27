@@ -51,10 +51,11 @@ export function FloorRows({ warehouseId }: { readonly warehouseId: string }) {
     const some = buildings.filter((building) => has(building) > 0);
     return some.length ? some : buildings.slice(0, 1);
   };
-  const title = (step: "store" | "load", building: Building) =>
-    several && building[step === "store" ? "store" : "load"].pallets > 0
-      ? t("inBuilding", { step: t(step), building: building.name })
-      : t(step);
+  /** Which building a count is of, where there are several. */
+  const inBuilding = (count: number, building: Building, text: string) =>
+    several && count > 0
+      ? t("inBuilding", { text, building: building.name })
+      : text;
   const counted = (text: string, more: boolean) =>
     more ? t("orMore", { text }) : text;
   // The loading page shows the building this device chose last.
@@ -80,10 +81,14 @@ export function FloorRows({ warehouseId }: { readonly warehouseId: string }) {
         <Row
           key={`store-${building.id}`}
           icon={MapPin}
-          title={title("store", building)}
-          count={counted(
-            t("waits", { count: building.store.pallets }),
-            building.store.more,
+          title={t("store")}
+          count={inBuilding(
+            building.store.pallets,
+            building,
+            counted(
+              t("waits", { count: building.store.pallets }),
+              building.store.more,
+            ),
           )}
           customers={building.store.customers}
           href={mapPutAwayPath(undefined, building.id)}
@@ -93,10 +98,14 @@ export function FloorRows({ warehouseId }: { readonly warehouseId: string }) {
         <Row
           key={`load-${building.id}`}
           icon={Truck}
-          title={title("load", building)}
-          count={counted(
-            t("pallets", { count: building.load.pallets }),
-            building.load.more,
+          title={t("load")}
+          count={inBuilding(
+            building.load.pallets,
+            building,
+            counted(
+              t("pallets", { count: building.load.pallets }),
+              building.load.more,
+            ),
           )}
           late={
             building.load.late
@@ -137,7 +146,9 @@ function Row({
         <span className="text-sm">
           {count}
           {late ? (
-            <span className="font-semibold text-danger"> · {late}</span>
+            <span className="ml-2 font-semibold whitespace-nowrap text-danger">
+              {late}
+            </span>
           ) : null}
         </span>
       }

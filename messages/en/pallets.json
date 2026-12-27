@@ -198,7 +198,7 @@
       "pack": "Pack",
       "store": "Store",
       "load": "Load",
-      "inBuilding": "{step} · {building}",
+      "inBuilding": "{text} · {building}",
       "jobs": "{count, plural, one {# job} other {# jobs}}",
       "waits": "{count, number} waiting",
       "pallets": "{count, plural, one {# pallet} other {# pallets}}",

@@ -27,7 +27,7 @@ const MAX_BUILDINGS = 50;
 /** More than this many wait for a place only in a warehouse that is stuck. */
 const MAX_WAITING = 500;
 /** Stickers shown on one row. */
-const MAX_SIGNS = 4;
+const MAX_SIGNS = 3;
 /** Pallets looked at for the stickers of a row. */
 const MAX_SIGNED = 40;
 
@@ -62,11 +62,46 @@ async function toPack(
   };
 }
 
-/** What waits for a place in a building: the list of the storage map. */
+/**
+ * Pallets that have a place kept for them and are not on it yet, in each
+ * building. The storage map lists them with what is to be put away.
+ */
+async function keptFor(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+) {
+  const { rows, truncated } = await ctx.tenantDb
+    .byIndex<Doc<"finishedGoodsPallets">>(
+      "finishedGoodsPallets",
+      "by_orgId_warehouseId_waiting",
+      [
+        { field: "warehouseId", value: warehouseId },
+        { field: "retiredAt", value: undefined, missing: true },
+        { field: "status", value: "RESERVED" },
+        { field: "transferId", value: undefined, missing: true },
+      ],
+    )
+    .upTo(MAX_WAITING);
+  const kept = await Promise.all(
+    rows.map(async (pallet) => {
+      const placement = pallet.placementId
+        ? await ctx.tenantDb.get<Placement>(
+            "finishedGoodsPlacements",
+            pallet.placementId,
+          )
+        : null;
+      return placement ? [{ buildingId: placement.buildingId, pallet }] : [];
+    }),
+  );
+  return { kept: kept.flat(), more: truncated };
+}
+
+/** What is not stored yet in a building: the list of the storage map. */
 async function toStore(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   buildingId: Id<"storageBuildings">,
+  reserved: Awaited<ReturnType<typeof keptFor>>,
 ) {
   const { waiting, truncated } = await waitingPallets(
     ctx,
@@ -74,11 +109,17 @@ async function toStore(
     buildingId,
     MAX_WAITING,
   );
+  const here = [
+    ...waiting,
+    ...reserved.kept
+      .filter((item) => item.buildingId === buildingId)
+      .map(({ pallet }) => pallet),
+  ];
   const owner = ownerReader(ctx);
-  const owners = await Promise.all(waiting.slice(0, MAX_SIGNED).map(owner));
+  const owners = await Promise.all(here.slice(0, MAX_SIGNED).map(owner));
   return {
-    pallets: waiting.length,
-    more: truncated,
+    pallets: here.length,
+    more: truncated || reserved.more,
     customers: await signsOf(
       ctx,
       owners.flatMap((one) => (one ? [one.job.customerId] : [])),
@@ -156,16 +197,17 @@ export const today = queryWithOrg({
         ],
       )
       .take(MAX_BUILDINGS);
-    const [pack, loads] = await Promise.all([
+    const [pack, loads, reserved] = await Promise.all([
       toPack(ctx, warehouseId),
       toLoad(ctx, warehouseId, todayOf(ctx, args)),
+      keptFor(ctx, warehouseId),
     ]);
     return {
       pack,
       buildings: await Promise.all(
         buildings.map(async ({ _id, name }) => {
           const [store, load] = await Promise.all([
-            toStore(ctx, warehouseId, _id),
+            toStore(ctx, warehouseId, _id, reserved),
             loadOfBuilding(ctx, loads, _id),
           ]);
           return { id: _id, name, store, load };

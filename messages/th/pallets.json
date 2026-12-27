@@ -198,7 +198,7 @@
       "pack": "แพ็กของ",
       "store": "เก็บเข้าที่",
       "load": "ขึ้นรถ",
-      "inBuilding": "{step} · {building}",
+      "inBuilding": "{text} · {building}",
       "jobs": "{count, number} งาน",
       "waits": "รอเก็บ {count, number}",
       "pallets": "{count, number} พาเลท",

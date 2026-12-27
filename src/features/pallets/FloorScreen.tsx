@@ -17,6 +17,7 @@ import { CodeCameraDialog } from "@/features/finishedGoods";
 import { fromThaiKeys, ScanField, useScannerKeys } from "@/features/storageKit";
 import { useRouter } from "@/i18n/navigation";
 import { useConvex } from "@/lib/convex/react";
+import { useQueryParams } from "@/lib/deepLink";
 import { floorRefs, type FloorSeen } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
@@ -84,7 +85,10 @@ function Floor({ warehouseId }: { readonly warehouseId: string }) {
   const t = useTranslations("PalletsFloor.today");
   const convex = useConvex();
   const router = useRouter();
-  const [code, setCode] = useInAddress("seen");
+  // The address as the router knows it: Back on a directly opened answer
+  // replaces it with the same page, which the browser events do not tell.
+  const code = useQueryParams().get("seen");
+  const [, setCode] = useInAddress("seen");
   const [choice] = useDeviceChoice(loadMemory, warehouseId);
   const [camera, setCamera] = useState(false);
   const [busy, setBusy] = useState(false);

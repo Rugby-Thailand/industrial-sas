@@ -231,7 +231,7 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "สแกนพาเลท",
       "แพ็กของ",
       "ขึ้นรถ",
-      "pallet work",
+      "pallet floor",
       "scan pallet",
       "floor",
     ],
