@@ -51,7 +51,10 @@ const MAX_TRUCKS = 30;
 const MAX_LEFT = 99;
 
 /** Open jobs that have pallets here, the first to leave first. */
-async function jobsHere(ctx: TenantFunctionContext, warehouseId: Warehouse) {
+export async function jobsHere(
+  ctx: TenantFunctionContext,
+  warehouseId: Warehouse,
+) {
   const { rows, truncated } = await ctx.tenantDb
     .byIndex<Job>("stockPackJobs", "by_orgId_warehouseId_status_deliveryOn", [
       { field: "warehouseId", value: warehouseId },

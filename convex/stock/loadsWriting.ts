@@ -19,6 +19,7 @@ import {
   topFirst,
   type PalletHere,
 } from "./handlingPallets";
+import { atTheDoor } from "./fetchArea";
 import { signedCustomerReader } from "./jobsReading";
 import {
   fillingSince,
@@ -131,13 +132,15 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
     if (isRefusal(found)) problems.push(found);
     else here.push(...found);
   }
+  const door = await atTheDoor(ctx, warehouseId, buildingId, seats);
   const going: PalletHere[] = [];
   const leaves = new Set<string>(on.keys());
   // The top of a stack first: what stands below it can follow then.
   for (const item of topFirst(here)) {
     const problem =
       (await plan.stays(item.pallet)) ??
-      (await staysHere(ctx, item, leaves, on.get(item.pallet._id)));
+      (await staysHere(ctx, item, leaves, on.get(item.pallet._id))) ??
+      (await door.stays(item, on.has(item.pallet._id)));
     if (problem) problems.push(problem);
     else {
       going.push(item);
@@ -188,6 +191,8 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
     })),
   );
   await openWhileFilled(ctx, loadId);
+  // Of a part that goes, the rest stays where it is.
+  if (parts.pieces === undefined) await door.leave(added);
   // Older pallets do not say where they wait. This one is here.
   for (const item of added)
     if (!buildingWith(item))
@@ -227,6 +232,27 @@ export async function openLoad(
   })) as Id<"stockShipments">;
 }
 
+/** Another truck or a shipment has this pallet. */
+export async function bookedElsewhere(
+  ctx: TenantFunctionContext,
+  pallet: Pallet,
+  shipmentId: Id<"stockShipments">,
+): Promise<StockRefusal> {
+  const other = await ctx.tenantDb.getX<Load>("stockShipments", shipmentId);
+  return other.status === "LOADING"
+    ? refused("PALLET_ON_OTHER_TRUCK", {
+        pallet: pallet.code,
+        since: sinceText(
+          ctx,
+          fillingSince(other, await bookingsOf(ctx, other._id)),
+        ),
+      })
+    : refused("PALLET_IS_PLANNED", {
+        pallet: pallet.code,
+        number: other.number,
+      });
+}
+
 /** Why a pallet does not go on this truck now. */
 async function staysHere(
   ctx: TenantFunctionContext,
@@ -237,24 +263,8 @@ async function staysHere(
 ): Promise<StockRefusal | null> {
   const { pallet, open } = item;
   if (pallet.holdReason !== undefined) return onHold(pallet);
-  if (pallet.shipmentId && !booked) {
-    const other = await ctx.tenantDb.getX<Load>(
-      "stockShipments",
-      pallet.shipmentId,
-    );
-    return other.status === "LOADING"
-      ? refused("PALLET_ON_OTHER_TRUCK", {
-          pallet: pallet.code,
-          since: sinceText(
-            ctx,
-            fillingSince(other, await bookingsOf(ctx, other._id)),
-          ),
-        })
-      : refused("PALLET_IS_PLANNED", {
-          pallet: pallet.code,
-          number: other.number,
-        });
-  }
+  if (pallet.shipmentId && !booked)
+    return bookedElsewhere(ctx, pallet, pallet.shipmentId);
   const problem = await mayNotLeave(ctx, pallet);
   if (problem) return problem;
   const unstored =

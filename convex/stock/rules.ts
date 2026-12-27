@@ -11,6 +11,7 @@ import {
   type StockRules,
   type StockSettingsValues,
 } from "../model/stock/settings";
+import { DEFAULT_WAIT_PLACES } from "../model/stock/fetch";
 import { flowRules } from "../model/stock/flow";
 import { signsInUse } from "../model/stock/nextSigns";
 
@@ -48,6 +49,7 @@ export async function stockRules(
     signs,
     nextSigns: signsInUse(flow.next, signs),
     sheets: sheetsOn(row),
+    waitPlaces: row?.waitPlaces ?? DEFAULT_WAIT_PLACES,
     fullPercent: zoneFullPct,
     oldDays: oldStockDays,
   };

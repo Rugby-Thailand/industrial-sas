@@ -19,6 +19,7 @@ import {
   dashboardSettingProblem,
   sameDashboardSettings,
 } from "../model/dashboard/settings";
+import { DEFAULT_WAIT_PLACES, WAIT_PLACES } from "../model/stock/fetch";
 import {
   BUILT,
   changedRules,
@@ -183,6 +184,7 @@ export const save = mutationWithOrg({
       /** Only the signs that change; the others stay as they are. */
       signs: fields.signs,
       sheets: fields.sheets,
+      waitPlaces: fields.waitPlaces,
     }),
   },
   returns: v.any(),
@@ -215,6 +217,7 @@ export const save = mutationWithOrg({
           flow,
           signs,
           sheets,
+          waitPlaces,
           // The steps took its place. What is stored still speaks for them.
           scanLabels: _ignored,
           ...set
@@ -252,7 +255,25 @@ export const save = mutationWithOrg({
         const nextSheets: { sheets?: boolean } = sheetsSwitched
           ? { sheets }
           : {};
+        const places =
+          waitPlaces !== undefined &&
+          waitPlaces !== (own?.waitPlaces ?? DEFAULT_WAIT_PLACES);
+        const nextPlaces: { waitPlaces?: number } = places
+          ? { waitPlaces }
+          : {};
+        if (
+          places &&
+          (!Number.isInteger(waitPlaces) ||
+            waitPlaces < WAIT_PLACES.min ||
+            waitPlaces > WAIT_PLACES.max)
+        )
+          return refused(
+            "SETTING_OUT_OF_RANGE",
+            { least: WAIT_PLACES.min, most: WAIT_PLACES.max },
+            "waitPlaces",
+          );
         const others =
+          Number(places) +
           Number(sheetsSwitched) +
           switched.length +
           STOCK_SETTING_FIELDS.filter((field) => next[field] !== before[field])
@@ -295,6 +316,7 @@ export const save = mutationWithOrg({
             ...nextFlow,
             ...nextSigns,
             ...nextSheets,
+            ...nextPlaces,
             ...created(ctx),
             ...at,
           }));
@@ -304,6 +326,7 @@ export const save = mutationWithOrg({
             ...nextFlow,
             ...nextSigns,
             ...nextSheets,
+            ...nextPlaces,
             ...at,
           });
         const all =

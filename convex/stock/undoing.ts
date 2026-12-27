@@ -509,6 +509,7 @@ async function checkPlaces(
         back &&
         isStaging(open.place) &&
         !pallet.shipmentId &&
+        !pallet.fetched &&
         !withLot.has(pallet.id)
       )
         rollBack("PLACE_FOR_BOOKED", { place });

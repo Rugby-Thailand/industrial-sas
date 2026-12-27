@@ -39,7 +39,7 @@ type FitPlace = Pick<BoardPlace, "w" | "d" | "h" | "rack">;
 /** A shelf has a board for every level, so nothing stands on a pallet. */
 export const hasBoards = (place: Pick<BoardPlace, "use">) =>
   place.use === "shelf";
-/** Only goods that are booked to leave may stand here. */
+/** Only goods that are booked or fetched to leave may stand here. */
 export const isStaging = (place: Pick<BoardPlace, "use">) =>
   place.use === "out";
 
@@ -279,7 +279,7 @@ const refuse = (refusal: Refusal): Room => ({ free: 0, refusal });
 
 export type ComingPallet = Pick<
   BoardPallet,
-  "id" | "code" | "productId" | "w" | "d" | "h" | "shipmentId"
+  "id" | "code" | "productId" | "w" | "d" | "h" | "shipmentId" | "fetched"
 >;
 
 /**
@@ -295,7 +295,7 @@ export function roomIn(
   if (settings.closed !== undefined)
     return refuse({ code: "CLOSED", reason: settings.closed });
   if (state.counting) return refuse({ code: "COUNTING" });
-  if (isStaging(place) && pallets.some((p) => !p.shipmentId))
+  if (isStaging(place) && pallets.some((p) => !p.shipmentId && !p.fetched))
     return refuse({ code: "STAGING_ONLY" });
   if (pallets.some((p) => state.seats.some((s) => s.pallet.id === p.id)))
     return refuse({ code: "ALREADY_HERE" });
