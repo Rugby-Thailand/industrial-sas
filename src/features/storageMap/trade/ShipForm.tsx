@@ -90,7 +90,12 @@ export function ShipForm({
   const wanted = useMemo(() => wantedLines(form.lines), [form.lines]);
   const hand = useHeld(useByHand(form.byHand, shipmentId), task.busy);
   const byHand = hand.asked;
-  const live = useShipPick({ lines: wanted, byHand, shipmentId });
+  const live = useShipPick({
+    lines: wanted,
+    byHand,
+    shipmentId,
+    toBuilding: form.to?.kind === "BUILDING",
+  });
   const pick = useHeld(live, task.busy);
   const { pallets, short } = pick;
   const blocked = short.length > 0 && board.rules.shortShipments === "BLOCK";

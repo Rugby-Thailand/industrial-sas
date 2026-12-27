@@ -6,7 +6,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { Doc, TableNames } from "../../convex/_generated/dataModel";
-import { toMakeOf } from "../../convex/model/stock/packJobs";
+import { packedOf, toMakeOf } from "../../convex/model/stock/packJobs";
+import { roundPieces } from "../../convex/model/stock/shipping";
 import * as counts from "../../convex/stock/counts";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
@@ -125,6 +126,10 @@ function jobMistakes(state: State): string[] {
     check(
       job.closedBecause !== "CANCELLED" || !packed,
       "a job with pallets is cancelled",
+    );
+    check(
+      job.orderedFirst === undefined || job.ordered < job.orderedFirst,
+      "a job was closed with fewer, and has not fewer",
     );
     check(
       job.numberKey !== undefined || job.closedBecause === "CANCELLED",
@@ -314,6 +319,8 @@ const day = (days: number) =>
     Date.now() + days * DAY,
   );
 
+const ordered = (state: State) =>
+  state.stockPackJobs.map((job) => `${job.ordered} ${job.orderedFirst}`);
 const revs = (state: State) =>
   state.stockPackJobs.map(({ updatedAt }) => updatedAt);
 
@@ -341,6 +348,12 @@ function seen(before: State, after: State): string[] {
     ),
     "a job was closed short": after.stockPackJobs.some(
       ({ orderedFirst }) => orderedFirst !== undefined,
+    ),
+    "a job was done with its last pallet": after.stockHistory.some(
+      ({ endedJob, undoneAt }) => endedJob && undoneAt === undefined,
+    ),
+    "a job went on after its last pallet": after.stockHistory.some(
+      ({ endedJob, undoneAt }) => endedJob && undoneAt !== undefined,
     ),
     "a pallet was undone": after.stockPalletLines.some(
       ({ palletId }) =>
@@ -459,11 +472,10 @@ async function work(seed: number, happened: Set<string>) {
         ({ status }) => status === "OPEN" || status === "REVIEW",
       ),
     );
-    const missing = one(
-      state.finishedGoodsPallets.filter(
-        ({ retirementKind }) => retirementKind === "MISSING",
-      ),
+    const lost = state.finishedGoodsPallets.filter(
+      ({ retirementKind }) => retirementKind === "MISSING",
     );
+    const missing = (likely(0.6) && one(lost.filter(isPacked))) || one(lost);
     const undoable = state.stockHistory.filter(
       ({ undoId, undoneAt }) => undoId && undoneAt === undefined,
     );
@@ -500,6 +512,12 @@ async function work(seed: number, happened: Set<string>) {
       ),
       ({ quantity }) => quantity,
     );
+    const waiting = some(
+      here.filter(
+        (row) => !row.placementId && row.waitingBuildingId === buildingId,
+      ),
+      2,
+    );
     // A job is only done once its pallets were stored, booked and sent.
     const waits = one(here.filter((row) => isPacked(row) && !row.placementId));
     const stored = some(
@@ -520,8 +538,19 @@ async function work(seed: number, happened: Set<string>) {
         buildingId: likely(0.8) ? buildingId : otherBuildingId,
         pieces: more > 0 && likely(0.4) ? left : pieces,
         ...(more > 0 ? (likely(0.5) ? { over: more } : { spare: more }) : {}),
+        // "That was the last one": the job is done with fewer.
+        ...(more < 0 && job && likely(0.4) ? withLast(job, pieces) : {}),
       };
     };
+    const withLast = (
+      { ordered, ...row }: Doc<"stockPackJobs">,
+      pieces: number,
+    ) => ({ last: { ordered, packed: roundPieces(packedOf(row) + pieces) } });
+    const setTo = one([20, 60, 120])!;
+    const onIt = state.stockPalletLines.find(
+      ({ palletId }) => palletId === packed?._id,
+    );
+    const itsJob = state.stockPackJobs.find(({ _id }) => _id === onIt?.jobId);
     const wants = () => ({
       acceptShort: true,
       leavesOn: day(1),
@@ -563,6 +592,32 @@ async function work(seed: number, happened: Set<string>) {
             to: likely(0.5)
               ? { kind: "NEW", heightMm: 500 }
               : { kind: "PALLET", palletId: palletIds[0] ?? pallet._id },
+          },
+        ],
+      ],
+      [
+        2,
+        pallet && [
+          handling.takePieces,
+          {
+            ...at,
+            palletId: pallet._id,
+            pieces: one([5, 10, pallet.quantity])!,
+            to: { kind: "OUT", reason: "DAMAGED" },
+          },
+        ],
+      ],
+      [
+        2,
+        waiting.length > 0 && [
+          handling.putAwayMany,
+          {
+            buildingId,
+            groups: some(spots.slice(0, 3), 2).flatMap((spot, i) =>
+              waiting[i]
+                ? [{ locationId: spot, palletIds: [waiting[i]._id] }]
+                : [],
+            ),
           },
         ],
       ],
@@ -701,6 +756,13 @@ async function work(seed: number, happened: Set<string>) {
         ],
       ],
       [1, missing && [handling.found, { palletId: missing._id, locationId }]],
+      [
+        1,
+        missing && [
+          handling.writeOffMissing,
+          { palletIds: [missing._id], reason: "NOT_FOUND" },
+        ],
+      ],
       [10, job && [packing.full, { jobId: job._id, ...toPack() }]],
       [
         3,
@@ -708,8 +770,11 @@ async function work(seed: number, happened: Set<string>) {
           packing.change,
           {
             palletId: packed._id,
-            pieces: one([20, 60, 120])!,
+            pieces: setTo,
             ...(likely(0.7) ? { over: 500 } : {}),
+            ...(itsJob && onIt && likely(0.3)
+              ? withLast(itsJob, setTo - onIt.pieces)
+              : {}),
           },
         ],
       ],
@@ -786,10 +851,17 @@ async function work(seed: number, happened: Set<string>) {
     const where = `seed ${seed}, after ${done.slice(-6).join(", ")}`;
     expect(mistakes(after), where).toEqual([]);
     if (answer !== "written") expect(after, where).toEqual(before);
-    // An office page that is open can still save after work on the floor.
+    // An office page that is open can still save after work on the floor,
+    // unless that changed what the office sets: how much is ordered.
     const [fn] = action;
     if (fn !== jobs.finish && fn !== jobs.change)
-      expect(revs(after), where).toEqual(revs(before));
+      expect(revs(after), where).toEqual(
+        revs(before).map((rev, at) =>
+          ordered(after)[at] === ordered(before)[at]
+            ? rev
+            : revs(after)[at]! > rev && revs(after)[at],
+        ),
+      );
     for (const what of seen(before, after)) happened.add(what);
     before = after;
   }
@@ -812,6 +884,8 @@ it(
         "a job opened again",
         "a job was cancelled",
         "a job was closed short",
+        "a job was done with its last pallet",
+        "a job went on after its last pallet",
         "a pallet was undone",
         "a part of a pallet came back",
         "a part of a pallet left",

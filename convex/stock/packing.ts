@@ -14,9 +14,10 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { toMakeOf } from "../model/stock/packJobs";
+import { palletDigits } from "../model/stock/palletDigits";
 import { roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockChange } from "./command";
-import { jobLineOf } from "./followJobs";
+import { endJob, jobLineOf, mayEndJobs, type LastPallet } from "./followJobs";
 import { checkLot } from "./handlingLots";
 import {
   buildingWith,
@@ -53,8 +54,10 @@ type Pallet = Doc<"finishedGoodsPallets">;
 
 /** What the book calls a new pallet, one more without a job, and a recount. */
 const PACKED = "pallets.packed";
+const PACKED_LAST = "pallets.packedLast";
 const PACKED_SPARE = "pallets.packedSpare";
 const RECOUNTED = "pallets.recounted";
+const MAKES_PALLETS = new Set([PACKED, PACKED_LAST, PACKED_SPARE]);
 
 /** One job and its pallets, the newest first. */
 export const bay = queryWithOrg({
@@ -95,6 +98,7 @@ export const stickers = queryWithOrg({
     if (isRefusal(pallets)) return null;
     const label = labelReader(ctx, args.warehouseId);
     const customer = signedCustomerReader(ctx);
+    const undo = await undoOf(ctx, args.warehouseId, pallets);
     return {
       pallets: await Promise.all(
         pallets.map(async (pallet) => {
@@ -108,33 +112,41 @@ export const stickers = queryWithOrg({
             pieces: pallet.quantity,
             packedAt: pallet.packedAt ?? pallet.createdAt,
             product,
+            /** What the bars say: the customer's own code, or ours. */
+            barcode: job?.productBarcode?.trim() || product.sku,
             job: job && {
               id: job._id,
               number: job.number,
               deliveryOn: job.deliveryOn,
               customer: await customer(job.customerId),
+              ordered: job.ordered,
+              here: job.here,
+              left: job.left,
               /** "Pallet 3". Never "of 3": there can always be one more. */
               no: line.no,
               /** The day on the job's sheet, when it says one. */
               madeOn: job.madeOn ?? null,
-              /** What the bars say: the customer's own code, or ours. */
-              barcode: job.productBarcode ?? product.sku,
             },
             /** Its pieces can still be set here: see `change`. */
             open: isOpen(pallet),
-            undone: pallet.retirementKind === "UNDONE",
+            undone: isUndone(pallet),
           };
         }),
       ),
-      undo: await undoOf(ctx, args.warehouseId, pallets),
+      undo,
+      together: await madeWith(
+        ctx,
+        args.warehouseId,
+        undo ? pallets : pallets.filter(isUndone),
+      ),
     };
   },
 });
 
 /** How many are listed, and how many numbers are tried for them. */
 const FOUND = 8;
-const TRIED = 40;
-/** Pallet numbers have this many digits (`nextPalletCodes`). */
+const TRIED = 100;
+/** Pallet numbers have at least this many digits (`nextPalletCodes`). */
 const DIGITS = 6;
 
 /**
@@ -148,7 +160,7 @@ export const find = queryWithOrg({
   target: { table: "finishedGoodsPallets" },
   warehouseId: ofWarehouse,
   handler: async (ctx, args) => {
-    const digits = args.text.replace(/\D/g, "").slice(-DIGITS);
+    const digits = palletDigits(args.text);
     if (!digits) return { items: [] };
     const counter = await ctx.tenantDb
       .byIndex<Doc<"finishedGoodsCounters">>(
@@ -210,6 +222,8 @@ function endingIn(digits: string, last: number) {
 const isOpen = (pallet: Pallet) =>
   ["waiting", "reserved"].includes(palletState(pallet)) && !pallet.shipmentId;
 
+const isUndone = ({ retirementKind }: Pallet) => retirementKind === "UNDONE";
+
 /** More changes than this were not all made at the bay. */
 const MAX_BACK = 20;
 
@@ -237,7 +251,7 @@ async function undoOf(
     const made = own.at(-1);
     if (
       !made ||
-      ![PACKED, PACKED_SPARE].includes(made.text.key) ||
+      !MAKES_PALLETS.has(made.text.key) ||
       own.slice(0, -1).some(({ text }) => text.key !== RECOUNTED)
     )
       return null;
@@ -248,12 +262,48 @@ async function undoOf(
     if (isRefusal(together)) return null;
     waiting.push(...together);
   }
+  // The job would ask for more again, and that is for who may end it.
+  const ends = [...entries.values()].some(({ endedJob }) => endedJob);
+  if (ends && !(await mayEndJobs(ctx))) return null;
   return {
     ids: [...entries.values()]
       .sort((a, b) => b._creationTime - a._creationTime)
       .map(({ _id }) => _id),
     codes: [...codes.values()].sort(),
+    /** Somebody said "the job is done" with one of them. */
+    endedJob: ends,
   };
+}
+
+/**
+ * The other pallets of the same tap, which nobody asked for here. Undo takes
+ * them as well, or took them, so their stickers are thrown away too.
+ */
+async function madeWith(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  pallets: readonly Pallet[],
+) {
+  const asked = new Set(pallets.map(({ _id }) => _id));
+  const others = new Set<Id<"finishedGoodsPallets">>();
+  for (const { _id } of pallets) {
+    const { items } = await pageAbout(ctx, warehouseId, _id, {
+      limit: MAX_BACK,
+    });
+    const made = items.find(({ text }) => MAKES_PALLETS.has(text.key));
+    for (const id of made?.palletIds ?? []) if (!asked.has(id)) others.add(id);
+  }
+  const rows = await palletRows(ctx, warehouseId, [...others]);
+  return Promise.all(
+    (isRefusal(rows) ? [] : rows).map(async (pallet) => ({
+      id: pallet._id,
+      code: pallet.code,
+      pieces: pallet.quantity,
+      /** Null without a job. */
+      no: (await jobLineOf(ctx, pallet._id))?.no ?? null,
+      undone: isUndone(pallet),
+    })),
+  );
 }
 
 /**
@@ -271,6 +321,12 @@ function moreThanOrdered(
     : null;
 }
 
+/**
+ * "The job is done": this was its last pallet. So much is packed with it, of
+ * so many ordered, as the packer was told. Needs the right to plan work.
+ */
+const last = v.optional(v.object({ packed: v.number(), ordered: v.number() }));
+
 const packArgs = {
   ...writeArgs,
   jobId: v.id("stockPackJobs"),
@@ -281,6 +337,7 @@ const packArgs = {
   over: v.optional(v.number()),
   /** Pieces for a second pallet that stays here, without a job. */
   spare: v.optional(v.number()),
+  last,
 };
 interface PackArgs {
   readonly warehouseId: Id<"warehouses">;
@@ -289,6 +346,7 @@ interface PackArgs {
   readonly pieces: number;
   readonly over?: number | undefined;
   readonly spare?: number | undefined;
+  readonly last?: LastPallet | undefined;
 }
 
 /** The pallet is full: it gets a number, and it waits in the building. */
@@ -327,6 +385,9 @@ async function pack(
   // Nobody types a lot at the bay. A product that needs one says so.
   const lot = await checkLot(ctx, warehouseId, product, undefined, products);
   if (lot && isRefusal(lot)) return lot;
+  const all = { ...job, here: roundPieces(job.here + pieces) };
+  const ended = args.last ? await endJob(ctx, all, args.last) : null;
+  if (ended && isRefusal(ended)) return ended;
 
   const packedAt = Date.now();
   const palletIds = await insertPallets(ctx, {
@@ -337,6 +398,7 @@ async function pack(
     lot,
     size: usualSize(product),
     packedAt,
+    ofJob: pieces > 0,
   });
   const no = job.lastNo + 1;
   if (pieces) {
@@ -368,7 +430,8 @@ async function pack(
     event: {
       buildingId,
       kind: "RECEIVED",
-      key: pieces ? PACKED : PACKED_SPARE,
+      key: ended ? PACKED_LAST : pieces ? PACKED : PACKED_SPARE,
+      ...(ended ? { endedJob: ended } : {}),
       values: {
         pallets: codes.length,
         pallet: codes[0]!,
@@ -390,6 +453,7 @@ export const change = mutationWithOrg({
     over: v.optional(v.number()),
     /** The `rev` of the pallet that was changed. */
     rev: v.optional(v.number()),
+    last,
   },
   returns: v.any(),
   permissionCode: CODE.stock.handleGoods,
@@ -414,6 +478,7 @@ async function recount(
     readonly pieces: number;
     readonly over?: number | undefined;
     readonly rev?: number | undefined;
+    readonly last?: LastPallet | undefined;
   },
 ): Promise<StockRefusal | StockChange> {
   const { warehouseId, palletId, pieces } = args;
@@ -434,12 +499,18 @@ async function recount(
   if (!piecesOk(pieces, product?.unit))
     return refused("PIECES_INVALID", undefined, "pieces");
   if (pieces === was) return refused("NOTHING_CHANGED");
-  const line = pieces > was ? await jobLineOf(ctx, palletId) : null;
+  const line =
+    pieces > was || args.last ? await jobLineOf(ctx, palletId) : null;
+  let ended: Awaited<ReturnType<typeof endJob>> = null;
   if (line) {
     const job = await ctx.tenantDb.getX<Job>("stockPackJobs", line.jobId);
     const others = { ...job, here: roundPieces(job.here - line.pieces) };
-    const more = moreThanOrdered(others, pieces, args.over);
+    const more = pieces > was && moreThanOrdered(others, pieces, args.over);
     if (more) return more;
+    const all = { ...job, here: roundPieces(others.here + pieces) };
+    // The job was done with this pallet, and still is with fewer on it.
+    if (args.last) ended = await endJob(ctx, all, args.last);
+    if (ended && isRefusal(ended)) return ended;
   }
   await ctx.tenantDb.patch("finishedGoodsPallets", palletId, {
     quantity: pieces,
@@ -451,6 +522,7 @@ async function recount(
       buildingId,
       kind: "CORRECTED",
       key: RECOUNTED,
+      ...(ended ? { endedJob: ended } : {}),
       values: {
         pallet: name,
         from: was,

@@ -1,6 +1,7 @@
 "use client";
 
 import { QRCodeSVG } from "qrcode.react";
+import type { ReactNode } from "react";
 import { Sign } from "@/components/signs/Sign";
 import { code128 } from "@/lib/code128";
 import type { StickerPallet } from "@/lib/convex/stockApi";
@@ -28,29 +29,39 @@ export const stickerCode = (palletId: string) => `ISAS:PALLET:1:${palletId}`;
 
 /** Millimetres across, inside the white edge. */
 const WIDE = 88;
-const QR = 40;
+const QR = 38;
+/** The ring for the customer's round sticker, in millimetres. */
+export const RING = 19;
+/** A dot of the printer, 203 to the inch. A bar is never thinner than two. */
+const DOT = 25.4 / 203;
 
 /**
  * One pallet's sticker, 100 × 150 mm and black on white, for a ribbon printer.
  * The number, the day and the pieces are read from two metres away.
  */
 export function Sticker({
-  pallet: { id, code, pieces, packedAt, product, job },
+  pallet: { id, code, pieces, packedAt, product, job, barcode },
   timeZone,
+  dot,
 }: {
   readonly pallet: StickerPallet;
   /** Says which day a pallet was packed. */
   readonly timeZone: string | undefined;
+  /** On the screen only: the customer's round sticker, on its ring. */
+  readonly dot?: ReactNode;
 }) {
   const colour = job?.customer.colour ?? null;
   const company = job?.customer.company ?? null;
-  const bars = job ? code128(job.barcode) : null;
+  const bars = code128(barcode);
+  // Whole dots, four at most. Under two no scanner reads them: then the code
+  // is only written.
+  const thick = bars ? Math.min(4, Math.floor(WIDE / DOT / bars.width)) : 0;
   return (
     <div
       data-sticker={code}
-      className="flex h-[149.6mm] w-[100mm] flex-col overflow-hidden bg-white px-[6mm] py-[4mm] text-left leading-[1.2] [overflow-wrap:anywhere] text-black"
+      className="flex h-[149.6mm] w-[100mm] flex-col overflow-hidden bg-white px-[6mm] py-[4mm] text-left leading-[1.35] [overflow-wrap:break-word] [word-break:normal] text-black"
     >
-      <Fit text={code} width={WIDE} size={20} className="shrink-0" />
+      <Fit text={code} width={WIDE} size={18} className="shrink-0" />
       <div className="mt-[2mm] flex shrink-0 gap-[3mm]">
         <QRCodeSVG
           value={stickerCode(id)}
@@ -69,9 +80,11 @@ export function Sticker({
           {job ? (
             <>
               <p className="mt-[1.5mm] text-[3.5mm]">{WORDS.leaves}</p>
-              <p className="text-[8.5mm] leading-[1.15] font-bold whitespace-nowrap">
-                {leavingDay(job.deliveryOn)}
-              </p>
+              <Fit
+                text={leavingDay(job.deliveryOn)}
+                width={WIDE - QR - 3}
+                size={8.5}
+              />
             </>
           ) : (
             <p className="mt-[2mm] text-[6mm] font-bold">{WORDS.spare}</p>
@@ -85,17 +98,20 @@ export function Sticker({
               <p className="text-[3.2mm]">{WORDS.customer}</p>
               <p
                 className="line-clamp-3 font-bold"
-                style={{ fontSize: fitting(job.customer.name, 6, 4.5, 30) }}
+                style={{ fontSize: fitting(job.customer.name, 6, 4.2, 30) }}
               >
-                {job.customer.name}
+                <Words text={job.customer.name} />
               </p>
             </div>
             {/* The customer's round sticker goes on here by hand. */}
-            {colour === null ? null : (
+            {colour === null || !company ? null : (
               <span
                 data-ring=""
-                className="size-[19mm] shrink-0 rounded-full border-[0.4mm] border-black"
-              />
+                className="grid shrink-0 place-items-center rounded-full border-[0.4mm] border-black"
+                style={{ width: `${RING}mm`, height: `${RING}mm` }}
+              >
+                {dot}
+              </span>
             )}
             {company ? (
               <Sign
@@ -112,30 +128,36 @@ export function Sticker({
         <p className="mt-[1mm] text-[3.2mm]">{WORDS.product}</p>
         <p
           className="line-clamp-3 font-bold"
-          style={{ fontSize: fitting(product.name, 5.5, 4.5, 60) }}
+          style={{ fontSize: fitting(product.name, 5.5, 4.2, 60) }}
         >
-          {product.name}
+          <Words text={product.name} />
         </p>
       </div>
       <div className="mt-auto shrink-0 pt-[1.5mm]">
-        {job && bars ? (
+        {bars && thick >= 2 ? (
           <>
             <svg
               viewBox={`0 0 ${bars.width} 10`}
               preserveAspectRatio="none"
               aria-hidden="true"
+              data-bars={(thick * DOT).toFixed(3)}
               className="mx-auto block h-[9mm]"
-              // A short code keeps bars of a usual width.
-              style={{ width: `${Math.min(WIDE, bars.width * 0.5)}mm` }}
+              style={{ width: `${bars.width * thick * DOT}mm` }}
             >
               {bars.bars.map(([x, width]) => (
                 <rect key={x} x={x} width={width} height={10} />
               ))}
             </svg>
-            <p className="truncate text-center text-[2.8mm]">{job.barcode}</p>
+            <p className="line-clamp-2 text-center text-[2.8mm] [overflow-wrap:anywhere]">
+              {barcode}
+            </p>
           </>
-        ) : null}
-        <div className="mt-[1mm] border-t-[0.6mm] border-black pt-[1mm]">
+        ) : (
+          <p className="line-clamp-2 text-center text-[4mm] font-bold [overflow-wrap:anywhere]">
+            {barcode}
+          </p>
+        )}
+        <div className="mt-[1mm] border-t-[0.6mm] border-black pt-[2mm]">
           {job ? (
             <div className="flex items-baseline justify-between gap-[3mm]">
               <p
@@ -150,7 +172,7 @@ export function Sticker({
             </div>
           ) : null}
           <p className="text-[4mm]">
-            {WORDS.made} {madeDay(job?.madeOn ?? null, packedAt, timeZone)}
+            {WORDS.made} {madeDay(job?.madeOn || null, packedAt, timeZone)}
           </p>
         </div>
       </div>
@@ -162,8 +184,22 @@ export function Sticker({
 const fitting = (text: string, usual: number, long: number, most: number) =>
   `${text.length > most ? long : usual}mm`;
 
+/**
+ * A name breaks at its spaces first, so that a Thai word stays whole. Only a
+ * part that is longer than the line breaks inside.
+ */
+function Words({ text }: { readonly text: string }) {
+  return text.split(" ").map((part, index) => (
+    // The parts of one name, which never move.
+    <span key={index}>
+      {index > 0 ? " " : null}
+      <span className="inline-block max-w-full">{part}</span>
+    </span>
+  ));
+}
+
 /** CSS pixels in a millimetre. */
-const MM = 96 / 25.4;
+export const MM = 96 / 25.4;
 const NUMBER = new Intl.NumberFormat("th-TH");
 
 const dayOf = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -190,7 +226,14 @@ const madeDay = (
     ...(madeOn ? { timeZone: "UTC" } : timeZone ? { timeZone } : {}),
   }).format(madeOn ? dayOf(madeOn) : packedAt);
 
-/** One line of big bold figures, squeezed only when it would not fit. */
+/** Thai vowels and tone marks above or below take no room of their own. */
+const MARKS = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/u;
+
+/** At most this wide, for each letter and millimetre of its size. */
+const widthOf = (letter: string) =>
+  MARKS.test(letter) ? 0 : /[,. ]/.test(letter) ? 0.32 : 0.66;
+
+/** One line of big bold letters, made smaller until it fits. */
 function Fit({
   text,
   width,
@@ -199,28 +242,23 @@ function Fit({
 }: {
   readonly text: string;
   readonly width: number;
-  /** Millimetres. */
+  /** Millimetres, when the line is short enough for it. */
   readonly size: number;
   readonly className?: string;
 }) {
-  const letters = [...text].reduce(
-    (sum, letter) => sum + (/[,. -]/.test(letter) ? 0.32 : 0.65),
-    0,
-  );
+  const units = [...text].reduce((sum, letter) => sum + widthOf(letter), 0);
+  const fits = Math.min(size, width / units);
   return (
     <svg
-      viewBox={`0 0 ${width} ${size}`}
+      viewBox={`0 0 ${width} ${size * 1.15}`}
       className={className}
-      style={{ display: "block", width: `${width}mm`, height: `${size}mm` }}
+      style={{
+        display: "block",
+        width: `${width}mm`,
+        height: `${size * 1.15}mm`,
+      }}
     >
-      <text
-        y={size * 0.86}
-        fontSize={size}
-        fontWeight={800}
-        {...(letters * size > width
-          ? { textLength: width, lengthAdjust: "spacingAndGlyphs" }
-          : {})}
-      >
+      <text y={size * 0.9} fontSize={fits} fontWeight={800}>
         {text}
       </text>
     </svg>

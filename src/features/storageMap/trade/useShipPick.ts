@@ -30,13 +30,16 @@ export function useShipPick({
   lines,
   byHand,
   shipmentId,
+  toBuilding,
 }: {
   readonly lines: readonly WantedLine[];
   readonly byHand: readonly string[];
   readonly shipmentId: string | undefined;
+  /** To one of our own: a pallet of a job then only goes whole. */
+  readonly toBuilding: boolean;
 }) {
   const { warehouseId, building, board, today } = useDesk();
-  const wanted = JSON.stringify({ lines, byHand });
+  const wanted = JSON.stringify({ lines, byHand, toBuilding });
   const asked = useDebouncedSearch(wanted, PAUSE_MS);
   const something = lines.length > 0 || byHand.length > 0;
   const outcome = useQuery(
@@ -50,6 +53,7 @@ export function useShipPick({
           ...(JSON.parse(asked) as {
             readonly lines: readonly WantedLine[];
             readonly byHand: readonly string[];
+            readonly toBuilding: boolean;
           }),
         }
       : "skip",

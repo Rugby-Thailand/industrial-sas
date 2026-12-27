@@ -313,6 +313,11 @@ export const finishedGoodsTables = {
        * then on, before it has a place. Never cleared, not even when it ends.
        */
       packedAt: v.optional(v.number()),
+      /**
+       * It was packed for a job (`stockPalletLines` says which one), so its
+       * pieces are not split or put together with others. Never cleared.
+       */
+      ofJob: v.optional(v.literal(true)),
       /** Where it stood when a count did not find it. */
       missingFromLocationId: v.optional(v.id("locations")),
       lengthMm: v.optional(v.number()),

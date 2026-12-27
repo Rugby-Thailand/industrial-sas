@@ -26,7 +26,7 @@ export function JobRow({
   /** Under the row while it is open. */
   readonly children?: ReactNode;
 }) {
-  const t = useTranslations("PalletsOffice");
+  const t = useTranslations("PalletsFloor.jobs");
   const format = useFormatter();
   const cancelled = job.closedBecause === "CANCELLED";
   const counts = {

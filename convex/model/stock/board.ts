@@ -64,6 +64,8 @@ export interface BoardPallet {
   readonly hold?: string | undefined;
   /** The planned shipment it is booked for. */
   readonly shipmentId?: string | undefined;
+  /** Packed for a job: no pieces of others come to it. */
+  readonly ofJob?: true | undefined;
   /** Changes with every write to the pallet. */
   readonly rev: number;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { PrintSheet } from "@/components/system/PrintSheet";
 import type { StickerPallet } from "@/lib/convex/stockApi";
@@ -12,13 +12,28 @@ export function StickerPrint({
   onDone,
 }: {
   readonly pallets: readonly StickerPallet[];
-  readonly onDone: () => void;
+  /** Gets the pallets as they stood on the paper. */
+  readonly onDone: (paper: readonly StickerPallet[]) => void;
 }) {
   const { organization } = useWorkspace();
   const ready = useThaiLetters();
+  const latest = useRef(pallets);
+  useEffect(() => {
+    latest.current = pallets;
+  });
+  // As they are when the letters are there. A change that comes while the
+  // print window is open is not on this paper.
+  const [paper, setPaper] = useState<readonly StickerPallet[] | null>(null);
+  useEffect(() => {
+    if (ready) setPaper(latest.current);
+  }, [ready]);
   return (
-    <PrintSheet page={STICKER_PAGE} ready={ready} onDone={onDone}>
-      {pallets.map((pallet) => (
+    <PrintSheet
+      page={STICKER_PAGE}
+      ready={paper !== null}
+      onDone={() => onDone(paper ?? pallets)}
+    >
+      {(paper ?? pallets).map((pallet) => (
         <div
           key={pallet.id}
           className="break-inside-avoid break-after-page last:break-after-auto"

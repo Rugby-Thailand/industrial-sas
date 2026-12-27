@@ -10,22 +10,37 @@
         "make": "{count, number} to make"
       }
     },
+    "jobs": {
+      "days": "Delivery day",
+      "all": "All",
+      "late": "Late",
+      "lateSince": "Late, {day}",
+      "jobs": "{count, plural, one {# job} other {# jobs}}",
+      "packedOf": "{packed} of {ordered} packed",
+      "cancelled": "Cancelled"
+    },
     "pack": {
       "title": "Pack",
       "loading": "Loading…",
       "chooseJob": "Choose a job",
       "otherJob": "Another job",
       "nothingToPack": "Nothing to pack",
+      "packed": "All packed, still here",
       "gone": "This job is not here any more",
       "closed": "This job is closed",
       "mayNotPack": "You may not pack here",
       "pieces": "Pieces on the pallet",
       "building": "Building you pack in",
       "chooseBuilding": "Choose the building",
+      "enterPieces": "Enter how many pieces are on the pallet",
+      "jobChanged": "This job just changed. Look at the number, then tap Full again.",
+      "lotNeeded": "This product needs a lot number, and that is not possible here. Tell the office.",
       "changeBuilding": "Packing in {building}, change it",
       "packedOf": "{packed} of {ordered} packed",
       "allPacked": "All packed, {packed} of {ordered}",
       "last": "Show {pallet} again",
+      "lastPallet": "Last pallet, {no, number}",
+      "oneMore": "Pack one more",
       "full": "Full",
       "back": "Back",
       "less": {
@@ -39,13 +54,17 @@
         "ask": "{customer} ordered {ordered, number}.",
         "keep": "Keep {more, number} here, without a day",
         "send": "Send all {pieces, number}"
-      }
+      },
+      "atOnce": "Print at once: on",
+      "notAtOnce": "Print at once: off"
     },
     "sticker": {
       "gone": "This pallet is not here any more",
       "numbers": "Pallet number",
       "write": "Write this number on the film",
       "throwAway": "Undone. Throw the sticker away. This number is not used again.",
+      "throwBoth": "Undone. Throw both stickers away. These numbers are not used again.",
+      "undoBoth": "Undo both",
       "no": "Pallet {no, number}",
       "spare": "No job, stays here",
       "notFull": "Not full",
@@ -60,35 +79,33 @@
       "print": "Print the sticker",
       "again": "Print again",
       "sent": "Sent to the printer",
-      "stick": "Stick it outside the film",
-      "stickDot": "Stick it outside the film, then this dot",
-      "atOnce": "Print at once after Full"
+      "stickDot": "Stick this dot on the sticker",
+      "printerEmpty": "Printer empty?"
     },
     "find": {
       "open": "Print a sticker again",
       "title": "Print again",
-      "number": "Pallet number, or a part",
+      "number": "Last 3 digits of the number, or more",
       "list": "Pallets found",
       "none": "No pallet with this number",
-      "sent": "Sent to the printer"
+      "hint": "Type at least the last 3 digits",
+      "looking": "Looking…"
+    },
+    "said": {
+      "sending": "Sending to the printer…",
+      "sent": "Sent to the printer",
+      "failed": "Could not print, try again"
     }
   },
   "PalletsOffice": {
     "title": "Pallet jobs",
     "loading": "Loading jobs…",
     "add": "Add a job",
-    "days": "Delivery day",
-    "all": "All",
-    "late": "Late",
-    "lateSince": "Late, {day}",
-    "jobs": "{count, plural, one {# job} other {# jobs}}",
-    "packedOf": "{packed} of {ordered} packed",
     "none": "No open jobs",
     "cut": "Only the first {count, number} open jobs are shown",
     "gone": "This job is not here any more",
     "closed": "Closed jobs",
     "noneClosed": "No closed jobs yet",
-    "cancelled": "Cancelled",
     "more": "Show more",
     "close": "Close",
     "undo": "Undo",
@@ -145,8 +162,7 @@
       "left": "Left",
       "undone": "Undone",
       "removed": "Taken out",
-      "print": "Print the sticker of {pallet}",
-      "sent": "{pallet}: sent to the printer"
+      "print": "Print the sticker of {pallet}"
     }
   }
 }

@@ -10,7 +10,7 @@ import { packingRefs, type JobPallet } from "@/lib/convex/stockApi";
 import { mapPalletPath } from "@/lib/storageMapPaths";
 import { cn } from "@/lib/utils";
 import { Block } from "./JobBlocks";
-import { useStickerPrint } from "./useStickerPrint";
+import { StickerSaid, useStickerPrint } from "./useStickerPrint";
 
 const FIRST = 20;
 
@@ -27,9 +27,7 @@ export function JobPallets({
   const whereIs = useWhere();
   const pallets = usePaged(packingRefs.bay, { warehouseId, jobId }, FIRST);
   const { asked, sheet, print } = useStickerPrint(warehouseId);
-  const sent = pallets.items.find(
-    ({ id }) => asked?.state === "sent" && asked.palletId === id,
-  );
+  const printed = pallets.items.find(({ id }) => asked?.palletId === id);
   return (
     <>
       <RowList
@@ -92,9 +90,7 @@ export function JobPallets({
           );
         })}
       </RowList>
-      <p role="status" className="text-xs text-muted empty:hidden">
-        {sent ? t("pallets.sent", { pallet: sent.code }) : null}
-      </p>
+      <StickerSaid asked={printed ? asked : null} code={printed?.code} />
       {sheet}
       {pallets.more ? (
         <Button

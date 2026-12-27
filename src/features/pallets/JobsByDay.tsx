@@ -18,7 +18,7 @@ export function JobsByDay({
   readonly days: readonly JobDay<PackJob>[];
   readonly children: (job: PackJob) => ReactNode;
 }) {
-  const t = useTranslations("PalletsOffice");
+  const t = useTranslations("PalletsFloor.jobs");
   const id = useId();
   const { short } = useDayWords();
   const [chosen, setChosen] = useState(ALL);
@@ -57,21 +57,29 @@ export function JobsByDay({
         ]}
       />
       <div {...tabPanelProps(id, value, { shared: true })}>
-        {days
-          .filter((day) => value === ALL || tabOf(day) === value)
-          .map((day) => (
-            <section
-              key={day.day}
-              aria-labelledby={`${id}-${day.day}`}
-              className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 border-t border-border first:border-t-0 sm:grid-cols-[3.5rem_minmax(0,1fr)]"
-            >
-              <DayHead id={`${id}-${day.day}`} day={day} />
-              <RowList flush>{day.jobs.map(children)}</RowList>
-            </section>
-          ))}
+        <JobDays
+          days={days.filter((day) => value === ALL || tabOf(day) === value)}
+        >
+          {children}
+        </JobDays>
       </div>
     </>
   );
+}
+
+/** The same without tabs. */
+export function JobDays({ days, children }: Parameters<typeof JobsByDay>[0]) {
+  const id = useId();
+  return days.map((day) => (
+    <section
+      key={day.day}
+      aria-labelledby={`${id}-${day.day}`}
+      className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 border-t border-border first:border-t-0 sm:grid-cols-[3.5rem_minmax(0,1fr)]"
+    >
+      <DayHead id={`${id}-${day.day}`} day={day} />
+      <RowList flush>{day.jobs.map(children)}</RowList>
+    </section>
+  ));
 }
 
 function DayHead({
@@ -81,7 +89,7 @@ function DayHead({
   readonly id: string;
   readonly day: JobDay<PackJob>;
 }) {
-  const t = useTranslations("PalletsOffice");
+  const t = useTranslations("PalletsFloor.jobs");
   const words = useDayWords();
   return (
     <h2

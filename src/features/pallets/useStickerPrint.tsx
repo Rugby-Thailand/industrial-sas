@@ -1,6 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { lazy, Suspense, useState, type ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
 
 // The sticker and its code come with the first one that is printed, not with
 // the pages that only offer it.
@@ -44,4 +47,34 @@ export function useStickerPrint(warehouseId: string) {
         turn: (last?.turn ?? 0) + 1,
       })),
   };
+}
+
+/** Waiting, sent or not possible, for the sticker that was asked for. */
+export function StickerSaid({
+  asked,
+  code,
+  className,
+}: {
+  readonly asked: StickerAsked | null;
+  /** Said with it where the row is not the one tapped. */
+  readonly code?: string | undefined;
+  readonly className?: string;
+}) {
+  const t = useTranslations("PalletsFloor.said");
+  return (
+    <p
+      role="status"
+      className={cn(
+        "text-xs empty:hidden",
+        asked?.state === "failed"
+          ? "text-danger"
+          : asked?.state === "sent"
+            ? "text-success"
+            : "text-muted",
+        className,
+      )}
+    >
+      {asked ? [code, t(asked.state)].filter(Boolean).join(": ") : null}
+    </p>
+  );
 }

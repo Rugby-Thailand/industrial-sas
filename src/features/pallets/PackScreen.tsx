@@ -32,7 +32,7 @@ export function PackScreen() {
 
 function Pack({ warehouseId }: { readonly warehouseId: string }) {
   const [jobId, setJobId] = useJobInAddress();
-  const [choice, remember] = usePackChoice(warehouseId);
+  const [choice, remember, forget] = usePackChoice(warehouseId);
   // The job this device packed last is chosen again, only when the page opens.
   const opening = useRef(true);
   useLayoutEffect(() => {
@@ -62,6 +62,7 @@ function Pack({ warehouseId }: { readonly warehouseId: string }) {
       jobId={jobId}
       buildingId={choice.buildingId}
       remember={remember}
+      forget={forget}
       onOtherJob={() => setJobId(null, true)}
       onFind={find}
     />

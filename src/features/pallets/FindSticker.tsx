@@ -3,26 +3,27 @@
 import { Printer } from "lucide-react";
 import { useTranslations, useFormatter } from "next-intl";
 import { useState } from "react";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/input";
 import { ListRow, RowList } from "@/components/ui/ListRow";
-import { valueOf } from "@/features/storageKit";
 import { useQuery } from "@/lib/convex/react";
 import { packingRefs } from "@/lib/convex/stockApi";
+import { palletDigits } from "../../../convex/model/stock/palletDigits";
 import { PackHeader } from "./PackHeader";
-import { useStickerPrint } from "./useStickerPrint";
+import { StickerSaid, useStickerPrint } from "./useStickerPrint";
 
 /** A sticker is torn off: type a part of the number, tap the pallet. */
 export function FindSticker({ warehouseId }: { readonly warehouseId: string }) {
   const t = useTranslations("PalletsFloor.find");
   const format = useFormatter();
   const [text, setText] = useState("");
-  const answer = valueOf(
-    useQuery(
-      packingRefs.find,
-      /\d/.test(text) ? { warehouseId, text } : "skip",
-    ),
+  const asks = palletDigits(text) !== "";
+  const answer = useQuery(
+    packingRefs.find,
+    asks ? { warehouseId, text } : "skip",
   );
+  const found = answer?.ok ? answer.value.items : undefined;
   const { asked, sheet, print } = useStickerPrint(warehouseId);
   return (
     <>
@@ -36,11 +37,19 @@ export function FindSticker({ warehouseId }: { readonly warehouseId: string }) {
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
-      {answer && !answer.items.length ? (
+      {!asks ? (
+        <p className="py-3 text-center text-sm text-muted">{t("hint")}</p>
+      ) : answer && !answer.ok ? (
+        <LedgerPanelStatus
+          state={{ kind: "DENIED", requestId: answer.requestId }}
+        />
+      ) : !found ? (
+        <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("looking")} />
+      ) : !found.length ? (
         <EmptyState title={t("none")} />
       ) : (
         <RowList flush aria-label={t("list")} className="mt-2">
-          {answer?.items.map((pallet) => (
+          {found.map((pallet) => (
             <ListRow
               key={pallet.id}
               arrow={false}
@@ -56,8 +65,8 @@ export function FindSticker({ warehouseId }: { readonly warehouseId: string }) {
                 .join(" · ")}
               value={format.number(pallet.pieces)}
               status={
-                asked?.palletId === pallet.id && asked.state === "sent" ? (
-                  <span className="text-xs text-success">{t("sent")}</span>
+                asked?.palletId === pallet.id ? (
+                  <StickerSaid asked={asked} />
                 ) : null
               }
             />

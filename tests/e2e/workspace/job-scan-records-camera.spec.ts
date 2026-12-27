@@ -240,7 +240,7 @@ test("single-record set and change location Photo AI use the real shutter and gu
   expect(await writeCalls(page)).toEqual([]);
 
   // Change location on a mapped record.
-  await page.getByRole("button", { name: "Location set", exact: true }).click();
+  await page.getByRole("radio", { name: "Location set", exact: true }).click();
   await expect(page.getByText("FO002")).toBeVisible();
   await page
     .getByRole("button", { name: "Change location for FO002", exact: true })
