@@ -38,6 +38,7 @@ import {
 } from "../../../convex/model/stock/packJobs";
 import { roundPieces } from "../../../convex/model/stock/shipping";
 import { AllPacked, JobProgress } from "./AllPacked";
+import { BayChooser } from "./BayChooser";
 import { CustomerSign } from "./CustomerSign";
 import { NextButton, NextQuestion } from "./NextSign";
 import { PackHeader } from "./PackHeader";
@@ -49,6 +50,7 @@ import { AnotherJob, JobsOnIt, TotalOnIt, WhichJob } from "./SharedPallet";
 import { StickerScreen } from "./StickerScreen";
 import { useDayWords } from "./useDayWords";
 import { useOtherJobs } from "./useOtherJobs";
+import { useBayChoice } from "./useStationPrint";
 import { WhereYouPack } from "./WhereYouPack";
 
 /** Enough to find the last pallet that was not undone. */
@@ -82,6 +84,8 @@ export function PackingBay({ warehouseId, jobId, ...rest }: PackingBayProps) {
   const buildings = valueOf(
     useQuery(stockBoardRefs.buildings, { warehouseId }),
   );
+  // Known before the first Full, which may send a sticker to a bay's station.
+  const { loaded } = useBayChoice(warehouseId);
   const page = answer?.ok ? answer.value : undefined;
   const goesOn =
     page === undefined
@@ -104,7 +108,12 @@ export function PackingBay({ warehouseId, jobId, ...rest }: PackingBayProps) {
         />
       </>
     );
-  if (page === undefined || buildings === undefined || today === undefined)
+  if (
+    page === undefined ||
+    buildings === undefined ||
+    today === undefined ||
+    !loaded
+  )
     return (
       <>
         <PackHeader title={t("title")} />
@@ -185,6 +194,7 @@ function Packing({
   const mayPack = useCan("stock", "handleGoods");
   const mayFinish = useCan("stock", "planWork");
   const full = useStockCommand(packingRefs.full);
+  const at = useBayChoice(warehouseId);
   // Held here: the job closes before the answer is back.
   const undo = useStockCommand(packJobRefs.takeBack);
   const [takenBack, setTakenBack] = useState(false);
@@ -263,6 +273,8 @@ function Packing({
         warehouseId,
         jobId: job.id,
         buildingId: building.id,
+        ...(at.bay ? { bay: at.bay.id } : {}),
+        ...(at.station ? { printAt: at.station.id } : {}),
         ...(signs.length && !must ? { next: nextSign } : {}),
         ...amounts,
         ...(shares
@@ -467,6 +479,15 @@ function Packing({
               setNote(null);
               remember({ buildingId: next });
             }}
+          />
+        ) : null}
+        {mayPack ? (
+          <BayChooser
+            bays={at.bays}
+            choice={at.choice}
+            station={at.station}
+            disabled={fixed}
+            onChoose={at.choose}
           />
         ) : null}
         {!mayPack ? null : shares ? (

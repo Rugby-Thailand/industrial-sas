@@ -81,9 +81,9 @@ export const palletStorePath = (
   if (target.spot) query.set("spot", target.spot);
   if (target.buildingId) query.set("building", target.buildingId);
   const text = query.toString();
-  return `${ROUTES.storageMap}/store${text ? `?${text}` : ""}`;
+  return `${ROUTES.palletStore}${text ? `?${text}` : ""}`;
 };
 
 /** At a machine: says what comes next for this pallet. */
 export const palletMachinePath = (palletId: string) =>
-  `${ROUTES.storageMap}/machine?${new URLSearchParams({ pallet: palletId })}`;
+  `${ROUTES.palletMachine}?${new URLSearchParams({ pallet: palletId })}`;

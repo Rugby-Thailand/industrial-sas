@@ -187,6 +187,8 @@ export const packedPalletFields = {
    * A job stays in it with 0. Missing: all of it is of its one job.
    */
   jobs: v.optional(jobPieces),
+  /** The packing bay it was packed at, one of `stockSettings.bays`. */
+  bay: v.optional(v.string()),
   /**
    * When the pieces of a job were packed, where that was not when this pallet
    * was: they came from another one. Of several times it is the first.

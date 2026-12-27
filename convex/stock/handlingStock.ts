@@ -190,6 +190,8 @@ export async function insertPallets(
     readonly jobs?: Part[] | undefined;
     /** The machine they still go to. */
     readonly next?: NextSign | undefined;
+    /** The packing bay they were packed at. */
+    readonly bay?: string | undefined;
   },
 ) {
   const { warehouseId, buildingId, productId, quantities, lot, size } = goods;
@@ -223,6 +225,7 @@ export async function insertPallets(
           : {}),
         ...(goods.jobs && i === 0 ? { jobs: goods.jobs } : {}),
         ...(goods.next ? { next: goods.next } : {}),
+        ...(goods.bay ? { bay: goods.bay } : {}),
         ...palletStatusPatch(unplacedStatus(size ?? {}), now),
         ...created(ctx),
       })) as Id<"finishedGoodsPallets">,

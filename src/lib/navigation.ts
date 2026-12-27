@@ -89,9 +89,13 @@ export const ROUTES = Object.freeze({
   palletSettings: "/storage-map/settings",
   palletStepSettings: "/storage-map/settings/steps",
   palletEvening: "/storage-map/evening",
+  palletStore: "/storage-map/store",
+  palletMachine: "/storage-map/machine",
   palletSheets: "/storage-map/sheets",
   palletTruckSettings: "/storage-map/settings/trucks",
   palletSignSettings: "/storage-map/settings/signs",
+  palletStickerSettings: "/storage-map/settings/sticker",
+  palletPrintStation: "/storage-map/print",
   storageLocations: "/master-data/storage-layouts/locations",
   customers: "/master-data/customers",
   customerReview: "/master-data/customers/review",
@@ -260,8 +264,14 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     module: "planner",
     href: ROUTES.palletFloor,
     labelKey: "palletFloor",
-    // Packing and loading are its rows, so it is the current place there.
-    covers: [ROUTES.palletPacking, ROUTES.palletLoading],
+    // Its rows and what follows from them, so it is the current place there.
+    covers: [
+      ROUTES.palletPacking,
+      ROUTES.palletStore,
+      ROUTES.palletLoading,
+      ROUTES.palletMachine,
+      ROUTES.palletEvening,
+    ],
     aliases: [
       "พาเลท",
       "หน้างาน",

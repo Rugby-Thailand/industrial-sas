@@ -131,6 +131,20 @@ export const packingRefs = {
   change: typedClientRef(api.stock.packing.change),
   machineDone: typedClientRef(api.stock.packing.machineDone),
 };
+/** Printing at a packing bay's station, and what stands on the sticker. */
+export const printRefs = {
+  settings: typedClientRef(api.stock.prints.settings),
+  saveSettings: typedClientRef(api.stock.prints.saveSettings),
+  watch: typedClientRef(api.stock.prints.watch),
+  waiting: typedClientRef(api.stock.prints.waiting),
+  ask: typedClientRef(api.stock.prints.ask),
+  cancel: typedClientRef(api.stock.prints.cancel),
+  claim: typedClientRef(api.stock.prints.claim),
+  done: typedClientRef(api.stock.prints.done),
+};
+export type PrintSettings = NonNullable<RefValue<typeof printRefs.settings>>;
+export type PrintWatch = NonNullable<RefValue<typeof printRefs.watch>>;
+export type PrintList = NonNullable<RefValue<typeof printRefs.waiting>>;
 export type PackBay = NonNullable<RefValue<typeof packingRefs.bay>>;
 export type JobPallet = PackBay["items"][number];
 export type StickerPage = NonNullable<RefValue<typeof packingRefs.stickers>>;
@@ -142,9 +156,11 @@ export type FoundPallet = NonNullable<
 /** Storing with a phone: what comes next for a pallet, and a spot for it. */
 export const storingRefs = {
   spotFor: typedClientRef(api.stock.storing.spotFor),
+  suggest: typedClientRef(api.stock.storing.suggest),
 };
 export type StorePage = NonNullable<RefValue<typeof storingRefs.spotFor>>;
 export type StorePallet = NonNullable<StorePage["pallet"]>;
+export type StoreSuggestion = NonNullable<RefValue<typeof storingRefs.suggest>>;
 
 /** Trucks that are filled without a plan. */
 export const loadRefs = {

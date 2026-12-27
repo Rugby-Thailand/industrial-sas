@@ -153,6 +153,16 @@ const signs = v.object({
   mix: v.optional(v.boolean()),
 });
 
+const sticker = v.object({
+  customer: v.optional(v.boolean()),
+  barcode: v.optional(v.boolean()),
+  madeOn: v.optional(v.boolean()),
+  copies: v.optional(v.union(v.literal(1), v.literal(2))),
+  colour: v.optional(
+    v.union(v.literal("hand"), v.literal("printer"), v.literal("none")),
+  ),
+});
+
 export const stockTables = {
   /** Last number given out, one row per warehouse and kind of document. */
   stockCounters: defineTable(
@@ -182,6 +192,10 @@ export const stockTables = {
       flow: v.optional(flow),
       /** The machine signs a business has, see `model/stock/nextSigns.ts`. */
       signs: v.optional(signs),
+      /** The packing bays by name, see `model/stock/prints.ts`. */
+      bays: v.optional(v.array(v.object({ id: v.string(), name: v.string() }))),
+      /** What was chosen for the sticker; a missing switch keeps its default. */
+      sticker: v.optional(sticker),
       /** What was chosen about trucks, see `model/stock/trucks.ts`. */
       trucks: v.optional(
         v.object({
@@ -343,6 +357,31 @@ export const stockTables = {
       madeIds: v.array(v.id("stockShipments")),
     }),
   ).index("by_orgId_buildingId_day", byOrg("buildingId", "day")),
+
+  /**
+   * A sticker that waits to be printed by the station of a bay. Deleted a day
+   * later by `operations/temporaryRetention`.
+   */
+  stockPrints: defineTable(
+    tenantFields({
+      ...warehouse,
+      /** The bay whose station prints it. */
+      bay: v.string(),
+      palletIds: v.array(v.id("finishedGoodsPallets")),
+      /** The first of them, to find what became of a pallet's sticker. */
+      palletId: v.id("finishedGoodsPallets"),
+      askedByUserId: v.id("users"),
+      createdAt: v.number(),
+      expiresAt: v.number(),
+      done: v.boolean(),
+      doneAt: v.optional(v.number()),
+      /** Since when the one open page that prints it has had it. */
+      claimedAt: v.optional(v.number()),
+    }),
+  )
+    .index("by_orgId_warehouseId_bay_done", byOrg("warehouseId", "bay", "done"))
+    .index("by_orgId_warehouseId_palletId", byOrg("warehouseId", "palletId"))
+    .index("by_orgId_expiresAt", byOrg("expiresAt")),
 
   /** What really left, once per loading. */
   stockDispatches: defineTable(

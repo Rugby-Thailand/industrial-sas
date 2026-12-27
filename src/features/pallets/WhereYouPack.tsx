@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { SelectControl } from "@/components/ui/SelectControl";
 import type { StockBuilding } from "@/lib/convex/stockApi";
 
-/** The building somebody packs or loads in. It is asked once on a device. */
+type Named = Pick<StockBuilding, "id" | "name">;
+
+/** The building somebody works in. It is asked once on a device. */
 export function WhereYouPack({
   use = "pack",
   buildings,
@@ -16,9 +18,9 @@ export function WhereYouPack({
   disabled = false,
   onChoose,
 }: {
-  readonly use?: "pack" | "load";
-  readonly buildings: readonly StockBuilding[];
-  readonly building: StockBuilding | undefined;
+  readonly use?: "pack" | "load" | "store";
+  readonly buildings: readonly Named[];
+  readonly building: Named | undefined;
   /** Somebody went on without one. */
   readonly missing?: boolean;
   readonly disabled?: boolean;

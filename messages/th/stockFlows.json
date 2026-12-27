@@ -148,7 +148,12 @@
       "NOT_ASKED_YET": "ตอนนี้ไม่ได้ถามข้อนี้",
       "QUESTION_CHANGED": "มีบางอย่างเปลี่ยน ดูอีกครั้งแล้วติ๊กใหม่",
       "TOO_MANY_AT_ONCE": "ครั้งละไม่เกิน {most, number} พาเลท ติ๊กให้น้อยลงก่อน แล้วค่อยทำที่เหลือ",
-      "PALLET_NOT_FINISHED": "{pallet} ยังไม่เสร็จ ยังต้อง{next, select, PRINT {ไปพิมพ์} CUT {ไปไดคัท} MIX {ไปเครื่องกระดาษผสมโฟม} other {ไปเครื่อง}}"
+      "PALLET_NOT_FINISHED": "{pallet} ยังไม่เสร็จ ยังต้อง{next, select, PRINT {ไปพิมพ์} CUT {ไปไดคัท} MIX {ไปเครื่องกระดาษผสมโฟม} other {ไปเครื่อง}}",
+      "BAY_NAME_NEEDED": "ใส่ชื่อจุดแพ็ก",
+      "BAY_NAME_LONG": "ชื่อยาวเกิน {most, number} ตัวอักษร",
+      "BAY_NAME_TAKEN": "มีจุดแพ็กชื่อ {name} แล้ว",
+      "TOO_MANY_BAYS": "มีจุดแพ็กได้ไม่เกิน {most, number} จุด",
+      "BAY_NOT_FOUND": "ไม่พบจุดแพ็กนี้แล้ว"
     }
   }
 }

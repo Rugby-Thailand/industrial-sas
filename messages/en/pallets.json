@@ -85,7 +85,9 @@
       "again": "Print again",
       "sent": "Sent to the printer",
       "stickDot": "Stick this dot on the sticker",
-      "printerEmpty": "Printer empty?"
+      "printerEmpty": "Printer empty?",
+      "copies": "{copies, number} stickers print",
+      "printAt": "Print at {bay}"
     },
     "find": {
       "open": "Print a sticker again",
@@ -184,7 +186,8 @@
         "other": "on the other truck",
         "planned": "on a planned shipment",
         "hold": "on hold",
-        "machine": "not finished"
+        "machine": "not finished",
+        "unstored": "not in a spot yet"
       },
       "scanned": "scanned",
       "more": "There are more. Scan the ones you do not see.",
@@ -241,7 +244,8 @@
         },
         "finished": "It is finished"
       },
-      "machine": "Not finished"
+      "machine": "Not finished",
+      "unstored": "Not in a spot yet"
     },
     "trucks": {
       "filling": "Being loaded",
@@ -377,7 +381,16 @@
       "full": "No free spot in {building} takes this pallet",
       "map": "Open the map",
       "mayNot": "You may not store pallets",
-      "noBuilding": "There is no building yet"
+      "noBuilding": "There is no building yet",
+      "fullNow": "{spot} is full now.",
+      "noOther": "No other spot is free.",
+      "search": "No free spot found. Scan the one you want.",
+      "mustCount": "Somebody who packs has to count it first",
+      "waitsIn": "{count, plural, one {# waits} other {# wait}} in {building}",
+      "again": "Try again",
+      "building": "Building you store in",
+      "chooseBuilding": "Choose the building",
+      "changeBuilding": "{building}, change the building"
     },
     "shared": {
       "recounted": "Somebody else counted it: {pieces, number} now",
@@ -455,6 +468,43 @@
       "finish": "Done",
       "back": "Back",
       "loading": "Loading…"
+    },
+    "bay": {
+      "choose": "Choose a bay",
+      "none": "not chosen",
+      "here": "This device",
+      "at": "This device is at",
+      "printAt": "Stickers print at",
+      "change": "At {bay}, prints at {printer}. Change",
+      "done": "Done",
+      "sendTo": "Print at {bay}",
+      "printHere": "Print on this device",
+      "waiting": "Waiting to print at {bay}",
+      "printing": "Printing at {bay}",
+      "sent": "Sent to the printer at {bay}",
+      "waits": "The sticker stays waiting. It prints by itself if the station opens within a day.",
+      "failed": "Not sent. Try again.",
+      "untaken": "{bay} has not taken it yet. Is its print station open?",
+      "twice": "The station may print it too. If two come out, throw one away."
+    },
+    "station": {
+      "title": "Print station",
+      "titleAt": "Print station, {bay}",
+      "loading": "Loading…",
+      "noBays": "No packing bays are named yet. Name them under Settings > Sticker.",
+      "mayNot": "You may not print this warehouse's stickers",
+      "bay": "Bay",
+      "choose": "Choose a bay",
+      "ready": "Ready to print",
+      "printing": "Printing {pallets}",
+      "keepOpen": "Keep this page open and in sight: do not minimise or cover it",
+      "silent": "To print without being asked: start Chrome with --kiosk-printing",
+      "offline": "No answer from the server. Check the internet.",
+      "again": "{pallets} may be printed a second time. If two come out, throw one away.",
+      "waiting": "Waiting",
+      "printed": "Printed",
+      "printAgain": "Print {pallets} again",
+      "unread": "A sticker could not be read. It stays in the list and is tried again."
     },
     "sheets": {
       "title": "Sheets of {number}",
@@ -554,9 +604,6 @@
     "openAgain": "{number} is open again.",
     "added": "{number} is added.",
     "changed": "{number} is changed.",
-    "changeAll": "{jobs, plural, =2 {Change both} other {Change all #}}",
-    "changedAll": "{numbers} have the new customer.",
-    "sharesNow": "Pallets are shared with {others} now. Change the customer in the job.",
     "changeTitle": "Change the job",
     "save": "Save",
     "number": "Job number",
@@ -670,15 +717,15 @@
         "title": "What you give up",
         "speed": "Speed. It is the slowest way.",
         "store": "The map does not know where pallets stand",
-        "scanOff": "Nobody scans, so a wrong pallet can leave unnoticed",
-        "scanSkip": "Whoever does not scan can load a wrong pallet",
         "label": "A wrong spot shows only when somebody looks",
-        "labelSkip": "Whoever does not scan can choose a wrong spot unnoticed",
-        "countOff": "The count is not checked when a pallet is stored",
-        "countSkip": "Nobody has to check the count",
         "next": "Unfinished goods can end up on a truck",
         "arrive": "The app does not know what arrived",
-        "plan": "Nobody sees beforehand if it all fits"
+        "plan": "Nobody sees beforehand if it all fits",
+        "scanOff": "Nobody scans, so a wrong pallet can leave unnoticed",
+        "scanSkip": "Whoever does not scan can load a wrong pallet",
+        "labelSkip": "Whoever does not scan can choose a wrong spot unnoticed",
+        "countOff": "The count is not checked when a pallet is stored",
+        "countSkip": "Nobody has to check the count"
       }
     },
     "trucks": {
@@ -704,6 +751,48 @@
       "stepOff": "The sign for the next machine is off under Steps.",
       "why": "Switch off a machine you do not have. Its pallets count as ready."
     },
+    "sticker": {
+      "title": "Sticker and bays",
+      "loading": "Loading…",
+      "readOnly": "You can only look. Changing needs the right to change places.",
+      "preview": "Example of the sticker, {copies, number} printed",
+      "colour": "Colour of the customer",
+      "colours": {
+        "hand": "Dot by hand",
+        "printer": "Printed",
+        "none": "Number"
+      },
+      "customer": "Customer name",
+      "barcode": "Product barcode",
+      "madeOn": "Made on",
+      "copies": "Stickers for a pallet",
+      "bays": "Packing bays",
+      "noBays": "None yet. Each device prints its own stickers.",
+      "noBaysShort": "No bays",
+      "newBay": "Name of a new bay",
+      "add": "Add the bay",
+      "nameOf": "Name of {bay}",
+      "save": "Save",
+      "back": "Back",
+      "station": "Open the print station of {bay}",
+      "rename": "Rename {bay}",
+      "remove": "Remove {bay}",
+      "removeTitle": "Remove {bay}?",
+      "removeWhy": "Its print station closes, and stickers that wait for it will not print.",
+      "removeConfirm": "Remove",
+      "silent": {
+        "title": "Print without being asked",
+        "paper": "Set the paper to 100 × 150 mm in the printer's driver",
+        "default": "Make the sticker printer the computer's default printer",
+        "close": "Close every Chrome window",
+        "start": "Start Chrome with --kiosk-printing (Windows: right-click the shortcut > Properties, add it at the end of Target), then open the print station",
+        "try": "Tap Full once: paper must come out without a window that asks",
+        "without": "Without this, Chrome opens its print window each time."
+      }
+    },
+    "changeAll": "{jobs, plural, =2 {Change both} other {Change all #}}",
+    "changedAll": "{numbers} have the new customer.",
+    "sharesNow": "Pallets are shared with {others} now. Change the customer in the job.",
     "openSheets": "Open the sheets"
   }
 }

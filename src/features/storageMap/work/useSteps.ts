@@ -2,7 +2,7 @@
 
 import type { FunctionReference } from "convex/server";
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   deliveryRefs,
   moveRefs,
@@ -11,9 +11,10 @@ import {
 } from "@/lib/convex/stockApi";
 import { useStockTexts } from "@/features/storageKit";
 import { CANCELLED_BLOCK } from "../../../../convex/model/stock/reasons";
-import { useDesk } from "../desk/DeskContext";
+import { type DeskMessage, useDesk } from "../desk/DeskContext";
 import { MOST_AT_ONCE } from "../parts/inParts";
 import { useGo } from "../parts/useGo";
+import { useCountFirst } from "../parts/useCountFirst";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 
@@ -45,7 +46,19 @@ export function useSteps() {
   const putBack = useStep(moveRefs.putBack);
   const cancel = useStep(moveRefs.cancel);
   const arrive = useStep(moveRefs.arrive);
-  const confirm = useStep(palletRefs.confirm);
+  const count = useCountFirst();
+  const counting = useTranslations("StockPlacing.countFirst");
+  const confirm = useStep(palletRefs.confirm, (code) => {
+    const found = [...board.stock.pallets.values()].find(
+      ({ pallet }) => pallet.code === code,
+    );
+    return (
+      found && {
+        label: counting("count", { pallet: found.pallet.code }),
+        run: () => count.open(found.pallet.id, found.at.place.id),
+      }
+    );
+  });
   const release = useStep(palletRefs.release);
   const hold = useStep(palletRefs.hold);
   const places = useStep(placeSettingsRefs.save);
@@ -139,9 +152,17 @@ export function useSteps() {
     },
     /** Reserved pallets stand on their spot. */
     confirm(pallets: readonly StepPallet[]) {
-      if (scans(pallets)) return;
-      const now = some(pallets);
-      confirm.act({ ...at, palletIds: idsOf(now) }, said("placed", now));
+      const go = () => {
+        if (scans(pallets)) return;
+        const now = some(pallets);
+        confirm.act({ ...at, palletIds: idsOf(now) }, said("placed", now));
+      };
+      const [one, ...others] = pallets;
+      if (!count.must || !one || others.length) return go();
+      void count.needed(one.id).then((needed) => {
+        if (needed) count.open(one.id, one.toId);
+        else go();
+      });
     },
     release(pallets: readonly StepPallet[]) {
       const now = some(pallets);
@@ -178,15 +199,26 @@ export type Steps = ReturnType<typeof useSteps>;
 
 function useStep<Mutation extends FunctionReference<"mutation">>(
   mutation: Mutation,
+  /** A way on from a refusal that names a pallet to count. */
+  countFirst?: (pallet: string) => DeskMessage["action"],
 ) {
   const { tell } = useDesk();
   const task = useStockTask(mutation);
   const { clear } = task;
   const refused = task.failure?.message;
+  const uncounted =
+    task.failure?.code === "COUNT_FIRST"
+      ? String(task.failure.values?.pallet)
+      : undefined;
+  const way = useRef(countFirst);
+  useEffect(() => {
+    way.current = countFirst;
+  });
   useEffect(() => {
     if (refused === undefined) return;
-    tell({ text: refused });
+    const action = uncounted ? way.current?.(uncounted) : undefined;
+    tell({ text: refused, ...(action ? { action } : {}) });
     clear();
-  }, [refused, tell, clear]);
+  }, [refused, uncounted, tell, clear]);
   return task;
 }

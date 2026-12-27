@@ -28,6 +28,7 @@ import { rowOf } from "./shared";
 import { bookingOf } from "./shipmentsBooking";
 import { mayHaveJob, ownerReader, sharesOf } from "./palletJobs";
 import { mayRead, peopleReader } from "./people";
+import { isUncounted } from "./storingRules";
 
 type Placement = Doc<"finishedGoodsPlacements">;
 const LATEST = 5;
@@ -129,6 +130,8 @@ export async function palletPage(
   return {
     pallet: palletRowOf(pallet, move),
     state,
+    /** Packed here and never stored: somebody may have to count it first. */
+    ...(isUncounted(pallet) ? { uncounted: true } : {}),
     ...(buildingId ? { buildingId } : {}),
     product: product && boardProduct(product, more),
     added: { at: pallet.arrivedAt ?? pallet.createdAt, by },

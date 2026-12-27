@@ -398,6 +398,10 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     warehouseId: w.warehouses.alphaA,
     palletId: w.palletId,
   })),
+  example("stock/storing:suggest", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    palletId: w.palletId,
+  })),
   example("stock/jobs:sheetMatch", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     number: "FO-1",
@@ -435,6 +439,16 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("stock/floor:seen", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     code: "001",
+  })),
+  example("stock/prints:settings", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+  })),
+  example("stock/prints:watch", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+  })),
+  example("stock/prints:waiting", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    bay: "bay-1",
   })),
   example("stock/packing:find", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,

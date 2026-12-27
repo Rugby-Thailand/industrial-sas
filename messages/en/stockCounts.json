@@ -10,7 +10,11 @@
       "settings": "{changed, plural, one {# setting} other {# settings}} changed",
       "steps": "{changed, plural, one {# step} other {# steps}} changed",
       "imported": "{pallets, plural, one {# pallet} other {# pallets}} added from a file",
-      "importedMore": "{pallets, plural, one {# more pallet} other {# more pallets}} added from the same file"
+      "importedMore": "{pallets, plural, one {# more pallet} other {# more pallets}} added from the same file",
+      "bayAdded": "Packing bay added: {name}",
+      "bayRemoved": "Packing bay removed: {name}",
+      "bayRenamed": "Packing bay renamed: {name} to {to}",
+      "sticker": "Sticker: {what, select, customerOn {customer name shown} customerOff {customer name left off} barcodeOn {barcode shown} barcodeOff {barcode left off} madeOnOn {made-on day shown} madeOnOff {made-on day left off} copies1 {1 for each pallet} copies2 {2 for each pallet} colourHand {colour put on by hand} colourPrinter {colour printed} colourNone {colour as a number only} other {changed}}"
     },
     "errors": {
       "UNKNOWN": "This could not be saved. Try again.",
