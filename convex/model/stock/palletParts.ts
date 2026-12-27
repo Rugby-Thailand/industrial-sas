@@ -11,7 +11,7 @@ export interface JobPart<J extends string = string> {
   readonly pieces: number;
 }
 
-/** So many jobs share one pallet at most, also when one has nothing on it. */
+/** So many jobs share one pallet at most. One with nothing on it does not. */
 export const MAX_JOBS = 4;
 
 /** What a pallet says about its goods. */

@@ -46,7 +46,7 @@ export interface StockRefusal {
     readonly values?: RefusalValues;
   };
 }
-/** Refuse a command. Only before its first write: a refusal keeps writes. */
+/** Refuse a command. After a write, `recordedChange` rolls it all back. */
 export const refused = (
   code: string,
   values?: RefusalValues,
@@ -56,9 +56,14 @@ export const refused = (
   error: { code, ...(field ? { field } : {}), ...(values ? { values } : {}) },
 });
 /** Refuse after a write: everything the command did is rolled back. */
-export function rollBack(code: string, values?: RefusalValues): never {
+export function rollBack(
+  code: string,
+  values?: RefusalValues,
+  field?: string,
+): never {
   throw new SafeTenantFunctionFailure({
     code,
+    ...(field ? { field } : {}),
     ...(values ? { values: { ...values } } : {}),
   });
 }

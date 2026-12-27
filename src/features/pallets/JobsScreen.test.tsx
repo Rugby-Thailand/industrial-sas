@@ -10,7 +10,7 @@ import {
 import { makeFunctionReference } from "convex/server";
 import { axe } from "jest-axe";
 import type { ComponentProps, ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { refresh, refused, signIn } from "@tests/fixtures/live-convex";
 
@@ -59,7 +59,9 @@ import {
 } from "@tests/fixtures/convex-tenant-world";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { dashboardRows } from "@tests/fixtures/dashboard-world";
 import { insertPackJob } from "@tests/fixtures/pack-jobs";
+import type { Id } from "../../../convex/_generated/dataModel";
 import { addDays } from "../../../convex/model/hr/calendar";
 import { JobsScreen } from ".";
 
@@ -377,6 +379,134 @@ it("changes a job and says when somebody else changed it first", async () => {
   press("Save", again);
   expect(await screen.findByText("FO-1 is changed.")).toBeVisible();
   expect(await row("FO-1")).toHaveTextContent("0 of 1,200 packed");
+});
+
+describe("The customer of jobs that share a pallet", () => {
+  let buildingId: Id<"storageBuildings">;
+  let siam: Id<"customers">;
+  beforeEach(async () => {
+    productId = undefined;
+    [buildingId, siam] = await world.t.run(async (ctx) => {
+      const { building, customer } = dashboardRows(ctx, world);
+      await customer("C-2", "Moon Foods");
+      return [
+        (await building("A")).buildingId,
+        await customer("C-1", "Siam Print"),
+      ] as const;
+    });
+  });
+  /** All of one product. */
+  let productId: Id<"finishedGoodsProducts"> | undefined;
+  const newJob = async (number: string, customerId = siam) => {
+    const jobId = await job(number, 0, {
+      customerId,
+      ...(productId ? { productId } : {}),
+    });
+    ({ productId } = (await world.t.run((ctx) => ctx.db.get(jobId)))!);
+    return jobId;
+  };
+  /** Packs one pallet with 100 pieces of each. */
+  const onOnePallet = async (...jobIds: Id<"stockPackJobs">[]) => {
+    const [first, ...also] = jobIds.map((jobId) => ({ jobId, pieces: 100 }));
+    const answer: unknown = await world.t
+      .withIdentity({ subject: "user_fixture_a", org_id: ORG_A })
+      .mutation(makeFunctionReference<"mutation">("stock/packing:full"), {
+        ...{ warehouseId: who.warehouseId, requestId: jobIds.join() },
+        ...{ buildingId, ...first, also },
+      });
+    expect(answer).toMatchObject({ value: { written: true } });
+  };
+  const customers = (jobIds: Id<"stockPackJobs">[]) =>
+    world.t.run((ctx) =>
+      Promise.all(
+        jobIds.map(async (jobId) => {
+          const { customerId } = (await ctx.db.get(jobId))!;
+          return (await ctx.db.get(customerId))!.name;
+        }),
+      ),
+    );
+  /** Opens a job, chooses Moon Foods and saves. */
+  async function toMoon(number: string) {
+    fireEvent.click(await row(number));
+    press("Change");
+    const form = await screen.findByRole("dialog", { name: "Change the job" });
+    const customer = within(form).getByRole("combobox");
+    await waitFor(() => expect(customer).toBeEnabled());
+    fireEvent.click(customer);
+    fireEvent.click(await screen.findByRole("option", { name: /Moon Foods/ }));
+    press("Save", form);
+    return form;
+  }
+
+  it("changes for both with one tap, and goes back with one Undo", async () => {
+    const both = [await newJob("FO-A"), await newJob("FO-B")];
+    await onOnePallet(...both);
+    show();
+    const form = await toMoon("FO-A");
+    expect(await within(form).findByRole("alert")).toHaveTextContent(
+      "FO-B is on the same pallet. Change both?",
+    );
+    // Nothing is changed before somebody says yes.
+    expect(await customers(both)).toEqual(["Siam Print", "Siam Print"]);
+    press("Change both", form);
+    expect(
+      await screen.findByText("FO-A, FO-B have the new customer."),
+    ).toBeVisible();
+    expect(form).not.toBeInTheDocument();
+    expect(await customers(both)).toEqual(["Moon Foods", "Moon Foods"]);
+    press("Undo");
+    expect(await screen.findByText("FO-A is as it was.")).toBeVisible();
+    expect(await customers(both)).toEqual(["Siam Print", "Siam Print"]);
+  });
+
+  it("asks again once somebody chooses another customer, and says how many", async () => {
+    const all = [
+      await newJob("FO-A"),
+      await newJob("FO-B"),
+      await newJob("FO-C"),
+    ];
+    await onOnePallet(...all);
+    show();
+    const form = await toMoon("FO-A");
+    expect(await within(form).findByRole("alert")).toHaveTextContent(
+      "FO-B, FO-C are on the same pallets. Change all 3?",
+    );
+    expect(
+      within(form).getByRole("button", { name: "Change all 3" }),
+    ).toBeEnabled();
+    fireEvent.click(within(form).getByRole("combobox"));
+    fireEvent.click(await screen.findByRole("option", { name: /Siam Print/ }));
+    expect(within(form).queryByRole("alert")).toBeNull();
+    expect(
+      within(form).queryByRole("button", { name: /Change all/ }),
+    ).toBeNull();
+    press("Save", form);
+    await waitFor(() => expect(form).not.toBeInTheDocument());
+    expect(await customers(all)).toEqual(Array(3).fill("Siam Print"));
+  });
+
+  it("does not go back when another job came onto the pallet since", async () => {
+    const both = [await newJob("FO-A"), await newJob("FO-B")];
+    await onOnePallet(...both);
+    show();
+    await toMoon("FO-A");
+    fireEvent.click(await screen.findByRole("button", { name: "Change both" }));
+    expect(
+      await screen.findByText("FO-A, FO-B have the new customer."),
+    ).toBeVisible();
+    const { customerId } = (await world.t.run((ctx) => ctx.db.get(both[0]!)))!;
+    const late = await newJob("FO-C", customerId);
+    await onOnePallet(both[1]!, late);
+    press("Undo");
+    expect(
+      await screen.findByText(
+        "Pallets are shared with FO-B, FO-C now. Change the customer in the job.",
+      ),
+    ).toBeVisible();
+    expect(await customers([...both, late])).toEqual(
+      Array(3).fill("Moon Foods"),
+    );
+  });
 });
 
 it("shows jobs without any button to somebody who may only look", async () => {

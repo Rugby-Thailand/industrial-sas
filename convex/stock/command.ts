@@ -41,6 +41,8 @@ export interface StockEvent {
   readonly endedJob?: History["endedJob"];
   /** The job that was made of its paper sheets with this change. */
   readonly fromSheets?: History["fromSheets"];
+  /** Jobs that were done with fewer, and are not with this change. */
+  readonly openedJobs?: History["openedJobs"] | undefined;
 }
 
 export interface StockChange {
@@ -61,6 +63,8 @@ export interface ChangeAnswer {
   readonly skipped?: number;
   /** The revision of the record after this change. */
   readonly rev?: number;
+  /** Of the settings after this change. */
+  readonly version?: number;
   /** Found on a place without room: they wait for another one. */
   readonly waiting?: number;
   /** The delivery note of what left. */
@@ -115,7 +119,11 @@ export async function recordedChange(
 ) {
   const recorder = recordWrites(own.tenantDb);
   const result = await run({ ...own, tenantDb: recorder.db });
-  if ("written" in result) return result;
+  if ("written" in result) {
+    // A refusal says that nothing was done, so it never keeps a write.
+    const { code, values, field } = result.error;
+    return recorder.wrote() ? rollBack(code, values, field) : result;
+  }
   const changes = recorder.changes();
   const places = await placesOf(own, changes);
   await refuseCountedPlaces(own, places);
@@ -298,6 +306,7 @@ async function writeHistory(
     ...(undoId ? { undoId } : {}),
     ...(event.endedJob ? { endedJob: event.endedJob } : {}),
     ...(event.fromSheets ? { fromSheets: event.fromSheets } : {}),
+    ...(event.openedJobs?.length ? { openedJobs: event.openedJobs } : {}),
   });
   const subjects = new Set<string>([
     documentId,

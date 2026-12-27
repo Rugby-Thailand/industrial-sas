@@ -233,6 +233,8 @@ function Filling({
   const onIt = [...pallets.values()].filter(({ state }) => state === "on");
   // "off": nothing here scans, and nothing asks for it.
   const scans = page.scan !== "off";
+  // Switched off while the camera is open: it closes, and stays closed.
+  if (scanning && !scans) setScanning(false);
   const mustScan = page.scan === "must";
   const toScan = mustScan ? onIt.filter(({ scanned }) => !scanned).length : 0;
   const filling = page.load?.status === "LOADING" || onIt.length > 0;

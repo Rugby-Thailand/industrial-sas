@@ -187,4 +187,11 @@ export const packedPalletFields = {
    * A job stays in it with 0. Missing: all of it is of its one job.
    */
   jobs: v.optional(jobPieces),
+  /**
+   * When the pieces of a job were packed, where that was not when this pallet
+   * was: they came from another one. Of several times it is the first.
+   */
+  jobsPackedAt: v.optional(
+    v.array(v.object({ jobId: v.id("stockPackJobs"), at: v.number() })),
+  ),
 };

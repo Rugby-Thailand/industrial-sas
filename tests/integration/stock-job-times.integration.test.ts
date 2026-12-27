@@ -10,7 +10,7 @@ import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
 import * as loads from "../../convex/stock/loads";
 import * as packing from "../../convex/stock/packing";
-import { DAY, expectWritten } from "@tests/fixtures/stock-world";
+import { DAY, expectAllowed, expectWritten } from "@tests/fixtures/stock-world";
 import {
   truckWorld,
   type PalletId,
@@ -271,6 +271,120 @@ describe("When a job was first packed", () => {
       }),
     );
     expect([await packed(), await packed(other)]).toEqual([1, 4]);
+  });
+
+  /** Puts these pieces onto another pallet, or on a new one. */
+  const move = async (
+    { ask, buildingId }: Awaited<ReturnType<typeof days>>,
+    palletId: PalletId,
+    pieces: number,
+    onto?: PalletId,
+    jobId?: JobId,
+  ) => {
+    const answer = await ask(handling.takePieces, {
+      ...{ buildingId, palletId, pieces, ...(jobId ? { jobId } : {}) },
+      to: onto
+        ? { kind: "PALLET", palletId: onto }
+        : { kind: "NEW", heightMm: 500 },
+    });
+    expectWritten(answer);
+    return expectAllowed(answer) as Values;
+  };
+
+  it("goes with the pieces onto a pallet of another job, and back", async () => {
+    const at = await days();
+    const { job, other, on, full, only, store, undo, packed } = at;
+    on(1);
+    const old = only(await full(job, 300));
+    on(9);
+    const fresh = only(await full(other, 100));
+    await store([old, fresh]);
+    on(10);
+    const merged = await move(at, fresh, 100, old);
+    expect([await packed(), await packed(other)]).toEqual([1, 9]);
+    on(11);
+    await undo(merged);
+    expect([await packed(), await packed(other)]).toEqual([1, 9]);
+    // It leaves with them too.
+    await move(at, fresh, 100, old);
+    await at.goes(await at.put([old]));
+    expect([await packed(), await packed(other)]).toEqual([1, 9]);
+  });
+
+  it("is the first of two pallets of the same job that were put together", async () => {
+    const at = await days();
+    const { job, on, full, only, store, lose, undo, packed } = at;
+    on(1);
+    const old = only(await full(job, 100));
+    on(5);
+    const fresh = only(await full(job, 100));
+    await store([old, fresh]);
+    on(6);
+    const merged = await move(at, old, 100, fresh);
+    expect(await packed()).toBe(1);
+    // A part that comes off again is as old as what it was among.
+    const split = await move(at, fresh, 50);
+    const lost = await lose(fresh);
+    expect(await packed()).toBe(1);
+    for (const change of [lost, split, merged]) await undo(change);
+    await lose(old);
+    expect(await packed()).toBe(5);
+  });
+
+  it("is that of the pallet a part was split off", async () => {
+    const at = await days();
+    const { job, on, full, only, store, lose, packed, world } = at;
+    on(1);
+    const whole = only(await full(job, 200));
+    await store([whole]);
+    on(9);
+    await move(at, whole, 100);
+    expect(await packed()).toBe(1);
+    await lose(whole);
+    expect(await packed()).toBe(1);
+    // The pallet itself is new, only its goods are not.
+    const part = (await world.rows("finishedGoodsPallets")).at(-1)!;
+    expect((part.createdAt - START) / DAY + 1).toBe(9);
+  });
+
+  it("is that of the pieces that came, when none of the job were left there", async () => {
+    const at = await days();
+    const { job, other, on, full, only, store, lose, packed } = at;
+    on(1);
+    const shared = only(
+      await full(job, 300, { also: [{ jobId: other, pieces: 100 }] }),
+    );
+    await store([shared]);
+    on(2);
+    await move(at, shared, 100, undefined, other);
+    await lose((await at.world.rows("finishedGoodsPallets")).at(-1)!._id);
+    expect(await packed(other)).toBeNull();
+    on(9);
+    const fresh = only(await full(other, 50));
+    await store([fresh]);
+    await move(at, fresh, 50, shared);
+    expect(await packed(other)).toBe(9);
+  });
+
+  it("stays with pieces that left before the others were taken apart", async () => {
+    const at = await days();
+    const { job, other, on, full, only, store, undo, lose, packed } = at;
+    on(1);
+    const old = only(await full(other, 50));
+    on(5);
+    const fresh = only(await full(job, 100));
+    await store([old, fresh]);
+    const merged = await move(at, old, 50, fresh);
+    await at.goes(await at.put([fresh], { pieces: 10, jobId: other }));
+    // Ten were found, so that all fifty can go back.
+    await at.done(handling.correct, {
+      ...{ buildingId: at.buildingId, palletId: fresh, pieces: 150 },
+      reason: "TYPED_WRONG",
+    });
+    await undo(merged);
+    await lose(old);
+    // The ten that left were packed on the 1st as well.
+    expect(await packed(other)).toBe(1);
   });
 
   it("is looked up for pallets from before the lines kept it", async () => {

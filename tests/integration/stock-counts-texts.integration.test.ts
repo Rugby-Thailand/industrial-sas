@@ -17,6 +17,7 @@ const EVENTS = {
   approved: corrected,
   approvedOwn: corrected,
   settings: { changed: 1 },
+  steps: { changed: 3 },
   imported: { pallets: 20 },
   importedMore: { pallets: 1 },
 };

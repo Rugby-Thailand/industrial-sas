@@ -1,14 +1,17 @@
 /**
- * When a job was first packed and when it last left, by the pallets and the
+ * When a job was first packed and when it last left, by the pieces and the
  * trucks that count now. People take things back in any order, so what the
  * job said before a change does not tell it.
  *
+ * The time belongs to the pieces: it goes with them onto another pallet, and
+ * the pallet keeps it (`jobsPackedAt`), so undoing brings the old one back.
  * Every line keeps both times while its pieces count, and an index finds the
  * first and the last of a job in one read, however many pallets it has. Lines
  * from before they kept them are looked up. Registers no functions.
  */
 import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import type { TenantIndexEquality, TenantIndexRange } from "../lib/tenantDb";
 import { packedOf, type PalletPart } from "../model/stock/packJobs";
 import { holding } from "../model/stock/palletParts";
 import { jobLinesOf, type JobId, type PalletLine } from "./palletJobs";
@@ -19,19 +22,51 @@ type Booking = Doc<"stockShipmentPallets">;
 
 /** More trucks than one pallet is ever put on. */
 const MOST_TRUCKS = 100;
-/**
- * So many lines without a time one change looks at, for all its jobs. When
- * there are more, a job may keep the time that it had.
- */
+/** So many lines without a time one change looks at, for all its jobs. */
 const MOST_OLD_LINES = 1_000;
 
 /** Pieces that were taken off, lost or undone are not packed any more. */
 export const counts = ({ pieces, left }: Omit<PalletPart, "here">) =>
   packedOf({ here: pieces, left }) > 0;
-export const packedAtOf = ({
-  packedAt,
-  createdAt,
-}: Pick<Pallet, "packedAt" | "createdAt">) => packedAt ?? createdAt;
+
+/** When the pieces of this job on a pallet were packed. */
+export const packedAtOf = (
+  {
+    packedAt,
+    createdAt,
+    jobsPackedAt = [],
+  }: Pick<Pallet, "packedAt" | "createdAt" | "jobsPackedAt">,
+  jobId: JobId,
+) =>
+  jobsPackedAt.find((one) => one.jobId === jobId)?.at ?? packedAt ?? createdAt;
+
+/**
+ * What a pallet says about its times once these jobs have pieces from `from`
+ * on it. With pieces of the same job that count there, the first time stays.
+ */
+export function timesTogether(
+  pallet: Pallet,
+  lines: readonly PalletLine[],
+  from: Pallet,
+  jobIds: readonly JobId[],
+): Pallet["jobsPackedAt"] {
+  const times = new Map(
+    pallet.jobsPackedAt?.map(({ jobId, at }) => [jobId, at]),
+  );
+  for (const jobId of jobIds) {
+    const at = packedAtOf(from, jobId);
+    const line = lines.find((one) => one.jobId === jobId);
+    times.set(
+      jobId,
+      line && counts(line)
+        ? Math.min(at, line.packedAt ?? packedAtOf(pallet, jobId))
+        : at,
+    );
+  }
+  return times.size
+    ? [...times].map(([jobId, at]) => ({ jobId, at }))
+    : undefined;
+}
 
 type Time = number | undefined;
 const known = (times: readonly Time[]) =>
@@ -104,50 +139,66 @@ export function jobTimes(ctx: TenantFunctionContext) {
     );
   };
 
-  /** Lines of a job that say no such time, the oldest first. */
-  const without = async (jobId: JobId, field: "packedAt" | "leftAt") => {
-    const { rows, truncated } = await db
-      .byIndex<PalletLine>("stockPalletLines", `by_orgId_jobId_${field}`, [
-        { field: "jobId", value: jobId },
-        { field, value: undefined, missing: true },
-      ])
-      .upTo(most);
+  /**
+   * Lines without a time, the oldest first. The index leaves out those that
+   * do not count, so only old ones use up what one change may read. One of
+   * each kind is looked at whatever the other jobs of the change needed.
+   */
+  const old = async (
+    index: string,
+    equality: TenantIndexEquality,
+    range?: TenantIndexRange,
+  ) => {
+    const { rows } = await db
+      .byIndex<PalletLine>("stockPalletLines", index, equality, range)
+      .upTo(Math.max(1, most));
     most -= rows.length;
-    return { rows, truncated };
+    return rows;
   };
+  const LEFT = { field: "left", lower: { value: 0, inclusive: false } };
   return {
     leftFrom,
     firstPacked: async (jobId: JobId) => {
+      const index = "by_orgId_jobId_packedAt_here_left";
+      const ofJob = { field: "jobId", value: jobId } as const;
       const first = await db
-        .byIndex<PalletLine>(
-          "stockPalletLines",
-          "by_orgId_jobId_packedAt",
-          [{ field: "jobId", value: jobId }],
-          { field: "packedAt", lower: { value: 0, inclusive: true } },
-        )
+        .byIndex<PalletLine>("stockPalletLines", index, [ofJob], {
+          field: "packedAt",
+          lower: { value: 0, inclusive: true },
+        })
         .first();
-      // Back then a line was made when its pallet was packed, so the first
-      // one that counts is of the pallet that was packed first.
-      const { rows, truncated } = await without(jobId, "packedAt");
-      const old = rows.find(counts);
-      if (!old && truncated) return undefined;
-      return firstOf([
-        first?.packedAt,
-        old &&
-          packedAtOf(
-            await db.getX<Pallet>("finishedGoodsPallets", old.palletId),
-          ),
-      ]);
+      const untold = [
+        ofJob,
+        { field: "packedAt", value: undefined, missing: true },
+      ] as const;
+      const [oldest] = [
+        ...(await old(index, [...untold, { field: "here", value: true }])),
+        ...(await old(
+          index,
+          [...untold, { field: "here", value: false }],
+          LEFT,
+        )),
+      ].sort((a, b) => a._creationTime - b._creationTime);
+      // Back then a line was made when its pallet was packed, so the oldest
+      // one is of the pallet that was packed first.
+      const pallet =
+        oldest &&
+        (await db.getX<Pallet>("finishedGoodsPallets", oldest.palletId));
+      return firstOf([first?.packedAt, pallet && packedAtOf(pallet, jobId)]);
     },
     lastLeft: async (jobId: JobId) => {
+      const index = "by_orgId_jobId_leftAt_left";
+      const ofJob = { field: "jobId", value: jobId } as const;
       const [last] = await db
-        .byIndex<PalletLine>("stockPalletLines", "by_orgId_jobId_leftAt", [
-          { field: "jobId", value: jobId },
-        ])
+        .byIndex<PalletLine>("stockPalletLines", index, [ofJob])
         .take(1, "desc");
       const times = [last?.leftAt];
-      for (const line of (await without(jobId, "leftAt")).rows)
-        if (line.left) times.push(await leftFrom(line));
+      for (const line of await old(
+        index,
+        [ofJob, { field: "leftAt", value: undefined, missing: true }],
+        LEFT,
+      ))
+        times.push(await leftFrom(line));
       return lastOf(times);
     },
   };

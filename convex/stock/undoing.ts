@@ -31,7 +31,7 @@ import {
   inStock,
   refuseCountedPlaces,
 } from "./command";
-import { followJobs, openJobAgain } from "./followJobs";
+import { followJobs, orderAsBefore } from "./followJobs";
 import { buildingWith, lotDate } from "./handlingPallets";
 import { lotsHeldSince } from "./lotsReading";
 import { bringSheetsBack, madeTogether } from "./oldSheets";
@@ -290,7 +290,8 @@ async function takeBack(ctx: TenantFunctionContext, entry: History) {
     await openWhileFilled(recorded, id);
   const changes = recorder.changes();
   await followBatches(ctx, changes);
-  if (entry.endedJob) await openJobAgain(ctx, entry.endedJob);
+  for (const order of [entry.endedJob ?? [], entry.openedJobs ?? []].flat())
+    await orderAsBefore(ctx, order);
   await followJobs(ctx, changes, { kind: entry.kind, undone: true });
   if (entry.fromSheets) await bringSheetsBack(ctx, entry.fromSheets, entry);
   // Its place counts on what stands there, as for `handling.correct`.

@@ -536,7 +536,7 @@ describe("a hand scanner", () => {
   });
 
   it("does not offer to take along what it did not read", async () => {
-    await done(settings.save, { set: { scanLabels: true } });
+    await done(settings.save, { set: { flow: { scan: "must" } } });
     show();
     await button(/^Siam/);
     gun(await codeOf(s[0]!));
@@ -549,7 +549,7 @@ describe("a hand scanner", () => {
   });
 
   it("has to read every pallet where the building asks for it", async () => {
-    await done(settings.save, { set: { scanLabels: true } });
+    await done(settings.save, { set: { flow: { scan: "must" } } });
     show();
     await press(/^Siam/);
     await isOn(...s);
@@ -586,6 +586,36 @@ describe("a change of the rule", () => {
     expect(await screen.findByRole("textbox")).toBeVisible();
     await leaves(2);
     await hasLeft();
+  });
+
+  it("keeps the hand scanner quiet while scanning is off", async () => {
+    await rule("off");
+    show();
+    await button(/^Siam/);
+    gun(await codeOf(h));
+    gun("P-999999");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByText(/P-999999/)).toBeNull();
+    expect(await trucks()).toHaveLength(0);
+  });
+
+  it("closes the open camera, which stays closed when scanning is back", async () => {
+    show();
+    await press(/^Siam/);
+    await isOn(...s);
+    await press("Scan pallets");
+    await waitFor(() => expect(url()).toContain("overlay"));
+
+    await rule("off");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(url()).not.toContain("overlay"));
+
+    await rule("skip");
+    expect(await button("Scan pallets")).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // No step of the camera is left behind.
+    await nativeBack();
+    expect(url()).toBe(JOBS);
   });
 });
 
