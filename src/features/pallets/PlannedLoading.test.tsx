@@ -200,6 +200,25 @@ describe("a planned truck", () => {
     await areOn(...h);
     expect(await button("Truck leaves with 2")).toBeEnabled();
   });
+
+  it("answers what is asked before a stop that comes meanwhile", async () => {
+    const { siam, hana, s, h, plan } = await open({
+      ...{ plan: "skip", order: "skip" },
+    });
+    const truck = await plan([[siam], [hana]]);
+    await own.put([h[0]!], { shipmentId: truck });
+    load(truck);
+    await press(/^Siam/);
+    expect(await screen.findByText("Too early")).toBeVisible();
+    await own.meanwhile(() => own.changeJob(hana, { deliveryOn: day(2) }));
+    expect(screen.getByText("Too early")).toBeVisible();
+    await answer("Load it anyway");
+    expect(
+      await screen.findByText("Not for this truck any more"),
+    ).toBeVisible();
+    await answer("Put it back");
+    await areOn(...s);
+  });
 });
 
 describe("a truck that nobody planned", () => {
@@ -233,6 +252,25 @@ describe("a truck that nobody planned", () => {
     ).toBeVisible();
     await press(/^Truck 1/);
     expect(await button(/^Siam/)).toBeEnabled();
+  });
+
+  it("forgets what it asked once every truck must be planned", async () => {
+    const { siam, s, plan, steps } = await open({ plan: "skip" });
+    await plan([[siam]]);
+    load();
+    fireEvent.click(await button(new RegExp(await codeOf(s[0]!))));
+    expect(
+      await screen.findByRole("heading", { name: "Planned for truck 1" }),
+    ).toBeVisible();
+    await waitFor(() => expect(address()).not.toBe("/load"));
+    await own.meanwhile(() => steps({ plan: "must" }));
+    expect(
+      await screen.findByRole("heading", { name: "Choose the truck" }),
+    ).toBeVisible();
+    await waitFor(() => expect(address()).toBe("/load"));
+    // The question is no step any more that Back would go through.
+    await nativeBack();
+    expect(address()).toBe("/jobs");
   });
 
   it("says nothing of plans while both steps are off", async () => {
