@@ -772,7 +772,6 @@
   "stock/packing:stickers": "public",
   "stock/papers:find": "public",
   "stock/placeSettings:save": "public",
-  "stock/prints:alive": "public",
   "stock/prints:ask": "public",
   "stock/prints:cancel": "public",
   "stock/prints:claim": "public",

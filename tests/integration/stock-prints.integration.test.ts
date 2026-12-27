@@ -6,7 +6,7 @@ import { sweep } from "../../convex/operations/temporaryRetention";
 import * as history from "../../convex/stock/history";
 import * as packing from "../../convex/stock/packing";
 import * as prints from "../../convex/stock/prints";
-import { CLAIM_MS, OPEN_MS } from "../../convex/model/stock/prints";
+import { CLAIM_MS } from "../../convex/model/stock/prints";
 import { insertPackJob, usualPallet } from "../fixtures/pack-jobs";
 import {
   call,
@@ -20,7 +20,7 @@ import { expectDenied, expectRefused } from "../fixtures/domain-results";
 type PalletId = Id<"finishedGoodsPallets">;
 const START = new Date("2026-12-27T08:00:00+07:00").getTime();
 let now = START;
-/** The clock, moved by hand: claims and signs of life go by it. */
+/** The clock, moved by hand: claims go by it. */
 const pass = (ms: number) => vi.setSystemTime((now += ms));
 
 beforeEach(() => {
@@ -78,12 +78,11 @@ async function printWorld() {
       { bay },
     );
   const done = (printId: string) => run(prints.done, { printId });
-  const alive = (bay: string) => run<{ free: boolean }>(prints.alive, { bay });
   const watch = (palletId?: PalletId) =>
     run<{
-      bays: { id: string; name: string; open: boolean }[];
-      job: { bay: string; state: string; late: boolean } | null;
-    }>(prints.watch, { tick: now, ...(palletId ? { palletId } : {}) });
+      bays: { id: string; name: string }[];
+      job: { bay: string; state: string } | null;
+    }>(prints.watch, palletId ? { palletId } : {});
   const waiting = (bay: string) =>
     run<{
       waiting: { codes: string[]; claimed: boolean }[];
@@ -96,7 +95,7 @@ async function printWorld() {
     });
   return {
     ...{ world, warehouseId, run, write, save, settings, addBay, full },
-    ...{ claim, done, alive, watch, waiting, take },
+    ...{ claim, done, watch, waiting, take },
   };
 }
 
@@ -139,10 +138,8 @@ describe("bays and the sticker in Settings", () => {
       "NOTHING_CHANGED",
     );
     expectWritten(await at.save({ renameBay: { id: a, name: "Front" } }));
-    await at.alive(b);
     expectWritten(await at.save({ removeBay: b }));
     expect((await at.settings()).bays).toEqual([{ id: a, name: "Front" }]);
-    expect(await at.world.rows("stockPrintStations")).toEqual([]);
     for (let n = 2; n <= 12; n++) await at.addBay(`Bay ${n}`);
     expectRefused(await at.save({ addBay: "One more" }), "TOO_MANY_BAYS");
   });
@@ -173,6 +170,49 @@ describe("bays and the sticker in Settings", () => {
     // Packing and printing go on.
     await at.full({ bay: a, printAt: a });
     expect(await at.claim(a)).not.toBeNull();
+  });
+});
+
+describe("the history", () => {
+  const said = async (at: Awaited<ReturnType<typeof printWorld>>) =>
+    (await at.world.rows("stockHistory"))
+      .filter(({ kind }) => kind === "SETTINGS")
+      .map(({ text }) => text)
+      .at(-1);
+
+  it("names the one change, and counts several", async () => {
+    const at = await printWorld();
+    const a = await at.addBay("A");
+    expect(await said(at)).toEqual({
+      key: "counts.bayAdded",
+      values: { name: "A" },
+    });
+    await at.save({ renameBay: { id: a, name: "Front" } });
+    expect(await said(at)).toEqual({
+      key: "counts.bayRenamed",
+      values: { name: "A", to: "Front" },
+    });
+    await at.save({ sticker: { copies: 2 } });
+    expect(await said(at)).toEqual({
+      key: "counts.sticker",
+      values: { what: "copies2" },
+    });
+    await at.save({ sticker: { colour: "printer" } });
+    expect(await said(at)).toMatchObject({
+      values: { what: "colourPrinter" },
+    });
+    await at.save({ sticker: { barcode: false } });
+    expect(await said(at)).toMatchObject({ values: { what: "barcodeOff" } });
+    await at.save({ removeBay: a });
+    expect(await said(at)).toEqual({
+      key: "counts.bayRemoved",
+      values: { name: "Front" },
+    });
+    await at.save({ addBay: "B", sticker: { barcode: true } });
+    expect(await said(at)).toEqual({
+      key: "counts.settings",
+      values: { changed: 2 },
+    });
   });
 });
 
@@ -220,7 +260,6 @@ describe("the print station", () => {
     await at.done(first!.id);
     pass(CLAIM_MS * 2);
     expect(await at.claim(a)).toBeNull();
-    expect((await at.alive(a)).free).toBe(false);
     expect((await at.waiting(a))!.printed).toHaveLength(1);
   });
 
@@ -230,10 +269,8 @@ describe("the print station", () => {
     await at.full({ printAt: a });
     await at.claim(a);
     pass(CLAIM_MS - 1);
-    expect((await at.alive(a)).free).toBe(false);
     expect(await at.claim(a)).toBeNull();
     pass(1);
-    expect((await at.alive(a)).free).toBe(true);
     expect(await at.claim(a)).toMatchObject({ again: true });
   });
 
@@ -251,25 +288,8 @@ describe("the print station", () => {
     const a = await at.addBay("Bay A");
     await at.full({ printAt: a });
     pass(DAY);
-    expect((await at.alive(a)).free).toBe(false);
     expect(await at.claim(a)).toBeNull();
     expect((await at.waiting(a))!.waiting).toEqual([]);
-  });
-
-  it("is open while its sign of life is fresh", async () => {
-    const at = await printWorld();
-    const a = await at.addBay("Bay A");
-    const open = async () => (await at.watch()).bays[0]!.open;
-    expect(await open()).toBe(false);
-    await at.alive(a);
-    expect(await open()).toBe(true);
-    pass(OPEN_MS - 1);
-    expect(await open()).toBe(true);
-    pass(1);
-    expect(await open()).toBe(false);
-    await at.alive(a);
-    expect(await open()).toBe(true);
-    expect(await at.world.rows("stockPrintStations")).toHaveLength(1);
   });
 
   it("says what became of a pallet's sticker", async () => {
@@ -277,13 +297,24 @@ describe("the print station", () => {
     const a = await at.addBay("Bay A");
     const { palletIds } = await at.full({ printAt: a });
     const job = async () => (await at.watch(palletIds[0]!)).job;
-    expect(await job()).toMatchObject({ state: "waiting", late: false });
-    pass(30_000);
-    expect(await job()).toMatchObject({ state: "waiting", late: true });
+    expect(await job()).toMatchObject({ state: "waiting" });
     const taken = await at.claim(a);
-    expect(await job()).toMatchObject({ state: "printing", late: false });
+    expect(await job()).toMatchObject({ state: "printing" });
     await at.done(taken!.id);
     expect(await job()).toMatchObject({ state: "sent", bay: a });
+  });
+
+  it("says when a station has had the sticker that is printed elsewhere", async () => {
+    const at = await printWorld();
+    const a = await at.addBay("Bay A");
+    const { palletIds } = await at.full({ printAt: a });
+    const cancel = () =>
+      at.run<{ twice: boolean }>(prints.cancel, { palletId: palletIds[0]! });
+    expect(await cancel()).toEqual({ twice: false });
+    expect(await at.claim(a)).toBeNull();
+    await at.run(prints.ask, { bay: a, palletIds });
+    await at.claim(a);
+    expect(await cancel()).toEqual({ twice: true });
   });
 
   it("moves a waiting sticker to another bay, or to the phone, without a second copy", async () => {
@@ -306,10 +337,12 @@ describe("the print station", () => {
     const a = await at.addBay("Bay A");
     const { palletIds } = await at.full({ printAt: a });
     await at.take("stock.goods.handle");
-    for (const fn of [prints.claim, prints.alive])
-      expectDenied(
-        await call(at.world, fn, { warehouseId: at.warehouseId, bay: a }),
-      );
+    expectDenied(
+      await call(at.world, prints.claim, {
+        warehouseId: at.warehouseId,
+        bay: a,
+      }),
+    );
     expectDenied(
       await call(at.world, prints.ask, {
         warehouseId: at.warehouseId,
@@ -341,7 +374,7 @@ describe("the print station", () => {
     expect(await at.run(prints.waiting, { bay: a }, bravoA)).toBeNull();
     expect(await at.run(prints.claim, { bay: a }, bravoA)).toBeNull();
     expect(
-      await at.run(prints.watch, { tick: 0, palletId: palletIds[0] }, bravoA),
+      await at.run(prints.watch, { palletId: palletIds[0] }, bravoA),
     ).toEqual({ bays: [], job: null });
     expect(await at.run(prints.ask, { bay: a, palletIds }, bravoA)).toEqual({
       asked: false,

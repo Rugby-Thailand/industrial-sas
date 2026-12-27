@@ -41,20 +41,17 @@ export const stickerStyle = (
   row: { readonly sticker?: ChosenSticker } | null,
 ): StickerStyle => ({ ...DEFAULT_STICKER, ...row?.sticker });
 
-/** An open station says it is there this often, while its page is seen. */
-export const BEAT_MS = 30_000;
-/** Silent for this long, it counts as closed: two signs of life missed. */
-export const OPEN_MS = 70_000;
 /**
  * A page that took a job and has not said "printed" after this long gets it
  * taken away. It was closed, or its print window still stands open.
  */
 export const CLAIM_MS = 90_000;
+/** A phone says so when its sticker still waits after this long. */
+export const UNTAKEN_MS = 8_000;
+/** How often a station asks again for what did not work. */
+export const RETRY_MS = 30_000;
 /** Nothing older prints by itself, and then it is deleted. */
 export const PRINT_KEPT_MS = 24 * 60 * 60 * 1000;
-
-export const isOpenStation = (seenAt: number | undefined, now: number) =>
-  seenAt !== undefined && now - seenAt < OPEN_MS;
 
 /** May a station take this job now? */
 export const isFree = (

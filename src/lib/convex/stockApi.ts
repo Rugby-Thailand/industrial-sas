@@ -138,7 +138,6 @@ export const printRefs = {
   waiting: typedClientRef(api.stock.prints.waiting),
   ask: typedClientRef(api.stock.prints.ask),
   cancel: typedClientRef(api.stock.prints.cancel),
-  alive: typedClientRef(api.stock.prints.alive),
   claim: typedClientRef(api.stock.prints.claim),
   done: typedClientRef(api.stock.prints.done),
 };

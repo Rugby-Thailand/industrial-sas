@@ -6,10 +6,6 @@ import { cn } from "@/lib/utils";
 import { OtherPrinters } from "./OtherPrinters";
 import type { StationPrint } from "./useStationPrint";
 
-/** It waits and nobody takes it: the station is closed, or slow to answer. */
-export const isStuck = ({ job }: StationPrint) =>
-  job !== null && job.state === "waiting" && (!job.open || job.late);
-
 /**
  * Where the sticker is on its way to. A browser never says that paper came
  * out, so it is at most "sent to the printer".
@@ -22,8 +18,7 @@ export function StationSaid({
   readonly onHere: () => void;
 }) {
   const t = useTranslations("PalletsFloor.bay");
-  const { job } = print;
-  const stuck = isStuck(print);
+  const { job, stuck } = print;
   return (
     <div className="grid justify-items-center gap-1 text-center">
       <p
@@ -37,11 +32,7 @@ export function StationSaid({
               : "text-text",
         )}
       >
-        {job
-          ? t(stuck ? (job.open ? "late" : "closed") : job.state, {
-              bay: job.name,
-            })
-          : null}
+        {job ? t(stuck ? "untaken" : job.state, { bay: job.name }) : null}
       </p>
       {stuck && job ? (
         <>
@@ -54,6 +45,9 @@ export function StationSaid({
             onHere={() => print.here(onHere)}
           />
         </>
+      ) : null}
+      {print.twice ? (
+        <p className="text-sm font-medium text-warning">{t("twice")}</p>
       ) : null}
       <ErrorNotice message={print.failed ? t("failed") : null} />
     </div>

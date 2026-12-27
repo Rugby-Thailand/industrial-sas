@@ -19,18 +19,16 @@ import {
 import { CODE } from "../model/authorization/featureRegistry";
 import {
   isFree,
-  isOpenStation,
   MAX_BAY_NAME,
   MAX_BAYS,
   PRINT_KEPT_MS,
   stickerStyle,
   CLAIM_MS,
-  BEAT_MS,
   type Bay,
   type ChosenSticker,
 } from "../model/stock/prints";
 import { DEFAULT_STOCK_SETTINGS } from "../model/stock/settings";
-import { stockCommand } from "./command";
+import { stockCommand, type StockEvent } from "./command";
 import { isRefusal, palletRows } from "./handlingPallets";
 import { bookOf } from "./productsShared";
 import { stockSettingsRow } from "./rules";
@@ -44,7 +42,6 @@ import {
 } from "./shared";
 
 type Job = Doc<"stockPrints">;
-type Station = Doc<"stockPrintStations">;
 type Warehouse = Id<"warehouses">;
 
 /** So many waiting jobs of one bay are looked at, the newest ones. */
@@ -52,8 +49,6 @@ const LOOKED_AT = 100;
 /** So many are listed on the station's page, waiting and printed. */
 const LISTED = 10;
 const PRINTED = 3;
-/** A job not taken for this long is late, even at a station that says it is open. */
-const LATE_MS = BEAT_MS;
 
 const bayArgs = { ...warehouseArgs, bay: v.string() };
 
@@ -63,18 +58,6 @@ export async function baysOf(
 ): Promise<readonly Bay[]> {
   return (await stockSettingsRow(ctx, warehouseId))?.bays ?? [];
 }
-
-const stationOf = (
-  ctx: TenantFunctionContext,
-  warehouseId: Warehouse,
-  bay: string,
-) =>
-  ctx.tenantDb
-    .byIndex<Station>("stockPrintStations", "by_orgId_warehouseId_bay", [
-      { field: "warehouseId", value: warehouseId },
-      { field: "bay", value: bay },
-    ])
-    .unique();
 
 const jobsOf = (
   ctx: TenantFunctionContext,
@@ -203,6 +186,37 @@ function changedBays(
   return bays;
 }
 
+/** What the history says of a change to the bays. */
+function bayWords(
+  before: readonly Bay[],
+  after: readonly Bay[],
+): Pick<StockEvent, "key" | "values">[] {
+  const named = (bays: readonly Bay[], id: string) =>
+    bays.find((bay) => bay.id === id)?.name;
+  return [
+    ...before.flatMap(({ id, name }): Pick<StockEvent, "key" | "values">[] => {
+      const now = named(after, id);
+      if (now === undefined)
+        return [{ key: "counts.bayRemoved", values: { name } }];
+      return now === name
+        ? []
+        : [{ key: "counts.bayRenamed", values: { name, to: now } }];
+    }),
+    ...after
+      .filter(({ id }) => named(before, id) === undefined)
+      .map(({ name }) => ({ key: "counts.bayAdded", values: { name } })),
+  ];
+}
+
+/** One switch as a word of the sentence, such as `copies2` or `barcodeOff`. */
+const switchWord = (
+  key: keyof ChosenSticker,
+  value: NonNullable<ChosenSticker[keyof ChosenSticker]>,
+) =>
+  typeof value === "boolean"
+    ? `${key}${value ? "On" : "Off"}`
+    : `${key}${String(value).replace(/^./, (first) => first.toUpperCase())}`;
+
 export const saveSettings = mutationWithOrg({
   args: {
     ...writeArgs,
@@ -241,10 +255,14 @@ export const saveSettings = mutationWithOrg({
         const switched = (
           Object.keys(set.sticker ?? {}) as (keyof ChosenSticker)[]
         ).filter((key) => set.sticker![key] !== style[key]);
-        const changed =
-          switched.length +
-          (JSON.stringify(bays) === JSON.stringify(before) ? 0 : 1);
-        if (!changed) return refused("NOTHING_CHANGED");
+        const said = [
+          ...bayWords(before, bays),
+          ...switched.map((key) => ({
+            key: "counts.sticker",
+            values: { what: switchWord(key, set.sticker![key]!) },
+          })),
+        ];
+        if (!said.length) return refused("NOTHING_CHANGED");
         const next = {
           ...(bays === before ? {} : { bays: [...bays] }),
           ...(switched.length
@@ -264,19 +282,15 @@ export const saveSettings = mutationWithOrg({
             ...next,
             ...stamp(ctx),
           });
-        // Its station goes with it. What waits for it is swept in a day.
-        const gone =
-          set.removeBay === undefined
-            ? null
-            : await stationOf(ctx, warehouseId, set.removeBay);
-        if (gone) await ctx.tenantDb.delete("stockPrintStations", gone._id);
         return {
           documentId,
           event: {
             buildingId,
             kind: "SETTINGS" as const,
-            key: "counts.settings",
-            values: { changed },
+            // One change is named, more are counted.
+            ...(said.length === 1
+              ? said[0]!
+              : { key: "counts.settings", values: { changed: said.length } }),
           },
         };
       },
@@ -284,43 +298,35 @@ export const saveSettings = mutationWithOrg({
 });
 
 /**
- * For whoever asked for a sticker: which bays have an open station, and what
- * became of this pallet's sticker. `tick` changes every few seconds, so the
- * answer is made again and the time in it is the server's.
+ * For whoever asked for a sticker: the bays, and what became of this pallet's
+ * sticker. Nobody says that a station is open: a sticker that stays waiting is
+ * what tells, and the phone times that itself.
  */
 export const watch = queryWithOrg({
   args: {
     ...warehouseArgs,
     palletId: v.optional(v.id("finishedGoodsPallets")),
-    tick: v.number(),
   },
   returns: v.any(),
   permissionCode: CODE.buildings.read,
   target: { table: "stockPrints" },
   warehouseId: ofWarehouse,
   handler: async (ctx, { warehouseId, palletId }) => {
-    const now = Date.now();
-    const bays = await Promise.all(
-      (await baysOf(ctx, warehouseId)).map(async (bay) => ({
-        ...bay,
-        open: isOpenStation(
-          (await stationOf(ctx, warehouseId, bay.id))?.seenAt,
-          now,
-        ),
-      })),
-    );
-    const [job] = palletId ? await newestFor(ctx, warehouseId, palletId) : [];
+    const [bays, [job]] = await Promise.all([
+      baysOf(ctx, warehouseId),
+      palletId ? newestFor(ctx, warehouseId, palletId) : [],
+    ]);
     return {
       bays,
       job: job
         ? {
+            id: job._id,
             bay: job.bay,
             state: job.done
               ? ("sent" as const)
-              : unheld(job, now)
+              : job.claimedAt === undefined
                 ? ("waiting" as const)
                 : ("printing" as const),
-            late: unheld(job, now) && now - job.createdAt >= LATE_MS,
             askedAt: job.createdAt,
           }
         : null,
@@ -396,7 +402,10 @@ export const ask = mutationWithOrg({
   },
 });
 
-/** It is printed on the phone instead. */
+/**
+ * It is printed on the phone instead. `twice`: a station has had it, so paper
+ * may come out there too.
+ */
 export const cancel = mutationWithOrg({
   args: { ...warehouseArgs, palletId: v.id("finishedGoodsPallets") },
   returns: v.any(),
@@ -404,8 +413,9 @@ export const cancel = mutationWithOrg({
   target: { table: "stockPrints" },
   warehouseId: ofWarehouse,
   handler: async (ctx, { warehouseId, palletId }) => {
+    const [newest] = await newestFor(ctx, warehouseId, palletId);
     await takeBack(ctx, warehouseId, palletId);
-    return null;
+    return { twice: newest?.claimedAt !== undefined };
   },
 });
 
@@ -422,35 +432,6 @@ async function nextFree(
   );
   return [...newest].reverse().find((job) => isFree(job, now)) ?? null;
 }
-
-/**
- * A station's sign of life, twice a minute while its page is seen. It answers
- * whether a job waits, also one that another page let go without a word.
- */
-export const alive = mutationWithOrg({
-  args: bayArgs,
-  returns: v.any(),
-  permissionCode: CODE.stock.handleGoods,
-  target: { table: "stockPrintStations" },
-  warehouseId: ofWarehouse,
-  handler: async (ctx, { warehouseId, bay }) => {
-    if (!(await baysOf(ctx, warehouseId)).some(({ id }) => id === bay))
-      return { free: false };
-    const now = Date.now();
-    const station = await stationOf(ctx, warehouseId, bay);
-    if (!station)
-      await ctx.tenantDb.insert("stockPrintStations", {
-        warehouseId,
-        bay,
-        seenAt: now,
-      });
-    else
-      await ctx.tenantDb.patch("stockPrintStations", station._id, {
-        seenAt: now,
-      });
-    return { free: (await nextFree(ctx, warehouseId, bay, now)) !== null };
-  },
-});
 
 /** One page takes one job. Two that ask at once get one each, or one nothing. */
 export const claim = mutationWithOrg({

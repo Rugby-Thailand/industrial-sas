@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import type { PrintWatch } from "@/lib/convex/stockApi";
 
-/** The way on when one printer cannot: another open bay, or this device. */
+/** The way on when one printer cannot: another bay, or this device. */
 export function OtherPrinters({
   bays,
   not,
@@ -25,7 +25,7 @@ export function OtherPrinters({
   return (
     <div className="grid justify-items-center gap-1">
       {bays
-        .filter((bay) => bay.open && bay.id !== not)
+        .filter((bay) => bay.id !== not)
         .map((bay) => (
           <Button
             key={bay.id}

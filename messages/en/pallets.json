@@ -454,10 +454,10 @@
       "waiting": "Waiting to print at {bay}",
       "printing": "Printing at {bay}",
       "sent": "Sent to the printer at {bay}",
-      "closed": "No print station is open at {bay}",
-      "late": "{bay} has not taken it yet",
       "waits": "The sticker stays waiting. It prints by itself if the station opens within a day.",
-      "failed": "Not sent. Try again."
+      "failed": "Not sent. Try again.",
+      "untaken": "{bay} has not taken it yet. Is its print station open?",
+      "twice": "The station may print it too. If two come out, throw one away."
     },
     "station": {
       "title": "Print station",
@@ -475,7 +475,8 @@
       "again": "{pallets} may be printed a second time. If two come out, throw one away.",
       "waiting": "Waiting",
       "printed": "Printed",
-      "printAgain": "Print {pallets} again"
+      "printAgain": "Print {pallets} again",
+      "unread": "A sticker could not be read. It stays in the list and is tried again."
     },
     "sheets": {
       "title": "Sheets of {number}",

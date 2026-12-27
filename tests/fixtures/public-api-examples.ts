@@ -441,7 +441,6 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   })),
   example("stock/prints:watch", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
-    tick: 0,
   })),
   example("stock/prints:waiting", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,

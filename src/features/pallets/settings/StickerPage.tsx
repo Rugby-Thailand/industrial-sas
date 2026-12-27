@@ -45,9 +45,11 @@ import {
   type ChosenSticker,
   type StickerStyle,
 } from "../../../../convex/model/stock/prints";
+import type { Id } from "../../../../convex/_generated/dataModel";
 import { CustomerSign } from "../CustomerSign";
 import { MM, RING, Sticker } from "../Sticker";
 import { SettingRow } from "./SettingRow";
+import { useQueuedChoices } from "./useQueuedChoices";
 
 /** What stands on the sticker, and the bays whose stations print it. */
 export function StickerSettingsScreen() {
@@ -95,15 +97,16 @@ function Settings({
   const t = useTranslations("PalletsOffice.sticker");
   const mayChange = useCan("stock", "changePlaces");
   const save = useStockCommand(printRefs.saveSettings);
+  /** The switches have their own, so a bay can be named while one saves. */
+  const switches = useStockCommand(printRefs.saveSettings);
+  const choices = useQueuedChoices<ChosenSticker>((sticker, _, done, refused) =>
+    switches.run({ warehouseId, set: { sticker } }, done, refused),
+  );
   /** Shown at once; the server's answer puts it right. */
-  const [wanted, setWanted] = useState<ChosenSticker>();
-  const style: StickerStyle = { ...settings.sticker, ...wanted };
-  const disabled = !mayChange || save.busy;
-  const choose = (sticker: ChosenSticker) => {
-    setWanted(sticker);
-    const done = () => setWanted(undefined);
-    save.run({ warehouseId, set: { sticker } }, done, done);
-  };
+  const style: StickerStyle = { ...settings.sticker, ...choices.unsaved };
+  const disabled = !mayChange;
+  const choose = (sticker: ChosenSticker) =>
+    choices.choose(sticker, { chosen: settings.sticker });
   const toggle = (key: "customer" | "barcode" | "madeOn", Icon: LucideIcon) => (
     <SettingRow
       mark={<Icon aria-hidden="true" className="size-5 shrink-0 text-muted" />}
@@ -167,7 +170,9 @@ function Settings({
         mayChange={mayChange}
         save={save}
       />
-      <ErrorNotice message={save.failure?.message ?? null} />
+      <ErrorNotice
+        message={switches.failure?.message ?? save.failure?.message ?? null}
+      />
       <Disclosure plain icon={Printer} label={t("silent.title")}>
         <ol className="list-decimal space-y-1 pl-5 text-sm">
           {(["paper", "default", "close", "start", "try"] as const).map(
@@ -183,8 +188,8 @@ function Settings({
 }
 
 /** A made-up pallet, so each switch is seen on the sticker at once. */
-const SAMPLE = {
-  id: "sample",
+const SAMPLE: StickerPallet = {
+  id: "sample" as Id<"finishedGoodsPallets">,
   rev: 0,
   code: "P-000418",
   pieces: 400,
@@ -197,11 +202,11 @@ const SAMPLE = {
   },
   barcode: "BOX-RSC450-01",
   job: {
-    id: "sample",
+    id: "sample" as Id<"stockPackJobs">,
     number: "FO69120145",
     deliveryOn: "2026-12-28",
     customer: {
-      id: "sample",
+      id: "sample" as Id<"customers">,
       name: "ตัวอย่าง อิเล็กทรอนิกส์",
       colour: 7,
       company: { code: "TG", name: "Top Gold", colour: 3 },
@@ -217,7 +222,7 @@ const SAMPLE = {
   here: true,
   next: null,
   undone: false,
-} as unknown as StickerPallet;
+};
 
 function Preview({ style }: { readonly style: StickerStyle }) {
   const t = useTranslations("PalletsOffice.sticker");
@@ -237,7 +242,7 @@ function Preview({ style }: { readonly style: StickerStyle }) {
               timeZone={organization?.timezone}
               dot={
                 <CustomerSign
-                  customer={SAMPLE.job!.customer}
+                  customer={SAMPLE.job!.customer!}
                   size={MM * RING}
                 />
               }

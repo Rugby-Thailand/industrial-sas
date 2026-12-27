@@ -383,11 +383,6 @@ export const stockTables = {
     .index("by_orgId_warehouseId_palletId", byOrg("warehouseId", "palletId"))
     .index("by_orgId_expiresAt", byOrg("expiresAt")),
 
-  /** When the print station of a bay last said that it is open. */
-  stockPrintStations: defineTable(
-    tenantFields({ ...warehouse, bay: v.string(), seenAt: v.number() }),
-  ).index("by_orgId_warehouseId_bay", byOrg("warehouseId", "bay")),
-
   /** What really left, once per loading. */
   stockDispatches: defineTable(
     tenantFields({

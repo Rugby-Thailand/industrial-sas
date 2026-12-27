@@ -2,7 +2,13 @@
 
 import { Printer, RotateCcw, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -14,10 +20,14 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { useCan } from "@/hooks/useCan";
 import { useBrowserQuery } from "@/hooks/useBrowserQuery";
 import { updateBrowserQuery } from "@/lib/browser/history";
-import { useMutation, useQuery } from "@/lib/convex/react";
+import {
+  useMutation,
+  useQuery,
+  useQuery_experimental,
+} from "@/lib/convex/react";
 import { packingRefs, printRefs, type PrintList } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
-import { BEAT_MS } from "../../../convex/model/stock/prints";
+import { CLAIM_MS, RETRY_MS } from "../../../convex/model/stock/prints";
 import { deviceMemory } from "./deviceMemory";
 import { StickerPrint } from "./StickerPrint";
 import { useBayChoice } from "./useStationPrint";
@@ -47,7 +57,7 @@ function Station({ warehouseId }: { readonly warehouseId: string }) {
   const mayPrint = useCan("stock", "handleGoods");
   const { search } = useBrowserQuery();
   const asked = new URLSearchParams(search).get("bay");
-  const { loaded, bays, choice } = useBayChoice(warehouseId);
+  const { loaded, denied, bays, choice } = useBayChoice(warehouseId);
   const [kept] = useState(() => stationMemory.read(warehouseId).bayId);
   const bay =
     bays.find(({ id }) => id === (asked ?? kept ?? choice.bayId)) ??
@@ -66,6 +76,8 @@ function Station({ warehouseId }: { readonly warehouseId: string }) {
       />
       {!loaded ? (
         <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
+      ) : denied ? (
+        <LedgerPanelStatus state={{ kind: "DENIED", requestId: denied }} />
       ) : !bays.length ? (
         <EmptyState title={t("noBays")} />
       ) : !mayPrint ? (
@@ -97,7 +109,7 @@ const onVisibility = (changed: () => void) => {
   return () => document.removeEventListener("visibilitychange", changed);
 };
 
-/** A hidden page neither says that it is open nor takes a sticker. */
+/** A hidden page takes no sticker. */
 const useSeen = () =>
   useSyncExternalStore(
     onVisibility,
@@ -111,6 +123,42 @@ interface Taken {
   readonly again: boolean;
 }
 
+/**
+ * When to ask for a sticker that some page took and has not finished. Only the
+ * server knows whether it is free by now, so this page starts its own clock
+ * when it first sees it taken, and asks again for as long as it is there.
+ */
+function useTakenClock(
+  /** Their ids, joined: the clocks change only when these do. */
+  taken: string,
+  seen: boolean,
+  wake: () => void,
+) {
+  const due = useRef(new Map<string, number>());
+  const [asked, setAsked] = useState(0);
+  useEffect(() => {
+    const ids = taken ? taken.split(",") : [];
+    due.current = new Map(
+      ids.map((id) => [id, due.current.get(id) ?? Date.now() + CLAIM_MS]),
+    );
+    if (!seen || !ids.length) return;
+    const timer = setTimeout(
+      () => {
+        for (const [id, at] of due.current)
+          if (at <= Date.now()) due.current.set(id, Date.now() + RETRY_MS);
+        setAsked((times) => times + 1);
+        wake();
+      },
+      Math.max(0, Math.min(...due.current.values()) - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [taken, seen, wake, asked]);
+}
+
+/**
+ * The list of a bay, printed as it arrives. Nothing is called while there is
+ * nothing to print: the list is live, and that is all an open station does.
+ */
 function AtBay({
   warehouseId,
   bay,
@@ -121,41 +169,37 @@ function AtBay({
   const t = useTranslations("PalletsFloor.station");
   const seen = useSeen();
   const answer = useQuery(printRefs.waiting, { warehouseId, bay });
-  const alive = useMutation(printRefs.alive);
   const claim = useMutation(printRefs.claim);
   const done = useMutation(printRefs.done);
   const ask = useMutation(printRefs.ask);
   const [job, setJob] = useState<Taken | null>(null);
   /** Said until the next sticker: this one may now be out twice. */
   const [again, setAgain] = useState<string | null>(null);
-  /** Counts the times the server said that something waits. */
+  /** Jobs whose sticker could not be read: they never came out of here. */
+  const [unread, setUnread] = useState<readonly string[]>([]);
+  /** Counts the times this page asks without something new in the list. */
   const [wake, setWake] = useState(0);
-  const [offline, setOffline] = useState(false);
-  const lastBeat = useRef(0);
+  const ring = useCallback(() => setWake((times) => times + 1), []);
+  /** A claim or a "done" that did not get through. */
+  const [failed, setFailed] = useState(false);
   const claiming = useRef(false);
   const answered = useRef(0);
 
-  useEffect(() => {
-    if (!seen) return;
-    const beat = () => {
-      // Twice a minute at most, also when the window is shown and hidden.
-      if (Date.now() - lastBeat.current < BEAT_MS - 1000) return;
-      lastBeat.current = Date.now();
-      alive({ warehouseId, bay }).then(
-        (result) => {
-          setOffline(!result.ok);
-          if (result.ok && result.value.free) setWake((times) => times + 1);
-        },
-        () => setOffline(true),
-      );
-    };
-    beat();
-    const timer = setInterval(beat, BEAT_MS);
-    return () => clearInterval(timer);
-  }, [seen, alive, warehouseId, bay]);
-
   const list = answer?.ok ? answer.value : undefined;
   const arrived = list?.waiting.some(({ claimed }) => !claimed) ?? false;
+  const taken =
+    list?.waiting
+      .filter(({ id, claimed }) => claimed && id !== job?.id)
+      .map(({ id }) => id)
+      .join() ?? "";
+  useTakenClock(taken, seen, ring);
+
+  useEffect(() => {
+    if (!failed || !seen) return;
+    const timer = setTimeout(ring, RETRY_MS);
+    return () => clearTimeout(timer);
+  }, [failed, seen, ring, wake]);
+
   useEffect(() => {
     if (!seen || job || claiming.current) return;
     if (!arrived && wake === answered.current) return;
@@ -164,11 +208,11 @@ function AtBay({
     claim({ warehouseId, bay })
       .then(
         (result) => {
+          setFailed(!result.ok);
           const next: Taken | null = result.ok ? result.value : null;
           if (next) setJob(next);
         },
-        // The next sign of life asks again.
-        () => setOffline(true),
+        () => setFailed(true),
       )
       .finally(() => {
         claiming.current = false;
@@ -200,7 +244,10 @@ function AtBay({
         <p className="text-sm text-muted">{t("keepOpen")}</p>
         <p className="text-xs text-muted">{t("silent")}</p>
       </div>
-      {offline ? <Notice tone="warning" title={t("offline")} /> : null}
+      {failed ? <Notice tone="warning" title={t("offline")} /> : null}
+      {list.waiting.some(({ id }) => unread.includes(id)) ? (
+        <Notice tone="warning" title={t("unread")} />
+      ) : null}
       {again ? (
         <p className="flex items-start justify-center gap-2 text-sm font-medium text-warning">
           <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
@@ -212,11 +259,21 @@ function AtBay({
           key={job.id}
           warehouseId={warehouseId}
           job={job}
-          onStart={(codes) => setAgain(job.again ? codes : null)}
+          onStart={(codes) => {
+            const first = unread.includes(job.id);
+            setUnread((ids) => ids.filter((id) => id !== job.id));
+            setAgain(job.again && !first ? codes : null);
+          }}
+          // It stays in the list, and is taken again when its claim is over.
+          onUnread={() => {
+            setUnread((ids) => [...new Set([...ids, job.id])]);
+            setJob(null);
+          }}
           onDone={() => {
             // Not waited for: the next claim is sent after it.
-            done({ warehouseId, printId: job.id }).catch(() =>
-              setOffline(true),
+            done({ warehouseId, printId: job.id }).then(
+              (result) => setFailed(!result.ok),
+              () => setFailed(true),
             );
             setJob(null);
           }}
@@ -231,7 +288,7 @@ function AtBay({
             label={t("printAgain", { pallets: row.codes.join(", ") })}
             onClick={() => {
               ask({ warehouseId, bay, palletIds: row.palletIds }).catch(() =>
-                setOffline(true),
+                setFailed(true),
               );
             }}
           >
@@ -277,32 +334,34 @@ function PrintJob({
   warehouseId,
   job,
   onStart,
+  onUnread,
   onDone,
 }: {
   readonly warehouseId: string;
   readonly job: Taken;
   readonly onStart: (codes: string) => void;
+  /** Refused, or the read failed: nothing came out. */
+  readonly onUnread: () => void;
   readonly onDone: () => void;
 }) {
-  const answer = useQuery(packingRefs.stickers, {
-    warehouseId,
-    palletIds: job.palletIds,
+  // An error is an answer here: thrown, it would take the whole station down.
+  const read = useQuery_experimental({
+    query: packingRefs.stickers,
+    args: { warehouseId, palletIds: job.palletIds },
   });
-  const page = answer?.ok ? answer.value : undefined;
+  const page =
+    read.status === "success" && read.data.ok ? read.data.value : null;
+  const unreadable = read.status !== "pending" && !page;
   // A pallet whose Full was undone has no sticker to print.
   const pallets = page?.pallets.filter(({ undone }) => !undone);
   const codes = pallets?.map(({ code }) => code).join(", ");
-  const nothing = answer !== undefined && !pallets?.length;
   const said = useRef(false);
   useEffect(() => {
-    if (said.current) return;
-    if (nothing) {
-      said.current = true;
-      onDone();
-    } else if (codes !== undefined) {
-      said.current = true;
-      onStart(codes);
-    }
+    if (said.current || read.status === "pending") return;
+    said.current = true;
+    if (unreadable) onUnread();
+    else if (!pallets?.length) onDone();
+    else onStart(codes!);
   });
   return pallets?.length && page ? (
     <StickerPrint pallets={pallets} style={page.sticker} onDone={onDone} />

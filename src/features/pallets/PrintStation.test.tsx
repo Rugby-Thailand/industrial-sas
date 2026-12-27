@@ -80,6 +80,9 @@ let jobId: string;
 /** What was given to the print window, one entry for each time it opened. */
 let printed: string[] = [];
 let requests = 0;
+/** The changes the screens asked for, and those that get no answer. */
+let called: string[] = [];
+const held = new Set<string>();
 
 const server = (kind: "mutation" | "query", name: string, args: object) =>
   (kind === "mutation"
@@ -102,6 +105,8 @@ beforeEach(async () => {
   who.warehouseId = world.warehouseId;
   who.rights = new Set(["stock.handleGoods", "stock.changePlaces"]);
   printed = [];
+  called = [];
+  held.clear();
   await world.t.run((ctx) =>
     ctx.db.patch(world.otherBuildingId, { status: "ARCHIVED" }),
   );
@@ -118,11 +123,12 @@ beforeEach(async () => {
     [printRefs.saveSettings, "prints:saveSettings"],
     [printRefs.ask, "prints:ask"],
     [printRefs.cancel, "prints:cancel"],
-    [printRefs.alive, "prints:alive"],
     [printRefs.claim, "prints:claim"],
     [printRefs.done, "prints:done"],
   ] as const)
     registerTestMutation(ref, async (args: Record<string, unknown>) => {
+      called.push(name);
+      if (held.has(name)) await new Promise(() => {});
       const answer: unknown = await world.t
         .withIdentity(identity)
         .mutation(makeFunctionReference<"mutation">(`stock/${name}`), args);
@@ -147,6 +153,7 @@ afterEach(async () => {
   cleanup();
   stopHistory();
   seen("visible");
+  vi.useRealTimers();
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
   expect(refused).toEqual([]);
 });
@@ -202,13 +209,10 @@ const closeWindow = () =>
 const jobs = () => world.rows("stockPrints");
 const button = (name: string | RegExp) => screen.findByRole("button", { name });
 
-it("says it is open, prints what arrives, once, and says so after a reload", async () => {
+it("prints what arrives, once, and not again after a reload", async () => {
   const a = await addBay("Bay A");
   const view = station(a);
   await screen.findByText("Ready to print");
-  await waitFor(async () =>
-    expect(await world.rows("stockPrintStations")).toHaveLength(1),
-  );
   expect((await axe(view.container)).violations).toEqual([]);
 
   const [first] = await fullElsewhere(a);
@@ -230,27 +234,61 @@ it("says it is open, prints what arrives, once, and says so after a reload", asy
   await waitFor(() => expect(printed).toEqual([first, first]));
 });
 
-it("takes what a closed page had, after a while, and warns of a second copy", async () => {
+it("calls nothing in ten minutes without a sticker", async () => {
   const a = await addBay("Bay A");
+  takeTheClock();
+  station(a);
+  await screen.findByText("Ready to print");
+  await pass(10 * 60_000);
+  expect(called).toEqual([]);
+});
+
+it("takes what another page had and left, after a while, and warns of a second copy", async () => {
+  const a = await addBay("Bay A");
+  takeTheClock();
   const [first] = await fullElsewhere(a);
+  // Another page takes it, and is closed before it prints.
+  await server("mutation", "prints:claim", { bay: a });
   station(a);
+  await screen.findByText("Ready to print");
+  await pass(CLAIM_MS - 5000);
+  expect(called).toEqual([]);
+  await pass(5000);
   await waitFor(() => expect(printed).toEqual([first]));
-  expect(screen.queryByText(/a second time/)).toBeNull();
-  // Closed before the print window said anything.
-  cleanup();
-  const [row] = await jobs();
-  await world.t.run((ctx) =>
-    ctx.db.patch(row!._id, { claimedAt: Date.now() - CLAIM_MS }),
-  );
-  await act(() => refresh());
-  station(a);
-  await waitFor(() => expect(printed).toEqual([first, first]));
+  expect(called).toEqual(["prints:claim"]);
   expect(
     screen.getByText(/P-000001 may be printed a second time/),
   ).toBeDefined();
 });
 
-it("neither says that it is open nor takes a sticker while it is hidden", async () => {
+it("keeps a sticker it cannot read in the list, says so, and tries again", async () => {
+  const a = await addBay("Bay A");
+  takeTheClock();
+  const [first] = await fullElsewhere(a);
+  const [row] = await jobs();
+  const move = (to: typeof world.warehouseId) =>
+    world.t.run((ctx) => ctx.db.patch(row!.palletId, { warehouseId: to }));
+  // The server says no to reading it.
+  await move(world.warehouses.bravoA);
+  station(a);
+  await screen.findByText(
+    "A sticker could not be read. It stays in the list and is tried again.",
+  );
+  expect(printed).toEqual([]);
+  expect(called).toEqual(["prints:claim"]);
+  expect((await jobs())[0]!.done).toBe(false);
+
+  await move(world.warehouseId);
+  await pass(CLAIM_MS);
+  await act(() => refresh());
+  await waitFor(() => expect(printed).toEqual([first]));
+  // It never came out before: no second copy to warn of.
+  expect(screen.queryByText(/a second time/)).toBeNull();
+  await closeWindow();
+  await waitFor(async () => expect((await jobs())[0]!.done).toBe(true));
+});
+
+it("takes no sticker while it is hidden", async () => {
   const a = await addBay("Bay A");
   seen("hidden");
   const [first] = await fullElsewhere(a);
@@ -258,11 +296,17 @@ it("neither says that it is open nor takes a sticker while it is hidden", async 
   await screen.findByText("Ready to print");
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
   expect(printed).toEqual([]);
-  expect(await world.rows("stockPrintStations")).toEqual([]);
+  expect(called).toEqual([]);
   act(() => seen("visible"));
   await waitFor(() => expect(printed).toEqual([first]));
-  expect(await world.rows("stockPrintStations")).toHaveLength(1);
 });
+
+/**
+ * From here the clock can be moved, and it also goes by itself. Before the
+ * screen is put up, so that the screen's own timers are on it.
+ */
+const takeTheClock = () => vi.useFakeTimers({ shouldAdvanceTime: true });
+const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 /** The packer's phone, at bay A, with its stickers sent to bay B. */
 async function phone() {
@@ -276,50 +320,92 @@ async function phone() {
   return { a, b };
 }
 
-it("sends Full to the other bay, and offers a way on when its station is closed", async () => {
+const UNTAKEN = "Bay B has not taken it yet. Is its print station open?";
+
+it("says after 8 s that nobody took it, and prints it once at the other bay", async () => {
+  takeTheClock();
   const { a, b } = await phone();
   await screen.findByRole("button", {
     name: "At Bay A, prints at Bay B. Change",
   });
   fireEvent.click(await button("Full"));
-  await screen.findByText("No print station is open at Bay B");
+  await screen.findByText("Waiting to print at Bay B");
   const [row] = await jobs();
   expect(row!.bay).toBe(b);
   expect((await world.get(row!.palletId))!.bay).toBe(a);
   expect(printed).toEqual([]);
   // Nothing big asks to print here: the next pallet is the thing to do.
   expect(await button("Next pallet")).toBeDefined();
+  await pass(5000);
+  expect(screen.queryByText(UNTAKEN)).toBeNull();
+  await pass(3000);
+  await screen.findByText(UNTAKEN);
 
-  // The station of A is open: it can print there instead.
-  await server("mutation", "prints:alive", { bay: a });
-  await act(() => refresh());
+  // Bay A was never said to be open, and is offered all the same.
   fireEvent.click(await button("Print at Bay A"));
   await screen.findByText("Waiting to print at Bay A");
   expect((await jobs()).map(({ bay }) => bay)).toEqual([a]);
+  cleanup();
+  station(a);
+  await waitFor(() => expect(printed).toHaveLength(1));
+  await closeWindow();
+  // The first bay opens: it has nothing.
+  cleanup();
+  station(b);
+  await screen.findByText("Ready to print");
+  await pass(CLAIM_MS);
+  expect(printed).toHaveLength(1);
 });
 
-it("prints on the phone instead, and takes the waiting sticker back", async () => {
+it("prints on the phone at once, also when taking it back gets no answer", async () => {
+  takeTheClock();
   await phone();
   fireEvent.click(await button("Full"));
-  await screen.findByText("No print station is open at Bay B");
+  await pass(8000);
+  await screen.findByText(UNTAKEN);
+  held.add("prints:cancel");
   fireEvent.click(await button("Print on this device"));
   await waitFor(() => expect(printed).toHaveLength(1));
-  expect(await jobs()).toEqual([]);
+  expect(screen.queryByText(/two come out/)).toBeNull();
+  await pass(3000);
+  await screen.findByText(
+    "The station may print it too. If two come out, throw one away.",
+  );
   await closeWindow();
   await screen.findByText("Sent to the printer");
+});
+
+it("takes the waiting sticker back, and warns when a station has had it", async () => {
+  takeTheClock();
+  const { b } = await phone();
+  fireEvent.click(await button("Full"));
+  await pass(8000);
+  await screen.findByText(UNTAKEN);
+  fireEvent.click(await button("Print on this device"));
+  await waitFor(() => expect(printed).toHaveLength(1));
+  await waitFor(async () => expect(await jobs()).toEqual([]));
+  expect(screen.queryByText(/two come out/)).toBeNull();
+  await closeWindow();
+
+  // The next pallet's sticker is taken by a station that never finishes.
+  fireEvent.click(await button("Next pallet"));
+  fireEvent.click(await button("Full"));
+  await screen.findByText("Waiting to print at Bay B");
+  await server("mutation", "prints:claim", { bay: b });
+  await act(() => refresh());
+  await screen.findByText("Printing at Bay B");
+  await pass(CLAIM_MS);
+  await screen.findByText(UNTAKEN);
+  fireEvent.click(await button("Print on this device"));
+  await screen.findByText(
+    "The station may print it too. If two come out, throw one away.",
+  );
 });
 
 const savedSticker = async () =>
   (await world.rows("stockSettings"))[0]!.sticker;
 
-/** Like a finger: a control that waits for the save is tapped once it can be. */
 const press = async (role: "switch" | "radio", name: string) => {
-  await waitFor(() =>
-    expect(screen.getByRole(role, { name })).not.toHaveProperty(
-      "disabled",
-      true,
-    ),
-  );
   fireEvent.click(screen.getByRole(role, { name }));
 };
 
@@ -363,4 +449,27 @@ it("shows each switch on the sticker at once", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Add the bay" }));
   await screen.findByRole("link", { name: "Open the print station of Front" });
   expect((await axe(view.container)).violations).toEqual([]);
+});
+
+it("leaves the switches on while one saves, and saves what was tapped meanwhile", async () => {
+  render(<StickerSettingsScreen />, "/en/storage-map/settings/sticker");
+  const toggle = await screen.findByRole("switch", { name: "Customer name" });
+  toggle.focus();
+  fireEvent.click(toggle);
+  // At once, before the server answered: nothing is switched off.
+  for (const control of [
+    ...screen.getAllByRole("switch"),
+    ...screen.getAllByRole("radio"),
+  ])
+    expect(control).toHaveProperty("disabled", false);
+  expect(document.activeElement).toBe(toggle);
+  fireEvent.click(screen.getByRole("switch", { name: "Product barcode" }));
+  fireEvent.click(screen.getByRole("switch", { name: "Made on" }));
+  await waitFor(async () =>
+    expect(await savedSticker()).toEqual({
+      customer: false,
+      barcode: false,
+      madeOn: false,
+    }),
+  );
 });
