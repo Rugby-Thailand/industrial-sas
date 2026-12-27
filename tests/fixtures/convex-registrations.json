@@ -754,6 +754,7 @@
   "stock/moves:putBack": "public",
   "stock/packing:bay": "public",
   "stock/packing:change": "public",
+  "stock/packing:find": "public",
   "stock/packing:full": "public",
   "stock/packing:stickers": "public",
   "stock/papers:find": "public",

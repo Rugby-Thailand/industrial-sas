@@ -24,7 +24,7 @@ import { NumberBox } from "@/features/storageKit";
 import { labelIn } from "../../../../convex/model/storageMap/rows";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
-import { PrintSheet } from "../parts/PrintSheet";
+import { PrintSheet } from "@/components/system/PrintSheet";
 import { TaskFailure, TaskFoot } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";

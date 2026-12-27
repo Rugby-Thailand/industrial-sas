@@ -147,6 +147,8 @@ export async function palletPage(
     ...(move ? { move: await moveView(ctx, move) } : {}),
     ...(shipment ? { shipment } : {}),
     ...(job ? { job } : {}),
+    /** It was packed at the bay, so it has a sticker. */
+    ...(pallet.packedAt === undefined ? {} : { packed: true }),
     ...(transfer
       ? {
           transfer: {

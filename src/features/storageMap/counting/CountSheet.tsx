@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { expectedIn } from "../../../../convex/model/stock/counting";
 import { useDesk } from "../desk/DeskContext";
-import { PrintSheet } from "../parts/PrintSheet";
+import { PrintSheet } from "@/components/system/PrintSheet";
 import { useWords } from "../parts/useWords";
 
 /** A list of spots to count with a pen, in walking order. */

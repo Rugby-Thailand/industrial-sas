@@ -116,6 +116,7 @@ export type PackJobPage = NonNullable<RefValue<typeof packJobRefs.get>>;
 export const packingRefs = {
   bay: typedClientRef(api.stock.packing.bay),
   stickers: typedClientRef(api.stock.packing.stickers),
+  find: typedClientRef(api.stock.packing.find),
   full: typedClientRef(api.stock.packing.full),
   change: typedClientRef(api.stock.packing.change),
 };
@@ -123,6 +124,9 @@ export type PackBay = NonNullable<RefValue<typeof packingRefs.bay>>;
 export type JobPallet = PackBay["items"][number];
 export type StickerPage = NonNullable<RefValue<typeof packingRefs.stickers>>;
 export type StickerPallet = StickerPage["pallets"][number];
+export type FoundPallet = NonNullable<
+  RefValue<typeof packingRefs.find>
+>["items"][number];
 
 /** Trucks that are filled without a plan. */
 export const loadRefs = {

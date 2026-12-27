@@ -28,6 +28,7 @@ import {
   palletRefs,
   type PalletPage as PalletAnswer,
 } from "@/lib/convex/stockApi";
+import { PrintStickerButton } from "@/features/pallets";
 import { usePaged, useStockTexts } from "@/features/storageKit";
 import { conditionKey, needsCare } from "../../../../convex/model/stock/board";
 import { isExpired } from "../../../../convex/model/stock/leave";
@@ -346,6 +347,9 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
         items={facts.filter((fact) => fact !== false)}
       />
       {works ? <Links page={page} rights={rights} /> : null}
+      {page.packed && state !== "gone" ? (
+        <PrintStickerButton warehouseId={warehouseId} palletId={id} />
+      ) : null}
       {state === "gone" ? null : (
         <PalletLabel
           pallet={pallet}
