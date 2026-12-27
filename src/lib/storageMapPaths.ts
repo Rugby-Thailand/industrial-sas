@@ -46,3 +46,20 @@ export const palletPackingPath = (jobId: string) =>
 /** Loading a truck; with an id the one that is being filled, or that left. */
 export const palletLoadPath = (truckId: string) =>
   `${ROUTES.palletLoading}?${new URLSearchParams({ truck: truckId })}`;
+
+/**
+ * Storing with a phone. With a pallet it opens on that pallet, and with a spot
+ * (its `locations` id or its code) that spot is the one offered.
+ */
+export const palletStorePath = (
+  target: {
+    readonly palletId?: string | undefined;
+    readonly spot?: string | undefined;
+  } = {},
+) => {
+  const query = new URLSearchParams();
+  if (target.palletId) query.set("pallet", target.palletId);
+  if (target.spot) query.set("spot", target.spot);
+  const text = query.toString();
+  return `${ROUTES.storageMap}/store${text ? `?${text}` : ""}`;
+};

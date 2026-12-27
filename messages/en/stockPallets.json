@@ -78,6 +78,7 @@
       "NOT_ENOUGH_ROOM": "{place} has room for {free, plural, one {# more pallet} other {# more pallets}}, not for {pallets, number}.",
       "SLOT_TAKEN": "This position on {place} is not free any more. Choose another one.",
       "SLOTS_DO_NOT_MATCH": "Choose one position on {place} for each pallet.",
+      "COUNT_FIRST": "Count {pallet} first.",
       "SCAN_FIRST": "Scan the label of {place} first.",
       "SIZE_INVALID": "Check the size. Width and depth go from 0.3 to 3 m, height from 0.1 to 3 m.",
       "LEVELS_INVALID": "Enter a whole number from 1 to {most, number}.",

@@ -75,7 +75,7 @@
       "PALLET_ON_TOP": "{top} ซ้อนอยู่บน {pallet} ขึ้นของ {top} ก่อน",
       "PALLET_IN_HAND": "กำลังย้าย {pallet} ย้ายให้เสร็จก่อน",
       "PALLET_BEING_MOVED": "{pallet} มีงานย้ายอยู่ ย้ายให้เสร็จก่อน",
-      "PALLET_NOT_IN_A_SPOT": "{pallet} ไม่ได้อยู่ในช่องของอาคารนี้",
+      "PALLET_NOT_IN_A_SPOT": "{pallet} ไม่ได้อยู่ในช่องของอาคารนี้ ให้จัดเก็บก่อน",
       "PALLET_ON_HOLD": "{pallet} ถูกพักไว้ ส่งไม่ได้",
       "PALLET_EXPIRED": "{pallet} หมดอายุแล้ว ส่งไม่ได้",
       "TRANSFER_NOT_FOUND": "พาเลทชุดนี้ไม่ได้อยู่ระหว่างทางแล้ว",

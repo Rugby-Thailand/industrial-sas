@@ -128,6 +128,13 @@ export type FoundPallet = NonNullable<
   RefValue<typeof packingRefs.find>
 >["items"][number];
 
+/** Storing with a phone: what comes next for a pallet, and a spot for it. */
+export const storingRefs = {
+  spotFor: typedClientRef(api.stock.storing.spotFor),
+};
+export type StorePage = NonNullable<RefValue<typeof storingRefs.spotFor>>;
+export type StorePallet = NonNullable<StorePage["pallet"]>;
+
 /** Trucks that are filled without a plan. */
 export const loadRefs = {
   screen: typedClientRef(api.stock.loads.screen),

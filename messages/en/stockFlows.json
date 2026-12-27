@@ -75,7 +75,7 @@
       "PALLET_ON_TOP": "{top} is on top of {pallet}. Load that one first.",
       "PALLET_IN_HAND": "{pallet} is being moved. Finish that move first.",
       "PALLET_BEING_MOVED": "{pallet} is about to be moved. Finish that move first.",
-      "PALLET_NOT_IN_A_SPOT": "{pallet} is not on a spot in this building.",
+      "PALLET_NOT_IN_A_SPOT": "{pallet} is not on a spot in this building. Store it first.",
       "PALLET_ON_HOLD": "{pallet} is on hold and cannot be shipped.",
       "PALLET_EXPIRED": "{pallet} has expired and cannot be shipped.",
       "TRANSFER_NOT_FOUND": "These pallets are not on the way any more.",

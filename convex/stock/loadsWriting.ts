@@ -47,6 +47,7 @@ import {
   standing,
   takeAway,
 } from "./shipmentsLoading";
+import { mustStandSomewhere } from "./storingRules";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type PalletId = Id<"finishedGoodsPallets">;
@@ -224,6 +225,9 @@ async function staysHere(
   }
   const problem = await mayNotLeave(ctx, pallet);
   if (problem) return problem;
+  const unstored =
+    !onThisOne && (await mustStandSomewhere(ctx, pallet.warehouseId, pallet));
+  if (unstored) return unstored;
   if (onThisOne || !open || !isStored(item)) return null;
   if (open.counting)
     return refused("PLACE_BEING_COUNTED", { place: open.place.code });

@@ -41,7 +41,7 @@ const SHAPES: readonly RuleShape[] = FLOW_RULES;
  * The rules whose step is built. The page shows only these, and a ready-made
  * set changes only these. A step that is built adds its rules here.
  */
-export const BUILT: readonly FlowRule[] = ["scan"];
+export const BUILT: readonly FlowRule[] = ["store", "label", "count", "scan"];
 
 /**
  * The old switch "Scan to finish" speaks for these until a business chooses
