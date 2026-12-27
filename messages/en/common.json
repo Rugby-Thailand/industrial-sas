@@ -33,6 +33,8 @@
     "keptNoSignal": "No signal. {count, plural, one {# scan is} other {# scans are}} kept.",
     "keptStayOpen": "Keep the app open.",
     "keptSending": "Sending {count, plural, one {# kept scan} other {# kept scans}}",
+    "keptNewVersion": "There is a new version of the app.",
+    "keptReload": "Load the page again to send {count, plural, one {# kept scan} other {# kept scans}}.",
     "keptAsks": "A kept scan needs an answer.",
     "keptOld": "A kept scan is older than a day.",
     "keptCount": "{count, plural, one {# scan waits} other {# scans wait}} on this phone.",

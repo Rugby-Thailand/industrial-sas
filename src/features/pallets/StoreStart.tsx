@@ -77,10 +77,12 @@ export function StoreStart({
       }),
   );
   useScannerKeys(scan);
-  const lines = (
+  /** `told`: the one that is asked about below. */
+  const linesOf = (told?: string) => (
     <KeptLines
       outbox={storing.outbox}
       loading={false}
+      told={told}
       onAnswer={({ content }) =>
         onOpen(content.palletIds![0]!, content.locationId)
       }
@@ -104,7 +106,7 @@ export function StoreStart({
         <div className="grid gap-4">
           <p className="text-center text-lg">{t("scanHint")}</p>
           {field}
-          {lines}
+          {linesOf()}
         </div>
       </>
     );
@@ -142,7 +144,7 @@ export function StoreStart({
                 label={(code, count) => t("waitsIn", { building: code, count })}
                 onChoose={onBuilding}
               />
-              {lines}
+              {linesOf(storing.asks?.id)}
               {(waiting.next && !storing.of(waiting.next)) || storing.asks ? (
                 <StickyActionBar placement="responsive">
                   <KeptAsk storing={storing} onLook={onOpen} />

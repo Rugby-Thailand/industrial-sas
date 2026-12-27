@@ -92,7 +92,7 @@ it("asks nothing when nothing of this person waits", async () => {
 it("sends them first, and then signs out by itself", async () => {
   keep();
   const old = keep();
-  changeScan(NOK, old.id, { at: 0 });
+  changeScan(NOK, old, { at: 0 });
   await show();
   expect(
     screen.getByRole("heading", { name: "2 scans are not sent yet" }),
@@ -145,7 +145,7 @@ it("stops when one of them needs an answer", async () => {
   const scan = keep();
   await show();
   await tap("Send now, then sign out");
-  await act(async () => void changeScan(NOK, scan.id, { stopped: "ON_HOLD" }));
+  await act(async () => void changeScan(NOK, scan, { stopped: "ON_HOLD" }));
   expect(screen.getByRole("status")).toHaveTextContent(
     "One needs an answer first, on its page.",
   );

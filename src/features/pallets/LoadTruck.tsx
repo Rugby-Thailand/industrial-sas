@@ -75,6 +75,10 @@ export function LoadTruck(props: LoadTruckProps) {
   const waits = live === undefined && opened?.truckId === truckId;
   const page = live ?? (waits ? last : undefined);
 
+  /** Its pallets go on a new one, and what is scanned next goes there too. */
+  const toNewTruck = (from: string | undefined) => {
+    if (from === truckId) onNext();
+  };
   const status = live?.load?.status;
   const outbox = useOutbox(warehouseId);
   useEffect(() => {
@@ -105,7 +109,7 @@ export function LoadTruck(props: LoadTruckProps) {
           today={today}
           onNext={onNext}
         />
-        <KeptLines outbox={outbox} loading />
+        <KeptLines outbox={outbox} loading onNewTruck={toNewTruck} />
       </>
     );
   if (page.gone)
@@ -113,7 +117,7 @@ export function LoadTruck(props: LoadTruckProps) {
       <>
         <PackHeader title={t("title")} />
         <Notice title={t("gone")} />
-        <KeptLines outbox={outbox} loading />
+        <KeptLines outbox={outbox} loading onNewTruck={toNewTruck} />
         {props.above}
         {props.below}
         <StickyActionBar placement="responsive">
@@ -127,6 +131,7 @@ export function LoadTruck(props: LoadTruckProps) {
     <Filling
       {...props}
       page={page}
+      onNewTruck={toNewTruck}
       opened={waits ? opened?.palletIds : undefined}
       onOpened={(id, palletIds) => {
         setOpened({ truckId: id, palletIds: new Set(palletIds) });
@@ -182,10 +187,12 @@ function Filling({
   onOpened,
   onStatus,
   onOther,
+  onNewTruck,
   where,
   above,
   below,
 }: Omit<LoadTruckProps, "onOpened"> & {
+  readonly onNewTruck: (from: string | undefined) => void;
   readonly page: LoadPage;
   /** Put on, but not in `page` yet. */
   readonly opened: ReadonlySet<string> | undefined;
@@ -446,7 +453,13 @@ function Filling({
         </div>
       ) : null}
       {filling ? null : below}
-      <KeptLines outbox={kept.outbox} loading onAnswer={loading.askKept} />
+      <KeptLines
+        outbox={kept.outbox}
+        loading
+        onAnswer={loading.askKept}
+        onNewTruck={onNewTruck}
+        told={keptId}
+      />
       <StickyActionBar placement="responsive">
         {stage && stage.ask !== "part" && stage.ask !== "stop" ? (
           <LoadQuestion

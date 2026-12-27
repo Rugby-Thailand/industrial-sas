@@ -1,15 +1,22 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
-import { isNewTruck, type KeptScan } from "@/lib/browser/scanOutbox";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  isNewTruck,
+  subscribeScans,
+  type KeptScan,
+} from "@/lib/browser/scanOutbox";
 import type { LoadPallet } from "@/lib/convex/stockApi";
 import type { NextSign } from "../../../../convex/model/stock/nextSigns";
 import type { Put, Stage, Wish } from "../useLoading";
-import { nameOf, numbers, onSent, refusals } from "./memory";
+import { nameOf, numbers, refusals } from "./memory";
 import { palletCode, readCode } from "./readCode";
 import { useKeptTexts } from "./useKeptTexts";
 import { useOutbox } from "./useOutbox";
+
+const idsOf = (some: readonly KeptScan[]) =>
+  some.flatMap(({ content }) => content.palletIds ?? []);
 
 /** What to say about a tap or a scan. */
 export interface Said {
@@ -44,26 +51,47 @@ export function useKeptPuts({
   const outbox = useOutbox(warehouseId);
   const { scans, on, noSignal } = outbox;
   const puts = scans.filter(({ kind }) => kind === "put");
-  const truck =
-    truckId ??
-    puts.filter(({ content }) => isNewTruck(content.shipmentId)).at(-1)?.content
-      .shipmentId;
-  const here = puts.filter(({ content }) => content.shipmentId === truck);
-
-  // The truck that this page still had no number for has one now.
-  const opened =
-    useRef<(id: string, palletIds: readonly string[]) => void>(undefined);
-  useEffect(() => {
-    opened.current = truckId === null ? onOpened : undefined;
-  });
-  useEffect(
-    () =>
-      onSent(({ scan, documentId }) => {
-        if (scan.kind === "put" && isNewTruck(scan.content.shipmentId))
-          opened.current?.(documentId, scan.content.palletIds ?? []);
-      }),
-    [],
+  // A page without a truck fills the new one that the last pallet is for, and
+  // remembers it: another tab may send that pallet, or only a part of it.
+  const name =
+    truckId === null
+      ? puts.filter(({ content }) => isNewTruck(content.shipmentId)).at(-1)
+          ?.content.shipmentId
+      : undefined;
+  const [filled, setFilled] = useState<{
+    readonly name: string;
+    readonly palletIds: readonly string[];
+  }>();
+  if (truckId !== null) {
+    if (filled) setFilled(undefined);
+  } else if (name !== undefined) {
+    const before = filled?.name === name ? filled.palletIds : [];
+    const palletIds = [
+      ...new Set([
+        ...before,
+        ...idsOf(puts.filter(({ content }) => content.shipmentId === name)),
+      ]),
+    ];
+    if (filled?.name !== name || palletIds.length > before.length)
+      setFilled({ name, palletIds });
+  }
+  /** The truck that it became. */
+  const became = useSyncExternalStore(
+    subscribeScans,
+    () => (truckId === null ? outbox.truckOf(filled?.name) : undefined),
+    () => undefined,
   );
+  const truck = truckId ?? became ?? filled?.name;
+  const here = puts.filter(
+    ({ content }) => truck !== undefined && content.shipmentId === truck,
+  );
+  const opened = useRef(() => {});
+  useEffect(() => {
+    opened.current = () => {
+      if (became !== undefined) onOpened(became, filled?.palletIds ?? []);
+    };
+  });
+  useEffect(() => opened.current(), [became]);
 
   const bad = (text: string): Said => ({ text, bad: true });
 
@@ -130,7 +158,7 @@ export function useKeptPuts({
     if (!mine.length) return noSignal ? bad(t("needsSignal")) : null;
     // The server may have these already: only it can take them off.
     if (mine.some(({ tried, stopped }) => tried && !stopped))
-      return bad(t("needsSignal"));
+      return bad(t(noSignal ? "needsSignal" : "isSent"));
     for (const one of mine) {
       const rest = one.content.palletIds!.filter(
         (id) => !palletIds.includes(id),
@@ -183,8 +211,6 @@ export function useKeptPuts({
   }
 
   const going = here.filter(({ stopped }) => !stopped);
-  const idsOf = (some: readonly KeptScan[]) =>
-    some.flatMap(({ content }) => content.palletIds ?? []);
   const byId = (id: string) => scans.find((one) => one.id === id);
   const [head] = scans;
   return {

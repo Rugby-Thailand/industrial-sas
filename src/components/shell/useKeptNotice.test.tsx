@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,7 +14,10 @@ import {
   ConnectionStallContext,
   type ConnectionStall,
 } from "@/components/system/connectionStall";
-import { ScanOwnerContext } from "@/components/system/keptScans";
+import {
+  ScanOwnerContext,
+  setSenderMissing,
+} from "@/components/system/keptScans";
 import {
   addScan,
   type KeptScan,
@@ -136,6 +139,19 @@ describe("with a signal", () => {
     show();
     expect(strip()).toHaveTextContent("A kept scan needs an answer.");
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("offers to load the page again when nothing can send them", () => {
+    keep("put");
+    show();
+    act(() => setSenderMissing(true));
+    expect(strip()).toHaveTextContent(
+      "There is a new version of the app. Load the page again to send 1 kept scan.",
+    );
+    expect(screen.getByRole("button", { name: "Reload page" })).toBeEnabled();
+    act(() => setSenderMissing(false));
+    expect(strip()).toHaveTextContent(/^Sending 1 kept scan$/);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("tells about one that is older than a day", () => {

@@ -473,11 +473,13 @@ function Pallet({
         {t("next", { pallet: next.code })}
       </Button>
     ) : null;
-  const lines = (
+  /** `told`: another pallet that is asked about below. */
+  const linesOf = (told?: string) => (
     <KeptLines
       outbox={outbox}
       loading={false}
       here={held?.id}
+      told={told}
       onAnswer={({ content }) =>
         onOpen(content.palletIds![0]!, content.locationId)
       }
@@ -515,7 +517,7 @@ function Pallet({
         {more}
         {left}
       </div>
-      {lines}
+      {linesOf(held ? undefined : keeping.asks?.id)}
       <StickyActionBar placement="responsive">
         <ErrorNotice message={problem} />
         {held ? null : <KeptAsk storing={keeping} onLook={onOpen} />}
@@ -532,7 +534,7 @@ function Pallet({
         {header}
         <div className="grid gap-4">
           <Aim code={spotOf(held)} />
-          {lines}
+          {linesOf()}
         </div>
         <StickyActionBar placement="responsive">
           <ErrorNotice message={problem} />
@@ -649,12 +651,15 @@ function Pallet({
           <div className="grid gap-2">
             <Button
               className="h-14 w-full text-lg"
-              onClick={() => {
-                // The scanned label is read, so it can be stored there.
-                wrongStep.back();
-                if (other.id) choose(other.id);
-                store(other, "SCAN");
-              }}
+              onClick={() =>
+                // Once the question is out of the address: Back would take the
+                // mark of the write instead, and leave the question there. The
+                // scanned label is read, so it can be stored there.
+                wrongStep.complete(() => {
+                  if (other.id) choose(other.id);
+                  store(other, "SCAN");
+                })
+              }
             >
               {t("wrong.useScanned", {
                 spot: other.code ?? keptText("aSpot"),
@@ -874,7 +879,7 @@ function Pallet({
         ) : (
           <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
         )}
-        {lines}
+        {linesOf()}
       </div>
       <StickyActionBar placement="responsive">
         <ErrorNotice message={problem} />

@@ -1,10 +1,14 @@
 "use client";
 
-import { CloudUpload, TriangleAlert, WifiOff } from "lucide-react";
+import { CloudUpload, RefreshCw, TriangleAlert, WifiOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useConnectionStall } from "@/components/system/connectionStall";
-import { useIsOldScan, useKeptScans } from "@/components/system/keptScans";
+import {
+  useIsOldScan,
+  useKeptScans,
+  useSenderMissing,
+} from "@/components/system/keptScans";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { KeptScan } from "@/lib/browser/scanOutbox";
 import { ROUTES } from "@/lib/navigation";
@@ -24,6 +28,7 @@ export function useKeptNotice(): ShellNotice | null {
   const scans = useKeptScans();
   const signal = useConnectionStall() === null;
   const isOld = useIsOldScan();
+  const missing = useSenderMissing();
   const pathname = usePathname();
   const [first] = scans;
   if (!first) return null;
@@ -36,7 +41,15 @@ export function useKeptNotice(): ShellNotice | null {
       hint: pathname === pageOf(first) ? undefined : t("keptStayOpen"),
     };
   const asks = scans.find((scan) => scan.stopped || isOld(scan));
-  if (!asks) return { Icon: CloudUpload, title: t("keptSending", { count }) };
+  if (!asks)
+    return missing
+      ? {
+          Icon: RefreshCw,
+          title: t("keptNewVersion"),
+          hint: t("keptReload", { count }),
+          reload: true,
+        }
+      : { Icon: CloudUpload, title: t("keptSending", { count }) };
   return {
     Icon: TriangleAlert,
     title: t(asks.stopped ? "keptAsks" : "keptOld"),

@@ -11,7 +11,10 @@ import {
   isOldScan,
   listScans,
   removeScan,
+  stillWaits,
   TAB,
+  truckOf,
+  writeTruck,
   type KeptScan,
   type ScanOwner,
 } from "@/lib/browser/scanOutbox";
@@ -25,19 +28,25 @@ import { loadMemory } from "../loadMemory";
 import {
   learn,
   NO_ANSWER,
+  NO_SPOT,
   NOT_FOUND,
   NUMBER_LOST,
   numbers,
   pending,
   refusals,
   SOME_STAYED,
-  tellSent,
 } from "./memory";
 
 type Client = Pick<ReturnType<typeof useConvex>, "query" | "mutation">;
 
 /** A page that sends a scan answers sooner. Later than this it is gone. */
 const LEFT_BEHIND_MS = 15_000;
+/** Scanned so long from now, the clock of the phone was put back since. */
+const AHEAD_MS = 60_000;
+/** A tab that waits looks this often whether the one before it goes on. */
+const TICK_MS = 1_000;
+/** When nothing went for so long, that tab sleeps, and this one takes over. */
+const PATIENCE_MS = 30_000;
 /** With a connection, no answer is waited for longer than this. */
 const ANSWER_MS = 30_000;
 /** Without an answer it is sent again after so long, and then asked about. */
@@ -79,13 +88,85 @@ const pause = (ms: number, signal: AbortSignal) =>
     ms * 2,
   );
 
-/** One tab at a time. Without Web Locks, the request IDs alone keep it once. */
-function alone(name: string, signal: AbortSignal, work: () => Promise<void>) {
-  const locks: LockManager | undefined = navigator.locks;
-  return typeof locks?.request === "function"
-    ? locks.request(`scan-outbox:${name}`, { signal }, work)
-    : work();
+/** While this tab is the one that sends. */
+interface Turn {
+  /** Ends with the signal, and when another tab took the turn over. */
+  readonly signal: AbortSignal;
+  /** Asked right before something is sent: a tab that slept may not know yet. */
+  readonly isMine: () => Promise<boolean>;
 }
+
+/**
+ * One tab at a time. A tab that sleeps keeps its turn and sends nothing, so
+ * another one that somebody looks at takes it over when nothing went for a
+ * while. `next` names what goes next, to see that. Without Web Locks, the
+ * request IDs alone keep it once.
+ */
+async function alone(
+  name: string,
+  signal: AbortSignal,
+  next: () => string,
+  work: (turn: Turn) => Promise<void>,
+) {
+  const locks: LockManager | undefined = navigator.locks;
+  if (typeof locks?.request !== "function")
+    return work({ signal, isMine: async () => true });
+  const key = `scan-outbox:${name}`;
+  const holder = async () =>
+    (await locks.query()).held?.find((lock) => lock.name === key)?.clientId;
+  const turn = new AbortController();
+  const queue = new AbortController();
+  const end = () => {
+    turn.abort();
+    queue.abort();
+  };
+  let waited = 0;
+  let before = next();
+  let began = false;
+  const patience = setInterval(() => {
+    const now = next();
+    waited =
+      document.visibilityState === "hidden" || now !== before
+        ? 0
+        : waited + TICK_MS;
+    before = now;
+    if (waited >= PATIENCE_MS) queue.abort();
+  }, TICK_MS);
+  const begin = async () => {
+    began = true;
+    clearInterval(patience);
+    const mine = await holder();
+    await work({
+      signal: turn.signal,
+      isMine: async () => (await holder()) === mine,
+    });
+  };
+  signal.addEventListener("abort", end);
+  if (signal.aborted) end();
+  try {
+    await locks
+      .request(key, { signal: queue.signal }, begin)
+      .catch((error: unknown) => {
+        if (began || signal.aborted) throw error;
+        return locks.request(key, { steal: true }, begin);
+      });
+  } catch (error) {
+    // Another tab has the turn now, and sends the rest.
+    if (began && (error as DOMException | null)?.name === "AbortError")
+      throw new Ended();
+    throw error;
+  } finally {
+    clearInterval(patience);
+    signal.removeEventListener("abort", end);
+    turn.abort();
+  }
+}
+
+/** The next one of a warehouse. */
+const nextOf = (owner: ScanOwner, warehouseId: string) =>
+  listScans(owner).find(
+    (scan) => scan.kept && scan.warehouseId === warehouseId,
+  );
 
 /**
  * Sends what this person scanned without a signal: in order, one at a time,
@@ -98,9 +179,13 @@ export async function sendKept(
 ) {
   const now = Date.now();
   // A page was closed while it sent these. Whether they arrived is not known.
-  for (const { id, kept, tab, at } of listScans(owner))
-    if (!kept && tab !== TAB && now - at > LEFT_BEHIND_MS)
-      changeScan(owner, id, { kept: true });
+  for (const scan of listScans(owner))
+    if (
+      !scan.kept &&
+      scan.tab !== TAB &&
+      (now - scan.at > LEFT_BEHIND_MS || scan.at - now > AHEAD_MS)
+    )
+      changeScan(owner, scan, { kept: true });
   const warehouses = new Set(
     listScans(owner).flatMap(({ kept, warehouseId }) =>
       kept ? [warehouseId] : [],
@@ -108,9 +193,14 @@ export async function sendKept(
   );
   try {
     for (const warehouseId of warehouses)
-      await alone(`${owner.userId}:${warehouseId}`, signal, async () => {
-        while (await sendNext(client, owner, warehouseId, signal));
-      });
+      await alone(
+        `${owner.userId}:${warehouseId}`,
+        signal,
+        () => JSON.stringify(nextOf(owner, warehouseId)) ?? "",
+        async (turn) => {
+          while (await sendNext(client, owner, warehouseId, turn));
+        },
+      );
   } catch (error) {
     if (!(error instanceof Ended) && !signal.aborted) throw error;
   }
@@ -121,12 +211,9 @@ async function sendNext(
   client: Client,
   owner: ScanOwner,
   warehouseId: string,
-  signal: AbortSignal,
+  turn: Turn,
 ): Promise<boolean> {
-  const next = () =>
-    listScans(owner).find(
-      (scan) => scan.kept && scan.warehouseId === warehouseId,
-    );
+  const next = () => nextOf(owner, warehouseId);
   const first = next();
   if (!first || isOldScan(first, Date.now())) return false;
   // Asked already. After a reload, or in another tab, the reason is not known,
@@ -138,10 +225,10 @@ async function sendNext(
     const scan = next();
     if (scan?.requestId !== first.requestId) return true;
     try {
-      return await sendOne(client, owner, scan, signal);
+      return await sendOne(client, owner, scan, turn);
     } catch (error) {
       // Its answer may still come, and is waited for the next time.
-      if (error instanceof Ended) throw error;
+      if (error instanceof Ended || !(await turn.isMine())) throw new Ended();
       pending.delete(scan.requestId);
       const again = AGAIN_MS[tries];
       const refusal =
@@ -153,14 +240,13 @@ async function sendNext(
       if (refusal) {
         refusals.set(scan.requestId, refusal);
         // Somebody may have answered in another tab: it is a new request then.
-        if (next()?.requestId === scan.requestId)
-          changeScan(owner, scan.id, {
-            stopped: refusal.code,
-            stoppedAt: Date.now(),
-          });
+        changeScan(owner, scan, {
+          stopped: refusal.code,
+          stoppedAt: Date.now(),
+        });
         return false;
       }
-      await pause(again!, signal);
+      await pause(again!, turn.signal);
     }
   }
 }
@@ -169,24 +255,36 @@ async function sendOne(
   client: Client,
   owner: ScanOwner,
   scan: KeptScan,
-  signal: AbortSignal,
+  { signal, isMine }: Turn,
 ): Promise<boolean> {
-  const { id, requestId } = scan;
+  const { id, requestId, warehouseId } = scan;
   let known: KeptScan | null = scan;
   let answer = pending.get(requestId);
   if (!answer) {
     if (scan.number && !numbers.has(id))
       throw new Refused({ code: NUMBER_LOST });
+    const { content: found, ...read } = await lookUp(client, scan, signal);
+    if (!(await isMine())) throw new Ended();
+    const { shipmentId: truck } = found;
+    // The truck may be open since, by a tab that did not know of this pallet.
+    // What was tried already is sent as it was.
+    const opened =
+      truck !== undefined && isNewTruck(truck) && !scan.tried
+        ? truckOf(owner, warehouseId, truck)
+        : undefined;
     // Written down before it is sent, so that a reload sends the same again.
-    known = changeScan(owner, id, {
-      ...(await lookUp(client, scan, signal)),
+    known = changeScan(owner, scan, {
+      ...read,
+      content: opened ? { ...found, shipmentId: opened } : found,
       tried: true,
     });
-    if (!known) return false;
+    // Somebody scanned another spot meanwhile, or threw it away: what waits
+    // now is sent instead. Else the phone could not write it down.
+    if (!known) return !stillWaits(owner, scan);
     const { shipmentId, ...content } = known.content;
     answer = answerOf(
       client.mutation(SENT_BY[scan.kind], {
-        warehouseId: scan.warehouseId,
+        warehouseId,
         requestId,
         ...content,
         ...(shipmentId === undefined || isNewTruck(shipmentId)
@@ -213,7 +311,7 @@ async function sendOne(
   if (done && stayed) {
     const again = crypto.randomUUID();
     refusals.set(again, { code: SOME_STAYED, values: { count: stayed } });
-    changeScan(owner, id, {
+    changeScan(owner, known, {
       requestId: again,
       content: { ...known.content, shipmentId: done.documentId },
       stopped: SOME_STAYED,
@@ -221,28 +319,31 @@ async function sendOne(
     });
     return false;
   }
-  numbers.delete(id);
+  // One that was changed meanwhile stays, with its quantity.
+  if (stillWaits(owner, known)) numbers.delete(id);
   removeScan(owner, known);
-  tellSent({
-    scan: known,
-    documentId: done?.documentId ?? known.content.palletIds?.[0] ?? "",
-  });
   return true;
 }
 
 /**
- * The pallets behind the first one of a truck go on the same truck, so its ID
- * is written into them before the first one is forgotten.
+ * The pallets behind the first one of a truck go on the same truck. Which one
+ * that is, is written down for the pages before anything else, and then into
+ * those pallets before the first one is forgotten.
  */
 function nameTruck(owner: ScanOwner, sent: KeptScan, truckId: string) {
   const { shipmentId } = sent.content;
-  if (shipmentId === truckId) return true;
+  if (shipmentId === undefined || shipmentId === truckId) return true;
+  if (
+    isNewTruck(shipmentId) &&
+    !writeTruck(owner, sent.warehouseId, shipmentId, truckId)
+  )
+    return false;
   for (const scan of listScans(owner))
     if (
       scan.kind === "put" &&
-      scan.id !== sent.id &&
+      scan.requestId !== sent.requestId &&
       scan.content.shipmentId === shipmentId &&
-      !changeScan(owner, scan.id, {
+      !changeScan(owner, scan, {
         content: { ...scan.content, shipmentId: truckId },
       })
     )
@@ -274,7 +375,7 @@ async function lookUp(client: Client, scan: KeptScan, signal: AbortSignal) {
         return found as Extract<StockFound, { kind: Kind }>;
       }
     }
-    throw new Refused({ code: NOT_FOUND });
+    throw new Refused({ code: wanted === "place" ? NO_SPOT : NOT_FOUND });
   };
   const change: {
     content: KeptScan["content"];

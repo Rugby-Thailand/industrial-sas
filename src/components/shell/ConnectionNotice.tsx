@@ -219,6 +219,8 @@ export interface ShellNotice {
   readonly title: string;
   readonly hint?: string | undefined;
   readonly action?: ReactNode;
+  /** Only loading the page again helps, so that is the action. */
+  readonly reload?: true;
 }
 
 /**
@@ -299,7 +301,7 @@ export function ConnectionNotice({
       </div>
       {/* An open modal can hide this slot before the action appears. */}
       <div>
-        {instead ? (
+        {instead && !instead.reload ? (
           instead.action
         ) : shown ? (
           <ReloadAction focusFallbackId={focusFallbackId} />
