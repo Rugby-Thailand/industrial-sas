@@ -57,7 +57,13 @@ vi.mock("@/i18n/navigation", () => {
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
-import { dayCheckRefs, loadRefs, planRefs } from "@/lib/convex/stockApi";
+import {
+  dayCheckRefs,
+  fetchRefs,
+  loadRefs,
+  planRefs,
+  problemRefs,
+} from "@/lib/convex/stockApi";
 import type { ChosenFlow } from "../../convex/model/stock/flow";
 import { registerTestMutation } from "./convex-mutation";
 import { ORG_A } from "./hr-backend";
@@ -104,6 +110,8 @@ export async function planPage(flow?: ChosenFlow) {
     [loadRefs.takeOff, "loads:takeOff"],
     [loadRefs.leave, "loads:leave"],
     [dayCheckRefs.saveSettings, "dayChecks:saveSettings"],
+    [fetchRefs.fetch, "fetching:fetch"],
+    [problemRefs.report, "problems:report"],
   ] as const)
     registerTestMutation(ref, async (args: Record<string, unknown>) => {
       await gate;
