@@ -13,6 +13,7 @@ import * as jobScans from "../../convex/finishedGoods/jobScans";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
 import * as jobs from "../../convex/stock/jobs";
+import * as loads from "../../convex/stock/loads";
 import * as packing from "../../convex/stock/packing";
 import * as shipments from "../../convex/stock/shipments";
 import { expectRefused } from "../fixtures/domain-results";
@@ -117,14 +118,39 @@ const NOT_LATE = {
   customers: undefined,
 };
 
-/** The ways a truck leaves with these pallets; each gives its change in the book. */
+/** Puts pallets on a truck without a plan. */
+const putOn = async (
+  { ask, buildingId }: LateWorld,
+  palletIds: readonly PalletId[],
+  more: object = {},
+) => expectWritten(await ask(loads.put, { buildingId, palletIds, ...more }));
+
+/** The ways a truck leaves with these pallets; each gives its way back. */
 const trucks: readonly {
   readonly name: string;
   readonly leave: (
     world: LateWorld,
     palletIds: readonly PalletId[],
-  ) => Promise<string>;
+  ) => Promise<() => Promise<unknown>>;
 }[] = [
+  {
+    name: "tapping the customer, and it has not left after all",
+    async leave(world, palletIds) {
+      const shipmentId = await putOn(world, palletIds);
+      expectWritten(await world.ask(loads.leave, { shipmentId }));
+      return () => world.ask(loads.takeBack, { shipmentId });
+    },
+  },
+  {
+    name: "tapping the customer, and undoing it in the history",
+    async leave(world, palletIds) {
+      const shipmentId = await putOn(world, palletIds);
+      const left = await world.ask(loads.leave, { shipmentId });
+      expectWritten(left);
+      const { historyId } = expectAllowed(left);
+      return () => world.ask(history.undo, { historyId });
+    },
+  },
   {
     name: "a planned shipment",
     async leave({ ask, buildingId, world }, byHand) {
@@ -153,7 +179,8 @@ const trucks: readonly {
         rest: "DROP",
       });
       expectWritten(sent);
-      return expectAllowed(sent).historyId as string;
+      const { historyId } = expectAllowed(sent);
+      return () => ask(history.undo, { historyId });
     },
   },
 ];
@@ -161,7 +188,7 @@ const trucks: readonly {
 describe.each(trucks)("a truck that leaves by $name", ({ leave }) => {
   it("ends a late job with its last pallet, everywhere at once, and taking it back brings it back", async () => {
     const world = await lateWorld();
-    const { ask, pack, late } = world;
+    const { pack, late } = world;
     // Late before anything is packed, and the figures don't move with packing.
     expect(await late()).toEqual({
       ...LATE,
@@ -177,10 +204,10 @@ describe.each(trucks)("a truck that leaves by $name", ({ leave }) => {
     const half = { ...LATE, pallets: { left: 2, due: 1, all: 3 } };
     expect(await late()).toEqual(half);
 
-    const last = await leave(world, palletIds.slice(2));
+    const takeBack = await leave(world, palletIds.slice(2));
     expect(await late()).toEqual(NOT_LATE);
 
-    expectWritten(await ask(history.undo, { historyId: last }));
+    expectWritten(await takeBack());
     expect(await late()).toEqual(half);
   });
 
@@ -196,6 +223,44 @@ describe.each(trucks)("a truck that leaves by $name", ({ leave }) => {
     expectWritten(await ask(jobs.finish, { jobId, rev }));
     expect(await late()).toEqual(NOT_LATE);
   });
+});
+
+it("keeps a job late while its pallets are only on the truck, held there, or left in part", async () => {
+  const world = await lateWorld();
+  const { ask, buildingId, pack, late } = world;
+  const palletIds = [await pack(400), await pack(400), await pack(200)];
+  const all = { ...LATE, pallets: { left: 0, due: 3, all: 3 } };
+  const hold = (on: boolean) =>
+    ask(handling.hold, {
+      buildingId,
+      palletIds: palletIds.slice(0, 1),
+      on,
+      ...(on ? { reason: "DAMAGED" } : {}),
+    });
+  // On the truck is still here, and a stop keeps it here.
+  const shipmentId = await putOn(world, palletIds.slice(0, 2));
+  expect(await late()).toEqual(all);
+  expectWritten(await hold(true));
+  expectRefused(await ask(loads.leave, { shipmentId }), "PALLET_ON_HOLD");
+  expect(await late()).toEqual(all);
+  expectWritten(await hold(false));
+
+  expectWritten(await ask(loads.leave, { shipmentId }));
+  expect(await late()).toEqual({
+    ...LATE,
+    pallets: { left: 2, due: 1, all: 3 },
+  });
+
+  // Half of the last pallet leaves: the rest is still late.
+  const part = await putOn(world, palletIds.slice(2), { pieces: 100 });
+  expectWritten(await ask(loads.leave, { shipmentId: part }));
+  expect(await late()).toEqual({
+    ...LATE,
+    pallets: { left: 2, due: 1, all: 3 },
+  });
+  const rest = await putOn(world, palletIds.slice(2));
+  expectWritten(await ask(loads.leave, { shipmentId: rest }));
+  expect(await late()).toEqual(NOT_LATE);
 });
 
 it("never counts one number on both sides: the second is refused", async () => {
