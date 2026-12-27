@@ -8,7 +8,7 @@ import { GOING_OUT, readShipTab, type ShipStart } from "../parts/address";
 import { MayDo, WithDispatch, WithShipment } from "./records";
 import { newLine, type ShipDraft } from "./shipDraft";
 import { ShipForm } from "./ShipForm";
-import { ShipmentClosed } from "./ShipmentPage";
+import { isPlannedHere, ShipmentClosed } from "./ShipmentPage";
 
 /** Plans what leaves: a new shipment, or changes to a planned one. */
 export function ShipPage({
@@ -27,7 +27,7 @@ export function ShipPage({
       {id !== undefined ? (
         <WithShipment id={id} title={title}>
           {(shipment) =>
-            shipment.status === "PLANNED" ? (
+            isPlannedHere(shipment) ? (
               <ChangeShipment shipment={shipment} />
             ) : (
               <ShipmentClosed shipment={shipment} />

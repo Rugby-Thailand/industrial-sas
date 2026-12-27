@@ -44,7 +44,7 @@ import {
   placeIdOf,
 } from "./places";
 import { isRecount } from "./palletJobs";
-import { followPlans, plansAmong } from "./plansFollowing";
+import { followPlans, isFollowed, plansAmong } from "./plansFollowing";
 import { recordWrites, changesOf } from "./recorder";
 import { goneByTruck, openWhileFilled, unbook } from "./shipmentsBooking";
 import { rollBack } from "./shared";
@@ -59,6 +59,8 @@ export interface UndoProblem {
   readonly code:
     | "UNDONE_ALREADY"
     | "TOO_LONG_AGO"
+    /** A plan followed its job. Undoing the change of the job undoes it too. */
+    | "FOLLOWED"
     /** Something later touched the same thing. */
     | "CHANGED_SINCE"
     /** Pieces of it are on a truck, so it was a pallet after all. */
@@ -154,7 +156,8 @@ export async function undoProblem(
 ): Promise<UndoProblem | null> {
   if (entry.undoneAt !== undefined) return { code: "UNDONE_ALREADY" };
   const records = await recordsOf(ctx, entry);
-  if (!records) return { code: "TOO_LONG_AGO" };
+  if (!records)
+    return { code: isFollowed(entry) ? "FOLLOWED" : "TOO_LONG_AGO" };
   for (const record of records) {
     const now = await ctx.tenantDb.get<TenantOwnedDocument>(
       record.table,

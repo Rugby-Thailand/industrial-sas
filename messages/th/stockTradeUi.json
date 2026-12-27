@@ -129,7 +129,9 @@
       "isLoading": "รถคันนี้กำลังขึ้นของอยู่ โดยไม่มีแผนส่ง",
       "wasCancelled": "การส่งนี้ถูกยกเลิก",
       "plannedBy": "วางแผนโดย {name} {when}",
-      "cancelShort": "ยกเลิก"
+      "cancelShort": "ยกเลิก",
+      "hasStops": "รถคันนี้วางแผนจุดส่งไว้แล้ว",
+      "openTruck": "เปิดรถ"
     },
     "load": {
       "title": "ขึ้นของ",

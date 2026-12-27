@@ -10,7 +10,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
 import AnimatedToggle from "@/components/ui/animated-toggle";
@@ -18,16 +17,19 @@ import { IconButton } from "@/components/ui/IconButton";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { useStockCommand } from "@/features/storageKit";
+import { useStockCommand, valueOf } from "@/features/storageKit";
 import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
-import { dayCheckRefs } from "@/lib/convex/stockApi";
+import { dayCheckRefs, stockSettingsRefs } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
+import { flowRules } from "../../../../convex/model/stock/flow";
 import {
   TRUCK_HOURS,
   type ChosenTrucks,
 } from "../../../../convex/model/stock/trucks";
 import { SettingRow } from "./SettingRow";
+import { TruckSizes } from "./TruckSizes";
+import { useQueuedChoices } from "./useQueuedChoices";
 
 const mark = (Icon: LucideIcon) => (
   <Icon aria-hidden="true" className="size-5 shrink-0 text-muted" />
@@ -57,8 +59,19 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
   const mayChange = useCan("stock", "changePlaces");
   const outcome = useQuery(dayCheckRefs.settings, { warehouseId });
   const save = useStockCommand(dayCheckRefs.saveSettings);
-  /** Shown at once; the server's answer puts it right. */
-  const [wanted, setWanted] = useState<ChosenTrucks>();
+  const steps = valueOf(useQuery(stockSettingsRefs.get, { warehouseId }));
+  // Shown and saved at once, so nothing is switched off while it saves.
+  const { unsaved, choose: queue } = useQueuedChoices<ChosenTrucks>(
+    ({ sizes, ...set }, _version, done, refused) =>
+      save.run(
+        {
+          warehouseId,
+          set: { ...set, ...(sizes ? { sizes: [...sizes] } : {}) },
+        },
+        done,
+        refused,
+      ),
+  );
   if (!outcome?.ok)
     return (
       <LedgerPanelStatus
@@ -70,13 +83,11 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
         label={t("loading")}
       />
     );
-  const rules = { ...outcome.value, ...wanted };
-  const disabled = !mayChange || save.busy;
-  const choose = (set: ChosenTrucks) => {
-    setWanted(set);
-    const done = () => setWanted(undefined);
-    save.run({ warehouseId, set }, done, done);
-  };
+  const chosen = outcome.value;
+  const rules = { ...chosen, ...unsaved };
+  const disabled = !mayChange;
+  const choose = (set: ChosenTrucks) => queue(set, { chosen });
+  const plans = steps && flowRules({ flow: steps.chosen }).plan !== "off";
   const toggle = (
     key: "evening" | "undo" | "late",
     icon: LucideIcon,
@@ -122,6 +133,12 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
         {toggle("undo", Undo2, t("undoWhy"))}
         {toggle("late", CalendarClock)}
       </ul>
+      {plans ? (
+        <TruckSizes
+          sizes={rules.sizes}
+          onChange={mayChange ? (sizes) => choose({ sizes }) : undefined}
+        />
+      ) : null}
       <ErrorNotice message={save.failure?.message ?? null} />
     </div>
   );

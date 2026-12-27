@@ -41,6 +41,12 @@ export interface PlanFollowed {
   readonly event: StockEvent;
 }
 
+const LEFT = "flows.planJobOff";
+const CAME_BACK = "flows.planJobBack";
+/** Whether an entry of the book only says what a plan did by itself. */
+export const isFollowed = ({ text }: Pick<Doc<"stockHistory">, "text">) =>
+  text.key === LEFT || text.key === CAME_BACK;
+
 /** The trucks with stops that a change wrote. */
 export const plansAmong = (changes: readonly RecordedChange[]) =>
   changesOf<Load>(changes, "stockShipments").flatMap(({ after }) =>
@@ -133,11 +139,11 @@ export async function followPlans(
       });
     for (const why of new Set(off[i]!.map((one) => one.why)))
       say(
-        "flows.planJobOff",
+        LEFT,
         off[i]!.flatMap((one) => (one.why === why ? [one.jobId] : [])),
         why,
       );
-    if (returned[i]!.length) say("flows.planJobBack", returned[i]!);
+    if (returned[i]!.length) say(CAME_BACK, returned[i]!);
   }
   return written;
 }

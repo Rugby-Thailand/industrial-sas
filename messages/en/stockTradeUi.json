@@ -129,7 +129,9 @@
       "isLoading": "This truck is being filled now, without a plan.",
       "wasCancelled": "This shipment was cancelled.",
       "plannedBy": "Planned by {name}, {when}",
-      "cancelShort": "Cancel"
+      "cancelShort": "Cancel",
+      "hasStops": "This truck is planned with its stops",
+      "openTruck": "Open it"
     },
     "load": {
       "title": "Load",

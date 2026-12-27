@@ -29,7 +29,7 @@ import { GOING_OUT } from "../parts/address";
 import { LoadRow, type LoadPallet, type Ticks } from "./LoadRow";
 import { MayDo, WithShipment } from "./records";
 import { palletIn } from "./scanned";
-import { ShipmentClosed } from "./ShipmentPage";
+import { isPlannedHere, ShipmentClosed } from "./ShipmentPage";
 import { StopRows } from "./StopList";
 import { useHeld } from "../parts/useHeld";
 import { useTradeWords } from "../parts/useTradeWords";
@@ -60,7 +60,7 @@ function Loading({ shipment: live }: { readonly shipment: ShipmentPage }) {
   });
   // Once it has left it is closed; until the page is, it stays as it was.
   const shipment = useHeld(live, task.busy);
-  return shipment.status === "PLANNED" ? (
+  return isPlannedHere(shipment) ? (
     <LoadForm
       shipment={shipment}
       task={task}

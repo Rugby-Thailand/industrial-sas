@@ -1,6 +1,7 @@
 /** The office plans a truck: jobs on it, in the order of its stops. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { Id } from "../../convex/_generated/dataModel";
 import * as dayChecks from "../../convex/stock/dayChecks";
 import * as history from "../../convex/stock/history";
 import * as jobs from "../../convex/stock/jobs";
@@ -104,6 +105,24 @@ describe("Planning a truck", () => {
     });
     await save({ sizeId: "6" }, truck);
     expect((await truckOf(truck)).heavy).toBe(0);
+  });
+
+  it("stands where most of its pallets are, unless somebody says where", async () => {
+    const own = await planWorld();
+    const { world, siam, mali, plan, truckOf } = own;
+    const other = world.otherBuildingId;
+    // Saved from the other building, but nothing of it is there.
+    const { documentId: truck } = await own.done(plans.save, {
+      buildingId: other,
+      set: { stops: await own.stopsOf([[siam]]) },
+    });
+    expect(await world.get(truck as Id<"stockShipments">)).toMatchObject({
+      buildingId: world.buildingId,
+    });
+    const there = await plan([[mali]], { buildingId: other });
+    expect(await world.get(there)).toMatchObject({ buildingId: other });
+    const { stops } = await truckOf(there);
+    expect(stops[0]!.jobs[0]).toMatchObject({ pallets: 3, elsewhere: 1 });
   });
 
   it("numbers the trucks of a day", async () => {
@@ -246,6 +265,10 @@ describe("A job that changes", () => {
         key: "flows.planJobOff",
         values: { number: "S-000001", jobs: "FO-2", why: "DAY", count: 1 },
       },
+    });
+    // The app did that, so the change of the job is the one to undo.
+    expect(errorOf(await own.undoLast("flows.planJobOff"))).toMatchObject({
+      code: "FOLLOWED",
     });
     // Whoever had the plan open looks again before saving.
     expect(
