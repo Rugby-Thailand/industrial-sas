@@ -380,6 +380,7 @@
       "noBuilding": "There is no building yet"
     },
     "shared": {
+      "recounted": "Somebody else counted it: {pieces, number} now",
       "jobs": "Jobs on this pallet",
       "add": "Another job too",
       "which": "Which job goes on it too?",
@@ -421,6 +422,7 @@
       "stays": {
         "PALLET_ON_HOLD": "A pallet on it is on hold",
         "PALLET_EXPIRED": "A pallet on it has expired",
+        "PALLET_NOT_FINISHED": "A pallet on it is not finished",
         "PALLET_IN_HAND": "A pallet on it is being moved",
         "PALLET_ELSEWHERE": "A pallet on it is in another building",
         "PALLET_PUT_AWAY": "A pallet on it was put away again",
@@ -430,6 +432,7 @@
       "lateMore": "{count, number} or more jobs late"
     },
     "next": {
+      "noCount": "Cancel",
       "title": "What is next?",
       "change": "Next: {sign}. Change it",
       "at": {

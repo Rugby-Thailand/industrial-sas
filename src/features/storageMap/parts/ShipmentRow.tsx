@@ -28,7 +28,14 @@ export function ShipmentRow({ shipment }: { readonly shipment: Planned }) {
   const task = useStockTask(shipmentRefs.fill);
   const { id, short, loaded, waiting, pallets } = shipment;
   const name = trade.nameOf(shipment);
-  const fills = rights.plan && canFill(board.stock, shipment, today);
+  const fills =
+    rights.plan &&
+    canFill(
+      board.stock,
+      shipment,
+      today,
+      shipment.to?.kind === "BUILDING" ? [] : board.rules.nextSigns,
+    );
   return (
     <ListRow
       arrow={false}

@@ -203,7 +203,12 @@ function Short({ shipment }: { readonly shipment: Shipment }) {
   const parts = pallets.flatMap(({ part, byHand, product }) =>
     part && !byHand ? [product.productId] : [],
   );
-  const canAdd = canFill(board.stock, { id, short, parts }, today);
+  const canAdd = canFill(
+    board.stock,
+    { id, short, parts },
+    today,
+    shipment.to?.kind === "BUILDING" ? [] : board.rules.nextSigns,
+  );
   if (!short.length) return null;
   return (
     <>

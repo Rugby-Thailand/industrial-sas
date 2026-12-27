@@ -8,6 +8,10 @@ import {
   type StayReason,
 } from "../../../../convex/model/stock/leave";
 import {
+  nextSignOf,
+  type NextSign,
+} from "../../../../convex/model/stock/nextSigns";
+import {
   leaveOrder,
   roundPieces,
   type LeaveRequest,
@@ -15,7 +19,7 @@ import {
 import type { BoardStock } from "../data/boardStock";
 
 /** Why pallets of a product stay. "UNDER": another one is on top. */
-type StayKind = StayReason | "UNDER";
+type StayKind = StayReason | "UNDER" | "UNFINISHED";
 export interface Leavable {
   readonly pallets: number;
   readonly pieces: number;
@@ -46,7 +50,11 @@ export function whatCanLeave(
         taken?.has(id)
       )
         continue;
-      const why = stayReason(seat, counting, request) ?? "UNDER";
+      const why =
+        stayReason(seat, counting, request) ??
+        (nextSignOf(request.unfinished ?? [], seat.pallet)
+          ? "UNFINISHED"
+          : "UNDER");
       stay.set(why, (stay.get(why) ?? 0) + 1);
     }
   return {
@@ -74,6 +82,8 @@ export function canFill(
   { places, loose }: Pick<BoardStock, "places" | "loose">,
   { id, short, parts }: ShortShipment,
   today: string,
+  /** The signs that hold a pallet back from this customer. */
+  unfinished: readonly NextSign[] = [],
 ) {
   if (!short.length) return false;
   const booked = new Set(
@@ -87,13 +97,15 @@ export function canFill(
     ({ product: { productId }, unit }) =>
       // The rest of a pallet that leaves only in part.
       (unit === "PIECES" && parts.includes(productId)) ||
-      whatCanLeave(places, { productId, shipmentId: id, today, taken: booked })
-        .pallets > 0 ||
+      whatCanLeave(places, {
+        ...{ productId, shipmentId: id, today, taken: booked, unfinished },
+      }).pallets > 0 ||
       loose.some(
         (seat) =>
           seat.pallet.productId === productId &&
           seat.pallet.shipmentId === undefined &&
-          !stayReason(seat, false, { today }),
+          !stayReason(seat, false, { today }) &&
+          !nextSignOf(unfinished, seat.pallet),
       ),
   );
 }
