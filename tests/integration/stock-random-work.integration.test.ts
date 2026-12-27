@@ -1527,6 +1527,12 @@ function waitingBroken(
       wrong.push("more was fetched than the setting allows");
     if (!now.includes(palletId) && !pallet.shipmentId)
       wrong.push("a fetched pallet is neither at the door nor on the truck");
+    const earlier = before.finishedGoodsPallets.find(
+      ({ _id }) => _id === palletId,
+    );
+    const rules = after.stockSettings[0] as { flow?: { store?: string } };
+    if (rules?.flow?.store === "must" && earlier!.status !== "STORED")
+      wrong.push("one without a spot was fetched where storing is a must");
   }
   return wrong;
 }
@@ -1568,6 +1574,72 @@ function seenFetching(
       : []),
     ...(fetched.length >= 3 ? ["the waiting area was full"] : []),
   ];
+}
+
+/** What a truck says when it does not take a pallet. */
+const TRUCK_REFUSALS = [
+  "TOO_EARLY",
+  "JOB_IS_ON",
+  "NOT_THIS_TRUCK",
+  "PLAN_FIRST",
+  "PALLET_NOT_IN_A_SPOT",
+  "PALLET_ON_HOLD",
+  "PALLET_NOT_FINISHED",
+  "PALLET_EXPIRED",
+];
+
+/** The first of a fetch list: the page asks for a scan of this one. */
+interface First {
+  readonly truckId: string;
+  readonly buildingId: string;
+  readonly palletId: string;
+}
+
+/**
+ * The first of each truck's list, and what is wrong with it: one that goes
+ * straight on the truck must not have pallets of later stops still to go in,
+ * where their order is a must, as the loading page itself counts them.
+ */
+async function firstsOf(
+  world: Awaited<ReturnType<typeof createStockWorld>>,
+  state: State,
+) {
+  const { warehouseId } = world;
+  const read = async <Page>(fn: unknown, args: object) =>
+    (
+      (await call(world, fn, { warehouseId, today: day(0), ...args })) as {
+        value: Page;
+      }
+    ).value;
+  const firsts: First[] = [];
+  const wrong: string[] = [];
+  let waits = false;
+  for (const truck of state.stockShipments.filter(isOpenPlan)) {
+    const page = await read<{
+      kind: string;
+      order: string;
+      truckWaits: object | null;
+      list: { id: string; stop: number; straight: boolean }[];
+    }>(fetching.screen, { truckId: truck._id });
+    if (page.kind !== "ready") continue;
+    const [first] = page.list;
+    if (page.truckWaits) waits = true;
+    if (!first || page.truckWaits) continue;
+    firsts.push({
+      truckId: truck._id,
+      buildingId: truck.buildingId,
+      palletId: first.id,
+    });
+    if (!first.straight || page.order !== "must") continue;
+    const { plan } = await read<{ plan: { stops: { waiting: number }[] } }>(
+      loads.screen,
+      { buildingId: truck.buildingId, shipmentId: truck._id },
+    );
+    const later = plan.stops.slice(first.stop);
+    if (later.some(({ waiting }) => waiting > 0))
+      wrong.push("the truck would refuse the first of the fetch list");
+  }
+  return { firsts, wrong, waits };
 }
 
 async function work(
@@ -1662,7 +1734,12 @@ async function work(
   }
   if (atTheDoor) {
     await run(settings.save, {
-      set: { flow: { fetch: one(["skip", "skip", "must"]) } },
+      set: {
+        flow: {
+          fetch: one(["skip", "skip", "must"]),
+          store: one(["skip", "skip", "skip", "must"]),
+        },
+      },
     });
   }
   // They were not made by a command, which would have done this.
@@ -2339,7 +2416,20 @@ async function work(
       const entry = one(
         undoable.filter(({ text }) => text.key === "flows.fetched"),
       );
+      const first = one(firsts);
       return [
+        [
+          60,
+          first && [
+            fetching.fetch,
+            {
+              ...first,
+              today: day(0),
+              scanned: true,
+              anyway: ["TOO_EARLY", "SAME_COLOUR", "OTHER_DAY", "ON_A_PLAN"],
+            },
+          ],
+        ],
         [
           90,
           row && [
@@ -3049,12 +3139,21 @@ async function work(
   const dayMistakes = jobDays(timeMistakes.at);
   expect(chartMistakes(before)).toEqual([]);
   const done: string[] = [];
+  /** What the fetch pages ask for now. */
+  let firsts: First[] = [];
   for (let step = 0; step < STEPS; step++) {
     const possible = actions(before).flatMap(([often, action], i) =>
       action ? [{ often, action, i }] : [],
     );
     let roll = below(possible.reduce((sum, { often }) => sum + often, 0));
     const { action, i } = possible.find(({ often }) => (roll -= often) < 0)!;
+    const asked = action[1] as Partial<First>;
+    const isFirst =
+      action[0] === fetching.fetch &&
+      firsts.some(
+        (one) =>
+          one.palletId === asked.palletId && one.truckId === asked.truckId,
+      );
     const answer = await run(...action);
     const after = await stateOf(world);
     done.push(`${i}: ${answer}`);
@@ -3079,7 +3178,16 @@ async function work(
       ],
       where,
     ).toEqual([]);
+    if (isFirst) expect(TRUCK_REFUSALS, where).not.toContain(answer);
     if (answer !== "written") expect(after, where).toEqual(before);
+    if (atTheDoor) {
+      const now = await firstsOf(world, after);
+      expect(now.wrong, where).toEqual([]);
+      firsts = now.firsts;
+      if (isFirst && answer === "written")
+        happened.add("the first of a fetch list was taken");
+      if (now.waits) happened.add("a truck waited for a later stop");
+    }
     // An office page that is open can still save after work on the floor,
     // unless that changed what the office sets: how much is ordered.
     const [fn] = action;
@@ -3252,6 +3360,8 @@ it(
           "a fetched pallet got a spot again",
           "a fetch was undone",
           "the waiting area was full",
+          "the first of a fetch list was taken",
+          "a truck waited for a later stop",
           "FETCH_FIRST",
         ]),
       );
