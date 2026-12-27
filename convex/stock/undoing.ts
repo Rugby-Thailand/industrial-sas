@@ -33,7 +33,7 @@ import {
 } from "./command";
 import { followJobs, openJobAgain } from "./followJobs";
 import { buildingWith, lotDate } from "./handlingPallets";
-import { lotHeldSince } from "./lotsReading";
+import { lotsHeldSince } from "./lotsReading";
 import {
   activeCountLines,
   isTooBig,
@@ -330,22 +330,26 @@ async function holdWithLot(
   ctx: TenantFunctionContext,
   { buildingId, at }: History,
   pallets: readonly Pallet[],
-) {
-  const reasons = new Map<string, string | undefined>();
-  const held = new Set<Id<"finishedGoodsPallets">>();
-  for (const { _id, lotId, holdReason } of pallets) {
-    if (!lotId || holdReason !== undefined) continue;
-    if (!reasons.has(lotId))
-      reasons.set(lotId, await lotHeldSince(ctx, { lotId, buildingId, at }));
-    const reason = reasons.get(lotId);
-    if (reason === undefined) continue;
-    await unbook(ctx, [_id], undefined, { held: true });
-    await ctx.tenantDb.patch("finishedGoodsPallets", _id, {
-      holdReason: reason,
-    });
-    held.add(_id);
-  }
-  return held;
+): Promise<ReadonlySet<string>> {
+  const ofLot = pallets.filter(
+    ({ lot, holdReason }) => lot && holdReason === undefined,
+  );
+  if (!ofLot.length) return new Set();
+  const lots = await lotsHeldSince(ctx, buildingId, at);
+  const held = ofLot.flatMap(({ _id, lot }) => {
+    const holdReason = lots.get(lotKey(lot!));
+    return holdReason === undefined ? [] : [{ _id, holdReason }];
+  });
+  // As with any hold, a plan is short by them, and a truck stops for them.
+  await unbook(
+    ctx,
+    held.map(({ _id }) => _id),
+    undefined,
+    { held: true },
+  );
+  for (const { _id, holdReason } of held)
+    await ctx.tenantDb.patch("finishedGoodsPallets", _id, { holdReason });
+  return new Set(held.map(({ _id }) => _id));
 }
 
 /** The places these pallets stand on by now. */

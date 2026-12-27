@@ -60,37 +60,38 @@ export async function palletsOfLot(
 export const LOT_HELD = "flows.lotHeld";
 export const LOT_RELEASED = "flows.lotReleased";
 
+/** Holds in one building since a truck left. */
+const MAX_HOLDS = 500;
+
 /**
- * Why a lot is on hold in a building since then. Its hold is on each of its
- * pallets, so for pallets that were away only the book can tell.
+ * The lots that were put on hold in a building since then, by their key, with
+ * the reason. The hold of a lot is on each of its pallets, so for those that
+ * were away only the book can tell.
  */
-export async function lotHeldSince(
+export async function lotsHeldSince(
   ctx: TenantFunctionContext,
-  args: {
-    readonly lotId: Id<"stockLots">;
-    readonly buildingId: Id<"storageBuildings">;
-    readonly at: number;
-  },
-): Promise<string | undefined> {
-  const since = await ctx.tenantDb
-    .byIndex<Doc<"stockHistorySubjects">>(
-      "stockHistorySubjects",
-      "by_orgId_subject_at",
-      [{ field: "subject", value: args.lotId }],
-      { field: "at", lower: { value: args.at, inclusive: true } },
-    )
-    .take(MAX_ENTRIES, "desc");
-  for (const { historyId } of since) {
-    const entry = await ctx.tenantDb.get<Doc<"stockHistory">>(
+  buildingId: Id<"storageBuildings">,
+  at: number,
+): Promise<ReadonlyMap<string, string>> {
+  const { rows } = await ctx.tenantDb
+    .byIndex<Doc<"stockHistory">>(
       "stockHistory",
-      historyId,
-    );
-    if (entry?.buildingId !== args.buildingId || entry.undoneAt !== undefined)
-      continue;
-    if (entry.text.key === LOT_HELD) return entry.reason;
-    if (entry.text.key === LOT_RELEASED) return undefined;
+      "by_orgId_buildingId_kind_at",
+      [
+        { field: "buildingId", value: buildingId },
+        { field: "kind", value: "HOLD" },
+      ],
+      { field: "at", lower: { value: at, inclusive: true } },
+    )
+    .upTo(MAX_HOLDS);
+  const held = new Map<string, string>();
+  for (const { text, reason, undoneAt } of rows) {
+    if (undoneAt !== undefined) continue;
+    const lot = lotKey(String(text.values.lot ?? ""));
+    if (text.key === LOT_HELD) held.set(lot, reason ?? "");
+    else if (text.key === LOT_RELEASED) held.delete(lot);
   }
-  return undefined;
+  return held;
 }
 
 export async function readLot(

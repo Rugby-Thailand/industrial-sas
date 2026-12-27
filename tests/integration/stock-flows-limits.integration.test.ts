@@ -209,6 +209,44 @@ const standOn =
     return id;
   };
 
+/** Every pallet is of another lot. */
+const ownLots = (world: StockWorld, pallets: readonly PalletId[]) =>
+  world.t.run(async (ctx) => {
+    for (const [i, id] of pallets.entries()) {
+      const { orgId, warehouseId, productId } = (await ctx.db.get(id))!;
+      const code = `L-${i}`;
+      const lotId = await ctx.db.insert("stockLots", {
+        ...{ orgId, warehouseId, productId, code, codeKey: code.toLowerCase() },
+        ...{ receivedOn: isoDay(), createdAt: Date.now() },
+        createdByUserId: world.userA,
+        ...{ updatedAt: Date.now(), updatedByUserId: world.userA },
+      });
+      await ctx.db.patch(id, { lotId, lot: code });
+    }
+  });
+/** What the book says about these lots since the truck left. */
+const holdOwnLots = (
+  world: StockWorld,
+  historyId: Id<"stockHistory">,
+  pallets: readonly PalletId[],
+) =>
+  world.t.run(async (ctx) => {
+    const {
+      _id: _was,
+      _creationTime: _then,
+      undoId: _undo,
+      ...entry
+    } = (await ctx.db.get(historyId))!;
+    for (const id of pallets)
+      await ctx.db.insert("stockHistory", {
+        ...{ ...entry, kind: "HOLD", at: entry.at + 1, reason: "DAMAGED" },
+        text: {
+          key: "flows.lotHeld",
+          values: { lot: (await ctx.db.get(id))!.lot!, pallets: 1 },
+        },
+      });
+  });
+
 it("fills one truck with as many, each for another customer, and it comes back", async () => {
   const world = await createStockWorld();
   const { buildingId, warehouseId } = world;
@@ -251,11 +289,17 @@ it("fills one truck with as many, each for another customer, and it comes back",
   expect(await jobsNow(world)).toEqual(
     Array.from({ length: MOST }, () => ({ here: true, left: false })),
   );
-  const { historyId } = await done(world, loads.leave, truck);
-  await done(world, history.undo, { historyId });
-  await done(world, handling.hold, {
-    ...{ buildingId, palletIds: packed, reason: "DAMAGED", on: true },
+  const onHold = { buildingId, palletIds: packed, reason: "DAMAGED" };
+  await done(world, handling.hold, { ...onHold, on: true });
+  expect(await read(loads.screen, { ...truck, buildingId })).toMatchObject({
+    stopped: { length: MOST },
   });
+  await done(world, handling.hold, { ...onHold, on: false });
+  await ownLots(world, packed);
+  const { historyId } = await done(world, loads.leave, truck);
+  // Each lot is put on hold meanwhile, so all of them come back on hold.
+  await holdOwnLots(world, historyId as Id<"stockHistory">, packed);
+  await done(world, history.undo, { historyId });
   expect(await read(loads.screen, { ...truck, buildingId })).toMatchObject({
     stopped: { length: MOST },
   });
@@ -292,6 +336,19 @@ it("sends as many pallets of as many jobs to a customer, and takes the truck bac
   await done(world, history.undo, { historyId: sent.historyId });
   expect(await jobsNow(world)).toEqual(every({ here: true, left: false }));
   expect(await states()).toEqual(packed.map(() => undefined));
+
+  // They come back on hold with their lots, so the shipment goes without them.
+  await ownLots(world, packed);
+  const again = await done(world, shipments.send, {
+    ...{ shipmentId, palletIds: [], rest: "KEEP" },
+  });
+  const { historyId } = again as { historyId: Id<"stockHistory"> };
+  await holdOwnLots(world, historyId, packed);
+  await done(world, history.undo, { historyId });
+  for (const pallet of await world.rows("finishedGoodsPallets")) {
+    expect(pallet).toMatchObject({ holdReason: "DAMAGED", status: "STORED" });
+    expect(pallet).not.toHaveProperty("shipmentId");
+  }
 }, 60_000);
 
 it("moves, counts and takes out as many that all stand somewhere else", async () => {
