@@ -9,8 +9,7 @@ import { valueOf } from "@/features/storageKit";
 import { useQuery } from "@/lib/convex/react";
 import { loadRefs, type Trucks } from "@/lib/convex/stockApi";
 import { palletLoadPath } from "@/lib/storageMapPaths";
-import { cn } from "@/lib/utils";
-import { CustomerSign, hasSign } from "./CustomerSign";
+import { CustomerSigns } from "./CustomerSigns";
 import { useMoment } from "./useMoment";
 
 export const useTrucks = (warehouseId: string, today: string | undefined) =>
@@ -129,26 +128,7 @@ function TruckRow({
       }
       title={title}
       facts={[when, by.name, building?.name].filter(Boolean).join(" · ")}
-      status={
-        // Wide enough that two customers are not read as one name.
-        <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-          {status}
-          {customers.map((customer) => (
-            <span key={customer.id} title={customer.name}>
-              <CustomerSign customer={customer} size={20} />
-              <span
-                className={cn(
-                  hasSign(customer)
-                    ? "sr-only"
-                    : "block max-w-24 truncate text-xs text-muted",
-                )}
-              >
-                {customer.name}
-              </span>
-            </span>
-          ))}
-        </span>
-      }
+      status={<CustomerSigns customers={customers}>{status}</CustomerSigns>}
     />
   );
 }

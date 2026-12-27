@@ -8,6 +8,7 @@ export { NextMark, useSignName } from "./NextSign";
 export { LoadScreen } from "./LoadScreen";
 export { MachineScreen } from "./MachineScreen";
 export { PackScreen } from "./PackScreen";
+export { PlanScreen } from "./PlanScreen";
 export { PrintStickerButton } from "./PrintStickerButton";
 export { PrintStation } from "./PrintStation";
 export { StickerSettingsScreen } from "./settings/StickerPage";

@@ -14,6 +14,7 @@ import { trucksOf } from "./dayChecksRules";
 import { signedCustomerReader } from "./jobsReading";
 import { loadOf } from "./loadsShared";
 import {
+  buildingsOf,
   countIn,
   lookAtPlan,
   openPlans,
@@ -116,7 +117,8 @@ async function planned(
   sizes: readonly TruckSize[],
   today: IsoDate,
 ) {
-  const looked = await lookAtPlan(ctx, plan, plans);
+  const looked = await lookAtPlan(ctx, plan, plans, today);
+  const buildings = await buildingsOf(ctx, looked);
   const { stops, jobs, now, count } = looked;
   const size = sizeOf(plan, sizes);
   const pallets = palletsIn(now);
@@ -163,6 +165,13 @@ async function planned(
               /** Still to be packed. */
               coming: tally.coming,
               held: tally.held.length,
+              /** Somebody has to bring them to the truck, or it goes there. */
+              elsewhere: [...tally.on, ...tally.next, ...tally.held].filter(
+                (id) => {
+                  const building = buildings.get(id);
+                  return building && building !== plan.buildingId;
+                },
+              ).length,
               /** Only so many of it. Null: all that is left. */
               fixed: stops[i]!.jobs[at]!.pallets ?? null,
             };

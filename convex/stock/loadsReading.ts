@@ -23,7 +23,7 @@ import {
 } from "./palletJobs";
 import { peopleReader } from "./people";
 import { placeIdOf } from "./places";
-import { planShown } from "./plansLoading";
+import { planShown, type PlanShown } from "./plansLoading";
 import { plansWith } from "./plansReading";
 import { buildingReader, labelReader } from "./productsShared";
 import { placeCodeReader } from "./reportsStock";
@@ -210,7 +210,7 @@ export async function loadScreen(
   // switched on, while it was on the truck.
   const held = stoppedOn(all);
   const owner = ownerReader(ctx);
-  const plan = await planShown(ctx, filling, flow);
+  const plan = await planShown(ctx, filling, flow, today);
   /** On a planned truck: of a job that is not on its plan any more. */
   const off = new Set(
     plan
@@ -262,7 +262,11 @@ export async function loadScreen(
     },
     /** Another page asked for a truck that nobody can fill or look at here. */
     gone: args.shipmentId !== undefined && (!load || over),
-    rows: plan ? await plan.rows(items) : await rowsOf(items, today, customer),
+    rows: plan
+      ? await plan.rows(items)
+      : (await rowsOf(items, today, customer)).map(
+          (row): typeof row & Partial<OfStop> => row,
+        ),
     /** How the truck is planned. Null: it is not. */
     plan: plan?.view ?? null,
     /** Whether trucks are planned here at all. */
@@ -295,6 +299,12 @@ export async function loadScreen(
     more: (!plan && here.truncated) || listed.more,
   };
 }
+
+/** What only a row of a planned truck has. */
+type OfStop = Pick<
+  Awaited<ReturnType<PlanShown["rows"]>>[number],
+  "stop" | "coming"
+>;
 
 /** The pallets of a plan that somebody can load in this building. */
 async function inBuilding(

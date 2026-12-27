@@ -17,6 +17,7 @@ import {
   type Weight,
 } from "../model/stock/truckPlan";
 import type { TruckSize } from "../model/stock/trucks";
+import { buildingWith } from "./handlingPallets";
 import type { Load } from "./loadsShared";
 import type { JobId, PalletLine } from "./palletJobs";
 import { dayOf } from "./shared";
@@ -121,8 +122,8 @@ export async function lookAtJob(
   /** Every open plan. */
   plans: readonly OpenPlan[],
   most = MOST_OF_JOB,
+  today = dayOf(ctx),
 ): Promise<JobLooked> {
-  const today = dayOf(ctx);
   const [job, lines] = await Promise.all([
     ctx.tenantDb.getX<Job>("stockPackJobs", jobId),
     ctx.tenantDb
@@ -168,6 +169,8 @@ export async function lookAtPlan(
   ctx: TenantFunctionContext,
   plan: Pick<Plan, "_id" | "stops">,
   plans: readonly OpenPlan[],
+  /** A page says which day it shows. */
+  today = dayOf(ctx),
 ) {
   const stops = goingStops(plan.stops);
   const ids = stops.flatMap(({ jobs }) => jobs.map(({ jobId }) => jobId));
@@ -179,7 +182,7 @@ export async function lookAtPlan(
     await Promise.all(
       ids.map(
         async (id) =>
-          [id, await lookAtJob(ctx, id, plan._id, plans, most)] as const,
+          [id, await lookAtJob(ctx, id, plan._id, plans, most, today)] as const,
       ),
     ),
   );
@@ -188,6 +191,31 @@ export async function lookAtPlan(
   return { stops, jobs, count, now: count(stops) };
 }
 export type LookedPlan = Awaited<ReturnType<typeof lookAtPlan>>;
+
+/** In which building each pallet of these stops is. One on its way has none. */
+export async function buildingsOf(
+  ctx: TenantFunctionContext,
+  { jobs, now }: Pick<LookedPlan, "jobs" | "now">,
+): Promise<ReadonlyMap<string, Id<"storageBuildings"> | undefined>> {
+  const pallets = new Map<string, Pallet>();
+  for (const { jobId, on, next, held } of now.flatMap((stop) => stop.jobs))
+    for (const pallet of jobs.get(jobId)!.pallets)
+      if ([...on, ...next, ...held].includes(pallet._id))
+        pallets.set(pallet._id, pallet);
+  return new Map(
+    await Promise.all(
+      [...pallets].map(async ([id, pallet]) => {
+        const placement = pallet.placementId
+          ? await ctx.tenantDb.get<Doc<"finishedGoodsPlacements">>(
+              "finishedGoodsPlacements",
+              pallet.placementId,
+            )
+          : null;
+        return [id, buildingWith({ pallet, placement })] as const;
+      }),
+    ),
+  );
+}
 
 export const countIn = (
   stops: readonly Pick<LookedPlan["now"][number], "on" | "waiting">[],

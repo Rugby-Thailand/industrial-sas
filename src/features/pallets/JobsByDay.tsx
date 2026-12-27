@@ -5,19 +5,20 @@ import { useId, useState, type ReactNode } from "react";
 import { CountBadge } from "@/components/ui/CountBadge";
 import { RowList } from "@/components/ui/ListRow";
 import { TabList, tabPanelProps } from "@/components/ui/Tabs";
-import type { PackJob } from "@/lib/convex/stockApi";
 import { cn } from "@/lib/utils";
-import { ALL, LATE, tabOf, type JobDay } from "./jobDays";
+import { ALL, LATE, tabOf, type DatedJob, type JobDay } from "./jobDays";
 import { useDayWords } from "./useDayWords";
 
+interface ByDay<Job extends DatedJob> {
+  readonly days: readonly JobDay<Job>[];
+  readonly children: (job: Job) => ReactNode;
+}
+
 /** Jobs under the day they leave, late days first, and one tab per day. */
-export function JobsByDay({
+export function JobsByDay<Job extends DatedJob>({
   days,
   children,
-}: {
-  readonly days: readonly JobDay<PackJob>[];
-  readonly children: (job: PackJob) => ReactNode;
-}) {
+}: ByDay<Job>) {
   const t = useTranslations("PalletsFloor.jobs");
   const id = useId();
   const { short } = useDayWords();
@@ -68,7 +69,7 @@ export function JobsByDay({
 }
 
 /** The same without tabs. */
-export function JobDays({ days, children }: Parameters<typeof JobsByDay>[0]) {
+export function JobDays<Job extends DatedJob>({ days, children }: ByDay<Job>) {
   const id = useId();
   return days.map((day) => (
     <section
@@ -87,7 +88,7 @@ function DayHead({
   day: { day, late },
 }: {
   readonly id: string;
-  readonly day: JobDay<PackJob>;
+  readonly day: JobDay<DatedJob>;
 }) {
   const t = useTranslations("PalletsFloor.jobs");
   const words = useDayWords();

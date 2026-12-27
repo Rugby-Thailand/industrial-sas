@@ -5,6 +5,7 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import type { IsoDate } from "../model/hr/calendar";
 import type { Flow } from "../model/stock/flow";
 import { palletsOf } from "../model/stock/packJobs";
 import {
@@ -28,7 +29,7 @@ import {
 } from "./plansReading";
 import { trucksOf } from "./dayChecksRules";
 import { stockRules } from "./rules";
-import { dayOf, refused, type StockRefusal } from "./shared";
+import { refused, type StockRefusal } from "./shared";
 import type { Booked } from "./shipmentsBooking";
 
 type Pallet = Doc<"finishedGoodsPallets">;
@@ -270,13 +271,14 @@ export async function planShown(
   ctx: TenantFunctionContext,
   load: Load | null,
   flow: Flow,
+  today: IsoDate,
 ) {
   if (!isPlanned(load) || flow.plan === "off" || load.status === "CANCELLED")
     return null;
   const plans =
     load.status === "SENT" ? [] : await openPlans(ctx, load.warehouseId);
   const [looked, { sizes }] = await Promise.all([
-    lookAtPlan(ctx, load, plans),
+    lookAtPlan(ctx, load, plans, today),
     trucksOf(ctx, load.warehouseId),
   ]);
   const { stops, jobs, now } = looked;
@@ -294,7 +296,6 @@ export async function planShown(
     ),
   ];
   const customer = signedCustomerReader(ctx);
-  const today = dayOf(ctx);
   const ofPlan = (owner: Owner | null) =>
     owner
       ? stopOf(

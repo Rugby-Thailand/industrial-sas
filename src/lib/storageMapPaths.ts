@@ -64,6 +64,10 @@ export const oldSheetsPath = (number: string) =>
 export const palletLoadPath = (truckId: string) =>
   `${ROUTES.palletLoading}?${new URLSearchParams({ truck: truckId })}`;
 
+/** Planning the trucks; with an id the one that is planned. */
+export const palletPlanPath = (truckId?: string) =>
+  `${ROUTES.palletPlan}${truckId ? `?${new URLSearchParams({ truck: truckId })}` : ""}`;
+
 /**
  * Storing with a phone. With a pallet it opens on that pallet, and with a spot
  * (its `locations` id or its code) that spot is the one offered.

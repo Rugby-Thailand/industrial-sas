@@ -12,13 +12,14 @@ import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useConvex } from "@/lib/convex/react";
 import { loadRefs, stockBoardRefs } from "@/lib/convex/stockApi";
 import type { NextSign } from "../../../convex/model/stock/nextSigns";
+import { isPlanRefusal, type PlanRefusal } from "./PlanStop";
 import { SEEN_MS } from "./Stop";
 
 type Values = NonNullable<StockFailure["values"]>;
 /** What the server asks once before it puts a pallet on. */
-type Asked = "SAME_COLOUR" | "OTHER_DAY";
+type Asked = "SAME_COLOUR" | "OTHER_DAY" | "ON_A_PLAN";
 const isAsked = (code: string): code is Asked =>
-  code === "SAME_COLOUR" || code === "OTHER_DAY";
+  code === "SAME_COLOUR" || code === "OTHER_DAY" || code === "ON_A_PLAN";
 
 interface Put {
   readonly do: "put";
@@ -28,7 +29,7 @@ interface Put {
   readonly pieces?: number;
   /** Of which job they are, when several share the pallet. */
   readonly jobId?: string | undefined;
-  readonly anyway?: readonly Asked[];
+  readonly anyway?: readonly (Asked | "TOO_EARLY")[];
 }
 
 /** What is asked or said, in place of the list or of "Truck leaves". */
@@ -47,6 +48,13 @@ export type Stage =
   | {
       readonly ask: "anyway";
       readonly why: Asked;
+      readonly values: Values;
+      readonly put: Put;
+    }
+  /** The plan of the truck says no, and only "too early" can be passed. */
+  | {
+      readonly ask: "plan";
+      readonly code: PlanRefusal;
       readonly values: Values;
       readonly put: Put;
     }
@@ -246,6 +254,10 @@ export function useLoading({
                 },
               },
             },
+          ]);
+        else if (isPlanRefusal(code))
+          stop([
+            { do: "show", stage: { ask: "plan", code, values, put: now } },
           ]);
         else if (isAsked(code))
           stop([

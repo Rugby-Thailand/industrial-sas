@@ -178,6 +178,19 @@ export type LoadPallet = LoadCustomer["pallets"][number];
 export type Trucks = RefValue<typeof loadRefs.open>;
 export type LeftPage = NonNullable<RefValue<typeof loadRefs.left>>;
 
+/** Trucks that the office plans: which jobs, and in the order of the stops. */
+export const planRefs = {
+  screen: typedClientRef(api.stock.plans.screen),
+  jobs: typedClientRef(api.stock.plans.jobs),
+  save: typedClientRef(api.stock.plans.save),
+  cancel: typedClientRef(api.stock.plans.cancel),
+  seen: typedClientRef(api.stock.plans.seen),
+};
+export type PlanPage = RefValue<typeof planRefs.screen>;
+export type PlannedTruck = NonNullable<PlanPage["truck"]>;
+export type PlannedStop = PlannedTruck["stops"][number];
+export type JobToPlan = RefValue<typeof planRefs.jobs>["jobs"][number];
+
 /** The evening question, the late jobs, and the settings of trucks. */
 export const dayCheckRefs = {
   rows: typedClientRef(api.stock.dayChecks.rows),

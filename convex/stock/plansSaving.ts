@@ -23,10 +23,12 @@ import { loadOf, type Load } from "./loadsShared";
 import type { JobId } from "./palletJobs";
 import { nextNo, nextRev, numbersOn } from "./plansFollowing";
 import {
+  buildingsOf,
   lookAtPlan,
   MAX_PLANS,
   openPlans,
   takesOf,
+  type LookedPlan,
   type OpenPlan,
   type Stop,
 } from "./plansReading";
@@ -103,13 +105,10 @@ export async function savePlan(
   if (!was && plans.length >= MAX_PLANS)
     return refused("TOO_MANY_PLANS", { most: MAX_PLANS });
 
-  const standsIn = set.buildingId ?? was?.buildingId ?? buildingId;
+  let standsIn = set.buildingId ?? was?.buildingId ?? buildingId;
   if (standsIn !== was?.buildingId) {
-    const building = await buildingOf(ctx, {
-      warehouseId,
-      buildingId: standsIn,
-    });
-    if (building?.status !== "ACTIVE") return refused("BUILDING_NOT_FOUND");
+    if (!(await isOpen(ctx, warehouseId, standsIn)))
+      return refused("BUILDING_NOT_FOUND");
     // The truck stands where it is being filled.
     if (was?.status === "LOADING")
       return refused("TRUCK_HAS_PALLETS", { number: was.number });
@@ -142,8 +141,12 @@ export async function savePlan(
       ? given
       : await onItsNewDay(ctx, { stops: given, leavesOn }, others);
   if (set.stops) {
-    const tooBig = await tooManyPallets(ctx, was, stops, plans);
+    const looked = await lookAtPlan(ctx, { _id: was?._id, stops }, plans);
+    const tooBig = await tooManyPallets(ctx, was, looked, plans);
     if (tooBig) return tooBig;
+    // Nobody chose yet where a new truck stands.
+    const most = was || set.buildingId ? null : await mostIn(ctx, looked);
+    if (most && (await isOpen(ctx, warehouseId, most))) standsIn = most;
   }
 
   const fields = {
@@ -370,10 +373,9 @@ async function onItsNewDay(
 async function tooManyPallets(
   ctx: TenantFunctionContext,
   was: OpenPlan | null,
-  stops: readonly Stop[],
+  { now }: Pick<LookedPlan, "now">,
   plans: readonly OpenPlan[],
 ) {
-  const { now } = await lookAtPlan(ctx, { _id: was?._id, stops }, plans);
   const pallets = palletsIn(now);
   if (pallets <= MAX_PALLETS) return null;
   // Fewer than before is always right, also when a job grew meanwhile.
@@ -381,6 +383,20 @@ async function tooManyPallets(
   return pallets > before
     ? refused("PLAN_TOO_BIG", { pallets, most: MAX_PALLETS }, "stops")
     : null;
+}
+
+const isOpen = async (
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  buildingId: Id<"storageBuildings">,
+) => (await buildingOf(ctx, { warehouseId, buildingId }))?.status === "ACTIVE";
+
+/** The building where most of its pallets are. Null: none is packed yet. */
+async function mostIn(ctx: TenantFunctionContext, looked: LookedPlan) {
+  const count = new Map<Id<"storageBuildings">, number>();
+  for (const id of (await buildingsOf(ctx, looked)).values())
+    if (id) count.set(id, (count.get(id) ?? 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
 interface OnPlan {
