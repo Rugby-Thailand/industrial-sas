@@ -25,7 +25,7 @@ import {
   untouchedSince,
   type Fields,
 } from "../model/stock/undo";
-import { addToDays, followBatches } from "./command";
+import { addToDays, followBatches, refuseCountedPlaces } from "./command";
 import { followJobs, openJobAgain } from "./followJobs";
 import { buildingWith, lotDate } from "./handlingPallets";
 import {
@@ -48,7 +48,9 @@ export interface UndoProblem {
     | "UNDONE_ALREADY"
     | "TOO_LONG_AGO"
     /** Something later touched the same thing. */
-    | "CHANGED_SINCE";
+    | "CHANGED_SINCE"
+    /** Pieces of it are on a truck, so it was a pallet after all. */
+    | "PARTLY_LEFT";
   /** The later change, when it is in the book. */
   readonly later?: Pick<History, "_id" | "text" | "at" | "buildingId">;
 }
@@ -260,6 +262,9 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
   await followBatches(ctx, changes);
   if (entry.endedJob) await openJobAgain(ctx, entry.endedJob);
   await followJobs(ctx, changes, { kind: entry.kind, undone: true });
+  // Its place counts on what stands there, as for `handling.correct`.
+  if (entry.text.key === "pallets.recounted")
+    await refuseCountedPlaces(ctx, await standingOn(ctx, pallets));
   const resized: Placement[] = [];
   for (const { before, after } of pallets)
     if (
@@ -291,6 +296,27 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
     undoneAt: Date.now(),
     undoneByUserId: ctx.tenant.actor._id,
   });
+}
+
+/** The places these pallets stand on by now. */
+async function standingOn(
+  ctx: TenantFunctionContext,
+  pallets: readonly { readonly after: Pallet }[],
+) {
+  const places = new Map<Id<"locations">, boolean>();
+  for (const { after } of pallets)
+    if (after.status === "STORED" && after.placementId)
+      places.set(
+        await placeIdOf(
+          ctx,
+          await ctx.tenantDb.getX<Placement>(
+            "finishedGoodsPlacements",
+            after.placementId,
+          ),
+        ),
+        true,
+      );
+  return places;
 }
 
 /** More pallets of one product since then: the lot stays. */

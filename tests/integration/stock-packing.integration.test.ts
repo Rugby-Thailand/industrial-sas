@@ -528,6 +528,55 @@ describe("not full", () => {
   });
 });
 
+describe("Undo of what was done at the bay, once the pallet went on", () => {
+  it("needs the right to correct, and waits for a count, once it has a spot", async () => {
+    const at = await bayWorld();
+    const { world, ask, packOne, store, undo, take, buildingId, places } = at;
+    const palletId = await packOne(400);
+    const change = expectAllowed(
+      await ask(packing.change, { palletId, pieces: 350 }),
+    ).historyId as string;
+    await store([palletId]);
+    const countId = expectWritten(
+      await ask(counts.start, {
+        ...{ buildingId, scope: { kind: "PICKED" }, blind: false, still: true },
+        locationIds: [places.A01.id],
+      }),
+    );
+    await expect(undo(change)).rejects.toMatchObject({
+      data: { code: "PLACE_BEING_COUNTED", values: { place: "A01" } },
+    });
+    expectWritten(await ask(counts.cancel, { countId }));
+    await take("stock.approve");
+    expectRefused(await undo(change), "NOT_ALLOWED");
+    expect(await world.get(palletId)).toMatchObject({ quantity: 350 });
+    // One that still waits is set by who packs it, there and back.
+    const waits = await packOne(400);
+    const other = expectAllowed(
+      await ask(packing.change, { palletId: waits, pieces: 350 }),
+    ).historyId as string;
+    expectWritten(await undo(other));
+  });
+
+  it("is refused for Full when a part of the pallet left", async () => {
+    const at = await bayWorld();
+    const { world, ask, pack, store, ship, job, undo, lastChange } = at;
+    const { palletIds, historyId } = await pack(400);
+    const [palletId] = palletIds;
+    await store([palletId!]);
+    const stored = (await lastChange())._id;
+    await ship([], { pieces: 150 });
+    // It waits again, and somebody filled it up: it looks as it was packed.
+    expectWritten(await undo(stored));
+    expectWritten(await ask(packing.change, { palletId, pieces: 400 }));
+    const before = await job();
+    expect(before).toMatchObject({ here: 400, left: 150 });
+    expectRefused(await undo(historyId), "PARTLY_LEFT");
+    expect(await job()).toEqual(before);
+    expect(await world.get(palletId!)).not.toHaveProperty("retiredAt");
+  });
+});
+
 describe("the page after Full", () => {
   it("knows what is on the sticker, and what Undo has to take back", async () => {
     const { ask, pack, stickers, jobId, undo, store, job } = await bayWorld();

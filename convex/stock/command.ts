@@ -131,7 +131,7 @@ async function placesOf(
  * it is counted. Commands check places they put something on; this catches
  * every other way in or out.
  */
-async function refuseCountedPlaces(
+export async function refuseCountedPlaces(
   ctx: TenantFunctionContext,
   places: ReadonlyMap<Id<"locations">, boolean>,
 ) {

@@ -7,7 +7,7 @@ import type { HistoryKind } from "./command";
 import { isStaging } from "../model/stock/fit";
 import { fieldsBefore, fieldsChanged, placesPallet } from "../model/stock/undo";
 import { asksForLess, shortOf } from "../model/stock/shipping";
-import { mayEndJobs } from "./followJobs";
+import { jobLineOf, mayEndJobs } from "./followJobs";
 import { palletsOfLot } from "./lotsReading";
 import { activeMove, openPlaces } from "./places";
 import { bookedNow, bookingsOf, countsAs } from "./shipmentsBooking";
@@ -135,6 +135,8 @@ export async function whyNotUndo(
   const records = (await recordsOf(ctx, entry)) ?? [];
   if ((await changesCost(ctx, records)) && !(await holdsOneOf(ctx, [seeCosts])))
     return { code: "NOT_ALLOWED" };
+  const packed = await packedSince(ctx, entry, records);
+  if (packed) return packed;
   const subject =
     (await movedOn(ctx, entry, records)) ??
     (await bookedOn(ctx, entry, records)) ??
@@ -142,6 +144,32 @@ export async function whyNotUndo(
   if (subject === null) return null;
   const later = await laterChange(ctx, entry, [subject]);
   return { code: "CHANGED_SINCE", ...(later ? { later } : {}) };
+}
+
+/**
+ * What was packed or counted at the bay went on from there. On a spot its
+ * pieces are only corrected by who may approve that. And a pallet that partly
+ * left on a truck did exist, even with as many pieces on it again.
+ */
+async function packedSince(
+  ctx: TenantFunctionContext,
+  { text: { key } }: History,
+  records: readonly StoredRecord[],
+) {
+  for (const { table, id, was } of records) {
+    if (table !== "finishedGoodsPallets") continue;
+    const pallet = await ctx.tenantDb.get<Pallet>(table, id);
+    if (pallet?.packedAt === undefined) continue;
+    if (was === "CREATED" && (await jobLineOf(ctx, id))?.left)
+      return { code: "PARTLY_LEFT" } as const;
+    if (
+      key === "pallets.recounted" &&
+      pallet.status === "STORED" &&
+      !(await holdsOneOf(ctx, [approveStock]))
+    )
+      return { code: "NOT_ALLOWED" } as const;
+  }
+  return null;
 }
 
 /*
