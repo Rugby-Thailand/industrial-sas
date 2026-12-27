@@ -6,6 +6,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { businessDayStart } from "../model/finishedGoods/dailyHistory";
 import type { IsoDate } from "../model/hr/calendar";
+import { nextSignOf, type NextSign } from "../model/stock/nextSigns";
 import { toMakeOf } from "../model/stock/packJobs";
 import { roundPieces } from "../model/stock/shipping";
 import { palletState } from "./handlingPages";
@@ -195,12 +196,17 @@ export async function loadScreen(
   const building = await buildingOf(ctx, { warehouseId, buildingId });
   if (!building) return null;
 
-  const [{ flow }, here, all] = await Promise.all([
+  const [{ flow, nextSigns }, here, all] = await Promise.all([
     stockRules(ctx, warehouseId),
     jobsHere(ctx, warehouseId),
     filling ? bookingsOf(ctx, filling._id) : [],
   ]);
-  const stopped = stoppedOn(all);
+  // On hold, or not finished: the machine sign came back, or the rule was
+  // switched on, while it was on the truck.
+  const held = stoppedOn(all);
+  const stopped = all.filter(
+    (item) => held.includes(item) || nextSignOf(nextSigns, item.pallet),
+  );
   const booked = all.filter((item) => !stopped.includes(item));
   const listed = (await palletsOfJobs(ctx, here.jobs, [buildingId])).get(
     buildingId,
@@ -217,7 +223,7 @@ export async function loadScreen(
         whereIs(ctx, { pallet, owner: await owner(pallet) }),
       ),
   );
-  const read = palletReader(ctx, { filling, booked, label });
+  const read = palletReader(ctx, { filling, booked, label, nextSigns });
   const items = (
     await Promise.all([...listed.pallets, ...others].map(read))
   ).flatMap((item) => (item ? [item] : []));
@@ -241,6 +247,11 @@ export async function loadScreen(
           id: pallet._id,
           code: pallet.code,
           reason: pallet.holdReason ?? "",
+          /** Not on hold: the machine it still goes to. */
+          next:
+            pallet.holdReason === undefined
+              ? nextSignOf(nextSigns, pallet)
+              : null,
           no: own?.no ?? null,
           /** So many other jobs share it. */
           more: own ? own.all.length - 1 : 0,
@@ -262,10 +273,12 @@ function palletReader(
     filling,
     booked,
     label,
+    nextSigns,
   }: {
     readonly filling: Load | null;
     readonly booked: readonly Booked[];
     readonly label: ReturnType<typeof labelReader>;
+    readonly nextSigns: readonly NextSign[];
   },
 ) {
   const code = placeCodeReader(ctx);
@@ -294,7 +307,9 @@ function palletReader(
           ? ("other" as const)
           : other
             ? ("planned" as const)
-            : ("free" as const);
+            : nextSignOf(nextSigns, pallet)
+              ? ("machine" as const)
+              : ("free" as const);
     return {
       owner,
       view: {
@@ -308,6 +323,7 @@ function palletReader(
         jobId: mine?.part ? (mine.row.jobId ?? null) : null,
         product: await label(pallet.productId),
         state,
+        next: nextSignOf(nextSigns, pallet),
         /** What leaves with this truck, and what is on the pallet. */
         pieces: mine?.pieces ?? pallet.quantity,
         onPallet: pallet.quantity,

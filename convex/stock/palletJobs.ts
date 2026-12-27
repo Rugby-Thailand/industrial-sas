@@ -6,6 +6,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { IsoDate } from "../model/hr/calendar";
+import { toMakeOf } from "../model/stock/packJobs";
 import {
   goodsOf,
   holding,
@@ -200,6 +201,13 @@ export const sharesOf = (owner: Owner | null) =>
         ...{ no, pieces },
       }))
     : [];
+
+/** The same for somebody who counts it: how far each of them can go. */
+export const sharesToCount = (owner: Owner | null) =>
+  sharesOf(owner).map((share, i) => ({
+    ...share,
+    toMake: toMakeOf(owner!.all[i]!.job),
+  }));
 
 /** "FO66120 300, FO66121 200", for the book. */
 export async function partsText(

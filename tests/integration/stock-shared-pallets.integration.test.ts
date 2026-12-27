@@ -8,6 +8,7 @@ import * as jobs from "../../convex/stock/jobs";
 import * as loads from "../../convex/stock/loads";
 import * as packing from "../../convex/stock/packing";
 import * as shipments from "../../convex/stock/shipments";
+import * as storing from "../../convex/stock/storing";
 import { expectRefused } from "@tests/fixtures/domain-results";
 import { expectAllowed, expectWritten } from "@tests/fixtures/stock-world";
 import {
@@ -269,6 +270,32 @@ describe("Not full, on a pallet that jobs share", () => {
     expect(await sums(small)).toMatchObject({ here: 0 });
     expectWritten(await ask(packing.change, { palletId: pallet, pieces: 400 }));
     expect(await sums(large)).toMatchObject({ here: 400 });
+    await addsUp();
+  });
+});
+
+describe("A shared pallet before it is stored", () => {
+  it("is counted job by job, then stored with that number", async () => {
+    const at = await sharedWorld();
+    const { world, small, large, share, read, ask, parts, addsUp } = at;
+    const { pallet } = await share();
+    const answer = await read<{ pallet: { shares: Values[] } }>(
+      storing.spotFor,
+      { palletId: pallet, today: undefined },
+    );
+    expect(answer.pallet.shares).toMatchObject([
+      { id: small, number: "FO-11", pieces: 300, toMake: 0 },
+      { id: large, number: "FO-12", pieces: 100, toMake: 900 },
+    ]);
+    const put = (counted: number) =>
+      ask(handling.putAway, {
+        ...{ buildingId: at.buildingId, palletIds: [pallet], counted },
+        ...{ locationId: world.places.A01.id, how: "PLACE" },
+      });
+    expectWritten(await at.recount(pallet, 300, 80));
+    expectRefused(await put(400), "CHANGED_MEANWHILE");
+    expectWritten(await put(380));
+    expect(await parts(pallet)).toEqual(["FO-11 #1 300", "FO-12 #1 80"]);
     await addsUp();
   });
 });

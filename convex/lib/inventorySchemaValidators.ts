@@ -176,6 +176,13 @@ export const packedPalletFields = {
    */
   ofJob: v.optional(v.literal(true)),
   /**
+   * The machine it still goes to, in the sign of the wall. Missing: ready.
+   * Whether it counts depends on the settings, see `model/stock/nextSigns.ts`.
+   */
+  next: v.optional(
+    v.union(v.literal("PRINT"), v.literal("CUT"), v.literal("MIX")),
+  ),
+  /**
    * Several jobs share it: the pieces of each, which add up to `quantity`.
    * A job stays in it with 0. Missing: all of it is of its one job.
    */

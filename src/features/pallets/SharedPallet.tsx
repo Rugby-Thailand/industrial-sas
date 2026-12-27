@@ -2,14 +2,15 @@
 
 import { Layers2, X } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { NumberBox } from "@/features/storageKit";
-import type { LoadPallet, PackBay } from "@/lib/convex/stockApi";
+import type { LoadPallet, PackBay, StickerPallet } from "@/lib/convex/stockApi";
 import { cn } from "@/lib/utils";
 import { countsWhole } from "../../../convex/model/stock/amounts";
+import { roundPieces } from "../../../convex/model/stock/shipping";
 import { jobPaint } from "./PalletPicture";
 import { useDayWords } from "./useDayWords";
 
@@ -167,6 +168,78 @@ export function JobsOnIt({
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * How many are of each job on a shared pallet, as somebody counts it again.
+ * Nobody can see that from the total, so it is asked job by job. Empty for a
+ * pallet of one job.
+ */
+export function useSharedCount(shares: StickerPallet["shares"]) {
+  // As they were when somebody started to count.
+  const [was] = useState(shares);
+  const [parts, setParts] =
+    useState<readonly { id: string; number: string; pieces: number | null }[]>(
+      was,
+    );
+  const most = (i: number) => roundPieces(was[i]!.toMake + was[i]!.pieces);
+  return {
+    shared: was.length > 0,
+    total: roundPieces(
+      parts.reduce((sum, part) => sum + (part.pieces ?? 0), 0),
+    ),
+    changed: parts.some((part, i) => part.pieces !== was[i]!.pieces),
+    /** Each has a number, and none is more than its job can take. */
+    fits: parts.every(
+      (part, i) => part.pieces !== null && part.pieces <= most(i),
+    ),
+    rows: parts.map((part, i) => ({ ...part, min: 0, max: most(i) })),
+    /** For `packing.change`; nothing for a pallet of one job. */
+    args: was.length
+      ? {
+          jobs: parts.map((part) => ({
+            jobId: part.id,
+            pieces: part.pieces ?? 0,
+          })),
+        }
+      : {},
+    set: (id: string, pieces: number | null) =>
+      setParts((all) =>
+        all.map((part) => (part.id === id ? { ...part, pieces } : part)),
+      ),
+    reset: () => setParts(was),
+  };
+}
+
+/** All that stands on it, and below it how many are of each job. */
+export function SharedCount({
+  count,
+  label,
+  unit,
+  disabled,
+  onChange,
+}: {
+  readonly count: ReturnType<typeof useSharedCount>;
+  readonly label: string;
+  readonly unit: string;
+  readonly disabled: boolean;
+  /** A refusal that was shown no longer speaks of these numbers. */
+  readonly onChange: () => void;
+}) {
+  return (
+    <>
+      <TotalOnIt label={label} pieces={count.total} unit={unit} />
+      <JobsOnIt
+        jobs={count.rows}
+        unit={unit}
+        disabled={disabled}
+        onChange={(jobId, next) => {
+          onChange();
+          count.set(jobId, next);
+        }}
+      />
+    </>
   );
 }
 

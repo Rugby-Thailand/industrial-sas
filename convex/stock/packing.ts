@@ -14,6 +14,11 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
+import {
+  NEXT_SIGNS,
+  nextSignOf,
+  type NextChoice,
+} from "../model/stock/nextSigns";
 import { toMakeOf } from "../model/stock/packJobs";
 import { palletDigits } from "../model/stock/palletDigits";
 import {
@@ -53,11 +58,11 @@ import {
   partsText,
   RECOUNTED,
   RECOUNTED_SHARED,
-  sharesOf,
+  sharesToCount,
   type Part,
 } from "./palletJobs";
 import { labelReader, nextOf, pageArgs, pageOf } from "./productsShared";
-import { productReader } from "./rules";
+import { productReader, stockRules } from "./rules";
 import { seating } from "./seating";
 import {
   buildingOf,
@@ -77,6 +82,9 @@ const PACKED = "pallets.packed";
 const PACKED_LAST = "pallets.packedLast";
 const PACKED_SHARED = "pallets.packedShared";
 const PACKED_SPARE = "pallets.packedSpare";
+/** A pallet goes on to another machine, or is finished. */
+const MACHINED = "pallets.machined";
+const MACHINED_COUNTED = "pallets.machinedCounted";
 const MAKES_PALLETS = new Set([
   PACKED,
   PACKED_LAST,
@@ -100,7 +108,10 @@ export const bay = queryWithOrg({
         { field: "jobId", value: job._id },
       ])
       .page({ ...pageOf(args), order: "desc" });
+    const { flow, nextSigns } = await stockRules(ctx, args.warehouseId);
     return {
+      /** The machine signs to choose from, and whether Full asks. */
+      next: { signs: nextSigns, must: flow.next === "must" },
       job: await jobReader(ctx, args.warehouseId)(job),
       items: await Promise.all(lines.page.map((line) => jobPallet(ctx, line))),
       cursor: nextOf(lines),
@@ -166,7 +177,9 @@ export const stickers = queryWithOrg({
     const customer = signedCustomerReader(ctx);
     const owner = ownerReader(ctx);
     const undo = await undoOf(ctx, args.warehouseId, pallets);
+    const { nextSigns } = await stockRules(ctx, args.warehouseId);
     return {
+      signs: nextSigns,
       pallets: await Promise.all(
         pallets.map(async (pallet) => {
           const own = await owner(pallet);
@@ -196,12 +209,17 @@ export const stickers = queryWithOrg({
               madeOn: job.madeOn ?? null,
             },
             /** The jobs that share it, the one above first. */
-            shares: sharesOf(own).map((share, i) => ({
-              ...share,
-              toMake: toMakeOf(own!.all[i]!.job),
-            })),
+            shares: sharesToCount(own),
             /** Its pieces can still be set here: see `change`. */
             open: isOpen(pallet),
+            /** It is in the warehouse, so it can go to a machine. */
+            here: ["waiting", "reserved", "stored"].includes(
+              palletState(pallet),
+            ),
+            /** Its sign. Null: the business uses none. */
+            next: nextSigns.length
+              ? (nextSignOf(nextSigns, pallet) ?? ("READY" as const))
+              : null,
             undone: isUndone(pallet),
           };
         }),
@@ -393,6 +411,11 @@ async function madeWith(
   );
 }
 
+const nextChoice = v.union(
+  ...NEXT_SIGNS.map((sign) => v.literal(sign)),
+  v.literal("READY"),
+);
+
 /**
  * Asks once, with the number the packer has to agree to: `over` is what they
  * agreed to, and no more than that goes through.
@@ -429,6 +452,8 @@ const packArgs = {
   spare: v.optional(v.number()),
   /** Pieces of other jobs that stand on the same pallet, besides `pieces`. */
   also: jobParts,
+  /** The machine it goes to next. Left out: ready, unless that is asked. */
+  next: v.optional(nextChoice),
   last,
 };
 interface PackArgs {
@@ -439,6 +464,7 @@ interface PackArgs {
   readonly over?: number | undefined;
   readonly spare?: number | undefined;
   readonly also?: readonly Part[] | undefined;
+  readonly next?: NextChoice | undefined;
   readonly last?: LastPallet | undefined;
 }
 
@@ -517,6 +543,11 @@ async function pack(
     return refused("PIECES_INVALID", undefined, "pieces");
   const more = pieces ? moreThanOrdered(job, pieces, args.over) : null;
   if (more) return more;
+  const { flow, nextSigns } = await stockRules(ctx, warehouseId);
+  if (flow.next === "must" && nextSigns.length && !args.next)
+    return refused("SAY_WHAT_NEXT", undefined, "next");
+  // A sign that was switched off meanwhile counts as ready anyway.
+  const next = nextSigns.find((sign) => sign === args.next);
   // Nobody types a lot at the bay. A product that needs one says so.
   const lot = await checkLot(ctx, warehouseId, product, undefined, products);
   if (lot && isRefusal(lot)) return lot;
@@ -537,6 +568,7 @@ async function pack(
     size: usualSize(product),
     packedAt,
     ...(pieces ? { ofJob: true, jobs: goods.jobs } : {}),
+    next,
   });
   let no = 0;
   if (pieces) {
@@ -718,4 +750,91 @@ function partsSaid(
     pieces: piecesOf(said, jobId),
   }));
   return ok && totalOf(now) === pieces ? now : null;
+}
+
+/**
+ * At a machine: what comes next for the pallet, or that it is finished. It
+ * keeps its number. Fewer pieces after the machine are said with it, by the
+ * rules of `change`, and both are one entry in the book.
+ */
+export const machineDone = mutationWithOrg({
+  args: {
+    ...writeArgs,
+    palletId: v.id("finishedGoodsPallets"),
+    next: nextChoice,
+    /** The `rev` of the pallet that was looked at. */
+    rev: v.number(),
+    /** All that is on it now. Left out: nobody said another number. */
+    pieces: v.optional(v.number()),
+    over: v.optional(v.number()),
+    jobs: jobParts,
+  },
+  returns: v.any(),
+  permissionCode: CODE.stock.handleGoods,
+  target: { table: "finishedGoodsPallets", id: (args) => args.palletId },
+  warehouseId: ofWarehouse,
+  writer: inventoryWriter,
+  handler: async (ctx, args) =>
+    stockCommand(
+      ctx,
+      args,
+      "stock.packing.machineDone",
+      "finishedGoodsPallets",
+      (inner) => machined(inner, args),
+    ),
+});
+
+async function machined(
+  ctx: TenantFunctionContext,
+  args: Omit<RecountArgs, "pieces"> & {
+    readonly pieces?: number | undefined;
+    readonly next: NextChoice;
+    readonly rev: number;
+  },
+): Promise<StockRefusal | StockChange> {
+  const { warehouseId, palletId, pieces } = args;
+  const { places } = seating(ctx, warehouseId);
+  const here = await palletsHere(ctx, args, [palletId], places);
+  if (isRefusal(here)) return here;
+  const item = here[0]!;
+  const { pallet } = item;
+  const { code: name, quantity: was } = pallet;
+  // Two machines can scan one pallet: the second reads the new sign first.
+  if (args.rev !== pallet.updatedAt)
+    return refused("CHANGED_MEANWHILE", { pallet: name });
+  const buildingId = buildingWith(item);
+  if (!buildingId) return refused("PALLET_NOT_PLACED", { pallet: name });
+  const { nextSigns } = await stockRules(ctx, warehouseId);
+  const next = nextSigns.find((sign) => sign === args.next);
+  if (args.next !== "READY" && !next)
+    return refused("SIGN_IS_OFF", undefined, "next");
+  const before = nextSignOf(nextSigns, pallet);
+  const recounted =
+    pieces !== undefined &&
+    (pieces !== was ||
+      (args.jobs ?? []).some(
+        (said) => piecesOf(pallet.jobs ?? [], said.jobId) !== said.pieces,
+      ));
+  if (!recounted && (next ?? null) === before)
+    return refused("NOTHING_CHANGED");
+  const counted = recounted ? await recount(ctx, { ...args, pieces }) : null;
+  if (counted && isRefusal(counted)) return counted;
+  await ctx.tenantDb.patch("finishedGoodsPallets", palletId, {
+    next,
+    ...stamp(ctx),
+  });
+  return {
+    documentId: palletId,
+    event: {
+      buildingId,
+      kind: "CORRECTED",
+      key: counted ? MACHINED_COUNTED : MACHINED,
+      values: {
+        ...counted?.event?.values,
+        pallet: name,
+        before: before ?? "READY",
+        after: next ?? "READY",
+      },
+    },
+  };
 }

@@ -13,6 +13,7 @@ import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { CodeCameraDialog } from "@/features/finishedGoods";
 import { ScanField, useScannerKeys } from "@/features/storageKit";
 import { useCan } from "@/hooks/useCan";
+import { Link } from "@/i18n/navigation";
 import { useQuery } from "@/lib/convex/react";
 import {
   loadRefs,
@@ -20,6 +21,7 @@ import {
   type LoadPage,
   type LoadPallet,
 } from "@/lib/convex/stockApi";
+import { palletMachinePath } from "@/lib/storageMapPaths";
 import { LeftScreen } from "./LeftScreen";
 import { countsOf, LoadRow } from "./LoadRows";
 import { takeHanded } from "./handOver";
@@ -266,6 +268,16 @@ function Filling({
     />
   ) : null;
   const held = stage?.ask === "stop" ? stage : undefined;
+  /** The loader saw that it is in fact finished, and says so on its page. */
+  const finished = (palletId: string) =>
+    mayLoad ? (
+      <Link
+        href={palletMachinePath(palletId)}
+        className="mt-2 inline-flex min-h-11 items-center text-sm underline"
+      >
+        {t("unfinished.finished")}
+      </Link>
+    ) : null;
   if (held || stopped)
     return (
       <>
@@ -276,7 +288,11 @@ function Filling({
             pallet={{
               ...listed(rows, held.pallet),
               ...{ code: held.pallet, reason: held.reason },
+              next: held.unfinished?.next,
             }}
+            also={
+              held.unfinished ? finished(held.unfinished.palletId) : undefined
+            }
             ready={loading.ready}
             onPutBack={() => answer()}
           />
@@ -285,6 +301,7 @@ function Filling({
           <Stop
             key={stopped.id}
             pallet={stopped}
+            also={stopped.next ? finished(stopped.id) : undefined}
             busy={wanted.has(stopped.id)}
             problem={tried === stopped.id && said?.bad ? said.text : undefined}
             onPutBack={

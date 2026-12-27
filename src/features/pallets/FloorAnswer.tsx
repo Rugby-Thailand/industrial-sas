@@ -25,12 +25,15 @@ import { guardedNavigate, navigateBack } from "@/lib/navigationGuard";
 import {
   mapPalletPath,
   palletLoadPath,
+  palletMachinePath,
   palletStorePath,
 } from "@/lib/storageMapPaths";
+import type { NextChoice } from "../../../convex/model/stock/nextSigns";
 import { clearCode, useStockCommand } from "@/features/storageKit";
 import { CustomerSign } from "./CustomerSign";
 import { handOver } from "./handOver";
 import { loadMemory } from "./loadMemory";
+import { NextButton, NextMark, useSignName } from "./NextSign";
 import { MoreJobs } from "./SharedPallet";
 import { Stop } from "./Stop";
 import { useDayWords } from "./useDayWords";
@@ -44,7 +47,12 @@ const MAX_SAID = 40;
 const cut = (code: string) =>
   code.length > MAX_SAID ? `${code.slice(0, MAX_SAID)}…` : code;
 /** The questions of the server that the loading page asks. */
-const ASKED_THERE = ["SAME_COLOUR", "OTHER_DAY", "PALLET_ON_HOLD"];
+const ASKED_THERE = [
+  "SAME_COLOUR",
+  "OTHER_DAY",
+  "PALLET_ON_HOLD",
+  "PALLET_NOT_FINISHED",
+];
 
 /** What the code on the screen is, and the one thing that comes next. */
 export function FloorAnswer({
@@ -353,6 +361,31 @@ function SeenPallet({
         {onMap(t("map"))}
       </>
     );
+  } else if (pallet.next === "machine") {
+    says = (
+      <Status>
+        {pallet.stored
+          ? pallet.place
+          : pallet.place
+            ? t("keptAt", { place: pallet.place })
+            : t("waiting")}
+      </Status>
+    );
+    next = (
+      <>
+        <Button asChild className="h-14 text-lg">
+          <Link href={palletMachinePath(pallet.id)}>{t("atMachine")}</Link>
+        </Button>
+        {pallet.storing && !pallet.stored ? (
+          <Button asChild variant="ghost">
+            <Link href={palletStorePath({ palletId: pallet.id })}>
+              {t("storeIt")}
+            </Link>
+          </Button>
+        ) : null}
+        {onMap(t("map"))}
+      </>
+    );
   } else if (pallet.next === "truck") {
     says = <Status>{t("onTruck", { truck: pallet.truck.number })}</Status>;
     next = (
@@ -393,6 +426,16 @@ function SeenPallet({
         ) : null}
         <p className="wrap-anywhere text-muted">{product.name}</p>
       </div>
+      {pallet.sign ? (
+        <SeenSign
+          sign={pallet.sign}
+          onChange={
+            mayLoad && ["store", "stored"].includes(pallet.next)
+              ? () => go(palletMachinePath(pallet.id))
+              : undefined
+          }
+        />
+      ) : null}
       {says}
       <div className="grid justify-items-center gap-0.5 text-sm text-muted">
         {building ? <p>{t("building", { building: building.name })}</p> : null}
@@ -412,6 +455,29 @@ function SeenPallet({
         ) : null}
       </div>
       <div className="mx-auto grid w-full max-w-72 gap-2">{next}</div>
+    </div>
+  );
+}
+
+/** Its sign, and while it is in the warehouse the way to change it. */
+function SeenSign({
+  sign,
+  onChange,
+}: {
+  readonly sign: NextChoice;
+  readonly onChange: (() => void) | undefined;
+}) {
+  const name = useSignName();
+  return (
+    <div className="grid justify-items-center">
+      {onChange ? (
+        <NextButton next={sign} onOpen={onChange} />
+      ) : (
+        <p className="inline-flex items-center gap-2 font-semibold">
+          <NextMark next={sign} size={32} />
+          {name(sign)}
+        </p>
+      )}
     </div>
   );
 }

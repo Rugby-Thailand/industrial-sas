@@ -5,6 +5,7 @@
  * A place is one `locations` row: its id is printed in the label, so it never
  * changes while the layout around it does.
  */
+import type { NextSign } from "./nextSigns";
 import type { Load, PlaceUse } from "../storageMap/language";
 import type { Outlined } from "../storageMap/shape";
 
@@ -66,6 +67,8 @@ export interface BoardPallet {
   readonly shipmentId?: string | undefined;
   /** Packed for a job: no pieces of others come to it. */
   readonly ofJob?: true | undefined;
+  /** The machine it still goes to. `rules.nextSigns` says whether it counts. */
+  readonly next?: NextSign | undefined;
   /** Changes with every write to the pallet. */
   readonly rev: number;
 }

@@ -37,6 +37,7 @@ function pallet(
     barcode = "PRT-RSC450-BOX-01A",
     deliveryOn = "2027-04-30",
     job = true,
+    next = null as StickerPallet["next"],
   } = {},
 ): StickerPallet {
   const code = `P-${String(no).padStart(6, "0")}`;
@@ -66,9 +67,12 @@ function pallet(
           madeOn: null,
         }
       : null,
+    shares: [],
     open: true,
+    here: true,
+    next,
     undone: false,
-  } as StickerPallet;
+  } satisfies Record<keyof StickerPallet, unknown> as unknown as StickerPallet;
 }
 
 const worst = {
@@ -77,15 +81,25 @@ const worst = {
   number: "FO69120145-REVISED-SPECIAL-2026-CUSTOMER-REQUEST",
 };
 const FIVE = [
-  pallet(1),
+  pallet(1, { next: "CUT" }),
   // 45 letters: too many for bars two dots wide.
   pallet(2, {
     ...worst,
     barcode: "PRT-RSC450-BOX-01A-LONG-CUSTOMER-CODE-REV-007",
+    next: "PRINT",
   }),
-  pallet(3, { ...worst, barcode: "กล่อง-450x350", pieces: 9_999_999.999 }),
+  pallet(3, {
+    ...worst,
+    barcode: "กล่อง-450x350",
+    pieces: 9_999_999.999,
+    next: "MIX",
+  }),
   // 26 letters, the longest code that still gets bars.
-  pallet(4, { ...worst, barcode: "PRT-RSC450-BOX-01A-LONG-CU" }),
+  pallet(4, {
+    ...worst,
+    barcode: "PRT-RSC450-BOX-01A-LONG-CU",
+    next: "READY",
+  }),
   pallet(5, { job: false, pieces: 1_234_567, product: LONG_PRODUCT }),
 ];
 

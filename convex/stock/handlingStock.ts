@@ -1,4 +1,5 @@
 /** Whole pallets in and out of the stock by hand, on hold and corrected. */
+import type { NextSign } from "../model/stock/nextSigns";
 import type { Doc, Id } from "../_generated/dataModel";
 import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
@@ -182,6 +183,8 @@ export async function insertPallets(
     /** The first one is for a job, or for these. */
     readonly ofJob?: boolean;
     readonly jobs?: Part[] | undefined;
+    /** The machine they still go to. */
+    readonly next?: NextSign | undefined;
   },
 ) {
   const { warehouseId, buildingId, productId, quantities, lot, size } = goods;
@@ -210,6 +213,7 @@ export async function insertPallets(
         ...(goods.packedAt === undefined ? {} : { packedAt: goods.packedAt }),
         ...(goods.ofJob && i === 0 ? { ofJob: true as const } : {}),
         ...(goods.jobs && i === 0 ? { jobs: goods.jobs } : {}),
+        ...(goods.next ? { next: goods.next } : {}),
         ...palletStatusPatch(unplacedStatus(size ?? {}), now),
         ...created(ctx),
       })) as Id<"finishedGoodsPallets">,

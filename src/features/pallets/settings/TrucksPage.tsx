@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
 import AnimatedToggle from "@/components/ui/animated-toggle";
@@ -27,6 +27,11 @@ import {
   TRUCK_HOURS,
   type ChosenTrucks,
 } from "../../../../convex/model/stock/trucks";
+import { SettingRow } from "./SettingRow";
+
+const mark = (Icon: LucideIcon) => (
+  <Icon aria-hidden="true" className="size-5 shrink-0 text-muted" />
+);
 
 /** What the app does about trucks by itself, and what it allows. */
 export function TruckSettingsScreen() {
@@ -77,14 +82,14 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
     icon: LucideIcon,
     why?: string,
   ) => (
-    <Row icon={icon} title={t(key)} why={why}>
+    <SettingRow mark={mark(icon)} title={t(key)} why={why}>
       <AnimatedToggle
         label={t(key)}
         checked={rules[key]}
         disabled={disabled}
         onChange={(on) => choose({ [key]: on })}
       />
-    </Row>
+    </SettingRow>
   );
   return (
     <div className="space-y-3">
@@ -92,7 +97,7 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
       <ul className="divide-y divide-border">
         {toggle("evening", Moon, t("eveningWhy"))}
         {rules.evening ? (
-          <Row icon={Bell} title={t("at")}>
+          <SettingRow mark={mark(Bell)} title={t("at")}>
             <span className="flex items-center gap-1">
               <IconButton
                 label={t("earlier")}
@@ -112,35 +117,12 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
                 <Plus aria-hidden="true" />
               </IconButton>
             </span>
-          </Row>
+          </SettingRow>
         ) : null}
         {toggle("undo", Undo2, t("undoWhy"))}
         {toggle("late", CalendarClock)}
       </ul>
       <ErrorNotice message={save.failure?.message ?? null} />
     </div>
-  );
-}
-
-function Row({
-  icon: Icon,
-  title,
-  why,
-  children,
-}: {
-  readonly icon: LucideIcon;
-  readonly title: string;
-  readonly why?: string | undefined;
-  readonly children: ReactNode;
-}) {
-  return (
-    <li className="flex min-h-14 items-center gap-3 py-2">
-      <Icon aria-hidden="true" className="size-5 shrink-0 text-muted" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">{title}</span>
-        {why ? <span className="block text-xs text-muted">{why}</span> : null}
-      </span>
-      {children}
-    </li>
   );
 }

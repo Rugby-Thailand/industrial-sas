@@ -121,6 +121,7 @@ export const packingRefs = {
   find: typedClientRef(api.stock.packing.find),
   full: typedClientRef(api.stock.packing.full),
   change: typedClientRef(api.stock.packing.change),
+  machineDone: typedClientRef(api.stock.packing.machineDone),
 };
 export type PackBay = NonNullable<RefValue<typeof packingRefs.bay>>;
 export type JobPallet = PackBay["items"][number];

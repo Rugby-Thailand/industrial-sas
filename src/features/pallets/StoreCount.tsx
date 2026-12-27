@@ -9,6 +9,7 @@ import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { NumberBox, useStockCommand } from "@/features/storageKit";
 import { packingRefs, type StorePallet } from "@/lib/convex/stockApi";
 import { countsWhole } from "../../../convex/model/stock/amounts";
+import { SharedCount, useSharedCount } from "./SharedPallet";
 
 /**
  * "How many are on it?" A different number changes the pallet, with the same
@@ -27,11 +28,18 @@ export function StoreCount({
   const change = useStockCommand(packingRefs.change);
   // As they were when the question came up.
   const [{ rev, pieces: was }] = useState(pallet);
-  const [pieces, setPieces] = useState<number | null>(was);
+  const [all, setAll] = useState<number | null>(was);
+  // Of a pallet that jobs share, how many of each is asked.
+  const count = useSharedCount(pallet.shares);
+  const pieces = count.shared ? count.total : all;
+  const changed = count.shared ? count.changed : all !== was;
   const draft = useNavigationDraft({
-    dirty: pieces !== was,
+    dirty: changed,
     pending: false,
-    discard: () => setPieces(was),
+    discard: () => {
+      setAll(was);
+      count.reset();
+    },
   });
   const { unit } = pallet.product;
   const whole = countsWhole(unit);
@@ -40,14 +48,15 @@ export function StoreCount({
       ? Number(change.failure.values?.more)
       : undefined;
   const save = () => {
-    if (!pieces) return;
-    if (pieces === was) return onCounted(was, false);
+    if (!pieces || !count.fits) return;
+    if (!changed) return onCounted(was, false);
     change.run(
       {
         warehouseId,
         palletId: pallet.id,
         rev,
         pieces,
+        ...count.args,
         ...(more === undefined ? {} : { over: more }),
       },
       () => {
@@ -62,27 +71,37 @@ export function StoreCount({
         {t("howMany", { pallet: pallet.code })}
       </p>
       <p className="text-sm text-muted">{t("bay", { pieces: was })}</p>
-      <NumberBox
-        big
-        steps
-        className="w-full max-w-72 text-center"
-        label={t("count")}
-        unit={unit}
-        whole={whole}
-        min={whole ? 1 : 0.001}
-        value={pieces}
-        disabled={change.busy}
-        onChange={(next) => {
-          change.clear();
-          setPieces(next);
-        }}
-      />
+      {count.shared ? (
+        <SharedCount
+          count={count}
+          label={t("count")}
+          unit={unit}
+          disabled={change.busy}
+          onChange={change.clear}
+        />
+      ) : (
+        <NumberBox
+          big
+          steps
+          className="w-full max-w-72 text-center"
+          label={t("count")}
+          unit={unit}
+          whole={whole}
+          min={whole ? 1 : 0.001}
+          value={all}
+          disabled={change.busy}
+          onChange={(next) => {
+            change.clear();
+            setAll(next);
+          }}
+        />
+      )}
       <StickyActionBar placement="responsive">
         <ErrorNotice message={change.failure?.message ?? null} />
         <Button
           className="h-14 w-full text-lg"
           pending={change.busy}
-          disabled={!pieces}
+          disabled={!pieces || !count.fits}
           onClick={save}
         >
           {t(more === undefined ? "save" : "sendAll", { pieces: pieces ?? 0 })}

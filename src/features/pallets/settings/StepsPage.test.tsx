@@ -105,8 +105,9 @@ describe("the Steps page", () => {
   it("shows only the steps that are built, and saves a tap at once", async () => {
     const { container } = show(<StepsScreen />);
     expect(await radio("Scan onto the truck: Can skip")).toBeChecked();
-    // The ready-made sets, and one each for storing, labels, counting and scan.
-    expect(screen.getAllByRole("radiogroup")).toHaveLength(5);
+    // The ready-made sets, and one each for the sign, storing, labels,
+    // counting and scan.
+    expect(screen.getAllByRole("radiogroup")).toHaveLength(6);
     expect(screen.queryByText("Plan the truck")).toBeNull();
     expect(
       screen.getByText("A wrong pallet can leave unnoticed"),

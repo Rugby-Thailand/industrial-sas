@@ -291,7 +291,8 @@
         "needs": "Needs",
         "age": "In stock",
         "value": "Value",
-        "added": "Added"
+        "added": "Added",
+        "next": "Next"
       },
       "inBuilding": "{spot} in {building}",
       "jobPallet": "{job}, <whole>pallet {no, number}</whole>",
@@ -353,7 +354,8 @@
           "hold": "To ship it, end the hold first.",
           "expired": "It has expired, so it cannot be shipped."
         }
-      }
+      },
+      "changeNext": "Change"
     },
     "spots": {
       "title": "Select spots",

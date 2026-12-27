@@ -6,6 +6,7 @@ import { FormSelect } from "@/components/ui/FormSelect";
 import { useCan } from "@/hooks/useCan";
 import { palletRefs } from "@/lib/convex/stockApi";
 import { NumberBox, useStockTexts } from "@/features/storageKit";
+import { nextSignOf } from "../../../../convex/model/stock/nextSigns";
 import { countsWhole } from "../../../../convex/model/stock/amounts";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { allAbove } from "../../../../convex/model/stock/fit";
@@ -85,6 +86,9 @@ function Pieces({
             !other.shipmentId &&
             // Pieces of a job stay among those of jobs, and others with others.
             !other.ofJob === !pallet.ofJob &&
+            // Nor do pallets that still go to different machines.
+            nextSignOf(board.rules.nextSigns, other) ===
+              nextSignOf(board.rules.nextSigns, pallet) &&
             seat.state === "stored" &&
             !seat.move &&
             !at.counting,
@@ -95,7 +99,7 @@ function Pieces({
             a.pallet.pieces - b.pallet.pieces,
         )
         .slice(0, MOST_OTHERS),
-    [board.stock.pallets, pallet, placed],
+    [board.stock.pallets, board.rules.nextSigns, pallet, placed],
   );
   if (!here && !task.busy) return <GonePallet />;
 

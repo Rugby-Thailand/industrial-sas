@@ -25,7 +25,7 @@ import { palletState } from "./handlingPages";
 import { pageAbout } from "./historyEntries";
 import { signedCustomerReader } from "./jobsReading";
 import { loadOf } from "./loadsShared";
-import { ownerReader } from "./palletJobs";
+import { ownerReader, sharesToCount } from "./palletJobs";
 import {
   openPlaces,
   palletRowOf,
@@ -300,6 +300,8 @@ async function palletView(
     rev: pallet.updatedAt,
     pieces: pallet.quantity,
     product: await labelReader(ctx, warehouseId)(pallet.productId),
+    /** The jobs that share it: whoever counts it says how many of each. */
+    shares: sharesToCount(owner),
     job: owner && {
       number: owner.job.number,
       /** So many other jobs share it. */

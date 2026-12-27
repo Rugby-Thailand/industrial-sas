@@ -1,4 +1,5 @@
 /** Pieces come off a pallet: onto a new one, onto another one, or out. */
+import { nextSignOf } from "../model/stock/nextSigns";
 import type { Doc, Id } from "../_generated/dataModel";
 import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
@@ -45,7 +46,7 @@ import {
   type JobId,
   type Part,
 } from "./palletJobs";
-import { productReader } from "./rules";
+import { productReader, stockRules } from "./rules";
 import { seating } from "./seating";
 import { nextPalletCodes, refused, type StockRefusal } from "./shared";
 import { unbook } from "./shipmentsBooking";
@@ -220,6 +221,12 @@ async function checkTarget(
   if (onItsWay) return refused("PALLET_MOVING", { pallet: other.code });
   const counted = beingCounted(here);
   if (counted) return counted;
+  // One number has one sign, so two that differ stay two pallets.
+  if (pallet.next !== other.next) {
+    const { nextSigns } = await stockRules(ctx, pallet.warehouseId);
+    if (nextSignOf(nextSigns, pallet) !== nextSignOf(nextSigns, other))
+      return refused("OTHER_NEXT", codes);
+  }
   const parts = await partsTogether(ctx, codes, moving, other);
   return isRefusal(parts) ? parts : { kind: "PALLET", pallet: other, parts };
 }
@@ -291,6 +298,8 @@ async function putPieces(
           : { holdReason: pallet.holdReason }),
         arrivedAt: pallet.arrivedAt ?? pallet.createdAt,
         ...(moving.length ? { ofJob: true as const } : {}),
+        // What still has to happen to the goods happens to these too.
+        ...(pallet.next === undefined ? {} : { next: pallet.next }),
         waitingBuildingId: buildingId,
         ...palletStatusPatch(
           unplacedStatus(measured ? { widthMm, lengthMm, heightMm } : {}),

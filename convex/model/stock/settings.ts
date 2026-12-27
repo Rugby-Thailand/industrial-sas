@@ -5,6 +5,7 @@
  * There is no pallet size or stacking here: each place has its own.
  */
 import type { Flow } from "./flow";
+import type { ChosenSigns, NextSign } from "./nextSigns";
 
 export interface StockSettingsValues {
   /** Which place to suggest first: with the same product, part full, empty. */
@@ -52,6 +53,9 @@ export const STOCK_SETTING_LIMITS = {
 export interface StockRules extends StockSettingsValues {
   /** The steps of the floor, with the defaults filled in. */
   readonly flow: Flow;
+  readonly signs: ChosenSigns;
+  /** The machine signs in use; none while the rule `next` is off. */
+  readonly nextSigns: readonly NextSign[];
   readonly fullPercent: number;
   readonly oldDays: number;
 }

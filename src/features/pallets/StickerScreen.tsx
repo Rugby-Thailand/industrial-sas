@@ -26,7 +26,7 @@ import { packedOf, toMakeOf } from "../../../convex/model/stock/packJobs";
 import { roundPieces } from "../../../convex/model/stock/shipping";
 import { CustomerSign } from "./CustomerSign";
 import { readPrintAtOnce } from "./printMemory";
-import { JobsOnIt, MoreJobs, TotalOnIt } from "./SharedPallet";
+import { MoreJobs, SharedCount, useSharedCount } from "./SharedPallet";
 import { MM, RING, Sticker } from "./Sticker";
 import { StickerPrint } from "./StickerPrint";
 
@@ -39,6 +39,12 @@ interface StickerScreenProps {
   /** It cannot be left yet. */
   readonly busy: boolean;
   readonly onNext: () => void;
+  readonly nextLabel?: string;
+  /** What made this sticker new was one change to the pallet, at a machine. */
+  readonly change?: {
+    readonly historyId: string;
+    readonly onUndone: () => void;
+  };
 }
 
 /**
@@ -66,13 +72,17 @@ export function StickerScreen(props: StickerScreenProps) {
 }
 
 function Stickers({
-  page: { pallets, undo, together },
+  page: { pallets, undo: madeBy, together },
+  nextLabel,
+  change,
   warehouseId,
   fresh = false,
   busy,
   onNext,
 }: StickerScreenProps & { readonly page: StickerPage }) {
   const t = useTranslations("PalletsFloor.sticker");
+  // Full's own changes, or else the one change that brought somebody here.
+  const undo = change ? { ids: [change.historyId], endedJob: null } : madeBy;
   const mayPack = useCan("stock", "handleGoods");
   const history = useStockCommand(historyRefs.undo);
   const [recounting, setRecounting] = useState<string | null>(null);
@@ -130,8 +140,11 @@ function Stickers({
   /** The newest change first. */
   const takeBack = ([historyId, ...rest]: readonly string[]) => {
     stop();
-    if (historyId !== undefined)
-      history.run({ warehouseId, historyId }, () => takeBack(rest));
+    if (historyId === undefined) return;
+    history.run({ warehouseId, historyId }, () => {
+      if (rest.length) takeBack(rest);
+      else if (change) history.complete(change.onUndone);
+    });
   };
   const next = (
     <Button
@@ -140,7 +153,7 @@ function Stickers({
       disabled={working || recounting !== null}
       onClick={onNext}
     >
-      {t("next")}
+      {nextLabel ?? t("next")}
     </Button>
   );
   const numberList = (
@@ -322,7 +335,7 @@ function Stickers({
                 onClick={onNext}
               >
                 <PackagePlus aria-hidden="true" />
-                {t("next")}
+                {nextLabel ?? t("next")}
               </Button>
             )}
           </div>
@@ -335,8 +348,8 @@ function Stickers({
 /** What of these pallets stands on paper: a change to it is a new sticker. */
 const paperOf = (pallets: readonly StickerPallet[]) =>
   pallets
-    .map(({ id, pieces, job, shares }) =>
-      [id, pieces, job?.id, job?.deliveryOn, shares.length].join(":"),
+    .map(({ id, pieces, job, shares, next }) =>
+      [id, pieces, job?.id, job?.deliveryOn, shares.length, next].join(":"),
     )
     .join();
 
@@ -411,12 +424,6 @@ function Amount({
   );
 }
 
-interface SetPart {
-  readonly id: string;
-  readonly number: string;
-  readonly pieces: number | null;
-}
-
 /** Other pieces on the same number, and the sticker is the same one. */
 function Recount({
   warehouseId,
@@ -436,28 +443,19 @@ function Recount({
   const [{ id, rev, pieces: was, product, job, shares }] = useState(pallet);
   const [all, setAll] = useState<number | null>(was);
   // Of a pallet that jobs share, whoever packs it says how many of each.
-  const [parts, setParts] = useState<readonly SetPart[]>(shares);
-  const pieces = shares.length
-    ? roundPieces(parts.reduce((sum, part) => sum + (part.pieces ?? 0), 0))
-    : all;
-  const changed = shares.length
-    ? parts.some((part, i) => part.pieces !== shares[i]!.pieces)
-    : all !== was;
+  const count = useSharedCount(shares);
+  const pieces = count.shared ? count.total : all;
+  const changed = count.shared ? count.changed : all !== was;
   const draft = useNavigationDraft({
     dirty: changed,
     pending: false,
     discard: () => {
       setAll(was);
-      setParts(shares);
+      count.reset();
     },
   });
   const whole = countsWhole(product.unit);
-  const most = (i: number) =>
-    roundPieces(shares[i]!.toMake + shares[i]!.pieces);
-  const ready =
-    pieces &&
-    changed &&
-    parts.every((part, i) => part.pieces !== null && part.pieces <= most(i));
+  const ready = pieces && changed && count.fits;
   const more =
     change.failure?.code === "MORE_THAN_ORDERED"
       ? Number(change.failure.values?.more)
@@ -465,8 +463,8 @@ function Recount({
   const save = () => {
     if (!pieces) return;
     // The first of its jobs is the one that was packed, and that can be done.
-    const [had, now] = shares.length
-      ? [shares[0]!.pieces, parts[0]!.pieces ?? 0]
+    const [had, now] = count.shared
+      ? [shares[0]!.pieces, count.rows[0]!.pieces ?? 0]
       : [was, pieces];
     const last =
       job && job.id === endedJob && toMakeOf(job) === 0 && now < had
@@ -481,14 +479,7 @@ function Recount({
         palletId: id,
         rev,
         pieces,
-        ...(shares.length
-          ? {
-              jobs: parts.map((part) => ({
-                jobId: part.id,
-                pieces: part.pieces ?? 0,
-              })),
-            }
-          : {}),
+        ...count.args,
         ...(more === undefined ? {} : { over: more }),
         ...(last ? { last } : {}),
       },
@@ -501,27 +492,14 @@ function Recount({
   };
   return (
     <div className="grid w-full justify-items-center gap-2">
-      {shares.length ? (
-        <>
-          <TotalOnIt
-            label={t("pieces")}
-            pieces={pieces ?? 0}
-            unit={product.unit}
-          />
-          <JobsOnIt
-            jobs={parts.map((part, i) => ({ ...part, min: 0, max: most(i) }))}
-            unit={product.unit}
-            disabled={change.busy}
-            onChange={(jobId, next) => {
-              change.clear();
-              setParts(
-                parts.map((part) =>
-                  part.id === jobId ? { ...part, pieces: next } : part,
-                ),
-              );
-            }}
-          />
-        </>
+      {count.shared ? (
+        <SharedCount
+          count={count}
+          label={t("pieces")}
+          unit={product.unit}
+          disabled={change.busy}
+          onChange={change.clear}
+        />
       ) : (
         <NumberBox
           big

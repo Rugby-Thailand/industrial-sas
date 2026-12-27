@@ -140,7 +140,8 @@
       "DAY_IS_OVER": "That day is over. Look again.",
       "NOT_ASKED_YET": "This question is not asked now.",
       "QUESTION_CHANGED": "Something changed. Look again, then tick.",
-      "TOO_MANY_AT_ONCE": "At most {most, number} pallets at once. Tick fewer, then the rest."
+      "TOO_MANY_AT_ONCE": "At most {most, number} pallets at once. Tick fewer, then the rest.",
+      "PALLET_NOT_FINISHED": "{pallet} is not finished: it still goes to {next, select, PRINT {printing} CUT {the die cutter} MIX {foam mixing} other {a machine}}"
     }
   }
 }
