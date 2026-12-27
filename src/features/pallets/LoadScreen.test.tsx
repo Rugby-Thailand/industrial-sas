@@ -470,6 +470,29 @@ describe("what somebody has to look at", () => {
     expect(await sendings()).toEqual([{ to: "Siam", pallets: 1 }]);
   });
 
+  it("stays red without a connection, and takes nothing on until it is off", async () => {
+    show();
+    await press(/^Hana/);
+    await isOn(h);
+    await done(handling.hold, {
+      ...inBuilding(),
+      ...{ palletIds: [h], on: true, reason: "DAMAGED" },
+    });
+    const stop = await screen.findByRole("alert");
+    gun(await codeOf(s[0]!));
+    hold = Promise.reject(new Error("offline"));
+    hold.catch(() => {});
+    await press("Put it back");
+    await waitFor(() => expect(stop).toHaveTextContent(/try again/i));
+    hold = undefined;
+    // Later than the second tap of a double tap.
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    await press("Put it back");
+    expect(await button(/^Siam/)).toBeVisible();
+    await isFree(...s);
+    expect((await trucks())[0]).toMatchObject({ status: "CANCELLED" });
+  });
+
   it("asks once about the same colour for another customer", async () => {
     for (const job of [siam, hana]) {
       const { customerId } = (await world.get(job))!;

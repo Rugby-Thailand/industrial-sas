@@ -133,8 +133,12 @@ function Filling({
     onLeft: () => onStatus(false),
   });
   const { stage, said, wanted, tap, scan, answer } = loading;
+  const [stopped] = page.stopped;
+  /** The stopped pallet that somebody tried to take off here. */
+  const [tried, setTried] = useState<string>();
   useScannerKeys((code) => {
-    if (mayLoad) scan(code);
+    // Nothing goes on before the stopped pallet is off.
+    if (mayLoad && !stopped) scan(code);
   });
 
   // Shown at once; the server's answer puts it right.
@@ -175,7 +179,6 @@ function Filling({
     );
   };
 
-  const [stopped] = page.stopped;
   const part = stage?.ask === "part" ? pallets.get(stage.palletId) : undefined;
   if (part)
     return (
@@ -208,9 +211,11 @@ function Filling({
             pallet={stopped!.code}
             reason={stopped!.reason}
             busy={wanted.has(stopped!.id)}
-            onPutBack={() =>
-              tap(stopped!.id, 0, { do: "off", palletIds: [stopped!.id] })
-            }
+            problem={tried === stopped!.id && said?.bad ? said.text : undefined}
+            onPutBack={(at) => {
+              setTried(stopped!.id);
+              tap(stopped!.id, at, { do: "off", palletIds: [stopped!.id] });
+            }}
           />
         )}
       </>

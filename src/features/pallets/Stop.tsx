@@ -17,6 +17,7 @@ export function Stop({
   reason,
   ready = true,
   busy = false,
+  problem,
   onPutBack,
 }: {
   readonly pallet: string;
@@ -24,7 +25,9 @@ export function Stop({
   /** Not yet for a tap that was meant for what was here before. */
   readonly ready?: boolean;
   readonly busy?: boolean;
-  readonly onPutBack: () => void;
+  /** Why the last try to take it off did not work. */
+  readonly problem?: string | undefined;
+  readonly onPutBack: (at: number) => void;
 }) {
   const t = useTranslations("PalletsFloor.load");
   const { reasonText } = useStockTexts();
@@ -54,10 +57,11 @@ export function Stop({
         <p className="text-lg wrap-anywhere">{reasonText(reason)}</p>
       ) : null}
       <p className="text-sm">{t("stop.who")}</p>
+      {problem ? <p className="mt-2 font-semibold">{problem}</p> : null}
       <button
         type="button"
         disabled={!ready || busy}
-        onClick={onPutBack}
+        onClick={(event) => onPutBack(event.timeStamp)}
         className="mt-4 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg bg-sign-16-contrast px-7 text-base font-semibold text-sign-16 focus-ring"
       >
         {busy ? <Spinner aria-hidden="true" /> : null}
