@@ -17,6 +17,7 @@ import * as placeSettings from "./placeSettings";
 import * as prints from "./prints";
 import * as problems from "./problems";
 import * as products from "./products";
+import * as settings from "./settings";
 import * as shipments from "./shipments";
 
 /** The local seed fills the map through the functions people use. */
@@ -40,6 +41,7 @@ export const stockFunctions = {
   prints,
   problems,
   products,
+  settings,
   shipments,
 };
 

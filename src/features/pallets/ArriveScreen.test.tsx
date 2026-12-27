@@ -38,6 +38,10 @@ vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
     navigationPermissions: ["masterData.customer.read"],
   }),
 }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 vi.mock("@/i18n/navigation", () => {
   const go = (mode: "pushState" | "replaceState") => (href: string) =>
     window.history[mode](
@@ -66,7 +70,7 @@ import { ORG_A } from "@tests/fixtures/hr-backend";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { expectWritten } from "@tests/fixtures/stock-world";
 import type { LoadId } from "@tests/fixtures/truck-world";
-import { ArriveScreen, JobsScreen, LoadScreen } from ".";
+import { ArriveScreen, FloorScreen, JobsPage, JobsScreen, LoadScreen } from ".";
 
 // The first answer waits for the server's files, also on a busy machine.
 configure({ asyncUtilTimeout: 10_000 });
@@ -425,6 +429,42 @@ describe("the way there", () => {
       "href",
       `/storage-map/arrive?truck=${truck}`,
     );
+  });
+});
+
+describe("the office and the floor", () => {
+  /** 10 of one pallet are missing, and another one came back. */
+  const short = async () => {
+    await begin();
+    const truck = await w.sent([w.s[0]!, w.s[1]!]);
+    await w.arrived(await w.sendingOf(truck), [
+      { palletId: w.s[0]!, arrived: 390 },
+      { palletId: w.s[1]!, arrived: 0, back: "DAMAGED" },
+    ]);
+  };
+
+  it("see at the job why it is open again", async () => {
+    await short();
+    goTo("/en/storage-map/jobs");
+    show(<JobsScreen />);
+    const row = await screen.findByText(/10 did not arrive/);
+    expect(row).toBeVisible();
+    expect(row.closest("li, a, button")).toHaveTextContent("FO-1");
+  });
+
+  it("see at each pallet of the job what became of it", async () => {
+    await short();
+    goTo(`/en/storage-map/jobs?job=${w.siam}`);
+    show(<JobsPage />);
+    expect(await screen.findByText("Left, 10 did not arrive")).toBeVisible();
+  });
+
+  it("see it when somebody scans the pallet", async () => {
+    await short();
+    goTo(`/en/storage-map/floor?seen=${await codeOf(0)}`);
+    show(<FloorScreen />);
+    expect(await screen.findByText(/^Arrived, 390 pieces/)).toBeVisible();
+    expect(screen.getByText(/10 missing/)).toBeVisible();
   });
 });
 

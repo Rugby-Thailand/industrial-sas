@@ -226,6 +226,23 @@ describe("the Steps page", () => {
   });
 });
 
+describe("counting at the customer", () => {
+  it("says what it costs, unless it is a must", async () => {
+    show(<StepsScreen built={["arrive"]} />);
+    fireEvent.click(await screen.findByRole("button", { name: "More steps" }));
+    expect(await radio("Count at the customer: Off")).toBeChecked();
+    const none = "The app does not know what arrived";
+    const less = "Missing pieces show only when somebody says so";
+    expect(screen.getByText(none)).toBeVisible();
+    fireEvent.click(await radio("Count at the customer: Can skip"));
+    expect(await screen.findByText(less)).toBeVisible();
+    fireEvent.click(await radio("Count at the customer: Must"));
+    await waitFor(async () => expect(await flow()).toEqual({ arrive: "must" }));
+    expect(screen.queryByText(none)).toBeNull();
+    expect(screen.queryByText(less)).toBeNull();
+  });
+});
+
 /** Whether leaving now would be asked about: something is still saving. */
 const held = () => {
   const leaving = new Event("beforeunload", { cancelable: true });
