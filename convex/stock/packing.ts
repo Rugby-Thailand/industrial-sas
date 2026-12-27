@@ -14,6 +14,7 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { toMakeOf } from "../model/stock/packJobs";
+import { palletDigits } from "../model/stock/palletDigits";
 import { roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockChange } from "./command";
 import { endJob, jobLineOf, mayEndJobs, type LastPallet } from "./followJobs";
@@ -103,12 +104,16 @@ export const stickers = queryWithOrg({
         pallets.map(async (pallet) => {
           const line = await jobLineOf(ctx, pallet._id);
           const job = line && (await jobOf(ctx, { ...args, ...line }));
+          const product = await label(pallet.productId);
           return {
             id: pallet._id,
             rev: pallet.updatedAt,
             code: pallet.code,
             pieces: pallet.quantity,
-            product: await label(pallet.productId),
+            packedAt: pallet.packedAt ?? pallet.createdAt,
+            product,
+            /** What the bars say: the customer's own code, or ours. */
+            barcode: job?.productBarcode?.trim() || product.sku,
             job: job && {
               id: job._id,
               number: job.number,
@@ -119,6 +124,8 @@ export const stickers = queryWithOrg({
               left: job.left,
               /** "Pallet 3". Never "of 3": there can always be one more. */
               no: line.no,
+              /** The day on the job's sheet, when it says one. */
+              madeOn: job.madeOn ?? null,
             },
             /** Its pieces can still be set here: see `change`. */
             open: isOpen(pallet),
@@ -135,6 +142,82 @@ export const stickers = queryWithOrg({
     };
   },
 });
+
+/** How many are listed, and how many numbers are tried for them. */
+const FOUND = 8;
+const TRIED = 100;
+/** Pallet numbers have at least this many digits (`nextPalletCodes`). */
+const DIGITS = 6;
+
+/**
+ * For a sticker that is torn off: the pallets whose number ends in what was
+ * typed, "418" for P-000418. Pallets that are gone need no sticker.
+ */
+export const find = queryWithOrg({
+  args: { ...warehouseArgs, text: v.string() },
+  returns: v.any(),
+  permissionCode: CODE.buildings.read,
+  target: { table: "finishedGoodsPallets" },
+  warehouseId: ofWarehouse,
+  handler: async (ctx, args) => {
+    const digits = palletDigits(args.text);
+    if (!digits) return { items: [] };
+    const counter = await ctx.tenantDb
+      .byIndex<Doc<"finishedGoodsCounters">>(
+        "finishedGoodsCounters",
+        "by_orgId_warehouseId",
+        [{ field: "warehouseId", value: args.warehouseId }],
+      )
+      .unique();
+    const last = counter?.palletSequence ?? 0;
+    const label = labelReader(ctx, args.warehouseId);
+    const customer = signedCustomerReader(ctx);
+    const items = [];
+    for (const number of endingIn(digits, last)) {
+      const [pallet] = await ctx.tenantDb
+        .byIndex<Pallet>("finishedGoodsPallets", "by_orgId_warehouseId_code", [
+          { field: "warehouseId", value: args.warehouseId },
+          {
+            field: "code",
+            value: `P-${String(number).padStart(DIGITS, "0")}`,
+          },
+        ])
+        .take(1);
+      if (!pallet || palletState(pallet) === "gone") continue;
+      const line = await jobLineOf(ctx, pallet._id);
+      const job = line && (await jobOf(ctx, { ...args, ...line }));
+      items.push({
+        id: pallet._id,
+        code: pallet.code,
+        pieces: pallet.quantity,
+        product: await label(pallet.productId),
+        job: job && {
+          number: job.number,
+          customer: await customer(job.customerId),
+        },
+      });
+      if (items.length === FOUND) break;
+    }
+    return { items };
+  },
+});
+
+/**
+ * The numbers up to `last` that end in these digits: the number itself first,
+ * because that is mostly meant, then the newest.
+ */
+function endingIn(digits: string, last: number) {
+  const typed = Number(digits);
+  const step = 10 ** digits.length;
+  const numbers = typed > 0 && typed <= last ? [typed] : [];
+  for (
+    let number = Math.floor((last - typed) / step) * step + typed;
+    number > typed && numbers.length < TRIED;
+    number -= step
+  )
+    numbers.push(number);
+  return numbers;
+}
 
 const isOpen = (pallet: Pallet) =>
   ["waiting", "reserved"].includes(palletState(pallet)) && !pallet.shipmentId;

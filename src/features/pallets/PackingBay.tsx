@@ -1,6 +1,12 @@
 "use client";
 
-import { ClipboardList, PackagePlus, Tag } from "lucide-react";
+import {
+  ClipboardList,
+  PackagePlus,
+  Printer,
+  PrinterCheck,
+  Tag,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -35,6 +41,7 @@ import { PackHeader } from "./PackHeader";
 import type { PackChoice } from "./packMemory";
 import { PackQuestion } from "./PackQuestion";
 import { PalletPicture } from "./PalletPicture";
+import { readPrintAtOnce, writePrintAtOnce } from "./printMemory";
 import { StickerScreen } from "./StickerScreen";
 import { useDayWords } from "./useDayWords";
 import { WhereYouPack } from "./WhereYouPack";
@@ -50,6 +57,8 @@ interface PackingBayProps {
   /** The device does not open with this job any more. */
   readonly forget: (jobId: string) => void;
   readonly onOtherJob: () => void;
+  /** To print the sticker of any pallet again. */
+  readonly onFind: () => void;
 }
 
 /** One job at the bay. It is read again whenever a pallet of it changes. */
@@ -133,7 +142,7 @@ type Stage =
   | Question
   /** One more pallet for a job that has enough. */
   | { readonly extra: true }
-  | { readonly palletIds: readonly string[] };
+  | { readonly palletIds: readonly string[]; readonly fresh?: boolean };
 type Note = "chooseBuilding" | "enterPieces" | "jobChanged";
 
 function Packing({
@@ -145,12 +154,14 @@ function Packing({
   remember,
   forget,
   onOtherJob,
+  onFind,
 }: Omit<PackingBayProps, "jobId"> & {
   readonly page: PackBay;
   readonly buildings: readonly StockBuilding[];
   readonly today: string;
 }) {
   const t = useTranslations("PalletsFloor.pack");
+  const tFind = useTranslations("PalletsFloor.find");
   const mayPack = useCan("stock", "handleGoods");
   const mayFinish = useCan("stock", "planWork");
   const full = useStockCommand(packingRefs.full);
@@ -214,7 +225,7 @@ function Packing({
       { warehouseId, jobId: job.id, buildingId: building.id, ...amounts },
       ({ palletIds = [] }) => {
         setTyped(undefined);
-        setStage({ palletIds });
+        setStage({ palletIds, fresh: true });
         // After a question the step is there already, and it stays.
         if (!step.active) full.complete(step.enter);
       },
@@ -244,16 +255,22 @@ function Packing({
         <StickerScreen
           warehouseId={warehouseId}
           palletIds={stage.palletIds}
+          fresh={stage.fresh}
           // Leaving is a step back, so it waits until the step is there.
           busy={!step.active}
           onNext={step.back}
         />
       </>
     );
+  const findButton = (
+    <IconButton label={tFind("open")} onClick={onFind}>
+      <Printer aria-hidden="true" />
+    </IconButton>
+  );
   if (!isOpen)
     return (
       <>
-        {header(null)}
+        {header(findButton)}
         <Notice title={t("closed")} />
         <OtherJob onOtherJob={leave} />
       </>
@@ -268,7 +285,7 @@ function Packing({
   if (toMake === 0 && !full.busy && (stage === null || expired))
     return (
       <>
-        {header(null)}
+        {header(findButton)}
         <AllPacked job={job} last={last} onLast={showLast} />
         <StickyActionBar placement="responsive">
           <ErrorNotice message={failed} />
@@ -299,9 +316,12 @@ function Packing({
   return (
     <>
       {header(
-        <IconButton label={t("otherJob")} onClick={leave}>
-          <ClipboardList aria-hidden="true" />
-        </IconButton>,
+        <>
+          {findButton}
+          <IconButton label={t("otherJob")} onClick={leave}>
+            <ClipboardList aria-hidden="true" />
+          </IconButton>
+        </>,
       )}
       <div className="grid justify-items-center gap-3">
         <PalletPicture
@@ -341,18 +361,21 @@ function Packing({
         ) : null}
         <div className="grid justify-items-center gap-1">
           <JobProgress job={job} />
-          {last ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={t("last", { pallet: last.code })}
-              disabled={fixed}
-              onClick={() => showLast(last)}
-            >
-              <Tag aria-hidden="true" />
-              {last.code}
-            </Button>
-          ) : null}
+          <div className="flex flex-wrap items-center justify-center gap-x-2">
+            {last ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={t("last", { pallet: last.code })}
+                disabled={fixed}
+                onClick={() => showLast(last)}
+              >
+                <Tag aria-hidden="true" />
+                {last.code}
+              </Button>
+            ) : null}
+            {mayPack ? <PrintAtOnce /> : null}
+          </div>
         </div>
       </div>
       <StickyActionBar placement="responsive">
@@ -382,6 +405,31 @@ function Packing({
         )}
       </StickyActionBar>
     </>
+  );
+}
+
+/**
+ * For the computer at the bay that prints without asking: it is switched on
+ * here, before the first Full. It stays on this device.
+ */
+function PrintAtOnce() {
+  const t = useTranslations("PalletsFloor.pack");
+  const [on, setOn] = useState(readPrintAtOnce);
+  const Icon = on ? PrinterCheck : Printer;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      aria-pressed={on}
+      className={on ? "text-success" : "text-muted"}
+      onClick={() => {
+        writePrintAtOnce(!on);
+        setOn(!on);
+      }}
+    >
+      <Icon aria-hidden="true" />
+      {t(on ? "atOnce" : "notAtOnce")}
+    </Button>
   );
 }
 

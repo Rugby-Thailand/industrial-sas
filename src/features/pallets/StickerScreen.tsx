@@ -1,9 +1,10 @@
 "use client";
 
-import { CircleCheck, Pencil, Undo2 } from "lucide-react";
+import { CircleCheck, PackagePlus, Pencil, Printer, Undo2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
+import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { DataGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -23,20 +24,25 @@ import { cn } from "@/lib/utils";
 import { countsWhole } from "../../../convex/model/stock/amounts";
 import { packedOf, toMakeOf } from "../../../convex/model/stock/packJobs";
 import { roundPieces } from "../../../convex/model/stock/shipping";
+import { CustomerSign } from "./CustomerSign";
+import { readPrintAtOnce } from "./printMemory";
+import { MM, RING, Sticker } from "./Sticker";
+import { StickerPrint } from "./StickerPrint";
 
 interface StickerScreenProps {
   readonly warehouseId: string;
   /** One pallet, or the job's and the one with what was too many. */
   readonly palletIds: readonly string[];
+  /** Full made them a moment ago, not somebody looking at them again. */
+  readonly fresh?: boolean | undefined;
   /** It cannot be left yet. */
   readonly busy: boolean;
   readonly onNext: () => void;
 }
 
 /**
- * After Full: the number of the pallet, to write on the film. The sticker is
- * drawn and printed from here (step 4): `packingRefs.stickers` already
- * answers everything that stands on it.
+ * After Full: the number of the pallet, to write on the film, and its sticker
+ * to print.
  */
 export function StickerScreen(props: StickerScreenProps) {
   const t = useTranslations("PalletsFloor.sticker");
@@ -61,6 +67,7 @@ export function StickerScreen(props: StickerScreenProps) {
 function Stickers({
   page: { pallets, undo, together },
   warehouseId,
+  fresh = false,
   busy,
   onNext,
 }: StickerScreenProps & { readonly page: StickerPage }) {
@@ -84,57 +91,177 @@ function Stickers({
   const jobDone = pallets.some(({ job }) => job && toMakeOf(job) === 0);
   const working = busy || history.busy;
 
+  // Read once: it is switched on the packing page, before Full.
+  const [atOnce] = useState(readPrintAtOnce);
+  const [tapped, setTapped] = useState({ turn: 0, printing: false });
+  const [sent, setSent] = useState<string | null>(null);
+  // What somebody stopped, so it does not print by itself after all.
+  const [stopped, setStopped] = useState<string | null>(null);
+  const what = paperOf(pallets);
+  const isSent = sent === what;
+  const printing =
+    !undone &&
+    recounting === null &&
+    (tapped.printing ||
+      (fresh && atOnce && !isSent && stopped !== what && !working));
+  const print = () =>
+    setTapped(({ turn }) => ({ turn: turn + 1, printing: true }));
+  /** A sticker that still waits for its letters is not printed. */
+  const stop = () => {
+    setStopped(what);
+    setTapped(({ turn }) => ({ turn, printing: false }));
+  };
+  const [byHand, setByHand] = useState(false);
+  const writing = useWorkflowStep(
+    "byHand",
+    "pallet-by-hand",
+    byHand,
+    () => setByHand(false),
+    { priority: 1 },
+  );
+  const { organization } = useWorkspace();
+  const single =
+    pallets.length + together.length === 1 ? pallets[0] : undefined;
+  const customer = pallets[0]?.job?.customer;
+  const dot =
+    customer && customer.colour !== null && customer.company ? customer : null;
+
   /** The newest change first. */
   const takeBack = ([historyId, ...rest]: readonly string[]) => {
+    stop();
     if (historyId !== undefined)
       history.run({ warehouseId, historyId }, () => takeBack(rest));
   };
+  const next = (
+    <Button
+      key="next"
+      className="h-14 text-lg"
+      disabled={working || recounting !== null}
+      onClick={onNext}
+    >
+      {t("next")}
+    </Button>
+  );
+  const numberList = (
+    <ul
+      ref={numbers}
+      tabIndex={-1}
+      aria-label={t("numbers")}
+      className="grid gap-3 py-1 outline-none"
+    >
+      {pallets.map((pallet) => (
+        <li key={pallet.id} className="grid justify-items-center gap-1">
+          <Code {...pallet} />
+          {recounting === pallet.id ? (
+            <Recount
+              warehouseId={warehouseId}
+              pallet={pallet}
+              lastOfJob={undo?.endedJob ?? false}
+              onBack={recount.back}
+            />
+          ) : (
+            <Amount
+              {...pallet}
+              unit={pallet.product.unit}
+              no={pallet.job?.no}
+              // One number at a time, or the other one would be lost.
+              {...(mayPack &&
+              pallet.open &&
+              !working &&
+              !byHand &&
+              recounting === null
+                ? {
+                    onRecount: () => {
+                      stop();
+                      setRecounting(pallet.id);
+                      recount.enter();
+                    },
+                  }
+                : {})}
+            />
+          )}
+        </li>
+      ))}
+      {together.map((pallet) => (
+        <li key={pallet.id} className="grid justify-items-center gap-1">
+          <Code {...pallet} />
+          <Amount {...pallet} unit={pallets[0]?.product.unit} />
+        </li>
+      ))}
+    </ul>
+  );
+  // The way out when the printer is empty.
+  if (byHand && !undone)
+    return (
+      <>
+        <p className="text-center text-base font-medium">{t("write")}</p>
+        {numberList}
+        <StickyActionBar placement="responsive">
+          <div className="grid gap-2">
+            {next}
+            <Button variant="ghost" onClick={writing.back}>
+              {t("back")}
+            </Button>
+          </div>
+        </StickyActionBar>
+      </>
+    );
   return (
     <>
-      <p className="text-center text-sm text-muted">
-        {t(!undone ? "write" : both ? "throwBoth" : "throwAway")}
-      </p>
-      <ul
-        ref={numbers}
-        tabIndex={-1}
-        aria-label={t("numbers")}
-        className="grid gap-6 py-4 outline-none"
-      >
-        {pallets.map((pallet) => (
-          <li key={pallet.id} className="grid justify-items-center gap-1">
-            <Code {...pallet} />
-            {recounting === pallet.id ? (
-              <Recount
-                warehouseId={warehouseId}
-                pallet={pallet}
-                lastOfJob={undo?.endedJob ?? false}
-                onBack={recount.back}
-              />
-            ) : (
-              <Amount
-                {...pallet}
-                unit={pallet.product.unit}
-                no={pallet.job?.no}
-                // One number at a time, or the other one would be lost.
-                {...(mayPack && pallet.open && !working && recounting === null
-                  ? {
-                      onRecount: () => {
-                        setRecounting(pallet.id);
-                        recount.enter();
-                      },
-                    }
-                  : {})}
-              />
-            )}
-          </li>
-        ))}
-        {together.map((pallet) => (
-          <li key={pallet.id} className="grid justify-items-center gap-1">
-            <Code {...pallet} />
-            <Amount {...pallet} unit={pallets[0]?.product.unit} />
-          </li>
-        ))}
-      </ul>
+      {undone ? (
+        <p className="text-center text-sm text-muted">
+          {t(both ? "throwBoth" : "throwAway")}
+        </p>
+      ) : null}
+      {numberList}
+      {undone || recounting !== null ? null : (
+        <div className="grid justify-items-center gap-1">
+          {single ? (
+            // What will come out, small. The words on it are for paper.
+            <div aria-hidden="true" className="[zoom:0.33]">
+              <div className="border-2 border-border">
+                <Sticker
+                  pallet={single}
+                  timeZone={organization?.timezone}
+                  dot={
+                    dot ? (
+                      <CustomerSign customer={dot} size={MM * RING} />
+                    ) : null
+                  }
+                />
+              </div>
+            </div>
+          ) : null}
+          {dot ? (
+            <p className="flex items-center gap-2 text-center text-sm">
+              {t("stickDot")}
+              <CustomerSign customer={dot} size={24} />
+            </p>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted"
+            onClick={() => {
+              stop();
+              setByHand(true);
+              writing.enter();
+            }}
+          >
+            {t("printerEmpty")}
+          </Button>
+        </div>
+      )}
+      {printing ? (
+        <StickerPrint
+          key={tapped.turn}
+          pallets={pallets}
+          onDone={(paper) => {
+            setSent(paperOf(paper));
+            setTapped(({ turn }) => ({ turn, printing: false }));
+          }}
+        />
+      ) : null}
       {jobDone && !undone ? (
         <p className="flex items-center justify-center gap-1 text-sm font-medium text-success">
           <CircleCheck aria-hidden="true" className="size-4" />
@@ -143,29 +270,69 @@ function Stickers({
       ) : null}
       <StickyActionBar placement="responsive">
         <ErrorNotice message={history.failure?.message ?? null} />
+        <p
+          role="status"
+          className="text-center text-sm font-medium text-success empty:hidden"
+        >
+          {isSent && !undone ? t("sent") : null}
+        </p>
         <div className="grid gap-2">
-          {mayPack && undo && recounting === null ? (
+          {/* One big thing to do: print, and once it is sent, the next one. */}
+          {isSent || undone ? (
+            next
+          ) : (
             <Button
-              variant="ghost"
-              pending={working}
-              onClick={() => takeBack(undo.ids)}
+              key="print"
+              className="h-14 text-lg"
+              disabled={recounting !== null}
+              onClick={print}
             >
-              <Undo2 aria-hidden="true" />
-              {t(both ? "undoBoth" : "undo")}
+              <Printer aria-hidden="true" />
+              {t("print")}
             </Button>
-          ) : null}
-          <Button
-            className="h-14 text-lg"
-            disabled={working || recounting !== null}
-            onClick={onNext}
-          >
-            {t("next")}
-          </Button>
+          )}
+          <div className="flex justify-between gap-2 empty:hidden">
+            {mayPack && undo && recounting === null ? (
+              <Button
+                variant="ghost"
+                pending={working}
+                onClick={() => takeBack(undo.ids)}
+              >
+                <Undo2 aria-hidden="true" />
+                {t(both ? "undoBoth" : "undo")}
+              </Button>
+            ) : (
+              <span />
+            )}
+            {undone ? null : isSent ? (
+              <Button
+                variant="ghost"
+                disabled={recounting !== null}
+                onClick={print}
+              >
+                <Printer aria-hidden="true" />
+                {t("again")}
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                disabled={working || recounting !== null}
+                onClick={onNext}
+              >
+                <PackagePlus aria-hidden="true" />
+                {t("next")}
+              </Button>
+            )}
+          </div>
         </div>
       </StickyActionBar>
     </>
   );
 }
+
+/** What of these pallets stands on paper: a change to it is a new sticker. */
+const paperOf = (pallets: readonly StickerPallet[]) =>
+  pallets.map((p) => `${p.id}:${p.pieces}:${p.job?.deliveryOn ?? ""}`).join();
 
 function Code({
   code,
@@ -206,7 +373,7 @@ function Amount({
   const t = useTranslations("PalletsFloor.sticker");
   const format = useFormatter();
   return (
-    <>
+    <div className="flex flex-wrap items-center justify-center gap-x-3">
       <p
         className={cn(
           "text-2xl font-semibold tabular-nums",
@@ -228,7 +395,7 @@ function Amount({
           {t("notFull")}
         </Button>
       ) : null}
-    </>
+    </div>
   );
 }
 

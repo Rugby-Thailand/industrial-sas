@@ -54,7 +54,9 @@
         "ask": "{customer} ordered {ordered, number}.",
         "keep": "Keep {more, number} here, without a day",
         "send": "Send all {pieces, number}"
-      }
+      },
+      "atOnce": "Print at once: on",
+      "notAtOnce": "Print at once: off"
     },
     "sticker": {
       "gone": "This pallet is not here any more",
@@ -73,7 +75,26 @@
       "sendAll": "Send all {pieces, number}",
       "jobDone": "This job is done",
       "undo": "Undo",
-      "next": "Next pallet"
+      "next": "Next pallet",
+      "print": "Print the sticker",
+      "again": "Print again",
+      "sent": "Sent to the printer",
+      "stickDot": "Stick this dot on the sticker",
+      "printerEmpty": "Printer empty?"
+    },
+    "find": {
+      "open": "Print a sticker again",
+      "title": "Print again",
+      "number": "Last 3 digits of the number, or more",
+      "list": "Pallets found",
+      "none": "No pallet with this number",
+      "hint": "Type at least the last 3 digits",
+      "looking": "Looking…"
+    },
+    "said": {
+      "sending": "Sending to the printer…",
+      "sent": "Sent to the printer",
+      "failed": "Could not print, try again"
     }
   },
   "PalletsOffice": {
@@ -140,7 +161,8 @@
       "missing": "Missing",
       "left": "Left",
       "undone": "Undone",
-      "removed": "Taken out"
+      "removed": "Taken out",
+      "print": "Print the sticker of {pallet}"
     }
   }
 }

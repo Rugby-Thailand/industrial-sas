@@ -648,6 +648,33 @@ describe("the page after Full", () => {
     ]);
   });
 
+  it("says when it was packed and what the bars of the sticker say", async () => {
+    const { world, pack, stickers, jobId } = await bayWorld();
+    const { palletIds } = await pack();
+    const [first] = (await stickers(palletIds)).pallets;
+    expect(first).toMatchObject({
+      packedAt: (await world.get(palletIds[0]!))!.packedAt,
+      barcode: "FILM",
+      job: { madeOn: null },
+    });
+    await world.t.run((ctx) =>
+      ctx.db.patch(jobId, {
+        madeOn: "2026-12-26",
+        productBarcode: "PRT-RSC450",
+      }),
+    );
+    expect((await stickers(palletIds)).pallets[0]).toMatchObject({
+      barcode: "PRT-RSC450",
+      job: { madeOn: "2026-12-26" },
+    });
+    await world.t.run((ctx) => ctx.db.patch(jobId, { productBarcode: "  " }));
+    const [spare] = (await pack(400, { spare: 5 })).palletIds.slice(1);
+    expect((await stickers([palletIds[0]!, spare!])).pallets).toMatchObject([
+      { barcode: "FILM" },
+      { barcode: "FILM", job: null },
+    ]);
+  });
+
   it("finds nothing in another warehouse or organisation", async () => {
     const { world, ask, packOne, jobId, buildingId } = await bayWorld();
     const palletId = await packOne();
@@ -661,6 +688,7 @@ describe("the page after Full", () => {
       expectAllowed(await call(world, fn, { warehouseId: elsewhere, ...args }));
     expect(await from(packing.bay, { jobId })).toBeNull();
     expect(await from(packing.stickers, { palletIds: [palletId] })).toBeNull();
+    expect(await from(packing.find, { text: "1" })).toEqual({ items: [] });
     const tap = { jobId, buildingId, pieces: 400 };
     expectRefused(await ask(packing.full, tap, elsewhere), "JOB_NOT_FOUND");
     expectRefused(
@@ -670,6 +698,7 @@ describe("the page after Full", () => {
     for (const [fn, args] of [
       [packing.bay, { jobId }],
       [packing.stickers, { palletIds: [palletId] }],
+      [packing.find, { text: "1" }],
       [packing.full, tap],
       [packing.change, { palletId, pieces: 1 }],
     ] as const)
@@ -677,6 +706,54 @@ describe("the page after Full", () => {
         "WAREHOUSE_UNKNOWN",
       );
     expect(await from(packing.bay, { jobId: "none" })).toBeNull();
+  });
+});
+
+describe("a sticker that is torn off", () => {
+  const codes = async (
+    read: Awaited<ReturnType<typeof bayWorld>>["read"],
+    text: string,
+  ) =>
+    (
+      (await read(packing.find, { text })) as unknown as {
+        items: readonly { code: string }[];
+      }
+    ).items.map(({ code }) => code);
+
+  it("is found by the end of its number, the exact one first", async () => {
+    const { world, read, pack, undoLast } = await bayWorld();
+    await world.t.run(async (ctx) => {
+      const counter = await ctx.db.query("finishedGoodsCounters").first();
+      const palletSequence = 417;
+      if (counter) await ctx.db.patch(counter._id, { palletSequence });
+      else
+        await ctx.db.insert("finishedGoodsCounters", {
+          orgId: world.orgA,
+          warehouseId: world.warehouseId,
+          palletSequence,
+          positionSequence: 0,
+        });
+    });
+    await pack(100);
+    expect(await codes(read, "418")).toEqual(["P-000418"]);
+    expect(await codes(read, "P-000418")).toEqual(["P-000418"]);
+    expect(await codes(read, " ๐๔๑๘ ")).toEqual(["P-000418"]);
+    // Too few digits end too many numbers.
+    for (const none of ["18", "8", "", "P-", "000000", "419"])
+      expect(await codes(read, none)).toEqual([]);
+
+    // The number of an old pallet is found however many came after it.
+    await world.t.run(async (ctx) => {
+      const counter = (await ctx.db.query("finishedGoodsCounters").first())!;
+      await ctx.db.patch(counter._id, { palletSequence: 1_000_417 });
+    });
+    await pack(1);
+    expect(await codes(read, "418")).toEqual(["P-000418", "P-1000418"]);
+    expect(await codes(read, "1000418")).toEqual(["P-1000418"]);
+
+    // Taken back: there is no pallet left to put a sticker on.
+    await undoLast();
+    expect(await codes(read, "1000418")).toEqual([]);
   });
 });
 
