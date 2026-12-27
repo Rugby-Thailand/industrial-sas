@@ -77,6 +77,7 @@ import * as settings from "../../../convex/stock/settings";
 import { JobsScreen, LoadScreen } from ".";
 import { stickerCode } from "./Sticker";
 import { nativeBack } from "@tests/fixtures/native-back";
+import { scannerKeys } from "@tests/fixtures/scanner";
 
 // The first answer waits for the server's files, also on a busy machine.
 configure({ asyncUtilTimeout: 10_000 });
@@ -657,6 +658,30 @@ describe("what somebody has to look at", () => {
     // Nobody waits until the list is there again.
     gun(next);
     await isOn(s[0]!);
+  });
+
+  it("takes a scan in the moment the question is gone from the screen", async () => {
+    await done(handling.hold, {
+      ...inBuilding(),
+      ...{ palletIds: [h], on: true, reason: CANCELLED_BLOCK },
+    });
+    const { container } = show();
+    await button(/^Siam/);
+    gun(await codeOf(h));
+    await screen.findByRole("alert");
+    const next = await codeOf(s[0]!);
+    // The page has drawn the list, and the rest of it does not know that yet.
+    const scanned = vi.fn();
+    const drawn = new MutationObserver(() => {
+      if (scanned.mock.calls.length || screen.queryByRole("alert")) return;
+      scanned();
+      scannerKeys(next);
+    });
+    drawn.observe(container, { childList: true, subtree: true });
+    await press("Put it back");
+    await isOn(s[0]!);
+    drawn.disconnect();
+    expect(scanned).toHaveBeenCalledOnce();
   });
 
   it("turns red when a pallet on the truck is put on hold", async () => {

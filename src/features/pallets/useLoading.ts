@@ -139,8 +139,16 @@ export function useLoading({
   const started = useRef<Wish>(undefined);
   /** The scan of which the number is being asked for. */
   const read = useRef<Wish>(undefined);
-  /** What comes after the question. Null: nobody has answered it yet. */
-  const answer = useRef<readonly Wish[] | null>(null);
+  /**
+   * The question that was answered last, and what comes after it. It is never
+   * taken back: for a moment the page still has a question that is over.
+   */
+  const answer = useRef<{
+    readonly to: Wish | undefined;
+    readonly next: readonly Wish[];
+  }>(undefined);
+  /** Somebody has to look at the screen before anything else. */
+  const asksNow = () => stage !== null && answer.current?.to !== wish;
   const last = useRef({ what: "", at: 0 });
   const truck = useRef(truckId);
   useEffect(() => {
@@ -163,13 +171,16 @@ export function useLoading({
     const asked = wish;
     asking.current = undefined;
     // Back without an answer is one too: from here on a scan may follow.
-    answer.current ??= [];
+    if (asksNow()) answer.current = { to: asked, next: [] };
     // Back is still under way: a write now would look like unsaved work that
     // Back leaves behind. It has arrived once this task is over.
     setTimeout(() => {
-      const next = answer.current ?? [];
-      answer.current = null;
-      setWishes((now) => (now[0] === asked ? [...next, ...now.slice(1)] : now));
+      const { to, next = [] } = answer.current ?? {};
+      setWishes((now) =>
+        now[0] === asked
+          ? [...(to === asked ? next : []), ...now.slice(1)]
+          : now,
+      );
     }, 0);
   };
   const step = useWorkflowStep(ASKED, "truck-loading", stage !== null, closed);
@@ -199,7 +210,7 @@ export function useLoading({
     return () => clearTimeout(timer);
   }, [stage]);
   const give = (next: readonly Wish[]) => {
-    answer.current = next;
+    answer.current = { to: wish, next };
     if (!step.back()) closed();
   };
 
@@ -422,8 +433,7 @@ export function useLoading({
     scan(code: string) {
       // Who is asked something looks at the screen first. Once that has its
       // answer, a scan waits until the question is gone, and is not lost.
-      const asked = stage !== null && answer.current === null;
-      if (asked || isAgain(code, performance.now())) return;
+      if (asksNow() || isAgain(code, performance.now())) return;
       setSaid(null);
       setWishes((now) => [...now, { do: "scan", code }]);
     },
@@ -431,7 +441,7 @@ export function useLoading({
     ask: (next: Stage) => done([{ do: "show", stage: next }]),
     /** Nobody has to answer any more. An answer that was given still counts. */
     close() {
-      if (stage && step.active && answer.current === null) give([]);
+      if (step.active && asksNow()) give([]);
     },
     /** Closes the question, and then does this. */
     answer(...next: readonly Wish[]) {
