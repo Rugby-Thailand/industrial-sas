@@ -70,6 +70,7 @@ import * as handling from "../../../../convex/stock/handling";
 import * as packing from "../../../../convex/stock/packing";
 import * as settings from "../../../../convex/stock/settings";
 import { StoreScreen } from "..";
+import { scannerKeys } from "@tests/fixtures/scanner";
 
 configure({ asyncUtilTimeout: 10_000 });
 vi.setConfig({ testTimeout: 40_000 });
@@ -176,8 +177,7 @@ const press = async (name: string | RegExp) => {
 };
 const scan = async (code: string, apart = 1000) => {
   await act(async () => {
-    for (const key of [...code, "Enter"])
-      fireEvent.keyDown(document.body, { key });
+    scannerKeys(code);
   });
   now += apart;
 };

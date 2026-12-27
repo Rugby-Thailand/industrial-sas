@@ -482,6 +482,8 @@ it("offers the product with the sheet's name and another code, and waits", async
   await waitFor(async () =>
     expect(await jobs()).toMatchObject([{ productId: world.products.film }]),
   );
+  // Its way back to the bay is over before the next test opens the page.
+  await screen.findByRole("button", { name: "Full" });
 });
 
 it("does nothing on Enter while the photo is on its way", async () => {
