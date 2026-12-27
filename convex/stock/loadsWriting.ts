@@ -392,7 +392,7 @@ export async function truckStays(
   load: Load,
   leaving: readonly Booked[],
   places: ReturnType<typeof seating>["places"],
-  /** Nobody can scan a truck that is gone already. */
+  /** Nobody can scan a truck that is gone already, or take something off. */
   toldLater = false,
 ): Promise<StockRefusal | null> {
   const [stopped] = stoppedOn(leaving);
@@ -402,7 +402,7 @@ export async function truckStays(
   const unread = leaving.filter(({ row }) => row.scannedAt === undefined);
   if (!toldLater && flow.scan === "must" && unread.length)
     return refused("SCAN_THE_TRUCK", { pallets: unread.length });
-  const off = await offThePlan(ctx, load, flow, leaving);
+  const off = toldLater ? null : await offThePlan(ctx, load, flow, leaving);
   if (off) return off;
   const today = dayOf(ctx);
   for (const item of leaving) {

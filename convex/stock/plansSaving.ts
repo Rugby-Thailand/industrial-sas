@@ -137,11 +137,10 @@ export async function savePlan(
     : (was?.stops ?? []);
   if ("written" in given) return given;
   if (!was && !given.length) return refused("NOTHING_CHOSEN");
-  // A job that left because of its day is right again on the truck's new day.
   const stops =
-    set.stops || leavesOn === was?.leavesOn
+    !was || leavesOn === was.leavesOn
       ? given
-      : await withLatecomers(ctx, { stops: given, leavesOn }, others);
+      : await onItsNewDay(ctx, { stops: given, leavesOn }, others);
   if (set.stops) {
     const tooBig = await tooManyPallets(ctx, was, stops, plans);
     if (tooBig) return tooBig;
@@ -328,34 +327,42 @@ function tookIt(
     : undefined;
 }
 
-/** Jobs that moved to another day come back when the truck leaves then too. */
-async function withLatecomers(
+/**
+ * The truck goes on another day. Its jobs go along with the day they have by
+ * now, and a job that left because of its day is right again when that is the
+ * truck's new one.
+ */
+async function onItsNewDay(
   ctx: TenantFunctionContext,
   plan: { readonly stops: readonly Stop[]; readonly leavesOn: IsoDate },
   others: readonly OpenPlan[],
-) {
-  const left = plan.stops.flatMap(({ jobs }) =>
-    jobs.flatMap(({ jobId, off }) => (off ? [jobId] : [])),
-  );
-  if (!left.length) return plan.stops;
+): Promise<readonly Stop[]> {
   const jobs = new Map(
     await Promise.all(
-      left.map(
-        async (id) =>
-          [
-            id as string,
-            await ctx.tenantDb.getX<Job>("stockPackJobs", id),
-          ] as const,
-      ),
+      plan.stops
+        .flatMap((stop) => stop.jobs)
+        .map(
+          async ({ jobId }) =>
+            [
+              jobId as string,
+              await ctx.tenantDb.getX<Job>("stockPackJobs", jobId),
+            ] as const,
+        ),
     ),
   );
+  const stops = plan.stops.map((stop) => ({
+    ...stop,
+    jobs: stop.jobs.map((job) =>
+      job.off ? job : { ...job, day: jobs.get(job.jobId)!.deliveryOn },
+    ),
+  }));
   return (
     followed(
-      plan,
+      { ...plan, stops },
       jobs,
       ({ jobId, pallets }) => !tookIt(jobs.get(jobId)!, pallets, others),
       Date.now(),
-    )?.stops ?? plan.stops
+    )?.stops ?? stops
   );
 }
 

@@ -1,6 +1,7 @@
 /** The office plans a truck: jobs on it, in the order of its stops. */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import * as dayChecks from "../../convex/stock/dayChecks";
 import * as history from "../../convex/stock/history";
 import * as jobs from "../../convex/stock/jobs";
 import * as loads from "../../convex/stock/loads";
@@ -18,6 +19,7 @@ import {
 } from "../fixtures/stock-world";
 import { day, type Values } from "../fixtures/truck-world";
 
+afterEach(() => void vi.useRealTimers());
 const errorOf = (answer: unknown) =>
   (expectAllowed(answer) as { error?: { code: string; values: Values } }).error;
 
@@ -269,6 +271,21 @@ describe("A job that changes", () => {
     // Hana goes with it as planned, though it was due before.
     expectWritten(await undo(moved));
     expect(await told(truck)).toBe("Hana 2");
+  });
+
+  it("goes along with the day it has when the truck moves", async () => {
+    const { siam, hana, plan, save, changeJob, told, truckOf } =
+      await planWorld();
+    const truck = await plan([[siam], [hana]], { leavesOn: day(1) });
+    // To the day of the truck: it stays. Then the truck goes a day later.
+    await changeJob(hana, { deliveryOn: day(1) });
+    await save({ leavesOn: day(2) }, truck);
+    expect(await told(truck)).toBe("Siam 3, Hana 2");
+    // Something else about the job does not take it off.
+    await changeJob(hana, { ordered: 700 });
+    expect(await told(truck)).toBe("Siam 3, Hana 2");
+    await changeJob(hana, { deliveryOn: day() });
+    expect((await truckOf(truck)).moved).toMatchObject([{ why: "DAY" }]);
   });
 
   it("stays off when another truck has it by then", async () => {
@@ -526,6 +543,65 @@ describe("Loading a planned truck", () => {
     expectRefused(await scan(first, both!), "PALLET_ON_OTHER_TRUCK");
     await own.goes(second);
     expect(await told(first)).toBe("Shared 1");
+  });
+});
+
+describe("The evening question", () => {
+  it("tells what has left already, so no rule of a plan refuses it", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-28T18:00:00+07:00"));
+    const own = await planWorld({ plan: "must", order: "must", scan: "must" });
+    const { siam, hana, mali, s, h, m, plan, putting, read, ask } = own;
+    const { buildingId } = own;
+    const truck = await plan([[siam], [hana]]);
+    const other = await plan([[mali]]);
+    expectWritten(await putting(h, { shipmentId: truck }));
+    const at = { buildingId, at: "2026-12-28 18" };
+    const { trucks, customers } = await read<{
+      trucks: Values[];
+      customers: { palletIds: string[] }[];
+    }>(dayChecks.question, at);
+    expect(trucks).toMatchObject([{ id: truck, blocked: null, pallets: 2 }]);
+    expect(customers.flatMap(({ palletIds }) => palletIds).sort()).toEqual(
+      [...s, ...m].sort(),
+    );
+    // The truck left with one stop only, and Siam and Mali went with others.
+    expectWritten(
+      await ask(dayChecks.answer, {
+        ...{ buildingId, day: "2026-12-28" },
+        ...{ truckIds: [truck], palletIds: [...s, ...m] },
+      }),
+    );
+    expect((await own.sendings()).map(({ to }) => to)).toEqual([
+      ...["Hana", "Siam", "Mali"],
+    ]);
+    // What of Mali is still to be packed stays on its truck.
+    expect(await own.told(other)).toBe("Mali 2");
+    expectWritten(
+      await ask(dayChecks.reopen, { buildingId, day: "2026-12-28" }),
+    );
+    expect(await own.told(truck)).toBe("Siam 3, Hana 2");
+    expect(await own.told(other)).toBe("Mali 3");
+  });
+
+  it("also knows that it left with a job that is not on its plan any more", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-28T18:00:00+07:00"));
+    const own = await planWorld();
+    const { siam, hana, h, plan, putting, changeJob, buildingId } = own;
+    const truck = await plan([[siam], [hana]]);
+    expectWritten(await putting(h, { shipmentId: truck }));
+    await changeJob(hana, { deliveryOn: day(4) });
+    expectRefused(await own.leave(truck), "NOT_THIS_TRUCK");
+    expect(
+      await own.read(dayChecks.question, { buildingId, at: "x" }),
+    ).toMatchObject({ trucks: [{ id: truck, blocked: null }] });
+    expectWritten(
+      await own.ask(dayChecks.answer, {
+        ...{ buildingId, day: "2026-12-28", truckIds: [truck], palletIds: [] },
+      }),
+    );
+    expect(await own.sendings()).toMatchObject([{ to: "Hana" }]);
   });
 });
 
