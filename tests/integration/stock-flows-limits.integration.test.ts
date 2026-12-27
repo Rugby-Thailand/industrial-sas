@@ -444,3 +444,59 @@ it("lets as many arrive under what is planned for as many high stacks", async ()
     palletIds: second,
   });
 }, 30_000);
+
+it("lists what one building has, however much is due first in another", async () => {
+  const world = await createStockWorld();
+  const { orgA: orgId, warehouseId, buildingId, otherBuildingId } = world;
+  const stamps = {
+    ...{ createdAt: 1, createdByUserId: world.userA },
+    ...{ updatedAt: 1, updatedByUserId: world.userA },
+  };
+  /** Jobs of twenty pallets each that wait in this building. */
+  const waiting = async (
+    jobs: number,
+    name: string,
+    deliveryOn: string,
+    waitingBuildingId: Id<"storageBuildings">,
+  ) => {
+    for (let j = 0; j < jobs; j++) {
+      const jobId = await insertPackJob(world, `${name}-${j}`, {
+        ...{ productId: world.products.film, deliveryOn },
+        ...{ here: 2_000, palletsHere: 20, lastNo: 20, firstPackedAt: 1 },
+      });
+      await world.t.run(async (ctx) => {
+        for (let no = 1; no <= 20; no++) {
+          const palletId = await ctx.db.insert("finishedGoodsPallets", {
+            ...{ orgId, warehouseId, productId: world.products.film },
+            ...{ code: `${name}-${j}-${no}`, quantity: 100, packedAt: 1 },
+            ...{ arrivedAt: 1, status: "AWAITING_PLACEMENT" },
+            ...{ waitingBuildingId, ...stamps },
+          });
+          await ctx.db.insert("stockPalletLines", {
+            ...{ orgId, warehouseId, palletId, jobId, no },
+            ...{ pieces: 100, left: 0, here: true },
+          });
+        }
+      });
+    }
+  };
+  // Of the first building more is due today than one list shows.
+  await waiting(25, "FIRST", isoDay(), buildingId);
+  await waiting(24, "SECOND", isoDay(1), otherBuildingId);
+  const list = async (building: Id<"storageBuildings">) => {
+    const { rows, more } = expectAllowed(
+      await call(world, loads.screen, {
+        ...{ warehouseId, today: isoDay(), buildingId: building },
+      }),
+    ) as unknown as {
+      readonly rows: readonly { readonly pallets: readonly unknown[] }[];
+      readonly more: boolean;
+    };
+    return {
+      pallets: rows.reduce((sum, { pallets }) => sum + pallets.length, 0),
+      more,
+    };
+  };
+  expect(await list(buildingId)).toEqual({ pallets: 400, more: true });
+  expect(await list(otherBuildingId)).toEqual({ pallets: 400, more: true });
+}, 60_000);

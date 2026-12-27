@@ -7,7 +7,9 @@
  * on it, and only that: a pallet is on the truck exactly as long as its
  * booking is active. Three things end it: somebody takes the pallet off, the
  * truck leaves, or the pallet leaves the stock. A hold does not. It only stops
- * the truck until the hold ends or somebody takes the pallet off.
+ * the truck until the hold ends or somebody takes the pallet off. A count does
+ * not either: the pallet is not on its spot, so the truck may leave while that
+ * spot has to stay as it is.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import { stamp } from "../finishedGoods";
@@ -15,6 +17,7 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { isStaging } from "../model/stock/fit";
 import { linesWithout, type BookedPallet } from "../model/stock/shipping";
 import { activeMove } from "./places";
+import { changesOf, type RecordedChange } from "./recorder";
 import { stockRules } from "./rules";
 import { seating, type Seating } from "./seating";
 import { MAX_PALLETS } from "./shared";
@@ -70,6 +73,30 @@ export async function keepBooked(ctx: TenantFunctionContext, pallet: Pallet) {
     await ctx.tenantDb.patch("stockShipmentPallets", row._id, {
       pieces: pallet.quantity,
     });
+}
+
+/**
+ * Pallets that a change sent away with a truck without a plan, or brought back
+ * onto one. Whoever counts their spots does not see them there, before or
+ * after it, so for a count nothing moved.
+ */
+export async function goneByTruck(
+  ctx: TenantFunctionContext,
+  changes: readonly RecordedChange[],
+): Promise<ReadonlySet<string>> {
+  const gone = new Set<string>();
+  for (const { before, after } of changesOf<Booking>(
+    changes,
+    "stockShipmentPallets",
+  )) {
+    if (!before || before.active === after.active) continue;
+    const { unplanned } = await ctx.tenantDb.getX<Shipment>(
+      "stockShipments",
+      after.shipmentId,
+    );
+    if (unplanned) gone.add(after.palletId);
+  }
+  return gone;
 }
 
 /** More than a shipment may have: one that is too big must not stop a list. */

@@ -19,7 +19,14 @@ import {
   type PalletHere,
 } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
-import { loadOf, onHold, ownerReader, sinceOf, type Load } from "./loadsShared";
+import {
+  goesOn,
+  loadOf,
+  onHold,
+  ownerReader,
+  sinceOf,
+  type Load,
+} from "./loadsShared";
 import { productReader, stockRules, unitOf } from "./rules";
 import { seating } from "./seating";
 import {
@@ -74,23 +81,13 @@ export interface PutArgs {
   readonly anyway?: readonly Asked[] | undefined;
 }
 
-/**
- * Two phones fill one truck. When one of them empties it, both go on with that
- * one, while it is still that day and nobody chose another building.
- */
-const goesOn = (
-  ctx: TenantFunctionContext,
-  { status, createdAt, buildingId }: Load,
-  args: PutArgs,
-) =>
-  status === "LOADING" ||
-  (dayOf(ctx, createdAt) === dayOf(ctx) && buildingId === args.buildingId);
 const hasLeft = (load: Load) =>
   refused("TRUCK_HAS_LEFT", { number: load.number });
 
 /**
  * Puts pallets on a truck. One pallet is refused with its reason. Of several,
- * those that can go are put on, and the answer says how many were `skipped`.
+ * those that can go are put on: the answer says how many were `skipped` and
+ * how many are `left`, because one tap or one truck takes no more.
  */
 export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
   const { warehouseId } = args;
@@ -103,11 +100,16 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
   const buildingId = load?.buildingId ?? args.buildingId;
   const building = await buildingOf(ctx, { warehouseId, buildingId });
   if (building?.status !== "ACTIVE") return refused("BUILDING_NOT_FOUND");
-  const rows = await palletRows(ctx, warehouseId, args.palletIds);
-  if (isRefusal(rows)) return rows;
-
   const booked = load ? await bookingsOf(ctx, load._id) : [];
   const on = new Map(booked.map((item) => [item.pallet._id, item]));
+  // A customer can have more than one truck takes. Those that are not on yet
+  // go first, and what is left over is said.
+  const wanted = [...new Set(args.palletIds)].sort(
+    (a, b) => Number(on.has(a)) - Number(on.has(b)),
+  );
+  const rows = await palletRows(ctx, warehouseId, wanted.slice(0, MAX_PALLETS));
+  if (isRefusal(rows)) return rows;
+
   const seats = seating(ctx, warehouseId);
   const problems: StockRefusal[] = [];
   const here: PalletHere[] = [];
@@ -125,7 +127,7 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
   const leaves = new Set<string>(on.keys());
   // The top of a stack first: what stands below it can follow then.
   for (const item of topFirst(here)) {
-    const problem = await staysHere(ctx, item, leaves, on.has(item.pallet._id));
+    const problem = await staysHere(ctx, item, leaves, on.get(item.pallet._id));
     if (problem) problems.push(problem);
     else {
       going.push(item);
@@ -182,7 +184,11 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
     documentId: loadId,
     answer: {
       skipped: problems.length,
-      left: fresh.length - added.length,
+      left:
+        fresh.length -
+        added.length +
+        wanted.slice(MAX_PALLETS).filter((id) => !on.has(id)).length,
+      room: room - added.length,
     },
   };
 }
@@ -211,11 +217,12 @@ async function staysHere(
   ctx: TenantFunctionContext,
   item: PalletHere,
   leaves: ReadonlySet<string>,
-  onThisOne: boolean,
+  /** Set when it is on this truck already. */
+  booked: Booked | undefined,
 ): Promise<StockRefusal | null> {
   const { pallet, open } = item;
   if (pallet.holdReason !== undefined) return onHold(pallet);
-  if (pallet.shipmentId && !onThisOne) {
+  if (pallet.shipmentId && !booked) {
     const other = await ctx.tenantDb.getX<Load>(
       "stockShipments",
       pallet.shipmentId,
@@ -232,9 +239,11 @@ async function staysHere(
   }
   const problem = await mayNotLeave(ctx, pallet);
   if (problem) return problem;
-  if (onThisOne || !open || !isStored(item)) return null;
-  if (open.counting)
+  if (!open || !isStored(item)) return null;
+  const onIt = booked && !(await putAwaySince(ctx, booked));
+  if (open.counting && !onIt)
     return refused("PLACE_BEING_COUNTED", { place: open.place.code });
+  if (booked) return null;
   const seat = open.seats.find(
     ({ pallet: { id }, state }) => id === pallet._id && state === "stored",
   );
@@ -378,8 +387,6 @@ async function truckStays(
     if (!at) continue;
     if (at.open.zone.buildingId !== load.buildingId)
       return refused("PALLET_ELSEWHERE", { pallet: pallet.code });
-    if (at.open.counting)
-      return refused("PLACE_BEING_COUNTED", { place: at.open.place.code });
     if (await putAwaySince(ctx, item))
       return refused("PALLET_PUT_AWAY", {
         pallet: pallet.code,

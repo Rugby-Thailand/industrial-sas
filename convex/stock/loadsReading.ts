@@ -8,11 +8,14 @@ import { businessDayStart } from "../model/finishedGoods/dailyHistory";
 import type { IsoDate } from "../model/hr/calendar";
 import { toMakeOf } from "../model/stock/packJobs";
 import { roundPieces } from "../model/stock/shipping";
-import { palletState, placeOf } from "./handlingPages";
+import { palletState } from "./handlingPages";
+import { buildingWith } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
-import { loadOf, ownerReader, type Load } from "./loadsShared";
+import { goesOn, loadOf, ownerReader, type Load } from "./loadsShared";
 import { peopleReader } from "./people";
+import { placeIdOf } from "./places";
 import { buildingReader, labelReader } from "./productsShared";
+import { placeCodeReader } from "./reportsStock";
 import { stockRules } from "./rules";
 import { buildingOf, dayOf } from "./shared";
 import { bookingsOf, stoppedOn, type Booked } from "./shipmentsBooking";
@@ -20,11 +23,16 @@ import { bookingsOf, stoppedOn, type Booked } from "./shipmentsBooking";
 type Pallet = Doc<"finishedGoodsPallets">;
 type Job = Doc<"stockPackJobs">;
 type Dispatch = Doc<"stockDispatches">;
+type Placement = Doc<"finishedGoodsPlacements">;
 type Warehouse = Id<"warehouses">;
+type Building = Id<"storageBuildings">;
 
 const MAX_JOBS = 500;
-/** Each costs about six reads. A pallet after these can still be scanned. */
+/** Each costs a few reads more. A pallet after these can still be scanned. */
 const MAX_LISTED = 400;
+/** Of so many it is read in which building they are. */
+const MAX_LOOKED = 1_000;
+const AT_ONCE = 100;
 const MAX_BUILDINGS = 50;
 const MAX_TRUCKS = 30;
 /** One read takes at most a hundred, and one more is read than is listed. */
@@ -41,46 +49,103 @@ async function jobsHere(ctx: TenantFunctionContext, warehouseId: Warehouse) {
   return { jobs: rows.filter(({ palletsHere }) => palletsHere > 0), truncated };
 }
 
-/** The pallets of these jobs that are in stock, job by job. */
-async function palletsOfJobs(ctx: TenantFunctionContext, jobs: readonly Job[]) {
-  let count = 0;
-  const shown = jobs.filter(({ palletsHere }) => {
-    const before = count;
-    count += palletsHere;
-    return before < MAX_LISTED;
-  });
-  const pallets = await Promise.all(
-    shown.map(async (job) => {
-      const { rows: lines } = await ctx.tenantDb
-        .byIndex<Doc<"stockPalletLines">>(
-          "stockPalletLines",
-          "by_orgId_jobId_here_no",
-          [
-            { field: "jobId", value: job._id },
-            { field: "here", value: true },
-          ],
-        )
-        .upTo(MAX_LISTED);
-      return Promise.all(
-        lines.map(async ({ palletId, no }) => ({
-          pallet: await ctx.tenantDb.getX<Pallet>(
-            "finishedGoodsPallets",
-            palletId,
-          ),
-          owner: { job, no },
-        })),
-      );
-    }),
-  );
+/** A pallet, whose it is and where it is. */
+interface Listed {
+  readonly pallet: Pallet;
+  readonly owner: { readonly job: Job; readonly no: number } | null;
+  readonly placement: Placement | null;
+  /** Where it stands or waits, or has a spot kept for it. */
+  readonly buildingId: Building | undefined;
+}
+
+async function whereIs(
+  ctx: TenantFunctionContext,
+  { pallet, owner }: Pick<Listed, "pallet" | "owner">,
+): Promise<Listed> {
+  const placement = pallet.placementId
+    ? await ctx.tenantDb.get<Placement>(
+        "finishedGoodsPlacements",
+        pallet.placementId,
+      )
+    : null;
   return {
-    pallets: pallets.flat().slice(0, MAX_LISTED),
-    more: shown.length < jobs.length || count > MAX_LISTED,
+    ...{ pallet, owner, placement },
+    buildingId: buildingWith({ pallet, placement }),
   };
+}
+
+/** The pallets of one job that are in stock, with where they are. */
+async function palletsOf(ctx: TenantFunctionContext, job: Job) {
+  const { rows, truncated } = await ctx.tenantDb
+    .byIndex<Doc<"stockPalletLines">>(
+      "stockPalletLines",
+      "by_orgId_jobId_here_no",
+      [
+        { field: "jobId", value: job._id },
+        { field: "here", value: true },
+      ],
+    )
+    .upTo(MAX_LISTED);
+  const pallets = await Promise.all(
+    rows.map(async ({ palletId, no }) =>
+      whereIs(ctx, {
+        pallet: await ctx.tenantDb.getX<Pallet>(
+          "finishedGoodsPallets",
+          palletId,
+        ),
+        owner: { job, no },
+      }),
+    ),
+  );
+  return { pallets, truncated };
+}
+
+/**
+ * The pallets of these jobs in each of these buildings, job by job. It reads
+ * on until every building has a full list: what is due first in one of them
+ * takes no room from another.
+ */
+async function palletsOfJobs(
+  ctx: TenantFunctionContext,
+  jobs: readonly Job[],
+  buildingIds: readonly Building[],
+) {
+  const here = new Map(buildingIds.map((id) => [id, [] as Listed[]]));
+  let next = 0;
+  let looked = 0;
+  let cut = false;
+  while (
+    next < jobs.length &&
+    looked < MAX_LOOKED &&
+    [...here.values()].some(({ length }) => length < MAX_LISTED)
+  ) {
+    const from = next;
+    let size = 0;
+    do size += jobs[next++]!.palletsHere;
+    while (next < jobs.length && size + jobs[next]!.palletsHere <= AT_ONCE);
+    looked += size;
+    const read = await Promise.all(
+      jobs.slice(from, next).map((job) => palletsOf(ctx, job)),
+    );
+    cut ||= read.some(({ truncated }) => truncated);
+    for (const item of read.flatMap(({ pallets }) => pallets))
+      if (item.buildingId) here.get(item.buildingId)?.push(item);
+  }
+  return new Map(
+    [...here].map(([id, pallets]) => [
+      id,
+      {
+        pallets: pallets.slice(0, MAX_LISTED),
+        /** Not all of them are in the list, or were looked at. */
+        more: cut || next < jobs.length || pallets.length > MAX_LISTED,
+      },
+    ]),
+  );
 }
 
 interface ScreenArgs {
   readonly warehouseId: Warehouse;
-  readonly buildingId: Id<"storageBuildings">;
+  readonly buildingId: Building;
   /** From the memory of a phone or an address: it may be gone. */
   readonly shipmentId?: string | undefined;
 }
@@ -100,6 +165,7 @@ export async function loadScreen(
     ? await loadOf(ctx, { warehouseId, shipmentId: args.shipmentId })
     : null;
   const filling = load?.status === "LOADING" ? load : null;
+  const over = load?.status === "CANCELLED" && !goesOn(ctx, load, args);
   const buildingId = filling?.buildingId ?? args.buildingId;
   const building = await buildingOf(ctx, { warehouseId, buildingId });
   if (!building) return null;
@@ -111,16 +177,22 @@ export async function loadScreen(
   ]);
   const stopped = stoppedOn(all);
   const booked = all.filter((item) => !stopped.includes(item));
-  const listed = await palletsOfJobs(ctx, here.jobs);
+  const listed = (await palletsOfJobs(ctx, here.jobs, [buildingId])).get(
+    buildingId,
+  )!;
   const owner = ownerReader(ctx);
+  const customer = signedCustomerReader(ctx);
+  const label = labelReader(ctx, warehouseId);
   const known = new Set<string>(listed.pallets.map(({ pallet }) => pallet._id));
   // What is on the truck is always shown, also without a job.
   const others = await Promise.all(
     booked
       .filter(({ pallet }) => !known.has(pallet._id))
-      .map(async ({ pallet }) => ({ pallet, owner: await owner(pallet) })),
+      .map(async ({ pallet }) =>
+        whereIs(ctx, { pallet, owner: await owner(pallet) }),
+      ),
   );
-  const read = palletReader(ctx, { warehouseId, buildingId, filling, booked });
+  const read = palletReader(ctx, { filling, booked, label });
   const items = (
     await Promise.all([...listed.pallets, ...others].map(read))
   ).flatMap((item) => (item ? [item] : []));
@@ -133,39 +205,42 @@ export async function loadScreen(
       status: load.status,
       since: load.createdAt,
     },
-    rows: await rowsOf(ctx, items, today),
+    /** Another page asked for a truck that nobody can fill or look at here. */
+    gone: args.shipmentId !== undefined && (!load || over),
+    rows: await rowsOf(items, today, customer),
     /** Put on hold while they were on this truck: they have to come off. */
-    stopped: stopped.map(({ pallet }) => ({
-      id: pallet._id,
-      code: pallet.code,
-      reason: pallet.holdReason ?? "",
-    })),
+    stopped: await Promise.all(
+      stopped.map(async ({ pallet }) => {
+        const own = await owner(pallet);
+        return {
+          id: pallet._id,
+          code: pallet.code,
+          reason: pallet.holdReason ?? "",
+          no: own?.no ?? null,
+          product: await label(pallet.productId),
+          customer: own && (await customer(own.job.customerId)),
+        };
+      }),
+    ),
     scanLabels,
     more: here.truncated || listed.more,
   };
 }
 
-interface Listed {
-  readonly pallet: Pallet;
-  readonly owner: { readonly job: Job; readonly no: number } | null;
-}
-
-/** One pallet as the row of its customer shows it. Null: not in the building. */
+/** One pallet as the row of its customer shows it. Null: it is on its way. */
 function palletReader(
   ctx: TenantFunctionContext,
   {
-    warehouseId,
-    buildingId,
     filling,
     booked,
+    label,
   }: {
-    readonly warehouseId: Warehouse;
-    readonly buildingId: Id<"storageBuildings">;
     readonly filling: Load | null;
     readonly booked: readonly Booked[];
+    readonly label: ReturnType<typeof labelReader>;
   },
 ) {
-  const label = labelReader(ctx, warehouseId);
+  const code = placeCodeReader(ctx);
   const on = new Map(booked.map((item) => [item.pallet._id, item]));
   const shipments = new Map<string, Promise<Load | null>>();
   const shipmentOf = (id: Id<"stockShipments">) => {
@@ -174,16 +249,10 @@ function palletReader(
     shipments.set(id, row);
     return row;
   };
-  return async ({ pallet, owner }: Listed) => {
+  return async ({ pallet, owner, placement }: Listed) => {
     const where = palletState(pallet);
     if (!["stored", "waiting", "reserved"].includes(where)) return null;
     const mine = on.get(pallet._id);
-    const place =
-      where === "stored" && pallet.placementId
-        ? await placeOf(ctx, pallet.placementId)
-        : null;
-    const at = place?.buildingId ?? pallet.waitingBuildingId;
-    if (!mine && at !== buildingId) return null;
     const held = pallet.holdReason !== undefined;
     const other =
       !held && pallet.shipmentId && pallet.shipmentId !== filling?._id
@@ -211,7 +280,10 @@ function palletReader(
         pieces: mine?.pieces ?? pallet.quantity,
         onPallet: pallet.quantity,
         scanned: mine?.row.scannedAt !== undefined,
-        place: place?.code ?? "",
+        place:
+          where === "stored" && placement
+            ? await code(await placeIdOf(ctx, placement))
+            : "",
       },
     };
   };
@@ -221,11 +293,10 @@ type ReadPallet = NonNullable<
 >;
 
 async function rowsOf(
-  ctx: TenantFunctionContext,
   items: readonly ReadPallet[],
   today: IsoDate,
+  customer: ReturnType<typeof signedCustomerReader>,
 ) {
-  const customer = signedCustomerReader(ctx);
   const groups = new Map<string, ReadPallet[]>();
   for (const item of items) {
     const job = item.owner?.job;

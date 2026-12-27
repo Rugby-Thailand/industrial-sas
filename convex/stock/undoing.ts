@@ -42,7 +42,7 @@ import {
   placeIdOf,
 } from "./places";
 import { recordWrites, changesOf } from "./recorder";
-import { openWhileFilled, unbook } from "./shipmentsBooking";
+import { goneByTruck, openWhileFilled, unbook } from "./shipmentsBooking";
 import { rollBack } from "./shared";
 
 type History = Doc<"stockHistory">;
@@ -313,6 +313,7 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
     ),
     resized,
     withLot,
+    byTruck: await goneByTruck(ctx, changes),
   });
   await endLots(ctx, entry, records);
   await addToDays(ctx, entry, -1);
@@ -433,6 +434,7 @@ async function checkPlaces(
     returned,
     resized,
     withLot,
+    byTruck,
   }: {
     /** Places whose limits are as before again. */
     readonly limited: readonly Id<"locations">[];
@@ -443,6 +445,8 @@ async function checkPlaces(
     readonly resized: readonly Placement[];
     /** Pallets that are on hold with their lot now, so nothing books them. */
     readonly withLot: ReadonlySet<string>;
+    /** Pallets that are on a truck again. Their spots only know of them. */
+    readonly byTruck: ReadonlySet<string>;
   },
 ) {
   const places = openPlaces(ctx, warehouseId, {
@@ -451,12 +455,14 @@ async function checkPlaces(
   });
   const ids = new Set(limited);
   const held = new Set<Id<"locations">>();
+  const left = new Set<Id<"locations">>();
   const changed = new Set<string>(written.map(({ _id }) => _id));
   const sized = new Set<string>(resized.map(({ _id }) => _id));
   for (const placement of [...written, ...resized]) {
     const id = await placeIdOf(ctx, placement);
     ids.add(id);
     if (placement.status !== "RELEASED") held.add(id);
+    if (byTruck.has(placement.palletId)) left.add(id);
   }
   /** It got this place because of the limits or the size taken back now. */
   const cameSince = async (holdId: string) =>
@@ -468,7 +474,7 @@ async function checkPlaces(
     // Its place was taken out of the layout since.
     if (held.has(id) && !open.active)
       rollBack("PLACE_NOT_IN_USE", { place: open.place.code });
-    if ((await activeCountLines(ctx, id)).some(keptStill))
+    if (!left.has(id) && (await activeCountLines(ctx, id)).some(keptStill))
       rollBack("PLACE_BEING_COUNTED", { place: open.place.code });
     const place = open.place.code;
     const problem = seatProblem(open, changed);
