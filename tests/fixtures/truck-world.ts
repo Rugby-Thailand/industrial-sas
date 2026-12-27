@@ -12,6 +12,7 @@ import {
   expectAllowed,
   expectWritten,
   type PlaceCode,
+  type StockWorldOptions,
 } from "./stock-world";
 
 export type PalletId = Id<"finishedGoodsPallets">;
@@ -37,8 +38,8 @@ export const day = (days = 0) =>
 
 let requests = 0;
 /** Two customers with a job each: three pallets for Siam, two for Hana. */
-export async function truckWorld() {
-  const world = await createStockWorld();
+export async function truckWorld(options: StockWorldOptions = {}) {
+  const world = await createStockWorld(options);
   const { warehouseId, buildingId, places, products } = world;
   await usualPallet(world, products.film);
   const ask = (fn: unknown, args: object, requestId = `load-${++requests}`) =>

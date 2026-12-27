@@ -4,7 +4,11 @@ import { expect } from "vitest";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import * as handling from "../../convex/stock/handling";
 import * as packing from "../../convex/stock/packing";
-import { expectAllowed, expectWritten } from "./stock-world";
+import {
+  expectAllowed,
+  expectWritten,
+  type StockWorldOptions,
+} from "./stock-world";
 import { day, truckWorld, type PalletId, type Values } from "./truck-world";
 
 export type JobId = Id<"stockPackJobs">;
@@ -13,8 +17,8 @@ export type JobId = Id<"stockPackJobs">;
  * Two more jobs of Siam: 300 are left of FO-11, which leaves later, and
  * FO-12 is large and leaves today.
  */
-export async function sharedWorld() {
-  const at = await truckWorld();
+export async function sharedWorld(options: StockWorldOptions = {}) {
+  const at = await truckWorld(options);
   const { world, ask, done, newJob, siam, buildingId, read } = at;
   const { customerId } = (await world.get(siam))!;
   const more = (number: string, fields: object = {}) =>

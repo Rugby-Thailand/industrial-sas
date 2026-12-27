@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
+import * as arrivals from "../../convex/stock/arrivals";
 import * as deliveries from "../../convex/stock/deliveries";
 import * as history from "../../convex/stock/history";
 import * as lots from "../../convex/stock/lots";
 import * as papers from "../../convex/stock/papers";
 import * as products from "../../convex/stock/products";
 import * as returns from "../../convex/stock/returns";
+import * as settings from "../../convex/stock/settings";
 import * as shipments from "../../convex/stock/shipments";
 import * as transfers from "../../convex/stock/transfers";
 import { recordEntitlement } from "../fixtures/convex-tenant-world";
+import { dashboardRows } from "../fixtures/dashboard-world";
 import { expectRefused } from "../fixtures/domain-results";
 import {
   call,
@@ -101,6 +104,10 @@ async function everything() {
   const [lot] = await world.rows("stockLots");
   const lotId = lot!._id;
 
+  const customerId = await world.t.run((ctx) =>
+    dashboardRows(ctx, world).customer("C-1", "Siam Print"),
+  );
+
   const commands: readonly [string, unknown, object, string][] = [
     ["shipments.save", shipments.save, shipment, "stock.plan"],
     ["shipments.cancel", shipments.cancel, { shipmentId }, "stock.plan"],
@@ -167,6 +174,24 @@ async function everything() {
       "stock.goods.handle",
     ],
     [
+      "arrivals.confirm",
+      arrivals.confirm,
+      { dispatchId, notAll: [] },
+      "stock.goods.handle",
+    ],
+    [
+      "arrivals.takeBack",
+      arrivals.takeBack,
+      { dispatchId },
+      "stock.goods.handle",
+    ],
+    [
+      "settings.saveCustomer",
+      settings.saveCustomer,
+      { customerId, set: { scan: true } },
+      "stock.places",
+    ],
+    [
       "products.save",
       products.save,
       { productId, piecesPerPallet: 90 },
@@ -192,6 +217,7 @@ async function everything() {
     ["shipments.get", shipments.get, { shipmentId }],
     ["shipments.sent", shipments.sent, at],
     ["shipments.dispatch", shipments.dispatch, { dispatchId }],
+    ["arrivals.truck", arrivals.truck, { shipmentId: left.documentId }],
     ["transfers.coming", transfers.coming, at],
     ["transfers.leaving", transfers.leaving, at],
     ["deliveries.list", deliveries.list, at],

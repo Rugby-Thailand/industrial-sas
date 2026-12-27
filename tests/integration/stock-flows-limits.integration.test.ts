@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
 import { MAX_SHEETS } from "../../convex/model/stock/oldSheets";
 import { MAX_JOBS } from "../../convex/model/stock/palletParts";
+import * as arrivals from "../../convex/stock/arrivals";
 import * as counts from "../../convex/stock/counts";
 import * as dayChecks from "../../convex/stock/dayChecks";
 import { MAX_ANSWER } from "../../convex/stock/dayChecksOffer";
@@ -16,6 +17,8 @@ import * as loads from "../../convex/stock/loads";
 import * as lots from "../../convex/stock/lots";
 import * as moves from "../../convex/stock/moves";
 import { MAX_PALLETS } from "../../convex/stock/shared";
+import * as returns from "../../convex/stock/returns";
+import * as settings from "../../convex/stock/settings";
 import * as shipments from "../../convex/stock/shipments";
 import * as transfers from "../../convex/stock/transfers";
 import type * as tenantWorld from "../fixtures/convex-tenant-world";
@@ -614,6 +617,83 @@ it("sends as many pallets of as many jobs to a customer, and takes the truck bac
     expect(pallet).not.toHaveProperty("shipmentId");
   }
 }, 60_000);
+
+it("says what arrived of as many pallets of four jobs each, and takes that back", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(clock(0));
+  const world = await createStockWorld();
+  const stand = standOn(world, await spotsLikeA01(world, MOST));
+  const packed: PalletId[] = [];
+  for (let i = 0; i < MOST; i++) packed.push(await stand(i, 0));
+  await packForJobs(world, packed, MAX_JOBS);
+  const { version } = expectAllowed(
+    await call(world, settings.get, { warehouseId: world.warehouseId }),
+  ) as unknown as { version: number };
+  await done(world, settings.save, {
+    ...{ expectedVersion: version, set: { flow: { arrive: "must" } } },
+  });
+  /** All of them for one customer, as one sending. */
+  const leave = async () => {
+    const { documentId: shipmentId } = await done(world, shipments.save, {
+      buildingId: world.buildingId,
+      to: { kind: "CUSTOMER", name: "Siam" },
+      ...{ leavesOn: "2026-12-02", lines: [], byHand: packed },
+    });
+    const { dispatchId } = await done(world, shipments.send, {
+      ...{ shipmentId, palletIds: [], rest: "KEEP" },
+    });
+    return dispatchId;
+  };
+  const dispatchId = await leave();
+  const gone = await jobsNow(world);
+  expect(gone).toHaveLength(MOST * MAX_JOBS);
+  expect(gone.every(({ left }) => left)).toBe(true);
+
+  // Every pallet comes back, with all that is on it.
+  vi.setSystemTime(clock(1));
+  const say = (notAll: readonly object[]) =>
+    done(world, arrivals.confirm, { dispatchId, notAll });
+  await say(
+    packed.map((palletId) => ({ palletId, arrived: 0, back: "DAMAGED" })),
+  );
+  expect((await jobsNow(world)).every(({ here, left }) => here && !left)).toBe(
+    true,
+  );
+  await done(world, arrivals.takeBack, { dispatchId });
+  expect(await jobsNow(world)).toEqual(gone);
+
+  // Of every pallet some of each job is missing, or a part comes back.
+  const sent = (await world.get(dispatchId))!.pallets;
+  const some = (back: object) =>
+    sent.map(({ palletId, jobs }) => ({
+      ...{ palletId, arrived: MAX_JOBS, ...back },
+      jobs: jobs!.map(({ jobId }) => ({ jobId, pieces: 1 })),
+    }));
+  vi.setSystemTime(clock(2));
+  await say(some({}));
+  const short = await world.rows("stockPackJobs");
+  expect(
+    short.every(({ left, status }) => left === 1 && status === "OPEN"),
+  ).toBe(true);
+  await done(world, arrivals.takeBack, { dispatchId });
+  vi.setSystemTime(clock(3));
+  await say(some({ back: "TOO_MANY" }));
+  expect(await world.rows("finishedGoodsPallets")).toHaveLength(2 * MOST);
+  await done(world, arrivals.takeBack, { dispatchId });
+  expect(await jobsNow(world)).toEqual(gone);
+
+  // All of it arrived, and all of it comes back weeks later.
+  await say([]);
+  vi.setSystemTime(clock(4) + 20 * DAY);
+  const answer = await done(world, returns.comeBack, {
+    ...{ dispatchId, reason: "WRONG_PRODUCT", hold: true },
+    lines: sent.map(({ palletId, pieces }) => ({ palletId, pieces })),
+  });
+  expect(answer.palletIds).toEqual(sent.map(({ palletId }) => palletId));
+  expect(await jobsNow(world)).toEqual(gone);
+  await done(world, history.undo, { historyId: answer.historyId });
+  expect(await jobsNow(world)).toEqual(gone);
+}, 120_000);
 
 it("moves, counts and takes out as many that all stand somewhere else", async () => {
   const world = await createStockWorld();
