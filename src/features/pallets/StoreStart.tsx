@@ -16,26 +16,27 @@ import { useStoreScan } from "./useStoreScan";
 export function StoreStart({
   warehouseId,
   spot,
-  hint,
   onSpot,
   onOpen,
 }: {
   readonly warehouseId: string;
   /** A spot that was scanned or linked before the pallet. */
   readonly spot: string | null;
-  readonly hint: string | undefined;
-  readonly onSpot: (id: string, code: string) => void;
+  readonly onSpot: (id: string) => void;
   readonly onOpen: (palletId: string) => void;
 }) {
   const t = useTranslations("PalletsFloor.store");
-  const answer = useQuery(storingRefs.spotFor, { warehouseId });
+  const answer = useQuery(storingRefs.spotFor, {
+    warehouseId,
+    ...(spot === null ? {} : { spot }),
+  });
   const [said, setSaid] = useState<string>();
   const scan = useStoreScan(
     warehouseId,
     (found) => {
       setSaid(undefined);
       if (found.kind === "pallet") onOpen(found.id);
-      else onSpot(found.id, found.code);
+      else onSpot(found.id);
     },
     setSaid,
   );
@@ -44,7 +45,7 @@ export function StoreStart({
     <>
       <PackHeader title={t("title")} />
       <DataGate outcome={answer}>
-        {({ waiting, rules, building }) =>
+        {({ waiting, rules, building, spot: named }) =>
           rules.store === "off" ? (
             <p className="text-center text-lg">{t("off")}</p>
           ) : !building ? (
@@ -54,7 +55,7 @@ export function StoreStart({
               {spot ? (
                 <p className="flex items-center justify-center gap-2 text-center text-lg font-semibold">
                   <MapPin aria-hidden="true" className="size-5" />
-                  {t("noSpotFirst", { spot: hint ?? spot })}
+                  {t("noSpotFirst", { spot: named?.code ?? spot })}
                 </p>
               ) : (
                 <p className="text-center text-lg">{t("scanHint")}</p>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { QueryGate } from "@/components/system/QueryGate";
 import { PageContainer } from "@/components/ui/PageContainer";
@@ -63,17 +63,11 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
     },
     [],
   );
-  // What a scan said, while the next pallet is opened.
-  const [hint, setHint] = useState<string>();
   return palletId === null ? (
     <StoreStart
       warehouseId={warehouseId}
       spot={spot}
-      hint={hint}
-      onSpot={(id, code) => {
-        setSpot(id);
-        setHint(code);
-      }}
+      onSpot={setSpot}
       onOpen={(next) => open(next, true, spot)}
     />
   ) : (

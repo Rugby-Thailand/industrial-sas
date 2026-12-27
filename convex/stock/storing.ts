@@ -140,7 +140,22 @@ export const spotFor = queryWithOrg({
       building: building && { id: building._id, code: building.code },
       waiting,
     };
-    if (!pallet) return { ...shared, pallet: null };
+    if (!pallet) {
+      // A spot scanned or linked before the pallet is named by its code.
+      const named = args.spot
+        ? await rowOf<Doc<"locations">>(
+            ctx,
+            "locations",
+            warehouseId,
+            args.spot,
+          )
+        : null;
+      return {
+        ...shared,
+        pallet: null,
+        spot: named && { id: named._id, code: named.code, refused: null },
+      };
+    }
 
     const view = await palletView(ctx, pallet, placement);
     if (
