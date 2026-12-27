@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
@@ -193,6 +193,14 @@ function SeenPallet({
   /** Asking which truck this device fills. */
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string>();
+  /** Where to go once the put is answered: leaving earlier would ask. */
+  const [then, setThen] = useState<string>();
+  const left = useRef(false);
+  useEffect(() => {
+    if (then === undefined || put.busy || left.current) return;
+    left.current = true;
+    guardedNavigate(() => router.push(then));
+  }, [then, put.busy, router]);
   const { code, job, building, product } = pallet;
   const mapPath = mapPalletPath(pallet.id, undefined, building?.id);
   const go = (path: string) => guardedNavigate(() => router.push(path));
@@ -271,13 +279,13 @@ function SeenPallet({
         remember({ buildingId, truckId: documentId });
         // It did not fit: the loading page says why.
         if (left) hand();
-        go(palletLoadPath(documentId));
+        setThen(palletLoadPath(documentId));
       },
       ({ code: refusal }) => {
         if (!ASKED_THERE.includes(refusal)) return;
         remember({ buildingId, truckId: truckId ?? null });
         hand();
-        go(ROUTES.palletLoading);
+        setThen(ROUTES.palletLoading);
       },
     );
   }

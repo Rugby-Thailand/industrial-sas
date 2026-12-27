@@ -6,13 +6,16 @@
 import { describe, expect, it } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
+import { PAGE_KEYS } from "../../convex/model/search/intent";
 import { toMakeOf } from "../../convex/model/stock/packJobs";
-import * as board from "../../convex/stock/board";
 import * as floor from "../../convex/stock/floor";
 import * as handling from "../../convex/stock/handling";
 import * as jobs from "../../convex/stock/jobs";
 import * as loads from "../../convex/stock/loads";
 import * as packing from "../../convex/stock/packing";
+import * as settings from "../../convex/stock/settings";
+import * as storing from "../../convex/stock/storing";
+import { countedReads } from "../fixtures/counted-reads";
 import { dashboardRows } from "../fixtures/dashboard-world";
 import { insertPackJob, usualPallet } from "../fixtures/pack-jobs";
 import {
@@ -78,87 +81,144 @@ async function floorOfTheDay() {
 }
 
 interface Today {
-  readonly pack: { readonly jobs: number; readonly more: boolean };
-  readonly buildings: readonly {
-    readonly id: Id<"storageBuildings">;
-    readonly store: { readonly pallets: number };
-    readonly load: { readonly pallets: number; readonly late: number };
-  }[];
+  readonly pack: { readonly jobs: number };
+  readonly store: {
+    readonly pallets: number;
+    readonly buildings: readonly { name: string; pallets: number }[];
+  } | null;
+  readonly load: { readonly pallets: number; readonly late: number };
 }
+const today = () => read<Today>(floor.today, { today: day() });
+const buildings = () => [world.buildingId, world.otherBuildingId];
 
 /** Every count of the start screen beside the list it opens. */
 async function countsAndLists() {
-  const { pack, buildings } = await read<Today>(floor.today, { today: day() });
+  const { pack, store, load } = await today();
   const open = await read<{
     items: { ordered: number; here: number; left: number }[];
   }>(jobs.list, { status: "OPEN" });
   expect(pack.jobs).toBe(open.items.filter((job) => toMakeOf(job) > 0).length);
-  const reserved = (await world.rows("finishedGoodsPallets")).filter(
-    ({ status, retiredAt }) => status === "RESERVED" && !retiredAt,
-  );
-  const placements = await world.rows("finishedGoodsPlacements");
-  for (const { id, store, load } of buildings) {
-    const map = await read<{ waiting: unknown[] }>(board.unplaced, {
-      buildingId: id,
-    });
-    const kept = reserved.filter((pallet) =>
-      placements.some(
-        (row) => row._id === pallet.placementId && row.buildingId === id,
-      ),
-    );
-    expect(store.pallets).toBe(map.waiting.length + kept.length);
+  const stored = await read<{ waiting: { count: number } }>(storing.spotFor);
+  expect(store?.pallets).toBe(stored.waiting.count);
+  let listed = 0;
+  for (const buildingId of buildings()) {
     const page = await read<{ rows: { pallets: unknown[] }[] }>(loads.screen, {
-      buildingId: id,
+      buildingId,
       today: day(),
     });
-    expect(load.pallets).toBe(page.rows.flatMap((row) => row.pallets).length);
+    listed += page.rows.flatMap((row) => row.pallets).length;
   }
+  expect(load.pallets).toBe(listed);
   return {
     jobs: pack.jobs,
-    buildings: buildings.map(({ store, load }) => ({
-      store: store.pallets,
-      load: load.pallets,
-      late: load.late,
-    })),
+    store: store!.pallets,
+    load: load.pallets,
+    late: load.late,
   };
 }
 
 describe("the counts of the floor", () => {
-  it("are what the three lists hold", async () => {
-    const { late } = await floorOfTheDay();
+  it("are what the three lists hold, in the whole warehouse", async () => {
+    const { late, due } = await floorOfTheDay();
     // Stored by hand and not of a job: on no list of the floor.
     await world.pallet({ at: ["A01", 0, 0] });
-    // A place kept for it: the map still has it as to be put away.
-    const kept = await world.pallet({ at: ["A02", 0, 0] });
-    await world.t.run((ctx) => ctx.db.patch(kept, { status: "RESERVED" }));
 
     // FO-1 has 400 to make, FO-2 none.
     expect(await countsAndLists()).toEqual({
       jobs: 1,
-      buildings: [
-        { store: 4, load: 3, late: 2 },
-        { store: 0, load: 0, late: 0 },
-      ],
+      store: 3,
+      load: 3,
+      late: 2,
     });
 
-    // A pallet that waits and is on a truck stays on both lists, as the map's
-    // put list and the loading page show it, until the truck left.
+    // A spot kept for it: nothing to fetch for storing, and still to load.
+    await world.t.run((ctx) => ctx.db.patch(due, { status: "RESERVED" }));
+    expect(await countsAndLists()).toMatchObject({ store: 2, load: 3 });
+
+    // On a truck it waits for no spot, and it is listed until the truck left.
     const truck = expectWritten(
       await ask(loads.put, {
         buildingId: world.buildingId,
         palletIds: [late[0]],
       }),
     );
-    expect((await countsAndLists()).buildings[0]).toEqual({
-      store: 4,
-      load: 3,
-      late: 2,
-    });
+    expect(await countsAndLists()).toMatchObject({ store: 1, load: 3 });
     expectWritten(await ask(loads.leave, { shipmentId: truck }));
-    expect((await countsAndLists()).buildings[0]).toEqual({
-      store: 3,
-      load: 2,
-      late: 1,
+    expect(await countsAndLists()).toMatchObject({ load: 2, late: 1 });
+  });
+
+  it("say how many wait in each building only where both have some", async () => {
+    const { due } = await floorOfTheDay();
+    expect((await today()).store!.buildings).toEqual([]);
+    await world.t.run((ctx) =>
+      ctx.db.patch(due, { waitingBuildingId: world.otherBuildingId }),
+    );
+    expect((await today()).store).toMatchObject({
+      pallets: 3,
+      buildings: [
+        { name: "Building A", pallets: 2 },
+        { name: "Building B", pallets: 1 },
+      ],
+    });
+  });
+
+  it("count a pallet that travels, which the loading page leaves out", async () => {
+    const { due } = await floorOfTheDay();
+    await world.t.run(async (ctx) => {
+      const transferId = await ctx.db.insert("stockTransfers", {
+        orgId: world.orgA,
+        warehouseId: world.warehouseId,
+        number: "T-000001",
+        fromBuildingId: world.buildingId,
+        toBuildingId: world.otherBuildingId,
+        status: "ON_THE_WAY",
+        palletIds: [due],
+        sentAt: 1,
+        sentByUserId: world.userA,
+        createdAt: 1,
+        createdByUserId: world.userA,
+        updatedAt: 1,
+        updatedByUserId: world.userA,
+      } as never);
+      await ctx.db.patch(due, { transferId });
+    });
+    expect((await today()).load.pallets).toBe(3);
+    expect(await seen(await codeOf(due))).toMatchObject({
+      next: "travelling",
+      to: "Building B",
+    });
+  });
+
+  it("read no pallet and no line for Pack and Load", async () => {
+    await floorOfTheDay();
+    // Nothing waits, so the Store row has nothing to read either.
+    await world.t.run(async (ctx) => {
+      for (const pallet of await ctx.db.query("finishedGoodsPallets").collect())
+        await ctx.db.patch(pallet._id, { status: "STORED" });
+    });
+    const { reads } = await countedReads(world, floor.today, {
+      warehouseId: world.warehouseId,
+      today: day(),
+    });
+    expect(reads.get("stockPackJobs")).toBe(2);
+    for (const table of [
+      "finishedGoodsPallets",
+      "stockPalletLines",
+      "finishedGoodsPlacements",
+    ])
+      expect(reads.get(table) ?? 0, table).toBe(0);
+  });
+
+  it("have no Store row where storing is switched off", async () => {
+    await floorOfTheDay();
+    expectWritten(
+      await ask(settings.save, { set: { flow: { store: "off" } } }),
+    );
+    expect((await today()).store).toBeNull();
+    const [pallet] = await world.rows("finishedGoodsPallets");
+    expect(await seen(pallet!.code)).toMatchObject({
+      next: "store",
+      storing: false,
     });
   });
 });
@@ -210,6 +270,7 @@ describe("one scan", () => {
       hold: { reason: "Box is torn", at: expect.any(Number) },
     });
     expect(held).toHaveProperty("hold.by", expect.stringMatching(/\S/));
+    expect(held).toMatchObject({ truck: null });
 
     expectWritten(await ask(loads.leave, { shipmentId: truck }));
     const { number } = (await world.get(truck as Id<"stockShipments">))!;
@@ -268,24 +329,93 @@ describe("one scan", () => {
     expect(await seen("P-000777")).toEqual({ kind: "unknown" });
   });
 
-  it("says in one word what else a code is", async () => {
-    await floorOfTheDay();
-    await world.t.run((ctx) =>
-      dashboardRows(ctx, world).scan("69/120044", day(), {
-        numberKey: "69/120044",
+  it("finds the truck of a pallet that was held on it", async () => {
+    const { due } = await floorOfTheDay();
+    const truck = expectWritten(
+      await ask(loads.put, { buildingId: world.buildingId, palletIds: [due] }),
+    );
+    expectWritten(
+      await ask(handling.hold, {
+        buildingId: world.buildingId,
+        palletIds: [due],
+        sentAt: 1,
+        sentByUserId: world.userA,
+        reason: "Box is torn",
+        on: true,
       }),
     );
+    expect(await seen(await codeOf(due))).toMatchObject({
+      next: "hold",
+      truck: { id: truck },
+    });
+  });
+
+  it("names the spot that is kept for a pallet", async () => {
+    await floorOfTheDay();
+    const kept = await world.pallet({ at: ["A02", 0, 0] });
+    await world.t.run((ctx) =>
+      ctx.db.patch(kept, { status: "RESERVED", code: "P-900002" }),
+    );
+    expect(await seen("P-900002")).toMatchObject({
+      next: "store",
+      place: "A02",
+    });
+  });
+
+  it("says in one word what else a code is", async () => {
+    await floorOfTheDay();
+    await world.t.run(async (ctx) => {
+      const rows = dashboardRows(ctx, world);
+      await rows.scan("69/120044", day(), { numberKey: "69/120044" });
+      // A sheet from before sheets had a key.
+      await rows.scan("fo 77 001", day());
+      const [job] = await ctx.db.query("stockPackJobs").collect();
+      await ctx.db.patch(job!._id, { productBarcode: "Abc-123x" });
+    });
     expect(await seen("A01")).toEqual({ kind: "shelf", place: "A01" });
     expect(await seen("fo-1")).toEqual({ kind: "sheet", number: "FO-1" });
     expect(await seen("69/120044")).toEqual({
       kind: "sheet",
       number: "69/120044",
     });
-    expect(await seen("film")).toEqual({
+    expect(await seen("FO77001")).toEqual({
+      kind: "sheet",
+      number: "fo 77 001",
+    });
+    // Thai digits, wherever they are in the text.
+    expect(await seen("FO-๑")).toEqual({ kind: "sheet", number: "FO-1" });
+    expect(await seen("film")).toEqual({ kind: "product", name: "Film roll" });
+    expect(await seen("ABC-123X")).toEqual({
       kind: "product",
       name: "Film roll",
     });
     expect(await seen("999999")).toEqual({ kind: "unknown" });
     expect(await seen("  ")).toEqual({ kind: "unknown" });
   });
+
+  it("never takes one of several that end in a short number", async () => {
+    await floorOfTheDay();
+    const others = [await world.pallet(), await world.pallet()];
+    await world.t.run(async (ctx) => {
+      await ctx.db.patch(others[0]!, { code: "P-001418" });
+      await ctx.db.patch(others[1]!, { code: "P-002418" });
+      const [counter] = await ctx.db.query("finishedGoodsCounters").collect();
+      await ctx.db.patch(counter!._id, { palletSequence: 2418 });
+    });
+    for (const typed of ["418", "P-418", "๔๑๘"])
+      expect(await seen(typed)).toMatchObject({
+        kind: "choose",
+        items: [{ code: "P-002418" }, { code: "P-001418" }],
+      });
+    // The number itself wins.
+    await world.t.run((ctx) => ctx.db.patch(others[0]!, { code: "P-000418" }));
+    expect(await seen("418")).toMatchObject({
+      kind: "pallet",
+      code: "P-000418",
+    });
+  });
+});
+
+it("lists the floor start page among the pages of the search", () => {
+  expect(PAGE_KEYS).toContain("planner.palletFloor");
 });
