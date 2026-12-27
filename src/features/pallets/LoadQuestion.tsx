@@ -15,14 +15,11 @@ export function LoadQuestion({
   stage,
   rows,
   pallets,
-  scans,
   loading: { ready, ask, answer },
 }: {
   readonly stage: Question;
   readonly rows: LoadPage["rows"];
   readonly pallets: ReadonlyMap<string, LoadPallet>;
-  /** Every sticker has to be read, so nothing goes on by a word. */
-  readonly scans: boolean;
   readonly loading: Loading;
 }) {
   const t = useTranslations("PalletsFloor.load");
@@ -112,6 +109,8 @@ export function LoadQuestion({
         );
   if (!row) return null;
   const { on, all, free } = countsOf(row);
+  /** Every sticker has to be read, so nothing goes on by a word. */
+  const { scans } = row;
   return (
     <PackQuestion
       // The next customer is a new question, and it is read out again.

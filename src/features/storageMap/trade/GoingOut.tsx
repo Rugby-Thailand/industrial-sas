@@ -92,6 +92,8 @@ export function GoingOut() {
               dispatch.reference ?? dispatch.number,
               dispatch.returned > 0 &&
                 t("cameBack", { amount: words.pieces(dispatch.returned) }),
+              dispatch.missing > 0 &&
+                t("missing", { amount: words.pieces(dispatch.missing) }),
             )}
             value={words.pallets(dispatch.pallets)}
             onOpen={() => open({ at: "sent", id: dispatch.id })}

@@ -13,7 +13,7 @@ import { stockBoardRefs } from "@/lib/convex/stockApi";
 import { loadMemory } from "./loadMemory";
 import { LoadTruck } from "./LoadTruck";
 import { PackHeader } from "./PackHeader";
-import { FillingTrucks, LeftTrucks, useTrucks } from "./TruckRows";
+import { ArrivalsRow, FillingTrucks, LeftTrucks, useTrucks } from "./TruckRows";
 import { useDeviceChoice } from "./useDeviceChoice";
 import { useInAddress } from "./useInAddress";
 import { WhereYouPack } from "./WhereYouPack";
@@ -113,12 +113,15 @@ function Load({ warehouseId }: { readonly warehouseId: string }) {
     />
   );
   const below = (
-    <LeftTrucks
-      trucks={trucks?.left ?? []}
-      more={trucks?.moreLeft}
-      today={today}
-      onOpen={openTruck}
-    />
+    <>
+      <LeftTrucks
+        trucks={trucks?.left ?? []}
+        more={trucks?.moreLeft}
+        today={today}
+        onOpen={openTruck}
+      />
+      <ArrivalsRow warehouseId={warehouseId} today={today} />
+    </>
   );
   if (buildingId === undefined)
     return (

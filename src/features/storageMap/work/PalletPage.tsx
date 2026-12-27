@@ -162,6 +162,35 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
         <JobLink job={page.job} />
       ),
     },
+    page.madeFor !== undefined && {
+      label: t("facts.madeFor"),
+      value: (
+        <ul className="grid gap-2 dense:gap-1">
+          {page.madeFor.map((job) => (
+            <li key={job.id}>
+              <JobLink job={job} />
+            </li>
+          ))}
+        </ul>
+      ),
+    },
+    page.sent !== undefined &&
+      page.sent.arrival !== null && {
+        label: t("facts.arrived"),
+        value: words.line(
+          words.pieces(page.sent.arrival.pieces, pallet.productId),
+          words.moment(page.sent.arrival.at),
+          page.sent.to,
+          page.sent.arrival.missing > 0 &&
+            t("missing", {
+              amount: words.pieces(page.sent.arrival.missing, pallet.productId),
+            }),
+        ),
+      },
+    page.sent?.cameBackAt !== undefined && {
+      label: t("facts.cameBack"),
+      value: words.line(words.moment(page.sent.cameBackAt), page.sent.to),
+    },
     lot !== undefined && {
       label: t("facts.lot"),
       value:

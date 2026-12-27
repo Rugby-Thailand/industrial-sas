@@ -64,6 +64,7 @@ export const STATIC_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "storage-map",
   "jobs",
   "evening",
+  "arrive",
   "sheets",
   "trucks",
   "locations",

@@ -26,8 +26,9 @@ import { openProblems } from "./problemsView";
 import { boardProduct, stockProductRow } from "./rules";
 import { rowOf } from "./shared";
 import { bookingOf } from "./shipmentsBooking";
-import { ownerReader, sharesOf, wasPacked } from "./palletJobs";
+import { jobLinesOf, ownerReader, sharesOf, wasPacked } from "./palletJobs";
 import { mayRead, peopleReader } from "./people";
+import { arrivalOf, lastSending } from "./sendings";
 import { isUncounted } from "./storingRules";
 
 type Placement = Doc<"finishedGoodsPlacements">;
@@ -96,6 +97,8 @@ export async function palletPage(
     by,
     lastPlace,
     job,
+    sent,
+    madeFor,
   ] = await Promise.all([
     db.get<Doc<"finishedGoodsProducts">>(
       "finishedGoodsProducts",
@@ -116,6 +119,8 @@ export async function palletPage(
       ? db.get<Doc<"locations">>("locations", pallet.missingFromLocationId)
       : null,
     jobView(ctx, pallet),
+    sentView(ctx, pallet),
+    madeForView(ctx, pallet),
   ]);
   const costs = await mayRead(ctx, CODE.stock.seeCosts);
   const unitCost = costs
@@ -150,6 +155,8 @@ export async function palletPage(
     ...(move ? { move: await moveView(ctx, move) } : {}),
     ...(shipment ? { shipment } : {}),
     ...(job ? { job } : {}),
+    ...(sent ? { sent } : {}),
+    ...(madeFor.length ? { madeFor } : {}),
     /** It was packed at the bay or is for a job, so it has a sticker. */
     ...(wasPacked(pallet) ? { packed: true } : {}),
     ...(transfer
@@ -190,6 +197,40 @@ async function jobView(ctx: TenantFunctionContext, pallet: Pallet) {
       no: owner.no,
       shares: sharesOf(owner),
     }
+  );
+}
+
+/** The last time it left, what arrived, and since when it is back again. */
+async function sentView(ctx: TenantFunctionContext, pallet: Pallet) {
+  const { retirementKind, cameBackAt } = pallet;
+  if (retirementKind !== "SHIPPED" && cameBackAt === undefined) return null;
+  const last = await lastSending(ctx, pallet._id);
+  return (
+    last && {
+      at: last.sending.sentAt,
+      to: last.sending.to?.name ?? "",
+      truckId: last.sending.shipmentId,
+      arrival: await arrivalOf(ctx, last),
+      /** It stands here again, under the number it left with. */
+      ...(pallet.retiredAt === undefined && cameBackAt !== undefined
+        ? { cameBackAt }
+        : {}),
+    }
+  );
+}
+
+/** The jobs it was packed for, when it came back and is of none any more. */
+async function madeForView(ctx: TenantFunctionContext, pallet: Pallet) {
+  if (!pallet.noJob) return [];
+  const lines = await jobLinesOf(ctx, pallet._id);
+  return Promise.all(
+    lines.map(async ({ jobId, no }) => {
+      const job = await ctx.tenantDb.getX<Doc<"stockPackJobs">>(
+        "stockPackJobs",
+        jobId,
+      );
+      return { id: jobId, number: job.number, no };
+    }),
   );
 }
 

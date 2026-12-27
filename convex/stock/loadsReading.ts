@@ -10,7 +10,7 @@ import { nextSignOf, type NextSign } from "../model/stock/nextSigns";
 import { toMakeOf } from "../model/stock/packJobs";
 import { roundPieces } from "../model/stock/shipping";
 import { arrivalView } from "./arrivalsReading";
-import { floorReader } from "./customerFloor";
+import { floorReader, type FloorReader } from "./customerFloor";
 import { palletState } from "./handlingPages";
 import { buildingWith } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
@@ -238,7 +238,7 @@ export async function loadScreen(
     },
     /** Another page asked for a truck that nobody can fill or look at here. */
     gone: args.shipmentId !== undefined && (!load || over),
-    rows: await rowsOf(items, today, customer),
+    rows: await rowsOf(items, today, customer, floorReader(ctx, warehouseId)),
     /** Put on hold while they were on this truck: they have to come off. */
     stopped: await Promise.all(
       stopped.map(async ({ pallet }) => {
@@ -349,6 +349,7 @@ async function rowsOf(
   items: readonly ReadPallet[],
   today: IsoDate,
   customer: ReturnType<typeof signedCustomerReader>,
+  floor: FloorReader,
 ) {
   const groups = new Map<string, ReadPallet[]>();
   for (const item of items) {
@@ -370,6 +371,8 @@ async function rowsOf(
         /** The day of the oldest of them. */
         day,
         late: day !== null && day < today,
+        /** The sticker of every pallet is read, also when others need it not. */
+        scans: await floor.scans(first?.owner?.job.customerId),
         pallets: group.map(({ view }) => view),
       };
     }),

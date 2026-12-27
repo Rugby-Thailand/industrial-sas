@@ -227,6 +227,7 @@ export async function sayArrived(
       values: {
         number: dispatch.number,
         to: to?.name ?? "",
+        customers: to ? 1 : 0,
         pallets: got.length,
         pieces: roundPieces(got.reduce((all, one) => all + arrivedOf(one), 0)),
         unit: await unitOf(
@@ -235,7 +236,10 @@ export async function sayArrived(
           pallets.map(({ productId }) => productId),
         ),
         ...(short.length
-          ? { missing: sum(short) - sum(coming), back: sum(coming) }
+          ? {
+              missing: roundPieces(sum(short) - sum(coming)),
+              back: sum(coming),
+            }
           : {}),
       },
       ...(reason ? { reason } : {}),

@@ -13,8 +13,8 @@ import { roundPieces } from "./shipping";
 export const OFFERED_DAYS = 3;
 
 /** How the book calls it. */
-export const ARRIVED = "flows.arrived";
-export const ARRIVED_SHORT = "flows.arrivedShort";
+export const ARRIVED = "flows.atCustomer";
+export const ARRIVED_SHORT = "flows.atCustomerShort";
 export const isArrival = (key: string) =>
   key === ARRIVED || key === ARRIVED_SHORT;
 

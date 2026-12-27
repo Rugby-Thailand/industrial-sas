@@ -1,11 +1,12 @@
 "use client";
 
-import { Repeat, Undo2 } from "lucide-react";
+import { Factory, Repeat, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ListRow } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
 import { useCan } from "@/hooks/useCan";
 import type { DeliveryNote } from "@/lib/convex/stockApi";
+import { palletArrivalPath } from "@/lib/storageMapPaths";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import type { DeskPage } from "../desk/pages";
@@ -64,6 +65,7 @@ function Sent({ dispatch }: { readonly dispatch: DeliveryNote }) {
       parent={GOING_OUT}
     >
       {dispatch.undone ? <Notice title={t("undone")} /> : null}
+      <Arrived dispatch={dispatch} />
       <Group
         title={t("pallets")}
         items={dispatch.pallets}
@@ -84,6 +86,13 @@ function Sent({ dispatch }: { readonly dispatch: DeliveryNote }) {
                     pallet.product.productId,
                   ),
                 }),
+              pallet.missing > 0 &&
+                t("missing", {
+                  amount: words.pieces(
+                    pallet.missing,
+                    pallet.product.productId,
+                  ),
+                }),
             )}
             value={words.pieces(pallet.pieces, pallet.product.productId)}
             onOpen={() => open({ at: "pallet", id: pallet.id })}
@@ -99,6 +108,13 @@ function Sent({ dispatch }: { readonly dispatch: DeliveryNote }) {
             said: t("again"),
             onPress: () => go(shipAgain(dispatch.id)),
           },
+          !dispatch.undone &&
+            (dispatch.can || dispatch.said !== null) && {
+              icon: Factory,
+              label: t("arrivalShort"),
+              said: t("arrival"),
+              href: palletArrivalPath(dispatch.shipmentId),
+            },
           mayHandle &&
             canComeBack(dispatch) && {
               icon: Undo2,
@@ -109,5 +125,25 @@ function Sent({ dispatch }: { readonly dispatch: DeliveryNote }) {
         ]}
       />
     </PanelPage>
+  );
+}
+
+/** What the customer got, once somebody said it. */
+function Arrived({ dispatch }: { readonly dispatch: DeliveryNote }) {
+  const t = useTranslations("StockTrade.sent");
+  const words = useWords();
+  const { said, undone } = dispatch;
+  if (!said || undone) return null;
+  const { at, by, pieces, missing } = said;
+  return (
+    <Notice
+      tone={missing ? "danger" : "success"}
+      title={t("arrived", { amount: words.pieces(pieces) })}
+      body={words.line(
+        missing > 0 && t("missing", { amount: words.pieces(missing) }),
+        words.moment(at),
+        by.name,
+      )}
+    />
   );
 }

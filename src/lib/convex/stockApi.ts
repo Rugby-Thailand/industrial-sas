@@ -178,6 +178,18 @@ export type LoadPallet = LoadCustomer["pallets"][number];
 export type Trucks = RefValue<typeof loadRefs.open>;
 export type LeftPage = NonNullable<RefValue<typeof loadRefs.left>>;
 
+/** What arrived at the customers of a truck that left. */
+export const arrivalRefs = {
+  open: typedClientRef(api.stock.arrivals.open),
+  truck: typedClientRef(api.stock.arrivals.truck),
+  confirm: typedClientRef(api.stock.arrivals.confirm),
+  takeBack: typedClientRef(api.stock.arrivals.takeBack),
+};
+export type WaitingTrucks = RefValue<typeof arrivalRefs.open>;
+export type ArrivalPage = NonNullable<RefValue<typeof arrivalRefs.truck>>;
+export type ArrivalSending = ArrivalPage["sendings"][number];
+export type ArrivalPallet = ArrivalSending["pallets"][number];
+
 /** The evening question, the late jobs, and the settings of trucks. */
 export const dayCheckRefs = {
   rows: typedClientRef(api.stock.dayChecks.rows),
@@ -269,6 +281,7 @@ export type CountPage = NonNullable<RefValue<typeof countRefs.get>>;
 export const stockSettingsRefs = {
   get: typedClientRef(api.stock.settings.get),
   save: typedClientRef(api.stock.settings.save),
+  saveCustomer: typedClientRef(api.stock.settings.saveCustomer),
   setup: typedClientRef(api.stock.settings.setup),
 };
 

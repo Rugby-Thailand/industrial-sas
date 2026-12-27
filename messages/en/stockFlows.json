@@ -35,7 +35,9 @@
       "lotHeld": "{pallets, plural, one {# pallet} other {# pallets}} of lot {lot} put on hold",
       "lotReleased": "Hold ended for {pallets, plural, one {# pallet} other {# pallets}} of lot {lot}",
       "truckLeft": "Truck {number} left with {pallets, plural, one {# pallet} other {# pallets}}{customers, plural, =0 {} =1 { for {to}} other { for # customers}}: {pieces, number} {unit}",
-      "truckToldLater": "Truck {number} had left with {pallets, plural, one {# pallet} other {# pallets}}{customers, plural, =0 {} =1 { for {to}} other { for # customers}}: {pieces, number} {unit}. Said later{unscanned, plural, =0 {} one {, # not scanned} other {, # not scanned}}"
+      "truckToldLater": "Truck {number} had left with {pallets, plural, one {# pallet} other {# pallets}}{customers, plural, =0 {} =1 { for {to}} other { for # customers}}: {pieces, number} {unit}. Said later{unscanned, plural, =0 {} one {, # not scanned} other {, # not scanned}}",
+      "atCustomer": "All arrived{customers, plural, =0 {} other { at {to}}}: {pallets, plural, one {# pallet} other {# pallets}}, {pieces, number} {unit}, {number}",
+      "atCustomerShort": "Arrived{customers, plural, =0 {} other { at {to}}}: {pallets, plural, one {# pallet} other {# pallets}}, {pieces, number} {unit}{missing, plural, =0 {} other {, # missing}}{back, plural, =0 {} other {, # came back}}, {number}"
     },
     "errors": {
       "UNKNOWN": "This could not be saved. Try again.",
@@ -153,7 +155,12 @@
       "BAY_NAME_LONG": "The name is longer than {most, number} letters",
       "BAY_NAME_TAKEN": "There is a bay called {name} already",
       "TOO_MANY_BAYS": "There can be {most, number} bays at most",
-      "BAY_NOT_FOUND": "This bay is not there any more"
+      "BAY_NOT_FOUND": "This bay is not there any more",
+      "ARRIVED_ALREADY": "{name} confirmed this at {time}.",
+      "ARRIVAL_NOT_ASKED": "Counting at the customer is switched off.",
+      "MORE_CAME_BACK": "{pieces, number} of {pallet} came back already. At least that many arrived.",
+      "ARRIVAL_SAID": "Somebody confirmed what arrived from this truck. Take that back first.",
+      "ARRIVAL_CHANGED_SINCE": "Something that came back was changed since. Undo that first."
     }
   }
 }

@@ -3,6 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { readWorkCustomers } from "../customers";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { IsoDate } from "../model/hr/calendar";
+import { backOf, missingOf } from "../model/stock/arrivals";
 import { isStaging } from "../model/stock/fit";
 import {
   blockedBy,
@@ -10,6 +11,8 @@ import {
   roundPieces,
   shortOf,
 } from "../model/stock/shipping";
+import { arrivalView } from "./arrivalsReading";
+import { floorReader } from "./customerFloor";
 import { activeMove, openPlaces } from "./places";
 import { labelReader, nextOf, pageOf } from "./productsShared";
 import { rowOf } from "./shared";
@@ -241,6 +244,10 @@ export async function listSent(
           returned: roundPieces(
             row.pallets.reduce((sum, { returned }) => sum + returned, 0),
           ),
+          /** The customer said that so many never came. */
+          missing: roundPieces(
+            row.pallets.reduce((sum, pallet) => sum + missingOf(pallet), 0),
+          ),
         })),
     ),
     cursor: nextOf(page),
@@ -288,15 +295,22 @@ export async function readDispatch(
     sentAt: row.sentAt,
     by: sentBy,
     undone: row.undoneAt !== undefined,
+    /** What the customer got, or whether somebody still says it. */
+    ...(await arrivalView(ctx, floorReader(ctx, warehouseId), row)),
     pallets: await Promise.all(
-      row.pallets.map(async ({ palletId, productId, code, ...rest }) => ({
-        id: palletId,
-        code,
-        product: await label(productId),
-        lot: rest.lot ?? "",
-        pieces: rest.pieces,
-        returned: rest.returned,
-      })),
+      row.pallets.map(async (pallet) => {
+        const { palletId, productId, code, ...rest } = pallet;
+        return {
+          id: palletId,
+          code,
+          product: await label(productId),
+          lot: rest.lot ?? "",
+          pieces: rest.pieces,
+          returned: rest.returned,
+          missing: missingOf(pallet),
+          back: backOf(pallet),
+        };
+      }),
     ),
     pieces: sumOf(row.pallets),
   };

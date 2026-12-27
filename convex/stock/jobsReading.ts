@@ -72,6 +72,8 @@ export function jobReader(ctx: TenantFunctionContext, warehouseId: string) {
     closedAt: job.closedAt ?? null,
     here: job.here,
     left: job.left,
+    /** Left, and the customer says they never came. They are to make again. */
+    missing: job.missing ?? 0,
     palletsHere: job.palletsHere,
     palletsLeft: job.palletsLeft,
   });
@@ -86,13 +88,15 @@ export async function jobPallet(
     "finishedGoodsPallets",
     line.palletId,
   );
-  const state = palletState(pallet);
+  // It came back weeks later, and stands here for nobody. For this job it left.
+  const cameBack = pallet.noJob === true;
+  const state = cameBack ? "gone" : palletState(pallet);
   const place =
     state === "stored" && pallet.placementId
       ? await placeOf(ctx, pallet.placementId)
       : null;
   const others = await Promise.all(
-    holding(pallet.jobs ?? [])
+    (cameBack ? [] : holding(pallet.jobs ?? []))
       .filter(({ jobId }) => jobId !== line.jobId)
       .map(({ jobId }) => ctx.tenantDb.getX<Job>("stockPackJobs", jobId)),
   );
@@ -102,13 +106,19 @@ export async function jobPallet(
     no: line.no,
     pieces: line.pieces,
     left: line.left,
+    missing: line.missing ?? 0,
+    cameBack,
     /** The numbers of the jobs that share it, and all pieces on it. */
     others: others.map(({ number }) => number),
     onPallet: pallet.quantity,
     packedAt: pallet.packedAt ?? pallet.createdAt,
     state,
     /** How a pallet that is gone ended. */
-    ended: state === "gone" ? (pallet.retirementKind ?? "OTHER") : null,
+    ended: cameBack
+      ? ("SHIPPED" as const)
+      : state === "gone"
+        ? (pallet.retirementKind ?? "OTHER")
+        : null,
     place: place && { id: place.id, code: place.code },
   };
 }

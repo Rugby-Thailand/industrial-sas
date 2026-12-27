@@ -292,7 +292,10 @@
         "age": "In stock",
         "value": "Value",
         "added": "Added",
-        "next": "Next"
+        "next": "Next",
+        "arrived": "Arrived",
+        "cameBack": "Came back",
+        "madeFor": "Made for"
       },
       "inBuilding": "{spot} in {building}",
       "jobPallet": "{job}, <whole>pallet {no, number}</whole>",
@@ -355,7 +358,8 @@
           "expired": "It has expired, so it cannot be shipped."
         }
       },
-      "changeNext": "Change"
+      "changeNext": "Change",
+      "missing": "{amount} missing"
     },
     "spots": {
       "title": "Select spots",

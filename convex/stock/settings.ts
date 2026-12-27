@@ -3,6 +3,7 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { dashboardSettingsRow, settingsValues } from "../dashboard";
+import { customerFloor } from "../customers/validators";
 import { created, stamp } from "../finishedGoods";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import { jobScanHistoryRange } from "../lib/jobScanStock";
@@ -14,6 +15,7 @@ import {
 } from "../lib/tenantFunctions";
 import { sheetsOn } from "../lib/sheetsSwitch";
 import { CODE } from "../model/authorization/featureRegistry";
+import { FLOOR_SWITCHES, floorKept } from "../model/customers/floor";
 import {
   DASHBOARD_SETTING_LIMITS,
   dashboardSettingProblem,
@@ -331,6 +333,63 @@ export const save = mutationWithOrg({
                 : Math.max(at.updatedAt, sharedAt),
           },
           event: { buildingId, kind: "SETTINGS", ...said },
+        };
+      },
+    ),
+});
+
+/**
+ * What the floor does for one customer although the steps do not ask it of
+ * everybody. A switch that is not named stays as it is.
+ */
+export const saveCustomer = mutationWithOrg({
+  args: { ...writeArgs, customerId: v.id("customers"), set: customerFloor },
+  returns: v.any(),
+  permissionCode: CODE.stock.changePlaces,
+  target: { table: "customers", id: (args) => args.customerId },
+  warehouseId: ofWarehouse,
+  writer: inventoryWriter,
+  handler: (ctx, args) =>
+    stockCommand(
+      ctx,
+      args,
+      "stock.settings.saveCustomer",
+      "customers",
+      async (ctx) => {
+        const { warehouseId, customerId } = args;
+        const [customer, buildingId] = await Promise.all([
+          ctx.tenantDb.get<Doc<"customers">>("customers", customerId),
+          bookOf(ctx, warehouseId, undefined),
+        ]);
+        if (customer?.status !== "ACTIVE")
+          return refused("JOB_CUSTOMER_NEEDED", undefined, "customerId");
+        if (!buildingId) return refused("BUILDING_NOT_FOUND");
+        const { floor, name } = customer;
+        const next = floorKept(floor, args.set);
+        const changed = FLOOR_SWITCHES.filter(
+          (id) => next?.[id] !== floorKept(floor, {})?.[id],
+        );
+        if (!changed.length) return refused("NOTHING_CHANGED");
+        await ctx.tenantDb.patch("customers", customerId, {
+          floor: next,
+          ...stamp(ctx),
+        });
+        return {
+          documentId: customerId,
+          event: {
+            buildingId,
+            kind: "SETTINGS",
+            key: "counts.customer",
+            values: {
+              customer: name,
+              ...Object.fromEntries(
+                FLOOR_SWITCHES.map((id) => [
+                  id,
+                  !changed.includes(id) ? "same" : next?.[id] ? "on" : "off",
+                ]),
+              ),
+            },
+          },
         };
       },
     ),

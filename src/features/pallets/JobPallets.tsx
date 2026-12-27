@@ -74,7 +74,9 @@ export function JobPallets({
                 <span
                   className={cn(
                     "text-xs",
-                    pallet.state === "missing" ? "text-danger" : "text-muted",
+                    pallet.state === "missing" || pallet.missing
+                      ? "text-danger"
+                      : "text-muted",
                   )}
                 >
                   {whereIs(pallet)}
@@ -119,7 +121,10 @@ export function JobPallets({
 
 function useWhere() {
   const t = useTranslations("PalletsOffice.pallets");
-  return ({ state, ended, place }: JobPallet) => {
+  return ({ state, ended, place, missing, cameBack }: JobPallet) => {
+    // It has its number still, but is of no job any more.
+    if (cameBack) return t("cameBack");
+    if (missing) return t("notArrived", { pieces: missing });
     if (state === "stored") return place?.code ?? null;
     if (state !== "gone") return t(state);
     return t(

@@ -18,7 +18,8 @@
       "jobs": "{count, number} งาน",
       "packedOf": "แพ็กแล้ว {packed} จาก {ordered}",
       "cancelled": "ยกเลิก",
-      "noProduct": "ยังไม่มีสินค้า"
+      "noProduct": "ยังไม่มีสินค้า",
+      "missing": "ไม่ถึงลูกค้า {pieces, number}"
     },
     "pack": {
       "title": "แพ็กของ",
@@ -266,7 +267,11 @@
       "still": "เหลือที่นี่ {count, number}",
       "toMake": "ต้องทำอีก {pieces}",
       "undo": "รถยังไม่ออก",
-      "next": "รถคันต่อไป"
+      "next": "รถคันต่อไป",
+      "atCustomer": "ถึงลูกค้าแล้ว",
+      "arrivals": "ของที่ถึงลูกค้า",
+      "arrived": "ถึงแล้ว {pieces, number} ชิ้น",
+      "missing": "ขาด {pieces, number}"
     },
     "today": {
       "title": "วันนี้",
@@ -319,7 +324,9 @@
       "pieces": "{pieces} ชิ้น",
       "atMachine": "ที่เครื่อง",
       "sheetOnPaper": "นี่คือใบงาน {number} ยังไม่มีเลขพาเลท",
-      "toPallets": "เปลี่ยนเป็นพาเลท"
+      "toPallets": "เปลี่ยนเป็นพาเลท",
+      "arrived": "ถึงลูกค้า {pieces} ชิ้น {when}",
+      "notArrived": "ขาด {pieces}"
     },
     "store": {
       "title": "จัดเก็บ",
@@ -567,6 +574,41 @@
       "unit": "ชิ้น",
       "addProduct": "เพิ่มสินค้าใหม่",
       "findProduct": "ค้นหาสินค้า"
+    },
+    "arrive": {
+      "title": "ที่ลูกค้า",
+      "loading": "กำลังโหลด…",
+      "ask": "ของถึงครบไหม",
+      "trucks": "รถ {count, number} คัน{more, select, true { ขึ้นไป} other {}}",
+      "none": "ไม่มีรถที่รอยืนยัน",
+      "gone": "ไม่พบรถคันนี้แล้ว",
+      "off": "รถคันนี้ไม่ต้องยืนยันของที่ถึง",
+      "truck": "รถ {number}",
+      "left": "ออก {time}",
+      "pallets": "{count, number} พาเลท",
+      "all": "ถึงครบ",
+      "rest": "ที่เหลือครบ",
+      "arrived": "ถึงแล้ว {pieces, number} ชิ้น",
+      "missing": "ขาด {pieces, number}",
+      "back": "ส่งกลับ {count, number} พาเลท",
+      "goBack": "ส่งกลับ {pieces, number}",
+      "complete": "ถึงครบ",
+      "undo": "ย้อนกลับ {customer}",
+      "done": "เสร็จ",
+      "mayNot": "คุณไม่มีสิทธิ์ยืนยัน",
+      "noCustomer": "ไม่มีลูกค้า",
+      "leftWith": "ออกจากโรงงาน {pieces}",
+      "count": "จำนวนที่ถึง",
+      "save": "บันทึก {pieces, number}",
+      "sendBack": "ลูกค้าไม่รับ ส่งกลับ",
+      "sendRestBack": "ส่งกลับมากับรถ {pieces}",
+      "goesBack": "{pallet} ส่งกลับ",
+      "partGoesBack": "{pallet} ส่งกลับ {pieces}",
+      "notTaken": "{customer} ไม่รับ",
+      "why": "ส่งกลับเพราะอะไร",
+      "scanIn": "ใช้เลขเดิม แต่ขึ้นรถไม่ได้จนกว่าจะมีคนปล่อย",
+      "scanInPart": "จะได้เลขใหม่ และขึ้นรถไม่ได้จนกว่าจะมีคนปล่อย",
+      "takeBack": "รับกลับ"
     }
   },
   "PalletsOffice": {
@@ -635,7 +677,9 @@
       "left": "ออกแล้ว",
       "undone": "เลิกทำแล้ว",
       "removed": "ตัดออกแล้ว",
-      "print": "พิมพ์สติกเกอร์ {pallet}"
+      "print": "พิมพ์สติกเกอร์ {pallet}",
+      "notArrived": "ออกแล้ว ไม่ถึง {pieces, number}",
+      "cameBack": "ออกแล้ว ส่งกลับมาทีหลัง"
     },
     "fromPhoto": "เพิ่มงานจากรูป",
     "sheetSays": "ในใบงานเขียนว่า: {text}",
@@ -725,7 +769,8 @@
         "scanSkip": "ใครไม่สแกน อาจขึ้นพาเลทผิดได้",
         "labelSkip": "ใครไม่สแกน อาจเก็บผิดช่องโดยไม่รู้ตัว",
         "countOff": "ตอนเก็บไม่มีการตรวจจำนวน",
-        "countSkip": "ไม่มีใครต้องตรวจจำนวน"
+        "countSkip": "ไม่มีใครต้องตรวจจำนวน",
+        "arriveSkip": "ของขาดจะรู้ก็ต่อเมื่อมีคนบอก"
       },
       "sheets": "สแกนใบ Job กระดาษ",
       "sheetsLink": "ดูใบ Job ที่ยังอยู่"
@@ -795,6 +840,28 @@
     "changeAll": "{jobs, plural, =2 {เปลี่ยนทั้งสองงาน} other {เปลี่ยนทั้ง # งาน}}",
     "changedAll": "เปลี่ยนลูกค้าของ {numbers} แล้ว",
     "sharesNow": "ตอนนี้ใช้พาเลทร่วมกับ {others} ให้เปลี่ยนลูกค้าที่หน้าแก้ไขงาน",
-    "openSheets": "เปิดใบงาน"
+    "openSheets": "เปิดใบงาน",
+    "customers": {
+      "title": "ลูกค้า",
+      "meta": "สีตามป้ายบนผนัง",
+      "loading": "กำลังโหลดลูกค้า",
+      "companies": "บริษัท",
+      "others": "อื่น ๆ",
+      "none": "ยังไม่มีลูกค้า",
+      "more": "ลูกค้ามีมากกว่าที่แสดงที่นี่",
+      "find": "ค้นหาลูกค้า",
+      "clear": "ล้างคำค้นหา",
+      "noMatch": "ไม่พบลูกค้าที่ตรงกัน",
+      "own": "มีขั้นตอนของตัวเอง",
+      "colour": "เปลี่ยนสี:",
+      "noColour": "ไม่มีสี",
+      "scan": "สแกนทุกพาเลท",
+      "arrive": "นับที่ลูกค้า",
+      "sheet": "พิมพ์ใบเก่าด้วย",
+      "locked": "บังคับทุกรายอยู่แล้ว",
+      "readOnly": "ต้องมีสิทธิ์แก้พื้นที่จึงจะเปลี่ยนได้",
+      "same": "เหมือนกันทุกราย",
+      "exceptions": "ต่างจากรายอื่น {count, number} ราย"
+    }
   }
 }

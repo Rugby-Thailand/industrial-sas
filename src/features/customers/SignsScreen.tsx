@@ -2,7 +2,7 @@
 
 import { Ban, Pencil, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { api } from "../../../convex/_generated/api";
 import { Sign } from "@/components/signs/Sign";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
@@ -19,6 +19,7 @@ import { CustomerGate } from "./customerAccess";
 import { useHeldRecordEditor } from "./CustomerRecordSheet";
 import { CompanySheet } from "./SignCompanySheet";
 import { SignSheet } from "./SignSheet";
+import { SIGN_TILE, SignFace } from "./SignTile";
 import type { SignBoard, SignCompany } from "./signRecords";
 
 /** The customers of each company in the colours of the factory's wall. */
@@ -140,9 +141,7 @@ function Companies({ board }: { readonly board: SignBoard }) {
   );
 }
 
-const TILE =
-  "flex min-h-touch w-full min-w-0 flex-col items-center gap-1 rounded-md px-1 py-2 text-center text-xs leading-4";
-const PRESSABLE = `${TILE} cursor-pointer focus-ring hover:bg-raised`;
+const PRESSABLE = `${SIGN_TILE} cursor-pointer focus-ring hover:bg-raised`;
 
 function Tiles({
   board,
@@ -173,34 +172,7 @@ function Tiles({
                   name: customer.name,
                   colour: t(`colours.${customer.colour}` as never),
                 });
-          const content = (
-            <>
-              {customer.colour === undefined ? (
-                <span
-                  aria-hidden="true"
-                  className="size-10 rounded-full border-2 border-dashed border-border-strong"
-                />
-              ) : (
-                <Sign
-                  kind="customer"
-                  colour={customer.colour}
-                  company={company}
-                  size={40}
-                  decorative
-                />
-              )}
-              {/* A part between spaces stays whole unless it is wider than the tile:
-                  the browser's Thai dictionary cuts words it does not know. */}
-              <span className="line-clamp-2 w-full wrap-break-word">
-                {customer.name.split(" ").map((part, index) => (
-                  <Fragment key={index}>
-                    {index ? " " : null}
-                    <span className="inline-block max-w-full">{part}</span>
-                  </Fragment>
-                ))}
-              </span>
-            </>
-          );
+          const content = <SignFace customer={customer} company={company} />;
           return (
             <li key={customer.customerId} className="min-w-0">
               {canChange ? (
@@ -213,7 +185,7 @@ function Tiles({
                   {content}
                 </button>
               ) : (
-                <div className={TILE} role="group" aria-label={label}>
+                <div className={SIGN_TILE} role="group" aria-label={label}>
                   {content}
                 </div>
               )}
@@ -221,7 +193,7 @@ function Tiles({
           );
         })}
         <li className="min-w-0">
-          <div className={TILE}>
+          <div className={SIGN_TILE}>
             <span
               aria-hidden="true"
               className="grid size-10 place-items-center rounded-full bg-sign-16 text-sign-16-contrast"
