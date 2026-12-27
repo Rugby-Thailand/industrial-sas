@@ -2,6 +2,7 @@
 import { expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
+import { MAX_JOBS } from "../../convex/model/stock/palletParts";
 import * as counts from "../../convex/stock/counts";
 import * as deliveries from "../../convex/stock/deliveries";
 import * as handling from "../../convex/stock/handling";
@@ -58,27 +59,46 @@ const done = async (world: StockWorld, fn: unknown, args: object = {}) => {
 type PalletId = Id<"finishedGoodsPallets">;
 const MOST = MAX_PALLETS;
 
-/** Each of these is packed for a job of its own, which follows it. */
-async function packForJobs(world: StockWorld, palletIds: readonly PalletId[]) {
+/** Each of these is packed for jobs of its own, which follow it. */
+async function packForJobs(
+  world: StockWorld,
+  palletIds: readonly PalletId[],
+  sharing = 1,
+) {
   for (const [i, palletId] of palletIds.entries()) {
-    const pieces = (await world.get(palletId))!.quantity;
-    const jobId = await insertPackJob(world, `FO-${i}`, {
-      productId: world.products.film,
-      ordered: pieces,
-      perPallet: pieces,
-      firstPackedAt: 1,
-      lastNo: 1,
-      here: pieces,
-      palletsHere: 1,
-    });
-    await world.t.run(async (ctx) => {
-      await ctx.db.patch(palletId, { packedAt: 1 });
-      await ctx.db.insert("stockPalletLines", {
-        orgId: world.orgA,
-        warehouseId: world.warehouseId,
-        ...{ palletId, jobId, no: 1, pieces, left: 0, here: true },
+    const quantity = (await world.get(palletId))!.quantity;
+    const pieces = quantity / sharing;
+    const jobs: { jobId: Id<"stockPackJobs">; pieces: number }[] = [];
+    for (let j = 0; j < sharing; j++) {
+      const [first] = jobs;
+      const jobId = await insertPackJob(world, `FO-${i}${j ? `-${j}` : ""}`, {
+        productId: world.products.film,
+        // Only jobs of one customer share a pallet.
+        ...(first
+          ? { customerId: (await world.get(first.jobId))!.customerId }
+          : {}),
+        ordered: pieces,
+        perPallet: quantity,
+        firstPackedAt: 1,
+        lastNo: 1,
+        here: pieces,
+        palletsHere: 1,
       });
-    });
+      jobs.push({ jobId, pieces });
+      await world.t.run((ctx) =>
+        ctx.db.insert("stockPalletLines", {
+          orgId: world.orgA,
+          warehouseId: world.warehouseId,
+          ...{ palletId, jobId, no: 1, pieces, left: 0, here: true },
+        }),
+      );
+    }
+    await world.t.run((ctx) =>
+      ctx.db.patch(palletId, {
+        packedAt: 1,
+        ...(sharing > 1 ? { ofJob: true, jobs } : {}),
+      }),
+    );
   }
 }
 const jobsNow = async (world: StockWorld) =>
@@ -247,67 +267,84 @@ const holdOwnLots = (
       });
   });
 
-it("fills one truck with as many, each for another customer, and it comes back", async () => {
-  const world = await createStockWorld();
-  const { buildingId, warehouseId } = world;
-  // Each stands on another one, at a spot of its own.
-  const stand = standOn(world, await spotsLikeA01(world, MOST));
-  const packed: PalletId[] = [];
-  for (let i = 0; i < MOST; i++)
-    packed.push(await stand(i, 1, await stand(i, 0)));
-  await packForJobs(world, packed);
-  // What waits in the building for the same customers is on the screen too.
-  for (let i = 0; i < 20; i++) await world.pallet({ days: i });
-  const read = async (fn: unknown, args: object) =>
-    expectAllowed(
-      await call(world, fn, { warehouseId, today: isoDay(), ...args }),
+it.each([
+  ["a job", 1],
+  ["as many jobs as share one", MAX_JOBS],
+])(
+  "fills one truck with as many, each for another customer and %s, and it comes back",
+  async (_, sharing) => {
+    const world = await createStockWorld();
+    const { buildingId, warehouseId } = world;
+    // Each stands on another one, at a spot of its own.
+    const stand = standOn(world, await spotsLikeA01(world, MOST));
+    const packed: PalletId[] = [];
+    for (let i = 0; i < MOST; i++)
+      packed.push(await stand(i, 1, await stand(i, 0)));
+    await packForJobs(world, packed, sharing);
+    // What waits in the building for the same customers is on the screen too.
+    for (let i = 0; i < 20; i++) await world.pallet({ days: i });
+    const read = async (fn: unknown, args: object) =>
+      expectAllowed(
+        await call(world, fn, { warehouseId, today: isoDay(), ...args }),
+      );
+    const { documentId: shipmentId } = await done(world, loads.put, {
+      ...{
+        buildingId,
+        palletIds: packed,
+        anyway: ["SAME_COLOUR", "OTHER_DAY"],
+      },
+    });
+    const truck = { shipmentId };
+    // Every sticker is read once more, and the last tap comes twice.
+    await done(world, loads.put, {
+      ...{ ...truck, buildingId, palletIds: packed, scanned: true },
+    });
+    expect(await read(loads.screen, { ...truck, buildingId })).toMatchObject({
+      load: { status: "LOADING" },
+    });
+    await done(world, loads.leave, truck);
+    expect(await world.rows("stockDispatches")).toHaveLength(MOST);
+    expect(await jobsNow(world)).toEqual(
+      Array.from({ length: MOST * sharing }, () => ({
+        here: false,
+        left: true,
+      })),
     );
-  const { documentId: shipmentId } = await done(world, loads.put, {
-    ...{ buildingId, palletIds: packed, anyway: ["SAME_COLOUR", "OTHER_DAY"] },
-  });
-  const truck = { shipmentId };
-  // Every sticker is read once more, and the last tap comes twice.
-  await done(world, loads.put, {
-    ...{ ...truck, buildingId, palletIds: packed, scanned: true },
-  });
-  expect(await read(loads.screen, { ...truck, buildingId })).toMatchObject({
-    load: { status: "LOADING" },
-  });
-  await done(world, loads.leave, truck);
-  expect(await world.rows("stockDispatches")).toHaveLength(MOST);
-  expect(await jobsNow(world)).toEqual(
-    Array.from({ length: MOST }, () => ({ here: false, left: true })),
-  );
-  for (const [fn, args] of [
-    [loads.left, truck],
-    [loads.open, {}],
-    [shipments.sent, { buildingId }],
-  ] as const)
-    await read(fn, args);
+    for (const [fn, args] of [
+      [loads.left, truck],
+      [loads.open, {}],
+      [shipments.sent, { buildingId }],
+    ] as const)
+      await read(fn, args);
 
-  await done(world, loads.takeBack, truck);
-  expect(await jobsNow(world)).toEqual(
-    Array.from({ length: MOST }, () => ({ here: true, left: false })),
-  );
-  const onHold = { buildingId, palletIds: packed, reason: "DAMAGED" };
-  await done(world, handling.hold, { ...onHold, on: true });
-  expect(await read(loads.screen, { ...truck, buildingId })).toMatchObject({
-    stopped: { length: MOST },
-  });
-  await done(world, handling.hold, { ...onHold, on: false });
-  await ownLots(world, packed);
-  const { historyId } = await done(world, loads.leave, truck);
-  // Each lot is put on hold meanwhile, so all of them come back on hold.
-  await holdOwnLots(world, historyId as Id<"stockHistory">, packed);
-  await done(world, history.undo, { historyId });
-  expect(await read(loads.screen, { ...truck, buildingId })).toMatchObject({
-    stopped: { length: MOST },
-  });
-  await done(world, loads.takeOff, { ...truck, palletIds: packed });
-  expect(await world.get(shipmentId as Id<"stockShipments">)).toMatchObject({
-    status: "CANCELLED",
-  });
-}, 60_000);
+    await done(world, loads.takeBack, truck);
+    expect(await jobsNow(world)).toEqual(
+      Array.from({ length: MOST * sharing }, () => ({
+        here: true,
+        left: false,
+      })),
+    );
+    const onHold = { buildingId, palletIds: packed, reason: "DAMAGED" };
+    await done(world, handling.hold, { ...onHold, on: true });
+    expect(await read(loads.screen, { ...truck, buildingId })).toMatchObject({
+      stopped: { length: MOST },
+    });
+    await done(world, handling.hold, { ...onHold, on: false });
+    await ownLots(world, packed);
+    const { historyId } = await done(world, loads.leave, truck);
+    // Each lot is put on hold meanwhile, so all of them come back on hold.
+    await holdOwnLots(world, historyId as Id<"stockHistory">, packed);
+    await done(world, history.undo, { historyId });
+    expect(await read(loads.screen, { ...truck, buildingId })).toMatchObject({
+      stopped: { length: MOST },
+    });
+    await done(world, loads.takeOff, { ...truck, palletIds: packed });
+    expect(await world.get(shipmentId as Id<"stockShipments">)).toMatchObject({
+      status: "CANCELLED",
+    });
+  },
+  60_000,
+);
 
 it("sends as many pallets of as many jobs to a customer, and takes the truck back", async () => {
   const world = await createStockWorld();
