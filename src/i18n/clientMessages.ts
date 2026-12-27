@@ -48,6 +48,16 @@ export const ROUTE_NAMESPACES = {
     "Panel",
     "Table",
   ],
+  "(desktop)/master-data/customers/signs": [
+    "App",
+    "AuthorizationRefusal",
+    "Workspace",
+    "Customers",
+    // Its sheets and their refusals are the customer record ones.
+    "CustomerProfile",
+    "Signs",
+    "Panel",
+  ],
   "(desktop)/master-data/customers/line": [
     "App",
     "AuthorizationRefusal",

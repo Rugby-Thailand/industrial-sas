@@ -80,6 +80,10 @@ export const customerFields = {
   archivedByUserId: v.optional(v.id("users")),
   // Set only through setCustomerTags; the edit form leaves it alone.
   tagIds: v.optional(v.array(v.id("customerTags"))),
+  // The signs of the factory's wall, set only through `signs.ts`.
+  companyId: v.optional(v.id("customerCompanies")),
+  /** 1–15: the colour of the round sticker, `sign-N`. */
+  signColour: v.optional(v.number()),
 };
 
 export const customerTagFields = {
@@ -232,4 +236,14 @@ export const customerDetailFields = {
   _id: v.id("customers"),
   _creationTime: v.number(),
   customerId: v.id("customers"),
+};
+
+export const customerCompanyFields = {
+  /** Written on every sign of the company, such as TG. */
+  code: v.string(),
+  name: v.string(),
+  /** 1–15: the colour of the company's heart, `sign-N`. */
+  colour: v.number(),
+  order: v.number(),
+  ...versionedFields,
 };

@@ -19,6 +19,7 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "../_generated/server";
+import { signDemoFunctions } from "../customers";
 import * as workflow from "../finishedGoods/workflow";
 import { tenantHandler } from "../lib/tenantRegistry";
 import { addDays, isIsoDate } from "../model/hr/calendar";
@@ -36,6 +37,7 @@ import type {
 import { roomIn } from "../model/stock/fit";
 import { importParts } from "../model/stock/importRows";
 import { MAX_PALLETS, stockFunctions } from "../stock";
+import { SIGN_COMPANIES } from "./signsDemoData";
 
 export const STOCK_DEMO_CONFIRMATION = "LOCAL_STOCK_FIXTURES_V1";
 const DAY_MS = 86_400_000;
@@ -134,7 +136,7 @@ interface Answer {
 }
 
 /** The parts of the app the seed uses, by the name of their file. */
-const PARTS = { ...stockFunctions, workflow };
+const PARTS = { ...stockFunctions, workflow, signs: signDemoFunctions };
 type FunctionName = {
   [
     Part in keyof typeof PARTS
@@ -226,6 +228,34 @@ function caller(ctx: ActionCtx, site: Site) {
 }
 type Call = ReturnType<typeof caller>;
 
+/** Invented companies and customers with the colours of the factory's wall. */
+async function seedSigns({ read, write }: Call) {
+  const board = await read<{ companies: unknown[] }>("signs.companies", {});
+  if (board.companies.length) return;
+  const done = async (name: FunctionName, args: object) => {
+    const answer = await write<{
+      ok: boolean;
+      documentId?: string;
+      customerId?: string;
+    }>(name, args);
+    if (!answer.ok)
+      throw new Error(`Stock seed: ${name}: ${JSON.stringify(answer)}`);
+    return answer;
+  };
+  for (const { customers, ...company } of SIGN_COMPANIES) {
+    const { documentId } = await done("signs.saveCompany", company);
+    for (const [index, name] of customers.entries()) {
+      const { customerId } = await done("signs.createCustomer", { name });
+      await done("signs.setCustomerSign", {
+        customerId,
+        expectedVersion: 1,
+        companyId: documentId,
+        colour: index + 1,
+      });
+    }
+  }
+}
+
 /** Every spot of a building with what stands on it, as the map has it. */
 async function spotsOf(call: Call, buildingId: Building): Promise<Spot[]> {
   const layout = await call.read<{ places: BoardPlace[] }>("board.layout", {
@@ -284,6 +314,7 @@ export const seed = internalAction({
     assertLocal(confirmation);
     const call = caller(ctx, site);
     const { read, write } = call;
+    await seedSigns(call);
     const today = new Date(Date.now() + 7 * 3_600_000)
       .toISOString()
       .slice(0, 10);

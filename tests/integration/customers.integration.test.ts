@@ -36,6 +36,7 @@ const modules = {
     import("../../convex/customers/catalogue"),
   "../convex/customers/provision.ts": () =>
     import("../../convex/customers/provision"),
+  "../convex/customers/signs.ts": () => import("../../convex/customers/signs"),
   "../convex/customers/writes.ts": () =>
     import("../../convex/customers/writes"),
   "../convex/workspace/current.ts": () =>
@@ -2119,5 +2120,243 @@ describe("customer authorization upgrade", () => {
         "masterData.customer.manage",
       ]),
     );
+  });
+});
+
+describe("customer signs", () => {
+  const signs = api.customers.signs;
+
+  async function wall() {
+    const world = await setup();
+    let sent = 0;
+    const company = async (code: string, colour = 11) => {
+      const result = allowed(
+        await world.actorA.mutation(signs.saveCompany, {
+          requestId: `company-${sent++}`,
+          code,
+          name: `${code} company`,
+          colour,
+        }),
+      );
+      if (!result.ok) throw new Error(result.code);
+      return result.documentId as Id<"customerCompanies">;
+    };
+    const customer = async (name: string) =>
+      (await world.create({ requestId: `customer-${sent++}`, name }))
+        .customerId as Id<"customers">;
+    const row = async (customerId: Id<"customers">) =>
+      (await world.t.run((ctx) => ctx.db.get(customerId)))!;
+    const put = async (
+      customerId: Id<"customers">,
+      companyId: Id<"customerCompanies"> | undefined,
+      colour?: number,
+      swapWith?: Id<"customers">,
+    ) =>
+      allowed(
+        await world.actorA.mutation(signs.setCustomerSign, {
+          requestId: `sign-${sent++}`,
+          customerId,
+          expectedVersion: (await row(customerId)).version,
+          ...(companyId === undefined ? {} : { companyId }),
+          ...(colour === undefined ? {} : { colour }),
+          ...(swapWith === undefined
+            ? {}
+            : {
+                swapWith: {
+                  customerId: swapWith,
+                  expectedVersion: (await row(swapWith)).version,
+                },
+              }),
+        }),
+      );
+    const board = async () =>
+      allowed(await world.actorA.query(signs.companies, {}));
+    return { ...world, company, customer, row, put, board };
+  }
+
+  it("refuses a taken colour in one company and allows it in another", async () => {
+    const { company, customer, row, put, board } = await wall();
+    const tg = await company("tg");
+    const mkc = await company("MKC", 5);
+    const first = await customer("First");
+    const second = await customer("Second");
+
+    expect(await put(first, tg, 8)).toMatchObject({ ok: true });
+    expect(await put(second, tg, 8)).toEqual({
+      ok: false,
+      code: "SIGN_TAKEN",
+      name: "First",
+    });
+    expect((await row(second)).signColour).toBeUndefined();
+    expect(await put(second, mkc, 8)).toMatchObject({ ok: true });
+
+    const { companies, others } = await board();
+    expect(
+      companies.map(({ code, customers }) => [
+        code,
+        customers.map(({ name, colour }) => [name, colour]),
+      ]),
+    ).toEqual([
+      ["TG", [["First", 8]]],
+      ["MKC", [["Second", 8]]],
+    ]);
+    expect(others).toEqual([]);
+  });
+
+  it("keeps red for cancelled blocks", async () => {
+    const { company, customer, put } = await wall();
+    const tg = await company("TG");
+    const first = await customer("First");
+    for (const colour of [0, 16, 1.5])
+      expect(await put(first, tg, colour)).toMatchObject({
+        code: "SIGN_INVALID",
+      });
+  });
+
+  it("swaps two colours in one command, or changes nothing", async () => {
+    const { company, customer, row, put, actorA } = await wall();
+    const tg = await company("TG");
+    const first = await customer("First");
+    const second = await customer("Second");
+    await put(first, tg, 1);
+    await put(second, tg, 2);
+    const stale = {
+      requestId: "stale-swap",
+      customerId: first,
+      expectedVersion: (await row(first)).version,
+      companyId: tg,
+      colour: 2,
+      swapWith: { customerId: second, expectedVersion: 1 },
+    };
+    expect(
+      allowed(await actorA.mutation(signs.setCustomerSign, stale)),
+    ).toEqual({ ok: false, code: "VERSION_CONFLICT" });
+    expect((await row(first)).signColour).toBe(1);
+    expect((await row(second)).signColour).toBe(2);
+
+    const swap = {
+      ...stale,
+      requestId: "swap",
+      swapWith: {
+        customerId: second,
+        expectedVersion: (await row(second)).version,
+      },
+    };
+    expect(
+      allowed(await actorA.mutation(signs.setCustomerSign, swap)),
+    ).toMatchObject({ ok: true, replayed: false });
+    // The same request twice swaps once.
+    expect(
+      allowed(await actorA.mutation(signs.setCustomerSign, swap)),
+    ).toMatchObject({ ok: true, replayed: true });
+    expect((await row(first)).signColour).toBe(2);
+    expect((await row(second)).signColour).toBe(1);
+  });
+
+  it("takes a colour over for a customer new to the company", async () => {
+    const { company, customer, row, put } = await wall();
+    const tg = await company("TG");
+    const holder = await customer("Holder");
+    const late = await customer("Late");
+    await put(holder, tg, 3);
+    expect(await put(late, tg, 3, holder)).toMatchObject({ ok: true });
+    expect((await row(late)).signColour).toBe(3);
+    expect(await row(holder)).toMatchObject({ companyId: tg });
+    expect((await row(holder)).signColour).toBeUndefined();
+  });
+
+  it("frees the colour of an archived customer, and of one taken out", async () => {
+    const { company, customer, row, put, actorA, board } = await wall();
+    const tg = await company("TG");
+    const first = await customer("First");
+    const second = await customer("Second");
+    await put(first, tg, 4);
+    allowed(
+      await actorA.mutation(writes.archiveCustomer, {
+        requestId: "archive",
+        customerId: first,
+        expectedVersion: (await row(first)).version,
+      }),
+    );
+    expect((await board()).companies[0]!.customers).toEqual([]);
+    expect(await put(first, tg, 5)).toMatchObject({
+      code: "CUSTOMER_ARCHIVED",
+    });
+    expect(await put(second, tg, 4)).toMatchObject({ ok: true });
+    expect(await put(second, undefined)).toMatchObject({ ok: true });
+    expect((await row(second)).companyId).toBeUndefined();
+    expect((await board()).others.map(({ name }) => name)).toEqual(["Second"]);
+  });
+
+  it("lists a customer waiting for a colour behind many archived ones", async () => {
+    const { company, customer, put, board, row, t } = await wall();
+    const tg = await company("TG");
+    const holder = await customer("Holder");
+    const waiting = await customer("Waiting");
+    await put(holder, tg, 3);
+    const { _id, _creationTime, ...fields } = await row(waiting);
+    await t.run(async (ctx) => {
+      for (let index = 0; index < 120; index++)
+        await ctx.db.insert("customers", {
+          ...fields,
+          code: `GONE-${index}`,
+          companyId: tg,
+          status: "ARCHIVED",
+        });
+      await ctx.db.delete(_id);
+      await ctx.db.insert("customers", { ...fields, companyId: tg });
+    });
+    const { companies, moreCustomers } = await board();
+    expect(companies[0]!.customers.map(({ name }) => name)).toEqual([
+      "Holder",
+      "Waiting",
+    ]);
+    expect(moreCustomers).toBe(false);
+  });
+
+  it("refuses the second of two people, and another organisation", async () => {
+    const { company, customer, put, row, actorA, actorB } = await wall();
+    const tg = await company("TG");
+    const first = await customer("First");
+    const seen = (await row(first)).version;
+    await put(first, tg, 1);
+    expect(
+      allowed(
+        await actorA.mutation(signs.setCustomerSign, {
+          requestId: "second-person",
+          customerId: first,
+          expectedVersion: seen,
+          companyId: tg,
+          colour: 2,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "VERSION_CONFLICT" });
+    const other = await actorB.query(signs.companies, {});
+    if (other.ok) expect(other.value.companies).toEqual([]);
+  });
+
+  it("keeps company codes apart and refuses a stale edit", async () => {
+    const { company, actorA } = await wall();
+    const tg = await company("TG");
+    const save = async (requestId: string, extra: object) =>
+      allowed(
+        await actorA.mutation(signs.saveCompany, {
+          requestId,
+          code: "TG",
+          name: "Again",
+          colour: 3,
+          ...extra,
+        }),
+      );
+    expect(await save("duplicate", {})).toMatchObject({
+      code: "DUPLICATE_KEY",
+      field: "code",
+    });
+    expect(
+      await save("edit", { companyId: tg, expectedVersion: 1 }),
+    ).toMatchObject({ ok: true });
+    expect(
+      await save("stale", { companyId: tg, expectedVersion: 1 }),
+    ).toMatchObject({ code: "VERSION_CONFLICT" });
   });
 });

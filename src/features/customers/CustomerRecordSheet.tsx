@@ -189,6 +189,8 @@ export function RecordForm({
   savable = dirty,
   locked = false,
   secondary,
+  onCancel,
+  finish,
   children,
 }: {
   readonly dirty: boolean;
@@ -207,6 +209,10 @@ export function RecordForm({
   readonly locked?: boolean;
   /** Remove, at the start of the footer; not offered over unsaved edits. */
   readonly secondary?: ReactNode;
+  /** For a form that is a step inside its sheet: Cancel goes back instead. */
+  readonly onCancel?: () => void;
+  /** Leaves that step, then runs `close`, once saved. */
+  readonly finish?: (close: () => void) => void;
   readonly children: ReactNode;
 }) {
   const t = useTranslations("CustomerProfile");
@@ -217,9 +223,12 @@ export function RecordForm({
     return () => setPending(false);
   }, [busy, setPending]);
   const guard = useNavigationDraft({ dirty, pending: busy, discard });
-  const done = useFinishSaved(guard, busy || pending, () =>
-    completion.current?.complete(() => control.onOpenChange(false)),
-  );
+  const done = useFinishSaved(guard, busy || pending, () => {
+    const close = () =>
+      completion.current?.complete(() => control.onOpenChange(false));
+    if (finish) finish(close);
+    else close();
+  });
   const conflict = failure?.code === "VERSION_CONFLICT" && latest;
   // Nothing typed yet, but what is shown is no longer what is saved.
   const outdated = !failure && !busy && !dirty && latest?.hasNewer;
@@ -277,11 +286,22 @@ export function RecordForm({
           {secondary && !dirty ? (
             <div className="mr-auto">{secondary}</div>
           ) : null}
-          <SheetClose asChild>
-            <Button type="button" variant="outline" disabled={busy}>
+          {onCancel ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={onCancel}
+            >
               {t("cancel")}
             </Button>
-          </SheetClose>
+          ) : (
+            <SheetClose asChild>
+              <Button type="button" variant="outline" disabled={busy}>
+                {t("cancel")}
+              </Button>
+            </SheetClose>
+          )}
           <Button
             type="submit"
             pending={busy}

@@ -282,6 +282,18 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     customerIds: [],
   })),
   example("customers/tags:listCustomerTags", "query", () => ({})),
+  example("customers/signs:companies", "query", () => ({})),
+  example("customers/signs:saveCompany", "mutation", () => ({
+    requestId: "public-company-save",
+    code: "PUB",
+    name: "Public contract company",
+    colour: 11,
+  })),
+  example("customers/signs:setCustomerSign", "mutation", () => ({
+    requestId: "public-customer-sign",
+    customerId: "missing-customer",
+    expectedVersion: 1,
+  })),
   example("customers/linking:reviewSummary", "query", () => ({})),
   example("customers/workspace:getCustomerWorkspace", "query", () => ({
     customerId: "missing-customer",
