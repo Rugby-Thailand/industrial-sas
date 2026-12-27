@@ -741,6 +741,7 @@
   "stock/jobs:get": "public",
   "stock/jobs:list": "public",
   "stock/jobs:sheetMatch": "public",
+  "stock/jobs:takeBack": "public",
   "stock/jobsFromSheets:convert": "public",
   "stock/jobsFromSheets:sheets": "public",
   "stock/loads:leave": "public",
