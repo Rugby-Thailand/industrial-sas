@@ -134,9 +134,11 @@
         "dayPassed": "This day has passed",
         "usual": "Usual for this product, not from the sheet",
         "sheetSays": "The sheet says: {text}",
-        "leftForOffice": "The sheet says: {text}. Not in the list? Add the job, and the office chooses it."
+        "leftForOffice": "The sheet says: {text}. Not in the list? Add the job, and the office chooses it.",
+        "officeChooses": "Not found in the app. Add the job, and the office chooses the product."
       },
-      "fromFile": "Choose a photo"
+      "fromFile": "Choose a photo",
+      "findProduct": "Find in list"
     }
   },
   "PalletsOffice": {

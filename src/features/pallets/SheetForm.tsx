@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
@@ -61,6 +62,8 @@ export function SheetForm({
   const [first] = useState(read.draft);
   const [draft, setDraft] = useState(first);
   const [missing, setMissing] = useState<keyof JobDraft>();
+  // The list of products is long, so it opens only when it is asked for.
+  const [searching, setSearching] = useState(read.productText === "");
   const add = useStockCommand(packJobRefs.addFromPhoto);
   const { failure, busy } = add;
   const then = useRef<() => void>(() => undefined);
@@ -180,30 +183,56 @@ export function SheetForm({
         mark={
           draft.productId !== null || !read.productText
             ? markOf("productId")
-            : t("mark.leftForOffice", { text: read.productText })
+            : searching
+              ? t("mark.leftForOffice", { text: read.productText })
+              : t("mark.officeChooses")
         }
       >
-        <ProductPicker
-          label={t("product")}
-          products={products}
-          loading={false}
-          value={draft.productId}
-          only={({ inactive }) => !inactive}
-          error={errorOf("productId")}
-          disabled={busy}
-          onValueChange={(productId) => {
-            const usual =
-              productId === null
-                ? undefined
-                : products.get(productId)?.perPallet;
-            set({
-              productId,
-              ...(draft.perPallet === null && usual !== undefined
-                ? { perPallet: usual }
-                : {}),
-            });
-          }}
-        />
+        {draft.productId === null && !searching ? (
+          <div>
+            <p className="text-xs leading-[1.125rem] font-medium">
+              {t("product")}
+            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 text-sm leading-6 wrap-anywhere">
+                {read.productText}
+              </p>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSearching(true)}
+              >
+                <Search aria-hidden="true" />
+                {t("findProduct")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <ProductPicker
+            label={t("product")}
+            products={products}
+            loading={false}
+            value={draft.productId}
+            only={({ inactive }) => !inactive}
+            error={errorOf("productId")}
+            disabled={busy}
+            onValueChange={(productId) => {
+              // "Change" asks for the list again.
+              setSearching(true);
+              const usual =
+                productId === null
+                  ? undefined
+                  : products.get(productId)?.perPallet;
+              set({
+                productId,
+                ...(draft.perPallet === null && usual !== undefined
+                  ? { perPallet: usual }
+                  : {}),
+              });
+            }}
+          />
+        )}
       </Marked>
       <Marked
         mark={markOf(

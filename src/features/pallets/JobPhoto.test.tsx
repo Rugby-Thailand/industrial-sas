@@ -269,8 +269,13 @@ it("leaves an unknown product to the office, and shows no Full", async () => {
   sheet = { ...SHEET, part_name: "DIVIDER PARTITION 6x4" };
   show();
   await photograph();
+  expect(await screen.findByText("DIVIDER PARTITION 6x4")).toBeVisible();
+  expect(screen.getByText(/the office chooses the product/)).toBeVisible();
+  // The list opens only when it is asked for.
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  await press("Find in list");
   expect(
-    await screen.findByText(/The sheet says: DIVIDER PARTITION 6x4\./),
+    screen.getByText(/The sheet says: DIVIDER PARTITION 6x4\./),
   ).toBeVisible();
   await press("Add job");
   expect(
