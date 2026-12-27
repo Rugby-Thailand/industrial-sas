@@ -64,8 +64,8 @@ export const dailyHistoryTables = {
       shippedOn: v.optional(v.string()),
       daysInStock: v.optional(v.number()),
       /**
-       * The delivery dates its trucks were judged by (`JudgedTrucks`), the
-       * oldest first: one entry for all trucks in a row with the same date.
+       * Its trucks and the delivery date each is judged by (`JudgedTruck`),
+       * the last one at the end.
        */
       judged: v.optional(
         v.array(v.object({ dueOn: v.string(), leftAt: v.number() })),

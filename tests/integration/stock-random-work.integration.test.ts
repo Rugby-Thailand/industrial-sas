@@ -6,7 +6,12 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { Doc, TableNames } from "../../convex/_generated/dataModel";
-import { TENANT_DB_ERROR_CODES } from "../../convex/lib/tenantDb";
+import { refreshLatestPalletJobs } from "../../convex/lib/latestPalletJob";
+import {
+  createTenantDocumentAccess,
+  TENANT_DB_ERROR_CODES,
+} from "../../convex/lib/tenantDb";
+import { createMutationTenantStorage } from "../../convex/lib/tenantStorage";
 import { packedOf, toMakeOf } from "../../convex/model/stock/packJobs";
 import { MAX_JOBS } from "../../convex/model/stock/palletParts";
 import { roundPieces } from "../../convex/model/stock/shipping";
@@ -21,6 +26,7 @@ import * as packing from "../../convex/stock/packing";
 import * as returns from "../../convex/stock/returns";
 import * as shipments from "../../convex/stock/shipments";
 import * as transfers from "../../convex/stock/transfers";
+import { chance } from "../fixtures/chance";
 import { jobDays } from "../fixtures/job-days";
 import { insertPackJob, usualPallet } from "../fixtures/pack-jobs";
 import {
@@ -52,6 +58,8 @@ const TABLES = [
   "stockPackJobs",
   "stockPalletLines",
   "finishedGoodsDailyStats",
+  "finishedGoodsCountedJobs",
+  "customerWarehouseActivity",
 ] as const satisfies readonly TableNames[];
 type State = { readonly [Table in (typeof TABLES)[number]]: Doc<Table>[] };
 const stateOf = async (world: StockWorld) =>
@@ -228,6 +236,37 @@ function jobMistakes(state: State): string[] {
     );
   }
   return wrong;
+}
+
+/** The list of customers shows the newest open job of each. */
+function latestMistakes({
+  stockPackJobs,
+  customerWarehouseActivity,
+}: State): string[] {
+  const customers = new Set<string>(
+    [...stockPackJobs, ...customerWarehouseActivity].map(
+      ({ customerId }) => customerId,
+    ),
+  );
+  return [...customers].flatMap((id) => {
+    const newest = stockPackJobs
+      .filter(
+        ({ customerId, status }) => customerId === id && status === "OPEN",
+      )
+      .sort((a, b) => a.createdAt - b.createdAt)
+      .at(-1);
+    const rows = customerWarehouseActivity.filter(
+      ({ customerId }) => customerId === id,
+    );
+    const shown = rows.map(({ latestPalletJob: job }) => job?.number);
+    // There are no sheets and no products of a customer: no job, no row.
+    const wanted = newest ? [newest.number] : [];
+    return shown.join() === wanted.join()
+      ? []
+      : [
+          `the latest job is ${wanted.join()}, a customer shows ${shown.join()}`,
+        ];
+  });
 }
 
 const isPacked = ({ packedAt }: Doc<"finishedGoodsPallets">) =>
@@ -699,30 +738,6 @@ function piecesOfJobs(
   });
 }
 
-/** The same numbers for the same seed, so that a failure can be repeated. */
-function chance(seed: number) {
-  let state = seed * 7_919 + 13;
-  const next = () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
-  };
-  const below = (most: number) => Math.floor(next() * most);
-  return {
-    below,
-    likely: (share: number) => next() < share,
-    one: <T>(list: readonly T[]): T | undefined => list[below(list.length)],
-    some<T>(list: readonly T[], most: number): T[] {
-      const left = [...list];
-      const count = 1 + below(Math.min(most, left.length));
-      return Array.from({ length: Math.min(count, left.length) }, () =>
-        left.splice(below(left.length), 1),
-      ).flat();
-    },
-  };
-}
-
 /**
  * Time only passes between two changes, as in the real database, and for a seed
  * always the same: who is older decides which pallets a truck takes. A run
@@ -874,6 +889,16 @@ function seen(before: State, after: State): string[] {
         ),
     ),
     "a job left late": late(after) > late(before),
+    "a job was done by the date that its last truck had":
+      after.stockPackJobs.some(
+        ({ _id, closedBecause, deliveryOn }) =>
+          closedBecause === "ALL_LEFT" &&
+          before.stockPackJobs.find((was) => was._id === _id)!.status ===
+            "OPEN" &&
+          after.finishedGoodsCountedJobs
+            .find(({ jobId }) => jobId === _id)!
+            .judged!.at(-1)!.dueOn !== deliveryOn,
+      ),
     "a day that was over was put right": before.finishedGoodsDailyStats.some(
       ({ _id, businessDate, customerId, jobsShipped }) =>
         customerId === undefined &&
@@ -1029,6 +1054,17 @@ async function work(seed: number, happened: Set<string>) {
     });
     siam ??= (await world.get(jobId))!.customerId;
   }
+  // They were not made by a command, which would have done this.
+  const made = await world.rows("stockPackJobs");
+  await world.t.run((ctx) =>
+    refreshLatestPalletJobs(
+      createTenantDocumentAccess(
+        { orgId: world.orgA, requestId: "made" },
+        createMutationTenantStorage(ctx, "made"),
+      ),
+      made,
+    ),
+  );
   // The rest of some jobs stands together, mostly before anything else happens.
   const [first, ...others] = (await world.rows("stockPackJobs")).filter(
     ({ customerId }) => customerId === siam,
@@ -1226,6 +1262,14 @@ async function work(seed: number, happened: Set<string>) {
     const gone = state.stockPackJobs.find(
       ({ closedBecause }) => closedBecause === "ALL_LEFT",
     );
+    // Its date is moved after a truck left, and then it is done without one.
+    const begunToLeave = state.stockPackJobs.filter((row) => row.left > 0);
+    const partGone =
+      one(begunToLeave.filter((row) => !row.here)) ?? one(begunToLeave);
+    const onPartGone = partGone && {
+      jobId: partGone._id,
+      rev: partGone.updatedAt,
+    };
     const begun = one(
       state.stockPackJobs.filter(
         (row) => row.here + row.left > 0 && toMakeOf(row) > 0,
@@ -1875,6 +1919,20 @@ async function work(seed: number, happened: Set<string>) {
           { jobId: gone._id, rev: gone.updatedAt, deliveryOn: day(1) },
         ],
       ],
+      [
+        5,
+        onPartGone && [
+          jobs.change,
+          { ...onPartGone, deliveryOn: day(one([-1, 2])!) },
+        ],
+      ],
+      [
+        5,
+        onPartGone && [
+          jobs.change,
+          { ...onPartGone, ordered: partGone.left + one([0, 50])! },
+        ],
+      ],
     ];
   };
 
@@ -1899,6 +1957,7 @@ async function work(seed: number, happened: Set<string>) {
         ...mistakes(after),
         ...chartMistakes(after),
         ...dayMistakes(after),
+        ...latestMistakes(after),
         ...truckMistakes(before, after, action),
         ...piecesOfJobs(before, after, action),
       ],
@@ -1946,6 +2005,7 @@ it(
         "a job that had left got another day",
         "a job was cancelled",
         "a job was closed short",
+        "a job was done by the date that its last truck had",
         "a job was done with its last pallet",
         "a job was first packed with a later pallet",
         "a job was first packed with an earlier pallet",

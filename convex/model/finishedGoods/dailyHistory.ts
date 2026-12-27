@@ -205,11 +205,10 @@ export interface PalletJobInput {
   readonly lastLeftAt?: number | undefined;
 }
 
-/** Trucks that were judged by one delivery date. */
-export interface JudgedTrucks {
-  /** The date the job had when they left. */
+/** A truck with some of a job, and the delivery date it is judged by. */
+export interface JudgedTruck {
+  /** The date the job had when it left. */
   readonly dueOn: string;
-  /** When the last of them left. */
   readonly leftAt: number;
 }
 
@@ -229,11 +228,10 @@ export interface JobCount {
   /** How long it was here then. */
   readonly daysInStock?: number | undefined;
   /**
-   * The dates its trucks were judged by, the oldest first; the last one is of
-   * the last truck. Also while the job is open: it may be closed afterwards
-   * without another truck.
+   * Its trucks, the last one at the end. Also while the job is open: it may
+   * be closed afterwards without another truck.
    */
-  readonly judged?: readonly JudgedTrucks[] | undefined;
+  readonly judged?: readonly JudgedTruck[] | undefined;
 }
 
 const allLeft = (job: Pick<PalletJobInput, "closedBecause"> | null) =>
@@ -250,21 +248,21 @@ export const countsChange = (
   (before !== null && after !== null && before.customerId !== after.customerId);
 
 /**
- * The dates its trucks are judged by now that the last one left at `leftAt`. A
- * truck is judged once, by the date of the moment it is the last one. When a
- * later one is taken back, the one before it has its own date again.
+ * Its trucks now that the last one left at `leftAt`. A truck is judged once,
+ * by the date of the moment it is the last one. When a later one is taken
+ * back, the one before it has its own date again.
  */
-function judgedTrucks(
-  was: readonly JudgedTrucks[],
+const judgedTrucks = (
+  was: readonly JudgedTruck[],
   leftAt: number,
   deliveryOn: string,
-): readonly JudgedTrucks[] {
-  const known = was.findIndex((trucks) => trucks.leftAt >= leftAt);
-  if (known >= 0)
-    return [...was.slice(0, known), { dueOn: was[known]!.dueOn, leftAt }];
-  const before = was.at(-1)?.dueOn === deliveryOn ? was.slice(0, -1) : was;
-  return [...before, { dueOn: deliveryOn, leftAt }];
-}
+): readonly JudgedTruck[] => [
+  ...was.filter((truck) => truck.leftAt < leftAt),
+  was.find((truck) => truck.leftAt === leftAt) ?? {
+    dueOn: deliveryOn,
+    leftAt,
+  },
+];
 
 /**
  * What a job on pallets has to count now, or null when there is nothing to

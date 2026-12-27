@@ -389,6 +389,57 @@ describe("a job on pallets in the daily history", () => {
     });
   });
 
+  it("judges by the truck before again when the last one is taken back", async () => {
+    const { world, job, pack, leave, days, done, change, finish } =
+      await setup();
+    const jobId = await job("FO-1", { deliveryOn: date(4) });
+    const [first, second] = [await pack(jobId, 400), await pack(jobId, 400)];
+    go(5);
+    await leave([first]);
+    await change(jobId, { deliveryOn: date(20) });
+    go(8);
+    const truck = await leave([second]);
+    go(9);
+    await truck.undo();
+    await done(handling.takeOut, {
+      buildingId: world.buildingId,
+      palletIds: [second],
+      reason: "DAMAGED",
+    });
+    await finish(jobId);
+    expect(await days()).toEqual({
+      ...both(1, { jobsIn: 1 }),
+      ...both(5, {
+        jobsShipped: 1,
+        shippedLate: 1,
+        daysLateSum: 1,
+        daysInStockSum: 4,
+      }),
+    });
+  });
+
+  it("is in on the day of the first pallet that still counts", async () => {
+    const { world, job, pack, leave, days, done, finish } = await setup();
+    const jobId = await job("FO-1", { ordered: 500 });
+    const { historyId } = await done(packing.full, {
+      jobId,
+      buildingId: world.buildingId,
+      pieces: 100,
+    });
+    go(3);
+    const pallets = [await pack(jobId, 400)];
+    expect(await days()).toEqual(both(1, { jobsIn: 1 }));
+    await done(history.undo, { historyId });
+    expect(await days()).toEqual(both(3, { jobsIn: 1 }));
+    go(6);
+    await leave(pallets);
+    await finish(jobId);
+    expect(await days()).toEqual({
+      ...both(3, { jobsIn: 1 }),
+      ...both(6, { ...SHIPPED, daysInStockSum: 3 }),
+    });
+  });
+
   it("starts the history of a warehouse with its first pallet, not when it is typed", async () => {
     const { world, ask, job, pack, days, change } = await setup();
     const starts = async () =>
