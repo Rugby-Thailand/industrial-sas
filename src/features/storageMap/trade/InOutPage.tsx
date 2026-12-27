@@ -1,13 +1,15 @@
 "use client";
 
-import { Undo2 } from "lucide-react";
+import { ClipboardList, PackagePlus, Truck, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Segmented } from "@/components/ui/Segmented";
 import { useCan } from "@/hooks/useCan";
+import { ROUTES } from "@/lib/navigation";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
+import { ActionTiles } from "../parts/ActionTiles";
 import { useGo } from "../parts/useGo";
 import { ComingIn } from "./ComingIn";
 import { GoingOut } from "./GoingOut";
@@ -63,6 +65,25 @@ export function InOutPage({ tab }: { readonly tab: string | undefined }) {
         ) : null
       }
     >
+      <ActionTiles
+        actions={[
+          {
+            icon: ClipboardList,
+            label: t("io.jobs"),
+            href: ROUTES.palletJobs,
+          },
+          mayHandle && {
+            icon: PackagePlus,
+            label: t("io.pack"),
+            href: ROUTES.palletPacking,
+          },
+          mayHandle && {
+            icon: Truck,
+            label: t("io.load"),
+            href: ROUTES.palletLoading,
+          },
+        ]}
+      />
       <Segmented
         fill
         label={t("io.side")}

@@ -120,7 +120,7 @@
       "SCAN_THE_TRUCK": "ยังไม่ได้สแกน {pallets, number} พาเลท",
       "PALLET_ON_OTHER_TRUCK": "{pallet} อยู่บนรถอีกคัน เริ่มขึ้นของ {since}",
       "PALLET_IS_PLANNED": "{pallet} อยู่ในแผนส่ง {number} เอาออกจากแผนนั้นก่อน",
-      "PALLET_PUT_AWAY": "{pallet} ถูกเก็บเข้า {place} หลังขึ้นรถแล้ว เอาลงจากรถ หรือแตะอีกครั้ง",
+      "PALLET_PUT_AWAY": "{pallet} ถูกเก็บเข้า {place} หลังขึ้นรถแล้ว ถ้าอยู่บนรถจริง ให้เอาลงแล้วขึ้นใหม่",
       "SAME_COLOUR": "{customer} ใช้สีเดียวกับ {other}",
       "OTHER_DAY": "{pallet} ของ {customer} ส่ง {day}",
       "TRUCK_LEFT_EARLIER": "รถคันนี้ออกไปเมื่อ {day} ยกเลิกได้ที่ผังคลัง"

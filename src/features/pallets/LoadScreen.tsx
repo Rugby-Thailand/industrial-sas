@@ -1,0 +1,131 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useWorkspace } from "@/components/providers/WorkspaceProvider";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
+import { QueryGate } from "@/components/system/QueryGate";
+import { PageContainer } from "@/components/ui/PageContainer";
+import { valueOf } from "@/features/storageKit";
+import { useBusinessDate } from "@/hooks/useBusinessClock";
+import { useQuery } from "@/lib/convex/react";
+import { stockBoardRefs } from "@/lib/convex/stockApi";
+import { loadMemory } from "./loadMemory";
+import { LoadTruck } from "./LoadTruck";
+import { PackHeader } from "./PackHeader";
+import { FillingTrucks, LeftTrucks, useTrucks } from "./TruckRows";
+import { useDeviceChoice } from "./useDeviceChoice";
+import { useInAddress } from "./useInAddress";
+import { WhereYouPack } from "./WhereYouPack";
+
+/** The loader's phone: tap a customer or scan pallets, then the truck leaves. */
+export function LoadScreen() {
+  const t = useTranslations("PalletsFloor.load");
+  const { readiness, selectedWarehouseId } = useWorkspace();
+  const ready =
+    readiness.kind === "READY_TO_QUERY" && selectedWarehouseId !== undefined;
+  return (
+    <PageContainer size="compact" actionInset="responsive">
+      {ready ? null : <PackHeader title={t("title")} />}
+      <QueryGate scope="WAREHOUSE" loadingLabel={t("loading")}>
+        {(warehouseId) => <Load key={warehouseId} warehouseId={warehouseId} />}
+      </QueryGate>
+    </PageContainer>
+  );
+}
+
+function Load({ warehouseId }: { readonly warehouseId: string }) {
+  const t = useTranslations("PalletsFloor.load");
+  const { organization } = useWorkspace();
+  const today = useBusinessDate(organization?.timezone);
+  const [truckId, setTruckId] = useInAddress("truck");
+  const [choice, remember] = useDeviceChoice(loadMemory, warehouseId);
+  const buildings = valueOf(
+    useQuery(stockBoardRefs.buildings, { warehouseId }),
+  );
+  const trucks = useTrucks(warehouseId, today);
+  // The truck this device fills is opened again, only when the page opens.
+  const recalled = useRef<string>(undefined);
+  useLayoutEffect(() => {
+    if (recalled.current !== undefined) return;
+    recalled.current = "";
+    if (truckId !== null || choice.truckId === null) return;
+    recalled.current = choice.truckId;
+    setTruckId(choice.truckId);
+  }, [truckId, choice.truckId, setTruckId]);
+  // A truck that this page opened stays the same view, now with a number.
+  const [here, setHere] = useState<string>();
+  const onStatus = useCallback(
+    (filling: boolean) => {
+      if (filling) {
+        recalled.current = "";
+        remember({ truckId });
+      } else {
+        remember({ truckId: null });
+        // Somebody else let it leave while this device was away.
+        if (recalled.current === truckId) {
+          recalled.current = "";
+          setTruckId(null);
+        }
+      }
+    },
+    [remember, truckId, setTruckId],
+  );
+  const building =
+    buildings?.length === 1
+      ? buildings[0]
+      : buildings?.find(({ id }) => id === choice.buildingId);
+  // A truck stands at its own building, whatever this device chose.
+  const buildingId = building?.id ?? (truckId ? buildings?.[0]?.id : undefined);
+  if (buildings === undefined || today === undefined)
+    return (
+      <>
+        <PackHeader title={t("title")} />
+        <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
+      </>
+    );
+  const above = (
+    <>
+      {buildings.length > 1 ? (
+        <WhereYouPack
+          use="load"
+          buildings={buildings}
+          building={building}
+          onChoose={(next) => remember({ buildingId: next })}
+        />
+      ) : null}
+      <FillingTrucks trucks={trucks?.filling ?? []} today={today} />
+    </>
+  );
+  const below = <LeftTrucks trucks={trucks?.left ?? []} today={today} />;
+  if (buildingId === undefined)
+    return (
+      <>
+        <PackHeader title={t("title")} />
+        {above}
+        {below}
+      </>
+    );
+  return (
+    <LoadTruck
+      key={truckId === null || truckId === here ? "here" : truckId}
+      warehouseId={warehouseId}
+      buildingId={buildingId}
+      truckId={truckId}
+      today={today}
+      onOpened={(id) => {
+        setHere(id);
+        setTruckId(id);
+        remember({ truckId: id });
+      }}
+      onStatus={onStatus}
+      onOther={() => {
+        remember({ truckId: null });
+        setHere(undefined);
+        setTruckId(null, true);
+      }}
+      above={above}
+      below={below}
+    />
+  );
+}

@@ -120,7 +120,7 @@
       "SCAN_THE_TRUCK": "{pallets, plural, one {# pallet is} other {# pallets are}} not scanned yet.",
       "PALLET_ON_OTHER_TRUCK": "{pallet} is on another truck, loading since {since}.",
       "PALLET_IS_PLANNED": "{pallet} is planned for shipment {number}. Take it off that one first.",
-      "PALLET_PUT_AWAY": "{pallet} was put on {place} after it was loaded. Take it off the truck, or tap it again.",
+      "PALLET_PUT_AWAY": "{pallet} was put on {place} after it was loaded. If it is on the truck, take it off and put it on again.",
       "SAME_COLOUR": "{customer} has the same colour as {other}.",
       "OTHER_DAY": "{pallet} is for {customer}, {day}.",
       "TRUCK_LEFT_EARLIER": "This truck left on {day}. Undo it on the storage map."

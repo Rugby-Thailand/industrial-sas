@@ -7,22 +7,24 @@ import { Button } from "@/components/ui/button";
 import { SelectControl } from "@/components/ui/SelectControl";
 import type { StockBuilding } from "@/lib/convex/stockApi";
 
-/** The building the pallets wait in. It is asked once on a device. */
+/** The building somebody packs or loads in. It is asked once on a device. */
 export function WhereYouPack({
+  use = "pack",
   buildings,
   building,
-  missing,
-  disabled,
+  missing = false,
+  disabled = false,
   onChoose,
 }: {
+  readonly use?: "pack" | "load";
   readonly buildings: readonly StockBuilding[];
   readonly building: StockBuilding | undefined;
-  /** Somebody tapped Full without one. */
-  readonly missing: boolean;
-  readonly disabled: boolean;
+  /** Somebody went on without one. */
+  readonly missing?: boolean;
+  readonly disabled?: boolean;
   readonly onChoose: (buildingId: string) => void;
 }) {
-  const t = useTranslations("PalletsFloor.pack");
+  const t = useTranslations(`PalletsFloor.${use}`);
   const [changing, setChanging] = useState(false);
   if (building && !changing)
     return (

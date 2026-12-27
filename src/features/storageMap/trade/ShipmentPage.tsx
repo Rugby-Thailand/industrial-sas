@@ -9,6 +9,8 @@ import type { DialogCompletionHandle } from "@/components/ui/dialog";
 import { ListRow } from "@/components/ui/ListRow";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { useCan } from "@/hooks/useCan";
+import { Link } from "@/i18n/navigation";
+import { palletLoadPath } from "@/lib/storageMapPaths";
 import {
   shipmentRefs,
   type ShipmentPage as Shipment,
@@ -258,7 +260,7 @@ function SentParts({ shipment }: { readonly shipment: Shipment }) {
   );
 }
 
-/** It left or was cancelled, perhaps while somebody had it open. */
+/** It left, was cancelled or was never planned. */
 export function ShipmentClosed({ shipment }: { readonly shipment: Shipment }) {
   const t = useTranslations("StockTrade.shipment");
   const words = useWords();
@@ -272,10 +274,23 @@ export function ShipmentClosed({ shipment }: { readonly shipment: Shipment }) {
       )}
       parent={GOING_OUT}
     >
-      <Notice
-        tone={shipment.status === "SENT" ? "success" : "neutral"}
-        title={t(shipment.status === "SENT" ? "hasLeft" : "wasCancelled")}
-      />
+      {shipment.status === "LOADING" ? (
+        // Nobody planned this truck: it is filled on a page of its own.
+        <Notice
+          tone="accent"
+          title={t("isLoading")}
+          action={
+            <Button asChild variant="outline" size="sm">
+              <Link href={palletLoadPath(shipment.id)}>{t("goOn")}</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <Notice
+          tone={shipment.status === "SENT" ? "success" : "neutral"}
+          title={t(shipment.status === "SENT" ? "hasLeft" : "wasCancelled")}
+        />
+      )}
       <SentParts shipment={shipment} />
     </PanelPage>
   );

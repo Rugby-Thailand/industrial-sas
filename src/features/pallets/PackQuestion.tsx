@@ -2,20 +2,23 @@
 
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 
-/** One question in place of Full. The first answer is the usual one. */
+/** One question in place of the large button. The first answer is the usual one. */
 export function PackQuestion({
   title,
   text,
+  picture,
   answers,
   busy,
   onBack,
 }: {
   readonly title: string;
   readonly text: string;
+  /** What it is about, where a look says it faster. */
+  readonly picture?: ReactNode;
   readonly answers: readonly {
     readonly label: string;
     readonly onChoose: () => void;
@@ -52,6 +55,7 @@ export function PackQuestion({
           <X aria-hidden="true" />
         </IconButton>
       </div>
+      {picture}
       {answers.map(({ label, onChoose }, index) => (
         <Button
           key={label}

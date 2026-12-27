@@ -1,0 +1,238 @@
+"use client";
+
+import { Check, Minus, Truck } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { Sign } from "@/components/signs/Sign";
+import type { LoadCustomer, LoadPallet } from "@/lib/convex/stockApi";
+import { cn } from "@/lib/utils";
+import { CustomerSign } from "./CustomerSign";
+import { PalletMini } from "./PalletMini";
+import { useDayWords } from "./useDayWords";
+
+/** Spots are named to the end of their row: "F1-L22", not "F1-L22-5". */
+const rowOf = (place: string) => place.replace(/-\d+$/, "");
+const MOST_PLACES = 3;
+
+/** What can go on this truck, or is on it already. */
+const isMine = ({ state }: LoadPallet) =>
+  state === "on" || state === "free" || state === "hold";
+
+/** How many of a customer's pallets are on, of those that can be. */
+export const countsOf = ({ pallets }: LoadCustomer) => ({
+  on: pallets.filter(({ state }) => state === "on").length,
+  all: pallets.filter(isMine).length,
+  free: pallets.filter(({ state }) => state === "free").map(({ id }) => id),
+});
+
+/** One customer: a tap on it takes all of its pallets, a tap on one only that. */
+export function LoadRow({
+  row,
+  mayLoad,
+  scans,
+  onRow,
+  onPallet,
+}: {
+  readonly row: LoadCustomer;
+  readonly mayLoad: boolean;
+  /** Stickers have to be read, so it shows which were. */
+  readonly scans: boolean;
+  readonly onRow: (at: number) => void;
+  readonly onPallet: (pallet: LoadPallet, at: number) => void;
+}) {
+  const t = useTranslations("PalletsFloor.load");
+  const format = useFormatter();
+  const { short } = useDayWords();
+  const { customer, day, late, pallets } = row;
+  const { on, all } = countsOf(row);
+  const elsewhere = all === 0;
+  const planned = pallets.every(({ state }) => state === "planned");
+  const places = [
+    ...new Set(pallets.flatMap(({ place }) => (place ? [rowOf(place)] : []))),
+  ];
+  const facts = [
+    ...(day === null
+      ? []
+      : [late ? t("late", { day: short(day) }) : short(day)]),
+    ...(places.length
+      ? [
+          places.slice(0, MOST_PLACES).join(", ") +
+            (places.length > MOST_PLACES ? "…" : ""),
+        ]
+      : [t("waits")]),
+  ].join(" · ");
+  const head = (
+    <>
+      <span
+        className={cn(
+          "relative grid size-8 shrink-0 place-items-center rounded-full",
+          !customer?.company && "border-2 border-dashed border-muted",
+          on > 0 && "outline-[2.5px] outline-offset-2 outline-link",
+          elsewhere && "opacity-40",
+        )}
+      >
+        {customer ? <CustomerSign customer={customer} size={32} /> : null}
+        {on > 0 ? (
+          <span className="absolute -right-1.5 -bottom-1.5 grid size-4.5 place-items-center rounded-full bg-link text-background">
+            {on === all ? (
+              <Check aria-hidden="true" className="size-3.5" strokeWidth={3} />
+            ) : (
+              <Minus aria-hidden="true" className="size-3.5" strokeWidth={3} />
+            )}
+          </span>
+        ) : null}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span
+          className={cn(
+            "line-clamp-2 text-base leading-5 font-semibold wrap-anywhere",
+            elsewhere ? "text-muted" : "text-text",
+          )}
+        >
+          {customer?.name ?? t("noCustomer")}
+        </span>
+        <span
+          className={cn(
+            "block truncate text-xs leading-4",
+            late && !elsewhere ? "text-danger" : "text-muted",
+          )}
+        >
+          {elsewhere ? t(planned ? "planned" : "other") : facts}
+        </span>
+      </span>
+      {elsewhere ? (
+        <Truck aria-hidden="true" className="size-4.5 shrink-0 text-muted" />
+      ) : (
+        <span className="shrink-0 text-sm text-muted tabular-nums">
+          <span className="sr-only">
+            {on ? t("onOf", { on, all }) : t("here", { count: all })}
+          </span>
+          <span aria-hidden="true">
+            {on ? `${format.number(on)} / ${format.number(all)}` : all}
+          </span>
+        </span>
+      )}
+      {customer?.company ? (
+        <Sign
+          kind="goods"
+          company={customer.company}
+          size={28}
+          decorative
+          {...(elsewhere ? { className: "opacity-40" } : {})}
+        />
+      ) : null}
+    </>
+  );
+  const line = "flex min-h-11 w-full items-center gap-3 px-1 py-1 text-left";
+  return (
+    <li className="py-2">
+      {elsewhere || !mayLoad ? (
+        <div className={line}>{head}</div>
+      ) : (
+        <button
+          type="button"
+          aria-pressed={on === all}
+          onClick={(event) => onRow(event.timeStamp)}
+          className={cn(
+            line,
+            "cursor-pointer rounded-md focus-ring hover:bg-raised",
+          )}
+        >
+          {head}
+        </button>
+      )}
+      <ul className="flex flex-wrap pl-10">
+        {pallets.map((pallet) => (
+          <li key={pallet.id}>
+            <OnePallet
+              pallet={pallet}
+              colour={customer?.company ? customer.colour : null}
+              scans={scans}
+              {...(mayLoad
+                ? { onTap: (at: number) => onPallet(pallet, at) }
+                : {})}
+            />
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
+}
+
+function OnePallet({
+  pallet,
+  colour,
+  scans,
+  onTap,
+}: {
+  readonly pallet: LoadPallet;
+  readonly colour: number | null;
+  readonly scans: boolean;
+  readonly onTap?: (at: number) => void;
+}) {
+  const t = useTranslations("PalletsFloor.load");
+  const format = useFormatter();
+  const { code, no, pieces, onPallet, place, state, scanned, product } = pallet;
+  const on = state === "on";
+  const part = onPallet > 0 ? pieces / onPallet : 1;
+  const amount =
+    part < 1
+      ? t("partOf", {
+          pieces: format.number(pieces),
+          all: format.number(onPallet),
+        })
+      : format.number(pieces);
+  const said = [
+    code,
+    ...(no === null ? [] : [t("no", { no })]),
+    product.name,
+    `${amount} ${product.unit}`,
+    ...(place ? [place] : []),
+    t(`states.${state}`),
+    ...(scanned ? [t("scanned")] : []),
+  ].join(", ");
+  const picture = (
+    <PalletMini
+      part={part}
+      paint={
+        on
+          ? colour === null
+            ? "var(--token-link)"
+            : `var(--token-sign-${colour})`
+          : undefined
+      }
+      pale={
+        state === "other" || state === "planned" || (scans && on && !scanned)
+      }
+      mark={
+        state === "hold"
+          ? "hold"
+          : state === "other" || state === "planned"
+            ? "truck"
+            : scanned
+              ? "scanned"
+              : undefined
+      }
+    />
+  );
+  return onTap ? (
+    <button
+      type="button"
+      aria-label={said}
+      aria-pressed={on}
+      title={said}
+      onClick={(event) => onTap(event.timeStamp)}
+      className="grid min-h-12 min-w-11 cursor-pointer place-items-center rounded-md focus-ring"
+    >
+      {picture}
+    </button>
+  ) : (
+    <span
+      role="img"
+      aria-label={said}
+      title={said}
+      className="grid min-h-12 min-w-11 place-items-center"
+    >
+      {picture}
+    </span>
+  );
+}

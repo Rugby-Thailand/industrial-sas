@@ -10,7 +10,10 @@
       "title": "In and out",
       "side": "What to show",
       "in": "Coming in",
-      "out": "Going out"
+      "out": "Going out",
+      "jobs": "Pallet jobs",
+      "pack": "Pack",
+      "load": "Load a truck"
     },
     "in": {
       "addPallets": "Add pallets",
@@ -123,6 +126,7 @@
       "cancelled": "Shipment cancelled: {name}",
       "sentParts": "Left already",
       "hasLeft": "This shipment has left.",
+      "isLoading": "This truck is being filled now, without a plan.",
       "wasCancelled": "This shipment was cancelled.",
       "plannedBy": "Planned by {name}, {when}",
       "cancelShort": "Cancel"
