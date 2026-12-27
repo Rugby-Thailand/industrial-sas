@@ -154,14 +154,6 @@ function Stickers({
           </li>
         ))}
       </ul>
-      {single && !undone && recounting === null ? (
-        // What will come out, small. The words on it are for paper.
-        <div aria-hidden="true" className="flex justify-center">
-          <div className="[zoom:0.45] border border-border">
-            <Sticker pallet={single} timeZone={organization?.timezone} />
-          </div>
-        </div>
-      ) : null}
       {undone ? null : (
         <p className="flex items-center justify-center gap-2 py-2 text-center text-sm">
           {customer && customer.colour !== null ? (
@@ -174,12 +166,14 @@ function Stickers({
           )}
         </p>
       )}
-      <p
-        role="status"
-        className="text-center text-sm font-medium text-success empty:hidden"
-      >
-        {isSent && !undone ? t("sent") : null}
-      </p>
+      {single && !undone && recounting === null ? (
+        // What will come out, small. The words on it are for paper.
+        <div aria-hidden="true" className="flex justify-center">
+          <div className="[zoom:0.36] border border-border">
+            <Sticker pallet={single} timeZone={organization?.timezone} />
+          </div>
+        </div>
+      ) : null}
       {undone ? null : (
         <CheckboxField
           className="justify-center text-muted"
@@ -216,6 +210,12 @@ function Stickers({
             null
           }
         />
+        <p
+          role="status"
+          className="text-center text-sm font-medium text-success empty:hidden"
+        >
+          {isSent && !undone ? t("sent") : null}
+        </p>
         <div className="grid gap-2">
           {/* One big thing to do: print, and once it is sent, the next one. */}
           {isSent || undone ? (

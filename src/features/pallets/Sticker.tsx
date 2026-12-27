@@ -83,7 +83,10 @@ export function Sticker({
           <div className="flex items-start gap-[2mm]">
             <div className="min-w-0 flex-1">
               <p className="text-[3.2mm]">{WORDS.customer}</p>
-              <p className="line-clamp-3 text-[6mm] font-bold">
+              <p
+                className="line-clamp-3 font-bold"
+                style={{ fontSize: fitting(job.customer.name, 6, 4.5, 30) }}
+              >
                 {job.customer.name}
               </p>
             </div>
@@ -107,7 +110,12 @@ export function Sticker({
           </div>
         ) : null}
         <p className="mt-[1mm] text-[3.2mm]">{WORDS.product}</p>
-        <p className="line-clamp-3 text-[5.5mm] font-bold">{product.name}</p>
+        <p
+          className="line-clamp-3 font-bold"
+          style={{ fontSize: fitting(product.name, 5.5, 4.5, 60) }}
+        >
+          {product.name}
+        </p>
       </div>
       <div className="mt-auto shrink-0 pt-[1.5mm]">
         {job && bars ? (
@@ -116,7 +124,9 @@ export function Sticker({
               viewBox={`0 0 ${bars.width} 10`}
               preserveAspectRatio="none"
               aria-hidden="true"
-              className="block h-[9mm] w-full"
+              className="mx-auto block h-[9mm]"
+              // A short code keeps bars of a usual width.
+              style={{ width: `${Math.min(WIDE, bars.width * 0.5)}mm` }}
             >
               {bars.bars.map(([x, width]) => (
                 <rect key={x} x={x} width={width} height={10} />
@@ -128,7 +138,10 @@ export function Sticker({
         <div className="mt-[1mm] border-t-[0.6mm] border-black pt-[1mm]">
           {job ? (
             <div className="flex items-baseline justify-between gap-[3mm]">
-              <p className="line-clamp-2 min-w-0 text-[5.5mm] font-bold">
+              <p
+                className="line-clamp-2 min-w-0 font-bold"
+                style={{ fontSize: fitting(job.number, 5.5, 4.5, 16) }}
+              >
                 {WORDS.job} {job.number}
               </p>
               <p className="shrink-0 text-[5.5mm] font-bold whitespace-nowrap">
@@ -144,6 +157,10 @@ export function Sticker({
     </div>
   );
 }
+
+/** Millimetres for the letters of a text: smaller when it is a long one. */
+const fitting = (text: string, usual: number, long: number, most: number) =>
+  `${text.length > most ? long : usual}mm`;
 
 /** CSS pixels in a millimetre. */
 const MM = 96 / 25.4;
