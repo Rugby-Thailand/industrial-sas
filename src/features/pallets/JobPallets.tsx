@@ -121,11 +121,12 @@ export function JobPallets({
 
 function useWhere() {
   const t = useTranslations("PalletsOffice.pallets");
-  return ({ state, ended, place, missing, cameBack }: JobPallet) => {
+  return ({ state, ended, place, missing, cameBack, onHold }: JobPallet) => {
     // It has its number still, but is of no job any more.
     if (cameBack) return t("cameBack");
     if (missing) return t("notArrived", { pieces: missing });
     if (state === "stored") return place?.code ?? null;
+    if (state === "waiting" && onHold) return t("onHold");
     if (state !== "gone") return t(state);
     return t(
       ended === "SHIPPED" ? "left" : ended === "UNDONE" ? "undone" : "removed",

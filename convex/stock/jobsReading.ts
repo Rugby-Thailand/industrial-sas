@@ -108,6 +108,8 @@ export async function jobPallet(
     left: line.left,
     missing: line.missing ?? 0,
     cameBack,
+    /** The customer sent it back, and nobody released it yet. */
+    onHold: pallet.cameBackAt !== undefined && pallet.holdReason !== undefined,
     /** The numbers of the jobs that share it, and all pieces on it. */
     others: others.map(({ number }) => number),
     onPallet: pallet.quantity,

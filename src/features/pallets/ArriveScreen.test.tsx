@@ -457,6 +457,7 @@ describe("the office and the floor", () => {
     goTo(`/en/storage-map/jobs?job=${w.siam}`);
     show(<JobsPage />);
     expect(await screen.findByText("Left, 10 did not arrive")).toBeVisible();
+    expect(screen.getByText("Came back, on hold")).toBeVisible();
   });
 
   it("see it when somebody scans the pallet", async () => {

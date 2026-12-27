@@ -12,7 +12,7 @@ const speaker = (locale: "en" | "th", namespace: string) =>
     locale,
     messages: locale === "en" ? { ...en, ...enCounts } : { ...th, ...thCounts },
     namespace,
-    onError: (error) => {
+    onError: (error: Error) => {
       throw error;
     },
   } as never) as unknown as (key: string, values: object) => string;

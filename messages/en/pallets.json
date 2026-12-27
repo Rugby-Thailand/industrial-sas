@@ -679,7 +679,8 @@
       "removed": "Taken out",
       "print": "Print the sticker of {pallet}",
       "notArrived": "Left, {pieces, number} did not arrive",
-      "cameBack": "Left, came back later"
+      "cameBack": "Left, came back later",
+      "onHold": "Came back, on hold"
     },
     "fromPhoto": "New job from a photo",
     "sheetSays": "The sheet says: {text}",

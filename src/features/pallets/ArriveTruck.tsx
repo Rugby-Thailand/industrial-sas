@@ -367,6 +367,10 @@ function StopRow({
 }) {
   const t = useTranslations("PalletsFloor.arrive");
   const moment = useMoment(today);
+  const short = [
+    ...(said?.missing ? [t("missing", { pieces: said.missing })] : []),
+    ...(said?.back ? [t("back", { count: said.back })] : []),
+  ];
   return (
     <ListRow
       {...(onOpen ? { onOpen } : {})}
@@ -385,23 +389,12 @@ function StopRow({
           : t("pallets", { count: pallets.length })
       }
       status={
-        said ? (
-          said.missing || said.back ? (
-            <span className="text-sm font-medium text-danger">
-              {[
-                ...(said.missing
-                  ? [t("missing", { pieces: said.missing })]
-                  : []),
-                ...(said.back ? [t("back", { count: said.back })] : []),
-              ].join(", ")}
-            </span>
-          ) : (
-            <CircleCheck
-              role="img"
-              aria-label={t("complete")}
-              className="size-5 shrink-0 text-success"
-            />
-          )
+        said && !short.length ? (
+          <CircleCheck
+            role="img"
+            aria-label={t("complete")}
+            className="size-5 shrink-0 text-success"
+          />
         ) : null
       }
       actions={
@@ -415,6 +408,12 @@ function StopRow({
           </IconButton>
         ) : null
       }
-    />
+    >
+      {short.length ? (
+        <span className="block text-xs leading-4 font-medium text-danger">
+          {short.join(", ")}
+        </span>
+      ) : null}
+    </ListRow>
   );
 }
