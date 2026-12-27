@@ -179,6 +179,7 @@ export const count = (value: number) => ({ count: value, capped: false });
 
 /** A job in stock, as the late and stock reads list one. */
 export const job = (id: string, extra: Record<string, unknown> = {}) => ({
+  kind: "SHEET",
   id,
   factoryOrder: `FO-${id}`,
   customerId: SIAM,
@@ -193,6 +194,21 @@ export const job = (id: string, extra: Record<string, unknown> = {}) => ({
   zoneId: null,
   location: "A3",
   storageFormat: "PALLET",
+  ...extra,
+});
+
+/** A late job on pallets: three of its five pallets left. */
+export const palletJob = (id: string, extra: Record<string, unknown> = {}) => ({
+  kind: "PALLETS",
+  id,
+  factoryOrder: `PJ-${id}`,
+  customerId: SIAM,
+  customerName: "Siam Steel",
+  partName: "Print box",
+  quantity: 5000,
+  deliveryOn: "2026-12-02",
+  daysLate: 10,
+  pallets: { left: 3, due: 2, all: 5 },
   ...extra,
 });
 

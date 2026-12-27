@@ -49,8 +49,8 @@
       "searchCustomer": "Search customer…",
       "loadingCustomers": "Loading customers…",
       "customersUnavailable": "Customers can't be listed right now.",
-      "noCustomers": "No customer with jobs in stock matches.",
-      "customerHint": "Customers with jobs in stock.",
+      "noCustomers": "No customer with jobs not sent yet matches.",
+      "customerHint": "Customers with jobs not sent yet.",
       "customersCapped": "Showing the first customers by name. Type a name to find more.",
       "building": "Building",
       "storageType": "Storage type",
@@ -163,6 +163,12 @@
       "detail": "{band}: {count, plural, one {# job} other {# jobs}}",
       "mostLate": "Most late: {days, plural, one {# day} other {# days}}"
     },
+    "palletJobs": {
+      "due": "A pallet job is due from the day it is added until all of it has left.",
+      "leftOut": "Pallet jobs are left out: one job can stand in several places.",
+      "tag": "Tickets only",
+      "left": "{left, plural, =0 {{due, plural, one {# pallet} other {# pallets}} still due} other {{due, number} still due · {left, number} of {all, plural, one {# pallet} other {# pallets}} left}}"
+    },
     "lateList": {
       "title": "Late jobs",
       "pages": "Late job pages",
@@ -186,9 +192,11 @@
       "nothingLate": "Nothing late.",
       "customer": "Customer",
       "lateJobs": "Late jobs",
-      "jobsInStock": "Jobs in stock",
-      "detail": "{name}: {late, plural, one {# late job} other {# late jobs}} of {jobs} in stock",
-      "legend": "Bar = late jobs still in stock. The 50 customers with the most jobs are included."
+      "notSent": "Not sent yet",
+      "detail": "{name}: {late, plural, one {# late job} other {# late jobs}} of {jobs, number} not sent yet",
+      "legend": "Bar = late jobs not sent yet. The 50 customers with the most jobs are included.",
+      "others": "{customers, plural, one {# other customer} other {# other customers}}: {jobs, plural, one {# job} other {# jobs}} not sent yet",
+      "atLeast": "More pallet jobs than one read can count"
     },
     "longer": {
       "title": "Staying longer than usual",

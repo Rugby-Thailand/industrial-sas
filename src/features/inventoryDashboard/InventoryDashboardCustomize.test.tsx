@@ -49,6 +49,7 @@ const reads: Record<string, () => unknown> = {
     settings: DEFAULT_DASHBOARD_SETTINGS,
     version: editor.settingsVersion,
     timezone: "Asia/Bangkok",
+    hasPalletJobs: false,
   }),
   "dashboard/layouts:get": () => editor.layouts,
   "dashboard/views:list": () => ({ views: editor.views }),

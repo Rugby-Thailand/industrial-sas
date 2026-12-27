@@ -75,6 +75,7 @@ const stock = {
   ages: [{ minDays: 0, maxDays: 30, jobs: 11 }],
   oldest: { jobScanId: "scan-9", factoryOrder: "FO-9", days: 21 },
   ready: [{ warehouseId: "warehouse-a", name: "QA Warehouse", jobs: 3 }],
+  palletJobs: { count: 0, complete: true, first: [] },
 };
 const site = {
   siteId: "site-1",
@@ -147,6 +148,7 @@ beforeEach(() => {
     complete: true,
     stock: null,
     shipped: null,
+    palletJobs: false,
   });
   answer(customers.activity.getCustomerActivity, []);
 });
@@ -207,6 +209,7 @@ describe("customer page", () => {
         averageDaysLate: 2,
         share: null,
       },
+      palletJobs: false,
     });
     const { container } = openPage();
     const rules = card("Shipping requirements");
@@ -236,6 +239,96 @@ describe("customer page", () => {
     await nativeBack();
     expect(href()).toBe(PAGE);
     expect(card("Due")).toBeVisible();
+  });
+
+  it("shows a customer with only pallet jobs what is due, and opens a job where it is", async () => {
+    const pallets = { left: 3, due: 2, all: 5 };
+    const job = (number: string, deliveryOn: string, extra: object = {}) => ({
+      jobId: `job-${number}`,
+      warehouseId: "warehouse-a",
+      number,
+      deliveryOn,
+      pallets,
+      ...extra,
+    });
+    answer(customers.due.getCustomerWork, {
+      complete: true,
+      stock: {
+        ...stock,
+        due: { late: 1, today: 0, soon: 1, later: 5, undated: 0 },
+        jobs: 0,
+        ages: [],
+        oldest: null,
+        ready: [],
+        palletJobs: {
+          count: 7,
+          complete: true,
+          first: [
+            job("PJ-1", "2020-01-02"),
+            job("PJ-2", "2099-01-02", {
+              pallets: { left: 0, due: 1, all: 1 },
+            }),
+          ],
+        },
+      },
+      shipped: {
+        since: "2026-12-01",
+        jobs: 1,
+        onTime: 1,
+        late: 0,
+        undated: 0,
+        averageDaysLate: 0,
+        share: null,
+      },
+      palletJobs: true,
+    });
+    const { container } = openPage();
+    const due = card("Due");
+    expect(due).toHaveTextContent("Late1");
+    const [late, later] = within(due).getAllByRole("link");
+    expect(late).toHaveAttribute(
+      "href",
+      "/storage-map/jobs?warehouseId=warehouse-a&job=job-PJ-1",
+    );
+    expect(late).toHaveTextContent("2 still due · 3 of 5 pallets left");
+    expect(late).toHaveTextContent("Late");
+    expect(later).toHaveTextContent("1 pallet still due");
+    expect(later).not.toHaveTextContent("Late");
+    expect(due).toHaveTextContent("5 more pallet jobs");
+    expect(card("Shipped on time")).toHaveTextContent(
+      "Tickets only, pallet jobs are not in it yet",
+    );
+    expect(await axe(container)).toHaveNoViolations();
+    await userEvent.click(within(due).getByRole("button", { name: /Due/ }));
+    expect(
+      screen.getByText(
+        "A pallet job is due from the day it is added until all of it has left.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("has no Due card when nothing is due, and speaks of pallet jobs only where there is one", () => {
+    answer(customers.due.getCustomerWork, {
+      complete: true,
+      stock: {
+        ...stock,
+        due: { late: 0, today: 0, soon: 0, later: 0, undated: 0 },
+        jobs: 0,
+      },
+      shipped: {
+        since: "2026-12-01",
+        jobs: 1,
+        onTime: 1,
+        late: 0,
+        undated: 0,
+        averageDaysLate: 0,
+        share: null,
+      },
+      palletJobs: false,
+    });
+    openPage();
+    expect(screen.queryByRole("region", { name: "Due" })).toBeNull();
+    expect(card("Shipped on time")).not.toHaveTextContent(/pallet job/i);
   });
 
   it("puts an open complaint among what needs attention", async () => {

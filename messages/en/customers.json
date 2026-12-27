@@ -343,8 +343,8 @@
       "todayJobs": "{count, plural, one {# job} other {# jobs}} due today",
       "soonJobs": "{count, plural, one {# job} other {# jobs}} due soon",
       "empty": "Nothing due",
-      "emptyBody": "No job in stock is late or due soon.",
-      "emptyBodyDays": "No job in stock is late or due in {days, plural, one {# day} other {# days}}.",
+      "emptyBody": "No job is late or due soon.",
+      "emptyBodyDays": "No job is late or due in {days, plural, one {# day} other {# days}}.",
       "partial": "More is due than this list can show. The most urgent comes first.",
       "unlinked": "{count, plural, one {# more due job is} other {# more due jobs are}} not linked to a customer yet.",
       "review": "Review names",
@@ -632,7 +632,12 @@
       "undated": "No usable date",
       "someWarehouses": "Counts the first warehouses you can see.",
       "choose": "Choose jobs to ship ({count, number})",
-      "chooseIn": "Choose jobs to ship from {warehouse} ({count, number})"
+      "chooseIn": "Choose jobs to ship from {warehouse} ({count, number})",
+      "palletHelp": "A pallet job is due from the day it is added until all of it has left.",
+      "palletJobs": "Pallet jobs",
+      "pallets": "{left, plural, =0 {{due, plural, one {# pallet} other {# pallets}} still due} other {{due, number} still due · {left, number} of {all, plural, one {# pallet} other {# pallets}} left}}",
+      "morePalletJobs": "{count, plural, one {# more pallet job} other {# more pallet jobs}}",
+      "notAllCounted": "More pallet jobs than one read can count"
     },
     "stock": {
       "title": "In stock",
@@ -653,7 +658,8 @@
       "late": "Shipped late",
       "averageLate": "Average delay",
       "days": "{days, plural, one {# day} other {# days}}",
-      "undated": "No date on ticket"
+      "undated": "No date on ticket",
+      "ticketsOnly": "Tickets only, pallet jobs are not in it yet"
     },
     "activity": {
       "title": "Recent activity",

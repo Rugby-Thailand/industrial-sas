@@ -343,8 +343,8 @@
       "todayJobs": "ส่งวันนี้ {count, number} งาน",
       "soonJobs": "ใกล้ครบกำหนด {count, number} งาน",
       "empty": "ไม่มีงานที่ครบกำหนดส่ง",
-      "emptyBody": "ไม่มีงานในคลังที่เลยกำหนดหรือใกล้ครบกำหนดส่ง",
-      "emptyBodyDays": "ไม่มีงานในคลังที่เลยกำหนดหรือต้องส่งใน {days, number} วัน",
+      "emptyBody": "ไม่มีงานที่เลยกำหนดหรือใกล้ครบกำหนดส่ง",
+      "emptyBodyDays": "ไม่มีงานที่เลยกำหนดหรือต้องส่งใน {days, number} วัน",
       "partial": "มีงานครบกำหนดมากกว่าที่แสดงได้ รายการนี้เรียงจากงานที่ด่วนที่สุด",
       "unlinked": "งานครบกำหนดส่งอีก {count, number} งานยังไม่เชื่อมกับลูกค้า",
       "review": "ตรวจชื่อลูกค้า",
@@ -632,7 +632,12 @@
       "undated": "ไม่มีวันที่ที่ใช้ได้",
       "someWarehouses": "นับจากคลังชุดแรกที่คุณมีสิทธิ์",
       "choose": "เลือกงานที่จะส่ง ({count, number})",
-      "chooseIn": "เลือกงานที่จะส่งจาก {warehouse} ({count, number})"
+      "chooseIn": "เลือกงานที่จะส่งจาก {warehouse} ({count, number})",
+      "palletHelp": "งานพาเลทนับว่าต้องส่งตั้งแต่วันที่เพิ่มงาน จนกว่าจะออกครบ",
+      "palletJobs": "งานพาเลท",
+      "pallets": "{left, plural, =0 {เหลือส่ง {due, number} พาเลท} other {เหลือส่ง {due, number} · ออกแล้ว {left, number} จาก {all, number} พาเลท}}",
+      "morePalletJobs": "งานพาเลทอีก {count, number} งาน",
+      "notAllCounted": "งานพาเลทมีมากเกินกว่าจะนับได้ครบ"
     },
     "stock": {
       "title": "ในสต็อก",
@@ -653,7 +658,8 @@
       "late": "ส่งช้า",
       "averageLate": "ช้าเฉลี่ย",
       "days": "{days, number} วัน",
-      "undated": "ไม่มีวันส่งบนใบ Job"
+      "undated": "ไม่มีวันส่งบนใบ Job",
+      "ticketsOnly": "นับเฉพาะใบงาน ยังไม่รวมงานพาเลท"
     },
     "activity": {
       "title": "ความเคลื่อนไหวล่าสุด",

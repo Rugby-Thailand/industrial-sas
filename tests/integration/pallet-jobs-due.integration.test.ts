@@ -67,26 +67,35 @@ async function lateWorld() {
   /** Every place that says what is late, with one figure each. */
   const late = async () => {
     const live = { warehouseId, today };
-    const read = async (fn: unknown, args: object = live) =>
-      expectAllowed(await call(world, fn, args)) as Record<string, never>;
-    const list = (await read(delivery.late))["items"] as {
-      factoryOrder: string;
-      pallets?: object;
-    }[];
-    const { customers } = (await read(stock.byCustomer))["lateBy"] as {
-      customers: { customerId: string; late: number }[];
-    };
-    const work = await read(due.getCustomerWork, { customerId, today });
-    const dueList = await read(due.listDueCustomers, { today });
+    const read = async <T>(fn: unknown, args: object = live) =>
+      expectAllowed(await call(world, fn, args)) as T;
+    type Customers = readonly { customerId: string; late: number }[];
+    const theirs = (rows: Customers) =>
+      rows.find((row) => row.customerId === customerId)?.late;
+    const { items } = await read<{
+      items: { factoryOrder: string; pallets?: object }[];
+    }>(delivery.late);
+    const { late: card } = await read<{ late: { count: number } }>(
+      alerts.summary,
+    );
+    const { lateBy } = await read<{ lateBy: { customers: Customers } }>(
+      stock.byCustomer,
+    );
+    const work = await read<{ stock: { due: { late: number } } }>(
+      due.getCustomerWork,
+      { customerId, today },
+    );
+    const { customers } = await read<{ customers: Customers }>(
+      due.listDueCustomers,
+      { today },
+    );
     return {
-      card: (await read(alerts.summary))["late"]["count"] as number,
-      list: list.map(({ factoryOrder }) => factoryOrder),
-      pallets: list.find((job) => job.pallets)?.pallets ?? null,
-      byCustomer: customers.find((row) => row.customerId === customerId)?.late,
-      customerPage: work["stock"]["due"]["late"] as number,
-      customers: (
-        dueList["customers"] as { customerId: string; late: number }[]
-      ).find((row) => row.customerId === customerId)?.late,
+      card: card.count,
+      list: items.map(({ factoryOrder }) => factoryOrder),
+      pallets: items.find((job) => job.pallets)?.pallets ?? null,
+      byCustomer: theirs(lateBy.customers),
+      customerPage: work.stock.due.late,
+      customers: theirs(customers),
     };
   };
   return { world, ask, jobId, pack, sheet, late, buildingId, products };

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { useCan } from "@/hooks/useCan";
 import { jobScanRecordSearchPath } from "@/lib/navigation";
+import { palletJobPath } from "@/lib/storageMapPaths";
 import { StatusIcon } from "@/components/ui/StatusIcon";
 import { inclusiveDayCount } from "../../../../convex/model/hr/calendar";
 import {
@@ -35,7 +36,10 @@ const listClass = `${rowGrid} min-h-10 border-t border-border first:border-t-0`;
 
 type LateJob = Ready<"late">["items"][number];
 
-/** One line per late job; with scan records Read, a job opens its record. */
+/**
+ * One line per late job. A sheet opens its record, a job on pallets opens on
+ * the jobs page, for who may read those.
+ */
 function LateRows({
   ctx,
   jobs,
@@ -44,12 +48,20 @@ function LateRows({
   readonly jobs: readonly LateJob[];
 }) {
   const t = useTranslations("InventoryDashboard.lateList");
+  const tp = useTranslations("InventoryDashboard.palletJobs");
   const locale = useLocale();
-  const canOpen = useCan("scanRecords", "read");
+  const canOpenSheet = useCan("scanRecords", "read");
+  const canOpenJob = useCan("buildings", "read");
+  const pathOf = (job: LateJob) =>
+    job.kind === "PALLETS"
+      ? canOpenJob && palletJobPath(job.id, ctx.warehouseId)
+      : canOpenSheet &&
+        jobScanRecordSearchPath(ctx.warehouseId, job.factoryOrder);
   return (
     <ul>
       {jobs.map((job) => {
         const veryLate = job.daysLate > ctx.settings.veryLateDays;
+        const path = pathOf(job);
         // Spaces keep the words apart in a link's accessible name.
         const body = (
           <>
@@ -73,19 +85,18 @@ function LateRows({
                   t("due", {
                     date: formatDay(job.deliveryOn, locale, ctx.today),
                   }),
-                job.location && <Code>{job.location}</Code>,
+                job.kind === "PALLETS"
+                  ? tp("left", job.pallets)
+                  : job.location && <Code>{job.location}</Code>,
               ])}
             </span>
           </>
         );
         return (
           <li key={job.id} className="border-t border-border first:border-t-0">
-            {canOpen ? (
+            {path ? (
               <RowLink
-                href={jobScanRecordSearchPath(
-                  ctx.warehouseId,
-                  job.factoryOrder,
-                )}
+                href={path}
                 // A tap target: at least the touch height.
                 className={`${rowGrid} min-h-touch rounded outline-none focus-visible:ring-2 focus-visible:ring-ring`}
               >
@@ -263,8 +274,8 @@ export function ShipSoon({ ctx, size, definition }: WidgetProps) {
 }
 
 /**
- * Who leaves goods past the delivery date, most late jobs first. Customers
- * past the 50 the stock read lists are left out, so the count says "50+".
+ * Whose jobs are past the delivery date, most late jobs first. Customers past
+ * the 50 the read lists are left out, so the count says "50+".
  */
 export function LateByCustomer({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.lateByCustomer");
@@ -278,22 +289,35 @@ export function LateByCustomer({ ctx, size, definition }: WidgetProps) {
     >
       <WhenReady state={state}>
         {(stock) => {
-          const rows = stock.customers
-            .filter((customer) => customer.late > 0)
+          const { customers, others, capped } = stock.lateBy;
+          const rows = [...customers]
             .sort((a, b) => b.late - a.late)
             .map((customer) => ({
               id: customer.customerId ?? "none",
               name: customer.name ?? t("noCustomer"),
               late: customer.late,
-              jobs: customer.jobs,
+              jobs: customer.open,
             }));
           if (!rows.length)
             return <p className="text-sm text-muted">{t("nothingLate")}</p>;
           return (
             <TopRows
               rows={rows}
-              capped={stock.others.customers > 0}
-              note={<OtherCustomersNote others={stock.others} />}
+              capped={others.customers > 0}
+              note={
+                others.customers > 0 || capped ? (
+                  <p className="text-xs text-muted">
+                    {joinDots([
+                      others.customers > 0 &&
+                        t("others", {
+                          customers: others.customers,
+                          jobs: others.jobs,
+                        }),
+                      capped && t("atLeast"),
+                    ])}
+                  </p>
+                ) : null
+              }
             >
               {(some, all) => (
                 <ChartFrame
@@ -302,7 +326,7 @@ export function LateByCustomer({ ctx, size, definition }: WidgetProps) {
                     columns: [
                       { label: t("customer") },
                       { label: t("lateJobs"), numeric: true },
-                      { label: t("jobsInStock"), numeric: true },
+                      { label: t("notSent"), numeric: true },
                     ],
                     rows: some.map((row) => ({
                       id: row.id,
