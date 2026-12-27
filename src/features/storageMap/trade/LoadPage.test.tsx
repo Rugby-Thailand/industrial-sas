@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { shipmentRefs } from "@/lib/convex/stockApi";
+import { flowRules } from "../../../../convex/model/stock/flow";
 import {
   booked,
   changeWorld,
@@ -147,7 +148,7 @@ describe("loading", () => {
   });
 
   it("marks nothing by a hand scanner while scanning is off", () => {
-    open({}, { rules: { flow: { scan: "off" } } });
+    open({}, { rules: { flow: flowRules({ flow: { scan: "off" } }) } });
     const heard = command(shipmentRefs.tick);
     act(() => void now.layer().onCode!("ISAS:PALLET:1:3"));
     expect(heard).not.toHaveBeenCalled();
