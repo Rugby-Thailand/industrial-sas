@@ -64,6 +64,7 @@ import { insertPackJob } from "@tests/fixtures/pack-jobs";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { addDays } from "../../../convex/model/hr/calendar";
 import { JobsScreen } from ".";
+import { nativeBack } from "@tests/fixtures/native-back";
 
 // The first answer waits for the server's files, also on a busy machine.
 configure({ asyncUtilTimeout: 10_000 });
@@ -163,11 +164,6 @@ const press = (name: string | RegExp, area: HTMLElement = document.body) =>
   fireEvent.click(within(area).getByRole("button", { name }));
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const nativeBack = () =>
-  act(async () => {
-    window.history.back();
-    await new Promise((resolve) => setTimeout(resolve, 35));
-  });
 /** Opens the form and fills in everything but the number. */
 async function fillForm() {
   press("Add a job");

@@ -107,6 +107,8 @@ export function PlanTruck({
   const step = useWorkflowStep("adding", "truck-jobs", adding, () =>
     setAdding(false),
   );
+  /** The jobs are chosen, and the page is on its way back to the stops. */
+  const [putting, setPutting] = useState(false);
   const [asking, setAsking] = useState(false);
 
   const stops = stopsShown(truck.stops, unsaved.stops);
@@ -124,18 +126,25 @@ export function PlanTruck({
     offered.length <= MOST_IN_HEAD &&
     offered.every(({ name }) => name === undefined);
   const title = words.truck(truck.no);
-  if (adding && mayPlan)
+  // The stops come back with the new jobs on them: a tap on them before that
+  // would save them without.
+  if ((adding || putting) && mayPlan)
     return (
       <ChooseJobs
         warehouseId={warehouseId}
         truckId={truck.id}
         today={today}
-        onPut={(jobs) =>
-          step.complete(() => {
-            setAdding(false);
-            changeStops(withJobs(asSaved(stops), jobs));
-          })
-        }
+        onPut={(jobs) => {
+          setPutting(true);
+          step.complete(
+            () => {
+              setPutting(false);
+              setAdding(false);
+              changeStops(withJobs(asSaved(stops), jobs));
+            },
+            () => setPutting(false),
+          );
+        }}
       />
     );
   const { over, heavy, fewer, bigger, moved } = truck;

@@ -72,6 +72,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { expectWritten } from "@tests/fixtures/stock-world";
 import type { LoadId } from "@tests/fixtures/truck-world";
 import { ArriveScreen, FloorScreen, JobsPage, JobsScreen, LoadScreen } from ".";
+import { nativeBack } from "@tests/fixtures/native-back";
 
 // The first answer waits for the server's files, also on a busy machine.
 configure({ asyncUtilTimeout: 10_000 });
@@ -152,11 +153,6 @@ const press = async (name: string | RegExp) => {
   );
   fireEvent.click(screen.getByRole("button", { name }));
 };
-const nativeBack = () =>
-  act(async () => {
-    window.history.back();
-    await new Promise((resolve) => setTimeout(resolve, 35));
-  });
 const heading = (name: string | RegExp) =>
   screen.findByRole("heading", { name });
 const pieces = (name: string | RegExp = /^Pieces that arrived/) =>

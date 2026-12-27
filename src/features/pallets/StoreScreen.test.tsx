@@ -70,6 +70,7 @@ import * as packing from "../../../convex/stock/packing";
 import * as settings from "../../../convex/stock/settings";
 import { StoreScreen } from ".";
 import { loadMemory } from "./loadMemory";
+import { nativeBack } from "@tests/fixtures/native-back";
 
 configure({ asyncUtilTimeout: 10_000 });
 vi.setConfig({ testTimeout: 40_000 });
@@ -192,11 +193,6 @@ const scan = (code: string) =>
   act(async () => {
     for (const key of [...code, "Enter"])
       fireEvent.keyDown(document.body, { key });
-  });
-const nativeBack = () =>
-  act(async () => {
-    window.history.back();
-    await new Promise((resolve) => setTimeout(resolve, 35));
   });
 const spotInAddress = () =>
   new URLSearchParams(window.location.search).get("spot");
