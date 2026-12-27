@@ -35,9 +35,12 @@ export const mapProductPath = (productId: string, warehouseId?: string) =>
 export const mapPutAwayPath = (warehouseId?: string) =>
   mapPath({ at: "todo", tab: "put", warehouseId });
 
-/** The jobs on pallets, with this one open. */
-export const palletJobPath = (jobId: string) =>
-  `${ROUTES.palletJobs}?${new URLSearchParams({ job: jobId })}`;
+/** The jobs on pallets, with this one open; `warehouseId` as above. */
+export const palletJobPath = (jobId: string, warehouseId?: string) =>
+  `${ROUTES.palletJobs}?${new URLSearchParams({
+    ...(warehouseId ? { warehouseId } : {}),
+    job: jobId,
+  })}`;
 
 /** The packing screen with this job chosen. */
 export const palletPackingPath = (jobId: string) =>

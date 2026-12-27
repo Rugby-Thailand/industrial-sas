@@ -1,10 +1,16 @@
 /**
- * Inventory dashboard stock widgets: jobs in stock now, by time since scan
+ * Inventory dashboard stock widgets: sheets in stock now, by time since scan
  * and by customer. Both read the in-stock range (one per filtered customer)
- * and refuse with TOO_MANY_ROWS rather than answer from part of it.
+ * and refuse with TOO_MANY_ROWS rather than answer from part of it. Who is
+ * late (`lateBy`) counts open jobs on pallets too.
  */
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
+import {
+  MAX_OPEN_PALLET_JOBS,
+  customerPalletJobsByDay,
+  palletJobsByDay,
+} from "../lib/palletJobs";
 import {
   queryWithOrg,
   type TenantFunctionContext,
@@ -17,8 +23,10 @@ import {
 import {
   MAX_JOB_ROWS,
   daysInStock,
+  filteredPalletJobs,
   jobRow,
   matchesFilters,
+  palletJobsByUrgency,
   stockJobs,
   type Scan,
 } from "./jobReads";
@@ -57,6 +65,27 @@ async function agedStock(ctx: TenantFunctionContext, input: DashboardInput) {
     .filter((scan) => matchesFilters(scan, filters, today))
     .sort((a, b) => a.createdAt - b.createdAt)
     .map((scan): Aged => ({ scan, days: daysInStock(scan, timezone, today) }));
+}
+
+/** The first `CUSTOMERS_LISTED` of a ranking, and those after them. */
+const firstCustomers = <Entry>(ranked: readonly Entry[]) => ({
+  listed: ranked.slice(0, CUSTOMERS_LISTED),
+  rest: ranked.slice(CUSTOMERS_LISTED),
+});
+
+/** Jobs by customer; "" for jobs not linked to one. */
+function byCustomerId<Job>(
+  jobs: readonly Job[],
+  customerOf: (job: Job) => Id<"customers"> | undefined,
+) {
+  const groups = new Map<Id<"customers"> | "", Job[]>();
+  for (const job of jobs) {
+    const key = customerOf(job) ?? "";
+    const group = groups.get(key);
+    if (group) group.push(job);
+    else groups.set(key, [job]);
+  }
+  return [...groups];
 }
 
 function median(sorted: readonly number[]) {
@@ -111,26 +140,52 @@ export const byCustomer = queryWithOrg({
   handler: async (ctx, args) => {
     const input = await dashboardInput(ctx, args);
     if (!input.ok) return input;
-    const aged = await agedStock(ctx, input);
+    const { warehouseId, filters, settings, today } = input;
+    const [aged, pallets] = await Promise.all([
+      agedStock(ctx, input),
+      palletJobsByUrgency(
+        filteredPalletJobs(ctx.tenantDb, warehouseId, filters).map((due) => ({
+          due,
+          soonDays: settings.soonDays,
+        })),
+        today,
+        filters.lateOnly ? ["late"] : undefined,
+      ),
+    ]);
     if (aged === null) return refused("TOO_MANY_ROWS");
-    const { settings, today } = input;
-    // Jobs not linked to a customer form one group.
-    const groups = new Map<string, Aged[]>();
-    for (const job of aged) {
-      const key = job.scan.customerId ?? "";
-      const group = groups.get(key);
-      if (group) group.push(job);
-      else groups.set(key, [job]);
-    }
-    const ranked = [...groups].sort(
-      (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]),
+    const isLate = (job: { deliveryOn?: string | undefined }) =>
+      job.deliveryOn !== undefined && job.deliveryOn < today;
+    const { listed, rest } = firstCustomers(
+      byCustomerId(aged, ({ scan }) => scan.customerId).sort(
+        (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]),
+      ),
     );
-    const listed = ranked.slice(0, CUSTOMERS_LISTED);
+    const late = firstCustomers(
+      byCustomerId(
+        [...aged.map(({ scan }) => scan), ...pallets.jobs],
+        (job) => job.customerId,
+      )
+        .map(([key, jobs]) => ({
+          key,
+          late: jobs.filter(isLate).length,
+          open: jobs.length,
+        }))
+        .filter((entry) => entry.late > 0)
+        .sort(
+          (a, b) =>
+            b.late - a.late || b.open - a.open || a.key.localeCompare(b.key),
+        ),
+    );
     const names = await customerNames(
       ctx,
-      listed.map(([key]) => (key ? (key as Id<"customers">) : undefined)),
+      [...listed.map(([key]) => key), ...late.listed.map(({ key }) => key)].map(
+        (key) => key || undefined,
+      ),
     );
-    const others = ranked.slice(CUSTOMERS_LISTED);
+    const customer = (key: Id<"customers"> | "") => ({
+      customerId: key || null,
+      name: key ? (names.get(key) ?? null) : null,
+    });
     return {
       ok: true as const,
       total: aged.length,
@@ -140,13 +195,9 @@ export const byCustomer = queryWithOrg({
         // Of the jobs still here, not of finished stays (daily history has those).
         const medianInStock = median(days);
         return {
-          customerId: key ? (key as Id<"customers">) : null,
-          name: key ? (names.get(key) ?? null) : null,
+          ...customer(key),
           jobs: jobs.length,
-          late: jobs.filter(
-            ({ scan }) =>
-              scan.deliveryOn !== undefined && scan.deliveryOn < today,
-          ).length,
+          late: jobs.filter(({ scan }) => isLate(scan)).length,
           oldStock: days.filter((d) => d >= settings.oldStockDays).length,
           oldestDays: days[days.length - 1]!,
           medianDaysInStock: medianInStock,
@@ -158,8 +209,23 @@ export const byCustomer = queryWithOrg({
         };
       }),
       others: {
-        customers: others.length,
-        jobs: others.reduce((sum, [, jobs]) => sum + jobs.length, 0),
+        customers: rest.length,
+        jobs: rest.reduce((sum, [, jobs]) => sum + jobs.length, 0),
+      },
+      /** The customers with most late jobs, sheets and jobs on pallets. */
+      lateBy: {
+        customers: late.listed.map(({ key, ...counts }) => ({
+          ...customer(key),
+          /** `late` of the `open` ones: sheets in stock and open jobs. */
+          ...counts,
+        })),
+        /** Customers with late jobs past those listed, and their late jobs. */
+        others: {
+          customers: late.rest.length,
+          late: late.rest.reduce((sum, entry) => sum + entry.late, 0),
+        },
+        /** More open jobs on pallets than were read, the late ones first. */
+        capped: pallets.cut !== null,
       },
     };
   },
@@ -167,10 +233,11 @@ export const byCustomer = queryWithOrg({
 
 /**
  * Customer filter choices: customers linked to the warehouse (its customer
- * activity rows) that have a job in stock there, by name. A search matches
- * any part of the name, code, legal names or aliases, as the customer
- * catalogue does. At most CUSTOMERS_LINKED_READ linked customers are read and
- * CUSTOMER_CHOICES_CHECKED matches checked for stock; past either, `capped`
+ * activity rows) that have a sheet in stock there, and those with an open job
+ * on pallets, by name. A search matches any part of the name, code, legal
+ * names or aliases, as the customer catalogue does. At most
+ * CUSTOMERS_LINKED_READ linked customers are read and
+ * CUSTOMER_CHOICES_CHECKED matches checked for jobs; past either, `capped`
  * says a narrower search may find more. `selected` names the linked filter
  * values; any that are not the organisation's customers come back in
  * `unknownIds` for the page to drop. `namesOnly` skips the choices.
@@ -206,14 +273,22 @@ export const customers = queryWithOrg({
       "by_orgId_warehouseId_customerId",
       [{ field: "warehouseId", value: args.warehouseId }],
     );
-    const { rows: linked, truncated: linkedTruncated } =
-      await linkedReader.upTo(CUSTOMERS_LINKED_READ);
+    const [linked, pallets] = await Promise.all([
+      linkedReader.upTo(CUSTOMERS_LINKED_READ),
+      palletJobsByDay(ctx.tenantDb, args.warehouseId).upTo(
+        MAX_OPEN_PALLET_JOBS,
+      ),
+    ]);
+    const onPallets = new Set(pallets.rows.map((job) => job.customerId));
     const needle = normalizeCustomerName(args.search ?? "").slice(0, 100);
     const matches = (
       await Promise.all(
-        linked.map((row) =>
-          ctx.tenantDb.get<Doc<"customers">>("customers", row.customerId),
-        ),
+        [
+          ...new Set([
+            ...linked.rows.map((row) => row.customerId),
+            ...onPallets,
+          ]),
+        ].map((id) => ctx.tenantDb.get<Doc<"customers">>("customers", id)),
       )
     )
       .filter(
@@ -228,20 +303,31 @@ export const customers = queryWithOrg({
             : 0,
       );
     const checked = matches.slice(0, CUSTOMER_CHOICES_CHECKED);
-    const inStock = await Promise.all(
+    const hasJobs = await Promise.all(
       checked.map(
-        async (customer) =>
+        async ({ _id }) =>
+          onPallets.has(_id) ||
           (await stockJobs(ctx.tenantDb, args.warehouseId, [
-            customer._id,
-          ])[0]!.first()) !== null,
+            _id,
+          ])[0]!.first()) !== null ||
+          // Only past the limit is a job on pallets not among those read.
+          (pallets.truncated &&
+            (await customerPalletJobsByDay(
+              ctx.tenantDb,
+              args.warehouseId,
+              _id,
+            ).first()) !== null),
       ),
     );
     return {
       ok: true as const,
       customers: checked
-        .filter((_, index) => inStock[index])
+        .filter((_, index) => hasJobs[index])
         .map((customer) => ({ id: customer._id, name: customer.name })),
-      capped: linkedTruncated || matches.length > CUSTOMER_CHOICES_CHECKED,
+      capped:
+        linked.truncated ||
+        pallets.truncated ||
+        matches.length > CUSTOMER_CHOICES_CHECKED,
       ...names,
     };
   },

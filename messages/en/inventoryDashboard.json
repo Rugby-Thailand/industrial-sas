@@ -49,8 +49,8 @@
       "searchCustomer": "Search customer…",
       "loadingCustomers": "Loading customers…",
       "customersUnavailable": "Customers can't be listed right now.",
-      "noCustomers": "No customer with jobs in stock matches.",
-      "customerHint": "Customers with jobs in stock.",
+      "noCustomers": "No customer with jobs not delivered yet matches.",
+      "customerHint": "Customers with jobs not delivered yet.",
       "customersCapped": "Showing the first customers by name. Type a name to find more.",
       "building": "Building",
       "storageType": "Storage type",
@@ -128,7 +128,7 @@
     },
     "doNow": {
       "title": "Do now",
-      "info": "Tap a row to open its list. Late = still in stock past the delivery date. Ship in {soon} days = due within {soon} days and still in stock. Full zones = registered pallets use {pct}%+ of the zone's floor. Old stock = in stock {old}+ days since scan.",
+      "info": "Tap a row to open its list. Late = past the delivery date and not delivered yet. Ship in {soon} days = due within {soon} days and not delivered yet. Full zones = registered pallets use {pct}%+ of the zone's floor. Old stock = in stock {old}+ days since scan.",
       "late": "Late",
       "mostLate": "up to {days, plural, one {# day} other {# days}}",
       "dueSoon": "Ship in {days, plural, one {# day} other {# days}}",
@@ -147,13 +147,13 @@
     },
     "tiles": {
       "late": "Late",
-      "lateInfo": "Jobs still in stock past their delivery date.",
+      "lateInfo": "Jobs past their delivery date and not delivered yet.",
       "soon": "Due in {days, plural, one {# day} other {# days}}",
-      "soonInfo": "Jobs due within {days, plural, one {# day} other {# days}}, today included, still in stock."
+      "soonInfo": "Jobs due within {days, plural, one {# day} other {# days}}, today included, not delivered yet."
     },
     "howLate": {
       "title": "How late?",
-      "info": "Late jobs still in stock, by days past the delivery date. The darker, marked bar = over {days} days late.",
+      "info": "Late jobs not delivered yet, by days past the delivery date. The darker, marked bar = over {days} days late.",
       "nothingLate": "Nothing late.",
       "tooMany": "{jobs} late. Too many to split; narrow the filters.",
       "upTo": "1–{days} days",
@@ -162,6 +162,13 @@
       "jobs": "Jobs",
       "detail": "{band}: {count, plural, one {# job} other {# jobs}}",
       "mostLate": "Most late: {days, plural, one {# day} other {# days}}"
+    },
+    "palletJobs": {
+      "due": "A pallet job is due from the day it is added until all of it has left.",
+      "leftOut": "This building or storage type leaves pallet jobs out.",
+      "notYet": "Tickets only, pallet jobs are not in it yet.",
+      "tag": "Tickets only",
+      "left": "{left, plural, =0 {{due, plural, one {# pallet} other {# pallets}} still due} other {{due, number} still due · {left, number} of {all, plural, one {# pallet} other {# pallets}} left}}"
     },
     "lateList": {
       "title": "Late jobs",
@@ -186,9 +193,11 @@
       "nothingLate": "Nothing late.",
       "customer": "Customer",
       "lateJobs": "Late jobs",
-      "jobsInStock": "Jobs in stock",
-      "detail": "{name}: {late, plural, one {# late job} other {# late jobs}} of {jobs} in stock",
-      "legend": "Bar = late jobs still in stock. The 50 customers with the most jobs are included."
+      "notSent": "Not delivered yet",
+      "detail": "{name}: {late, plural, one {# late job} other {# late jobs}} of {jobs, number} not delivered yet",
+      "legend": "Bar = late jobs not delivered yet. The 50 customers with the most late jobs are included.",
+      "others": "{customers, plural, one {# other customer} other {# other customers}}: {late, plural, one {# late job} other {# late jobs}}",
+      "notAllCounted": "Too many pallet jobs to count them all: late ones are counted first."
     },
     "longer": {
       "title": "Staying longer than usual",

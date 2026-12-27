@@ -3,9 +3,80 @@
  * It is here, not in `convex/stock`, because the stock commands are built on
  * both of them and an import back would close a cycle.
  */
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { numberKey } from "../model/stock/packJobs";
-import type { TenantDocumentAccess } from "./tenantDb";
+import type {
+  TenantDocumentAccess,
+  TenantIndexEquality,
+  TenantIndexRange,
+} from "./tenantDb";
+
+export type PalletJob = Doc<"stockPackJobs">;
+
+/** Open jobs one read holds, as many as the Jobs page lists. A row is small. */
+export const MAX_OPEN_PALLET_JOBS = 500;
+
+const OPEN = { field: "status", value: "OPEN" } as const;
+const inWarehouse = (value: Id<"warehouses">) => ({
+  field: "warehouseId",
+  value,
+});
+
+/**
+ * Open jobs on pallets by delivery day, the earliest first: what still has to
+ * be delivered, from the day a job is added until all of it left. `within`
+ * fixes the day (and when it was added), `range` is on what follows.
+ */
+export const palletJobsByDay = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  within: TenantIndexEquality = [],
+  range?: TenantIndexRange,
+) =>
+  db.byIndex<PalletJob>(
+    "stockPackJobs",
+    "by_orgId_warehouseId_status_deliveryOn",
+    [inWarehouse(warehouseId), OPEN, ...within],
+    range,
+  );
+
+/** The same for one customer. */
+export const customerPalletJobsByDay = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  customerId: Id<"customers">,
+  range?: TenantIndexRange,
+) =>
+  db.byIndex<PalletJob>(
+    "stockPackJobs",
+    "by_orgId_warehouseId_customerId_status_deliveryOn",
+    [
+      inWarehouse(warehouseId),
+      { field: "customerId", value: customerId },
+      OPEN,
+    ],
+    range,
+  );
+
+/**
+ * Whether a warehouse has or had a job on pallets, or one customer there.
+ * Reads one row.
+ */
+export const everHadPalletJob = async (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  customerId?: Id<"customers">,
+) =>
+  (await db
+    .byIndex<PalletJob>(
+      "stockPackJobs",
+      "by_orgId_warehouseId_customerId_status_deliveryOn",
+      [
+        inWarehouse(warehouseId),
+        ...(customerId ? [{ field: "customerId", value: customerId }] : []),
+      ],
+    )
+    .first()) !== null;
 
 /**
  * The job on pallets with this number, open or closed. A job that was
@@ -20,14 +91,10 @@ export async function palletJobByNumber(
   const key = numberKey(number);
   if (!key) return null;
   return db
-    .byIndex<Doc<"stockPackJobs">>(
-      "stockPackJobs",
-      "by_orgId_warehouseId_numberKey",
-      [
-        { field: "warehouseId", value: warehouseId },
-        { field: "numberKey", value: key },
-      ],
-    )
+    .byIndex<PalletJob>("stockPackJobs", "by_orgId_warehouseId_numberKey", [
+      { field: "warehouseId", value: warehouseId },
+      { field: "numberKey", value: key },
+    ])
     .unique();
 }
 

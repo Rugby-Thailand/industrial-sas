@@ -55,6 +55,8 @@ export interface DashboardContext {
   readonly settings: DashboardSettingsValues;
   /** Registered pallets hold floor space somewhere in the warehouse. */
   readonly hasPlacements: boolean;
+  /** The warehouse has or had jobs on pallets, which late and due count too. */
+  readonly hasPalletJobs: boolean;
   /**
    * Shows another tab that holds `key`; null when no other shown tab does.
    * Only the dashboard page sets it.
@@ -175,8 +177,8 @@ export const useByCustomer = (
   );
 
 /**
- * Customers with jobs in stock (filter choices), by name. `selected` names
- * linked filter values and reports any the backend does not know;
+ * Customers with jobs not delivered yet (filter choices), by name. `selected`
+ * names linked filter values and reports any the backend does not know;
  * `namesOnly` asks for those names alone.
  */
 export const useCustomerChoices = (

@@ -29,6 +29,7 @@ import {
 } from "../fixtures/convex-tenant-world";
 import { jobScan, TODAY } from "../fixtures/dashboard-world";
 import { snapshotOf } from "../fixtures/public-contract";
+import { insertPackJob } from "../fixtures/pack-jobs";
 
 const { runAsMember } = runner;
 const member = { clerkUserId: "user_fixture_a", clerkOrgId: "org_fixture_a" };
@@ -162,7 +163,10 @@ const cases = [
     role: "ORG_ADMIN",
     expected: {
       ok: true,
-      items: [expect.objectContaining({ factoryOrder: "LATE" })],
+      items: [
+        expect.objectContaining({ kind: "SHEET", factoryOrder: "LATE" }),
+        expect.objectContaining({ kind: "PALLETS", factoryOrder: "PALLETS" }),
+      ],
     },
     async prepare(world: ConvexTenantWorld) {
       await world.t.run(({ db }) =>
@@ -174,6 +178,7 @@ const cases = [
           }),
         }),
       );
+      await insertPackJob(world, "PALLETS", { deliveryOn: "2026-12-02" });
       const args = { warehouseId: world.warehouses.alphaA, today: TODAY };
       return {
         web: () =>

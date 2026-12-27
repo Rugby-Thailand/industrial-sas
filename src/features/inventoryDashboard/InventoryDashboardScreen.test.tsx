@@ -46,6 +46,7 @@ function defaults(): Record<string, Answer> {
       settings: DEFAULT_DASHBOARD_SETTINGS,
       version: 0,
       timezone: "Asia/Bangkok",
+      hasPalletJobs: false,
     }),
     // No saved layout: the registry default (customization has its own test).
     "dashboard/layouts:get": () => ({
@@ -142,6 +143,14 @@ function defaults(): Record<string, Answer> {
         },
       ],
       others: { customers: 0, jobs: 0 },
+      lateBy: {
+        customers: [
+          { customerId: SIAM, name: "Siam Steel", late: 2, open: 6 },
+          { customerId: EASTERN, name: "Eastern Wire", late: 1, open: 4 },
+        ],
+        others: { customers: 0, jobs: 0 },
+        capped: false,
+      },
     }),
     "dashboard/stock:customers": (args) => {
       const selected = (args["selected"] as string[] | undefined) ?? [];
@@ -997,6 +1006,34 @@ describe("period", () => {
     expect(linkState()).toEqual({
       period: { mode: "custom", from: "2026-12-01", to: "2026-12-12" },
     });
+  });
+});
+
+describe("jobs on pallets", () => {
+  it("says so on the cards that count them, and gives the filters no count of sheets", async () => {
+    const settings = server.answers["dashboard/settings:get"]!;
+    server.answers["dashboard/settings:get"] = (args) => ({
+      ...(settings(args) as object),
+      hasPalletJobs: true,
+    });
+    await render();
+    fireEvent.click(tab("Delivery"));
+    await flushQueries();
+    fireEvent.click(screen.getByRole("button", { name: "About Late jobs" }));
+    expect(
+      screen.getByText(
+        "A pallet job is due from the day it is added until all of it has left.",
+      ),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    await flushQueries();
+    const sheet = screen.getByRole("dialog", { name: "Filters" });
+    expect(
+      within(sheet).getByRole("button", { name: "Show jobs" }),
+    ).toBeVisible();
   });
 });
 

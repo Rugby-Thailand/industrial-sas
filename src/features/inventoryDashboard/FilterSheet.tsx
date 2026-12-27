@@ -100,8 +100,8 @@ const toggle = <T,>(list: readonly T[], value: T) =>
     : [...list, value].slice(0, MAX_FILTER_VALUES);
 
 /**
- * Customers with jobs in stock, searched by name on the server. The last
- * answer stays on screen while the next search loads.
+ * Customers with jobs not delivered yet, searched by name on the server. The
+ * last answer stays on screen while the next search loads.
  */
 function useCustomerOptions(warehouseId: string, search: string) {
   const deferred = useDeferredValue(search.trim());
@@ -145,7 +145,9 @@ function FilterForm({
   );
   const searchId = useId();
   const choices = useCustomerOptions(ctx.warehouseId, search);
-  const result = useAging(ctx, { filters: draft });
+  // The count is of sheets in stock, so with jobs on pallets there is none.
+  const uncounted = ctx.hasPalletJobs;
+  const result = useAging(ctx, { filters: draft, skip: uncounted });
   const listed: Option[] =
     choices.ready?.customers.map((row) => ({ id: row.id, label: row.name })) ??
     [];
@@ -158,8 +160,9 @@ function FilterForm({
       setNames(new Map(names).set(option.id, option.label));
     setDraft({ ...draft, customerIds: toggle(draft.customerIds, option.id) });
   };
-  const apply =
-    result.status === "ready"
+  const apply = uncounted
+    ? t("applyUncounted")
+    : result.status === "ready"
       ? t("apply", { count: result.value.total })
       : result.status === "loading"
         ? t("applyCounting")
