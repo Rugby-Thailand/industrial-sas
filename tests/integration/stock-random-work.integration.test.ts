@@ -7,6 +7,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import type { Doc, TableNames } from "../../convex/_generated/dataModel";
 import { packedOf, toMakeOf } from "../../convex/model/stock/packJobs";
+import { MAX_JOBS } from "../../convex/model/stock/palletParts";
 import { roundPieces } from "../../convex/model/stock/shipping";
 import * as counts from "../../convex/stock/counts";
 import * as handling from "../../convex/stock/handling";
@@ -28,7 +29,7 @@ import {
 } from "../fixtures/stock-world";
 
 const SEEDS = Number(process.env.SEEDS ?? 30);
-const STEPS = Number(process.env.STEPS ?? 60);
+const STEPS = Number(process.env.STEPS ?? 90);
 const FROM = Number(process.env.FROM ?? 1);
 
 const TABLES = [
@@ -59,6 +60,21 @@ const stateOf = async (world: StockWorld) =>
 const sum = <Row>(rows: readonly Row[], of: (row: Row) => number) =>
   Math.round(rows.reduce((all, row) => all + of(row), 0) * 1_000) / 1_000;
 
+type Parts = NonNullable<Doc<"finishedGoodsPallets">["jobs"]>;
+/** The pieces of each job on a pallet. The oldest line is its first job. */
+function partsOn(
+  { stockPalletLines }: State,
+  { _id, jobs, quantity }: Doc<"finishedGoodsPallets">,
+): Parts {
+  const first = stockPalletLines.find(({ palletId }) => palletId === _id);
+  return jobs ?? (first ? [{ jobId: first.jobId, pieces: quantity }] : []);
+}
+const withPieces = (parts: Parts) => parts.filter(({ pieces }) => pieces > 0);
+const isShared = ({ jobs = [] }: Doc<"finishedGoodsPallets">) =>
+  withPieces(jobs).length > 1;
+const inWords = (parts: Parts | undefined) =>
+  (parts ?? []).map(({ jobId, pieces }) => `${jobId} ${pieces}`).join();
+
 /** Jobs on pallets, their lines and their pallets that do not agree. */
 function jobMistakes(state: State): string[] {
   const wrong: string[] = [];
@@ -76,20 +92,75 @@ function jobMistakes(state: State): string[] {
   const labelled = new Set<string>();
   for (const { palletId, jobId, no, pieces, left, here } of lines) {
     const pallet = pallets.get(palletId)!;
-    check(!labelled.has(palletId), "a pallet has two jobs");
+    const parts = partsOn(state, pallet);
+    check(!labelled.has(`${palletId} ${jobId}`), "a job is twice on a pallet");
     check(!labelled.has(`${jobId} ${no}`), "two pallets have one number");
-    labelled.add(palletId).add(`${jobId} ${no}`);
+    labelled.add(`${palletId} ${jobId}`).add(`${jobId} ${no}`);
     const live = pallet.retiredAt === undefined;
-    check(here === live, `a pallet is here: ${live}, its line says ${here}`);
+    const mine = live
+      ? (parts.find((part) => part.jobId === jobId)?.pieces ?? 0)
+      : 0;
     check(
-      pieces === (live ? pallet.quantity : 0),
-      `${pallet.quantity} on a pallet (here: ${live}), ${pieces} on its line`,
+      here === mine > 0,
+      `${mine} of a job are here, its line says ${here}`,
+    );
+    check(
+      pieces === mine,
+      `${mine} of a job on a pallet (here: ${live}), ${pieces} on its line`,
     );
     const gone = sum(
       sent.filter((row) => row.palletId === palletId),
-      (row) => row.pieces,
+      ({ jobs, ...row }) =>
+        jobs
+          ? sum(
+              jobs.filter((part) => part.jobId === jobId),
+              (part) => part.pieces,
+            )
+          : // Then it was only of the job that it was packed for.
+            parts[0]?.jobId === jobId
+            ? row.pieces
+            : 0,
     );
     check(left === gone, `${gone} left on trucks, a line says ${left}`);
+  }
+  for (const { jobs, pieces } of sent)
+    check(
+      !jobs || sum(jobs, (part) => part.pieces) === pieces,
+      "what left of the jobs is not what left of the pallet",
+    );
+  for (const pallet of pallets.values()) {
+    const { _id, ofJob, jobs, quantity, retiredAt } = pallet;
+    const own = lines.filter(({ palletId }) => palletId === _id);
+    check(!own.length || !!ofJob, "a pallet does not know that it has a job");
+    check(!ofJob || own.length > 0, "a pallet lost its job");
+    if (own.length && retiredAt === undefined)
+      check(
+        sum(own, ({ pieces }) => pieces) === quantity,
+        `${quantity} on a pallet, not all of them of a job`,
+      );
+    if (!jobs) continue;
+    check(jobs.length > 1 && jobs.length <= MAX_JOBS, "too many or few jobs");
+    check(
+      sum(jobs, ({ pieces }) => pieces) === quantity &&
+        jobs.every(({ pieces }) => pieces >= 0),
+      `${quantity} on a pallet, its jobs say ${inWords(jobs)}`,
+    );
+    const of = jobs.map(({ jobId }) => {
+      check(
+        own.some((line) => line.jobId === jobId),
+        "a job on a pallet has no number there",
+      );
+      return state.stockPackJobs.find((job) => job._id === jobId)!;
+    });
+    check(
+      pallet.retirementKind === "UNDONE" ||
+        new Set(of.map(({ customerId }) => customerId)).size === 1,
+      "a pallet goes to two customers",
+    );
+    check(
+      of.every(({ productId }) => productId === pallet.productId),
+      "a pallet has two products",
+    );
   }
   for (const job of state.stockPackJobs) {
     const own = lines.filter(({ jobId }) => jobId === job._id);
@@ -237,6 +308,15 @@ function mistakes(state: State): string[] {
         "a pallet on hold is booked for a plan",
       );
       check((booking.pieces ?? 0) <= quantity, "more is booked than there is");
+      const goes = booking.pieces ?? quantity;
+      if (isShared(pallet) && goes < quantity)
+        check(
+          loading &&
+            goes <=
+              (pallet.jobs!.find(({ jobId }) => jobId === booking.jobId)
+                ?.pieces ?? 0),
+          "a part of a shared pallet is booked, and nobody knows whose",
+        );
     }
 
     const going = active.filter((move) => move.palletId === _id);
@@ -479,9 +559,14 @@ function whatLeft(before: State, after: State, id: string, check: Check) {
       before.stockPackJobs.find(({ _id }) => _id === line?.jobId)?.customerId ??
       "";
     const pieces = Math.min(row.pieces ?? pallet.quantity, pallet.quantity);
+    const whole = pieces === pallet.quantity;
+    const there = withPieces(pallet.jobs ?? []);
+    const parts: Parts = whole
+      ? there
+      : [{ jobId: row.jobId ?? there[0]?.jobId ?? ("" as never), pieces }];
     expected.set(customer, [
       ...(expected.get(customer) ?? []),
-      `${pieces} of ${pallet.code}`,
+      `${pieces} of ${pallet.code} ${pallet.jobs ? inWords(parts) : ""}`,
     ]);
     const now = after.finishedGoodsPallets.find(
       ({ _id }) => _id === pallet._id,
@@ -490,7 +575,14 @@ function whatLeft(before: State, after: State, id: string, check: Check) {
       pieces === pallet.quantity
         ? now.retirementKind === "SHIPPED"
         : now.retiredAt === undefined &&
-            now.quantity === roundPieces(pallet.quantity - pieces),
+            now.quantity === roundPieces(pallet.quantity - pieces) &&
+            (pallet.jobs ?? []).every(
+              ({ jobId, pieces: had }) =>
+                now.jobs!.find((part) => part.jobId === jobId)!.pieces ===
+                roundPieces(
+                  had - (jobId === parts[0]!.jobId ? parts[0]!.pieces : 0),
+                ),
+            ),
       `${pieces} of ${pallet.quantity} left, ${now.quantity} are here`,
     );
   }
@@ -500,7 +592,11 @@ function whatLeft(before: State, after: State, id: string, check: Check) {
     )
     .map(({ to, pallets }) => [
       customerOf(to) ?? "",
-      pallets.map(({ pieces, code }) => `${pieces} of ${code}`).sort(),
+      pallets
+        .map(
+          ({ pieces, code, jobs }) => `${pieces} of ${code} ${inWords(jobs)}`,
+        )
+        .sort(),
     ]);
   const inOrder = (rows: unknown[][]) =>
     JSON.stringify(rows.sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : 1)));
@@ -534,7 +630,10 @@ function isAsBefore(then: State, now: State, id: string, check: Check) {
     const { holdReason: _hold, ...rest } = is.pallet;
     const part = row.pieces !== undefined && row.pieces < pallet.quantity;
     check(
-      part ? pallet.quantity === rest.quantity : same(pallet, rest),
+      part
+        ? pallet.quantity === rest.quantity &&
+            inWords(pallet.jobs) === inWords(rest.jobs)
+        : same(pallet, rest),
       "a pallet that came back is not as it was",
     );
     if (!part)
@@ -546,6 +645,41 @@ function isAsBefore(then: State, now: State, id: string, check: Check) {
         "a pallet that came back stands somewhere else",
       );
   }
+}
+
+/** Only these change how many pieces of a job there are, here and gone. */
+const COUNTS_AGAIN = new Set<unknown>([
+  ...[packing.full, packing.change, handling.correct, handling.takeOut],
+  ...[handling.found, handling.writeOffMissing, counts.approve],
+  ...[transfers.arrive, history.undo],
+]);
+/** And taking these back does not either. */
+const KEEPS_PIECES = new Set(["pallets.split", "pallets.merged"]);
+
+/** Pieces that change their pallet or leave stay with their job. */
+function piecesOfJobs(
+  before: State,
+  after: State,
+  [fn, args]: readonly [unknown, object],
+): string[] {
+  const { to, historyId } = args as {
+    to?: { kind?: string };
+    historyId?: string;
+  };
+  const undone = before.stockHistory.find(({ _id }) => _id === historyId);
+  const counted =
+    COUNTS_AGAIN.has(fn) &&
+    !(
+      undone &&
+      (undone.kind === "SHIPPED" || KEEPS_PIECES.has(undone.text.key))
+    );
+  if (counted || (fn === handling.takePieces && to?.kind === "OUT")) return [];
+  return after.stockPackJobs.flatMap((job) => {
+    const was = before.stockPackJobs.find(({ _id }) => _id === job._id)!;
+    return packedOf(job) === packedOf(was)
+      ? []
+      : [`${packedOf(was)} pieces of ${job.number} became ${packedOf(job)}`];
+  });
 }
 
 /** The same numbers for the same seed, so that a failure can be repeated. */
@@ -605,7 +739,89 @@ function seen(before: State, after: State): string[] {
       is: find(after, pallet._id)!,
     })),
   );
+  const fresh = after.stockHistory.slice(before.stockHistory.length);
+  const undone = after.stockHistory.filter(
+    ({ undoneAt }, i) =>
+      undoneAt !== undefined &&
+      before.stockHistory[i] &&
+      before.stockHistory[i].undoneAt === undefined,
+  );
+  /** The pallets of a change like this that jobs shared, before or after it. */
+  const shared = (
+    entries: readonly Doc<"stockHistory">[],
+    is: (entry: Doc<"stockHistory">) => boolean,
+  ) =>
+    entries.filter(is).flatMap(({ palletIds }) =>
+      palletIds.flatMap((id) => {
+        const [was, now] = [find(before, id), find(after, id)];
+        return [was, now].some((row) => row && isShared(row))
+          ? [{ was, now }]
+          : [];
+      }),
+    );
+  const about = (key: string) => (entry: Doc<"stockHistory">) =>
+    entry.text.key === key;
+  const shipped = ({ kind }: Doc<"stockHistory">) => kind === "SHIPPED";
   return Object.entries({
+    "jobs were packed on one pallet":
+      shared(fresh, about("pallets.packedShared")).length > 0,
+    "that was undone": shared(undone, about("pallets.packedShared")).length > 0,
+    "four jobs were packed on one pallet": shared(
+      fresh,
+      about("pallets.packedShared"),
+    ).some(({ now }) => now!.jobs!.length === MAX_JOBS),
+    "pallets of two jobs were put together": shared(
+      fresh,
+      about("pallets.merged"),
+    ).some(
+      ({ was, now }) => (was?.jobs?.length ?? 1) < (now?.jobs?.length ?? 1),
+    ),
+    "and taken apart again": shared(undone, about("pallets.merged")).some(
+      ({ was, now }) => (was?.jobs?.length ?? 1) > (now?.jobs?.length ?? 1),
+    ),
+    "a shared pallet was split":
+      shared(fresh, about("pallets.split")).length > 0,
+    "and that was undone": shared(undone, about("pallets.split")).length > 0,
+    "a shared pallet was counted again at the bay":
+      shared(fresh, about("pallets.recountedShared")).length > 0,
+    "a shared pallet was corrected":
+      shared(fresh, about("pallets.correctedShared")).length > 0,
+    "and the correction was undone":
+      shared(undone, about("pallets.correctedShared")).length > 0,
+    "a shared pallet left whole": shared(fresh, shipped).some(
+      ({ now }) => now!.retirementKind === "SHIPPED",
+    ),
+    "a shared pallet came back": shared(undone, shipped).some(
+      ({ was }) => was!.retirementKind === "SHIPPED",
+    ),
+    "a part of a shared pallet left": shared(fresh, shipped).some(
+      ({ now }) => now!.retiredAt === undefined,
+    ),
+    "a part of a shared pallet came back": shared(undone, shipped).some(
+      ({ was }) => was!.retiredAt === undefined,
+    ),
+    "one job was done with a pallet, another was not": shared(
+      fresh,
+      shipped,
+    ).some(({ was }) => {
+      const states = withPieces(was!.jobs!).map(
+        ({ jobId }) =>
+          after.stockPackJobs.find(({ _id }) => _id === jobId)!.status,
+      );
+      return states.includes("OPEN") && states.includes("CLOSED");
+    }),
+    "a shared pallet was lost": after.finishedGoodsPallets.some(
+      (row) =>
+        isShared(row) &&
+        row.retirementKind === "MISSING" &&
+        find(before, row._id)?.retiredAt === undefined,
+    ),
+    "a shared pallet was found": after.finishedGoodsPallets.some(
+      (row) =>
+        isShared(row) &&
+        row.retiredAt === undefined &&
+        find(before, row._id)?.retirementKind === "MISSING",
+    ),
     "all of a job left": closed(after, "ALL_LEFT") > closed(before, "ALL_LEFT"),
     "a job was cancelled":
       closed(after, "CANCELLED") > closed(before, "CANCELLED"),
@@ -727,16 +943,37 @@ async function work(seed: number, happened: Set<string>) {
     });
   await usualPallet(world, products.film);
   // Several jobs of one product, so that a truck takes pallets of all of them.
-  for (const [number, ordered] of [
-    ["FO-1", 250],
-    ["FO-2", 100],
-    ["FO-3", 400],
-  ] as const)
-    await insertPackJob(world, number, {
+  // All but one are of one customer, so they can share a pallet.
+  let siam: Doc<"stockPackJobs">["customerId"] | undefined;
+  for (const [number, ordered, days] of [
+    ["FO-1", 250, 1],
+    ["FO-2", 100, 2],
+    ["FO-3", 400, 0],
+    ["FO-4", 60, 2],
+    ["FO-5", 90, -1],
+    ["FO-6", 120, 1],
+  ] as const) {
+    const jobId = await insertPackJob(world, number, {
       ordered,
       perPallet: 100,
       productId: products.film,
+      deliveryOn: day(days),
+      ...(siam && number !== "FO-3" ? { customerId: siam } : {}),
     });
+    siam ??= (await world.get(jobId))!.customerId;
+  }
+  // The rest of some jobs stands together, mostly before anything else happens.
+  const [first, ...others] = (await world.rows("stockPackJobs")).filter(
+    ({ customerId }) => customerId === siam,
+  );
+  for (const also of [others.slice(0, 1), others.slice(1, MAX_JOBS)])
+    if (likely(0.7))
+      await run(packing.full, {
+        buildingId,
+        jobId: first!._id,
+        pieces: 40,
+        also: also.map(({ _id }) => ({ jobId: _id, pieces: 20 })),
+      });
   const spots = (["A01", "A02", "SH1", "OUT", "B01"] as const).map(
     (code) => places[code].id,
   );
@@ -804,12 +1041,28 @@ async function work(seed: number, happened: Set<string>) {
       ({ retirementKind }) => retirementKind === "MISSING",
     );
     const missing = (likely(0.6) && one(lost.filter(isPacked))) || one(lost);
+    const lostShared = one(lost.filter(isShared));
     const undoable = state.stockHistory.filter(
       ({ undoId, undoneAt }) => undoId && undoneAt === undefined,
     );
     // First what kind of change: putting away would hide all others.
     const kind = one([...new Set(undoable.map(({ text }) => text.key))]);
     const change = one(undoable.filter(({ text }) => text.key === kind));
+    const sharing = new Set<string>(
+      state.finishedGoodsPallets.flatMap(({ _id, jobs }) => (jobs ? _id : [])),
+    );
+    const aboutShared = undoable.filter(
+      ({ kind, palletIds }) =>
+        (kind === "CORRECTED" || kind === "SHIPPED" || kind === "RECEIVED") &&
+        palletIds.some((id) => sharing.has(id)),
+    );
+    const sharedKind = one([
+      ...new Set(aboutShared.map((row) => row.text.key)),
+    ]);
+    // Mostly the last one, which nothing else was built on.
+    const sharedChange = aboutShared
+      .filter(({ text }) => likely(0.6) || text.key === sharedKind)
+      .at(-1);
     // The truck comes back, or it was the wrong one.
     const trucks = undoable.filter(({ kind }) => kind === "SHIPPED");
     const truck = trucks.at(-1);
@@ -855,10 +1108,13 @@ async function work(seed: number, happened: Set<string>) {
     const heldOn = here.filter(
       (row) => loaded.includes(row._id) && row.holdReason !== undefined,
     );
-    /** Pallets that are on this truck and still stand on their spot. */
+    /** On this truck, or shared by jobs: those are often not found. */
+    const mayMiss = (id: Pallet["_id"]) =>
+      loaded.includes(id) || sharing.has(id);
     const standing = state.finishedGoodsPlacements.filter(
-      (row) => row.status === "STORED" && loaded.includes(row.palletId),
+      (row) => row.status === "STORED" && mayMiss(row.palletId),
     );
+    const looked = one(standing);
     // Whoever counts such a spot finds it empty.
     const missed = one(
       state.stockCountLines.flatMap((row) => {
@@ -872,10 +1128,7 @@ async function work(seed: number, happened: Set<string>) {
     );
     const missedIn = state.stockCounts.find(({ _id }) =>
       state.stockCountLines.some(
-        (row) =>
-          row.active &&
-          row.countId === _id &&
-          row.missing.some((id) => loaded.includes(id)),
+        (row) => row.active && row.countId === _id && row.missing.some(mayMiss),
       ),
     );
     const approval = (countId: string) => ({
@@ -885,6 +1138,12 @@ async function work(seed: number, happened: Set<string>) {
         .map(({ locationId }) => ({ locationId, reason: "NOT_KNOWN" })),
     });
     const lot = one(lotIds);
+    // Its goods come back on hold, when their truck does.
+    const lotAway = one(
+      state.finishedGoodsPallets.flatMap(({ retirementKind, lotId }) =>
+        retirementKind === "SHIPPED" && lotId ? [lotId] : [],
+      ),
+    );
     // Any pallet, also one that is taken: then it is refused.
     const toLoad = () => ({
       ...at,
@@ -946,9 +1205,58 @@ async function work(seed: number, happened: Set<string>) {
       pieces: number,
     ) => ({ last: { ordered, packed: roundPieces(packedOf(row) + pieces) } });
     const setTo = one([20, 60, 120])!;
-    const onIt = state.stockPalletLines.find(
-      ({ palletId }) => palletId === packed?._id,
+    const mixed = one(here.filter(isShared));
+    /** Some of the pieces of one of its jobs, or all of them. */
+    const partOf = (row: Pallet) => {
+      const part = one(withPieces(partsOn(state, row)));
+      return {
+        pieces: part ? one([5, 10, 10 + below(part.pieces), part.pieces])! : 10,
+        ...(part && likely(0.85) ? { jobId: part.jobId } : {}),
+      };
+    };
+    /** Other pieces of the jobs that share it. */
+    const saidOf = (row: Pallet) => {
+      const said = row.jobs!.map(({ jobId, pieces }) => ({
+        jobId,
+        pieces: one([0, 10, pieces, pieces + 10, 40])!,
+      }));
+      return { jobs: said, pieces: sum(said, ({ pieces }) => pieces) };
+    };
+    /** The rest of other jobs on the same pallet, now and then too much. */
+    const alsoOn = (jobId: string) => {
+      const others = state.stockPackJobs.filter(
+        (row) =>
+          row._id !== jobId &&
+          (likely(0.05) || (row.customerId === siam && toMakeOf(row) > 0)),
+      );
+      return others.length
+        ? {
+            also: some(others, likely(0.5) ? 1 : MAX_JOBS).map((row) => ({
+              jobId: row._id,
+              pieces: one([10, Math.max(1, toMakeOf(row))])!,
+            })),
+          }
+        : {};
+    };
+    const jobPallets = here.filter(
+      (row) =>
+        row.ofJob && row.status === "STORED" && row.holdReason === undefined,
     );
+    const from = (likely(0.5) && one(jobPallets.filter(isShared))) || packed;
+    const onto = one(
+      jobPallets.filter(
+        (row) =>
+          row._id !== from?._id &&
+          from &&
+          buildingWith(row) === buildingWith(from),
+      ),
+    );
+    const onIt =
+      packed &&
+      state.stockPalletLines.find(
+        ({ palletId, jobId }) =>
+          palletId === packed._id && jobId === partsOn(state, packed)[0]?.jobId,
+      );
     const itsJob = state.stockPackJobs.find(({ _id }) => _id === onIt?.jobId);
     const wants = () => ({
       acceptShort: true,
@@ -970,6 +1278,7 @@ async function work(seed: number, happened: Set<string>) {
       [4, truck && [history.undo, { historyId: truck._id }]],
       [15, partly && [history.undo, { historyId: partly._id }]],
       [4, ended && [history.undo, { historyId: ended._id }]],
+      [9, sharedChange && [history.undo, { historyId: sharedChange._id }]],
       [
         5,
         [
@@ -1143,6 +1452,13 @@ async function work(seed: number, happened: Set<string>) {
       [2, count && [counts.approve, approval(count._id)]],
       [1, missing && [handling.found, { palletId: missing._id, locationId }]],
       [
+        5,
+        lostShared && [
+          handling.found,
+          { palletId: lostShared._id, locationId },
+        ],
+      ],
+      [
         1,
         missing && [
           handling.writeOffMissing,
@@ -1150,6 +1466,98 @@ async function work(seed: number, happened: Set<string>) {
         ],
       ],
       [10, job && [packing.full, { jobId: job._id, ...toPack() }]],
+      [
+        7,
+        begun && [
+          packing.full,
+          {
+            buildingId,
+            jobId: begun._id,
+            pieces: one([10, 50, toMakeOf(begun)]),
+            ...alsoOn(begun._id),
+          },
+        ],
+      ],
+      [3, mixed && [packing.change, { palletId: mixed._id, ...saidOf(mixed) }]],
+      [
+        3,
+        mixed && [
+          handling.correct,
+          {
+            buildingId: buildingWith(mixed),
+            palletId: mixed._id,
+            pieces: 1 + below(mixed.quantity + 20),
+            reason: "TYPED_WRONG",
+          },
+        ],
+      ],
+      [
+        10,
+        from &&
+          onto && [
+            handling.takePieces,
+            {
+              buildingId: buildingWith(from),
+              palletId: from._id,
+              ...(likely(0.4) ? { pieces: from.quantity } : partOf(from)),
+              to: { kind: "PALLET", palletId: onto._id },
+            },
+          ],
+      ],
+      [
+        4,
+        from && [
+          handling.takePieces,
+          {
+            buildingId: buildingWith(from),
+            palletId: from._id,
+            ...partOf(from),
+            to: likely(0.8)
+              ? { kind: "NEW", heightMm: 500 }
+              : { kind: "OUT", reason: "DAMAGED" },
+          },
+        ],
+      ],
+      [
+        9,
+        mixed && [
+          loads.put,
+          {
+            ...toLoad(),
+            buildingId: buildingWith(mixed),
+            palletIds: [mixed._id],
+            ...(likely(0.7) ? partOf(mixed) : {}),
+          },
+        ],
+      ],
+      // To its spot, to be put together, planned, counted or lost there.
+      [
+        5,
+        mixed &&
+          !mixed.placementId && [
+            handling.putAway,
+            {
+              buildingId: mixed.waitingBuildingId,
+              locationId:
+                mixed.waitingBuildingId === buildingId
+                  ? one(spots.slice(0, 3))
+                  : places.B01.id,
+              palletIds: [mixed._id],
+              how: "PLACE",
+            },
+          ],
+      ],
+      [
+        2,
+        onJob && [
+          jobs.change,
+          {
+            ...onJob,
+            deliveryOn: day(below(4)),
+            customerId: one(state.stockPackJobs)!.customerId,
+          },
+        ],
+      ],
       [
         3,
         packed && [
@@ -1295,20 +1703,20 @@ async function work(seed: number, happened: Set<string>) {
       ],
       [
         4,
-        load &&
-          standing.length > 0 && [
-            counts.start,
-            {
-              buildingId: load.buildingId,
-              scope: { kind: "PICKED" },
-              locationIds: [one(standing)!.locationId],
-              blind: false,
-              still: false,
-            },
-          ],
+        looked && [
+          counts.start,
+          {
+            buildingId: looked.buildingId,
+            scope: { kind: "PICKED" },
+            locationIds: [looked.locationId],
+            blind: false,
+            still: false,
+          },
+        ],
       ],
+      // A count that was begun is mostly finished.
       [
-        8,
+        30,
         missed && [
           counts.mark,
           {
@@ -1321,14 +1729,14 @@ async function work(seed: number, happened: Set<string>) {
         ],
       ],
       [
-        9,
+        30,
         missedIn?.status === "OPEN" && [
           counts.finish,
           { countId: missedIn._id },
         ],
       ],
       [
-        9,
+        30,
         missedIn?.status === "REVIEW" && [
           counts.approve,
           approval(missedIn._id),
@@ -1343,7 +1751,7 @@ async function work(seed: number, happened: Set<string>) {
       ],
       [8, chained && [history.undo, { historyId: chained._id }]],
       [
-        2,
+        5,
         lot && [
           lots.hold,
           {
@@ -1351,6 +1759,18 @@ async function work(seed: number, happened: Set<string>) {
             buildingId,
             on: likely(0.6),
             reason: likely(0.3) ? "CANCELLED_BLOCK" : "WAITING_FOR_DECISION",
+          },
+        ],
+      ],
+      [
+        5,
+        lotAway && [
+          lots.hold,
+          {
+            lotId: lotAway,
+            buildingId,
+            on: true,
+            reason: "WAITING_FOR_DECISION",
           },
         ],
       ],
@@ -1388,6 +1808,7 @@ async function work(seed: number, happened: Set<string>) {
         ...mistakes(after),
         ...chartMistakes(after),
         ...truckMistakes(before, after, action),
+        ...piecesOfJobs(before, after, action),
       ],
       where,
     ).toEqual([]);
@@ -1436,11 +1857,28 @@ it(
         "a pallet was undone",
         "a part of a pallet came back",
         "a part of a pallet left",
+        "a part of a shared pallet came back",
+        "a part of a shared pallet left",
+        "a shared pallet came back",
+        "a shared pallet left whole",
+        "a shared pallet was corrected",
+        "a shared pallet was counted again at the bay",
+        "a shared pallet was found",
+        "a shared pallet was lost",
+        "a shared pallet was split",
         "a truck without a plan came back",
         "a truck without a plan left",
         "a truck without a plan took a part",
         "all of a job left",
         "an empty truck was filled again",
+        "and taken apart again",
+        "and that was undone",
+        "and the correction was undone",
+        "four jobs were packed on one pallet",
+        "jobs were packed on one pallet",
+        "one job was done with a pallet, another was not",
+        "pallets of two jobs were put together",
+        "that was undone",
       ]);
   },
 );
