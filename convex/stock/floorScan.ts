@@ -349,7 +349,9 @@ async function seenProduct(
   return job
     ? {
         kind: "product" as const,
-        name: (await labelReader(ctx, warehouseId)(job.productId)).name,
+        name: job.productId
+          ? (await labelReader(ctx, warehouseId)(job.productId)).name
+          : (job.productText ?? "—"),
       }
     : null;
 }

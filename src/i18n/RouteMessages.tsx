@@ -55,6 +55,16 @@ type RouteMessagesProps = {
       }
   );
 
+const SHEET_PHOTO_KEYS = [
+  "cameraError",
+  "cameraPermission",
+  "capturingPhoto",
+  "openPhoto",
+  "photoCameraPreview",
+  "retryCamera",
+  "startingCamera",
+] as const;
+
 /** The texts that a route sends to the browser. */
 export function pickRouteScopeMessages(
   messages: Readonly<Record<string, unknown>>,
@@ -73,8 +83,8 @@ export function pickRouteScopeMessages(
       CustomerLine: { needsReplyCount: CustomerLine.needsReplyCount },
     };
   }
-  // The camera of the search box and the customer field bring their own words,
-  // not all of JobScan and Customers.
+  // The camera of the search box, the photo of a job sheet and the customer
+  // field bring their own words, not all of JobScan and Customers.
   if (scope === "(desktop)/storage-map") {
     const { JobScan, Customers } = pickMessages(messages, [
       "JobScan",
@@ -83,7 +93,10 @@ export function pickRouteScopeMessages(
     return {
       ...picked,
       JobScan: Object.fromEntries(
-        barcodeScannerKeys.map((key) => [key, JobScan[key]]),
+        [...barcodeScannerKeys, ...SHEET_PHOTO_KEYS].map((key) => [
+          key,
+          JobScan[key],
+        ]),
       ),
       Customers: Object.fromEntries(
         customerPickerKeys.map((key) => [key, Customers[key]]),

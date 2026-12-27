@@ -333,7 +333,7 @@ async function asksFirst(
   // Whoever taps the first goods of an empty truck has just read their day.
   if (!later || (!pallets.on.length && !scanned)) return null;
   const { name } = await customer(later.job.customerId);
-  const product = await productReader(ctx, warehouseId)(later.job.productId);
+  const product = await productReader(ctx, warehouseId)(later.pallet.productId);
   return refused("OTHER_DAY", {
     pallet: later.pallet.code,
     customer: name,

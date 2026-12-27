@@ -404,16 +404,16 @@ it("shows why a product is refused, and offers only those in use", async () => {
     ctx.db.get(known),
   ))!;
   const old = await job("FO-OLD", 0, { status: "CLOSED", customerId });
-  const set = (id: typeof productId, change: object) =>
+  const set = (id: NonNullable<typeof productId>, change: object) =>
     world.t.run((ctx) => ctx.db.patch(id, change));
-  const other = (await world.t.run((ctx) => ctx.db.get(old)))!.productId;
+  const other = (await world.t.run((ctx) => ctx.db.get(old)))!.productId!;
   await set(other, { name: "Print box, old", status: "ARCHIVED" });
   show();
   await row("FO-1");
   const form = await fillForm();
   type("Job number", "FO-2");
   // The product goes out of use while the form is open.
-  await set(productId, { status: "DRAFT" });
+  await set(productId!, { status: "DRAFT" });
   press("Add a job", form);
   const why = "This product is not in use in this warehouse.";
   expect(await within(form).findByText(why)).toBeVisible();
@@ -428,7 +428,7 @@ it("shows that a job was packed while somebody chose another product", async () 
   const other = await insertPackJob(world, "FO-OTHER", { status: "CLOSED" });
   await world.t.run(async (ctx) => {
     const { productId } = (await ctx.db.get(other))!;
-    await ctx.db.patch(productId, { name: "Label roll" });
+    await ctx.db.patch(productId!, { name: "Label roll" });
   });
   show();
   fireEvent.click(await row("FO-1"));

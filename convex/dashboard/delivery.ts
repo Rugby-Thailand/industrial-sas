@@ -76,7 +76,7 @@ export const late = queryWithOrg({
       ),
       Promise.all(
         jobs.map((job) =>
-          job.kind === "PALLETS"
+          job.kind === "PALLETS" && job.row.productId
             ? ctx.tenantDb.get<Doc<"finishedGoodsProducts">>(
                 "finishedGoodsProducts",
                 job.row.productId,
@@ -90,7 +90,13 @@ export const late = queryWithOrg({
       items: jobs.map((job, index) =>
         job.kind === "SHEET"
           ? jobRow(job.row, timezone, today, names)
-          : palletJobRow(job.row, today, names, products[index]?.name ?? null),
+          : palletJobRow(
+              job.row,
+              today,
+              names,
+              // A job may have no product yet; then the name is the sheet's.
+              products[index]?.name ?? job.row.productText ?? null,
+            ),
       ),
       isDone,
       continueCursor,
