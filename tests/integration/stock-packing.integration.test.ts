@@ -17,6 +17,7 @@ import {
   DAY,
   expectAllowed,
   expectWritten,
+  type StockWorld,
 } from "../fixtures/stock-world";
 
 type PalletId = Id<"finishedGoodsPallets">;
@@ -866,9 +867,8 @@ describe("a job follows its pallets", () => {
     expect(await world.rows("stockPalletLines")).toHaveLength(1);
   });
 
-  it("keeps its pallets between our own buildings, but not a part of one", async () => {
-    const { packOne, store, plan, send, ship, job, bay, ...at } =
-      await bayWorld();
+  it("keeps its pallets between our own buildings", async () => {
+    const { packOne, store, ship, job, bay, ...at } = await bayWorld();
     const to = {
       kind: "BUILDING",
       buildingId: at.otherBuildingId,
@@ -876,11 +876,6 @@ describe("a job follows its pallets", () => {
     };
     const palletId = await packOne(400);
     await store([palletId]);
-    const part = await plan([], { pieces: 150, to });
-    expect(expectAllowed(await send(part))).toMatchObject({
-      error: { code: "PALLET_HAS_A_JOB", values: { pallet: "P-000001" } },
-    });
-    expectWritten(await at.ask(shipments.cancel, { shipmentId: part }));
     const before = await job();
     await ship([palletId], { to });
     expect(await job()).toEqual(before);
@@ -908,6 +903,129 @@ describe("a job follows its pallets", () => {
     expect(await job()).toEqual(before);
     // One without a job is as it always was.
     expectWritten(await off(plain, { kind: "NEW", heightMm: 500 }));
+  });
+});
+
+describe("a part of a job's pallet for another building of our own", () => {
+  const wholeOnly = {
+    written: false,
+    error: {
+      code: "JOB_PALLET_GOES_WHOLE",
+      field: "lines",
+      values: { pallet: "P-000001" },
+    },
+  };
+  async function stored(
+    before?: (world: StockWorld) => Promise<"A01" | "A02">,
+  ) {
+    const at = await bayWorld();
+    const { ask, read, products, buildingId, packOne, store } = at;
+    const place = await before?.(at.world);
+    const palletId = await packOne(400);
+    await store([palletId], place);
+    const lines = (quantity: number) => [
+      { productId: products.film, unit: "PIECES", quantity },
+    ];
+    const plan = {
+      ...{ buildingId, leavesOn: tomorrow, byHand: [], acceptShort: true },
+      to: { kind: "BUILDING", buildingId: at.otherBuildingId, name: "" },
+    };
+    const save = (quantity: number, more: object = {}) =>
+      ask(shipments.save, { ...plan, lines: lines(quantity), ...more });
+    const look = (quantity: number, toBuilding = true) =>
+      read(shipments.pick, {
+        ...{ buildingId, byHand: [], lines: lines(quantity), toBuilding },
+      });
+    return { ...at, palletId, save, look };
+  }
+
+  it("is refused when it is planned, not only at the truck", async () => {
+    const { world, save, look } = await stored();
+    expect(expectAllowed(await save(150))).toEqual(wholeOnly);
+    expect(await look(150)).toEqual({ error: wholeOnly.error });
+    expect(await world.rows("stockShipments")).toEqual([]);
+    // All of it is fine, and a customer can get a part of any pallet.
+    expect(await look(400)).toMatchObject({
+      pallets: [{ code: "P-000001", part: false }],
+      short: [],
+    });
+    expect(await look(150, false)).toMatchObject({
+      pallets: [{ code: "P-000001", pieces: 150, part: true }],
+    });
+    expectWritten(await save(400));
+  });
+
+  it("comes from another pallet when there is one", async () => {
+    const { world, save, look, packOne, store } = await stored();
+    // It came after the pallet of the job, so that one would leave first.
+    const plain = await world.pallet({
+      at: ["A02", 0, 0],
+      days: -1,
+      pieces: 200,
+    });
+    await store([await packOne(100)], "SH1");
+    expect(await look(150)).toMatchObject({
+      pallets: [
+        { code: "P-000002", pieces: 100, part: false },
+        { id: plain, pieces: 50, part: true },
+      ],
+      short: [],
+    });
+    expectWritten(await save(150));
+  });
+
+  it("does not come from below a pallet of a job, which has to stay", async () => {
+    const { world, look, palletId } = await stored(async ({ pallet }) => {
+      await pallet({ at: ["A02", 0, 0], pieces: 200 });
+      return "A02";
+    });
+    const { placementId } = (await world.get(palletId))!;
+    expect(await world.get(placementId!)).toMatchObject({ slot: { l: 1 } });
+    expect(await look(150)).toEqual({ error: wholeOnly.error });
+  });
+
+  it("is not kept when a truck to a customer goes to a building instead", async () => {
+    const { world, save, ask } = await stored();
+    const shipmentId = expectWritten(
+      await save(150, { to: { kind: "CUSTOMER", name: "Siam" } }),
+    );
+    expect(expectAllowed(await save(150, { shipmentId }))).toEqual(wholeOnly);
+    expectWritten(await save(400, { shipmentId }));
+    expect(await world.rows("stockShipmentPallets")).toMatchObject([
+      { active: true },
+    ]);
+    expectWritten(await ask(shipments.cancel, { shipmentId }));
+  });
+
+  it("does not fill up what is short", async () => {
+    const { ask, save, undoLast, palletId, packOne, store } = await stored();
+    // It was planned while the pallet had no spot yet.
+    await undoLast();
+    const shipmentId = expectWritten(await save(150));
+    await store([palletId]);
+    const fill = () => ask(shipments.fill, { shipmentId });
+    expect(expectAllowed(await fill())).toEqual(wholeOnly);
+    await store([await packOne(150)], "A02");
+    expectWritten(await fill());
+  });
+
+  it("is still refused at the truck, when the pallet got more since", async () => {
+    const { world, ask, save, send, buildingId, palletId } = await stored();
+    const shipmentId = expectWritten(await save(400));
+    expectWritten(
+      await ask(handling.correct, {
+        ...{ buildingId, palletId, pieces: 420, reason: "TYPED_WRONG" },
+      }),
+    );
+    expect(await world.rows("stockShipmentPallets")).toMatchObject([
+      { pieces: 400 },
+    ]);
+    expect(expectAllowed(await send(shipmentId))).toMatchObject({
+      error: {
+        code: "JOB_PALLET_GOES_WHOLE",
+        values: { pallet: "P-000001" },
+      },
+    });
   });
 });
 

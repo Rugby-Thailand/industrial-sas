@@ -21,7 +21,7 @@ import {
   shortOf,
 } from "../model/stock/shipping";
 import type { HistoryKind, StockChange } from "./command";
-import { refuseJobPallets } from "./followJobs";
+import { jobPalletAmong } from "./followJobs";
 import { activeMove, type OpenPlace, type Places } from "./places";
 import { tooLong, typed } from "./productsShared";
 import { productReader, stockRules, unitOf } from "./rules";
@@ -283,13 +283,13 @@ export async function sendShipment(
   const seats = seating(ctx, warehouseId);
   // Only between our own buildings do the pieces get a new pallet.
   const split = target ? leaving.filter(({ part }) => part) : [];
-  const problem =
-    (await loadProblem(ctx, shipment, leaving, seats.places)) ??
-    (await refuseJobPallets(
-      ctx,
-      split.map(({ pallet }) => pallet),
-    ));
+  const problem = await loadProblem(ctx, shipment, leaving, seats.places);
   if (problem) return problem;
+  const ofJob = await jobPalletAmong(
+    ctx,
+    split.map(({ pallet }) => pallet),
+  );
+  if (ofJob) return refused("JOB_PALLET_GOES_WHOLE", { pallet: ofJob.code });
 
   const now = Date.now();
   const reference = typed(args.reference) ?? shipment.reference;

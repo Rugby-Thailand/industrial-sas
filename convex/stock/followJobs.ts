@@ -42,9 +42,17 @@ export async function refuseJobPallets(
   ctx: TenantFunctionContext,
   pallets: readonly Pick<Pallet, "_id" | "code" | "packedAt">[],
 ): Promise<StockRefusal | null> {
-  for (const { _id, code, packedAt } of pallets)
-    if (packedAt !== undefined && (await jobLineOf(ctx, _id)))
-      return refused("PALLET_HAS_A_JOB", { pallet: code });
+  const pallet = await jobPalletAmong(ctx, pallets);
+  return pallet && refused("PALLET_HAS_A_JOB", { pallet: pallet.code });
+}
+
+/** The first of these pallets that was packed for a job. */
+export async function jobPalletAmong<
+  P extends Pick<Pallet, "_id" | "packedAt">,
+>(ctx: TenantFunctionContext, pallets: readonly P[]): Promise<P | null> {
+  for (const pallet of pallets)
+    if (pallet.packedAt !== undefined && (await jobLineOf(ctx, pallet._id)))
+      return pallet;
   return null;
 }
 

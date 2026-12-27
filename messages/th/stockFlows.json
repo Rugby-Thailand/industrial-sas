@@ -70,6 +70,7 @@
       "MORE_THAN_ORDERED": "เกินจากที่สั่ง {more, number} ลูกค้าสั่ง {ordered, number}",
       "PALLET_IS_STORED": "{pallet} เก็บเข้าช่องแล้ว แก้จำนวนได้ที่ผังคลัง",
       "PALLET_HAS_A_JOB": "{pallet} มีงานของตัวเอง จึงแบ่งหรือรวมไม่ได้",
+      "JOB_PALLET_GOES_WHOLE": "{pallet} มีงานของตัวเอง จึงย้ายไปอาคารอื่นได้ทั้งพาเลทเท่านั้น เลือกส่งทั้งพาเลท",
       "PALLET_ON_TOP": "{top} ซ้อนอยู่บน {pallet} ขึ้นของ {top} ก่อน",
       "PALLET_IN_HAND": "กำลังย้าย {pallet} ย้ายให้เสร็จก่อน",
       "PALLET_BEING_MOVED": "{pallet} มีงานย้ายอยู่ ย้ายให้เสร็จก่อน",

@@ -168,6 +168,7 @@ export async function saveShipment(
     shipmentId: was?._id,
     today,
     places: seats.places,
+    toBuilding: party.to?.kind === "BUILDING",
     lines,
     byHand: input.byHand,
     was,
@@ -302,6 +303,7 @@ export async function fillShipment(
       buildingId: shipment.buildingId,
       today: dayOf(ctx),
       places: seats.places,
+      toBuilding: shipment.to?.kind === "BUILDING",
     },
     shipment,
   );
