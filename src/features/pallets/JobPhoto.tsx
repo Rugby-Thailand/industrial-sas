@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ImagePlus } from "lucide-react";
+import { Camera, ImagePlus, Keyboard } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -25,11 +25,15 @@ import type { FilledJob } from "./jobDraft";
 import { SheetForm } from "./SheetForm";
 import { sheetRead, type SheetRead } from "./sheetRead";
 
-/** The photo needs the right to read sheets, the job the right to pack. */
+/**
+ * The photo needs the right to read sheets, the job the right to pack, and
+ * the products and jobs it is compared with the right to see the buildings.
+ */
 export function useMayPhotograph() {
   const mayPack = useCan("stock", "handleGoods");
   const mayScan = useCan("scanRecords", "create");
-  return mayPack && mayScan;
+  const maySee = useCan("buildings", "read");
+  return mayPack && mayScan && maySee;
 }
 
 export interface JobPhotoProps {
@@ -41,22 +45,30 @@ export interface JobPhotoProps {
   readonly onOpenJob: (jobId: string) => void;
   /** Its sheets are here: goes to where they become pallets. */
   readonly onSheets?: (number: string) => void;
+  /** There is another way to add the job: back to it from the camera. */
+  readonly onType?: (() => void) | undefined;
+  readonly bar: "sticky" | "responsive";
 }
 
 /**
  * A new job from one photo of its old sheet: photograph, look, add. When the
  * sheets of the job are in stock already, they become pallets instead.
  */
-export function JobPhoto({ warehouseId, onSheets, ...form }: JobPhotoProps) {
+export function JobPhoto({
+  warehouseId,
+  onSheets,
+  onType,
+  ...form
+}: JobPhotoProps) {
   const t = useTranslations("PalletsFloor.photo");
   const router = useRouter();
   const { photo, take, clear, retryUpload } = useSheetPhoto(warehouseId);
-  if (!photo) return <TakePhoto onPhoto={take} />;
+  if (!photo) return <TakePhoto onPhoto={take} onType={onType} />;
   if (photo.notice === "photoProcessingFailed")
     return (
       <>
         <Notice tone="warning" role="alert" title={t("unusable")} />
-        <TakePhoto onPhoto={take} />
+        <TakePhoto onPhoto={take} onType={onType} />
       </>
     );
   const notKept =
@@ -73,7 +85,7 @@ export function JobPhoto({ warehouseId, onSheets, ...form }: JobPhotoProps) {
             thumbnailClassName="h-32 w-60 rounded-md border border-border"
           />
         ) : null}
-        <IconButton label={t("again")} onClick={clear}>
+        <IconButton label={t("again")} disabled={form.saving} onClick={clear}>
           <Camera aria-hidden="true" />
         </IconButton>
       </div>
@@ -105,6 +117,7 @@ export function JobPhoto({ warehouseId, onSheets, ...form }: JobPhotoProps) {
               guardedNavigate(() => router.replace(oldSheetsPath(number))))
           }
           values={photo.values}
+          notice={photo.notice}
           photoAssetId={photo.imageAssetId}
           photoPending={photo.uploadState === "uploading"}
         />
@@ -117,23 +130,25 @@ export function JobPhoto({ warehouseId, onSheets, ...form }: JobPhotoProps) {
 function Matched({
   warehouseId,
   values,
+  notice,
   onOpenJob,
   ...form
 }: Omit<Parameters<typeof SheetForm>[0], "read" | "products" | "today"> & {
   readonly values: Parameters<typeof sheetRead>[0];
+  /** How the reading went. */
+  readonly notice: string | undefined;
 }) {
   const t = useTranslations("PalletsFloor.photo");
   const { organization } = useWorkspace();
   const today = useBusinessDate(organization?.timezone);
-  const { products, loading } = useProducts(warehouseId);
-  const match = valueOf(
-    useQuery(packJobRefs.sheetMatch, {
-      warehouseId,
-      number: values.factoryOrder ?? "",
-      customerName: values.customer ?? "",
-      productCode: values.productBarcodeText ?? "",
-    }),
-  );
+  const { products, loading, denied } = useProducts(warehouseId);
+  const matched = useQuery(packJobRefs.sheetMatch, {
+    warehouseId,
+    number: values.factoryOrder ?? "",
+    customerName: values.customer ?? "",
+    productCode: values.productBarcodeText ?? "",
+  });
+  const match = valueOf(matched);
   const number = values.factoryOrder?.trim() ?? "";
   const here = useQuery(
     oldSheetRefs.sheets,
@@ -146,6 +161,11 @@ function Matched({
     /** Of this job, in stock on paper. */
     readonly sheets: { readonly number: string; readonly count: number } | null;
   }>();
+  const [wrong, setWrong] = useState(false);
+  const no = [matched, here].find((answer) => answer && !answer.ok);
+  const requestId = no && !no.ok ? no.requestId : denied;
+  if (requestId !== undefined)
+    return <LedgerPanelStatus state={{ kind: "DENIED", requestId }} />;
   if (!found && match && !loading && today !== undefined && (!number || here))
     setFound({
       read: sheetRead(values, match, products, Date.parse(today)),
@@ -156,7 +176,18 @@ function Matched({
     return (
       <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("reading")} />
     );
-  if (found.job) {
+  const numberWrong = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="w-full text-muted"
+      onClick={() => setWrong(true)}
+    >
+      {t("numberWrong")}
+    </Button>
+  );
+  if (found.job && !wrong) {
     const { id, number } = found.job;
     return (
       <>
@@ -164,10 +195,11 @@ function Matched({
         <Button className="h-14 w-full text-lg" onClick={() => onOpenJob(id)}>
           {t("openIt")}
         </Button>
+        {numberWrong}
       </>
     );
   }
-  if (found.sheets?.count) {
+  if (found.sheets?.count && !wrong) {
     const { sheets } = found;
     return (
       <>
@@ -178,12 +210,19 @@ function Matched({
         >
           {t("toPallets")}
         </Button>
+        {numberWrong}
       </>
     );
   }
   return (
     <>
-      {Object.values(values).some(Boolean) ? null : (
+      {notice === "aiRateLimited" ? (
+        <Notice tone="warning" title={t("tooMany")} />
+      ) : Object.values(values).some(Boolean) ? (
+        notice === "aiFailed" ? (
+          <Notice tone="warning" title={t("onlyBars")} />
+        ) : null
+      ) : (
         <Notice tone="warning" title={t("unread")} />
       )}
       <SheetForm
@@ -193,12 +232,19 @@ function Matched({
         products={products}
         today={today}
         onOpenJob={onOpenJob}
+        numberWrong={wrong}
       />
     </>
   );
 }
 
-function TakePhoto({ onPhoto }: { readonly onPhoto: (file: File) => void }) {
+function TakePhoto({
+  onPhoto,
+  onType,
+}: {
+  readonly onPhoto: (file: File) => void;
+  readonly onType: (() => void) | undefined;
+}) {
   const t = useTranslations("PalletsFloor.photo");
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -210,7 +256,13 @@ function TakePhoto({ onPhoto }: { readonly onPhoto: (file: File) => void }) {
         captureLabel={t("take")}
         fileName={() => `job-sheet-${Date.now()}.jpg`}
       />
-      <div className="flex justify-center">
+      <div className="flex justify-center gap-2">
+        {onType ? (
+          <Button type="button" variant="ghost" size="sm" onClick={onType}>
+            <Keyboard aria-hidden="true" />
+            {t("typeInstead")}
+          </Button>
+        ) : null}
         <IconButton
           label={t("fromFile")}
           onClick={() => input.current?.click()}

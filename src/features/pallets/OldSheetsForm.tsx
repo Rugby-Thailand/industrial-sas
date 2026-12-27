@@ -38,6 +38,7 @@ import {
   type SheetsDraft,
   type SheetsQuestion,
 } from "./oldSheetsRead";
+import { IsItThis } from "./IsItThis";
 import { paintOf } from "./paintOf";
 import { PalletMini } from "./PalletMini";
 import { SheetMark } from "./SheetMark";
@@ -259,6 +260,16 @@ export function OldSheetsForm({
               onValueChange={(productId) => set({ productId })}
             />
           ) : null}
+          {read.products.offered
+            .filter(({ id }) => id !== product?.id)
+            .map((offer) => (
+              <IsItThis
+                key={offer.id}
+                product={offer}
+                disabled={busy}
+                onYes={() => set({ productId: offer.id })}
+              />
+            ))}
           {findsItem ? (
             <ProductPicker
               label={t(itemsDiffer ? "findProduct" : "ask.productId")}

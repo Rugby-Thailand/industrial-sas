@@ -29,7 +29,7 @@ import {
   piecesOnSheet,
   type SheetSpot,
 } from "../model/stock/oldSheets";
-import { numberKey } from "../model/stock/packJobs";
+import { keptMadeDay, numberKey } from "../model/stock/packJobs";
 import { roundPieces } from "../model/stock/shipping";
 import { recordedChange, type StockChange, type StockOutcome } from "./command";
 import { checkLot } from "./handlingLots";
@@ -42,8 +42,10 @@ import { sheetOf, voidSheets, type Sheet, type Taken } from "./oldSheets";
 import { numberOnJob, type JobId } from "./palletJobs";
 import { mayRead } from "./people";
 import { readOnce } from "./readOnce";
+import { productsByPart } from "./productsShared";
 import { productReader, stockRules } from "./rules";
 import {
+  dayOf,
   ofWarehouse,
   refused,
   rollBack,
@@ -253,30 +255,19 @@ function customerReader(ctx: TenantFunctionContext) {
 /** Products that a customer calls by a number on the sheet. */
 function partReader(ctx: TenantFunctionContext, warehouseId: Warehouse) {
   const known = new Map<string, Promise<readonly string[]>>();
-  const read = async (customerId: string, key: string) => {
-    const rows = await ctx.tenantDb
-      .byIndex<Doc<"finishedGoodsProducts">>(
-        "finishedGoodsProducts",
-        "by_orgId_warehouseId_customerId_customerPartKey",
-        [
-          { field: "warehouseId", value: warehouseId },
-          { field: "customerId", value: customerId },
-          { field: "customerPartKey", value: key },
-        ],
-      )
-      .take(2);
-    return rows.map(({ _id }) => _id as string);
-  };
   return async (
     { productBarcodeText, partName }: Sheet,
     customerId: string | undefined,
   ) => {
     const found = new Set<string>();
-    for (const text of customerId ? [productBarcodeText, partName] : []) {
+    // A sheet with a code is matched by its code alone.
+    const code = productBarcodeText?.trim() || partName;
+    for (const text of customerId ? [code] : []) {
       const key = customerPartKey(text ?? "");
       if (!key) continue;
       const id = `${customerId}|${key}`;
-      const ids = known.get(id) ?? read(customerId!, key);
+      const ids =
+        known.get(id) ?? productsByPart(ctx, warehouseId, customerId!, key);
       known.set(id, ids);
       for (const one of await ids) found.add(one);
     }
@@ -555,7 +546,10 @@ async function convertSheets(ctx: TenantFunctionContext, args: ConvertArgs) {
   const first = orderedAtFirst(totals, ordered);
   const text = agreedOf(rows.map(({ partName }) => partName));
   const bars = agreedOf(rows.map(({ productBarcodeText: bar }) => bar));
-  const madeOn = agreedOf(rows.map(({ manufacturedOn }) => manufacturedOn));
+  const madeOn = keptMadeDay(
+    agreedOf(rows.map(({ manufacturedOn }) => manufacturedOn)),
+    dayOf(ctx),
+  );
   const jobId = (await insertJob(ctx, warehouseId, fields, {
     source: "SHEET",
     ...(first === undefined ? {} : { orderedFirst: first }),

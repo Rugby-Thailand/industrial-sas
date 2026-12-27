@@ -5,6 +5,7 @@ import {
   JOB_TICKET_TEXT_LIMITS,
   MAX_JOB_TICKET_QUANTITY,
 } from "./jobTicketCodes";
+import { arabicDigits } from "../stock/amounts";
 import { JOB_SCAN_FILTERS } from "./jobShipments";
 
 export {
@@ -106,7 +107,7 @@ function toNumber(value: unknown): number | undefined {
   if (typeof value === "number")
     return Number.isFinite(value) ? value : undefined;
   if (typeof value !== "string") return undefined;
-  const cleaned = value.replace(/[,\s]/g, "");
+  const cleaned = arabicDigits(value).replace(/[,\s]/g, "");
   if (!cleaned) return undefined;
   const parsed = Number(cleaned);
   return Number.isFinite(parsed) ? parsed : undefined;
@@ -221,7 +222,6 @@ const DISALLOWED_PROMPT_CONTROL =
   /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u;
 const ANY_CONTROL = /\p{C}/u;
 const RESERVED_CODE_OR_URL = /^(?:ISAS:|https?:\/\/|javascript:)/i;
-const THAI_DIGITS = "๐๑๒๓๔๕๖๗๘๙";
 
 export function validJobScanAiPrompt(prompt: unknown): prompt is string {
   return (
@@ -232,12 +232,8 @@ export function validJobScanAiPrompt(prompt: unknown): prompt is string {
   );
 }
 
-function foldThaiDigits(text: string): string {
-  return text.replace(/[๐-๙]/g, (digit) => String(THAI_DIGITS.indexOf(digit)));
-}
-
 function normalizeForGrounding(text: string): string {
-  return foldThaiDigits(text)
+  return arabicDigits(text)
     .normalize("NFKC")
     .replace(/\u0e4d\u0e32/gu, "ำ")
     .replace(/\s+/g, " ")
@@ -1274,12 +1270,10 @@ export function parseJobScanEditProposal(
       ANY_CONTROL.test(value) ||
       RESERVED_CODE_OR_URL.test(value) ||
       literal === undefined ||
-      (date
-        ? foldThaiDigits(literal) !== foldThaiDigits(value)
-        : literal !== value)
+      (date ? arabicDigits(literal) !== arabicDigits(value) : literal !== value)
     )
       return { kind: "UNREADABLE" };
-    fields[field] = date ? foldThaiDigits(literal) : literal;
+    fields[field] = date ? arabicDigits(literal) : literal;
   }
 
   for (const field of EDIT_NUMBER_FIELDS) {

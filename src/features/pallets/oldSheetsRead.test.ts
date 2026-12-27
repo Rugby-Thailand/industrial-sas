@@ -194,3 +194,12 @@ describe("what the sheets of one job say together", () => {
     ).toMatchObject({ buildingId: "a", missing: [] });
   });
 });
+
+it("asks about a product that has the name and not the code", () => {
+  const read = readSheets(
+    [sheet({ barcode: "NEW-CODE", partName: "Film roll" }), sheet()],
+    PRODUCTS,
+  );
+  expect(agreed(read.products)).toBeUndefined();
+  expect(read.products.offered.map(({ id }) => id)).toEqual(["FILM"]);
+});

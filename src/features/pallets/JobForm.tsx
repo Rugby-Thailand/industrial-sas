@@ -133,6 +133,8 @@ export function JobFormDialog({
             onDone={(jobId, saved) => leave(() => form.onDone(jobId, saved))}
             onOpenJob={(jobId) => leave(() => form.onOpenJob(jobId))}
             onSheets={(number) => leave(() => toSheets(number))}
+            onType={() => setTaking(false)}
+            bar="sticky"
           />
         ) : open ? (
           <JobForm
@@ -222,8 +224,10 @@ function JobForm({
   const sharing =
     failure?.code === "JOB_SHARES_A_PALLET" ? failure.values : undefined;
 
+  /** A job from a photo may go on without its product for now. */
+  const mayWait = job !== undefined && !job.product.productId;
   function submit(also?: typeof sharing) {
-    const result = filled(draft);
+    const result = filled(draft, mayWait && draft.productId === null);
     if ("missing" in result) {
       setMissing(result.missing);
       return;
@@ -232,10 +236,15 @@ function JobForm({
       then.current = () => onDone(jobId, result.job);
       leave();
     };
+    // Null is no product yet: nothing is sent, and it stays so.
+    const changed = {
+      ...result.job,
+      productId: result.job.productId ?? undefined,
+    };
     if (job && also) {
       const together = String(also.together).split(" ");
       change.run(
-        { warehouseId, jobId: job.id, rev: job.rev, ...result.job, together },
+        { warehouseId, jobId: job.id, rev: job.rev, ...changed, together },
         ({ documentId, rev }) => {
           then.current = () =>
             onDone(documentId, result.job, {
@@ -255,7 +264,7 @@ function JobForm({
       );
     } else if (job)
       change.run(
-        { warehouseId, jobId: job.id, rev: job.rev, ...result.job },
+        { warehouseId, jobId: job.id, rev: job.rev, ...changed },
         ({ documentId }) => done(documentId),
       );
     else
