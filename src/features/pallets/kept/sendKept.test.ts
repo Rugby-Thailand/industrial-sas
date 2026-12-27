@@ -15,6 +15,7 @@ import {
   addScan,
   changeScan,
   listScans,
+  type KeptScan,
   type NewScan,
   type ScanOwner,
 } from "@/lib/browser/scanOutbox";
@@ -165,6 +166,41 @@ describe("two tabs", () => {
     changeScan(NOK, scan.id, { at: Date.now() - 16_000 });
     await send();
     expect(reached).toEqual(["request-a"]);
+    expect(left()).toEqual([]);
+  });
+
+  it("each learn why one was refused, while its question stays open", async () => {
+    const [here, there] = [await openTab(), await openTab()];
+    keep("a");
+    answer = async () => no("ON_HOLD");
+    await here();
+    const [{ stoppedAt }] = listScans(NOK) as [KeptScan];
+    answer = async () => {
+      expect(listScans(NOK)[0]).toMatchObject({ stopped: "ON_HOLD" });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return no("ON_HOLD");
+    };
+    await there();
+    await there();
+    await here();
+    expect(reached).toEqual(["request-a", "request-a"]);
+    expect(listScans(NOK)[0]!.stoppedAt).toBeGreaterThan(stoppedAt!);
+  });
+
+  it("do not stop what was answered in the other one meanwhile", async () => {
+    const [here, there] = [await openTab(), await openTab()];
+    const { id } = keep("a");
+    answer = async () => no("ON_HOLD");
+    await here();
+    answer = async ({ requestId }) => {
+      if (requestId !== "request-a") return written();
+      changeScan(NOK, id, { requestId: "request-b", stopped: undefined });
+      return no("ON_HOLD");
+    };
+    await there();
+    expect(listScans(NOK)[0]!.stopped).toBeUndefined();
+    await there();
+    expect(reached).toEqual(["request-a", "request-a", "request-b"]);
     expect(left()).toEqual([]);
   });
 

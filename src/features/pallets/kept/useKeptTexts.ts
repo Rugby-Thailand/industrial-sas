@@ -21,6 +21,8 @@ const WAREHOUSE = /WAREHOUSE_|OUT_OF_WAREHOUSE/;
 const RIGHTS =
   /^(NO_PERMISSION|ENTITLEMENT_DISABLED|AUTHORIZATION_DENIED|(MEMBERSHIP|USER|ORGANIZATION|ACTIVE_ORGANIZATION|IDENTITY)_.*)$/;
 
+const parts = (codes: string) => codes.split(", ");
+
 /** What a kept scan is about, and why it did not go. */
 export function useKeptTexts() {
   const t = useTranslations("PalletsFloor.kept");
@@ -31,11 +33,23 @@ export function useKeptTexts() {
     const read = readCode(text);
     return "id" in read ? nameOf(read.id) : text;
   };
+  /** The numbers of some pallets, short enough for one line. */
+  const listOf = (codes: readonly string[]) => {
+    const [pallet, ...more] = codes;
+    return pallet === undefined
+      ? t("aPallet")
+      : more.length > 1
+        ? t("andMore", { pallet, count: more.length })
+        : codes.join(", ");
+  };
   const palletOf = ({ pallet }: KeptScan) => {
     const text = plain(pallet);
-    return text === undefined ? t("aPallet") : (palletCode(text) ?? text);
+    return listOf(
+      text === undefined ? [] : [palletCode(text) ?? text].flatMap(parts),
+    );
   };
   return {
+    listOf,
     palletOf,
     spotOf: ({ spot }: KeptScan) => plain(spot) ?? t("aSpot"),
     /** Undefined while it has not been asked again after a reload. */

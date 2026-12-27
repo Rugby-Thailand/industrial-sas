@@ -16,7 +16,7 @@ import {
   type LoadPallet,
 } from "@/lib/convex/stockApi";
 import type { NextSign } from "../../../convex/model/stock/nextSigns";
-import { useKeptPuts } from "./kept/useKeptPuts";
+import { useKeptPuts, type Said } from "./kept/useKeptPuts";
 import { SEEN_MS } from "./Stop";
 
 type Values = NonNullable<StockFailure["values"]>;
@@ -125,10 +125,7 @@ export function useLoading({
   const off = useStockCommand(loadRefs.takeOff);
   const leave = useStockCommand(loadRefs.leave);
   const camera = useRef<DialogCompletionHandle>(null);
-  const [said, setSaid] = useState<{
-    readonly text: string;
-    readonly bad: boolean;
-  } | null>(null);
+  const [said, setSaid] = useState<Said | null>(null);
   /** The first is being done, or its question is on the screen. */
   const [wishes, setWishes] = useState<readonly Wish[]>([]);
   const [wish] = wishes;
@@ -367,8 +364,9 @@ export function useLoading({
   // on the page asks again.
   const askedKept = useRef<string>(undefined);
   const askKept = () => {
-    if (kept.asks && !wish)
-      setWishes([{ do: "show", stage: kept.asks.stage() }]);
+    if (!kept.asks || wish) return;
+    setSaid(null);
+    setWishes([{ do: "show", stage: kept.asks.stage() }]);
   };
   useEffect(() => {
     if (!kept.asks || wish || askedKept.current === kept.asks.id) return;
@@ -389,7 +387,8 @@ export function useLoading({
     stage,
     /** Whether it takes an answer already. */
     ready: stage !== null && seen === stage && step.active,
-    said,
+    // Once it is sent, it is not kept any more.
+    said: said?.kept && !kept.waits ? null : said,
     kept,
     /** Asks about the kept scan that everything waits for. */
     askKept,

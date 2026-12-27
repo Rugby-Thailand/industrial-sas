@@ -129,10 +129,10 @@ async function sendNext(
     );
   const first = next();
   if (!first || isOldScan(first, Date.now())) return false;
-  // Asked already. After a reload the reason is not known any more, so the
-  // server is asked once again: it may be possible by now.
+  // Asked already. After a reload, or in another tab, the reason is not known,
+  // so the server is asked once again: it may be possible by now. Meanwhile it
+  // stays stopped, as another tab may show the question.
   if (first.stopped && refusals.has(first.requestId)) return false;
-  if (first.stopped) changeScan(owner, first.id, { stopped: undefined });
   for (let tries = 0; ; tries++) {
     // Meanwhile it may have been changed, or thrown away.
     const scan = next();
@@ -152,7 +152,12 @@ async function sendNext(
             : undefined;
       if (refusal) {
         refusals.set(scan.requestId, refusal);
-        changeScan(owner, scan.id, { stopped: refusal.code });
+        // Somebody may have answered in another tab: it is a new request then.
+        if (next()?.requestId === scan.requestId)
+          changeScan(owner, scan.id, {
+            stopped: refusal.code,
+            stoppedAt: Date.now(),
+          });
         return false;
       }
       await pause(again!, signal);

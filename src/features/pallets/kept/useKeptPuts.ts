@@ -8,7 +8,16 @@ import type { NextSign } from "../../../../convex/model/stock/nextSigns";
 import type { Put, Stage, Wish } from "../useLoading";
 import { nameOf, numbers, onSent, refusals } from "./memory";
 import { palletCode, readCode } from "./readCode";
+import { useKeptTexts } from "./useKeptTexts";
 import { useOutbox } from "./useOutbox";
+
+/** What to say about a tap or a scan. */
+export interface Said {
+  readonly text: string;
+  readonly bad: boolean;
+  /** Only true as long as something is kept. */
+  readonly kept?: true;
+}
 
 /**
  * What a loading page does without a signal: the pallets that go on a truck
@@ -31,6 +40,7 @@ export function useKeptPuts({
 }) {
   const t = useTranslations("PalletsFloor.kept");
   const load = useTranslations("PalletsFloor.load");
+  const { listOf } = useKeptTexts();
   const outbox = useOutbox(warehouseId);
   const { scans, on, noSignal } = outbox;
   const puts = scans.filter(({ kind }) => kind === "put");
@@ -55,20 +65,32 @@ export function useKeptPuts({
     [],
   );
 
-  type Said = { readonly text: string; readonly bad: boolean };
   const bad = (text: string): Said => ({ text, bad: true });
+
+  const namesOf = (palletIds: readonly string[]) =>
+    palletIds.flatMap((id) => nameOf(id) ?? []);
+  const isKept = ({ palletIds, scanned }: Put): Said => ({
+    text: t("isKept", {
+      pallet: listOf(scanned ? [scanned] : namesOf(palletIds)),
+    }),
+    bad: false,
+    kept: true,
+  });
 
   /** Keeps pallets for this truck, once each. What to say about it. */
   function keep(put: Put, text?: string): Said {
     const { palletIds, scanned, pieces, jobId, anyway } = put;
-    const code =
-      scanned ?? palletIds.flatMap((id) => nameOf(id) ?? []).join(", ");
     const again = ({ pallet = "", content }: KeptScan) =>
       pallet === text ||
-      (code !== "" && palletCode(pallet) === code) ||
+      (!!scanned && palletCode(pallet) === scanned) ||
       (palletIds.length > 0 &&
         palletIds.every((id) => content.palletIds?.includes(id)));
-    if (puts.some(again)) return bad(t("already", { pallet: code }));
+    if (puts.some(again))
+      return bad(
+        t("already", {
+          pallet: listOf(scanned ? [scanned] : namesOf(palletIds)),
+        }),
+      );
     const kept = outbox.keep(
       "put",
       {
@@ -83,9 +105,7 @@ export function useKeptPuts({
       },
       text === undefined ? {} : { pallet: text },
     );
-    return kept
-      ? { text: t("isKept", { pallet: code || t("aPallet") }), bad: false }
-      : bad(t("full"));
+    return kept ? isKept(put) : bad(t("full"));
   }
 
   function scan(scanned: string): Said {
@@ -120,7 +140,7 @@ export function useKeptPuts({
           one,
           {
             content: { ...one.content, palletIds: rest },
-            pallet: rest.flatMap((id) => nameOf(id) ?? []).join(", "),
+            pallet: namesOf(rest).join(", "),
           },
           undefined,
         );
@@ -189,15 +209,7 @@ export function useKeptPuts({
         : null,
     byId,
     /** What to say when the signal went while it was sent. */
-    saidOf: ({ palletIds, scanned }: Put): Said => ({
-      text: t("isKept", {
-        pallet:
-          scanned ||
-          palletIds.flatMap((id) => nameOf(id) ?? []).join(", ") ||
-          t("aPallet"),
-      }),
-      bad: false,
-    }),
+    saidOf: isKept,
     /**
      * Does what was wanted on this phone instead of on the server. Null for
      * what has to be sent as always.

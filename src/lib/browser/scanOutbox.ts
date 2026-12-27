@@ -54,6 +54,8 @@ export interface KeptScan {
   readonly number?: true | undefined;
   /** Why it did not go. Only the code: the sentence could name a customer. */
   readonly stopped?: string | undefined;
+  /** When it was refused last, so that a page that asked again is drawn again. */
+  readonly stoppedAt?: number | undefined;
   /** Somebody said that it may go although it is older than a day. */
   readonly sendOld?: true | undefined;
 }

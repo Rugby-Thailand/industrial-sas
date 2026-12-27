@@ -255,7 +255,7 @@ describe("without a signal", () => {
     gun(label(siam[0]!));
     gun(label(hana));
     expect(
-      await screen.findByText(`${await codeOf(hana)} is kept`),
+      await screen.findByText(`Kept: ${await codeOf(hana)}`),
     ).toBeVisible();
     expect(strip()).toContain("No signal. 2 scans are kept.");
     expect(screen.getAllByText("Waits")).toHaveLength(2);

@@ -580,6 +580,7 @@
       "newTruck": "ขึ้นรถคันใหม่",
       "otherWarehouse": "อีกคลัง",
       "aPallet": "พาเลทที่สแกน",
+      "andMore": "{pallet} และอีก {count, number} พาเลท",
       "aSpot": "ช่องที่สแกน",
       "keepOpen": "เปิดหน้านี้ค้างไว้ มีสัญญาณแล้วจะส่ง {count, number} รายการนี้เอง",
       "isKept": "เก็บ {pallet} ไว้แล้ว",
