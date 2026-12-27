@@ -46,6 +46,7 @@ export function recordWrites(db: TenantDocumentAccess) {
     string,
     { table: TenantTableName; before: Fields | null; after: Fields }
   >();
+  let wrote = false;
   const known = async (table: TenantTableName, id: string) => {
     const entry = seen.get(id);
     if (entry) return entry;
@@ -60,17 +61,20 @@ export function recordWrites(db: TenantDocumentAccess) {
   const recorded: TenantDocumentAccess = {
     ...db,
     insert: async (table, payload) => {
+      wrote = true;
       const id = await db.insert(table, payload);
       if (RECORDED.has(table))
         seen.set(id, { table, before: null, after: { ...payload, _id: id } });
       return id;
     },
     patch: async (table, id, fields) => {
+      wrote = true;
       const entry = RECORDED.has(table) ? await known(table, id) : null;
       await db.patch(table, id, fields);
       if (entry) entry.after = { ...entry.after, ...fields };
     },
     replace: async (table, id, fields) => {
+      wrote = true;
       const entry = RECORDED.has(table) ? await known(table, id) : null;
       await db.replace(table, id, fields);
       if (entry) entry.after = { ...fields, _id: id };
@@ -80,11 +84,14 @@ export function recordWrites(db: TenantDocumentAccess) {
       // so stock records are ended (`active`, a status), never removed.
       if (RECORDED.has(table))
         throw new Error(`Stock commands must not delete from ${table}`);
+      wrote = true;
       await db.delete(table, id);
     },
   };
   return {
     db: recorded,
+    /** Was anything written, in whatever table? */
+    wrote: () => wrote,
     changes: (): RecordedChange[] =>
       [...seen].map(([id, entry]) => ({ id, ...entry })),
   };

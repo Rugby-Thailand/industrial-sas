@@ -19,7 +19,12 @@ import {
   toMakeOf,
   type PalletPart,
 } from "../model/stock/packJobs";
-import { piecesOf, sameParts, totalOf } from "../model/stock/palletParts";
+import {
+  holding,
+  piecesOf,
+  sameParts,
+  totalOf,
+} from "../model/stock/palletParts";
 import { roundPieces } from "../model/stock/shipping";
 import type { HistoryKind } from "./command";
 import {
@@ -29,13 +34,20 @@ import {
   packedAtOf,
   type JobTimes,
 } from "./jobTimes";
-import { jobLinesOf, mayHaveJob, partsAmong, type JobId } from "./palletJobs";
+import {
+  jobLinesOf,
+  mayHaveJob,
+  partsAmong,
+  strangerAmong,
+  type JobId,
+  type PalletLine,
+} from "./palletJobs";
 import { changesOf, type RecordedChange } from "./recorder";
-import { refused, type StockRefusal } from "./shared";
+import { refused, rollBack, type StockRefusal } from "./shared";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Job = Doc<"stockPackJobs">;
-type EndedJob = NonNullable<Doc<"stockHistory">["endedJob"]>;
+export type OrderChange = NonNullable<Doc<"stockHistory">["endedJob"]>;
 
 /** The book's word for the change, and whether it is being taken back. */
 interface Change {
@@ -44,7 +56,7 @@ interface Change {
 }
 
 interface Moved {
-  readonly before: PalletPart;
+  readonly before: PalletLine;
   readonly after: PalletPart;
   readonly packedAt: number;
 }
@@ -81,7 +93,10 @@ export async function followJobs(
       throw new Error(`The jobs of ${after.code} are not what is on it`);
     const here = after.retiredAt === undefined;
     const sent = byTruck(before, after, change);
-    const packedAt = packedAtOf(after);
+    // The jobs that share it, also once they left with it: it is on a paper.
+    const held =
+      here || after.retirementKind === "SHIPPED" ? holding(parts) : [];
+    if (here) await oneCustomer(ctx, held);
     for (const line of lines) {
       const pieces = here ? piecesOf(parts, line.jobId) : 0;
       const part = partAfter(line, {
@@ -94,14 +109,29 @@ export async function followJobs(
         part.pieces === line.pieces &&
         part.left === line.left &&
         part.here === line.here;
+      const shares =
+        held.length > 1 && held.some(({ jobId }) => jobId === line.jobId)
+          ? (true as const)
+          : undefined;
+      const known = parts.some(({ jobId }) => jobId === line.jobId);
+      // Pieces that came from another pallet brought their time along, and
+      // took it away again. Those that left keep theirs.
+      const told = packedAtOf(after, line.jobId);
+      const other =
+        part.pieces > 0 && (!before || packedAtOf(before, line.jobId) !== told);
+      const packedAt = (other ? undefined : line.packedAt) ?? told;
       // It came with pieces that were put on here, and that was undone.
-      const gone =
-        !part.left && !parts.some(({ jobId }) => jobId === line.jobId);
+      const gone = !part.left && !known;
       if (gone) await ctx.tenantDb.delete("stockPalletLines", line._id);
-      else if (same) continue;
-      else
+      else if (same) {
+        // Only the others on it are not the same.
+        if (shares !== line.shares)
+          await ctx.tenantDb.patch("stockPalletLines", line._id, { shares });
+        continue;
+      } else
         await ctx.tenantDb.patch("stockPalletLines", line._id, {
           ...part,
+          shares,
           packedAt: counts(part) ? packedAt : undefined,
           leftAt: await lastTime(
             { was: line.left, is: part.left, at: line.leftAt, now },
@@ -115,6 +145,18 @@ export async function followJobs(
     }
   }
   for (const [jobId, moved] of jobs) await addUp(ctx, jobId, moved, now, times);
+}
+
+/**
+ * A pallet goes to one customer. Undoing could bring pieces back to a pallet
+ * whose job went to another customer meanwhile.
+ */
+async function oneCustomer(
+  ctx: TenantFunctionContext,
+  parts: Parameters<typeof strangerAmong>[1],
+) {
+  const differ = await strangerAmong(ctx, parts);
+  if (differ) rollBack("JOBS_DO_NOT_MATCH", differ);
 }
 
 const live = (pallet: Pallet | null) =>
@@ -173,9 +215,11 @@ async function addUp(
     job.firstPackedAt,
     ...moved.flatMap(({ after, packedAt }) => (counts(after) ? packedAt : [])),
   ]);
-  // The pallet that was packed first may be the one that does not count now.
+  // The pieces that were packed first may be those that do not count now.
   const fewer = moved.some(
-    ({ before, after }) => counts(before) && !counts(after),
+    ({ before, after, packedAt }) =>
+      counts(before) &&
+      (!counts(after) || packedAt > (before.packedAt ?? packedAt)),
   );
   await ctx.tenantDb.patch("stockPackJobs", jobId, {
     ...sums,
@@ -211,31 +255,51 @@ export async function endJob(
   ctx: TenantFunctionContext,
   job: Job,
   told: LastPallet,
-): Promise<StockRefusal | EndedJob | null> {
+): Promise<StockRefusal | OrderChange | null> {
   if (!(await mayEndJobs(ctx))) return refused("NOT_ALLOWED");
   // Somebody else packed or changed the job: that was another question.
   if (told.packed !== packedOf(job) || told.ordered !== job.ordered)
     return refused("CHANGED_MEANWHILE", { pallet: job.number });
   if (toMakeOf(job) === 0) return null;
   const { ordered, orderedFirst } = finished(job, Date.now());
-  await setOrdered(ctx, job, { ordered, orderedFirst });
+  return changeOrder(ctx, job, { ordered, orderedFirst });
+}
+
+/**
+ * A job was done with fewer than were ordered, and now all of its pieces come
+ * off a pallet again: they never were on it. So it is not done after all, and
+ * asks for what was ordered first. Give the job as it is before that. Null
+ * when it was not done with fewer.
+ */
+export const openShortJob = async (ctx: TenantFunctionContext, job: Job) =>
+  job.orderedFirst === undefined || toMakeOf(job) > 0
+    ? null
+    : changeOrder(ctx, job, { ordered: job.orderedFirst });
+
+/** Writes it, and says what undoing it needs. */
+async function changeOrder(
+  ctx: TenantFunctionContext,
+  job: Job,
+  to: Order,
+): Promise<OrderChange> {
+  await setOrdered(ctx, job, to);
   return {
     jobId: job._id,
     ordered: job.ordered,
     ...(job.orderedFirst === undefined
       ? {}
       : { orderedFirst: job.orderedFirst }),
-    became: ordered,
+    became: to.ordered,
   };
 }
 
 export const mayEndJobs = async (ctx: TenantFunctionContext) =>
   (await grantedPermissionsAmong(ctx, [CODE.stock.planWork])).length > 0;
 
-/** Undo of `endJob`, before `followJobs`: the job asks for all of it again. */
-export async function openJobAgain(
+/** Undo of the two above, before `followJobs`: it asks for as many as before. */
+export async function orderAsBefore(
   ctx: TenantFunctionContext,
-  { jobId, ordered, orderedFirst, became }: EndedJob,
+  { jobId, ordered, orderedFirst, became }: OrderChange,
 ) {
   const job = await ctx.tenantDb.getX<Job>("stockPackJobs", jobId);
   // The office ordered something else since. That stays.
@@ -243,12 +307,11 @@ export async function openJobAgain(
     await setOrdered(ctx, job, { ordered, orderedFirst });
 }
 
+type Order = Pick<Job, "ordered"> & {
+  readonly orderedFirst?: number | undefined;
+};
 /** Unlike a pallet, this is what the office sets, so it renews the `rev`. */
-const setOrdered = (
-  ctx: TenantFunctionContext,
-  job: Job,
-  fields: Pick<Job, "ordered"> & { readonly orderedFirst?: number | undefined },
-) =>
+const setOrdered = (ctx: TenantFunctionContext, job: Job, fields: Order) =>
   ctx.tenantDb.patch("stockPackJobs", job._id, {
     ordered: fields.ordered,
     orderedFirst: fields.orderedFirst,

@@ -193,13 +193,16 @@ function Jobs({
           if (arriving.current) event.preventDefault();
           arriving.current = false;
         }}
-        onDone={(jobId, { number, deliveryOn }) => {
+        onDone={(jobId, { number, deliveryOn }, all) => {
           const was = last?.job;
           if (!was) show(jobId);
           setSaid({
             text: was
-              ? t("changed", { number }) + oldStickers(was, deliveryOn)
+              ? (all
+                  ? t("changedAll", { numbers: all.numbers })
+                  : t("changed", { number })) + oldStickers(was, deliveryOn)
               : t("added", { number }),
+            ...(all?.undo ? { undo: all.undo } : {}),
           });
         }}
         onOpenJob={show}

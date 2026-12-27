@@ -38,6 +38,7 @@ import { countsWhole } from "../../../convex/model/stock/amounts";
 import { palletsToMake } from "../../../convex/model/stock/packJobs";
 import { JobBlocks } from "./JobBlocks";
 import {
+  changedFrom,
   draftOf,
   EMPTY_JOB,
   filled,
@@ -48,12 +49,25 @@ import {
 import { JobPhoto, useMayPhotograph } from "./JobPhoto";
 import { SheetMark } from "./SheetMark";
 import { useOnPaper } from "./useOnPaper";
+import type { Said } from "./useJobActions";
+
+/** Jobs that share a pallet and got another customer in one change. */
+export interface ChangedTogether {
+  /** Their numbers, that of the form first. */
+  readonly numbers: string;
+  /** What puts them all back, as `Said` takes it. */
+  readonly undo: NonNullable<Said["undo"]> | undefined;
+}
 
 export interface JobFormProps {
   readonly warehouseId: string;
   /** The job to change; without one a new job is added. */
   readonly job: PackJob | undefined;
-  readonly onDone: (jobId: string, saved: FilledJob) => void;
+  readonly onDone: (
+    jobId: string,
+    saved: FilledJob,
+    all?: ChangedTogether,
+  ) => void;
   /** The number is taken: goes to the job that has it. */
   readonly onOpenJob: (jobId: string) => void;
 }
@@ -204,8 +218,11 @@ function JobForm({
   };
   const taken = failure?.code === "JOB_EXISTS" && failure.values?.jobId;
   const onPaper = useOnPaper(failure);
+  /** Jobs on the same pallets: they go to the new customer with it, or none. */
+  const sharing =
+    failure?.code === "JOB_SHARES_A_PALLET" ? failure.values : undefined;
 
-  function submit() {
+  function submit(also?: typeof sharing) {
     const result = filled(draft);
     if ("missing" in result) {
       setMissing(result.missing);
@@ -215,7 +232,28 @@ function JobForm({
       then.current = () => onDone(jobId, result.job);
       leave();
     };
-    if (job)
+    if (job && also) {
+      const together = String(also.together).split(" ");
+      change.run(
+        { warehouseId, jobId: job.id, rev: job.rev, ...result.job, together },
+        ({ documentId, rev }) => {
+          then.current = () =>
+            onDone(documentId, result.job, {
+              numbers: `${result.job.number}, ${also.others}`,
+              undo:
+                rev === undefined
+                  ? undefined
+                  : {
+                      jobId: job.id,
+                      number: job.number,
+                      rev,
+                      set: { ...changedFrom(first, draft), together },
+                    },
+            });
+          leave();
+        },
+      );
+    } else if (job)
       change.run(
         { warehouseId, jobId: job.id, rev: job.rev, ...result.job },
         ({ documentId }) => done(documentId),
@@ -286,7 +324,21 @@ function JobForm({
             disabled={busy}
             onChange={(customerId) => set({ customerId })}
           />
-          <ErrorNotice message={errorOf("customerId") ?? null} />
+          {sharing && failure ? (
+            <Notice
+              tone="warning"
+              role="alert"
+              className="mt-2"
+              title={failure.message}
+              action={
+                <Button type="button" size="sm" onClick={() => submit(sharing)}>
+                  {t("changeAll", { jobs: Number(sharing.jobs) })}
+                </Button>
+              }
+            />
+          ) : (
+            <ErrorNotice message={errorOf("customerId") ?? null} />
+          )}
         </div>
       ) : (
         <Notice tone="warning" title={t("noCustomers")} />
