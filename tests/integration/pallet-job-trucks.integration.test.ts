@@ -38,7 +38,6 @@ async function work(seed: number, happened: Set<string>) {
       finishedGoodsPallets: await world.rows("finishedGoodsPallets"),
       stockDispatches: await world.rows("stockDispatches"),
       finishedGoodsDailyStats: await world.rows("finishedGoodsDailyStats"),
-      finishedGoodsCountedJobs: await world.rows("finishedGoodsCountedJobs"),
       stockHistory: await world.rows("stockHistory"),
       stockShipments: await world.rows("stockShipments"),
     }) satisfies Partial<Record<TableNames, unknown>>;
@@ -157,10 +156,7 @@ async function work(seed: number, happened: Set<string>) {
         )
       )
         happened.add("done with the truck before the last");
-      const { judged } = after.finishedGoodsCountedJobs.find(
-        ({ jobId }) => jobId === now._id,
-      )!;
-      if (judged!.at(-1)!.dueOn !== now.deliveryOn)
+      if (now.counted!.judged!.at(-1)!.dueOn !== now.deliveryOn)
         happened.add("done by the date that its truck had");
     }
     before = after;

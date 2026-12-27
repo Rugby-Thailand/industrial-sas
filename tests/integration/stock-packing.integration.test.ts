@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Doc, Id } from "../../convex/_generated/dataModel";
+import { businessDate } from "../../convex/model/finishedGoods/dailyHistory";
 import { ZONE_OCCUPANCY_VERSION } from "../../convex/lib/zoneOccupancy";
 import * as counts from "../../convex/stock/counts";
 import * as handling from "../../convex/stock/handling";
@@ -167,6 +168,11 @@ describe("Full", () => {
       here: 400,
       palletsHere: 1,
       firstPackedAt: pallet.packedAt,
+      // It counts in the daily history from now on.
+      counted: {
+        customerId: before.customerId,
+        inOn: businessDate("Asia/Bangkok", pallet.packedAt!),
+      },
     });
     expect(await lastChange()).toMatchObject({
       _id: historyId,

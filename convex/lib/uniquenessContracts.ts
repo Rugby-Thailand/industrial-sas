@@ -341,12 +341,6 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     condition: ALWAYS,
   },
   { table: "finishedGoodsHistoryStarts", key: ["orgId"], condition: ALWAYS },
-  // A job on pallets is counted in the daily stats once.
-  {
-    table: "finishedGoodsCountedJobs",
-    key: ["orgId", "jobId"],
-    condition: ALWAYS,
-  },
   {
     table: "storageZoneMonthlyOccupancy",
     key: ["orgId", "zoneId", "month"],

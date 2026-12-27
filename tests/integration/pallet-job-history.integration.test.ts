@@ -644,8 +644,8 @@ async function before(world: World) {
 /** As it was before jobs on pallets were counted: only the pallets are. */
 const forget = ({ world }: World) =>
   world.t.run(async (ctx) => {
-    for (const row of await ctx.db.query("finishedGoodsCountedJobs").collect())
-      await ctx.db.delete(row._id);
+    for (const row of await ctx.db.query("stockPackJobs").collect())
+      await ctx.db.patch(row._id, { counted: undefined });
     for (const row of await ctx.db.query("finishedGoodsDailyStats").collect())
       await ctx.db.patch(row._id, {
         jobsIn: 0,

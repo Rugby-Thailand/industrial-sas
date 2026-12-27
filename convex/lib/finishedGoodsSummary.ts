@@ -457,19 +457,22 @@ export function trackFinishedGoodsWrites(
   const tracked: TenantDocumentAccess = {
     ...db,
     insert: async (table, payload) => {
-      const id = await db.insert(table, payload);
+      const id = await db.insert(
+        table,
+        await history.counting(table, null, payload),
+      );
       history.inserted(table, id);
       history.written(id, await note(table, id, true));
       return id;
     },
     patch: async (table, id, fields) => {
       await history.changing(table, id, fields, await note(table, id));
-      await db.patch(table, id, fields);
+      await db.patch(table, id, await history.counting(table, id, fields));
       history.written(id, await note(table, id, false, fields));
     },
     replace: async (table, id, fields) => {
       await history.changing(table, id, undefined, await note(table, id));
-      await db.replace(table, id, fields);
+      await db.replace(table, id, await history.counting(table, id, fields));
       history.written(id, await note(table, id));
     },
     delete: async (table, id) => {

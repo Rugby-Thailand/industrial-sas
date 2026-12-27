@@ -5,8 +5,8 @@
  * `npx convex run finishedGoods/palletJobHistory:fill '{"chain":true}'`.
  *
  * A job is counted by the same rule as a change of it
- * (`convex/lib/dailyHistory.ts`), and what it counted is written down in
- * `finishedGoodsCountedJobs`. So a repeated run, one that stopped halfway, or
+ * (`convex/lib/dailyHistory.ts`), and what it counted is written on the job
+ * (`counted`). So a repeated run, one that stopped halfway, or
  * a truck that leaves meanwhile never counts a job twice. The delivery date is
  * the one the job has now; nobody wrote down an earlier one. Nights that are
  * over keep the stock that was counted then.
@@ -18,8 +18,8 @@
  * `takeBack` with `{"chain":true,"all":true}` takes every job on pallets off
  * the days, and the latest one off their customers. It is the last thing to do
  * before this code is reverted. Whatever changes a job after it is counted
- * again: then run it again, because the older schema refuses a customer's row
- * that still has one.
+ * again: then run it again, because the older schema refuses a job or a
+ * customer's row that still says it.
  */
 import { v } from "convex/values";
 
@@ -34,7 +34,7 @@ import {
 import { createTenantDocumentAccess } from "../lib/tenantDb";
 import { createMutationTenantStorage } from "../lib/tenantStorage";
 
-/** Jobs per transaction, each up to seven reads and six writes. */
+/** Jobs per transaction, each up to eight reads and six writes. */
 const PAGE = 50;
 const REQUEST = "pallet-job-history";
 
@@ -113,10 +113,10 @@ export const takeBack = internalMutation({
   handler: async (ctx, args) => {
     const { all = false } = args;
     const page = await ctx.db
-      .query("finishedGoodsCountedJobs")
+      .query("stockPackJobs")
       .paginate({ cursor: args.cursor ?? null, numItems: PAGE });
     const rows = page.page.filter(
-      (row: Doc<"finishedGoodsCountedJobs">) => all || row.backfilled === true,
+      ({ counted }) => counted && (all || counted.backfilled),
     );
     for (const [orgId, theirs] of byOrganisation(rows))
       await uncountPalletJobs(tenantDb(ctx, orgId), theirs);

@@ -363,6 +363,26 @@ export const stockTables = {
       firstPackedAt: v.optional(v.number()),
       /** When the last left of what is still out: not of an undone truck. */
       lastLeftAt: v.optional(v.number()),
+      /**
+       * What it counts in the daily history (`JobCount`). Only
+       * `convex/lib/dailyHistory.ts` writes it, together with what changes.
+       */
+      counted: v.optional(
+        v.object({
+          customerId: v.id("customers"),
+          inOn: v.optional(v.string()),
+          shippedOn: v.optional(v.string()),
+          daysInStock: v.optional(v.number()),
+          judged: v.optional(
+            v.array(v.object({ dueOn: v.string(), leftAt: v.number() })),
+          ),
+          /**
+           * `finishedGoods/palletJobHistory:fill` counted it, and no change
+           * has counted it anew since.
+           */
+          backfilled: v.optional(v.boolean()),
+        }),
+      ),
       ...stamps,
     }),
   )

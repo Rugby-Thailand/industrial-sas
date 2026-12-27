@@ -58,7 +58,6 @@ const TABLES = [
   "stockPackJobs",
   "stockPalletLines",
   "finishedGoodsDailyStats",
-  "finishedGoodsCountedJobs",
   "customerWarehouseActivity",
 ] as const satisfies readonly TableNames[];
 type State = { readonly [Table in (typeof TABLES)[number]]: Doc<Table>[] };
@@ -891,13 +890,11 @@ function seen(before: State, after: State): string[] {
     "a job left late": late(after) > late(before),
     "a job was done by the date that its last truck had":
       after.stockPackJobs.some(
-        ({ _id, closedBecause, deliveryOn }) =>
+        ({ _id, closedBecause, deliveryOn, counted }) =>
           closedBecause === "ALL_LEFT" &&
           before.stockPackJobs.find((was) => was._id === _id)!.status ===
             "OPEN" &&
-          after.finishedGoodsCountedJobs
-            .find(({ jobId }) => jobId === _id)!
-            .judged!.at(-1)!.dueOn !== deliveryOn,
+          counted!.judged!.at(-1)!.dueOn !== deliveryOn,
       ),
     "a day that was over was put right": before.finishedGoodsDailyStats.some(
       ({ _id, businessDate, customerId, jobsShipped }) =>

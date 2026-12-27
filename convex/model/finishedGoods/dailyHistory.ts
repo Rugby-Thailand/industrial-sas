@@ -196,13 +196,13 @@ export function jobFacts(
 }
 
 /** What the daily stats need to know of a job on pallets. */
-export interface PalletJobInput {
-  readonly warehouseId: string;
-  readonly customerId: string;
+export interface PalletJobInput<Customer extends string = string> {
+  readonly customerId: Customer;
   readonly deliveryOn: string;
   readonly closedBecause?: "ALL_LEFT" | "CANCELLED" | undefined;
   readonly firstPackedAt?: number | undefined;
   readonly lastLeftAt?: number | undefined;
+  readonly counted?: JobCount<Customer> | undefined;
 }
 
 /** A truck with some of a job, and the delivery date it is judged by. */
@@ -213,14 +213,13 @@ export interface JudgedTruck {
 }
 
 /**
- * What one job on pallets counts in the daily stats, kept as it was counted
- * (`finishedGoodsCountedJobs`). A job on pallets changes with every pallet,
- * and some were finished before anything counted them, so what a change takes
- * away is what is written here and never what the job looked like before.
+ * What one job on pallets counts in the daily stats, kept on the job as it
+ * was counted (`counted`). A job on pallets changes with every pallet, and
+ * some were finished before anything counted them, so what a change takes away
+ * is what is written here and never what the job looked like before.
  */
-export interface JobCount {
-  readonly warehouseId: string;
-  readonly customerId: string;
+export interface JobCount<Customer extends string = string> {
+  readonly customerId: Customer;
   /** In on this day: its first pallet was packed. */
   readonly inOn?: IsoDate | undefined;
   /** Shipped on this day: its last pallet left and nothing more is to come. */
@@ -231,7 +230,7 @@ export interface JobCount {
    * Its trucks, the last one at the end. Also while the job is open: it may
    * be closed afterwards without another truck.
    */
-  readonly judged?: readonly JudgedTruck[] | undefined;
+  readonly judged?: JudgedTruck[] | undefined;
 }
 
 const allLeft = (job: Pick<PalletJobInput, "closedBecause"> | null) =>
@@ -240,12 +239,12 @@ const allLeft = (job: Pick<PalletJobInput, "closedBecause"> | null) =>
 /** Whether a change of a job can change what is written of it. */
 export const countsChange = (
   before: PalletJobInput | null,
-  after: PalletJobInput | null,
+  after: PalletJobInput,
 ) =>
-  before?.firstPackedAt !== after?.firstPackedAt ||
-  before?.lastLeftAt !== after?.lastLeftAt ||
+  before?.firstPackedAt !== after.firstPackedAt ||
+  before?.lastLeftAt !== after.lastLeftAt ||
   allLeft(before) !== allLeft(after) ||
-  (before !== null && after !== null && before.customerId !== after.customerId);
+  (before !== null && before.customerId !== after.customerId);
 
 /**
  * Its trucks now that the last one left at `leftAt`. A truck is judged once,
@@ -256,7 +255,7 @@ const judgedTrucks = (
   was: readonly JudgedTruck[],
   leftAt: number,
   deliveryOn: string,
-): readonly JudgedTruck[] => [
+): JudgedTruck[] => [
   ...was.filter((truck) => truck.leftAt < leftAt),
   was.find((truck) => truck.leftAt === leftAt) ?? {
     dueOn: deliveryOn,
@@ -281,25 +280,28 @@ const judgedTrucks = (
  * Several jobs on one pallet, or several pallets, are no matter here: every
  * job counts once. Like every event, only from `startedAt` on.
  */
-export function palletJobCount(
-  job: PalletJobInput | null,
-  was: JobCount | null,
+export function palletJobCount<Customer extends string>(
+  job: PalletJobInput<Customer>,
   timezone: string | undefined,
   startedAt: number,
-): JobCount | null {
-  if (!job) return null;
-  const { warehouseId, customerId, firstPackedAt, lastLeftAt } = job;
+): JobCount<Customer> | null {
+  const { customerId, firstPackedAt, lastLeftAt, counted } = job;
   const packed = firstPackedAt !== undefined && firstPackedAt >= startedAt;
   const left = lastLeftAt !== undefined && lastLeftAt >= startedAt;
   if (!packed && !left) return null;
   const packedOn = businessDate(timezone, firstPackedAt ?? lastLeftAt!);
   const leftOn = left ? businessDate(timezone, lastLeftAt) : undefined;
   return {
-    warehouseId,
     customerId,
     ...(packed ? { inOn: packedOn } : {}),
     ...(left
-      ? { judged: judgedTrucks(was?.judged ?? [], lastLeftAt, job.deliveryOn) }
+      ? {
+          judged: judgedTrucks(
+            counted?.judged ?? [],
+            lastLeftAt,
+            job.deliveryOn,
+          ),
+        }
       : {}),
     ...(leftOn !== undefined && allLeft(job)
       ? {
@@ -311,9 +313,12 @@ export function palletJobCount(
 }
 
 /** The days a job on pallets counts on, from what is written of it. */
-export function jobCountFacts(count: JobCount | null): DayFact[] {
+export function jobCountFacts(
+  warehouseId: string,
+  count: JobCount | undefined,
+): DayFact[] {
   if (!count) return [];
-  const { warehouseId, customerId, inOn, shippedOn } = count;
+  const { customerId, inOn, shippedOn } = count;
   const key = { warehouseId, customerId };
   return [
     ...(inOn === undefined
