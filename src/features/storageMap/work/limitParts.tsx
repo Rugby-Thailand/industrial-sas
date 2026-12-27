@@ -5,7 +5,7 @@ import { useId } from "react";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { SelectControl } from "@/components/ui/SelectControl";
-import { NumberBox } from "../parts/NumberBox";
+import { NumberBox } from "@/features/storageKit";
 import { useWords } from "../parts/useWords";
 import { HEIGHT_MM, SIDE_MM } from "./limits";
 

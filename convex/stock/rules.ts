@@ -94,6 +94,7 @@ export function boardProduct(
     ...(more?.supplierName === undefined
       ? {}
       : { supplier: more.supplierName }),
+    ...(product.status === "ACTIVE" ? {} : { inactive: true as const }),
   };
 }
 

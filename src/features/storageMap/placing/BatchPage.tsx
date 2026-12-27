@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListRow } from "@/components/ui/ListRow";
 import { palletRefs } from "@/lib/convex/stockApi";
-import { useStockTexts } from "../data/useStockTexts";
+import { useStockTexts } from "@/features/storageKit";
 import type { Board } from "../data/useBoard";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import type { MapLayer } from "../desk/mapLayers";

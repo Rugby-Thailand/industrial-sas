@@ -5,7 +5,8 @@
  * a loopback Convex URL and the literal confirmation.
  *
  * Everything goes through the same functions as the screens, as a member of the
- * organisation. Only the days are changed afterwards, so the stock has a past.
+ * organisation, except the customers of the jobs. Only the days are changed
+ * afterwards, so the stock has a past.
  */
 import { v } from "convex/values";
 
@@ -22,6 +23,10 @@ import {
 import { signDemoFunctions } from "../customers";
 import * as workflow from "../finishedGoods/workflow";
 import { tenantHandler } from "../lib/tenantRegistry";
+import {
+  compactCustomerStem,
+  normalizeCustomerName,
+} from "../model/customers/customers";
 import { addDays, isIsoDate } from "../model/hr/calendar";
 import {
   holdsOf,
@@ -112,7 +117,36 @@ const UNMEASURED: DemoProduct = {
   cost: 48,
   from: "Production",
 };
+/** A name that does not fit on one line, made only for a job. */
+const LONG_NAME: DemoProduct = {
+  sku: "EX-590-BC4",
+  name: "กล่องลูกฟูก 5 ชั้น ลอน BC พิมพ์ 4 สี เคลือบเงา สำหรับส่งออก 590 × 390 × 410 มม.",
+  condition: "AMBIENT",
+  per: 150,
+  cost: 42,
+  from: "Production",
+  size: [1100, 1000, 1500],
+};
 const GOODS = [...PRODUCTS, ...DATED];
+const ALL_PRODUCTS = [...GOODS, UNMEASURED, LONG_NAME];
+
+/** Jobs that are packed on pallets, `days` from today. */
+const JOBS = [
+  [-3, "FO69120038", "Harbour Retail", "DS-01", 320, 40],
+  [-1, "FO69120041", "Northgate Foods", "SC-4030", 960, 240],
+  [0, "FO69120044", "Northgate Foods", "TI-12", 1800, 300],
+  [0, "FO69120046", "Sunrise Cosmetics", "GB-M", 500, 180],
+  [0, "FO69120047", "Lotus Paper", LONG_NAME.sku, 1050, 150],
+  [1, "FO69120050", "Blue River Trading", "SP-08", 800, 200],
+  [1, "FO69120051", "Sunrise Cosmetics", "GB-M", 5400, 180],
+  [2, "FO69120053", "Harbour Retail", "CG-90", 1250, 250],
+  [4, "FO69120056", "Northgate Foods", "SC-4030", 2300, 240],
+  [6, "FO69120058", "Lotus Paper", "SP-08", 200, 200],
+  [18, "FO69120063", "Blue River Trading", "DS-01", 90, 40],
+  [-6, "FO69120029", "Blue River Trading", "TI-12", 900, 300],
+] as const;
+/** This one is not made any more. */
+const STOPPED_JOB = "FO69120029";
 /** When the stock came, in days before today. The oldest labels expired. */
 const AGES = [130, 101, 70, 43, 24, 9] as const;
 
@@ -360,7 +394,7 @@ export const seed = internalAction({
     const fg1 = building("FG1");
 
     // Products, their usual pallet and the least to keep.
-    for (const product of [...GOODS, UNMEASURED])
+    for (const product of ALL_PRODUCTS)
       await write("workflow.saveProduct", {
         sku: product.sku,
         name: product.name,
@@ -372,7 +406,7 @@ export const seed = internalAction({
       });
     const ids = await productIds();
     const idOf = (sku: string) => ids.get(sku)!;
-    for (const { sku, per, size, life, from, cost } of [...GOODS, UNMEASURED])
+    for (const { sku, per, size, life, from, cost } of ALL_PRODUCTS)
       await write("products.save", {
         productId: idOf(sku),
         piecesPerPallet: per,
@@ -751,6 +785,29 @@ export const seed = internalAction({
         orderUpTo,
       });
 
+    // Jobs that are packed on pallets, for customers of the list.
+    const names = [...new Set(JOBS.map(([, , name]) => name))];
+    const customerIds = await ctx.runMutation(
+      internal.staging.stockDemo.addCustomers,
+      { ...site, names },
+    );
+    for (const [days, number, name, sku, ordered, perPallet] of JOBS) {
+      const { documentId: jobId } = await write<{ documentId: string }>(
+        "jobs.create",
+        {
+          number,
+          customerId: customerIds[names.indexOf(name)],
+          productId: idOf(sku),
+          ordered,
+          perPallet,
+          deliveryOn: addDays(today, days),
+        },
+      );
+      if (number !== STOPPED_JOB) continue;
+      const { rev } = await read<{ rev: number }>("jobs.get", { jobId });
+      await write("jobs.finish", { jobId, rev });
+    }
+
     await ctx.runMutation(internal.staging.stockDemo.makeLate, {
       shipmentId: lateShipment.documentId,
       deliveryId: late.documentId,
@@ -758,6 +815,47 @@ export const seed = internalAction({
       confirmation,
     });
     return { created: true, pallets };
+  },
+});
+
+/** Customers with nothing but a name. Their ids come in the same order. */
+export const addCustomers = internalMutation({
+  args: {
+    ...memberArgs,
+    warehouseId: v.id("warehouses"),
+    names: v.array(v.string()),
+  },
+  returns: v.array(v.id("customers")),
+  handler: async (
+    { db },
+    { confirmation, clerkUserId, warehouseId, names },
+  ) => {
+    assertLocal(confirmation);
+    const warehouse = await db.get(warehouseId);
+    const user = await db
+      .query("users")
+      .withIndex("by_clerkUserId", (q) => q.eq("clerkUserId", clerkUserId))
+      .unique();
+    if (!warehouse || !user) throw new Error("Stock seed: no such member");
+    const now = Date.now();
+    const ids: Id<"customers">[] = [];
+    for (const [at, name] of names.entries())
+      ids.push(
+        await db.insert("customers", {
+          name,
+          normalizedName: normalizeCustomerName(name),
+          nameStem: compactCustomerStem(name),
+          orgId: warehouse.orgId,
+          code: `DEMO-${at + 1}`,
+          status: "ACTIVE",
+          version: 1,
+          createdAt: now,
+          createdByUserId: user._id,
+          updatedAt: now,
+          updatedByUserId: user._id,
+        }),
+      );
+    return ids;
   },
 });
 

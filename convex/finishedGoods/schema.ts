@@ -441,6 +441,12 @@ export const finishedGoodsTables = {
       shipmentSiteName: v.optional(v.string()),
       warehouseId: v.id("warehouses"),
       factoryOrder: v.string(),
+      /**
+       * `factoryOrder` as numbers are compared (`numberKey` in
+       * `convex/model/stock/packJobs.ts`). Missing on rows that
+       * `finishedGoods/jobScanNumberKeys` has not filled in yet.
+       */
+      numberKey: v.optional(v.string()),
       productBarcodeText: v.string(),
       deliveryDate: v.optional(v.string()),
       partName: v.optional(v.string()),
@@ -527,6 +533,11 @@ export const finishedGoodsTables = {
     .index(
       "by_orgId_warehouseId_voided_shippedAt_deliveryOn",
       byOrg("warehouseId", "voided", "shippedAt", "deliveryOn"),
+    )
+    /** Is a job's sheet still here (`sheetsInStock` in `convex/lib/palletJobs.ts`)? */
+    .index(
+      "by_orgId_warehouseId_voided_shippedAt_numberKey",
+      byOrg("warehouseId", "voided", "shippedAt", "numberKey"),
     )
     /**
      * Search reconciliation (`convex/lib/searchReadiness.ts`): scans changed

@@ -13,10 +13,9 @@ import {
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { INLINE, NumberBox } from "@/features/storageKit";
 import type { StockRules } from "../../../../convex/model/stock/settings";
 import { Choices, Toggles } from "../parts/Choices";
-import { INLINE } from "../parts/fields";
-import { NumberBox } from "../parts/NumberBox";
 import { RULE_LIMITS, type NumberRule, type RuleEdit } from "./rules";
 
 const SUGGEST = ["SAME", "FILL", "EMPTY"] as const;

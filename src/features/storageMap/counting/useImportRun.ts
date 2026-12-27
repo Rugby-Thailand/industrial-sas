@@ -8,7 +8,7 @@ import { readAuthorizationRefusal } from "@/lib/authorization/refusalMessage";
 import { drafts } from "@/lib/browser/storage";
 import { useMutation } from "@/lib/convex/react";
 import { stockImportRefs } from "@/lib/convex/stockApi";
-import { useStockTexts } from "../data/useStockTexts";
+import { useStockTexts } from "@/features/storageKit";
 import { useDesk } from "../desk/DeskContext";
 import {
   decodeJob,

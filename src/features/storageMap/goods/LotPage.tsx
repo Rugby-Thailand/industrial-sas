@@ -15,8 +15,7 @@ import {
   type HistoryLine,
   type LotPage as Lot,
 } from "@/lib/convex/stockApi";
-import { usePaged, type Paged } from "../data/usePaged";
-import { useStockTexts } from "../data/useStockTexts";
+import { type Paged, usePaged, useStockTexts } from "@/features/storageKit";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";

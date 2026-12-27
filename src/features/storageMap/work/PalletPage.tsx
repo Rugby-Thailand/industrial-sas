@@ -24,10 +24,9 @@ import {
   palletRefs,
   type PalletPage as PalletAnswer,
 } from "@/lib/convex/stockApi";
+import { usePaged, useStockTexts } from "@/features/storageKit";
 import { conditionKey, needsCare } from "../../../../convex/model/stock/board";
 import { isExpired } from "../../../../convex/model/stock/leave";
-import { usePaged } from "../data/usePaged";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { ActionTiles } from "../parts/ActionTiles";

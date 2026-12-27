@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useId } from "react";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
-import { useStockTexts } from "../data/useStockTexts";
+import { useStockTexts } from "@/features/storageKit";
 import { Choices } from "./Choices";
 
 const OTHER = "OTHER_TYPED";

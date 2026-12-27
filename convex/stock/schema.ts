@@ -286,6 +286,64 @@ export const stockTables = {
     .index("by_orgId_buildingId_sentAt", byOrg("buildingId", "sentAt"))
     .index("by_orgId_shipmentId", byOrg("shipmentId")),
 
+  /**
+   * A job that is packed on pallets, not on paper sheets. What is packed and
+   * what left is a sum over its pallets, so the lists need not read them.
+   */
+  stockPackJobs: defineTable(
+    tenantFields({
+      ...warehouse,
+      /** As it was typed. */
+      number: v.string(),
+      /**
+       * The number as it is compared (`numberKey`). A cancelled job has none:
+       * its number is free again.
+       */
+      numberKey: v.optional(v.string()),
+      customerId: v.id("customers"),
+      productId: v.id("finishedGoodsProducts"),
+      /** Pieces. */
+      ordered: v.number(),
+      /** What was ordered first, when the job was closed with fewer. */
+      orderedFirst: v.optional(v.number()),
+      perPallet: v.number(),
+      /** ISO day it leaves, the same name as on the tickets. */
+      deliveryOn: v.string(),
+      madeOn: v.optional(v.string()),
+      productBarcode: v.optional(v.string()),
+      source: v.union(
+        v.literal("MANUAL"),
+        v.literal("PHOTO"),
+        v.literal("SHEET"),
+        v.literal("IMPORT"),
+      ),
+      status: v.union(v.literal("OPEN"), v.literal("CLOSED")),
+      closedAt: v.optional(v.number()),
+      closedBecause: v.optional(
+        v.union(v.literal("ALL_LEFT"), v.literal("CANCELLED")),
+      ),
+      /** The last "pallet 3" of this job. No number is given twice. */
+      lastNo: v.number(),
+      /** Pieces and pallets that are packed and here, and that left. */
+      here: v.number(),
+      left: v.number(),
+      palletsHere: v.number(),
+      palletsLeft: v.number(),
+      firstPackedAt: v.optional(v.number()),
+      lastLeftAt: v.optional(v.number()),
+      ...stamps,
+    }),
+  )
+    .index("by_orgId_warehouseId_numberKey", byOrg("warehouseId", "numberKey"))
+    .index(
+      "by_orgId_warehouseId_status_deliveryOn",
+      byOrg("warehouseId", "status", "deliveryOn"),
+    )
+    .index(
+      "by_orgId_warehouseId_customerId_status_deliveryOn",
+      byOrg("warehouseId", "customerId", "status", "deliveryOn"),
+    ),
+
   /** Pallets on the way between two of our buildings. */
   stockTransfers: defineTable(
     tenantFields({

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/ListRow";
 import { IconButton } from "@/components/ui/IconButton";
+import { useStockTexts } from "@/features/storageKit";
 import {
   conditionKey,
   needsCare,
@@ -15,7 +16,6 @@ import { Late } from "../../parts/Late";
 import { useTradeWords } from "../../parts/useTradeWords";
 import { TransferRow } from "../../parts/TransferRow";
 import { useWords } from "../../parts/useWords";
-import { useStockTexts } from "../../data/useStockTexts";
 import { SpotLink } from "../../parts/SpotLink";
 import { useGo } from "../../parts/useGo";
 import type { Rights } from "../../parts/useRights";

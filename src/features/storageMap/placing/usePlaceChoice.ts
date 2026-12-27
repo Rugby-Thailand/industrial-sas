@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
+import { useStockTexts } from "@/features/storageKit";
 import type {
   BoardPallet,
   PlaceState,
@@ -9,7 +10,6 @@ import type {
 import { freeSeats } from "../../../../convex/model/stock/fit";
 import type { Suggestion } from "../../../../convex/model/stock/suggest";
 import type { Board } from "../data/useBoard";
-import { useStockTexts } from "../data/useStockTexts";
 import { useMapLayer } from "../desk/DeskContext";
 import type { MapLayer } from "../desk/mapLayers";
 import { hitOf, isPrinted } from "../desk/search";

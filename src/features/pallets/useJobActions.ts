@@ -1,0 +1,95 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { useStockCommand, type StockDone } from "@/features/storageKit";
+import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
+import { packedOf } from "../../../convex/model/stock/packJobs";
+import { useDayWords } from "./useDayWords";
+
+/** What was just done to a job, and what puts it back. */
+export interface Said {
+  readonly text: string;
+  readonly undo?: {
+    readonly jobId: string;
+    readonly number: string;
+    /** The job as this change left it. Somebody may have changed it since. */
+    readonly rev: number;
+    readonly set: Partial<Pick<PackJob, "deliveryOn" | "ordered">>;
+  };
+}
+const undoOf = (
+  { id, number }: PackJob,
+  { rev }: StockDone,
+  set: NonNullable<Said["undo"]>["set"],
+): Pick<Said, "undo"> =>
+  rev === undefined ? {} : { undo: { jobId: id, number, rev, set } };
+
+/** Said after a new day: the stickers on pallets here still show the old one. */
+export function useOldStickers() {
+  const t = useTranslations("PalletsOffice");
+  return (job: PackJob, day: string) =>
+    job.palletsHere && day !== job.deliveryOn
+      ? ` ${t("oldStickers", { count: job.palletsHere })}`
+      : "";
+}
+
+/**
+ * The one-tap changes of a job. They belong to the page, not to the row: a
+ * row leaves its place as soon as its new day arrives, before the answer.
+ */
+export function useJobActions(
+  warehouseId: string,
+  say: (said: Said) => void,
+  onCancelled: () => void,
+) {
+  const t = useTranslations("PalletsOffice");
+  const { full } = useDayWords();
+  const oldStickers = useOldStickers();
+  const change = useStockCommand(packJobRefs.change);
+  const finish = useStockCommand(packJobRefs.finish);
+  const [jobId, setJobId] = useState<string>();
+  const failure = change.failure ?? finish.failure;
+  const start = (job: PackJob) => {
+    change.clear();
+    finish.clear();
+    setJobId(job.id);
+    return { warehouseId, jobId: job.id, rev: job.rev };
+  };
+  return {
+    busy: change.busy || finish.busy,
+    /** Why the last change of this job was refused. */
+    failureOf: (job: PackJob) =>
+      jobId === job.id ? failure?.message : undefined,
+    move(job: PackJob, day: string) {
+      change.run({ ...start(job), deliveryOn: day }, (done) =>
+        say({
+          text:
+            t("moved", { number: job.number, day: full(day) }) +
+            oldStickers(job, day),
+          ...undoOf(job, done, { deliveryOn: job.deliveryOn }),
+        }),
+      );
+    },
+    /** Done, no more to make. With nothing packed the job is cancelled. */
+    finish(job: PackJob) {
+      const packed = packedOf(job);
+      finish.run(start(job), (done) => {
+        const { number } = job;
+        say({
+          text: packed
+            ? t("finished", { number, fewer: job.ordered - packed })
+            : t("jobCancelled", { number }),
+          ...undoOf(job, done, { ordered: job.ordered }),
+        });
+        if (!packed) onCancelled();
+      });
+    },
+    reopen(job: PackJob) {
+      change.run(start(job), () =>
+        say({ text: t("openAgain", { number: job.number }) }),
+      );
+    },
+  };
+}
+export type JobActions = ReturnType<typeof useJobActions>;

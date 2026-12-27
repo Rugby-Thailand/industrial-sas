@@ -667,6 +667,8 @@ describe("module import boundaries", () => {
         "deletes only abandoned uploads in customerDocuments; reads products",
       "convex/finishedGoods/jobScanAiRaw.ts":
         "moves the deprecated aiRaw field, which feeds no projection",
+      "convex/finishedGoods/jobScanNumberKeys.ts":
+        "fills numberKey, which feeds no projection",
       "convex/finishedGoods/searchIndexBackfill.ts":
         "reads sources and rebuilds the search projection",
       "convex/finishedGoods/totalsBackfill.ts":

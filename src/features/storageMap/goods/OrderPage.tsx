@@ -4,17 +4,16 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DescriptionList } from "@/components/ui/DescriptionList";
 import { deliveryRefs, type ProductPage } from "@/lib/convex/stockApi";
+import { DayField, NumberBox, PAIR, TextLine } from "@/features/storageKit";
 import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { addDays } from "../../../../convex/model/hr/calendar";
 import { palletCount } from "../../../../convex/model/stock/receiving";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
-import { NumberBox } from "../parts/NumberBox";
 import { TaskFoot } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { useHeld } from "../parts/useHeld";
-import { DayField, PAIR, TextLine } from "../parts/fields";
 import { FormEnd } from "./FormEnd";
 import {
   SupplierField,

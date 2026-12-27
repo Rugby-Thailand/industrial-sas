@@ -10,7 +10,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { useQuery } from "@/lib/convex/react";
 import { stockReportRefs } from "@/lib/convex/stockApi";
-import { useStockTexts } from "../data/useStockTexts";
+import { useStockTexts } from "@/features/storageKit";
 import { useDesk } from "../desk/DeskContext";
 import { Group } from "../parts/Group";
 import { Figure } from "../parts/Meter";

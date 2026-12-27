@@ -116,6 +116,8 @@ export interface BoardProduct {
   /** The usual pallet with its load. */
   readonly size?: readonly [w: number, d: number, h: number] | undefined;
   readonly supplier?: string | undefined;
+  /** A draft, or archived: what is here can be handled, nothing new begins. */
+  readonly inactive?: true | undefined;
 }
 
 /** "ANY" and a blank both mean that it does not matter. */

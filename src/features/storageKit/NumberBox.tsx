@@ -7,7 +7,7 @@ import { FormField } from "@/components/ui/FormField";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { readNumber } from "../../../../convex/model/stock/amounts";
+import { readNumber } from "../../../convex/model/stock/amounts";
 
 /**
  * A number with its unit. It keeps what is typed until the field is left, so

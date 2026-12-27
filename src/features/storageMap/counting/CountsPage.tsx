@@ -11,7 +11,7 @@ import { ListRow } from "@/components/ui/ListRow";
 import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import { countRefs } from "@/lib/convex/stockApi";
-import { usePaged } from "../data/usePaged";
+import { usePaged } from "@/features/storageKit";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";

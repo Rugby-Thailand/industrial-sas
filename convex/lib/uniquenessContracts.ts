@@ -656,6 +656,12 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "warehouseId", "number"],
     condition: ALWAYS,
   },
+  // A cancelled job has no key: its number may be used again.
+  {
+    table: "stockPackJobs",
+    key: ["orgId", "warehouseId", "numberKey"],
+    condition: whenPresent("numberKey"),
+  },
   {
     table: "stockDailyFlow",
     key: ["orgId", "buildingId", "productId", "day", "kind", "reason"],

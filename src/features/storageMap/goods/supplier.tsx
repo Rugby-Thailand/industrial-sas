@@ -6,10 +6,10 @@ import { useEffectiveGrants } from "@/components/providers/EffectiveGrantsContex
 import { useCan } from "@/hooks/useCan";
 import { useDebouncedSearch } from "@/hooks/useScanContinuation";
 import { useQuery } from "@/lib/convex/react";
+import { TextLine } from "@/features/storageKit";
 import { api } from "../../../../convex/_generated/api";
 import { PROCUREMENT_ENTRY_PERMISSION_CODES } from "../../../../convex/model/authorization/navigationPermissions";
 import { useDesk } from "../desk/DeskContext";
-import { TextLine } from "../parts/fields";
 
 export interface Supplier {
   readonly name: string;

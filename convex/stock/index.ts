@@ -3,6 +3,7 @@ import * as counts from "./counts";
 import * as deliveries from "./deliveries";
 import * as handling from "./handling";
 import * as importing from "./importing";
+import * as jobs from "./jobs";
 import * as moves from "./moves";
 import * as placeSettings from "./placeSettings";
 import * as problems from "./problems";
@@ -16,6 +17,7 @@ export const stockFunctions = {
   deliveries,
   handling,
   importing,
+  jobs,
   moves,
   placeSettings,
   problems,

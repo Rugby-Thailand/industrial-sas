@@ -18,6 +18,7 @@ import {
   expectDenied,
 } from "../fixtures/domain-results";
 import { dashboardRows, jobScan } from "../fixtures/dashboard-world";
+import { insertPackJob } from "../fixtures/pack-jobs";
 
 type ScanId = Id<"finishedGoodsJobScans">;
 type Row = { id: ScanId; factoryOrder: string; shippedAt?: number };
@@ -259,6 +260,25 @@ describe("shipping job scans out", () => {
       [first, third].sort(),
     );
     expect((await list("SHIPPED")).map((r) => r.id)).toEqual([second]);
+  });
+
+  it("does not bring a ticket back whose job is on pallets now", async () => {
+    const {
+      world,
+      command,
+      ids: [first, second],
+    } = await setup();
+    expectWritten(
+      await command(jobShipments.shipJobScans, "ship", [first, second]),
+    );
+    await insertPackJob(world, "FO-SHIP-2");
+    const bring = (requestId: string, ids: ScanId[]) =>
+      command(jobShipments.returnJobScansToStock, requestId, ids);
+    expectRefused(await bring("both", [first, second]), "JOB_ON_PALLETS");
+    expect(await world.t.run((ctx) => ctx.db.get(first))).toMatchObject({
+      shippedAt: expect.any(Number),
+    });
+    expectWritten(await bring("one", [first]));
   });
 
   it("refuses to delete a shipped job until it returns to stock", async () => {

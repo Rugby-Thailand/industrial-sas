@@ -24,7 +24,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { ListRow } from "@/components/ui/ListRow";
 import { Tag } from "@/components/ui/Tag";
 import type { HistoryLine } from "@/lib/convex/stockApi";
-import { useStockTexts } from "../data/useStockTexts";
+import { useStockTexts } from "@/features/storageKit";
 import { useDesk } from "../desk/DeskContext";
 import { PagedFold } from "./PagedFold";
 import { Person } from "./Person";

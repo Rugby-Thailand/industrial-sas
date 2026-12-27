@@ -19,8 +19,7 @@ import {
   type HistoryLine,
 } from "@/lib/convex/stockApi";
 import { useCan } from "@/hooks/useCan";
-import { usePaged } from "../data/usePaged";
-import { useStockTexts } from "../data/useStockTexts";
+import { usePaged, useStockTexts } from "@/features/storageKit";
 import { useDesk } from "../desk/DeskContext";
 import { HistoryRow } from "../parts/History";
 import { useWords } from "../parts/useWords";

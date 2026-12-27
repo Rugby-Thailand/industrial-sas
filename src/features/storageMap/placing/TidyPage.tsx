@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListRow } from "@/components/ui/ListRow";
 import { moveRefs } from "@/lib/convex/stockApi";
+import { useStockTexts } from "@/features/storageKit";
 import {
   tidyMoves,
   type TidyMove,
 } from "../../../../convex/model/stock/suggest";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import type { MapLayer } from "../desk/mapLayers";
 import { PanelPage } from "../desk/PanelPage";

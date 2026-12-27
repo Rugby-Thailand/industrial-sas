@@ -38,9 +38,10 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { ScanIcon } from "@/components/ui/ScanIcon";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
+import { FormattedRefusal } from "@/lib/authorization/refusalMessage";
 import { writeFailure } from "@/lib/convex/mutationOutcome";
 import { useCan } from "@/hooks/useCan";
-import { useScanWrite } from "./scanWrite";
+import { refusedItem, useScanWrite } from "./scanWrite";
 import {
   ErrorNotice,
   Heading,
@@ -533,22 +534,20 @@ function JobScanWorkflow({
         });
         const failure = writeFailure(outcome);
         if (!failure) return outcome;
-        if (
-          failure.kind === "refusal" &&
-          failure.code === "ATTACHMENT_INVALID"
-        ) {
-          const index = failure.field?.match(
-            /^items\.(\d+)\.imageAssetId$/,
-          )?.[1];
-          const ticket =
-            index === undefined ? undefined : currentTickets[Number(index)];
-          if (ticket?.imageAssetId)
-            update(ticket.key, (row) => {
-              const draft: TicketDraft = { ...row, uploadState: "unavailable" };
-              delete draft.imageAssetId;
-              return draft;
-            });
-        }
+        const at = refusedItem(failure);
+        const ticket = currentTickets[at];
+        if (failure.code === "ATTACHMENT_INVALID" && ticket?.imageAssetId)
+          update(ticket.key, (row) => {
+            const draft: TicketDraft = { ...row, uploadState: "unavailable" };
+            delete draft.imageAssetId;
+            return draft;
+          });
+        const job = payload.items[at]?.factoryOrder;
+        if (failure.code === "JOB_ON_PALLETS" && job)
+          throw new FormattedRefusal(
+            t("jobOnPallets", { at: at + 1, job }),
+            failure.code,
+          );
         throw failure;
       },
       () => {

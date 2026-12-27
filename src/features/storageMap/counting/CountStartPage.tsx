@@ -19,12 +19,11 @@ import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { useCan } from "@/hooks/useCan";
 import { countRefs } from "@/lib/convex/stockApi";
+import { useStockCommand, useStockTexts } from "@/features/storageKit";
 import {
   COUNT_PART,
   MAX_COUNT_PLACES,
 } from "../../../../convex/model/stock/counting";
-import { useStockTexts } from "../data/useStockTexts";
-import { useStockCommand } from "../data/useStockCommand";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Choices, Toggles } from "../parts/Choices";

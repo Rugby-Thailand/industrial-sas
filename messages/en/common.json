@@ -300,7 +300,8 @@
     "FG_RETURN_WINDOW_CLOSED": "A selected job shipped more than 24 hours ago and can no longer return to stock.",
     "FG_SITE_UNAVAILABLE": "This delivery site was removed. Choose another site and try again.",
     "FG_CUSTOMER_REQUIRED": "Choose the customer before entering their part number.",
-    "FG_DUPLICATE_PART_NO": "This customer already has a product with this part number. Use another number."
+    "FG_DUPLICATE_PART_NO": "This customer already has a product with this part number. Use another number.",
+    "FG_JOB_ON_PALLETS": "This job is on pallets, so it has no paper ticket. Find it under Pallet jobs."
   },
   "Search": {
     "trigger": "Search pages…",

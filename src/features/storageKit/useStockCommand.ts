@@ -27,11 +27,15 @@ export interface StockFailure {
   /** The input to mark. */
   readonly field?: string | undefined;
   readonly message: string;
+  /** What the message was filled in with, such as the job that is there. */
+  readonly values?: Values | undefined;
 }
 export interface StockDone {
   readonly documentId: string;
   /** For Undo. Missing when nothing of the stock changed. */
   readonly historyId?: string | undefined;
+  /** The revision after this change. Only jobs on pallets have it. */
+  readonly rev?: number | undefined;
   /** What left, for its delivery note. Only a shipment that was sent has it. */
   readonly dispatchId?: string | undefined;
   /** New pallets that wait for a place, after goods came in. */
@@ -77,7 +81,7 @@ export function useStockCommand<Mutation extends StockMutation>(
     navigation: "write",
   });
   const refuse = ({ code, field, values }: Refusal) =>
-    setFailure({ code, field, message: errorText(code, values) });
+    setFailure({ code, field, values, message: errorText(code, values) });
 
   function run(content: Content<Mutation>, onDone: (done: StockDone) => void) {
     if (operation.busy) return;

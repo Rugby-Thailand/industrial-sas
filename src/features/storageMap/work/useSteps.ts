@@ -9,7 +9,7 @@ import {
   palletRefs,
   placeSettingsRefs,
 } from "@/lib/convex/stockApi";
-import { useStockTexts } from "../data/useStockTexts";
+import { useStockTexts } from "@/features/storageKit";
 import { useDesk } from "../desk/DeskContext";
 import { MOST_AT_ONCE } from "../parts/inParts";
 import { useGo } from "../parts/useGo";

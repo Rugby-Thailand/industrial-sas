@@ -10,6 +10,7 @@ import { Notice } from "@/components/ui/Notice";
 import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import { lotRefs, palletRefs } from "@/lib/convex/stockApi";
+import { useStockTexts } from "@/features/storageKit";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { blockedBy } from "../../../../convex/model/stock/leave";
 import {
@@ -17,7 +18,6 @@ import {
   roundPieces,
 } from "../../../../convex/model/stock/shipping";
 import type { Board } from "../data/useBoard";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { HOME } from "../desk/pages";
