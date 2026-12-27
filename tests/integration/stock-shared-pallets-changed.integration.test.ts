@@ -219,6 +219,38 @@ describe("A job that was done with fewer", () => {
     });
   });
 
+  it("is over when all of it left before, and none is on this pallet", async () => {
+    const at = await sharedWorld();
+    const { world, small, large, share, recount, put, goes, undo } = at;
+    const { ask, addsUp } = at;
+    const first = await share(100, 100);
+    await goes(await put([first.pallet]));
+    // Counted as 50 of it, but it was all of the other job.
+    const { pallet } = await share(50, 100);
+    expectWritten(await recount(pallet, 0, 150));
+    expect(await orderOf(at, small)).toMatchObject({ status: "OPEN" });
+    const over = written(
+      await ask(packing.change, {
+        ...{ palletId: pallet, pieces: 140 },
+        jobs: [
+          { jobId: small, pieces: 0 },
+          { jobId: large, pieces: 140 },
+        ],
+        last: { packed: 100, ordered: 300 },
+      }),
+    );
+    expect(await world.get(small)).toMatchObject({
+      ...{ ordered: 100, orderedFirst: 300 },
+      ...{ status: "CLOSED", closedBecause: "ALL_LEFT" },
+    });
+    await addsUp();
+    expectWritten(await undo(over));
+    expect(await orderOf(at, small)).toEqual({
+      ...{ ordered: 300, orderedFirst: undefined, status: "OPEN" },
+    });
+    await addsUp();
+  });
+
   it("keeps what the office ordered since", async () => {
     const at = await sharedWorld();
     const { world, small, share, recount } = at;
