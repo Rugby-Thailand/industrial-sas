@@ -10,6 +10,7 @@ import { useQuery } from "@/lib/convex/react";
 import { storingRefs } from "@/lib/convex/stockApi";
 import { DataGate } from "@/components/system/DataGate";
 import { PackHeader } from "./PackHeader";
+import { StoreBuilding, WaitsElsewhere } from "./StoreBuilding";
 import { useStoreScan } from "./useStoreScan";
 
 /** No pallet yet: scan one, or take the one that waits longest. */
@@ -17,14 +18,16 @@ export function StoreStart({
   warehouseId,
   spot,
   buildingId,
+  onBuilding,
   onSpot,
   onOpen,
 }: {
   readonly warehouseId: string;
   /** A spot that was scanned or linked before the pallet. */
   readonly spot: string | null;
-  /** Whose waiting pallets come first. */
-  readonly buildingId: string | null;
+  /** Whose waiting pallets are offered. */
+  readonly buildingId: string | undefined;
+  readonly onBuilding: (buildingId: string) => void;
   readonly onSpot: (id: string) => void;
   readonly onOpen: (palletId: string) => void;
 }) {
@@ -32,7 +35,7 @@ export function StoreStart({
   const answer = useQuery(storingRefs.spotFor, {
     warehouseId,
     ...(spot === null ? {} : { spot }),
-    ...(buildingId === null ? {} : { buildingId }),
+    ...(buildingId === undefined ? {} : { buildingId }),
   });
   const [said, setSaid] = useState<string>();
   const scan = useStoreScan(
@@ -47,7 +50,11 @@ export function StoreStart({
   useScannerKeys(scan);
   return (
     <>
-      <PackHeader title={t("title")} />
+      <PackHeader title={t("title")}>
+        {answer?.ok ? (
+          <StoreBuilding page={answer.value} onChoose={onBuilding} />
+        ) : null}
+      </PackHeader>
       <DataGate outcome={answer}>
         {({ waiting, rules, building, spot: named }) =>
           rules.store === "off" ? (
@@ -82,6 +89,11 @@ export function StoreStart({
                   ? t("waitsMore", { count: waiting.count })
                   : t("waits", { count: waiting.count })}
               </p>
+              <WaitsElsewhere
+                waiting={waiting}
+                label={(code, count) => t("waitsIn", { building: code, count })}
+                onChoose={onBuilding}
+              />
               {waiting.next ? (
                 <StickyActionBar placement="responsive">
                   <Button

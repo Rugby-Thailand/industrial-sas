@@ -69,7 +69,10 @@ vi.mock("@/lib/convex/react", () => {
     }),
   };
 });
-vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
+vi.mock("@/i18n/navigation", () => ({
+  Link: "a",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 vi.mock("@/components/providers/WorkspaceProvider", () => ({
   useWorkspace: () => ({ organization: { timezone: "Asia/Bangkok" } }),
 }));

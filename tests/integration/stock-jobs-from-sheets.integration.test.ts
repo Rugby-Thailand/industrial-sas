@@ -701,17 +701,24 @@ describe("where the pallets are", () => {
   it("offers the spot of the old sheet first", async () => {
     const { world } = await threeSheets();
     const { palletIds } = converted(await world.convert());
-    const spotFor = async (palletId: PalletId, more: object = {}) =>
+    const suggest = async (palletId: PalletId, more: object = {}) =>
       expectAllowed(
-        await world.ask(storing.spotFor, { palletId, ...more }),
+        await world.ask(storing.suggest, { palletId, ...more }),
       ) as unknown as { spot: { id: string; code: string } };
-    for (const [i, code] of ["A01", "A02", "SH1"].entries())
-      expect((await spotFor(palletIds[i]!)).spot).toMatchObject({
-        code,
-        refused: null,
-      });
+    for (const [i, code] of ["A01", "A02", "SH1"].entries()) {
+      const { spot } = await suggest(palletIds[i]!);
+      expect(spot.code).toBe(code);
+      expect(
+        expectAllowed(
+          await world.ask(storing.spotFor, {
+            palletId: palletIds[i]!,
+            spot: spot.id,
+          }),
+        ),
+      ).toMatchObject({ spot: { code, refused: null } });
+    }
     // Somebody passed it over: then the best one, as for any pallet.
-    const { spot } = await spotFor(palletIds[1]!, {
+    const { spot } = await suggest(palletIds[1]!, {
       skip: [world.places.A02.id],
     });
     expect(spot.code).not.toBe("A02");

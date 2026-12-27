@@ -39,7 +39,8 @@
       "reported": "แจ้งปัญหา {number}",
       "settled": "แก้ปัญหา {number} แล้ว",
       "machined": "{pallet}: {before, select, PRINT {พิมพ์} CUT {ไดคัท} MIX {กระดาษผสมโฟม} other {พร้อมจัดส่ง}} → {after, select, PRINT {พิมพ์} CUT {ไดคัท} MIX {กระดาษผสมโฟม} other {พร้อมจัดส่ง}}",
-      "machinedCounted": "{pallet}: {before, select, PRINT {พิมพ์} CUT {ไดคัท} MIX {กระดาษผสมโฟม} other {พร้อมจัดส่ง}} → {after, select, PRINT {พิมพ์} CUT {ไดคัท} MIX {กระดาษผสมโฟม} other {พร้อมจัดส่ง}} และแก้จำนวนจาก {from, number} เป็น {to, number} {unit}"
+      "machinedCounted": "{pallet}: {before, select, PRINT {พิมพ์} CUT {ไดคัท} MIX {กระดาษผสมโฟม} other {พร้อมจัดส่ง}} → {after, select, PRINT {พิมพ์} CUT {ไดคัท} MIX {กระดาษผสมโฟม} other {พร้อมจัดส่ง}} และแก้จำนวนจาก {from, number} เป็น {to, number} {unit}",
+      "countedNote": "นับได้ {counted, number}"
     },
     "errors": {
       "UNKNOWN": "บันทึกไม่สำเร็จ โปรดลองอีกครั้ง",

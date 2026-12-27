@@ -110,9 +110,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 184 representative functions, not every public export
+    // The inventory covers 185 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(184);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(185);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -358,6 +358,8 @@ describe("representative registered payloads and safe HR capability gates", () =
         pallet: { id: world.palletId, pieces: 50, state: "waits" },
         rules: { count: "skip", label: "skip", store: "skip" },
       },
+      // The store rule is "skip" here, and the pallet waits: nothing to rank by.
+      "stock/storing:suggest": { none: null },
       "stock/dayChecks:rows": { late: null, days: [] },
       "stock/dayChecks:question": {
         building: { id: world.buildingId },

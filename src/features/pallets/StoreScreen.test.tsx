@@ -62,12 +62,14 @@ import {
   createStockWorld,
   expectAllowed,
   expectWritten,
+  type PlaceCode,
 } from "@tests/fixtures/stock-world";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import * as handling from "../../../convex/stock/handling";
 import * as packing from "../../../convex/stock/packing";
 import * as settings from "../../../convex/stock/settings";
 import { StoreScreen } from ".";
+import { loadMemory } from "./loadMemory";
 
 configure({ asyncUtilTimeout: 10_000 });
 vi.setConfig({ testTimeout: 40_000 });
@@ -368,4 +370,166 @@ it("has no storing when storing is off", async () => {
   await rule({ store: "off" });
   show();
   expect(await screen.findByText("Storing is switched off")).toBeVisible();
+});
+
+/** A spot that takes nothing, as somebody set it on the map. */
+const close = (...codes: PlaceCode[]) =>
+  world.t.run(async (ctx) => {
+    for (const code of codes)
+      await ctx.db.insert("stockPlaceSettings", {
+        orgId: world.orgA,
+        warehouseId: world.warehouseId,
+        buildingId: world.buildingId,
+        locationId: world.places[code].id,
+        closedReason: "Wet floor",
+        createdAt: Date.now(),
+        createdByUserId: world.userA,
+        updatedAt: Date.now(),
+        updatedByUserId: world.userA,
+      });
+  });
+const ALL_BUT_A02 = ["A01", "SH1", "OUT", "DRY"] as const;
+
+it("says that the last free spot is full now, with no dead button", async () => {
+  await close(...ALL_BUT_A02);
+  const others = [await packOne(), await packOne()];
+  show();
+  await screen.findByText("3 wait");
+  await scan("P-000001");
+  await screen.findByRole("button", { name: "It stands here" });
+  for (const other of others) await storeElsewhere(other, "A02");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "A02 is full now. No other spot is free.",
+  );
+  for (const name of ["It stands here", "Another spot", "Spot is taken"])
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument(),
+    );
+  expect(screen.getByRole("button", { name: "Scan label" })).toBeEnabled();
+});
+
+it("says so when somebody asks for another spot and there is none", async () => {
+  await close(...ALL_BUT_A02);
+  show();
+  await open();
+  await press("Another spot");
+  expect(await screen.findByText("No other spot is free.")).toBeVisible();
+});
+
+it("takes a scanned label when no spot is offered, and every scan after it", async () => {
+  await close("A01", "A02", "SH1", "OUT", "DRY");
+  const next = await packOne();
+  show();
+  await press("Next: P-000001");
+  expect(
+    await screen.findByText("No free spot in A takes this pallet"),
+  ).toBeVisible();
+  await scan("A01");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "A01 is closed: Wet floor",
+  );
+  await scan("A02");
+  await waitFor(() => expect(spotInAddress()).toBe(world.places.A02.id));
+  await scan((await world.get(next))!.code);
+  expect(
+    await screen.findByRole("heading", { name: "P-000002" }),
+  ).toBeVisible();
+});
+
+it("works in the building this phone works in, and names the other one", async () => {
+  loadMemory.write(world.warehouseId, {
+    truckId: null,
+    buildingId: world.otherBuildingId,
+  });
+  show();
+  expect(await screen.findByText("Nothing waits")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Building B, change the building" }),
+  ).toBeVisible();
+  await press("1 waits in A");
+  expect(await screen.findByText("1 waits")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Building A, change the building" }),
+  ).toBeVisible();
+  // It stays the choice of this phone.
+  cleanup();
+  show();
+  expect(await screen.findByText("1 waits")).toBeVisible();
+  // Also when it was chosen before, and another one was loaded at since.
+  cleanup();
+  for (const buildingId of [world.buildingId, world.otherBuildingId])
+    loadMemory.write(world.warehouseId, { truckId: null, buildingId });
+  show();
+  await press("1 waits in A");
+  expect(await screen.findByText("1 waits")).toBeVisible();
+  cleanup();
+  show();
+  expect(await screen.findByText("1 waits")).toBeVisible();
+});
+
+it("says nothing about buildings where there is one", async () => {
+  await world.t.run((ctx) =>
+    ctx.db.patch(world.otherBuildingId, { status: "ARCHIVED" }),
+  );
+  show();
+  await screen.findByText("1 waits");
+  expect(
+    screen.queryByRole("button", { name: /change the building/ }),
+  ).not.toBeInTheDocument();
+});
+
+it("tells somebody who may not count who has to", async () => {
+  await rule({ count: "must" });
+  who.rights = new Set(["stock.movePallets"]);
+  show();
+  await press("Next: P-000001");
+  expect(
+    await screen.findByText("Somebody who packs has to count it first"),
+  ).toBeVisible();
+  expect(screen.queryByText("You may not store pallets")).toBeNull();
+});
+
+it("tells somebody who may not store that first, before any counting", async () => {
+  await rule({ count: "must" });
+  who.rights = new Set(["stock.handleGoods"]);
+  show();
+  await press("Next: P-000001");
+  expect(await screen.findByText("You may not store pallets")).toBeVisible();
+  expect(screen.queryByText("How many are on P-000001?")).toBeNull();
+});
+
+it("has no camera button on a question that ignores a scan", async () => {
+  show();
+  const offered = await open();
+  expect(screen.getByRole("button", { name: "Scan" })).toBeVisible();
+  await scan(offered === "A02" ? "A01" : "A02");
+  await screen.findByText("Another label");
+  expect(screen.queryByRole("button", { name: "Scan" })).toBeNull();
+});
+
+it("asks again when somebody comes back after a minute", async () => {
+  await close("A01", "A02", "SH1", "OUT", "DRY");
+  show();
+  await press("Next: P-000001");
+  await screen.findByText("No free spot in A takes this pallet");
+  const visible = (state: "hidden" | "visible") =>
+    act(async () => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        get: () => state,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  // A spot is opened again while the phone is in a pocket.
+  await world.t.run(async (ctx) => {
+    for (const row of await ctx.db.query("stockPlaceSettings").collect())
+      if (row.locationId === world.places.A02.id) await ctx.db.delete(row._id);
+  });
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  await visible("hidden");
+  clock.mockReturnValue(now + 61_000);
+  await visible("visible");
+  clock.mockRestore();
+  await waitFor(() => expect(spotInAddress()).toBe(world.places.A02.id));
 });
