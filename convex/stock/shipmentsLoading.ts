@@ -41,6 +41,7 @@ import {
   countsAs,
   freeBooked,
   type Booked,
+  NOT_LOADED,
 } from "./shipmentsBooking";
 import { plannedShipment } from "./shipmentsPlanning";
 
@@ -210,7 +211,20 @@ export async function tickPallet(
   }
   return { documentId: shipment._id };
 }
-const NOT_LOADED = { loadedAt: undefined, loadedByUserId: undefined };
+/** Why this pallet may not leave now, wherever it stands. */
+export async function mayNotLeave(
+  ctx: TenantFunctionContext,
+  pallet: Pallet,
+  today = dayOf(ctx),
+) {
+  const values = { pallet: pallet.code };
+  if (isExpired({ expires: pallet.expiresOn }, today))
+    return refused("PALLET_EXPIRED", values);
+  if (pallet.holdReason !== undefined) return refused("PALLET_ON_HOLD", values);
+  return (await activeMove(ctx, pallet._id))?.status === "IN_TRANSIT"
+    ? refused("PALLET_IN_HAND", values)
+    : null;
+}
 
 /** Why these pallets cannot leave now. */
 async function loadProblem(
@@ -226,12 +240,8 @@ async function loadProblem(
   const ids = new Set<string>(leaving.map(({ pallet }) => pallet._id));
   for (const { pallet } of leaving) {
     const values = { pallet: pallet.code };
-    if (isExpired({ expires: pallet.expiresOn }, today))
-      return refused("PALLET_EXPIRED", values);
-    if (pallet.holdReason !== undefined)
-      return refused("PALLET_ON_HOLD", values);
-    if ((await activeMove(ctx, pallet._id))?.status === "IN_TRANSIT")
-      return refused("PALLET_IN_HAND", values);
+    const stays = await mayNotLeave(ctx, pallet, today);
+    if (stays) return stays;
     const at = await standing(ctx, places, pallet);
     // The older pages may have moved it to another building meanwhile.
     if (at?.open.zone.buildingId !== buildingId)
@@ -314,14 +324,7 @@ export async function sendShipment(
       : { status: "SENT" as const }),
     ...stamp(ctx),
   });
-  const parts = await db
-    .byIndex<Doc<"stockDispatches">>("stockDispatches", "by_orgId_shipmentId", [
-      { field: "shipmentId", value: shipment._id },
-    ])
-    .all(1_000);
-  const number = parts.length
-    ? `${shipment.number}-${parts.length + 1}`
-    : shipment.number;
+  const number = (await nextSending(ctx, shipment))(0);
   const dispatchId = await db.insert("stockDispatches", {
     warehouseId,
     buildingId: shipment.buildingId,
@@ -361,6 +364,22 @@ export async function sendShipment(
   };
 }
 
+/**
+ * What the next sendings of a shipment are called: its own number, then with
+ * -2 and so on. One that was undone keeps its number.
+ */
+export async function nextSending(
+  ctx: TenantFunctionContext,
+  { _id, number }: Pick<Shipment, "_id" | "number">,
+) {
+  const { length } = await ctx.tenantDb
+    .byIndex<Doc<"stockDispatches">>("stockDispatches", "by_orgId_shipmentId", [
+      { field: "shipmentId", value: _id },
+    ])
+    .all(1_000);
+  return (i: number) => (length + i ? `${number}-${length + i + 1}` : number);
+}
+
 async function startTransfer(
   ctx: TenantFunctionContext,
   shipment: Shipment,
@@ -388,11 +407,11 @@ async function startTransfer(
  * pieces leave and the rest stays where it is; on the way to one of our own
  * buildings those pieces are a pallet of their own, as old as the first.
  */
-async function takeAway(
+export async function takeAway(
   ctx: TenantFunctionContext,
   leaving: readonly Booked[],
   seats: Seating,
-  transferId: Id<"stockTransfers"> | undefined,
+  transferId?: Id<"stockTransfers">,
 ): Promise<Doc<"stockDispatches">["pallets"]> {
   const db = ctx.tenantDb;
   const now = Date.now();

@@ -1,26 +1,15 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { readPackChoice, writePackChoice, type PackChoice } from "./packMemory";
+import { useCallback } from "react";
+import { packMemory } from "./packMemory";
+import { useDeviceChoice } from "./useDeviceChoice";
 
 /** The job and the building this device packs in. They stay on the device. */
 export function usePackChoice(warehouseId: string) {
-  const [choice, setChoice] = useState(() => readPackChoice(warehouseId));
-  const remember = useCallback(
-    (change: Partial<PackChoice>) => {
-      const next = { ...readPackChoice(warehouseId), ...change };
-      writePackChoice(warehouseId, next);
-      setChoice(next);
-    },
-    [warehouseId],
+  const [choice, remember, forget] = useDeviceChoice(packMemory, warehouseId);
+  const forgetJob = useCallback(
+    (jobId: string) => forget("jobId", jobId),
+    [forget],
   );
-  /** Only this job: another one may be chosen on the device by now. */
-  const forget = useCallback(
-    (jobId: string) => {
-      if (readPackChoice(warehouseId).jobId === jobId)
-        remember({ jobId: null });
-    },
-    [warehouseId, remember],
-  );
-  return [choice, remember, forget] as const;
+  return [choice, remember, forgetJob] as const;
 }

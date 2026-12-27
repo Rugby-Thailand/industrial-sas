@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -16,6 +16,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { valueOf } from "@/features/storageKit";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { useCan } from "@/hooks/useCan";
+import { Link } from "@/i18n/navigation";
 import { useQuery } from "@/lib/convex/react";
 import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
@@ -27,6 +28,7 @@ import { JobsByDay } from "./JobsByDay";
 import { JobRow } from "./JobRow";
 import { OpenJob } from "./OpenJob";
 import { SaidBar } from "./SaidBar";
+import { FillingTrucks, useTrucks } from "./TruckRows";
 import { useJobActions, useOldStickers, type Said } from "./useJobActions";
 import { useJobInAddress } from "./useJobInAddress";
 
@@ -37,10 +39,18 @@ type Form = { readonly job: PackJob | undefined } | null;
 export function JobsScreen() {
   const t = useTranslations("PalletsOffice");
   const mayPlan = useCan("stock", "planWork");
+  const mayLoad = useCan("stock", "handleGoods");
   const [form, setForm] = useState<Form>(null);
   return (
     <PageContainer size="wide">
       <PageHeader title={t("title")} backFallbackHref={ROUTES.storageMap}>
+        {mayLoad ? (
+          <IconButton asChild label={t("load")}>
+            <Link href={ROUTES.palletLoading}>
+              <Truck aria-hidden="true" />
+            </Link>
+          </IconButton>
+        ) : null}
         {mayPlan ? (
           <IconButton
             label={t("add")}
@@ -80,6 +90,7 @@ function Jobs({
   const { organization } = useWorkspace();
   const today = useBusinessDate(organization?.timezone);
   const answer = useQuery(packJobRefs.list, { warehouseId, status: "OPEN" });
+  const trucks = useTrucks(warehouseId, today);
   const [openId, setOpenId] = useJobInAddress();
   // Somebody comes to the open job from a link or the form: a new number
   // each time. None when they tapped the row open where they saw it.
@@ -132,6 +143,11 @@ function Jobs({
   );
   return (
     <>
+      <FillingTrucks
+        trucks={trucks?.filling ?? []}
+        more={trucks?.moreFilling}
+        today={today}
+      />
       {openId && !jobs.some((job) => job.id === openId) ? (
         <LinkedJob warehouseId={warehouseId} jobId={openId}>
           {row}

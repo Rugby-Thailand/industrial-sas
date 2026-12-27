@@ -435,9 +435,7 @@ describe("pallets on hold", () => {
     const hold = command(palletRefs.hold);
     openPage("hold", world, { picked: ["1", "2"] });
     expect(
-      screen.getByText(
-        "1 is booked to go out and will be taken off the shipment.",
-      ),
+      screen.getByText("1 is booked to go out and will not go along."),
     ).toBeVisible();
     expect(screen.getByRole("radio", { name: "Quality check" })).toBeChecked();
     choose("Something else");
@@ -454,6 +452,34 @@ describe("pallets on hold", () => {
       palletIds: ["1", "2"],
       reason: "Smells odd",
       on: true,
+    });
+  });
+
+  it("releases a cancelled block only with a reason", async () => {
+    const release = command(palletRefs.hold);
+    const block = pallet("1", { hold: "CANCELLED_BLOCK" });
+    openPage(
+      "hold//release",
+      { standing: [on("A1", block)] },
+      { picked: ["1"] },
+    );
+    expect(
+      screen.getByRole("heading", { name: "Release a cancelled block" }),
+    ).toBeVisible();
+    fireEvent.click(button("Release 1"));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Choose or type a reason.",
+    );
+    expect(release).not.toHaveBeenCalled();
+    type("Why may it leave?", "  The customer wants it after all ");
+    fireEvent.click(button("Release 1"));
+    await waitFor(() => expect(now.page()).toBe("todo"));
+    expect(release).toHaveBeenCalledWith({
+      warehouseId: "w1",
+      buildingId: "b1",
+      palletIds: ["1"],
+      reason: "The customer wants it after all",
+      on: false,
     });
   });
 

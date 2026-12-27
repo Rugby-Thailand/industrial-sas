@@ -21,7 +21,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { TextLink as PageLink } from "@/components/ui/TextLink";
 import { useQuery } from "@/lib/convex/react";
-import { palletJobPath } from "@/lib/storageMapPaths";
+import { Link } from "@/i18n/navigation";
+import { palletJobPath, palletLoadPath } from "@/lib/storageMapPaths";
 import {
   historyRefs,
   palletRefs,
@@ -31,6 +32,7 @@ import { PrintStickerButton } from "@/features/pallets";
 import { usePaged, useStockTexts } from "@/features/storageKit";
 import { conditionKey, needsCare } from "../../../../convex/model/stock/board";
 import { isExpired } from "../../../../convex/model/stock/leave";
+import { CANCELLED_BLOCK } from "../../../../convex/model/stock/reasons";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { ActionTiles } from "../parts/ActionTiles";
@@ -287,8 +289,12 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
       ) : null}
       {pallet.hold === undefined ? null : (
         <Notice
-          tone="warning"
+          tone={pallet.hold === CANCELLED_BLOCK ? "danger" : "warning"}
           title={t("onHold", { reason: reasonText(pallet.hold) })}
+          // Whoever packs or loads sees who can help.
+          {...(pallet.hold === CANCELLED_BLOCK && !rights.approve
+            ? { body: t("whoReleases") }
+            : {})}
           action={
             rights.approve && works ? (
               <Button
@@ -308,15 +314,24 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
         <Notice
           tone="accent"
           title={
-            shipment.to
-              ? t("goingOutTo", {
-                  customer: shipment.to,
-                  day: words.day(shipment.leavesOn),
-                })
-              : t("goingOut", {
-                  number: shipment.number,
-                  day: words.day(shipment.leavesOn),
-                })
+            shipment.loading
+              ? t("onTruck")
+              : shipment.to
+                ? t("goingOutTo", {
+                    customer: shipment.to,
+                    day: words.day(shipment.leavesOn),
+                  })
+                : t("goingOut", {
+                    number: shipment.number,
+                    day: words.day(shipment.leavesOn),
+                  })
+          }
+          action={
+            shipment.loading ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href={palletLoadPath(shipment.id)}>{t("openTruck")}</Link>
+              </Button>
+            ) : null
           }
           {...(shipment.pieces === undefined
             ? {}
@@ -399,7 +414,7 @@ function Links({
             onPress: () => go.withPallets({ at: "setLot" }, [id]),
           },
         rights.approve &&
-          state === "stored" &&
+          (state === "stored" || state === "waiting") &&
           pallet.hold === undefined && {
             icon: Lock,
             label: t("short.hold"),
@@ -495,9 +510,11 @@ function Foot({
             </p>
           ) : null}
           {shipment
-            ? second(t("openShipment"), () =>
-                open({ at: "shipment", id: shipment.id }),
-              )
+            ? shipment.loading
+              ? null
+              : second(t("openShipment"), () =>
+                  open({ at: "shipment", id: shipment.id }),
+                )
             : rights.plan
               ? second(
                   t("ship"),

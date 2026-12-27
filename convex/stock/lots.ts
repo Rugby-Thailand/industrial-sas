@@ -11,11 +11,11 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
-import { LOT_REASONS } from "../model/stock/reasons";
+import { CANCELLED_BLOCK, LOT_REASONS } from "../model/stock/reasons";
 import { lotKey } from "../model/stock/receiving";
 import { stockCommand, type StockChange } from "./command";
 import { giveLot } from "./handlingLots";
-import { palletsOfLot, readLot } from "./lotsReading";
+import { LOT_HELD, LOT_RELEASED, palletsOfLot, readLot } from "./lotsReading";
 import { lotByCode, lotChecker } from "./lotsShared";
 import { costProblem } from "./products";
 import {
@@ -274,6 +274,12 @@ async function holdLot(
       buildingId === args.buildingId &&
       (pallet.holdReason === undefined) === args.on,
   );
+  if (
+    !args.on &&
+    !reason &&
+    all.some(({ pallet }) => pallet.holdReason === CANCELLED_BLOCK)
+  )
+    return refused("REASON_NEEDED", undefined, "reason");
   if (!all.length)
     return refused(args.on ? "NOTHING_TO_HOLD" : "NOTHING_ON_HOLD", {
       lot: lot.code,
@@ -284,6 +290,8 @@ async function holdLot(
     await unbook(
       ctx,
       pallets.map(({ _id }) => _id),
+      undefined,
+      { held: true },
     );
   for (const { _id } of pallets)
     await ctx.tenantDb.patch("finishedGoodsPallets", _id, {
@@ -296,7 +304,7 @@ async function holdLot(
     event: {
       buildingId: args.buildingId,
       kind: "HOLD",
-      key: args.on ? "flows.lotHeld" : "flows.lotReleased",
+      key: args.on ? LOT_HELD : LOT_RELEASED,
       values: { lot: lot.code, pallets: pallets.length },
       ...(reason ? { reason } : {}),
     },

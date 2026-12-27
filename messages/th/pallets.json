@@ -95,12 +95,113 @@
       "sending": "กำลังส่งไปที่เครื่องพิมพ์…",
       "sent": "ส่งไปที่เครื่องพิมพ์แล้ว",
       "failed": "พิมพ์ไม่ได้ ลองใหม่"
+    },
+    "load": {
+      "title": "ขึ้นรถ",
+      "loading": "กำลังโหลด…",
+      "tap": "แตะสีของลูกค้า",
+      "scan": "สแกนทุกพาเลท ลำดับไหนก็ได้",
+      "otherTrucks": "รถคันอื่น",
+      "building": "อาคารที่รถจอด",
+      "chooseBuilding": "เลือกอาคาร",
+      "changeBuilding": "รถจอดที่ {building} เปลี่ยนอาคาร",
+      "nothing": "ไม่มีพาเลทให้ขึ้นรถ",
+      "camera": "สแกนพาเลท",
+      "cameraHint": "ส่องสติกเกอร์ทีละพาเลท",
+      "number": "เลขพาเลทอื่น",
+      "late": "ช้า {day}",
+      "waits": "รออยู่",
+      "noCustomer": "ไม่มีลูกค้า",
+      "other": "อยู่บนรถอีกคัน",
+      "planned": "อยู่ในแผนส่ง",
+      "onOf": "ขึ้นรถแล้ว {on, number} จาก {all, number}",
+      "here": "อยู่ที่นี่ {count, number} พาเลท",
+      "no": "พาเลท {no, number}",
+      "partOf": "{pieces} จาก {all}",
+      "states": {
+        "on": "ขึ้นรถแล้ว",
+        "free": "ยังไม่ขึ้นรถ",
+        "other": "อยู่บนรถอีกคัน",
+        "planned": "อยู่ในแผนส่ง",
+        "hold": "พักไว้"
+      },
+      "scanned": "สแกนแล้ว",
+      "more": "ยังมีอีก สแกนพาเลทที่ไม่เห็นในรายการ",
+      "none": "แตะสีของลูกค้า",
+      "noScan": "สแกนพาเลท",
+      "toScan": "เหลือสแกน {count, number}",
+      "leaves": "รถออก {count, number} พาเลท",
+      "mayNotLoad": "คุณไม่มีสิทธิ์ขึ้นรถ",
+      "isOn": "{pallet} ขึ้นรถแล้ว",
+      "unknown": "ไม่พบพาเลทเลขนี้: {code}",
+      "notAsked": "ค้นหาไม่ได้ สแกนอีกครั้ง",
+      "skipped": "ขึ้นไม่ได้ {count, number} พาเลท",
+      "tooMany": "รถเต็มแล้ว เหลือไว้ {count, number} พาเลท",
+      "back": "กลับ",
+      "takeOff": "เอาลงจากรถ",
+      "part": "ไปแค่บางส่วน",
+      "partTitle": "แบ่งไปบางส่วน",
+      "partPieces": "จำนวนที่ขึ้นรถคันนี้",
+      "partStays": "เหลือไว้ที่นี่ {pieces} ใช้สติกเกอร์เดิม",
+      "partLoad": "ขึ้นรถ {pieces}",
+      "half": {
+        "title": "{customer} ขึ้นแล้ว {on, number} / {all, number}",
+        "ask": "ยังไม่ขึ้นรถ {count, number} พาเลท ข้อไหนถูก",
+        "all": "ขึ้นครบ {count, number}",
+        "stay": "เหลือไว้ {count, number}",
+        "scan": "ยังไม่ได้สแกน {count, number} พาเลท"
+      },
+      "stop": {
+        "title": "พักไว้ ห้ามส่ง",
+        "who": "ต้องให้คนที่มีสิทธิ์อนุมัติปล่อยก่อน",
+        "putBack": "เอากลับไปไว้ที่เดิม"
+      },
+      "same": {
+        "title": "สีเดียวกัน แต่คนละลูกค้า",
+        "ask": "{pallet} เป็นของ {customer} ไม่ใช่ {other}"
+      },
+      "day": {
+        "title": "ยังไม่ถึงวันส่ง",
+        "ask": "{pallet} ของ {customer} ส่ง {day}"
+      },
+      "along": "เอาไปด้วย",
+      "leaveHere": "ไว้ที่นี่ก่อน",
+      "later": "ต่อไป",
+      "gone": "ไม่มีรถคันนี้ที่นี่",
+      "newTruck": "รถคันใหม่",
+      "notFromHere": "ป้ายนี้ไม่ใช่ของคลังนี้",
+      "hold": "พักไว้"
+    },
+    "trucks": {
+      "filling": "กำลังขึ้นรถ",
+      "on": "ขึ้นแล้ว {count, number} พาเลท",
+      "since": "ตั้งแต่ {time}",
+      "stopped": "พักไว้",
+      "left": "ออกวันนี้",
+      "pallets": "{count, number} พาเลท",
+      "more": "ยังมีอีก"
+    },
+    "left": {
+      "title": "รถออกแล้ว",
+      "loading": "กำลังโหลด…",
+      "gone": "ไม่พบรถคันนี้แล้ว",
+      "pallets": "{count, number} พาเลท",
+      "noCustomer": "ไม่มีลูกค้า",
+      "closed": "ครบ",
+      "still": "เหลือที่นี่ {count, number}",
+      "toMake": "ต้องทำอีก {pieces}",
+      "undo": "รถยังไม่ออก",
+      "next": "รถคันต่อไป"
+    },
+    "today": {
+      "shelf": "นี่คือป้ายชั้นวาง {place} ไม่ใช่พาเลท"
     }
   },
   "PalletsOffice": {
     "title": "งานพาเลท",
     "loading": "กำลังโหลดงาน…",
     "add": "เพิ่มงาน",
+    "load": "ขึ้นรถ",
     "none": "ไม่มีงานที่เปิดอยู่",
     "cut": "แสดงเฉพาะ {count, number} งานแรกที่เปิดอยู่",
     "gone": "ไม่พบงานนี้แล้ว",

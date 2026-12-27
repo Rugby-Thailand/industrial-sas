@@ -95,12 +95,113 @@
       "sending": "Sending to the printer…",
       "sent": "Sent to the printer",
       "failed": "Could not print, try again"
+    },
+    "load": {
+      "title": "On the truck",
+      "loading": "Loading…",
+      "tap": "Tap the colour",
+      "scan": "Scan each pallet, in any order",
+      "otherTrucks": "Other trucks",
+      "building": "Where the truck stands",
+      "chooseBuilding": "Choose the building",
+      "changeBuilding": "The truck stands at {building}, change it",
+      "nothing": "No pallets here to load",
+      "camera": "Scan pallets",
+      "cameraHint": "Point at one sticker after the other",
+      "number": "Number of another pallet",
+      "late": "Late, {day}",
+      "waits": "Waiting",
+      "noCustomer": "No customer",
+      "other": "On the other truck",
+      "planned": "On a planned shipment",
+      "onOf": "{on, number} of {all, number} on the truck",
+      "here": "{count, number} here",
+      "no": "pallet {no, number}",
+      "partOf": "{pieces} of {all}",
+      "states": {
+        "on": "on the truck",
+        "free": "not on the truck",
+        "other": "on the other truck",
+        "planned": "on a planned shipment",
+        "hold": "on hold"
+      },
+      "scanned": "scanned",
+      "more": "There are more. Scan the ones you do not see.",
+      "none": "Tap what goes on",
+      "noScan": "Scan what goes on",
+      "toScan": "{count, number} to scan",
+      "leaves": "Truck leaves with {count, number}",
+      "mayNotLoad": "You may not load here",
+      "isOn": "{pallet} is on",
+      "unknown": "No pallet with this number: {code}",
+      "notAsked": "That did not work. Scan it again.",
+      "skipped": "{count, plural, one {# pallet could not go on} other {# pallets could not go on}}",
+      "tooMany": "The truck is full. {count, plural, one {# pallet stays} other {# pallets stay}} here.",
+      "back": "Back",
+      "takeOff": "Take it off",
+      "part": "Only some of it goes",
+      "partTitle": "Take a part",
+      "partPieces": "Pieces for this truck",
+      "partStays": "{pieces} stay here on the same sticker",
+      "partLoad": "Load {pieces}",
+      "half": {
+        "title": "{customer}, {on, number} / {all, number}",
+        "ask": "{count, plural, one {# pallet is} other {# pallets are}} not on yet. What is right?",
+        "all": "All {count, number} are on",
+        "stay": "{count, plural, one {# stays here} other {# stay here}}",
+        "scan": "{count, plural, one {# pallet is} other {# pallets are}} not scanned"
+      },
+      "stop": {
+        "title": "On hold",
+        "who": "Only somebody who may approve can release it.",
+        "putBack": "Put it back"
+      },
+      "same": {
+        "title": "Same colour, other customer",
+        "ask": "{pallet} goes to {customer}, not to {other}."
+      },
+      "day": {
+        "title": "Not due yet",
+        "ask": "{pallet} is for {customer}, {day}."
+      },
+      "along": "Take it along",
+      "leaveHere": "Leave it here",
+      "later": "Later",
+      "gone": "This truck is not here",
+      "newTruck": "New truck",
+      "notFromHere": "This label is not from this warehouse",
+      "hold": "On hold"
+    },
+    "trucks": {
+      "filling": "Being loaded",
+      "on": "{count, plural, one {# pallet on} other {# pallets on}}",
+      "since": "Since {time}",
+      "stopped": "On hold",
+      "left": "Left today",
+      "pallets": "{count, plural, one {# pallet} other {# pallets}}",
+      "more": "There are more"
+    },
+    "left": {
+      "title": "Truck left",
+      "loading": "Loading…",
+      "gone": "This truck is not here any more",
+      "pallets": "{count, plural, one {# pallet} other {# pallets}}",
+      "noCustomer": "No customer",
+      "closed": "Closed",
+      "still": "{count, number} still here",
+      "toMake": "{pieces} to make",
+      "undo": "It has not left",
+      "next": "Next truck"
+    },
+    "today": {
+      "shelf": "This is the label of shelf {place}, not a pallet"
     }
   },
   "PalletsOffice": {
     "title": "Pallet jobs",
     "loading": "Loading jobs…",
     "add": "Add a job",
+    "load": "Load a truck",
     "none": "No open jobs",
     "cut": "Only the first {count, number} open jobs are shown",
     "gone": "This job is not here any more",

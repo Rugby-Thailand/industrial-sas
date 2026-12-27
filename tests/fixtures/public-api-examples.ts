@@ -398,9 +398,13 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     warehouseId: w.warehouses.alphaA,
     palletIds: [w.palletId],
   })),
+  example("stock/loads:open", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    today: "2026-12-10",
+  })),
   example("stock/packing:find", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
-    text: "1",
+    text: "001",
   })),
   example("stock/deliveries:list", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,

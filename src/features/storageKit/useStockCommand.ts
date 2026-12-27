@@ -42,6 +42,8 @@ export interface StockDone {
   readonly palletIds?: readonly string[] | undefined;
   /** More than one change can do was asked for: this many are still to do. */
   readonly left?: number | undefined;
+  /** So many more fit on this truck. */
+  readonly room?: number | undefined;
   /** A count left these pallets alone, as they changed since. */
   readonly skipped?: number | undefined;
   /** Pallets that a count found, and that now need a place. */
@@ -80,42 +82,61 @@ export function useStockCommand<Mutation extends StockMutation>(
     describeError: () => "UNKNOWN",
     navigation: "write",
   });
-  const refuse = ({ code, field, values }: Refusal) =>
-    setFailure({ code, field, values, message: errorText(code, values) });
-
-  function run(content: Content<Mutation>, onDone: (done: StockDone) => void) {
+  function run(
+    content: Content<Mutation>,
+    onDone: (done: StockDone) => void,
+    /** For a caller that goes on with something else after a refusal. */
+    onRefused?: (failure: StockFailure) => void,
+  ) {
     if (operation.busy) return;
     setFailure(undefined);
-    void operation.run(
-      () =>
-        send(
-          JSON.stringify(content),
-          () => crypto.randomUUID(),
-          async (requestId): Promise<unknown> => {
-            try {
-              return await mutate({ ...content, requestId } as never);
-            } catch (error) {
-              // An answer, not a lost connection: a retry is a new request.
-              const refusal = thrownRefusal(error);
-              if (!refusal) throw error;
-              return { ok: true, value: { written: false, error: refusal } };
-            }
-          },
-        ),
-      (outcome) => {
-        const denied = readAuthorizationRefusal(outcome);
-        if (denied) {
-          setFailure({
-            code: denied.reason,
-            message: formatRefusal({ ...denied, featureLabel: t("title") }),
-          });
-          return;
-        }
-        const answer = (outcome as { readonly value?: Answer }).value;
-        if (answer?.written) onDone(answer);
-        else refuse(answer?.error ?? { code: "UNKNOWN" });
-      },
-    );
+    let answered = false;
+    const fail = (why: StockFailure) => {
+      setFailure(why);
+      onRefused?.(why);
+    };
+    void operation
+      .run(
+        () =>
+          send(
+            JSON.stringify(content),
+            () => crypto.randomUUID(),
+            async (requestId): Promise<unknown> => {
+              try {
+                return await mutate({ ...content, requestId } as never);
+              } catch (error) {
+                // An answer, not a lost connection: a retry is a new request.
+                const refusal = thrownRefusal(error);
+                if (!refusal) throw error;
+                return { ok: true, value: { written: false, error: refusal } };
+              }
+            },
+          ),
+        (outcome) => {
+          answered = true;
+          const denied = readAuthorizationRefusal(outcome);
+          if (denied) {
+            fail({
+              code: denied.reason,
+              message: formatRefusal({ ...denied, featureLabel: t("title") }),
+            });
+            return;
+          }
+          const answer = (outcome as { readonly value?: Answer }).value;
+          if (answer?.written) onDone(answer);
+          else {
+            const { code, field, values }: Refusal = answer?.error ?? {
+              code: "UNKNOWN",
+            };
+            fail({ code, field, values, message: errorText(code, values) });
+          }
+        },
+      )
+      .then(() => {
+        // Nobody knows whether it was done: the request had no answer.
+        if (!answered)
+          onRefused?.({ code: "UNKNOWN", message: errorText("UNKNOWN") });
+      });
   }
 
   return {

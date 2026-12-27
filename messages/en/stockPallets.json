@@ -113,15 +113,18 @@
       "TOO_LONG_AGO": "This change is too large or too old to undo here.",
       "CHANGED_SINCE": "Something changed after this. Undo that first.",
       "PARTLY_LEFT": "Part of this pallet left on a truck, so it stays.",
+      "RELEASE_WITH_REASON": "A cancelled block only ends with a reason. Release it instead.",
       "UNDO_TAKEN": "The position on {place} is taken now.",
       "UNDO_NOTHING_BELOW": "The pallet below it on {place} is gone.",
-      "UNDO_NO_LONGER_FITS": "It does not fit on {place} any more."
+      "UNDO_NO_LONGER_FITS": "It does not fit on {place} any more.",
+      "CANCELLED_BLOCK_STAYS": "{pallet} is a cancelled block. End that hold first."
     },
     "reasons": {
       "QUALITY_CHECK": "Quality check",
       "DAMAGED": "Damaged",
       "WRONG_LABEL": "Wrong label",
       "WAITING_FOR_DECISION": "Waiting for a decision",
+      "CANCELLED_BLOCK": "Cancelled block",
       "CAME_BACK_CHECK": "Came back, check it",
       "LOST": "Lost",
       "EXPIRED": "Expired",

@@ -31,7 +31,7 @@ export const DESK_PAGES = {
     "pieces", // id: pallet
     "correct", // id: pallet
     "setLot", // picked, of one product; id: the product, to pick them there
-    "hold", // picked, or id: lot with tab "lot"
+    "hold", // picked, or id: lot with tab "lot"; tab "release" lets them go
     "takeOut", // picked
     "found", // id: a missing pallet
   ],

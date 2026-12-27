@@ -42,6 +42,7 @@ import type {
 import { roomIn } from "../model/stock/fit";
 import { importParts } from "../model/stock/importRows";
 import { MAX_PALLETS, stockFunctions } from "../stock";
+import { seedJobs } from "./jobsDemo";
 import { SIGN_COMPANIES } from "./signsDemoData";
 
 export const STOCK_DEMO_CONFIRMATION = "LOCAL_STOCK_FIXTURES_V1";
@@ -130,30 +131,6 @@ const LONG_NAME: DemoProduct = {
 const GOODS = [...PRODUCTS, ...DATED];
 const ALL_PRODUCTS = [...GOODS, UNMEASURED, LONG_NAME];
 
-/**
- * Jobs that are packed on pallets, `days` from today, and how many pallets of
- * them are full already. Most customers have a sign, see `SIGN_COMPANIES`.
- */
-const JOBS = [
-  [-3, "FO69120038", "Kanda Motor", "DS-01", 320, 40, 3],
-  [-1, "FO69120041", "Northgate Foods", "SC-4030", 960, 240, 4],
-  [0, "FO69120044", "Northgate Foods", "TI-12", 1800, 300, 2],
-  [0, "FO69120046", "ศรีเมฆา อิเล็กทรอนิกส์", "GB-M", 500, 180, 0],
-  [0, "FO69120047", "Sunpeak", LONG_NAME.sku, 1050, 150, 0],
-  [1, "FO69120050", "Wintermark", "SP-08", 800, 200, 1],
-  [1, "FO69120051", "ศรีเมฆา อิเล็กทรอนิกส์", "GB-M", 5400, 180, 12],
-  [2, "FO69120053", "Kanda Motor", "CG-90", 1250, 250, 0],
-  [4, "FO69120056", "Northgate Foods", "SC-4030", 2300, 240, 0],
-  [6, "FO69120058", "Sunpeak", "SP-08", 200, 200, 0],
-  [18, "FO69120063", "Wintermark", "DS-01", 90, 40, 0],
-  [-6, "FO69120029", "Wintermark", "TI-12", 900, 300, 0],
-] as const;
-/** One more pallet of this job was tapped by mistake. */
-const JOB_WITH_UNDONE = "FO69120044";
-/** One pallet of this job is on its spot already. */
-const JOB_WITH_STORED = "FO69120038";
-/** This one is not made any more. */
-const STOPPED_JOB = "FO69120029";
 /** When the stock came, in days before today. The oldest labels expired. */
 const AGES = [130, 101, 70, 43, 24, 9] as const;
 
@@ -267,7 +244,7 @@ function caller(ctx: ActionCtx, site: Site) {
       ),
   };
 }
-type Call = ReturnType<typeof caller>;
+export type Call = ReturnType<typeof caller>;
 
 /** Invented companies and customers with the colours of the factory's wall. */
 async function seedSigns({ read, write }: Call) {
@@ -792,47 +769,18 @@ export const seed = internalAction({
         orderUpTo,
       });
 
-    // Jobs that are packed on pallets, for customers of the list.
-    const names = [...new Set(JOBS.map(([, , name]) => name))];
-    const customerIds = await ctx.runMutation(
-      internal.staging.stockDemo.addCustomers,
-      { ...site, names },
-    );
-    for (const [days, number, name, sku, ordered, perPallet, full] of JOBS) {
-      const { documentId: jobId } = await write<{ documentId: string }>(
-        "jobs.create",
-        {
-          number,
-          customerId: customerIds[names.indexOf(name)],
-          productId: idOf(sku),
-          ordered,
-          perPallet,
-          deliveryOn: addDays(today, days),
-        },
-      );
-      const pack = () =>
-        write<{ palletIds: Pallets; historyId: string }>("packing.full", {
-          jobId,
-          buildingId,
-          pieces: perPallet,
-        });
-      const packed: Pallets = [];
-      for (let i = 0; i < full; i++) packed.push(...(await pack()).palletIds);
-      if (number === JOB_WITH_UNDONE) {
-        const { historyId } = await pack();
-        await write("history.undo", { historyId });
-      }
-      if (number === JOB_WITH_STORED)
-        await write("handling.putAway", {
-          buildingId,
-          locationId: one("job", empty(1)).id,
-          palletIds: packed.slice(0, 1),
-          how: "PLACE",
-        });
-      if (number !== STOPPED_JOB) continue;
-      const { rev } = await read<{ rev: number }>("jobs.get", { jobId });
-      await write("jobs.finish", { jobId, rev });
-    }
+    // Jobs that are packed on pallets, and trucks that nobody planned.
+    await seedJobs(call, {
+      buildingId,
+      today,
+      productOf: idOf,
+      spot: one("job", empty(1)).id,
+      customersOf: (names) =>
+        ctx.runMutation(internal.staging.stockDemo.addCustomers, {
+          ...site,
+          names,
+        }),
+    });
 
     await ctx.runMutation(internal.staging.stockDemo.makeLate, {
       shipmentId: lateShipment.documentId,

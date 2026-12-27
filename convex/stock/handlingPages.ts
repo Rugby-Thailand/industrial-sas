@@ -218,6 +218,8 @@ async function shipmentView(ctx: TenantFunctionContext, pallet: Pallet) {
     shipment && {
       id: shipment._id,
       number: shipment.number,
+      /** It is on a truck that is being filled now. */
+      ...(shipment.status === "LOADING" ? { loading: true as const } : {}),
       leavesOn: shipment.leavesOn,
       ...(shipment.to ? { to: shipment.to.name } : {}),
       /** Only this many pieces leave. */

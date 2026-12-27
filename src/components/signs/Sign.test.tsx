@@ -15,6 +15,7 @@ const SIGNS: readonly (readonly [SignProps, string])[] = [
   [{ kind: "cut" }, "Die cut"],
   [{ kind: "mix" }, "Mixed paper"],
   [{ kind: "ready" }, "Ready to ship"],
+  [{ kind: "cancelled" }, "Cancelled"],
 ];
 
 describe("Sign", () => {

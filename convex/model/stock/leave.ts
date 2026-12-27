@@ -59,26 +59,38 @@ export interface Blocked {
 }
 
 /**
- * The first of these pallets that cannot be taken away because another one,
- * which is not taken along, stands on it. A place kept free above it, or a
- * pallet somebody already picked up, does not hold it down. `planning`: what
- * is on top may also have a planned move, as it will be gone by then.
+ * The pallet that stands on this one and is not taken along. A place kept free
+ * above it, or a pallet somebody already picked up, does not hold it down.
+ * `planning`: what is on top may also have a planned move, as it will be gone
+ * by then.
  */
+export const standsOn = (
+  place: PlaceState,
+  seat: SeatedPallet,
+  taken: ReadonlySet<string>,
+  planning = false,
+) =>
+  allAbove(place, seat)
+    .reverse()
+    .find(
+      ({ state, move, pallet }) =>
+        state === "stored" &&
+        move !== "moving" &&
+        !(planning && move) &&
+        !taken.has(pallet.id),
+    )?.pallet;
+
+/** The first of these pallets that another one, which stays, stands on. */
 export function blockedBy(
   states: Iterable<PlaceState>,
   taken: ReadonlySet<string>,
   planning = false,
 ): Blocked | null {
-  const staysOn = ({ state, move, pallet }: SeatedPallet) =>
-    state === "stored" &&
-    move !== "moving" &&
-    !(planning && move) &&
-    !taken.has(pallet.id);
   for (const state of states)
     for (const seat of state.seats) {
       if (seat.state !== "stored" || !taken.has(seat.pallet.id)) continue;
-      const top = allAbove(state, seat).reverse().find(staysOn);
-      if (top) return { pallet: seat.pallet, top: top.pallet };
+      const top = standsOn(state, seat, taken, planning);
+      if (top) return { pallet: seat.pallet, top };
     }
   return null;
 }

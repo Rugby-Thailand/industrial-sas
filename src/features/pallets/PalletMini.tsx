@@ -1,0 +1,58 @@
+import { Check, OctagonX, Truck } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Box } from "./PalletPicture";
+
+const [W, D, WOOD, LOAD] = [30, 26, 4, 34];
+
+/**
+ * One pallet as somebody at the truck sees it: in its customer's colour once
+ * it is on, as high as what goes along, and pale when it goes elsewhere.
+ */
+export function PalletMini({
+  paint,
+  part = 1,
+  mark,
+  pale = false,
+}: {
+  /** Left out: the colour of cardboard. */
+  readonly paint?: string | undefined;
+  /** 1 is the whole pallet. */
+  readonly part?: number;
+  readonly mark?: "scanned" | "hold" | "truck" | undefined;
+  readonly pale?: boolean;
+}) {
+  const high = Math.max(6, LOAD * part);
+  const Icon = mark && { scanned: Check, hold: OctagonX, truck: Truck }[mark];
+  return (
+    <span className="relative block w-9">
+      <svg
+        viewBox="-27 -39 58 69"
+        aria-hidden="true"
+        className={cn("block w-full", pale && "opacity-35")}
+      >
+        <Box at={[0, 0, 0]} size={[W, D, WOOD]} />
+        {part < 1 ? (
+          <Box
+            at={[0, 0, WOOD]}
+            size={[W, D, LOAD]}
+            paint="var(--plan-background)"
+          />
+        ) : null}
+        <Box at={[0, 0, WOOD]} size={[W, D, high]} paint={paint} />
+      </svg>
+      {Icon ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "absolute -top-0.5 right-0 grid size-4 place-items-center rounded-full",
+            mark === "scanned" && "bg-success text-background",
+            mark === "hold" && "bg-danger text-background",
+            mark === "truck" && "text-muted",
+          )}
+        >
+          <Icon className={mark === "scanned" ? "size-3" : "size-3.5"} />
+        </span>
+      ) : null}
+    </span>
+  );
+}

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { Segmented } from "@/components/ui/Segmented";
-import { NumberBox } from "@/features/storageKit";
+import { NumberBox, ScanField } from "@/features/storageKit";
 import {
   conditionKey,
   needsCare,
@@ -14,7 +14,6 @@ import {
 import type { Board } from "../data/useBoard";
 import { useDesk } from "../desk/DeskContext";
 import { Choices } from "../parts/Choices";
-import { ScanField } from "../parts/ScanField";
 import { useWords } from "../parts/useWords";
 import { showProblem } from "../desk/showProblem";
 import {

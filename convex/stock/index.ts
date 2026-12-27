@@ -5,6 +5,7 @@ import * as handling from "./handling";
 import * as history from "./history";
 import * as importing from "./importing";
 import * as jobs from "./jobs";
+import * as loads from "./loads";
 import * as moves from "./moves";
 import * as packing from "./packing";
 import * as placeSettings from "./placeSettings";
@@ -21,6 +22,7 @@ export const stockFunctions = {
   history,
   importing,
   jobs,
+  loads,
   moves,
   packing,
   placeSettings,

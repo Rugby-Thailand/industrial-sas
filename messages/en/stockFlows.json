@@ -33,7 +33,8 @@
       "lotCorrected": "Lot {lot} corrected",
       "lotDated": "Date of lot {lot} corrected to {day}",
       "lotHeld": "{pallets, plural, one {# pallet} other {# pallets}} of lot {lot} put on hold",
-      "lotReleased": "Hold ended for {pallets, plural, one {# pallet} other {# pallets}} of lot {lot}"
+      "lotReleased": "Hold ended for {pallets, plural, one {# pallet} other {# pallets}} of lot {lot}",
+      "truckLeft": "Truck {number} left with {pallets, plural, one {# pallet} other {# pallets}}{customers, plural, =0 {} =1 { for {to}} other { for # customers}}: {pieces, number} {unit}"
     },
     "errors": {
       "UNKNOWN": "This could not be saved. Try again.",
@@ -111,7 +112,19 @@
       "SHELF_LIFE_INVALID": "Enter how many days it keeps, at most {most, number}.",
       "COST_RIGHT_NEEDED": "You cannot change costs.",
       "ORDER_LEVEL_TOO_LOW": "This is below the minimum of {pieces, number} {unit}.",
-      "SCAN_THE_PALLETS": "Scan the pallets first."
+      "SCAN_THE_PALLETS": "Scan the pallets first.",
+      "LOAD_IS_OPEN": "{number} is a truck that is being filled now. Go on with it on the loading page.",
+      "LOAD_NOT_FOUND": "This truck is not here any more.",
+      "TRUCK_HAS_LEFT": "Truck {number} has left already.",
+      "TRUCK_IS_FULL": "A truck can have at most {most, number} pallets here. Let this one leave first.",
+      "NOTHING_ON_TRUCK": "Nothing is on the truck.",
+      "SCAN_THE_TRUCK": "{pallets, plural, one {# pallet is} other {# pallets are}} not scanned yet.",
+      "PALLET_ON_OTHER_TRUCK": "{pallet} is on another truck, loading since {since}.",
+      "PALLET_IS_PLANNED": "{pallet} is planned for shipment {number}. Take it off that one first.",
+      "PALLET_PUT_AWAY": "{pallet} was put on {place} after it was loaded. If it is on the truck, take it off and put it on again.",
+      "SAME_COLOUR": "{customer} has the same colour as {other}.",
+      "OTHER_DAY": "{pallet} is for {customer}, {day}.",
+      "TRUCK_LEFT_EARLIER": "This truck left on {day}. Undo it on the storage map."
     }
   }
 }

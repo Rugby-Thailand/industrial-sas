@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import {
   Dialog,
   DialogContent,
@@ -74,18 +80,25 @@ export function CodeCameraDialog({
   hint,
   onCode,
   keepOpen = false,
+  said: answer,
+  completionRef,
   open,
   onOpenChange,
   children,
 }: CodeCameraProps & {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
+  /** With `keepOpen`: what a code did, for a caller that knows it later. */
+  readonly said?: string | undefined;
+  /** For a caller that goes on elsewhere while the camera is still open. */
+  readonly completionRef?: RefObject<DialogCompletionHandle | null>;
   /** What opens it, when that is a button of its own. */
   readonly children?: ReactNode;
 }) {
   const t = useBarcodeScannerText();
   const [said, setSaid] = useState<string>();
-  const completion = useRef<DialogCompletionHandle>(null);
+  const own = useRef<DialogCompletionHandle>(null);
+  const completion = completionRef ?? own;
   // Going Back for a code that was read is not the person closing the camera.
   const reading = useRef(false);
   useEffect(() => {
@@ -126,7 +139,7 @@ export function CodeCameraDialog({
           stopAfterScan={!keepOpen}
           onCode={read}
           videoLabel={label}
-          feedback={said}
+          feedback={said ?? answer}
         />
       </DialogContent>
     </Dialog>

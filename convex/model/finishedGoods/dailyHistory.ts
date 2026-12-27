@@ -185,7 +185,8 @@ interface PalletFactsInput {
  * Pallets in and out in one write. In: the pallet is stored for the first
  * time (`storedAt` appears). Out: it is retired after being stored, or
  * shipped. Retiring a pallet that never reached storage (a repacked or
- * cancelled label) moves nothing.
+ * cancelled label) moves nothing, except when it is shipped: then it was here
+ * after all, so it counts in at the same moment as it counts out.
  *
  * A pallet that was packed here (`packedAt`) is in the warehouse from then
  * on: it counts in on that day and not again when it is stored, and out
@@ -211,12 +212,13 @@ export function palletFacts(
     });
   const { packedAt } = after;
   const packed = packedAt !== undefined;
+  /** Nothing counted it in while it was here. */
+  const neverIn = ({ storedAt, status }: PalletFactsInput) =>
+    !packed && storedAt === undefined && status !== "STORED";
   if (before?.retiredAt !== undefined && after.retiredAt === undefined) {
-    if (
-      packed ||
-      before.retirementKind === "SHIPPED" ||
-      after.storedAt !== undefined
-    )
+    const shipped = before.retirementKind === "SHIPPED";
+    if (shipped && neverIn(after)) fact(before.retiredAt, "palletsIn", -1);
+    if (packed || shipped || after.storedAt !== undefined)
       fact(before.retiredAt, "palletsOut", -1);
     return facts;
   }
@@ -252,8 +254,10 @@ export function palletFacts(
       after.retirementKind === "SHIPPED" ||
       before.storedAt !== undefined ||
       before.status === "STORED")
-  )
+  ) {
+    if (neverIn(before)) fact(after.retiredAt, "palletsIn");
     fact(after.retiredAt, "palletsOut");
+  }
   return facts;
 }
 

@@ -10,6 +10,7 @@ import {
 } from "../model/finishedGoods/palletLifecycle";
 import { sizeText } from "../model/stock/amounts";
 import {
+  CANCELLED_BLOCK,
   isOutReason,
   OUT_REASONS,
   type OutReason,
@@ -228,7 +229,16 @@ export async function holdPallets(
   const reason = typed(args.reason);
   if (args.on && !reason) return refused("REASON_NEEDED", undefined, "reason");
   const holdReason = args.on ? (reason ?? undefined) : undefined;
-  const changing = pallets.filter((pallet) => pallet.holdReason !== holdReason);
+  const block = pallets.find((p) => p.holdReason === CANCELLED_BLOCK);
+  if (block && !reason) return refused("REASON_NEEDED", undefined, "reason");
+  // The red sign stays when somebody holds it for another reason as well.
+  const changing = pallets.filter(
+    (pallet) =>
+      pallet.holdReason !== holdReason &&
+      !(args.on && pallet.holdReason === CANCELLED_BLOCK),
+  );
+  if (block && !changing.length && holdReason !== CANCELLED_BLOCK)
+    return refused("CANCELLED_BLOCK_STAYS", { pallet: block.code });
   if (!changing.length)
     return refused(args.on ? "ALREADY_ON_HOLD" : "NOT_ON_HOLD", {
       pallet: pallets[0]!.code,
@@ -239,6 +249,7 @@ export async function holdPallets(
       ctx,
       changing.map(({ _id }) => _id),
       seats,
+      { held: true },
     );
   for (const pallet of changing)
     await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {

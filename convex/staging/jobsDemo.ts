@@ -1,0 +1,118 @@
+/**
+ * Jobs and trucks of the local example data (`stockDemo`): pallets packed for
+ * jobs, a truck that left today and one that is being filled.
+ */
+import type { Id } from "../_generated/dataModel";
+import { addDays } from "../model/hr/calendar";
+import { CANCELLED_BLOCK } from "../model/stock/reasons";
+import type { Call } from "./stockDemo";
+
+type Pallets = Id<"finishedGoodsPallets">[];
+
+/**
+ * Jobs that are packed on pallets, `days` from today, and how many pallets of
+ * them are full already. Most customers have a sign, see `SIGN_COMPANIES`.
+ */
+const JOBS = [
+  [-3, "FO69120038", "Kanda Motor", "DS-01", 320, 40, 3],
+  [-1, "FO69120041", "Northgate Foods", "SC-4030", 960, 240, 4],
+  [0, "FO69120043", "Sunpeak", "SP-08", 400, 200, 2],
+  [0, "FO69120044", "Northgate Foods", "TI-12", 1800, 300, 2],
+  [0, "FO69120046", "ศรีเมฆา อิเล็กทรอนิกส์", "GB-M", 500, 180, 0],
+  [0, "FO69120047", "Sunpeak", "EX-590-BC4", 1050, 150, 0],
+  [1, "FO69120050", "Wintermark", "SP-08", 800, 200, 1],
+  [1, "FO69120051", "ศรีเมฆา อิเล็กทรอนิกส์", "GB-M", 5400, 180, 12],
+  [2, "FO69120053", "Kanda Motor", "CG-90", 1250, 250, 0],
+  [4, "FO69120056", "Northgate Foods", "SC-4030", 2300, 240, 0],
+  [6, "FO69120058", "Sunpeak", "SP-08", 200, 200, 0],
+  [18, "FO69120063", "Wintermark", "DS-01", 90, 40, 0],
+  [-6, "FO69120029", "Wintermark", "TI-12", 900, 300, 0],
+] as const;
+/** One more pallet of this job was tapped by mistake. */
+const JOB_WITH_UNDONE = "FO69120044";
+/** One pallet of this job is on its spot already. */
+const JOB_WITH_STORED = "FO69120038";
+/** This one is not made any more. */
+const STOPPED_JOB = "FO69120029";
+/** The customer cancelled the last pallet of this job, so it may not leave. */
+const JOB_WITH_CANCELLED = "FO69120051";
+/** A truck took these pallets today: all of one job, a part of another. */
+const LEFT_TODAY = { FO69120043: 2, FO69120044: 1 } as const;
+/** And these are on a truck that is still being filled. */
+const ON_A_TRUCK = { FO69120038: 2 } as const;
+
+export async function seedJobs(
+  { read, write }: Call,
+  {
+    buildingId,
+    today,
+    productOf,
+    spot,
+    customersOf,
+  }: {
+    readonly buildingId: Id<"storageBuildings">;
+    readonly today: string;
+    readonly productOf: (sku: string) => Id<"finishedGoodsProducts">;
+    /** An empty one, for a pallet that is put away already. */
+    readonly spot: Id<"locations">;
+    readonly customersOf: (names: string[]) => Promise<Id<"customers">[]>;
+  },
+) {
+  const names = [...new Set(JOBS.map(([, , name]) => name))];
+  const customerIds = await customersOf(names);
+  const packedOf = new Map<string, Pallets>();
+  for (const [days, number, name, sku, ordered, perPallet, full] of JOBS) {
+    const { documentId: jobId } = await write<{ documentId: string }>(
+      "jobs.create",
+      {
+        number,
+        customerId: customerIds[names.indexOf(name)],
+        productId: productOf(sku),
+        ordered,
+        perPallet,
+        deliveryOn: addDays(today, days),
+      },
+    );
+    const pack = () =>
+      write<{ palletIds: Pallets; historyId: string }>("packing.full", {
+        jobId,
+        buildingId,
+        pieces: perPallet,
+      });
+    const packed: Pallets = [];
+    for (let i = 0; i < full; i++) packed.push(...(await pack()).palletIds);
+    packedOf.set(number, packed);
+    if (number === JOB_WITH_UNDONE) {
+      const { historyId } = await pack();
+      await write("history.undo", { historyId });
+    }
+    if (number === JOB_WITH_STORED)
+      await write("handling.putAway", {
+        buildingId,
+        locationId: spot,
+        palletIds: packed.slice(0, 1),
+        how: "PLACE",
+      });
+    if (number === JOB_WITH_CANCELLED)
+      await write("handling.hold", {
+        buildingId,
+        palletIds: packed.slice(-1),
+        reason: CANCELLED_BLOCK,
+        on: true,
+      });
+    if (number !== STOPPED_JOB) continue;
+    const { rev } = await read<{ rev: number }>("jobs.get", { jobId });
+    await write("jobs.finish", { jobId, rev });
+  }
+
+  const fill = async (pallets: Readonly<Record<string, number>>) =>
+    write<{ documentId: string }>("loads.put", {
+      buildingId,
+      palletIds: Object.entries(pallets).flatMap(([number, count]) =>
+        packedOf.get(number)!.slice(-count),
+      ),
+    });
+  const { documentId: shipmentId } = await fill(LEFT_TODAY);
+  await write("loads.leave", { shipmentId });
+  await fill(ON_A_TRUCK);
+}

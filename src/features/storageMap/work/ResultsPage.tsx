@@ -13,7 +13,7 @@ import { useDesk } from "../desk/DeskContext";
 import { useDeskSearch } from "../desk/DeskSearch";
 import { PanelPage } from "../desk/PanelPage";
 import type { DeskPage } from "../desk/pages";
-import { clearCode } from "../desk/search";
+import { clearCode } from "@/features/storageKit";
 import { Group } from "../parts/Group";
 import { PalletRow } from "../parts/PalletRow";
 import { useWords } from "../parts/useWords";

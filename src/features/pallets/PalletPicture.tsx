@@ -18,12 +18,14 @@ const face = (corners: readonly Corner[]) =>
   );
 
 /** The three sides of a box that are seen, from its corner at the back. */
-function Box({
+export function Box({
   at: [x, y, z],
   size: [w, d, h],
+  paint = "var(--plan-wood)",
 }: {
   readonly at: Corner;
   readonly size: Corner;
+  readonly paint?: string | undefined;
 }) {
   const [right, front, top] = [x + w, y + d, z + h];
   const sides: readonly (readonly [shade: number, ...corners: Corner[]])[] = [
@@ -47,7 +49,7 @@ function Box({
     <polygon
       key={shade}
       points={face(corners)}
-      fill={`color-mix(in srgb, var(--scene-shade) ${shade}%, var(--plan-wood))`}
+      fill={`color-mix(in srgb, var(--scene-shade) ${shade}%, ${paint})`}
       stroke="var(--plan-background)"
       strokeWidth="0.8"
       strokeLinejoin="round"

@@ -872,7 +872,8 @@
       "print": "พิมพ์",
       "cut": "ไดคัท",
       "mix": "กระดาษผสมโฟม",
-      "ready": "พร้อมจัดส่ง"
+      "ready": "พร้อมจัดส่ง",
+      "cancelled": "ยกเลิก"
     },
     "spoken": {
       "customer": "ลูกค้า {company} สี{colour}",

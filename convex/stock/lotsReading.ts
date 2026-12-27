@@ -56,6 +56,44 @@ export async function palletsOfLot(
   });
 }
 
+/** How the book calls a lot that is put on hold, and the end of that. */
+export const LOT_HELD = "flows.lotHeld";
+export const LOT_RELEASED = "flows.lotReleased";
+
+/** Holds in one building since a truck left. */
+const MAX_HOLDS = 500;
+
+/**
+ * The lots that were put on hold in a building since then, by their key, with
+ * the reason. The hold of a lot is on each of its pallets, so for those that
+ * were away only the book can tell.
+ */
+export async function lotsHeldSince(
+  ctx: TenantFunctionContext,
+  buildingId: Id<"storageBuildings">,
+  at: number,
+): Promise<ReadonlyMap<string, string>> {
+  const { rows } = await ctx.tenantDb
+    .byIndex<Doc<"stockHistory">>(
+      "stockHistory",
+      "by_orgId_buildingId_kind_at",
+      [
+        { field: "buildingId", value: buildingId },
+        { field: "kind", value: "HOLD" },
+      ],
+      { field: "at", lower: { value: at, inclusive: true } },
+    )
+    .upTo(MAX_HOLDS);
+  const held = new Map<string, string>();
+  for (const { text, reason, undoneAt } of rows) {
+    if (undoneAt !== undefined) continue;
+    const lot = lotKey(String(text.values.lot ?? ""));
+    if (text.key === LOT_HELD) held.set(lot, reason ?? "");
+    else if (text.key === LOT_RELEASED) held.delete(lot);
+  }
+  return held;
+}
+
 export async function readLot(
   ctx: TenantFunctionContext,
   args: {
