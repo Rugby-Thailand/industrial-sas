@@ -4,7 +4,6 @@
  * on pallets from the day it is added until all of it left.
  */
 import { v } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
 import { MAX_OPEN_PALLET_JOBS } from "../lib/palletJobs";
 import { queryWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
@@ -13,11 +12,10 @@ import {
   DUE_SOON,
   MAX_JOB_ROWS,
   filteredPalletJobs,
-  jobRow,
   jobsByDeliveryDate,
+  listedJobs,
   matchesFilters,
   palletJobFacts,
-  palletJobRow,
 } from "./jobReads";
 import { lateJobsPage } from "./lateJobs";
 import {
@@ -50,7 +48,7 @@ export const late = queryWithOrg({
   handler: async (ctx, args) => {
     const input = await dashboardInput(ctx, args);
     if (!input.ok) return input;
-    const { warehouseId, today, filters, timezone } = input;
+    const { warehouseId, today, filters } = input;
     const size = Math.trunc(args.pageSize ?? 20);
     const { page, isDone, continueCursor } = await lateJobsPage(
       ctx.tenantDb,
@@ -69,35 +67,9 @@ export const late = queryWithOrg({
         today,
       ),
     );
-    const [names, products] = await Promise.all([
-      customerNames(
-        ctx,
-        jobs.map(({ row }) => row.customerId),
-      ),
-      Promise.all(
-        jobs.map((job) =>
-          job.kind === "PALLETS" && job.row.productId
-            ? ctx.tenantDb.get<Doc<"finishedGoodsProducts">>(
-                "finishedGoodsProducts",
-                job.row.productId,
-              )
-            : null,
-        ),
-      ),
-    ]);
     return {
       ok: true as const,
-      items: jobs.map((job, index) =>
-        job.kind === "SHEET"
-          ? jobRow(job.row, timezone, today, names)
-          : palletJobRow(
-              job.row,
-              today,
-              names,
-              // A job may have no product yet; then the name is the sheet's.
-              products[index]?.name ?? job.row.productText ?? null,
-            ),
-      ),
+      items: await listedJobs(ctx, jobs, input),
       isDone,
       continueCursor,
     };

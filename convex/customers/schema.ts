@@ -71,9 +71,18 @@ export const customerTables = {
       warehouseId: v.id("warehouses"),
       customerId: v.id("customers"),
       linkedProductCount: v.number(),
+      /** The newest ticket in stock (`customers/activitySummary.ts`). */
       latestJobScanId: v.optional(v.id("finishedGoodsJobScans")),
       latestJobFactoryOrder: v.optional(v.string()),
       latestJobCreatedAt: v.optional(v.number()),
+      /** The newest open job on pallets (`convex/lib/latestPalletJob.ts`). */
+      latestPalletJob: v.optional(
+        v.object({
+          jobId: v.id("stockPackJobs"),
+          number: v.string(),
+          createdAt: v.number(),
+        }),
+      ),
     }),
   )
     .index(

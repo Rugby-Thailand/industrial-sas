@@ -111,6 +111,7 @@ import type * as finishedGoods_batches from "../finishedGoods/batches.js";
 import type * as finishedGoods_catalogue from "../finishedGoods/catalogue.js";
 import type * as finishedGoods_catalogueFilters from "../finishedGoods/catalogueFilters.js";
 import type * as finishedGoods_commands from "../finishedGoods/commands.js";
+import type * as finishedGoods_dailyHistorySchema from "../finishedGoods/dailyHistorySchema.js";
 import type * as finishedGoods_dailyHistorySweep from "../finishedGoods/dailyHistorySweep.js";
 import type * as finishedGoods_index from "../finishedGoods/index.js";
 import type * as finishedGoods_jobRequirements from "../finishedGoods/jobRequirements.js";
@@ -124,6 +125,7 @@ import type * as finishedGoods_jobScanText from "../finishedGoods/jobScanText.js
 import type * as finishedGoods_jobScans from "../finishedGoods/jobScans.js";
 import type * as finishedGoods_jobShipments from "../finishedGoods/jobShipments.js";
 import type * as finishedGoods_locationImage from "../finishedGoods/locationImage.js";
+import type * as finishedGoods_palletJobHistory from "../finishedGoods/palletJobHistory.js";
 import type * as finishedGoods_productRules from "../finishedGoods/productRules.js";
 import type * as finishedGoods_records from "../finishedGoods/records.js";
 import type * as finishedGoods_scanning from "../finishedGoods/scanning.js";
@@ -317,6 +319,7 @@ import type * as lib_inventoryWriter from "../lib/inventoryWriter.js";
 import type * as lib_jobScanSearch from "../lib/jobScanSearch.js";
 import type * as lib_jobScanStock from "../lib/jobScanStock.js";
 import type * as lib_keysetScan from "../lib/keysetScan.js";
+import type * as lib_latestPalletJob from "../lib/latestPalletJob.js";
 import type * as lib_locationSearch from "../lib/locationSearch.js";
 import type * as lib_masterDataStore from "../lib/masterDataStore.js";
 import type * as lib_memberDirectory from "../lib/memberDirectory.js";
@@ -744,6 +747,7 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/catalogue": typeof finishedGoods_catalogue;
   "finishedGoods/catalogueFilters": typeof finishedGoods_catalogueFilters;
   "finishedGoods/commands": typeof finishedGoods_commands;
+  "finishedGoods/dailyHistorySchema": typeof finishedGoods_dailyHistorySchema;
   "finishedGoods/dailyHistorySweep": typeof finishedGoods_dailyHistorySweep;
   "finishedGoods/index": typeof finishedGoods_index;
   "finishedGoods/jobRequirements": typeof finishedGoods_jobRequirements;
@@ -757,6 +761,7 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/jobScans": typeof finishedGoods_jobScans;
   "finishedGoods/jobShipments": typeof finishedGoods_jobShipments;
   "finishedGoods/locationImage": typeof finishedGoods_locationImage;
+  "finishedGoods/palletJobHistory": typeof finishedGoods_palletJobHistory;
   "finishedGoods/productRules": typeof finishedGoods_productRules;
   "finishedGoods/records": typeof finishedGoods_records;
   "finishedGoods/scanning": typeof finishedGoods_scanning;
@@ -950,6 +955,7 @@ declare const fullApi: ApiFromModules<{
   "lib/jobScanSearch": typeof lib_jobScanSearch;
   "lib/jobScanStock": typeof lib_jobScanStock;
   "lib/keysetScan": typeof lib_keysetScan;
+  "lib/latestPalletJob": typeof lib_latestPalletJob;
   "lib/locationSearch": typeof lib_locationSearch;
   "lib/masterDataStore": typeof lib_masterDataStore;
   "lib/memberDirectory": typeof lib_memberDirectory;

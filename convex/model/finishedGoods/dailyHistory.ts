@@ -81,7 +81,7 @@ export const STOCK_FIELDS = ["stockJobs", "oldStockJobs"] as const;
 export type StockField = (typeof STOCK_FIELDS)[number];
 export type StockCounts = Record<StockField, number>;
 
-/** Scans before this instant are old stock on `date` (in stock `days` or more). */
+/** Jobs here since before this instant are old stock on `date` (`days` or more). */
 export const oldStockBefore = (
   timezone: string | undefined,
   date: IsoDate,
@@ -90,33 +90,38 @@ export const oldStockBefore = (
 
 /**
  * Add jobs in stock to a running tally per customer; the key `""` is the
- * all-customers total, which every job joins.
+ * all-customers total, which every job joins. A job on pallets counts from
+ * when its first pallet was packed (`createdAt`).
  */
 export function tallyStock(
   tally: Map<string, StockCounts>,
-  scans: readonly { customerId?: string; createdAt: number }[],
+  jobs: readonly { customerId?: string | undefined; createdAt: number }[],
   oldBefore: number,
 ) {
-  for (const scan of scans)
-    for (const key of new Set(["", scan.customerId ?? ""])) {
+  for (const job of jobs)
+    for (const key of new Set(["", job.customerId ?? ""])) {
       const counts = tally.get(key) ?? { stockJobs: 0, oldStockJobs: 0 };
       counts.stockJobs += 1;
-      if (scan.createdAt < oldBefore) counts.oldStockJobs += 1;
+      if (job.createdAt < oldBefore) counts.oldStockJobs += 1;
       tally.set(key, counts);
     }
   return tally;
 }
 
-/**
- * One event: what it adds to its day (and customer, when known). `at` is when
- * it happened; history counts it only from the organisation's history start.
- */
-export interface StatFact {
+/** What one event adds to its day (and customer, when known). */
+export interface DayFact {
   readonly warehouseId: string;
   readonly businessDate: IsoDate;
   readonly customerId?: string;
-  readonly at: number;
   readonly counts: Partial<DailyCounts>;
+}
+
+/**
+ * `at` is when it happened; history counts it only from the organisation's
+ * history start.
+ */
+export interface StatFact extends DayFact {
+  readonly at: number;
 }
 
 interface JobFactsInput {
@@ -132,10 +137,28 @@ const daysBetween = (from: IsoDate, to: IsoDate) =>
   dayNumber(to)! - dayNumber(from)!;
 
 /**
+ * One shipment: on time means shipped on or before the delivery date. Without
+ * a readable date it is shipped but neither on time nor late.
+ */
+function shipmentCounts(
+  shippedOn: IsoDate,
+  daysInStock: number,
+  deliveryOn: string | undefined,
+): Partial<DailyCounts> {
+  const counts = {
+    jobsShipped: 1,
+    daysInStockSum: Math.max(0, daysInStock),
+  };
+  if (deliveryOn === undefined || dayNumber(deliveryOn) === null) return counts;
+  const late = daysBetween(deliveryOn, shippedOn);
+  return late > 0
+    ? { ...counts, shippedLate: 1, daysLateSum: late }
+    : { ...counts, shippedOnTime: 1 };
+}
+
+/**
  * What one job scan adds to the daily stats: a job in on its scan date and,
- * once shipped, a shipment on its ship date. On time means shipped on or
- * before its delivery date; a job without a readable delivery date is
- * shipped but neither on time nor late. A voided or deleted scan adds
+ * once shipped, a shipment on its ship date. A voided or deleted scan adds
  * nothing, so the difference between a scan before and after a write is
  * that write's effect (delete, return to stock, a corrected date…).
  */
@@ -159,17 +182,162 @@ export function jobFacts(
   ];
   if (scan.shippedAt === undefined) return facts;
   const shippedOn = businessDate(timezone, scan.shippedAt);
-  const counts: Partial<DailyCounts> = {
-    jobsShipped: 1,
-    daysInStockSum: Math.max(0, daysBetween(scannedOn, shippedOn)),
-  };
-  if (scan.deliveryOn !== undefined && dayNumber(scan.deliveryOn) !== null) {
-    const late = daysBetween(scan.deliveryOn, shippedOn);
-    if (late > 0) Object.assign(counts, { shippedLate: 1, daysLateSum: late });
-    else counts.shippedOnTime = 1;
-  }
-  facts.push({ ...key, businessDate: shippedOn, at: scan.shippedAt, counts });
+  facts.push({
+    ...key,
+    businessDate: shippedOn,
+    at: scan.shippedAt,
+    counts: shipmentCounts(
+      shippedOn,
+      daysBetween(scannedOn, shippedOn),
+      scan.deliveryOn,
+    ),
+  });
   return facts;
+}
+
+/** What the daily stats need to know of a job on pallets. */
+export interface PalletJobInput<Customer extends string = string> {
+  readonly customerId: Customer;
+  readonly deliveryOn: string;
+  readonly closedBecause?: "ALL_LEFT" | "CANCELLED" | undefined;
+  readonly firstPackedAt?: number | undefined;
+  readonly lastLeftAt?: number | undefined;
+  readonly counted?: JobCount<Customer> | undefined;
+}
+
+/** A truck with some of a job, and the delivery date it is judged by. */
+export interface JudgedTruck {
+  /** The date the job had when it left. */
+  readonly dueOn: string;
+  readonly leftAt: number;
+}
+
+/**
+ * What one job on pallets counts in the daily stats, kept on the job as it
+ * was counted (`counted`). A job on pallets changes with every pallet, and
+ * some were finished before anything counted them, so what a change takes away
+ * is what is written here and never what the job looked like before.
+ */
+export interface JobCount<Customer extends string = string> {
+  readonly customerId: Customer;
+  /** In on this day: its first pallet was packed. */
+  readonly inOn?: IsoDate | undefined;
+  /** Shipped on this day: its last pallet left and nothing more is to come. */
+  readonly shippedOn?: IsoDate | undefined;
+  /** How long it was here then. */
+  readonly daysInStock?: number | undefined;
+  /**
+   * Its trucks, the last one at the end. Also while the job is open: it may
+   * be closed afterwards without another truck.
+   */
+  readonly judged?: JudgedTruck[] | undefined;
+}
+
+const allLeft = (job: Pick<PalletJobInput, "closedBecause"> | null) =>
+  job?.closedBecause === "ALL_LEFT";
+
+/** Whether a change of a job can change what is written of it. */
+export const countsChange = (
+  before: PalletJobInput | null,
+  after: PalletJobInput,
+) =>
+  before?.firstPackedAt !== after.firstPackedAt ||
+  before?.lastLeftAt !== after.lastLeftAt ||
+  allLeft(before) !== allLeft(after) ||
+  (before !== null && before.customerId !== after.customerId);
+
+/**
+ * Its trucks now that the last one left at `leftAt`. A truck is judged once,
+ * by the date of the moment it is the last one. When a later one is taken
+ * back, the one before it has its own date again.
+ */
+const judgedTrucks = (
+  was: readonly JudgedTruck[],
+  leftAt: number,
+  deliveryOn: string,
+): JudgedTruck[] => [
+  ...was.filter((truck) => truck.leftAt < leftAt),
+  was.find((truck) => truck.leftAt === leftAt) ?? {
+    dueOn: deliveryOn,
+    leftAt,
+  },
+];
+
+/**
+ * What a job on pallets has to count now, or null when there is nothing to
+ * write of it: a job in on the day its first pallet was packed, and one
+ * shipped on the day its last pallet left. It is on time or late by the
+ * delivery date it had when that truck left: a date that somebody changes
+ * afterwards does not rewrite what happened, also not while the job is open
+ * again. Closing a job with fewer pieces does not make it later, a cancelled
+ * job never left, and one that is open again is not shipped any more.
+ *
+ * Only pallets that count are asked for `firstPackedAt`. So a job whose only
+ * pallet is lost or written off is not in on any day: it has to be made again,
+ * and comes in when it is packed again. That pallet itself stays in and out on
+ * its days (`palletFacts`), because it was here.
+ *
+ * Several jobs on one pallet, or several pallets, are no matter here: every
+ * job counts once. Like every event, only from `startedAt` on.
+ */
+export function palletJobCount<Customer extends string>(
+  job: PalletJobInput<Customer>,
+  timezone: string | undefined,
+  startedAt: number,
+): JobCount<Customer> | null {
+  const { customerId, firstPackedAt, lastLeftAt, counted } = job;
+  const packed = firstPackedAt !== undefined && firstPackedAt >= startedAt;
+  const left = lastLeftAt !== undefined && lastLeftAt >= startedAt;
+  if (!packed && !left) return null;
+  const packedOn = businessDate(timezone, firstPackedAt ?? lastLeftAt!);
+  const leftOn = left ? businessDate(timezone, lastLeftAt) : undefined;
+  return {
+    customerId,
+    ...(packed ? { inOn: packedOn } : {}),
+    ...(left
+      ? {
+          judged: judgedTrucks(
+            counted?.judged ?? [],
+            lastLeftAt,
+            job.deliveryOn,
+          ),
+        }
+      : {}),
+    ...(leftOn !== undefined && allLeft(job)
+      ? {
+          shippedOn: leftOn,
+          daysInStock: Math.max(0, daysBetween(packedOn, leftOn)),
+        }
+      : {}),
+  };
+}
+
+/** The days a job on pallets counts on, from what is written of it. */
+export function jobCountFacts(
+  warehouseId: string,
+  count: JobCount | undefined,
+): DayFact[] {
+  if (!count) return [];
+  const { customerId, inOn, shippedOn } = count;
+  const key = { warehouseId, customerId };
+  return [
+    ...(inOn === undefined
+      ? []
+      : [{ ...key, businessDate: inOn, counts: { jobsIn: 1 } }]),
+    ...(shippedOn === undefined
+      ? []
+      : [
+          {
+            ...key,
+            businessDate: shippedOn,
+            counts: shipmentCounts(
+              shippedOn,
+              count.daysInStock ?? 0,
+              count.judged?.at(-1)?.dueOn,
+            ),
+          },
+        ]),
+  ];
 }
 
 interface PalletFactsInput {

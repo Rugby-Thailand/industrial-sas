@@ -458,6 +458,26 @@ export const stockTables = {
       firstPackedAt: v.optional(v.number()),
       /** When the last left of what is still out: not of an undone truck. */
       lastLeftAt: v.optional(v.number()),
+      /**
+       * What it counts in the daily history (`JobCount`). Only
+       * `convex/lib/dailyHistory.ts` writes it, together with what changes.
+       */
+      counted: v.optional(
+        v.object({
+          customerId: v.id("customers"),
+          inOn: v.optional(v.string()),
+          shippedOn: v.optional(v.string()),
+          daysInStock: v.optional(v.number()),
+          judged: v.optional(
+            v.array(v.object({ dueOn: v.string(), leftAt: v.number() })),
+          ),
+          /**
+           * `finishedGoods/palletJobHistory:fill` counted it, and no change
+           * has counted it anew since.
+           */
+          backfilled: v.optional(v.boolean()),
+        }),
+      ),
       ...stamps,
     }),
   )
@@ -469,6 +489,25 @@ export const stockTables = {
     .index(
       "by_orgId_warehouseId_customerId_status_deliveryOn",
       byOrg("warehouseId", "customerId", "status", "deliveryOn"),
+    )
+    /** The newest of a customer (`newestPalletJobs`). */
+    .index(
+      "by_orgId_warehouseId_customerId_status_createdAt",
+      byOrg("warehouseId", "customerId", "status", "createdAt"),
+    )
+    /** What is in stock, the longest here first (`startedPalletJobs`). */
+    .index(
+      "by_orgId_warehouseId_status_firstPackedAt",
+      byOrg("warehouseId", "status", "firstPackedAt"),
+    )
+    .index(
+      "by_orgId_warehouseId_customerId_status_firstPackedAt",
+      byOrg("warehouseId", "customerId", "status", "firstPackedAt"),
+    )
+    /** What left for a customer, the newest first (`leftPalletJobs`). */
+    .index(
+      "by_orgId_warehouseId_customerId_status_lastLeftAt",
+      byOrg("warehouseId", "customerId", "status", "lastLeftAt"),
     ),
 
   /**

@@ -469,7 +469,7 @@ describe("data quality", () => {
     await renderWidget("dataQuality", DataQuality);
     const row = (id: string) => screen.getByTestId(`quality-${id}`);
     expect(within(row("dates")).getByText("96%")).toBeVisible();
-    expect(row("dates")).toHaveAttribute("title", "48 of 50 jobs in stock");
+    expect(row("dates")).toHaveAttribute("title", "48 of 50 tickets in stock");
     expect(within(row("located")).getByText("80%")).toBeVisible();
     expect(within(row("located")).getByText("needs attention")).toHaveClass(
       "sr-only",
@@ -485,10 +485,12 @@ describe("data quality", () => {
     const about = await screen.findByRole("dialog", { name: "Data quality" });
     expect(
       within(about).getByText(
-        "48 of 50 jobs in stock · 1 unreadable · 0 missing on the ticket · 1 not read yet",
+        "48 of 50 tickets in stock · 1 unreadable · 0 missing on the ticket · 1 not read yet",
       ),
     ).toBeVisible();
-    expect(within(about).getByText("19 of 20 jobs read by AI")).toBeVisible();
+    expect(
+      within(about).getByText("19 of 20 tickets read by AI"),
+    ).toBeVisible();
     expect(
       within(about).getByText("30 of 30 pallets in the warehouse"),
     ).toBeVisible();
@@ -502,7 +504,9 @@ describe("data quality", () => {
       quality({ jobs: null, pallets: { total: 0, measured: 0 } });
     await renderWidget("dataQuality", DataQuality);
     expect(
-      screen.getByText("Too many jobs in stock to check. Narrow the filters."),
+      screen.getByText(
+        "Too many tickets in stock to check. Narrow the filters.",
+      ),
     ).toBeVisible();
     expect(screen.queryByTestId("quality-measured")).toBeNull();
     expect(screen.queryByTestId("quality-dates")).toBeNull();

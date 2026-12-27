@@ -5,6 +5,7 @@
  * - `finishedGoodsDailyStats`: jobs in and shipped (on time, late, days
  *   late, days in stock) per warehouse, business date and customer, plus an
  *   all-customers row without `customerId` that also counts pallets in/out.
+ *   A job is on sheets or on pallets, never on both, so the two add up.
  * - `storageZoneDailyOccupancy`: each zone's peak and last floor use per
  *   business date. Zones that did not change are carried forward at midnight
  *   (`convex/finishedGoods/dailyHistorySweep.ts`).
@@ -13,25 +14,34 @@
  * deployed (`finishedGoodsHistoryStarts`). Every write since then passes
  * through here, so an event counts exactly when it happened at or after that
  * start: a scan by its scan time, a shipment by its ship time. A later write
- * reverses only events that were counted, wherever they are dated.
+ * reverses only events that were counted, wherever they are dated. A job on
+ * pallets keeps what it counted (`counted`), because jobs were finished before
+ * they were counted here (`convex/finishedGoods/palletJobHistory.ts` adds
+ * those). It is written together with what changes the job: one truck can take
+ * pallets of 200 jobs, and a row of its own for each is too much for it.
  *
  * Only rows a write changes are touched: one indexed read and at most one
- * write per stats row or zone, plus the start row once per mutation. Every
- * zone row also goes into the zone's month row
+ * write per stats row or zone, one read per job on pallets, plus the start
+ * row once per mutation. Every zone row also goes into the zone's month row
  * (`storageZoneMonthlyOccupancy`, `./zoneMonthlyHistory.ts`): one more read
  * and write per zone and month.
  */
 import type { Doc } from "../_generated/dataModel";
 import {
   businessDate,
+  countsChange,
   DAILY_STAT_FIELDS,
+  jobCountFacts,
   jobFacts,
   palletFacts,
+  palletJobCount,
   steadyZoneDay,
   zeroCounts,
   zoneDayAfterChange,
   zoneLevel,
   type DailyCounts,
+  type DayFact,
+  type JobCount,
   type StatFact,
   type ZoneDay,
   type ZoneLevel,
@@ -50,14 +60,19 @@ import { recordZoneMonthDays } from "./zoneMonthlyHistory";
 
 type Scan = Doc<"finishedGoodsJobScans">;
 type Pallet = Doc<"finishedGoodsPallets">;
+type PalletJob = Doc<"stockPackJobs">;
 type Stats = Doc<"finishedGoodsDailyStats">;
 type ZoneDayRow = Doc<"storageZoneDailyOccupancy">;
 type Zone = Doc<"storageZones">;
 const STARTS = "finishedGoodsHistoryStarts";
 const STATS = "finishedGoodsDailyStats";
+const JOBS = "stockPackJobs";
 const ZONE_DAYS = "storageZoneDailyOccupancy";
 /** A fact and how many times it counts (negative: taken away). */
-type Weighted = { readonly fact: StatFact; readonly weight: number };
+interface Weighted<Fact extends DayFact = DayFact> {
+  readonly fact: Fact;
+  readonly weight: number;
+}
 
 /** Source fields whose change can change a day's counts. */
 const WATCHED: Partial<Record<TenantTableName, readonly string[]>> = {
@@ -77,6 +92,15 @@ const WATCHED: Partial<Record<TenantTableName, readonly string[]>> = {
     "retiredAt",
     "retirementKind",
   ],
+  stockPackJobs: [
+    "customerId",
+    "closedBecause",
+    "firstPackedAt",
+    "lastLeftAt",
+    // These two only for whoever asks `flush` what was written.
+    "status",
+    "number",
+  ],
 };
 
 /** When the organisation's history began, or null before its first history write. */
@@ -85,17 +109,6 @@ export async function historyStartedAt(db: TenantDocumentAccess) {
     .byIndex<Doc<"finishedGoodsHistoryStarts">>(STARTS, "by_orgId")
     .unique();
   return row?.startedAt ?? null;
-}
-
-/**
- * The start, written now on the first history write. `Date.now()` is fixed
- * for a whole mutation, so this write's own events (stamped with it) count.
- */
-async function ensureHistoryStart(db: TenantDocumentAccess, now: number) {
-  const startedAt = await historyStartedAt(db);
-  if (startedAt !== null) return startedAt;
-  await db.insert(STARTS, { startedAt: now });
-  return now;
 }
 
 async function statsRow(
@@ -139,8 +152,8 @@ async function applyCounts(
  * Cancel each fact against its identical opposite (a write that leaves a
  * scan's counted facts as they were), so unchanged facts cost nothing.
  */
-function netFacts(facts: readonly Weighted[]): Weighted[] {
-  const net = new Map<string, Weighted>();
+function netFacts(facts: readonly Weighted<StatFact>[]) {
+  const net = new Map<string, Weighted<StatFact>>();
   for (const { fact, weight } of facts) {
     const key = JSON.stringify([
       fact.warehouseId,
@@ -210,6 +223,80 @@ async function writeStats(
         counts,
       );
     }
+}
+
+const countKey = (count: JobCount | undefined) =>
+  count
+    ? JSON.stringify([
+        count.customerId,
+        count.inOn,
+        count.shippedOn,
+        count.daysInStock,
+        count.judged?.map(({ dueOn, leftAt }) => [dueOn, leftAt]),
+      ])
+    : null;
+
+/** What a job on pallets has to count now; null, when it says that already. */
+function recount(
+  job: PalletJob,
+  timezone: string | undefined,
+  startedAt: number,
+) {
+  const counted = palletJobCount(job, timezone, startedAt) ?? undefined;
+  return countKey(job.counted) === countKey(counted) ? null : { counted };
+}
+
+/** What a job counts now goes on its days, and what it counted before off. */
+const recountFacts = (
+  { warehouseId }: Pick<PalletJob, "warehouseId">,
+  was: JobCount | undefined,
+  now: JobCount | undefined,
+): Weighted[] => [
+  ...jobCountFacts(warehouseId, was).map((fact) => ({ fact, weight: -1 })),
+  ...jobCountFacts(warehouseId, now).map((fact) => ({ fact, weight: 1 })),
+];
+
+/**
+ * Counts jobs on pallets of one organisation as they stand now, for the
+ * backfill. Gives how many counted something else before.
+ */
+export async function countPalletJobs(
+  db: TenantDocumentAccess,
+  timezone: string | undefined,
+  jobs: readonly PalletJob[],
+) {
+  const startedAt = await historyStartedAt(db);
+  // Nothing at all is counted yet; the first change starts it.
+  if (startedAt === null) return 0;
+  const facts: Weighted[] = [];
+  let changed = 0;
+  for (const job of jobs) {
+    const now = recount(job, timezone, startedAt);
+    if (!now) continue;
+    // Only what is all its own has the mark (`takeBack`).
+    const own = !job.counted || job.counted.backfilled;
+    const counted = now.counted && {
+      ...now.counted,
+      ...(own ? { backfilled: true } : {}),
+    };
+    await db.patch(JOBS, job._id, { counted });
+    facts.push(...recountFacts(job, job.counted, counted));
+    changed += 1;
+  }
+  await writeStats(db, facts);
+  return changed;
+}
+
+/** Takes what these jobs on pallets counted off their days again. */
+export async function uncountPalletJobs(
+  db: TenantDocumentAccess,
+  jobs: readonly PalletJob[],
+) {
+  await writeStats(
+    db,
+    jobs.flatMap((job) => recountFacts(job, job.counted, undefined)),
+  );
+  for (const { _id } of jobs) await db.patch(JOBS, _id, { counted: undefined });
 }
 
 async function zoneDay(db: TenantDocumentAccess, zoneId: string, date: string) {
@@ -329,20 +416,34 @@ export async function carryZoneDayForward(
 }
 
 /**
- * Track the job-scan and pallet writes of one mutation. Call `changing`
+ * Track the job-scan, pallet and pallet-job writes of one mutation. Call `changing`
  * before each write to such a row, `inserted` after each insert and
  * `written` after each write; `flush` writes the counted events and the
- * changed zones' rows. A row is remembered only when a write touches a
- * watched field. `current` and `written` take rows the caller already read
- * (absent: unknown, so history reads it itself).
+ * changed zones' rows, and gives the jobs on pallets that were written, as
+ * they were and as they are now (null: not there). A row is remembered only
+ * when a write touches a watched field. `current` and `written` take rows the
+ * caller already read (absent: unknown, so history reads it itself). What is
+ * written of a job on pallets goes through `counting` first, which adds what
+ * the job counts after it.
  */
 export function trackDailyHistory(
   db: TenantDocumentAccess,
   timezone: string | undefined,
 ) {
-  type Row = Scan | Pallet | null;
+  type Source = Scan | Pallet | PalletJob;
+  type Row = Source | null;
   const before = new Map<string, { table: TenantTableName; row: Row }>();
   const after = new Map<string, Row>();
+  let start: Promise<number | null> | undefined;
+  const started = () => (start ??= historyStartedAt(db));
+  // `Date.now()` is fixed for a whole mutation, so the events of the write
+  // that starts history (stamped with it) count.
+  const now = Date.now();
+  /** Null: this write changes nothing that a job counts. */
+  const recounted = async (was: PalletJob | null, job: PalletJob) =>
+    countsChange(was, job)
+      ? recount(job, timezone, (await started()) ?? now)
+      : null;
   return {
     changing: async (
       table: TenantTableName,
@@ -354,26 +455,57 @@ export function trackDailyHistory(
       if (!watched || before.has(id)) return;
       if (fields && !watched.some((field) => field in fields)) return;
       const row =
-        current === undefined
-          ? await db.get<Scan | Pallet>(table, id)
-          : current;
+        current === undefined ? await db.get<Source>(table, id) : current;
       before.set(id, { table, row: row as Row });
     },
-    inserted: (table: TenantTableName, id: string) => {
-      if (WATCHED[table] && !before.has(id))
-        before.set(id, { table, row: null });
+    /** What to write of a row: `was` is null for a new one. */
+    counting: async <Fields extends object>(
+      table: TenantTableName,
+      id: string | null,
+      fields: Fields,
+    ): Promise<Fields> => {
+      if (table !== JOBS || (id !== null && !before.has(id))) return fields;
+      const was =
+        id === null
+          ? null
+          : ((after.get(id) ?? before.get(id)!.row) as PalletJob);
+      const job = {
+        ...was,
+        ...fields,
+        counted: was?.counted,
+      } as PalletJob;
+      const all = { ...fields, ...(await recounted(was, job)) };
+      if (id !== null) after.set(id, { ...job, ...all });
+      return all;
+    },
+    inserted: (table: TenantTableName, id: string, row: object) => {
+      if (!WATCHED[table] || before.has(id)) return;
+      before.set(id, { table, row: null });
+      // The same change may pack the new job: then it has to be known whose
+      // it is, and nobody reads it again.
+      if (table === JOBS) after.set(id, row as PalletJob);
     },
     /** The row as a write left it (null: deleted). */
     written: (id: string, row: TenantOwnedDocument | null | undefined) => {
       if (row !== undefined && before.has(id)) after.set(id, row as Row);
     },
     flush: async (zones: readonly ZoneOccupancyChange[]) => {
-      const facts: Weighted[] = [];
+      const facts: Weighted<StatFact>[] = [];
+      const written: { before: PalletJob | null; after: PalletJob | null }[] =
+        [];
+      const counted: Weighted[] = [];
       for (const [id, { table, row }] of before) {
         const current = after.has(id)
           ? (after.get(id) ?? null)
-          : await db.get<Scan | Pallet>(table, id);
-        if (table === "finishedGoodsJobScans") {
+          : await db.get<Source>(table, id);
+        if (table === JOBS) {
+          const was = row as PalletJob | null;
+          const job = current as PalletJob | null;
+          written.push({ before: was, after: job });
+          const of = was ?? job;
+          if (of && countKey(was?.counted) !== countKey(job?.counted))
+            counted.push(...recountFacts(of, was?.counted, job?.counted));
+        } else if (table === "finishedGoodsJobScans") {
           for (const fact of jobFacts(row as Scan | null, timezone))
             facts.push({ fact, weight: -1 });
           for (const fact of jobFacts(current as Scan | null, timezone))
@@ -391,17 +523,18 @@ export function trackDailyHistory(
       }
       const changed = netFacts(facts);
       const zoneChanges = zones.filter(({ after }) => after.complete);
-      if (!changed.length && !zoneChanges.length) return;
-      const now = Date.now();
-      const startedAt = await ensureHistoryStart(db, now);
-      await writeStats(
-        db,
-        changed.filter(({ fact }) => fact.at >= startedAt),
-      );
+      // A job on pallets that counts nothing, such as a new one, starts nothing.
+      if (!changed.length && !counted.length && !zoneChanges.length)
+        return written;
+      const startedAt = (await started()) ?? now;
+      counted.push(...changed.filter(({ fact }) => fact.at >= startedAt));
+      if ((await started()) === null) await db.insert(STARTS, { startedAt });
+      await writeStats(db, counted);
       const today = businessDate(timezone, now);
       const startDate = businessDate(timezone, startedAt);
       for (const change of zoneChanges)
         await recordZoneChange(db, change, today, startDate);
+      return written;
     },
   };
 }

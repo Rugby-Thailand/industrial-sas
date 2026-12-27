@@ -443,7 +443,7 @@ describe("late jobs: when the list changes", () => {
 describe("folded cards on a phone", () => {
   const folded = [
     ["byCustomer", "Who has the most jobs", "dashboard/stock:byCustomer"],
-    ["stockAge", "Jobs by time since scan", "dashboard/stock:aging"],
+    ["stockAge", "Jobs by time in stock", "dashboard/stock:aging"],
     ["palletFlow", "Pallets in vs out", "dashboard/stats:range"],
   ] as const;
 
@@ -542,7 +542,7 @@ describe("trend cards on a phone", () => {
     expect(toggle).toHaveAccessibleName("Hide chart: Jobs in vs shipped");
     expect(toggle).toHaveFocus();
     expect(
-      within(card).getByRole("img", { name: /^Line chart of jobs scanned/ }),
+      within(card).getByRole("img", { name: /^Line chart of jobs in and/ }),
     ).toBeVisible();
     // Inline, not a foreground: no Back step.
     expect(historyIndex()).toBe(1);
@@ -556,7 +556,7 @@ describe("trend cards on a phone", () => {
       }),
     ).toHaveAttribute("aria-expanded", "true");
     expect(
-      within(card).getByRole("img", { name: /^Line chart of jobs scanned/ }),
+      within(card).getByRole("img", { name: /^Line chart of jobs in and/ }),
     ).toBeVisible();
   });
 

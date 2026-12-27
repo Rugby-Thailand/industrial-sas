@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import { customerStockJobs } from "../lib/jobScanStock";
+import { customerActivityRow, saysNothing } from "../lib/latestPalletJob";
 import type { TenantDocumentAccess } from "../lib/tenantDb";
 
 const MAX_ALIAS_SEARCH_TEXT = 16_000;
@@ -68,23 +69,6 @@ export async function removeCustomerAliasFromSearchText(
   });
 }
 
-async function getActivityRow(
-  tenantDb: TenantDocumentAccess,
-  warehouseId: Id<"warehouses">,
-  customerId: Id<"customers">,
-): Promise<Doc<"customerWarehouseActivity"> | null> {
-  return tenantDb
-    .byIndex<Doc<"customerWarehouseActivity">>(
-      "customerWarehouseActivity",
-      "by_orgId_customerId_warehouseId",
-      [
-        { field: "customerId", value: customerId },
-        { field: "warehouseId", value: warehouseId },
-      ],
-    )
-    .unique();
-}
-
 /** Increment or decrement the linked product count for one (customer, warehouse). */
 export async function adjustCustomerProductCount(
   tenantDb: TenantDocumentAccess,
@@ -92,7 +76,7 @@ export async function adjustCustomerProductCount(
   customerId: Id<"customers">,
   delta: 1 | -1,
 ): Promise<void> {
-  const existing = await getActivityRow(tenantDb, warehouseId, customerId);
+  const existing = await customerActivityRow(tenantDb, warehouseId, customerId);
   if (!existing) {
     if (delta <= 0) return;
     await tenantDb.insert("customerWarehouseActivity", {
@@ -103,7 +87,7 @@ export async function adjustCustomerProductCount(
     return;
   }
   const nextCount = Math.max(0, existing.linkedProductCount + delta);
-  if (nextCount === 0 && existing.latestJobScanId === undefined) {
+  if (saysNothing({ ...existing, linkedProductCount: nextCount })) {
     await tenantDb.delete("customerWarehouseActivity", existing._id);
     return;
   }
@@ -126,7 +110,7 @@ export async function recordCustomerJobLink(
 ): Promise<void> {
   // A shipped job is no longer in the warehouse, so it is never the latest one.
   if (scan.shippedAt !== undefined) return;
-  const existing = await getActivityRow(tenantDb, warehouseId, customerId);
+  const existing = await customerActivityRow(tenantDb, warehouseId, customerId);
   if (!existing) {
     await tenantDb.insert("customerWarehouseActivity", {
       warehouseId,
@@ -193,7 +177,7 @@ export async function refreshCustomerLatestJob(
   warehouseId: Id<"warehouses">,
   customerId: Id<"customers">,
 ): Promise<void> {
-  const existing = await getActivityRow(tenantDb, warehouseId, customerId);
+  const existing = await customerActivityRow(tenantDb, warehouseId, customerId);
   // Exact in one read: the index fixes `voided` and `shippedAt` as missing, so
   // any number of newer voided or shipped scans can never hide the latest one.
   const [latest] = await customerStockJobs(
@@ -204,7 +188,7 @@ export async function refreshCustomerLatestJob(
 
   if (!latest) {
     if (!existing) return;
-    if (existing.linkedProductCount === 0) {
+    if (saysNothing({ ...existing, latestJobScanId: undefined })) {
       await tenantDb.delete("customerWarehouseActivity", existing._id);
     } else if (
       existing.latestJobScanId !== undefined ||
@@ -242,4 +226,23 @@ export async function refreshCustomerLatestJob(
     latestJobFactoryOrder: latest.factoryOrder,
     latestJobCreatedAt: latest.createdAt,
   });
+}
+
+/** The newer of the latest ticket and the latest job on pallets in a warehouse. */
+export function latestJobOf(row: Doc<"customerWarehouseActivity">) {
+  const { warehouseId, latestPalletJob: job } = row;
+  const ticket =
+    row.latestJobScanId !== undefined &&
+    row.latestJobFactoryOrder !== undefined &&
+    row.latestJobCreatedAt !== undefined
+      ? {
+          jobScanId: row.latestJobScanId,
+          factoryOrder: row.latestJobFactoryOrder,
+          createdAt: row.latestJobCreatedAt,
+          warehouseId,
+        }
+      : undefined;
+  return job && (!ticket || job.createdAt > ticket.createdAt)
+    ? { factoryOrder: job.number, createdAt: job.createdAt, warehouseId }
+    : ticket;
 }

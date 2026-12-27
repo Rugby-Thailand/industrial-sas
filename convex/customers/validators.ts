@@ -215,8 +215,9 @@ export const customerRowDetail = v.object({
   establishment: v.optional(establishment),
 });
 
+/** The newest job in a warehouse, on a ticket or (without `jobScanId`) on pallets. */
 export const customerLatestJob = v.object({
-  jobScanId: v.id("finishedGoodsJobScans"),
+  jobScanId: v.optional(v.id("finishedGoodsJobScans")),
   factoryOrder: v.string(),
   createdAt: v.number(),
   warehouseId: v.id("warehouses"),
