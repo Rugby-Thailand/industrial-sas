@@ -41,6 +41,7 @@ import type {
 } from "../model/stock/board";
 import { roomIn } from "../model/stock/fit";
 import { importParts } from "../model/stock/importRows";
+import { CANCELLED_BLOCK } from "../model/stock/reasons";
 import { MAX_PALLETS, stockFunctions } from "../stock";
 import { SIGN_COMPANIES } from "./signsDemoData";
 
@@ -137,6 +138,7 @@ const ALL_PRODUCTS = [...GOODS, UNMEASURED, LONG_NAME];
 const JOBS = [
   [-3, "FO69120038", "Kanda Motor", "DS-01", 320, 40, 3],
   [-1, "FO69120041", "Northgate Foods", "SC-4030", 960, 240, 4],
+  [0, "FO69120043", "Sunpeak", "SP-08", 400, 200, 2],
   [0, "FO69120044", "Northgate Foods", "TI-12", 1800, 300, 2],
   [0, "FO69120046", "ศรีเมฆา อิเล็กทรอนิกส์", "GB-M", 500, 180, 0],
   [0, "FO69120047", "Sunpeak", LONG_NAME.sku, 1050, 150, 0],
@@ -154,6 +156,12 @@ const JOB_WITH_UNDONE = "FO69120044";
 const JOB_WITH_STORED = "FO69120038";
 /** This one is not made any more. */
 const STOPPED_JOB = "FO69120029";
+/** The customer cancelled the last pallet of this job, so it may not leave. */
+const JOB_WITH_CANCELLED = "FO69120051";
+/** A truck took these pallets today: all of one job, a part of another. */
+const LEFT_TODAY = { FO69120043: 2, FO69120044: 1 } as const;
+/** And these are on a truck that is still being filled. */
+const ON_A_TRUCK = { FO69120038: 2 } as const;
 /** When the stock came, in days before today. The oldest labels expired. */
 const AGES = [130, 101, 70, 43, 24, 9] as const;
 
@@ -798,6 +806,7 @@ export const seed = internalAction({
       internal.staging.stockDemo.addCustomers,
       { ...site, names },
     );
+    const packedOf = new Map<string, Pallets>();
     for (const [days, number, name, sku, ordered, perPallet, full] of JOBS) {
       const { documentId: jobId } = await write<{ documentId: string }>(
         "jobs.create",
@@ -818,6 +827,7 @@ export const seed = internalAction({
         });
       const packed: Pallets = [];
       for (let i = 0; i < full; i++) packed.push(...(await pack()).palletIds);
+      packedOf.set(number, packed);
       if (number === JOB_WITH_UNDONE) {
         const { historyId } = await pack();
         await write("history.undo", { historyId });
@@ -829,10 +839,29 @@ export const seed = internalAction({
           palletIds: packed.slice(0, 1),
           how: "PLACE",
         });
+      if (number === JOB_WITH_CANCELLED)
+        await write("handling.hold", {
+          buildingId,
+          palletIds: packed.slice(-1),
+          reason: CANCELLED_BLOCK,
+          on: true,
+        });
       if (number !== STOPPED_JOB) continue;
       const { rev } = await read<{ rev: number }>("jobs.get", { jobId });
       await write("jobs.finish", { jobId, rev });
     }
+
+    // Trucks that nobody planned: one left today, one is being filled.
+    const fill = async (jobs: Readonly<Record<string, number>>) =>
+      write<{ documentId: string }>("loads.put", {
+        buildingId,
+        palletIds: Object.entries(jobs).flatMap(([number, count]) =>
+          packedOf.get(number)!.slice(-count),
+        ),
+      });
+    const { documentId: shipmentId } = await fill(LEFT_TODAY);
+    await write("loads.leave", { shipmentId });
+    await fill(ON_A_TRUCK);
 
     await ctx.runMutation(internal.staging.stockDemo.makeLate, {
       shipmentId: lateShipment.documentId,
