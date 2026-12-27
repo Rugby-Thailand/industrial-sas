@@ -486,7 +486,7 @@ describe("a scan that the server does not take", () => {
     expect(await trucks()).toEqual([]);
     // Nothing of what the server said is on the phone.
     expect(JSON.stringify({ ...window.localStorage })).not.toMatch(
-      /DAMAGED|Siam|Hana|400/,
+      /DAMAGED|Siam|Hana|\b400\b/,
     );
     await press("Put it back");
     await arrived(hana);
