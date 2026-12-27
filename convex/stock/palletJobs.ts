@@ -21,7 +21,10 @@ type Job = Doc<"stockPackJobs">;
 export type JobId = Id<"stockPackJobs">;
 export type PalletLine = Doc<"stockPalletLines">;
 export type Part = JobPart<JobId>;
-type Packed = Pick<Pallet, "_id" | "quantity" | "packedAt" | "ofJob" | "jobs">;
+type Packed = Pick<
+  Pallet,
+  "_id" | "quantity" | "packedAt" | "ofJob" | "jobs" | "noJob"
+>;
 
 /**
  * More than a pallet ever has: `MAX_JOBS` can share it, besides those that
@@ -40,16 +43,26 @@ export const jobLinesOf = (
     ])
     .take(MOST_LINES);
 
-/** Most pallets have no job, and that costs no read. */
-export const mayHaveJob = ({ packedAt, ofJob }: Omit<Packed, "_id">) =>
+/** It was packed at the bay or for a job, so it has a sticker. */
+export const wasPacked = ({
+  packedAt,
+  ofJob,
+}: Pick<Packed, "packedAt" | "ofJob">) =>
   ofJob === true || packedAt !== undefined;
+
+/**
+ * Most pallets have no job, and that costs no read. One that came back weeks
+ * later has none any more, although it has lines.
+ */
+export const mayHaveJob = (pallet: Omit<Packed, "_id">) =>
+  !pallet.noJob && wasPacked(pallet);
 
 /** The pieces of each job, as the pallet itself says it. */
 export const partsAmong = (
-  { quantity, jobs }: Pick<Pallet, "quantity" | "jobs">,
+  { quantity, jobs, noJob }: Pick<Pallet, "quantity" | "jobs" | "noJob">,
   [first]: readonly PalletLine[],
 ): readonly Part[] =>
-  jobs ?? (first ? [{ jobId: first.jobId, pieces: quantity }] : []);
+  jobs ?? (first && !noJob ? [{ jobId: first.jobId, pieces: quantity }] : []);
 
 /** The same for one pallet. Empty: it has no job. */
 export async function partsOf(

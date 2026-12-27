@@ -26,7 +26,7 @@ import { openProblems } from "./problemsView";
 import { boardProduct, stockProductRow } from "./rules";
 import { rowOf } from "./shared";
 import { bookingOf } from "./shipmentsBooking";
-import { mayHaveJob, ownerReader, sharesOf } from "./palletJobs";
+import { ownerReader, sharesOf, wasPacked } from "./palletJobs";
 import { mayRead, peopleReader } from "./people";
 import { isUncounted } from "./storingRules";
 
@@ -151,7 +151,7 @@ export async function palletPage(
     ...(shipment ? { shipment } : {}),
     ...(job ? { job } : {}),
     /** It was packed at the bay or is for a job, so it has a sticker. */
-    ...(mayHaveJob(pallet) ? { packed: true } : {}),
+    ...(wasPacked(pallet) ? { packed: true } : {}),
     ...(transfer
       ? {
           transfer: {

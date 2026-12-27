@@ -52,8 +52,10 @@ export const palletsOf = (
 export interface PalletPart {
   /** Pieces on it now: 0 once it is not in stock any more. */
   readonly pieces: number;
-  /** Pieces that left from it on a truck. */
+  /** Pieces that left from it on a truck, and arrived as far as known. */
   readonly left: number;
+  /** Pieces that left from it and did not arrive. */
+  readonly missing?: number | undefined;
   /** It is in stock. */
   readonly here: boolean;
 }
@@ -65,13 +67,25 @@ export interface PalletPart {
  */
 export const partAfter = (
   part: PalletPart,
-  now: Omit<PalletPart, "left"> & { readonly byTruck: boolean },
+  now: Omit<PalletPart, "left" | "missing"> & {
+    readonly byTruck: boolean;
+    /** What was said of the pieces that arrived, or taken back again. */
+    readonly said?:
+      { readonly left: number; readonly missing: number } | undefined;
+  },
 ): PalletPart => ({
   pieces: now.pieces,
   here: now.here,
-  left: now.byTruck
-    ? Math.max(0, roundPieces(part.left + part.pieces - now.pieces))
-    : part.left,
+  left: Math.max(
+    0,
+    roundPieces(
+      part.left +
+        (now.byTruck ? part.pieces - now.pieces : 0) +
+        (now.said?.left ?? 0),
+    ),
+  ),
+  missing:
+    roundPieces((part.missing ?? 0) + (now.said?.missing ?? 0)) || undefined,
 });
 
 /** What a job says about its pallets, as sums over them. */
@@ -80,12 +94,14 @@ export interface PalletSums {
   readonly left: number;
   readonly palletsHere: number;
   readonly palletsLeft: number;
+  readonly missing?: number | undefined;
 }
-const sumsOf = ({ pieces, left, here }: PalletPart): PalletSums => ({
+const sumsOf = ({ pieces, left, here, missing }: PalletPart) => ({
   here: pieces,
   left,
   palletsHere: Number(here),
   palletsLeft: Number(!here && left > 0),
+  missing: missing ?? 0,
 });
 
 /** The sums of a job after some of its pallets changed. */
@@ -93,7 +109,7 @@ export const sumsAfter = (
   job: PalletSums,
   parts: readonly { readonly before: PalletPart; readonly after: PalletPart }[],
 ): PalletSums =>
-  parts.reduce(
+  parts.reduce<PalletSums>(
     (sum, { before, after }) => {
       const [was, is] = [sumsOf(before), sumsOf(after)];
       return {
@@ -101,6 +117,9 @@ export const sumsAfter = (
         left: roundPieces(sum.left + is.left - was.left),
         palletsHere: sum.palletsHere + is.palletsHere - was.palletsHere,
         palletsLeft: sum.palletsLeft + is.palletsLeft - was.palletsLeft,
+        missing:
+          roundPieces((sum.missing ?? 0) + is.missing - was.missing) ||
+          undefined,
       };
     },
     {
@@ -108,6 +127,7 @@ export const sumsAfter = (
       left: job.left,
       palletsHere: job.palletsHere,
       palletsLeft: job.palletsLeft,
+      missing: job.missing,
     },
   );
 

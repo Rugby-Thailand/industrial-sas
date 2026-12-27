@@ -25,6 +25,7 @@ import {
   sameParts,
   totalOf,
 } from "../model/stock/palletParts";
+import { arrivalChanges, type ArrivalChange } from "../model/stock/arrivals";
 import { roundPieces } from "../model/stock/shipping";
 import type { HistoryKind } from "./command";
 import {
@@ -46,6 +47,7 @@ import { changesOf, type RecordedChange } from "./recorder";
 import { refused, rollBack, type StockRefusal } from "./shared";
 
 type Pallet = Doc<"finishedGoodsPallets">;
+type Dispatch = Doc<"stockDispatches">;
 type Job = Doc<"stockPackJobs">;
 export type OrderChange = NonNullable<Doc<"stockHistory">["endedJob"]>;
 
@@ -76,22 +78,23 @@ export async function followJobs(
   const now = Date.now();
   const times = jobTimes(ctx);
   const jobs = new Map<JobId, Moved[]>();
-  for (const { before, after } of changesOf<Pallet>(
-    changes,
-    "finishedGoodsPallets",
-  )) {
+  const arrivals = saidOf(changes);
+  for (const { before, after } of await palletsOf(ctx, changes, arrivals)) {
+    const said = arrivals.get(after._id);
     // Most changes only move pallets, and most pallets have no job: neither
     // costs a read.
-    if (!mayHaveJob(after) || sameGoods(before, after)) continue;
+    if (!said && (!mayHaveJob(after) || sameGoods(before, after))) continue;
     const lines = await jobLinesOf(ctx, after._id);
     if (!lines.length) continue;
     const parts = partsAmong(after, lines);
     if (
-      totalOf(parts) !== roundPieces(after.quantity) ||
-      parts.some(({ jobId }) => !lines.some((line) => line.jobId === jobId))
+      !after.noJob &&
+      (totalOf(parts) !== roundPieces(after.quantity) ||
+        parts.some(({ jobId }) => !lines.some((line) => line.jobId === jobId)))
     )
       throw new Error(`The jobs of ${after.code} are not what is on it`);
-    const here = after.retiredAt === undefined;
+    // Without a job it is in stock, but no line of it is.
+    const here = after.retiredAt === undefined && !after.noJob;
     const sent = byTruck(before, after, change);
     // The jobs that share it, also once they left with it: it is on a paper.
     const held =
@@ -104,10 +107,12 @@ export async function followJobs(
         // A job whose pieces all came off is not on it any more.
         here: here && pieces > 0,
         byTruck: sent,
+        said: said?.get(line.jobId),
       });
       const same =
         part.pieces === line.pieces &&
         part.left === line.left &&
+        part.missing === line.missing &&
         part.here === line.here;
       const shares =
         held.length > 1 && held.some(({ jobId }) => jobId === line.jobId)
@@ -121,7 +126,7 @@ export async function followJobs(
         part.pieces > 0 && (!before || packedAtOf(before, line.jobId) !== told);
       const packedAt = (other ? undefined : line.packedAt) ?? told;
       // It came with pieces that were put on here, and that was undone.
-      const gone = !part.left && !known;
+      const gone = !part.left && !part.missing && !known && !after.noJob;
       if (gone) await ctx.tenantDb.delete("stockPalletLines", line._id);
       else if (same) {
         // Only the others on it are not the same.
@@ -134,7 +139,7 @@ export async function followJobs(
           shares,
           packedAt: counts(part) ? packedAt : undefined,
           leftAt: await lastTime(
-            { was: line.left, is: part.left, at: line.leftAt, now },
+            { was: line.left, is: part.left, at: line.leftAt, now, change },
             () => times.leftFrom(line),
           ),
         });
@@ -144,7 +149,55 @@ export async function followJobs(
       ]);
     }
   }
-  for (const [jobId, moved] of jobs) await addUp(ctx, jobId, moved, now, times);
+  for (const [jobId, moved] of jobs)
+    await addUp(ctx, jobId, moved, now, times, change);
+}
+
+type Said = ReadonlyMap<JobId, ArrivalChange<JobId>>;
+
+/**
+ * What the sendings say of the pieces that arrived, by pallet and job: of a
+ * sending that was there before and still is. One that leaves or did not leave
+ * after all writes its pallets, and those say it.
+ */
+function saidOf(changes: readonly RecordedChange[]) {
+  const all = new Map<string, Map<JobId, ArrivalChange<JobId>>>();
+  for (const { before, after } of changesOf<Dispatch>(
+    changes,
+    "stockDispatches",
+  )) {
+    if (!before || after.undoneAt !== undefined) continue;
+    for (const change of arrivalChanges(before.pallets, after.pallets)) {
+      const ofPallet =
+        all.get(change.palletId) ?? new Map<JobId, ArrivalChange<JobId>>();
+      ofPallet.set(change.jobId, change);
+      all.set(change.palletId, ofPallet);
+    }
+  }
+  return all as ReadonlyMap<string, Said>;
+}
+
+/** The pallets that were written, and those that only a sending speaks of. */
+async function palletsOf(
+  ctx: TenantFunctionContext,
+  changes: readonly RecordedChange[],
+  arrivals: ReadonlyMap<string, Said>,
+) {
+  const written = changesOf<Pallet>(changes, "finishedGoodsPallets");
+  const own = new Set(written.map(({ id }) => id));
+  const others = [...arrivals.keys()].filter((id) => !own.has(id));
+  return [
+    ...written,
+    ...(await Promise.all(
+      others.map(async (id) => {
+        const pallet = await ctx.tenantDb.getX<Pallet>(
+          "finishedGoodsPallets",
+          id,
+        );
+        return { before: pallet, after: pallet };
+      }),
+    )),
+  ];
 }
 
 /**
@@ -180,7 +233,8 @@ function byTruck(before: Pallet | null, after: Pallet, change: Change) {
 /**
  * When the last of it left: now, if more is out than before. Trucks can come
  * back in any order, so what is still out says it, not what was known before
- * the last one. That is only asked when some of it came back, and not all.
+ * the last one. That is only asked when some of it came back, and not all, or
+ * when it did arrive after all: then it left when its truck did.
  */
 const lastTime = async (
   {
@@ -188,15 +242,17 @@ const lastTime = async (
     is,
     at,
     now,
+    change,
   }: {
     readonly was: number;
     readonly is: number;
     readonly at: number | undefined;
     readonly now: number;
+    readonly change: Change;
   },
   stillOut: () => Promise<number | undefined>,
 ) => {
-  if (is > was) return now;
+  if (is > was) return change.undone ? ((await stillOut()) ?? now) : now;
   if (!is) return undefined;
   return is === was ? at : ((await stillOut()) ?? at);
 };
@@ -207,6 +263,7 @@ async function addUp(
   moved: readonly Moved[],
   now: number,
   times: JobTimes,
+  change: Change,
 ) {
   const job = await ctx.tenantDb.getX<Job>("stockPackJobs", jobId);
   const sums = sumsAfter(job, moved);
@@ -221,6 +278,10 @@ async function addUp(
       counts(before) &&
       (!counts(after) || packedAt > (before.packedAt ?? packedAt)),
   );
+  const lastLeftAt = await lastTime(
+    { was: job.left, is: sums.left, at: job.lastLeftAt, now, change },
+    () => times.lastLeft(jobId),
+  );
   await ctx.tenantDb.patch("stockPackJobs", jobId, {
     ...sums,
     firstPackedAt: !packed
@@ -228,14 +289,15 @@ async function addUp(
       : fewer
         ? ((await times.firstPacked(jobId)) ?? first)
         : first,
-    lastLeftAt: await lastTime(
-      { was: job.left, is: sums.left, at: job.lastLeftAt, now },
-      () => times.lastLeft(jobId),
-    ),
+    lastLeftAt,
     // A cancelled job stays that way until a pallet of it turns up after all.
     ...(job.closedBecause === "CANCELLED" && !packed
       ? {}
-      : stateOf({ ordered: job.ordered, ...sums }, job.closedAt ?? now)),
+      : stateOf(
+          { ordered: job.ordered, ...sums },
+          // It was done when its last truck left, whatever was said since.
+          job.closedAt ?? (change.undone ? lastLeftAt : undefined) ?? now,
+        )),
   });
 }
 

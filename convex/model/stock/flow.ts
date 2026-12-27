@@ -47,6 +47,7 @@ export const BUILT: readonly FlowRule[] = [
   "label",
   "count",
   "scan",
+  "arrive",
 ];
 
 /**

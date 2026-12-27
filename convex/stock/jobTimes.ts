@@ -12,8 +12,8 @@
 import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { TenantIndexEquality, TenantIndexRange } from "../lib/tenantDb";
+import { jobsArrived } from "../model/stock/arrivals";
 import { packedOf, type PalletPart } from "../model/stock/packJobs";
-import { holding } from "../model/stock/palletParts";
 import { jobLinesOf, type JobId, type PalletLine } from "./palletJobs";
 
 type Pallet = Doc<"finishedGoodsPallets">;
@@ -117,15 +117,12 @@ export function jobTimes(ctx: TenantFunctionContext) {
     for (const id of new Set(bookings.map(({ shipmentId }) => shipmentId)))
       for (const sending of await sendingsOf(id)) {
         if (sending.undoneAt !== undefined || sending.transferId) continue;
-        for (const { jobs, ...one } of sending.pallets)
+        for (const one of sending.pallets)
+          // What came back or did not arrive is not out.
           if (one.palletId === palletId)
             gone.push({
               at: sending.sentAt,
-              jobs: jobs
-                ? holding(jobs).map(({ jobId }) => jobId)
-                : first
-                  ? [first.jobId]
-                  : [],
+              jobs: jobsArrived(one, first?.jobId),
             });
       }
     return gone;

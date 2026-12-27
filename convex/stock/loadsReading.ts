@@ -9,6 +9,8 @@ import type { IsoDate } from "../model/hr/calendar";
 import { nextSignOf, type NextSign } from "../model/stock/nextSigns";
 import { toMakeOf } from "../model/stock/packJobs";
 import { roundPieces } from "../model/stock/shipping";
+import { arrivalView } from "./arrivalsReading";
+import { floorReader } from "./customerFloor";
 import { palletState } from "./handlingPages";
 import { buildingWith } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
@@ -521,6 +523,7 @@ export async function loadLeft(
     .filter(({ undoneAt }) => undoneAt === undefined)
     .reverse();
   const customer = signedCustomerReader(ctx);
+  const floor = floorReader(ctx, args.warehouseId);
   const { jobs } = await jobsHere(ctx, args.warehouseId);
   const [last] = sendings;
   return {
@@ -559,6 +562,8 @@ export async function loadLeft(
           toMake: roundPieces(own.reduce((sum, job) => sum + toMakeOf(job), 0)),
           closed:
             own.length > 0 && own.every(({ status }) => status === "CLOSED"),
+          /** What arrived, or whether somebody is asked to say it. */
+          arrival: await arrivalView(ctx, floor, row),
         };
       }),
     ),

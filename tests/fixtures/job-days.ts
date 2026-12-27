@@ -2,6 +2,7 @@ import type { Doc, TableNames } from "../../convex/_generated/dataModel";
 import { DAILY_STAT_FIELDS } from "../../convex/model/finishedGoods/dailyHistory";
 import { dayNumber } from "../../convex/model/hr/calendar";
 import { roundPieces } from "../../convex/model/stock/shipping";
+import { arrivedJobs } from "./arrivals-work";
 
 type Rows = {
   readonly [
@@ -55,26 +56,25 @@ function workOf(
     // Without `jobs` all of it is of the job that it was packed for.
     const first = stockPalletLines.find((row) => row.palletId === pallet._id);
     if (!first) continue;
-    const partsOf = (row: {
-      readonly jobs?: Doc<"finishedGoodsPallets">["jobs"];
-      readonly pieces: number;
-    }) =>
-      (row.jobs ?? [{ jobId: first.jobId, pieces: row.pieces }]).filter(
-        ({ pieces }) => pieces > 0,
-      );
     const counts = new Set<string>();
-    if (pallet.retiredAt === undefined)
-      for (const { jobId, pieces } of partsOf({
-        ...(pallet.jobs ? { jobs: pallet.jobs } : {}),
-        pieces: pallet.quantity,
-      })) {
+    // One that came back weeks later is here, but of no job.
+    if (pallet.retiredAt === undefined && !pallet.noJob)
+      for (const { jobId, pieces } of pallet.jobs ?? [
+        { jobId: first.jobId, pieces: pallet.quantity },
+      ]) {
+        if (!pieces) continue;
         of(jobId).here += pieces;
         counts.add(jobId);
       }
     for (const sending of out)
       for (const row of sending.pallets) {
         if (row.palletId !== pallet._id) continue;
-        for (const { jobId, pieces } of partsOf(row)) {
+        // Only what the customer has of it, as far as anybody knows.
+        for (const { jobId, pieces } of arrivedJobs(
+          { stockPalletLines },
+          row,
+        )) {
+          if (!pieces) continue;
           of(jobId).gone += pieces;
           of(jobId).out.push(sending);
           counts.add(jobId);

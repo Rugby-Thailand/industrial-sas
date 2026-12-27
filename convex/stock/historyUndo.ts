@@ -15,9 +15,9 @@ import { builtOnJob, madeTogether } from "./oldSheets";
 import {
   isRecount,
   jobLinesOf,
-  mayHaveJob,
   RECOUNTED,
   RECOUNTED_SHARED,
+  wasPacked,
 } from "./palletJobs";
 import { activeMove, openPlaces } from "./places";
 import { MAX_PALLETS } from "./shared";
@@ -70,6 +70,7 @@ const RIGHT_BY_KIND: Readonly<Record<HistoryKind, string>> = {
   SENT_TO_BUILDING: handleGoods,
   CAME_FROM_BUILDING: handleGoods,
   CUSTOMER_RETURN: handleGoods,
+  ARRIVED: handleGoods,
   PUT_AWAY: movePallets,
   MOVED: movePallets,
   FOUND: movePallets,
@@ -224,7 +225,7 @@ async function packedSince(
   for (const { table, id, was } of records) {
     if (table !== "finishedGoodsPallets") continue;
     const pallet = await ctx.tenantDb.get<Pallet>(table, id);
-    if (!pallet || !mayHaveJob(pallet)) continue;
+    if (!pallet || !wasPacked(pallet)) continue;
     if (
       was === "CREATED" &&
       (await jobLinesOf(ctx, id)).some(({ left }) => left)
