@@ -353,9 +353,10 @@ it("shows the second person the pallets of the first", async () => {
 
 it("says so when there is nothing to change", async () => {
   show("FO-NONE");
-  expect(
-    await screen.findByText("No sheets of FO-NONE are here"),
-  ).toBeVisible();
+  // It may be drawn a second time, so it is looked up again.
+  await waitFor(() =>
+    expect(screen.getByText("No sheets of FO-NONE are here")).toBeVisible(),
+  );
 });
 
 it("asks for the number when it was opened without one", async () => {

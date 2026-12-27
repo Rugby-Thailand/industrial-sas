@@ -17,7 +17,13 @@ import {
   dashboardSettingProblem,
   sameDashboardSettings,
 } from "../model/dashboard/settings";
-import { changedRules, type ChosenFlow } from "../model/stock/flow";
+import {
+  BUILT,
+  changedRules,
+  chosenFlow,
+  knownChoice,
+  type ChosenFlow,
+} from "../model/stock/flow";
 import { SIGN_KINDS, type ChosenSigns } from "../model/stock/nextSigns";
 import {
   DEFAULT_STOCK_SETTINGS,
@@ -25,7 +31,7 @@ import {
   STOCK_SETTING_LIMITS,
   type StockSettingsValues,
 } from "../model/stock/settings";
-import { stockCommand } from "./command";
+import { stockCommand, type StockEvent } from "./command";
 import { bookOf } from "./productsShared";
 import { stockRules, stockSettingsRow } from "./rules";
 import { stockTables } from "./schema";
@@ -65,7 +71,12 @@ export const get = queryWithOrg({
       stockSettingsRow(ctx, args.warehouseId),
       dashboardSettingsRow(ctx, args.warehouseId),
     ]);
-    return { rules, version: versionOf(own, dashboard) };
+    return {
+      rules,
+      version: versionOf(own, dashboard),
+      // Without the parents, so that the page can work out what a tap does.
+      chosen: chosenFlow(own),
+    };
   },
 });
 
@@ -116,6 +127,7 @@ async function saveDashboard(
       changes: diffFields(settingsValues(row), next),
     },
   );
+  return now;
 }
 
 const fields = stockTables.stockSettings.validator.fields;
@@ -129,6 +141,7 @@ export const save = mutationWithOrg({
     buildingId: v.optional(v.id("storageBuildings")),
     set: v.object({
       suggest: v.optional(fields.suggest),
+      /** Ignored: a page that was left open may still send it. */
       scanLabels: v.optional(v.boolean()),
       countEveryDays: v.optional(v.number()),
       expirySoonDays: v.optional(v.number()),
@@ -168,20 +181,32 @@ export const save = mutationWithOrg({
           args.expectedVersion !== versionOf(own, row)
         )
           return refused("SETTINGS_CHANGED_MEANWHILE");
-        const { fullPercent, oldDays, flow, signs, ...set } = args.set;
+        const {
+          fullPercent,
+          oldDays,
+          flow,
+          signs,
+          // The steps took its place. What is stored still speaks for them.
+          scanLabels: _ignored,
+          ...set
+        } = args.set;
         const before: StockSettingsValues = own ?? DEFAULT_STOCK_SETTINGS;
+        const sent: Partial<StockSettingsValues> = set;
         const next = Object.fromEntries(
           STOCK_SETTING_FIELDS.map((field) => [
             field,
-            set[field] ?? before[field],
+            sent[field] ?? before[field],
           ]),
         ) as unknown as StockSettingsValues;
-        const steps = changedRules(own, flow ?? {});
+        // A step that is not built yet is as if it was not sent.
+        const steps = changedRules(own, flow ?? {}).filter((id) =>
+          BUILT.includes(id),
+        );
         // What was not changed stays unsaved, and keeps following its default.
         const nextFlow: { flow?: ChosenFlow } = steps.length
           ? {
               flow: {
-                ...own?.flow,
+                ...knownChoice(own?.flow),
                 ...Object.fromEntries(steps.map((id) => [id, flow![id]])),
               },
             }
@@ -194,11 +219,11 @@ export const save = mutationWithOrg({
         const nextSigns: { signs?: ChosenSigns } = switched.length
           ? { signs: { ...own?.signs, ...signs } }
           : {};
-        const changed =
-          steps.length +
+        const others =
           switched.length +
           STOCK_SETTING_FIELDS.filter((field) => next[field] !== before[field])
             .length;
+        const changed = steps.length + others;
         const problem = rangeProblem(next);
         if (problem) return problem;
 
@@ -220,7 +245,10 @@ export const save = mutationWithOrg({
         const changesShared = !sameDashboardSettings(shared, nextShared);
         if (!changed && !changesShared) return refused("NOTHING_CHANGED");
 
-        if (changesShared) await saveDashboard(ctx, args, row, nextShared);
+        const sharedAt = changesShared
+          ? await saveDashboard(ctx, args, row, nextShared)
+          : (row?.updatedAt ?? 0);
+        const at = stamp(ctx);
         const documentId =
           own?._id ??
           (await ctx.tenantDb.insert("stockSettings", {
@@ -229,27 +257,40 @@ export const save = mutationWithOrg({
             ...nextFlow,
             ...nextSigns,
             ...created(ctx),
+            ...at,
           }));
         if (own && changed)
           await ctx.tenantDb.patch("stockSettings", own._id, {
             ...next,
             ...nextFlow,
             ...nextSigns,
-            ...stamp(ctx),
+            ...at,
           });
+        const all =
+          changed +
+          Number(shared.zoneFullPct !== nextShared.zoneFullPct) +
+          Number(shared.oldStockDays !== nextShared.oldStockDays);
+        const [step] = steps;
+        // The history names a step, unless other settings changed with it.
+        const said: Pick<StockEvent, "key" | "values"> =
+          !step || all > steps.length
+            ? { key: "counts.settings", values: { changed: all } }
+            : steps.length > 1
+              ? { key: "counts.steps", values: { changed: all } }
+              : {
+                  key: "counts.step",
+                  values: { rule: step, state: flow![step]! },
+                };
         return {
           documentId,
-          event: {
-            buildingId,
-            kind: "SETTINGS",
-            key: "counts.settings",
-            values: {
-              changed:
-                changed +
-                Number(shared.zoneFullPct !== nextShared.zoneFullPct) +
-                Number(shared.oldStockDays !== nextShared.oldStockDays),
-            },
+          // Where the next change starts from, so that a page can send one.
+          answer: {
+            version:
+              own && !changed
+                ? Math.max(own.updatedAt, sharedAt)
+                : Math.max(at.updatedAt, sharedAt),
           },
+          event: { buildingId, kind: "SETTINGS", ...said },
         };
       },
     ),

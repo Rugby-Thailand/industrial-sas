@@ -27,6 +27,10 @@ export function useStockTexts() {
   const palletTexts = useTranslations("StockPallets") as unknown as Sentences;
   const flowTexts = useTranslations("StockFlows") as unknown as Sentences;
   const countTexts = useTranslations("StockCounts") as unknown as Sentences;
+  /** A step and its state have the words of the settings page. */
+  const stepTexts = useTranslations(
+    "PalletsOffice.steps",
+  ) as unknown as Sentences;
   const format = useFormatter();
   const list = useList();
   const [pallets, flows, counts] = useMemo(() => {
@@ -68,6 +72,15 @@ export function useStockTexts() {
   /** What happened, from a history entry: `pallets.placed` and its values. */
   const eventText = useCallback(
     (text: { readonly key: string; readonly values: Values }) => {
+      // One step of the floor: its name and state, and no sentence around them.
+      if (text.key === "counts.step") {
+        const step = `rules.${text.values.rule}` as never;
+        const state = `states.${text.values.state}` as never;
+        // A newer version may have written a step that is not known here.
+        return stepTexts.has(step) && stepTexts.has(state)
+          ? `${stepTexts(step)}: ${stepTexts(state)}`
+          : pallets("events.changed" as never);
+      }
       const [part, ...name] = text.key.split(".");
       const texts =
         part === "flows" ? flows : part === "counts" ? counts : pallets;
@@ -76,7 +89,7 @@ export function useStockTexts() {
         ? texts(key, text.values)
         : pallets("events.changed" as never);
     },
-    [pallets, flows, counts],
+    [pallets, flows, counts, stepTexts],
   );
   /**
    * A reason from a list, such as `DAMAGED`, or what somebody typed. An

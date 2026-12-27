@@ -132,7 +132,7 @@ At `/storage-map/load` somebody taps a customer or scans pallets, and the truck 
 
 ### Steps of the floor
 
-A business chooses Off, Can skip or Must for each step at `/storage-map/settings/steps`. `convex/model/stock/flow.ts` is the only place that knows the rules, their defaults, parents and presets; `stockRules` hands the effective values out as `flow`. A rule that nobody chose is not stored. `BUILT` lists the rules whose step exists: the page shows only those. `label` and `scan` still follow the old `scanLabels` until somebody chooses them, so keep that field.
+A business chooses Off, Can skip or Must for each step at `/storage-map/settings/steps`. `convex/model/stock/flow.ts` is the only place that knows the rules, their defaults, parents and presets; `stockRules` hands the effective values out as `flow`. A rule that nobody chose is not stored. `BUILT` lists the rules whose step exists: the page shows only those, and `settings.save` ignores the others and the old `scanLabels` argument. `label` and `scan` still follow the old `scanLabels` until somebody chooses them, so keep that field.
 
 ## Architecture scorecard
 

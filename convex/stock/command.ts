@@ -63,6 +63,8 @@ export interface ChangeAnswer {
   readonly skipped?: number;
   /** The revision of the record after this change. */
   readonly rev?: number;
+  /** Of the settings after this change. */
+  readonly version?: number;
   /** Found on a place without room: they wait for another one. */
   readonly waiting?: number;
   /** The delivery note of what left. */
