@@ -33,7 +33,8 @@
       "lotCorrected": "แก้ไขล็อต {lot}",
       "lotDated": "แก้วันหมดอายุของล็อต {lot} เป็น {day}",
       "lotHeld": "พักล็อต {lot} ไว้ {pallets, number} พาเลท",
-      "lotReleased": "เลิกพักล็อต {lot} {pallets, number} พาเลท"
+      "lotReleased": "เลิกพักล็อต {lot} {pallets, number} พาเลท",
+      "truckLeft": "รถ {number} ออกพร้อม {pallets, number} พาเลท{customers, plural, =0 {} =1 { ของ {to}} other { ของลูกค้า # ราย}}: {pieces, number} {unit}"
     },
     "errors": {
       "UNKNOWN": "บันทึกไม่ได้ ลองอีกครั้ง",
@@ -110,7 +111,19 @@
       "SHELF_LIFE_INVALID": "ใส่จำนวนวันที่เก็บได้ ไม่เกิน {most, number} วัน",
       "COST_RIGHT_NEEDED": "คุณไม่มีสิทธิ์แก้ราคาทุน",
       "ORDER_LEVEL_TOO_LOW": "ต่ำกว่าสต็อกขั้นต่ำ {pieces, number} {unit}",
-      "SCAN_THE_PALLETS": "สแกนพาเลทก่อน"
+      "SCAN_THE_PALLETS": "สแกนพาเลทก่อน",
+      "LOAD_IS_OPEN": "{number} เป็นรถที่กำลังขึ้นของ ทำต่อได้ที่หน้าขึ้นรถ",
+      "LOAD_NOT_FOUND": "ไม่พบรถคันนี้แล้ว",
+      "TRUCK_HAS_LEFT": "รถ {number} ออกไปแล้ว",
+      "TRUCK_IS_FULL": "รถหนึ่งคันบันทึกได้ไม่เกิน {most, number} พาเลท ให้คันนี้ออกก่อน",
+      "NOTHING_ON_TRUCK": "ยังไม่มีของบนรถ",
+      "SCAN_THE_TRUCK": "ยังไม่ได้สแกน {pallets, number} พาเลท",
+      "PALLET_ON_OTHER_TRUCK": "{pallet} อยู่บนรถอีกคัน เริ่มขึ้นของ {since}",
+      "PALLET_IS_PLANNED": "{pallet} อยู่ในแผนส่ง {number} เอาออกจากแผนนั้นก่อน",
+      "PALLET_PUT_AWAY": "{pallet} ถูกเก็บเข้า {place} หลังขึ้นรถแล้ว เอาลงจากรถ หรือแตะอีกครั้ง",
+      "SAME_COLOUR": "{customer} ใช้สีเดียวกับ {other}",
+      "OTHER_DAY": "{pallet} ของ {customer} ส่ง {day}",
+      "TRUCK_LEFT_EARLIER": "รถคันนี้ออกไปเมื่อ {day} ยกเลิกได้ที่ผังคลัง"
     }
   }
 }

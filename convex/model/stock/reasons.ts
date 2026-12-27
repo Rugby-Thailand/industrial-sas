@@ -5,11 +5,17 @@
  * the rest of a delivery or a place has no list: that reason is always typed.
  */
 
+/**
+ * The red sign on the wall. Nobody at a truck can pass it, no other hold takes
+ * its place, and whoever ends it says why.
+ */
+export const CANCELLED_BLOCK = "CANCELLED_BLOCK";
 export const HOLD_REASONS = [
   "QUALITY_CHECK",
   "DAMAGED",
   "WRONG_LABEL",
   "WAITING_FOR_DECISION",
+  CANCELLED_BLOCK,
 ] as const;
 /** The hold that goods get when they come back from a customer. */
 export const CAME_BACK_HOLD = "CAME_BACK_CHECK";

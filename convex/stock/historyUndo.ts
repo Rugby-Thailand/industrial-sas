@@ -9,7 +9,13 @@ import { fieldsBefore, fieldsChanged, placesPallet } from "../model/stock/undo";
 import { asksForLess, shortOf } from "../model/stock/shipping";
 import { palletsOfLot } from "./lotsReading";
 import { activeMove, openPlaces } from "./places";
-import { bookedNow, bookingsOf, countsAs } from "./shipmentsBooking";
+import { MAX_PALLETS } from "./shared";
+import {
+  activeBookings,
+  bookedNow,
+  bookingsOf,
+  countsAs,
+} from "./shipmentsBooking";
 import {
   laterChange,
   recordsOf,
@@ -240,6 +246,10 @@ async function goesOut(
  * left, still asks for that much, and nobody booked another pallet instead.
  * And what a shipment asks for only goes back while nothing was booked for it
  * since.
+ *
+ * A truck that is filled without a plan asks for nothing. Its pallets go back
+ * onto it while they are in its building, on a spot or not, and while the
+ * truck is still being filled. What was put on it since does not matter.
  */
 async function bookedOn(
   ctx: TenantFunctionContext,
@@ -248,6 +258,7 @@ async function bookedOn(
 ) {
   const db = ctx.tenantDb;
   const changed = new Set(records.map(({ id }) => id));
+  const { isFilled, load } = loadsAfter(ctx, records);
   const shipments = new Set<string>();
   const back = new Map<string, Coming[]>();
   for (const record of records)
@@ -274,7 +285,13 @@ async function bookedOn(
               pallet.placementId,
             )
           : null;
-      if (!pallet || placement?.buildingId !== buildingId) return palletId;
+      const filled = await isFilled(shipmentId);
+      const at =
+        placement?.buildingId ??
+        (filled ? pallet?.waitingBuildingId : undefined);
+      if (!pallet || at !== buildingId) return palletId;
+      // Somebody took it off the truck for real since.
+      if (filled && booking.loadedAt === undefined) return palletId;
       shipments.add(shipmentId);
       back.set(shipmentId, [
         ...(back.get(shipmentId) ?? []),
@@ -282,6 +299,13 @@ async function bookedOn(
       ]);
     }
   for (const id of shipments) {
+    if (await isFilled(id)) {
+      const coming = (back.get(id) ?? []).length;
+      const on = (await activeBookings(ctx, id)).length;
+      if (on + coming > MAX_PALLETS) return id;
+      continue;
+    }
+    if ((await load(id))?.unplanned) return id;
     // Of one that the change wrote itself, the record says enough.
     if (!changed.has(id)) {
       const shipment = await db.get<Shipment>("stockShipments", id);
@@ -302,6 +326,22 @@ async function bookedOn(
     if (await grewSince(ctx, records, id, rows, back.get(id) ?? [])) return id;
   }
   return null;
+}
+
+/** The trucks these records are about, as they are afterwards. */
+function loadsAfter(
+  ctx: TenantFunctionContext,
+  records: readonly StoredRecord[],
+) {
+  const load = async (id: string) => {
+    const row = await ctx.tenantDb.get<Shipment>("stockShipments", id);
+    const own = records.find((one) => one.id === id && one.was === "CHANGED");
+    return row && own ? ({ ...row, ...fieldsBefore(own) } as Shipment) : row;
+  };
+  return {
+    load,
+    isFilled: async (id: string) => (await load(id))?.status === "LOADING",
+  };
 }
 
 /**

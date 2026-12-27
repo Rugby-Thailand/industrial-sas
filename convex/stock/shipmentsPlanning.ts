@@ -57,11 +57,14 @@ export async function plannedShipment(
   if (!shipment) return refused("SHIPMENT_NOT_FOUND");
   return shipment.status === "PLANNED"
     ? { shipment }
-    : refused(
-        shipment.status === "SENT" ? "SHIPMENT_SENT" : "SHIPMENT_CANCELLED",
-        { number: shipment.number },
-      );
+    : refused(NOT_PLANNED[shipment.status], { number: shipment.number });
 }
+const NOT_PLANNED = {
+  // A truck that is being filled has no plan, only what is on it.
+  LOADING: "LOAD_IS_OPEN",
+  SENT: "SHIPMENT_SENT",
+  CANCELLED: "SHIPMENT_CANCELLED",
+} as const;
 
 /** Each product once: whole pallets, or an amount its unit allows. */
 export async function lineProblem(

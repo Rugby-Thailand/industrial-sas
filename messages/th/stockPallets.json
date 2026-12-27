@@ -113,13 +113,15 @@
       "CHANGED_SINCE": "มีการเปลี่ยนแปลงหลังจากนี้ ต้องเลิกทำรายการนั้นก่อน",
       "UNDO_TAKEN": "ตำแหน่งเดิมในช่อง {place} มีของวางแล้ว",
       "UNDO_NOTHING_BELOW": "พาเลทที่อยู่ข้างใต้ในช่อง {place} ไม่อยู่แล้ว",
-      "UNDO_NO_LONGER_FITS": "วางในช่อง {place} ไม่ได้แล้ว"
+      "UNDO_NO_LONGER_FITS": "วางในช่อง {place} ไม่ได้แล้ว",
+      "CANCELLED_BLOCK_STAYS": "{pallet} เป็นบล็อกยกเลิก ต้องเลิกพักก่อน"
     },
     "reasons": {
       "QUALITY_CHECK": "รอตรวจคุณภาพ",
       "DAMAGED": "เสียหาย",
       "WRONG_LABEL": "ป้ายผิด",
       "WAITING_FOR_DECISION": "รอตัดสินใจ",
+      "CANCELLED_BLOCK": "บล็อกยกเลิก",
       "CAME_BACK_CHECK": "ของคืนกลับมา ต้องตรวจ",
       "LOST": "หาย",
       "EXPIRED": "หมดอายุ",

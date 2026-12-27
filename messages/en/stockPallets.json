@@ -113,13 +113,15 @@
       "CHANGED_SINCE": "Something changed after this. Undo that first.",
       "UNDO_TAKEN": "The position on {place} is taken now.",
       "UNDO_NOTHING_BELOW": "The pallet below it on {place} is gone.",
-      "UNDO_NO_LONGER_FITS": "It does not fit on {place} any more."
+      "UNDO_NO_LONGER_FITS": "It does not fit on {place} any more.",
+      "CANCELLED_BLOCK_STAYS": "{pallet} is a cancelled block. End that hold first."
     },
     "reasons": {
       "QUALITY_CHECK": "Quality check",
       "DAMAGED": "Damaged",
       "WRONG_LABEL": "Wrong label",
       "WAITING_FOR_DECISION": "Waiting for a decision",
+      "CANCELLED_BLOCK": "Cancelled block",
       "CAME_BACK_CHECK": "Came back, check it",
       "LOST": "Lost",
       "EXPIRED": "Expired",

@@ -104,9 +104,11 @@ export async function book(
     readonly palletId: Id<"finishedGoodsPallets">;
     readonly pieces?: number | undefined;
     readonly byHand: boolean;
+    /** It is on the truck already. */
+    readonly loaded?: Partial<Pick<Booking, "scannedAt">>;
   }[],
 ) {
-  for (const { palletId, pieces, byHand } of picks) {
+  for (const { palletId, pieces, byHand, loaded } of picks) {
     await ctx.tenantDb.insert("stockShipmentPallets", {
       warehouseId: shipment.warehouseId,
       buildingId: shipment.buildingId,
@@ -115,6 +117,13 @@ export async function book(
       ...(pieces === undefined ? {} : { pieces }),
       byHand,
       active: true,
+      ...(loaded
+        ? {
+            loadedAt: Date.now(),
+            loadedByUserId: ctx.tenant.actor._id,
+            ...loaded,
+          }
+        : {}),
       createdAt: Date.now(),
       createdByUserId: ctx.tenant.actor._id,
     });
@@ -159,6 +168,10 @@ export async function freeBooked(
  * warehouse does not keep short shipments; one without anything left ends.
  * Pallets that are not booked are skipped.
  *
+ * A truck that is being filled asks for nothing, so it only loses them. With
+ * `held` it stays open even when it is empty then: somebody still has to take
+ * these pallets off it.
+ *
  * Call it before the change writes the pallets, and pass the change's own
  * `seats` when it has any, so both see the same places.
  */
@@ -166,6 +179,7 @@ export async function unbook(
   ctx: TenantFunctionContext,
   palletIds: readonly Id<"finishedGoodsPallets">[],
   seats?: Seating,
+  { held = false }: { readonly held?: boolean } = {},
 ) {
   const db = ctx.tenantDb;
   const taken = new Map<Id<"stockShipments">, Booked[]>();
@@ -180,6 +194,10 @@ export async function unbook(
     const shipment = await db.getX<Shipment>("stockShipments", shipmentId);
     const { shortShipments } = await stockRules(ctx, shipment.warehouseId);
     await freeBooked(ctx, booked, seats ?? seating(ctx, shipment.warehouseId));
+    if (shipment.status === "LOADING") {
+      if (!held) await endEmpty(ctx, shipmentId);
+      continue;
+    }
     const lines = booked.reduce<ShipmentLine[]>(
       (left, item) =>
         linesWithout(
@@ -196,4 +214,16 @@ export async function unbook(
       ...stamp(ctx),
     });
   }
+}
+
+/** A truck that is being filled is over once nothing is on it any more. */
+export async function endEmpty(
+  ctx: TenantFunctionContext,
+  shipmentId: Id<"stockShipments">,
+) {
+  if ((await activeBookings(ctx, shipmentId)).length) return;
+  await ctx.tenantDb.patch("stockShipments", shipmentId, {
+    status: "CANCELLED",
+    ...stamp(ctx),
+  });
 }

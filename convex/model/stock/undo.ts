@@ -27,6 +27,7 @@ const STAMPS = new Set([
   "verificationMethod",
   "loadedAt",
   "loadedByUserId",
+  "scannedAt",
 ]);
 
 /** The same text for the same value, whatever the order of its keys. */

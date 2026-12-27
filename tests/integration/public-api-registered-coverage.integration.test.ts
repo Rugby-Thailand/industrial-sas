@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(150);
+    expect(coveredModules).toHaveLength(151);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -355,6 +355,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "stock/transfers:coming": { items: [], more: false },
       "stock/returns:returnable": { items: [], cursor: null },
       "stock/papers:find": { items: [], more: false },
+      "stock/loads:open": { filling: [], left: [] },
       "stock/lots:ids": [],
       "stock/products:minimums": { items: [], more: false },
       "stock/counts:open": { items: [], more: false },

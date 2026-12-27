@@ -229,9 +229,16 @@ export const stockTables = {
       number: v.string(),
       status: v.union(
         v.literal("PLANNED"),
+        /** A truck that is being filled now, without a plan. */
+        v.literal("LOADING"),
         v.literal("SENT"),
         v.literal("CANCELLED"),
       ),
+      /**
+       * Filled without a plan: it asks for nothing (`lines` is empty), and who
+       * it goes to is on its pallets. It stays set after the truck left.
+       */
+      unplanned: v.optional(v.literal(true)),
       to: v.optional(shipmentParty),
       leavesOn: v.string(),
       /** Delivery note or job number. */
@@ -259,6 +266,8 @@ export const stockTables = {
       active: v.boolean(),
       loadedAt: v.optional(v.number()),
       loadedByUserId: v.optional(v.id("users")),
+      /** Its sticker was read when it went on the truck, not only tapped. */
+      scannedAt: v.optional(v.number()),
       createdAt: v.number(),
       createdByUserId: v.id("users"),
     }),

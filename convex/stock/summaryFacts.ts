@@ -28,6 +28,7 @@ export async function morningFacts(
     stock,
     rules,
     shipments,
+    trucks,
     booked,
     deliveries,
     transfers,
@@ -41,6 +42,13 @@ export async function morningFacts(
         "stockShipments",
         "by_orgId_buildingId_status_leavesOn",
         waiting("PLANNED"),
+      )
+      .upTo(MAX_OPEN),
+    db
+      .byIndex<Doc<"stockShipments">>(
+        "stockShipments",
+        "by_orgId_buildingId_status_leavesOn",
+        waiting("LOADING"),
       )
       .upTo(MAX_OPEN),
     db
@@ -82,6 +90,12 @@ export async function morningFacts(
       )
       .upTo(MAX_MINIMUMS),
   ]);
+  const filled = new Set<string>(trucks.rows.map(({ _id }) => _id));
+  const onTruck = new Set(
+    booked.rows.flatMap(({ shipmentId, palletId }) =>
+      filled.has(shipmentId) ? [String(palletId)] : [],
+    ),
+  );
   const pallets = new Map(stock.pallets.map((pallet) => [pallet.id, pallet]));
   const here = piecesHere(stock.pallets);
   const product = productReader(ctx, at.warehouseId);
@@ -123,9 +137,10 @@ export async function morningFacts(
       from: supplierName,
     })),
     transfers: transfers.rows.length,
-    /** Neither on a place nor with one kept for it. */
-    waiting: stock.pallets.filter(({ placeId, holdId }) => !placeId && !holdId)
-      .length,
+    /** Neither on a place, nor with one kept for it, nor on a truck. */
+    waiting: stock.pallets.filter(
+      ({ id, placeId, holdId }) => !placeId && !holdId && !onTruck.has(id),
+    ).length,
     lots: [...lots.values()],
     low,
     toApprove: reviews.rows.length,
