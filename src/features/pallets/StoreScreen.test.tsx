@@ -71,6 +71,7 @@ import * as settings from "../../../convex/stock/settings";
 import { StoreScreen } from ".";
 import { loadMemory } from "./loadMemory";
 import { nativeBack } from "@tests/fixtures/native-back";
+import { scannerKeys } from "@tests/fixtures/scanner";
 
 configure({ asyncUtilTimeout: 10_000 });
 vi.setConfig({ testTimeout: 40_000 });
@@ -191,8 +192,7 @@ const press = async (name: string | RegExp) => {
 /** A hand scanner: the letters and Enter, faster than any finger. */
 const scan = (code: string) =>
   act(async () => {
-    for (const key of [...code, "Enter"])
-      fireEvent.keyDown(document.body, { key });
+    scannerKeys(code);
   });
 const spotInAddress = () =>
   new URLSearchParams(window.location.search).get("spot");
