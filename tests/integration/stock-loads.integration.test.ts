@@ -524,6 +524,35 @@ describe("What does not go", () => {
     expect((await world.get(truck))!.status).toBe("CANCELLED");
   });
 
+  it("has a stopped pallet on it again when what took it off is undone", async () => {
+    const { world, ask, s, put, hold, buildingId, store, done, screen } =
+      await truckWorld();
+    const truck = await put([s[0]!], { scanned: true });
+    const [row] = await world.rows("stockShipmentPallets");
+    expectWritten(await hold([s[0]!]));
+    const undone = async (answer: Awaited<ReturnType<typeof ask>>) => {
+      expect(answer).toMatchObject({ value: { written: true } });
+      expect((await world.get(truck))!.status).toBe("CANCELLED");
+      const { historyId } = expectAllowed(answer) as Values;
+      await done(history.undo, { historyId });
+      expect((await world.get(truck))!.status).toBe("LOADING");
+      expect((await screen(truck)).stopped).toMatchObject([{ id: s[0] }]);
+      expect(await world.rows("stockShipmentPallets")).toEqual([
+        { ...row!, active: false },
+      ]);
+    };
+    await undone(
+      await ask(handling.takeOut, {
+        ...{ buildingId, palletIds: [s[0]], reason: "DAMAGED" },
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 3));
+    await store([s[0]!]);
+    await undone(await hold([s[0]!], { on: false }));
+    await done(loads.takeOff, { shipmentId: truck, palletIds: [s[0]] });
+    expect((await world.get(truck))!.status).toBe("CANCELLED");
+  });
+
   it("brings a pallet back onto the truck when its hold is undone", async () => {
     const { world, ask, s, h, put, hold, goes, sendings, done } =
       await truckWorld();

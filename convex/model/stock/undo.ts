@@ -30,6 +30,12 @@ const STAMPS = new Set([
   "scannedAt",
 ]);
 
+/**
+ * A pallet that was put on hold on a truck is not booked any more. Only these
+ * say that it is still on it, so then they do count.
+ */
+const ON_TRUCK = ["loadedAt", "loadedByUserId", "scannedAt"];
+
 /** The same text for the same value, whatever the order of its keys. */
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
@@ -122,9 +128,13 @@ export function undoRecord(
       before: "[]",
       digest: digestFields(after, counted(after)),
     };
+  const differs = (key: string) =>
+    canonical(before[key]) !== canonical(after[key]);
   const changed = [...new Set([...counted(before), ...counted(after)])]
-    .filter((key) => canonical(before[key]) !== canonical(after[key]))
+    .filter(differs)
     .sort();
+  if (table === "stockShipmentPallets" && !before.active && !after.active)
+    changed.push(...ON_TRUCK.filter(differs));
   if (!changed.length) return null;
   const was = { ...before };
   // Undoing renews `updatedAt`, the only time a row of older pages has.

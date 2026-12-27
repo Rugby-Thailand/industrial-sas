@@ -308,6 +308,8 @@ async function bookedOn(
     ) {
       const booking = await db.get<Booking>("stockShipmentPallets", record.id);
       if (!booking || booking.active) continue;
+      // It is stopped on its truck again. That books nothing.
+      if (fieldsChanged(record).includes("loadedAt")) continue;
       const { shipmentId, palletId, buildingId } = booking;
       const pallet = await palletAfter(ctx, records, palletId);
       const placement =
