@@ -88,28 +88,44 @@ export async function stockCommand(
   table: TenantTableName,
   run: (ctx: TenantFunctionContext) => Promise<StockRefusal | StockChange>,
 ): Promise<StockOutcome> {
-  const outcome = await command(ctx, args, operation, table, async () => {
-    const own = { ...ctx, tenantDb: readOnce(ctx.tenantDb) };
-    const recorder = recordWrites(own.tenantDb);
-    const result = await run({ ...own, tenantDb: recorder.db });
-    if ("written" in result) return result;
-    const changes = recorder.changes();
-    const places = await placesOf(own, changes);
-    await refuseCountedPlaces(own, places);
-    const { documentId, event } = result;
-    await followBatches(own, changes);
-    await followJobs(own, changes, { kind: event?.kind });
-    const historyId =
-      event &&
-      (await writeHistory(own, args.warehouseId, documentId, event, changes, [
-        ...places.keys(),
-      ]));
-    const answer = { ...result.answer, ...(historyId ? { historyId } : {}) };
-    return { documentId, answer };
-  });
+  const outcome = await command(ctx, args, operation, table, () =>
+    recordedChange(
+      { ...ctx, tenantDb: readOnce(ctx.tenantDb) },
+      args.warehouseId,
+      run,
+    ),
+  );
   if (!outcome.written) return outcome;
   const { documentId, replayed, answer } = outcome;
   return { written: true, documentId, replayed, ...answer };
+}
+
+/**
+ * One change with its entry in the book, inside a command. `stockCommand` is
+ * one of these; a command that does several things that can each be undone
+ * runs one for each.
+ */
+export async function recordedChange(
+  own: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  run: (ctx: TenantFunctionContext) => Promise<StockRefusal | StockChange>,
+) {
+  const recorder = recordWrites(own.tenantDb);
+  const result = await run({ ...own, tenantDb: recorder.db });
+  if ("written" in result) return result;
+  const changes = recorder.changes();
+  const places = await placesOf(own, changes);
+  await refuseCountedPlaces(own, places);
+  const { documentId, event } = result;
+  await followBatches(own, changes);
+  await followJobs(own, changes, { kind: event?.kind });
+  const historyId =
+    event &&
+    (await writeHistory(own, warehouseId, documentId, event, changes, [
+      ...places.keys(),
+    ]));
+  const answer = { ...result.answer, ...(historyId ? { historyId } : {}) };
+  return { documentId, answer };
 }
 
 /** Every place a change touched, and whether pallets came or left there. */

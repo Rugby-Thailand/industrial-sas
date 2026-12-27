@@ -20,6 +20,7 @@ import { Link } from "@/i18n/navigation";
 import { useQuery } from "@/lib/convex/react";
 import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
+import { DayRows } from "./DayRows";
 import { ClosedJobs } from "./ClosedJobs";
 import { BlocksLegend } from "./JobBlocks";
 import { jobDays } from "./jobDays";
@@ -151,6 +152,7 @@ function Jobs({
   );
   return (
     <>
+      <DayRows warehouseId={warehouseId} onLate={show} />
       <FillingTrucks
         trucks={trucks?.filling ?? []}
         more={trucks?.moreFilling}

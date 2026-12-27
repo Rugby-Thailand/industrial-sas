@@ -24,6 +24,7 @@ import { placeIdOf } from "./places";
 import { buildingReader, labelReader } from "./productsShared";
 import { placeCodeReader } from "./reportsStock";
 import { stockRules } from "./rules";
+import { trucksOf } from "./dayChecksRules";
 import { buildingOf, dayOf } from "./shared";
 import { bookingsOf, stoppedOn, type Booked } from "./shipmentsBooking";
 
@@ -123,7 +124,7 @@ const linesHere = (ctx: TenantFunctionContext, { _id }: Job) =>
  * on until every building has a full list: what is due first in one of them
  * takes no room from another.
  */
-async function palletsOfJobs(
+export async function palletsOfJobs(
   ctx: TenantFunctionContext,
   jobs: readonly Job[],
   buildingIds: readonly Building[],
@@ -507,6 +508,8 @@ export async function loadLeft(
     by: last ? await peopleReader(ctx)(last.sentByUserId) : null,
     /** It can only be taken back on the day it left. */
     earlier: last !== undefined && dayOf(ctx, last.sentAt) !== today,
+    /** Taking a truck back is switched off in Settings. */
+    fixed: !(await trucksOf(ctx, args.warehouseId)).undo,
     sendings: await Promise.all(
       sendings.map(async (row) => {
         const own = await jobsSent(ctx, row);

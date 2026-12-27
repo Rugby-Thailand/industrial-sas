@@ -26,6 +26,8 @@ import {
   writeArgs,
 } from "./shared";
 import { undoChange } from "./undoing";
+import { TRUCK_TOLD_LATER } from "../model/stock/trucks";
+import { trucksOf } from "./dayChecksRules";
 
 const TABLE = "stockShipments";
 const loadArgs = { ...writeArgs, shipmentId: v.id(TABLE) };
@@ -135,12 +137,15 @@ export const takeBack = mutationWithOrg({
       if (!load) return refused("LOAD_NOT_FOUND");
       // Somebody else, or a second tap, was faster.
       if (load.status === "LOADING") return { documentId: load._id };
+      if (!(await trucksOf(own, args.warehouseId)).undo)
+        return refused("TRUCK_UNDO_OFF");
       const { items } = await pageAbout(own, args.warehouseId, load._id, {
         limit: MAX_BACK,
       });
       const entry = items.find(
         ({ text, undoneAt }: Doc<"stockHistory">) =>
-          text.key === TRUCK_LEFT && undoneAt === undefined,
+          (text.key === TRUCK_LEFT || text.key === TRUCK_TOLD_LATER) &&
+          undoneAt === undefined,
       );
       if (!entry) return refused("LOAD_NOT_FOUND");
       if (dayOf(own, entry.at) !== dayOf(own))

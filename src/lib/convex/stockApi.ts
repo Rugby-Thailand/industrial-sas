@@ -153,6 +153,20 @@ export type LoadPallet = LoadCustomer["pallets"][number];
 export type Trucks = RefValue<typeof loadRefs.open>;
 export type LeftPage = NonNullable<RefValue<typeof loadRefs.left>>;
 
+/** The evening question, the late jobs, and the settings of trucks. */
+export const dayCheckRefs = {
+  rows: typedClientRef(api.stock.dayChecks.rows),
+  question: typedClientRef(api.stock.dayChecks.question),
+  answer: typedClientRef(api.stock.dayChecks.answer),
+  reopen: typedClientRef(api.stock.dayChecks.reopen),
+  settings: typedClientRef(api.stock.dayChecks.settings),
+  saveSettings: typedClientRef(api.stock.dayChecks.saveSettings),
+};
+export type DayRowsPage = RefValue<typeof dayCheckRefs.rows>;
+export type EveningQuestion = NonNullable<
+  RefValue<typeof dayCheckRefs.question>
+>;
+
 /** The start screen of the floor. */
 export const floorRefs = {
   today: typedClientRef(api.stock.floor.today),

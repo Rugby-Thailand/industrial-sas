@@ -191,7 +191,7 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
 }
 
 /** The number of a truck is given when its first pallet goes on. */
-async function openLoad(
+export async function openLoad(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   buildingId: Id<"storageBuildings">,
@@ -376,18 +376,20 @@ export async function takeOffLoad(
 }
 
 /** Why the truck cannot leave with these now. */
-async function truckStays(
+export async function truckStays(
   ctx: TenantFunctionContext,
   load: Load,
   leaving: readonly Booked[],
   places: ReturnType<typeof seating>["places"],
+  /** Nobody can scan a truck that is gone already. */
+  toldLater = false,
 ): Promise<StockRefusal | null> {
   const [stopped] = stoppedOn(leaving);
   if (stopped) return onHold(stopped.pallet);
   if (!leaving.length) return refused("NOTHING_ON_TRUCK");
   const { flow } = await stockRules(ctx, load.warehouseId);
   const unread = leaving.filter(({ row }) => row.scannedAt === undefined);
-  if (flow.scan === "must" && unread.length)
+  if (!toldLater && flow.scan === "must" && unread.length)
     return refused("SCAN_THE_TRUCK", { pallets: unread.length });
   const today = dayOf(ctx);
   for (const item of leaving) {
@@ -414,7 +416,7 @@ async function truckStays(
  */
 export async function truckLeaves(
   ctx: TenantFunctionContext,
-  args: OnLoad,
+  args: OnLoad & { readonly toldLater?: boolean },
 ): Answer {
   const db = ctx.tenantDb;
   const { warehouseId } = args;
@@ -424,7 +426,13 @@ export async function truckLeaves(
   const leaving =
     load.status === "LOADING" ? await bookingsOf(ctx, load._id) : [];
   const seats = seating(ctx, warehouseId);
-  const problem = await truckStays(ctx, load, leaving, seats.places);
+  const problem = await truckStays(
+    ctx,
+    load,
+    leaving,
+    seats.places,
+    args.toldLater,
+  );
   if (problem) return problem;
 
   const sendings = await byCustomer(ctx, leaving);

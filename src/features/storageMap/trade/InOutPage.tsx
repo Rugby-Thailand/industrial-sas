@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Segmented } from "@/components/ui/Segmented";
+import { DayRowsHere } from "@/features/pallets";
 import { useCan } from "@/hooks/useCan";
 import { ROUTES } from "@/lib/navigation";
 import { useDesk } from "../desk/DeskContext";
@@ -65,6 +66,7 @@ export function InOutPage({ tab }: { readonly tab: string | undefined }) {
         ) : null
       }
     >
+      <DayRowsHere />
       <ActionTiles
         actions={[
           {

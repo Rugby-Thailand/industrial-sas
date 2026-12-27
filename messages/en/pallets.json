@@ -284,7 +284,8 @@
       "choose": "Which pallet?",
       "keptAt": "A place is kept: {place}",
       "travelTo": "On the way to {building}",
-      "unit": "pieces"
+      "unit": "pieces",
+      "pieces": "{pieces} pieces"
     },
     "store": {
       "title": "Store",
@@ -360,6 +361,42 @@
       "notAnyMore": "{job} cannot go on this pallet any more. Take it off first.",
       "more": "and {count, plural, one {# other job} other {# other jobs}}",
       "whose": "Which job goes?"
+    },
+    "evening": {
+      "title": "Did these leave today?",
+      "loading": "Loading…",
+      "pallets": "{count, plural, one {# pallet} other {# pallets}}",
+      "truck": "Truck with {count, plural, one {# pallet} other {# pallets}}",
+      "since": "Since {time}",
+      "why": "They were due, and nobody said they left.",
+      "notScanned": "They cannot be scanned any more. The history will say they were not scanned.",
+      "more": "There are more. They are asked after these.",
+      "left": "{count, plural, one {# pallet left} other {# pallets left}}",
+      "nothing": "Nothing left",
+      "saidBy": "{name} · {time}",
+      "undo": "Undo",
+      "noUndo": "Taking a truck back is switched off.",
+      "off": "This question is switched off in Settings.",
+      "early": "Asked from {time}.",
+      "none": "Nothing is due and here.",
+      "gone": "This building is not here any more.",
+      "blocked": {
+        "PALLET_ON_HOLD": "{count, number} on hold",
+        "PALLET_EXPIRED": "{count, number} expired",
+        "PALLET_IN_HAND": "{count, number} being moved",
+        "PLACE_BEING_COUNTED": "{count, number} being counted",
+        "PALLET_IS_PLANNED": "{count, number} on a planned shipment"
+      },
+      "stays": {
+        "PALLET_ON_HOLD": "A pallet on it is on hold",
+        "PALLET_EXPIRED": "A pallet on it has expired",
+        "PALLET_IN_HAND": "A pallet on it is being moved",
+        "PALLET_ELSEWHERE": "A pallet on it is in another building",
+        "PALLET_PUT_AWAY": "A pallet on it was put away again",
+        "NOTHING_ON_TRUCK": "Nothing is on it"
+      },
+      "late": "{count, plural, one {# job late} other {# jobs late}}",
+      "lateMore": "{count, number} or more jobs late"
     }
   },
   "PalletsOffice": {
@@ -517,6 +554,21 @@
         "arrive": "The app does not know what arrived",
         "plan": "Nobody sees beforehand if it all fits"
       }
+    },
+    "trucks": {
+      "title": "Trucks",
+      "loading": "Loading the settings",
+      "readOnly": "You cannot change these settings.",
+      "evening": "Ask what left today",
+      "eveningWhy": "For when nobody told the app",
+      "at": "Every day at",
+      "earlier": "One hour earlier",
+      "later": "One hour later",
+      "undo": "A truck can be taken back",
+      "undoWhy": "Until the end of the day",
+      "late": "Late jobs, every morning",
+      "asks": "Asks at {time}",
+      "off": "Does not ask"
     }
   }
 }

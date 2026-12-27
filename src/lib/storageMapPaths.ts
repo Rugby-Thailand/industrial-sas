@@ -52,6 +52,10 @@ export const palletPackingPath = (jobId: string) =>
 /** Packing, with the list of jobs even when this device packed one before. */
 export const palletPackListPath = () => `${ROUTES.palletPacking}?pick=1`;
 
+/** "Did these leave today?" of one building. */
+export const palletEveningPath = (buildingId: string) =>
+  `${ROUTES.palletEvening}?${new URLSearchParams({ building: buildingId })}`;
+
 /** Loading a truck; with an id the one that is being filled, or that left. */
 export const palletLoadPath = (truckId: string) =>
   `${ROUTES.palletLoading}?${new URLSearchParams({ truck: truckId })}`;

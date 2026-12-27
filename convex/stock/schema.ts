@@ -174,6 +174,15 @@ export const stockTables = {
       overReceivePercent: v.number(),
       /** The steps of the floor that were chosen, see `model/stock/flow.ts`. */
       flow: v.optional(flow),
+      /** What was chosen about trucks, see `model/stock/trucks.ts`. */
+      trucks: v.optional(
+        v.object({
+          evening: v.optional(v.boolean()),
+          hour: v.optional(v.number()),
+          late: v.optional(v.boolean()),
+          undo: v.optional(v.boolean()),
+        }),
+      ),
       ...stamps,
     }),
   ).index("by_orgId_warehouseId", byOrg("warehouseId")),
@@ -308,6 +317,25 @@ export const stockTables = {
     .index("by_orgId_shipmentId_active", byOrg("shipmentId", "active"))
     .index("by_orgId_palletId_active", byOrg("palletId", "active"))
     .index("by_orgId_buildingId_active", byOrg("buildingId", "active")),
+  /**
+   * The answer to "Did these leave today?", once for each building and day.
+   * It stands while none of its entries in the book was undone.
+   */
+  stockDayChecks: defineTable(
+    tenantFields({
+      ...building,
+      day: v.string(),
+      answeredAt: v.number(),
+      answeredByUserId: v.id("users"),
+      /** So many pallets were said to have left. 0: nothing left. */
+      pallets: v.number(),
+      /** One for each truck that left with the answer. */
+      historyIds: v.array(v.id("stockHistory")),
+      /** Trucks the answer itself made, for pallets nobody had loaded. */
+      madeIds: v.array(v.id("stockShipments")),
+    }),
+  ).index("by_orgId_buildingId_day", byOrg("buildingId", "day")),
+
   /** What really left, once per loading. */
   stockDispatches: defineTable(
     tenantFields({

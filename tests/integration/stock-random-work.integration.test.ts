@@ -11,6 +11,7 @@ import { packedOf, toMakeOf } from "../../convex/model/stock/packJobs";
 import { MAX_JOBS } from "../../convex/model/stock/palletParts";
 import { roundPieces } from "../../convex/model/stock/shipping";
 import * as counts from "../../convex/stock/counts";
+import * as dayChecks from "../../convex/stock/dayChecks";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
 import * as jobs from "../../convex/stock/jobs";
@@ -50,6 +51,7 @@ const TABLES = [
   "stockHistory",
   "stockPackJobs",
   "stockPalletLines",
+  "stockDayChecks",
   "finishedGoodsDailyStats",
 ] as const satisfies readonly TableNames[];
 type State = { readonly [Table in (typeof TABLES)[number]]: Doc<Table>[] };
@@ -517,6 +519,7 @@ const settled = <Row extends object>(row: Row | undefined) => {
 function trucksOf() {
   /** Each truck just before it left. */
   const left = new Map<string, State>();
+  const madeGone = new Set<string>();
   const isFilled = ({ unplanned, status }: Truck) =>
     unplanned && status === "LOADING";
   return (
@@ -534,13 +537,17 @@ function trucksOf() {
     };
     for (const { _id, unplanned, status } of after.stockShipments) {
       const was = before.stockShipments.find((row) => row._id === _id);
+      // The evening answer opens a truck for what nobody loaded and sends it
+      // at once: there is no filled truck to compare it with.
+      if (!was && status === "SENT") madeGone.add(_id);
       if (!unplanned || !was) continue;
       if (isFilled(was) && status === "SENT") {
         left.set(_id, before);
         whatLeft(before, after, _id, check);
         continue;
       }
-      if (was.status === "SENT" && status !== "SENT")
+      const seenFilled = left.has(_id) || !madeGone.has(_id);
+      if (was.status === "SENT" && status !== "SENT" && seenFilled)
         isAsBefore(left.get(_id)!, after, _id, check);
       if (!isFilled(was)) continue;
       const still = new Set(onTruck(after, _id).map(({ row }) => row._id));
@@ -872,6 +879,11 @@ function seen(before: State, after: State): string[] {
     [ONLY_LONG]: after.stockPalletLines.some(({ _id, leftAt }) =>
       earlier(before.stockPalletLines, _id, leftAt),
     ),
+    "the evening question sent a truck":
+      after.stockDayChecks.some(({ historyIds }) => historyIds.length) &&
+      !before.stockDayChecks.length,
+    "the evening answer was taken back":
+      after.stockDayChecks.length < before.stockDayChecks.length,
     "a part of a pallet left": after.stockPalletLines.some(
       ({ here, left }) => here && left > 0,
     ),
@@ -1019,6 +1031,8 @@ async function work(seed: number, happened: Set<string>) {
         pieces: 40,
         also: also.map(({ _id }) => ({ jobId: _id, pieces: 20 })),
       });
+  // The evening question comes at noon here, so that a run gets to it.
+  await run(dayChecks.saveSettings, { set: { hour: 12 } });
   const spots = (["A01", "A02", "SH1", "OUT", "B01"] as const).map(
     (code) => places[code].id,
   );
@@ -1830,6 +1844,31 @@ async function work(seed: number, happened: Set<string>) {
           { ...onJob, ordered: one([100, 150, 250, 400])! },
         ],
       ],
+      // What left today and nobody said so, and taking that answer back.
+      [
+        2,
+        [
+          dayChecks.answer,
+          {
+            ...at,
+            day: day(0),
+            truckIds: load && likely(0.5) ? [load._id] : [],
+            palletIds:
+              stored.length && likely(0.8)
+                ? stored.filter((id) => !loaded.includes(id))
+                : [],
+          },
+        ],
+      ],
+      [
+        2,
+        state.stockDayChecks.length > 0 && [
+          dayChecks.reopen,
+          (({ buildingId, day }) => ({ buildingId, day }))(
+            one(state.stockDayChecks)!,
+          ),
+        ],
+      ],
     ];
   };
 
@@ -1930,6 +1969,8 @@ it(
         "one job was done with a pallet, another was not",
         "pallets of two jobs were put together",
         "that was undone",
+        "the evening answer was taken back",
+        "the evening question sent a truck",
       ]);
   },
 );

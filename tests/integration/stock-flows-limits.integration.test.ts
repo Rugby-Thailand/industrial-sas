@@ -4,6 +4,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
 import { MAX_JOBS } from "../../convex/model/stock/palletParts";
 import * as counts from "../../convex/stock/counts";
+import * as dayChecks from "../../convex/stock/dayChecks";
+import { MAX_ANSWER } from "../../convex/stock/dayChecksOffer";
 import * as deliveries from "../../convex/stock/deliveries";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
@@ -622,6 +624,36 @@ it("lets as many arrive under what is planned for as many high stacks", async ()
     palletIds: second,
   });
 }, 30_000);
+
+it("answers the evening question for as much as it offers", async () => {
+  const world = await createStockWorld();
+  const palletIds: PalletId[] = [];
+  for (let i = 0; i < MAX_ANSWER + 1; i++) palletIds.push(await world.pallet());
+  await packForJobs(world, palletIds);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(`${isoDay()}T18:00:00+07:00`));
+  await world.t.run(async (ctx) => {
+    for (const job of await ctx.db.query("stockPackJobs").collect())
+      await ctx.db.patch(job._id, { deliveryOn: isoDay() });
+  });
+  const { buildingId, warehouseId } = world;
+  const asked = expectAllowed(
+    await call(world, dayChecks.question, {
+      ...{ warehouseId, buildingId, at: "x" },
+    }),
+  ) as unknown as {
+    readonly more: boolean;
+    readonly customers: readonly { readonly palletIds: PalletId[] }[];
+  };
+  const offered = asked.customers.flatMap((row) => row.palletIds);
+  expect([offered.length, asked.more]).toEqual([MAX_ANSWER, true]);
+  await done(world, dayChecks.answer, {
+    ...{ buildingId, day: isoDay(), truckIds: [], palletIds: offered },
+  });
+  // The one that did not fit is asked again.
+  expect(await world.rows("stockDayChecks")).toEqual([]);
+  vi.useRealTimers();
+}, 120_000);
 
 it("lists what one building has, however much is due first in another", async () => {
   const world = await createStockWorld();

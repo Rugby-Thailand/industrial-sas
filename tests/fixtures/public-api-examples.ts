@@ -412,6 +412,18 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     warehouseId: w.warehouses.alphaA,
     today: "2026-12-10",
   })),
+  example("stock/dayChecks:rows", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    at: "2026-12-10 17",
+  })),
+  example("stock/dayChecks:question", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+    at: "2026-12-10 17",
+  })),
+  example("stock/dayChecks:settings", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+  })),
   example("stock/floor:today", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     today: "2026-12-10",
