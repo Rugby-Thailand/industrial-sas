@@ -379,7 +379,23 @@ const PRICE: readonly (readonly [
   ],
   ["next", Tag, (flow) => (flow.next === "off" ? "next" : null)],
   ["arrive", Factory, (flow) => (flow.arrive === "off" ? "arrive" : null)],
-  ["plan", Route, (flow) => (flow.plan === "off" ? "plan" : null)],
+  [
+    "plan",
+    Route,
+    ({ plan }) =>
+      plan === "off" ? "plan" : plan === "skip" ? "planSkip" : null,
+  ],
+  [
+    "order",
+    Route,
+    // Without a plan there is no order to give up.
+    ({ plan, order }) =>
+      plan === "off" || order === "must"
+        ? null
+        : order === "off"
+          ? "orderOff"
+          : "orderSkip",
+  ],
 ];
 type PriceText =
   | "store"
@@ -391,7 +407,10 @@ type PriceText =
   | "countSkip"
   | "next"
   | "arrive"
-  | "plan";
+  | "plan"
+  | "planSkip"
+  | "orderOff"
+  | "orderSkip";
 const MOST_PRICES = 5;
 
 function Price({

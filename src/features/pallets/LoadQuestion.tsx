@@ -3,12 +3,12 @@
 import { useFormatter, useTranslations } from "next-intl";
 import type { LoadPage, LoadPallet } from "@/lib/convex/stockApi";
 import { CustomerSign } from "./CustomerSign";
-import { countsOf } from "./LoadRows";
+import { comingOf, countsOf } from "./LoadRows";
 import { PackQuestion } from "./PackQuestion";
 import { useDayWords } from "./useDayWords";
 import type { Loading, Stage } from "./useLoading";
 
-type Question = Exclude<Stage, { readonly ask: "stop" | "part" }>;
+type Question = Exclude<Stage, { readonly ask: "stop" | "part" | "plan" }>;
 
 /** One question at the foot of the page. Back is always "leave it as it is". */
 export function LoadQuestion({
@@ -26,6 +26,7 @@ export function LoadQuestion({
   readonly loading: Loading;
 }) {
   const t = useTranslations("PalletsFloor.load");
+  const tPlan = useTranslations("PalletsFloor.plan");
   const format = useFormatter();
   const { full } = useDayWords();
   const shared = { busy: !ready, onBack: () => answer() };
@@ -67,19 +68,30 @@ export function LoadQuestion({
     return (
       <PackQuestion
         {...shared}
-        title={t(why === "SAME_COLOUR" ? "same.title" : "day.title")}
+        title={
+          why === "ON_A_PLAN"
+            ? tPlan("onOther", { no: Number(values.no) })
+            : t(why === "SAME_COLOUR" ? "same.title" : "day.title")
+        }
         text={
-          why === "SAME_COLOUR"
-            ? t("same.ask", {
+          why === "ON_A_PLAN"
+            ? tPlan("onOtherAsk", {
                 pallet: values.pallet ?? "",
-                customer: values.customer ?? "",
-                other: values.other ?? "",
-              })
-            : t("day.ask", {
-                pallet: values.pallet ?? "",
-                customer: values.customer ?? "",
+                job: values.job ?? "",
+                no: Number(values.no),
                 day: full(String(values.day)),
               })
+            : why === "SAME_COLOUR"
+              ? t("same.ask", {
+                  pallet: values.pallet ?? "",
+                  customer: values.customer ?? "",
+                  other: values.other ?? "",
+                })
+              : t("day.ask", {
+                  pallet: values.pallet ?? "",
+                  customer: values.customer ?? "",
+                  day: full(String(values.day)),
+                })
         }
         picture={
           signs.length > 1 ? (
@@ -111,7 +123,28 @@ export function LoadQuestion({
           { do: "leave" },
         );
   if (!row) return null;
-  const { on, all, free } = countsOf(row);
+  const { on, all: can, free } = countsOf(row);
+  // Of a planned truck it is also asked about what is not here yet.
+  const coming = comingOf(row);
+  const all = can + coming;
+  const wait = coming ? tPlan("wait", { count: coming }) : "";
+  if (!free.length)
+    return (
+      <PackQuestion
+        key={key}
+        {...shared}
+        title={t("half.title", {
+          ...{ customer: row.customer?.name ?? t("noCustomer"), on, all },
+        })}
+        text={tPlan("comes", { count: coming })}
+        answers={[
+          {
+            label: tPlan("without"),
+            onChoose: () => go(stage.also),
+          },
+        ]}
+      />
+    );
   return (
     <PackQuestion
       // The next customer is a new question, and it is read out again.
@@ -122,7 +155,9 @@ export function LoadQuestion({
         on,
         all,
       })}
-      text={t(scans ? "half.scan" : "half.ask", { count: free.length })}
+      text={[t(scans ? "half.scan" : "half.ask", { count: free.length }), wait]
+        .filter(Boolean)
+        .join(" · ")}
       answers={[
         ...(scans
           ? []

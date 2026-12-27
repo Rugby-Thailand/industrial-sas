@@ -355,6 +355,28 @@ describe("one shipment", () => {
     expect([...now.desk().picked]).toEqual(["3", "2"]);
   });
 
+  it("leaves a truck with stops to the page where it is loaded", () => {
+    const stops = { hasStops: true, pallets: [], lines: [] };
+    serve(shipmentRefs.get, shipment(stops));
+    const { unmount } = openPage("shipment/s1");
+    expect(
+      screen.getByText("This truck is planned with its stops"),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open it" })).toHaveAttribute(
+      "href",
+      "/storage-map/load?truck=s1",
+    );
+    // Nothing of a shipment that is planned on the map.
+    for (const name of [/^Load/, /^Change/, /^Cancel/])
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    unmount();
+    for (const page of ["load/s1", "ship/s1"]) {
+      const { unmount: close } = openPage(page);
+      expect(screen.getByRole("link", { name: "Open it" })).toBeVisible();
+      close();
+    }
+  });
+
   it("is opened in the building it leaves from", () => {
     serve(shipmentRefs.get, shipment({ buildingId: "b2" } as never));
     openPage("shipment/s1");

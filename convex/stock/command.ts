@@ -13,6 +13,7 @@ import { roundPieces } from "../model/stock/shipping";
 import { undoRecord } from "../model/stock/undo";
 import { followJobs } from "./followJobs";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
+import { followPlans, type PlanFollowed } from "./plansFollowing";
 import { readOnce } from "./readOnce";
 import { changesOf, recordWrites, type RecordedChange } from "./recorder";
 import { dayOf, rollBack, type StockRefusal } from "./shared";
@@ -129,14 +130,28 @@ export async function recordedChange(
   await refuseCountedPlaces(own, places);
   const { documentId, event } = result;
   await followBatches(own, changes);
-  await followJobs(own, changes, { kind: event?.kind });
+  const turned = await followJobs(own, changes, { kind: event?.kind });
+  const plans = await followPlans(own, warehouseId, {
+    jobIds: [...recorder.jobIds(), ...turned],
+  });
   const historyId =
     event &&
     (await writeHistory(own, warehouseId, documentId, event, changes, [
       ...places.keys(),
     ]));
+  await tellPlans(own, warehouseId, plans);
   const answer = { ...result.answer, ...(historyId ? { historyId } : {}) };
   return { documentId, answer };
+}
+
+/** Plans that changed by themselves are in the book, right after the reason. */
+export async function tellPlans(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  plans: readonly PlanFollowed[],
+) {
+  for (const { planId, event } of plans)
+    await writeHistory(ctx, warehouseId, planId, event, [], []);
 }
 
 /** Every place a change touched, and whether pallets came or left there. */

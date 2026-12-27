@@ -383,7 +383,11 @@ describe("The list of trucks", () => {
   it("says when there are more than it shows", async () => {
     const { world, put, goes, read } = await truckWorld();
     const list = async () => {
-      const { filling, left, ...more } = await read<Values>(loads.open);
+      const { filling, left, planned, planning, ...more } = await read<Values>(
+        loads.open,
+      );
+      // Nobody plans trucks here.
+      expect([planned, planning]).toEqual([[], "off"]);
       return {
         filling: (filling as []).length,
         left: (left as []).length,

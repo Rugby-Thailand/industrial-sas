@@ -19,6 +19,9 @@ import type { IsoDate } from "../model/hr/calendar";
 import { DEFAULT_STOCK_SETTINGS } from "../model/stock/settings";
 import {
   isAsked,
+  SIZE_LIMITS as MOST,
+  sameSizes,
+  sizesProblem,
   TRUCK_HOURS,
   TRUCK_TOLD_LATER,
   type TruckRules,
@@ -38,6 +41,7 @@ import { peopleReader } from "./people";
 import { bookOf } from "./productsShared";
 import { readOnce } from "./readOnce";
 import { stockRules, stockSettingsRow } from "./rules";
+import { truckSize } from "./schema";
 import { book, bookingsOf } from "./shipmentsBooking";
 import {
   buildingOf,
@@ -483,6 +487,8 @@ export const saveSettings = mutationWithOrg({
       hour: v.optional(v.number()),
       late: v.optional(v.boolean()),
       undo: v.optional(v.boolean()),
+      /** All of them: a size that is left out is not offered any more. */
+      sizes: v.optional(v.array(truckSize)),
     }),
   },
   returns: v.any(),
@@ -509,6 +515,16 @@ export const saveSettings = mutationWithOrg({
             { least: min, most: max },
             "hour",
           );
+        const wrong = set.sizes && sizesProblem(set.sizes);
+        if (wrong)
+          return refused(
+            wrong,
+            {
+              most: wrong === "TRUCK_SIZE_WEIGHT" ? MOST.kg : MOST.pallets,
+              sizes: MOST.sizes,
+            },
+            "sizes",
+          );
         const [own, rules, buildingId] = await Promise.all([
           stockSettingsRow(ctx, warehouseId),
           trucksOf(ctx, warehouseId),
@@ -516,7 +532,10 @@ export const saveSettings = mutationWithOrg({
         ]);
         if (!buildingId) return refused("BUILDING_NOT_FOUND");
         const changed = (Object.keys(set) as (keyof typeof set)[]).filter(
-          (key) => set[key] !== rules[key],
+          (key) =>
+            key === "sizes" && set.sizes
+              ? !sameSizes(set.sizes, rules.sizes)
+              : set[key] !== rules[key],
         ).length;
         if (!changed) return refused("NOTHING_CHANGED");
         const trucks = { ...own?.trucks, ...set };

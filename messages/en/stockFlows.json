@@ -35,7 +35,12 @@
       "lotHeld": "{pallets, plural, one {# pallet} other {# pallets}} of lot {lot} put on hold",
       "lotReleased": "Hold ended for {pallets, plural, one {# pallet} other {# pallets}} of lot {lot}",
       "truckLeft": "Truck {number} left with {pallets, plural, one {# pallet} other {# pallets}}{customers, plural, =0 {} =1 { for {to}} other { for # customers}}: {pieces, number} {unit}",
-      "truckToldLater": "Truck {number} had left with {pallets, plural, one {# pallet} other {# pallets}}{customers, plural, =0 {} =1 { for {to}} other { for # customers}}: {pieces, number} {unit}. Said later{unscanned, plural, =0 {} one {, # not scanned} other {, # not scanned}}"
+      "truckToldLater": "Truck {number} had left with {pallets, plural, one {# pallet} other {# pallets}}{customers, plural, =0 {} =1 { for {to}} other { for # customers}}: {pieces, number} {unit}. Said later{unscanned, plural, =0 {} one {, # not scanned} other {, # not scanned}}",
+      "truckPlanned": "Truck {no, number} planned for {day}, {number}",
+      "truckPlanChanged": "Truck {no, number} of {day}: {what, select, ORDER {another order of the stops} JOBS {other jobs or pallets} DAY {moved to this day} SIZE {another size} BUILDING {stands at another building} other {changed}}, {number}",
+      "truckPlanCancelled": "Truck {no, number} of {day} cancelled, {number}",
+      "planJobOff": "{jobs} left the plan of truck {number}: {why, select, DAY {the delivery day moved} DONE {nothing is left to send} CANCELLED {the job was cancelled} CUSTOMER {the customer changed} other {the job changed}}",
+      "planJobBack": "{jobs} came back to the plan of truck {number}"
     },
     "errors": {
       "UNKNOWN": "This could not be saved. Try again.",
@@ -153,7 +158,26 @@
       "BAY_NAME_LONG": "The name is longer than {most, number} letters",
       "BAY_NAME_TAKEN": "There is a bay called {name} already",
       "TOO_MANY_BAYS": "There can be {most, number} bays at most",
-      "BAY_NOT_FOUND": "This bay is not there any more"
+      "BAY_NOT_FOUND": "This bay is not there any more",
+      "SHIPMENT_HAS_STOPS": "{number} is planned with stops. Change it on the page for planning trucks",
+      "PLANNING_OFF": "Planning trucks is switched off in Settings",
+      "PLAN_FIRST": "Only planned trucks are loaded here. Choose the truck first",
+      "PLAN_TOO_BIG": "That would be {pallets, number} pallets. One truck can have at most {most, number}",
+      "TOO_MANY_STOPS": "A truck can have at most {most, number} stops",
+      "TOO_MANY_PLAN_JOBS": "A truck can have at most {most, number} jobs",
+      "TOO_MANY_PLANS": "There are {most, number} planned trucks. Cancel old ones first",
+      "JOB_CLOSED_FOR_PLAN": "Nothing of job {job} is left to send",
+      "JOB_ON_OTHER_TRUCK": "{job} is on {no, plural, =0 {another truck} other {Truck #}}, {day}. Plan fewer there first",
+      "TRUCK_HAS_PALLETS": "There are pallets on {number}. Take them off first",
+      "NOT_THIS_TRUCK": "{pallet} is not for this truck",
+      "JOB_IS_ON": "{pallet} is too many: only {pallets, plural, one {# pallet} other {# pallets}} of {job} {pallets, plural, one {goes} other {go}} with this truck",
+      "TOO_EARLY": "{pallet} goes in later. {pallets, plural, one {# pallet} other {# pallets}} for {other} first",
+      "ON_A_PLAN": "{pallet} is planned for {no, plural, =0 {another truck} other {Truck #}}, {day}",
+      "TRUCK_SIZE_GONE": "This size is not in Settings any more",
+      "TRUCK_SIZES_COUNT": "Keep between 1 and {sizes, number} truck sizes",
+      "TRUCK_SIZE_NAME": "Each size needs a name of its own",
+      "TRUCK_SIZE_PALLETS": "Enter a whole number of pallets from 1 to {most, number}",
+      "TRUCK_SIZE_WEIGHT": "Enter whole kilos, at most {most, number}"
     }
   }
 }

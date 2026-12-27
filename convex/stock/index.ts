@@ -13,6 +13,7 @@ import * as moves from "./moves";
 import * as packing from "./packing";
 import * as storing from "./storing";
 import * as placeSettings from "./placeSettings";
+import * as plans from "./plans";
 import * as prints from "./prints";
 import * as problems from "./problems";
 import * as products from "./products";
@@ -35,6 +36,7 @@ export const stockFunctions = {
   packing,
   storing,
   placeSettings,
+  plans,
   prints,
   problems,
   products,

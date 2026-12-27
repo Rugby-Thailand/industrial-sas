@@ -53,6 +53,7 @@ const ASKED_THERE = [
   "OTHER_DAY",
   "PALLET_ON_HOLD",
   "PALLET_NOT_FINISHED",
+  ...["PLAN_FIRST", "ON_A_PLAN", "NOT_THIS_TRUCK", "JOB_IS_ON", "TOO_EARLY"],
 ];
 
 /** What the code on the screen is, and the one thing that comes next. */

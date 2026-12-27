@@ -36,6 +36,7 @@ export function Stop({
   ready = true,
   busy = false,
   problem,
+  title,
   by,
   action,
   also,
@@ -47,6 +48,8 @@ export function Stop({
   readonly busy?: boolean;
   /** Why the last try to take it off did not work. */
   readonly problem?: string | undefined;
+  /** What stands there in large letters, when it is not on hold. */
+  readonly title?: string | undefined;
   /** Who stopped it, and when, where that is known. */
   readonly by?: string | undefined;
   /** The button's words where it does not take the pallet off. */
@@ -93,7 +96,7 @@ export function Stop({
         <OctagonX aria-hidden="true" className="size-18" />
       )}
       <p className="text-3xl leading-tight font-bold">
-        {t(next ? "unfinished.title" : "stop.title")}
+        {title ?? t(next ? "unfinished.title" : "stop.title")}
       </p>
       {next ? (
         <p className="text-lg wrap-anywhere">
@@ -123,7 +126,7 @@ export function Stop({
         ) : null}
       </div>
       {by ? <p className="text-sm tabular-nums">{by}</p> : null}
-      {next ? null : <p className="text-sm">{t("stop.who")}</p>}
+      {next || title ? null : <p className="text-sm">{t("stop.who")}</p>}
       {problem ? <p className="mt-2 font-semibold">{problem}</p> : null}
       {onPutBack ? (
         <button

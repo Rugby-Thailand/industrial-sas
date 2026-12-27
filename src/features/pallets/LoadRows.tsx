@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, MapPin, Minus, OctagonX, Truck } from "lucide-react";
+import { Check, Hourglass, MapPin, Minus, OctagonX, Truck } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Sign } from "@/components/signs/Sign";
 import type { LoadCustomer, LoadPallet } from "@/lib/convex/stockApi";
@@ -25,6 +25,8 @@ export function countsOf({ pallets }: LoadCustomer) {
   );
   return { on, all: on + free.length, free };
 }
+/** How many more the plan of the truck has, that are not here yet. */
+export const comingOf = ({ coming = 0 }: LoadCustomer) => coming;
 /** Why none of them can go, in the order in which it is said. */
 const AWAY = ["other", "planned", "hold", "machine", "unstored"] as const;
 /** So many unfinished pallets of a customer are named; the rest are counted. */
@@ -47,11 +49,18 @@ export function LoadRow({
 }) {
   const t = useTranslations("PalletsFloor.load");
   const format = useFormatter();
+  const tPlan = useTranslations("PalletsFloor.plan");
   const { short } = useDayWords();
-  const { customer, day, late, pallets } = row;
-  const { on, all } = countsOf(row);
+  const { customer, day, late, pallets, stop } = row;
+  const { on, all: can } = countsOf(row);
+  const coming = comingOf(row);
+  const all = can + coming;
+  const planned = [
+    ...(stop === undefined ? [] : [tPlan("stop", { stop })]),
+    ...(coming ? [tPlan("coming", { count: coming })] : []),
+  ];
   const why = AWAY.filter((one) => pallets.some(({ state }) => state === one));
-  const elsewhere = all === 0;
+  const elsewhere = can === 0;
   const places = [
     ...new Set(pallets.flatMap(({ place }) => (place ? [rowOf(place)] : []))),
   ];
@@ -60,9 +69,12 @@ export function LoadRow({
       ? OctagonX
       : why[0] === "unstored"
         ? MapPin
-        : Truck;
+        : why.length
+          ? Truck
+          : Hourglass;
   const unfinished = pallets.filter(({ state }) => state === "machine");
   const facts = [
+    ...planned,
     ...(day === null
       ? []
       : [late ? t("late", { day: short(day) }) : short(day)]),
@@ -107,7 +119,9 @@ export function LoadRow({
             late && !elsewhere ? "text-danger" : "text-muted",
           )}
         >
-          {elsewhere ? why.map((one) => t(one)).join(" · ") : facts}
+          {elsewhere
+            ? [...planned, ...why.map((one) => t(one))].join(" · ")
+            : facts}
         </span>
       </span>
       {elsewhere ? (
@@ -141,7 +155,7 @@ export function LoadRow({
       ) : (
         <button
           type="button"
-          aria-pressed={on === all}
+          aria-pressed={on === can}
           onClick={(event) => onRow(event.timeStamp)}
           className={cn(
             line,

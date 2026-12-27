@@ -1,6 +1,6 @@
 "use client";
 
-import { Truck } from "lucide-react";
+import { Pencil, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
@@ -21,12 +21,14 @@ import {
   type LoadPage,
   type LoadPallet,
 } from "@/lib/convex/stockApi";
-import { palletMachinePath } from "@/lib/storageMapPaths";
+import { palletMachinePath, palletPlanPath } from "@/lib/storageMapPaths";
 import { LeftScreen } from "./LeftScreen";
-import { countsOf, LoadRow } from "./LoadRows";
+import { comingOf, countsOf, LoadRow } from "./LoadRows";
 import { takeHanded } from "./handOver";
 import { LoadQuestion } from "./LoadQuestion";
 import { PackHeader } from "./PackHeader";
+import { PlanOnTruck, usePlanHead } from "./PlanOnTruck";
+import { PlanStop } from "./PlanStop";
 import { Stop } from "./Stop";
 import { TakePart } from "./TakePart";
 import { useLoading, type Stage } from "./useLoading";
@@ -54,6 +56,7 @@ interface LoadTruckProps {
 export function LoadTruck(props: LoadTruckProps) {
   const { warehouseId, buildingId, truckId, today, onNext, onStatus } = props;
   const t = useTranslations("PalletsFloor.load");
+  const tPlan = useTranslations("PalletsFloor.plan");
   const answer = useQuery(loadRefs.screen, {
     warehouseId,
     buildingId,
@@ -115,6 +118,14 @@ export function LoadTruck(props: LoadTruckProps) {
         </StickyActionBar>
       </>
     );
+  if (truckId === null && page.planning === "must")
+    return (
+      <>
+        <PackHeader title={tPlan("choose")} />
+        {props.above}
+        {props.below}
+      </>
+    );
   return (
     <Filling
       {...props}
@@ -136,13 +147,16 @@ function isOver(
   stage: Stage,
   { rows, stopped }: Pick<LoadPage, "rows"> & { readonly stopped: boolean },
 ) {
-  if (stage.ask === "stop") return false;
+  if (stage.ask === "stop" || stage.ask === "plan") return false;
   if (stopped) return true;
   if (stage.ask === "anyway") return false;
   if (stage.ask === "half") {
     const row = rows.find(({ key }) => key === stage.rows[0]);
-    const { on, free } = row ? countsOf(row) : { on: 0, free: [] };
-    return on === 0 || free.length === 0;
+    if (!row) return true;
+    const { on, free } = countsOf(row);
+    return row.stop === undefined
+      ? on === 0 || free.length === 0
+      : free.length + comingOf(row) === 0;
   }
   return !rows.some(({ pallets }) =>
     pallets.some(({ id, state }) => id === stage.palletId && state === "on"),
@@ -177,8 +191,13 @@ function Filling({
   readonly onOpened: (truckId: string, palletIds: readonly string[]) => void;
 }) {
   const t = useTranslations("PalletsFloor.load");
+  const tPlan = useTranslations("PalletsFloor.plan");
   const mayLoad = useCan("stock", "handleGoods");
+  const mayPlan = useCan("stock", "planWork");
   const id = useId();
+  const { plan } = page;
+  const planHead = usePlanHead(plan, today);
+  const title = planHead?.title ?? t("title");
   const [scanning, setScanning] = useState(false);
   const loading = useLoading({
     warehouseId,
@@ -237,11 +256,14 @@ function Filling({
   if (scanning && !scans) setScanning(false);
   const mustScan = page.scan === "must";
   const toScan = mustScan ? onIt.filter(({ scanned }) => !scanned).length : 0;
-  const filling = page.load?.status === "LOADING" || onIt.length > 0;
+  const filling =
+    page.load?.status === "LOADING" || onIt.length > 0 || plan !== null;
 
   const leave = (at: number) => {
     const half = rows.filter((row) => {
       const { on, free } = countsOf(row);
+      // With a plan also what nobody touched, and what is not here yet.
+      if (plan) return free.length + comingOf(row) > 0;
       return row.customer !== null && on > 0 && free.length > 0;
     });
     tap(
@@ -280,11 +302,31 @@ function Filling({
         {t("unfinished.finished")}
       </Link>
     ) : null;
+  if (stage?.ask === "plan")
+    return (
+      <>
+        {camera}
+        <PackHeader title={title} />
+        <PlanStop
+          code={stage.code}
+          values={stage.values}
+          plan={plan}
+          ready={loading.ready}
+          onPutBack={() => answer()}
+          onAnyway={() =>
+            answer({
+              ...stage.put,
+              anyway: [...(stage.put.anyway ?? []), "TOO_EARLY"],
+            })
+          }
+        />
+      </>
+    );
   if (held || stopped)
     return (
       <>
         {camera}
-        <PackHeader title={t("title")} />
+        <PackHeader title={title} />
         {held ? (
           <Stop
             pallet={{
@@ -303,6 +345,7 @@ function Filling({
           <Stop
             key={stopped.id}
             pallet={stopped}
+            title={stopped.off ? tPlan("offTitle") : undefined}
             also={stopped.next ? finished(stopped.id) : undefined}
             busy={wanted.has(stopped.id)}
             problem={tried === stopped.id && said?.bad ? said.text : undefined}
@@ -370,13 +413,25 @@ function Filling({
       ))}
     </ul>
   );
-  const isLater = ({ day }: LoadCustomer) => day !== null && day > today;
+  // A planned truck shows its stops in the order in which they go in.
+  const isLater = ({ day }: LoadCustomer) =>
+    !plan && day !== null && day > today;
   const later = rows.filter(isLater);
   const due = rows.filter((row) => !isLater(row));
   return (
     <>
       {camera}
-      <PackHeader title={t("title")} meta={t(mustScan ? "scan" : "tap")}>
+      <PackHeader
+        title={title}
+        meta={planHead?.meta ?? t(mustScan ? "scan" : "tap")}
+      >
+        {plan && mayPlan && page.load ? (
+          <IconButton asChild label={tPlan("change")}>
+            <Link href={palletPlanPath(page.load.id)}>
+              <Pencil aria-hidden="true" />
+            </Link>
+          </IconButton>
+        ) : null}
         {filling ? (
           <IconButton label={t("otherTrucks")} onClick={onOther}>
             <Truck aria-hidden="true" />
@@ -390,6 +445,7 @@ function Filling({
       </PackHeader>
       {filling ? null : where}
       {filling ? null : above}
+      {plan ? <PlanOnTruck plan={plan} rows={rows} /> : null}
       {due.length ? list(due) : null}
       {later.length ? (
         <section aria-labelledby={`${id}-later`}>

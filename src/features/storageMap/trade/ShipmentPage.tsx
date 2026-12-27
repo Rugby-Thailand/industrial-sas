@@ -51,7 +51,7 @@ function OneShipment({ shipment: live }: { readonly shipment: Shipment }) {
   const shipment = useHeld(live, cancel.busy);
   const [asking, setAsking] = useState(false);
   const dialog = useRef<DialogCompletionHandle>(null);
-  const planned = shipment.status === "PLANNED";
+  const planned = isPlannedHere(shipment);
   const name = trade.nameOf(shipment);
   return (
     <>
@@ -265,7 +265,11 @@ function SentParts({ shipment }: { readonly shipment: Shipment }) {
   );
 }
 
-/** It left, was cancelled or was never planned. */
+/** One with stops is a truck that is planned and filled on its own pages. */
+export const isPlannedHere = ({ status, hasStops }: Shipment) =>
+  status === "PLANNED" && !hasStops;
+
+/** It left, was cancelled or was not planned here. */
 export function ShipmentClosed({ shipment }: { readonly shipment: Shipment }) {
   const t = useTranslations("StockTrade.shipment");
   const words = useWords();
@@ -279,14 +283,16 @@ export function ShipmentClosed({ shipment }: { readonly shipment: Shipment }) {
       )}
       parent={GOING_OUT}
     >
-      {shipment.status === "LOADING" ? (
-        // Nobody planned this truck: it is filled on a page of its own.
+      {shipment.status === "LOADING" || shipment.status === "PLANNED" ? (
+        // It is filled on a page of its own.
         <Notice
           tone="accent"
-          title={t("isLoading")}
+          title={t(shipment.hasStops ? "hasStops" : "isLoading")}
           action={
             <Button asChild variant="outline" size="sm">
-              <Link href={palletLoadPath(shipment.id)}>{t("goOn")}</Link>
+              <Link href={palletLoadPath(shipment.id)}>
+                {t(shipment.status === "LOADING" ? "goOn" : "openTruck")}
+              </Link>
             </Button>
           }
         />

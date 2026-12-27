@@ -130,6 +130,40 @@ export const historyText = v.object({
   values: v.record(v.string(), v.union(v.string(), v.number())),
 });
 
+/** A size of truck, see `model/stock/trucks.ts`. */
+export const truckSize = v.object({
+  id: v.string(),
+  name: v.optional(v.string()),
+  pallets: v.number(),
+  kg: v.optional(v.number()),
+});
+/** A customer a truck visits, with its jobs: see `model/stock/truckPlan.ts`. */
+const plannedStop = v.object({
+  customerId: v.id("customers"),
+  jobs: v.array(
+    v.object({
+      jobId: v.id("stockPackJobs"),
+      /** Only so many of its pallets. Missing: all that are left of it. */
+      pallets: v.optional(v.number()),
+      /** The day the job left on when it was planned. */
+      day: v.string(),
+      /** It left the plan by itself, and comes back if that is undone. */
+      off: v.optional(
+        v.object({
+          why: v.union(
+            v.literal("DAY"),
+            v.literal("DONE"),
+            v.literal("CANCELLED"),
+            v.literal("CUSTOMER"),
+          ),
+          at: v.number(),
+          seen: v.optional(v.literal(true)),
+        }),
+      ),
+    }),
+  ),
+});
+
 const step = v.optional(
   v.union(v.literal("off"), v.literal("skip"), v.literal("must")),
 );
@@ -203,6 +237,7 @@ export const stockTables = {
           hour: v.optional(v.number()),
           late: v.optional(v.boolean()),
           undo: v.optional(v.boolean()),
+          sizes: v.optional(v.array(truckSize)),
         }),
       ),
       /** False: no new paper sheets. Missing is on. */
@@ -292,7 +327,7 @@ export const stockTables = {
       number: v.string(),
       status: v.union(
         v.literal("PLANNED"),
-        /** A truck that is being filled now, without a plan. */
+        /** A truck that is being filled now, with stops or without a plan. */
         v.literal("LOADING"),
         v.literal("SENT"),
         v.literal("CANCELLED"),
@@ -302,6 +337,17 @@ export const stockTables = {
        * it goes to is on its pallets. It stays set after the truck left.
        */
       unplanned: v.optional(v.literal(true)),
+      /**
+       * A truck that the office planned: its customers in the order it visits
+       * them. It asks for no `lines` and books nothing until its pallets go on.
+       */
+      stops: v.optional(v.array(plannedStop)),
+      /** It has `stops`, for the index: every list shows only one kind. */
+      hasStops: v.optional(v.literal(true)),
+      /** "Truck 2" of its day. */
+      no: v.optional(v.number()),
+      /** The truck it was planned for, with the size it had then. */
+      truck: v.optional(truckSize),
       to: v.optional(shipmentParty),
       leavesOn: v.string(),
       /** Delivery note or job number. */
@@ -313,6 +359,15 @@ export const stockTables = {
     .index(
       "by_orgId_buildingId_status_leavesOn",
       byOrg("buildingId", "status", "leavesOn"),
+    )
+    // Without `hasStops` it lists only what is planned on the storage map.
+    .index(
+      "by_orgId_buildingId_hasStops_status_leavesOn",
+      byOrg("buildingId", "hasStops", "status", "leavesOn"),
+    )
+    .index(
+      "by_orgId_warehouseId_hasStops_status_leavesOn",
+      byOrg("warehouseId", "hasStops", "status", "leavesOn"),
     )
     // Nothing reads it but the check that a number is there once.
     .index("by_orgId_warehouseId_number", byOrg("warehouseId", "number")),
