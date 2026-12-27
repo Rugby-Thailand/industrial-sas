@@ -78,6 +78,8 @@ function partsOn(
 const withPieces = (parts: Parts) => parts.filter(({ pieces }) => pieces > 0);
 const isShared = ({ jobs = [] }: Doc<"finishedGoodsPallets">) =>
   withPieces(jobs).length > 1;
+const piecesIn = (parts: Parts, jobId: string) =>
+  parts.find((part) => part.jobId === jobId)?.pieces ?? 0;
 const inWords = (parts: Parts | undefined) =>
   (parts ?? []).map(({ jobId, pieces }) => `${jobId} ${pieces}`).join();
 
@@ -98,8 +100,7 @@ function jobMistakes(state: State): string[] {
         : pallets.map((row) => ({ ...row, sentAt })),
   );
   const lines = state.stockPalletLines;
-  // By the pallets and the trucks that count now, never by what a job says.
-  const firstIn = new Map<string, number>();
+  // By the trucks that count now, never by what a job says.
   const lastOut = new Map<string, number>();
   const labelled = new Set<string>();
   for (const { palletId, jobId, no, pieces, left, here } of lines) {
@@ -137,9 +138,6 @@ function jobMistakes(state: State): string[] {
         lastOut.set(jobId, Math.max(sentAt, lastOut.get(jobId) ?? sentAt));
     }
     check(left === gone, `${gone} left on trucks, a line says ${left}`);
-    const packedAt = pallet.packedAt ?? pallet.createdAt;
-    if (mine + gone > 0)
-      firstIn.set(jobId, Math.min(packedAt, firstIn.get(jobId) ?? packedAt));
   }
   for (const { jobs, pieces } of sent)
     check(
@@ -147,7 +145,7 @@ function jobMistakes(state: State): string[] {
       "what left of the jobs is not what left of the pallet",
     );
   for (const pallet of pallets.values()) {
-    const { _id, ofJob, jobs, quantity, retiredAt } = pallet;
+    const { _id, ofJob, jobs, quantity, retiredAt, retirementKind } = pallet;
     const own = lines.filter(({ palletId }) => palletId === _id);
     check(!own.length || !!ofJob, "a pallet does not know that it has a job");
     check(!ofJob || own.length > 0, "a pallet lost its job");
@@ -157,24 +155,38 @@ function jobMistakes(state: State): string[] {
         `${quantity} on a pallet, not all of them of a job`,
       );
     if (!jobs) continue;
-    check(jobs.length > 1 && jobs.length <= MAX_JOBS, "too many or few jobs");
+    check(
+      jobs.length > 1 && withPieces(jobs).length <= MAX_JOBS,
+      "too many or few jobs",
+    );
     check(
       sum(jobs, ({ pieces }) => pieces) === quantity &&
         jobs.every(({ pieces }) => pieces >= 0),
       `${quantity} on a pallet, its jobs say ${inWords(jobs)}`,
     );
-    const of = jobs.map(({ jobId }) => {
+    const jobOf = ({ jobId }: Parts[number]) =>
+      state.stockPackJobs.find((job) => job._id === jobId)!;
+    const of = jobs.map((part) => {
       check(
-        own.some((line) => line.jobId === jobId),
+        own.some((line) => line.jobId === part.jobId),
         "a job on a pallet has no number there",
       );
-      return state.stockPackJobs.find((job) => job._id === jobId)!;
+      return jobOf(part);
     });
+    // One that has nothing on it any more can go to another customer.
+    const goesOut = retiredAt === undefined || retirementKind === "SHIPPED";
     check(
-      pallet.retirementKind === "UNDONE" ||
-        new Set(of.map(({ customerId }) => customerId)).size === 1,
+      !goesOut ||
+        new Set(withPieces(jobs).map((part) => jobOf(part).customerId)).size <
+          2,
       "a pallet goes to two customers",
     );
+    for (const { jobId, shares } of own)
+      check(
+        (shares ?? false) ===
+          (goesOut && isShared(pallet) && piecesIn(jobs, jobId) > 0),
+        "a line does not know whether other jobs are on its pallet",
+      );
     check(
       of.every(({ productId }) => productId === pallet.productId),
       "a pallet has two products",
@@ -198,10 +210,6 @@ function jobMistakes(state: State): string[] {
       "a number of a job is given again",
     );
     const packed = sums.here + sums.left > 0;
-    check(
-      job.firstPackedAt === firstIn.get(job._id),
-      `a job was packed at ${firstIn.get(job._id)}, it says ${job.firstPackedAt}`,
-    );
     check(
       job.lastLeftAt === lastOut.get(job._id),
       `a job last left at ${lastOut.get(job._id)}, it says ${job.lastLeftAt}`,
@@ -229,6 +237,90 @@ function jobMistakes(state: State): string[] {
     );
   }
   return wrong;
+}
+
+/**
+ * When the pieces of every job on every pallet were packed, followed from
+ * change to change. The time goes with the pieces: a part that was split off
+ * takes it along, and among pieces of the same job the first one stays.
+ */
+function packedTimes(start: State) {
+  const key = (palletId: string, jobId: string) => `${palletId} ${jobId}`;
+  const times = new Map<string, number>();
+  /** What the pieces on a pallet had before others were put to them. */
+  const old = new Map<string, readonly (readonly [string, number])[]>();
+  for (const { palletId, jobId } of start.stockPalletLines)
+    times.set(
+      key(palletId, jobId),
+      start.finishedGoodsPallets.find(({ _id }) => _id === palletId)!.createdAt,
+    );
+  const isIn = ({ pieces, left }: Doc<"stockPalletLines">) => pieces + left > 0;
+  return (
+    before: State,
+    after: State,
+    [fn, args]: readonly [unknown, object],
+  ): string[] => {
+    const { palletId, to, historyId } = args as {
+      palletId?: string;
+      to?: { palletId?: string };
+      historyId?: string;
+    };
+    const find = (state: State, id: string | undefined) =>
+      state.finishedGoodsPallets.find(({ _id }) => _id === id);
+    const cameFrom = (jobId: string) => times.get(key(palletId!, jobId))!;
+    for (const line of after.stockPalletLines)
+      if (!find(before, line.palletId))
+        times.set(
+          key(line.palletId, line.jobId),
+          fn === handling.takePieces ? cameFrom(line.jobId) : Date.now(),
+        );
+    const merged = after.stockHistory
+      .slice(before.stockHistory.length)
+      .find(({ text }) => text.key === "pallets.merged");
+    if (merged) {
+      const target = to!.palletId!;
+      const had = partsOn(before, find(before, target)!);
+      const came = partsOn(after, find(after, target)!).filter(
+        ({ jobId, pieces }) => pieces > piecesIn(had, jobId),
+      );
+      const there = before.stockPalletLines.filter(
+        (line) => line.palletId === target && isIn(line),
+      );
+      old.set(
+        merged._id,
+        there.map(({ jobId }) => {
+          const id = key(target, jobId);
+          return [id, times.get(id)!];
+        }),
+      );
+      for (const { jobId } of came) {
+        const own = there.some((line) => line.jobId === jobId);
+        const id = key(target, jobId);
+        times.set(
+          id,
+          Math.min(cameFrom(jobId), own ? times.get(id)! : Infinity),
+        );
+      }
+    }
+    const back = after.stockHistory.find(({ _id }) => _id === historyId);
+    if (fn === history.undo && back?.undoneAt === Date.now())
+      for (const [id, at] of old.get(back._id) ?? []) times.set(id, at);
+    return after.stockPackJobs.flatMap((job) => {
+      const own = after.stockPalletLines.filter(
+        (line) => line.jobId === job._id && isIn(line),
+      );
+      const first = own.length
+        ? Math.min(
+            ...own.map((line) => times.get(key(line.palletId, line.jobId))!),
+          )
+        : undefined;
+      return job.firstPackedAt === first
+        ? []
+        : [
+            `${job.number} was packed at ${first}, it says ${job.firstPackedAt}`,
+          ];
+    });
+  };
 }
 
 const isPacked = ({ packedAt }: Doc<"finishedGoodsPallets">) =>
@@ -909,6 +1001,19 @@ function seen(before: State, after: State): string[] {
           (was) => was._id === _id && was.here && was.left > left,
         ),
     ),
+    "jobs that share a pallet got another customer":
+      after.stockPalletLines.some(
+        ({ jobId, shares }) =>
+          shares &&
+          after.stockPackJobs.find(({ _id }) => _id === jobId)!.customerId !==
+            before.stockPackJobs.find(({ _id }) => _id === jobId)!.customerId,
+      ),
+    "a job that was done has nothing on a pallet after all": fresh.some(
+      ({ openedJobs }) => openedJobs,
+    ),
+    "and that was undone too": undone.some(({ openedJobs }) => openedJobs),
+    "a job of a shared pallet was done with it":
+      shared(fresh, ({ endedJob }) => endedJob !== undefined).length > 0,
     "a job was closed short": after.stockPackJobs.some(
       ({ orderedFirst }) => orderedFirst !== undefined,
     ),
@@ -1149,6 +1254,7 @@ async function work(seed: number, happened: Set<string>) {
       trucks.filter(({ palletIds }) => palletIds.some((id) => parts.has(id))),
     );
     const ended = one(undoable.filter(({ endedJob }) => endedJob));
+    const opened = undoable.filter(({ openedJobs }) => openedJobs).at(-1);
     const load = one(
       state.stockShipments.filter(({ status }) => status === "LOADING"),
     );
@@ -1282,6 +1388,24 @@ async function work(seed: number, happened: Set<string>) {
       { ordered, ...row }: Doc<"stockPackJobs">,
       pieces: number,
     ) => ({ last: { ordered, packed: roundPieces(packedOf(row) + pieces) } });
+    /** The last pallets of a job, which others can go on. */
+    const toFill = (row: Doc<"stockPackJobs">) => {
+      const pieces = one([10, 50, toMakeOf(row)])!;
+      return { pieces, ...(likely(0.3) ? withLast(row, pieces) : {}) };
+    };
+    /** The jobs that hang together with this one, by the pallets they share. */
+    const together = (jobId: string) => {
+      const all = new Set<string>([jobId]);
+      const shared = state.finishedGoodsPallets.filter(
+        (row) => row.retiredAt === undefined && isShared(row),
+      );
+      for (const id of all)
+        for (const row of shared)
+          if (piecesIn(row.jobs!, id) > 0)
+            for (const part of withPieces(row.jobs!)) all.add(part.jobId);
+      all.delete(jobId);
+      return [...all];
+    };
     const setTo = one([20, 60, 120])!;
     const mixed = one(here.filter(isShared));
     /** Some of the pieces of one of its jobs, or all of them. */
@@ -1298,7 +1422,16 @@ async function work(seed: number, happened: Set<string>) {
         jobId,
         pieces: one([0, 10, pieces, pieces + 10, 40])!,
       }));
-      return { jobs: said, pieces: sum(said, ({ pieces }) => pieces) };
+      // What is said of the end of a job is about the first of them.
+      const [own, now] = [row.jobs![0]!, said[0]!];
+      const its = state.stockPackJobs.find(({ _id }) => _id === own.jobId)!;
+      return {
+        jobs: said,
+        pieces: sum(said, ({ pieces }) => pieces),
+        ...(likely(0.4)
+          ? withLast(its, roundPieces(now.pieces - own.pieces))
+          : {}),
+      };
     };
     /** The rest of other jobs on the same pallet, now and then too much. */
     const alsoOn = (jobId: string) => {
@@ -1356,6 +1489,7 @@ async function work(seed: number, happened: Set<string>) {
       [4, truck && [history.undo, { historyId: truck._id }]],
       [15, partly && [history.undo, { historyId: partly._id }]],
       [4, ended && [history.undo, { historyId: ended._id }]],
+      [9, opened && [history.undo, { historyId: opened._id }]],
       [9, sharedChange && [history.undo, { historyId: sharedChange._id }]],
       [
         5,
@@ -1564,12 +1698,12 @@ async function work(seed: number, happened: Set<string>) {
           {
             buildingId,
             jobId: begun._id,
-            pieces: one([10, 50, toMakeOf(begun)]),
+            ...toFill(begun),
             ...alsoOn(begun._id),
           },
         ],
       ],
-      [3, mixed && [packing.change, { palletId: mixed._id, ...saidOf(mixed) }]],
+      [9, mixed && [packing.change, { palletId: mixed._id, ...saidOf(mixed) }]],
       [
         3,
         mixed && [
@@ -1646,6 +1780,7 @@ async function work(seed: number, happened: Set<string>) {
             ...onJob,
             deliveryOn: day(below(4)),
             customerId: one(state.stockPackJobs)!.customerId,
+            ...(likely(0.7) ? { together: together(onJob.jobId) } : {}),
           },
         ],
       ],
@@ -1907,6 +2042,7 @@ async function work(seed: number, happened: Set<string>) {
   let before = await stateOf(world);
   const chartMistakes = charts();
   const truckMistakes = trucksOf();
+  const timeMistakes = packedTimes(before);
   expect(chartMistakes(before)).toEqual([]);
   const done: string[] = [];
   for (let step = 0; step < STEPS; step++) {
@@ -1924,6 +2060,7 @@ async function work(seed: number, happened: Set<string>) {
         ...mistakes(after),
         ...chartMistakes(after),
         ...truckMistakes(before, after, action),
+        ...timeMistakes(before, after, action),
         ...piecesOfJobs(before, after, action),
         ...unfinishedLeft(before, after),
       ],
@@ -1969,7 +2106,9 @@ it(
       expect([...happened].sort()).toEqual([
         "a count missed a pallet on a truck",
         "a job last left with an earlier truck again",
+        "a job of a shared pallet was done with it",
         "a job opened again",
+        "a job that was done has nothing on a pallet after all",
         "a job was cancelled",
         "a job was closed short",
         "a job was done with its last pallet",
@@ -2002,8 +2141,10 @@ it(
         "an unfinished pallet was stopped",
         "and taken apart again",
         "and that was undone",
+        "and that was undone too",
         "and the correction was undone",
         "four jobs were packed on one pallet",
+        "jobs that share a pallet got another customer",
         "jobs were packed on one pallet",
         "one job was done with a pallet, another was not",
         "pallets of two jobs were put together",

@@ -38,6 +38,8 @@ export interface StockEvent {
   readonly lines?: readonly Omit<HistoryLine, "value">[];
   /** The job that is done with this change. */
   readonly endedJob?: History["endedJob"];
+  /** Jobs that were done with fewer, and are not with this change. */
+  readonly openedJobs?: History["openedJobs"] | undefined;
 }
 
 export interface StockChange {
@@ -112,7 +114,11 @@ export async function recordedChange(
 ) {
   const recorder = recordWrites(own.tenantDb);
   const result = await run({ ...own, tenantDb: recorder.db });
-  if ("written" in result) return result;
+  if ("written" in result) {
+    // A refusal says that nothing was done, so it never keeps a write.
+    const { code, values, field } = result.error;
+    return recorder.wrote() ? rollBack(code, values, field) : result;
+  }
   const changes = recorder.changes();
   const places = await placesOf(own, changes);
   await refuseCountedPlaces(own, places);
@@ -294,6 +300,7 @@ async function writeHistory(
     locationIds: places.slice(0, MAX_LISTED),
     ...(undoId ? { undoId } : {}),
     ...(event.endedJob ? { endedJob: event.endedJob } : {}),
+    ...(event.openedJobs?.length ? { openedJobs: event.openedJobs } : {}),
   });
   const subjects = new Set<string>([
     documentId,

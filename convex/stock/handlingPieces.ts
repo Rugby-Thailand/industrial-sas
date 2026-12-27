@@ -1,6 +1,6 @@
 /** Pieces come off a pallet: onto a new one, onto another one, or out. */
 import { nextSignOf } from "../model/stock/nextSigns";
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Id } from "../_generated/dataModel";
 import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
@@ -38,11 +38,14 @@ import {
   retirePallet,
   type OutInput,
 } from "./handlingStock";
+import { packedAtOf, timesTogether } from "./jobTimes";
 import {
   jobLinesOf,
   jobTaken,
+  MOST_LINES,
   numberOnJob,
   partsOf,
+  strangerAmong,
   type JobId,
   type Part,
 } from "./palletJobs";
@@ -247,20 +250,10 @@ async function partsTogether(
   if (!moving.length || !there.length)
     return refused("ONLY_ONE_HAS_A_JOB", codes);
   const together = partsWith(there, moving);
-  if (together.length > MAX_JOBS)
+  if (holding(together).length > MAX_JOBS || together.length > MOST_LINES)
     return refused("TOO_MANY_JOBS", { most: MAX_JOBS });
-  const jobs = await Promise.all(
-    together.map(({ jobId }) =>
-      ctx.tenantDb.getX<Doc<"stockPackJobs">>("stockPackJobs", jobId),
-    ),
-  );
-  const stranger = jobs.find((job) => job.customerId !== jobs[0]!.customerId);
-  return stranger
-    ? refused("JOBS_DO_NOT_MATCH", {
-        job: jobs[0]!.number,
-        other: stranger.number,
-      })
-    : together;
+  const differ = await strangerAmong(ctx, together);
+  return differ ? refused("JOBS_DO_NOT_MATCH", differ) : together;
 }
 
 /** Writes the pieces where they go, and says so for the book. */
@@ -297,7 +290,15 @@ async function putPieces(
           ? {}
           : { holdReason: pallet.holdReason }),
         arrivedAt: pallet.arrivedAt ?? pallet.createdAt,
-        ...(moving.length ? { ofJob: true as const } : {}),
+        ...(moving.length
+          ? {
+              ofJob: true as const,
+              jobsPackedAt: moving.map(({ jobId }) => ({
+                jobId,
+                at: packedAtOf(pallet, jobId),
+              })),
+            }
+          : {}),
         // What still has to happen to the goods happens to these too.
         ...(pallet.next === undefined ? {} : { next: pallet.next }),
         waitingBuildingId: buildingId,
@@ -320,6 +321,12 @@ async function putPieces(
       await db.patch("finishedGoodsPallets", to.pallet._id, {
         quantity: lessPieces(to.pallet.quantity, -pieces),
         jobs: goodsOf(to.parts).jobs,
+        jobsPackedAt: timesTogether(
+          to.pallet,
+          known,
+          pallet,
+          moving.map(({ jobId }) => jobId),
+        ),
         // The older goods decide when it leaves.
         arrivedAt: Math.min(
           pallet.arrivedAt ?? pallet.createdAt,

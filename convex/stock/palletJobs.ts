@@ -14,7 +14,7 @@ import {
   partsCounted,
   type JobPart,
 } from "../model/stock/palletParts";
-import { refused, type StockRefusal } from "./shared";
+import { refused, rowOf, type StockRefusal } from "./shared";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Job = Doc<"stockPackJobs">;
@@ -23,8 +23,11 @@ export type PalletLine = Doc<"stockPalletLines">;
 export type Part = JobPart<JobId>;
 type Packed = Pick<Pallet, "_id" | "quantity" | "packedAt" | "ofJob" | "jobs">;
 
-/** More than a pallet ever has: `MAX_JOBS` can share it. */
-const MOST_LINES = 20;
+/**
+ * More than a pallet ever has: `MAX_JOBS` can share it, besides those that
+ * were on it before.
+ */
+export const MOST_LINES = 20;
 
 /** What it holds of each job, the job that got it first in front. */
 export const jobLinesOf = (
@@ -84,27 +87,65 @@ export const goesWhole = (
     : refused("SHARED_PALLET_GOES_WHOLE", { pallet: code }, field);
 
 /**
- * Of which job these pieces are. Nobody is asked while only one job has pieces
- * on the pallet, and all of the pallet is of all its jobs: that is `null`.
+ * Of which job these pieces are. A job that somebody names is the one, or it
+ * is refused: they looked at a pallet that has changed since. Nobody has to
+ * name one while only one job has pieces on the pallet, and all of the pallet
+ * is of all its jobs: that is `null`.
  */
 export async function jobTaken(
   ctx: TenantFunctionContext,
   pallet: Pallet,
   pieces: number,
-  jobId: JobId | undefined,
+  named: JobId | undefined,
 ): Promise<JobId | null | StockRefusal> {
   const parts = holding(await partsOf(ctx, pallet));
-  if (pieces >= pallet.quantity || !parts.length) return null;
-  const said = parts.length === 1 ? parts[0]!.jobId : jobId;
+  if (!named && (pieces >= pallet.quantity || !parts.length)) return null;
+  const said = named ?? (parts.length === 1 ? parts[0]!.jobId : undefined);
   const part = parts.find((one) => one.jobId === said);
-  if (!part) return refused("SAY_WHICH_JOB", { pallet: pallet.code }, "jobId");
-  if (pieces <= part.pieces) return part.jobId;
+  if (!part) {
+    const job =
+      named &&
+      (await rowOf<Job>(ctx, "stockPackJobs", pallet.warehouseId, named));
+    return job
+      ? refused(
+          "NOTHING_LEFT_OF_JOB",
+          {
+            pallet: pallet.code,
+            job: job.number,
+            now: parts.length
+              ? await partsText(ctx, parts)
+              : String(pallet.quantity),
+          },
+          "jobId",
+        )
+      : refused("SAY_WHICH_JOB", { pallet: pallet.code }, "jobId");
+  }
+  if (pieces <= part.pieces)
+    return pieces < pallet.quantity ? part.jobId : null;
   const { number } = await ctx.tenantDb.getX<Job>("stockPackJobs", part.jobId);
   return refused(
     "NOT_ENOUGH_OF_JOB",
     { pallet: pallet.code, job: number, pieces: part.pieces },
     "pieces",
   );
+}
+
+/**
+ * The numbers of two of these jobs that are not for the same customer. A
+ * pallet goes to one, so only jobs that have pieces on it are compared.
+ */
+export async function strangerAmong(
+  ctx: TenantFunctionContext,
+  parts: readonly Part[],
+) {
+  const [first, ...others] = holding(parts);
+  if (!first || !others.length) return null;
+  const read = ({ jobId }: Part) =>
+    ctx.tenantDb.getX<Job>("stockPackJobs", jobId);
+  const job = await read(first);
+  const all = await Promise.all(others.map(read));
+  const stranger = all.find(({ customerId }) => customerId !== job.customerId);
+  return stranger ? { job: job.number, other: stranger.number } : null;
 }
 
 /**
