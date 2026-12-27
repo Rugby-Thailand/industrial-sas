@@ -32,7 +32,7 @@ import {
   refuseCountedPlaces,
   tellPlans,
 } from "./command";
-import { followJobs, orderAsBefore } from "./followJobs";
+import { followJobs, orderAsBefore, ordersOf } from "./followJobs";
 import { buildingWith, lotDate } from "./handlingPallets";
 import { lotsHeldSince } from "./lotsReading";
 import { bringSheetsBack, madeTogether } from "./oldSheets";
@@ -315,11 +315,12 @@ async function takeBack(ctx: TenantFunctionContext, entry: History) {
     await openWhileFilled(recorded, id);
   const changes = recorder.changes();
   await followBatches(ctx, changes);
-  for (const order of [entry.endedJob ?? [], entry.openedJobs ?? []].flat())
-    await orderAsBefore(ctx, order);
+  const orders = ordersOf(entry);
+  for (const order of orders) await orderAsBefore(ctx, order);
   const turned = await followJobs(ctx, changes, {
     kind: entry.kind,
     undone: true,
+    orders,
   });
   if (entry.fromSheets) await bringSheetsBack(ctx, entry.fromSheets, entry);
   const plans = await followPlans(ctx, entry.warehouseId, {

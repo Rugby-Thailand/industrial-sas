@@ -55,7 +55,20 @@ export type OrderChange = NonNullable<Doc<"stockHistory">["endedJob"]>;
 interface Change {
   readonly kind?: HistoryKind | undefined;
   readonly undone?: boolean;
+  /** Jobs of which more or fewer pieces are ordered since. */
+  readonly orders?: readonly OrderChange[];
 }
+
+/** The orders that a line of the book changed, or changes back. */
+export const ordersOf = (
+  event:
+    | {
+        readonly endedJob?: OrderChange | undefined;
+        readonly openedJobs?: readonly OrderChange[] | undefined;
+      }
+    | undefined,
+): readonly OrderChange[] =>
+  [event?.endedJob ?? [], event?.openedJobs ?? []].flat();
 
 interface Moved {
   readonly before: PalletLine;
@@ -151,6 +164,10 @@ export async function followJobs(
       ]);
     }
   }
+  // All of it can have left before somebody says that no more is made, with a
+  // pallet that has none of it any more: no piece moves, and it is done now.
+  for (const { jobId } of change.orders ?? [])
+    if (!jobs.has(jobId)) jobs.set(jobId, []);
   const turned: JobId[] = [];
   for (const [jobId, moved] of jobs)
     if (await addUp(ctx, jobId, moved, now, times, change)) turned.push(jobId);
