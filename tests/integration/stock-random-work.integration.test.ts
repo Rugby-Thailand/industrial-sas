@@ -7,14 +7,21 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import type { Doc, TableNames } from "../../convex/_generated/dataModel";
 import { TENANT_DB_ERROR_CODES } from "../../convex/lib/tenantDb";
-import { packedOf, toMakeOf } from "../../convex/model/stock/packJobs";
+import {
+  numberKey,
+  packedOf,
+  toMakeOf,
+} from "../../convex/model/stock/packJobs";
 import { MAX_JOBS } from "../../convex/model/stock/palletParts";
 import { roundPieces } from "../../convex/model/stock/shipping";
+import * as jobScans from "../../convex/finishedGoods/jobScans";
+import * as jobShipments from "../../convex/finishedGoods/jobShipments";
 import * as counts from "../../convex/stock/counts";
 import * as dayChecks from "../../convex/stock/dayChecks";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
 import * as jobs from "../../convex/stock/jobs";
+import * as jobsFromSheets from "../../convex/stock/jobsFromSheets";
 import * as loads from "../../convex/stock/loads";
 import * as lots from "../../convex/stock/lots";
 import * as moves from "../../convex/stock/moves";
@@ -53,6 +60,7 @@ const TABLES = [
   "stockPalletLines",
   "stockDayChecks",
   "finishedGoodsDailyStats",
+  "finishedGoodsJobScans",
 ] as const satisfies readonly TableNames[];
 type State = { readonly [Table in (typeof TABLES)[number]]: Doc<Table>[] };
 const stateOf = async (world: StockWorld) =>
@@ -228,6 +236,63 @@ function jobMistakes(state: State): string[] {
       "a job lost its number",
     );
   }
+  return wrong;
+}
+
+const dates = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" });
+type Sheet = Doc<"finishedGoodsJobScans">;
+const isHere = ({ voided, shippedAt }: Sheet) =>
+  !voided && shippedAt === undefined;
+
+/** Old sheets and pallets that say the same twice, or lost something. */
+function sheetMistakes(state: State): string[] {
+  const wrong: string[] = [];
+  const check = (right: boolean, text: string) => {
+    if (!right) wrong.push(text);
+  };
+  const jobs = new Map(
+    state.stockPackJobs.flatMap((job) =>
+      job.numberKey === undefined ? [] : [[job.numberKey, job]],
+    ),
+  );
+  const taken = new Set<string>();
+  for (const sheet of state.finishedGoodsJobScans) {
+    const { palletId, voided, factoryOrder, factoryQuantity } = sheet;
+    const job = jobs.get(numberKey(factoryOrder));
+    check(!isHere(sheet) || !job, "a job is on paper and on pallets");
+    check(!!voided === !!palletId, "a sheet is void without its pallet");
+    if (!palletId) continue;
+    check(!taken.has(palletId), "two sheets became one pallet");
+    taken.add(palletId);
+    const pallet = state.finishedGoodsPallets.find(
+      ({ _id }) => _id === palletId,
+    )!;
+    check(pallet.retirementKind !== "UNDONE", "a sheet went with its pallet");
+    check(pallet.packedAt === sheet.createdAt, "a pallet lost its age");
+    check(
+      state.stockPalletLines.some(
+        (line) => line.palletId === palletId && line.jobId === job?._id,
+      ),
+      "a sheet is a pallet of another job",
+    );
+    check(!!factoryQuantity, "a sheet lost its pieces");
+  }
+  // The charts count a sheet on its day until it is a pallet.
+  const days = new Map<string, number>();
+  for (const { createdAt, voided } of state.finishedGoodsJobScans) {
+    const key = dates.format(createdAt);
+    days.set(key, (days.get(key) ?? 0) + (voided ? 0 : 1));
+  }
+  for (const {
+    customerId,
+    businessDate,
+    jobsIn,
+  } of state.finishedGoodsDailyStats)
+    if (customerId === undefined)
+      check(
+        jobsIn === (days.get(businessDate) ?? 0),
+        `the charts say ${jobsIn} sheets on ${businessDate}`,
+      );
   return wrong;
 }
 
@@ -424,12 +489,13 @@ function mistakes(state: State): string[] {
       !line.active || open.has(line.countId),
       "an ended count holds a spot",
     );
-  return [...new Set([...wrong, ...jobMistakes(state)])];
+  return [
+    ...new Set([...wrong, ...jobMistakes(state), ...sheetMistakes(state)]),
+  ];
 }
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Truck = Doc<"stockShipments">;
-const dates = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" });
 
 /**
  * When each pallet came and went, and so what the charts have to say: once in,
@@ -670,6 +736,30 @@ function isAsBefore(then: State, now: State, id: string, check: Check) {
   }
 }
 
+/**
+ * What only shows between two moments: sheets that become pallets are all of
+ * their job, and "undo" makes each of them as it was.
+ */
+function sheetsOf() {
+  const before = new Map<string, Sheet>();
+  const plain = (sheet: Sheet) => {
+    const { version: _version, ...rest } = settled(sheet) as Sheet;
+    return JSON.stringify(Object.entries(rest).sort());
+  };
+  return (was: State, is: State): string[] =>
+    is.finishedGoodsJobScans.flatMap((sheet) => {
+      const then = was.finishedGoodsJobScans.find(
+        ({ _id }) => _id === sheet._id,
+      )!;
+      if (sheet.voided && !then.voided) before.set(sheet._id, then);
+      return then.voided &&
+        !sheet.voided &&
+        plain(sheet) !== plain(before.get(sheet._id)!)
+        ? ["a sheet that came back is not as it was"]
+        : [];
+    });
+}
+
 /** Only these change how many pieces of a job there are, here and gone. */
 const COUNTS_AGAIN = new Set<unknown>([
   ...[packing.full, packing.change, handling.correct, handling.takeOut],
@@ -698,7 +788,19 @@ function piecesOfJobs(
     );
   if (counted || (fn === handling.takePieces && to?.kind === "OUT")) return [];
   return after.stockPackJobs.flatMap((job) => {
-    const was = before.stockPackJobs.find(({ _id }) => _id === job._id)!;
+    const was = before.stockPackJobs.find(({ _id }) => _id === job._id);
+    if (!was) {
+      const pieces = sum(
+        before.finishedGoodsJobScans.filter(
+          (sheet) =>
+            isHere(sheet) && numberKey(sheet.factoryOrder) === job.numberKey,
+        ),
+        ({ factoryQuantity }) => factoryQuantity!,
+      );
+      return fn === jobsFromSheets.convert && packedOf(job) === pieces
+        ? []
+        : [`${pieces} pieces on sheets became ${packedOf(job)}`];
+    }
     return packedOf(job) === packedOf(was)
       ? []
       : [`${packedOf(was)} pieces of ${job.number} became ${packedOf(job)}`];
@@ -744,6 +846,10 @@ const ordered = (state: State) =>
   state.stockPackJobs.map((job) => `${job.ordered} ${job.orderedFirst}`);
 const revs = (state: State) =>
   state.stockPackJobs.map(({ updatedAt }) => updatedAt);
+/** Its sheets came back, so nobody can save it any more. */
+const takenBack = (before: State, after: State, at: number) =>
+  after.stockPackJobs[at]!.closedBecause === "CANCELLED" &&
+  before.stockPackJobs[at]!.closedBecause !== "CANCELLED";
 
 /** What has to happen to jobs now and then, or their rules are not tried. */
 function seen(before: State, after: State): string[] {
@@ -802,6 +908,20 @@ function seen(before: State, after: State): string[] {
     entry.text.key === key;
   const shipped = ({ kind }: Doc<"stockHistory">) => kind === "SHIPPED";
   return Object.entries({
+    "sheets became pallets": fresh.some(({ fromSheets }) => fromSheets),
+    "sheets in two buildings became pallets":
+      fresh.filter(({ fromSheets }) => fromSheets).length > 1,
+    "the rest of a job became pallets":
+      fresh.some(({ fromSheets }) => fromSheets) &&
+      after.stockPackJobs.some(
+        ({ numberKey: key, source }) =>
+          source === "SHEET" &&
+          after.finishedGoodsJobScans.some(
+            ({ factoryOrder, shippedAt }) =>
+              shippedAt !== undefined && numberKey(factoryOrder) === key,
+          ),
+      ),
+    "and the sheets came back": undone.some(({ fromSheets }) => fromSheets),
     "jobs were packed on one pallet":
       shared(fresh, about("pallets.packedShared")).length > 0,
     "that was undone": shared(undone, about("pallets.packedShared")).length > 0,
@@ -1031,6 +1151,30 @@ async function work(seed: number, happened: Set<string>) {
         pieces: 40,
         also: also.map(({ _id }) => ({ jobId: _id, pieces: 20 })),
       });
+  // Two jobs are still on old sheets, one of them in two buildings.
+  const customer = (await world.get(siam!))!.name;
+  for (const [number, quantity, stands] of [
+    ["FO-7", 120, ["A01", "A02", "SH1"]],
+    ["FO-8", 150, ["B01", "A02"]],
+  ] as const)
+    for (const [i, at] of stands.entries()) {
+      vi.setSystemTime(START - (i + 1) * DAY);
+      await call(world, jobScans.saveJobScans, {
+        ...{ warehouseId, requestId: `${number}-${i}`, locationText: at },
+        location: { locationId: places[at].id },
+        items: [
+          {
+            ...{ factoryOrder: number, customer, quantity },
+            ...{ productBarcodeText: "FILM", factoryQuantity: 40 },
+            deliveryDate: day(i + 2)
+              .split("-")
+              .reverse()
+              .join("/"),
+            source: "MANUAL",
+          },
+        ],
+      });
+    }
   // The evening question comes at noon here, so that a run gets to it.
   await run(dayChecks.saveSettings, { set: { hour: 12 } });
   const spots = (["A01", "A02", "SH1", "OUT", "B01"] as const).map(
@@ -1196,6 +1340,17 @@ async function work(seed: number, happened: Set<string>) {
         .filter((row) => row.countId === countId)
         .map(({ locationId }) => ({ locationId, reason: "NOT_KNOWN" })),
     });
+    const sheet = one(state.finishedGoodsJobScans.filter(isHere));
+    const sameJob = state.finishedGoodsJobScans.filter(
+      ({ factoryOrder, voided }) =>
+        factoryOrder === sheet?.factoryOrder && !voided,
+    );
+    const onPaper = sameJob.filter(isHere);
+    const onSheets = (sheets: readonly Sheet[]) =>
+      sum(sheets, ({ factoryQuantity }) => factoryQuantity!);
+    const fromSheets = one(
+      undoable.filter(({ fromSheets }) => fromSheets !== undefined),
+    );
     const lot = one(lotIds);
     // Its goods come back on hold, when their truck does.
     const lotAway = one(
@@ -1834,6 +1989,37 @@ async function work(seed: number, happened: Set<string>) {
         ],
       ],
       [1, load && [shipments.cancel, { shipmentId: load._id }]],
+      // The old sheets of a job become its pallets, or one of them leaves.
+      [
+        5,
+        sheet && [
+          jobsFromSheets.convert,
+          {
+            number: sheet.factoryOrder,
+            sheets: (likely(0.9) ? onPaper : onPaper.slice(1)).map(
+              ({ _id, version = 1 }) => ({ id: _id, version }),
+            ),
+            customerId: siam,
+            productId: products.film,
+            deliveryOn: sheet.deliveryOn,
+            // As it was ordered, without what left, or only what is here.
+            ordered: likely(0.6)
+              ? sheet.quantity! - onSheets(sameJob) + onSheets(onPaper)
+              : onSheets(onPaper),
+          },
+        ],
+      ],
+      [6, fromSheets && [history.undo, { historyId: fromSheets._id }]],
+      [
+        1,
+        sheet && [
+          jobShipments.shipJobScans,
+          {
+            ids: [sheet._id],
+            expectedVersions: [{ id: sheet._id, version: sheet.version ?? 1 }],
+          },
+        ],
+      ],
       // Closing short, or cancelling one that has nothing.
       [2, begun && [jobs.finish, { jobId: begun._id, rev: begun.updatedAt }]],
       [1, onJob && [jobs.finish, onJob]],
@@ -1875,6 +2061,7 @@ async function work(seed: number, happened: Set<string>) {
   let before = await stateOf(world);
   const chartMistakes = charts();
   const truckMistakes = trucksOf();
+  const changedSheets = sheetsOf();
   expect(chartMistakes(before)).toEqual([]);
   const done: string[] = [];
   for (let step = 0; step < STEPS; step++) {
@@ -1892,6 +2079,7 @@ async function work(seed: number, happened: Set<string>) {
         ...mistakes(after),
         ...chartMistakes(after),
         ...truckMistakes(before, after, action),
+        ...changedSheets(before, after),
         ...piecesOfJobs(before, after, action),
       ],
       where,
@@ -1901,9 +2089,11 @@ async function work(seed: number, happened: Set<string>) {
     // unless that changed what the office sets: how much is ordered.
     const [fn] = action;
     if (fn !== jobs.finish && fn !== jobs.change)
-      expect(revs(after), where).toEqual(
+      // Sheets that became pallets are one more job.
+      expect(revs(after).slice(0, revs(before).length), where).toEqual(
         revs(before).map((rev, at) =>
-          ordered(after)[at] === ordered(before)[at]
+          ordered(after)[at] === ordered(before)[at] &&
+          !takenBack(before, after, at)
             ? rev
             : revs(after)[at]! > rev && revs(after)[at],
         ),
@@ -1964,13 +2154,17 @@ it(
         "and taken apart again",
         "and that was undone",
         "and the correction was undone",
+        "and the sheets came back",
         "four jobs were packed on one pallet",
         "jobs were packed on one pallet",
         "one job was done with a pallet, another was not",
         "pallets of two jobs were put together",
+        "sheets became pallets",
+        "sheets in two buildings became pallets",
         "that was undone",
         "the evening answer was taken back",
         "the evening question sent a truck",
+        "the rest of a job became pallets",
       ]);
   },
 );
