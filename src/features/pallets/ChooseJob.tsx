@@ -3,14 +3,15 @@
 import { useTranslations } from "next-intl";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { useQuery } from "@/lib/convex/react";
-import { packJobRefs } from "@/lib/convex/stockApi";
+import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
 import { toMakeOf } from "../../../convex/model/stock/packJobs";
 import { jobDays } from "./jobDays";
 import { JobRow } from "./JobRow";
-import { JobsByDay } from "./JobsByDay";
+import { JobDays, JobsByDay } from "./JobsByDay";
 import { PackHeader } from "./PackHeader";
 
 /** Jobs that still need pallets, by the day they leave. One tap chooses. */
@@ -46,13 +47,25 @@ function Jobs({ warehouseId, onChoose }: Parameters<typeof ChooseJob>[0]) {
       <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
     );
   const jobs = answer.value.items.filter((job) => toMakeOf(job) > 0);
-  return jobs.length ? (
-    <JobsByDay days={jobDays(jobs, today)}>
-      {(job) => (
-        <JobRow key={job.id} job={job} onOpenChange={() => onChoose(job.id)} />
+  // Nothing to make, but its last number or one more pallet may be asked for.
+  const packed = answer.value.items.filter(
+    (job) => toMakeOf(job) === 0 && job.palletsHere > 0,
+  );
+  const row = (job: PackJob) => (
+    <JobRow key={job.id} job={job} onOpenChange={() => onChoose(job.id)} />
+  );
+  return (
+    <>
+      {jobs.length ? (
+        <JobsByDay days={jobDays(jobs, today)}>{row}</JobsByDay>
+      ) : (
+        <EmptyState title={t("nothingToPack")} />
       )}
-    </JobsByDay>
-  ) : (
-    <EmptyState title={t("nothingToPack")} />
+      {packed.length ? (
+        <Disclosure plain level={2} label={t("packed")} badge={packed.length}>
+          <JobDays days={jobDays(packed, today)}>{row}</JobDays>
+        </Disclosure>
+      ) : null}
+    </>
   );
 }
