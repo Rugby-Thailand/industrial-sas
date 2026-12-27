@@ -48,10 +48,11 @@ const writeOutcome = v.union(
   }),
 );
 
-const failure = (code: string, field?: string) => ({
+const failure = (code: string, field?: string, name?: string) => ({
   ok: false as const,
   code,
   ...(field === undefined ? {} : { field }),
+  ...(name === undefined ? {} : { name }),
 });
 const success = ({ documentId, replayed }: MasterDataOutcome) => ({
   ok: true as const,
@@ -186,28 +187,35 @@ export const createCustomer = mutationWithOrg({
   },
 });
 
+type ChangeRefusal = {
+  code: string;
+  field?: string;
+  /** Another customer the refusal is about, such as who has the colour. */
+  name?: string;
+};
+
 type ExistingCustomerArgs = {
   requestId: string;
   customerId: string;
   expectedVersion: number;
 };
 
-async function changeCustomer(
+/** One change to one saved customer: replay, version check, audit. */
+export async function changeCustomer(
   ctx: TenantFunctionContext,
   args: ExistingCustomerArgs,
   operation:
     | "customer.update"
     | "customer.tags"
     | "customer.archive"
-    | "customer.restore",
+    | "customer.restore"
+    | "customer.sign",
   patch: (
     row: Doc<"customers">,
     now: number,
   ) =>
-    | Result<Record<string, unknown>, { code: string; field?: string }>
-    | Promise<
-        Result<Record<string, unknown>, { code: string; field?: string }>
-      >,
+    | Result<Record<string, unknown>, ChangeRefusal>
+    | Promise<Result<Record<string, unknown>, ChangeRefusal>>,
 ) {
   const context = writeContext(ctx, operation, args.requestId);
   const replay = await replayTenantWriteIfPresent({
@@ -223,14 +231,19 @@ async function changeCustomer(
   );
   if (!row) return failure("NOT_FOUND");
   if (
-    (operation === "customer.update" || operation === "customer.tags") &&
+    (operation === "customer.update" ||
+      operation === "customer.tags" ||
+      operation === "customer.sign") &&
     row.status === "ARCHIVED"
   )
     return failure("CUSTOMER_ARCHIVED");
   if (row.version !== args.expectedVersion) return failure("VERSION_CONFLICT");
 
   const changes = await patch(row, context.now);
-  if (!changes.ok) return failure(changes.error.code, changes.error.field);
+  if (!changes.ok) {
+    const { code, field, name } = changes.error;
+    return failure(code, field, name);
+  }
   const affectsCatalogue = catalogueFields.some(
     (field) =>
       Object.hasOwn(changes.value, field) &&
@@ -323,6 +336,8 @@ export const archiveCustomer = mutationWithOrg({
             ok: true,
             value: {
               status: "ARCHIVED",
+              // Frees the colour for another customer of the company.
+              signColour: undefined,
               archivedAt: now,
               archivedByUserId: ctx.tenant.actor._id,
             },

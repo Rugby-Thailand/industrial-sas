@@ -5,12 +5,10 @@ import { useState } from "react";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { TextLink } from "@/components/ui/TextLink";
 import { stockProductRefs, type ProductPage } from "@/lib/convex/stockApi";
+import { INLINE, NumberBox, useStockTexts } from "@/features/storageKit";
 import { countsWhole } from "../../../../convex/model/stock/amounts";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
-import { INLINE } from "../parts/fields";
-import { NumberBox } from "../parts/NumberBox";
 import { TaskFoot } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import {

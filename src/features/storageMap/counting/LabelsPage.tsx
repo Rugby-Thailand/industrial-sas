@@ -15,7 +15,7 @@ import { makeStorageZoneQrValue } from "../../../../convex/model/storageLayout/s
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { inParts } from "../parts/inParts";
-import { PrintSheet } from "../parts/PrintSheet";
+import { PrintSheet } from "@/components/system/PrintSheet";
 import { useWords } from "../parts/useWords";
 import { MainButton } from "../parts/TaskParts";
 import { FloorStrip } from "./FloorStrip";

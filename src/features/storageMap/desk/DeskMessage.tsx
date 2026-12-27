@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FocusEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { historyRefs } from "@/lib/convex/stockApi";
-import { useStockCommand } from "../data/useStockCommand";
+import { useStockCommand } from "@/features/storageKit";
 import { useDesk } from "./DeskContext";
 
 const SHOWN_MS = 8000;

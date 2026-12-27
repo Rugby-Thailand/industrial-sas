@@ -2,14 +2,18 @@
 
 import { useTranslations } from "next-intl";
 import { useMemo, useState, type ReactNode } from "react";
+import { Sign } from "@/components/signs/Sign";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { RowList } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
 import { useQuery } from "@/lib/convex/react";
 import { lotRefs, palletRefs, type LotPage } from "@/lib/convex/stockApi";
+import { TextLine, useStockTexts } from "@/features/storageKit";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
-import { HOLD_REASONS } from "../../../../convex/model/stock/reasons";
-import { useStockTexts } from "../data/useStockTexts";
+import {
+  CANCELLED_BLOCK,
+  HOLD_REASONS,
+} from "../../../../convex/model/stock/reasons";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { HOME } from "../desk/pages";
@@ -33,7 +37,9 @@ export function HoldPage({
   readonly id?: string | undefined;
   readonly tab?: string | undefined;
 }) {
-  return tab === "lot" && id !== undefined ? (
+  return tab === "release" ? (
+    <ReleasePicked />
+  ) : tab === "lot" && id !== undefined ? (
     <HoldLot lotId={id} />
   ) : (
     <HoldPicked />
@@ -68,7 +74,10 @@ function HoldPicked() {
   const factsOf = usePickedFacts();
   if (!pallets.length) return <NoneTicked title={t("titleNone")} />;
 
-  const already = pallets.filter((pallet) => pallet.hold !== undefined).length;
+  // A cancelled block keeps its reason, whatever is chosen here.
+  const already = pallets.filter(
+    ({ hold }) => hold !== undefined && hold !== CANCELLED_BLOCK,
+  ).length;
   return (
     <HoldForm
       title={t("title", { count: pallets.length })}
@@ -107,6 +116,70 @@ function HoldPicked() {
         </RowList>
       ) : null}
     </HoldForm>
+  );
+}
+
+/**
+ * A cancelled block may leave again. Whoever says so gives the reason: the
+ * history keeps it with their name and the time.
+ */
+function ReleasePicked() {
+  const t = useTranslations("StockPlacing.release");
+  const said = useSaid();
+  const { errorText, eventText } = useStockTexts();
+  const { building, warehouseId } = useDesk();
+  const [reason, setReason] = useState("");
+  const [tried, setTried] = useState(false);
+  const task = useParts(palletRefs.hold, {
+    dirty: reason !== "",
+    reset: () => setReason(""),
+  });
+  const { board, picked } = useHeldDesk(task.busy);
+  const pallets = usePicked(board, picked);
+  useSpotsOnMap(pallets);
+  const factsOf = usePickedFacts();
+  if (!pallets.length) return <NoneTicked title={t("title")} />;
+  const why = reason.trim();
+  return (
+    <PanelPage
+      title={t("title")}
+      facts={factsOf(pallets)}
+      parent={HOME}
+      onSubmit={() => {
+        setTried(true);
+        if (why)
+          task.run(
+            inParts(pallets.map(({ id }) => id)).map((palletIds) => ({
+              ids: palletIds,
+              content: {
+                warehouseId,
+                buildingId: building.id,
+                palletIds,
+                reason: why,
+                on: false,
+              },
+            })),
+            eventText({ key: "pallets.unheld", values: said(pallets) }),
+          );
+      }}
+      foot={
+        <TaskFoot task={task} label={t("save", { count: pallets.length })} />
+      }
+    >
+      <p className="flex items-center gap-2 text-sm text-muted">
+        <Sign kind="cancelled" size={28} decorative />
+        {t("hint")}
+      </p>
+      <TextLine
+        label={t("reason")}
+        value={reason}
+        onValueChange={setReason}
+        error={
+          tried && !why ? errorText("REASON_NEEDED") : task.errorOf("reason")
+        }
+      />
+      <TaskState task={task} />
+    </PanelPage>
   );
 }
 

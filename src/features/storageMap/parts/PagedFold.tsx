@@ -6,7 +6,7 @@ import { Fragment, type Key, type ReactNode } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/Disclosure";
-import type { Paged } from "../data/usePaged";
+import type { Paged } from "@/features/storageKit";
 
 /**
  * A list of what is over, such as what was shipped. It is rarely needed, so

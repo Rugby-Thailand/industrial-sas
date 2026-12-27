@@ -16,6 +16,7 @@ import {
   seedSecondActorForOrgA,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
+import { insertPackJob } from "../fixtures/pack-jobs";
 interface RuntimeFunction {
   readonly _handler: (
     ctx: GenericMutationCtx<DataModel>,
@@ -334,6 +335,29 @@ describe("saved job ticket corrections", () => {
     ]);
   });
 
+  it("refuses the number of a job on pallets, and leaves a ticket that has it correctable", async () => {
+    const { world, jobScanId, args } = await correctionSetup();
+    await insertPackJob(world, "FO-CORRECTED");
+    const refused = await call(world, jobScans.updateJobScan, args);
+    expect(value(refused)).toMatchObject({
+      written: false,
+      error: { code: "JOB_ON_PALLETS", field: "factoryOrder" },
+    });
+    // A ticket from before its job was on pallets can still be put right.
+    await insertPackJob(world, ticket.factoryOrder);
+    const { factoryOrder } = ticket;
+    id(
+      await call(world, jobScans.updateJobScan, {
+        ...args,
+        fields: { ...args.fields, factoryOrder },
+      }),
+    );
+    expect(await world.t.run((ctx) => ctx.db.get(jobScanId))).toMatchObject({
+      factoryOrder,
+      quantity: 24,
+    });
+  });
+
   it("moves a saved scan without rewriting unreviewed legacy ticket values", async () => {
     const { world, jobScanId, args } = await correctionSetup();
     await world.t.run((ctx) =>
@@ -620,6 +644,27 @@ describe("finished goods job scans", () => {
       mapped: true,
       locationCode: "BLDG-A-F01-Z01",
     });
+  });
+
+  it("names the first ticket whose job is on pallets, and saves none of them", async () => {
+    const world = await setup();
+    await insertPackJob(world, "FO 1002");
+    const save = (numbers: string[], requestId: string) =>
+      call(world, jobScans.saveJobScans, {
+        warehouseId: world.warehouseId,
+        requestId,
+        locationText: "Dock corner by gate 3",
+        items: numbers.map((factoryOrder) => ({ ...ticket, factoryOrder })),
+      });
+    expect(
+      value(await save(["FO1001", "fo1002", "FO1002"], "with-pallets")),
+    ).toMatchObject({
+      written: false,
+      error: { code: "JOB_ON_PALLETS", field: "items.1.factoryOrder" },
+    });
+    expect(await list(world, "ALL")).toEqual([]);
+    id(await save(["FO1001", "FO1003"], "without-pallets"));
+    expect(await list(world, "ALL")).toHaveLength(2);
   });
 
   it("saves mapped tickets and validates required fields", async () => {

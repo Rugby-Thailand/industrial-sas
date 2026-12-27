@@ -144,6 +144,42 @@ describe("in and out", () => {
     expect(now.page()).toBe("b1/receive/v1");
   });
 
+  it("leads to the jobs on pallets, to packing and to loading", () => {
+    serveAll();
+    const links = () =>
+      screen
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]);
+    const { unmount } = openPage("io//out");
+    expect(links()).toEqual([
+      ["Pallet jobs", expect.stringContaining("/storage-map/jobs")],
+      ["Pack", expect.stringContaining("/storage-map/pack")],
+      ["Load a truck", expect.stringContaining("/storage-map/load")],
+    ]);
+    unmount();
+    // Who only looks has nothing to pack or to load.
+    openPage("io//in", { rights: [] });
+    expect(links()).toHaveLength(1);
+  });
+
+  it("shows a truck that is filled without a plan for what it is", () => {
+    serveAll();
+    serve(shipmentRefs.get, shipment({ status: "LOADING", lines: [] }));
+    for (const page of ["shipment/s1", "load/s1", "ship/s1"]) {
+      const { unmount } = openPage(page);
+      expect(
+        screen.getByText("This truck is being filled now, without a plan."),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("link", { name: "Go on loading" }),
+      ).toHaveAttribute("href", expect.stringContaining("load?truck=s1"));
+      expect(screen.queryByRole("button", { name: /Load|Send|leaves/ })).toBe(
+        null,
+      );
+      unmount();
+    }
+  });
+
   it("orders or cancels a request", async () => {
     serveAll();
     const cancel = command(deliveryRefs.cancel);

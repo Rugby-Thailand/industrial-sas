@@ -2,7 +2,7 @@
 
 import type { FunctionReference } from "convex/server";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
-import { useStockCommand, type StockDone } from "../data/useStockCommand";
+import { type StockDone, useStockCommand } from "@/features/storageKit";
 import { useDesk } from "../desk/DeskContext";
 
 const nothing = () => {};

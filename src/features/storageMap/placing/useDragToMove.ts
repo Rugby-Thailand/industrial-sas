@@ -3,9 +3,9 @@
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { useCan } from "@/hooks/useCan";
+import { useStockTexts } from "@/features/storageKit";
 import { roomIn } from "../../../../convex/model/stock/fit";
 import type { PlacedPallet } from "../data/boardStock";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import type { MapLayer } from "../desk/mapLayers";
 import { refusalError, withAllAbove } from "./plan";

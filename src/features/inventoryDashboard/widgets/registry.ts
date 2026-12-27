@@ -61,6 +61,16 @@ export interface WidgetDefinition {
   readonly filters: readonly FilterName[];
   /** Counts registered pallets: left out of the default layout without placements. */
   readonly pallets?: true;
+  /**
+   * Counts open jobs on pallets next to the sheets in stock. A building or
+   * another storage type leaves those jobs out, and the card says so.
+   */
+  readonly palletJobs?: true;
+  /**
+   * Says what was shipped on time from daily history, which has only sheets
+   * yet. Where there are jobs on pallets, the card says so.
+   */
+  readonly ticketsOnly?: true;
 }
 
 export const WIDGETS = {
@@ -72,6 +82,7 @@ export const WIDGETS = {
     query: "alerts",
     time: "live",
     filters: JOBS,
+    palletJobs: true,
   },
   lateTile: {
     group: "alerts",
@@ -81,6 +92,7 @@ export const WIDGETS = {
     query: "alerts",
     time: "live",
     filters: JOBS,
+    palletJobs: true,
   },
   soonTile: {
     group: "alerts",
@@ -91,6 +103,7 @@ export const WIDGETS = {
     query: "alerts",
     time: "live",
     filters: JOBS,
+    palletJobs: true,
   },
   howLate: {
     group: "delivery",
@@ -100,6 +113,7 @@ export const WIDGETS = {
     query: "alerts",
     time: "live",
     filters: JOBS,
+    palletJobs: true,
   },
   lateList: {
     group: "delivery",
@@ -109,6 +123,7 @@ export const WIDGETS = {
     query: "late",
     time: "live",
     filters: JOBS,
+    palletJobs: true,
   },
   shipSoon: {
     group: "delivery",
@@ -119,6 +134,7 @@ export const WIDGETS = {
     query: "soon",
     time: "live",
     filters: JOBS,
+    palletJobs: true,
   },
   lateByCustomer: {
     group: "delivery",
@@ -128,6 +144,7 @@ export const WIDGETS = {
     query: "byCustomer",
     time: "live",
     filters: JOBS,
+    palletJobs: true,
   },
   longerThanUsual: {
     group: "delivery",
@@ -231,6 +248,7 @@ export const WIDGETS = {
     query: "stats",
     time: "period",
     filters: HISTORY,
+    ticketsOnly: true,
   },
   daysInStock: {
     group: "stats",
@@ -249,6 +267,7 @@ export const WIDGETS = {
     query: "stats",
     time: "period",
     filters: HISTORY,
+    ticketsOnly: true,
   },
   flow: {
     group: "stats",

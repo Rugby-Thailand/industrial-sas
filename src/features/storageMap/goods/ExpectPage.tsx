@@ -9,18 +9,22 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
 import { useQuery } from "@/lib/convex/react";
 import { deliveryRefs, type DeliveryPage } from "@/lib/convex/stockApi";
+import {
+  DayField,
+  NumberBox,
+  PAIR,
+  TextLine,
+  useStockTexts,
+} from "@/features/storageKit";
 import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { addDays } from "../../../../convex/model/hr/calendar";
 import { palletCount } from "../../../../convex/model/stock/receiving";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
-import { NumberBox } from "../parts/NumberBox";
 import { ProductPicker } from "../parts/ProductPicker";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { useHeld } from "../parts/useHeld";
-import { DayField, PAIR, TextLine } from "../parts/fields";
 import { FormEnd } from "./FormEnd";
 import { COMING_IN } from "../parts/address";
 import {

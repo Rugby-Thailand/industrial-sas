@@ -33,7 +33,8 @@
       "lotCorrected": "แก้ไขล็อต {lot}",
       "lotDated": "แก้วันหมดอายุของล็อต {lot} เป็น {day}",
       "lotHeld": "พักล็อต {lot} ไว้ {pallets, number} พาเลท",
-      "lotReleased": "เลิกพักล็อต {lot} {pallets, number} พาเลท"
+      "lotReleased": "เลิกพักล็อต {lot} {pallets, number} พาเลท",
+      "truckLeft": "รถ {number} ออกพร้อม {pallets, number} พาเลท{customers, plural, =0 {} =1 { ของ {to}} other { ของลูกค้า # ราย}}: {pieces, number} {unit}"
     },
     "errors": {
       "UNKNOWN": "บันทึกไม่ได้ ลองอีกครั้ง",
@@ -58,6 +59,19 @@
       "NOTHING_TO_SEND": "การส่งนี้ยังไม่มีพาเลท",
       "SCAN_THE_PALLET": "สแกนป้ายของ {pallet}",
       "PALLET_NOT_IN_SHIPMENT": "พาเลทนี้ไม่ได้อยู่ในการส่งนี้",
+      "JOB_NUMBER_NEEDED": "ใส่เลขที่งาน",
+      "JOB_EXISTS": "มีงาน {number} อยู่แล้ว",
+      "JOB_HAS_SHEETS": "งาน {number} มีใบงานกระดาษอยู่ในสต็อก ทำต่อบนกระดาษจนจบ",
+      "JOB_SHEETS_NOT_READY": "กำลังเตรียมใบงานกระดาษเก่าอยู่ รอสักครู่แล้วลองใหม่",
+      "JOB_CUSTOMER_NEEDED": "เลือกลูกค้าที่ใช้งานอยู่",
+      "JOB_TOO_MANY_PALLETS": "จะได้ {pallets, number} พาเลท ตรวจจำนวนชิ้นและจำนวนต่อพาเลทอีกครั้ง",
+      "JOB_NOT_FOUND": "ไม่พบงานนี้แล้ว",
+      "JOB_IS_PACKED": "มีพาเลทของงาน {number} แล้ว จึงเปลี่ยนเลขที่งานหรือสินค้าไม่ได้",
+      "JOB_CLOSED": "งาน {job} ปิดแล้ว จึงแพ็กเพิ่มไม่ได้",
+      "MORE_THAN_ORDERED": "เกินจากที่สั่ง {more, number} ลูกค้าสั่ง {ordered, number}",
+      "PALLET_IS_STORED": "{pallet} เก็บเข้าช่องแล้ว แก้จำนวนได้ที่ผังคลัง",
+      "PALLET_HAS_A_JOB": "{pallet} มีงานของตัวเอง จึงแบ่งหรือรวมไม่ได้",
+      "JOB_PALLET_GOES_WHOLE": "{pallet} มีงานของตัวเอง จึงย้ายไปอาคารอื่นได้ทั้งพาเลทเท่านั้น เลือกส่งทั้งพาเลท",
       "PALLET_ON_TOP": "{top} ซ้อนอยู่บน {pallet} ขึ้นของ {top} ก่อน",
       "PALLET_IN_HAND": "กำลังย้าย {pallet} ย้ายให้เสร็จก่อน",
       "PALLET_BEING_MOVED": "{pallet} มีงานย้ายอยู่ ย้ายให้เสร็จก่อน",
@@ -98,7 +112,19 @@
       "SHELF_LIFE_INVALID": "ใส่จำนวนวันที่เก็บได้ ไม่เกิน {most, number} วัน",
       "COST_RIGHT_NEEDED": "คุณไม่มีสิทธิ์แก้ราคาทุน",
       "ORDER_LEVEL_TOO_LOW": "ต่ำกว่าสต็อกขั้นต่ำ {pieces, number} {unit}",
-      "SCAN_THE_PALLETS": "สแกนพาเลทก่อน"
+      "SCAN_THE_PALLETS": "สแกนพาเลทก่อน",
+      "LOAD_IS_OPEN": "{number} เป็นรถที่กำลังขึ้นของ ทำต่อได้ที่หน้าขึ้นรถ",
+      "LOAD_NOT_FOUND": "ไม่พบรถคันนี้แล้ว",
+      "TRUCK_HAS_LEFT": "รถ {number} ออกไปแล้ว",
+      "TRUCK_IS_FULL": "รถหนึ่งคันบันทึกได้ไม่เกิน {most, number} พาเลท ให้คันนี้ออกก่อน",
+      "NOTHING_ON_TRUCK": "ยังไม่มีของบนรถ",
+      "SCAN_THE_TRUCK": "ยังไม่ได้สแกน {pallets, number} พาเลท",
+      "PALLET_ON_OTHER_TRUCK": "{pallet} อยู่บนรถอีกคัน เริ่มขึ้นของ {since}",
+      "PALLET_IS_PLANNED": "{pallet} อยู่ในแผนส่ง {number} เอาออกจากแผนนั้นก่อน",
+      "PALLET_PUT_AWAY": "{pallet} ถูกเก็บเข้า {place} หลังขึ้นรถแล้ว ถ้าอยู่บนรถจริง ให้เอาลงแล้วขึ้นใหม่",
+      "SAME_COLOUR": "{customer} ใช้สีเดียวกับ {other}",
+      "OTHER_DAY": "{pallet} ของ {customer} ส่ง {day}",
+      "TRUCK_LEFT_EARLIER": "รถคันนี้ออกไปเมื่อ {day} ยกเลิกได้ที่ผังคลัง"
     }
   }
 }

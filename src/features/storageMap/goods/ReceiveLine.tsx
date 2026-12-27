@@ -7,13 +7,16 @@ import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { FormSelect } from "@/components/ui/FormSelect";
 import { IconButton } from "@/components/ui/IconButton";
+import {
+  DayField,
+  NumberBox,
+  TextLine,
+  useStockTexts,
+} from "@/features/storageKit";
 import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { REFUSED_REASONS } from "../../../../convex/model/stock/reasons";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
-import { NumberBox } from "../parts/NumberBox";
 import { useWords } from "../parts/useWords";
-import { DayField, TextLine } from "../parts/fields";
 import {
   piecesOf,
   refusedOf,

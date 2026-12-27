@@ -5,7 +5,8 @@
  * a loopback Convex URL and the literal confirmation.
  *
  * Everything goes through the same functions as the screens, as a member of the
- * organisation. Only the days are changed afterwards, so the stock has a past.
+ * organisation, except new customers of the jobs. Only the days are changed
+ * afterwards, so the stock has a past.
  */
 import { v } from "convex/values";
 
@@ -19,8 +20,13 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "../_generated/server";
+import { signDemoFunctions } from "../customers";
 import * as workflow from "../finishedGoods/workflow";
 import { tenantHandler } from "../lib/tenantRegistry";
+import {
+  compactCustomerStem,
+  normalizeCustomerName,
+} from "../model/customers/customers";
 import { addDays, isIsoDate } from "../model/hr/calendar";
 import {
   holdsOf,
@@ -36,6 +42,8 @@ import type {
 import { roomIn } from "../model/stock/fit";
 import { importParts } from "../model/stock/importRows";
 import { MAX_PALLETS, stockFunctions } from "../stock";
+import { seedJobs } from "./jobsDemo";
+import { SIGN_COMPANIES } from "./signsDemoData";
 
 export const STOCK_DEMO_CONFIRMATION = "LOCAL_STOCK_FIXTURES_V1";
 const DAY_MS = 86_400_000;
@@ -110,7 +118,19 @@ const UNMEASURED: DemoProduct = {
   cost: 48,
   from: "Production",
 };
+/** A name that does not fit on one line, made only for a job. */
+const LONG_NAME: DemoProduct = {
+  sku: "EX-590-BC4",
+  name: "กล่องลูกฟูก 5 ชั้น ลอน BC พิมพ์ 4 สี เคลือบเงา สำหรับส่งออก 590 × 390 × 410 มม.",
+  condition: "AMBIENT",
+  per: 150,
+  cost: 42,
+  from: "Production",
+  size: [1100, 1000, 1500],
+};
 const GOODS = [...PRODUCTS, ...DATED];
+const ALL_PRODUCTS = [...GOODS, UNMEASURED, LONG_NAME];
+
 /** When the stock came, in days before today. The oldest labels expired. */
 const AGES = [130, 101, 70, 43, 24, 9] as const;
 
@@ -134,7 +154,7 @@ interface Answer {
 }
 
 /** The parts of the app the seed uses, by the name of their file. */
-const PARTS = { ...stockFunctions, workflow };
+const PARTS = { ...stockFunctions, workflow, signs: signDemoFunctions };
 type FunctionName = {
   [
     Part in keyof typeof PARTS
@@ -224,7 +244,35 @@ function caller(ctx: ActionCtx, site: Site) {
       ),
   };
 }
-type Call = ReturnType<typeof caller>;
+export type Call = ReturnType<typeof caller>;
+
+/** Invented companies and customers with the colours of the factory's wall. */
+async function seedSigns({ read, write }: Call) {
+  const board = await read<{ companies: unknown[] }>("signs.companies", {});
+  if (board.companies.length) return;
+  const done = async (name: FunctionName, args: object) => {
+    const answer = await write<{
+      ok: boolean;
+      documentId?: string;
+      customerId?: string;
+    }>(name, args);
+    if (!answer.ok)
+      throw new Error(`Stock seed: ${name}: ${JSON.stringify(answer)}`);
+    return answer;
+  };
+  for (const { customers, ...company } of SIGN_COMPANIES) {
+    const { documentId } = await done("signs.saveCompany", company);
+    for (const [index, name] of customers.entries()) {
+      const { customerId } = await done("signs.createCustomer", { name });
+      await done("signs.setCustomerSign", {
+        customerId,
+        expectedVersion: 1,
+        companyId: documentId,
+        colour: index + 1,
+      });
+    }
+  }
+}
 
 /** Every spot of a building with what stands on it, as the map has it. */
 async function spotsOf(call: Call, buildingId: Building): Promise<Spot[]> {
@@ -284,6 +332,7 @@ export const seed = internalAction({
     assertLocal(confirmation);
     const call = caller(ctx, site);
     const { read, write } = call;
+    await seedSigns(call);
     const today = new Date(Date.now() + 7 * 3_600_000)
       .toISOString()
       .slice(0, 10);
@@ -329,7 +378,7 @@ export const seed = internalAction({
     const fg1 = building("FG1");
 
     // Products, their usual pallet and the least to keep.
-    for (const product of [...GOODS, UNMEASURED])
+    for (const product of ALL_PRODUCTS)
       await write("workflow.saveProduct", {
         sku: product.sku,
         name: product.name,
@@ -341,7 +390,7 @@ export const seed = internalAction({
       });
     const ids = await productIds();
     const idOf = (sku: string) => ids.get(sku)!;
-    for (const { sku, per, size, life, from, cost } of [...GOODS, UNMEASURED])
+    for (const { sku, per, size, life, from, cost } of ALL_PRODUCTS)
       await write("products.save", {
         productId: idOf(sku),
         piecesPerPallet: per,
@@ -720,6 +769,19 @@ export const seed = internalAction({
         orderUpTo,
       });
 
+    // Jobs that are packed on pallets, and trucks that nobody planned.
+    await seedJobs(call, {
+      buildingId,
+      today,
+      productOf: idOf,
+      spot: one("job", empty(1)).id,
+      customersOf: (names) =>
+        ctx.runMutation(internal.staging.stockDemo.addCustomers, {
+          ...site,
+          names,
+        }),
+    });
+
     await ctx.runMutation(internal.staging.stockDemo.makeLate, {
       shipmentId: lateShipment.documentId,
       deliveryId: late.documentId,
@@ -727,6 +789,59 @@ export const seed = internalAction({
       confirmation,
     });
     return { created: true, pallets };
+  },
+});
+
+/**
+ * The customers of the jobs, in the same order: the one with this name, or a
+ * new one with nothing but a name.
+ */
+export const addCustomers = internalMutation({
+  args: {
+    ...memberArgs,
+    warehouseId: v.id("warehouses"),
+    names: v.array(v.string()),
+  },
+  returns: v.array(v.id("customers")),
+  handler: async (
+    { db },
+    { confirmation, clerkUserId, warehouseId, names },
+  ) => {
+    assertLocal(confirmation);
+    const warehouse = await db.get(warehouseId);
+    const user = await db
+      .query("users")
+      .withIndex("by_clerkUserId", (q) => q.eq("clerkUserId", clerkUserId))
+      .unique();
+    if (!warehouse || !user) throw new Error("Stock seed: no such member");
+    const now = Date.now();
+    const ids: Id<"customers">[] = [];
+    for (const [at, name] of names.entries()) {
+      const normalizedName = normalizeCustomerName(name);
+      const known = await db
+        .query("customers")
+        .withIndex("by_orgId_normalizedName", (q) =>
+          q.eq("orgId", warehouse.orgId).eq("normalizedName", normalizedName),
+        )
+        .first();
+      ids.push(
+        known?._id ??
+          (await db.insert("customers", {
+            name,
+            normalizedName,
+            nameStem: compactCustomerStem(name),
+            orgId: warehouse.orgId,
+            code: `DEMO-${at + 1}`,
+            status: "ACTIVE",
+            version: 1,
+            createdAt: now,
+            createdByUserId: user._id,
+            updatedAt: now,
+            updatedByUserId: user._id,
+          })),
+      );
+    }
+    return ids;
   },
 });
 

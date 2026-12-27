@@ -15,16 +15,17 @@ import {
   type HistoryLine,
   type LotPage as Lot,
 } from "@/lib/convex/stockApi";
-import { usePaged, type Paged } from "../data/usePaged";
-import { useStockTexts } from "../data/useStockTexts";
+import { type Paged, usePaged, useStockTexts } from "@/features/storageKit";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
 import { HistoryFold } from "../parts/History";
+import { useGo } from "../parts/useGo";
 import { useWords } from "../parts/useWords";
 import { inParts } from "../parts/inParts";
 import { TaskState } from "../parts/TaskParts";
 import { useParts } from "../parts/useParts";
+import { CANCELLED_BLOCK } from "../../../../convex/model/stock/reasons";
 import { palletsBehind } from "./lotDates";
 import { useHeld } from "../parts/useHeld";
 import { SpotList } from "./SpotList";
@@ -40,6 +41,7 @@ export function LotPage({ live }: { readonly live: Lot }) {
   const { warehouseId, building, buildings, board, open } = useDesk();
   const mayApprove = useCan("stock", "approveStock");
   const task = useParts(lotRefs.hold);
+  const go = useGo();
   const lot = useHeld(live, task.busy);
   const { product, expiresOn, code, expired } = lot;
   const spots = useSpots(product.productId, code);
@@ -113,26 +115,33 @@ export function LotPage({ live }: { readonly live: Lot }) {
                 type="button"
                 variant="outline"
                 pending={task.busy}
-                onClick={() =>
-                  task.run(
-                    // The server takes the pallets of a part itself.
-                    inParts(held.map(({ id }) => id)).map((ids) => ({
-                      ids,
-                      content: {
-                        warehouseId,
-                        lotId: lot.id,
-                        buildingId: building.id,
-                        on: false,
-                        reason: "",
-                      },
-                    })),
-                    eventText({
-                      key: "flows.lotReleased",
-                      values: { pallets: held.length, lot: code },
-                    }),
-                    { stay: true },
-                  )
-                }
+                onClick={() => {
+                  if (held.some(({ hold }) => hold === CANCELLED_BLOCK))
+                    // A cancelled block needs a reason, so it has a page.
+                    go.withPallets(
+                      { at: "hold", tab: "release" },
+                      held.map(({ id }) => id),
+                    );
+                  else
+                    task.run(
+                      // The server takes the pallets of a part itself.
+                      inParts(held.map(({ id }) => id)).map((ids) => ({
+                        ids,
+                        content: {
+                          warehouseId,
+                          lotId: lot.id,
+                          buildingId: building.id,
+                          on: false,
+                          reason: "",
+                        },
+                      })),
+                      eventText({
+                        key: "flows.lotReleased",
+                        values: { pallets: held.length, lot: code },
+                      }),
+                      { stay: true },
+                    );
+                }}
               >
                 {t("endHold")}
               </Button>

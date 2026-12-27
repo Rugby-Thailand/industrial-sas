@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { useDesk } from "./DeskContext";
 import { useDeskSearch } from "./DeskSearch";
 import { HOME } from "./pages";
-import { fieldOf, useScannerKeys } from "./useScannerKeys";
+import { fieldOf, useScannerKeys } from "@/features/storageKit";
 
 /** More buildings than this are chosen from a list. */
 const MOST_BUTTONS = 3;

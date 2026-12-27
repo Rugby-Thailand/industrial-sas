@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { renderWithIntl } from "../../../../tests/fixtures/intl-render";
+import { renderWithIntl } from "../../../tests/fixtures/intl-render";
 import { useList } from "./useList";
 
 function Names() {

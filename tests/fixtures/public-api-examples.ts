@@ -282,6 +282,18 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     customerIds: [],
   })),
   example("customers/tags:listCustomerTags", "query", () => ({})),
+  example("customers/signs:companies", "query", () => ({})),
+  example("customers/signs:saveCompany", "mutation", () => ({
+    requestId: "public-company-save",
+    code: "PUB",
+    name: "Public contract company",
+    colour: 11,
+  })),
+  example("customers/signs:setCustomerSign", "mutation", () => ({
+    requestId: "public-customer-sign",
+    customerId: "missing-customer",
+    expectedVersion: 1,
+  })),
   example("customers/linking:reviewSummary", "query", () => ({})),
   example("customers/workspace:getCustomerWorkspace", "query", () => ({
     customerId: "missing-customer",
@@ -377,6 +389,22 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     warehouseId: w.warehouses.alphaA,
     buildingId: w.buildingId,
     today: "2026-12-10",
+  })),
+  example("stock/jobs:list", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    status: "OPEN",
+  })),
+  example("stock/packing:stickers", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    palletIds: [w.palletId],
+  })),
+  example("stock/loads:open", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    today: "2026-12-10",
+  })),
+  example("stock/packing:find", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    text: "001",
   })),
   example("stock/deliveries:list", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,

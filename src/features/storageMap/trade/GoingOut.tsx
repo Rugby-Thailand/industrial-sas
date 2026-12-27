@@ -6,7 +6,7 @@ import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { ListRow } from "@/components/ui/ListRow";
 import { useQuery } from "@/lib/convex/react";
 import { shipmentRefs, transferRefs } from "@/lib/convex/stockApi";
-import { usePaged } from "../data/usePaged";
+import { usePaged } from "@/features/storageKit";
 import { useDesk } from "../desk/DeskContext";
 import { Group } from "../parts/Group";
 import { PagedFold } from "../parts/PagedFold";

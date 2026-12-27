@@ -9,7 +9,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Textarea } from "@/components/ui/textarea";
 import { useQuery } from "@/lib/convex/react";
 import { problemRefs, type Problem } from "@/lib/convex/stockApi";
-import { useStockTexts } from "../data/useStockTexts";
+import { useStockTexts } from "@/features/storageKit";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { ActionTiles } from "../parts/ActionTiles";

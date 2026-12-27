@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import type { ShipmentPage } from "@/lib/convex/stockApi";
-import { useList } from "./useList";
+import { useList } from "@/features/storageKit";
 import { useWords } from "./useWords";
 
 type AskedFor = Pick<

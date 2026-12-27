@@ -32,6 +32,7 @@ const reads: Record<string, (args: Record<string, unknown>) => unknown> = {
     settings: DEFAULT_DASHBOARD_SETTINGS,
     version: 0,
     timezone: "Asia/Bangkok",
+    hasPalletJobs: false,
   }),
   "dashboard/layouts:get": () => ({
     own: { tabs: null, version: 0 },

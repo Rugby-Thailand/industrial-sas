@@ -36,9 +36,11 @@ export const pageOf = (args: {
 export const nextOf = (page: TenantIndexPage<TenantOwnedDocument>) =>
   page.isDone ? null : page.continueCursor;
 
-/** What a list shows of a product. */
+const NO_SETTINGS = async () => null;
+
+/** What a list shows of a product. None of it is in its stock settings. */
 export function labelReader(ctx: TenantFunctionContext, warehouseId: string) {
-  const read = productReader(ctx, warehouseId);
+  const read = productReader(ctx, warehouseId, NO_SETTINGS);
   return async (productId: string) => {
     const product = await read(productId);
     return {

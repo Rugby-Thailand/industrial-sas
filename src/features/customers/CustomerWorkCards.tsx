@@ -5,21 +5,36 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { DescriptionList } from "@/components/ui/DescriptionList";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { SegmentBar, type Segment } from "@/components/ui/SegmentBar";
 import { StatStrip } from "@/components/ui/StatStrip";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useBusinessDateText } from "@/hooks/useBusinessClock";
 import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
 import { customerJobRecordsPath } from "@/lib/customerJobRecordsPath";
+import { palletJobPath } from "@/lib/storageMapPaths";
+import {
+  isAtLeast,
+  type DueStep,
+} from "../../../convex/model/dashboard/palletJobs";
 import type { CustomerWork } from "./customerRecords";
 
 type Stock = NonNullable<CustomerWork["stock"]>;
 type Shipped = NonNullable<CustomerWork["shipped"]>;
 
+const NO_PALLET_JOBS: Stock["palletJobs"] = { count: 0, cut: null, first: [] };
 /**
- * What must leave next, from the delivery dates on jobs in stock. A job
- * without a usable date is counted, not hidden.
+ * A server from before jobs on pallets (a rollback, or between two deploys)
+ * leaves them out: it has none.
+ */
+const palletJobsOf = (stock: Partial<Pick<Stock, "palletJobs">>) =>
+  stock.palletJobs ?? NO_PALLET_JOBS;
+
+/**
+ * What must leave next, by delivery date: sheets in stock and open jobs on
+ * pallets. A sheet without a usable date is counted, not hidden.
  */
 export function DueCard({
   stock,
@@ -36,28 +51,43 @@ export function DueCard({
   const format = useFormatter();
   const canShip = useCan("scanRecords", "update");
   const { due, ready, soonDays } = stock;
-  if (!stock.jobs) return null;
+  const palletJobs = palletJobsOf(stock);
+  if (!Object.values(due).some((jobs) => jobs > 0)) return null;
   const soon = due.today + due.soon;
+  /** More jobs on pallets are due than one read covers: "500+". */
+  const atLeast = (step: DueStep) => isAtLeast(step, palletJobs.cut);
+  const figure = (step: DueStep, jobs: number) =>
+    `${format.number(jobs)}${atLeast(step) ? "+" : ""}`;
   return (
-    <SectionCard title={t("title")} data-testid="customer-due">
+    <SectionCard
+      title={t("title")}
+      helpText={palletJobs.count ? t("palletHelp") : undefined}
+      data-testid="customer-due"
+    >
       <StatStrip
         label={t("title")}
         items={[
           {
             id: "late",
             label: t("late"),
-            value: format.number(due.late),
+            value: figure("late", due.late),
             tone: due.late ? "danger" : "neutral",
           },
           {
             id: "soon",
             label:
               soonDays === null ? t("soon") : t("soonDays", { days: soonDays }),
-            value: format.number(soon),
+            value: figure("soon", soon),
             tone: due.today ? "warning" : "neutral",
-            ...(due.today ? { hint: t("today", { count: due.today }) } : {}),
+            ...(due.today
+              ? {
+                  hint: t(atLeast("soon") ? "todayAtLeast" : "today", {
+                    count: due.today,
+                  }),
+                }
+              : {}),
           },
-          { id: "later", label: t("later"), value: format.number(due.later) },
+          { id: "later", label: t("later"), value: figure("later", due.later) },
           {
             id: "undated",
             label: t("undated"),
@@ -68,6 +98,7 @@ export function DueCard({
       {complete ? null : (
         <p className="text-xs text-muted">{t("someWarehouses")}</p>
       )}
+      <PalletJobs jobs={palletJobs} today={today} />
       {canShip && ready.length ? (
         <div className="flex flex-wrap gap-2">
           {ready.map((warehouse) => (
@@ -93,6 +124,45 @@ export function DueCard({
         </div>
       ) : null}
     </SectionCard>
+  );
+}
+
+/** The jobs on pallets that are due first; each opens on the jobs page. */
+function PalletJobs({
+  jobs: { first, count, cut },
+  today,
+}: {
+  readonly jobs: Stock["palletJobs"];
+  readonly today: string;
+}) {
+  const t = useTranslations("CustomerProfile.due");
+  const day = useBusinessDateText({ day: "numeric", month: "short" });
+  if (!first.length) return null;
+  const more = count - first.length;
+  return (
+    <div className="space-y-2">
+      <RowList plain aria-label={t("palletJobs")}>
+        {first.map((job) => (
+          <ListRow
+            key={job.jobId}
+            href={palletJobPath(job.jobId, job.warehouseId)}
+            title={job.number}
+            facts={t("pallets", job.pallets)}
+            value={day(job.deliveryOn)}
+            status={
+              job.deliveryOn < today ? (
+                <StatusBadge tone="danger" compact label={t("late")} />
+              ) : null
+            }
+          />
+        ))}
+      </RowList>
+      {cut || more > 0 ? (
+        <p className="text-xs text-muted">
+          {cut ? t("notAllCounted") : t("morePalletJobs", { count: more })}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -194,9 +264,17 @@ export function StockCard({
 
 /**
  * Whether their jobs left on or before the delivery date on the ticket. A
- * percentage only once there is enough history; until then, the counts.
+ * percentage only once there is enough history; until then, the counts. Jobs
+ * on pallets are not in this history yet, and `palletJobs` makes it say so.
  */
-export function ShippedOnTimeCard({ shipped }: { readonly shipped: Shipped }) {
+export function ShippedOnTimeCard({
+  shipped,
+  palletJobs,
+}: {
+  readonly shipped: Shipped;
+  /** They have or had one. */
+  readonly palletJobs: boolean;
+}) {
   const t = useTranslations("CustomerProfile.shipped");
   const format = useFormatter();
   const date = useBusinessDateText();
@@ -258,6 +336,9 @@ export function ShippedOnTimeCard({ shipped }: { readonly shipped: Shipped }) {
             : []),
         ]}
       />
+      {palletJobs ? (
+        <p className="text-xs text-muted">{t("ticketsOnly")}</p>
+      ) : null}
     </SectionCard>
   );
 }

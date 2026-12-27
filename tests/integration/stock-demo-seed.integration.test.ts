@@ -64,9 +64,38 @@ it("fills the layouts with stock and work in every state", async () => {
         sums[status] = (sums[status] ?? 0) + 1;
       return sums;
     });
-  expect(await states("stockShipments")).toMatchObject({ PLANNED: 4 });
+  expect(await states("stockShipments")).toMatchObject({
+    PLANNED: 4,
+    LOADING: 1,
+  });
   expect(await states("stockTransfers")).toEqual({ ON_THE_WAY: 1 });
   expect(await states("stockCounts")).toEqual({ OPEN: 1, REVIEW: 1, DONE: 1 });
   expect(await states("stockProblems")).toEqual({ OPEN: 2 });
   expect(await states("stockKeptApart")).toEqual({ WAITING: 1 });
+  expect(await states("stockPackJobs")).toEqual({ OPEN: 11, CLOSED: 2 });
+  // Jobs with none, some and all of their pallets, and one tapped by mistake.
+  const { jobs, lines } = await world.t.run(async (ctx) => ({
+    jobs: await ctx.db.query("stockPackJobs").collect(),
+    lines: await ctx.db.query("stockPalletLines").collect(),
+  }));
+  const packed = jobs.map((job) => job.here / job.ordered);
+  expect(packed.filter((part) => part === 0).length).toBeGreaterThan(1);
+  expect(packed.filter((part) => part > 0 && part < 1).length).toBeGreaterThan(
+    1,
+  );
+  expect(packed).toContain(1);
+  // One undone, and three on a truck that left today without a plan.
+  expect(lines.filter(({ here }) => !here)).toHaveLength(4);
+  const left = await world.t.run((ctx) =>
+    ctx.db
+      .query("stockShipments")
+      .filter((q) =>
+        q.and(
+          q.eq(q.field("unplanned"), true),
+          q.eq(q.field("status"), "SENT"),
+        ),
+      )
+      .collect(),
+  );
+  expect(left).toHaveLength(1);
 }, 180_000);

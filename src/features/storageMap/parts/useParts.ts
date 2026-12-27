@@ -3,7 +3,7 @@
 import type { FunctionReference } from "convex/server";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import type { StockDone } from "../data/useStockCommand";
+import type { StockDone } from "@/features/storageKit";
 import { useDesk } from "../desk/DeskContext";
 import { useStockTask } from "./useStockTask";
 

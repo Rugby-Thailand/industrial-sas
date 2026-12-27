@@ -101,6 +101,13 @@ export const historyKind = v.union(
   v.literal("PLANNED"),
   v.literal("SETTINGS"),
 );
+/** What was ordered, and what it became as "this was the last pallet". */
+const endedJobFields = v.object({
+  jobId: v.id("stockPackJobs"),
+  ordered: v.number(),
+  orderedFirst: v.optional(v.number()),
+  became: v.number(),
+});
 /** One record as it was, and a check that nothing changed it since. */
 const undoRecordFields = v.object({
   table: v.string(),
@@ -229,9 +236,16 @@ export const stockTables = {
       number: v.string(),
       status: v.union(
         v.literal("PLANNED"),
+        /** A truck that is being filled now, without a plan. */
+        v.literal("LOADING"),
         v.literal("SENT"),
         v.literal("CANCELLED"),
       ),
+      /**
+       * Filled without a plan: it asks for nothing (`lines` is empty), and who
+       * it goes to is on its pallets. It stays set after the truck left.
+       */
+      unplanned: v.optional(v.literal(true)),
       to: v.optional(shipmentParty),
       leavesOn: v.string(),
       /** Delivery note or job number. */
@@ -256,9 +270,12 @@ export const stockTables = {
       pieces: v.optional(v.number()),
       /** Picked by a person, so it does not count for a line. */
       byHand: v.boolean(),
+      /** Without a plan this says that it is on the truck, and only this. */
       active: v.boolean(),
       loadedAt: v.optional(v.number()),
       loadedByUserId: v.optional(v.id("users")),
+      /** Its sticker was read when it went on the truck, not only tapped. */
+      scannedAt: v.optional(v.number()),
       createdAt: v.number(),
       createdByUserId: v.id("users"),
     }),
@@ -285,6 +302,89 @@ export const stockTables = {
   )
     .index("by_orgId_buildingId_sentAt", byOrg("buildingId", "sentAt"))
     .index("by_orgId_shipmentId", byOrg("shipmentId")),
+
+  /**
+   * A job that is packed on pallets, not on paper sheets. What is packed and
+   * what left is a sum over its pallets, so the lists need not read them.
+   */
+  stockPackJobs: defineTable(
+    tenantFields({
+      ...warehouse,
+      /** As it was typed. */
+      number: v.string(),
+      /**
+       * The number as it is compared (`numberKey`). A cancelled job has none:
+       * its number is free again.
+       */
+      numberKey: v.optional(v.string()),
+      customerId: v.id("customers"),
+      productId: v.id("finishedGoodsProducts"),
+      /** Pieces. */
+      ordered: v.number(),
+      /** What was ordered first, when the job was closed with fewer. */
+      orderedFirst: v.optional(v.number()),
+      perPallet: v.number(),
+      /** ISO day it leaves, the same name as on the tickets. */
+      deliveryOn: v.string(),
+      madeOn: v.optional(v.string()),
+      productBarcode: v.optional(v.string()),
+      source: v.union(
+        v.literal("MANUAL"),
+        v.literal("PHOTO"),
+        v.literal("SHEET"),
+        v.literal("IMPORT"),
+      ),
+      status: v.union(v.literal("OPEN"), v.literal("CLOSED")),
+      closedAt: v.optional(v.number()),
+      closedBecause: v.optional(
+        v.union(v.literal("ALL_LEFT"), v.literal("CANCELLED")),
+      ),
+      /** The last "pallet 3" of this job. No number is given twice. */
+      lastNo: v.number(),
+      /** Pieces and pallets that are packed and here, and that left. */
+      here: v.number(),
+      left: v.number(),
+      palletsHere: v.number(),
+      palletsLeft: v.number(),
+      firstPackedAt: v.optional(v.number()),
+      /** The last time some of it left. An undone truck only clears it when nothing is out. */
+      lastLeftAt: v.optional(v.number()),
+      ...stamps,
+    }),
+  )
+    .index("by_orgId_warehouseId_numberKey", byOrg("warehouseId", "numberKey"))
+    .index(
+      "by_orgId_warehouseId_status_deliveryOn",
+      byOrg("warehouseId", "status", "deliveryOn"),
+    )
+    .index(
+      "by_orgId_warehouseId_customerId_status_deliveryOn",
+      byOrg("warehouseId", "customerId", "status", "deliveryOn"),
+    ),
+
+  /**
+   * What a pallet holds of a job. Only `followJobs` writes the pieces, after
+   * every change of the pallet, so they are never typed. A pallet without a
+   * row has no job.
+   */
+  stockPalletLines: defineTable(
+    tenantFields({
+      ...warehouse,
+      palletId: v.id("finishedGoodsPallets"),
+      jobId: v.id("stockPackJobs"),
+      /** "Pallet 3" of the job. It stays taken when the pallet is undone. */
+      no: v.number(),
+      /** Pieces of the job on the pallet now. */
+      pieces: v.number(),
+      /** Pieces that left from this pallet. */
+      left: v.number(),
+      /** The pallet is in stock. */
+      here: v.boolean(),
+    }),
+  )
+    .index("by_orgId_palletId", byOrg("palletId"))
+    .index("by_orgId_jobId_no", byOrg("jobId", "no"))
+    .index("by_orgId_jobId_here_no", byOrg("jobId", "here", "no")),
 
   /** Pallets on the way between two of our buildings. */
   stockTransfers: defineTable(
@@ -490,6 +590,8 @@ export const stockTables = {
       locationIds: v.array(v.id("locations")),
       /** Absent: too much was changed to undo it here. */
       undoId: v.optional(v.id("stockHistoryUndo")),
+      /** The job that was done with it, as it was before. */
+      endedJob: v.optional(endedJobFields),
       undoneAt: v.optional(v.number()),
       undoneByUserId: v.optional(v.id("users")),
     }),

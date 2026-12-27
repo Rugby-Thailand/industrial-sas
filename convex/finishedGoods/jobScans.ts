@@ -26,6 +26,7 @@ import { inventoryWriter } from "../lib/inventoryWriter";
 import { normalizeCode } from "../model/identifiers/normalization";
 import { writeOutcomeValidator } from "../lib/writeEnvelope";
 import { command, created, failure, stamp } from "./commands";
+import { palletJobRefusal, renumberRefusal } from "./jobScanPallets";
 import {
   readJobScanSelection,
   reviewedVersions,
@@ -34,6 +35,19 @@ import {
 import { jobScanListFilter, shippedRecordRefusal } from "./jobShipments";
 import { ATTACHMENT_GRACE_MS } from "./attachments";
 import { deleteJobScanAiRaw, saveJobScanAiRaw } from "./jobScanAiRaw";
+import {
+  batchFormat,
+  extractionOutcome,
+  JOB_SCAN_EDIT_AI_RATE_LIMIT,
+  JOB_SCAN_PHOTO_SEARCH_AI_RATE_LIMIT,
+  JOB_SCAN_SEARCH_AI_RATE_LIMIT,
+  jobScanEditFields,
+  jobScanEditProposalOutcome,
+  jobScanSearchFacets,
+  jobScanSearchField,
+  jobScanSearchInterpretOutcome,
+  jobTicketPhotoSearchOutcome,
+} from "./jobScanAnswers";
 import {
   MAX_JOB_SCAN_ITEMS,
   JOB_TICKET_JSON_SCHEMA,
@@ -54,7 +68,7 @@ import {
   validJobScanAiPrompt,
 } from "../model/finishedGoods/jobScans";
 import { validLocationImage } from "../model/finishedGoods/locationImage";
-import { withTicketDates } from "./jobScanDates";
+import { withReadText } from "./jobScanText";
 import {
   jobLocationReader,
   normalizeJobLocationCode,
@@ -89,11 +103,6 @@ import {
 } from "../customers/matching";
 import { canReadCustomers } from "../customers/warehouseScope";
 import { CODE } from "../model/authorization/featureRegistry";
-const batchFormat = v.union(
-  v.literal("PALLET"),
-  v.literal("BOX"),
-  v.literal("OTHER"),
-);
 
 const TABLE = "finishedGoodsJobScans";
 const MAX_ITEMS = MAX_JOB_SCAN_ITEMS;
@@ -138,201 +147,12 @@ const mappedLocation = v.union(
   }),
 );
 
-const extractedTicketFields = v.object({
-  factoryOrder: optionalText,
-  productBarcodeText: optionalText,
-  deliveryDate: optionalText,
-  partName: optionalText,
-  customer: optionalText,
-  manufacturingDate: optionalText,
-  quantity: optionalNumber,
-  factoryQuantity: optionalNumber,
-  customerQuantity: optionalNumber,
-});
-const extractionOutcome = v.union(
-  v.object({
-    ok: v.literal(true),
-    mock: v.literal(true),
-    fields: extractedTicketFields,
-    raw: v.string(),
-  }),
-  v.object({
-    ok: v.literal(true),
-    mock: v.literal(false),
-    aiUsageOperationId: v.string(),
-    fields: extractedTicketFields,
-    raw: v.string(),
-  }),
-  v.object({
-    ok: v.literal(false),
-    error: v.object({
-      code: v.union(
-        v.literal("IMAGE_URL_INVALID"),
-        v.literal("AI_UNAVAILABLE"),
-        v.literal("AI_UNREADABLE"),
-      ),
-    }),
-  }),
-  // Keep the legacy outcome in client types for backend rollbacks.
-  v.object({
-    ok: v.literal(false),
-    error: v.object({ code: v.literal("RATE_LIMITED") }),
-    retryAfterMs: v.number(),
-  }),
-);
-
+export {
+  JOB_SCAN_EDIT_AI_RATE_LIMIT,
+  JOB_SCAN_PHOTO_SEARCH_AI_RATE_LIMIT,
+  JOB_SCAN_SEARCH_AI_RATE_LIMIT,
+};
 export const JOB_SCAN_AI_PROVIDER_POLICY = STRUCTURED_AI_POLICY;
-
-export const JOB_SCAN_SEARCH_AI_RATE_LIMIT = Object.freeze({
-  key: "finishedGoods.jobScanSearch.ai",
-  limit: 30,
-  windowMs: 10 * 60_000,
-});
-
-export const JOB_SCAN_PHOTO_SEARCH_AI_RATE_LIMIT = Object.freeze({
-  key: "finishedGoods.jobScanPhotoSearch.ai",
-  limit: 20,
-  windowMs: 10 * 60_000,
-});
-
-export const JOB_SCAN_EDIT_AI_RATE_LIMIT = Object.freeze({
-  key: "finishedGoods.jobScanEdit.ai",
-  limit: 30,
-  windowMs: 10 * 60_000,
-});
-
-const jobTicketSearchCandidates = v.object({
-  factoryOrder: optionalText,
-  productBarcodeText: optionalText,
-});
-
-const jobTicketPhotoSearchOutcome = v.union(
-  v.object({
-    ok: v.literal(true),
-    candidates: jobTicketSearchCandidates,
-  }),
-  v.object({
-    ok: v.literal(false),
-    error: v.object({
-      code: v.union(
-        v.literal("IMAGE_URL_INVALID"),
-        v.literal("AI_UNAVAILABLE"),
-        v.literal("AI_TIMEOUT"),
-        v.literal("AI_UNREADABLE"),
-      ),
-    }),
-  }),
-  v.object({
-    ok: v.literal(false),
-    error: v.object({ code: v.literal("RATE_LIMITED") }),
-    retryAfterMs: v.number(),
-  }),
-);
-
-const jobScanFilter = v.union(
-  v.literal("ALL"),
-  v.literal("UNMAPPED"),
-  v.literal("MAPPED"),
-);
-
-const jobScanSearchField = v.union(
-  v.literal("location"),
-  v.literal("factoryOrder"),
-  v.literal("productBarcodeText"),
-  v.literal("partName"),
-  v.literal("customer"),
-);
-
-const jobScanSearchFacets = v.object({
-  building: optionalText,
-  floor: optionalNumber,
-  storageFormat: v.optional(batchFormat),
-});
-
-const jobScanSearchIntentValue = v.object({
-  filter: jobScanFilter,
-  search: v.string(),
-  searchField: v.optional(jobScanSearchField),
-  facets: v.optional(jobScanSearchFacets),
-});
-
-const jobScanSearchInterpretOutcome = v.union(
-  v.object({
-    ok: v.literal(true),
-    value: jobScanSearchIntentValue,
-  }),
-  v.object({
-    ok: v.literal(false),
-    error: v.object({
-      code: v.literal("UNSUPPORTED"),
-      fallback: v.literal("MANUAL_SEARCH"),
-    }),
-  }),
-  v.object({
-    ok: v.literal(false),
-    error: v.object({
-      code: v.union(
-        v.literal("PROMPT_INVALID"),
-        v.literal("AI_UNAVAILABLE"),
-        v.literal("AI_TIMEOUT"),
-        v.literal("AI_UNREADABLE"),
-      ),
-    }),
-  }),
-  v.object({
-    ok: v.literal(false),
-    error: v.object({ code: v.literal("RATE_LIMITED") }),
-    retryAfterMs: v.number(),
-  }),
-);
-
-const jobScanEditFields = v.object({
-  factoryOrder: optionalText,
-  productBarcodeText: optionalText,
-  deliveryDate: optionalText,
-  partName: optionalText,
-  customer: optionalText,
-  manufacturingDate: optionalText,
-  quantity: optionalNumber,
-  factoryQuantity: optionalNumber,
-  customerQuantity: optionalNumber,
-  storageFormat: v.optional(batchFormat),
-});
-
-const jobScanEditProposalValue = v.object({
-  locationCode: optionalText,
-  fields: v.optional(jobScanEditFields),
-});
-
-const jobScanEditProposalOutcome = v.union(
-  v.object({
-    ok: v.literal(true),
-    value: jobScanEditProposalValue,
-  }),
-  v.object({
-    ok: v.literal(false),
-    error: v.object({
-      code: v.literal("UNSUPPORTED"),
-      fallback: v.literal("MANUAL_EDIT"),
-    }),
-  }),
-  v.object({
-    ok: v.literal(false),
-    error: v.object({
-      code: v.union(
-        v.literal("PROMPT_INVALID"),
-        v.literal("AI_UNAVAILABLE"),
-        v.literal("AI_TIMEOUT"),
-        v.literal("AI_UNREADABLE"),
-      ),
-    }),
-  }),
-  v.object({
-    ok: v.literal(false),
-    error: v.object({ code: v.literal("RATE_LIMITED") }),
-    retryAfterMs: v.number(),
-  }),
-);
 
 /** Resolve and derive all parents on the server; client snapshots are never trusted. */
 async function mapLocation(
@@ -649,6 +469,12 @@ export const saveJobScans = mutationWithOrg({
         const detailError = jobTicketDetailError(item);
         if (detailError) return failure(detailError.code, detailError.field);
       }
+      const onPallets = await palletJobRefusal(
+        ctx,
+        args.warehouseId,
+        args.items,
+      );
+      if (onPallets) return onPallets;
       const checked = await validateSaveJobAttachments(
         ctx,
         args.warehouseId,
@@ -707,7 +533,7 @@ export const saveJobScans = mutationWithOrg({
         const factoryOrder = item.factoryOrder.trim();
         const { aiRaw, ...ticket } = item;
         const id = (await ctx.tenantDb.insert(TABLE, {
-          ...withTicketDates(ticket, stamps),
+          ...withReadText(ticket, stamps),
           ...customerLink,
           ...(reviewPending === undefined
             ? {}
@@ -793,6 +619,8 @@ export const updateJobScan = mutationWithOrg({
       if (error) return failure(error);
       const detailError = jobTicketDetailError(submitted);
       if (detailError) return failure(detailError.code, detailError.field);
+      const onPallets = await renumberRefusal(ctx, before, factoryOrder);
+      if (onPallets) return onPallets;
       if (
         args.ticketPatch?.customer !== undefined &&
         !(await canReadCustomers(ctx))
@@ -914,7 +742,7 @@ export const updateJobScan = mutationWithOrg({
       } else if (changes.length) {
         const now = Math.max(Date.now(), before.updatedAt + 1);
         await ctx.tenantDb.patch(TABLE, before._id, {
-          ...withTicketDates(fields, before),
+          ...withReadText(fields, before),
           ...locationPatch,
           ...(reviewCustomer
             ? { customerReviewPending: nextReviewPending }

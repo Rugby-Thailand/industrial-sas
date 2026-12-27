@@ -242,6 +242,7 @@
     "saveBlockedTickets": "{count, plural, other {ใบที่}} {numbers} ยังไม่ครบ Job No. และบาร์โค้ดสินค้า",
     "invalidFieldTickets": "{count, plural, other {ใบที่}} {numbers}: กรุณาแก้ไขช่องที่แจ้งเตือนก่อนบันทึก",
     "duplicateTicketsNamed": "ใบที่ {numbers} มีเลขที่ใบงานและบาร์โค้ดสินค้าซ้ำกัน กรุณาตรวจสอบก่อนบันทึก",
+    "jobOnPallets": "ใบที่ {at}: งาน {job} นับเป็นพาเลทแล้ว จึงไม่ใช้ใบงานกระดาษ ลบใบนี้ออกแล้วบันทึก",
     "goToTicket": "ไปที่ใบที่ {number}",
     "goToDuplicateReview": "ไปที่การตรวจสอบ",
     "barcodeImageMultiple": "พบหลายรหัส เลือกรหัสที่ต้องการ",

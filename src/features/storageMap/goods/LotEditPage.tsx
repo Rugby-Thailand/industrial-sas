@@ -5,11 +5,16 @@ import { useState } from "react";
 import { ChangeList, type Change } from "@/components/ui/ChangeList";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { lotRefs, type LotPage } from "@/lib/convex/stockApi";
+import {
+  DayField,
+  NumberBox,
+  PAIR,
+  TextLine,
+  useStockTexts,
+} from "@/features/storageKit";
 import { LOT_REASONS } from "../../../../convex/model/stock/reasons";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
-import { NumberBox } from "../parts/NumberBox";
 import { ReasonChoices } from "../parts/ReasonChoices";
 import { TaskFoot } from "../parts/TaskFoot";
 import { useWords } from "../parts/useWords";
@@ -17,7 +22,6 @@ import { inParts } from "../parts/inParts";
 import { TaskState } from "../parts/TaskParts";
 import { useParts } from "../parts/useParts";
 import { useHeld } from "../parts/useHeld";
-import { DayField, PAIR, TextLine } from "../parts/fields";
 import { palletsBehind } from "./lotDates";
 
 const MOST_COST = 10_000_000;

@@ -13,11 +13,11 @@ import {
 } from "react";
 import { useConvex, useQuery } from "@/lib/convex/react";
 import { stockBoardRefs, type StockFound } from "@/lib/convex/stockApi";
+import { clearCode, fromThaiKeys } from "@/features/storageKit";
 import { useDesk, useMergedLayer, type Desk } from "./DeskContext";
 import type { MapLayer } from "./mapLayers";
 import { isForm } from "./pages";
-import { clearCode, hitOf, searchBoard, type SearchHits } from "./search";
-import { fromThaiKeys } from "./thaiKeys";
+import { hitOf, searchBoard, type SearchHits } from "./search";
 
 const PAUSE_MS = 250;
 

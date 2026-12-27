@@ -9,7 +9,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { expectedIn } from "../../../../convex/model/stock/counting";
 import type { PlaceState } from "../../../../convex/model/stock/board";
 import { useDesk, usePoint } from "../desk/DeskContext";
-import { ScanField, type ScanAnswer } from "../parts/ScanField";
+import { ScanField, type ScanAnswer } from "@/features/storageKit";
 import { usePalletWords } from "../parts/usePalletWords";
 import {
   compare,

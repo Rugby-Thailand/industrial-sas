@@ -8,12 +8,12 @@ import { ListRow } from "@/components/ui/ListRow";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/textarea";
 import { downloadCsv, toCsv } from "@/lib/csv";
+import { useStockTexts } from "@/features/storageKit";
 import {
   readRows,
   rowsWithout,
   withRow,
 } from "../../../../convex/model/stock/importRows";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";

@@ -1,0 +1,44 @@
+import { screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { renderWithIntl } from "@tests/fixtures/intl-render";
+
+import { Sign, type SignProps } from "./Sign";
+
+const company = { code: "TG", name: "Top Gold", colour: 11 };
+
+const SIGNS: readonly (readonly [SignProps, string])[] = [
+  [{ kind: "customer", colour: 8, company }, "Customer, Top Gold, Magenta"],
+  [{ kind: "goods", company }, "Finished goods, Top Gold"],
+  [{ kind: "raw", company }, "Raw material, Top Gold"],
+  [{ kind: "print" }, "Print"],
+  [{ kind: "cut" }, "Die cut"],
+  [{ kind: "mix" }, "Mixed paper"],
+  [{ kind: "ready" }, "Ready to ship"],
+  [{ kind: "cancelled" }, "Cancelled"],
+];
+
+describe("Sign", () => {
+  it.each(SIGNS)("has a spoken name: %s", (props, name) => {
+    for (const black of [false, true]) {
+      const { unmount } = renderWithIntl(<Sign {...props} black={black} />, {
+        locale: "en",
+      });
+      expect(screen.getByRole("img", { name })).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it.each([16, 40])("writes the company code at %i px", (size) => {
+    renderWithIntl(
+      <Sign kind="customer" colour={8} company={company} size={size} />,
+      { locale: "en" },
+    );
+    expect(screen.getByRole("img")).toHaveTextContent("TG");
+  });
+
+  it("is silent when words beside it say the same", () => {
+    renderWithIntl(<Sign kind="cut" decorative />, { locale: "en" });
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+});

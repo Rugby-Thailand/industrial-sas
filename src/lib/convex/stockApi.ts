@@ -101,6 +101,49 @@ export const shipmentRefs = {
 export type ShipmentPage = NonNullable<RefValue<typeof shipmentRefs.get>>;
 export type DeliveryNote = NonNullable<RefValue<typeof shipmentRefs.dispatch>>;
 
+/** Jobs that are packed on pallets, not on paper sheets. */
+export const packJobRefs = {
+  list: typedClientRef(api.stock.jobs.list),
+  get: typedClientRef(api.stock.jobs.get),
+  create: typedClientRef(api.stock.jobs.create),
+  change: typedClientRef(api.stock.jobs.change),
+  finish: typedClientRef(api.stock.jobs.finish),
+};
+export type PackJob = RefValue<typeof packJobRefs.list>["items"][number];
+export type PackJobPage = NonNullable<RefValue<typeof packJobRefs.get>>;
+
+/** The packing bay: a full pallet gets its number and its job. */
+export const packingRefs = {
+  bay: typedClientRef(api.stock.packing.bay),
+  stickers: typedClientRef(api.stock.packing.stickers),
+  find: typedClientRef(api.stock.packing.find),
+  full: typedClientRef(api.stock.packing.full),
+  change: typedClientRef(api.stock.packing.change),
+};
+export type PackBay = NonNullable<RefValue<typeof packingRefs.bay>>;
+export type JobPallet = PackBay["items"][number];
+export type StickerPage = NonNullable<RefValue<typeof packingRefs.stickers>>;
+export type StickerPallet = StickerPage["pallets"][number];
+export type FoundPallet = NonNullable<
+  RefValue<typeof packingRefs.find>
+>["items"][number];
+
+/** Trucks that are filled without a plan. */
+export const loadRefs = {
+  screen: typedClientRef(api.stock.loads.screen),
+  open: typedClientRef(api.stock.loads.open),
+  left: typedClientRef(api.stock.loads.left),
+  put: typedClientRef(api.stock.loads.put),
+  takeOff: typedClientRef(api.stock.loads.takeOff),
+  leave: typedClientRef(api.stock.loads.leave),
+  takeBack: typedClientRef(api.stock.loads.takeBack),
+};
+export type LoadPage = NonNullable<RefValue<typeof loadRefs.screen>>;
+export type LoadCustomer = LoadPage["rows"][number];
+export type LoadPallet = LoadCustomer["pallets"][number];
+export type Trucks = RefValue<typeof loadRefs.open>;
+export type LeftPage = NonNullable<RefValue<typeof loadRefs.left>>;
+
 /** Goods that come in, and what was kept apart. */
 export const deliveryRefs = {
   list: typedClientRef(api.stock.deliveries.list),

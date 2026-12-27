@@ -1,3 +1,7 @@
+/** The printed labels hold the kind before the code. */
+const LABEL = /^ISAS:(?:LOCATION|PALLET):1:/i;
+export const clearCode = (text: string) => text.trim().replace(LABEL, "");
+
 /**
  * A hand scanner presses the keys of an English keyboard. With the Thai layout
  * on, "F1-L1-1" arrives as "โๅขศๅขๅ". This reads it back, key by key.

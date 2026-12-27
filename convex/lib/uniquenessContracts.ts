@@ -504,10 +504,16 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   { table: "warehouses", key: ["orgId", "code"], condition: ALWAYS },
   { table: "customers", key: ["orgId", "code"], condition: ALWAYS },
   {
+    table: "customers",
+    key: ["orgId", "companyId", "signColour"],
+    condition: whenPresent("companyId", "signColour"),
+  },
+  {
     table: "customerTags",
     key: ["orgId", "normalizedName"],
     condition: ALWAYS,
   },
+  { table: "customerCompanies", key: ["orgId", "code"], condition: ALWAYS },
   {
     table: "customerAliases",
     key: ["orgId", "customerId", "normalizedAlias"],
@@ -648,6 +654,18 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   {
     table: "stockShipments",
     key: ["orgId", "warehouseId", "number"],
+    condition: ALWAYS,
+  },
+  // A cancelled job has no key: its number may be used again.
+  {
+    table: "stockPackJobs",
+    key: ["orgId", "warehouseId", "numberKey"],
+    condition: whenPresent("numberKey"),
+  },
+  // "Pallet 3" of a job is given once, also when that pallet is undone.
+  {
+    table: "stockPalletLines",
+    key: ["orgId", "jobId", "no"],
     condition: ALWAYS,
   },
   {

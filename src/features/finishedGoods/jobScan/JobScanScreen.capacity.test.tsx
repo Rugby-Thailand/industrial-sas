@@ -20,6 +20,7 @@ import {
   seedConvexAuthorization,
 } from "@tests/fixtures/convex-tenant-world";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { insertPackJob } from "@tests/fixtures/pack-jobs";
 import { JobScanScreen } from "./JobScanScreen";
 import type * as PreparePhotoModule from "./prepareJobTicketPhoto";
 
@@ -156,7 +157,8 @@ function scanPairs(count: number) {
   });
 }
 
-it("INV-09 rejects the 51st ticket before save and persists the accepted 50 through the actual backend", async () => {
+/** Saves through the actual backend, in a world of its own. */
+async function actualBackend() {
   const world = await createConvexTenantWorld();
   await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
   mocks.warehouseId = world.warehouses.alphaA;
@@ -174,6 +176,11 @@ it("INV-09 rejects the 51st ticket before save and persists the accepted 50 thro
         )._handler(ctx as GenericMutationCtx<DataModel>, args),
       ),
   );
+  return world;
+}
+
+it("INV-09 rejects the 51st ticket before save and persists the accepted 50 through the actual backend", async () => {
+  const world = await actualBackend();
   start();
   scanPairs(51);
   expect(ticketRows()).toHaveLength(50);
@@ -195,6 +202,26 @@ it("INV-09 rejects the 51st ticket before save and persists the accepted 50 thro
   expect(
     await world.t.run((ctx) => ctx.db.query("finishedGoodsJobScans").collect()),
   ).toHaveLength(50);
+}, 40000);
+
+it("names the ticket whose job is on pallets and saves nothing", async () => {
+  const world = await actualBackend();
+  await insertPackJob(world, "FO00001");
+  start();
+  scanPairs(3);
+  finishScanning();
+  fireEvent.click(screen.getByText("Save 3 tickets", { selector: "button" }));
+  expect(
+    await screen.findByText(
+      "Ticket 2: job FO00001 is on pallets, so it has no paper ticket. Remove this ticket, then save.",
+      {},
+      { timeout: 15_000 },
+    ),
+  ).toBeVisible();
+  expect(ticketRows()).toHaveLength(3);
+  expect(
+    await world.t.run((ctx) => ctx.db.query("finishedGoodsJobScans").collect()),
+  ).toEqual([]);
 }, 40000);
 
 it("caps manual additions and permits completing an existing 50th ticket with a single barcode", () => {

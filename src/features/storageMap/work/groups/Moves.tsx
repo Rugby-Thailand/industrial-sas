@@ -10,7 +10,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
 import { ListRow } from "@/components/ui/ListRow";
 import { moveRefs } from "@/lib/convex/stockApi";
-import { useStockTexts } from "../../data/useStockTexts";
+import { useStockTexts } from "@/features/storageKit";
 import { useDesk } from "../../desk/DeskContext";
 import { Group } from "../../parts/Group";
 import { MOST_AT_ONCE } from "../../parts/inParts";

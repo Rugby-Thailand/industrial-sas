@@ -5,15 +5,14 @@ import { useMemo, useState } from "react";
 import { FormSelect } from "@/components/ui/FormSelect";
 import { useCan } from "@/hooks/useCan";
 import { palletRefs } from "@/lib/convex/stockApi";
+import { NumberBox, useStockTexts } from "@/features/storageKit";
 import { countsWhole } from "../../../../convex/model/stock/amounts";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { allAbove } from "../../../../convex/model/stock/fit";
 import type { PlacedPallet } from "../data/boardStock";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Choices } from "../parts/Choices";
-import { NumberBox } from "../parts/NumberBox";
 import { TaskFoot } from "../parts/TaskFoot";
 import { useWords } from "../parts/useWords";
 import { GonePallet } from "./GonePallet";
@@ -28,24 +27,37 @@ type To = "NEW" | "PALLET" | "OUT";
 const MOST_OTHERS = 40;
 
 /** Pieces come off a pallet: onto a new one, onto another one, or out. */
-export function PiecesPage({ id }: { readonly id?: string | undefined }) {
+export function PiecesPage({
+  id,
+  onlyOut = false,
+}: {
+  readonly id?: string | undefined;
+  /** A pallet of a job is not split or put together with another. */
+  readonly onlyOut?: boolean;
+}) {
   const { board } = useDesk();
   const found = palletOf(board, id);
   const [kept, setKept] = useState(found);
   // An emptied pallet is gone before the page has closed.
   if (found && found.pallet !== kept?.pallet) setKept(found);
-  return kept ? <Pieces {...kept} here={!!found} /> : <GonePallet />;
+  return kept ? (
+    <Pieces {...kept} here={!!found} onlyOut={onlyOut} />
+  ) : (
+    <GonePallet />
+  );
 }
 
 function Pieces({
   pallet,
   placed,
   here,
+  onlyOut,
 }: {
   readonly pallet: BoardPallet;
   readonly placed?: PlacedPallet | undefined;
   /** It is still in the building. */
   readonly here: boolean;
+  readonly onlyOut: boolean;
 }) {
   const t = useTranslations("StockPlacing.pieces");
   const words = useWords();
@@ -55,7 +67,7 @@ function Pieces({
   const palletsOf = usePalletsOf();
   useSpotsOnMap([pallet]);
   const [pieces, setPieces] = useState<number | null>(null);
-  const [to, setTo] = useState<To>("NEW");
+  const [to, setTo] = useState<To>(onlyOut ? "OUT" : "NEW");
   const [target, setTarget] = useState("");
   const [height, setHeight] = useState<number | null>(null);
   const [out, setOut] = useState<OutInput | null>(null);
@@ -81,6 +93,8 @@ function Pieces({
             other.lot === pallet.lot &&
             other.hold === pallet.hold &&
             !other.shipmentId &&
+            // The pieces of a job stay together, and no others come to them.
+            !other.ofJob &&
             seat.state === "stored" &&
             !seat.move &&
             !at.counting,
@@ -184,7 +198,7 @@ function Pieces({
   };
   return (
     <PanelPage
-      title={t("title", { pallet: code })}
+      title={t(onlyOut ? "titleOut" : "title", { pallet: code })}
       facts={words.line(
         words.product(pallet.productId),
         words.pieces(pallet.pieces, pallet.productId),
@@ -197,7 +211,7 @@ function Pieces({
       }
     >
       <NumberBox
-        label={t("pieces")}
+        label={t(onlyOut ? "piecesOut" : "pieces")}
         hint={t("of", {
           amount: words.pieces(pallet.pieces, pallet.productId),
         })}
@@ -206,26 +220,28 @@ function Pieces({
         onChange={setPieces}
         error={wrongPieces ?? task.errorOf("pieces")}
       />
-      <Choices<To>
-        label={t("where")}
-        value={to}
-        onValueChange={setTo}
-        options={[
-          { value: "NEW", label: t("to.NEW"), help: t("help.NEW") },
-          {
-            value: "PALLET",
-            label: t("to.PALLET"),
-            help: t(others.length ? "help.PALLET" : "noOther"),
-            disabled: !others.length,
-          },
-          {
-            value: "OUT",
-            label: t("to.OUT"),
-            help: t(mayTakeOut ? "help.OUT" : "askLead"),
-            disabled: !mayTakeOut,
-          },
-        ]}
-      />
+      {onlyOut ? null : (
+        <Choices<To>
+          label={t("where")}
+          value={to}
+          onValueChange={setTo}
+          options={[
+            { value: "NEW", label: t("to.NEW"), help: t("help.NEW") },
+            {
+              value: "PALLET",
+              label: t("to.PALLET"),
+              help: t(others.length ? "help.PALLET" : "noOther"),
+              disabled: !others.length,
+            },
+            {
+              value: "OUT",
+              label: t("to.OUT"),
+              help: t(mayTakeOut ? "help.OUT" : "askLead"),
+              disabled: !mayTakeOut,
+            },
+          ]}
+        />
+      )}
       {to === "NEW" ? (
         <NumberBox
           label={t("height")}

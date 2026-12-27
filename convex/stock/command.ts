@@ -10,10 +10,12 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { TenantTableName } from "../lib/tenantDb";
 import { roundPieces } from "../model/stock/shipping";
 import { undoRecord } from "../model/stock/undo";
+import { followJobs } from "./followJobs";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
 import { readOnce } from "./readOnce";
 import { changesOf, recordWrites, type RecordedChange } from "./recorder";
 import { dayOf, rollBack, type StockRefusal } from "./shared";
+import { goneByTruck } from "./shipmentsBooking";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Placement = Doc<"finishedGoodsPlacements">;
@@ -34,6 +36,8 @@ export interface StockEvent {
   readonly party?: string;
   /** Goods that were not on a pallet here, such as lost on the way. */
   readonly lines?: readonly Omit<HistoryLine, "value">[];
+  /** The job that is done with this change. */
+  readonly endedJob?: History["endedJob"];
 }
 
 export interface StockChange {
@@ -48,8 +52,12 @@ export interface StockChange {
 export interface ChangeAnswer {
   /** So many could not be done in this change. */
   readonly left?: number;
+  /** So many more fit on this truck. */
+  readonly room?: number;
   /** Pallets left as they are, as they changed since they were counted. */
   readonly skipped?: number;
+  /** The revision of the record after this change. */
+  readonly rev?: number;
   /** Found on a place without room: they wait for another one. */
   readonly waiting?: number;
   /** The delivery note of what left. */
@@ -88,8 +96,9 @@ export async function stockCommand(
     const changes = recorder.changes();
     const places = await placesOf(own, changes);
     await refuseCountedPlaces(own, places);
-    await followBatches(own, changes);
     const { documentId, event } = result;
+    await followBatches(own, changes);
+    await followJobs(own, changes, { kind: event?.kind });
     const historyId =
       event &&
       (await writeHistory(own, args.warehouseId, documentId, event, changes, [
@@ -109,13 +118,16 @@ async function placesOf(
   changes: readonly RecordedChange[],
 ) {
   const places = new Map<Id<"locations">, boolean>();
+  const gone = await goneByTruck(ctx, changes);
   for (const { before, after } of changesOf<Placement>(
     changes,
     "finishedGoodsPlacements",
   )) {
     const id = await placeIdOf(ctx, after);
     const stood = before?.status === "STORED";
-    places.set(id, places.get(id) || stood !== (after.status === "STORED"));
+    const moved =
+      stood !== (after.status === "STORED") && !gone.has(after.palletId);
+    places.set(id, places.get(id) || moved);
   }
   return places;
 }
@@ -125,7 +137,7 @@ async function placesOf(
  * it is counted. Commands check places they put something on; this catches
  * every other way in or out.
  */
-async function refuseCountedPlaces(
+export async function refuseCountedPlaces(
   ctx: TenantFunctionContext,
   places: ReadonlyMap<Id<"locations">, boolean>,
 ) {
@@ -156,7 +168,7 @@ export async function followBatches(
     if (quantity) await batchUnitsChanged(ctx, batchId, quantity);
 }
 
-const inStock = (pallet: Pallet | null): pallet is Pallet =>
+export const inStock = (pallet: Pallet | null): pallet is Pallet =>
   pallet !== null &&
   pallet.retiredAt === undefined &&
   pallet.transferId === undefined;
@@ -265,6 +277,7 @@ async function writeHistory(
     palletIds: [...touched].slice(0, MAX_LISTED),
     locationIds: places.slice(0, MAX_LISTED),
     ...(undoId ? { undoId } : {}),
+    ...(event.endedJob ? { endedJob: event.endedJob } : {}),
   });
   const subjects = new Set<string>([
     documentId,

@@ -3,8 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { shipmentRefs, type ShipmentPage } from "@/lib/convex/stockApi";
-import { useStockCommand } from "../data/useStockCommand";
-import { useStockTexts } from "../data/useStockTexts";
+import { useStockCommand, useStockTexts } from "@/features/storageKit";
 import { useDesk, usePoint } from "../desk/DeskContext";
 import { Person } from "../parts/Person";
 import { TickRow } from "../parts/TickRow";

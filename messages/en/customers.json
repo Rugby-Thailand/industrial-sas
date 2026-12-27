@@ -343,14 +343,15 @@
       "todayJobs": "{count, plural, one {# job} other {# jobs}} due today",
       "soonJobs": "{count, plural, one {# job} other {# jobs}} due soon",
       "empty": "Nothing due",
-      "emptyBody": "No job in stock is late or due soon.",
-      "emptyBodyDays": "No job in stock is late or due in {days, plural, one {# day} other {# days}}.",
+      "emptyBody": "No job is late or due soon.",
+      "emptyBodyDays": "No job is late or due in {days, plural, one {# day} other {# days}}.",
       "partial": "More is due than this list can show. The most urgent comes first.",
       "unlinked": "{count, plural, one {# more due job is} other {# more due jobs are}} not linked to a customer yet.",
       "review": "Review names",
       "undated": "Leaves out {count, plural, one {# job} other {# jobs}} in stock without a usable delivery date.",
       "undatedPartial": "Leaves out at least {count, plural, one {# job} other {# jobs}} in stock without a usable delivery date."
-    }
+    },
+    "signsLink": "Customer colours"
   },
   "CustomerWork": {
     "title": "Customer requirements",
@@ -440,7 +441,11 @@
       "UPLOAD_FAILED": "The file could not be uploaded. Check your connection and try again.",
       "UPLOAD_LIMITED": "You reached today’s upload limit. Try again tomorrow.",
       "CONTAINER_NOT_EMPTY": "There is still a balance. Record the returns before removing it.",
-      "UNKNOWN": "The change could not be saved. Check your connection and try again."
+      "UNKNOWN": "The change could not be saved. Check your connection and try again.",
+      "SIGN_TAKEN": "Another customer has this colour now. Choose again.",
+      "COMPANY_NOT_FOUND": "That company is gone.",
+      "SIGN_INVALID": "This colour can't be used.",
+      "COMPANY_LIMIT": "No more than 8 companies."
     },
     "requirements": {
       "title": "Shipping requirements",
@@ -623,11 +628,17 @@
       "soon": "Due soon",
       "soonDays": "Due in {days, plural, one {# day} other {# days}}",
       "today": "{count, number} today",
+      "todayAtLeast": "{count, number}+ today",
       "later": "Later",
       "undated": "No usable date",
       "someWarehouses": "Counts the first warehouses you can see.",
       "choose": "Choose jobs to ship ({count, number})",
-      "chooseIn": "Choose jobs to ship from {warehouse} ({count, number})"
+      "chooseIn": "Choose jobs to ship from {warehouse} ({count, number})",
+      "palletHelp": "A pallet job is due from the day it is added until all of it has left.",
+      "palletJobs": "Pallet jobs",
+      "pallets": "{left, plural, =0 {{due, plural, one {# pallet} other {# pallets}} still due} other {{due, number} still due · {left, number} of {all, plural, one {# pallet} other {# pallets}} left}}",
+      "morePalletJobs": "{count, plural, one {# more pallet job} other {# more pallet jobs}}",
+      "notAllCounted": "More pallet jobs than one read can count"
     },
     "stock": {
       "title": "In stock",
@@ -648,7 +659,8 @@
       "late": "Shipped late",
       "averageLate": "Average delay",
       "days": "{days, plural, one {# day} other {# days}}",
-      "undated": "No date on ticket"
+      "undated": "No date on ticket",
+      "ticketsOnly": "Tickets only, pallet jobs are not in it yet"
     },
     "activity": {
       "title": "Recent activity",
@@ -857,6 +869,73 @@
       "complaint": "Complaint",
       "requirements": "Shipping requirements",
       "container": "Returnable container"
+    }
+  },
+  "Signs": {
+    "names": {
+      "customer": "Customer",
+      "raw": "Raw material",
+      "goods": "Finished goods",
+      "print": "Print",
+      "cut": "Die cut",
+      "mix": "Mixed paper",
+      "ready": "Ready to ship",
+      "cancelled": "Cancelled"
+    },
+    "spoken": {
+      "customer": "Customer, {company}, {colour}",
+      "company": "{sign}, {company}"
+    },
+    "colours": {
+      "1": "Yellow",
+      "2": "Leaf green",
+      "3": "Orange",
+      "4": "Light grey",
+      "5": "Dark green",
+      "6": "Mustard",
+      "7": "Pink",
+      "8": "Magenta",
+      "9": "Purple",
+      "10": "Brown",
+      "11": "Blue",
+      "12": "Mangosteen",
+      "13": "Sky blue",
+      "14": "White",
+      "15": "Dark grey",
+      "16": "Red"
+    },
+    "page": {
+      "title": "Customer colours",
+      "help": "The colours and company codes of the factory's wall. In one company a colour belongs to one customer.",
+      "companies": "Companies",
+      "addCompany": "Add company",
+      "editCompany": "Edit company {company}",
+      "addCustomer": "Add customer",
+      "noCompanies": "No companies yet",
+      "noCompaniesBody": "Add the first company, then give its customers colours.",
+      "cancelled": "Cancelled block",
+      "tile": "{name}, {colour}",
+      "tileNone": "{name}, no colour",
+      "chooseColour": "Choose a colour",
+      "chooseCustomer": "Choose a customer",
+      "search": "Search customers",
+      "noOthers": "No customer to add",
+      "moreCustomers": "Too many customers to list them all",
+      "free": "{colour}, free",
+      "takenBy": "{colour}, taken by {name}",
+      "current": "{colour}, current colour",
+      "swapQuestion": "{name} has {colour}. Swap the two?",
+      "takeQuestion": "{name} has {colour}. Take it over? {name} will have no colour.",
+      "swap": "Swap",
+      "take": "Take it",
+      "remove": "Remove from company",
+      "code": "Short code",
+      "codeHint": "Up to 4 characters, such as TG",
+      "name": "Company name",
+      "colour": "Company colour",
+      "close": "Close",
+      "codeUsed": "Another company has this code.",
+      "nowIn": "Now in {company}. Saving moves them here."
     }
   }
 }

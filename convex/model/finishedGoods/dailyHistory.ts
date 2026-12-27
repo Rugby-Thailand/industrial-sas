@@ -176,6 +176,7 @@ interface PalletFactsInput {
   readonly warehouseId: string;
   readonly status: string;
   readonly storedAt?: number;
+  readonly packedAt?: number;
   readonly retiredAt?: number;
   readonly retirementKind?: string;
 }
@@ -184,7 +185,13 @@ interface PalletFactsInput {
  * Pallets in and out in one write. In: the pallet is stored for the first
  * time (`storedAt` appears). Out: it is retired after being stored, or
  * shipped. Retiring a pallet that never reached storage (a repacked or
- * cancelled label) moves nothing.
+ * cancelled label) moves nothing, except when it is shipped: then it was here
+ * after all, so it counts in at the same moment as it counts out.
+ *
+ * A pallet that was packed here (`packedAt`) is in the warehouse from then
+ * on: it counts in on that day and not again when it is stored, and out
+ * however it ends. `packedAt` is never cleared, so only undoing the packing
+ * takes it off its day.
  *
  * Undoing a change on the storage map, or finding a missing pallet, takes the
  * event off the day it was counted on instead of adding the opposite one.
@@ -203,18 +210,36 @@ export function palletFacts(
       at,
       counts: { [field]: count },
     });
+  const { packedAt } = after;
+  const packed = packedAt !== undefined;
+  /** Nothing counted it in while it was here. */
+  const neverIn = ({ storedAt, status }: PalletFactsInput) =>
+    !packed && storedAt === undefined && status !== "STORED";
   if (before?.retiredAt !== undefined && after.retiredAt === undefined) {
-    if (before.retirementKind === "SHIPPED" || after.storedAt !== undefined)
+    const shipped = before.retirementKind === "SHIPPED";
+    if (shipped && neverIn(after)) fact(before.retiredAt, "palletsIn", -1);
+    if (packed || shipped || after.storedAt !== undefined)
       fact(before.retiredAt, "palletsOut", -1);
     return facts;
   }
+  if (packed) {
+    if (!before) fact(packedAt, "palletsIn");
+    else if (
+      before.retiredAt === undefined &&
+      after.retiredAt !== undefined &&
+      after.retirementKind === "UNDONE"
+    )
+      fact(packedAt, "palletsIn", -1);
+  }
   if (
+    !packed &&
     before?.storedAt !== undefined &&
     after.storedAt === undefined &&
     (after.retiredAt === undefined || after.retirementKind === "UNDONE")
   )
     fact(before.storedAt, "palletsIn", -1);
   if (
+    !packed &&
     before?.storedAt === undefined &&
     after.storedAt !== undefined &&
     after.retiredAt === undefined
@@ -225,11 +250,14 @@ export function palletFacts(
     before.retiredAt === undefined &&
     after.retiredAt !== undefined &&
     after.retirementKind !== "UNDONE" &&
-    (after.retirementKind === "SHIPPED" ||
+    (packed ||
+      after.retirementKind === "SHIPPED" ||
       before.storedAt !== undefined ||
       before.status === "STORED")
-  )
+  ) {
+    if (neverIn(before)) fact(after.retiredAt, "palletsIn");
     fact(after.retiredAt, "palletsOut");
+  }
   return facts;
 }
 

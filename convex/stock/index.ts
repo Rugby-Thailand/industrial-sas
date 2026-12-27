@@ -2,8 +2,12 @@ import * as board from "./board";
 import * as counts from "./counts";
 import * as deliveries from "./deliveries";
 import * as handling from "./handling";
+import * as history from "./history";
 import * as importing from "./importing";
+import * as jobs from "./jobs";
+import * as loads from "./loads";
 import * as moves from "./moves";
+import * as packing from "./packing";
 import * as placeSettings from "./placeSettings";
 import * as problems from "./problems";
 import * as products from "./products";
@@ -15,8 +19,12 @@ export const stockFunctions = {
   counts,
   deliveries,
   handling,
+  history,
   importing,
+  jobs,
+  loads,
   moves,
+  packing,
   placeSettings,
   problems,
   products,

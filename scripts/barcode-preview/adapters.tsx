@@ -182,6 +182,19 @@ export function useQuery(
     },
   };
 }
+/** The app's own `useQuery` asks through this one. */
+export function useQuery_experimental({
+  query,
+  args,
+}: {
+  query: Parameters<typeof getFunctionName>[0];
+  args: Parameters<typeof useQuery>[1];
+}) {
+  const data = useQuery(query, args);
+  return data === undefined
+    ? { status: "pending" as const }
+    : { status: "success" as const, data };
+}
 export function useConvex() {
   return {
     action: async (

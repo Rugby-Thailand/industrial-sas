@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { useDesk } from "../desk/DeskContext";
-import type { ScanAnswer } from "./ScanField";
+import type { ScanAnswer } from "@/features/storageKit";
 
 /**
  * For the map layer of a page that ticks what is scanned. A hand scanner types

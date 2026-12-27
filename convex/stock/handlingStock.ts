@@ -10,10 +10,12 @@ import {
 } from "../model/finishedGoods/palletLifecycle";
 import { sizeText } from "../model/stock/amounts";
 import {
+  CANCELLED_BLOCK,
   isOutReason,
   OUT_REASONS,
   type OutReason,
 } from "../model/stock/reasons";
+import type { BoardProduct } from "../model/stock/board";
 import { palletCount, splitOver } from "../model/stock/receiving";
 import type { StockChange } from "./command";
 import { checkLot, lotRow, type LotInput, type LotToUse } from "./handlingLots";
@@ -131,20 +133,14 @@ export async function addNewPallets(
   const lot = await checkLot(ctx, warehouseId, product, args.lot, products);
   if (lot && isRefusal(lot)) return lot;
 
-  // Without a size of their own they are as large as this product usually is.
-  const [widthMm, depthMm, heightMm] = product.size ?? [];
-  const usual = widthMm && depthMm && heightMm;
   const ids = await insertPallets(ctx, {
     warehouseId,
     buildingId,
     productId,
     quantities: splitOver(pieces, piecesPerPallet),
     lot,
-    size: args.size
-      ? sizeFields(args.size)
-      : usual
-        ? sizeFields({ widthMm, depthMm, heightMm })
-        : undefined,
+    // Without a size of their own they are as large as this product usually is.
+    size: args.size ? sizeFields(args.size) : usualSize(product),
   });
   return {
     documentId: ids[0]!,
@@ -163,23 +159,36 @@ export async function addNewPallets(
   };
 }
 
-async function insertPallets(
+/** How large a pallet of this product usually is, when that is known. */
+export function usualSize({ size }: Pick<BoardProduct, "size">) {
+  const [widthMm, depthMm, heightMm] = size ?? [];
+  return widthMm && depthMm && heightMm
+    ? sizeFields({ widthMm, depthMm, heightMm })
+    : undefined;
+}
+
+/** New pallets that wait in the building, one for each quantity. */
+export async function insertPallets(
   ctx: TenantFunctionContext,
   goods: InBuilding & {
     readonly productId: Id<"finishedGoodsProducts">;
     readonly quantities: readonly number[];
     readonly lot: LotToUse | null;
     readonly size: ReturnType<typeof sizeFields> | undefined;
+    /** They were just packed here, so they count as in from this moment. */
+    readonly packedAt?: number;
+    /** The first one is for a job. */
+    readonly ofJob?: boolean;
   },
 ) {
   const { warehouseId, buildingId, productId, quantities, lot, size } = goods;
   const lotId = lot && (await lotRow(ctx, warehouseId, productId, lot));
   const codes = await nextPalletCodes(ctx, warehouseId, quantities.length);
   const now = Date.now();
-  const ids: string[] = [];
+  const ids: Id<"finishedGoodsPallets">[] = [];
   for (const [i, quantity] of quantities.entries())
     ids.push(
-      await ctx.tenantDb.insert("finishedGoodsPallets", {
+      (await ctx.tenantDb.insert("finishedGoodsPallets", {
         warehouseId,
         productId,
         code: codes[i]!,
@@ -195,9 +204,11 @@ async function insertPallets(
         ...(lot && lotId ? { lot: lot.code, lotId } : {}),
         ...(lot?.expiresOn === undefined ? {} : { expiresOn: lot.expiresOn }),
         waitingBuildingId: buildingId,
+        ...(goods.packedAt === undefined ? {} : { packedAt: goods.packedAt }),
+        ...(goods.ofJob && i === 0 ? { ofJob: true as const } : {}),
         ...palletStatusPatch(unplacedStatus(size ?? {}), now),
         ...created(ctx),
-      }),
+      })) as Id<"finishedGoodsPallets">,
     );
   return ids;
 }
@@ -218,7 +229,16 @@ export async function holdPallets(
   const reason = typed(args.reason);
   if (args.on && !reason) return refused("REASON_NEEDED", undefined, "reason");
   const holdReason = args.on ? (reason ?? undefined) : undefined;
-  const changing = pallets.filter((pallet) => pallet.holdReason !== holdReason);
+  const block = pallets.find((p) => p.holdReason === CANCELLED_BLOCK);
+  if (block && !reason) return refused("REASON_NEEDED", undefined, "reason");
+  // The red sign stays when somebody holds it for another reason as well.
+  const changing = pallets.filter(
+    (pallet) =>
+      pallet.holdReason !== holdReason &&
+      !(args.on && pallet.holdReason === CANCELLED_BLOCK),
+  );
+  if (block && !changing.length && holdReason !== CANCELLED_BLOCK)
+    return refused("CANCELLED_BLOCK_STAYS", { pallet: block.code });
   if (!changing.length)
     return refused(args.on ? "ALREADY_ON_HOLD" : "NOT_ON_HOLD", {
       pallet: pallets[0]!.code,
@@ -229,6 +249,7 @@ export async function holdPallets(
       ctx,
       changing.map(({ _id }) => _id),
       seats,
+      { held: true },
     );
   for (const pallet of changing)
     await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {

@@ -3,9 +3,9 @@
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import type { BadgeTone } from "@/components/ui/StatusBadge";
+import { useStockTexts } from "@/features/storageKit";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import type { PlacedPallet } from "../data/boardStock";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { daysInStock } from "../engine";
 import { useWords } from "./useWords";

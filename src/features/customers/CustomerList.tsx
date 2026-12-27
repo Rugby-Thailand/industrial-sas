@@ -8,6 +8,7 @@ import {
   Columns3,
   Funnel,
   Link2,
+  Palette,
   Plus,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -25,6 +26,7 @@ import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { useConnectionStall } from "@/components/system/connectionStall";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
 import {
   Popover,
@@ -121,6 +123,21 @@ function CustomerModes() {
         <CatalogueContent />
       )}
     </div>
+  );
+}
+
+/** The customers' colours on the factory's wall, for who may change them. */
+function SignsLink() {
+  const t = useTranslations("Customers");
+  return (
+    <IconButton asChild label={t("signsLink")} className="shrink-0">
+      <Link
+        href={`${ROUTES.customers}/signs`}
+        data-testid="customer-signs-link"
+      >
+        <Palette aria-hidden="true" />
+      </Link>
+    </IconButton>
   );
 }
 
@@ -493,6 +510,7 @@ function CatalogueContent() {
                 ]}
                 className="mr-auto sm:mr-0"
               />
+              {canUpdate ? <SignsLink /> : null}
               <CustomerLineEntry />
               {canCreate ? <NewCustomerAction /> : null}
             </div>

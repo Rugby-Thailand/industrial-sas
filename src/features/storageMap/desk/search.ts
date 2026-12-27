@@ -8,11 +8,8 @@ import type {
   PlaceState,
 } from "../../../../convex/model/stock/board";
 import type { BoardStock, PlacedPallet } from "../data/boardStock";
-import { fromThaiKeys } from "./thaiKeys";
+import { clearCode, fromThaiKeys } from "@/features/storageKit";
 
-/** The printed labels hold the kind before the code. */
-const LABEL = /^ISAS:(?:LOCATION|PALLET):1:/i;
-export const clearCode = (text: string) => text.trim().replace(LABEL, "");
 /** What a hand scanner typed, whatever the language of the keyboard is. */
 const either = (pattern: RegExp) => (text: string) =>
   pattern.test(text) || pattern.test(fromThaiKeys(text));

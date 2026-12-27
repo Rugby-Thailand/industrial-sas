@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { NumberBox } from "@/features/storageKit";
 import { sizeText } from "../../../../convex/model/stock/amounts";
 import type {
   BoardPallet,
@@ -12,7 +13,6 @@ import {
   roomIn,
   type Refusal,
 } from "../../../../convex/model/stock/fit";
-import { NumberBox } from "./NumberBox";
 import { useWords } from "./useWords";
 
 /** Metres, as people measure. Null while a field is empty. */

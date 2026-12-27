@@ -5,6 +5,9 @@ import {
   mapPalletPath,
   mapProductPath,
   mapSpotPath,
+  palletJobPath,
+  palletLoadPath,
+  palletPackingPath,
 } from "./storageMapPaths";
 
 it("opens the map at a building, a spot, a pallet or a product", () => {
@@ -17,4 +20,10 @@ it("opens the map at a building, a spot, a pallet or a product", () => {
     "/storage-map?at=pallet&id=p1&warehouseId=w2",
   );
   expect(mapProductPath("g1")).toBe("/storage-map?at=product&id=g1");
+});
+
+it("opens a job or a truck on its pages", () => {
+  expect(palletJobPath("j1")).toBe("/storage-map/jobs?job=j1");
+  expect(palletPackingPath("j1")).toBe("/storage-map/pack?job=j1");
+  expect(palletLoadPath("s1")).toBe("/storage-map/load?truck=s1");
 });

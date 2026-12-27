@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/ListRow";
-import { useStockTexts } from "../../data/useStockTexts";
+import { useStockTexts } from "@/features/storageKit";
 import { useDesk } from "../../desk/DeskContext";
 import { daysInStock } from "../../engine";
 import { Group } from "../../parts/Group";

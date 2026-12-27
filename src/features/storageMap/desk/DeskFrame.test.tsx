@@ -24,8 +24,8 @@ import {
   placeSettingsRefs,
   stockBoardRefs,
 } from "@/lib/convex/stockApi";
+import { NumberBox } from "@/features/storageKit";
 import type { StorageMapCanvasProps } from "../engine/StorageMapCanvas";
-import { NumberBox } from "../parts/NumberBox";
 import { ProductPicker } from "../parts/ProductPicker";
 import { TaskFoot } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";

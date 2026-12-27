@@ -96,7 +96,13 @@ export function ListRow({
     <>
       {leading}
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 text-sm leading-5 font-semibold wrap-anywhere text-text">
+        <span
+          className={cn(
+            "text-sm leading-5 font-semibold wrap-anywhere text-text",
+            // A row that is open shows a long name to its end.
+            !expanded && "line-clamp-2",
+          )}
+        >
           {title}
         </span>
         {facts ? (

@@ -6,7 +6,7 @@ import {
   refuse,
   resetServer,
 } from "../testing/work";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CODE } from "../../../../convex/model/authorization/featureRegistry";
@@ -255,6 +255,22 @@ describe("one pallet", () => {
     expect(seen.options).toEqual([{ buildingId: "other" }]);
   });
 
+  it("names the job of a pallet, whose pieces only leave the stock", async () => {
+    const job = { id: "j1", number: "FO-1", no: 3, deliveryOn: "2026-12-28" };
+    const seen = open({ job });
+    expect(
+      screen.getByRole("link", { name: "FO-1, pallet 3" }),
+    ).toHaveAttribute(
+      "href",
+      expect.stringContaining("/storage-map/jobs?job=j1"),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Take pieces off" }),
+    ).toBeNull();
+    await press("Take pieces out of stock");
+    expect(seen.opened).toEqual([{ at: "pieces", id: "top", tab: "out" }]);
+  });
+
   it("finds a missing pallet again", async () => {
     const seen = open({ state: "missing", place: undefined });
     await press("Found it");
@@ -268,6 +284,44 @@ describe("one pallet", () => {
     expect(screen.getByText(/On hold: Damaged/)).toBeVisible();
     expect(screen.getByText(/^Expired/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Ship out" })).toBeDisabled();
+  });
+
+  it("releases a cancelled block on a page that asks why", async () => {
+    const block = { hold: "CANCELLED_BLOCK" };
+    answer(
+      "stock/handling:pallet",
+      page("top", { pallet: pallet("top", block) }),
+    );
+    const stock = [{ id: "top", at: "A1", pallet: block }];
+    const start = { at: "pallet", id: "top" } as const;
+    const seen = openPage(start, { stock });
+    await press("End hold");
+    expect(seen.opened).toEqual([{ at: "hold", tab: "release" }]);
+    expect([...seen.desk.picked]).toEqual(["top"]);
+    expect(calls).toEqual([]);
+    cleanup();
+    // Everybody else sees who can.
+    openPage(start, { stock, rights: [CODE.stock.handleGoods] });
+    expect(
+      screen.getByText("Only somebody who may approve can release it."),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "End hold" })).toBeNull();
+  });
+
+  it("is on a truck that is being filled, and leads to it", () => {
+    open({
+      shipment: {
+        ...{ id: "t1", number: "S-000009", leavesOn: "2026-12-28" },
+        ...{ loading: true, loaded: true },
+      },
+    });
+    expect(
+      screen.getByText("On a truck that is being filled now"),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("load?truck=t1"),
+    );
   });
 
   it("speaks Thai", () => {

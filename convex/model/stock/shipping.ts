@@ -75,7 +75,7 @@ export function leaveOrder(
     if (place.counting) continue;
     const columns = new Map<string, SeatedPallet[]>();
     for (const seat of place.seats) {
-      const key = hasBoards(place.place) ? `${seat.c}|${seat.l}` : `${seat.c}`;
+      const key = stackOf({ place, seat });
       columns.set(key, [...(columns.get(key) ?? []), seat]);
     }
     for (const column of columns.values()) {
@@ -107,34 +107,61 @@ export function leaveOrder(
   }
 }
 
+/** Seats with the same one stand on each other. */
+export const stackOf = ({ place, seat }: Pick<Leaving, "place" | "seat">) =>
+  [place.place.id, seat.c, ...(hasBoards(place.place) ? [seat.l] : [])].join(
+    "|",
+  );
+
 /** A pallet for a line. `pieces` is set when only a part of it leaves. */
 export interface Picked<T> {
   readonly item: T;
   readonly pieces?: number;
 }
 
+/** Pallets of which no part may leave, and what stands on each other. */
+export interface OnlyWhole<T> {
+  readonly is: (item: T) => boolean;
+  readonly stack: (item: T) => string;
+}
+
 /**
  * Takes pallets for one line. Pieces: whole pallets until the rest is less
- * than a pallet, then a part of the next one. `short` is what is missing.
+ * than a pallet, then a part of the next one. `short` is what is missing. One
+ * that only goes whole is left out when it has more, with what is below it:
+ * then `tooMuch` is the first of those.
  */
 export function pickFor<T>(
   line: Pick<WantedLine, "unit" | "quantity">,
   order: readonly T[],
   piecesOn: (item: T) => number,
-): { readonly picked: Picked<T>[]; readonly short: number } {
+  whole?: OnlyWhole<T>,
+): {
+  readonly picked: Picked<T>[];
+  readonly short: number;
+  readonly tooMuch?: T;
+} {
   if (line.unit === "PALLETS") {
     const picked = order.slice(0, line.quantity).map((item) => ({ item }));
     return { picked, short: line.quantity - picked.length };
   }
   const picked: Picked<T>[] = [];
   let left = line.quantity;
+  let tooMuch: { readonly tooMuch: T } | undefined;
+  const stays = new Set<string>();
   for (const item of order) {
     if (left <= 0) break;
+    if (whole && stays.has(whole.stack(item))) continue;
     const pieces = piecesOn(item);
+    if (pieces > left && whole?.is(item)) {
+      stays.add(whole.stack(item));
+      tooMuch ??= { tooMuch: item };
+      continue;
+    }
     picked.push(pieces > left ? { item, pieces: left } : { item });
     left = roundPieces(left - Math.min(pieces, left));
   }
-  return { picked, short: left };
+  return { picked, short: left, ...tooMuch };
 }
 
 /** A pallet booked for a shipment, as the lines count it. */
@@ -166,6 +193,22 @@ export function shortOf<P extends string>(
     return quantity > 0 ? [{ ...line, quantity }] : [];
   });
 }
+
+/** Is more booked for a line than it asks for? By hand comes on top of it. */
+export const asksForLess = <P extends string>(
+  lines: readonly WantedLine<P>[],
+  booked: readonly (BookedPallet & { readonly productId: P })[],
+) =>
+  lines.some(({ productId, unit, quantity }) => {
+    const mine = booked.filter(
+      (pallet) => !pallet.byHand && pallet.productId === productId,
+    );
+    const has =
+      unit === "PALLETS"
+        ? mine.length
+        : roundPieces(mine.reduce((sum, { pieces }) => sum + pieces, 0));
+    return has > quantity;
+  });
 
 /**
  * The lines after a pallet was taken off a shipment. Kept short: the shipment

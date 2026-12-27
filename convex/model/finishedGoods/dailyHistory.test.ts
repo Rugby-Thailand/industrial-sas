@@ -154,13 +154,6 @@ describe("palletFacts", () => {
         TZ,
       ),
     ).toEqual(out);
-    expect(
-      palletFacts(
-        { ...base, status: "AWAITING_PLACEMENT" },
-        { ...base, retiredAt: now, retirementKind: "SHIPPED" },
-        TZ,
-      ),
-    ).toEqual(out);
     // A label repacked before it was ever stored moves nothing.
     expect(
       palletFacts(
@@ -170,6 +163,33 @@ describe("palletFacts", () => {
       ),
     ).toEqual([]);
     expect(palletFacts(stored, null, TZ)).toEqual([]);
+  });
+
+  it("counts a shipped pallet in that never had a spot, on the day it leaves", () => {
+    const waiting = { ...base, status: "AWAITING_PLACEMENT" };
+    const shipped = { ...waiting, retiredAt: now, retirementKind: "SHIPPED" };
+    const both = (count: 1 | -1) => [
+      { palletsIn: count },
+      { palletsOut: count },
+    ];
+    const counts = (...facts: Parameters<typeof palletFacts>) =>
+      palletFacts(...facts).map((fact) => {
+        expect(fact).toMatchObject({ businessDate: "2026-12-10", at: now });
+        return fact.counts;
+      });
+    expect(counts(waiting, shipped, TZ)).toEqual(both(1));
+    // The truck had not left: it is as if it never went.
+    expect(counts(shipped, waiting, TZ)).toEqual(both(-1));
+    // One that stands on a spot was counted in, or was here before the charts.
+    for (const storedAt of [now - 1, undefined]) {
+      const stored = {
+        ...base,
+        status: "STORED",
+        ...(storedAt === undefined ? {} : { storedAt }),
+      };
+      expect(counts(stored, shipped, TZ)).toEqual([{ palletsOut: 1 }]);
+      expect(counts(shipped, stored, TZ)).toEqual([{ palletsOut: -1 }]);
+    }
   });
 
   it("takes the arrival of an undone pallet off its own day", () => {
@@ -188,6 +208,51 @@ describe("palletFacts", () => {
       },
     ]);
     expect(palletFacts(base, undone, TZ)).toEqual([]);
+  });
+
+  describe("of a pallet that was packed here", () => {
+    const packedAt = at("2026-12-08", 15);
+    const waiting = { ...base, status: "AWAITING_PLACEMENT", packedAt };
+    const stored = { ...waiting, status: "STORED", storedAt: now };
+    const gone = (retirementKind: string) => ({
+      ...waiting,
+      retiredAt: now,
+      retirementKind,
+    });
+    /** What a write counts, by day. */
+    type Facts = Parameters<typeof palletFacts>;
+    const counts = (before: Facts[0], after: Facts[1]) =>
+      palletFacts(before, after, TZ).map((fact) => [
+        fact.businessDate,
+        fact.counts,
+      ]);
+
+    it("counts it in on the day it was packed, and not again when it is stored", () => {
+      expect(counts(null, waiting)).toEqual([["2026-12-08", { palletsIn: 1 }]]);
+      expect(counts(waiting, stored)).toEqual([]);
+      // Taken off its spot by an undo, it is still in the warehouse.
+      expect(counts(stored, waiting)).toEqual([]);
+    });
+
+    it("counts it out however it ends, also without a spot", () => {
+      for (const kind of ["SHIPPED", "WRITTEN_OFF", "MISSING", "REPACKED"])
+        for (const before of [waiting, stored]) {
+          const out = [["2026-12-10", { palletsOut: 1 }]];
+          expect(counts(before, gone(kind))).toEqual(out);
+          // And back in again when that is undone, or when it is found.
+          expect(counts(gone(kind), before)).toEqual([
+            ["2026-12-10", { palletsOut: -1 }],
+          ]);
+        }
+      // A missing pallet that is given up left the numbers before.
+      expect(counts(gone("MISSING"), gone("WRITTEN_OFF"))).toEqual([]);
+    });
+
+    it("takes it off the day it was packed when that is undone", () => {
+      expect(counts(waiting, gone("UNDONE"))).toEqual([
+        ["2026-12-08", { palletsIn: -1 }],
+      ]);
+    });
   });
 });
 

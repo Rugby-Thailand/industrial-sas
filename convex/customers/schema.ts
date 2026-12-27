@@ -7,6 +7,7 @@ import {
   contactFields,
   containerOwner,
   customerAliasFields,
+  customerCompanyFields,
   customerFields,
   customerTagFields,
   documentKind,
@@ -45,7 +46,13 @@ export const customerTables = {
     .index(
       "by_orgId_status_legalNameEnStem",
       byOrg("status", "legalNameEnStem"),
-    ),
+    )
+    .index("by_orgId_companyId_signColour", byOrg("companyId", "signColour")),
+  /** The companies of the organisation whose customers carry their sign. */
+  customerCompanies: defineTable(tenantFields(customerCompanyFields)).index(
+    "by_orgId_code",
+    byOrg("code"),
+  ),
   customerTags: defineTable(tenantFields(customerTagFields)).index(
     "by_orgId_normalizedName",
     byOrg("normalizedName"),

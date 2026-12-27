@@ -4,9 +4,13 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { moveRefs, palletRefs } from "@/lib/convex/stockApi";
+import {
+  type ScanAnswer,
+  ScanField,
+  useStockTexts,
+} from "@/features/storageKit";
 import type { PlaceState } from "../../../../convex/model/stock/board";
 import { blockedBy } from "../../../../convex/model/stock/leave";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import type { MapLayer } from "../desk/mapLayers";
 import { PanelPage } from "../desk/PanelPage";
@@ -14,7 +18,6 @@ import { HOME } from "../desk/pages";
 import { hitOf, isPrinted } from "../desk/search";
 import { Group } from "../parts/Group";
 import { PalletRow } from "../parts/PalletRow";
-import { ScanField, type ScanAnswer } from "../parts/ScanField";
 import { NothingHere } from "./NothingHere";
 import { inParts } from "../parts/inParts";
 import { Hint, MainButton, TaskState, useSaid } from "../parts/TaskParts";

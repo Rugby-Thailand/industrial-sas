@@ -242,6 +242,7 @@
     "saveBlockedTickets": "{count, plural, one {Ticket} other {Tickets}} {numbers} {count, plural, one {needs} other {need}} a Job No. and a product barcode.",
     "invalidFieldTickets": "{count, plural, one {Ticket} other {Tickets}} {numbers}: fix the highlighted field before saving.",
     "duplicateTicketsNamed": "Tickets {numbers} repeat the same Job No. and product barcode. Review before saving.",
+    "jobOnPallets": "Ticket {at}: job {job} is on pallets, so it has no paper ticket. Remove this ticket, then save.",
     "goToTicket": "Go to ticket #{number}",
     "goToDuplicateReview": "Go to review",
     "barcodeImageMultiple": "Several codes found. Choose the one you want.",

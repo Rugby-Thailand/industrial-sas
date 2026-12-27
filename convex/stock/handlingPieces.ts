@@ -10,6 +10,7 @@ import {
 import { OUT_REASONS } from "../model/stock/reasons";
 import { lotKey } from "../model/stock/receiving";
 import type { StockChange, StockEvent } from "./command";
+import { refuseJobPallets } from "./followJobs";
 import {
   beingCounted,
   buildingWith,
@@ -144,9 +145,9 @@ async function checkTarget(
         { pallet: pallet.code, pieces: pallet.quantity },
         "pieces",
       );
-    return to.heightMm === undefined || heightOk(to.heightMm)
-      ? to
-      : refused("SIZE_INVALID", undefined, "heightMm");
+    if (to.heightMm !== undefined && !heightOk(to.heightMm))
+      return refused("SIZE_INVALID", undefined, "heightMm");
+    return (await refuseJobPallets(ctx, [pallet])) ?? to;
   }
   if (to.kind === "OUT") {
     if (!(await mayAlso(ctx, CODE.stock.approveStock)))
@@ -180,7 +181,13 @@ async function checkTarget(
     (seat) => seat.pallet.id === other._id && seat.move,
   );
   if (moving) return refused("PALLET_MOVING", { pallet: other.code });
-  return beingCounted(here) ?? { kind: "PALLET", pallet: other };
+  return (
+    beingCounted(here) ??
+    (await refuseJobPallets(ctx, [pallet, other])) ?? {
+      kind: "PALLET",
+      pallet: other,
+    }
+  );
 }
 
 /** Writes the pieces where they go, and says so for the book. */

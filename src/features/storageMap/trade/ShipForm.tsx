@@ -10,9 +10,13 @@ import { ListRow } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
 import { useCan } from "@/hooks/useCan";
 import { shipmentRefs, type ShipmentPage } from "@/lib/convex/stockApi";
+import {
+  DayField,
+  type StockDone,
+  TextLine,
+  useStockTexts,
+} from "@/features/storageKit";
 import { roundPieces } from "../../../../convex/model/stock/shipping";
-import type { StockDone } from "../data/useStockCommand";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import type { DeskPage } from "../desk/pages";
@@ -22,7 +26,6 @@ import { usePalletWords } from "../parts/usePalletWords";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { GOING_OUT } from "../parts/address";
-import { DayField, TextLine } from "../parts/fields";
 import {
   lacksAmount,
   newLine,
@@ -87,7 +90,12 @@ export function ShipForm({
   const wanted = useMemo(() => wantedLines(form.lines), [form.lines]);
   const hand = useHeld(useByHand(form.byHand, shipmentId), task.busy);
   const byHand = hand.asked;
-  const live = useShipPick({ lines: wanted, byHand, shipmentId });
+  const live = useShipPick({
+    lines: wanted,
+    byHand,
+    shipmentId,
+    toBuilding: form.to?.kind === "BUILDING",
+  });
   const pick = useHeld(live, task.busy);
   const { pallets, short } = pick;
   const blocked = short.length > 0 && board.rules.shortShipments === "BLOCK";

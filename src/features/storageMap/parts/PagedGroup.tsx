@@ -6,7 +6,7 @@ import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { RowList } from "@/components/ui/ListRow";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import type { Paged } from "../data/usePaged";
+import type { Paged } from "@/features/storageKit";
 
 /** A titled list from `usePaged`. `empty` is shown when nothing is there. */
 export function PagedGroup<Item>({

@@ -1,0 +1,108 @@
+"use client";
+
+import { OctagonX } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
+import { Sign } from "@/components/signs/Sign";
+import { Spinner } from "@/components/ui/spinner";
+import { useStockTexts } from "@/features/storageKit";
+import type { LoadPage, LoadPallet } from "@/lib/convex/stockApi";
+import { CANCELLED_BLOCK } from "../../../convex/model/stock/reasons";
+import { CustomerSign } from "./CustomerSign";
+
+/** The second of two quick taps must not answer what the first one asked. */
+export const SEEN_MS = 400;
+
+/** What the pallet looks like, so that it is found among all on the truck. */
+export type Stopped = Pick<LoadPage["stopped"][number], "code" | "reason"> & {
+  readonly customer?: LoadPage["stopped"][number]["customer"] | undefined;
+  readonly product?: LoadPallet["product"] | undefined;
+  readonly no?: number | null | undefined;
+};
+
+/**
+ * Nothing goes on until this pallet is off: all of the screen is red, so that
+ * somebody sees it from where they stand.
+ */
+export function Stop({
+  pallet: { code, reason, customer, product, no = null },
+  ready = true,
+  busy = false,
+  problem,
+  onPutBack,
+}: {
+  readonly pallet: Stopped;
+  /** Not yet for a tap that was meant for what was here before. */
+  readonly ready?: boolean;
+  readonly busy?: boolean;
+  /** Why the last try to take it off did not work. */
+  readonly problem?: string | undefined;
+  /** Left out for somebody who may not load. */
+  readonly onPutBack?: ((at: number) => void) | undefined;
+}) {
+  const t = useTranslations("PalletsFloor.load");
+  const { reasonText } = useStockTexts();
+  const box = useRef<HTMLDivElement>(null);
+  // Read out as it comes. A scanner's Enter must not tap the button.
+  useEffect(() => box.current?.focus(), []);
+  // It comes unannounced, under a finger that was on its way to the list.
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSeen(true), SEEN_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const facts = [
+    ...(product ? [product.name] : []),
+    ...(no === null ? [] : [t("no", { no })]),
+  ].join(" · ");
+  return (
+    <div
+      ref={box}
+      role="alert"
+      tabIndex={-1}
+      className="grid min-h-[min(34rem,70dvh)] content-center justify-items-center gap-2 rounded-xl bg-sign-16 px-6 py-8 text-center text-sign-16-contrast outline-none"
+    >
+      {reason === CANCELLED_BLOCK ? (
+        <Sign
+          kind="cancelled"
+          size={72}
+          decorative
+          className="rounded-full ring-3 ring-sign-16-contrast"
+        />
+      ) : (
+        <OctagonX aria-hidden="true" className="size-18" />
+      )}
+      <p className="text-3xl leading-tight font-bold">{t("stop.title")}</p>
+      {reason ? (
+        <p className="text-lg wrap-anywhere">{reasonText(reason)}</p>
+      ) : null}
+      <div className="my-2 grid justify-items-center gap-1">
+        {customer ? (
+          <p className="flex items-center gap-2 text-xl font-semibold">
+            <CustomerSign
+              customer={customer}
+              size={36}
+              className="rounded-full ring-2 ring-sign-16-contrast"
+            />
+            <span className="wrap-anywhere">{customer.name}</span>
+          </p>
+        ) : null}
+        <p className="text-xl font-semibold tabular-nums">{code}</p>
+        {facts ? <p className="wrap-anywhere">{facts}</p> : null}
+      </div>
+      <p className="text-sm">{t("stop.who")}</p>
+      {problem ? <p className="mt-2 font-semibold">{problem}</p> : null}
+      {onPutBack ? (
+        <button
+          type="button"
+          disabled={!ready || !seen || busy}
+          onClick={(event) => onPutBack(event.timeStamp)}
+          className="mt-4 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg bg-sign-16-contrast px-7 text-base font-semibold text-sign-16 focus-ring"
+        >
+          {busy ? <Spinner aria-hidden="true" /> : null}
+          {t("stop.putBack")}
+        </button>
+      ) : null}
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { useCan } from "@/hooks/useCan";
 import { jobScanRecordSearchPath } from "@/lib/navigation";
+import { palletJobPath } from "@/lib/storageMapPaths";
 import { StatusIcon } from "@/components/ui/StatusIcon";
 import { inclusiveDayCount } from "../../../../convex/model/hr/calendar";
 import {
@@ -35,7 +36,10 @@ const listClass = `${rowGrid} min-h-10 border-t border-border first:border-t-0`;
 
 type LateJob = Ready<"late">["items"][number];
 
-/** One line per late job; with scan records Read, a job opens its record. */
+/**
+ * One line per late job. A sheet opens its record, a job on pallets opens on
+ * the jobs page, for who may read those.
+ */
 function LateRows({
   ctx,
   jobs,
@@ -44,12 +48,20 @@ function LateRows({
   readonly jobs: readonly LateJob[];
 }) {
   const t = useTranslations("InventoryDashboard.lateList");
+  const tp = useTranslations("InventoryDashboard.palletJobs");
   const locale = useLocale();
-  const canOpen = useCan("scanRecords", "read");
+  const canOpenSheet = useCan("scanRecords", "read");
+  const canOpenJob = useCan("buildings", "read");
+  const pathOf = (job: LateJob) =>
+    job.kind === "PALLETS"
+      ? canOpenJob && palletJobPath(job.id, ctx.warehouseId)
+      : canOpenSheet &&
+        jobScanRecordSearchPath(ctx.warehouseId, job.factoryOrder);
   return (
     <ul>
       {jobs.map((job) => {
         const veryLate = job.daysLate > ctx.settings.veryLateDays;
+        const path = pathOf(job);
         // Spaces keep the words apart in a link's accessible name.
         const body = (
           <>
@@ -73,19 +85,18 @@ function LateRows({
                   t("due", {
                     date: formatDay(job.deliveryOn, locale, ctx.today),
                   }),
-                job.location && <Code>{job.location}</Code>,
+                job.kind === "PALLETS"
+                  ? tp("left", job.pallets)
+                  : job.location && <Code>{job.location}</Code>,
               ])}
             </span>
           </>
         );
         return (
           <li key={job.id} className="border-t border-border first:border-t-0">
-            {canOpen ? (
+            {path ? (
               <RowLink
-                href={jobScanRecordSearchPath(
-                  ctx.warehouseId,
-                  job.factoryOrder,
-                )}
+                href={path}
                 // A tap target: at least the touch height.
                 className={`${rowGrid} min-h-touch rounded outline-none focus-visible:ring-2 focus-visible:ring-ring`}
               >
@@ -263,8 +274,34 @@ export function ShipSoon({ ctx, size, definition }: WidgetProps) {
 }
 
 /**
- * Who leaves goods past the delivery date, most late jobs first. Customers
- * past the 50 the stock read lists are left out, so the count says "50+".
+ * Who is late, most late jobs first. A server from before jobs on pallets (a
+ * rollback, or between two deploys) leaves `lateBy` out: it has none of those
+ * jobs, so the sheets in stock tell it, as they did then.
+ */
+function lateCustomers(
+  stock: Omit<Ready<"byCustomer">, "lateBy"> &
+    Partial<Pick<Ready<"byCustomer">, "lateBy">>,
+): Ready<"byCustomer">["lateBy"] {
+  return (
+    stock.lateBy ?? {
+      customers: stock.customers
+        .filter(({ late }) => late > 0)
+        .sort((a, b) => b.late - a.late)
+        .map(({ customerId, name, late, jobs }) => ({
+          customerId,
+          name,
+          late,
+          open: jobs,
+        })),
+      others: { customers: 0, late: 0 },
+      capped: false,
+    }
+  );
+}
+
+/**
+ * Whose jobs are past the delivery date, most late jobs first. Customers past
+ * the 50 the read lists are left out, so the count says "50+".
  */
 export function LateByCustomer({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.lateByCustomer");
@@ -278,56 +315,64 @@ export function LateByCustomer({ ctx, size, definition }: WidgetProps) {
     >
       <WhenReady state={state}>
         {(stock) => {
-          const rows = stock.customers
-            .filter((customer) => customer.late > 0)
-            .sort((a, b) => b.late - a.late)
-            .map((customer) => ({
-              id: customer.customerId ?? "none",
-              name: customer.name ?? t("noCustomer"),
-              late: customer.late,
-              jobs: customer.jobs,
-            }));
-          if (!rows.length)
-            return <p className="text-sm text-muted">{t("nothingLate")}</p>;
+          const { customers, others, capped } = lateCustomers(stock);
+          const rows = customers.map((customer) => ({
+            id: customer.customerId ?? "none",
+            name: customer.name ?? t("noCustomer"),
+            late: customer.late,
+            jobs: customer.open,
+          }));
+          const note =
+            others.customers > 0 || capped ? (
+              <p className="mt-1 text-xs text-muted">
+                {joinDots([
+                  others.customers > 0 && t("others", others),
+                  capped && t("notAllCounted"),
+                ])}
+              </p>
+            ) : null;
           return (
-            <TopRows
-              rows={rows}
-              capped={stock.others.customers > 0}
-              note={<OtherCustomersNote others={stock.others} />}
-            >
-              {(some, all) => (
-                <ChartFrame
-                  table={{
-                    caption: t("title"),
-                    columns: [
-                      { label: t("customer") },
-                      { label: t("lateJobs"), numeric: true },
-                      { label: t("jobsInStock"), numeric: true },
-                    ],
-                    rows: some.map((row) => ({
-                      id: row.id,
-                      cells: [row.name, row.late, row.jobs],
-                    })),
-                  }}
-                >
-                  <BarList
-                    label={t("title")}
-                    max={Math.max(...all.map((row) => row.late))}
-                    bars={some.map((row) => ({
-                      id: row.id,
-                      label: row.name,
-                      value: row.late,
-                      valueLabel: String(row.late),
-                      detail: t("detail", {
-                        name: row.name,
-                        late: row.late,
-                        jobs: row.jobs,
-                      }),
-                    }))}
-                  />
-                </ChartFrame>
+            <>
+              {rows.length ? (
+                <TopRows rows={rows} capped={others.customers > 0} note={note}>
+                  {(some, all) => (
+                    <ChartFrame
+                      table={{
+                        caption: t("title"),
+                        columns: [
+                          { label: t("customer") },
+                          { label: t("lateJobs"), numeric: true },
+                          { label: t("notSent"), numeric: true },
+                        ],
+                        rows: some.map((row) => ({
+                          id: row.id,
+                          cells: [row.name, row.late, row.jobs],
+                        })),
+                      }}
+                    >
+                      <BarList
+                        label={t("title")}
+                        max={Math.max(...all.map((row) => row.late))}
+                        bars={some.map((row) => ({
+                          id: row.id,
+                          label: row.name,
+                          value: row.late,
+                          valueLabel: String(row.late),
+                          detail: t("detail", {
+                            name: row.name,
+                            late: row.late,
+                            jobs: row.jobs,
+                          }),
+                        }))}
+                      />
+                    </ChartFrame>
+                  )}
+                </TopRows>
+              ) : (
+                <p className="text-sm text-muted">{t("nothingLate")}</p>
               )}
-            </TopRows>
+              {note}
+            </>
           );
         }}
       </WhenReady>

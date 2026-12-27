@@ -10,6 +10,7 @@ import {
   roomFor,
 } from "../model/stock/fit";
 import { unitCostOf } from "./command";
+import { jobLineOf } from "./followJobs";
 import { lotByCode } from "./lotsShared";
 import { buildingWith, type Pallet } from "./handlingPallets";
 import { entryViews, pageAbout } from "./historyEntries";
@@ -39,7 +40,7 @@ const shortPlace = ({ place, zone }: OpenPlace) => ({
   buildingId: zone.buildingId,
 });
 
-type PalletState =
+export type PalletState =
   | "stored"
   | "reserved"
   | "waiting"
@@ -48,7 +49,7 @@ type PalletState =
   | "missing"
   /** Shipped, used, written off, or put together with another pallet. */
   | "gone";
-function stateOf(pallet: Pallet): PalletState {
+export function palletState(pallet: Pallet): PalletState {
   if (pallet.retiredAt !== undefined)
     return pallet.retirementKind === "MISSING" ? "missing" : "gone";
   if (pallet.transferId) return "travelling";
@@ -72,7 +73,7 @@ export async function palletPage(
     palletId,
   );
   if (!pallet) return null;
-  const state = stateOf(pallet);
+  const state = palletState(pallet);
   const here = state === "stored" || state === "reserved";
   const places = openPlaces(ctx, warehouseId);
   const placement =
@@ -93,6 +94,7 @@ export async function palletPage(
     problems,
     by,
     lastPlace,
+    job,
   ] = await Promise.all([
     db.get<Doc<"finishedGoodsProducts">>(
       "finishedGoodsProducts",
@@ -112,6 +114,7 @@ export async function palletPage(
     pallet.missingFromLocationId
       ? db.get<Doc<"locations">>("locations", pallet.missingFromLocationId)
       : null,
+    jobView(ctx, pallet),
   ]);
   const costs = await mayRead(ctx, CODE.stock.seeCosts);
   const unitCost = costs
@@ -143,6 +146,9 @@ export async function palletPage(
     ...(below ? { below: brief(below) } : {}),
     ...(move ? { move: await moveView(ctx, move) } : {}),
     ...(shipment ? { shipment } : {}),
+    ...(job ? { job } : {}),
+    /** It was packed at the bay, so it has a sticker. */
+    ...(pallet.packedAt === undefined ? {} : { packed: true }),
     ...(transfer
       ? {
           transfer: {
@@ -168,6 +174,17 @@ export async function palletPage(
       : {}),
     problems,
   };
+}
+
+/** Pallet 3 of a job. Its pieces stay together: see `refuseJobPallets`. */
+async function jobView(ctx: TenantFunctionContext, pallet: Pallet) {
+  if (pallet.packedAt === undefined) return null;
+  const line = await jobLineOf(ctx, pallet._id);
+  if (!line) return null;
+  const { _id, number, deliveryOn } = await ctx.tenantDb.getX<
+    Doc<"stockPackJobs">
+  >("stockPackJobs", line.jobId);
+  return { id: _id, number, deliveryOn, no: line.no };
 }
 
 async function lotView(ctx: TenantFunctionContext, pallet: Pallet) {
@@ -201,6 +218,8 @@ async function shipmentView(ctx: TenantFunctionContext, pallet: Pallet) {
     shipment && {
       id: shipment._id,
       number: shipment.number,
+      /** It is on a truck that is being filled now. */
+      ...(shipment.status === "LOADING" ? { loading: true as const } : {}),
       leavesOn: shipment.leavesOn,
       ...(shipment.to ? { to: shipment.to.name } : {}),
       /** Only this many pieces leave. */
@@ -211,7 +230,7 @@ async function shipmentView(ctx: TenantFunctionContext, pallet: Pallet) {
 }
 
 /** Only the code: a list of moves would open far too many places in full. */
-async function placeOf(
+export async function placeOf(
   ctx: TenantFunctionContext,
   placementId: Id<"finishedGoodsPlacements">,
 ) {
