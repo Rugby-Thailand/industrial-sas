@@ -9,8 +9,8 @@ Any phone can then tap Full, and the sticker comes out at that bay.
    name the bay.
 2. On the bay's computer, open that bay's print station (the screen icon beside
    its name) and leave the page open where it can be seen. Chrome counts a
-   minimised or fully covered window as hidden, and a hidden page neither says
-   that it is open nor prints.
+   minimised or fully covered window as hidden, and a hidden page does not
+   print.
 3. Stop the computer from sleeping.
 4. On each phone at the bay, open **Pack** and choose the bay. Its stickers then
    print at that bay's station. A phone can send them to another bay instead.
@@ -35,17 +35,19 @@ page. Neither way was tried with a real label printer.
 
 ## When a sticker does not come out
 
-- The phone says that the station is not open after about a minute without a
-  sign of it. It offers another open bay, or printing on the phone.
+- Nobody says whether a station is open. When a sticker still waits after
+  8 seconds, the phone says that the bay has not taken it, and offers every
+  other bay, or printing on the phone.
 - A sticker that waits prints by itself when the station opens within a day.
 - A page that was closed in the middle gives its sticker up after 90 seconds.
-  The next page prints it and says that it may be a second copy. The same
-  happens when the print window stands open that long and a second page is open
-  for the bay.
+  Another page that is open for the bay takes it 90 seconds after it first saw
+  it taken, and says that it may be a second copy. The same happens when the
+  print window stands open that long and a second page is open for the bay.
+- A sticker the station cannot read stays in its list. The page says so and
+  tries again.
 
 ## What an open station costs
 
-One write every 30 seconds while the page is seen: 2,880 function calls a day if
-it is open day and night, 960 for an eight hour shift, none while hidden. Each
-write also adds one row to the authorization audit log, as every change in the
-app does. Each printed sticker adds three calls (claim, read, done).
+A station that waits calls nothing: its list is live. Each printed sticker adds
+three calls (claim, read, done). Claim and done are changes, so each adds one
+row to the authorization audit log.
