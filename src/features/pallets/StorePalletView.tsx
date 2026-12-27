@@ -31,6 +31,7 @@ import { Link } from "@/i18n/navigation";
 import { useQuery } from "@/lib/convex/react";
 import {
   historyRefs,
+  moveRefs,
   palletRefs,
   problemRefs,
   storingRefs,
@@ -44,7 +45,7 @@ import { KeptAsk } from "./kept/KeptAsk";
 import { KeptLines } from "./kept/KeptLines";
 import { learn } from "./kept/memory";
 import { StoreBlind } from "./kept/StoreBlind";
-import { useKeptStoring, type Known } from "./kept/useKeptStoring";
+import { isSame, useKeptStoring, type Known } from "./kept/useKeptStoring";
 import { useKeptTexts } from "./kept/useKeptTexts";
 import { PackHeader } from "./PackHeader";
 import { PrintStickerButton } from "./PrintStickerButton";
@@ -73,6 +74,9 @@ interface Props {
   readonly onOpen: (palletId: string, spot?: string | null) => void;
   /** To one of which only the number was typed, without a signal. */
   readonly onCode: (code: string) => void;
+  /** Its new spot was scanned while it was being sent to the old one. */
+  readonly late: Known | undefined;
+  readonly onLate: (pallet?: Known) => void;
 }
 
 /** One pallet: where it goes, and what to do when that is not possible. */
@@ -113,6 +117,8 @@ export function StorePalletView(props: Props) {
         spot={spot}
         onOpen={props.onOpen}
         onCode={props.onCode}
+        late={props.late}
+        onLate={props.onLate}
       />
     );
   if (!page)
@@ -143,6 +149,8 @@ function Pallet({
   onOpen,
   onCode,
   onBuilding,
+  late,
+  onLate,
 }: Omit<Props, "palletId" | "buildingId"> & {
   readonly page: StorePage;
   readonly stale: boolean;
@@ -165,11 +173,14 @@ function Pallet({
     outbox.journal("confirm"),
   );
   const undo = useStockCommand(historyRefs.undo);
+  const move = useStockCommand(moveRefs.moveNow);
   const report = useStockCommand(problemRefs.report);
-  const busy = put.busy || confirm.busy || undo.busy || report.busy;
+  const sending = put.busy || confirm.busy;
+  const busy = sending || undo.busy || move.busy || report.busy;
   const { pallet, rules, building, waiting } = page;
   /** What waits on this phone for this pallet. */
   const held = pallet ? keeping.of(pallet) : undefined;
+  const goesOut = held !== undefined && !held.stopped;
   useEffect(() => {
     learn([page.pallet, page.pallet?.place, page.spot, page.waiting.next]);
   }, [page]);
@@ -342,21 +353,35 @@ function Pallet({
     (rules.count === "must" || outdated) &&
     counted === undefined;
   const mustScan = rules.label === "must";
+  // A question is over when the page shows something else in its place: with
+  // it, its step leaves the address. Else the scanner would wait for an answer
+  // that nobody is asked for.
+  const mayAsk =
+    !goesOut && (waits || kept) && storing && !(mustCount && !mayCount);
+  if (counting && !mayAsk) setCounting(false);
+  if (other && !(mayAsk && shown && !mustCount)) setOther(undefined);
+  if (asking && !(mayAsk && shown && building && !mustCount)) setAsking(false);
   /** Questions that a scan must not answer for somebody. */
   const ignores = other !== undefined || asking || counting;
 
   /** A spot of which only the number was read has no ID yet. */
   const store = (at: Known, scanned?: "SCAN") => {
-    if (!pallet || !building || busy) return;
+    if (!pallet || busy) return;
+    const keeps = outbox.on || at.id === undefined;
+    if (!keeps && !building) return;
     setSaid(undefined);
+    onLate(undefined);
     const stays = kept && at.id === pallet.place?.id;
-    if (outbox.on || at.id === undefined) {
+    if (keeps || !building || at.id === undefined) {
       setSaid(
         keeping.keep(
           stays ? "confirm" : "putAway",
           pallet,
           at,
-          { buildingId: building.id, ...(scanned ? { scanned } : {}) },
+          {
+            ...(building ? { buildingId: building.id } : {}),
+            ...(scanned ? { scanned } : {}),
+          },
           counted,
         ),
       );
@@ -377,21 +402,53 @@ function Pallet({
       );
   };
 
+  /** The label of a spot was read before its pallet had arrived. */
+  const early = useRef(false);
+  /** The spot that somebody stands at, whatever happened since it was read. */
+  const toSpot = (at: Known) => {
+    setSaid(undefined);
+    if (!pallet || !storing || !mayStore || counting || asking) return;
+    if (sending || keeping.isTooLate(pallet, at)) {
+      if (goesOut || !isSame(at, shown ?? {})) onLate(pallet);
+      return;
+    }
+    // It waits, so the label says where.
+    if (goesOut) return store(at, "SCAN");
+    if (pallet.state === "stored") {
+      if (!building || busy || !(early.current || isSame(late, pallet))) return;
+      if (isSame(at, pallet.place ?? {})) return onLate(undefined);
+      if (noSignal || at.id === undefined)
+        return setSaid(keptText("needsSignal"));
+      return move.run(
+        {
+          warehouseId,
+          buildingId: building.id,
+          palletIds: [pallet.id],
+          locationId: at.id,
+          scanned: "SCAN",
+        },
+        () => onLate(undefined),
+      );
+    }
+    if (!(waits || kept) || mustCount) return;
+    // With no spot that would do, the label says where as well.
+    if (!shown || blocked)
+      return noSignal || at.id === undefined
+        ? store(at, "SCAN")
+        : choose(at.id);
+    if (isSame({ ...at, code: at.code?.toUpperCase() }, shown))
+      return store(shown, "SCAN");
+    // Nobody could be asked whether the last spot would do.
+    if (noSignal && held) return store(at, "SCAN");
+    setOther(at);
+    wrongStep.enter();
+  };
   const scan = useStoreScan(
     warehouseId,
     (found) => {
+      if (found.kind === "place") return toSpot(found);
       setSaid(undefined);
-      if (!pallet) return;
-      if (found.kind === "pallet") {
-        if (found.id !== pallet.id) onOpen(found.id);
-        return;
-      }
-      if (!(waits || kept) || !storing || !mayStore || mustCount) return;
-      // With no spot that would do, the label says where.
-      if (!shown || blocked) return choose(found.id);
-      if (found.id === shown.id) return store(shown, "SCAN");
-      setOther({ id: found.id, code: found.code });
-      wrongStep.enter();
+      if (pallet && found.id !== pallet.id) onOpen(found.id);
     },
     setSaid,
     noSignal,
@@ -404,24 +461,14 @@ function Pallet({
           if (id !== undefined) onOpen(id);
           else if (code !== undefined) onCode(code);
         },
-        onSpot: (at) => {
-          setSaid(undefined);
-          if (!(waits || kept) || !storing || !mayStore || mustCount) return;
-          const same = at.id
-            ? at.id === shown?.id
-            : at.code?.toUpperCase() === shown?.code.toUpperCase();
-          // It waits already, or no spot is known: the label says where.
-          if (held || !shown || blocked) return store(at, "SCAN");
-          if (same) return store(shown, "SCAN");
-          setOther(at);
-          wrongStep.enter();
-        },
+        onSpot: toSpot,
         onUnknown: setSaid,
       }),
   );
   const read = (code: string) => {
     // Somebody who is asked something looks at the screen first.
     if (ignores || busy) return;
+    early.current = goesOut;
     scan(code);
   };
   useScannerKeys(read);
@@ -499,12 +546,27 @@ function Pallet({
       />
     </>
   );
+  /** Its new spot was scanned too late: until it is there, and from then on. */
+  const tooLate =
+    goesOut || sending
+      ? keptText("onItsWay", {
+          pallet: pallet?.code ?? "",
+          spot: goesOut ? spotOf(held) : (shown?.code ?? keptText("aSpot")),
+        })
+      : pallet?.state === "stored"
+        ? keptText("scanAgain", {
+            pallet: pallet.code,
+            spot: pallet.place?.code ?? keptText("aSpot"),
+          })
+        : undefined;
   const problem =
     said ??
     put.failure?.message ??
     confirm.failure?.message ??
     undo.failure?.message ??
+    move.failure?.message ??
     report.failure?.message ??
+    (isSame(late, pallet ?? {}) ? tooLate : undefined) ??
     (held && whyNot(held)) ??
     null;
 
@@ -528,7 +590,7 @@ function Pallet({
 
   if (!pallet) return done(t("notFound"));
   // It stands there, and the server does not know it yet.
-  if (held && !held.stopped)
+  if (goesOut)
     return (
       <>
         {header}

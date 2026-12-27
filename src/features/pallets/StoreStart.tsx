@@ -13,6 +13,7 @@ import { KeptAsk } from "./kept/KeptAsk";
 import { KeptLines } from "./kept/KeptLines";
 import { learn } from "./kept/memory";
 import { useKeptStoring } from "./kept/useKeptStoring";
+import { OldSteps } from "./OldSteps";
 import { PackHeader } from "./PackHeader";
 import { StoreBuilding, WaitsElsewhere } from "./StoreBuilding";
 import { useStoreScan } from "./useStoreScan";
@@ -102,6 +103,7 @@ export function StoreStart({
   if (!answer && noSignal)
     return (
       <>
+        <OldSteps of="store" />
         <PackHeader title={t("title")} />
         <div className="grid gap-4">
           <p className="text-center text-lg">{t("scanHint")}</p>
@@ -112,6 +114,7 @@ export function StoreStart({
     );
   return (
     <>
+      <OldSteps of="store" />
       <PackHeader title={t("title")}>
         {answer?.ok ? (
           <StoreBuilding page={answer.value} onChoose={onBuilding} />

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useRef } from "react";
 import type { KeptScan, ScanContent } from "@/lib/browser/scanOutbox";
-import { nameOf } from "./memory";
+import { nameOf, numbers } from "./memory";
 import { palletCode, readCode } from "./readCode";
 import { useOutbox } from "./useOutbox";
 
@@ -12,6 +12,9 @@ export interface Known {
   readonly id?: string | undefined;
   readonly code?: string | undefined;
 }
+export const isSame = (one: Known | undefined, other: Known) =>
+  (one?.id !== undefined && one.id === other.id) ||
+  (one?.code !== undefined && one.code === other.code);
 const PALLET = "ISAS:PALLET:1:";
 const PLACE = "ISAS:LOCATION:1:";
 /** The same label read twice this fast was meant once. */
@@ -40,6 +43,20 @@ export function useKeptStoring(warehouseId: string) {
     of,
     /** The one that everything waits for, when somebody has to look at it. */
     asks: head && head.kind !== "put" && head.stopped ? head : undefined,
+    /**
+     * The pallet is on its way to another spot already, so this one has to be
+     * scanned again once it is there.
+     */
+    isTooLate(pallet: Known, { id, code }: Known) {
+      const before = of(pallet);
+      if (!before?.tried || before.stopped) return false;
+      const { spot, content } = before;
+      return !(
+        (id !== undefined &&
+          (content.locationId === id || spot === PLACE + id)) ||
+        (code !== undefined && spot?.toUpperCase() === code.toUpperCase())
+      );
+    },
     /**
      * Keeps where a pallet stands. A later spot for the same pallet replaces
      * the one that waits. What to say when that did not work.
@@ -72,7 +89,9 @@ export function useKeptStoring(warehouseId: string) {
             : {}),
         },
       };
-      const amounts = counted === undefined ? undefined : { counted };
+      // Another spot does not change how many somebody counted before.
+      const amounts =
+        counted === undefined ? before && numbers.get(before.id) : { counted };
       const kept = before
         ? outbox.instead(before, change, amounts)
         : outbox.keep(
