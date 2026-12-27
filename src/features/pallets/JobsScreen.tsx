@@ -1,6 +1,6 @@
 "use client";
 
-import { FileUp, Plus, Settings, Truck } from "lucide-react";
+import { Plus, Settings, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -49,13 +49,6 @@ export function JobsScreen() {
           <IconButton asChild label={t("load")}>
             <Link href={ROUTES.palletLoading}>
               <Truck aria-hidden="true" />
-            </Link>
-          </IconButton>
-        ) : null}
-        {mayPlan ? (
-          <IconButton asChild label={t("fromFile")}>
-            <Link href={ROUTES.palletJobImport}>
-              <FileUp aria-hidden="true" />
             </Link>
           </IconButton>
         ) : null}

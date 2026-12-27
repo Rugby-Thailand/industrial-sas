@@ -75,7 +75,9 @@ export function ImportHistory({
               ) : undefined
             }
             actions={
-              one.takenBackAt === null || one.unfinished ? (
+              // Nothing to take back from a file that said nothing new.
+              one.unfinished ||
+              (one.takenBackAt === null && one.added + one.changed > 0) ? (
                 <IconButton
                   label={t(one.unfinished ? "takeBackRest" : "takeBack")}
                   onClick={() => setAsked(one.id)}

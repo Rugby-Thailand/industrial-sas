@@ -48,6 +48,7 @@ import { dashboardRows } from "@tests/fixtures/dashboard-world";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { addDays } from "../../../convex/model/hr/calendar";
 import { ImportJobs } from ".";
+import { JobFormDialog } from "./JobForm";
 
 configure({ asyncUtilTimeout: 10_000 });
 vi.setConfig({ testTimeout: 40_000 });
@@ -57,7 +58,8 @@ const MODULES = Object.fromEntries(
     import.meta.glob([
       "../../../convex/_generated/*.{js,ts}",
       "../../../convex/stock/*.ts",
-      "../../../convex/customers/linking.ts",
+      "../../../convex/customers/*.ts",
+      "../../../convex/finishedGoods/*.ts",
     ]),
   ).map(([path, load]) => [path.replace("../../../", "../"), load]),
 );
@@ -182,6 +184,28 @@ it("shows a value that was changed here and takes the file's with one tap", asyn
   await press("ใช้ค่านี้");
   await waitFor(async () =>
     expect((await jobs())[0]).toMatchObject({ ordered: 500 }),
+  );
+});
+
+it("is reached from the form of a new job", async () => {
+  window.history.pushState({}, "", "/th/storage-map/jobs");
+  renderWithIntl(
+    <NavigationGuardProvider>
+      <JobFormDialog
+        open
+        warehouseId={who.warehouseId}
+        job={undefined}
+        onClose={() => undefined}
+        onCloseAutoFocus={() => undefined}
+        onDone={() => undefined}
+        onOpenJob={() => undefined}
+      />
+    </NavigationGuardProvider>,
+    "th",
+  );
+  await press("นำเข้างานจากไฟล์");
+  await waitFor(() =>
+    expect(window.location.pathname).toBe("/th/storage-map/jobs/import"),
   );
 });
 
