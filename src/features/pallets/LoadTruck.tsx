@@ -2,7 +2,7 @@
 
 import { Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -25,6 +25,7 @@ import { LoadQuestion } from "./LoadQuestion";
 import { PackHeader } from "./PackHeader";
 import { Stop } from "./Stop";
 import { TakePart } from "./TakePart";
+import { useInAddress } from "./useInAddress";
 import { useLoading } from "./useLoading";
 
 interface LoadTruckProps {
@@ -139,6 +140,17 @@ function Filling({
   useScannerKeys((code) => {
     // Nothing goes on before the stopped pallet is off.
     if (mayLoad && !stopped) scan(code);
+  });
+
+  // Scanned on the start screen of the floor: it goes on as if scanned here.
+  const [handed, setHanded] = useInAddress("scan");
+  const taken = useRef<string>(undefined);
+  useEffect(() => {
+    if (handed === null || taken.current === handed || !mayLoad || stopped)
+      return;
+    taken.current = handed;
+    setHanded(null);
+    scan(handed);
   });
 
   // Shown at once; the server's answer puts it right.

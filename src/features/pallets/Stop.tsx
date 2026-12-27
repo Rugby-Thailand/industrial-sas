@@ -18,6 +18,7 @@ export function Stop({
   ready = true,
   busy = false,
   problem,
+  by,
   onPutBack,
 }: {
   readonly pallet: string;
@@ -27,6 +28,8 @@ export function Stop({
   readonly busy?: boolean;
   /** Why the last try to take it off did not work. */
   readonly problem?: string | undefined;
+  /** Who stopped it, and when, where that is known. */
+  readonly by?: string | undefined;
   readonly onPutBack: (at: number) => void;
 }) {
   const t = useTranslations("PalletsFloor.load");
@@ -56,6 +59,7 @@ export function Stop({
       {reason ? (
         <p className="text-lg wrap-anywhere">{reasonText(reason)}</p>
       ) : null}
+      {by ? <p className="text-sm tabular-nums">{by}</p> : null}
       <p className="text-sm">{t("stop.who")}</p>
       {problem ? <p className="mt-2 font-semibold">{problem}</p> : null}
       <button

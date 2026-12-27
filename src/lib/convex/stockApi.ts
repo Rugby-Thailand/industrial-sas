@@ -144,6 +144,14 @@ export type LoadPallet = LoadCustomer["pallets"][number];
 export type Trucks = RefValue<typeof loadRefs.open>;
 export type LeftPage = NonNullable<RefValue<typeof loadRefs.left>>;
 
+/** The start screen of the floor. */
+export const floorRefs = {
+  today: typedClientRef(api.stock.floor.today),
+  seen: typedClientRef(api.stock.floor.seen),
+};
+export type FloorToday = RefValue<typeof floorRefs.today>;
+export type FloorSeen = RefValue<typeof floorRefs.seen>;
+
 /** Goods that come in, and what was kept apart. */
 export const deliveryRefs = {
   list: typedClientRef(api.stock.deliveries.list),

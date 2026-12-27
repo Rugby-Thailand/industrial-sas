@@ -490,7 +490,7 @@ export const find = queryWithOrg({
 const PALLET_LABEL = "ISAS:PALLET:1:";
 const PLACE_LABEL = "ISAS:LOCATION:1:";
 
-async function palletByCode(
+export async function palletByCode(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   code: string,
@@ -550,7 +550,7 @@ async function foundPallet(
   };
 }
 
-async function placeByCode(
+export async function placeByCode(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   code: string,

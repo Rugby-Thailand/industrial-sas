@@ -32,8 +32,8 @@ export const mapProductPath = (productId: string, warehouseId?: string) =>
   mapPath({ at: "product", id: productId, warehouseId });
 
 /** What waits for a spot. Every page of the map takes a scanned label. */
-export const mapPutAwayPath = (warehouseId?: string) =>
-  mapPath({ at: "todo", tab: "put", warehouseId });
+export const mapPutAwayPath = (warehouseId?: string, buildingId?: string) =>
+  mapPath({ building: buildingId, at: "todo", tab: "put", warehouseId });
 
 /** The jobs on pallets, with this one open. */
 export const palletJobPath = (jobId: string) =>
@@ -42,6 +42,13 @@ export const palletJobPath = (jobId: string) =>
 /** The packing screen with this job chosen. */
 export const palletPackingPath = (jobId: string) =>
   `${ROUTES.palletPacking}?${new URLSearchParams({ job: jobId })}`;
+
+/** Packing, with the list of jobs even when this device packed one before. */
+export const palletPackListPath = () => `${ROUTES.palletPacking}?pick=1`;
+
+/** Loading, and the pallet with this number goes on as if it were scanned. */
+export const palletLoadScanPath = (code: string) =>
+  `${ROUTES.palletLoading}?${new URLSearchParams({ scan: code })}`;
 
 /** Loading a truck; with an id the one that is being filled, or that left. */
 export const palletLoadPath = (truckId: string) =>

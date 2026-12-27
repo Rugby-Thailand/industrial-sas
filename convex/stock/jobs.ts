@@ -39,7 +39,7 @@ import {
 type Job = Doc<"stockPackJobs">;
 
 /** The office sees all open jobs at once. More than this is not one list. */
-const MAX_OPEN = 500;
+export const MAX_OPEN = 500;
 /** More pallets than this for one job is a typing mistake. */
 const MAX_JOB_PALLETS = 500;
 /** A day outside of this is a typing mistake, such as a Buddhist year. */

@@ -2,5 +2,6 @@
 export { refreshCustomerLatestJob } from "./activitySummary";
 export { signDocuments, signedDocument } from "./documents";
 export { readWorkCustomers, workCustomer } from "./requirements";
+export { canAccessWarehouse } from "./warehouseScope";
 /** The local example data calls these as a member, the way the screens do. */
 export { signDemoFunctions } from "./signDemoFunctions";
