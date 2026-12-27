@@ -448,6 +448,11 @@ it("offers the product with the sheet's name and another code, and waits", async
   show();
   await photograph();
   expect(await screen.findByText(`${PRODUCT} · OTHER-CODE`)).toBeVisible();
+  // It was found, only its code is another one.
+  expect(
+    screen.getByText(/^Its code is not the one on the sheet/),
+  ).toBeVisible();
+  expect(screen.queryByText(/^Not found in the app/)).toBeNull();
   await press("Is it this one?");
   await press("Add job");
   await waitFor(async () =>
