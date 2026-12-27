@@ -1,9 +1,10 @@
 /**
  * What is due, in stock and shipped on time for a customer, and the customers
  * list's Due mode. Due is a sheet while it is in stock and a job on pallets
- * from the day it is added until all of it left. Needs customer read and warehouse access, not the
- * dashboard permission. A warehouse the member cannot see adds nothing. The
- * caller passes `today`, so the clock never enters a cached query.
+ * from the day it is added until all of it left. Needs customer read and
+ * warehouse access, not the dashboard permission. A warehouse the member
+ * cannot see adds nothing. The caller passes `today`, so the clock never
+ * enters a cached query.
  */
 import { v } from "convex/values";
 

@@ -234,9 +234,9 @@ export const byCustomer = queryWithOrg({
 /**
  * Customer filter choices: customers linked to the warehouse (its customer
  * activity rows) that have a sheet in stock there, and those with an open job
- * on pallets, by name. A search matches
- * any part of the name, code, legal names or aliases, as the customer
- * catalogue does. At most CUSTOMERS_LINKED_READ linked customers are read and
+ * on pallets, by name. A search matches any part of the name, code, legal
+ * names or aliases, as the customer catalogue does. At most
+ * CUSTOMERS_LINKED_READ linked customers are read and
  * CUSTOMER_CHOICES_CHECKED matches checked for jobs; past either, `capped`
  * says a narrower search may find more. `selected` names the linked filter
  * values; any that are not the organisation's customers come back in
