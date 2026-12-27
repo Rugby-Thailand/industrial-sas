@@ -408,7 +408,10 @@ async function fetchPallet(
     const seat = open.seats.find(
       (one) => one.pallet.id === palletId && one.state === "stored",
     );
-    const top = seat && standsOn(open, seat, new Set());
+    // What is on a truck does not stand on anything any more.
+    const gone = open.seats.filter((one) => one.pallet.shipmentId);
+    const top =
+      seat && standsOn(open, seat, new Set(gone.map((one) => one.pallet.id)));
     if (top && !there)
       return refused("PALLET_ON_TOP", { ...code, top: top.code });
   }

@@ -434,7 +434,8 @@ export function blockerReader(ctx: TenantFunctionContext, places: Places) {
   };
   const listed = (open: OpenPlace, seats: PlaceState["seats"]) =>
     [...seats]
-      .filter(({ state }) => state === "stored")
+      // One on a truck does not stand in the way any more.
+      .filter(({ state, pallet }) => state === "stored" && !pallet.shipmentId)
       .sort((a, b) => b.l - a.l)
       .map(({ pallet }) => ({
         id: pallet.id as Id<"finishedGoodsPallets">,
