@@ -35,15 +35,16 @@ const PLAIN = /^(?:\d+\.?\d*|\.\d+)$/;
 /** "0,125" and "1,5": here the comma can only be the decimal mark. */
 const DECIMAL_COMMA = /^(?:0,\d*|\d+,\d{0,2})$/;
 
+/** Thai digits as the usual ones. */
+export const arabicDigits = (text: string) =>
+  text.replace(/[๐-๙]/g, (digit) => String(digit.charCodeAt(0) - 0x0e50));
+
 /**
  * Digits as people type them, also Thai ones. Null for anything that can be
  * read in two ways, such as "1,2000": a wrong number is worse than a question.
  */
 export function readNumber(text: string, whole: boolean): number | null {
-  const plain = text
-    .trim()
-    .replace(/\s/g, " ")
-    .replace(/[๐-๙]/g, (digit) => String(digit.charCodeAt(0) - 0x0e50));
+  const plain = arabicDigits(text.trim().replace(/\s/g, " "));
   const digits = THOUSANDS.test(plain)
     ? plain.replace(/[ ,]/g, "")
     : !whole && DECIMAL_COMMA.test(plain)

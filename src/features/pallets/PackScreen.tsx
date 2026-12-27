@@ -55,13 +55,20 @@ function Pack({ warehouseId }: { readonly warehouseId: string }) {
   const photo = useWorkflowStep("photo", "pallet-photo", taking, () =>
     setTaking(false),
   );
+  // Added from a photo a moment ago: whoever did it can take it back.
+  const [added, setAdded] = useState<string>();
   if (finding) return <FindSticker warehouseId={warehouseId} />;
   if (taking)
     return (
       <Photograph
         warehouseId={warehouseId}
         // Leaving is a step back, then the job of the sheet opens.
-        onJob={(next) => photo.complete(() => setJobId(next, true))}
+        onJob={(next, isNew) =>
+          photo.complete(() => {
+            if (isNew) setAdded(next);
+            setJobId(next, true);
+          })
+        }
       />
     );
   return jobId === null ? (
@@ -79,6 +86,7 @@ function Pack({ warehouseId }: { readonly warehouseId: string }) {
       key={jobId}
       warehouseId={warehouseId}
       jobId={jobId}
+      added={jobId === added}
       buildingId={choice.buildingId}
       remember={remember}
       forget={forget}
@@ -93,7 +101,7 @@ function Photograph({
   onJob,
 }: {
   readonly warehouseId: string;
-  readonly onJob: (jobId: string) => void;
+  readonly onJob: (jobId: string, isNew: boolean) => void;
 }) {
   const t = useTranslations("PalletsFloor.photo");
   const [saving, setSaving] = useState(false);
@@ -104,8 +112,9 @@ function Photograph({
         warehouseId={warehouseId}
         saving={saving}
         onSaving={setSaving}
-        onDone={onJob}
-        onOpenJob={onJob}
+        onDone={(jobId) => onJob(jobId, true)}
+        onOpenJob={(jobId) => onJob(jobId, false)}
+        bar="responsive"
       />
     </>
   );

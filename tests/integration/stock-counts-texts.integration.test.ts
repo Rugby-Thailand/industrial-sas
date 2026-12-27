@@ -18,6 +18,10 @@ const EVENTS = {
   approvedOwn: corrected,
   settings: { changed: 1 },
   steps: { changed: 3 },
+  bayAdded: { name: "A" },
+  bayRemoved: { name: "A" },
+  bayRenamed: { name: "A", to: "B" },
+  sticker: { what: "copies2" },
   imported: { pallets: 20 },
   importedMore: { pallets: 1 },
 };

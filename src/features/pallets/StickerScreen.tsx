@@ -26,9 +26,12 @@ import { packedOf, toMakeOf } from "../../../convex/model/stock/packJobs";
 import { roundPieces } from "../../../convex/model/stock/shipping";
 import { CustomerSign } from "./CustomerSign";
 import { readPrintAtOnce } from "./printMemory";
+import { OtherPrinters } from "./OtherPrinters";
 import { MoreJobs, SharedCount, useSharedCount } from "./SharedPallet";
+import { StationSaid } from "./StationSaid";
 import { MM, RING, Sticker } from "./Sticker";
 import { StickerPrint } from "./StickerPrint";
+import { useStationPrint } from "./useStationPrint";
 
 interface StickerScreenProps {
   readonly warehouseId: string;
@@ -72,7 +75,7 @@ export function StickerScreen(props: StickerScreenProps) {
 }
 
 function Stickers({
-  page: { pallets, undo: madeBy, together },
+  page: { pallets, undo: madeBy, together, sticker },
   nextLabel,
   change,
   warehouseId,
@@ -104,6 +107,8 @@ function Stickers({
 
   // Read once: it is switched on the packing page, before Full.
   const [atOnce] = useState(readPrintAtOnce);
+  const atBay = useStationPrint(warehouseId, pallets, fresh);
+  const { station } = atBay;
   const [tapped, setTapped] = useState({ turn: 0, printing: false });
   const [sent, setSent] = useState<string | null>(null);
   // What somebody stopped, so it does not print by itself after all.
@@ -114,7 +119,16 @@ function Stickers({
     !undone &&
     recounting === null &&
     (tapped.printing ||
-      (fresh && atOnce && !isSent && stopped !== what && !working));
+      // Not before it is known whether a station prints it.
+      (fresh &&
+        atOnce &&
+        atBay.loaded &&
+        !station &&
+        !isSent &&
+        stopped !== what &&
+        !working));
+  // At a station it is enough that it was asked for.
+  const off = isSent || (station !== null && atBay.covered);
   const print = () =>
     setTapped(({ turn }) => ({ turn: turn + 1, printing: true }));
   /** A sticker that still waits for its letters is not printed. */
@@ -211,6 +225,24 @@ function Stickers({
       <>
         <p className="text-center text-base font-medium">{t("write")}</p>
         {numberList}
+        <OtherPrinters
+          bays={atBay.bays}
+          not={atBay.job?.bay ?? station?.id}
+          disabled={atBay.busy}
+          onBay={(bay) => {
+            atBay.send(bay);
+            writing.back();
+          }}
+          onHere={
+            station
+              ? () =>
+                  atBay.here(() => {
+                    print();
+                    writing.back();
+                  })
+              : undefined
+          }
+        />
         <StickyActionBar placement="responsive">
           <div className="grid gap-2">
             {next}
@@ -231,12 +263,14 @@ function Stickers({
       {numberList}
       {undone || recounting !== null ? null : (
         <div className="grid justify-items-center gap-1">
-          {single ? (
-            // What will come out, small. The words on it are for paper.
-            <div aria-hidden="true" className="[zoom:0.33]">
+          {single && !atBay.stuck ? (
+            // What will come out, small. The words on it are for paper. While
+            // no station takes it, the ways on need the room on a phone.
+            <div data-preview="" aria-hidden="true" className="[zoom:0.33]">
               <div className="border-2 border-border">
                 <Sticker
                   pallet={single}
+                  style={sticker}
                   timeZone={organization?.timezone}
                   dot={
                     dot ? (
@@ -247,7 +281,12 @@ function Stickers({
               </div>
             </div>
           ) : null}
-          {dot ? (
+          {sticker.copies > 1 ? (
+            <p className="text-sm text-muted">
+              {t("copies", { copies: sticker.copies })}
+            </p>
+          ) : null}
+          {dot && sticker.colour === "hand" ? (
             <p className="flex items-center gap-2 text-center text-sm">
               {t("stickDot")}
               <CustomerSign customer={dot} size={24} />
@@ -271,6 +310,7 @@ function Stickers({
         <StickerPrint
           key={tapped.turn}
           pallets={pallets}
+          style={sticker}
           onDone={(paper) => {
             setSent(paperOf(paper));
             setTapped(({ turn }) => ({ turn, printing: false }));
@@ -283,6 +323,9 @@ function Stickers({
           {t("jobDone")}
         </p>
       ) : null}
+      {undone || recounting !== null ? null : (
+        <StationSaid print={atBay} onHere={print} />
+      )}
       <StickyActionBar placement="responsive">
         <ErrorNotice message={history.failure?.message ?? null} />
         <p
@@ -293,17 +336,17 @@ function Stickers({
         </p>
         <div className="grid gap-2">
           {/* One big thing to do: print, and once it is sent, the next one. */}
-          {isSent || undone ? (
+          {off || undone ? (
             next
           ) : (
             <Button
               key="print"
               className="h-14 text-lg"
-              disabled={recounting !== null}
-              onClick={print}
+              disabled={recounting !== null || atBay.busy}
+              onClick={station ? () => atBay.send(station.id) : print}
             >
               <Printer aria-hidden="true" />
-              {t("print")}
+              {station ? t("printAt", { bay: station.name }) : t("print")}
             </Button>
           )}
           <div className="flex justify-between gap-2 empty:hidden">
@@ -319,11 +362,14 @@ function Stickers({
             ) : (
               <span />
             )}
-            {undone ? null : isSent ? (
+            {undone ? null : off ? (
               <Button
                 variant="ghost"
-                disabled={recounting !== null}
-                onClick={print}
+                disabled={recounting !== null || atBay.busy}
+                // What was printed on this device is printed on it again.
+                onClick={
+                  station && !isSent ? () => atBay.send(station.id) : print
+                }
               >
                 <Printer aria-hidden="true" />
                 {t("again")}

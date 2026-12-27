@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardList, Lock, Signpost, Truck } from "lucide-react";
+import { ClipboardList, Lock, Signpost, Tag, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
@@ -9,7 +9,11 @@ import { ListRow, RowList } from "@/components/ui/ListRow";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useQuery } from "@/lib/convex/react";
-import { dayCheckRefs, stockSettingsRefs } from "@/lib/convex/stockApi";
+import {
+  dayCheckRefs,
+  printRefs,
+  stockSettingsRefs,
+} from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
 import {
   BUILT,
@@ -48,6 +52,8 @@ function Overview({ warehouseId }: { readonly warehouseId: string }) {
   const tTrucks = useTranslations("PalletsOffice.trucks");
   const tSigns = useTranslations("PalletsOffice.signs");
   const name = useSignName();
+  const printing = valueOf(useQuery(printRefs.settings, { warehouseId }));
+  const tSticker = useTranslations("PalletsOffice.sticker");
   if (outcome && !outcome.ok)
     return (
       <LedgerPanelStatus
@@ -77,6 +83,17 @@ function Overview({ warehouseId }: { readonly warehouseId: string }) {
           title={tSigns("title")}
           value={
             outcome.value.rules.nextSigns.map(name).join(", ") || tSigns("off")
+          }
+        />
+        <ListRow
+          href={ROUTES.palletStickerSettings}
+          leading={<Tag aria-hidden="true" className="size-5 text-muted" />}
+          title={tSticker("title")}
+          value={
+            !printing
+              ? undefined
+              : printing.bays.map(({ name }) => name).join(", ") ||
+                tSticker("noBaysShort")
           }
         />
         <ListRow

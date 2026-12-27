@@ -792,3 +792,24 @@ it("can be used without seeing it", async () => {
   press("Add a job");
   expect(await axe(await screen.findByRole("dialog"))).toHaveNoViolations();
 });
+
+it("changes a job that still waits for its product, and leaves it waiting", async () => {
+  const jobId = await job("FO-WAIT", 2);
+  await world.t.run((ctx) =>
+    ctx.db.patch(jobId, { productId: undefined, productText: "Divider 6x4" }),
+  );
+  show();
+  fireEvent.click(await row("FO-WAIT"));
+  press("Change");
+  await screen.findByRole("dialog");
+  type("Pieces", "1200");
+  press("Save");
+  await waitFor(async () =>
+    expect(await world.t.run((ctx) => ctx.db.get(jobId))).toMatchObject({
+      ordered: 1200,
+    }),
+  );
+  expect(await world.t.run((ctx) => ctx.db.get(jobId))).not.toHaveProperty(
+    "productId",
+  );
+});

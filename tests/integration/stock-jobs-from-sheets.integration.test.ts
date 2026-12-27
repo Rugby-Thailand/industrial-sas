@@ -240,6 +240,43 @@ describe("the page of the sheets", () => {
     ]);
   });
 
+  const part = {
+    customerPartNo: "SP-77",
+    customerPartKey: "SP-77",
+  };
+
+  it("is not blocked by archived products with the same part number", async () => {
+    const world = await oldSheetsWorld();
+    const own = { ...part, customerId: world.customerId };
+    await world.world.t.run(async (ctx) => {
+      const { _id, _creationTime, ...film } = (await ctx.db.get(
+        world.products.film,
+      ))!;
+      for (const sku of ["OLD-1", "OLD-2"])
+        await ctx.db.insert("finishedGoodsProducts", {
+          ...{ ...film, ...own, sku },
+          status: "ARCHIVED",
+        });
+      await ctx.db.patch(world.products.film, own);
+    });
+    await world.sheet({ productBarcodeText: "SP-77" });
+    expect((await world.seen())!.sheets[0]!.productIds).toEqual([
+      world.products.film,
+    ]);
+  });
+
+  it("does not match the name of a sheet that has a code", async () => {
+    const world = await oldSheetsWorld();
+    await world.world.t.run((ctx) =>
+      ctx.db.patch(world.products.film, {
+        ...part,
+        customerId: world.customerId,
+      }),
+    );
+    await world.sheet({ productBarcodeText: "OTHER", partName: "SP-77" });
+    expect((await world.seen())!.sheets[0]!.productIds).toEqual([]);
+  });
+
   it.each(["", "   ", "x".repeat(500)])(
     "has nothing for the number %j",
     async (number) => {
@@ -469,6 +506,15 @@ describe("sheets that disagree", () => {
       manufacturingDate: onSheet(other),
     });
     expect(await printed("FO-2")).toEqual([null, null]);
+  });
+
+  it("prints no production day that is later than today", async () => {
+    const world = await oldSheetsWorld();
+    await world.sheet({ manufacturingDate: onSheet(thaiDay(2)) });
+    const { documentId } = converted(
+      await world.convert("FO-1", { ordered: 1_000 }),
+    );
+    expect(await world.get(documentId)).not.toHaveProperty("madeOn");
   });
 
   it("shows both customers", async () => {

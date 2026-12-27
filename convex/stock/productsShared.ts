@@ -37,6 +37,36 @@ export const pageOf = (args: {
 export const nextOf = (page: TenantIndexPage<TenantOwnedDocument>) =>
   page.isDone ? null : page.continueCursor;
 
+/** More rows of one part number than this is not looked at. */
+const SAME_PART = 20;
+
+/**
+ * The products in use that a customer calls by this number, at most two:
+ * one is a match, two are none. Archived ones are not in the way.
+ */
+export async function productsByPart(
+  ctx: TenantFunctionContext,
+  warehouseId: string,
+  customerId: string,
+  partKey: string,
+): Promise<readonly string[]> {
+  const rows = await ctx.tenantDb
+    .byIndex<Doc<"finishedGoodsProducts">>(
+      "finishedGoodsProducts",
+      "by_orgId_warehouseId_customerId_customerPartKey",
+      [
+        { field: "warehouseId", value: warehouseId },
+        { field: "customerId", value: customerId },
+        { field: "customerPartKey", value: partKey },
+      ],
+    )
+    .take(SAME_PART);
+  return rows
+    .filter(({ status }) => status === "ACTIVE")
+    .slice(0, 2)
+    .map(({ _id }) => _id as string);
+}
+
 const NO_SETTINGS = async () => null;
 
 /** What a list shows of a product. None of it is in its stock settings. */

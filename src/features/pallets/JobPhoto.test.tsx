@@ -14,11 +14,18 @@ import { makeFunctionReference } from "convex/server";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { refresh, refused, signIn } from "@tests/fixtures/live-convex";
+import {
+  refresh,
+  refused,
+  shownRefusals,
+  signIn,
+} from "@tests/fixtures/live-convex";
 
 const who = vi.hoisted(() => ({
   warehouseId: "",
   rights: new Set<string>(),
+  /** What the phone itself read from the bars of the photo. */
+  codes: [] as string[],
 }));
 vi.mock("@/hooks/useCan", () => ({
   useCan: (feature: string, action: string) =>
@@ -60,7 +67,10 @@ vi.mock(
       file: File,
       { onAiReady }: { onAiReady: (image: File) => Promise<void> },
     ) => {
-      await onAiReady(file);
+      await (onAiReady as (image: File, evidence: object) => Promise<void>)(
+        file,
+        { codes: who.codes },
+      );
       return { image: file };
     },
   }),
@@ -70,13 +80,16 @@ import { NavigationGuardProvider } from "@/components/navigation/NavigationGuard
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { packingRefs, packJobRefs } from "@/lib/convex/stockApi";
+import { CODE } from "../../../convex/model/authorization/featureRegistry";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { dashboardRows } from "@tests/fixtures/dashboard-world";
 import { ORG_A } from "@tests/fixtures/hr-backend";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { insertPackJob } from "@tests/fixtures/pack-jobs";
 import { createStockWorld } from "@tests/fixtures/stock-world";
-import { PackScreen } from ".";
+import thai from "../../../messages/th/pallets.json";
+import { JobsScreen, PackScreen } from ".";
+import { packMemory } from "./packMemory";
 
 configure({ asyncUtilTimeout: 10_000 });
 vi.setConfig({ testTimeout: 40_000 });
@@ -92,13 +105,24 @@ const MODULES = Object.fromEntries(
 const PAGE = "/en/storage-map/pack";
 const CUSTOMER = "บริษัท ฟาบริเนท จำกัด (สำนักงานใหญ่)";
 const PRODUCT = "VMI BOX TRAY BXVMI004 Rev.02";
+const bangkok = (days: number) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(
+    Date.now() + days * 86_400_000,
+  );
+/** As a sheet writes it: 27/12/2569. */
+const buddhist = (iso: string) => {
+  const [year, month, day] = iso.split("-").map(Number);
+  return `${day}/${month}/${year! + 543}`;
+};
+const TODAY = bangkok(0);
+const LEAVES = bangkok(10);
 /** What the reading service answers for the photo. */
 const SHEET = {
   factory_order: "FO69070073",
-  delivery_date: "6/1/2570",
+  delivery_date: buddhist(LEAVES),
   part_name: PRODUCT,
   customer: CUSTOMER,
-  manufacturing_date: "27/12/2569",
+  manufacturing_date: buddhist(TODAY),
   quantity: 2000,
   factory_quantity: 500,
   customer_quantity: 500,
@@ -106,14 +130,19 @@ const SHEET = {
 };
 
 let world: Awaited<ReturnType<typeof createStockWorld>>;
-let sheet: Partial<typeof SHEET>;
+let sheet: Partial<Record<keyof typeof SHEET, unknown>>;
 let stopHistory = () => {};
 
 beforeEach(async () => {
   window.localStorage.clear();
   world = await createStockWorld({ modules: MODULES });
   who.warehouseId = world.warehouseId;
-  who.rights = new Set(["stock.handleGoods", "scanRecords.create"]);
+  who.rights = new Set([
+    "stock.handleGoods",
+    "scanRecords.create",
+    "buildings.read",
+  ]);
+  who.codes = [];
   sheet = SHEET;
   await world.t.run((ctx) =>
     ctx.db.patch(world.otherBuildingId, { status: "ARCHIVED" }),
@@ -167,6 +196,7 @@ beforeEach(async () => {
   );
   write(packJobRefs.addFromPhoto, "stock/jobs:addFromPhoto");
   write(packingRefs.full, "stock/packing:full");
+  write(packJobRefs.takeBack, "stock/jobs:takeBack");
   window.history.replaceState({ appNavigationIndex: 0, __NA: true }, "", PAGE);
   stopHistory = trackAppHistory();
 });
@@ -185,7 +215,10 @@ async function known() {
     dashboardRows(ctx, world).customer("C-001", CUSTOMER),
   );
   await world.t.run((ctx) =>
-    ctx.db.patch(world.products.film, { name: PRODUCT }),
+    ctx.db.patch(world.products.film, {
+      name: PRODUCT,
+      sku: SHEET.product_barcode_text,
+    }),
   );
   return customerId;
 }
@@ -219,20 +252,27 @@ async function photograph() {
     },
   );
 }
+/** A line of a value the app is sure of: the word, then the value. */
+const line = (word: string) =>
+  screen.findByRole("button", { name: new RegExp(`^${word}`, "u") });
 const jobs = () => world.rows("stockPackJobs");
 const assets = () => world.rows("jobTicketAssets");
 
 it("goes from an unknown sheet to a first Full in one photo and two taps", async () => {
+  who.rights.add("customers.read");
   const customerId = await known();
   show();
   await photograph();
-  await screen.findByLabelText("Job number");
-  expect(screen.getByLabelText("Job number")).toHaveValue("FO69070073");
-  expect(screen.getByLabelText("Leaves on")).toHaveValue("2027-01-06");
-  expect(screen.getByLabelText("Pieces")).toHaveValue("2000");
-  expect(screen.getByLabelText("On a pallet")).toHaveValue("500");
-  expect(screen.getByRole("img", { name: "4 to make" })).toBeInTheDocument();
+  // One line each, and no field: there is nothing to look after.
+  expect(await line("Job number")).toHaveTextContent("FO69070073");
+  expect(await line("Product")).toHaveTextContent(PRODUCT);
+  expect(await line("Customer")).toHaveTextContent(CUSTOMER);
+  expect(await line("Pieces")).toHaveTextContent("2,000, so 4 pallets");
+  await line("Leaves on");
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("searchbox")).toBeNull();
   expect(screen.queryByText("Not read from the sheet")).toBeNull();
+  expect(screen.getByText(/^Made /u)).toBeVisible();
   // Nothing is saved before the tap.
   expect(await jobs()).toEqual([]);
 
@@ -250,7 +290,7 @@ it("goes from an unknown sheet to a first Full in one photo and two taps", async
       productId: world.products.film,
       productText: PRODUCT,
       productBarcode: "FBN-BXVMI004-BOX-00F",
-      madeOn: "2026-12-27",
+      madeOn: TODAY,
       ordered: 2000,
       perPallet: 500,
       photoAssetId: asset!._id,
@@ -266,7 +306,11 @@ it("goes from an unknown sheet to a first Full in one photo and two taps", async
 
 it("leaves an unknown product to the office, and shows no Full", async () => {
   await known();
-  sheet = { ...SHEET, part_name: "DIVIDER PARTITION 6x4" };
+  sheet = {
+    ...SHEET,
+    part_name: "DIVIDER PARTITION 6x4",
+    product_barcode_text: "HAN-DIV6X4",
+  };
   show();
   await photograph();
   expect(await screen.findByText("DIVIDER PARTITION 6x4")).toBeVisible();
@@ -275,7 +319,7 @@ it("leaves an unknown product to the office, and shows no Full", async () => {
   expect(screen.queryByRole("searchbox")).toBeNull();
   await press("Find in list");
   expect(
-    screen.getByText(/The sheet says: DIVIDER PARTITION 6x4\./),
+    await screen.findByText(/The sheet says: DIVIDER PARTITION 6x4\./),
   ).toBeVisible();
   await press("Add job");
   expect(
@@ -307,7 +351,7 @@ it("never guesses a customer, and marks what was not read", async () => {
       "This customer is not in the app. Ask the office to add the job.",
     ),
   ).toBeVisible();
-  expect(screen.getByText("The sheet says: บริษัท ฟาบริเนท")).toBeVisible();
+  expect(screen.getByText(/The sheet says: บริษัท ฟาบริเนท/u)).toBeVisible();
   expect(screen.getByText("Not read from the sheet")).toBeVisible();
   expect(screen.getByRole("button", { name: "Add job" })).toBeDisabled();
   expect(await jobs()).toEqual([]);
@@ -375,6 +419,7 @@ it("leads there too when the number was read wrong and somebody corrects it", as
   sheet = { ...SHEET, factory_order: "FO6907007" };
   show();
   await photograph();
+  fireEvent.click(await line("Job number"));
   fireEvent.change(await screen.findByLabelText("Job number"), {
     target: { value: "FO69070073" },
   });
@@ -393,4 +438,261 @@ it("shows no camera to somebody who may not read sheets", async () => {
   show();
   expect(await screen.findByText("Nothing to pack")).toBeVisible();
   expect(screen.queryByRole("button", { name: CAMERA })).toBeNull();
+});
+
+it("offers the product with the sheet's name and another code, and waits", async () => {
+  await known();
+  await world.t.run((ctx) =>
+    ctx.db.patch(world.products.film, { sku: "OTHER-CODE" }),
+  );
+  show();
+  await photograph();
+  expect(await screen.findByText(`${PRODUCT} · OTHER-CODE`)).toBeVisible();
+  // It was found, only its code is another one.
+  expect(
+    screen.getByText(/^Its code is not the one on the sheet/),
+  ).toBeVisible();
+  expect(screen.queryByText(/^Not found in the app/)).toBeNull();
+  await press("Is it this one?");
+  await press("Add job");
+  await waitFor(async () =>
+    expect(await jobs()).toMatchObject([{ productId: world.products.film }]),
+  );
+});
+
+it("does nothing on Enter while the photo is on its way", async () => {
+  await known();
+  let arrive = () => {};
+  const stored = new Promise<void>((resolve) => (arrive = resolve));
+  const reading = globalThis.fetch;
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (init?.method === "PUT") await stored;
+    return reading(url, init);
+  });
+  show();
+  await photograph();
+  const form = (await line("Job number")).closest("form")!;
+  await act(async () => {
+    fireEvent.submit(form);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  });
+  expect(await jobs()).toEqual([]);
+  await act(async () => arrive());
+  await press("Add job");
+  await screen.findByRole("button", { name: "Full" });
+  expect((await jobs())[0]).toHaveProperty("photoAssetId");
+});
+
+it("keeps the photo while its job is being saved", async () => {
+  await known();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  registerTestMutation(packJobRefs.addFromPhoto, async () => {
+    await held;
+    return { ok: true, value: { written: false, error: { code: "UNKNOWN" } } };
+  });
+  show();
+  await photograph();
+  await press("Add job");
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Take the photo again" }),
+    ).toBeDisabled(),
+  );
+  await act(async () => release());
+});
+
+it("says in Thai that the day is past its delivery, not later than today", () => {
+  expect(thai.PalletsFloor.photo.mark.dayPassed).toBe("เลยกำหนดส่งแล้ว");
+});
+
+const WRONG = "The number is wrong";
+
+it("opens the form for a number that was misread, at the number", async () => {
+  await known();
+  await insertPackJob(world, "FO69070073", { productId: world.products.film });
+  show();
+  await photograph();
+  await press(WRONG);
+  const number = await screen.findByLabelText("Job number");
+  expect(number).toHaveValue("FO69070073");
+  await waitFor(() => expect(number).toHaveFocus());
+  fireEvent.change(number, { target: { value: "FO69070078" } });
+  await press("Add job");
+  await screen.findByRole("button", { name: "Full" });
+  expect(await jobs()).toHaveLength(2);
+});
+
+it("lets a number be corrected when its sheets are here", async () => {
+  await known();
+  await onPaper();
+  show();
+  await photograph();
+  await press(WRONG);
+  expect(await screen.findByLabelText("Job number")).toHaveValue("FO69070073");
+});
+
+const reads = (error: string) =>
+  registerTestMutation(fgRefs.extractJobTicket, async () => ({
+    ok: true,
+    value: { ok: false, error: { code: error } },
+  }));
+
+it("says that the reading failed although the phone read the bars", async () => {
+  who.codes = ["FBN-BXVMI004-BOX-00F"];
+  reads("AI_FAILED");
+  show();
+  await photograph();
+  expect(
+    await screen.findByText("The sheet could not be read. Only the bars were."),
+  ).toBeVisible();
+});
+
+it("says to wait when there were too many photos", async () => {
+  who.codes = ["FBN-BXVMI004-BOX-00F"];
+  reads("RATE_LIMITED");
+  show();
+  await photograph();
+  expect(
+    await screen.findByText(
+      "Too many photos just now. Type it in, or wait ten minutes.",
+    ),
+  ).toBeVisible();
+});
+
+it("does not open the phone tomorrow with a job it cannot pack", async () => {
+  await known();
+  sheet = {
+    ...SHEET,
+    part_name: "DIVIDER PARTITION 6x4",
+    product_barcode_text: "HAN-DIV6X4",
+  };
+  show();
+  await photograph();
+  await press("Add job");
+  await screen.findByText("The office has to choose the product first");
+  expect(packMemory.read(world.warehouseId).jobId).toBeNull();
+});
+
+it("fills in more on a pallet than the whole job, and marks it", async () => {
+  await known();
+  sheet = { ...SHEET, quantity: 300 };
+  show();
+  await photograph();
+  expect(await screen.findByLabelText("On a pallet")).toHaveValue("500");
+  expect(screen.getByText("More than the whole job")).toBeVisible();
+});
+
+it("reads numbers that the sheet writes in Thai digits", async () => {
+  await known();
+  sheet = { ...SHEET, quantity: "๒,๐๐๐", factory_quantity: "๕๐๐" };
+  show();
+  await photograph();
+  expect(await line("Pieces")).toHaveTextContent("2,000, so 4 pallets");
+});
+
+it("shows the production day, and leaves it out on a tap", async () => {
+  await known();
+  show();
+  await photograph();
+  expect(await screen.findByText(/^Made /u)).toBeVisible();
+  await press("Leave the production day out");
+  expect(screen.queryByText(/^Made /u)).toBeNull();
+  await press("Add job");
+  await screen.findByRole("button", { name: "Full" });
+  expect((await jobs())[0]).not.toHaveProperty("madeOn");
+});
+
+it("shows no camera to somebody who may not see the buildings", async () => {
+  who.rights.delete("buildings.read");
+  show();
+  expect(await screen.findByText("Nothing to pack")).toBeVisible();
+  expect(screen.queryByRole("button", { name: CAMERA })).toBeNull();
+});
+
+it("says so instead of reading for ever when a question is refused", async () => {
+  await known();
+  show();
+  fireEvent.click((await screen.findAllByRole("button", { name: CAMERA }))[0]!);
+  const input = await screen.findByLabelText("Choose a photo", {
+    selector: "input",
+  });
+  shownRefusals.add("stock/board:products").add("stock/jobs:list");
+  await world.t.run(async (ctx) => {
+    for (const grant of await ctx.db.query("rolePermissions").collect())
+      if (grant.permissionCode === CODE.buildings.read)
+        await ctx.db.delete(grant._id);
+  });
+  fireEvent.change(input, {
+    target: {
+      files: [new File(["sheet"], "sheet.jpg", { type: "image/jpeg" })],
+    },
+  });
+  await waitFor(() =>
+    expect(screen.queryByText("Reading the sheet…")).toBeNull(),
+  );
+  expect(screen.queryByRole("button", { name: "Add job" })).toBeNull();
+});
+
+const back = () =>
+  act(async () => {
+    window.history.back();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  });
+
+it("asks before Back throws a reading away", async () => {
+  await known();
+  show();
+  await photograph();
+  await line("Job number");
+  await back();
+  expect(await screen.findByRole("dialog")).toBeVisible();
+  // Leaving after all: the question is asked once, and the list is back.
+  fireEvent.click(screen.getByRole("button", { name: /discard|leave/iu }));
+  expect(await screen.findByText("Nothing to pack")).toBeVisible();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(await jobs()).toEqual([]);
+});
+
+it("does not ask after the job is saved", async () => {
+  await known();
+  show();
+  await photograph();
+  await press("Add job");
+  await screen.findByRole("button", { name: "Full" });
+  await back();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("goes back from the camera to typing in the office's dialog", async () => {
+  who.rights.add("stock.planWork");
+  renderWithIntl(
+    <NavigationGuardProvider>
+      <JobsScreen />
+    </NavigationGuardProvider>,
+    { locale: "en", workspace: false },
+  );
+  fireEvent.click(
+    (await screen.findAllByRole("button", { name: "Add a job" }))[0]!,
+  );
+  await press("New job from a photo");
+  await press("Type it instead");
+  expect(await screen.findByLabelText("Job number")).toBeVisible();
+});
+
+it("takes a job that was added by mistake back, and frees its number", async () => {
+  await known();
+  show();
+  await photograph();
+  await press("Add job");
+  expect(await screen.findByText("Job FO69070073 added")).toBeVisible();
+  await press("Undo");
+  expect(
+    await screen.findByText(
+      "FO69070073 was taken back. Its number is free again.",
+    ),
+  ).toBeVisible();
+  const [job] = await jobs();
+  expect(job).toMatchObject({ status: "CLOSED", closedBecause: "CANCELLED" });
+  expect(job).not.toHaveProperty("numberKey");
 });

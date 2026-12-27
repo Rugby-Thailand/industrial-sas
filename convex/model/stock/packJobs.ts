@@ -2,13 +2,22 @@
  * The rules of a job that is packed on pallets: how its number is compared,
  * what is still to make, whether it is late, and when it is done.
  */
-import type { IsoDate } from "../hr/calendar";
+import { addDays, isIsoDate, type IsoDate } from "../hr/calendar";
 import { palletCount } from "./receiving";
 import { roundPieces } from "./shipping";
 
 /** "fo 66120" and "FO66120" are the same job. */
 export const numberKey = (number: string) =>
   number.replace(/\s+/g, "").toUpperCase();
+
+/**
+ * The production day read from a sheet, or nothing: a day later than today or
+ * more than a year back is a misread one, and it would be on every sticker.
+ */
+export const keptMadeDay = (day: string | undefined, today: IsoDate) =>
+  day && isIsoDate(day) && day <= today && day >= addDays(today, -366)
+    ? day
+    : undefined;
 
 /** Pieces of a job: what was ordered, what is packed and here, what left. */
 export interface JobPieces {

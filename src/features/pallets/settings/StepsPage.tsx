@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,7 @@ import {
   type RuleShape,
 } from "../../../../convex/model/stock/flow";
 import { AlwaysOn } from "./AlwaysOn";
+import { useQueuedChoices } from "./useQueuedChoices";
 
 /** Off, can be skipped or must, for each step of the floor that is built. */
 export function StepsScreen({
@@ -146,53 +147,16 @@ function Steps({
   );
 }
 
-/**
- * Saves every choice at once, one save after the other. What is chosen while
- * one runs is kept and goes in one piece after it, the last choice of each
- * step. A refusal drops what was not sent.
- */
 function useChoices(warehouseId: string) {
   const save = useStockCommand(stockSettingsRefs.save);
-  /** Null: no save runs. Else what was chosen meanwhile. */
-  const next = useRef<ChosenFlow | null>(null);
-  const [unsaved, setUnsaved] = useState<ChosenFlow>({});
-
-  function send(set: ChosenFlow, has: ChosenFlow, version: number) {
-    next.current = {};
-    const stop = () => {
-      next.current = null;
-      setUnsaved({});
-    };
+  const queued = useQueuedChoices<ChosenFlow>((flow, version, done, refused) =>
     save.run(
-      { warehouseId, expectedVersion: version, set: { flow: set } },
-      (done) => {
-        const now = { ...has, ...set };
-        // What the server has by now is not sent again.
-        const rest: ChosenFlow = Object.fromEntries(
-          Object.entries(next.current ?? {}).filter(
-            ([id, state]) => now[id as FlowRule] !== state,
-          ),
-        );
-        if (Object.keys(rest).length === 0) return stop();
-        setUnsaved(rest);
-        send(rest, now, done.version ?? version);
-      },
-      stop,
-    );
-  }
-
-  return {
-    unsaved,
-    failure: save.failure,
-    choose(
-      set: ChosenFlow,
-      server: { readonly chosen: ChosenFlow; readonly version: number },
-    ) {
-      setUnsaved((before) => ({ ...before, ...set }));
-      if (next.current) next.current = { ...next.current, ...set };
-      else send(set, server.chosen, server.version);
-    },
-  };
+      { warehouseId, expectedVersion: version!, set: { flow } },
+      done,
+      refused,
+    ),
+  );
+  return { ...queued, failure: save.failure };
 }
 
 const COLUMNS = "grid grid-cols-[minmax(0,1fr)_repeat(3,3.25rem)] items-center";

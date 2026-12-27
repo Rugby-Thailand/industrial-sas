@@ -32,6 +32,11 @@ let waiting = new Set<Promise<void>>();
 /** Every function a screen asked since `signIn`, and those that said no. */
 export const asked = new Set<string>();
 export const refused: string[] = [];
+/**
+ * Queries whose refusal reaches the screen as it does in the browser, for a
+ * test of what the screen then says. Every other refusal throws.
+ */
+export const shownRefusals = new Set<string>();
 /** Everything the server told the screens since `signIn`. */
 export const told = (): unknown[] =>
   [...answers.values()].map((known) =>
@@ -45,7 +50,7 @@ async function answer(name: string, args: Args): Promise<unknown> {
   asked.add(name);
   try {
     const value = await ask(name, args);
-    if (!isRefusal(value)) return value;
+    if (!isRefusal(value) || shownRefusals.has(name)) return value;
     throw new Error(`REFUSED ${name}`);
   } catch (error) {
     refused.push(`${name} ${error instanceof Error ? error.message : ""}`);
@@ -178,6 +183,7 @@ export function signIn(
   waiting = new Set();
   asked.clear();
   refused.length = 0;
+  shownRefusals.clear();
   ask = async (name, args) =>
     (await client.query(
       makeFunctionReference<"query">(name) as FunctionReference<"query">,

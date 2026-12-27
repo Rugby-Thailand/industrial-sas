@@ -796,6 +796,10 @@ export const seed = internalAction({
       })),
     });
 
+    // Two packing bays, for the print station.
+    for (const name of ["จุดแพ็ก A", "จุดแพ็ก B"])
+      await write("prints.saveSettings", { buildingId, set: { addBay: name } });
+
     await ctx.runMutation(internal.staging.stockDemo.makeLate, {
       shipmentId: lateShipment.documentId,
       deliveryId: late.documentId,

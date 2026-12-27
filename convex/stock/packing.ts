@@ -29,6 +29,7 @@ import {
   sameParts,
   totalOf,
 } from "../model/stock/palletParts";
+import { stickerStyle } from "../model/stock/prints";
 import { roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockChange } from "./command";
 import {
@@ -69,7 +70,8 @@ import {
   type Part,
 } from "./palletJobs";
 import { labelReader, nextOf, pageArgs, pageOf } from "./productsShared";
-import { productReader, stockRules } from "./rules";
+import { askPrint, baysOf } from "./prints";
+import { productReader, stockRules, stockSettingsRow } from "./rules";
 import { seating } from "./seating";
 import {
   buildingOf,
@@ -186,6 +188,7 @@ export const stickers = queryWithOrg({
     const undo = await undoOf(ctx, args.warehouseId, pallets);
     const { nextSigns } = await stockRules(ctx, args.warehouseId);
     return {
+      sticker: stickerStyle(await stockSettingsRow(ctx, args.warehouseId)),
       signs: nextSigns,
       pallets: await Promise.all(
         pallets.map(async (pallet) => {
@@ -464,6 +467,10 @@ const packArgs = {
   also: jobParts,
   /** The machine it goes to next. Left out: ready, unless that is asked. */
   next: v.optional(nextChoice),
+  /** The packing bay it is packed at. */
+  bay: v.optional(v.string()),
+  /** The bay whose station prints the sticker. Left out: the phone does. */
+  printAt: v.optional(v.string()),
   last,
 };
 interface PackArgs {
@@ -475,6 +482,8 @@ interface PackArgs {
   readonly spare?: number | undefined;
   readonly also?: readonly Part[] | undefined;
   readonly next?: NextChoice | undefined;
+  readonly bay?: string | undefined;
+  readonly printAt?: string | undefined;
   readonly last?: LastPallet | undefined;
 }
 
@@ -570,6 +579,9 @@ async function pack(
   const ended = args.last ? await endJob(ctx, all, args.last) : null;
   if (ended && isRefusal(ended)) return ended;
 
+  const bay = args.bay
+    ? (await baysOf(ctx, warehouseId)).find(({ id }) => id === args.bay)?.id
+    : undefined;
   const packedAt = Date.now();
   const palletIds = await insertPallets(ctx, {
     warehouseId,
@@ -584,7 +596,10 @@ async function pack(
     packedAt,
     ...(pieces ? { ofJob: true, jobs: goods.jobs } : {}),
     next,
+    bay,
   });
+  // In the same write, so it prints even if the phone loses its signal.
+  if (args.printAt) await askPrint(ctx, warehouseId, args.printAt, palletIds);
   let no = 0;
   if (pieces) {
     const pallet = { _id: palletIds[0]!, warehouseId };

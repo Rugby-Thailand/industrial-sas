@@ -723,6 +723,93 @@ describe("a job from a photo", () => {
     expect((await list()).items).toEqual([]);
   });
 
+  it("is not blocked by archived products with the same part number", async () => {
+    const { world, typed } = await jobWorld();
+    const part = {
+      customerId: typed.customerId,
+      customerPartNo: "HAN-1",
+      customerPartKey: "HAN-1",
+    };
+    await world.t.run(async (ctx) => {
+      const { _id, _creationTime, ...film } = (await ctx.db.get(
+        world.products.film,
+      ))!;
+      const add = (sku: string, status: "ACTIVE" | "ARCHIVED") =>
+        ctx.db.insert("finishedGoodsProducts", {
+          ...film,
+          ...part,
+          sku,
+          status,
+        });
+      await add("OLD-1", "ARCHIVED");
+      await add("OLD-2", "ARCHIVED");
+      await ctx.db.patch(world.products.film, part);
+    });
+    const answer = expectAllowed(
+      await call(world, jobs.sheetMatch, {
+        warehouseId: world.warehouseId,
+        number: "FO-1",
+        customerName: "Siam Print",
+        productCode: "HAN-1",
+      }),
+    );
+    expect(answer).toMatchObject({ productIds: [world.products.film] });
+  });
+
+  it.each([1, -800])(
+    "leaves out a production day %i days from today, and keeps the job",
+    async (days) => {
+      const { ask, typed, row } = await jobWorld();
+      const jobId = expectWritten(
+        await ask(jobs.addFromPhoto, { ...typed, madeOn: isoDay(days) }),
+      );
+      expect(await row(jobId)).not.toHaveProperty("madeOn");
+    },
+  );
+
+  it("is taken back by who added it, without the right to plan", async () => {
+    const { ask, typed, create, onJob, row, world } = await jobWorld();
+    await world.t.run(async (ctx) => {
+      for (const given of await ctx.db.query("rolePermissions").collect())
+        if (given.permissionCode === "stock.plan")
+          await ctx.db.delete(given._id);
+    });
+    const jobId = expectWritten(await ask(jobs.addFromPhoto, typed));
+    expectDenied(await onJob(jobs.finish, jobId));
+    expectWritten(await onJob(jobs.takeBack, jobId));
+    expect(await row(jobId)).toMatchObject({
+      status: "CLOSED",
+      closedBecause: "CANCELLED",
+    });
+    expect(await row(jobId)).not.toHaveProperty("numberKey");
+    // The number is free again.
+    expectWritten(await ask(jobs.addFromPhoto, typed));
+    expectDenied(await create({ number: "FO-2" }));
+  });
+
+  it("is not taken back by anybody else, or once it is packed", async () => {
+    const { ask, typed, create, onJob, packed, row, world } = await jobWorld();
+    const byHand = expectWritten(await create({ number: "FO-HAND" }));
+    expectRefused(await onJob(jobs.takeBack, byHand), "NOT_ALLOWED");
+    const jobId = expectWritten(await ask(jobs.addFromPhoto, typed));
+    await world.t.run(async (ctx) => {
+      const { _id, _creationTime, ...user } = (await ctx.db.get(world.userA))!;
+      await ctx.db.patch(jobId as JobId, {
+        createdByUserId: await ctx.db.insert("users", {
+          ...user,
+          clerkUserId: "user_somebody_else",
+        }),
+      });
+    });
+    expectRefused(await onJob(jobs.takeBack, jobId), "NOT_ALLOWED");
+    await world.t.run((ctx) =>
+      ctx.db.patch(jobId as JobId, { createdByUserId: world.userA }),
+    );
+    await packed(jobId, 10);
+    expectRefused(await onJob(jobs.takeBack, jobId), "JOB_IS_PACKED");
+    expect(await row(jobId)).toMatchObject({ status: "OPEN" });
+  });
+
   it("matches a customer and their part number exactly or not at all", async () => {
     const { world, typed } = await jobWorld();
     await world.t.run((ctx) =>
