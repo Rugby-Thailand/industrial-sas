@@ -16,6 +16,7 @@ import { MAX_PALLETS } from "./shared";
 import {
   activeBookings,
   bookedNow,
+  bookingOf,
   bookingsOf,
   countsAs,
 } from "./shipmentsBooking";
@@ -149,6 +150,7 @@ export async function whyNotUndo(
   const subject =
     (await movedOn(ctx, entry, records)) ??
     (await bookedOn(ctx, entry, records)) ??
+    (await takesMore(ctx, records)) ??
     (await datedOn(ctx, records));
   if (subject === null) return null;
   const later = await laterChange(ctx, entry, [subject]);
@@ -375,6 +377,21 @@ async function bookedOn(
     if (truncated || rows.some(({ createdAt }) => createdAt > entry.at))
       return id;
     if (await grewSince(ctx, records, id, rows, back.get(id) ?? [])) return id;
+  }
+  return null;
+}
+
+/** A truck takes more pieces of a pallet than there would be on it again. */
+async function takesMore(
+  ctx: TenantFunctionContext,
+  records: readonly StoredRecord[],
+) {
+  for (const record of records) {
+    if (record.table !== "finishedGoodsPallets") continue;
+    const { quantity } = fieldsBefore(record) as Partial<Pallet>;
+    if (quantity === undefined) continue;
+    const booking = await bookingOf(ctx, record.id);
+    if ((booking?.pieces ?? 0) > quantity) return record.id;
   }
   return null;
 }

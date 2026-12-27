@@ -300,6 +300,26 @@ describe("Taking a change back", () => {
     expectRefused(await undo(whole), "RELEASE_WITH_REASON");
   });
 
+  it("leaves as many pieces on a pallet as the truck takes of it", async () => {
+    const at = await truckWorld();
+    const { world, ask, put, undo, buildingId } = at;
+    const pallet = await world.pallet({ pieces: 50 });
+    const truck = await put([pallet]);
+    const corrected = written(
+      await ask(handling.correct, {
+        ...{ buildingId, palletId: pallet, pieces: 113 },
+        reason: "TYPED_WRONG",
+      }),
+    );
+    await put([pallet], { shipmentId: truck, pieces: 54 });
+    expectRefused(await undo(corrected), "CHANGED_SINCE");
+    expect((await world.get(pallet))!.quantity).toBe(113);
+    // With no more than there were before, nothing is in the way.
+    await put([pallet], { shipmentId: truck, pieces: 50 });
+    expectWritten(await undo(corrected));
+    expect((await world.get(pallet))!.quantity).toBe(50);
+  });
+
   it("puts a pallet back on the truck that others filled again since", async () => {
     const at = await truckWorld();
     const { world, s, h, put, undo } = at;
