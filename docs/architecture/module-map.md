@@ -130,6 +130,18 @@ At `/storage-map/load` somebody taps a customer or scans pallets, and the truck 
 - The page is an ordered list of what somebody tapped or scanned (`src/features/pallets/useLoading.ts`). One thing is done at a time, a question holds up the rest, and the phone shows each tap at once. A question closes by itself when another phone took away what it is about, or when a pallet on the truck is put on hold: `isOver` in `LoadTruck.tsx` decides that.
 - `palletsOfJobs` in `loadsReading.ts` reads job by job until each building it was asked for has a full list, so a page about several buildings asks once for all of them.
 
+### Scans kept without a signal
+
+Loading (`put`) and storing (`putAway`, `confirm`) go on when the signal is lost: the scan is kept on the phone and sent once when it is back. Nothing else is kept, and a page cannot be opened without a signal, as the app has no service worker.
+
+- `src/lib/browser/scanOutbox.ts` holds the list, one localStorage entry for each scan under `scan-outbox:<organization>:<person>:<warehouse>:<scan>`. It has codes, IDs, the kind and the time, and no customer or quantity. Quantities and the server's answers stay in the memory of the tab (`src/features/pallets/kept/memory.ts`).
+- With a signal the pages send as before: `useStockCommand` takes a `journal` from `useOutbox`, which writes the scan down before it is sent and forgets it with the answer. Without an answer the scan becomes a kept one and the page is free (`KEPT`). Only pages that pass a journal keep anything.
+- A resend has the same request ID and the same content, so the server does it once (`checkIdempotency`). A kept scan that was `tried` never changes; doing it another way gives it a new request ID (`instead`).
+- `KeptScansGate` in the desktop layout starts the sending (`kept/sendKept.ts`) on every page of the app, and loads it only when something waits and there is a signal. One tab sends at a time (Web Locks), in order, for each warehouse. A no stops it there and is asked about on the page of the scan.
+- The first pallet of a new truck has no truck ID. The pallets behind it carry `new:<id>`, and `nameTruck` writes the real ID into them before the first one is forgotten.
+- A scan older than a day is only sent when somebody says so. Signing out asks first, and `clearActorDrafts` clears the list. Another person on the phone sees only that somebody's scans wait.
+- Test such a page with `tests/fixtures/floor-phone.tsx` (`signalGoes`, `signalReturns`).
+
 ### Steps of the floor
 
 A business chooses Off, Can skip or Must for each step at `/storage-map/settings/steps`. `convex/model/stock/flow.ts` is the only place that knows the rules, their defaults, parents and presets; `stockRules` hands the effective values out as `flow`. A rule that nobody chose is not stored. `BUILT` lists the rules whose step exists: the page shows only those, and `settings.save` ignores the others and the old `scanLabels` argument. `label` and `scan` still follow the old `scanLabels` until somebody chooses them, so keep that field.

@@ -230,7 +230,7 @@ describe("a token that cannot be renewed without a signal", () => {
     await act(async () => {});
     expect(answered).not.toHaveBeenCalled();
     expect(screen.getByText("ready")).toBeInTheDocument();
-    act(() => window.dispatchEvent(new Event("online")));
+    act(() => void window.dispatchEvent(new Event("online")));
     await renewed;
     expect(answered).toHaveBeenCalledWith("fixture-token");
     expect(screen.getByText("ready")).toBeInTheDocument();
@@ -263,7 +263,7 @@ describe("a token that cannot be renewed without a signal", () => {
     state.sessionId = null;
     state.orgId = null;
     await act(async () => view.rerender(tree()));
-    act(() => window.dispatchEvent(new Event("online")));
+    act(() => void window.dispatchEvent(new Event("online")));
     await expect(renewed).resolves.toBeNull();
     expect(state.getToken).toHaveBeenCalledTimes(2);
   });
