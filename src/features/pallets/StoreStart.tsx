@@ -2,13 +2,17 @@
 
 import { MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { ScanField, useScannerKeys } from "@/features/storageKit";
 import { useQuery } from "@/lib/convex/react";
 import { storingRefs } from "@/lib/convex/stockApi";
 import { DataGate } from "@/components/system/DataGate";
+import { KeptAsk } from "./kept/KeptAsk";
+import { KeptLines } from "./kept/KeptLines";
+import { learn } from "./kept/memory";
+import { useKeptStoring } from "./kept/useKeptStoring";
 import { PackHeader } from "./PackHeader";
 import { StoreBuilding, WaitsElsewhere } from "./StoreBuilding";
 import { useStoreScan } from "./useStoreScan";
@@ -21,6 +25,7 @@ export function StoreStart({
   onBuilding,
   onSpot,
   onOpen,
+  onCode,
 }: {
   readonly warehouseId: string;
   /** A spot that was scanned or linked before the pallet. */
@@ -29,15 +34,24 @@ export function StoreStart({
   readonly buildingId: string | undefined;
   readonly onBuilding: (buildingId: string) => void;
   readonly onSpot: (id: string) => void;
-  readonly onOpen: (palletId: string) => void;
+  readonly onOpen: (palletId: string, spot?: string | null) => void;
+  /** A number that was typed without a signal. */
+  readonly onCode: (code: string) => void;
 }) {
   const t = useTranslations("PalletsFloor.store");
+  const keptText = useTranslations("PalletsFloor.kept");
   const answer = useQuery(storingRefs.spotFor, {
     warehouseId,
     ...(spot === null ? {} : { spot }),
     ...(buildingId === undefined ? {} : { buildingId }),
   });
   const [said, setSaid] = useState<string>();
+  const storing = useKeptStoring(warehouseId);
+  const { noSignal } = storing.outbox;
+  const next = answer?.ok ? answer.value.waiting.next : null;
+  useEffect(() => {
+    learn([next, answer?.ok ? answer.value.spot : null]);
+  }, [answer, next]);
   const scan = useStoreScan(
     warehouseId,
     (found) => {
@@ -46,8 +60,54 @@ export function StoreStart({
       else onSpot(found.id);
     },
     setSaid,
+    noSignal,
+    (text) =>
+      storing.read(text, {
+        onPallet: ({ id, code }) => {
+          setSaid(undefined);
+          if (id !== undefined) onOpen(id);
+          else if (code !== undefined) onCode(code);
+        },
+        onSpot: ({ id }) => {
+          // Only its label says which spot it is.
+          if (id === undefined) setSaid(keptText("needsSignal"));
+          else onSpot(id);
+        },
+        onUnknown: setSaid,
+      }),
   );
   useScannerKeys(scan);
+  const lines = (
+    <KeptLines
+      outbox={storing.outbox}
+      loading={false}
+      onAnswer={({ content }) =>
+        onOpen(content.palletIds![0]!, content.locationId)
+      }
+    />
+  );
+  const field = (
+    <>
+      <div className="mx-auto w-full max-w-72">
+        <ScanField label={t("number")} hint={t("cameraHint")} onCode={scan} />
+      </div>
+      <p role="alert" className="text-center text-sm text-danger empty:hidden">
+        {said}
+      </p>
+    </>
+  );
+  // Nothing has loaded, and a pallet can be scanned all the same.
+  if (!answer && noSignal)
+    return (
+      <>
+        <PackHeader title={t("title")} />
+        <div className="grid gap-4">
+          <p className="text-center text-lg">{t("scanHint")}</p>
+          {field}
+          {lines}
+        </div>
+      </>
+    );
   return (
     <>
       <PackHeader title={t("title")}>
@@ -71,19 +131,7 @@ export function StoreStart({
               ) : (
                 <p className="text-center text-lg">{t("scanHint")}</p>
               )}
-              <div className="mx-auto w-full max-w-72">
-                <ScanField
-                  label={t("number")}
-                  hint={t("cameraHint")}
-                  onCode={scan}
-                />
-              </div>
-              <p
-                role="alert"
-                className="text-center text-sm text-danger empty:hidden"
-              >
-                {said}
-              </p>
+              {field}
               <p className="text-center text-muted">
                 {waiting.more
                   ? t("waitsMore", { count: waiting.count })
@@ -94,14 +142,18 @@ export function StoreStart({
                 label={(code, count) => t("waitsIn", { building: code, count })}
                 onChoose={onBuilding}
               />
-              {waiting.next ? (
+              {lines}
+              {(waiting.next && !storing.of(waiting.next)) || storing.asks ? (
                 <StickyActionBar placement="responsive">
-                  <Button
-                    className="h-14 w-full text-lg"
-                    onClick={() => onOpen(waiting.next!.id)}
-                  >
-                    {t("next", { pallet: waiting.next.code })}
-                  </Button>
+                  <KeptAsk storing={storing} onLook={onOpen} />
+                  {waiting.next && !storing.of(waiting.next) ? (
+                    <Button
+                      className="h-14 w-full text-lg"
+                      onClick={() => onOpen(waiting.next!.id)}
+                    >
+                      {t("next", { pallet: waiting.next.code })}
+                    </Button>
+                  ) : null}
                 </StickyActionBar>
               ) : null}
             </div>

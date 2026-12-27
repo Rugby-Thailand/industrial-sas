@@ -567,6 +567,43 @@
       "unit": "pieces",
       "addProduct": "Add a new product",
       "findProduct": "Find a product"
+    },
+    "kept": {
+      "title": "Kept on this phone",
+      "waits": "Waits",
+      "asks": "Needs an answer",
+      "old": "Older than a day",
+      "answer": "Answer",
+      "sendNow": "Send now",
+      "again": "Send again",
+      "throwAway": "Throw away",
+      "newTruck": "On a new truck",
+      "otherWarehouse": "another warehouse",
+      "aPallet": "Scanned pallet",
+      "aSpot": "scanned spot",
+      "keepOpen": "Keep this page open. {count, plural, one {It goes out by itself} other {They go out by themselves}} when the signal is back.",
+      "isKept": "{pallet} is kept",
+      "already": "{pallet} is kept already",
+      "full": "This phone has no room, so it is not kept. Do it again when there is a signal.",
+      "needsSignal": "This needs a signal",
+      "leave": "The truck can leave once everything is sent",
+      "leaveSignal": "The truck can leave when there is a signal",
+      "shelf": "This is the label of a spot",
+      "notOn": "{pallet} did not go on",
+      "others": "Somebody else’s scans wait on this phone",
+      "scanSpot": "No signal. Scan the label of the spot where it stands.",
+      "nextPallet": "Scan the next pallet",
+      "notStored": "{pallet} was not stored in {spot}",
+      "lookAgain": "Look for a spot again",
+      "errors": {
+        "KEPT_NOT_FOUND": "Nobody knows this number. Read it again.",
+        "KEPT_NUMBER_LOST": "The number of pieces was not kept. Do it again.",
+        "KEPT_SOME_STAYED": "{count, plural, =0 {Some pallets} one {# pallet} other {# pallets}} could not go on.",
+        "KEPT_NO_ANSWER": "The server did not answer.",
+        "WAREHOUSE": "You may not work in this warehouse any more.",
+        "RIGHTS": "You may not do this any more."
+      },
+      "notRead": "This label is not from this warehouse"
     }
   },
   "PalletsOffice": {

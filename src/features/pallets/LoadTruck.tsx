@@ -22,6 +22,9 @@ import {
   type LoadPallet,
 } from "@/lib/convex/stockApi";
 import { palletMachinePath } from "@/lib/storageMapPaths";
+import { KeptLines } from "./kept/KeptLines";
+import { learn } from "./kept/memory";
+import { useOutbox } from "./kept/useOutbox";
 import { LeftScreen } from "./LeftScreen";
 import { countsOf, LoadRow } from "./LoadRows";
 import { takeHanded } from "./handOver";
@@ -73,6 +76,7 @@ export function LoadTruck(props: LoadTruckProps) {
   const page = live ?? (waits ? last : undefined);
 
   const status = live?.load?.status;
+  const outbox = useOutbox(warehouseId);
   useEffect(() => {
     if (live && truckId !== null) onStatus(status === "LOADING");
   }, [live, status, truckId, onStatus]);
@@ -94,18 +98,22 @@ export function LoadTruck(props: LoadTruckProps) {
     );
   if (truckId !== null && page.load?.status === "SENT")
     return (
-      <LeftScreen
-        warehouseId={warehouseId}
-        truckId={truckId}
-        today={today}
-        onNext={onNext}
-      />
+      <>
+        <LeftScreen
+          warehouseId={warehouseId}
+          truckId={truckId}
+          today={today}
+          onNext={onNext}
+        />
+        <KeptLines outbox={outbox} loading />
+      </>
     );
   if (page.gone)
     return (
       <>
         <PackHeader title={t("title")} />
         <Notice title={t("gone")} />
+        <KeptLines outbox={outbox} loading />
         {props.above}
         {props.below}
         <StickyActionBar placement="responsive">
@@ -136,7 +144,7 @@ function isOver(
   stage: Stage,
   { rows, stopped }: Pick<LoadPage, "rows"> & { readonly stopped: boolean },
 ) {
-  if (stage.ask === "stop") return false;
+  if (stage.ask === "stop" || stage.ask === "kept") return false;
   if (stopped) return true;
   if (stage.ask === "anyway") return false;
   if (stage.ask === "half") {
@@ -147,6 +155,13 @@ function isOver(
   return !rows.some(({ pallets }) =>
     pallets.some(({ id, state }) => id === stage.palletId && state === "on"),
   );
+}
+
+/** The scan on this phone that a question is about. */
+function keptOf(stage: Stage) {
+  if (stage.ask === "kept") return stage.id;
+  if (stage.ask === "anyway") return stage.put.kept;
+  return stage.ask === "stop" ? stage.kept : undefined;
 }
 
 /** Whose pallet it is and what is on it. A refusal only names it. */
@@ -177,6 +192,7 @@ function Filling({
   readonly onOpened: (truckId: string, palletIds: readonly string[]) => void;
 }) {
   const t = useTranslations("PalletsFloor.load");
+  const keptText = useTranslations("PalletsFloor.kept");
   const mayLoad = useCan("stock", "handleGoods");
   const id = useId();
   const [scanning, setScanning] = useState(false);
@@ -184,10 +200,15 @@ function Filling({
     warehouseId,
     buildingId: page.building.id,
     truckId,
+    pallets: page.rows.flatMap((row) => row.pallets),
     onOpened,
     onLeft: () => onStatus(false),
   });
-  const { stage, said, wanted, tap, scan, answer } = loading;
+  const { stage, said, wanted, tap, scan, answer, kept } = loading;
+  // A kept scan is shown by its number, also when nobody can be asked for it.
+  useEffect(() => {
+    learn(page.rows.flatMap((row) => row.pallets));
+  }, [page.rows]);
   const [stopped] = page.stopped;
   /** The stopped pallet that somebody tried to take off here. */
   const [tried, setTried] = useState<string>();
@@ -217,7 +238,11 @@ function Filling({
       return on === undefined ||
         (pallet.state !== "on" && pallet.state !== "free")
         ? pallet
-        : { ...pallet, state: on ? ("on" as const) : ("free" as const) };
+        : {
+            ...pallet,
+            state: on ? ("on" as const) : ("free" as const),
+            scanned: pallet.scanned || (on && kept.scanned.has(pallet.id)),
+          };
     }),
   }));
   const pallets = new Map<string, LoadPallet>(
@@ -225,7 +250,12 @@ function Filling({
       row.pallets.map((pallet) => [pallet.id, pallet] as const),
     ),
   );
-  const over = stage !== null && isOver(stage, { rows, stopped: !!stopped });
+  const keptId = stage ? keptOf(stage) : undefined;
+  const over =
+    stage !== null &&
+    (keptId === undefined
+      ? isOver(stage, { rows, stopped: !!stopped })
+      : !kept.byId(keptId)?.stopped);
   const { close } = loading;
   useEffect(() => {
     if (over) close();
@@ -237,7 +267,8 @@ function Filling({
   if (scanning && !scans) setScanning(false);
   const mustScan = page.scan === "must";
   const toScan = mustScan ? onIt.filter(({ scanned }) => !scanned).length : 0;
-  const filling = page.load?.status === "LOADING" || onIt.length > 0;
+  const going = onIt.length + kept.unseen;
+  const filling = page.load?.status === "LOADING" || going > 0;
 
   const leave = (at: number) => {
     const half = rows.filter((row) => {
@@ -296,7 +327,11 @@ function Filling({
               held.unfinished ? finished(held.unfinished.palletId) : undefined
             }
             ready={loading.ready}
-            onPutBack={() => answer()}
+            onPutBack={() =>
+              answer(
+                ...(held.kept ? [{ do: "drop", id: held.kept } as const] : []),
+              )
+            }
           />
         ) : null}
         {stopped && !held ? (
@@ -411,6 +446,7 @@ function Filling({
         </div>
       ) : null}
       {filling ? null : below}
+      <KeptLines outbox={kept.outbox} loading onAnswer={loading.askKept} />
       <StickyActionBar placement="responsive">
         {stage && stage.ask !== "part" && stage.ask !== "stop" ? (
           <LoadQuestion
@@ -426,21 +462,28 @@ function Filling({
             <p role="status" className="text-sm text-success empty:hidden">
               {said && !said.bad ? said.text : null}
             </p>
+            {mayLoad && filling && (kept.waits || kept.noSignal) ? (
+              <p id={`${id}-waits`} className="text-sm text-muted">
+                {keptText(kept.waits ? "leave" : "leaveSignal")}
+              </p>
+            ) : null}
             {mayLoad ? (
               <Button
                 className="h-14 text-lg"
                 pending={loading.leaving}
-                disabled={onIt.length === 0 || toScan > 0}
+                disabled={
+                  going === 0 || toScan > 0 || kept.waits || kept.noSignal
+                }
                 onClick={(event) => leave(event.timeStamp)}
               >
-                {toScan || !onIt.length ? null : (
+                {toScan || !going ? null : (
                   <Truck aria-hidden="true" className="size-5" />
                 )}
-                {onIt.length === 0
+                {going === 0
                   ? t(mustScan ? "noScan" : "none")
                   : toScan
                     ? t("toScan", { count: toScan })
-                    : t("leaves", { count: onIt.length })}
+                    : t("leaves", { count: going })}
               </Button>
             ) : (
               <p className="text-center text-sm text-muted">

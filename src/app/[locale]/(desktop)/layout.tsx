@@ -13,6 +13,8 @@ import { ROUTES } from "@/lib/navigation";
 import { readAppAccess } from "@/lib/auth/appAccess";
 import { plannerReturnPath, RETURN_PATH_HEADER } from "@/lib/auth/returnPath";
 
+import { KeptScansGate } from "./KeptScansGate";
+
 export default async function DesktopLayout({
   children,
   params,
@@ -43,5 +45,10 @@ export default async function DesktopLayout({
   const sidebarOpen = sidebarOpenFromCookie(
     (await cookies()).get(SIDEBAR_COOKIE_NAME)?.value,
   );
-  return <DesktopShell defaultOpen={sidebarOpen}>{children}</DesktopShell>;
+  return (
+    <DesktopShell defaultOpen={sidebarOpen}>
+      <KeptScansGate />
+      {children}
+    </DesktopShell>
+  );
 }

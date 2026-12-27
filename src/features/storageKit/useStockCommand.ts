@@ -1,26 +1,19 @@
 "use client";
 
 import type { FunctionReference } from "convex/server";
-import { ConvexError } from "convex/values";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
 import { useUnansweredCommand } from "@/hooks/useUnansweredCommand";
-import { readAuthorizationRefusal } from "@/lib/authorization/refusalMessage";
 import { useMutation } from "@/lib/convex/react";
+import {
+  answerOf,
+  readStockAnswer,
+  type StockDone,
+  type StockRefusal,
+} from "./stockAnswer";
 import { useStockTexts } from "./useStockTexts";
-
-type Values = Readonly<Record<string, string | number>>;
-interface Refusal {
-  readonly code: string;
-  readonly field?: string | undefined;
-  readonly values?: Values | undefined;
-}
-/** The answer of every stock command, see `stockCommand` on the server. */
-type Answer =
-  | ({ readonly written: true } & StockDone)
-  | { readonly written: false; readonly error: Refusal };
 
 export interface StockFailure {
   readonly code: string;
@@ -28,28 +21,7 @@ export interface StockFailure {
   readonly field?: string | undefined;
   readonly message: string;
   /** What the message was filled in with, such as the job that is there. */
-  readonly values?: Values | undefined;
-}
-export interface StockDone {
-  readonly documentId: string;
-  /** For Undo. Missing when nothing of the stock changed. */
-  readonly historyId?: string | undefined;
-  /** The revision after this change. Only jobs on pallets have it. */
-  readonly rev?: number | undefined;
-  /** Of the settings after this change. Only saving them has it. */
-  readonly version?: number | undefined;
-  /** What left, for its delivery note. Only a shipment that was sent has it. */
-  readonly dispatchId?: string | undefined;
-  /** New pallets that wait for a place, after goods came in. */
-  readonly palletIds?: readonly string[] | undefined;
-  /** More than one change can do was asked for: this many are still to do. */
-  readonly left?: number | undefined;
-  /** So many more fit on this truck. */
-  readonly room?: number | undefined;
-  /** A count left these pallets alone, as they changed since. */
-  readonly skipped?: number | undefined;
-  /** Pallets that a count found, and that now need a place. */
-  readonly waiting?: number | undefined;
+  readonly values?: StockRefusal["values"];
 }
 
 type StockMutation = FunctionReference<"mutation">;
@@ -58,13 +30,17 @@ type Content<Mutation extends StockMutation> = Omit<
   "requestId"
 >;
 
-/** What the server said when it rolled everything back. */
-function thrownRefusal(error: unknown): Refusal | null {
-  const data: unknown = error instanceof ConvexError ? error.data : null;
-  return data && typeof data === "object" && "code" in data
-    ? (data as Refusal)
-    : null;
-}
+/** Nobody waits for the answer any more: the change is kept on this phone. */
+export const KEPT = Symbol("kept");
+/**
+ * Writes a change down before it is sent, so that it outlives the signal. It
+ * then waits for the answer, or gives `KEPT` when that takes too long. Nothing
+ * comes back when it cannot be written down: it is sent as any other change.
+ */
+export type StockJournal<Content> = (
+  content: Content,
+  requestId: string,
+) => ((answer: Promise<unknown>) => Promise<unknown>) | undefined;
 
 /**
  * One change of the stock. Sending the same content again after no answer
@@ -73,6 +49,7 @@ function thrownRefusal(error: unknown): Refusal | null {
  */
 export function useStockCommand<Mutation extends StockMutation>(
   mutation: Mutation,
+  journal?: StockJournal<Content<Mutation>>,
 ) {
   const t = useTranslations("StockMap");
   const { errorText } = useStockTexts();
@@ -89,6 +66,8 @@ export function useStockCommand<Mutation extends StockMutation>(
     onDone: (done: StockDone) => void,
     /** For a caller that goes on with something else after a refusal. */
     onRefused?: (failure: StockFailure) => void,
+    /** The signal is gone: it is on this phone and goes out by itself. */
+    onKept?: () => void,
   ) {
     if (operation.busy) return;
     setFailure(undefined);
@@ -104,32 +83,26 @@ export function useStockCommand<Mutation extends StockMutation>(
             JSON.stringify(content),
             () => crypto.randomUUID(),
             async (requestId): Promise<unknown> => {
-              try {
-                return await mutate({ ...content, requestId } as never);
-              } catch (error) {
-                // An answer, not a lost connection: a retry is a new request.
-                const refusal = thrownRefusal(error);
-                if (!refusal) throw error;
-                return { ok: true, value: { written: false, error: refusal } };
-              }
+              // Written down before it is sent.
+              const note = journal?.(content, requestId);
+              const answer = answerOf(
+                mutate({ ...content, requestId } as never),
+              );
+              return note ? note(answer) : answer;
             },
           ),
         (outcome) => {
           answered = true;
-          const denied = readAuthorizationRefusal(outcome);
-          if (denied) {
+          if (outcome === KEPT) return onKept?.();
+          const { done, denied, refused } = readStockAnswer(outcome);
+          if (done) onDone(done);
+          else if (denied)
             fail({
               code: denied.reason,
               message: formatRefusal({ ...denied, featureLabel: t("title") }),
             });
-            return;
-          }
-          const answer = (outcome as { readonly value?: Answer }).value;
-          if (answer?.written) onDone(answer);
           else {
-            const { code, field, values }: Refusal = answer?.error ?? {
-              code: "UNKNOWN",
-            };
+            const { code, field, values } = refused ?? { code: "UNKNOWN" };
             fail({ code, field, values, message: errorText(code, values) });
           }
         },
