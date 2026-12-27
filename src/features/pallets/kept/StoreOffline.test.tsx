@@ -1,0 +1,442 @@
+/** Storing pallets without a signal, on the real functions of the server. */
+import {
+  act,
+  cleanup,
+  configure,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { makeFunctionReference } from "convex/server";
+import { axe } from "jest-axe";
+import type { ComponentProps, ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { refresh, refused, signal, signIn } from "@tests/fixtures/live-convex";
+
+const who = vi.hoisted(() => ({ warehouseId: "", rights: new Set<string>() }));
+vi.mock("@/hooks/useCan", () => ({
+  useCan: (feature: string, action: string) =>
+    who.rights.has(`${feature}.${action}`),
+}));
+vi.mock("@/components/system/QueryGate", () => ({
+  QueryGate: ({ children }: { children: (id: string) => ReactNode }) =>
+    children(who.warehouseId),
+}));
+vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
+  ...(await original<object>()),
+  useWorkspace: () => ({
+    organization: { id: "org-a", timezone: "Asia/Bangkok" },
+    readiness: { kind: "READY_TO_QUERY" },
+    selectedWarehouseId: who.warehouseId,
+    navigationPermissions: [],
+  }),
+}));
+vi.mock("@/i18n/navigation", () => ({
+  Link: (props: ComponentProps<"a">) => <a {...props} />,
+  usePathname: () => window.location.pathname.slice(3),
+  useRouter: () => ({
+    push() {},
+    replace() {},
+    back: () => window.history.back(),
+  }),
+}));
+
+import { trackAppHistory } from "@/lib/browser/appHistory";
+import { listScans } from "@/lib/browser/scanOutbox";
+import { historyRefs, palletRefs } from "@/lib/convex/stockApi";
+import { registerTestMutation } from "@tests/fixtures/convex-mutation";
+import {
+  forget,
+  newPhone,
+  NOK,
+  shellNotices,
+  showOnPhone,
+  signalGoes,
+  signalGoesQuietly,
+  signalReturns,
+} from "@tests/fixtures/floor-phone";
+import { ORG_A } from "@tests/fixtures/hr-backend";
+import { insertPackJob, usualPallet } from "@tests/fixtures/pack-jobs";
+import {
+  call,
+  createStockWorld,
+  expectAllowed,
+  expectWritten,
+} from "@tests/fixtures/stock-world";
+import type { Doc, Id } from "../../../../convex/_generated/dataModel";
+import * as handling from "../../../../convex/stock/handling";
+import * as packing from "../../../../convex/stock/packing";
+import * as settings from "../../../../convex/stock/settings";
+import { StoreScreen } from "..";
+
+configure({ asyncUtilTimeout: 10_000 });
+vi.setConfig({ testTimeout: 40_000 });
+
+const MODULES = Object.fromEntries(
+  Object.entries(
+    import.meta.glob([
+      "../../../../convex/_generated/*.{js,ts}",
+      "../../../../convex/stock/*.ts",
+    ]),
+  ).map(([path, load]) => [path.replace("../../../../", "../"), load]),
+);
+type PalletId = Id<"finishedGoodsPallets">;
+
+let world: Awaited<ReturnType<typeof createStockWorld>>;
+let pallets: PalletId[];
+let stopHistory = () => {};
+let requests = 0;
+let sent: string[];
+let now = 1000;
+
+const elsewhere = (fn: unknown, args: object) =>
+  call(world, fn as Parameters<typeof call>[1], {
+    warehouseId: world.warehouseId,
+    requestId: `elsewhere-${++requests}`,
+    ...args,
+  });
+const rule = async (flow: object) =>
+  expectWritten(await elsewhere(settings.save, { set: { flow } }));
+
+beforeEach(async () => {
+  window.localStorage.clear();
+  newPhone();
+  world = await createStockWorld({ modules: MODULES });
+  who.warehouseId = world.warehouseId;
+  who.rights = new Set(["stock.movePallets", "stock.handleGoods"]);
+  sent = [];
+  await usualPallet(world, world.products.film);
+  const jobId = await insertPackJob(world, "FO-1", {
+    productId: world.products.film,
+    ordered: 10_000,
+    perPallet: 400,
+  });
+  pallets = [];
+  for (let i = 0; i < 4; i++)
+    pallets.push(
+      ...(
+        expectAllowed(
+          await elsewhere(packing.full, {
+            buildingId: world.buildingId,
+            jobId,
+            pieces: 400,
+          }),
+        ) as { palletIds: PalletId[] }
+      ).palletIds,
+    );
+  const identity = { subject: "user_fixture_a", org_id: ORG_A };
+  signIn(world, identity);
+  for (const [ref, name] of [
+    [palletRefs.putAway, "handling:putAway"],
+    [palletRefs.confirm, "handling:confirm"],
+    [historyRefs.undo, "history:undo"],
+  ] as const)
+    registerTestMutation(ref, async (args: Record<string, unknown>) => {
+      await signal();
+      sent.push(String(args.requestId));
+      const answer: unknown = await world.t
+        .withIdentity(identity)
+        .mutation(makeFunctionReference<"mutation">(`stock/${name}`), args);
+      await refresh();
+      return answer;
+    });
+  now = 1000;
+  const real = performance.now.bind(performance);
+  const start = real();
+  vi.spyOn(performance, "now").mockImplementation(() => real() - start + now);
+  window.history.replaceState(
+    { appNavigationIndex: 0, __NA: true },
+    "",
+    "/en/storage-map/store",
+  );
+  stopHistory = trackAppHistory();
+});
+afterEach(async () => {
+  cleanup();
+  vi.restoreAllMocks();
+  stopHistory();
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(refused).toEqual([]);
+});
+
+const show = () => showOnPhone(<StoreScreen />);
+const reload = async () => {
+  cleanup();
+  forget();
+  await signalReturns();
+  return show();
+};
+const press = async (name: string | RegExp) => {
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name })).toBeEnabled(),
+  );
+  fireEvent.click(screen.getByRole("button", { name }));
+};
+const scan = async (code: string, apart = 1000) => {
+  await act(async () => {
+    for (const key of [...code, "Enter"])
+      fireEvent.keyDown(document.body, { key });
+  });
+  now += apart;
+};
+const type = (field: string, value: string) => {
+  fireEvent.change(screen.getByLabelText(field), { target: { value } });
+  fireEvent.keyDown(screen.getByLabelText(field), { key: "Enter" });
+  now += 1000;
+};
+const palletLabel = (id: PalletId) => `ISAS:PALLET:1:${id}`;
+const spotLabel = (code: "A01" | "A02" | "SH1") =>
+  `ISAS:LOCATION:1:${world.places[code].id}`;
+const kept = () => listScans(NOK);
+const strip = () => screen.queryByTestId("connection-notice")?.textContent;
+const query = (name: string) =>
+  new URLSearchParams(window.location.search).get(name);
+/** Where each pallet stands, one entry for each time it was put somewhere. */
+const placed = async () => {
+  const codes = new Map<string, string>();
+  for (const { _id, code } of (await world.rows(
+    "locations",
+  )) as Doc<"locations">[])
+    codes.set(_id, code);
+  const rows = (await world.rows(
+    "finishedGoodsPlacements",
+  )) as Doc<"finishedGoodsPlacements">[];
+  return Object.fromEntries(
+    await Promise.all(
+      pallets.map(async (id) => {
+        const { code } = (await world.get(id))!;
+        return [
+          code,
+          rows
+            .filter((row) => (row as { palletId?: string }).palletId === id)
+            .map((row) =>
+              codes.get((row as { locationId: string }).locationId)!,
+            ),
+        ] as const;
+      }),
+    ),
+  );
+};
+const start = () => screen.findByText("4 wait");
+
+it("stores two pallets without a signal, each of them once", async () => {
+  const { container } = show();
+  await start();
+  await press("Next: P-000001");
+  await press("It stands here");
+  await screen.findByText("Stored");
+  // The page takes its mark of an unfinished write out of the history.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  const spot = (await placed())["P-000001"]![0]!;
+  // Now it goes, and nothing of the other two is on the phone.
+  await signalGoes();
+  await scan(palletLabel(pallets[1]!));
+  expect(
+    await screen.findByText(/^No signal. Scan the label of the spot/),
+  ).toBeVisible();
+  await scan(spotLabel("A01"));
+  expect(await screen.findByText("Waits")).toBeVisible();
+  expect(strip()).toContain("No signal. 1 scan is kept.");
+  await scan(palletLabel(pallets[2]!));
+  expect(
+    await screen.findByText(/^No signal. Scan the label of the spot/),
+  ).toBeVisible();
+  // Read twice at once is once, and once more later is the same again.
+  await scan(spotLabel("A01"), 0);
+  await scan(spotLabel("A01"));
+  await scan(spotLabel("A01"));
+  expect(strip()).toContain("No signal. 2 scans are kept.");
+  expect(screen.getByText(/^Keep this page open/)).toBeVisible();
+  expect((await axe(container)).violations).toEqual([]);
+
+  await signalReturns();
+  await waitFor(() => expect(kept()).toHaveLength(0));
+  expect(await placed()).toEqual({
+    "P-000001": [spot],
+    "P-000002": ["A01"],
+    "P-000003": ["A01"],
+    "P-000004": [],
+  });
+  expect(new Set(sent).size).toBe(sent.length);
+  // Late as it was, it can be undone.
+  expect(await screen.findByText("Stored")).toBeVisible();
+  await press("Undo");
+  await waitFor(async () =>
+    expect((await world.get(pallets[2]!))!.status).not.toBe("STORED"),
+  );
+});
+
+it("sends them after the page was closed and opened again", async () => {
+  show();
+  await start();
+  await signalGoes();
+  await scan(palletLabel(pallets[0]!));
+  await scan(spotLabel("A01"));
+  await scan(palletLabel(pallets[1]!));
+  await scan(spotLabel("A02"));
+  await waitFor(() => expect(kept()).toHaveLength(2));
+  await reload();
+  await waitFor(() => expect(kept()).toHaveLength(0));
+  expect(await placed()).toMatchObject({
+    "P-000001": ["A01"],
+    "P-000002": ["A02"],
+  });
+});
+
+describe("a pallet that is on the screen", () => {
+  const open = async () => {
+    show();
+    await start();
+    await press("Next: P-000001");
+    await screen.findByRole("button", { name: "It stands here" });
+    await waitFor(() => expect(query("spot")).not.toBeNull());
+    return (await world.get(query("spot") as Id<"locations">))!.code as
+      "A01" | "A02";
+  };
+
+  it("is stored in its spot with the button", async () => {
+    const spot = await open();
+    await signalGoes();
+    await press("It stands here");
+    expect(await screen.findByText("Waits")).toBeVisible();
+    expect(screen.getByText(spot, { selector: "p" })).toBeVisible();
+    // The next one that waits is known by its number.
+    expect(screen.queryByRole("button", { name: "Next: P-000001" })).toBeNull();
+    await signalReturns();
+    await waitFor(() => expect(kept()).toHaveLength(0));
+    expect((await placed())["P-000001"]).toEqual([spot]);
+    expect(await screen.findByText("Stored")).toBeVisible();
+  });
+
+  it("frees the page when the signal goes while it is sent", async () => {
+    const spot = await open();
+    signalGoesQuietly();
+    await press("It stands here");
+    expect(screen.queryByText("Waits")).toBeNull();
+    await shellNotices();
+    expect(await screen.findByText("Waits")).toBeVisible();
+    await scan(palletLabel(pallets[1]!));
+    expect(await screen.findByText(/^No signal. Scan the label/)).toBeVisible();
+    await signalReturns();
+    await waitFor(() => expect(kept()).toHaveLength(0));
+    expect((await placed())["P-000001"]).toEqual([spot]);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("asks about another label, as with a signal", async () => {
+    const spot = await open();
+    const other = spot === "A01" ? "A02" : "A01";
+    await signalGoes();
+    await scan(spotLabel(other));
+    expect(await screen.findByText("Another label")).toBeVisible();
+    await press(/^It stands in/);
+    await waitFor(() => expect(kept()).toHaveLength(1));
+    await signalReturns();
+    await waitFor(() => expect(kept()).toHaveLength(0));
+    expect((await placed())["P-000001"]).toEqual([other]);
+  });
+
+  it("corrects the spot of one that still waits", async () => {
+    const spot = await open();
+    const other = spot === "A01" ? "A02" : "A01";
+    await signalGoes();
+    await press("It stands here");
+    await screen.findByText("Waits");
+    await scan(spotLabel(other));
+    expect(kept()).toHaveLength(1);
+    await signalReturns();
+    await waitFor(() => expect(kept()).toHaveLength(0));
+    expect((await placed())["P-000001"]).toEqual([other]);
+  });
+});
+
+it("looks typed numbers up when the signal is back", async () => {
+  show();
+  await start();
+  await signalGoes();
+  // Typed by hand: the pallet, and then the name of the spot.
+  type("Pallet number", "2");
+  await waitFor(() => expect(query("code")).toBe("P-000002"));
+  type("Floor label or spot", "a02");
+  expect(await screen.findByText("Waits")).toBeVisible();
+  await signalReturns();
+  await waitFor(() => expect(kept()).toHaveLength(0));
+  expect((await placed())["P-000002"]).toEqual(["A02"]);
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect(query("pallet")).toBe(pallets[1]);
+});
+
+it("asks about a spot that is taken, and stores it in another one", async () => {
+  show();
+  await start();
+  await signalGoes();
+  await scan(palletLabel(pallets[0]!));
+  await scan(spotLabel("A02"));
+  await scan(palletLabel(pallets[1]!));
+  await scan(spotLabel("A01"));
+  await waitFor(() => expect(kept()).toHaveLength(2));
+  // Somebody else fills the first of these spots meanwhile.
+  expectWritten(
+    await elsewhere(handling.putAway, {
+      buildingId: world.buildingId,
+      locationId: world.places.A02.id,
+      palletIds: [pallets[2]!, pallets[3]!],
+      how: "PLACE",
+    }),
+  );
+  await signalReturns();
+  expect((await screen.findAllByText("Needs an answer"))[0]).toBeVisible();
+  expect(screen.getAllByText("A02 has no free position.")[0]).toBeVisible();
+  // What is behind it stays kept.
+  expect(kept()).toHaveLength(2);
+  expect((await placed())["P-000002"]).toEqual([]);
+  await press("Answer");
+  await waitFor(() => expect(query("pallet")).toBe(pallets[0]));
+  // Its own page offers the next spot, and one tap stores it there.
+  await waitFor(() => {
+    expect(query("spot")).not.toBeNull();
+    expect(query("spot")).not.toBe(world.places.A02.id);
+  });
+  const { code } = (await world.get(query("spot") as Id<"locations">))!;
+  await press("It stands here");
+  await waitFor(() => expect(kept()).toHaveLength(0));
+  expect(await placed()).toMatchObject({
+    "P-000001": [code],
+    "P-000002": ["A01"],
+  });
+});
+
+it("asks for the count that is a must, on the page of the pallet", async () => {
+  await rule({ count: "must" });
+  show();
+  await start();
+  await signalGoes();
+  await scan(palletLabel(pallets[0]!));
+  await scan(spotLabel("A01"));
+  await signalReturns();
+  expect(await screen.findByText("How many are on P-000001?")).toBeVisible();
+  await press("Save 400");
+  await press("It stands here");
+  await waitFor(() => expect(kept()).toHaveLength(0));
+  expect((await placed())["P-000001"]).toHaveLength(1);
+});
+
+it("takes it as done when somebody stored it in the same spot", async () => {
+  show();
+  await start();
+  await signalGoes();
+  await scan(palletLabel(pallets[0]!));
+  await scan(spotLabel("A01"));
+  expectWritten(
+    await elsewhere(handling.putAway, {
+      buildingId: world.buildingId,
+      locationId: world.places.A01.id,
+      palletIds: [pallets[0]!],
+      how: "PLACE",
+    }),
+  );
+  await signalReturns();
+  await waitFor(() => expect(kept()).toHaveLength(0));
+  expect((await placed())["P-000001"]).toEqual(["A01"]);
+});

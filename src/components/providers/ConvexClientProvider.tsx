@@ -38,6 +38,32 @@ function useClerkAdapter() {
   return adapter;
 }
 
+/**
+ * Clerk could not ask for a token, which says nothing about the session. Its
+ * script comes from Clerk's own server with its own copy of the error, so
+ * `ClerkOfflineError.is` does not know it in the browser; the code is the same.
+ */
+const isOffline = (error: unknown) =>
+  typeof error === "object" &&
+  error !== null &&
+  "code" in error &&
+  error.code === "clerk_offline";
+
+/** How long to wait before asking again for a token that no signal brought. */
+export const TOKEN_RETRY_MS = 5_000;
+
+/** The browser says it is online again, or the time to try anyway has come. */
+const nextTry = () =>
+  new Promise<void>((resolve) => {
+    const done = () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("online", done);
+      resolve();
+    };
+    const timer = window.setTimeout(done, TOKEN_RETRY_MS);
+    window.addEventListener("online", done);
+  });
+
 // React Strict Mode replays effect setup on the same client. Close it only
 // when its last owner really unmounts, after the auth effects unsubscribe.
 // Its query keep-alive lives and ends with it: a new Clerk user or
@@ -119,6 +145,8 @@ function SessionClient({
   const [generation, setGeneration] = useState(0);
   const retry = useCallback(() => setGeneration((n) => n + 1), []);
   const builtInToken = sessionClaims?.aud === "convex";
+  // Whether this session has had a token, so a page may be open behind it.
+  const opened = useRef(false);
   const adapter = useMemo<AuthAdapter>(
     () => ({
       isLoading: !isLoaded,
@@ -131,15 +159,24 @@ function SessionClient({
           clerk.session?.id === sessionId &&
           (clerk.organization?.id ?? null) === (orgId ?? null);
         if (!session || !current()) return null;
-        try {
-          const token = await session.getToken({
-            ...(orgId ? { organizationId: orgId } : {}),
-            ...(builtInToken ? {} : { template: "convex" }),
-            skipCache: forceRefreshToken || generation > 0,
-          });
-          return current() ? token : null;
-        } catch {
-          return null;
+        for (;;) {
+          try {
+            const token = await session.getToken({
+              ...(orgId ? { organizationId: orgId } : {}),
+              ...(builtInToken ? {} : { template: "convex" }),
+              skipCache: forceRefreshToken || generation > 0,
+            });
+            if (!current()) return null;
+            if (token) opened.current = true;
+            return token;
+          } catch (error) {
+            // A token lives for a minute. Without a signal no new one comes,
+            // and that says nothing about the session: an open page stays
+            // open, and the token is asked for again.
+            if (!opened.current || !isOffline(error)) return null;
+            await nextTry();
+            if (!current()) return null;
+          }
         }
       },
     }),

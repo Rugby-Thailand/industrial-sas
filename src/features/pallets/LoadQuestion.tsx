@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 import type { LoadPage, LoadPallet } from "@/lib/convex/stockApi";
 import { CustomerSign } from "./CustomerSign";
+import { KeptQuestion } from "./kept/KeptQuestion";
 import { comingOf, countsOf } from "./LoadRows";
 import { PackQuestion } from "./PackQuestion";
 import { useDayWords } from "./useDayWords";
@@ -16,7 +17,7 @@ export function LoadQuestion({
   rows,
   pallets,
   scans,
-  loading: { ready, ask, answer },
+  loading: { ready, ask, answer, kept },
 }: {
   readonly stage: Question;
   readonly rows: LoadPage["rows"];
@@ -30,6 +31,20 @@ export function LoadQuestion({
   const format = useFormatter();
   const { full } = useDayWords();
   const shared = { busy: !ready, onBack: () => answer() };
+  if (stage.ask === "kept") {
+    const scan = kept.byId(stage.id);
+    return scan ? (
+      <KeptQuestion
+        {...shared}
+        scan={scan}
+        onAgain={() => {
+          kept.outbox.again(scan);
+          answer();
+        }}
+        onDrop={() => answer({ do: "drop", id: scan.id })}
+      />
+    ) : null;
+  }
   if (stage.ask === "pallet") {
     const pallet = pallets.get(stage.palletId);
     if (!pallet) return null;
@@ -108,7 +123,13 @@ export function LoadQuestion({
             onChoose: () =>
               answer({ ...put, anyway: [...(put.anyway ?? []), why] }),
           },
-          { label: t("leaveHere"), onChoose: () => answer() },
+          {
+            label: t("leaveHere"),
+            onChoose: () =>
+              answer(
+                ...(put.kept ? [{ do: "drop", id: put.kept } as const] : []),
+              ),
+          },
         ]}
       />
     );

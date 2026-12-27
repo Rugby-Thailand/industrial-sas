@@ -10,9 +10,16 @@ export { usePaged, type Paged } from "./usePaged";
 export { useProducts, useSameItems, valueOf } from "./useProducts";
 export { fieldOf, useScannerKeys } from "./useScannerKeys";
 export {
+  answerOf,
+  readStockAnswer,
+  type StockDone,
+  type StockRefusal,
+} from "./stockAnswer";
+export {
+  KEPT,
   useStockCommand,
   type StockCommand,
-  type StockDone,
   type StockFailure,
+  type StockJournal,
 } from "./useStockCommand";
 export { useStockTexts } from "./useStockTexts";

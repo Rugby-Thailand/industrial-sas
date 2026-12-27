@@ -1,7 +1,7 @@
 "use client";
 
 import { useConvex } from "convex/react";
-import { WifiOff } from "lucide-react";
+import { WifiOff, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   createContext,
@@ -27,6 +27,8 @@ import { useObservability } from "@/components/providers/ObservabilityProvider";
 import { createConnectionDiagnostics } from "@/lib/observability/connectionDiagnostics";
 import { nullObservabilityPort } from "@/lib/observability/port";
 import { guardedNavigate } from "@/lib/navigationGuard";
+
+import { useStillPage } from "./useStillPage";
 
 /** A first connection may take a while; a dropped one usually returns fast. */
 export const FIRST_CONNECTION_GRACE_MS = 8_000;
@@ -205,6 +207,13 @@ export function ConnectionStallProvider({
   );
 }
 
+export interface ShellNotice {
+  readonly Icon: LucideIcon;
+  readonly title: string;
+  readonly hint?: string | undefined;
+  readonly action?: ReactNode;
+}
+
 /**
  * One compact strip, flush below the shell's navigation controls, while the
  * connection has stalled. Before the first connection nothing has loaded,
@@ -218,14 +227,19 @@ export function ConnectionStallProvider({
  */
 export function ConnectionNotice({
   focusFallbackId,
+  instead = null,
 }: {
   readonly focusFallbackId?: string;
+  /** Said in place of the words about the connection, also while it is up. */
+  readonly instead?: ShellNotice | null;
 }) {
   const t = useTranslations("App");
   const stall = useForegroundStall();
-  const shown = stall !== null;
+  const shown = stall !== null || instead !== null;
+  const strip = useStillPage(focusFallbackId, shown);
   return (
     <div
+      ref={strip}
       {...(shown ? { "data-testid": "connection-notice" } : {})}
       className={
         shown
@@ -242,7 +256,20 @@ export function ConnectionNotice({
             : undefined
         }
       >
-        {shown ? (
+        {instead ? (
+          <>
+            <instead.Icon
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0 text-warning"
+            />
+            <p className="min-w-0 wrap-anywhere">
+              <span className="font-semibold text-warning">
+                {instead.title}
+              </span>{" "}
+              <span className="text-text">{instead.hint}</span>
+            </p>
+          </>
+        ) : shown ? (
           <>
             <WifiOff
               aria-hidden="true"
@@ -265,7 +292,11 @@ export function ConnectionNotice({
       </div>
       {/* An open modal can hide this slot before the action appears. */}
       <div>
-        {shown ? <ReloadAction focusFallbackId={focusFallbackId} /> : null}
+        {instead ? (
+          instead.action
+        ) : shown ? (
+          <ReloadAction focusFallbackId={focusFallbackId} />
+        ) : null}
       </div>
     </div>
   );

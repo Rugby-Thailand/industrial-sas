@@ -8,6 +8,7 @@ import { PageContainer } from "@/components/ui/PageContainer";
 import { useBrowserQuery } from "@/hooks/useBrowserQuery";
 import { updateBrowserQuery } from "@/lib/browser/history";
 import { guardedNavigate } from "@/lib/navigationGuard";
+import { StoreBlind } from "./kept/StoreBlind";
 import { PackHeader } from "./PackHeader";
 import { StorePalletView } from "./StorePalletView";
 import { StoreStart } from "./StoreStart";
@@ -38,6 +39,8 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
   const query = new URLSearchParams(search);
   const palletId = query.get("pallet");
   const spot = query.get("spot");
+  /** The number of a pallet that nobody could look up yet. */
+  const code = query.get("code");
   const [chosen, setChosen] = useState(() => phoneBuilding(warehouseId));
   const buildingId = chosen ?? query.get("building") ?? undefined;
   /** Works in another building from now on. */
@@ -47,7 +50,8 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
     // A pallet of the other building is not fetched from here.
     updateBrowserQuery(
       (params) => {
-        for (const name of ["pallet", "spot", "building"]) params.delete(name);
+        for (const name of ["pallet", "code", "spot", "building"])
+          params.delete(name);
       },
       { mode: "replace" },
     );
@@ -67,6 +71,7 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
       const write = () =>
         updateBrowserQuery(
           (params) => {
+            params.delete("code");
             params.set("pallet", next);
             if (keepSpot) params.set("spot", keepSpot);
             else params.delete("spot");
@@ -78,6 +83,30 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
     },
     [],
   );
+  const openCode = (next: string, asStep: boolean) => {
+    const write = () =>
+      updateBrowserQuery(
+        (params) => {
+          params.delete("pallet");
+          if (!asStep) params.delete("spot");
+          params.set("code", next);
+        },
+        { mode: asStep ? "push" : "replace" },
+      );
+    if (asStep) guardedNavigate(write);
+    else write();
+  };
+  if (palletId === null && code !== null)
+    return (
+      <StoreBlind
+        key={code}
+        warehouseId={warehouseId}
+        pallet={{ code }}
+        spot={spot}
+        onOpen={(next) => open(next, false, spot)}
+        onCode={(next) => openCode(next, false)}
+      />
+    );
   return palletId === null ? (
     <StoreStart
       warehouseId={warehouseId}
@@ -85,7 +114,8 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
       buildingId={buildingId}
       onBuilding={work}
       onSpot={setSpot}
-      onOpen={(next) => open(next, true, spot)}
+      onOpen={(next, at = spot) => open(next, true, at)}
+      onCode={(next) => openCode(next, true)}
     />
   ) : (
     <StorePalletView
@@ -97,7 +127,8 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
       onBuilding={work}
       spot={spot}
       onSpot={setSpot}
-      onOpen={(next) => open(next, false)}
+      onOpen={(next, at) => open(next, false, at)}
+      onCode={(next) => openCode(next, false)}
     />
   );
 }
