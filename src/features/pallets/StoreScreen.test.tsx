@@ -346,6 +346,22 @@ it("asks a confirmed number again when the pallet has another", async () => {
   expect((await pallet()).quantity).toBe(380);
 });
 
+it("asks again also where nobody had to count", async () => {
+  show();
+  await press("Next: P-000001");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Change the number of pieces" }),
+  );
+  await press("Save 400");
+  await screen.findByRole("button", { name: "It stands here" });
+  await countElsewhere(380);
+  expect(await screen.findByText("How many are on P-000001?")).toBeVisible();
+  await press("Save 380");
+  await press("It stands here");
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect((await pallet()).quantity).toBe(380);
+});
+
 it("asks of each job when the pallet that is counted is shared", async () => {
   await rule({ count: "must" });
   const first = (await world.get(jobId!))!;

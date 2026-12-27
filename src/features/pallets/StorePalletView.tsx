@@ -302,7 +302,8 @@ function Pallet({
     (waits || kept) &&
     mayStore &&
     pallet.uncounted &&
-    rules.count === "must" &&
+    // A number that somebody confirmed is asked again when it is another now.
+    (rules.count === "must" || outdated) &&
     counted === undefined;
   const mustScan = rules.label === "must";
   /** Questions that a scan must not answer for somebody. */
