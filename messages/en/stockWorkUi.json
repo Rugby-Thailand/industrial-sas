@@ -294,7 +294,7 @@
         "added": "Added"
       },
       "inBuilding": "{spot} in {building}",
-      "jobPallet": "{job}, pallet {no, number}",
+      "jobPallet": "{job}, <whole>pallet {no, number}</whole>",
       "notMeasured": "Not measured",
       "sinceToday": "Since today",
       "goTo": "Go to {building}",

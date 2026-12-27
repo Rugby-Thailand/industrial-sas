@@ -3,7 +3,7 @@
  * it back. Whatever they do, the records have to agree with each other. For a
  * long run: `SEEDS=500 STEPS=80 pnpm exec vitest run <this file>`.
  */
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import type { Doc, TableNames } from "../../convex/_generated/dataModel";
 import { toMakeOf } from "../../convex/model/stock/packJobs";
@@ -300,6 +300,15 @@ function chance(seed: number) {
   };
 }
 
+/**
+ * Time only passes between two changes, as in the real database, and for a seed
+ * always the same: who is older decides which pallets a truck takes. A run
+ * goes on past midnight.
+ */
+const START = Date.parse("2026-12-28T08:00:00+07:00");
+const BETWEEN = 20 * 60_000;
+afterEach(() => void vi.useRealTimers());
+
 const day = (days: number) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(
     Date.now() + days * DAY,
@@ -323,6 +332,13 @@ function seen(before: State, after: State): string[] {
     "a part of a pallet left": after.stockPalletLines.some(
       ({ here, left }) => here && left > 0,
     ),
+    "a part of a pallet came back": after.stockPalletLines.some(
+      ({ _id, here, left }) =>
+        here &&
+        before.stockPalletLines.some(
+          (was) => was._id === _id && was.here && was.left > left,
+        ),
+    ),
     "a job was closed short": after.stockPackJobs.some(
       ({ orderedFirst }) => orderedFirst !== undefined,
     ),
@@ -342,12 +358,14 @@ type Choice = readonly [
 
 async function work(seed: number, happened: Set<string>) {
   const { below, likely, one, some } = chance(seed);
+  vi.setSystemTime(START);
   const world = await createStockWorld();
   const { warehouseId, buildingId, otherBuildingId, places, products } = world;
   let requests = 0;
   /** "written", or the code of the refusal. */
   const run = async (fn: unknown, args: object): Promise<string> => {
     const all = { warehouseId, requestId: `r-${++requests}`, ...args };
+    vi.setSystemTime(START + requests * BETWEEN);
     try {
       const answer = (await call(world, fn, all)) as {
         ok: boolean;
@@ -453,9 +471,35 @@ async function work(seed: number, happened: Set<string>) {
     const kind = one([...new Set(undoable.map(({ text }) => text.key))]);
     const change = one(undoable.filter(({ text }) => text.key === kind));
     // The truck comes back, or it was the wrong one.
-    const truck = undoable.filter(({ kind }) => kind === "SHIPPED").at(-1);
+    const trucks = undoable.filter(({ kind }) => kind === "SHIPPED");
+    const truck = trucks.at(-1);
+    const parts = new Set(
+      state.stockPalletLines
+        .filter((row) => row.here && row.left > 0)
+        .map(({ palletId }) => palletId),
+    );
+    const partly = one(
+      trucks.filter(({ palletIds }) => palletIds.some((id) => parts.has(id))),
+    );
     const job = one(state.stockPackJobs);
     const onJob = job && { jobId: job._id, rev: job.updatedAt };
+    const begun = one(
+      state.stockPackJobs.filter(
+        (row) => row.here + row.left > 0 && toMakeOf(row) > 0,
+      ),
+    );
+    // Trucks take the oldest first, and pallets of a job are the newest: one
+    // that takes nearly everything takes only a part of the last of them.
+    const free = sum(
+      here.filter(
+        (row) =>
+          row.status === "STORED" &&
+          !row.shipmentId &&
+          row.holdReason === undefined &&
+          buildingWith(row) === at.buildingId,
+      ),
+      ({ quantity }) => quantity,
+    );
     // A job is only done once its pallets were stored, booked and sent.
     const waits = one(here.filter((row) => isPacked(row) && !row.placementId));
     const stored = some(
@@ -496,6 +540,7 @@ async function work(seed: number, happened: Set<string>) {
     return [
       [9, change && [history.undo, { historyId: change._id }]],
       [4, truck && [history.undo, { historyId: truck._id }]],
+      [15, partly && [history.undo, { historyId: partly._id }]],
       [
         5,
         [
@@ -695,8 +740,28 @@ async function work(seed: number, happened: Set<string>) {
           },
         ],
       ],
+      [
+        6,
+        free > 100 && [
+          shipments.save,
+          {
+            ...at,
+            ...wants(),
+            to: { kind: "CUSTOMER", name: "Siam" },
+            lines: [
+              {
+                productId: products.film,
+                unit: "PIECES",
+                quantity: free - 10 - below(40),
+              },
+            ],
+            byHand: [],
+          },
+        ],
+      ],
       // Closing short, or cancelling one that has nothing.
-      [2, onJob && [jobs.finish, onJob]],
+      [2, begun && [jobs.finish, { jobId: begun._id, rev: begun.updatedAt }]],
+      [1, onJob && [jobs.finish, onJob]],
       [
         2,
         onJob && [
@@ -735,6 +800,7 @@ it(
   "keeps the stock whole, whatever people do",
   { timeout: 600_000 },
   async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
     let written = 0;
     const happened = new Set<string>();
     for (let seed = FROM; seed < FROM + SEEDS; seed++)
@@ -747,6 +813,7 @@ it(
         "a job was cancelled",
         "a job was closed short",
         "a pallet was undone",
+        "a part of a pallet came back",
         "a part of a pallet left",
         "all of a job left",
       ]);

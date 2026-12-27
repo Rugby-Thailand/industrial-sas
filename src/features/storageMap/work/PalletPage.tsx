@@ -127,7 +127,13 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
           // As low as the other facts, with the same room for a finger.
           className="relative min-h-0 font-semibold after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] dense:min-h-0"
         >
-          {t("jobPallet", { job: page.job.number, no: page.job.no })}
+          {t.rich("jobPallet", {
+            job: page.job.number,
+            no: page.job.no,
+            whole: (words) => (
+              <span className="whitespace-nowrap">{words}</span>
+            ),
+          })}
         </PageLink>
       ),
     },

@@ -294,7 +294,7 @@
         "added": "เพิ่มเมื่อ"
       },
       "inBuilding": "ช่อง {spot} ที่ {building}",
-      "jobPallet": "{job} พาเลท {no, number}",
+      "jobPallet": "{job} <whole>พาเลท {no, number}</whole>",
       "notMeasured": "ยังไม่ได้วัด",
       "sinceToday": "ตั้งแต่วันนี้",
       "goTo": "ไปที่ {building}",
