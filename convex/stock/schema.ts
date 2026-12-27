@@ -101,6 +101,13 @@ export const historyKind = v.union(
   v.literal("PLANNED"),
   v.literal("SETTINGS"),
 );
+/** What was ordered, and what it became as "this was the last pallet". */
+const endedJobFields = v.object({
+  jobId: v.id("stockPackJobs"),
+  ordered: v.number(),
+  orderedFirst: v.optional(v.number()),
+  became: v.number(),
+});
 /** One record as it was, and a check that nothing changed it since. */
 const undoRecordFields = v.object({
   table: v.string(),
@@ -573,6 +580,8 @@ export const stockTables = {
       locationIds: v.array(v.id("locations")),
       /** Absent: too much was changed to undo it here. */
       undoId: v.optional(v.id("stockHistoryUndo")),
+      /** The job that was done with it, as it was before. */
+      endedJob: v.optional(endedJobFields),
       undoneAt: v.optional(v.number()),
       undoneByUserId: v.optional(v.id("users")),
     }),

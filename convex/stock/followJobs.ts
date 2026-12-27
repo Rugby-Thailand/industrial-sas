@@ -5,12 +5,16 @@
  * numbers, so no command has to remember that a pallet has a job.
  */
 import type { Doc, Id } from "../_generated/dataModel";
+import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { CODE } from "../model/authorization/featureRegistry";
 import {
+  finished,
   packedOf,
   partAfter,
   stateOf,
   sumsAfter,
+  toMakeOf,
   type PalletPart,
 } from "../model/stock/packJobs";
 import type { HistoryKind } from "./command";
@@ -20,6 +24,7 @@ import { refused, type StockRefusal } from "./shared";
 type Pallet = Doc<"finishedGoodsPallets">;
 type Job = Doc<"stockPackJobs">;
 type PalletLine = Doc<"stockPalletLines">;
+type EndedJob = NonNullable<Doc<"stockHistory">["endedJob"]>;
 
 /** What a pallet holds of a job. Null: it has no job. */
 export const jobLineOf = (ctx: TenantFunctionContext, palletId: string) =>
@@ -123,3 +128,64 @@ async function addUp(
       : stateOf({ ordered: job.ordered, ...sums }, job.closedAt ?? now)),
   });
 }
+
+/** What somebody was told who says "that was the last pallet". */
+export interface LastPallet {
+  /** Pieces of the job that are packed with it. */
+  readonly packed: number;
+  readonly ordered: number;
+}
+
+/**
+ * The job is done with what is packed then, in the same change as its last
+ * pallet: it is both or neither. Give the job as it is with that pallet. Null
+ * when nothing was left to make anyway.
+ */
+export async function endJob(
+  ctx: TenantFunctionContext,
+  job: Job,
+  told: LastPallet,
+): Promise<StockRefusal | EndedJob | null> {
+  if (!(await mayEndJobs(ctx))) return refused("NOT_ALLOWED");
+  // Somebody else packed or changed the job: that was another question.
+  if (told.packed !== packedOf(job) || told.ordered !== job.ordered)
+    return refused("CHANGED_MEANWHILE", { pallet: job.number });
+  if (toMakeOf(job) === 0) return null;
+  const { ordered, orderedFirst } = finished(job, Date.now());
+  await setOrdered(ctx, job, { ordered, orderedFirst });
+  return {
+    jobId: job._id,
+    ordered: job.ordered,
+    ...(job.orderedFirst === undefined
+      ? {}
+      : { orderedFirst: job.orderedFirst }),
+    became: ordered,
+  };
+}
+
+export const mayEndJobs = async (ctx: TenantFunctionContext) =>
+  (await grantedPermissionsAmong(ctx, [CODE.stock.planWork])).length > 0;
+
+/** Undo of `endJob`, before `followJobs`: the job asks for all of it again. */
+export async function openJobAgain(
+  ctx: TenantFunctionContext,
+  { jobId, ordered, orderedFirst, became }: EndedJob,
+) {
+  const job = await ctx.tenantDb.getX<Job>("stockPackJobs", jobId);
+  // The office ordered something else since. That stays.
+  if (job.ordered === became)
+    await setOrdered(ctx, job, { ordered, orderedFirst });
+}
+
+/** Unlike a pallet, this is what the office sets, so it renews the `rev`. */
+const setOrdered = (
+  ctx: TenantFunctionContext,
+  job: Job,
+  fields: Pick<Job, "ordered"> & { readonly orderedFirst?: number | undefined },
+) =>
+  ctx.tenantDb.patch("stockPackJobs", job._id, {
+    ordered: fields.ordered,
+    orderedFirst: fields.orderedFirst,
+    updatedAt: Math.max(Date.now(), job.updatedAt + 1),
+    updatedByUserId: ctx.tenant.actor._id,
+  });

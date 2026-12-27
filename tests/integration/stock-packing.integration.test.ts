@@ -127,6 +127,7 @@ async function bayWorld() {
     (await read(packing.stickers, { palletIds })) as unknown as {
       readonly pallets: readonly Record<string, unknown>[];
       readonly undo: { ids: string[]; codes: string[] } | null;
+      readonly together: readonly Record<string, unknown>[];
     };
   return {
     ...{ world, warehouseId, buildingId, otherBuildingId, products, places },
@@ -247,12 +248,24 @@ describe("Full", () => {
       values: { pallets: 2, spare: "P-000004", no: 3 },
     });
     // One tap made both, so one Undo takes both, from either of them.
-    for (const id of palletIds)
-      expect((await stickers([id])).undo).toEqual({
-        ids: [historyId],
-        codes: ["P-000003", "P-000004"],
+    const [forJob, spare] = [
+      { code: "P-000003", pieces: 200 },
+      { code: "P-000004", pieces: 50 },
+    ];
+    const other = [spare, forJob];
+    for (const [i, id] of palletIds.entries())
+      expect(await stickers([id])).toMatchObject({
+        undo: { ids: [historyId], codes: ["P-000003", "P-000004"] },
+        together: [{ ...other[i], id: palletIds[1 - i], undone: false }],
       });
+    expect((await stickers(palletIds)).together).toEqual([]);
     expectWritten(await undo(historyId));
+    // And both stickers are thrown away.
+    for (const [i, id] of palletIds.entries())
+      expect(await stickers([id])).toMatchObject({
+        undo: null,
+        together: [{ ...other[i], undone: true }],
+      });
     expect(await job()).toMatchObject({ here: 800, palletsHere: 2 });
     expect(
       (await world.rows("finishedGoodsPallets")).map((p) => p.retirementKind),
@@ -321,6 +334,122 @@ describe("Full", () => {
     });
     await world.t.run((ctx) => ctx.db.delete(jobId));
     expectRefused(await full(400), "JOB_NOT_FOUND");
+  });
+});
+
+describe("the job is done with its last pallet", () => {
+  const told = { last: { packed: 750, ordered: 1000 } };
+
+  it("is one change, and one Undo gives back all of it", async () => {
+    const { pack, full, job, stickers, undo, lastChange } = await bayWorld();
+    await pack(400);
+    const before = await job();
+    const tap = { ...told, requestId: "the-last-pallet" };
+    const answer = expectAllowed(await full(350, tap));
+    expect(expectAllowed(await full(350, tap))).toEqual({
+      ...answer,
+      replayed: true,
+    });
+    const done = await job();
+    expect(done).toMatchObject({
+      ...{ status: "OPEN", ordered: 750, orderedFirst: 1000 },
+      ...{ here: 750, palletsHere: 2, lastNo: 2 },
+    });
+    // The office page shows what was ordered, so it has to look again.
+    expect(done.updatedAt).toBeGreaterThan(before.updatedAt);
+    expect((await lastChange()).text).toMatchObject({
+      key: "pallets.packedLast",
+      values: { pallet: "P-000002", no: 2, job: "FO-1" },
+    });
+    const { undo: back } = await stickers(answer.palletIds as PalletId[]);
+    expect(back).toEqual({ ids: [answer.historyId], codes: ["P-000002"] });
+    const again = await undo(back!.ids[0]!);
+    expectWritten(again);
+    const { updatedAt, updatedByUserId, ...open } = await job();
+    const { updatedAt: was, updatedByUserId: by, ...first } = before;
+    expect(open).toEqual({ ...first, lastNo: 2 });
+    expect(updatedAt).toBeGreaterThan(Math.max(was, done.updatedAt));
+    expect(updatedByUserId).toBe(by);
+  });
+
+  it.each([
+    ["another phone packed one", { packed: 350, ordered: 1000 }],
+    ["the office changed the order", { packed: 750, ordered: 900 }],
+  ])("writes nothing when %s since the question", async (_, last) => {
+    const { world, pack, full, job } = await bayWorld();
+    await pack(400);
+    const before = await job();
+    expect(expectAllowed(await full(350, { last }))).toMatchObject({
+      error: { code: "CHANGED_MEANWHILE", values: { pallet: "FO-1" } },
+    });
+    expect(await job()).toEqual(before);
+    expect(await world.rows("finishedGoodsPallets")).toHaveLength(1);
+  });
+
+  it("is for who plans the work, and so is taking it back", async () => {
+    const { world, pack, full, job, take, undo, stickers } = await bayWorld();
+    await pack(400);
+    const { palletIds, historyId } = await pack(350, told);
+    await take("stock.plan");
+    expect((await stickers(palletIds)).undo).toBeNull();
+    expectRefused(await undo(historyId), "NOT_ALLOWED");
+    expect(await job()).toMatchObject({ ordered: 750, here: 750 });
+    const last = { packed: 750, ordered: 750 };
+    expectRefused(await full(100, { last, over: 100 }), "NOT_ALLOWED");
+    expect(await world.rows("finishedGoodsPallets")).toHaveLength(2);
+  });
+
+  it("changes nothing on a job that has enough", async () => {
+    const { pack, job, lastChange } = await bayWorld();
+    const before = await job();
+    await pack(1000, { last: { packed: 1000, ordered: 1000 } });
+    expect(await job()).toMatchObject({ ordered: 1000, here: 1000 });
+    expect(await job()).toHaveProperty("updatedAt", before.updatedAt);
+    expect((await lastChange()).text.key).toBe("pallets.packed");
+  });
+
+  it("stays done with fewer on that pallet, and Undo goes back step by step", async () => {
+    const at = await bayWorld();
+    const { ask, pack, job, stickers, undo } = at;
+    await pack(400);
+    const { palletIds } = await pack(350, told);
+    const [palletId] = palletIds;
+    const last = { packed: 700, ordered: 750 };
+    expectRefused(
+      await ask(packing.change, {
+        ...{ palletId, pieces: 300 },
+        last: { packed: 750, ordered: 750 },
+      }),
+      "CHANGED_MEANWHILE",
+    );
+    expectWritten(await ask(packing.change, { palletId, pieces: 300, last }));
+    expect(await job()).toMatchObject({
+      ...{ ordered: 700, orderedFirst: 1000, here: 700 },
+    });
+    const { ids } = (await stickers(palletIds)).undo!;
+    expectWritten(await undo(ids[0]!));
+    expect(await job()).toMatchObject({
+      ...{ ordered: 750, orderedFirst: 1000, here: 750 },
+    });
+    expectWritten(await undo(ids[1]!));
+    expect(await job()).toMatchObject({ ordered: 1000, here: 400 });
+    expect(await job()).not.toHaveProperty("orderedFirst");
+  });
+
+  it("keeps what the office ordered since", async () => {
+    const { ask, pack, job, jobId, undo } = await bayWorld();
+    const { historyId } = await pack(350, {
+      last: { packed: 350, ordered: 1000 },
+    });
+    expectWritten(
+      await ask(jobs.change, {
+        ...{ jobId, rev: (await job()).updatedAt, ordered: 600 },
+      }),
+    );
+    expectWritten(await undo(historyId));
+    expect(await job()).toMatchObject({
+      ...{ ordered: 600, orderedFirst: 1000, here: 0 },
+    });
   });
 });
 

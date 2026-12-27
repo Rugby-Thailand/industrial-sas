@@ -7,6 +7,7 @@ import type { HistoryKind } from "./command";
 import { isStaging } from "../model/stock/fit";
 import { fieldsBefore, fieldsChanged, placesPallet } from "../model/stock/undo";
 import { asksForLess, shortOf } from "../model/stock/shipping";
+import { mayEndJobs } from "./followJobs";
 import { palletsOfLot } from "./lotsReading";
 import { activeMove, openPlaces } from "./places";
 import { bookedNow, bookingsOf, countsAs } from "./shipmentsBooking";
@@ -124,7 +125,10 @@ export async function whyNotUndo(
   ctx: TenantFunctionContext,
   entry: History,
 ): Promise<UndoProblem | { readonly code: "NOT_ALLOWED" } | null> {
-  if (!(await holdsOneOf(ctx, rightsToUndo(entry))))
+  if (
+    !(await holdsOneOf(ctx, rightsToUndo(entry))) ||
+    (entry.endedJob && !(await mayEndJobs(ctx)))
+  )
     return { code: "NOT_ALLOWED" };
   const problem = await undoProblem(ctx, entry);
   if (problem) return problem;

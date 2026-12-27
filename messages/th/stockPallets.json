@@ -9,6 +9,7 @@
       "measured": "วัดขนาด {products, plural, =1 {{product} {pallets, number} พาเลท} other {{pallets, number} พาเลท}}: {width, number} × {depth, number} × {height, number} ม.",
       "added": "เพิ่ม {products, plural, =1 {{product} {pallets, number} พาเลท} other {{pallets, number} พาเลท}} เข้าสต็อก",
       "packed": "แพ็ก {pallet}: {product} พาเลท {no, number} ของงาน {job}{pallets, plural, =1 {} other { และ {spare} ที่ไม่มีงาน}}",
+      "packedLast": "แพ็ก {pallet}: {product} พาเลท {no, number} ซึ่งเป็นพาเลทสุดท้ายของงาน {job}{pallets, plural, =1 {} other { และ {spare} ที่ไม่มีงาน}}",
       "packedSpare": "แพ็ก {pallet}: {product} ที่เกินจากงาน {job}",
       "split": "แบ่ง {pieces, number} {unit} จาก {pallet} ไปพาเลทใหม่ {to}",
       "merged": "ย้าย {pieces, number} {unit} จาก {pallet} ไปรวมกับ {to}",
