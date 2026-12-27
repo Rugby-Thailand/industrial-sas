@@ -58,6 +58,16 @@ export function JobPallets({
                   )}
                 >
                   {pallet.code}
+                  {/* The jobs that share it with this one. */}
+                  {pallet.others.map((number) => (
+                    <span
+                      key={number}
+                      className="text-xs font-normal text-muted"
+                    >
+                      {" "}
+                      <span className="inline-block">+ {number}</span>
+                    </span>
+                  ))}
                 </span>
               }
               status={

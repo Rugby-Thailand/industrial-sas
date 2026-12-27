@@ -11,7 +11,14 @@ import { roundPieces } from "../model/stock/shipping";
 import { palletState } from "./handlingPages";
 import { buildingWith } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
-import { goesOn, loadOf, ownerReader, type Load } from "./loadsShared";
+import { goesOn, loadOf, type Load } from "./loadsShared";
+import {
+  jobLinesOf,
+  ownerReader,
+  sharesOf,
+  type JobId,
+  type Owner,
+} from "./palletJobs";
 import { peopleReader } from "./people";
 import { placeIdOf } from "./places";
 import { buildingReader, labelReader } from "./productsShared";
@@ -52,7 +59,7 @@ async function jobsHere(ctx: TenantFunctionContext, warehouseId: Warehouse) {
 /** A pallet, whose it is and where it is. */
 interface Listed {
   readonly pallet: Pallet;
-  readonly owner: { readonly job: Job; readonly no: number } | null;
+  readonly owner: Owner | null;
   readonly placement: Placement | null;
   /** Where it stands or waits, or has a spot kept for it. */
   readonly buildingId: Building | undefined;
@@ -75,30 +82,41 @@ async function whereIs(
 }
 
 /** The pallets of one job that are in stock, with where they are. */
-async function palletsOf(ctx: TenantFunctionContext, job: Job) {
-  const { rows, truncated } = await ctx.tenantDb
+async function palletsOf(
+  ctx: TenantFunctionContext,
+  job: Job,
+  owner: ReturnType<typeof ownerReader>,
+) {
+  const { rows, truncated } = await linesHere(ctx, job);
+  const pallets = await Promise.all(
+    rows.map(async ({ palletId, no, pieces }) => {
+      const pallet = await ctx.tenantDb.getX<Pallet>(
+        "finishedGoodsPallets",
+        palletId,
+      );
+      const share = { job, no, pieces };
+      return whereIs(ctx, {
+        pallet,
+        // Only one that jobs share has to be asked whose it is.
+        owner: pallet.jobs
+          ? await owner(pallet)
+          : { ...share, all: [share], day: job.deliveryOn },
+      });
+    }),
+  );
+  return { pallets, truncated };
+}
+const linesHere = (ctx: TenantFunctionContext, { _id }: Job) =>
+  ctx.tenantDb
     .byIndex<Doc<"stockPalletLines">>(
       "stockPalletLines",
       "by_orgId_jobId_here_no",
       [
-        { field: "jobId", value: job._id },
+        { field: "jobId", value: _id },
         { field: "here", value: true },
       ],
     )
     .upTo(MAX_LISTED);
-  const pallets = await Promise.all(
-    rows.map(async ({ palletId, no }) =>
-      whereIs(ctx, {
-        pallet: await ctx.tenantDb.getX<Pallet>(
-          "finishedGoodsPallets",
-          palletId,
-        ),
-        owner: { job, no },
-      }),
-    ),
-  );
-  return { pallets, truncated };
-}
 
 /**
  * The pallets of these jobs in each of these buildings, job by job. It reads
@@ -111,6 +129,9 @@ async function palletsOfJobs(
   buildingIds: readonly Building[],
 ) {
   const here = new Map(buildingIds.map((id) => [id, [] as Listed[]]));
+  const owner = ownerReader(ctx);
+  /** One that jobs share is listed once, with the job that is due first. */
+  const seen = new Set<string>();
   let next = 0;
   let looked = 0;
   let cut = false;
@@ -125,11 +146,14 @@ async function palletsOfJobs(
     while (next < jobs.length && size + jobs[next]!.palletsHere <= AT_ONCE);
     looked += size;
     const read = await Promise.all(
-      jobs.slice(from, next).map((job) => palletsOf(ctx, job)),
+      jobs.slice(from, next).map((job) => palletsOf(ctx, job, owner)),
     );
     cut ||= read.some(({ truncated }) => truncated);
-    for (const item of read.flatMap(({ pallets }) => pallets))
-      if (item.buildingId) here.get(item.buildingId)?.push(item);
+    for (const item of read.flatMap(({ pallets }) => pallets)) {
+      if (item.buildingId && !seen.has(item.pallet._id))
+        here.get(item.buildingId)?.push(item);
+      seen.add(item.pallet._id);
+    }
   }
   return new Map(
     [...here].map(([id, pallets]) => [
@@ -217,6 +241,8 @@ export async function loadScreen(
           code: pallet.code,
           reason: pallet.holdReason ?? "",
           no: own?.no ?? null,
+          /** So many other jobs share it. */
+          more: own ? own.all.length - 1 : 0,
           product: await label(pallet.productId),
           customer: own && (await customer(own.job.customerId)),
         };
@@ -275,6 +301,10 @@ function palletReader(
         code: pallet.code,
         no: owner?.no ?? null,
         job: owner?.job.number ?? null,
+        /** The jobs that share it. Of a part somebody says whose it is. */
+        shares: sharesOf(owner),
+        /** The part that goes is of this one. */
+        jobId: mine?.part ? (mine.row.jobId ?? null) : null,
         product: await label(pallet.productId),
         state,
         /** What leaves with this truck, and what is on the pallet. */
@@ -300,14 +330,14 @@ async function rowsOf(
 ) {
   const groups = new Map<string, ReadPallet[]>();
   for (const item of items) {
-    const job = item.owner?.job;
-    const day = job && job.deliveryOn > today ? job.deliveryOn : "";
-    const key = job ? `${job.customerId}|${day}` : "";
+    const { owner } = item;
+    const day = owner && owner.day > today ? owner.day : "";
+    const key = owner ? `${owner.job.customerId}|${day}` : "";
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
   const rows = await Promise.all(
     [...groups].map(async ([key, group]) => {
-      const days = group.flatMap(({ owner }) => owner?.job.deliveryOn ?? []);
+      const days = group.flatMap(({ owner }) => owner?.day ?? []);
       const [first] = group;
       const day = days.sort()[0] ?? null;
       return {
@@ -465,7 +495,6 @@ export async function loadLeft(
   )
     .filter(({ undoneAt }) => undoneAt === undefined)
     .reverse();
-  const owner = ownerReader(ctx);
   const customer = signedCustomerReader(ctx);
   const { jobs } = await jobsHere(ctx, args.warehouseId);
   const [last] = sendings;
@@ -480,18 +509,9 @@ export async function loadLeft(
     earlier: last !== undefined && dayOf(ctx, last.sentAt) !== today,
     sendings: await Promise.all(
       sendings.map(async (row) => {
-        const pallets = await Promise.all(
-          row.pallets.map(({ palletId }) =>
-            ctx.tenantDb.getX<Pallet>("finishedGoodsPallets", palletId),
-          ),
-        );
-        const own = new Map(
-          (await Promise.all(pallets.map(owner))).flatMap((one) =>
-            one ? [[one.job._id, one.job] as const] : [],
-          ),
-        );
+        const own = await jobsSent(ctx, row);
         const id = customerOf(row);
-        const until = [...own.values()].reduce(
+        const until = own.reduce(
           (day, { deliveryOn }) => (deliveryOn > day ? deliveryOn : day),
           today,
         );
@@ -502,18 +522,45 @@ export async function loadLeft(
           pallets: row.pallets.length,
           palletId: row.pallets[0]?.palletId ?? null,
           /** Pallets of this customer that were due as well. */
-          here: jobs
-            .filter((job) => job.customerId === id && job.deliveryOn <= until)
-            .reduce((sum, { palletsHere }) => sum + palletsHere, 0),
-          /** Pieces of these jobs that nobody packed yet. */
-          toMake: roundPieces(
-            [...own.values()].reduce((sum, job) => sum + toMakeOf(job), 0),
+          here: await palletsOn(
+            ctx,
+            jobs.filter(
+              (job) => job.customerId === id && job.deliveryOn <= until,
+            ),
           ),
+          /** Pieces of these jobs that nobody packed yet. */
+          toMake: roundPieces(own.reduce((sum, job) => sum + toMakeOf(job), 0)),
           closed:
-            own.size > 0 &&
-            [...own.values()].every(({ status }) => status === "CLOSED"),
+            own.length > 0 && own.every(({ status }) => status === "CLOSED"),
         };
       }),
     ),
   };
+}
+
+/** The jobs that something of left with this sending. */
+async function jobsSent(ctx: TenantFunctionContext, { pallets }: Dispatch) {
+  const ids = await Promise.all(
+    pallets.map(async ({ palletId, jobs }): Promise<readonly JobId[]> => {
+      if (jobs) return jobs.map(({ jobId }) => jobId);
+      // It was of one job then, even when others share what stayed of it now.
+      const [first] = await jobLinesOf(ctx, palletId);
+      return first ? [first.jobId] : [];
+    }),
+  );
+  return Promise.all(
+    [...new Set(ids.flat())].map((id) =>
+      ctx.tenantDb.getX<Job>("stockPackJobs", id),
+    ),
+  );
+}
+
+/** How many pallets of these jobs are here. One can be of several of them. */
+async function palletsOn(ctx: TenantFunctionContext, jobs: readonly Job[]) {
+  const all = jobs.reduce((sum, { palletsHere }) => sum + palletsHere, 0);
+  // It is only said that some are left. Of so many nobody counts them.
+  if (jobs.length < 2 || all > MAX_LOOKED) return all;
+  const lines = await Promise.all(jobs.map((job) => linesHere(ctx, job)));
+  return new Set(lines.flatMap(({ rows }) => rows).map((row) => row.palletId))
+    .size;
 }

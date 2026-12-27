@@ -21,11 +21,11 @@ import { fitOf, isStaging, roomFor, roomIn } from "../model/stock/fit";
 import { suggestPlaces } from "../model/stock/suggest";
 import { placeOfRows } from "../model/storageMap/rows";
 import { waitingPallets } from "./board";
-import { jobLineOf } from "./followJobs";
 import { palletState } from "./handlingPages";
 import { pageAbout } from "./historyEntries";
-import { jobOf, signedCustomerReader } from "./jobsReading";
+import { signedCustomerReader } from "./jobsReading";
 import { loadOf } from "./loadsShared";
+import { ownerReader } from "./palletJobs";
 import {
   openPlaces,
   palletRowOf,
@@ -285,8 +285,7 @@ async function palletView(
   placement: Doc<"finishedGoodsPlacements"> | null,
 ) {
   const { warehouseId } = pallet;
-  const line = await jobLineOf(ctx, pallet._id);
-  const job = line && (await jobOf(ctx, { warehouseId, jobId: line.jobId }));
+  const owner = await ownerReader(ctx)(pallet);
   const load = pallet.shipmentId
     ? await loadOf(ctx, { warehouseId, shipmentId: pallet.shipmentId })
     : null;
@@ -301,10 +300,12 @@ async function palletView(
     rev: pallet.updatedAt,
     pieces: pallet.quantity,
     product: await labelReader(ctx, warehouseId)(pallet.productId),
-    job: job && {
-      number: job.number,
-      deliveryOn: job.deliveryOn,
-      customer: await signedCustomerReader(ctx)(job.customerId),
+    job: owner && {
+      number: owner.job.number,
+      /** So many other jobs share it. */
+      more: owner.all.length - 1,
+      deliveryOn: owner.day,
+      customer: await signedCustomerReader(ctx)(owner.job.customerId),
     },
     /** `kept`: a place is held for it. `loading`: on a truck without a plan. */
     state:

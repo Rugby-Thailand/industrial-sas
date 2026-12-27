@@ -347,6 +347,19 @@
       "map": "Open the map",
       "mayNot": "You may not store pallets",
       "noBuilding": "There is no building yet"
+    },
+    "shared": {
+      "jobs": "Jobs on this pallet",
+      "add": "Another job too",
+      "which": "Which job goes on it too?",
+      "onlyThese": "Same product, same customer only.",
+      "notThese": "Another product gets its own pallet and number.",
+      "toMake": "{pieces} to make",
+      "piecesOf": "Pieces of {job}",
+      "remove": "Take {job} off",
+      "notAnyMore": "{job} cannot go on this pallet any more. Take it off first.",
+      "more": "and {count, plural, one {# other job} other {# other jobs}}",
+      "whose": "Which job goes?"
     }
   },
   "PalletsOffice": {

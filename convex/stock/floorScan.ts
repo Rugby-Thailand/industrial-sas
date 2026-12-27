@@ -13,7 +13,7 @@ import { pageAbout } from "./historyEntries";
 import { MAX_OPEN } from "./jobs";
 import { signedCustomerReader } from "./jobsReading";
 import { palletsEndingIn } from "./packing";
-import { ownerReader } from "./loadsShared";
+import { ownerReader } from "./palletJobs";
 import { peopleReader } from "./people";
 import { buildingReader, labelReader } from "./productsShared";
 import { stockRules } from "./rules";
@@ -129,7 +129,9 @@ async function seenPallet(ctx: TenantFunctionContext, pallet: Pallet) {
       ? {
           number: job.number,
           no: owner.no,
-          deliveryOn: job.deliveryOn,
+          /** So many other jobs share it. */
+          more: owner.all.length - 1,
+          deliveryOn: owner.day,
           customer: await signedCustomerReader(ctx)(job.customerId),
         }
       : null,

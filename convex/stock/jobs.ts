@@ -471,7 +471,11 @@ export const change = mutationWithOrg({
           FIXED_ONCE_PACKED.find((field) => job[field] !== was[field]);
         if (fixed)
           return refused("JOB_IS_PACKED", { number: was.number }, fixed);
-        const problem = await jobProblem(inner, args.warehouseId, job, was);
+        const problem =
+          (await jobProblem(inner, args.warehouseId, job, was)) ??
+          (job.customerId === was.customerId
+            ? null
+            : await sharesPallet(inner, was));
         if (problem) return problem;
         const fewer = job.ordered < (was.orderedFirst ?? 0);
         const { status, closedAt, closedBecause } = stateOf(
@@ -489,6 +493,34 @@ export const change = mutationWithOrg({
       }),
     ),
 });
+
+/** A pallet goes to one customer, so jobs that share one keep theirs. */
+async function sharesPallet(ctx: TenantFunctionContext, job: Job) {
+  if (!job.lastNo) return null;
+  const lines = await ctx.tenantDb
+    .byIndex<Doc<"stockPalletLines">>("stockPalletLines", "by_orgId_jobId_no", [
+      { field: "jobId", value: job._id },
+    ])
+    .all(2 * MAX_JOB_PALLETS);
+  const pallets = await Promise.all(
+    lines.map(({ palletId }) =>
+      ctx.tenantDb.getX<Doc<"finishedGoodsPallets">>(
+        "finishedGoodsPallets",
+        palletId,
+      ),
+    ),
+  );
+  const pallet = pallets.find(
+    ({ jobs, retirementKind }) => jobs && retirementKind !== "UNDONE",
+  );
+  return pallet
+    ? refused(
+        "JOB_SHARES_A_PALLET",
+        { number: job.number, pallet: pallet.code },
+        "customerId",
+      )
+    : null;
+}
 
 /** Done, no more to make. With nothing packed the job is cancelled. */
 export const finish = mutationWithOrg({

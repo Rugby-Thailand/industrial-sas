@@ -13,7 +13,7 @@ import { toMakeOf } from "../model/stock/packJobs";
 import { seenBy } from "./floorScan";
 import { MAX_OPEN } from "./jobs";
 import { signedCustomerReader } from "./jobsReading";
-import { ownerReader } from "./loadsShared";
+import { ownerReader } from "./palletJobs";
 import { todayArg, todayOf } from "./productsShared";
 import { stockRules } from "./rules";
 import { ofWarehouse, warehouseArgs } from "./shared";

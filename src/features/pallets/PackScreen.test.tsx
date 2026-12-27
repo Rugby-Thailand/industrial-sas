@@ -1097,6 +1097,143 @@ it("lists the pallets of a job on the jobs page, with where each of them is", as
   expect(await axe(container)).toHaveNoViolations();
 });
 
+/** 200 of FO-1 are left, so there is room for FO-2 of the same customer. */
+async function lastOfTwo(fields: Partial<Doc<"stockPackJobs">> = {}) {
+  const { customerId } = await jobNow();
+  await world.t.run((ctx) => ctx.db.patch(jobId, { ordered: 200 }));
+  return newJob("FO-2", { customerId, ordered: 500, ...fields });
+}
+const ofJob = (number: string) => screen.findByLabelText(`Pieces of ${number}`);
+const setOfJob = async (number: string, value: string) =>
+  fireEvent.change(await ofJob(number), { target: { value } });
+const another = () => screen.queryByRole("button", { name: "Another job too" });
+
+it("does not speak of another job where none can stand on the pallet", async () => {
+  // It fills whole pallets, or the other is of another product or customer.
+  const other = await lastOfTwo({ productId: world.products.label });
+  await newJob("FO-3");
+  await open();
+  expect(another()).toBeNull();
+  await act(async () => {
+    await world.t.run((ctx) =>
+      ctx.db.patch(other, { productId: world.products.film }),
+    );
+    await refresh();
+  });
+  await waitFor(() => expect(another()).toBeVisible());
+  await changeJob({ ordered: 1000 });
+  await waitFor(() => expect(another()).toBeNull());
+});
+
+it("puts the rest of two jobs on one pallet, with one number", async () => {
+  const other = await lastOfTwo();
+  const { container } = await open();
+  await press("Another job too");
+  expect(
+    await screen.findByRole("heading", { name: "Which job goes on it too?" }),
+  ).toHaveFocus();
+  expect(
+    screen.getByText(/Another product gets its own pallet and number/),
+  ).toBeVisible();
+  expect(await axe(container)).toHaveNoViolations();
+  // Back leaves everything as it was.
+  await nativeBack();
+  expect(await pieces()).toHaveValue("200");
+  await press("Another job too");
+  await press(/FO-2/);
+  // It is filled up to a whole pallet, and then nothing more is offered.
+  expect(await ofJob("FO-1")).toHaveValue("200");
+  expect(await ofJob("FO-2")).toHaveValue("200");
+  expect(another()).toBeNull();
+  expect(url()).toBe(at(jobId));
+  // No more than the other job needs.
+  await setOfJob("FO-2", "501");
+  await press("Full");
+  expect(screen.getByText("A number from 1 to 500")).toBeVisible();
+  await setOfJob("FO-2", "");
+  await press("Full");
+  expect(
+    screen.getByText("Enter how many pieces are on the pallet"),
+  ).toBeVisible();
+  expect(await palletsNow()).toHaveLength(0);
+  await setOfJob("FO-2", "150");
+  expect(await axe(container)).toHaveNoViolations();
+  await press("Full");
+  expect(await numbers()).toContain("350");
+  expect(await numbers()).toContain("Pallet 1 +1");
+  const [pallet] = await palletsNow();
+  expect(pallet).toMatchObject({
+    quantity: 350,
+    jobs: [
+      { jobId, pieces: 200 },
+      { jobId: other, pieces: 150 },
+    ],
+  });
+  expect(container.querySelector("[data-sticker]")).toHaveTextContent(
+    "FO-1 +1",
+  );
+
+  // "Not full" asks for each job.
+  await press(`${pallet!.code} is not full`);
+  expect(await button("Save")).toBeDisabled();
+  await setOfJob("FO-2", "100");
+  expect(await axe(container)).toHaveNoViolations();
+  await press("Save");
+  await waitFor(async () => expect(await numbers()).toContain("300"));
+  expect(await jobNow()).toMatchObject({ here: 200 });
+  expect(await world.get(other)).toMatchObject({ here: 100 });
+  await press("Undo");
+  await waitFor(async () => expect(await jobNow()).toMatchObject({ here: 0 }));
+  expect(await world.get(other)).toMatchObject({ here: 0 });
+  // The next pallet is of the one job again.
+  await press("Next pallet");
+  expect(await pieces()).toHaveValue("200");
+});
+
+it("stops before Full when the other job cannot go any more", async () => {
+  const other = await lastOfTwo();
+  await open();
+  await press("Another job too");
+  await press(/FO-2/);
+  await ofJob("FO-2");
+  await act(async () => {
+    await world.t.run((ctx) =>
+      ctx.db.patch(other, { status: "CLOSED", closedBecause: "CANCELLED" }),
+    );
+    await refresh();
+  });
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "FO-2 cannot go on this pallet any more. Take it off first.",
+  );
+  expect(await button("Full")).toBeDisabled();
+  await press("Take FO-2 off");
+  expect(await pieces()).toHaveValue("200");
+  await press("Full");
+  expect(await numbers()).toContain("200");
+  expect((await palletsNow())[0]).not.toHaveProperty("jobs");
+});
+
+it("can say that its job is done, on a pallet with another job", async () => {
+  const other = await lastOfTwo();
+  await open();
+  await press("Another job too");
+  await press(/FO-2/);
+  await setOfJob("FO-1", "150");
+  await press("Full");
+  await press("No, the job is done with 150");
+  await numbers();
+  const { code } = (await palletsNow())[0]!;
+  expect(await jobNow()).toMatchObject({ ordered: 150, orderedFirst: 200 });
+  // It stays done with fewer, and the other one is not.
+  await press(`${code} is not full`);
+  await setOfJob("FO-1", "140");
+  await press("Save");
+  await waitFor(async () =>
+    expect(await jobNow()).toMatchObject({ ordered: 140, here: 140 }),
+  );
+  expect(await world.get(other)).toMatchObject({ ordered: 500, here: 200 });
+});
+
 it("can be used without seeing it", async () => {
   const { container } = await open();
   expect(await axe(container)).toHaveNoViolations();

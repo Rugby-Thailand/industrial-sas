@@ -26,6 +26,7 @@ import { packedOf, toMakeOf } from "../../../convex/model/stock/packJobs";
 import { roundPieces } from "../../../convex/model/stock/shipping";
 import { CustomerSign } from "./CustomerSign";
 import { readPrintAtOnce } from "./printMemory";
+import { JobsOnIt, MoreJobs, TotalOnIt } from "./SharedPallet";
 import { MM, RING, Sticker } from "./Sticker";
 import { StickerPrint } from "./StickerPrint";
 
@@ -156,7 +157,7 @@ function Stickers({
             <Recount
               warehouseId={warehouseId}
               pallet={pallet}
-              lastOfJob={undo?.endedJob ?? false}
+              endedJob={undo?.endedJob ?? null}
               onBack={recount.back}
             />
           ) : (
@@ -164,6 +165,7 @@ function Stickers({
               {...pallet}
               unit={pallet.product.unit}
               no={pallet.job?.no}
+              more={pallet.shares.length - 1}
               // One number at a time, or the other one would be lost.
               {...(mayPack &&
               pallet.open &&
@@ -332,7 +334,11 @@ function Stickers({
 
 /** What of these pallets stands on paper: a change to it is a new sticker. */
 const paperOf = (pallets: readonly StickerPallet[]) =>
-  pallets.map((p) => `${p.id}:${p.pieces}:${p.job?.deliveryOn ?? ""}`).join();
+  pallets
+    .map(({ id, pieces, job, shares }) =>
+      [id, pieces, job?.id, job?.deliveryOn, shares.length].join(":"),
+    )
+    .join();
 
 function Code({
   code,
@@ -358,6 +364,7 @@ function Amount({
   pieces,
   unit,
   no,
+  more = 0,
   code,
   undone,
   onRecount,
@@ -366,6 +373,8 @@ function Amount({
   readonly unit: string | undefined;
   /** Which pallet of its job. */
   readonly no?: number | null | undefined;
+  /** So many other jobs share it. */
+  readonly more?: number;
   readonly code: string;
   readonly undone: boolean;
   readonly onRecount?: () => void;
@@ -383,7 +392,10 @@ function Amount({
         {format.number(pieces)}{" "}
         <span className="text-sm font-normal text-muted">{unit}</span>
       </p>
-      <p className="text-sm text-muted">{no ? t("no", { no }) : t("spare")}</p>
+      <p className="text-sm text-muted">
+        {no ? t("no", { no }) : t("spare")}
+        <MoreJobs count={more} />
+      </p>
       {onRecount ? (
         <Button
           variant="ghost"
@@ -399,40 +411,67 @@ function Amount({
   );
 }
 
+interface SetPart {
+  readonly id: string;
+  readonly number: string;
+  readonly pieces: number | null;
+}
+
 /** Other pieces on the same number, and the sticker is the same one. */
 function Recount({
   warehouseId,
   pallet,
-  lastOfJob,
+  endedJob,
   onBack,
 }: {
   readonly warehouseId: string;
   readonly pallet: StickerPallet;
-  /** The job was done with it, and stays done with fewer pieces on it. */
-  readonly lastOfJob: boolean;
+  /** The job that was done with it, and stays done with fewer pieces on it. */
+  readonly endedJob: string | null;
   readonly onBack: () => void;
 }) {
   const t = useTranslations("PalletsFloor.sticker");
   const change = useStockCommand(packingRefs.change);
-  // The pallet and its job as they were when somebody started to set it.
-  const [{ id, rev, pieces: was, product, job }] = useState(pallet);
-  const [pieces, setPieces] = useState<number | null>(was);
+  // The pallet and its jobs as they were when somebody started to set it.
+  const [{ id, rev, pieces: was, product, job, shares }] = useState(pallet);
+  const [all, setAll] = useState<number | null>(was);
+  // Of a pallet that jobs share, whoever packs it says how many of each.
+  const [parts, setParts] = useState<readonly SetPart[]>(shares);
+  const pieces = shares.length
+    ? roundPieces(parts.reduce((sum, part) => sum + (part.pieces ?? 0), 0))
+    : all;
+  const changed = shares.length
+    ? parts.some((part, i) => part.pieces !== shares[i]!.pieces)
+    : all !== was;
   const draft = useNavigationDraft({
-    dirty: pieces !== was,
+    dirty: changed,
     pending: false,
-    discard: () => setPieces(was),
+    discard: () => {
+      setAll(was);
+      setParts(shares);
+    },
   });
   const whole = countsWhole(product.unit);
+  const most = (i: number) =>
+    roundPieces(shares[i]!.toMake + shares[i]!.pieces);
+  const ready =
+    pieces &&
+    changed &&
+    parts.every((part, i) => part.pieces !== null && part.pieces <= most(i));
   const more =
     change.failure?.code === "MORE_THAN_ORDERED"
       ? Number(change.failure.values?.more)
       : undefined;
   const save = () => {
     if (!pieces) return;
+    // The first of its jobs is the one that was packed, and that can be done.
+    const [had, now] = shares.length
+      ? [shares[0]!.pieces, parts[0]!.pieces ?? 0]
+      : [was, pieces];
     const last =
-      lastOfJob && job && toMakeOf(job) === 0 && pieces < was
+      job && job.id === endedJob && toMakeOf(job) === 0 && now < had
         ? {
-            packed: roundPieces(packedOf(job) - was + pieces),
+            packed: roundPieces(packedOf(job) - had + now),
             ordered: job.ordered,
           }
         : undefined;
@@ -442,6 +481,14 @@ function Recount({
         palletId: id,
         rev,
         pieces,
+        ...(shares.length
+          ? {
+              jobs: parts.map((part) => ({
+                jobId: part.id,
+                pieces: part.pieces ?? 0,
+              })),
+            }
+          : {}),
         ...(more === undefined ? {} : { over: more }),
         ...(last ? { last } : {}),
       },
@@ -454,31 +501,50 @@ function Recount({
   };
   return (
     <div className="grid w-full justify-items-center gap-2">
-      <NumberBox
-        big
-        steps
-        className="w-full max-w-72"
-        label={t("pieces")}
-        unit={product.unit}
-        whole={whole}
-        min={whole ? 1 : 0.001}
-        value={pieces}
-        disabled={change.busy}
-        onChange={(next) => {
-          change.clear();
-          setPieces(next);
-        }}
-      />
+      {shares.length ? (
+        <>
+          <TotalOnIt
+            label={t("pieces")}
+            pieces={pieces ?? 0}
+            unit={product.unit}
+          />
+          <JobsOnIt
+            jobs={parts.map((part, i) => ({ ...part, min: 0, max: most(i) }))}
+            unit={product.unit}
+            disabled={change.busy}
+            onChange={(jobId, next) => {
+              change.clear();
+              setParts(
+                parts.map((part) =>
+                  part.id === jobId ? { ...part, pieces: next } : part,
+                ),
+              );
+            }}
+          />
+        </>
+      ) : (
+        <NumberBox
+          big
+          steps
+          className="w-full max-w-72"
+          label={t("pieces")}
+          unit={product.unit}
+          whole={whole}
+          min={whole ? 1 : 0.001}
+          value={all}
+          disabled={change.busy}
+          onChange={(next) => {
+            change.clear();
+            setAll(next);
+          }}
+        />
+      )}
       <ErrorNotice message={change.failure?.message ?? null} />
       <div className="flex gap-2">
         <Button variant="ghost" disabled={change.busy} onClick={onBack}>
           {t("back")}
         </Button>
-        <Button
-          pending={change.busy}
-          disabled={!pieces || pieces === was}
-          onClick={save}
-        >
+        <Button pending={change.busy} disabled={!ready} onClick={save}>
           {more === undefined
             ? t("save")
             : t("sendAll", { pieces: pieces ?? 0 })}

@@ -31,6 +31,7 @@ import { clearCode, useStockCommand } from "@/features/storageKit";
 import { CustomerSign } from "./CustomerSign";
 import { handOver } from "./handOver";
 import { loadMemory } from "./loadMemory";
+import { MoreJobs } from "./SharedPallet";
 import { Stop } from "./Stop";
 import { useDayWords } from "./useDayWords";
 import { useDeviceChoice } from "./useDeviceChoice";
@@ -216,6 +217,7 @@ function SeenPallet({
           product,
           customer: job?.customer ?? null,
           no: job?.no ?? null,
+          more: job?.more,
         }}
         by={
           at === null
@@ -230,7 +232,7 @@ function SeenPallet({
             ? go(palletLoadPath(truck.id))
             : navigateBack(router, ROUTES.palletFloor)
         }
-        more={
+        also={
           mayRelease ? (
             <Link href={mapPath} className="mt-2 text-sm underline">
               {t("map")}
@@ -401,7 +403,10 @@ function SeenPallet({
         ) : null}
         {job ? (
           <>
-            <p>{t("job", { job: job.number, no: job.no })}</p>
+            <p>
+              {t("job", { job: job.number, no: job.no })}
+              <MoreJobs count={job.more} />
+            </p>
             <p>{t("leaves", { day: full(job.deliveryOn) })}</p>
           </>
         ) : null}

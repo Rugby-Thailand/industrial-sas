@@ -344,7 +344,8 @@ describe("the job is done with its last pallet", () => {
   const told = { last: { packed: 750, ordered: 1000 } };
 
   it("is one change, and one Undo gives back all of it", async () => {
-    const { pack, full, job, stickers, undo, lastChange } = await bayWorld();
+    const { jobId, pack, full, job, stickers, undo, lastChange } =
+      await bayWorld();
     await pack(400);
     const before = await job();
     const tap = { ...told, requestId: "the-last-pallet" };
@@ -368,7 +369,7 @@ describe("the job is done with its last pallet", () => {
     expect(back).toEqual({
       ids: [answer.historyId],
       codes: ["P-000002"],
-      endedJob: true,
+      endedJob: jobId,
     });
     const again = await undo(back!.ids[0]!);
     expectWritten(again);
@@ -609,7 +610,7 @@ describe("the page after Full", () => {
     expect(page.undo).toEqual({
       ids: [historyId],
       codes: ["P-000002"],
-      endedJob: false,
+      endedJob: null,
     });
     const recounted = expectAllowed(
       await ask(packing.change, { palletId, pieces: 300 }),
@@ -972,7 +973,7 @@ describe("a job follows its pallets", () => {
     ]);
   });
 
-  it("is not split and not put together", async () => {
+  it("is split and put together with others of its job, never with one without", async () => {
     const { world, ask, buildingId, packOne, store, job } = await bayWorld();
     const one = await packOne(400);
     const two = await packOne(400);
@@ -982,13 +983,24 @@ describe("a job follows its pallets", () => {
     const off = (palletId: PalletId, to: object) =>
       ask(handling.takePieces, { buildingId, palletId, pieces: 10, to });
     for (const [from, to] of [
-      [one, { kind: "NEW", heightMm: 500 }],
-      [one, { kind: "PALLET", palletId: two }],
-      [one, { kind: "PALLET", palletId: plain }],
-      [plain, { kind: "PALLET", palletId: one }],
+      [one, plain],
+      [plain, one],
     ] as const)
-      expectRefused(await off(from, to), "PALLET_HAS_A_JOB");
+      expectRefused(
+        await off(from, { kind: "PALLET", palletId: to }),
+        "ONLY_ONE_HAS_A_JOB",
+      );
     expect(await job()).toEqual(before);
+    // What comes off is the next pallet of the job, and nothing gets lost.
+    expectWritten(await off(one, { kind: "NEW", heightMm: 500 }));
+    expect(await job()).toEqual({ ...before, lastNo: 3, palletsHere: 3 });
+    expectWritten(await off(one, { kind: "PALLET", palletId: two }));
+    expect(await job()).toEqual({ ...before, lastNo: 3, palletsHere: 3 });
+    expect(await world.rows("stockPalletLines")).toMatchObject([
+      { palletId: one, no: 1, pieces: 380 },
+      { palletId: two, no: 2, pieces: 410 },
+      { no: 3, pieces: 10 },
+    ]);
     // One without a job is as it always was.
     expectWritten(await off(plain, { kind: "NEW", heightMm: 500 }));
   });

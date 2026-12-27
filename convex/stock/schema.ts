@@ -9,6 +9,7 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { jobPieces } from "../lib/inventorySchemaValidators";
 import { byOrg, tenantFields } from "../lib/tenantTable";
 import type { FlowRule } from "../model/stock/flow";
 
@@ -53,6 +54,8 @@ const dispatchedPallet = v.object({
   pieces: v.number(),
   /** Pieces that came back since. */
   returned: v.number(),
+  /** What went of each job, when several jobs share the pallet. */
+  jobs: v.optional(jobPieces),
 });
 const deliveryLine = v.object({
   productId: v.id("finishedGoodsProducts"),
@@ -288,6 +291,8 @@ export const stockTables = {
       palletId: v.id("finishedGoodsPallets"),
       /** Only this many pieces leave; the rest stays. */
       pieces: v.optional(v.number()),
+      /** Of this job they are, when several jobs share the pallet. */
+      jobId: v.optional(v.id("stockPackJobs")),
       /** Picked by a person, so it does not count for a line. */
       byHand: v.boolean(),
       /** Without a plan this says that it is on the truck, and only this. */
@@ -374,8 +379,9 @@ export const stockTables = {
       left: v.number(),
       palletsHere: v.number(),
       palletsLeft: v.number(),
+      /** When the first was packed of the pallets that are here or left. */
       firstPackedAt: v.optional(v.number()),
-      /** The last time some of it left. An undone truck only clears it when nothing is out. */
+      /** When the last left of what is still out: not of an undone truck. */
       lastLeftAt: v.optional(v.number()),
       ...stamps,
     }),
@@ -406,11 +412,19 @@ export const stockTables = {
       pieces: v.number(),
       /** Pieces that left from this pallet. */
       left: v.number(),
+      /**
+       * When the last of those left, and when the pallet was packed while any
+       * of these pieces count. Lines from before `jobTimes` do not have them.
+       */
+      leftAt: v.optional(v.number()),
+      packedAt: v.optional(v.number()),
       /** The pallet is in stock. */
       here: v.boolean(),
     }),
   )
     .index("by_orgId_palletId", byOrg("palletId"))
+    .index("by_orgId_jobId_leftAt", byOrg("jobId", "leftAt"))
+    .index("by_orgId_jobId_packedAt", byOrg("jobId", "packedAt"))
     .index("by_orgId_jobId_no", byOrg("jobId", "no"))
     .index("by_orgId_jobId_here_no", byOrg("jobId", "here", "no")),
 
