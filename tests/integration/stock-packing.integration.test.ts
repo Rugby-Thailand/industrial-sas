@@ -791,6 +791,61 @@ describe("a job follows its pallets", () => {
     expect(await job()).toMatchObject({ here: 380, palletsHere: 1 });
   });
 
+  it("gets the pieces back that were taken out, when that is undone", async () => {
+    const { ask, buildingId, packOne, store, ...at } = await bayWorld();
+    const palletId = await packOne(400);
+    await store([palletId]);
+    const before = await at.job();
+    const out = (pieces: number) =>
+      ask(handling.takePieces, {
+        ...{ buildingId, palletId, pieces },
+        to: { kind: "OUT", reason: "DAMAGED" },
+      });
+    for (const [pieces, left] of [
+      [30, { here: 370, palletsHere: 1 }],
+      // The last ones: the pallet goes with them.
+      [400, { here: 0, palletsHere: 0 }],
+    ] as const) {
+      expectWritten(await out(pieces));
+      expect(await at.job()).toMatchObject({ ...left, left: 0 });
+      await at.undoLast();
+      expect(await at.job()).toEqual(before);
+    }
+    expect((await at.bay()).items).toMatchObject([
+      { pieces: 400, left: 0, state: "stored" },
+    ]);
+  });
+
+  it("does not notice where its pallets are put, many at once or back again", async () => {
+    const { world, ask, buildingId, places, ...at } = await bayWorld();
+    const [one, two, three] = [
+      await at.packOne(),
+      await at.packOne(),
+      await at.packOne(200),
+    ];
+    const before = await at.job();
+    expectWritten(
+      await ask(handling.putAwayMany, {
+        buildingId,
+        groups: [
+          { locationId: places.A01.id, palletIds: [one, two] },
+          { locationId: places.A02.id, palletIds: [three] },
+        ],
+      }),
+    );
+    expect(await at.job()).toEqual(before);
+    const state = async () => (await at.bay()).items.map((row) => row.state);
+    expect(await state()).toEqual(["reserved", "reserved", "reserved"]);
+    await at.undoLast();
+    expect(await at.job()).toEqual(before);
+    expect(await state()).toEqual(["waiting", "waiting", "waiting"]);
+    // Nothing happened to them, so the bay can still take them back.
+    const { undo } = await at.stickers([three]);
+    expectWritten(await at.undo(undo!.ids[0]!));
+    expect(await at.job()).toMatchObject({ here: 800, palletsHere: 2 });
+    expect((await world.get(three))?.retirementKind).toBe("UNDONE");
+  });
+
   it("stays as it is when goods come back from the customer", async () => {
     const { world, ask, packOne, store, ship, job } = await bayWorld();
     const palletId = await packOne(400);
@@ -896,6 +951,22 @@ describe("a pallet that is missing", () => {
     expect((await bay()).items).toMatchObject([
       { state: "missing", pieces: 0 },
     ]);
+    expectWritten(await ask(handling.found, { palletId, locationId }));
+    expect(await job()).toMatchObject({ here: 400, left: 0, palletsHere: 1 });
+  });
+
+  it("is off its job when it is given up as well, and can still be found", async () => {
+    const { ask, job, palletId, locationId, bay, undoLast } = await lost();
+    const missing = await job();
+    const giveUp = { palletIds: [palletId], reason: "NOT_KNOWN" };
+    expectWritten(await ask(handling.writeOffMissing, giveUp));
+    expect(await job()).toEqual(missing);
+    expect((await bay()).items).toMatchObject([
+      { state: "gone", ended: "WRITTEN_OFF", pieces: 0, left: 0 },
+    ]);
+    await undoLast();
+    expect(await job()).toEqual(missing);
+    expect((await bay()).items).toMatchObject([{ state: "missing" }]);
     expectWritten(await ask(handling.found, { palletId, locationId }));
     expect(await job()).toMatchObject({ here: 400, left: 0, palletsHere: 1 });
   });

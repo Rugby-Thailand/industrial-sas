@@ -472,11 +472,10 @@ async function work(seed: number, happened: Set<string>) {
         ({ status }) => status === "OPEN" || status === "REVIEW",
       ),
     );
-    const missing = one(
-      state.finishedGoodsPallets.filter(
-        ({ retirementKind }) => retirementKind === "MISSING",
-      ),
+    const lost = state.finishedGoodsPallets.filter(
+      ({ retirementKind }) => retirementKind === "MISSING",
     );
+    const missing = (likely(0.6) && one(lost.filter(isPacked))) || one(lost);
     const undoable = state.stockHistory.filter(
       ({ undoId, undoneAt }) => undoId && undoneAt === undefined,
     );
@@ -512,6 +511,12 @@ async function work(seed: number, happened: Set<string>) {
           buildingWith(row) === at.buildingId,
       ),
       ({ quantity }) => quantity,
+    );
+    const waiting = some(
+      here.filter(
+        (row) => !row.placementId && row.waitingBuildingId === buildingId,
+      ),
+      2,
     );
     // A job is only done once its pallets were stored, booked and sent.
     const waits = one(here.filter((row) => isPacked(row) && !row.placementId));
@@ -587,6 +592,32 @@ async function work(seed: number, happened: Set<string>) {
             to: likely(0.5)
               ? { kind: "NEW", heightMm: 500 }
               : { kind: "PALLET", palletId: palletIds[0] ?? pallet._id },
+          },
+        ],
+      ],
+      [
+        2,
+        pallet && [
+          handling.takePieces,
+          {
+            ...at,
+            palletId: pallet._id,
+            pieces: one([5, 10, pallet.quantity])!,
+            to: { kind: "OUT", reason: "DAMAGED" },
+          },
+        ],
+      ],
+      [
+        2,
+        waiting.length > 0 && [
+          handling.putAwayMany,
+          {
+            buildingId,
+            groups: some(spots.slice(0, 3), 2).flatMap((spot, i) =>
+              waiting[i]
+                ? [{ locationId: spot, palletIds: [waiting[i]._id] }]
+                : [],
+            ),
           },
         ],
       ],
@@ -725,6 +756,13 @@ async function work(seed: number, happened: Set<string>) {
         ],
       ],
       [1, missing && [handling.found, { palletId: missing._id, locationId }]],
+      [
+        1,
+        missing && [
+          handling.writeOffMissing,
+          { palletIds: [missing._id], reason: "NOT_FOUND" },
+        ],
+      ],
       [10, job && [packing.full, { jobId: job._id, ...toPack() }]],
       [
         3,
