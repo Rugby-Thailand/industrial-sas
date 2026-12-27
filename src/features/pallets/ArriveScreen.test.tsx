@@ -4,6 +4,7 @@
  */
 import {
   act,
+  cleanup,
   configure,
   fireEvent,
   screen,
@@ -385,6 +386,27 @@ describe("the way there", () => {
     expect(
       await screen.findByRole("link", { name: /What arrived\?/ }),
     ).toBeVisible();
+  });
+
+  it("never says that nothing waits while there is more than it reads", async () => {
+    await begin("must", HERE);
+    const truck = await w.sent([w.s[0]!]);
+    const { _id, _creationTime, ...row } = (await w.sendingOf(truck))!;
+    void [_id, _creationTime];
+    await w.world.t.run(async (ctx) => {
+      for (let i = 0; i < 100; i++) await ctx.db.insert("stockDispatches", row);
+    });
+    // Nobody is asked about those any more, but others can be behind them.
+    await w.rule({ arrive: "off" });
+    show();
+    const many = "There are more trucks than this list can show";
+    expect(await screen.findByText(many)).toBeVisible();
+    expect(screen.queryByText("Nothing to confirm")).toBeNull();
+    cleanup();
+    show(<JobsScreen />);
+    expect(
+      await screen.findByRole("link", { name: new RegExp(many) }),
+    ).toHaveAttribute("href", "/storage-map/arrive");
   });
 
   it("lists the trucks that wait, the oldest first", async () => {

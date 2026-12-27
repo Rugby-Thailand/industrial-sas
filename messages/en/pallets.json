@@ -658,6 +658,7 @@
       "ask": "What arrived?",
       "trucks": "{count, plural, one {# truck} other {# trucks}}{more, select, true { and more} other {}}",
       "none": "Nothing to confirm",
+      "tooMany": "There are more trucks than this list can show",
       "gone": "This truck is not here any more",
       "off": "Nobody has to say what arrived here",
       "truck": "Truck {number}",

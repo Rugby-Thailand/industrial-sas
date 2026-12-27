@@ -79,7 +79,8 @@ function Waiting({
       ) : answer.value.items.length ? (
         <WaitingRows waiting={answer.value} today={today} onOpen={onOpen} />
       ) : (
-        <EmptyState title={t("none")} />
+        // Those that are read may be none that somebody is asked about.
+        <EmptyState title={t(answer.value.more ? "tooMany" : "none")} />
       )}
     </>
   );

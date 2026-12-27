@@ -42,6 +42,7 @@ import {
   arrivalChoices,
   arrivalMistakes,
   arrivalsSeen,
+  olderThanReturn,
   arrivedJobs,
   missingJobs,
 } from "../fixtures/arrivals-work";
@@ -58,6 +59,8 @@ import {
 const SEEDS = Number(process.env.SEEDS ?? 30);
 const STEPS = Number(process.env.STEPS ?? 90);
 const FROM = Number(process.env.FROM ?? 1);
+/** What has to happen now and then is known of these. Others may miss some. */
+const USUAL = FROM === 1;
 /** So rare that only a long run is sure to get there. */
 const ONLY_LONG = "a pallet last left with an earlier truck again";
 const FAULTS = new Set<string>([...TENANT_DB_ERROR_CODES, "INTERNAL_ERROR"]);
@@ -1718,6 +1721,9 @@ async function work(seed: number, happened: Set<string>, planning = false) {
     const merged = aboutShared
       .filter(({ text }) => text.key === "pallets.merged")
       .at(-1);
+    const split = aboutShared
+      .filter(({ text }) => text.key === "pallets.split")
+      .at(-1);
     // Pieces go back to their pallet only before anything else happens.
     const moved = undoable
       .slice(-1)
@@ -2231,6 +2237,7 @@ async function work(seed: number, happened: Set<string>, planning = false) {
       [9, opened && [history.undo, { historyId: opened._id }]],
       [9, sharedChange && [history.undo, { historyId: sharedChange._id }]],
       [4, merged && [history.undo, { historyId: merged._id }]],
+      [12, split && [history.undo, { historyId: split._id }]],
       [60, moved && [history.undo, { historyId: moved._id }]],
       [
         5,
@@ -2405,7 +2412,7 @@ async function work(seed: number, happened: Set<string>, planning = false) {
       [2, count && [counts.approve, approval(count._id)]],
       [1, missing && [handling.found, { palletId: missing._id, locationId }]],
       [
-        5,
+        12,
         lostShared && [
           handling.found,
           { palletId: lostShared._id, locationId },
@@ -2908,6 +2915,14 @@ async function work(seed: number, happened: Set<string>, planning = false) {
       happened.add("an unfinished pallet was stopped");
     if (fn === packing.machineDone && answer === "written")
       happened.add("a machine was done with a pallet");
+    if (
+      fn === history.undo &&
+      answer === "CHANGED_SINCE" &&
+      olderThanReturn(before).some(
+        ({ _id }) => _id === (action[1] as { historyId: string }).historyId,
+      )
+    )
+      happened.add("an older change waited for a return to be undone");
     before = after;
   }
   return done.filter((text) => text.endsWith("written")).length;
@@ -2925,9 +2940,9 @@ it(
     // Most of it has to be real work, or this proves little.
     expect(written).toBeGreaterThan((SEEDS * STEPS) / 4);
     // Two parts of a pallet on two trucks, and the second one comes back.
-    if (SEEDS >= 100) expect(happened).toContain(ONLY_LONG);
+    if (USUAL && SEEDS >= 100) expect(happened).toContain(ONLY_LONG);
     happened.delete(ONLY_LONG);
-    if (SEEDS >= 30)
+    if (USUAL && SEEDS >= 30)
       expect([...happened].sort()).toEqual([
         "a count missed a pallet on a truck",
         "a day that was over was put right",
@@ -2974,6 +2989,7 @@ it(
         "all of it arrived",
         "an arrival was taken back",
         "an empty truck was filled again",
+        "an older change waited for a return to be undone",
         "an unfinished pallet was stopped",
         "and a pallet is at the customer after all",
         "and taken apart again",
@@ -3011,7 +3027,7 @@ it(
     for (let seed = FROM; seed < FROM + SEEDS; seed++)
       written += await work(seed, happened, true);
     expect(written).toBeGreaterThan((SEEDS * STEPS) / 4);
-    if (SEEDS >= 30)
+    if (USUAL && SEEDS >= 30)
       expect([...happened]).toEqual(
         expect.arrayContaining([
           ...PLAN_REFUSALS,

@@ -25,6 +25,8 @@ export interface Sent {
 export async function lastSending(
   ctx: TenantFunctionContext,
   palletId: string,
+  /** Trucks it was on, the newest first, that are looked at. */
+  most = MAX_BOOKINGS,
 ): Promise<Sent | null> {
   const bookings = await ctx.tenantDb
     .byIndex<Doc<"stockShipmentPallets">>(
@@ -35,7 +37,7 @@ export async function lastSending(
         { field: "active", value: false },
       ],
     )
-    .take(MAX_BOOKINGS, "desc");
+    .take(most, "desc");
   for (const { shipmentId } of bookings) {
     const sendings = await ctx.tenantDb
       .byIndex<Dispatch>("stockDispatches", "by_orgId_shipmentId", [
