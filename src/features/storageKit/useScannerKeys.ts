@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 /** A scanner types much faster than a person does. */
 const FAST_MS = 60;
@@ -43,7 +43,9 @@ const writeValue = (input: HTMLInputElement, value: string) => {
  */
 export function useScannerKeys(onCode: (code: string) => void) {
   const latest = useRef(onCode);
-  useEffect(() => {
+  // Together with what is drawn: later, a fast scan would still meet the page
+  // of before, and be ignored for a question that is gone.
+  useLayoutEffect(() => {
     latest.current = onCode;
   });
   useEffect(() => {
