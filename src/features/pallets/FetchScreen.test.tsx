@@ -4,6 +4,7 @@ import { axe } from "jest-axe";
 import { afterEach, describe, expect, it } from "vitest";
 
 import * as fetching from "../../../convex/stock/fetching";
+import * as loads from "../../../convex/stock/loads";
 
 import { refused } from "@tests/fixtures/live-convex";
 import {
@@ -83,6 +84,23 @@ describe("the fetch page", () => {
     for (const id of h)
       expect((await own.world.get(id))!.shipmentId).toBe(truck);
     expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("names no place for the pallets that went from the door onto the truck", async () => {
+    const { truck, s } = await open({ plan: "skip", fetch: "skip" });
+    // From the top of the stack down.
+    for (const palletId of [...s].reverse())
+      await own.done(fetching.fetch, {
+        ...{ buildingId: own.buildingId, palletId, truckId: truck },
+      });
+    for (const palletId of s)
+      await own.done(loads.put, {
+        ...{ buildingId: own.buildingId, shipmentId: truck },
+        palletIds: [palletId],
+      });
+    const view = own.show(<LoadScreen />, `load?truck=${truck}`);
+    expect(await screen.findByText("3 of 3 on the truck")).toBeVisible();
+    expect(view.container.textContent).not.toContain("Waiting");
   });
 
   it("says who fetched one that is scanned again, and follows the other forklift", async () => {

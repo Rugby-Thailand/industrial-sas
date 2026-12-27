@@ -87,7 +87,10 @@ export function LoadRow({
           places.slice(0, MOST_PLACES).join(", ") +
             (places.length > MOST_PLACES ? "…" : ""),
         ]
-      : [t("waits")]),
+      : // All on the truck: one that left the waiting area has no place now.
+        pallets.every(({ state }) => state === "on")
+        ? []
+        : [t("waits")]),
   ].join(" · ");
   const head = (
     <>
