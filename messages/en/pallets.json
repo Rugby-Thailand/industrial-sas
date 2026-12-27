@@ -148,7 +148,8 @@
         "title": "{customer}, {on, number} / {all, number}",
         "ask": "{count, plural, one {# pallet is} other {# pallets are}} not on yet. What is right?",
         "all": "All {count, number} are on",
-        "stay": "{count, plural, one {# stays here} other {# stay here}}"
+        "stay": "{count, plural, one {# stays here} other {# stay here}}",
+        "scan": "{count, plural, one {# pallet is} other {# pallets are}} not scanned"
       },
       "stop": {
         "title": "On hold",
@@ -164,7 +165,12 @@
         "ask": "{pallet} is for {customer}, {day}."
       },
       "along": "Take it along",
-      "leaveHere": "Leave it here"
+      "leaveHere": "Leave it here",
+      "later": "Later",
+      "gone": "This truck is not here",
+      "newTruck": "New truck",
+      "notFromHere": "This label is not from this warehouse",
+      "hold": "On hold"
     },
     "trucks": {
       "filling": "Being loaded",
@@ -172,7 +178,8 @@
       "since": "Since {time}",
       "stopped": "On hold",
       "left": "Left today",
-      "pallets": "{count, plural, one {# pallet} other {# pallets}}"
+      "pallets": "{count, plural, one {# pallet} other {# pallets}}",
+      "more": "There are more"
     },
     "left": {
       "title": "Truck left",
@@ -260,7 +267,6 @@
         "PALLET_ON_HOLD": "A pallet on it is on hold",
         "PALLET_EXPIRED": "A pallet on it has expired",
         "PALLET_IN_HAND": "A pallet on it is being moved",
-        "PLACE_BEING_COUNTED": "A spot is being counted",
         "PALLET_ELSEWHERE": "A pallet on it is in another building",
         "PALLET_PUT_AWAY": "A pallet on it was put away again",
         "NOTHING_ON_TRUCK": "Nothing is on it"

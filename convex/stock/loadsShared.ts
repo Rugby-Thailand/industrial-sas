@@ -30,6 +30,18 @@ export async function loadOf(
   return load?.unplanned ? load : null;
 }
 
+/**
+ * Two phones fill one truck. When one of them empties it, both go on with that
+ * one, while it is still that day and nobody chose another building.
+ */
+export const goesOn = (
+  ctx: TenantFunctionContext,
+  { status, createdAt, buildingId }: Load,
+  chosen: { readonly buildingId: Id<"storageBuildings"> },
+) =>
+  status === "LOADING" ||
+  (dayOf(ctx, createdAt) === dayOf(ctx) && buildingId === chosen.buildingId);
+
 /** The job a pallet belongs to, with its number on the job. Null: no job. */
 export function ownerReader(ctx: TenantFunctionContext) {
   const jobs = new Map<string, Promise<Job>>();

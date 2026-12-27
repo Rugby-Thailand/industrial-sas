@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import type { DialogCompletionHandle } from "@/components/ui/dialog";
 import {
-  clearCode,
   fromThaiKeys,
   useStockCommand,
   type StockFailure,
@@ -12,6 +11,7 @@ import {
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useConvex } from "@/lib/convex/react";
 import { loadRefs, stockBoardRefs } from "@/lib/convex/stockApi";
+import { SEEN_MS } from "./Stop";
 
 type Values = NonNullable<StockFailure["values"]>;
 /** What the server asks once before it puts a pallet on. */
@@ -57,13 +57,13 @@ type Wish =
   | { readonly do: "leave" }
   | { readonly do: "show"; readonly stage: Stage };
 
-/** The same thing tapped twice this fast was meant once. */
+/** The same thing tapped or read twice this fast was meant once. */
 const TWICE_MS = 600;
 /** The question that is open, in the address. */
 const ASKED = "asked";
 const AGAIN_MS = 50;
-/** The second of two quick taps must not answer what the first one asked. */
-const SEEN_MS = 400;
+/** What the server names a pallet by, on a sticker and on a shelf. */
+const LABEL = /^ISAS:/i;
 
 /**
  * Everything somebody does at a truck, one after the other: they tap and scan
@@ -86,6 +86,7 @@ export function useLoading({
   readonly onLeft: () => void;
 }) {
   const t = useTranslations("PalletsFloor.load");
+  const seenText = useTranslations("PalletsFloor.today");
   const convex = useConvex();
   const put = useStockCommand(loadRefs.put);
   const off = useStockCommand(loadRefs.takeOff);
@@ -101,7 +102,8 @@ export function useLoading({
   const busy = put.busy || off.busy || leave.busy;
   const stage = wish?.do === "show" && !busy ? wish.stage : null;
   const started = useRef<Wish>(undefined);
-  const answer = useRef<readonly Wish[]>([]);
+  /** What comes after the question. Null: nobody has answered it yet. */
+  const answer = useRef<readonly Wish[] | null>(null);
   const last = useRef({ what: "", at: 0 });
   const truck = useRef(truckId);
   useEffect(() => {
@@ -118,52 +120,67 @@ export function useLoading({
       ...rest.filter((one) => one.do !== "leave"),
     ]);
 
+  /** The question that needs its step. None once it has its answer. */
+  const asking = useRef<Wish>(undefined);
   const closed = () => {
     const asked = wish;
+    asking.current = undefined;
     // Back is still under way: a write now would look like unsaved work that
     // Back leaves behind. It has arrived once this task is over.
     setTimeout(() => {
-      const next = answer.current;
-      answer.current = [];
+      const next = answer.current ?? [];
+      answer.current = null;
       setWishes((now) => (now[0] === asked ? [...next, ...now.slice(1)] : now));
     }, 0);
   };
   const step = useWorkflowStep(ASKED, "truck-loading", stage !== null, closed);
   /** Back closes a question. The camera is in front of it, so it goes first. */
   const enter = () => {
-    // It is there already, only this render does not know it yet.
-    if (new URLSearchParams(window.location.search).has(ASKED)) return;
-    step.enter();
+    const asked = asking.current;
+    if (!asked) return;
+    const add = () => {
+      if (asking.current !== asked) return;
+      // It is there already, only this render does not know it yet.
+      if (!new URLSearchParams(window.location.search).has(ASKED)) step.enter();
+    };
+    if (camera.current) camera.current.complete(add);
+    else add();
   };
   useEffect(() => {
     if (stage === null || step.active) return;
-    // A write that has just ended still leaves the history, and until it has,
-    // no step can be added.
-    const timer = setInterval(() => {
-      if (!camera.current) enter();
-    }, AGAIN_MS);
+    // While the camera is being closed no step can be added, and nobody says
+    // when that is over.
+    const timer = setInterval(enter, AGAIN_MS);
     return () => clearInterval(timer);
   });
-
   const [seen, setSeen] = useState<Stage | null>(null);
   useEffect(() => {
     if (stage === null) return;
     const timer = setTimeout(() => setSeen(stage), SEEN_MS);
     return () => clearTimeout(timer);
   }, [stage]);
+  const give = (next: readonly Wish[]) => {
+    answer.current = next;
+    if (!step.back()) closed();
+  };
 
   /** The pallet a sticker or a typed number names, or what to say instead. */
   async function find(code: string) {
     const text = code.trim();
     // A scanner types Thai letters while the keyboard is Thai.
-    for (const one of new Set([text, fromThaiKeys(text)])) {
+    const read = new Set([text, fromThaiKeys(text)]);
+    for (const one of read) {
       const found = await convex
         .query(stockBoardRefs.find, { warehouseId, code: one })
         .catch(() => null);
       if (!found?.ok) return t("notAsked");
       if (found.value?.kind === "pallet") return found.value;
+      if (found.value) return seenText("shelf", { place: found.value.code });
     }
-    return t("unknown", { code: clearCode(text) });
+    // What a label holds is no number that anybody could look for.
+    return [...read].some((one) => LABEL.test(one))
+      ? t("notFromHere")
+      : t("unknown", { code: text });
   }
 
   function putOn(now: Put) {
@@ -178,13 +195,13 @@ export function useLoading({
         ...(pieces === undefined ? {} : { pieces }),
         ...(anyway ? { anyway: [...anyway] } : {}),
       },
-      ({ documentId, skipped = 0, left = 0 }) => {
+      ({ documentId, skipped = 0, left = 0, room }) => {
         if (documentId !== truck.current) {
           truck.current = documentId;
           onOpened(documentId, palletIds);
         }
-        if (left) say(t("tooMany", { count: left }));
-        else if (skipped) say(t("skipped", { count: skipped }));
+        if (left && room === 0) say(t("tooMany", { count: left }));
+        else if (left + skipped) say(t("skipped", { count: left + skipped }));
         else if (scanned !== undefined)
           say(t("isOn", { pallet: scanned }), false);
         if (left + skipped) stop();
@@ -231,9 +248,10 @@ export function useLoading({
         } else
           done([{ do: "put", palletIds: [found.id], scanned: found.code }]);
       });
-    else if (now.do === "show")
-      if (camera.current) camera.current.complete(enter);
-      else enter();
+    else if (now.do === "show") {
+      asking.current = now;
+      enter();
+    }
     // Nothing was put on yet, so there is nothing to take off or to send.
     else if (truck.current === null) done();
     else if (now.do === "off")
@@ -262,6 +280,13 @@ export function useLoading({
     start(wish);
   });
 
+  /** Two of the same at once are one, from a finger and from a scanner. */
+  const isAgain = (what: string, at: number) => {
+    const before = last.current;
+    last.current = { what, at };
+    return before.what === what && at - before.at < TWICE_MS;
+  };
+
   return {
     camera,
     /** The question that is on the screen. */
@@ -280,25 +305,27 @@ export function useLoading({
     leaving: wishes.some((one) => one.do === "leave"),
     /** `what` was tapped at `at`. A second tap at once changes nothing. */
     tap(what: string, at: number, ...next: readonly Wish[]) {
-      const again =
-        last.current.what === what && at - last.current.at < TWICE_MS;
-      last.current = { what, at };
-      if (again) return;
+      if (isAgain(what, at)) return;
       setSaid(null);
       setWishes((now) => [...now, ...next]);
     },
     scan(code: string) {
       // Who is asked something looks at the screen first.
-      if (stage) return;
+      if (stage || isAgain(code, performance.now())) return;
       setSaid(null);
       setWishes((now) => [...now, { do: "scan", code }]);
     },
     /** Another question in place of this one. */
     ask: (next: Stage) => done([{ do: "show", stage: next }]),
+    /** Nobody has to answer any more. An answer that was given still counts. */
+    close() {
+      if (stage && step.active && answer.current === null) give([]);
+    },
     /** Closes the question, and then does this. */
     answer(...next: readonly Wish[]) {
-      answer.current = next;
-      if (!step.back()) closed();
+      // Whoever answered means it when they tap or scan the same again.
+      last.current = { what: "", at: 0 };
+      give(next);
     },
   };
 }

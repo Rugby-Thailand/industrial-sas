@@ -5,6 +5,7 @@ import {
   fireEvent,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { makeFunctionReference } from "convex/server";
 import { axe } from "jest-axe";
@@ -274,6 +275,9 @@ describe("a customer or a pallet", () => {
     expect(url()).toBe(PAGE);
     expect(await screen.findByText("Left today")).toBeVisible();
     await isFree(h);
+    // However many trucks: Back goes to where loading began.
+    await nativeBack();
+    expect(url()).toBe(JOBS);
   });
 
   it("shows at once what was tapped, before the server answers", async () => {
@@ -327,10 +331,12 @@ describe("a customer or a pallet", () => {
     await waitFor(async () =>
       expect(await trucks()).toMatchObject([{ status: "CANCELLED" }]),
     );
-    // The next pallet opens another truck without a word.
+    // It was the wrong customer: the same truck goes on without a word.
     await press(/^Siam/);
     await isOn(...s);
-    await waitFor(async () => expect(await trucks()).toHaveLength(2));
+    await waitFor(async () =>
+      expect(await trucks()).toMatchObject([{ status: "LOADING" }]),
+    );
     await leaves(2);
     await hasLeft();
   });
@@ -397,6 +403,50 @@ describe("a customer or a pallet", () => {
   });
 });
 
+describe("the list", () => {
+  it("puts later days under a heading of their own", async () => {
+    const later = await newJob("FO-3", "Proterial", day(3));
+    await pack(later);
+    show();
+    await button(/^Siam/);
+    const heading = screen.getByRole("heading", { name: "Later" });
+    const after = (row: HTMLElement) =>
+      Boolean(
+        heading.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    expect(after(await button(/^Siam/))).toBe(false);
+    expect(after(await button(/^Hana/))).toBe(false);
+    expect(after(await button(/^Proterial/))).toBe(true);
+  });
+
+  it("fills the truck of a customer who has more than fit", async () => {
+    const large = await insertPackJob(world, "FO-9", {
+      ...{ productId: world.products.film, ordered: 90_000, perPallet: 400 },
+      deliveryOn: day(),
+    });
+    const { customerId } = (await world.get(large))!;
+    await world.t.run((ctx) => ctx.db.patch(customerId, { name: "Large" }));
+    for (let i = 0; i < 53; i++) await pack(large);
+    show();
+    await press(/^Large/);
+    expect(
+      await screen.findByText("The truck is full. 3 pallets stay here."),
+    ).toBeVisible();
+    expect(await button("Truck leaves with 50")).toBeEnabled();
+  });
+
+  it("has one camera, and it stays open", async () => {
+    show();
+    await button(/^Siam/);
+    expect(
+      screen.getByRole("textbox", { name: "Number of another pallet" }),
+    ).toBeVisible();
+    expect(screen.getAllByRole("button", { name: /scan|camera/i })).toEqual([
+      screen.getByRole("button", { name: "Scan pallets" }),
+    ]);
+  });
+});
+
 describe("a hand scanner", () => {
   it("puts on what it reads, without a field and in any order", async () => {
     show();
@@ -412,6 +462,50 @@ describe("a hand scanner", () => {
       await screen.findByText("No pallet with this number: P-999999"),
     ).toBeVisible();
     expect(await world.rows("stockShipmentPallets")).toHaveLength(2);
+  });
+
+  it("says that a label is not of a pallet, or not from here", async () => {
+    show();
+    await button(/^Siam/);
+    gun(`ISAS:LOCATION:1:${world.places.A01.id}`);
+    expect(
+      await screen.findByText("This is the label of shelf A01, not a pallet"),
+    ).toBeVisible();
+    gun(stickerCode(world.places.A01.id));
+    expect(
+      await screen.findByText("This label is not from this warehouse"),
+    ).toBeVisible();
+    expect(await trucks()).toHaveLength(0);
+  });
+
+  it("means a sticker once that it reads twice", async () => {
+    await done(handling.hold, {
+      ...inBuilding(),
+      ...{ palletIds: [h], on: true, reason: "DAMAGED" },
+    });
+    show();
+    await button(/^Siam/);
+    const code = await codeOf(h);
+    gun(code);
+    gun(code);
+    await screen.findByRole("alert");
+    await press("Put it back");
+    expect(await button(/^Siam/)).toBeVisible();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not offer to take along what it did not read", async () => {
+    await done(settings.save, { set: { scanLabels: true } });
+    show();
+    await button(/^Siam/);
+    gun(await codeOf(s[0]!));
+    await isOn(s[0]!);
+    await leaves(1);
+    expect(await screen.findByText("1 pallet is not scanned")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "All 2 are on" })).toBeNull();
+    await press("1 stays here");
+    await hasLeft();
   });
 
   it("has to read every pallet where the building asks for it", async () => {
@@ -491,12 +585,58 @@ describe("what somebody has to look at", () => {
       ...inBuilding(),
       ...{ palletIds: [s[0]!], on: true, reason: "DAMAGED" },
     });
-    expect(await screen.findByRole("alert")).toHaveTextContent("Damaged");
+    const stop = await screen.findByRole("alert");
+    expect(stop).toHaveTextContent("Damaged");
+    // Which one it is, among all that are on the truck.
+    expect(stop).toHaveTextContent("Siam");
+    expect(stop).toHaveTextContent(/Film.*pallet 1/);
+    // It comes unannounced: a tap that was meant for the list does nothing.
+    expect(screen.getByRole("button", { name: "Put it back" })).toBeDisabled();
     await press("Put it back");
     await isOn(s[1]!);
     await leaves(1);
     await hasLeft();
     expect(await sendings()).toEqual([{ to: "Siam", pallets: 1 }]);
+  });
+
+  it("only shows the stop to somebody who may not load", async () => {
+    await done(loads.put, { ...inBuilding(), palletIds: [h] });
+    await done(handling.hold, {
+      ...inBuilding(),
+      ...{ palletIds: [h], on: true, reason: "DAMAGED" },
+    });
+    who.rights = new Set();
+    window.history.replaceState({}, "", at((await trucks())[0]!._id));
+    show();
+    const stop = await screen.findByRole("alert");
+    expect(stop).toHaveTextContent("Hana");
+    expect(screen.queryByRole("button", { name: "Put it back" })).toBeNull();
+  });
+
+  it("does not wait for a pallet on hold before all are on", async () => {
+    const third = await pack(hana);
+    await done(handling.hold, {
+      ...inBuilding(),
+      ...{ palletIds: [third], on: true, reason: "DAMAGED" },
+    });
+    show();
+    await press(/^Hana/);
+    await isOn(h);
+    expect(await button(/^Hana/)).toHaveAttribute("aria-pressed", "true");
+    expect(await button(/^Hana/)).toHaveTextContent("1 of 1 on the truck");
+    expect(await picture(third)).toHaveAccessibleName(/, on hold/);
+  });
+
+  it("says why nothing of a customer can go", async () => {
+    await done(loads.put, { ...inBuilding(), palletIds: [s[0]!] });
+    const holds = { ...inBuilding(), on: true, reason: "DAMAGED" };
+    await done(handling.hold, { ...holds, palletIds: [s[1]!] });
+    await done(handling.hold, { ...holds, palletIds: [h] });
+    show();
+    const both = await screen.findByText("On the other truck · On hold");
+    expect(both.parentElement).toHaveTextContent("Siam");
+    expect(screen.getByText("On hold").parentElement).toHaveTextContent("Hana");
+    expect(screen.queryByRole("button", { name: /^(Siam|Hana)/ })).toBeNull();
   });
 
   it("stays red without a connection, and takes nothing on until it is off", async () => {
@@ -570,6 +710,126 @@ describe("what somebody has to look at", () => {
     expect(screen.queryByRole("button", { name: /^Siam/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Scan pallets" })).toBeNull();
     expect(await screen.findByText("Being loaded")).toBeVisible();
+  });
+});
+
+describe("a question that is open", () => {
+  const holdIt = (id: PalletId) =>
+    done(handling.hold, {
+      ...inBuilding(),
+      ...{ palletIds: [id], on: true, reason: "DAMAGED" },
+    });
+  const ofTruck = async () => ({ shipmentId: (await trucks())[0]!._id });
+  /** Both of Siam are on, and somebody is asked about the first. */
+  async function asked() {
+    show();
+    await press(/^Siam/);
+    await isOn(...s);
+    fireEvent.click(await picture(s[0]!));
+    expect(await button("Take it off")).toBeVisible();
+    await waitFor(() => expect(url()).toContain("asked=1"));
+  }
+
+  it("gives way to a stop, which can be answered", async () => {
+    await asked();
+    await holdIt(s[1]!);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Damaged");
+    await press("Put it back");
+    await isOn(s[0]!);
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    // The question does not come back, and neither does its step.
+    expect(screen.queryByRole("button", { name: "Take it off" })).toBeNull();
+    await waitFor(() => expect(url()).not.toContain("asked"));
+    await leaves(1);
+    await hasLeft();
+  });
+
+  it("gives way to a stop also while a part is chosen", async () => {
+    await asked();
+    await press("Only some of it goes");
+    expect(await screen.findByLabelText("Pieces for this truck")).toBeVisible();
+    await holdIt(s[1]!);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Damaged");
+    await press("Put it back");
+    await isOn(s[0]!);
+    expect(screen.queryByLabelText("Pieces for this truck")).toBeNull();
+  });
+
+  it("closes when another phone takes its pallet off", async () => {
+    await asked();
+    await done(loads.takeOff, { ...(await ofTruck()), palletIds: [s[0]!] });
+    await isFree(s[0]!);
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Take it off" })).toBeNull(),
+    );
+    await press(/^Hana/);
+    await isOn(h, s[1]!);
+  });
+
+  it("closes when its pallet is not in the building any more", async () => {
+    await asked();
+    await press("Only some of it goes");
+    expect(await screen.findByLabelText("Pieces for this truck")).toBeVisible();
+    await done(handling.takeOut, {
+      ...{ ...inBuilding(), palletIds: [s[0]!], reason: "DAMAGED" },
+    });
+    await press(/^Hana/);
+    await isOn(h, s[1]!);
+    expect(screen.queryByLabelText("Pieces for this truck")).toBeNull();
+  });
+
+  it("closes when somebody else has put the rest on", async () => {
+    show();
+    fireEvent.click(await picture(s[0]!));
+    await isOn(s[0]!);
+    await leaves(1);
+    expect(await screen.findByText("Siam, 1 / 2")).toBeVisible();
+    await done(loads.put, {
+      ...{ ...inBuilding(), ...(await ofTruck()), palletIds: [s[1]!] },
+    });
+    await isOn(...s);
+    await waitFor(() => expect(screen.queryByText(/^Siam, /)).toBeNull());
+    expect(await sendings()).toHaveLength(0);
+    // Later than the second tap of a double tap.
+    await new Promise((resolve) => setTimeout(resolve, 620));
+    await leaves(2);
+    await hasLeft();
+  });
+
+  it("and the camera give way to a stop, and leave no step behind", async () => {
+    show();
+    await press(/^Siam/);
+    await isOn(...s);
+    await press("Scan pallets");
+    await waitFor(() => expect(url()).toContain("overlay"));
+    await holdIt(s[1]!);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Damaged");
+    await waitFor(() => expect(url()).not.toContain("overlay"));
+    await press("Put it back");
+    await isOn(s[0]!);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await nativeBack();
+    expect(url()).toBe(JOBS);
+  });
+
+  it("can be answered when the camera was closed a moment before", async () => {
+    show();
+    await press(/^Siam/);
+    await isOn(...s);
+    await press("Scan pallets");
+    await waitFor(() => expect(url()).toContain("overlay"));
+    const close = await button("Close camera");
+    // On a slow phone the camera's step is still leaving at the next tap.
+    const leave = window.history.back.bind(window.history);
+    const slowly = vi
+      .spyOn(window.history, "back")
+      .mockImplementationOnce(() => void setTimeout(leave, 300));
+    fireEvent.click(close);
+    expect(slowly).toHaveBeenCalledOnce();
+    fireEvent.click(await picture(s[0]!));
+    await press("Take it off");
+    await isFree(s[0]!);
+    slowly.mockRestore();
   });
 });
 
@@ -666,6 +926,53 @@ describe("two trucks", () => {
       "href",
       "/storage-map/load",
     );
+  });
+});
+
+it("names every customer of a truck, also one without a colour", async () => {
+  const companyId = await world.t.run((ctx) =>
+    ctx.db.insert("customerCompanies", {
+      ...{ orgId: world.orgA, code: "NWP", name: "Northwest", colour: 3 },
+      ...{ order: 1, version: 1, createdAt: 1 },
+      ...{ createdByUserId: world.userA, updatedAt: 1 },
+      updatedByUserId: world.userA,
+    }),
+  );
+  const { customerId } = (await world.get(hana))!;
+  await world.t.run((ctx) => ctx.db.patch(customerId, { companyId }));
+  await done(loads.put, { ...inBuilding(), palletIds: [h, s[0]!] });
+  show();
+  const truck = await button(/2 pallets on/);
+  for (const name of ["Hana", "Siam"])
+    expect(within(truck).getByText(name)).not.toHaveClass("sr-only");
+});
+
+describe("a truck that is not here", () => {
+  it.each(["abc", "of a plan"])("is said, with a way on: %s", async (what) => {
+    const running = await done(loads.put, {
+      ...{ ...inBuilding(), palletIds: [h] },
+    });
+    const id =
+      what === "abc"
+        ? what
+        : await world.t.run(async (ctx) => {
+            const { _id, _creationTime, unplanned, ...row } =
+              (await ctx.db.get(running))!;
+            expect([_id, _creationTime, unplanned]).toBeDefined();
+            return ctx.db.insert("stockShipments", {
+              ...{ ...row, number: "S-9", status: "PLANNED" },
+            });
+          });
+    window.history.replaceState({}, "", at(id));
+    show();
+    expect(await screen.findByText("This truck is not here")).toBeVisible();
+    // Nothing that would only fail, but the trucks that are here.
+    expect(screen.queryByRole("button", { name: /^Siam/ })).toBeNull();
+    expect(await button(/1 pallet on/)).toBeVisible();
+    await press("New truck");
+    expect(url()).toBe(PAGE);
+    await press(/^Siam/);
+    await isOn(...s);
   });
 });
 

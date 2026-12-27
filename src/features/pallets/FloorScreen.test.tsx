@@ -296,7 +296,10 @@ describe("one scan", () => {
     gun("P-900001");
     const stop = await screen.findByRole("alert");
     expect(stop).toHaveTextContent("Box is torn");
-    await press("Put it back");
+    // A stop takes no tap in its first moment.
+    const back = await button("Put it back");
+    await waitFor(() => expect(back).toBeEnabled());
+    fireEvent.click(back);
     await waitFor(() => expect(url()).toBe(PAGE));
     expect(await button("Scan a pallet")).toBeVisible();
   });

@@ -13,7 +13,7 @@ import { ownerReader, type Load } from "./loadsShared";
 import { truckStays } from "./loadsWriting";
 import { peopleReader } from "./people";
 import { seating } from "./seating";
-import { bookingsOf, stoppedOn } from "./shipmentsBooking";
+import { bookingsOf } from "./shipmentsBooking";
 import { mayNotLeave, standing } from "./shipmentsLoading";
 
 type Pallet = Doc<"finishedGoodsPallets">;
@@ -30,11 +30,15 @@ const MAX_TRUCKS = 30;
  */
 export const MAX_ANSWER = 100;
 
-/** Pallets of jobs due up to today, the oldest day first, and where each is. */
+/**
+ * Pallets of jobs due up to today that are in each of these buildings, the
+ * oldest day first.
+ */
 export async function duePallets(
   ctx: TenantFunctionContext,
   warehouseId: Warehouse,
   today: IsoDate,
+  buildingIds: readonly Building[],
 ) {
   const { rows, truncated } = await ctx.tenantDb
     .byIndex<Job>(
@@ -50,23 +54,22 @@ export async function duePallets(
   const listed = await palletsOfJobs(
     ctx,
     rows.filter(({ palletsHere }) => palletsHere > 0),
+    buildingIds,
   );
-  const pallets = await Promise.all(
-    listed.pallets.map(async ({ pallet, owner }) => {
-      const state = palletState(pallet);
-      if (!["stored", "waiting", "reserved"].includes(state)) return [];
-      const placement =
-        state === "stored" && pallet.placementId
-          ? await ctx.tenantDb.get<Doc<"finishedGoodsPlacements">>(
-              "finishedGoodsPlacements",
-              pallet.placementId,
-            )
-          : null;
-      const buildingId = placement?.buildingId ?? pallet.waitingBuildingId;
-      return buildingId ? [{ pallet, job: owner.job, buildingId }] : [];
-    }),
+  return new Map(
+    [...listed].map(([id, { pallets, more }]) => [
+      id,
+      {
+        pallets: pallets.flatMap(({ pallet, owner }) =>
+          owner &&
+          ["stored", "waiting", "reserved"].includes(palletState(pallet))
+            ? [{ pallet, job: owner.job }]
+            : [],
+        ),
+        more: truncated || more,
+      },
+    ]),
   );
-  return { pallets: pallets.flat(), more: truncated || listed.more };
 }
 
 /** The trucks of a building that have something on them. */
@@ -82,11 +85,9 @@ export async function fillingIn(
     .take(MAX_TRUCKS, "desc");
   const trucks = await Promise.all(
     loads.map(async (load) => {
-      const [booked, stopped] = await Promise.all([
-        bookingsOf(ctx, load._id),
-        stoppedOn(ctx, load),
-      ]);
-      return { load, booked, pallets: booked.length + stopped.length };
+      // Also those that were put on hold while they were on it.
+      const booked = await bookingsOf(ctx, load._id);
+      return { load, booked, pallets: booked.length };
     }),
   );
   return trucks
@@ -114,10 +115,11 @@ export async function offerOf(
   buildingId: Building,
   today: IsoDate,
 ) {
-  const [due, filling] = await Promise.all([
-    duePallets(ctx, warehouseId, today),
+  const [listed, filling] = await Promise.all([
+    duePallets(ctx, warehouseId, today, [buildingId]),
     fillingIn(ctx, buildingId),
   ]);
+  const due = listed.get(buildingId)!;
   const { places } = seating(ctx, warehouseId);
   const onTruck = new Set(
     filling.flatMap(({ booked }) => booked.map(({ pallet }) => pallet._id)),
@@ -128,8 +130,8 @@ export async function offerOf(
   >();
   let free = 0;
   let more = due.more;
-  for (const { pallet, job, buildingId: at } of due.pallets) {
-    if (at !== buildingId || onTruck.has(pallet._id)) continue;
+  for (const { pallet, job } of due.pallets) {
+    if (onTruck.has(pallet._id)) continue;
     const why = await blockerOf(ctx, pallet, places);
     if (!why && free >= MAX_ANSWER) {
       more = true;

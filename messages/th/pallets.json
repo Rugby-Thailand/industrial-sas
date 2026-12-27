@@ -148,7 +148,8 @@
         "title": "{customer} ขึ้นแล้ว {on, number} / {all, number}",
         "ask": "ยังไม่ขึ้นรถ {count, number} พาเลท ข้อไหนถูก",
         "all": "ขึ้นครบ {count, number}",
-        "stay": "เหลือไว้ {count, number}"
+        "stay": "เหลือไว้ {count, number}",
+        "scan": "ยังไม่ได้สแกน {count, number} พาเลท"
       },
       "stop": {
         "title": "พักไว้ ห้ามส่ง",
@@ -164,7 +165,12 @@
         "ask": "{pallet} ของ {customer} ส่ง {day}"
       },
       "along": "เอาไปด้วย",
-      "leaveHere": "ไว้ที่นี่ก่อน"
+      "leaveHere": "ไว้ที่นี่ก่อน",
+      "later": "ต่อไป",
+      "gone": "ไม่มีรถคันนี้ที่นี่",
+      "newTruck": "รถคันใหม่",
+      "notFromHere": "ป้ายนี้ไม่ใช่ของคลังนี้",
+      "hold": "พักไว้"
     },
     "trucks": {
       "filling": "กำลังขึ้นรถ",
@@ -172,7 +178,8 @@
       "since": "ตั้งแต่ {time}",
       "stopped": "พักไว้",
       "left": "ออกวันนี้",
-      "pallets": "{count, number} พาเลท"
+      "pallets": "{count, number} พาเลท",
+      "more": "ยังมีอีก"
     },
     "left": {
       "title": "รถออกแล้ว",
@@ -260,7 +267,6 @@
         "PALLET_ON_HOLD": "มีพาเลทบนรถถูกพักไว้",
         "PALLET_EXPIRED": "มีพาเลทบนรถหมดอายุ",
         "PALLET_IN_HAND": "มีพาเลทบนรถกำลังย้าย",
-        "PLACE_BEING_COUNTED": "กำลังตรวจนับช่องอยู่",
         "PALLET_ELSEWHERE": "มีพาเลทบนรถอยู่อีกอาคาร",
         "PALLET_PUT_AWAY": "มีพาเลทบนรถถูกเก็บเข้าที่อีกแล้ว",
         "NOTHING_ON_TRUCK": "ไม่มีของบนรถ"

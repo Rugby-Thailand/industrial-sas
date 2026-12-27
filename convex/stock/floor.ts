@@ -135,42 +135,36 @@ async function toLoad(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   today: IsoDate,
+  buildingIds: readonly Id<"storageBuildings">[],
 ) {
   const here = await jobsHere(ctx, warehouseId);
-  const { pallets, more } = await palletsOfJobs(ctx, here.jobs);
-  const listed = await Promise.all(
-    pallets.map(async ({ pallet, owner }) => {
-      const state = palletState(pallet);
-      if (!["stored", "waiting", "reserved"].includes(state)) return [];
-      const placement =
-        state === "stored" && pallet.placementId
-          ? await ctx.tenantDb.get<Placement>(
-              "finishedGoodsPlacements",
-              pallet.placementId,
-            )
-          : null;
-      const buildingId = placement?.buildingId ?? pallet.waitingBuildingId;
-      return buildingId ? [{ buildingId, job: owner.job }] : [];
-    }),
-  );
-  return { listed: listed.flat(), more: here.truncated || more, today };
+  return {
+    listed: await palletsOfJobs(ctx, here.jobs, buildingIds),
+    cut: here.truncated,
+    today,
+  };
 }
 
 async function loadOfBuilding(
   ctx: TenantFunctionContext,
-  { listed, more, today }: Awaited<ReturnType<typeof toLoad>>,
+  { listed, cut, today }: Awaited<ReturnType<typeof toLoad>>,
   buildingId: Id<"storageBuildings">,
 ) {
-  const own = listed
-    .filter((item) => item.buildingId === buildingId)
-    .sort((a, b) => a.job.deliveryOn.localeCompare(b.job.deliveryOn));
+  const { pallets, more } = listed.get(buildingId)!;
+  const own = pallets
+    .flatMap(({ pallet, owner }) =>
+      owner && ["stored", "waiting", "reserved"].includes(palletState(pallet))
+        ? [owner.job]
+        : [],
+    )
+    .sort((a, b) => a.deliveryOn.localeCompare(b.deliveryOn));
   return {
     pallets: own.length,
-    late: own.filter(({ job }) => job.deliveryOn < today).length,
-    more,
+    late: own.filter(({ deliveryOn }) => deliveryOn < today).length,
+    more: cut || more,
     customers: await signsOf(
       ctx,
-      own.map(({ job }) => job.customerId),
+      own.map(({ customerId }) => customerId),
     ),
   };
 }
@@ -199,7 +193,12 @@ export const today = queryWithOrg({
       .take(MAX_BUILDINGS);
     const [pack, loads, reserved] = await Promise.all([
       toPack(ctx, warehouseId),
-      toLoad(ctx, warehouseId, todayOf(ctx, args)),
+      toLoad(
+        ctx,
+        warehouseId,
+        todayOf(ctx, args),
+        buildings.map(({ _id }) => _id),
+      ),
       keptFor(ctx, warehouseId),
     ]);
     return {

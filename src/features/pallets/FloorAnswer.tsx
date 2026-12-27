@@ -149,8 +149,10 @@ function SeenPallet({
     const { reason, at, by } = pallet.hold;
     return (
       <Stop
-        pallet={code}
-        reason={reason}
+        pallet={{
+          ...{ code, reason, product },
+          ...{ customer: job?.customer, no: job?.no },
+        }}
         by={
           at === null
             ? undefined

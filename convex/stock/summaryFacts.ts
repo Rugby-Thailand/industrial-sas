@@ -146,8 +146,14 @@ export async function morningFacts(
     toApprove: reviews.rows.length,
     more:
       stock.more ||
-      [shipments, booked, deliveries, transfers, reviews, minimums].some(
-        ({ truncated }) => truncated,
-      ),
+      [
+        shipments,
+        trucks,
+        booked,
+        deliveries,
+        transfers,
+        reviews,
+        minimums,
+      ].some(({ truncated }) => truncated),
   };
 }

@@ -299,6 +299,7 @@ export const stockTables = {
       pieces: v.optional(v.number()),
       /** Picked by a person, so it does not count for a line. */
       byHand: v.boolean(),
+      /** Without a plan this says that it is on the truck, and only this. */
       active: v.boolean(),
       loadedAt: v.optional(v.number()),
       loadedByUserId: v.optional(v.id("users")),

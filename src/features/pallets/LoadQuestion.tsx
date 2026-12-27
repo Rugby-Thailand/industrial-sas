@@ -15,11 +15,14 @@ export function LoadQuestion({
   stage,
   rows,
   pallets,
+  scans,
   loading: { ready, ask, answer },
 }: {
   readonly stage: Question;
   readonly rows: LoadPage["rows"];
   readonly pallets: ReadonlyMap<string, LoadPallet>;
+  /** Every sticker has to be read, so nothing goes on by a word. */
+  readonly scans: boolean;
   readonly loading: Loading;
 }) {
   const t = useTranslations("PalletsFloor.load");
@@ -116,12 +119,16 @@ export function LoadQuestion({
         on,
         all,
       })}
-      text={t("half.ask", { count: free.length })}
+      text={t(scans ? "half.scan" : "half.ask", { count: free.length })}
       answers={[
-        {
-          label: t("half.all", { count: on + free.length }),
-          onChoose: () => go([...stage.also, ...free]),
-        },
+        ...(scans
+          ? []
+          : [
+              {
+                label: t("half.all", { count: on + free.length }),
+                onChoose: () => go([...stage.also, ...free]),
+              },
+            ]),
         {
           label: t("half.stay", { count: free.length }),
           onChoose: () => go(stage.also),

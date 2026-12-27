@@ -165,9 +165,15 @@ async function dayRows(
     buildings.map(({ _id }) => answerOf(ctx, _id, today)),
   );
   // Where every building has answered, no pallet is read at all.
-  const due = answers.every(({ stands }) => stands)
-    ? null
-    : await duePallets(ctx, warehouseId, today);
+  const open = buildings.filter((_, i) => !answers[i]!.stands);
+  const due = open.length
+    ? await duePallets(
+        ctx,
+        warehouseId,
+        today,
+        open.map(({ _id }) => _id),
+      )
+    : null;
   const rows = await Promise.all(
     buildings.map(async ({ _id, name }, i) => {
       const { row, stands } = answers[i]!;
@@ -183,9 +189,8 @@ async function dayRows(
       );
       const pallets =
         trucks.reduce((sum, truck) => sum + truck.pallets, 0) +
-        due!.pallets.filter(
-          (one) => one.buildingId === _id && !onTruck.has(one.pallet._id),
-        ).length;
+        due!.get(_id)!.pallets.filter((one) => !onTruck.has(one.pallet._id))
+          .length;
       return pallets ? [{ ...shown, pallets, answered: null }] : [];
     }),
   );

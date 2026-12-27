@@ -19,7 +19,14 @@ import {
   type PalletHere,
 } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
-import { loadOf, onHold, ownerReader, sinceOf, type Load } from "./loadsShared";
+import {
+  goesOn,
+  loadOf,
+  onHold,
+  ownerReader,
+  sinceOf,
+  type Load,
+} from "./loadsShared";
 import { productReader, stockRules, unitOf } from "./rules";
 import { seating } from "./seating";
 import {
@@ -33,12 +40,11 @@ import {
 import {
   book,
   bookingsOf,
-  endEmpty,
   freeBooked,
   NOT_LOADED,
+  openWhileFilled,
   putAwaySince,
   stoppedOn,
-  takenOff,
   type Booked,
 } from "./shipmentsBooking";
 import {
@@ -80,7 +86,8 @@ const hasLeft = (load: Load) =>
 
 /**
  * Puts pallets on a truck. One pallet is refused with its reason. Of several,
- * those that can go are put on, and the answer says how many were `skipped`.
+ * those that can go are put on: the answer says how many were `skipped` and
+ * how many are `left`, because one tap or one truck takes no more.
  */
 export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
   const { warehouseId } = args;
@@ -89,16 +96,20 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
     : undefined;
   if (known === null) return refused("LOAD_NOT_FOUND");
   if (known?.status === "SENT") return hasLeft(known);
-  // An emptied truck is over: whoever goes on loading fills a new one.
-  const load = known?.status === "LOADING" ? known : undefined;
+  const load = known && goesOn(ctx, known, args) ? known : undefined;
   const buildingId = load?.buildingId ?? args.buildingId;
   const building = await buildingOf(ctx, { warehouseId, buildingId });
   if (building?.status !== "ACTIVE") return refused("BUILDING_NOT_FOUND");
-  const rows = await palletRows(ctx, warehouseId, args.palletIds);
-  if (isRefusal(rows)) return rows;
-
   const booked = load ? await bookingsOf(ctx, load._id) : [];
   const on = new Map(booked.map((item) => [item.pallet._id, item]));
+  // A customer can have more than one truck takes. Those that are not on yet
+  // go first, and what is left over is said.
+  const wanted = [...new Set(args.palletIds)].sort(
+    (a, b) => Number(on.has(a)) - Number(on.has(b)),
+  );
+  const rows = await palletRows(ctx, warehouseId, wanted.slice(0, MAX_PALLETS));
+  if (isRefusal(rows)) return rows;
+
   const seats = seating(ctx, warehouseId);
   const problems: StockRefusal[] = [];
   const here: PalletHere[] = [];
@@ -116,7 +127,7 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
   const leaves = new Set<string>(on.keys());
   // The top of a stack first: what stands below it can follow then.
   for (const item of topFirst(here)) {
-    const problem = await staysHere(ctx, item, leaves, on.has(item.pallet._id));
+    const problem = await staysHere(ctx, item, leaves, on.get(item.pallet._id));
     if (problem) problems.push(problem);
     else {
       going.push(item);
@@ -127,9 +138,7 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
   const parts = await piecesFor(ctx, args, going);
   if (isRefusal(parts)) return parts;
   const fresh = going.filter(({ pallet }) => !on.has(pallet._id));
-  // One that was put on hold still stands on the truck.
-  const stopped = load ? await stoppedOn(ctx, load) : [];
-  const room = MAX_PALLETS - on.size - stopped.length;
+  const room = MAX_PALLETS - on.size;
   if (fresh.length && room <= 0)
     return refused("TRUCK_IS_FULL", { most: MAX_PALLETS });
   const added = fresh.slice(0, room);
@@ -163,6 +172,7 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
       ...parts,
     })),
   );
+  await openWhileFilled(ctx, loadId);
   // Older pallets do not say where they wait. This one is here.
   for (const item of added)
     if (!buildingWith(item))
@@ -174,7 +184,11 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
     documentId: loadId,
     answer: {
       skipped: problems.length,
-      left: fresh.length - added.length,
+      left:
+        fresh.length -
+        added.length +
+        wanted.slice(MAX_PALLETS).filter((id) => !on.has(id)).length,
+      room: room - added.length,
     },
   };
 }
@@ -203,11 +217,12 @@ async function staysHere(
   ctx: TenantFunctionContext,
   item: PalletHere,
   leaves: ReadonlySet<string>,
-  onThisOne: boolean,
+  /** Set when it is on this truck already. */
+  booked: Booked | undefined,
 ): Promise<StockRefusal | null> {
   const { pallet, open } = item;
   if (pallet.holdReason !== undefined) return onHold(pallet);
-  if (pallet.shipmentId && !onThisOne) {
+  if (pallet.shipmentId && !booked) {
     const other = await ctx.tenantDb.getX<Load>(
       "stockShipments",
       pallet.shipmentId,
@@ -224,9 +239,11 @@ async function staysHere(
   }
   const problem = await mayNotLeave(ctx, pallet);
   if (problem) return problem;
-  if (onThisOne || !open || !isStored(item)) return null;
-  if (open.counting)
+  if (!open || !isStored(item)) return null;
+  const onIt = booked && !(await putAwaySince(ctx, booked));
+  if (open.counting && !onIt)
     return refused("PLACE_BEING_COUNTED", { place: open.place.code });
+  if (booked) return null;
   const seat = open.seats.find(
     ({ pallet: { id }, state }) => id === pallet._id && state === "stored",
   );
@@ -286,8 +303,11 @@ async function asksFirst(
     for (const { pallet, job } of added) {
       if (customers.has(job.customerId)) continue;
       const { id, name, colour } = await customer(job.customerId);
+      // Those that go on with the same tap are compared as well.
+      const others = [...customers];
+      customers.add(job.customerId);
       if (colour === null) continue;
-      for (const otherId of customers) {
+      for (const otherId of others) {
         const other = await customer(otherId);
         if (other.colour === colour)
           return refused("SAME_COLOUR", {
@@ -334,16 +354,12 @@ export async function takeOffLoad(
     wanted.has(pallet._id),
   );
   await freeBooked(ctx, mine, seating(ctx, args.warehouseId));
-  // Also those that a hold took off: now they are off for real.
-  const before = (await takenOff(ctx, load)).filter(
-    ({ palletId, loadedAt }) => wanted.has(palletId) && loadedAt !== undefined,
-  );
-  for (const { _id } of [...mine.map(({ row }) => row), ...before])
-    await ctx.tenantDb.patch("stockShipmentPallets", _id, {
+  for (const { row } of mine)
+    await ctx.tenantDb.patch("stockShipmentPallets", row._id, {
       ...NOT_LOADED,
       scannedAt: undefined,
     });
-  await endEmpty(ctx, load._id);
+  await openWhileFilled(ctx, load._id);
   return done;
 }
 
@@ -356,7 +372,7 @@ export async function truckStays(
   /** Nobody can scan a truck that is gone already. */
   toldLater = false,
 ): Promise<StockRefusal | null> {
-  const [stopped] = await stoppedOn(ctx, load);
+  const [stopped] = stoppedOn(leaving);
   if (stopped) return onHold(stopped.pallet);
   if (!leaving.length) return refused("NOTHING_ON_TRUCK");
   const { flow } = await stockRules(ctx, load.warehouseId);
@@ -364,8 +380,8 @@ export async function truckStays(
   if (!toldLater && flow.scan === "must" && unread.length)
     return refused("SCAN_THE_TRUCK", { pallets: unread.length });
   const today = dayOf(ctx);
-  for (const { row, pallet } of leaving) {
-    if (pallet.holdReason !== undefined) return onHold(pallet);
+  for (const item of leaving) {
+    const { pallet } = item;
     const problem = await mayNotLeave(ctx, pallet, today);
     if (problem) return problem;
     const at = await standing(ctx, places, pallet);
@@ -373,9 +389,7 @@ export async function truckStays(
     if (!at) continue;
     if (at.open.zone.buildingId !== load.buildingId)
       return refused("PALLET_ELSEWHERE", { pallet: pallet.code });
-    if (at.open.counting)
-      return refused("PLACE_BEING_COUNTED", { place: at.open.place.code });
-    if (await putAwaySince(ctx, { row, pallet }))
+    if (await putAwaySince(ctx, item))
       return refused("PALLET_PUT_AWAY", {
         pallet: pallet.code,
         place: at.open.place.code,

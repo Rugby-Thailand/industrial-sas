@@ -49,7 +49,7 @@ import {
   rowOf,
   type StockRefusal,
 } from "./shared";
-import { backOnTruck, bookingOf, keepBooked, unbook } from "./shipmentsBooking";
+import { bookingOf, keepBooked, unbook } from "./shipmentsBooking";
 
 type PalletIds = readonly Id<"finishedGoodsPallets">[];
 interface InWarehouse {
@@ -256,11 +256,6 @@ export async function holdPallets(
       holdReason,
       ...stamp(ctx),
     });
-  if (!args.on)
-    await backOnTruck(
-      ctx,
-      changing.map(({ _id }) => _id),
-    );
   return {
     documentId: changing[0]!._id,
     event: {
