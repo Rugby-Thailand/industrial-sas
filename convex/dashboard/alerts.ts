@@ -12,10 +12,10 @@ import {
   LATE,
   MAX_JOB_ROWS,
   daysAfter,
+  filteredPalletJobs,
   inStockSince,
   jobsByDeliveryDate,
   matchesFilters,
-  openPalletJobs,
   stockJobs,
   undatedJobs,
   type Scan,
@@ -65,7 +65,8 @@ export const summary = queryWithOrg({
     const db = ctx.tenantDb;
     const soonWindow = DUE_SOON(today, settings.soonDays);
     const late = jobsByDeliveryDate(db, warehouseId, LATE(today));
-    const latePallets = openPalletJobs(db, warehouseId, filters, LATE(today));
+    const palletJobs = filteredPalletJobs(db, warehouseId, filters);
+    const latePallets = palletJobs.map((due) => due(LATE(today)));
     // Nothing due soon or without a date is late.
     const none = Promise.resolve([] as const);
     const [
@@ -88,7 +89,7 @@ export const summary = queryWithOrg({
       filters.lateOnly
         ? none
         : rowsOfAll(
-            openPalletJobs(db, warehouseId, filters, soonWindow),
+            palletJobs.map((due) => due(soonWindow)),
             MAX_OPEN_PALLET_JOBS,
           ),
       filters.lateOnly

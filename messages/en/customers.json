@@ -628,6 +628,7 @@
       "soon": "Due soon",
       "soonDays": "Due in {days, plural, one {# day} other {# days}}",
       "today": "{count, number} today",
+      "todayAtLeast": "{count, number}+ today",
       "later": "Later",
       "undated": "No usable date",
       "someWarehouses": "Counts the first warehouses you can see.",

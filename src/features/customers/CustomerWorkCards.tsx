@@ -15,10 +15,22 @@ import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
 import { customerJobRecordsPath } from "@/lib/customerJobRecordsPath";
 import { palletJobPath } from "@/lib/storageMapPaths";
+import {
+  isAtLeast,
+  type DueStep,
+} from "../../../convex/model/dashboard/palletJobs";
 import type { CustomerWork } from "./customerRecords";
 
 type Stock = NonNullable<CustomerWork["stock"]>;
 type Shipped = NonNullable<CustomerWork["shipped"]>;
+
+const NO_PALLET_JOBS: Stock["palletJobs"] = { count: 0, cut: null, first: [] };
+/**
+ * A server from before jobs on pallets (a rollback, or between two deploys)
+ * leaves them out: it has none.
+ */
+const palletJobsOf = (stock: Partial<Pick<Stock, "palletJobs">>) =>
+  stock.palletJobs ?? NO_PALLET_JOBS;
 
 /**
  * What must leave next, by delivery date: sheets in stock and open jobs on
@@ -38,9 +50,14 @@ export function DueCard({
   const t = useTranslations("CustomerProfile.due");
   const format = useFormatter();
   const canShip = useCan("scanRecords", "update");
-  const { due, ready, soonDays, palletJobs } = stock;
+  const { due, ready, soonDays } = stock;
+  const palletJobs = palletJobsOf(stock);
   if (!Object.values(due).some((jobs) => jobs > 0)) return null;
   const soon = due.today + due.soon;
+  /** More jobs on pallets are due than one read covers: "500+". */
+  const atLeast = (step: DueStep) => isAtLeast(step, palletJobs.cut);
+  const figure = (step: DueStep, jobs: number) =>
+    `${format.number(jobs)}${atLeast(step) ? "+" : ""}`;
   return (
     <SectionCard
       title={t("title")}
@@ -53,18 +70,24 @@ export function DueCard({
           {
             id: "late",
             label: t("late"),
-            value: format.number(due.late),
+            value: figure("late", due.late),
             tone: due.late ? "danger" : "neutral",
           },
           {
             id: "soon",
             label:
               soonDays === null ? t("soon") : t("soonDays", { days: soonDays }),
-            value: format.number(soon),
+            value: figure("soon", soon),
             tone: due.today ? "warning" : "neutral",
-            ...(due.today ? { hint: t("today", { count: due.today }) } : {}),
+            ...(due.today
+              ? {
+                  hint: t(atLeast("soon") ? "todayAtLeast" : "today", {
+                    count: due.today,
+                  }),
+                }
+              : {}),
           },
-          { id: "later", label: t("later"), value: format.number(due.later) },
+          { id: "later", label: t("later"), value: figure("later", due.later) },
           {
             id: "undated",
             label: t("undated"),
@@ -106,7 +129,7 @@ export function DueCard({
 
 /** The jobs on pallets that are due first; each opens on the jobs page. */
 function PalletJobs({
-  jobs: { first, count, complete },
+  jobs: { first, count, cut },
   today,
 }: {
   readonly jobs: Stock["palletJobs"];
@@ -134,11 +157,11 @@ function PalletJobs({
           />
         ))}
       </RowList>
-      {complete && more <= 0 ? null : (
+      {cut || more > 0 ? (
         <p className="text-xs text-muted">
-          {complete ? t("morePalletJobs", { count: more }) : t("notAllCounted")}
+          {cut ? t("notAllCounted") : t("morePalletJobs", { count: more })}
         </p>
-      )}
+      ) : null}
     </div>
   );
 }

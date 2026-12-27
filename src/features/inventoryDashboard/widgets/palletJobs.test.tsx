@@ -1,4 +1,5 @@
 import {
+  laterVisit,
   server,
   NOW,
   READ,
@@ -25,15 +26,16 @@ const SCAN_RECORDS = "finishedGoods.scanRecords.read";
 const BUILDINGS = "masterData.storageLayout.read";
 const DUE =
   "A pallet job is due from the day it is added until all of it has left.";
-const LEFT_OUT =
-  "Pallet jobs are left out: one job can stand in several places.";
+const LEFT_OUT = "This building or storage type leaves pallet jobs out.";
+const NOT_ALL =
+  "Too many pallet jobs to count them all: late ones are counted first.";
 
 const lateBy = {
   customers: [
-    { customerId: "a", name: "Siam Steel", late: 2, open: 9 },
-    { customerId: null, name: null, late: 5, open: 7 },
+    { customerId: "a", name: "Siam Steel", late: 5, open: 9 },
+    { customerId: null, name: null, late: 2, open: 7 },
   ],
-  others: { customers: 0, jobs: 0 },
+  others: { customers: 0, late: 0 },
   capped: false,
 };
 const byCustomer = (more: Partial<typeof lateBy> = {}) => ({
@@ -129,19 +131,19 @@ it("opens a kind only for who may read it", async () => {
   expect(screen.getByText("FO-1")).toBeVisible();
 });
 
-it("tells who is late out of everything not sent yet", async () => {
+it("tells who is late out of everything not delivered yet", async () => {
   await render("lateByCustomer");
   expect(
     screen
       .getAllByRole("listitem")
       .map((bar) => bar.getAttribute("aria-label")),
   ).toEqual([
-    "No customer: 5 late jobs of 7 not sent yet",
-    "Siam Steel: 2 late jobs of 9 not sent yet",
+    "Siam Steel: 5 late jobs of 9 not delivered yet",
+    "No customer: 2 late jobs of 7 not delivered yet",
   ]);
   fireEvent.click(screen.getByRole("button", { name: "Table" }));
   expect(
-    screen.getByRole("columnheader", { name: "Not sent yet" }),
+    screen.getByRole("columnheader", { name: "Not delivered yet" }),
   ).toBeVisible();
 });
 
@@ -154,16 +156,84 @@ it("says what the figures per customer leave out", async () => {
         late: 9 - n,
         open: 20,
       })),
-      others: { customers: 2, jobs: 5 },
+      others: { customers: 2, late: 5 },
       capped: true,
     });
   await render("lateByCustomer");
+  const note = `2 other customers: 5 late jobs · ${NOT_ALL}`;
+  // On the card, and again under every row in the sheet.
+  expect(screen.getByText(note)).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: /^See all/ }));
+  expect(within(screen.getByRole("dialog")).getByText(note)).toBeVisible();
+});
+
+it("says on the card itself what a short list leaves out, also when nothing is late", async () => {
+  server.answers["dashboard/stock:byCustomer"] = () =>
+    byCustomer({ capped: true });
+  await render("lateByCustomer");
+  expect(screen.queryByRole("button", { name: /^See all/ })).toBeNull();
+  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  expect(screen.getByText(NOT_ALL)).toBeVisible();
+  cleanup();
+
+  server.answers["dashboard/stock:byCustomer"] = () =>
+    byCustomer({ customers: [], capped: true });
+  laterVisit();
+  await render("lateByCustomer");
+  expect(screen.getByText("Nothing late.")).toBeVisible();
+  expect(screen.getByText(NOT_ALL)).toBeVisible();
+  cleanup();
+
+  // Everything was counted: nothing to add.
+  server.answers["dashboard/stock:byCustomer"] = () =>
+    byCustomer({ customers: [] });
+  laterVisit();
+  await render("lateByCustomer");
+  expect(screen.getByText("Nothing late.")).toBeVisible();
+  expect(screen.queryByText(NOT_ALL)).toBeNull();
+});
+
+it("works with a server from before jobs on pallets, which leaves the new fields out", async () => {
+  const customer = (customerId: string, jobs: number, late: number) => ({
+    customerId,
+    name: `Buyer ${customerId}`,
+    jobs,
+    late,
+    oldStock: 0,
+    oldestDays: 1,
+    medianDaysInStock: 1,
+    longerThanUsual: 0,
+  });
+  server.answers["dashboard/stock:byCustomer"] = () => ({
+    ok: true,
+    total: 12,
+    longerThanUsual: 0,
+    customers: [customer("a", 6, 1), customer("b", 4, 0), customer("c", 2, 2)],
+    others: { customers: 0, jobs: 0 },
+  });
+  await render("lateByCustomer");
   expect(
-    within(screen.getByRole("dialog")).getByText(
-      "2 other customers: 5 jobs not sent yet · More pallet jobs than one read can count",
-    ),
-  ).toBeVisible();
+    screen
+      .getAllByRole("listitem")
+      .map((bar) => bar.getAttribute("aria-label")),
+  ).toEqual([
+    "Buyer c: 2 late jobs of 2 not delivered yet",
+    "Buyer a: 1 late job of 6 not delivered yet",
+  ]);
+  cleanup();
+
+  const { kind: _kind, ...sheet } = job("1");
+  server.answers["dashboard/delivery:late"] = () => ({
+    ok: true,
+    items: [sheet],
+    isDone: true,
+    continueCursor: "",
+  });
+  await render("lateList", { grants: [READ, SCAN_RECORDS, BUILDINGS] });
+  expect(screen.getByRole("link")).toHaveAttribute(
+    "href",
+    jobScanRecordSearchPath("warehouse-a", "FO-1"),
+  );
 });
 
 const COUNTING = (Object.keys(WIDGETS) as WidgetKey[]).filter(
@@ -190,7 +260,7 @@ it.each(COUNTING)("%s says when a job on pallets is due", async (key) => {
   // A building or a storage type leaves them out, and the card says that.
   for (const filters of [
     { ...NO_FILTERS, buildingIds: ["building-a"] },
-    { ...NO_FILTERS, storageFormats: ["BOX" as const] },
+    { ...NO_FILTERS, storageFormats: ["BOX" as const, "OTHER" as const] },
   ]) {
     await render(key, { filters });
     expect(screen.getByText("Tickets only")).toBeVisible();
@@ -199,6 +269,14 @@ it.each(COUNTING)("%s says when a job on pallets is due", async (key) => {
     expect(screen.queryByText(DUE)).toBeNull();
     cleanup();
   }
+  // They stand on pallets, so that storage type keeps them in.
+  await render(key, {
+    filters: { ...NO_FILTERS, storageFormats: ["PALLET", "BOX"] },
+  });
+  expect(screen.queryByText("Tickets only")).toBeNull();
+  about();
+  expect(screen.getByText(DUE)).toBeVisible();
+  cleanup();
   // Without jobs on pallets no card speaks of them.
   await render(key, {
     hasPalletJobs: false,
@@ -208,3 +286,37 @@ it.each(COUNTING)("%s says when a job on pallets is due", async (key) => {
   expect(screen.queryByText(/pallet job/i)).toBeNull();
   expect(screen.queryByText("Tickets only")).toBeNull();
 });
+
+it.each([
+  "lateTile",
+  "soonTile",
+  "howLate",
+  "doNow",
+  "lateByCustomer",
+] as const)(
+  "%s calls a job late or due while it is not delivered, not while it is in stock",
+  async (key) => {
+    await render(key);
+    about();
+    const text = screen.getByRole("dialog").textContent;
+    expect(text).toContain("not delivered yet");
+    expect(text).not.toMatch(/still in stock/i);
+  },
+);
+
+it.each(["onTime", "deliveryPerformance"] as const)(
+  "%s says it counts tickets only while there are jobs on pallets",
+  async (key) => {
+    const NOTE = "Tickets only, pallet jobs are not in it yet.";
+    await render(key);
+    expect(screen.getByText("Tickets only")).toBeVisible();
+    about();
+    expect(screen.getByText(NOTE)).toBeVisible();
+    expect(screen.queryByText(DUE)).toBeNull();
+    cleanup();
+    await render(key, { hasPalletJobs: false });
+    about();
+    expect(screen.queryByText("Tickets only")).toBeNull();
+    expect(screen.queryByText(NOTE)).toBeNull();
+  },
+);

@@ -100,8 +100,8 @@ const toggle = <T,>(list: readonly T[], value: T) =>
     : [...list, value].slice(0, MAX_FILTER_VALUES);
 
 /**
- * Customers with jobs not sent yet, searched by name on the server. The last
- * answer stays on screen while the next search loads.
+ * Customers with jobs not delivered yet, searched by name on the server. The
+ * last answer stays on screen while the next search loads.
  */
 function useCustomerOptions(warehouseId: string, search: string) {
   const deferred = useDeferredValue(search.trim());

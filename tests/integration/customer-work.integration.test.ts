@@ -28,7 +28,7 @@ type Work = {
     ages: { jobs: number }[];
     palletJobs: {
       count: number;
-      complete: boolean;
+      cut: "late" | "soon" | "later" | null;
       first: { number: string; pallets: object }[];
     };
   } | null;
@@ -97,7 +97,7 @@ describe("what is due for a customer", () => {
     expect(work.palletJobs).toBe(false);
     expect(work.stock!.palletJobs).toEqual({
       count: 0,
-      complete: true,
+      cut: null,
       first: [],
     });
 
@@ -260,7 +260,7 @@ describe("what is due for a customer with jobs on pallets", () => {
         // Stock and what can be shipped by sheet stay sheets only.
         jobs: 2,
         ready: [{ name: "Warehouse ALPHA", jobs: 1 }],
-        palletJobs: { count: 6, complete: true },
+        palletJobs: { count: 6, cut: null },
       },
     });
     expect(work.stock!.palletJobs.first).toEqual([
@@ -362,7 +362,7 @@ describe("what is due for a customer with jobs on pallets", () => {
     ).toMatchObject({
       stock: {
         due: { late: 1, today: 400, soon: 99 },
-        palletJobs: { count: 500, complete: false },
+        palletJobs: { count: 500, cut: "soon" },
       },
     });
     expect(await run(due.listDueCustomers, { today: TODAY })).toMatchObject({
@@ -370,6 +370,89 @@ describe("what is due for a customer with jobs on pallets", () => {
       customers: [{ customerId, late: 1, today: 400, soon: 99 }],
     });
   });
+});
+
+describe("more jobs on pallets than one read holds, in two warehouses", () => {
+  /** `count` jobs of one customer in one warehouse, and one late in the other. */
+  async function twoWarehouses(
+    [full, other]: readonly ["alphaA" | "bravoA", "alphaA" | "bravoA"],
+    count: number,
+    deliveryOn: string,
+  ) {
+    const base = await customerWorld();
+    const { world, customerId, seed, seeEveryWarehouse } = base;
+    await seeEveryWarehouse();
+    const one = await insertPackJob(world, "P-0", {
+      customerId,
+      deliveryOn,
+      warehouseId: world.warehouses[full],
+    });
+    await seed(async (ctx) => {
+      const { _id, _creationTime, ...row } = (await ctx.db.get(one))!;
+      for (let i = 1; i < count; i += 1)
+        await ctx.db.insert("stockPackJobs", {
+          ...row,
+          number: `P-${i}`,
+          numberKey: `P${i}`,
+        });
+    });
+    await insertPackJob(world, "P-LATE", {
+      customerId,
+      deliveryOn: "2026-12-05",
+      warehouseId: world.warehouses[other],
+    });
+    return base;
+  }
+
+  it.each([
+    ["alphaA", "bravoA"],
+    ["bravoA", "alphaA"],
+  ] as const)(
+    "a late job is never hidden: many in %s, the late one in %s",
+    async (full, other) => {
+      // Due next year: 500 of them, so they alone fill the read.
+      const later = await twoWarehouses([full, other], 500, "2027-02-01");
+      const page = await later.run<Work>(due.getCustomerWork, {
+        customerId: later.customerId,
+        today: TODAY,
+      });
+      expect(page.stock).toMatchObject({
+        due: { late: 1, today: 0, soon: 0, later: 499 },
+        palletJobs: { count: 500, cut: "later" },
+      });
+      expect(page.stock!.palletJobs.first[0]).toMatchObject({
+        number: "P-LATE",
+      });
+      expect(
+        await later.run(due.listDueCustomers, { today: TODAY }),
+      ).toMatchObject({
+        complete: true,
+        customers: [{ customerId: later.customerId, group: "LATE", late: 1 }],
+      });
+
+      // Due in two days: the Due list reads those too.
+      const soon = await twoWarehouses([full, other], 500, "2026-12-12");
+      expect(
+        (
+          await soon.run<Work>(due.getCustomerWork, {
+            customerId: soon.customerId,
+            today: TODAY,
+          })
+        ).stock,
+      ).toMatchObject({
+        due: { late: 1, soon: 499 },
+        palletJobs: { cut: "soon" },
+      });
+      expect(
+        await soon.run(due.listDueCustomers, { today: TODAY }),
+      ).toMatchObject({
+        complete: false,
+        customers: [
+          { customerId: soon.customerId, group: "LATE", late: 1, soon: 499 },
+        ],
+      });
+    },
+  );
 });
 
 describe("customers with something due", () => {

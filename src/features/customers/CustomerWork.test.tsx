@@ -75,7 +75,7 @@ const stock = {
   ages: [{ minDays: 0, maxDays: 30, jobs: 11 }],
   oldest: { jobScanId: "scan-9", factoryOrder: "FO-9", days: 21 },
   ready: [{ warehouseId: "warehouse-a", name: "QA Warehouse", jobs: 3 }],
-  palletJobs: { count: 0, complete: true, first: [] },
+  palletJobs: { count: 0, cut: null, first: [] },
 };
 const site = {
   siteId: "site-1",
@@ -262,7 +262,7 @@ describe("customer page", () => {
         ready: [],
         palletJobs: {
           count: 7,
-          complete: true,
+          cut: null,
           first: [
             job("PJ-1", "2020-01-02"),
             job("PJ-2", "2099-01-02", {
@@ -305,6 +305,67 @@ describe("customer page", () => {
         "A pallet job is due from the day it is added until all of it has left.",
       ),
     ).toBeVisible();
+  });
+
+  it.each([
+    // Late, due in 7 days, later, and sheets without a date: all counted.
+    ["late", ["2+", "4+ 1+ today", "4+", "1"]],
+    ["soon", ["2", "4+ 1+ today", "4+", "1"]],
+    ["later", ["2", "4 1 today", "4+", "1"]],
+  ])(
+    "puts a + on what is at least that many when the read stopped at %s",
+    (cut, figures) => {
+      answer(customers.due.getCustomerWork, {
+        complete: true,
+        stock: {
+          ...stock,
+          palletJobs: {
+            count: 500,
+            cut,
+            first: [
+              {
+                jobId: "job-1",
+                warehouseId: "warehouse-a",
+                number: "PJ-1",
+                deliveryOn: "2020-01-02",
+                pallets: { left: 0, due: 1, all: 1 },
+              },
+            ],
+          },
+        },
+        shipped: null,
+        palletJobs: true,
+      });
+      openPage();
+      const due = card("Due");
+      expect(
+        within(due)
+          .getAllByRole("definition")
+          .map((figure) => figure.textContent),
+      ).toEqual(figures);
+      expect(due).toHaveTextContent("More pallet jobs than one read can count");
+    },
+  );
+
+  it("works with a server from before jobs on pallets, which leaves the new fields out", () => {
+    const { palletJobs: _palletJobs, ...before } = stock;
+    answer(customers.due.getCustomerWork, {
+      complete: true,
+      stock: before,
+      shipped: {
+        since: "2026-12-01",
+        jobs: 1,
+        onTime: 1,
+        late: 0,
+        undated: 0,
+        averageDaysLate: 0,
+        share: null,
+      },
+    });
+    openPage();
+    expect(card("Due")).toHaveTextContent("Late2");
+    expect(card("Due")).not.toHaveTextContent(/pallet job|\+/i);
+    expect(card("Shipped on time")).not.toHaveTextContent(/pallet job/i);
   });
 
   it("has no Due card when nothing is due, and speaks of pallet jobs only where there is one", () => {

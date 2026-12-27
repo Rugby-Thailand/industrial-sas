@@ -381,7 +381,7 @@ describe("inventory dashboard stock", () => {
         { customerId: alpha, name: "Alpha Buyer", late: 1, open: 3 },
         { customerId: beta, name: "Beta Buyer", late: 1, open: 3 },
       ]),
-      others: { customers: 0, jobs: 0 },
+      others: { customers: 0, late: 0 },
       capped: false,
     });
   });
@@ -508,6 +508,20 @@ describe("inventory dashboard with jobs on pallets", () => {
     ).toMatchObject({ hasPalletJobs: true });
   });
 
+  it("still knows of jobs on pallets once all of them left: on time does not count them", async () => {
+    const { world, actor, warehouseId } = await dashboardWorld();
+    const flag = async () =>
+      expectAllowed(
+        await actor.query(api.dashboard.settings.get, { warehouseId }),
+      )["hasPalletJobs"];
+    await insertPackJob(world, "P-ELSEWHERE", {
+      warehouseId: world.warehouses.bravoA,
+    });
+    expect(await flag()).toBe(false);
+    await insertPackJob(world, "P-LEFT", { status: "CLOSED" });
+    expect(await flag()).toBe(true);
+  });
+
   it("says who is late from both kinds, and leaves the stock figures alone", async () => {
     const { actor, live, alpha, beta } = await mixedWorld();
     const byCustomer = async (filters: object = {}) =>
@@ -517,7 +531,7 @@ describe("inventory dashboard with jobs on pallets", () => {
     const all = await byCustomer();
     expect(all).toMatchObject({
       total: 7,
-      lateBy: { others: { customers: 0, jobs: 0 }, capped: false },
+      lateBy: { others: { customers: 0, late: 0 }, capped: false },
     });
     const { customers } = all["lateBy"] as {
       customers: Record<string, unknown>[];
@@ -548,7 +562,7 @@ describe("inventory dashboard with jobs on pallets", () => {
     });
   });
 
-  it("filters both kinds by customer, and leaves jobs on pallets out of a building or storage type", async () => {
+  it("filters both kinds by customer, and leaves jobs on pallets out of a building or another storage type", async () => {
     const { actor, live, summary, late, alpha, beta, buildingX, ids, jobs } =
       await mixedWorld();
     const shown = async (filters: object) =>
@@ -561,22 +575,26 @@ describe("inventory dashboard with jobs on pallets", () => {
       ids.lateOld,
       jobs.half,
     ]);
-    for (const filters of [
-      { buildingIds: [buildingX] },
-      { storageFormats: ["PALLET", "BOX"] },
-    ]) {
-      expect(await summary(filters)).toMatchObject({ late: { count: 2 } });
-      expect(await shown(filters)).toEqual([ids.lateOld, ids.late]);
+    for (const [filters, sheets] of [
+      [{ buildingIds: [buildingX] }, [ids.lateOld, ids.late]],
+      // A building leaves them out whatever the storage type.
+      [{ buildingIds: [buildingX], storageFormats: ["PALLET"] }, [ids.lateOld]],
+      [{ storageFormats: ["BOX", "OTHER"] }, [ids.late]],
+    ] as const) {
+      expect(await summary(filters)).toMatchObject({
+        late: { count: sheets.length },
+      });
+      expect(await shown(filters)).toEqual(sheets);
       expect(
         expectAllowed(
           await actor.query(api.dashboard.stock.byCustomer, live(filters)),
         ),
       ).toMatchObject({
         lateBy: {
-          customers: [
-            { customerId: alpha, late: 1 },
-            { customerId: beta, late: 1 },
-          ],
+          customers: sheets.map((id) => ({
+            customerId: id === ids.late ? beta : alpha,
+            late: 1,
+          })),
         },
       });
     }
@@ -584,6 +602,138 @@ describe("inventory dashboard with jobs on pallets", () => {
       late: { count: 4 },
       dueSoon: { count: 0 },
     });
+  });
+
+  it("keeps jobs on pallets in with the storage type Pallet: they stand on pallets", async () => {
+    const { actor, live, summary, late, ids, jobs } = await mixedWorld();
+    const both = [ids.lateOld, jobs.half, jobs.added];
+    for (const [storageFormats, sheets, names] of [
+      [["PALLET"], [], ["Alpha Buyer", "Siam Print"]],
+      [
+        ["PALLET", "BOX"],
+        [ids.late],
+        ["Alpha Buyer", "Beta Buyer", "Siam Print"],
+      ],
+    ] as const) {
+      const filters = { storageFormats };
+      expect(await summary(filters)).toMatchObject({
+        late: { count: both.length + sheets.length },
+        dueSoon: { count: 2 },
+      });
+      expect(
+        (await late({ filters })).items.map(({ id }) => id).sort(),
+      ).toEqual([...both, ...sheets].sort());
+      expect(
+        expectAllowed(
+          await actor.query(api.dashboard.delivery.soon, live(filters)),
+        ),
+      ).toMatchObject({ count: 2 });
+      expect(
+        expectAllowed(
+          await actor.query(api.dashboard.stock.byCustomer, live(filters)),
+        ),
+      ).toMatchObject({
+        lateBy: {
+          customers: names.map((name) => ({
+            name,
+            late: name === "Alpha Buyer" ? 2 : 1,
+          })),
+        },
+      });
+    }
+  });
+
+  it("names the customers with most late jobs, however many jobs others have", async () => {
+    const { world, actor, live, alpha, beta } = await seedWorld();
+    const lateBy = async () =>
+      expectAllowed(await actor.query(api.dashboard.stock.byCustomer, live()))[
+        "lateBy"
+      ];
+    // Fifty-one customers with more jobs than these two, none of them late.
+    const others = await world.t.run(async (ctx) => {
+      const { customer, scan } = dashboardRows(ctx, world);
+      const ids: Id<"customers">[] = [];
+      for (let i = 0; i < 51; i += 1) {
+        const customerId = await customer(`BIG-${i}`, `Big ${i}`);
+        ids.push(customerId);
+        for (let n = 0; n < 4; n += 1)
+          await scan(`J-BIG-${i}-${n}`, "2026-12-01", {
+            customerId,
+            deliveryOn: "2027-01-05",
+            deliveryDateStatus: "OK",
+          });
+      }
+      return ids;
+    });
+    const theirs = [
+      { customerId: alpha, name: "Alpha Buyer", late: 1, open: 3 },
+      { customerId: beta, name: "Beta Buyer", late: 1, open: 3 },
+    ];
+    expect(await lateBy()).toEqual({
+      customers: theirs,
+      others: { customers: 0, late: 0 },
+      capped: false,
+    });
+
+    // Now each of them is late once, and the last one with three jobs.
+    await world.t.run(async (ctx) => {
+      const jobs = await ctx.db.query("finishedGoodsJobScans").collect();
+      for (const [i, customerId] of others.entries())
+        for (const job of jobs
+          .filter((row) => row.customerId === customerId)
+          .slice(0, i === 50 ? 3 : 1))
+          await ctx.db.patch(job._id, { deliveryOn: "2026-12-09" });
+    });
+    const result = (await lateBy()) as {
+      customers: { customerId: string; late: number; open: number }[];
+      others: object;
+    };
+    expect(result.customers).toHaveLength(50);
+    expect(result.customers[0]).toEqual({
+      customerId: others[50],
+      name: "Big 50",
+      late: 3,
+      open: 4,
+    });
+    // Of 53 late customers, the three with the fewest jobs are left out.
+    expect(result.others).toEqual({ customers: 3, late: 3 });
+  });
+
+  it("reads the late jobs of every customer before one that is due later", async () => {
+    const { world, actor, live, job, alpha, beta } = await mixedWorld();
+    const later = await job("P-0", "2027-02-01", { customerId: alpha });
+    await world.t.run(async (ctx) => {
+      const { _id, _creationTime, ...row } = (await ctx.db.get(later))!;
+      for (let i = 1; i <= 501; i += 1)
+        await ctx.db.insert("stockPackJobs", {
+          ...row,
+          number: `P-${i}`,
+          numberKey: `P${i}`,
+        });
+    });
+    await job("P-BETA-LATE", "2026-12-01", { customerId: beta });
+    // The order of the filter is the order they are read in.
+    for (const customerIds of [
+      [alpha, beta],
+      [beta, alpha],
+    ])
+      expect(
+        expectAllowed(
+          await actor.query(
+            api.dashboard.stock.byCustomer,
+            live({ customerIds }),
+          ),
+        ),
+      ).toMatchObject({
+        lateBy: {
+          capped: true,
+          // A sheet and a job on pallets each.
+          customers: [
+            { customerId: alpha, late: 2 },
+            { customerId: beta, late: 2, open: 5 },
+          ],
+        },
+      });
   });
 
   it("offers a customer with only jobs on pallets as a filter", async () => {
@@ -669,8 +819,10 @@ describe("inventory dashboard with jobs on pallets", () => {
   });
 
   it("starts again from a cursor it did not write", async () => {
-    const { late } = await mixedWorld();
+    const { late, ids, jobs, alpha } = await mixedWorld();
     const top = await late({ pageSize: 2 });
+    const sheet = JSON.stringify(ids.late);
+    const palletJob = JSON.stringify(jobs.half);
     for (const cursor of [
       "",
       "an old cursor",
@@ -678,8 +830,18 @@ describe("inventory dashboard with jobs on pallets", () => {
       '["2026-12-07",0,"x","y"]',
       // The list ends before today.
       `["${TODAY}",0,1,"y"]`,
+      // A row's place in every part but its ID: none, another table's, or
+      // that of the other kind.
+      '["2026-12-07",0,1,""]',
+      '["2026-12-07",0,1,"y"]',
+      '["2026-12-07",1,1,"y"]',
+      `["2026-12-07",0,1,${JSON.stringify(alpha)}]`,
+      `["2026-12-07",0,1,${palletJob}]`,
+      `["2026-12-07",1,1,${sheet}]`,
+      // Read as Infinity.
+      `["2026-12-07",0,1e999,${sheet}]`,
     ])
-      expect(await late({ pageSize: 2, cursor })).toEqual(top);
+      expect(await late({ pageSize: 2, cursor }), cursor).toEqual(top);
   });
 
   it("pages through more than 500 open jobs, and counts at least as many as it read", async () => {

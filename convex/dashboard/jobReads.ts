@@ -8,6 +8,7 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import {
+  MAX_OPEN_PALLET_JOBS,
   customerPalletJobsByDay,
   palletJobsByDay,
   type PalletJob,
@@ -21,6 +22,11 @@ import type {
   TenantIndexReader,
 } from "../lib/tenantDb";
 import {
+  DUE_STEPS,
+  leavesPalletJobsOut,
+  type DueStep,
+} from "../model/dashboard/palletJobs";
+import {
   businessDate,
   oldStockBefore,
 } from "../model/finishedGoods/dailyHistory";
@@ -33,7 +39,7 @@ export type Scan = Doc<typeof TABLE>;
 /** Most job rows one widget reads; beyond it the widget reports `capped`. */
 export const MAX_JOB_ROWS = 2_000;
 
-type Days = { lower: TenantIndexBound; upper: TenantIndexBound };
+type Days = { lower: TenantIndexBound; upper?: TenantIndexBound };
 
 const LIVE = { field: "voided", value: undefined, missing: true } as const;
 const IN_STOCK = {
@@ -82,30 +88,71 @@ export const DUE_SOON = (today: string, soonDays: number) => ({
   upper: { value: addDays(today, soonDays), inclusive: true },
 });
 
-/**
- * A job on pallets stands in several places, so a filter by building or
- * storage type leaves all of them out.
- */
-export const leavesPalletJobsOut = (filters: DashboardFilters) =>
-  Boolean(filters.buildingIds?.length || filters.storageFormats?.length);
+type PalletJobsDue = (days: Days) => TenantIndexReader<PalletJob>;
 
 /**
- * Open jobs on pallets that match the filters, the earliest delivery day
- * first: one range per filtered customer, or the whole warehouse.
+ * The open jobs on pallets of a warehouse, or of one customer there, that are
+ * due on some days, the earliest first.
  */
-export function openPalletJobs(
+export const palletJobsDue =
+  (
+    db: TenantDocumentAccess,
+    warehouseId: Id<"warehouses">,
+    customerId?: Id<"customers">,
+  ): PalletJobsDue =>
+  (days) => {
+    const range = { field: "deliveryOn", ...days };
+    return customerId
+      ? customerPalletJobsByDay(db, warehouseId, customerId, range)
+      : palletJobsByDay(db, warehouseId, [], range);
+  };
+
+/** The same for the filters: the warehouse, or each filtered customer. */
+export function filteredPalletJobs(
   db: TenantDocumentAccess,
   warehouseId: Id<"warehouses">,
   filters: DashboardFilters,
-  days?: Days,
-): TenantIndexReader<PalletJob>[] {
+): PalletJobsDue[] {
   if (leavesPalletJobsOut(filters)) return [];
-  const range = days && { field: "deliveryOn", ...days };
-  if (!filters.customerIds?.length)
-    return [palletJobsByDay(db, warehouseId, [], range)];
-  return [...new Set(filters.customerIds)].map((customerId) =>
-    customerPalletJobsByDay(db, warehouseId, customerId, range),
-  );
+  return filters.customerIds?.length
+    ? [...new Set(filters.customerIds)].map((customerId) =>
+        palletJobsDue(db, warehouseId, customerId),
+      )
+    : [palletJobsDue(db, warehouseId)];
+}
+
+const STEP_DAYS: Record<DueStep, (today: string, soonDays: number) => Days> = {
+  late: LATE,
+  soon: DUE_SOON,
+  later: (today, soonDays) => ({
+    lower: { value: addDays(today, soonDays), inclusive: false },
+  }),
+};
+
+/**
+ * Open jobs on pallets of several customers or warehouses within one limit:
+ * what is late for all of them, then what is due soon, then the rest. So many
+ * jobs for next month never hide a late one. `cut` is the first step that has
+ * more jobs than were read; null when every job was read.
+ */
+export async function palletJobsByUrgency(
+  sources: readonly {
+    readonly soonDays: number;
+    readonly due: PalletJobsDue;
+  }[],
+  today: string,
+  steps: readonly DueStep[] = DUE_STEPS,
+): Promise<{ readonly jobs: PalletJob[]; readonly cut: DueStep | null }> {
+  const jobs: PalletJob[] = [];
+  for (const step of steps)
+    for (const { soonDays, due } of sources) {
+      const { rows, truncated } = await due(
+        STEP_DAYS[step](today, soonDays),
+      ).upTo(MAX_OPEN_PALLET_JOBS - jobs.length);
+      jobs.push(...rows);
+      if (truncated) return { jobs, cut: step };
+    }
+  return { jobs, cut: null };
 }
 
 /** Sheets in stock without a readable delivery date (missing, unreadable or never read). */
@@ -173,7 +220,13 @@ export const zoneStockJobs = (
 export const inStockSince = (timezone: string, today: string, days: number) =>
   oldStockBefore(timezone, today, days);
 
-/** A job on pallets has no building or storage type of its own. */
+/** What the filters see of a job on pallets: it has no building. */
+export const palletJobFacts = ({ customerId, deliveryOn }: PalletJob) => ({
+  customerId,
+  deliveryOn,
+  storageFormat: "PALLET" as const,
+});
+
 export function matchesFilters(
   scan: Partial<
     Pick<Scan, "customerId" | "buildingId" | "storageFormat" | "deliveryOn">

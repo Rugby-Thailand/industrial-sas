@@ -6,7 +6,7 @@
  */
 import { v } from "convex/values";
 import { appendDomainAudit, diffFields } from "../lib/masterDataStore";
-import { palletJobsByDay } from "../lib/palletJobs";
+import { everHadPalletJob } from "../lib/palletJobs";
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import {
@@ -30,10 +30,11 @@ export const get = queryWithOrg({
       version: row?.version ?? 0,
       /** For the page's business date: `businessDate(timezone, Date.now())`. */
       timezone: ctx.tenant.organization.settings.timezone,
-      /** Late and due count open jobs on pallets too: the widgets say so. */
-      hasPalletJobs:
-        (await palletJobsByDay(ctx.tenantDb, args.warehouseId).first()) !==
-        null,
+      /**
+       * The warehouse has or had jobs on pallets. Late and due count the open
+       * ones, daily history counts none yet: the widgets say so.
+       */
+      hasPalletJobs: await everHadPalletJob(ctx.tenantDb, args.warehouseId),
     };
   },
 });

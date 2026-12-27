@@ -8,14 +8,15 @@ import type { Doc } from "../_generated/dataModel";
 import { MAX_OPEN_PALLET_JOBS } from "../lib/palletJobs";
 import { queryWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
+import { leavesPalletJobsOut } from "../model/dashboard/palletJobs";
 import {
   DUE_SOON,
   MAX_JOB_ROWS,
+  filteredPalletJobs,
   jobRow,
   jobsByDeliveryDate,
-  leavesPalletJobsOut,
   matchesFilters,
-  openPalletJobs,
+  palletJobFacts,
   palletJobRow,
 } from "./jobReads";
 import { lateJobsPage } from "./lateJobs";
@@ -61,7 +62,13 @@ export const late = queryWithOrg({
         palletJobs: !leavesPalletJobsOut(filters),
       },
     );
-    const jobs = page.filter(({ row }) => matchesFilters(row, filters, today));
+    const jobs = page.filter((job) =>
+      matchesFilters(
+        job.kind === "PALLETS" ? palletJobFacts(job.row) : job.row,
+        filters,
+        today,
+      ),
+    );
     const [names, products] = await Promise.all([
       customerNames(
         ctx,
@@ -111,7 +118,9 @@ export const soon = queryWithOrg({
             MAX_JOB_ROWS,
           ),
           rowsOfAll(
-            openPalletJobs(ctx.tenantDb, warehouseId, filters, window),
+            filteredPalletJobs(ctx.tenantDb, warehouseId, filters).map((due) =>
+              due(window),
+            ),
             MAX_OPEN_PALLET_JOBS,
           ),
         ]);

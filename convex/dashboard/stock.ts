@@ -10,7 +10,6 @@ import {
   MAX_OPEN_PALLET_JOBS,
   customerPalletJobsByDay,
   palletJobsByDay,
-  type PalletJob,
 } from "../lib/palletJobs";
 import {
   queryWithOrg,
@@ -22,12 +21,12 @@ import {
   normalizeCustomerName,
 } from "../model/customers/customers";
 import {
-  LATE,
   MAX_JOB_ROWS,
   daysInStock,
+  filteredPalletJobs,
   jobRow,
   matchesFilters,
-  openPalletJobs,
+  palletJobsByUrgency,
   stockJobs,
   type Scan,
 } from "./jobReads";
@@ -68,32 +67,14 @@ async function agedStock(ctx: TenantFunctionContext, input: DashboardInput) {
     .map((scan): Aged => ({ scan, days: daysInStock(scan, timezone, today) }));
 }
 
-/**
- * Open jobs on pallets that match the filters, the late ones first. Past the
- * limit the rest is left out and `capped` says so.
- */
-async function openPallets(
-  ctx: TenantFunctionContext,
-  { warehouseId, today, filters }: DashboardInput,
-) {
-  const jobs: PalletJob[] = [];
-  for (const reader of openPalletJobs(
-    ctx.tenantDb,
-    warehouseId,
-    filters,
-    filters.lateOnly ? LATE(today) : undefined,
-  )) {
-    const { rows, truncated } = await reader.upTo(
-      MAX_OPEN_PALLET_JOBS - jobs.length,
-    );
-    jobs.push(...rows);
-    if (truncated) return { jobs, capped: true };
-  }
-  return { jobs, capped: false };
-}
+/** The first `CUSTOMERS_LISTED` of a ranking, and those after them. */
+const firstCustomers = <Entry>(ranked: readonly Entry[]) => ({
+  listed: ranked.slice(0, CUSTOMERS_LISTED),
+  rest: ranked.slice(CUSTOMERS_LISTED),
+});
 
-/** The customers with most jobs, and how many are left out. "" is no customer. */
-function mostJobs<Job>(
+/** Jobs by customer; "" for jobs not linked to one. */
+function byCustomerId<Job>(
   jobs: readonly Job[],
   customerOf: (job: Job) => Id<"customers"> | undefined,
 ) {
@@ -104,17 +85,7 @@ function mostJobs<Job>(
     if (group) group.push(job);
     else groups.set(key, [job]);
   }
-  const ranked = [...groups].sort(
-    (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]),
-  );
-  const others = ranked.slice(CUSTOMERS_LISTED);
-  return {
-    listed: ranked.slice(0, CUSTOMERS_LISTED),
-    others: {
-      customers: others.length,
-      jobs: others.reduce((sum, [, rest]) => sum + rest.length, 0),
-    },
-  };
+  return [...groups];
 }
 
 function median(sorted: readonly number[]) {
@@ -169,24 +140,47 @@ export const byCustomer = queryWithOrg({
   handler: async (ctx, args) => {
     const input = await dashboardInput(ctx, args);
     if (!input.ok) return input;
+    const { warehouseId, filters, settings, today } = input;
     const [aged, pallets] = await Promise.all([
       agedStock(ctx, input),
-      openPallets(ctx, input),
+      palletJobsByUrgency(
+        filteredPalletJobs(ctx.tenantDb, warehouseId, filters).map((due) => ({
+          due,
+          soonDays: settings.soonDays,
+        })),
+        today,
+        filters.lateOnly ? ["late"] : undefined,
+      ),
     ]);
     if (aged === null) return refused("TOO_MANY_ROWS");
-    const { settings, today } = input;
     const isLate = (job: { deliveryOn?: string | undefined }) =>
       job.deliveryOn !== undefined && job.deliveryOn < today;
-    // Jobs not linked to a customer form one group.
-    const { listed, others } = mostJobs(aged, ({ scan }) => scan.customerId);
-    const open = mostJobs(
-      [...aged.map(({ scan }) => scan), ...pallets.jobs],
-      (job) => job.customerId,
+    const { listed, rest } = firstCustomers(
+      byCustomerId(aged, ({ scan }) => scan.customerId).sort(
+        (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]),
+      ),
     );
-    const late = open.listed.filter(([, jobs]) => jobs.some(isLate));
+    const late = firstCustomers(
+      byCustomerId(
+        [...aged.map(({ scan }) => scan), ...pallets.jobs],
+        (job) => job.customerId,
+      )
+        .map(([key, jobs]) => ({
+          key,
+          late: jobs.filter(isLate).length,
+          open: jobs.length,
+        }))
+        .filter((entry) => entry.late > 0)
+        .sort(
+          (a, b) =>
+            b.late - a.late || b.open - a.open || a.key.localeCompare(b.key),
+        ),
+    );
     const names = await customerNames(
       ctx,
-      [...listed, ...late].map(([key]) => key || undefined),
+      [...listed.map(([key]) => key), ...late.listed.map(({ key }) => key)].map(
+        (key) => key || undefined,
+      ),
     );
     const customer = (key: Id<"customers"> | "") => ({
       customerId: key || null,
@@ -214,18 +208,24 @@ export const byCustomer = queryWithOrg({
           ).length,
         };
       }),
-      others,
-      /** Who is late, of the customers with most jobs not delivered yet. */
+      others: {
+        customers: rest.length,
+        jobs: rest.reduce((sum, [, jobs]) => sum + jobs.length, 0),
+      },
+      /** The customers with most late jobs, sheets and jobs on pallets. */
       lateBy: {
-        customers: late.map(([key, jobs]) => ({
+        customers: late.listed.map(({ key, ...counts }) => ({
           ...customer(key),
-          late: jobs.filter(isLate).length,
-          /** Sheets in stock and open jobs on pallets. */
-          open: jobs.length,
+          /** `late` of the `open` ones: sheets in stock and open jobs. */
+          ...counts,
         })),
-        others: open.others,
-        /** Too many open jobs on pallets: the figures are at least this. */
-        capped: pallets.capped,
+        /** Customers with late jobs past those listed, and their late jobs. */
+        others: {
+          customers: late.rest.length,
+          late: late.rest.reduce((sum, entry) => sum + entry.late, 0),
+        },
+        /** More open jobs on pallets than were read, the late ones first. */
+        capped: pallets.cut !== null,
       },
     };
   },

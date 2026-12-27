@@ -9,12 +9,13 @@
  */
 import type { Id } from "../_generated/dataModel";
 import { palletJobsByDay, type PalletJob } from "../lib/palletJobs";
-import type {
-  TenantDocumentAccess,
-  TenantIndexEquality,
-  TenantIndexRange,
-  TenantIndexReader,
-  TenantOwnedDocument,
+import {
+  TenantDbError,
+  type TenantDocumentAccess,
+  type TenantIndexEquality,
+  type TenantIndexRange,
+  type TenantIndexReader,
+  type TenantOwnedDocument,
 } from "../lib/tenantDb";
 import { LATE, sheetsByDay, type Scan } from "./jobReads";
 
@@ -38,7 +39,10 @@ function inOrder(a: Place, b: Place) {
   return at === -1 ? 0 : a[at]! < b[at]! ? -1 : 1;
 }
 
-/** Null for a cursor this list did not write: the list starts again. */
+/**
+ * Null for a cursor this list did not write: the list starts again. Whether
+ * its ID is one of a row of that kind only the read can tell (`lateJobsPage`).
+ */
 function placeIn(cursor: string | null, today: string): Place | null {
   if (cursor === null) return null;
   let place: unknown;
@@ -95,27 +99,43 @@ async function firstRows<Row extends TenantOwnedDocument>(
   return rows;
 }
 
+interface PageOptions {
+  readonly today: string;
+  readonly limit: number;
+  /** False where a filter leaves every job on pallets out. */
+  readonly palletJobs: boolean;
+}
+
 /**
  * At most `limit` jobs of both kinds together. Reads one more of each kind, to
- * know whether more follow. `palletJobs` is false where a filter leaves every
- * job on pallets out.
+ * know whether more follow.
  */
 export async function lateJobsPage(
   db: TenantDocumentAccess,
   warehouseId: Id<"warehouses">,
-  {
-    today,
-    limit,
-    cursor,
-    palletJobs,
-  }: {
-    readonly today: string;
-    readonly limit: number;
-    readonly cursor: string | null;
-    readonly palletJobs: boolean;
-  },
+  { cursor, ...options }: PageOptions & { readonly cursor: string | null },
 ) {
-  const place = placeIn(cursor, today);
+  const place = placeIn(cursor, options.today);
+  try {
+    return await pageAfter(db, warehouseId, place, options);
+  } catch (error) {
+    // Refused before anything is read: the ID in it is not one.
+    if (
+      place &&
+      error instanceof TenantDbError &&
+      error.code === "INVALID_INDEX_QUERY"
+    )
+      return pageAfter(db, warehouseId, null, options);
+    throw error;
+  }
+}
+
+async function pageAfter(
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  place: Place | null,
+  { today, limit, palletJobs }: PageOptions,
+) {
   const [sheets, pallets] = await Promise.all([
     firstRows(
       partsAfter(place, RANK.SHEET, today),

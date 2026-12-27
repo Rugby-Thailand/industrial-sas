@@ -628,6 +628,7 @@
       "soon": "ใกล้ครบกำหนด",
       "soonDays": "ส่งใน {days, number} วัน",
       "today": "วันนี้ {count, number}",
+      "todayAtLeast": "วันนี้ {count, number}+",
       "later": "หลังจากนั้น",
       "undated": "ไม่มีวันที่ที่ใช้ได้",
       "someWarehouses": "นับจากคลังชุดแรกที่คุณมีสิทธิ์",

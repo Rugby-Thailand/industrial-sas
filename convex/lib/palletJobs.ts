@@ -58,17 +58,23 @@ export const customerPalletJobsByDay = (
     range,
   );
 
-/** Whether a customer has or had a job on pallets here. Reads one row. */
+/**
+ * Whether a warehouse has or had a job on pallets, or one customer there.
+ * Reads one row.
+ */
 export const everHadPalletJob = async (
   db: TenantDocumentAccess,
   warehouseId: Id<"warehouses">,
-  customerId: Id<"customers">,
+  customerId?: Id<"customers">,
 ) =>
   (await db
     .byIndex<PalletJob>(
       "stockPackJobs",
       "by_orgId_warehouseId_customerId_status_deliveryOn",
-      [inWarehouse(warehouseId), { field: "customerId", value: customerId }],
+      [
+        inWarehouse(warehouseId),
+        ...(customerId ? [{ field: "customerId", value: customerId }] : []),
+      ],
     )
     .first()) !== null;
 

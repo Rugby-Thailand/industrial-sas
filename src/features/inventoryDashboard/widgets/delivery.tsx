@@ -274,6 +274,32 @@ export function ShipSoon({ ctx, size, definition }: WidgetProps) {
 }
 
 /**
+ * Who is late, most late jobs first. A server from before jobs on pallets (a
+ * rollback, or between two deploys) leaves `lateBy` out: it has none of those
+ * jobs, so the sheets in stock tell it, as they did then.
+ */
+function lateCustomers(
+  stock: Omit<Ready<"byCustomer">, "lateBy"> &
+    Partial<Pick<Ready<"byCustomer">, "lateBy">>,
+): Ready<"byCustomer">["lateBy"] {
+  return (
+    stock.lateBy ?? {
+      customers: stock.customers
+        .filter(({ late }) => late > 0)
+        .sort((a, b) => b.late - a.late)
+        .map(({ customerId, name, late, jobs }) => ({
+          customerId,
+          name,
+          late,
+          open: jobs,
+        })),
+      others: { customers: 0, late: 0 },
+      capped: false,
+    }
+  );
+}
+
+/**
  * Whose jobs are past the delivery date, most late jobs first. Customers past
  * the 50 the read lists are left out, so the count says "50+".
  */
@@ -289,69 +315,64 @@ export function LateByCustomer({ ctx, size, definition }: WidgetProps) {
     >
       <WhenReady state={state}>
         {(stock) => {
-          const { customers, others, capped } = stock.lateBy;
-          const rows = [...customers]
-            .sort((a, b) => b.late - a.late)
-            .map((customer) => ({
-              id: customer.customerId ?? "none",
-              name: customer.name ?? t("noCustomer"),
-              late: customer.late,
-              jobs: customer.open,
-            }));
-          if (!rows.length)
-            return <p className="text-sm text-muted">{t("nothingLate")}</p>;
+          const { customers, others, capped } = lateCustomers(stock);
+          const rows = customers.map((customer) => ({
+            id: customer.customerId ?? "none",
+            name: customer.name ?? t("noCustomer"),
+            late: customer.late,
+            jobs: customer.open,
+          }));
+          const note =
+            others.customers > 0 || capped ? (
+              <p className="mt-1 text-xs text-muted">
+                {joinDots([
+                  others.customers > 0 && t("others", others),
+                  capped && t("notAllCounted"),
+                ])}
+              </p>
+            ) : null;
           return (
-            <TopRows
-              rows={rows}
-              capped={others.customers > 0}
-              note={
-                others.customers > 0 || capped ? (
-                  <p className="text-xs text-muted">
-                    {joinDots([
-                      others.customers > 0 &&
-                        t("others", {
-                          customers: others.customers,
-                          jobs: others.jobs,
-                        }),
-                      capped && t("atLeast"),
-                    ])}
-                  </p>
-                ) : null
-              }
-            >
-              {(some, all) => (
-                <ChartFrame
-                  table={{
-                    caption: t("title"),
-                    columns: [
-                      { label: t("customer") },
-                      { label: t("lateJobs"), numeric: true },
-                      { label: t("notSent"), numeric: true },
-                    ],
-                    rows: some.map((row) => ({
-                      id: row.id,
-                      cells: [row.name, row.late, row.jobs],
-                    })),
-                  }}
-                >
-                  <BarList
-                    label={t("title")}
-                    max={Math.max(...all.map((row) => row.late))}
-                    bars={some.map((row) => ({
-                      id: row.id,
-                      label: row.name,
-                      value: row.late,
-                      valueLabel: String(row.late),
-                      detail: t("detail", {
-                        name: row.name,
-                        late: row.late,
-                        jobs: row.jobs,
-                      }),
-                    }))}
-                  />
-                </ChartFrame>
+            <>
+              {rows.length ? (
+                <TopRows rows={rows} capped={others.customers > 0} note={note}>
+                  {(some, all) => (
+                    <ChartFrame
+                      table={{
+                        caption: t("title"),
+                        columns: [
+                          { label: t("customer") },
+                          { label: t("lateJobs"), numeric: true },
+                          { label: t("notSent"), numeric: true },
+                        ],
+                        rows: some.map((row) => ({
+                          id: row.id,
+                          cells: [row.name, row.late, row.jobs],
+                        })),
+                      }}
+                    >
+                      <BarList
+                        label={t("title")}
+                        max={Math.max(...all.map((row) => row.late))}
+                        bars={some.map((row) => ({
+                          id: row.id,
+                          label: row.name,
+                          value: row.late,
+                          valueLabel: String(row.late),
+                          detail: t("detail", {
+                            name: row.name,
+                            late: row.late,
+                            jobs: row.jobs,
+                          }),
+                        }))}
+                      />
+                    </ChartFrame>
+                  )}
+                </TopRows>
+              ) : (
+                <p className="text-sm text-muted">{t("nothingLate")}</p>
               )}
-            </TopRows>
+              {note}
+            </>
           );
         }}
       </WhenReady>

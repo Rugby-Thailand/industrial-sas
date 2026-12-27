@@ -18,6 +18,7 @@ import { STATUS_TONES } from "@/components/ui/statusTones";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { activeFilterNames } from "../dashboardState";
+import { leavesPalletJobsOut } from "../../../../convex/model/dashboard/palletJobs";
 import type { DashboardContext, ReadState } from "../dashboardApi";
 import { formatDay } from "../period";
 import { ChartViewScope, useChartView } from "./charts";
@@ -85,18 +86,22 @@ export function useFilterScope(
 }
 
 /**
- * What a card that counts jobs on pallets says about them. With a building or
- * storage type chosen they are left out (`leftOut`), as the reads do.
+ * What a card says about jobs on pallets, where there are any: from when it
+ * counts them, or that it leaves them out (`leftOut`), because of a filter or
+ * because daily history does not have them yet.
  */
 function usePalletJobsNote(
   { hasPalletJobs, filters }: DashboardContext,
-  definition: WidgetDefinition,
+  { palletJobs, ticketsOnly }: WidgetDefinition,
 ) {
   const t = useTranslations("InventoryDashboard.palletJobs");
-  if (!hasPalletJobs || !definition.palletJobs) return null;
-  const leftOut =
-    filters.buildingIds.length > 0 || filters.storageFormats.length > 0;
-  return { leftOut, note: t(leftOut ? "leftOut" : "due"), tag: t("tag") };
+  if (!hasPalletJobs || !(palletJobs || ticketsOnly)) return null;
+  const leftOut = ticketsOnly || leavesPalletJobsOut(filters);
+  return {
+    leftOut,
+    note: t(ticketsOnly ? "notYet" : leftOut ? "leftOut" : "due"),
+    tag: t("tag"),
+  };
 }
 
 /** Below Tailwind's `sm` (40rem): the phone layout. */
