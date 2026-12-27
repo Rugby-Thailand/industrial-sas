@@ -574,6 +574,25 @@ describe("What does not go", () => {
     expect(await sendings()).toMatchObject([{ pallets: h }]);
   });
 
+  it("takes fifty pallets, also with a stopped one among them", async () => {
+    const { world, put, putting, hold, goes } = await truckWorld();
+    const all: PalletId[] = [];
+    for (let i = 0; i < 53; i++) all.push(await world.pallet());
+    const truck = await put(all.slice(0, 48));
+    const on = { shipmentId: truck };
+    expectWritten(await hold([all[0]!]));
+    expect(expectAllowed(await putting(all.slice(48), on))).toMatchObject({
+      ...{ written: true, skipped: 0, left: 3 },
+    });
+    expectRefused(await putting([all[52]!], on), "TRUCK_IS_FULL");
+    // What is on it can still be tapped again.
+    await put([all[1]!], on);
+    expectWritten(await hold([all[0]!], { on: false }));
+    await goes(truck);
+    const [sent] = await world.rows("stockDispatches");
+    expect(sent!.pallets).toHaveLength(50);
+  });
+
   it("wants every sticker read when the building asks for it", async () => {
     const { s, put, leave, done, goes } = await truckWorld();
     await done(settings.save, { set: { scanLabels: true } });

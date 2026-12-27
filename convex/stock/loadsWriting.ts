@@ -127,7 +127,9 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
   const parts = await piecesFor(ctx, args, going);
   if (isRefusal(parts)) return parts;
   const fresh = going.filter(({ pallet }) => !on.has(pallet._id));
-  const room = MAX_PALLETS - on.size;
+  // One that was put on hold still stands on the truck.
+  const stopped = load ? await stoppedOn(ctx, load) : [];
+  const room = MAX_PALLETS - on.size - stopped.length;
   if (fresh.length && room <= 0)
     return refused("TRUCK_IS_FULL", { most: MAX_PALLETS });
   const added = fresh.slice(0, room);
