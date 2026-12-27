@@ -67,12 +67,14 @@ const NOTHING: PalletPart = { pieces: 0, left: 0, here: false };
  * Call it once, after everything else of the change is written. It never
  * stamps `updatedAt`: that is the `rev` of the job on an open office page, and
  * a pallet that is packed is no reason to refuse what the office saves.
+ *
+ * It answers with the jobs that are done now, or open again.
  */
 export async function followJobs(
   ctx: TenantFunctionContext,
   changes: readonly RecordedChange[],
   change: Change,
-) {
+): Promise<readonly JobId[]> {
   const now = Date.now();
   const times = jobTimes(ctx);
   const jobs = new Map<JobId, Moved[]>();
@@ -144,7 +146,10 @@ export async function followJobs(
       ]);
     }
   }
-  for (const [jobId, moved] of jobs) await addUp(ctx, jobId, moved, now, times);
+  const turned: JobId[] = [];
+  for (const [jobId, moved] of jobs)
+    if (await addUp(ctx, jobId, moved, now, times)) turned.push(jobId);
+  return turned;
 }
 
 /**
@@ -201,6 +206,7 @@ const lastTime = async (
   return is === was ? at : ((await stillOut()) ?? at);
 };
 
+/** True: the job is done now, or open again. */
 async function addUp(
   ctx: TenantFunctionContext,
   jobId: JobId,
@@ -221,6 +227,11 @@ async function addUp(
       counts(before) &&
       (!counts(after) || packedAt > (before.packedAt ?? packedAt)),
   );
+  // A cancelled job stays that way until a pallet of it turns up after all.
+  const state =
+    job.closedBecause === "CANCELLED" && !packed
+      ? null
+      : stateOf({ ordered: job.ordered, ...sums }, job.closedAt ?? now);
   await ctx.tenantDb.patch("stockPackJobs", jobId, {
     ...sums,
     firstPackedAt: !packed
@@ -232,11 +243,9 @@ async function addUp(
       { was: job.left, is: sums.left, at: job.lastLeftAt, now },
       () => times.lastLeft(jobId),
     ),
-    // A cancelled job stays that way until a pallet of it turns up after all.
-    ...(job.closedBecause === "CANCELLED" && !packed
-      ? {}
-      : stateOf({ ordered: job.ordered, ...sums }, job.closedAt ?? now)),
+    ...state,
   });
+  return state !== null && state.status !== job.status;
 }
 
 /** What somebody was told who says "that was the last pallet". */

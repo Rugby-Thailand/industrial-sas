@@ -193,9 +193,10 @@ async function shipmentsWith(
   const { rows } = await ctx.tenantDb
     .byIndex<Doc<"stockShipments">>(
       "stockShipments",
-      "by_orgId_buildingId_status_leavesOn",
+      "by_orgId_buildingId_hasStops_status_leavesOn",
       [
         { field: "buildingId", value: args.buildingId },
+        { field: "hasStops", value: undefined, missing: true },
         { field: "status", value: "PLANNED" },
       ],
     )

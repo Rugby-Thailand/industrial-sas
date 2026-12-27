@@ -33,6 +33,9 @@ export const RECORDED: ReadonlySet<TenantTableName> = new Set<TenantTableName>([
   "dashboardSettings",
 ]);
 
+/** What the plan of a truck follows of a job. */
+const PLANNED_WITH = ["status", "deliveryOn", "customerId"] as const;
+
 export interface RecordedChange<T = Fields> {
   readonly table: TenantTableName;
   readonly id: string;
@@ -46,6 +49,7 @@ export function recordWrites(db: TenantDocumentAccess) {
     string,
     { table: TenantTableName; before: Fields | null; after: Fields }
   >();
+  const jobIds = new Set<string>();
   let wrote = false;
   const known = async (table: TenantTableName, id: string) => {
     const entry = seen.get(id);
@@ -69,6 +73,8 @@ export function recordWrites(db: TenantDocumentAccess) {
     },
     patch: async (table, id, fields) => {
       wrote = true;
+      if (table === "stockPackJobs" && PLANNED_WITH.some((f) => f in fields))
+        jobIds.add(id);
       const entry = RECORDED.has(table) ? await known(table, id) : null;
       await db.patch(table, id, fields);
       if (entry) entry.after = { ...entry.after, ...fields };
@@ -92,6 +98,8 @@ export function recordWrites(db: TenantDocumentAccess) {
     db: recorded,
     /** Was anything written, in whatever table? */
     wrote: () => wrote,
+    /** Jobs whose day, customer or status was written. */
+    jobIds: (): ReadonlySet<string> => jobIds,
     changes: (): RecordedChange[] =>
       [...seen].map(([id, entry]) => ({ id, ...entry })),
   };

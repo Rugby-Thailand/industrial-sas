@@ -30,6 +30,7 @@ import {
   followBatches,
   inStock,
   refuseCountedPlaces,
+  tellPlans,
 } from "./command";
 import { followJobs, orderAsBefore } from "./followJobs";
 import { buildingWith, lotDate } from "./handlingPallets";
@@ -43,6 +44,7 @@ import {
   placeIdOf,
 } from "./places";
 import { isRecount } from "./palletJobs";
+import { followPlans, plansAmong } from "./plansFollowing";
 import { recordWrites, changesOf } from "./recorder";
 import { goneByTruck, openWhileFilled, unbook } from "./shipmentsBooking";
 import { rollBack } from "./shared";
@@ -292,8 +294,15 @@ async function takeBack(ctx: TenantFunctionContext, entry: History) {
   await followBatches(ctx, changes);
   for (const order of [entry.endedJob ?? [], entry.openedJobs ?? []].flat())
     await orderAsBefore(ctx, order);
-  await followJobs(ctx, changes, { kind: entry.kind, undone: true });
+  const turned = await followJobs(ctx, changes, {
+    kind: entry.kind,
+    undone: true,
+  });
   if (entry.fromSheets) await bringSheetsBack(ctx, entry.fromSheets, entry);
+  const plans = await followPlans(ctx, entry.warehouseId, {
+    jobIds: [...turned, ...(entry.fromSheets ? [entry.fromSheets] : [])],
+    planIds: plansAmong(changes),
+  });
   // Its place counts on what stands there, as for `handling.correct`.
   if (isRecount(entry.text.key))
     await refuseCountedPlaces(ctx, await standingOn(ctx, pallets));
@@ -325,6 +334,7 @@ async function takeBack(ctx: TenantFunctionContext, entry: History) {
     byTruck: await goneByTruck(ctx, changes),
   });
   await endLots(ctx, entry, records);
+  await tellPlans(ctx, entry.warehouseId, plans);
   await addToDays(ctx, entry, -1);
   await ctx.tenantDb.patch("stockHistory", entry._id, {
     undoneAt: Date.now(),

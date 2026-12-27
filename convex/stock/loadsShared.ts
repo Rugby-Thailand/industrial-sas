@@ -1,17 +1,18 @@
 /**
- * A truck that is filled without a plan: a shipment that is `LOADING` and asks
- * for nothing. Who its pallets are for is on their jobs. Registers no
- * functions.
+ * A truck that is filled on the loading page: a shipment that is `LOADING` and
+ * asks for nothing, with stops or without a plan. Who its pallets are for is
+ * on their jobs. Registers no functions.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { businessClock } from "../model/finishedGoods/dailyHistory";
+import { isTruck } from "../model/stock/truckPlan";
 import { dayOf, refused, rowOf, type StockRefusal } from "./shared";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 export type Load = Doc<"stockShipments">;
 
-/** A truck without a plan, whatever became of it. */
+/** A truck of the loading page, whatever became of it. */
 export async function loadOf(
   ctx: TenantFunctionContext,
   args: {
@@ -25,20 +26,24 @@ export async function loadOf(
     args.warehouseId,
     args.shipmentId,
   );
-  return load?.unplanned ? load : null;
+  return load && isTruck(load) ? load : null;
 }
 
 /**
  * Two phones fill one truck. When one of them empties it, both go on with that
- * one, while it is still that day and nobody chose another building.
+ * one, while it is still that day and nobody chose another building. One with
+ * stops goes on until it is cancelled.
  */
 export const goesOn = (
   ctx: TenantFunctionContext,
-  { status, createdAt, buildingId }: Load,
+  { status, createdAt, buildingId, stops }: Load,
   chosen: { readonly buildingId: Id<"storageBuildings"> },
 ) =>
-  status === "LOADING" ||
-  (dayOf(ctx, createdAt) === dayOf(ctx) && buildingId === chosen.buildingId);
+  stops
+    ? status !== "CANCELLED"
+    : status === "LOADING" ||
+      (dayOf(ctx, createdAt) === dayOf(ctx) &&
+        buildingId === chosen.buildingId);
 
 /** The full stop at the truck, with the reason of the hold. */
 export const onHold = ({

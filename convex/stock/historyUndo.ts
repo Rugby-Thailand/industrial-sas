@@ -8,6 +8,7 @@ import { isStaging } from "../model/stock/fit";
 import { fieldsBefore, fieldsChanged, placesPallet } from "../model/stock/undo";
 import { CANCELLED_BLOCK } from "../model/stock/reasons";
 import { asksForLess, shortOf } from "../model/stock/shipping";
+import { isTruck } from "../model/stock/truckPlan";
 import { mayEndJobs } from "./followJobs";
 import { buildingWith } from "./handlingPallets";
 import { palletsOfLot } from "./lotsReading";
@@ -20,6 +21,7 @@ import {
   RECOUNTED_SHARED,
 } from "./palletJobs";
 import { activeMove, openPlaces } from "./places";
+import { plannedSince } from "./plansFollowing";
 import { MAX_PALLETS } from "./shared";
 import {
   activeBookings,
@@ -188,6 +190,7 @@ async function whyNotOne(
   const subject =
     (await movedOn(ctx, entry, records)) ??
     (await bookedOn(ctx, entry, records)) ??
+    (await plannedSince(ctx, entry.warehouseId, records)) ??
     (await takesMore(ctx, records)) ??
     (await datedOn(ctx, records));
   return subject === null ? null : changedSince(ctx, entry, subject);
@@ -341,8 +344,7 @@ async function goesOut(
  * And what a shipment asks for only goes back while nothing was booked for it
  * since.
  *
- * A truck that is filled without a plan asks for nothing. Its pallets go back
- * onto it while they are in its building, on a spot or not, and while the
+ * A truck of the loading page asks for nothing. Its pallets go back onto it while they are in its building, on a spot or not, and while the
  * truck is still being filled. What was put on it since does not matter.
  */
 async function bookedOn(
@@ -397,7 +399,8 @@ async function bookedOn(
       if (on + coming > MAX_PALLETS) return id;
       continue;
     }
-    if ((await load(id))?.unplanned) return id;
+    const after = await load(id);
+    if (after && isTruck(after)) return id;
     // Of one that the change wrote itself, the record says enough.
     if (!changed.has(id)) {
       const shipment = await db.get<Shipment>("stockShipments", id);
@@ -452,10 +455,18 @@ function loadsAfter(
   };
   return {
     load,
-    /** Also one that is over, as nothing is on it now: it goes on then. */
+    /**
+     * Also one without a plan that is over, as nothing is on it now: it goes on
+     * then. One with stops is only over when somebody cancelled it.
+     */
     isFilled: async (id: string) => {
       const row = await load(id);
-      return row?.unplanned === true && row.status !== "SENT";
+      return (
+        row !== null &&
+        isTruck(row) &&
+        row.status !== "SENT" &&
+        !(row.stops && row.status === "CANCELLED")
+      );
     },
   };
 }

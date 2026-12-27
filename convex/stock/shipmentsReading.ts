@@ -52,6 +52,8 @@ const headOf = (shipment: Shipment, today: IsoDate) => ({
   to: shipment.to ?? null,
   leavesOn: shipment.leavesOn,
   reference: shipment.reference ?? null,
+  /** Planned with its stops, so it is changed and loaded on other pages. */
+  hasStops: shipment.stops !== undefined,
   late: shipment.status === "PLANNED" && shipment.leavesOn < today,
 });
 const sumOf = (booked: readonly Pick<Booked, "pieces">[]) =>
@@ -69,9 +71,11 @@ export async function listShipments(
   const { rows, truncated } = await ctx.tenantDb
     .byIndex<Shipment>(
       "stockShipments",
-      "by_orgId_buildingId_status_leavesOn",
+      "by_orgId_buildingId_hasStops_status_leavesOn",
       [
         { field: "buildingId", value: args.buildingId },
+        // Those with stops are on the page where trucks are planned.
+        { field: "hasStops", value: undefined, missing: true },
         { field: "status", value: "PLANNED" },
       ],
     )
