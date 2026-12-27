@@ -24,10 +24,15 @@ export function deviceMemory<Name extends string>(
     (choice as Readonly<Record<string, string | null>>).buildingId ?? null;
   return {
     read,
-    write: (warehouseId: string, choice: Texts<Name>) => {
+    write: (
+      warehouseId: string,
+      choice: Texts<Name>,
+      /** Somebody picked the building just now, maybe the same one again. */
+      picked = false,
+    ) => {
       // When a building was chosen, so the newest choice of a phone is known.
       const building = buildingOf(choice);
-      if (building && building !== buildingOf(read(warehouseId)))
+      if (building && (picked || building !== buildingOf(read(warehouseId))))
         preferences.write(stampOf(warehouseId), Date.now());
       return preferences.write(keyOf(warehouseId), choice);
     },

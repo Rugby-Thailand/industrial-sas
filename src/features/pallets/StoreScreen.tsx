@@ -42,7 +42,7 @@ function Store({ warehouseId }: { readonly warehouseId: string }) {
   const buildingId = chosen ?? query.get("building") ?? undefined;
   /** Works in another building from now on. */
   function work(next: string) {
-    storeMemory.write(warehouseId, { buildingId: next });
+    storeMemory.write(warehouseId, { buildingId: next }, true);
     setChosen(next);
     // A pallet of the other building is not fetched from here.
     updateBrowserQuery(

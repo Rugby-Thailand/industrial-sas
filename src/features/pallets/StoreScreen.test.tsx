@@ -455,6 +455,16 @@ it("works in the building this phone works in, and names the other one", async (
   cleanup();
   show();
   expect(await screen.findByText("1 waits")).toBeVisible();
+  // Also when it was chosen before, and another one was loaded at since.
+  cleanup();
+  for (const buildingId of [world.buildingId, world.otherBuildingId])
+    loadMemory.write(world.warehouseId, { truckId: null, buildingId });
+  show();
+  await press("1 waits in A");
+  expect(await screen.findByText("1 waits")).toBeVisible();
+  cleanup();
+  show();
+  expect(await screen.findByText("1 waits")).toBeVisible();
 });
 
 it("says nothing about buildings where there is one", async () => {
