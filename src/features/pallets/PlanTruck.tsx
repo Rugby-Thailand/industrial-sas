@@ -375,8 +375,12 @@ function Labelled({
   readonly children: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0 space-y-1">
-      <span aria-hidden="true" className="block text-sm font-medium">
+    // As `FormField` writes the label of the day beside it.
+    <div className="grid min-w-0 content-start">
+      <span
+        aria-hidden="true"
+        className="mb-label text-xs leading-[1.125rem] font-medium text-text"
+      >
         {text}
       </span>
       {children}
