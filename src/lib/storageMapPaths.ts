@@ -50,6 +50,10 @@ export const palletPackListPath = () => `${ROUTES.palletPacking}?pick=1`;
 export const palletLoadScanPath = (code: string) =>
   `${ROUTES.palletLoading}?${new URLSearchParams({ scan: code })}`;
 
+/** "Did these leave today?" of one building. */
+export const palletEveningPath = (buildingId: string) =>
+  `${ROUTES.palletEvening}?${new URLSearchParams({ building: buildingId })}`;
+
 /** Loading a truck; with an id the one that is being filled, or that left. */
 export const palletLoadPath = (truckId: string) =>
   `${ROUTES.palletLoading}?${new URLSearchParams({ truck: truckId })}`;

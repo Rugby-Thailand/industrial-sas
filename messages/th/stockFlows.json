@@ -34,7 +34,8 @@
       "lotDated": "แก้วันหมดอายุของล็อต {lot} เป็น {day}",
       "lotHeld": "พักล็อต {lot} ไว้ {pallets, number} พาเลท",
       "lotReleased": "เลิกพักล็อต {lot} {pallets, number} พาเลท",
-      "truckLeft": "รถ {number} ออกพร้อม {pallets, number} พาเลท{customers, plural, =0 {} =1 { ของ {to}} other { ของลูกค้า # ราย}}: {pieces, number} {unit}"
+      "truckLeft": "รถ {number} ออกพร้อม {pallets, number} พาเลท{customers, plural, =0 {} =1 { ของ {to}} other { ของลูกค้า # ราย}}: {pieces, number} {unit}",
+      "truckToldLater": "รถ {number} ออกไปแล้วพร้อม {pallets, number} พาเลท{customers, plural, =0 {} =1 { ของ {to}} other { ของลูกค้า # ราย}}: {pieces, number} {unit} บอกภายหลัง{unscanned, plural, =0 {} other { ไม่ได้สแกน # พาเลท}}"
     },
     "errors": {
       "UNKNOWN": "บันทึกไม่ได้ ลองอีกครั้ง",
@@ -124,7 +125,13 @@
       "PALLET_PUT_AWAY": "{pallet} ถูกเก็บเข้า {place} หลังขึ้นรถแล้ว ถ้าอยู่บนรถจริง ให้เอาลงแล้วขึ้นใหม่",
       "SAME_COLOUR": "{customer} ใช้สีเดียวกับ {other}",
       "OTHER_DAY": "{pallet} ของ {customer} ส่ง {day}",
-      "TRUCK_LEFT_EARLIER": "รถคันนี้ออกไปเมื่อ {day} ยกเลิกได้ที่ผังคลัง"
+      "TRUCK_LEFT_EARLIER": "รถคันนี้ออกไปเมื่อ {day} ยกเลิกได้ที่ผังคลัง",
+      "TRUCK_UNDO_OFF": "ปิดการเรียกรถกลับอยู่ ยกเลิกได้ที่ผังคลัง",
+      "DAY_ANSWERED": "{name} ตอบแล้วเมื่อ {time}",
+      "DAY_IS_OVER": "ข้ามวันแล้ว ดูอีกครั้ง",
+      "NOT_ASKED_YET": "ตอนนี้ไม่ได้ถามข้อนี้",
+      "QUESTION_CHANGED": "มีบางอย่างเปลี่ยน ดูอีกครั้งแล้วติ๊กใหม่",
+      "TOO_MANY_AT_ONCE": "ครั้งละไม่เกิน {most, number} พาเลท ติ๊กให้น้อยลงก่อน แล้วค่อยทำที่เหลือ"
     }
   }
 }

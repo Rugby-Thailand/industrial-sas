@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardList, Lock } from "lucide-react";
+import { ClipboardList, Lock, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
@@ -9,7 +9,7 @@ import { ListRow, RowList } from "@/components/ui/ListRow";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useQuery } from "@/lib/convex/react";
-import { stockSettingsRefs } from "@/lib/convex/stockApi";
+import { dayCheckRefs, stockSettingsRefs } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
 import {
   BUILT,
@@ -18,6 +18,7 @@ import {
   type Flow,
   type FlowRule,
 } from "../../../../convex/model/stock/flow";
+import { valueOf } from "@/features/storageKit";
 import { ALWAYS_ON, AlwaysOn } from "./AlwaysOn";
 
 /** One line for each page of the settings, with what it says now. */
@@ -43,6 +44,8 @@ function Overview({ warehouseId }: { readonly warehouseId: string }) {
   const t = useTranslations("PalletsOffice.settings");
   const outcome = useQuery(stockSettingsRefs.get, { warehouseId });
   const now = useStepsNow();
+  const trucks = valueOf(useQuery(dayCheckRefs.settings, { warehouseId }));
+  const tTrucks = useTranslations("PalletsOffice.trucks");
   if (outcome && !outcome.ok)
     return (
       <LedgerPanelStatus
@@ -63,6 +66,18 @@ function Overview({ warehouseId }: { readonly warehouseId: string }) {
           }
           title={t("steps")}
           value={now(outcome.value.rules.flow)}
+        />
+        <ListRow
+          href={ROUTES.palletTruckSettings}
+          leading={<Truck aria-hidden="true" className="size-5 text-muted" />}
+          title={tTrucks("title")}
+          value={
+            !trucks
+              ? undefined
+              : trucks.evening
+                ? tTrucks("asks", { time: `${trucks.hour}:00` })
+                : tTrucks("off")
+          }
         />
       </RowList>
       <Disclosure

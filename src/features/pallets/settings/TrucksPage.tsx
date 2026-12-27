@@ -1,0 +1,146 @@
+"use client";
+
+import {
+  Bell,
+  CalendarClock,
+  Minus,
+  Moon,
+  Plus,
+  Undo2,
+  type LucideIcon,
+} from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState, type ReactNode } from "react";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
+import { QueryGate } from "@/components/system/QueryGate";
+import AnimatedToggle from "@/components/ui/animated-toggle";
+import { IconButton } from "@/components/ui/IconButton";
+import { ErrorNotice, Notice } from "@/components/ui/Notice";
+import { PageContainer } from "@/components/ui/PageContainer";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { useStockCommand } from "@/features/storageKit";
+import { useCan } from "@/hooks/useCan";
+import { useQuery } from "@/lib/convex/react";
+import { dayCheckRefs } from "@/lib/convex/stockApi";
+import { ROUTES } from "@/lib/navigation";
+import {
+  TRUCK_HOURS,
+  type ChosenTrucks,
+} from "../../../../convex/model/stock/trucks";
+
+/** What the app does about trucks by itself, and what it allows. */
+export function TruckSettingsScreen() {
+  const t = useTranslations("PalletsOffice.trucks");
+  return (
+    <PageContainer size="compact">
+      <PageHeader
+        compact
+        title={t("title")}
+        backFallbackHref={ROUTES.palletSettings}
+      />
+      <QueryGate scope="WAREHOUSE" loadingLabel={t("loading")}>
+        {(warehouseId) => (
+          <Trucks key={warehouseId} warehouseId={warehouseId} />
+        )}
+      </QueryGate>
+    </PageContainer>
+  );
+}
+
+function Trucks({ warehouseId }: { readonly warehouseId: string }) {
+  const t = useTranslations("PalletsOffice.trucks");
+  const mayChange = useCan("stock", "changePlaces");
+  const outcome = useQuery(dayCheckRefs.settings, { warehouseId });
+  const save = useStockCommand(dayCheckRefs.saveSettings);
+  /** Shown at once; the server's answer puts it right. */
+  const [wanted, setWanted] = useState<ChosenTrucks>();
+  if (!outcome?.ok)
+    return (
+      <LedgerPanelStatus
+        state={
+          outcome
+            ? { kind: "DENIED", requestId: outcome.requestId }
+            : { kind: "LOADING" }
+        }
+        label={t("loading")}
+      />
+    );
+  const rules = { ...outcome.value, ...wanted };
+  const disabled = !mayChange || save.busy;
+  const choose = (set: ChosenTrucks) => {
+    setWanted(set);
+    const done = () => setWanted(undefined);
+    save.run({ warehouseId, set }, done, done);
+  };
+  const toggle = (
+    key: "evening" | "undo" | "late",
+    icon: LucideIcon,
+    why?: string,
+  ) => (
+    <Row icon={icon} title={t(key)} why={why}>
+      <AnimatedToggle
+        label={t(key)}
+        checked={rules[key]}
+        disabled={disabled}
+        onChange={(on) => choose({ [key]: on })}
+      />
+    </Row>
+  );
+  return (
+    <div className="space-y-3">
+      {mayChange ? null : <Notice title={t("readOnly")} />}
+      <ul className="divide-y divide-border">
+        {toggle("evening", Moon, t("eveningWhy"))}
+        {rules.evening ? (
+          <Row icon={Bell} title={t("at")}>
+            <span className="flex items-center gap-1">
+              <IconButton
+                label={t("earlier")}
+                disabled={disabled || rules.hour <= TRUCK_HOURS.min}
+                onClick={() => choose({ hour: rules.hour - 1 })}
+              >
+                <Minus aria-hidden="true" />
+              </IconButton>
+              <output className="w-12 text-center font-semibold tabular-nums">
+                {`${rules.hour}:00`}
+              </output>
+              <IconButton
+                label={t("later")}
+                disabled={disabled || rules.hour >= TRUCK_HOURS.max}
+                onClick={() => choose({ hour: rules.hour + 1 })}
+              >
+                <Plus aria-hidden="true" />
+              </IconButton>
+            </span>
+          </Row>
+        ) : null}
+        {toggle("undo", Undo2, t("undoWhy"))}
+        {toggle("late", CalendarClock)}
+      </ul>
+      <ErrorNotice message={save.failure?.message ?? null} />
+    </div>
+  );
+}
+
+function Row({
+  icon: Icon,
+  title,
+  why,
+  children,
+}: {
+  readonly icon: LucideIcon;
+  readonly title: string;
+  readonly why?: string | undefined;
+  readonly children: ReactNode;
+}) {
+  return (
+    <li className="flex min-h-14 items-center gap-3 py-2">
+      <Icon aria-hidden="true" className="size-5 shrink-0 text-muted" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">{title}</span>
+        {why ? <span className="block text-xs text-muted">{why}</span> : null}
+      </span>
+      {children}
+    </li>
+  );
+}

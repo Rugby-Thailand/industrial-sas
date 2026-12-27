@@ -22,6 +22,7 @@ import { floorRefs, type FloorSeen } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { mapPalletPath, palletLoadPath } from "@/lib/storageMapPaths";
+import { DayRows } from "./DayRows";
 import { FloorRows } from "./FloorRows";
 import { FloorAnswer } from "./FloorAnswer";
 import { loadMemory } from "./loadMemory";
@@ -171,6 +172,7 @@ function Floor({ warehouseId }: { readonly warehouseId: string }) {
             <ScanIcon aria-hidden="true" className="size-14" />
             {t("scan")}
           </Button>
+          <DayRows warehouseId={warehouseId} />
           <FloorRows warehouseId={warehouseId} />
           <div className="max-w-72">{field}</div>
         </>

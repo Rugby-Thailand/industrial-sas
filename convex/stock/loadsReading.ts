@@ -14,6 +14,7 @@ import { loadOf, ownerReader, type Load } from "./loadsShared";
 import { peopleReader } from "./people";
 import { buildingReader, labelReader } from "./productsShared";
 import { stockRules } from "./rules";
+import { trucksOf } from "./dayChecksRules";
 import { buildingOf, dayOf } from "./shared";
 import { bookingsOf, stoppedOn, type Booked } from "./shipmentsBooking";
 
@@ -405,6 +406,8 @@ export async function loadLeft(
     by: last ? await peopleReader(ctx)(last.sentByUserId) : null,
     /** It can only be taken back on the day it left. */
     earlier: last !== undefined && dayOf(ctx, last.sentAt) !== today,
+    /** Taking a truck back is switched off in Settings. */
+    fixed: !(await trucksOf(ctx, args.warehouseId)).undo,
     sendings: await Promise.all(
       sendings.map(async (row) => {
         const pallets = await Promise.all(

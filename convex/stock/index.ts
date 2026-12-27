@@ -1,5 +1,6 @@
 import * as board from "./board";
 import * as counts from "./counts";
+import * as dayChecks from "./dayChecks";
 import * as deliveries from "./deliveries";
 import * as floor from "./floor";
 import * as handling from "./handling";
@@ -18,6 +19,7 @@ import * as shipments from "./shipments";
 export const stockFunctions = {
   board,
   counts,
+  dayChecks,
   deliveries,
   floor,
   handling,

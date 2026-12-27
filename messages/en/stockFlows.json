@@ -34,7 +34,8 @@
       "lotDated": "Date of lot {lot} corrected to {day}",
       "lotHeld": "{pallets, plural, one {# pallet} other {# pallets}} of lot {lot} put on hold",
       "lotReleased": "Hold ended for {pallets, plural, one {# pallet} other {# pallets}} of lot {lot}",
-      "truckLeft": "Truck {number} left with {pallets, plural, one {# pallet} other {# pallets}}{customers, plural, =0 {} =1 { for {to}} other { for # customers}}: {pieces, number} {unit}"
+      "truckLeft": "Truck {number} left with {pallets, plural, one {# pallet} other {# pallets}}{customers, plural, =0 {} =1 { for {to}} other { for # customers}}: {pieces, number} {unit}",
+      "truckToldLater": "Truck {number} had left with {pallets, plural, one {# pallet} other {# pallets}}{customers, plural, =0 {} =1 { for {to}} other { for # customers}}: {pieces, number} {unit}. Said later{unscanned, plural, =0 {} one {, # not scanned} other {, # not scanned}}"
     },
     "errors": {
       "UNKNOWN": "This could not be saved. Try again.",
@@ -124,7 +125,13 @@
       "PALLET_PUT_AWAY": "{pallet} was put on {place} after it was loaded. If it is on the truck, take it off and put it on again.",
       "SAME_COLOUR": "{customer} has the same colour as {other}.",
       "OTHER_DAY": "{pallet} is for {customer}, {day}.",
-      "TRUCK_LEFT_EARLIER": "This truck left on {day}. Undo it on the storage map."
+      "TRUCK_LEFT_EARLIER": "This truck left on {day}. Undo it on the storage map.",
+      "TRUCK_UNDO_OFF": "Taking a truck back is switched off. Undo it on the storage map.",
+      "DAY_ANSWERED": "{name} answered this at {time}.",
+      "DAY_IS_OVER": "That day is over. Look again.",
+      "NOT_ASKED_YET": "This question is not asked now.",
+      "QUESTION_CHANGED": "Something changed. Look again, then tick.",
+      "TOO_MANY_AT_ONCE": "At most {most, number} pallets at once. Tick fewer, then the rest."
     }
   }
 }
