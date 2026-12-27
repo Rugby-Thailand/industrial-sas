@@ -319,6 +319,7 @@ import type * as lib_inventoryWriter from "../lib/inventoryWriter.js";
 import type * as lib_jobScanSearch from "../lib/jobScanSearch.js";
 import type * as lib_jobScanStock from "../lib/jobScanStock.js";
 import type * as lib_keysetScan from "../lib/keysetScan.js";
+import type * as lib_latestPalletJob from "../lib/latestPalletJob.js";
 import type * as lib_locationSearch from "../lib/locationSearch.js";
 import type * as lib_masterDataStore from "../lib/masterDataStore.js";
 import type * as lib_memberDirectory from "../lib/memberDirectory.js";
@@ -934,6 +935,7 @@ declare const fullApi: ApiFromModules<{
   "lib/jobScanSearch": typeof lib_jobScanSearch;
   "lib/jobScanStock": typeof lib_jobScanStock;
   "lib/keysetScan": typeof lib_keysetScan;
+  "lib/latestPalletJob": typeof lib_latestPalletJob;
   "lib/locationSearch": typeof lib_locationSearch;
   "lib/masterDataStore": typeof lib_masterDataStore;
   "lib/memberDirectory": typeof lib_memberDirectory;

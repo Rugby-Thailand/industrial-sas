@@ -1,5 +1,6 @@
 import type { Doc } from "../_generated/dataModel";
 import { trackDailyHistory } from "./dailyHistory";
+import { followLatestPalletJobs } from "./latestPalletJob";
 import { DEFAULT_TIMEZONE } from "./organizationDefaults";
 import type { TenantDocumentAccess, TenantOwnedDocument } from "./tenantDb";
 import { refreshZoneOccupancy } from "./zoneOccupancy";
@@ -365,7 +366,7 @@ const isWarehouseRowTable = (
 export const FINISHED_GOODS_SOURCE_TABLES: ReadonlySet<string> = new Set([
   ...WAREHOUSE_ROW_TABLES,
   "finishedGoodsPlacements",
-  // Daily history only (`./dailyHistory`).
+  // Daily history (`./dailyHistory`), and the latest job of a customer.
   "finishedGoodsJobScans",
   "stockPackJobs",
 ]);
@@ -510,7 +511,7 @@ export function trackFinishedGoodsWrites(
         placements,
         pallets: touched,
       });
-      await history.flush(zoneChanges);
+      await followLatestPalletJobs(db, await history.flush(zoneChanges));
       for (const warehouseId of storageWarehouses) {
         const state = await db
           .byIndex<Doc<"storageCatalogueSignals">>(

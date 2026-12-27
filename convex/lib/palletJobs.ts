@@ -58,6 +58,22 @@ export const customerPalletJobsByDay = (
     range,
   );
 
+/** A customer's open jobs by when they were added. Read them from the end. */
+export const newestPalletJobs = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  customerId: Id<"customers">,
+) =>
+  db.byIndex<PalletJob>(
+    "stockPackJobs",
+    "by_orgId_warehouseId_customerId_status_createdAt",
+    [
+      inWarehouse(warehouseId),
+      { field: "customerId", value: customerId },
+      OPEN,
+    ],
+  );
+
 /**
  * Open jobs of which a pallet was packed, the one that was packed first at the
  * top: a warehouse's, or one customer's there. `packedBefore` keeps only those

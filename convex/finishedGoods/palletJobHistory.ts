@@ -1,6 +1,7 @@
 /**
- * Adds the jobs on pallets that were packed or finished before the daily stats
- * counted them. Run once per deployment and let it chain to the end:
+ * Adds the jobs on pallets from before the daily stats counted them, and the
+ * latest job of their customers (`convex/lib/latestPalletJob.ts`). Run once
+ * per deployment and let it chain to the end:
  * `npx convex run finishedGoods/palletJobHistory:fill '{"chain":true}'`.
  *
  * A job is counted by the same rule as a change of it
@@ -10,8 +11,15 @@
  * the one the job has now; nobody wrote down an earlier one. Nights that are
  * over keep the stock that was counted then.
  *
- * `takeBack` is the way back: it takes those jobs off their days, exactly as
- * they were added, or with `{"all":true}` every job on pallets.
+ * `takeBack` with `{"chain":true}` takes off again what `fill` added to the
+ * days, of the jobs that did not change since. A job that a change counted
+ * anew, for example because a truck left with it, stays whole.
+ *
+ * `takeBack` with `{"chain":true,"all":true}` takes every job on pallets off
+ * the days, and the latest one off their customers. It is the last thing to do
+ * before this code is reverted. Whatever changes a job after it is counted
+ * again: then run it again, because the older schema refuses a customer's row
+ * that still has one.
  */
 import { v } from "convex/values";
 
@@ -19,10 +27,14 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { countPalletJobs, uncountPalletJobs } from "../lib/dailyHistory";
+import {
+  clearLatestPalletJob,
+  refreshLatestPalletJobs,
+} from "../lib/latestPalletJob";
 import { createTenantDocumentAccess } from "../lib/tenantDb";
 import { createMutationTenantStorage } from "../lib/tenantStorage";
 
-/** Jobs per transaction, each up to five reads and five writes. */
+/** Jobs per transaction, each up to seven reads and six writes. */
 const PAGE = 50;
 const REQUEST = "pallet-job-history";
 
@@ -33,7 +45,7 @@ const pageArgs = {
 };
 const pageResult = v.object({
   jobs: v.number(),
-  /** Of these, how many changed what the days say. */
+  /** Of these, how many are written down now, or not any more. */
   changed: v.number(),
   isDone: v.boolean(),
   continueCursor: v.string(),
@@ -65,10 +77,15 @@ export const fill = internalMutation({
     let changed = 0;
     for (const [orgId, jobs] of byOrganisation(page.page)) {
       const organization = await ctx.db.get("organizations", orgId);
+      const db = tenantDb(ctx, orgId);
       changed += await countPalletJobs(
-        tenantDb(ctx, orgId),
+        db,
         organization?.settings.timezone,
         jobs,
+      );
+      await refreshLatestPalletJobs(
+        db,
+        jobs.filter(({ status }) => status === "OPEN"),
       );
     }
     if (args.chain && !page.isDone)
@@ -108,6 +125,40 @@ export const takeBack = internalMutation({
         0,
         internal.finishedGoods.palletJobHistory.takeBack,
         { cursor: page.continueCursor, chain: true, all },
+      );
+    else if (args.chain && all)
+      await ctx.scheduler.runAfter(
+        0,
+        internal.finishedGoods.palletJobHistory.takeBackLatest,
+        { chain: true },
+      );
+    return {
+      jobs: page.page.length,
+      changed: rows.length,
+      isDone: page.isDone,
+      continueCursor: page.continueCursor,
+    };
+  },
+});
+
+/** The second half of `takeBack` with `all`, which starts it. */
+export const takeBackLatest = internalMutation({
+  args: pageArgs,
+  returns: pageResult,
+  handler: async (ctx, args) => {
+    const page = await ctx.db
+      .query("customerWarehouseActivity")
+      .paginate({ cursor: args.cursor ?? null, numItems: PAGE });
+    const rows = page.page.filter(
+      (row: Doc<"customerWarehouseActivity">) => row.latestPalletJob,
+    );
+    for (const row of rows)
+      await clearLatestPalletJob(tenantDb(ctx, row.orgId), row);
+    if (args.chain && !page.isDone)
+      await ctx.scheduler.runAfter(
+        0,
+        internal.finishedGoods.palletJobHistory.takeBackLatest,
+        { cursor: page.continueCursor, chain: true },
       );
     return {
       jobs: page.page.length,
