@@ -1593,6 +1593,8 @@ const TRUCK_REFUSALS = [
 
 /** The first of a fetch list: the page asks for a scan of this one. */
 interface First {
+  /** What somebody says yes to. Where they are only asked, that is no refusal. */
+  readonly anyway?: readonly string[];
   readonly truckId: string;
   readonly buildingId: string;
   readonly palletId: string;
@@ -1736,12 +1738,15 @@ async function work(
     });
   }
   if (atTheDoor) {
+    // A small door and a fixed order, so that trucks wait for later stops.
     await run(settings.save, {
       set: {
         flow: {
           fetch: one(["skip", "skip", "must"]),
           store: one(["skip", "skip", "skip", "must"]),
+          order: one(["off", "skip", "must", "must"]),
         },
+        waitPlaces: one([1, 2, 9]),
       },
     });
   }
@@ -3155,8 +3160,10 @@ async function work(
     let roll = below(possible.reduce((sum, { often }) => sum + often, 0));
     const { action, i } = possible.find(({ often }) => (roll -= often) < 0)!;
     const asked = action[1] as Partial<First>;
+    // With every question answered, only a refusal is left.
     const isFirst =
       action[0] === fetching.fetch &&
+      !!asked.anyway?.length &&
       firsts.some(
         (one) =>
           one.palletId === asked.palletId && one.truckId === asked.truckId,
