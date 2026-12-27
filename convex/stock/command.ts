@@ -62,6 +62,8 @@ export interface StockChange {
 export interface ChangeAnswer {
   /** So many could not be done in this change. */
   readonly left?: number;
+  /** Fetched straight onto the truck: the waiting area took no more. */
+  readonly straight?: number;
   /** So many more fit on this truck. */
   readonly room?: number;
   /** Pallets left as they are, as they changed since they were counted. */

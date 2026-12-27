@@ -10,6 +10,8 @@ import * as counts from "../../convex/stock/counts";
 import * as dayChecks from "../../convex/stock/dayChecks";
 import { MAX_ANSWER } from "../../convex/stock/dayChecksOffer";
 import * as deliveries from "../../convex/stock/deliveries";
+import * as fetching from "../../convex/stock/fetching";
+import * as floor from "../../convex/stock/floor";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
 import * as jobsFromSheets from "../../convex/stock/jobsFromSheets";
@@ -23,6 +25,7 @@ import { MAX_PALLETS } from "../../convex/stock/shared";
 import * as returns from "../../convex/stock/returns";
 import * as settings from "../../convex/stock/settings";
 import * as shipments from "../../convex/stock/shipments";
+import * as storing from "../../convex/stock/storing";
 import * as transfers from "../../convex/stock/transfers";
 import type * as tenantWorld from "../fixtures/convex-tenant-world";
 import { oldSheetsWorld } from "../fixtures/old-sheets";
@@ -1060,3 +1063,152 @@ it("lists what one building has, however much is due first in another", async ()
   expect(await list(buildingId)).toEqual({ pallets: 400, more: true });
   expect(await list(otherBuildingId)).toEqual({ pallets: 400, more: true });
 }, 60_000);
+
+it.each([
+  ["for a planned truck", MAX_PALLETS, true],
+  ["without a plan", 60, false],
+])(
+  "fetches %s out of the far ends of full rows",
+  async (_, listed, plan) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const world = await createStockWorld();
+    const { buildingId, warehouseId, products } = world;
+    // The most a page lists, the depth of a row in the main hall, full stacks.
+    const [deep, high] = [8, 3];
+    const spots = await spotsLikeA01(world, listed * deep);
+    await world.t.run(async (ctx) => {
+      for (const [i, { zoneId }] of spots.entries()) {
+        const zone = (await ctx.db.get(zoneId))!;
+        const at = {
+          xMm: (i % deep) * zone.widthMm,
+          yMm: 20_000 + Math.floor(i / deep) * 4_000,
+        };
+        await ctx.db.patch(zoneId, {
+          ...at,
+          rowName: `R${Math.floor(i / deep)}`,
+          planOrder: i % deep,
+          load: { ...zone.load!, columns: 1, high },
+        });
+      }
+      const area = (await ctx.db.get(world.places.OUT.zoneId))!;
+      await ctx.db.patch(area._id, {
+        load: { ...area.load!, columns: listed, rows: 1 },
+        widthMm: listed * 1_300,
+      });
+    });
+    const stand = standOn(world, spots);
+    const wanted: PalletId[] = [];
+    const front: PalletId[] = [];
+    for (let row = 0; row < listed; row++) {
+      for (let d = 0; d < deep - 1; d++) {
+        let under: PalletId | undefined;
+        for (let l = 0; l < high; l++) {
+          under = await stand(row * deep + d, l, under);
+          front.push(under);
+        }
+      }
+      wanted.push(await stand(row * deep + deep - 1, 0));
+    }
+    // Each of them is shared by as many jobs as may, of one customer.
+    const jobs: Id<"stockPackJobs">[] = [];
+    const share = 1_000 / MAX_JOBS;
+    let customerId: Id<"customers"> | undefined;
+    for (let j = 0; j < Math.min(MAX_PLAN_JOBS, listed); j++) {
+      jobs.push(
+        await insertPackJob(world, `FO-${j}`, {
+          ...{ productId: products.film, ordered: MAX_JOBS * share },
+          ...(customerId ? { customerId } : {}),
+          ...{ perPallet: 1_000, firstPackedAt: 1, lastNo: MAX_JOBS },
+          ...{ here: MAX_JOBS * share, palletsHere: MAX_JOBS },
+        }),
+      );
+      customerId ??= (await world.get(jobs[0]!))!.customerId;
+    }
+    await world.t.run(async (ctx) => {
+      for (const [i, palletId] of wanted.entries()) {
+        const own = Array.from({ length: MAX_JOBS }, (_, k) => ({
+          jobId: jobs[(i + k) % jobs.length]!,
+          pieces: share,
+        }));
+        for (const [k, { jobId }] of own.entries())
+          await ctx.db.insert("stockPalletLines", {
+            orgId: world.orgA,
+            warehouseId,
+            ...{
+              palletId,
+              jobId,
+              no: k + 1,
+              pieces: share,
+              left: 0,
+              here: true,
+            },
+          });
+        await ctx.db.patch(palletId, {
+          ...{ quantity: 1_000, packedAt: 1, ofJob: true, jobs: own },
+        });
+      }
+      // Each job has ordered what is on its parts, so nothing is left to pack.
+      const parts = await ctx.db.query("stockPalletLines").collect();
+      for (const jobId of jobs) {
+        const own = parts.filter((part) => part.jobId === jobId).length;
+        await ctx.db.patch(jobId, {
+          ...{ ordered: own * share, here: own * share },
+          ...{ palletsHere: own, lastNo: own },
+        });
+      }
+    });
+    await done(world, settings.save, {
+      set: {
+        flow: { plan: plan ? "skip" : "off", fetch: "skip" },
+        waitPlaces: 60,
+      },
+    });
+    let truckId: string | undefined;
+    if (plan)
+      ({ documentId: truckId } = await done(world, plans.save, {
+        buildingId,
+        set: {
+          stops: [{ customerId, jobs: jobs.map((jobId) => ({ jobId })) }],
+        },
+      }));
+    else
+      await world.t.run(async (ctx) => {
+        for (const jobId of jobs)
+          await ctx.db.patch(jobId, { deliveryOn: isoDay() });
+      });
+    const truck = truckId ? { truckId } : {};
+    const read = async <Page>(fn: unknown, args: object = {}) =>
+      expectAllowed(
+        await call(world, fn, { warehouseId, today: isoDay(), ...args }),
+      ) as unknown as Page;
+    const page = await read<{ list: { id: PalletId; behind: unknown[] }[] }>(
+      fetching.screen,
+      truck,
+    );
+    expect(page.list).toHaveLength(listed);
+    expect(page.list.some(({ behind }) => behind.length)).toBe(true);
+    await done(world, fetching.fetch, {
+      ...{ buildingId, ...truck, palletId: page.list[0]!.id, today: isoDay() },
+    });
+    // The door is full of pallets that no truck wants any more.
+    await world.t.run(async (ctx) => {
+      const { zoneId, id } = world.places.OUT;
+      for (const [i, palletId] of front.slice(0, listed - 1).entries()) {
+        const { placementId } = (await ctx.db.get(palletId))!;
+        await ctx.db.patch(placementId!, {
+          ...{ zoneId, locationId: id, positionCode: `OUT-${i + 2}-1` },
+          slot: { c: i + 1, l: 0 },
+          supportPalletId: undefined,
+        });
+        await ctx.db.patch(palletId, {
+          fetched: { day: "2026-01-01", at: 1, by: world.userA },
+        });
+      }
+    });
+    expect(await read(floor.today)).toMatchObject({
+      store: { pallets: expect.any(Number) },
+    });
+    await read(storing.spotFor, { buildingId });
+  },
+  120_000,
+);

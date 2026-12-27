@@ -87,6 +87,7 @@ const SEAT = new Set([
   "status",
   "storedAt",
   "waitingBuildingId",
+  "fetched",
   "widthMm",
   "lengthMm",
   "heightMm",

@@ -65,6 +65,8 @@ export interface BoardPallet {
   readonly hold?: string | undefined;
   /** The planned shipment it is booked for. */
   readonly shipmentId?: string | undefined;
+  /** Fetched for a truck: it may stand in a waiting area. */
+  readonly fetched?: true | undefined;
   /** Packed for a job: no pieces of others come to it. */
   readonly ofJob?: true | undefined;
   /** The machine it still goes to. `rules.nextSigns` says whether it counts. */

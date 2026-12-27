@@ -43,7 +43,7 @@ import type {
 import { roomIn } from "../model/stock/fit";
 import { importParts } from "../model/stock/importRows";
 import { MAX_PALLETS, stockFunctions } from "../stock";
-import { seedJobs } from "./jobsDemo";
+import { seedJobs, SPOTS_FOR_JOBS } from "./jobsDemo";
 import { SHEET_SPOTS, seedSheets } from "./sheetsDemo";
 import { SIGN_COMPANIES } from "./signsDemoData";
 
@@ -782,6 +782,7 @@ export const seed = internalAction({
       today,
       productOf: idOf,
       spot: one("job", empty(1)).id,
+      spots: take("fetch", empty(1), SPOTS_FOR_JOBS).map(({ id }) => id),
       customersOf: (names) =>
         ctx.runMutation(internal.staging.stockDemo.addCustomers, {
           ...site,

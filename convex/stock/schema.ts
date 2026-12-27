@@ -244,6 +244,8 @@ export const stockTables = {
       secondApprover: v.boolean(),
       blindCounts: v.boolean(),
       overReceivePercent: v.number(),
+      /** So many pallets the waiting area takes, where the step is on. */
+      waitPlaces: v.optional(v.number()),
       /** The steps of the floor that were chosen, see `model/stock/flow.ts`. */
       flow: v.optional(flow),
       /** The machine signs a business has, see `model/stock/nextSigns.ts`. */

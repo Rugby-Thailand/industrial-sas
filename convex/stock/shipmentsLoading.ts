@@ -92,6 +92,47 @@ export async function standing(
   return open && seat ? { open, seat } : null;
 }
 
+export interface Area {
+  readonly open: OpenPlace;
+  /** Free spots on its floor. */
+  readonly room: number;
+  /** What was chosen for it now. */
+  readonly list: Pallet[];
+}
+
+/** The waiting areas of a building in use, the one with our goods first. */
+export async function openAreas(
+  ctx: TenantFunctionContext,
+  places: Places,
+  buildingId: string,
+  ours: ReadonlySet<string>,
+): Promise<Area[]> {
+  const areas: Area[] = [];
+  for (const zone of (await waitingAreas(ctx, buildingId)).slice(
+    0,
+    MAX_PLACES,
+  )) {
+    const open = await places.open(zone.locationId);
+    if (!open?.active) continue;
+    const room = freeSeats(open).filter(({ l }) => l === 0).length;
+    areas.push({ open, room, list: [] });
+  }
+  const holdsOurs = ({ open }: Area) =>
+    open.seats.some(({ pallet }) => ours.has(pallet.id));
+  return areas.sort((a, b) => Number(holdsOurs(b)) - Number(holdsOurs(a)));
+}
+
+/** The first area that still takes this pallet. */
+export const areaFor = (
+  areas: readonly Area[],
+  row: BoardPallet,
+  condition: string,
+) =>
+  areas.find(
+    ({ open, room, list }) =>
+      room > list.length && roomIn(open, [row], () => condition).free > 0,
+  );
+
 /** Plans to bring what is booked to the waiting area, on the floor only. */
 export async function bringShipmentOut(
   ctx: TenantFunctionContext,
@@ -115,30 +156,15 @@ export async function bringShipmentOut(
   }
   if (!inside.length && !left) return refused("NOTHING_TO_BRING");
 
-  const areas: { open: OpenPlace; room: number; list: Pallet[] }[] = [];
-  for (const zone of (await waitingAreas(ctx, shipment.buildingId)).slice(
-    0,
-    MAX_PLACES,
-  )) {
-    const open = await seats.places.open(zone.locationId);
-    if (!open?.active) continue;
-    const room = freeSeats(open).filter(({ l }) => l === 0).length;
-    areas.push({ open, room, list: [] });
-  }
+  const areas = await openAreas(ctx, seats.places, shipment.buildingId, ours);
   if (!areas.length) return refused("NO_WAITING_AREA");
-  const holdsOurs = ({ open }: (typeof areas)[number]) =>
-    open.seats.some(({ pallet }) => ours.has(pallet.id));
-  areas.sort((a, b) => Number(holdsOurs(b)) - Number(holdsOurs(a)));
 
   const product = productReader(ctx, args.warehouseId);
   // The top of a stack first, so it is planned in the order it can be moved.
   inside.sort((a, b) => b.level - a.level);
   for (const { pallet, row } of inside) {
     const condition = (await product(pallet.productId))?.condition ?? "";
-    const area = areas.find(
-      ({ open, room, list }) =>
-        room > list.length && roomIn(open, [row], () => condition).free > 0,
-    );
+    const area = areaFor(areas, row, condition);
     if (area) area.list.push(pallet);
     else left++;
   }
@@ -476,6 +502,7 @@ export async function takeAway(
         placementId: undefined,
         waitingBuildingId: undefined,
         shipmentId: undefined,
+        fetched: undefined,
         ...palletStatusPatch(unplacedStatus(pallet), now, pallet),
         ...(transferId
           ? { transferId }

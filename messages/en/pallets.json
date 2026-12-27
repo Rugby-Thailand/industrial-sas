@@ -246,7 +246,9 @@
         "finished": "It is finished"
       },
       "machine": "Not finished",
-      "unstored": "Not in a spot yet"
+      "unstored": "Not in a spot yet",
+      "fetch": "Fetch to the waiting area",
+      "waitingArea": "Waiting area"
     },
     "trucks": {
       "filling": "Being loaded",
@@ -325,6 +327,7 @@
       "atMachine": "At the machine",
       "sheetOnPaper": "This is sheet {number}. It has no pallet number yet.",
       "toPallets": "Change into pallets",
+      "fetch": "Fetch",
       "arrived": "Arrived, {pieces} pieces, {when}",
       "notArrived": "{pieces} missing"
     },
@@ -614,6 +617,69 @@
       "without": "Yes, it leaves now",
       "change": "Change the plan"
     },
+    "fetch": {
+      "title": "Fetch",
+      "loading": "Loading…",
+      "forTruck": "Fetch for truck {number, number}",
+      "forPlanned": "Fetch for the truck",
+      "forDay": "Fetch for {day}",
+      "done": "{done, number} of {total, number} fetched",
+      "camera": "Point at the sticker on the pallet",
+      "cameraHint": "It is read by itself",
+      "number": "Or type the number",
+      "scan": "Scan {pallet}",
+      "tap": "Fetched {pallet}",
+      "noScan": "Fetched {pallet} without a scan",
+      "toArea": "{pallet}, to the waiting area",
+      "toTruck": "{pallet} goes straight on the truck",
+      "atBay": "At the bay",
+      "stop": "Stop {stop, number}",
+      "picture": "{taken, number} of {places, number} places taken",
+      "pictureOnTruck": "{count, number} on the truck",
+      "notOurs": "{count, number} not for this truck",
+      "behind": "{pallet} is behind {count, plural, one {# pallet} other {# pallets}}",
+      "under": "{pallet} is under {count, plural, one {# pallet} other {# pallets}}",
+      "inPlace": "Move {pallet} in {place} first",
+      "fetchFirst": "Fetch {pallet} first",
+      "notThere": "It is not there",
+      "askNotThere": "Not in {place}?",
+      "askNotAtBay": "{pallet} is not there?",
+      "askText": "{pallet} is reported and the page goes on.",
+      "askInstead": "It is reported. {pallet} in {place} goes instead.",
+      "report": "Report it",
+      "reported": "{pallet} is reported as not there",
+      "isFetched": "{pallet} is fetched",
+      "isOnTruck": "{pallet} is on the truck",
+      "aSpot": "That is the spot {place}. Scan the pallet.",
+      "unknown": "{code} is not a pallet",
+      "notAsked": "That did not work. Scan it again.",
+      "askAnyway": "It goes straight on the truck.",
+      "anyway": "Put it on anyway",
+      "stays": "It stays here",
+      "allFetched": "{on, plural, =0 {{wait, plural, one {# waits at the door} other {# wait at the door}}} other {{wait, plural, one {# waits} other {# wait}}, {on, plural, one {# is} other {# are}} on the truck}}",
+      "truckWaits": "The truck waits for {count, plural, one {# pallet} other {# pallets}} of a later stop",
+      "truckWaitsDoor": "Put the {count, plural, one {one} other {#}} at the door on first",
+      "truckWaitsNotHere": "They are not here or not packed yet",
+      "nothing": "Nothing to fetch",
+      "coming": "{count, plural, one {# pallet is} other {# pallets are}} not packed yet",
+      "skip": "Skip, load from the rows",
+      "noArea": "This building has no waiting area",
+      "fromRows": "Load from the rows",
+      "startLoading": "Start loading",
+      "noTruck": "No truck is planned",
+      "gone": "This truck has left or was cancelled",
+      "nextTruck": "Next truck",
+      "mayNot": "You may not move goods",
+      "cannot": {
+        "PALLET_ON_HOLD": "{pallet} is on hold",
+        "PALLET_EXPIRED": "{pallet} has expired",
+        "PALLET_NOT_FINISHED": "{pallet} is not finished",
+        "PALLET_NOT_THERE": "{pallet} was reported as not there",
+        "PALLET_NOT_IN_A_SPOT": "{pallet}: Not in a spot yet",
+        "PALLET_ELSEWHERE": "{pallet} is in another building"
+      },
+      "truck": "Truck"
+    },
     "kept": {
       "title": "Kept on this phone",
       "waits": "Waits",
@@ -852,10 +918,17 @@
         "planSkip": "A truck without a plan can take what another one needs",
         "orderOff": "The first customer's pallets can stand at the back",
         "orderSkip": "Whoever loads too early has to unload on the way",
+        "fetch": "The truck waits while goods come from the rows",
+        "fetchSkip": "Whoever does not fetch makes the truck wait",
         "arriveSkip": "Missing pieces show only when somebody says so"
       },
       "sheets": "Scan paper job tickets",
-      "sheetsLink": "See the tickets in stock"
+      "sheetsLink": "See the tickets in stock",
+      "places": {
+        "title": "Waiting places",
+        "fewer": "One place fewer",
+        "more": "One place more"
+      }
     },
     "trucks": {
       "title": "Trucks",
@@ -989,7 +1062,8 @@
       "cancelWhy": "Its jobs stay open and can go on another truck.",
       "cancelNow": "Cancel the truck",
       "link": "Plan trucks",
-      "elsewhere": "{count, number} in another building"
+      "elsewhere": "{count, number} in another building",
+      "readyToFetch": "Ready to fetch"
     },
     "customers": {
       "title": "Customers",

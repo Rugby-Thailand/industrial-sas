@@ -22,6 +22,7 @@ import { fitOf, isStaging, roomFor, roomIn } from "../model/stock/fit";
 import { suggestPlaces } from "../model/stock/suggest";
 import { placeOfRows } from "../model/storageMap/rows";
 import { WAITING_STATUSES, waitingRange } from "./board";
+import { needsSpot, notGoing } from "./fetchArea";
 import { noRoom } from "./handlingPallets";
 import { palletState } from "./handlingPages";
 import { pageAbout } from "./historyEntries";
@@ -238,7 +239,10 @@ export const suggest = queryWithOrg({
       stockRules(ctx, warehouseId),
       spotsOf(ctx, building),
     ]);
-    if (flow.store === "off" || palletState(pallet) !== "waiting")
+    if (
+      flow.store === "off" ||
+      (palletState(pallet) !== "waiting" && !(await needsSpot(ctx, pallet)))
+    )
       return nothing;
     const row = palletRowOf(pallet);
     if (row.h === null) return { ...nothing, none: "NOT_MEASURED" };
@@ -379,6 +383,15 @@ async function waitingFor(
           )
             found.push(pallet);
       }
+    // Fetched to the door and not wanted there any more.
+    for (const where of wheres)
+      if (where)
+        found.push(
+          ...(await notGoing(ctx, warehouseId, where)).filter(
+            (pallet) =>
+              pallet._id !== except && pallet.holdReason === undefined,
+          ),
+        );
     return {
       found,
       count: Math.min(found.length, MAX_WAITING - 1),
@@ -424,7 +437,9 @@ async function palletView(
   const load = pallet.shipmentId
     ? await loadOf(ctx, { warehouseId, shipmentId: pallet.shipmentId })
     : null;
-  const state = palletState(pallet);
+  const state = (await needsSpot(ctx, pallet))
+    ? "waiting"
+    : palletState(pallet);
   const locationId = placement ? await placeIdOf(ctx, placement) : null;
   const location = locationId
     ? await ctx.tenantDb.get<Doc<"locations">>("locations", locationId)

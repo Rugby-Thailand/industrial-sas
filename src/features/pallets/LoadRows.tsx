@@ -62,7 +62,11 @@ export function LoadRow({
   const why = AWAY.filter((one) => pallets.some(({ state }) => state === one));
   const elsewhere = can === 0;
   const places = [
-    ...new Set(pallets.flatMap(({ place }) => (place ? [rowOf(place)] : []))),
+    ...new Set(
+      pallets.flatMap(({ place, waits }) =>
+        waits ? [t("waitingArea")] : place ? [rowOf(place)] : [],
+      ),
+    ),
   ];
   const Away =
     why[0] === "hold" || why[0] === "machine"
@@ -83,7 +87,10 @@ export function LoadRow({
           places.slice(0, MOST_PLACES).join(", ") +
             (places.length > MOST_PLACES ? "…" : ""),
         ]
-      : [t("waits")]),
+      : // All on the truck: one that left the waiting area has no place now.
+        pallets.every(({ state }) => state === "on")
+        ? []
+        : [t("waits")]),
   ].join(" · ");
   const head = (
     <>
@@ -212,6 +219,7 @@ function OnePallet({
   const format = useFormatter();
   const { code, no, pieces, onPallet, place, state, scanned, product, shares } =
     pallet;
+  const spot = pallet.waits ? t("waitingArea") : place;
   const on = state === "on";
   const part = onPallet > 0 ? pieces / onPallet : 1;
   const amount =
@@ -227,7 +235,7 @@ function OnePallet({
     ...(shares.length ? [shares.map(({ number }) => number).join(" + ")] : []),
     product.name,
     `${amount} ${product.unit}`,
-    ...(place ? [place] : []),
+    ...(spot ? [spot] : []),
     t(`states.${state}`),
     ...(scanned ? [t("scanned")] : []),
   ].join(", ");

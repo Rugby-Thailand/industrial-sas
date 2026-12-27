@@ -306,6 +306,19 @@ export const finishedGoodsTables = {
       /** The building it waits in while it has no place. */
       waitingBuildingId: v.optional(v.id("storageBuildings")),
       /**
+       * It was fetched for a truck and may stand in the waiting area: the
+       * planned truck, or without a plan the day. It is not booked. Whether
+       * it still goes is worked out from the truck and its jobs.
+       */
+      fetched: v.optional(
+        v.object({
+          truckId: v.optional(v.id("stockShipments")),
+          day: v.string(),
+          at: v.number(),
+          by: v.id("users"),
+        }),
+      ),
+      /**
        * When the goods came into stock, if that was before the pallet was
        * made: pieces split off another pallet keep its date.
        */

@@ -23,7 +23,7 @@ import {
   type PlanPage,
 } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
-import { palletLoadPath } from "@/lib/storageMapPaths";
+import { palletFetchPath, palletLoadPath } from "@/lib/storageMapPaths";
 import { PackQuestion } from "./PackQuestion";
 import { ChooseJobs } from "./PlanJobs";
 import {
@@ -52,7 +52,7 @@ const MOST_IN_HEAD = 4;
 /** One truck: what goes on it, whether it fits, and the order of its stops. */
 export function PlanTruck({
   warehouseId,
-  page: { sizes, buildings },
+  page: { sizes, buildings, fetch: fetches },
   truck,
   today,
   cancel,
@@ -361,7 +361,13 @@ export function PlanTruck({
       ) : mayLoad && stops.length ? (
         <StickyActionBar placement="responsive">
           <Button asChild className="h-14 w-full text-lg">
-            <Link href={palletLoadPath(truck.id)}>{t("ready")}</Link>
+            {fetches ? (
+              <Link href={palletFetchPath({ truckId: truck.id })}>
+                {t("readyToFetch")}
+              </Link>
+            ) : (
+              <Link href={palletLoadPath(truck.id)}>{t("ready")}</Link>
+            )}
           </Button>
         </StickyActionBar>
       ) : null}

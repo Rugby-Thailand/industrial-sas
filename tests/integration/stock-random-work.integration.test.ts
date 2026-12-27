@@ -25,6 +25,7 @@ import * as jobShipments from "../../convex/finishedGoods/jobShipments";
 import * as arrivals from "../../convex/stock/arrivals";
 import * as counts from "../../convex/stock/counts";
 import * as dayChecks from "../../convex/stock/dayChecks";
+import * as fetching from "../../convex/stock/fetching";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
 import * as jobs from "../../convex/stock/jobs";
@@ -34,6 +35,7 @@ import * as lots from "../../convex/stock/lots";
 import * as moves from "../../convex/stock/moves";
 import * as packing from "../../convex/stock/packing";
 import * as plans from "../../convex/stock/plans";
+import * as problems from "../../convex/stock/problems";
 import * as returns from "../../convex/stock/returns";
 import * as settings from "../../convex/stock/settings";
 import * as shipments from "../../convex/stock/shipments";
@@ -1490,7 +1492,167 @@ type Choice = readonly [
   step: readonly [fn: unknown, args: object] | false | undefined,
 ];
 
-async function work(seed: number, happened: Set<string>, planning = false) {
+/**
+ * What holds for the waiting area at the door, which takes three pallets in
+ * this world: no more stand there, and none that waits for nothing came there.
+ */
+function waitingBroken(
+  before: State,
+  after: State,
+  [fn, args]: readonly [unknown, object],
+  area: string,
+  written: boolean,
+): string[] {
+  const wrong: string[] = [];
+  const there = (state: State) =>
+    state.finishedGoodsPlacements
+      .filter(isHeld)
+      .filter(({ locationId }) => locationId === area)
+      .map(({ palletId }) => palletId as string);
+  const [was, now] = [there(before), there(after)];
+  if (now.length > 3) wrong.push("the waiting area holds more than fits");
+  for (const pallet of after.finishedGoodsPallets) {
+    const { _id, fetched, shipmentId, retiredAt, transferId, status } = pallet;
+    if (retiredAt !== undefined || transferId !== undefined) continue;
+    if (fetched && (status !== "STORED" || !now.includes(_id)))
+      wrong.push("a pallet waits at the door and does not stand there");
+    if (now.includes(_id) && !was.includes(_id) && fn !== history.undo)
+      if (!fetched && !shipmentId)
+        wrong.push("a pallet that waits for nothing came to the door");
+  }
+  if (fn === fetching.fetch && written) {
+    const { palletId } = args as { palletId: string };
+    const pallet = after.finishedGoodsPallets.find(
+      ({ _id }) => _id === palletId,
+    )!;
+    const places = after.stockSettings[0]?.waitPlaces ?? 9;
+    if (now.length > was.length && now.length > places)
+      wrong.push("more was fetched than the setting allows");
+    if (!now.includes(palletId) && !pallet.shipmentId)
+      wrong.push("a fetched pallet is neither at the door nor on the truck");
+    const earlier = before.finishedGoodsPallets.find(
+      ({ _id }) => _id === palletId,
+    );
+    const rules = after.stockSettings[0] as { flow?: { store?: string } };
+    if (rules?.flow?.store === "must" && earlier!.status !== "STORED")
+      wrong.push("one without a spot was fetched where storing is a must");
+  }
+  return wrong;
+}
+
+/** What happened at the waiting area, so that a run is known to get there. */
+function seenFetching(
+  before: State,
+  after: State,
+  [fn, args]: readonly [unknown, object],
+  answer: string,
+): string[] {
+  if (answer !== "written")
+    return answer === "FETCH_FIRST" ? ["FETCH_FIRST"] : [];
+  const find = (state: State, id: string) =>
+    state.finishedGoodsPallets.find(({ _id }) => _id === id);
+  const fetched = after.finishedGoodsPallets.filter(({ fetched }) => fetched);
+  const left = before.finishedGoodsPallets.filter(
+    ({ _id, fetched }) => fetched && !find(after, _id)!.fetched,
+  );
+  const { palletId } = args as { palletId?: string };
+  return [
+    ...(fn === fetching.fetch && palletId
+      ? find(after, palletId)!.shipmentId
+        ? ["a pallet was fetched straight onto the truck"]
+        : ["a pallet was fetched"]
+      : []),
+    ...(fn === problems.report ? ["a pallet was not there"] : []),
+    ...(fn === loads.put && left.length
+      ? ["a pallet was loaded from the waiting area"]
+      : []),
+    ...(fn === handling.putAway && left.length
+      ? ["a fetched pallet got a spot again"]
+      : []),
+    ...(fn === history.undo &&
+    before.finishedGoodsPallets.some(
+      ({ _id, fetched }) => fetched && !find(after, _id)?.fetched,
+    )
+      ? ["a fetch was undone"]
+      : []),
+    ...(fetched.length >= 3 ? ["the waiting area was full"] : []),
+  ];
+}
+
+/** What a truck says when it does not take a pallet. */
+const TRUCK_REFUSALS = [
+  "TOO_EARLY",
+  "JOB_IS_ON",
+  "NOT_THIS_TRUCK",
+  "PLAN_FIRST",
+  "PALLET_NOT_IN_A_SPOT",
+  "PALLET_ON_HOLD",
+  "PALLET_NOT_FINISHED",
+  "PALLET_EXPIRED",
+];
+
+/** The first of a fetch list: the page asks for a scan of this one. */
+interface First {
+  /** What somebody says yes to. Where they are only asked, that is no refusal. */
+  readonly anyway?: readonly string[];
+  readonly truckId: string;
+  readonly buildingId: string;
+  readonly palletId: string;
+}
+
+/**
+ * The first of each truck's list, and what is wrong with it: one that goes
+ * straight on the truck must not have pallets of later stops still to go in,
+ * where their order is a must, as the loading page itself counts them.
+ */
+async function firstsOf(
+  world: Awaited<ReturnType<typeof createStockWorld>>,
+  state: State,
+) {
+  const { warehouseId } = world;
+  const read = async <Page>(fn: unknown, args: object) =>
+    (
+      (await call(world, fn, { warehouseId, today: day(0), ...args })) as {
+        value: Page;
+      }
+    ).value;
+  const firsts: First[] = [];
+  const wrong: string[] = [];
+  let waits = false;
+  for (const truck of state.stockShipments.filter(isOpenPlan)) {
+    const page = await read<{
+      kind: string;
+      order: string;
+      truckWaits: object | null;
+      list: { id: string; stop: number; straight: boolean }[];
+    }>(fetching.screen, { truckId: truck._id });
+    if (page.kind !== "ready") continue;
+    const [first] = page.list;
+    if (page.truckWaits) waits = true;
+    if (!first || page.truckWaits) continue;
+    firsts.push({
+      truckId: truck._id,
+      buildingId: truck.buildingId,
+      palletId: first.id,
+    });
+    if (!first.straight || page.order !== "must") continue;
+    const { plan } = await read<{ plan: { stops: { waiting: number }[] } }>(
+      loads.screen,
+      { buildingId: truck.buildingId, shipmentId: truck._id },
+    );
+    const later = plan.stops.slice(first.stop);
+    if (later.some(({ waiting }) => waiting > 0))
+      wrong.push("the truck would refuse the first of the fetch list");
+  }
+  return { firsts, wrong, waits };
+}
+
+async function work(
+  seed: number,
+  happened: Set<string>,
+  planning = false,
+  atTheDoor = false,
+) {
   const chances = chance(seed);
   const { below, likely, one, some } = chances;
   vi.setSystemTime(START);
@@ -1572,6 +1734,19 @@ async function work(seed: number, happened: Set<string>, planning = false) {
           plan: one(["skip", "skip", "must"]),
           order: one(["off", "skip", "must"]),
         },
+      },
+    });
+  }
+  if (atTheDoor) {
+    // A small door and a fixed order, so that trucks wait for later stops.
+    await run(settings.save, {
+      set: {
+        flow: {
+          fetch: one(["skip", "skip", "must"]),
+          store: one(["skip", "skip", "skip", "must"]),
+          order: one(["off", "skip", "must", "must"]),
+        },
+        waitPlaces: one([1, 2, 9]),
       },
     });
   }
@@ -2228,6 +2403,115 @@ async function work(seed: number, happened: Set<string>, planning = false) {
       ];
     };
 
+    /** Everything a storekeeper does with the goods of the next truck. */
+    const fetches = (): Choice[] => {
+      const truck = likely(0.85)
+        ? one(state.stockShipments.filter(isOpenPlan))
+        : undefined;
+      const jobIds = new Set<string>(
+        truck
+          ? goingJobs(truck).map(({ jobId }) => jobId)
+          : state.stockPackJobs.flatMap((job) =>
+              job.status === "OPEN" ? [job._id] : [],
+            ),
+      );
+      const pool = here.filter(
+        (row) =>
+          row.shipmentId === undefined &&
+          !row.fetched &&
+          withPieces(partsOn(state, row)).some((p) => jobIds.has(p.jobId)),
+      );
+      const row = one(pool);
+      const atDoor = here.filter((row) => row.fetched);
+      const waits = one(atDoor);
+      const entry = one(
+        undoable.filter(({ text }) => text.key === "flows.fetched"),
+      );
+      const first = one(firsts);
+      return [
+        [
+          60,
+          first && [
+            fetching.fetch,
+            {
+              ...first,
+              today: day(0),
+              scanned: true,
+              anyway: ["TOO_EARLY", "SAME_COLOUR", "OTHER_DAY", "ON_A_PLAN"],
+            },
+          ],
+        ],
+        [
+          90,
+          row && [
+            fetching.fetch,
+            {
+              buildingId: truck?.buildingId ?? buildingWith(row),
+              ...(truck ? { truckId: truck._id } : {}),
+              palletId: row._id,
+              today: day(0),
+              ...(likely(0.5) ? { scanned: true } : {}),
+              anyway: likely(0.6)
+                ? ["TOO_EARLY", "SAME_COLOUR", "OTHER_DAY", "ON_A_PLAN"]
+                : [],
+            },
+          ],
+        ],
+        [
+          3,
+          row && [
+            problems.report,
+            {
+              buildingId: buildingWith(row),
+              palletId: row._id,
+              reason: "WRONG_SPOT",
+            },
+          ],
+        ],
+        [
+          30,
+          waits && [
+            loads.put,
+            {
+              buildingId: buildingWith(waits),
+              ...(truck
+                ? { shipmentId: truck._id }
+                : load
+                  ? { shipmentId: load._id }
+                  : {}),
+              palletIds: some(atDoor, 2).map(({ _id }) => _id),
+              scanned: true,
+              anyway: ["TOO_EARLY", "SAME_COLOUR", "OTHER_DAY", "ON_A_PLAN"],
+            },
+          ],
+        ],
+        [
+          6,
+          waits && [
+            handling.putAway,
+            {
+              buildingId: buildingWith(waits),
+              locationId:
+                buildingWith(waits) === buildingId
+                  ? one(spots.slice(0, 3))
+                  : places.B01.id,
+              palletIds: [waits._id],
+              how: "PLACE",
+            },
+          ],
+        ],
+        [10, entry && [history.undo, { historyId: entry._id }]],
+        [1, [settings.save, { set: { waitPlaces: one([1, 2, 9]) } }]],
+        [
+          1,
+          [
+            settings.save,
+            { set: { flow: { fetch: one(["off", "skip", "skip", "must"]) } } },
+          ],
+        ],
+      ];
+    };
+
     return [
       [9, change && [history.undo, { historyId: change._id }]],
       [4, truck && [history.undo, { historyId: truck._id }]],
@@ -2852,6 +3136,7 @@ async function work(seed: number, happened: Set<string>, planning = false) {
         ],
       ],
       ...(planning ? planned() : []),
+      ...(atTheDoor ? fetches() : []),
       ...arrivalChoices(state, chances, (id) =>
         id === buildingId ? one(spots.slice(0, 3))! : places.B01.id,
       ),
@@ -2866,12 +3151,23 @@ async function work(seed: number, happened: Set<string>, planning = false) {
   const dayMistakes = jobDays(timeMistakes.at);
   expect(chartMistakes(before)).toEqual([]);
   const done: string[] = [];
+  /** What the fetch pages ask for now. */
+  let firsts: First[] = [];
   for (let step = 0; step < STEPS; step++) {
     const possible = actions(before).flatMap(([often, action], i) =>
       action ? [{ often, action, i }] : [],
     );
     let roll = below(possible.reduce((sum, { often }) => sum + often, 0));
     const { action, i } = possible.find(({ often }) => (roll -= often) < 0)!;
+    const asked = action[1] as Partial<First>;
+    // With every question answered, only a refusal is left.
+    const isFirst =
+      action[0] === fetching.fetch &&
+      !!asked.anyway?.length &&
+      firsts.some(
+        (one) =>
+          one.palletId === asked.palletId && one.truckId === asked.truckId,
+      );
     const answer = await run(...action);
     const after = await stateOf(world);
     done.push(`${i}: ${answer}`);
@@ -2889,10 +3185,23 @@ async function work(seed: number, happened: Set<string>, planning = false) {
         ...piecesOfJobs(before, after, action),
         ...unfinishedLeft(before, after),
         ...planBroken(before, after, action),
+        ...waitingBroken(
+          ...([before, after, action, places.OUT.id] as const),
+          answer === "written",
+        ),
       ],
       where,
     ).toEqual([]);
+    if (isFirst) expect(TRUCK_REFUSALS, where).not.toContain(answer);
     if (answer !== "written") expect(after, where).toEqual(before);
+    if (atTheDoor) {
+      const now = await firstsOf(world, after);
+      expect(now.wrong, where).toEqual([]);
+      firsts = now.firsts;
+      if (isFirst && answer === "written")
+        happened.add("the first of a fetch list was taken");
+      if (now.waits) happened.add("a truck waited for a later stop");
+    }
     // An office page that is open can still save after work on the floor,
     // unless that changed what the office sets: how much is ordered.
     const [fn] = action;
@@ -2911,6 +3220,9 @@ async function work(seed: number, happened: Set<string>, planning = false) {
     for (const what of planning ? seenPlans(before, after) : [])
       happened.add(what);
     if (planning && PLAN_REFUSALS.has(answer)) happened.add(answer);
+    if (atTheDoor)
+      for (const what of seenFetching(before, after, action, answer))
+        happened.add(what);
     if (answer === "PALLET_NOT_FINISHED")
       happened.add("an unfinished pallet was stopped");
     if (fn === packing.machineDone && answer === "written")
@@ -3046,6 +3358,34 @@ it(
           "a planned truck came back",
           "two trucks shared a job",
           "a pallet stayed on a truck without its job",
+        ]),
+      );
+  },
+);
+
+it(
+  "keeps it whole when the goods are fetched to the door first",
+  { timeout: 600_000 },
+  async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    let written = 0;
+    const happened = new Set<string>();
+    for (let seed = FROM; seed < FROM + SEEDS; seed++)
+      written += await work(seed, happened, true, true);
+    expect(written).toBeGreaterThan((SEEDS * STEPS) / 4);
+    if (SEEDS >= 30)
+      expect([...happened]).toEqual(
+        expect.arrayContaining([
+          "a pallet was fetched",
+          "a pallet was fetched straight onto the truck",
+          "a pallet was not there",
+          "a pallet was loaded from the waiting area",
+          "a fetched pallet got a spot again",
+          "a fetch was undone",
+          "the waiting area was full",
+          "the first of a fetch list was taken",
+          "a truck waited for a later stop",
+          "FETCH_FIRST",
         ]),
       );
   },

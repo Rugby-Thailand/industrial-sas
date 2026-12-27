@@ -143,6 +143,7 @@ export function palletFacts(pallet: Pallet): OccupancyPallet {
       ? {}
       : { shipmentId: pallet.shipmentId }),
     ...(pallet.ofJob && !pallet.noJob ? { ofJob: true } : {}),
+    ...(pallet.fetched ? { fetched: true } : {}),
     ...(pallet.next === undefined ? {} : { next: pallet.next }),
     ...(measured(pallet)
       ? {
