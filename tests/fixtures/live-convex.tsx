@@ -43,11 +43,22 @@ export const told = (): unknown[] =>
     known.state === "READY" ? known.value : null,
   );
 
+let line: Promise<void> | undefined;
+let connect = () => {};
+/** Without a signal nothing is answered; what was asked is, once it is back. */
+export function setSignal(on: boolean): void {
+  connect();
+  line = on ? undefined : new Promise((resolve) => (connect = resolve));
+}
+/** For the writes of a test: they too wait for the signal. */
+export const signal = async (): Promise<void> => line;
+
 const isRefusal = (value: unknown) =>
   typeof value === "object" && value !== null && "denial" in value;
 
 async function answer(name: string, args: Args): Promise<unknown> {
   asked.add(name);
+  await line;
   try {
     const value = await ask(name, args);
     if (!isRefusal(value) || shownRefusals.has(name)) return value;
@@ -112,6 +123,8 @@ vi.mock("convex/react", async (importOriginal) => {
   const client = {
     query: (reference: Reference, args: Args) =>
       live.once(getFunctionName(reference), args ?? {}),
+    mutation: (reference: Reference, args: Args) =>
+      getTestMutation(reference)(args),
   };
   return {
     ...(await importOriginal<object>()),

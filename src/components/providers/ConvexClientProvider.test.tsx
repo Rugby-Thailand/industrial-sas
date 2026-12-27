@@ -7,10 +7,10 @@ import {
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ConvexReact from "convex/react";
 import { useConvexAuth } from "convex/react";
-import { ConvexClientProvider } from "./ConvexClientProvider";
+import { ConvexClientProvider, TOKEN_RETRY_MS } from "./ConvexClientProvider";
 import { useSessionRetry } from "./SessionRetryContext";
 import { EnvironmentProvider } from "./EnvironmentProvider";
 import { messagesFor } from "@/i18n/messages";
@@ -214,6 +214,67 @@ it("keeps a failed identity within the automatic return-event budget", async () 
   await screen.findByText("ready");
   expect(state.getToken).toHaveBeenCalledTimes(5);
 });
+describe("a token that cannot be renewed without a signal", () => {
+  // As it comes from Clerk's own script: not the class of the package.
+  const noSignal = () =>
+    Object.assign(new Error("offline"), { code: "clerk_offline" });
+  const renew = () => state.fetchToken!({ forceRefreshToken: true });
+
+  it("keeps the open page and asks again when the signal is back", async () => {
+    render(tree());
+    await screen.findByText("ready");
+    state.getToken.mockRejectedValueOnce(noSignal());
+    const answered = vi.fn();
+    const renewed = renew().then(answered);
+    await waitFor(() => expect(state.getToken).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(answered).not.toHaveBeenCalled();
+    expect(screen.getByText("ready")).toBeInTheDocument();
+    act(() => void window.dispatchEvent(new Event("online")));
+    await renewed;
+    expect(answered).toHaveBeenCalledWith("fixture-token");
+    expect(screen.getByText("ready")).toBeInTheDocument();
+  });
+
+  it("asks again after a while where the browser does not notice", async () => {
+    render(tree());
+    await screen.findByText("ready");
+    vi.useFakeTimers();
+    try {
+      state.getToken
+        .mockRejectedValueOnce(noSignal())
+        .mockRejectedValueOnce(noSignal());
+      const renewed = renew();
+      await vi.advanceTimersByTimeAsync(TOKEN_RETRY_MS);
+      expect(state.getToken).toHaveBeenCalledTimes(3);
+      await vi.advanceTimersByTimeAsync(TOKEN_RETRY_MS);
+      await expect(renewed).resolves.toBe("fixture-token");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("gives no token to a person who has signed out meanwhile", async () => {
+    const view = render(tree());
+    await screen.findByText("ready");
+    state.getToken.mockRejectedValueOnce(noSignal());
+    const renewed = renew();
+    await waitFor(() => expect(state.getToken).toHaveBeenCalledTimes(2));
+    state.sessionId = null;
+    state.orgId = null;
+    await act(async () => view.rerender(tree()));
+    act(() => void window.dispatchEvent(new Event("online")));
+    await expect(renewed).resolves.toBeNull();
+    expect(state.getToken).toHaveBeenCalledTimes(2);
+  });
+
+  it("still offers to connect again where the first token does not come", async () => {
+    state.getToken.mockRejectedValueOnce(noSignal());
+    render(tree());
+    await screen.findByText("disconnected");
+  });
+});
+
 it("reuses the initial warming client without remounting children when Clerk finishes loading", async () => {
   state.isLoaded = false;
   state.sessionId = undefined;

@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 
 import { useAppEnvironment } from "@/components/providers/EnvironmentProvider";
 import { usePrepareClerkUi } from "@/components/providers/IdentityProvider";
+import { KeptScansQuestion } from "@/components/shell/KeptScansQuestion";
 import { SidebarNavigationLink } from "@/components/shell/SidebarNavigationLink";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +24,7 @@ import { SidebarFooter } from "@/components/ui/sidebar";
 import { useMyLine } from "@/hooks/useMyLine";
 import { useRouter } from "@/i18n/navigation";
 import { clearActorDrafts } from "@/lib/browser/actorDrafts";
+import { countScansOf } from "@/lib/browser/scanOutbox";
 import { resolveClerkPublishableKey } from "@/lib/clerkConfiguration";
 import { ROUTES } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
@@ -77,6 +79,15 @@ function AccountMenu({
   const myLine = useMyLine();
   const [open, setOpen] = useState(false);
   const completion = useRef<DialogCompletionHandle>(null);
+  const signOut = () =>
+    leaveAccount(() =>
+      guardedNavigate(() => {
+        // This person's unsaved drafts must not stay on the device.
+        void clearActorDrafts(user?.id).then(() => clerk.signOut());
+      }),
+    );
+  /** Signing out would throw away scans that the server does not have yet. */
+  const [asking, setAsking] = useState(false);
   const email = user?.primaryEmailAddress?.emailAddress || undefined;
   const name = user?.fullName?.trim() || email;
 
@@ -108,6 +119,7 @@ function AccountMenu({
       open={open}
       onOpenChange={(next) => {
         if (next) prepareClerkUi();
+        setAsking(false);
         setOpen(next);
       }}
       completionRef={completion}
@@ -169,44 +181,48 @@ function AccountMenu({
             ) : null}
           </div>
         </DialogHeader>
-        <div className="grid gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="justify-start"
-            onClick={() => leaveAccount(() => clerk.openUserProfile())}
-          >
-            <Settings aria-hidden="true" />
-            {t("manageAccount")}
-          </Button>
-          {myLine ? (
-            <Button asChild variant="outline" className="justify-start">
-              <SidebarNavigationLink
-                href={ROUTES.myLine}
-                navigate={() => navigate(ROUTES.myLine)}
-              >
-                <MessageCircle aria-hidden="true" />
-                {t("myLine")}
-              </SidebarNavigationLink>
+        {asking ? (
+          <KeptScansQuestion
+            userId={user?.id}
+            onSignOut={signOut}
+            onStay={() => setAsking(false)}
+          />
+        ) : (
+          <div className="grid gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="justify-start"
+              onClick={() => leaveAccount(() => clerk.openUserProfile())}
+            >
+              <Settings aria-hidden="true" />
+              {t("manageAccount")}
             </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            className="justify-start"
-            onClick={() =>
-              leaveAccount(() =>
-                guardedNavigate(() => {
-                  // This person's unsaved drafts must not stay on the device.
-                  void clearActorDrafts(user?.id).then(() => clerk.signOut());
-                }),
-              )
-            }
-          >
-            <LogOut aria-hidden="true" />
-            {t("signOut")}
-          </Button>
-        </div>
+            {myLine ? (
+              <Button asChild variant="outline" className="justify-start">
+                <SidebarNavigationLink
+                  href={ROUTES.myLine}
+                  navigate={() => navigate(ROUTES.myLine)}
+                >
+                  <MessageCircle aria-hidden="true" />
+                  {t("myLine")}
+                </SidebarNavigationLink>
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              className="justify-start"
+              onClick={() => {
+                if (countScansOf(user?.id) > 0) setAsking(true);
+                else signOut();
+              }}
+            >
+              <LogOut aria-hidden="true" />
+              {t("signOut")}
+            </Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
