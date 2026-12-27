@@ -230,7 +230,11 @@ export function WhichJob({
         >
           {t("which")}
         </h2>
-        <p className="text-sm leading-5 text-muted">{t("onlyThese")}</p>
+        <p className="text-sm leading-5 text-muted">
+          {t("onlyThese")}
+          <br />
+          {t("notThese")}
+        </p>
       </div>
       <RowList>
         {matches.map((match) => (

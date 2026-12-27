@@ -123,9 +123,10 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
     },
     page.job !== undefined && {
       label: t("facts.job"),
+      fullWidth: page.job.shares.length > 0,
       value: page.job.shares.length ? (
         // Jobs that share it, each with its own pieces.
-        <ul className="grid gap-3 dense:gap-1">
+        <ul className="grid gap-2 dense:gap-1">
           {page.job.shares.map((share) => (
             <li key={share.id}>
               <JobLink job={share} />{" "}
