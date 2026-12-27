@@ -160,47 +160,56 @@ export const find = queryWithOrg({
   target: { table: "finishedGoodsPallets" },
   warehouseId: ofWarehouse,
   handler: async (ctx, args) => {
-    const digits = palletDigits(args.text);
-    if (!digits) return { items: [] };
-    const counter = await ctx.tenantDb
-      .byIndex<Doc<"finishedGoodsCounters">>(
-        "finishedGoodsCounters",
-        "by_orgId_warehouseId",
-        [{ field: "warehouseId", value: args.warehouseId }],
-      )
-      .unique();
-    const last = counter?.palletSequence ?? 0;
-    const label = labelReader(ctx, args.warehouseId);
-    const customer = signedCustomerReader(ctx);
-    const items = [];
-    for (const number of endingIn(digits, last)) {
-      const [pallet] = await ctx.tenantDb
-        .byIndex<Pallet>("finishedGoodsPallets", "by_orgId_warehouseId_code", [
-          { field: "warehouseId", value: args.warehouseId },
-          {
-            field: "code",
-            value: `P-${String(number).padStart(DIGITS, "0")}`,
-          },
-        ])
-        .take(1);
-      if (!pallet || palletState(pallet) === "gone") continue;
-      const line = await jobLineOf(ctx, pallet._id);
-      const job = line && (await jobOf(ctx, { ...args, ...line }));
-      items.push({
-        id: pallet._id,
-        code: pallet.code,
-        pieces: pallet.quantity,
-        product: await label(pallet.productId),
-        job: job && {
-          number: job.number,
-          customer: await customer(job.customerId),
-        },
-      });
-      if (items.length === FOUND) break;
-    }
-    return { items };
+    return { items: await palletsEndingIn(ctx, args, args.text) };
   },
 });
+
+/** Up to five pallets in stock whose number ends in these digits. */
+export async function palletsEndingIn(
+  ctx: TenantFunctionContext,
+  args: { readonly warehouseId: Id<"warehouses"> },
+  text: string,
+) {
+  const digits = palletDigits(text);
+  if (!digits) return [];
+  const counter = await ctx.tenantDb
+    .byIndex<Doc<"finishedGoodsCounters">>(
+      "finishedGoodsCounters",
+      "by_orgId_warehouseId",
+      [{ field: "warehouseId", value: args.warehouseId }],
+    )
+    .unique();
+  const last = counter?.palletSequence ?? 0;
+  const label = labelReader(ctx, args.warehouseId);
+  const customer = signedCustomerReader(ctx);
+  const items = [];
+  for (const number of endingIn(digits, last)) {
+    const [pallet] = await ctx.tenantDb
+      .byIndex<Pallet>("finishedGoodsPallets", "by_orgId_warehouseId_code", [
+        { field: "warehouseId", value: args.warehouseId },
+        {
+          field: "code",
+          value: `P-${String(number).padStart(DIGITS, "0")}`,
+        },
+      ])
+      .take(1);
+    if (!pallet || palletState(pallet) === "gone") continue;
+    const line = await jobLineOf(ctx, pallet._id);
+    const job = line && (await jobOf(ctx, { ...args, ...line }));
+    items.push({
+      id: pallet._id,
+      code: pallet.code,
+      pieces: pallet.quantity,
+      product: await label(pallet.productId),
+      job: job && {
+        number: job.number,
+        customer: await customer(job.customerId),
+      },
+    });
+    if (items.length === FOUND) break;
+  }
+  return items;
+}
 
 /**
  * The numbers up to `last` that end in these digits: the number itself first,
@@ -373,8 +382,10 @@ async function pack(
   if (job.status !== "OPEN") return refused("JOB_CLOSED", { job: job.number });
   const building = await buildingOf(ctx, args);
   if (building?.status !== "ACTIVE") return refused("BUILDING_NOT_FOUND");
+  const { productId } = job;
+  if (!productId) return refused("JOB_NEEDS_PRODUCT", { job: job.number });
   const products = productReader(ctx, warehouseId);
-  const product = await products(job.productId);
+  const product = await products(productId);
   if (!product) return refused("PRODUCT_NOT_FOUND");
   if (!(pieces === 0 && spare) && !piecesOk(pieces, product.unit))
     return refused("PIECES_INVALID", undefined, "pieces");
@@ -393,7 +404,7 @@ async function pack(
   const palletIds = await insertPallets(ctx, {
     warehouseId,
     buildingId,
-    productId: job.productId,
+    productId,
     quantities: [...(pieces ? [pieces] : []), ...(spare ? [spare] : [])],
     lot,
     size: usualSize(product),

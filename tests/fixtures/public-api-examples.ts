@@ -394,6 +394,16 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     warehouseId: w.warehouses.alphaA,
     status: "OPEN",
   })),
+  example("stock/storing:spotFor", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    palletId: w.palletId,
+  })),
+  example("stock/jobs:sheetMatch", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    number: "FO-1",
+    customerName: "Siam Print",
+    productCode: "PART-1",
+  })),
   example("stock/packing:stickers", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     palletIds: [w.palletId],
@@ -401,6 +411,14 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("stock/loads:open", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     today: "2026-12-10",
+  })),
+  example("stock/floor:today", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    today: "2026-12-10",
+  })),
+  example("stock/floor:seen", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    code: "001",
   })),
   example("stock/packing:find", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,

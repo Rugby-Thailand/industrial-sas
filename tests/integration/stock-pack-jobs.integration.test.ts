@@ -5,6 +5,8 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import * as jobScans from "../../convex/finishedGoods/jobScans";
 import * as jobShipments from "../../convex/finishedGoods/jobShipments";
 import * as jobs from "../../convex/stock/jobs";
+import * as packing from "../../convex/stock/packing";
+import { CODE } from "../../convex/model/authorization/featureRegistry";
 import { dashboardRows } from "../fixtures/dashboard-world";
 import { expectDenied, expectRefused } from "../fixtures/domain-results";
 import { measured, rerunsOn } from "../fixtures/query-read-stats";
@@ -643,5 +645,111 @@ describe("who sees and changes jobs", () => {
     expectDenied(await onJob(jobs.finish, jobId));
     expect((await list()).items).toHaveLength(1);
     expect(await row(jobId)).toMatchObject({ ordered: 2310, status: "OPEN" });
+  });
+});
+
+describe("a job from a photo", () => {
+  const photoOf = async (
+    world: Awaited<ReturnType<typeof jobWorld>>["world"],
+  ) =>
+    world.t.run((ctx) =>
+      ctx.db.insert("jobTicketAssets", {
+        orgId: world.orgA,
+        warehouseId: world.warehouseId,
+        createdByUserId: world.userA,
+        state: "READY",
+        expiresAt: Date.now() + DAY,
+        r2Key: "org/a/job-tickets/sheet",
+        mimeType: "image/jpeg",
+        size: 1,
+      }),
+    );
+
+  it("waits for its product, and packs nothing until the office chose one", async () => {
+    const { ask, typed, onJob, row, world } = await jobWorld();
+    const { productId, ...rest } = typed;
+    const photoAssetId = await photoOf(world);
+    const jobId = expectWritten(
+      await ask(jobs.addFromPhoto, {
+        ...rest,
+        productText: " Divider 6x4 ",
+        photoAssetId,
+      }),
+    );
+    expect(await row(jobId)).toMatchObject({
+      source: "PHOTO",
+      productText: "Divider 6x4",
+      photoAssetId,
+    });
+    expect(await row(jobId)).not.toHaveProperty("productId");
+    expect(await world.t.run((ctx) => ctx.db.get(photoAssetId))).toMatchObject({
+      state: "ATTACHED",
+    });
+    const full = () =>
+      ask(packing.full, {
+        jobId,
+        buildingId: world.buildingId,
+        pieces: 10,
+      });
+    expectRefused(await full(), "JOB_NEEDS_PRODUCT");
+    // The day can be moved while it waits, and the product chosen later.
+    expectWritten(await onJob(jobs.change, jobId, { deliveryOn: isoDay(2) }));
+    expectWritten(await onJob(jobs.change, jobId, { productId }));
+    expectWritten(await full());
+  });
+
+  it("needs a product or what the sheet calls it, and its own photo", async () => {
+    const { ask, typed, world } = await jobWorld();
+    const { productId: _productId, ...rest } = typed;
+    expectRefused(await ask(jobs.addFromPhoto, rest), "PRODUCT_NOT_FOUND");
+    const photoAssetId = await photoOf(world);
+    await world.t.run((ctx) =>
+      ctx.db.patch(photoAssetId, { expiresAt: Date.now() - 1 }),
+    );
+    expectRefused(
+      await ask(jobs.addFromPhoto, { ...typed, photoAssetId }),
+      "JOB_PHOTO_GONE",
+    );
+  });
+
+  it("asks for the right to read sheets besides the one to pack", async () => {
+    const { ask, typed, world, list } = await jobWorld();
+    await world.t.run(async (ctx) => {
+      for (const grant of await ctx.db.query("rolePermissions").collect())
+        if (grant.permissionCode === CODE.scanRecords.create)
+          await ctx.db.delete(grant._id);
+    });
+    expectRefused(await ask(jobs.addFromPhoto, typed), "NOT_ALLOWED");
+    expect((await list()).items).toEqual([]);
+  });
+
+  it("matches a customer and their part number exactly or not at all", async () => {
+    const { world, typed } = await jobWorld();
+    await world.t.run((ctx) =>
+      ctx.db.patch(world.products.film, {
+        customerId: typed.customerId,
+        customerPartNo: "HAN-6x4",
+        customerPartKey: "HAN-6X4",
+      }),
+    );
+    const match = async (customerName: string, productCode: string) =>
+      expectAllowed(
+        await call(world, jobs.sheetMatch, {
+          warehouseId: world.warehouseId,
+          number: "FO-1",
+          customerName,
+          productCode,
+        }),
+      );
+    expect(await match(" siam  PRINT ", "han-6x4")).toMatchObject({
+      job: null,
+      customer: { id: typed.customerId },
+      productIds: [world.products.film],
+    });
+    expect(await match("Siam", "HAN-6x4")).toEqual({
+      job: null,
+      customer: null,
+      productIds: [],
+    });
   });
 });

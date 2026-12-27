@@ -102,7 +102,7 @@ export async function palletJobByNumber(
  * Read at once. An old sheet is a few kB with its AI text, and one change may
  * read 16 MiB.
  */
-const MAX_WITHOUT_KEY = 2_000;
+export const MAX_WITHOUT_KEY = 2_000;
 
 /**
  * Whether a paper sheet with this number is still in the warehouse, however

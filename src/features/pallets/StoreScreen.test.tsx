@@ -1,0 +1,332 @@
+/** Storing with a phone, on the real functions of the server. */
+import {
+  act,
+  cleanup,
+  configure,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { makeFunctionReference } from "convex/server";
+import { axe } from "jest-axe";
+import type { ComponentProps, ReactNode } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { refresh, refused, signIn } from "@tests/fixtures/live-convex";
+
+const who = vi.hoisted(() => ({
+  warehouseId: "",
+  rights: new Set<string>(),
+}));
+vi.mock("@/hooks/useCan", () => ({
+  useCan: (feature: string, action: string) =>
+    who.rights.has(`${feature}.${action}`),
+}));
+vi.mock("@/components/system/QueryGate", () => ({
+  QueryGate: ({ children }: { children: (id: string) => ReactNode }) =>
+    children(who.warehouseId),
+}));
+vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
+  ...(await original<object>()),
+  useWorkspace: () => ({
+    organization: { timezone: "Asia/Bangkok" },
+    readiness: { kind: "READY_TO_QUERY" },
+    selectedWarehouseId: who.warehouseId,
+    navigationPermissions: [],
+  }),
+}));
+vi.mock("@/i18n/navigation", () => ({
+  Link: (props: ComponentProps<"a">) => <a {...props} />,
+  usePathname: () => window.location.pathname.slice(3),
+  useRouter: () => ({
+    push() {},
+    replace() {},
+    back: () => window.history.back(),
+  }),
+}));
+
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { trackAppHistory } from "@/lib/browser/appHistory";
+import {
+  historyRefs,
+  packingRefs,
+  palletRefs,
+  problemRefs,
+} from "@/lib/convex/stockApi";
+import { registerTestMutation } from "@tests/fixtures/convex-mutation";
+import { ORG_A } from "@tests/fixtures/hr-backend";
+import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { insertPackJob, usualPallet } from "@tests/fixtures/pack-jobs";
+import {
+  call,
+  createStockWorld,
+  expectAllowed,
+  expectWritten,
+} from "@tests/fixtures/stock-world";
+import type { Doc, Id } from "../../../convex/_generated/dataModel";
+import * as handling from "../../../convex/stock/handling";
+import * as packing from "../../../convex/stock/packing";
+import * as settings from "../../../convex/stock/settings";
+import { StoreScreen } from ".";
+
+configure({ asyncUtilTimeout: 10_000 });
+vi.setConfig({ testTimeout: 40_000 });
+
+const MODULES = Object.fromEntries(
+  Object.entries(
+    import.meta.glob([
+      "../../../convex/_generated/*.{js,ts}",
+      "../../../convex/stock/*.ts",
+    ]),
+  ).map(([path, load]) => [path.replace("../../../", "../"), load]),
+);
+const START = "/en/storage-map/store";
+
+let world: Awaited<ReturnType<typeof createStockWorld>>;
+let palletId: Id<"finishedGoodsPallets">;
+let stopHistory = () => {};
+/** The next write does not get to the server, or its answer does not. */
+let lose: "request" | "answer" | undefined;
+let requests = 0;
+
+beforeEach(async () => {
+  window.localStorage.clear();
+  world = await createStockWorld({ modules: MODULES });
+  who.warehouseId = world.warehouseId;
+  who.rights = new Set(["stock.movePallets", "stock.handleGoods"]);
+  lose = undefined;
+  await usualPallet(world, world.products.film);
+  palletId = await packOne();
+  const identity = { subject: "user_fixture_a", org_id: ORG_A };
+  signIn(world, identity);
+  for (const [ref, name] of [
+    [palletRefs.putAway, "handling:putAway"],
+    [palletRefs.confirm, "handling:confirm"],
+    [packingRefs.change, "packing:change"],
+    [historyRefs.undo, "history:undo"],
+    [problemRefs.report, "problems:report"],
+  ] as const)
+    registerTestMutation(ref, async (args: Record<string, unknown>) => {
+      if (lose === "request") {
+        lose = undefined;
+        throw new Error("Connection lost");
+      }
+      const answer: unknown = await world.t
+        .withIdentity(identity)
+        .mutation(makeFunctionReference<"mutation">(`stock/${name}`), args);
+      await refresh();
+      if (lose === "answer") {
+        lose = undefined;
+        throw new Error("Connection lost");
+      }
+      return answer;
+    });
+  window.history.replaceState({ appNavigationIndex: 0, __NA: true }, "", START);
+  stopHistory = trackAppHistory();
+});
+afterEach(async () => {
+  stopHistory();
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(refused).toEqual([]);
+});
+
+const write = (fn: unknown, args: object) =>
+  call(world, fn as Parameters<typeof call>[1], {
+    warehouseId: world.warehouseId,
+    requestId: `elsewhere-${++requests}`,
+    ...args,
+  });
+let jobId: Id<"stockPackJobs"> | undefined;
+async function packOne() {
+  if (!jobId || !(await world.get(jobId)))
+    jobId = await insertPackJob(world, "FO-1", {
+      productId: world.products.film,
+      ordered: 10_000,
+      perPallet: 400,
+    });
+  return (
+    expectAllowed(
+      await write(packing.full, {
+        jobId,
+        buildingId: world.buildingId,
+        pieces: 400,
+      }),
+    ) as { palletIds: Id<"finishedGoodsPallets">[] }
+  ).palletIds[0]!;
+}
+const rule = async (flow: object) =>
+  expectWritten(await write(settings.save, { set: { flow } }));
+const storeElsewhere = (id: Id<"finishedGoodsPallets">, place: "A01" | "A02") =>
+  act(async () => {
+    expectWritten(
+      await write(handling.putAway, {
+        buildingId: world.buildingId,
+        locationId: world.places[place].id,
+        palletIds: [id],
+        how: "PLACE",
+      }),
+    );
+    await refresh();
+  });
+const pallet = async () =>
+  (await world.get(palletId)) as Doc<"finishedGoodsPallets">;
+
+const show = () =>
+  renderWithIntl(
+    <NavigationGuardProvider>
+      <StoreScreen />
+    </NavigationGuardProvider>,
+    { locale: "en", workspace: false },
+  );
+const press = async (name: string | RegExp) => {
+  await screen.findByRole("button", { name });
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name })).toBeEnabled(),
+  );
+  fireEvent.click(screen.getByRole("button", { name }));
+};
+/** A hand scanner: the letters and Enter, faster than any finger. */
+const scan = (code: string) =>
+  act(async () => {
+    for (const key of [...code, "Enter"])
+      fireEvent.keyDown(document.body, { key });
+  });
+const nativeBack = () =>
+  act(async () => {
+    window.history.back();
+    await new Promise((resolve) => setTimeout(resolve, 35));
+  });
+const spotInAddress = () =>
+  new URLSearchParams(window.location.search).get("spot");
+/** The pallet's page, once its spot is offered. */
+const open = async () => {
+  await press("Next: P-000001");
+  await waitFor(() => expect(spotInAddress()).not.toBeNull());
+  return (await world.get(spotInAddress() as Id<"locations">))!.code as string;
+};
+
+it("stores with one scan and one tap, keeps the spot over a reload, and undoes", async () => {
+  const { container } = show();
+  expect(await screen.findByText("1 waits")).toBeVisible();
+  await scan("P-000001");
+  await waitFor(() => expect(spotInAddress()).not.toBeNull());
+  const chosen = spotInAddress();
+
+  cleanup();
+  const again = show();
+  await screen.findByRole("button", { name: "It stands here" });
+  expect(spotInAddress()).toBe(chosen);
+  expect((await axe(again.container)).violations).toEqual([]);
+
+  await press("It stands here");
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect((await pallet()).status).toBe("STORED");
+  await press("Undo");
+  await screen.findByRole("button", { name: "It stands here" });
+  expect((await pallet()).status).not.toBe("STORED");
+  expect(container).toBeDefined();
+});
+
+it("goes back to the list with Back", async () => {
+  show();
+  await open();
+  await nativeBack();
+  expect(window.location.search).toBe("");
+  expect(await screen.findByText("Scan the sticker of a pallet")).toBeVisible();
+});
+
+it("says which spot was scanned before the pallet", async () => {
+  show();
+  await screen.findByText("Scan the sticker of a pallet");
+  await scan("A02");
+  expect(
+    await screen.findByText("Spot A02. Now scan the pallet."),
+  ).toBeVisible();
+  await scan("P-000001");
+  await press("It stands here");
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect(screen.getByText("A02")).toBeVisible();
+});
+
+it("asks which is meant when another label is scanned", async () => {
+  show();
+  const offered = await open();
+  const other = offered === "A02" ? "A01" : "A02";
+  await scan(other);
+  expect(await screen.findByText("Another label")).toBeVisible();
+  await nativeBack();
+  await screen.findByRole("button", { name: "It stands here" });
+  await scan(other);
+  await press(`It stands in ${other}`);
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect(screen.getByText(other)).toBeVisible();
+});
+
+it("stores on the label alone when the label is a must", async () => {
+  await rule({ label: "must" });
+  show();
+  const offered = await open();
+  expect(
+    screen.queryByRole("button", { name: "It stands here" }),
+  ).not.toBeInTheDocument();
+  await scan(offered);
+  expect(await screen.findByText("Stored")).toBeVisible();
+});
+
+it("asks the number first when counting is a must", async () => {
+  await rule({ count: "must" });
+  show();
+  await press("Next: P-000001");
+  expect(await screen.findByText("How many are on P-000001?")).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Pieces"), {
+    target: { value: "380" },
+  });
+  await press("Save 380");
+  await press("It stands here");
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect(
+    screen.getByText("The number changed. Print the sticker again."),
+  ).toBeVisible();
+  expect((await pallet()).quantity).toBe(380);
+});
+
+it("shows the next spot at once when another phone was faster", async () => {
+  // A02 takes two pallets.
+  const others = [await packOne(), await packOne()];
+  show();
+  await screen.findByText("3 wait");
+  await scan("A02");
+  await screen.findByText("Spot A02. Now scan the pallet.");
+  await scan("P-000001");
+  await waitFor(() => expect(spotInAddress()).toBe(world.places.A02.id));
+  for (const other of others) await storeElsewhere(other, "A02");
+  expect(await screen.findByRole("alert")).toHaveTextContent("A02 is taken");
+  await press("It stands here");
+  expect(await screen.findByText("Stored")).toBeVisible();
+});
+
+it("says where it stands when it was stored on another screen", async () => {
+  show();
+  await open();
+  await storeElsewhere(palletId, "A01");
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect(screen.getByText("A01")).toBeVisible();
+});
+
+it("can tap again after a request that was lost, and sees one that arrived", async () => {
+  show();
+  await open();
+  lose = "request";
+  await press("It stands here");
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect((await pallet()).status).not.toBe("STORED");
+  lose = "answer";
+  await press("It stands here");
+  expect(await screen.findByText("Stored")).toBeVisible();
+});
+
+it("has no storing when storing is off", async () => {
+  await rule({ store: "off" });
+  show();
+  expect(await screen.findByText("Storing is switched off")).toBeVisible();
+});

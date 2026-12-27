@@ -444,6 +444,16 @@ export default tseslint.config(
       }),
     },
   },
+  {
+    // Other features read one sheet photo through the feature's own index.
+    files: ["src/features/finishedGoods/index.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": frontendImports({
+        entry: "sheetPhoto",
+        feature: true,
+      }),
+    },
+  },
   ...["JobScanScreen", "JobScanRecords"].map((entry, index) => ({
     // Literal brackets in the app directory are escaped in minimatch patterns.
     files: [

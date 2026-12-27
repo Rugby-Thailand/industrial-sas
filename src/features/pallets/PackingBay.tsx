@@ -275,6 +275,15 @@ function Packing({
         <OtherJob onOtherJob={leave} />
       </>
     );
+  // A job from a photo can wait for the office to choose its product.
+  if (!job.product.productId)
+    return (
+      <>
+        {header(findButton)}
+        <Notice tone="warning" title={t("needsProduct")} />
+        <OtherJob onOtherJob={leave} />
+      </>
+    );
   const last = items.find(({ ended }) => ended !== "UNDONE");
   const showLast = (pallet: JobPallet) => show({ palletIds: [pallet.id] });
   const { failure } = full;

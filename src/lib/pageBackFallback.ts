@@ -72,7 +72,10 @@ function settingsListParent(url: URL): string | null {
 function selectedListParent(url: URL): string | null {
   if (url.pathname === ROUTES.hrSettings) return settingsListParent(url);
   let owned: readonly string[];
-  if (
+  // What a scan found is a view of the start screen of the floor.
+  if (url.pathname === ROUTES.palletFloor && url.searchParams.has("seen"))
+    owned = ["seen"];
+  else if (
     url.pathname === ROUTES.hrEmployees &&
     readEmployeesUrl(url.searchParams).mode !== "LIST"
   )

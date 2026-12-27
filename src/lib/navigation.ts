@@ -85,6 +85,9 @@ export const ROUTES = Object.freeze({
   palletJobs: "/storage-map/jobs",
   palletPacking: "/storage-map/pack",
   palletLoading: "/storage-map/load",
+  palletFloor: "/storage-map/floor",
+  palletSettings: "/storage-map/settings",
+  palletStepSettings: "/storage-map/settings/steps",
   storageLocations: "/master-data/storage-layouts/locations",
   customers: "/master-data/customers",
   customerReview: "/master-data/customers/review",
@@ -176,6 +179,7 @@ export type StaticDestinationKey =
   | "planner.inventoryDashboard"
   | "planner.customerReview"
   | "planner.customerLine"
+  | "planner.palletFloor"
   | HrPageKey
   | PageKey
   | `hr.settings.${SettingsSection}`
@@ -242,6 +246,27 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "shipments",
       "deliveries",
       "stock count",
+    ],
+    permissionCodes: STORAGE_READ,
+    menu: true,
+  },
+  {
+    key: "planner.palletFloor",
+    kind: "PAGE",
+    module: "planner",
+    href: ROUTES.palletFloor,
+    labelKey: "palletFloor",
+    // Packing and loading are its rows, so it is the current place there.
+    covers: [ROUTES.palletPacking, ROUTES.palletLoading],
+    aliases: [
+      "พาเลท",
+      "หน้างาน",
+      "สแกนพาเลท",
+      "แพ็กของ",
+      "ขึ้นรถ",
+      "pallet floor",
+      "scan pallet",
+      "floor",
     ],
     permissionCodes: STORAGE_READ,
     menu: true,

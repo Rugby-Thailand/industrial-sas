@@ -2,7 +2,7 @@
 
 import { OctagonX } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Sign } from "@/components/signs/Sign";
 import { Spinner } from "@/components/ui/spinner";
 import { useStockTexts } from "@/features/storageKit";
@@ -29,6 +29,9 @@ export function Stop({
   ready = true,
   busy = false,
   problem,
+  by,
+  action,
+  more,
   onPutBack,
 }: {
   readonly pallet: Stopped;
@@ -37,6 +40,12 @@ export function Stop({
   readonly busy?: boolean;
   /** Why the last try to take it off did not work. */
   readonly problem?: string | undefined;
+  /** Who stopped it, and when, where that is known. */
+  readonly by?: string | undefined;
+  /** The button's words where it does not take the pallet off. */
+  readonly action?: string | undefined;
+  /** A second way on, under the button. */
+  readonly more?: ReactNode;
   /** Left out for somebody who may not load. */
   readonly onPutBack?: ((at: number) => void) | undefined;
 }) {
@@ -90,6 +99,7 @@ export function Stop({
         <p className="text-xl font-semibold tabular-nums">{code}</p>
         {facts ? <p className="wrap-anywhere">{facts}</p> : null}
       </div>
+      {by ? <p className="text-sm tabular-nums">{by}</p> : null}
       <p className="text-sm">{t("stop.who")}</p>
       {problem ? <p className="mt-2 font-semibold">{problem}</p> : null}
       {onPutBack ? (
@@ -100,9 +110,10 @@ export function Stop({
           className="mt-4 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg bg-sign-16-contrast px-7 text-base font-semibold text-sign-16 focus-ring"
         >
           {busy ? <Spinner aria-hidden="true" /> : null}
-          {t("stop.putBack")}
+          {action ?? t("stop.putBack")}
         </button>
       ) : null}
+      {more}
     </div>
   );
 }

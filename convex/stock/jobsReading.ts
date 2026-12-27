@@ -55,7 +55,11 @@ export function jobReader(ctx: TenantFunctionContext, warehouseId: string) {
     rev: job.updatedAt,
     number: job.number,
     customer: await customer(job.customerId),
-    product: await label(job.productId),
+    // Without a product, the name is what the sheet says.
+    product: job.productId
+      ? await label(job.productId)
+      : { productId: null, sku: "", name: job.productText ?? "—", unit: "" },
+    productText: job.productText ?? null,
     ordered: job.ordered,
     orderedFirst: job.orderedFirst ?? null,
     perPallet: job.perPallet,

@@ -79,7 +79,7 @@ export function useSteps() {
   /** With labels to scan, a page asks for the one of the spot. */
   const scans = (pallets: readonly StepPallet[]) => {
     const toId = pallets[0]?.toId;
-    if (!board.rules.scanLabels || toId === undefined) return false;
+    if (board.rules.flow.label !== "must" || toId === undefined) return false;
     // Only these: others may be on their way to the same spot.
     go.withPallets({ at: "place", id: toId }, idsOf(pallets));
     return true;

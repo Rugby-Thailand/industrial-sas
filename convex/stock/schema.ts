@@ -10,6 +10,7 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
 import { byOrg, tenantFields } from "../lib/tenantTable";
+import type { FlowRule } from "../model/stock/flow";
 
 const warehouse = { warehouseId: v.id("warehouses") };
 const building = { ...warehouse, buildingId: v.id("storageBuildings") };
@@ -126,6 +127,23 @@ export const historyText = v.object({
   values: v.record(v.string(), v.union(v.string(), v.number())),
 });
 
+const step = v.optional(
+  v.union(v.literal("off"), v.literal("skip"), v.literal("must")),
+);
+const flow = v.object({
+  next: step,
+  store: step,
+  deep: step,
+  label: step,
+  count: step,
+  height: step,
+  plan: step,
+  order: step,
+  fetch: step,
+  scan: step,
+  arrive: step,
+} satisfies Record<FlowRule, typeof step>);
+
 export const stockTables = {
   /** Last number given out, one row per warehouse and kind of document. */
   stockCounters: defineTable(
@@ -151,6 +169,8 @@ export const stockTables = {
       secondApprover: v.boolean(),
       blindCounts: v.boolean(),
       overReceivePercent: v.number(),
+      /** The steps of the floor that were chosen, see `model/stock/flow.ts`. */
+      flow: v.optional(flow),
       ...stamps,
     }),
   ).index("by_orgId_warehouseId", byOrg("warehouseId")),
@@ -318,7 +338,15 @@ export const stockTables = {
        */
       numberKey: v.optional(v.string()),
       customerId: v.id("customers"),
-      productId: v.id("finishedGoodsProducts"),
+      /**
+       * Missing while a job from a photo waits for the office to choose it;
+       * no pallet is packed without one.
+       */
+      productId: v.optional(v.id("finishedGoodsProducts")),
+      /** The product as the photographed sheet names it. */
+      productText: v.optional(v.string()),
+      /** The photo of its old sheet. It is evidence, not a saved ticket. */
+      photoAssetId: v.optional(v.id("jobTicketAssets")),
       /** Pieces. */
       ordered: v.number(),
       /** What was ordered first, when the job was closed with fewer. */

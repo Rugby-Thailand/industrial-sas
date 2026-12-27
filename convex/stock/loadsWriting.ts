@@ -53,6 +53,7 @@ import {
   standing,
   takeAway,
 } from "./shipmentsLoading";
+import { mustStandSomewhere } from "./storingRules";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type PalletId = Id<"finishedGoodsPallets">;
@@ -239,6 +240,9 @@ async function staysHere(
   }
   const problem = await mayNotLeave(ctx, pallet);
   if (problem) return problem;
+  const unstored =
+    !booked && (await mustStandSomewhere(ctx, pallet.warehouseId, pallet));
+  if (unstored) return unstored;
   if (!open || !isStored(item)) return null;
   const onIt = booked && !(await putAwaySince(ctx, booked));
   if (open.counting && !onIt)
@@ -329,7 +333,7 @@ async function asksFirst(
   // Whoever taps the first goods of an empty truck has just read their day.
   if (!later || (!pallets.on.length && !scanned)) return null;
   const { name } = await customer(later.job.customerId);
-  const product = await productReader(ctx, warehouseId)(later.job.productId);
+  const product = await productReader(ctx, warehouseId)(later.pallet.productId);
   return refused("OTHER_DAY", {
     pallet: later.pallet.code,
     customer: name,
@@ -373,9 +377,9 @@ async function truckStays(
   const [stopped] = stoppedOn(leaving);
   if (stopped) return onHold(stopped.pallet);
   if (!leaving.length) return refused("NOTHING_ON_TRUCK");
-  const { scanLabels } = await stockRules(ctx, load.warehouseId);
+  const { flow } = await stockRules(ctx, load.warehouseId);
   const unread = leaving.filter(({ row }) => row.scannedAt === undefined);
-  if (scanLabels && unread.length)
+  if (flow.scan === "must" && unread.length)
     return refused("SCAN_THE_TRUCK", { pallets: unread.length });
   const today = dayOf(ctx);
   for (const item of leaving) {

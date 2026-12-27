@@ -247,14 +247,15 @@ describe("the other modules' bars", () => {
       ]),
     ).toEqual([
       "planner.storageMap",
+      "planner.palletFloor",
       "planner.finishedGoods",
       "planner.jobScan",
       "planner.jobScanRecords",
-      "planner.inventoryDashboard",
     ]);
     // Without the records and the dashboard, the next entry moves up.
     expect(bar("warehouse", [WAREHOUSE, STORAGE])).toEqual([
       "planner.storageMap",
+      "planner.palletFloor",
       "planner.finishedGoods",
       "planner.jobScan",
       "planner.storageLocations",

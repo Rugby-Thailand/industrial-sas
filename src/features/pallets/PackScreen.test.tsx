@@ -719,7 +719,7 @@ it("goes to another job and Back to the one before", async () => {
   await waitFor(() => expect(url()).toBe(at(jobId)));
 });
 
-it("goes to the jobs from a direct link, and keeps the language", async () => {
+it("goes to the floor from a direct link, and keeps the language", async () => {
   window.history.replaceState(
     { appNavigationIndex: 0, __NA: true },
     "",
@@ -728,7 +728,7 @@ it("goes to the jobs from a direct link, and keeps the language", async () => {
   show();
   await pieces();
   fireEvent.click(await button("Back"));
-  await waitFor(() => expect(url()).toBe("/th/storage-map/jobs"));
+  await waitFor(() => expect(url()).toBe("/th/storage-map/floor"));
 });
 
 it("says when the job is closed or gone, and does not choose it again", async () => {

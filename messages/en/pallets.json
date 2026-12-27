@@ -17,7 +17,8 @@
       "lateSince": "Late, {day}",
       "jobs": "{count, plural, one {# job} other {# jobs}}",
       "packedOf": "{packed} of {ordered} packed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "noProduct": "No product"
     },
     "pack": {
       "title": "Pack",
@@ -56,7 +57,8 @@
         "send": "Send all {pieces, number}"
       },
       "atOnce": "Print at once: on",
-      "notAtOnce": "Print at once: off"
+      "notAtOnce": "Print at once: off",
+      "needsProduct": "The office has to choose the product first"
     },
     "sticker": {
       "gone": "This pallet is not here any more",
@@ -95,6 +97,48 @@
       "sending": "Sending to the printer…",
       "sent": "Sent to the printer",
       "failed": "Could not print, try again"
+    },
+    "photo": {
+      "open": "The job is not here: photograph its sheet",
+      "title": "New job",
+      "subtitle": "One photo of its sheet",
+      "take": "Take the photo",
+      "choose": "Choose",
+      "again": "Take the photo again",
+      "reading": "Reading the sheet…",
+      "unread": "The sheet could not be read. Type it, or take the photo again.",
+      "unusable": "This photo cannot be used. Take it again.",
+      "notKept": "The photo is not kept",
+      "retry": "Send it again",
+      "here": "Job {number} is here already.",
+      "openIt": "Open that job",
+      "number": "Job number",
+      "leaves": "Leaves on",
+      "product": "Product",
+      "customer": "Customer",
+      "ordered": "Pieces",
+      "perPallet": "On a pallet",
+      "findCustomer": "Find a customer",
+      "add": "Add job",
+      "askOffice": "This customer is not in the app. Ask the office to add the job.",
+      "needs": {
+        "number": "Enter the job number.",
+        "customerId": "Choose the customer.",
+        "productId": "Choose the product.",
+        "ordered": "Enter how many are ordered.",
+        "perPallet": "Enter how many go on a pallet.",
+        "deliveryOn": "Choose the day it leaves."
+      },
+      "mark": {
+        "notRead": "Not read from the sheet",
+        "dayPassed": "This day has passed",
+        "usual": "Usual for this product, not from the sheet",
+        "sheetSays": "The sheet says: {text}",
+        "leftForOffice": "The sheet says: {text}. Not in the list? Add the job, and the office chooses it.",
+        "officeChooses": "Not found in the app. Add the job, and the office chooses the product."
+      },
+      "fromFile": "Choose a photo",
+      "findProduct": "Find in list"
     },
     "load": {
       "title": "On the truck",
@@ -194,7 +238,115 @@
       "next": "Next truck"
     },
     "today": {
-      "shelf": "This is the label of shelf {place}, not a pallet"
+      "title": "Today",
+      "loading": "Loading…",
+      "scan": "Scan a pallet",
+      "camera": "Point at the sticker on the pallet",
+      "number": "Or type the number",
+      "language": "Switch to Thai",
+      "again": "Scan another",
+      "notAsked": "That did not work. Scan it again.",
+      "pack": "Pack",
+      "store": "Store",
+      "load": "Load",
+      "inBuilding": "{count, number} in {building}",
+      "jobs": "{count, plural, one {# job} other {# jobs}}",
+      "waits": "{count, number} waiting",
+      "pallets": "{count, plural, one {# pallet} other {# pallets}}",
+      "orMore": "{text} or more",
+      "late": "{count, number} late",
+      "seen": "Scanned",
+      "building": "In {building}",
+      "job": "{job} · pallet {no, number}",
+      "leaves": "Leaves {day}",
+      "waiting": "Not stored yet",
+      "storeIt": "Store it on the map",
+      "onTruck": "On truck {truck}, not left yet",
+      "openTruck": "Open the truck",
+      "onPlan": "Booked on shipment {truck}",
+      "putOn": "Put it on the truck",
+      "map": "Open on the map",
+      "heldBy": "{name} · {when}",
+      "left": "Already left",
+      "leftAt": "Left {when}",
+      "truck": "Truck {truck}",
+      "for": "For {name}",
+      "gone": "This pallet is not in stock any more",
+      "missing": "A count did not find this pallet",
+      "travelling": "On the way to another building",
+      "elsewhere": "It is in warehouse {warehouse}",
+      "openThere": "Open it there",
+      "shelf": "This is the label of shelf {place}, not a pallet",
+      "product": "This is the product code of {name}. Scan the square code on the sticker.",
+      "sheet": "This is the sheet of job {number}, not a pallet",
+      "unknown": "No pallet with this code: {code}",
+      "ok": "OK",
+      "choose": "Which pallet?",
+      "keptAt": "A place is kept: {place}",
+      "travelTo": "On the way to {building}",
+      "unit": "pieces"
+    },
+    "store": {
+      "title": "Store",
+      "loading": "Loading…",
+      "waits": "{count, plural, =0 {Nothing waits} one {# waits} other {# wait}}",
+      "waitsMore": "More than {count, number} wait",
+      "next": "Next: {pallet}",
+      "scanHint": "Scan the sticker of a pallet",
+      "number": "Pallet number",
+      "camera": "Scan",
+      "cameraHint": "Point at the sticker or the floor label",
+      "scanLabel": "Scan label",
+      "label": "Floor label or spot",
+      "here": "It stands here",
+      "kept": "A place is kept here",
+      "another": "Another spot",
+      "taken": "Spot is taken",
+      "takenNow": "{spot} is taken",
+      "takenAsk": "Something stands in {spot}?",
+      "takenReport": "Report it, give me another",
+      "toTruck": "To the truck",
+      "pieces": "{pieces, number} {unit}",
+      "change": "Change the number of pieces",
+      "howMany": "How many are on {pallet}?",
+      "bay": "The bay said {pieces, number}",
+      "count": "Pieces",
+      "save": "Save {pieces, number}",
+      "sendAll": "Send all {pieces, number}",
+      "newSticker": "The number changed. Print the sticker again.",
+      "leaves": "Leaves {day}",
+      "rowTitle": "Row {row}",
+      "spot": "Spot {spot}",
+      "spotTaken": "Spot {spot}, taken",
+      "spotFree": "Spot {spot}, free",
+      "where": "Where row {row} is",
+      "stored": "Stored",
+      "standsIn": "{pallet} stands here",
+      "undo": "Undo",
+      "loaded": "{pallet} is on a truck",
+      "gone": "{pallet} is not in stock",
+      "travelling": "{pallet} is on its way to another building",
+      "unknown": "No pallet with this number: {code}",
+      "notFound": "No such pallet",
+      "notAsked": "That did not work. Scan it again.",
+      "noSpotFirst": "Spot {spot}. Now scan the pallet.",
+      "elsewhere": "That spot is not in this building.",
+      "wrong": {
+        "title": "Another label",
+        "here": "The pallet goes here",
+        "scanned": "You scanned this one",
+        "useScanned": "It stands in {spot}",
+        "again": "Scan {spot} again",
+        "keep": "It goes in {spot}"
+      },
+      "hold": "On hold: {reason}. It may be stored, not loaded.",
+      "off": "Storing is switched off",
+      "notMeasured": "Nobody measured this pallet yet",
+      "measure": "Measure it",
+      "full": "No free spot in {building} takes this pallet",
+      "map": "Open the map",
+      "mayNot": "You may not store pallets",
+      "noBuilding": "There is no building yet"
     }
   },
   "PalletsOffice": {
@@ -264,6 +416,94 @@
       "undone": "Undone",
       "removed": "Taken out",
       "print": "Print the sticker of {pallet}"
+    },
+    "fromPhoto": "New job from a photo",
+    "sheetSays": "The sheet says: {text}",
+    "needsProduct": "The sheet says {text}. Choose the product with Change.",
+    "settings": {
+      "title": "Settings",
+      "loading": "Loading the settings",
+      "steps": "Steps",
+      "always": "Always on",
+      "fixed": {
+        "number": {
+          "name": "Every pallet has a number",
+          "why": "Without it, nobody can say which one left."
+        },
+        "hold": {
+          "name": "A pallet on hold cannot leave",
+          "why": "One tap would send bad goods. A lead can release it."
+        },
+        "trail": {
+          "name": "Every change keeps a name and a time",
+          "why": "Undo and Quality need it."
+        },
+        "oneTruck": {
+          "name": "A pallet is on one truck only",
+          "why": "Or it would leave twice."
+        },
+        "paperOrPallets": {
+          "name": "A job is on paper or on pallets",
+          "why": "Or it would count twice."
+        },
+        "oneProduct": {
+          "name": "One product on one sticker",
+          "why": "Stock is counted by product. A second one gets its own."
+        }
+      }
+    },
+    "steps": {
+      "title": "Steps",
+      "loading": "Loading the steps",
+      "way": "Way of working",
+      "readOnly": "Only somebody who may change spots can change this.",
+      "presets": {
+        "simple": "Simple",
+        "careful": "Careful",
+        "all": "Everything",
+        "own": "Your own way"
+      },
+      "states": {
+        "off": "Off",
+        "skip": "Can skip",
+        "must": "Must"
+      },
+      "rules": {
+        "next": "Sign for the next machine",
+        "store": "Store in a spot",
+        "deep": "Keep rows free",
+        "label": "Scan floor label",
+        "count": "Check the count",
+        "height": "Height on the pole",
+        "plan": "Plan the truck",
+        "order": "Loading order",
+        "fetch": "Waiting area",
+        "scan": "Scan onto the truck",
+        "arrive": "Count at the customer"
+      },
+      "more": "More steps",
+      "fewer": "Fewer steps",
+      "inUse": "Steps in use",
+      "strip": {
+        "pack": "Pack",
+        "next": "Sign",
+        "store": "Store",
+        "plan": "Plan",
+        "fetch": "Fetch",
+        "load": "Load",
+        "arrive": "Arrive"
+      },
+      "price": {
+        "title": "What you give up",
+        "speed": "Speed. It is the slowest way.",
+        "store": "The map does not know where pallets stand",
+        "scan": "A wrong pallet can leave unnoticed",
+        "label": "A wrong spot shows only when somebody looks",
+        "count": "Nobody has to check the count",
+        "next": "Unfinished goods can end up on a truck",
+        "arrive": "The app does not know what arrived",
+        "plan": "Nobody sees beforehand if it all fits"
+      }
     }
   }
 }

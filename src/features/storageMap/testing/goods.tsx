@@ -30,6 +30,7 @@ import {
   DEFAULT_STOCK_SETTINGS,
   type StockRules,
 } from "../../../../convex/model/stock/settings";
+import { withFlow } from "./withFlow";
 import { boardAssembler } from "../data/boardStock";
 import type { Board } from "../data/useBoard";
 import {
@@ -222,13 +223,13 @@ function boardOf(world: World): Board {
       countedElsewhere: [],
       truncated: false,
     } as unknown as StockUnplaced,
-    rules: {
+    rules: withFlow({
       ...DEFAULT_STOCK_SETTINGS,
       scanLabels: false,
       fullPercent: 95,
       oldDays: 90,
       ...world.rules,
-    },
+    }),
     products: new Map(
       (world.products ?? PRODUCTS).map((product) => [product.id, product]),
     ),

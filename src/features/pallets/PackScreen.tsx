@@ -8,6 +8,7 @@ import { PageContainer } from "@/components/ui/PageContainer";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { ChooseJob } from "./ChooseJob";
 import { FindSticker } from "./FindSticker";
+import { JobPhoto } from "./JobPhoto";
 import { PackHeader } from "./PackHeader";
 import { PackingBay } from "./PackingBay";
 import { useJobInAddress } from "./useJobInAddress";
@@ -36,7 +37,9 @@ function Pack({ warehouseId }: { readonly warehouseId: string }) {
   // The job this device packed last is chosen again, only when the page opens.
   const opening = useRef(true);
   useLayoutEffect(() => {
-    if (opening.current && jobId === null && choice.jobId !== null)
+    // Somebody who came for the list of jobs is shown the list.
+    const list = new URLSearchParams(window.location.search).has("pick");
+    if (opening.current && !list && jobId === null && choice.jobId !== null)
       setJobId(choice.jobId);
     opening.current = false;
   }, [jobId, choice.jobId, setJobId]);
@@ -48,11 +51,27 @@ function Pack({ warehouseId }: { readonly warehouseId: string }) {
     setFinding(true);
     step.enter();
   };
+  const [taking, setTaking] = useState(false);
+  const photo = useWorkflowStep("photo", "pallet-photo", taking, () =>
+    setTaking(false),
+  );
   if (finding) return <FindSticker warehouseId={warehouseId} />;
+  if (taking)
+    return (
+      <Photograph
+        warehouseId={warehouseId}
+        // Leaving is a step back, then the job of the sheet opens.
+        onJob={(next) => photo.complete(() => setJobId(next, true))}
+      />
+    );
   return jobId === null ? (
     <ChooseJob
       warehouseId={warehouseId}
       onFind={find}
+      onPhoto={() => {
+        setTaking(true);
+        photo.enter();
+      }}
       onChoose={(next) => setJobId(next, true)}
     />
   ) : (
@@ -66,5 +85,28 @@ function Pack({ warehouseId }: { readonly warehouseId: string }) {
       onOtherJob={() => setJobId(null, true)}
       onFind={find}
     />
+  );
+}
+
+function Photograph({
+  warehouseId,
+  onJob,
+}: {
+  readonly warehouseId: string;
+  readonly onJob: (jobId: string) => void;
+}) {
+  const t = useTranslations("PalletsFloor.photo");
+  const [saving, setSaving] = useState(false);
+  return (
+    <>
+      <PackHeader title={t("title")} />
+      <JobPhoto
+        warehouseId={warehouseId}
+        saving={saving}
+        onSaving={setSaving}
+        onDone={onJob}
+        onOpenJob={onJob}
+      />
+    </>
   );
 }

@@ -108,6 +108,8 @@ export const packJobRefs = {
   create: typedClientRef(api.stock.jobs.create),
   change: typedClientRef(api.stock.jobs.change),
   finish: typedClientRef(api.stock.jobs.finish),
+  sheetMatch: typedClientRef(api.stock.jobs.sheetMatch),
+  addFromPhoto: typedClientRef(api.stock.jobs.addFromPhoto),
 };
 export type PackJob = RefValue<typeof packJobRefs.list>["items"][number];
 export type PackJobPage = NonNullable<RefValue<typeof packJobRefs.get>>;
@@ -128,6 +130,13 @@ export type FoundPallet = NonNullable<
   RefValue<typeof packingRefs.find>
 >["items"][number];
 
+/** Storing with a phone: what comes next for a pallet, and a spot for it. */
+export const storingRefs = {
+  spotFor: typedClientRef(api.stock.storing.spotFor),
+};
+export type StorePage = NonNullable<RefValue<typeof storingRefs.spotFor>>;
+export type StorePallet = NonNullable<StorePage["pallet"]>;
+
 /** Trucks that are filled without a plan. */
 export const loadRefs = {
   screen: typedClientRef(api.stock.loads.screen),
@@ -143,6 +152,14 @@ export type LoadCustomer = LoadPage["rows"][number];
 export type LoadPallet = LoadCustomer["pallets"][number];
 export type Trucks = RefValue<typeof loadRefs.open>;
 export type LeftPage = NonNullable<RefValue<typeof loadRefs.left>>;
+
+/** The start screen of the floor. */
+export const floorRefs = {
+  today: typedClientRef(api.stock.floor.today),
+  seen: typedClientRef(api.stock.floor.seen),
+};
+export type FloorToday = RefValue<typeof floorRefs.today>;
+export type FloorSeen = RefValue<typeof floorRefs.seen>;
 
 /** Goods that come in, and what was kept apart. */
 export const deliveryRefs = {

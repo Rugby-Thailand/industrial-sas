@@ -91,7 +91,7 @@ function Confirm({ state: live }: { readonly state: PlaceState }) {
   const ticked = seats.filter(({ pallet }) =>
     (chosen ?? first)?.has(pallet.id),
   );
-  const scan = board.rules.scanLabels;
+  const scan = board.rules.flow.label === "must";
   const verified: Scanned | undefined =
     ticked.length && ticked.every(({ pallet }) => read.has(pallet.id))
       ? ticked.some(({ pallet }) => read.get(pallet.id) === "MANUAL")
