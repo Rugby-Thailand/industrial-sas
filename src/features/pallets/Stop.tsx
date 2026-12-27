@@ -9,6 +9,7 @@ import { useStockTexts } from "@/features/storageKit";
 import type { LoadPage, LoadPallet } from "@/lib/convex/stockApi";
 import { CANCELLED_BLOCK } from "../../../convex/model/stock/reasons";
 import { CustomerSign } from "./CustomerSign";
+import { MoreJobs } from "./SharedPallet";
 
 /** The second of two quick taps must not answer what the first one asked. */
 export const SEEN_MS = 400;
@@ -18,6 +19,8 @@ export type Stopped = Pick<LoadPage["stopped"][number], "code" | "reason"> & {
   readonly customer?: LoadPage["stopped"][number]["customer"] | undefined;
   readonly product?: LoadPallet["product"] | undefined;
   readonly no?: number | null | undefined;
+  /** So many other jobs share it. */
+  readonly more?: number | undefined;
 };
 
 /**
@@ -25,7 +28,7 @@ export type Stopped = Pick<LoadPage["stopped"][number], "code" | "reason"> & {
  * somebody sees it from where they stand.
  */
 export function Stop({
-  pallet: { code, reason, customer, product, no = null },
+  pallet: { code, reason, customer, product, no = null, more = 0 },
   ready = true,
   busy = false,
   problem,
@@ -88,7 +91,12 @@ export function Stop({
           </p>
         ) : null}
         <p className="text-xl font-semibold tabular-nums">{code}</p>
-        {facts ? <p className="wrap-anywhere">{facts}</p> : null}
+        {facts ? (
+          <p className="wrap-anywhere">
+            {facts}
+            <MoreJobs count={more} />
+          </p>
+        ) : null}
       </div>
       <p className="text-sm">{t("stop.who")}</p>
       {problem ? <p className="mt-2 font-semibold">{problem}</p> : null}

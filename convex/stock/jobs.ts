@@ -2,22 +2,29 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
+import { resolveExactCustomerMatch } from "../customers";
+import { validateSaveJobAttachments } from "../finishedGoods";
 import { inventoryWriter } from "../lib/inventoryWriter";
+import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import { palletJobByNumber, sheetsInStock } from "../lib/palletJobs";
 import {
   mutationWithOrg,
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { customerPartKey } from "../model/customers/partNumbers";
 import { CODE } from "../model/authorization/featureRegistry";
-import { JOB_TICKET_CODE_LIMITS } from "../model/finishedGoods/jobTicketCodes";
+import {
+  JOB_TICKET_CODE_LIMITS,
+  JOB_TICKET_TEXT_LIMITS,
+} from "../model/finishedGoods/jobTicketCodes";
 import { addDays, isIsoDate } from "../model/hr/calendar";
 import { amountOk } from "../model/stock/amounts";
 import { finished, numberKey, stateOf } from "../model/stock/packJobs";
 import { palletCount } from "../model/stock/receiving";
 import { stockCommand, type StockChange } from "./command";
 import { piecesOk } from "./handlingPallets";
-import { jobOf, jobReader } from "./jobsReading";
+import { jobOf, jobReader, signedCustomerReader } from "./jobsReading";
 import { peopleReader } from "./people";
 import {
   MAX_PIECES,
@@ -159,13 +166,20 @@ async function jobProblem(
     if (customer?.status !== "ACTIVE")
       return refused("JOB_CUSTOMER_NEEDED", undefined, "customerId");
   }
-  const product = await rowOf<Doc<"finishedGoodsProducts">>(
-    ctx,
-    "finishedGoodsProducts",
-    warehouseId,
-    job.productId,
-  );
-  if (job.productId !== was?.productId && product?.status !== "ACTIVE")
+  // A job from a photo may wait for its product.
+  const product = job.productId
+    ? await rowOf<Doc<"finishedGoodsProducts">>(
+        ctx,
+        "finishedGoodsProducts",
+        warehouseId,
+        job.productId,
+      )
+    : null;
+  if (
+    job.productId &&
+    job.productId !== was?.productId &&
+    product?.status !== "ACTIVE"
+  )
     return refused("PRODUCT_NOT_FOUND", undefined, "productId");
   const unit = product?.unit ?? "";
   if (!amountOk(job.ordered, unit, MAX_PIECES))
@@ -197,7 +211,7 @@ function dayOk(ctx: TenantFunctionContext, day: string) {
 const pick = (job: JobFields): JobFields => ({
   number: job.number.trim(),
   customerId: job.customerId,
-  productId: job.productId,
+  ...(job.productId ? { productId: job.productId } : {}),
   ordered: job.ordered,
   perPallet: job.perPallet,
   deliveryOn: job.deliveryOn,
@@ -220,24 +234,163 @@ export const create = mutationWithOrg({
         const { warehouseId } = args;
         const problem = await jobProblem(inner, warehouseId, args);
         if (problem) return problem;
-        const now = Date.now();
-        const actor = inner.tenant.actor._id;
-        const documentId = await inner.tenantDb.insert("stockPackJobs", {
-          warehouseId,
-          ...pick(args),
-          numberKey: numberKey(args.number),
+        const documentId = await insertJob(inner, warehouseId, args, {
           source: "MANUAL",
-          status: "OPEN",
-          lastNo: 0,
-          here: 0,
-          left: 0,
-          palletsHere: 0,
-          palletsLeft: 0,
-          createdAt: now,
-          createdByUserId: actor,
-          updatedAt: now,
-          updatedByUserId: actor,
         });
+        return { documentId };
+      },
+    ),
+});
+
+async function insertJob(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  job: JobFields,
+  more: Pick<Job, "source"> &
+    Partial<
+      Pick<Job, "productText" | "photoAssetId" | "madeOn" | "productBarcode">
+    >,
+) {
+  const now = Date.now();
+  const actor = ctx.tenant.actor._id;
+  return ctx.tenantDb.insert("stockPackJobs", {
+    warehouseId,
+    ...pick(job),
+    ...more,
+    numberKey: numberKey(job.number),
+    status: "OPEN",
+    lastNo: 0,
+    here: 0,
+    left: 0,
+    palletsHere: 0,
+    palletsLeft: 0,
+    createdAt: now,
+    createdByUserId: actor,
+    updatedAt: now,
+    updatedByUserId: actor,
+  });
+}
+
+/** A job from a photo needs the right to read sheets, besides packing. */
+const mayReadSheets = async (ctx: TenantFunctionContext) =>
+  (await grantedPermissionsAmong(ctx, [CODE.scanRecords.create])).length > 0;
+
+/**
+ * What the app already knows of what was read from a photographed sheet. The
+ * customer is matched exactly or not at all, and so is a product by the
+ * customer's own part number; names and SKUs are compared on the page.
+ */
+export const sheetMatch = queryWithOrg({
+  args: {
+    ...warehouseArgs,
+    number: v.string(),
+    customerName: v.string(),
+    productCode: v.string(),
+  },
+  returns: v.any(),
+  permissionCode: CODE.stock.handleGoods,
+  target: { table: "stockPackJobs" },
+  warehouseId: ofWarehouse,
+  handler: async (ctx, args) => {
+    const none = { job: null, customer: null, productIds: [] as string[] };
+    if (!(await mayReadSheets(ctx))) return none;
+    const same = await palletJobByNumber(
+      ctx.tenantDb,
+      args.warehouseId,
+      args.number,
+    );
+    const match = await resolveExactCustomerMatch(
+      ctx.tenantDb,
+      args.customerName,
+    );
+    const customerId = match.kind === "MATCHED" ? match.customerId : null;
+    const partKey = customerPartKey(args.productCode);
+    const parts =
+      customerId && partKey
+        ? await ctx.tenantDb
+            .byIndex<Doc<"finishedGoodsProducts">>(
+              "finishedGoodsProducts",
+              "by_orgId_warehouseId_customerId_customerPartKey",
+              [
+                { field: "warehouseId", value: args.warehouseId },
+                { field: "customerId", value: customerId },
+                { field: "customerPartKey", value: partKey },
+              ],
+            )
+            .take(2)
+        : [];
+    return {
+      job: same && { id: same._id, number: same.number },
+      customer: customerId ? await signedCustomerReader(ctx)(customerId) : null,
+      productIds: parts.map(({ _id }) => _id as string),
+    };
+  },
+});
+
+/**
+ * A job from one photo of its old sheet, as the packer confirmed it. The
+ * photo stays with the job; it is never saved as a ticket. One that is not
+ * saved is removed by the hourly clean-up, like the photo of an unsaved sheet.
+ */
+export const addFromPhoto = mutationWithOrg({
+  args: {
+    ...writeArgs,
+    ...jobFields,
+    /** Left out when the product on the sheet is not one of the app's. */
+    productId: v.optional(jobFields.productId),
+    productText: v.optional(v.string()),
+    productBarcode: v.optional(v.string()),
+    madeOn: v.optional(v.string()),
+    photoAssetId: v.optional(v.id("jobTicketAssets")),
+  },
+  returns: v.any(),
+  permissionCode: CODE.stock.handleGoods,
+  target: { table: "stockPackJobs" },
+  warehouseId: ofWarehouse,
+  writer: inventoryWriter,
+  handler: async (ctx, args) =>
+    stockCommand(
+      ctx,
+      args,
+      "stock.jobs.addFromPhoto",
+      "stockPackJobs",
+      async (inner) => {
+        const { warehouseId, photoAssetId } = args;
+        if (!(await mayReadSheets(inner))) return refused("NOT_ALLOWED");
+        const productText = args.productText?.trim() || undefined;
+        const productBarcode = args.productBarcode?.trim() || undefined;
+        if (!args.productId && !productText)
+          return refused("PRODUCT_NOT_FOUND", undefined, "productId");
+        const long =
+          tooLong({ productText }, JOB_TICKET_TEXT_LIMITS.partName) ??
+          tooLong(
+            { productBarcode },
+            JOB_TICKET_CODE_LIMITS.productBarcodeText,
+          );
+        if (long) return long;
+        const problem = await jobProblem(inner, warehouseId, args);
+        if (problem) return problem;
+        if (photoAssetId) {
+          const photo = await validateSaveJobAttachments(inner, warehouseId, [
+            { source: "AI", imageAssetId: photoAssetId },
+          ]);
+          if ("written" in photo)
+            return refused("JOB_PHOTO_GONE", undefined, "photoAssetId");
+        }
+        const documentId = await insertJob(inner, warehouseId, args, {
+          source: "PHOTO",
+          ...(productText ? { productText } : {}),
+          ...(productBarcode ? { productBarcode } : {}),
+          ...(args.madeOn && isIsoDate(args.madeOn)
+            ? { madeOn: args.madeOn }
+            : {}),
+          ...(photoAssetId ? { photoAssetId } : {}),
+        });
+        // Attached photos are never cleaned up.
+        if (photoAssetId)
+          await inner.tenantDb.patch("jobTicketAssets", photoAssetId, {
+            state: "ATTACHED",
+          });
         return { documentId };
       },
     ),
@@ -280,6 +433,9 @@ async function onJob(
 /** What its pallets and their stickers say. */
 const FIXED_ONCE_PACKED = ["number", "productId"] as const;
 
+const productOfChange = (productId: Job["productId"]) =>
+  productId ? { productId } : {};
+
 /**
  * Sets what is given. A job that was cancelled comes back with it, if nobody
  * used its number since.
@@ -305,7 +461,7 @@ export const change = mutationWithOrg({
         const job = pick({
           number: args.number ?? was.number,
           customerId: args.customerId ?? was.customerId,
-          productId: args.productId ?? was.productId,
+          ...productOfChange(args.productId ?? was.productId),
           ordered: args.ordered ?? was.ordered,
           perPallet: args.perPallet ?? was.perPallet,
           deliveryOn: args.deliveryOn ?? was.deliveryOn,
@@ -315,7 +471,11 @@ export const change = mutationWithOrg({
           FIXED_ONCE_PACKED.find((field) => job[field] !== was[field]);
         if (fixed)
           return refused("JOB_IS_PACKED", { number: was.number }, fixed);
-        const problem = await jobProblem(inner, args.warehouseId, job, was);
+        const problem =
+          (await jobProblem(inner, args.warehouseId, job, was)) ??
+          (job.customerId === was.customerId
+            ? null
+            : await sharesPallet(inner, was));
         if (problem) return problem;
         const fewer = job.ordered < (was.orderedFirst ?? 0);
         const { status, closedAt, closedBecause } = stateOf(
@@ -333,6 +493,34 @@ export const change = mutationWithOrg({
       }),
     ),
 });
+
+/** A pallet goes to one customer, so jobs that share one keep theirs. */
+async function sharesPallet(ctx: TenantFunctionContext, job: Job) {
+  if (!job.lastNo) return null;
+  const lines = await ctx.tenantDb
+    .byIndex<Doc<"stockPalletLines">>("stockPalletLines", "by_orgId_jobId_no", [
+      { field: "jobId", value: job._id },
+    ])
+    .all(2 * MAX_JOB_PALLETS);
+  const pallets = await Promise.all(
+    lines.map(({ palletId }) =>
+      ctx.tenantDb.getX<Doc<"finishedGoodsPallets">>(
+        "finishedGoodsPallets",
+        palletId,
+      ),
+    ),
+  );
+  const pallet = pallets.find(
+    ({ jobs, retirementKind }) => jobs && retirementKind !== "UNDONE",
+  );
+  return pallet
+    ? refused(
+        "JOB_SHARES_A_PALLET",
+        { number: job.number, pallet: pallet.code },
+        "customerId",
+      )
+    : null;
+}
 
 /** Done, no more to make. With nothing packed the job is cancelled. */
 export const finish = mutationWithOrg({

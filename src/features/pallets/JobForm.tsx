@@ -1,5 +1,6 @@
 "use client";
 
+import { Camera } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
@@ -12,6 +13,7 @@ import {
   DialogTitle,
   type DialogCompletionHandle,
 } from "@/components/ui/dialog";
+import { IconButton } from "@/components/ui/IconButton";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { TextLink } from "@/components/ui/TextLink";
 import { CustomerPicker } from "@/features/customers";
@@ -40,6 +42,8 @@ import {
   type FilledJob,
   type JobDraft,
 } from "./jobDraft";
+import { JobPhoto, useMayPhotograph } from "./JobPhoto";
+import { SheetMark } from "./SheetMark";
 
 export interface JobFormProps {
   readonly warehouseId: string;
@@ -64,6 +68,14 @@ export function JobFormDialog({
   const t = useTranslations("PalletsOffice");
   const completion = useRef<DialogCompletionHandle | null>(null);
   const [saving, setSaving] = useState(false);
+  const [taking, setTaking] = useState(false);
+  const mayPhotograph = useMayPhotograph();
+  if (!open && taking) setTaking(false);
+  const leave = (then: () => void) =>
+    completion.current?.complete(() => {
+      onClose();
+      then();
+    });
   return (
     <Dialog
       open={open}
@@ -83,7 +95,24 @@ export function JobFormDialog({
         <DialogHeader>
           <DialogTitle>{t(form.job ? "changeTitle" : "add")}</DialogTitle>
         </DialogHeader>
-        {open ? (
+        {open && !form.job && !taking && mayPhotograph ? (
+          <IconButton
+            label={t("fromPhoto")}
+            className="justify-self-start"
+            onClick={() => setTaking(true)}
+          >
+            <Camera aria-hidden="true" />
+          </IconButton>
+        ) : null}
+        {open && taking ? (
+          <JobPhoto
+            warehouseId={form.warehouseId}
+            saving={saving}
+            onSaving={setSaving}
+            onDone={(jobId, saved) => leave(() => form.onDone(jobId, saved))}
+            onOpenJob={(jobId) => leave(() => form.onOpenJob(jobId))}
+          />
+        ) : open ? (
           <JobForm
             {...form}
             completion={completion}
@@ -267,6 +296,9 @@ function JobForm({
           }
         />
       )}
+      {job?.productText && draft.productId === null ? (
+        <SheetMark text={t("sheetSays", { text: job.productText })} />
+      ) : null}
       <div className={PAIR}>
         <NumberBox
           label={t("ordered")}

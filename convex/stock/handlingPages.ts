@@ -10,7 +10,6 @@ import {
   roomFor,
 } from "../model/stock/fit";
 import { unitCostOf } from "./command";
-import { jobLineOf } from "./followJobs";
 import { lotByCode } from "./lotsShared";
 import { buildingWith, type Pallet } from "./handlingPallets";
 import { entryViews, pageAbout } from "./historyEntries";
@@ -27,6 +26,7 @@ import { openProblems } from "./problemsView";
 import { boardProduct, stockProductRow } from "./rules";
 import { rowOf } from "./shared";
 import { bookingOf } from "./shipmentsBooking";
+import { mayHaveJob, ownerReader, sharesOf } from "./palletJobs";
 import { mayRead, peopleReader } from "./people";
 
 type Placement = Doc<"finishedGoodsPlacements">;
@@ -147,8 +147,8 @@ export async function palletPage(
     ...(move ? { move: await moveView(ctx, move) } : {}),
     ...(shipment ? { shipment } : {}),
     ...(job ? { job } : {}),
-    /** It was packed at the bay, so it has a sticker. */
-    ...(pallet.packedAt === undefined ? {} : { packed: true }),
+    /** It was packed at the bay or is for a job, so it has a sticker. */
+    ...(mayHaveJob(pallet) ? { packed: true } : {}),
     ...(transfer
       ? {
           transfer: {
@@ -176,15 +176,18 @@ export async function palletPage(
   };
 }
 
-/** Pallet 3 of a job. Its pieces stay together: see `refuseJobPallets`. */
+/** Pallet 3 of a job, and the jobs that share it. */
 async function jobView(ctx: TenantFunctionContext, pallet: Pallet) {
-  if (pallet.packedAt === undefined) return null;
-  const line = await jobLineOf(ctx, pallet._id);
-  if (!line) return null;
-  const { _id, number, deliveryOn } = await ctx.tenantDb.getX<
-    Doc<"stockPackJobs">
-  >("stockPackJobs", line.jobId);
-  return { id: _id, number, deliveryOn, no: line.no };
+  const owner = await ownerReader(ctx)(pallet);
+  return (
+    owner && {
+      id: owner.job._id,
+      number: owner.job.number,
+      deliveryOn: owner.day,
+      no: owner.no,
+      shares: sharesOf(owner),
+    }
+  );
 }
 
 async function lotView(ctx: TenantFunctionContext, pallet: Pallet) {

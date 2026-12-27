@@ -50,6 +50,8 @@ export function JobRow({
       status={
         cancelled ? (
           <Tag>{t("cancelled")}</Tag>
+        ) : !job.product.productId ? (
+          <Tag tone="warning">{t("noProduct")}</Tag>
         ) : (
           <JobBlocks
             counts={counts}

@@ -347,6 +347,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "stock/problems:list": { items: [], cursor: null },
       "stock/shipments:list": { items: [], more: false },
       "stock/jobs:list": { items: [], more: false, cursor: null },
+      "stock/jobs:sheetMatch": { job: null, customer: null, productIds: [] },
       "stock/packing:stickers": {
         pallets: [{ id: world.palletId, job: null, open: true }],
         undo: null,

@@ -19,14 +19,8 @@ import {
   type PalletHere,
 } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
-import {
-  goesOn,
-  loadOf,
-  onHold,
-  ownerReader,
-  sinceOf,
-  type Load,
-} from "./loadsShared";
+import { goesOn, loadOf, onHold, sinceOf, type Load } from "./loadsShared";
+import { jobTaken, ownerReader, type JobId } from "./palletJobs";
 import { productReader, stockRules, unitOf } from "./rules";
 import { seating } from "./seating";
 import {
@@ -78,6 +72,8 @@ export interface PutArgs {
   readonly scanned?: boolean | undefined;
   /** Of one pallet only so many pieces go; the rest stays on it. */
   readonly pieces?: number | undefined;
+  /** Of this job, when several have pieces on it. */
+  readonly jobId?: JobId | undefined;
   readonly anyway?: readonly Asked[] | undefined;
 }
 
@@ -256,9 +252,15 @@ async function staysHere(
 /** The pieces that go of one pallet. All of them is the same as nothing. */
 async function piecesFor(
   ctx: TenantFunctionContext,
-  { warehouseId, palletIds, pieces }: PutArgs,
+  { warehouseId, palletIds, pieces, jobId }: PutArgs,
   going: readonly PalletHere[],
-): Promise<{ readonly pieces?: number | undefined } | StockRefusal> {
+): Promise<
+  | {
+      readonly pieces?: number | undefined;
+      readonly jobId?: JobId | undefined;
+    }
+  | StockRefusal
+> {
   if (pieces === undefined) return {};
   const { pallet } = going[0]!;
   const product = await productReader(ctx, warehouseId)(pallet.productId);
@@ -270,7 +272,13 @@ async function piecesFor(
       { pallet: pallet.code, pieces: pallet.quantity },
       "pieces",
     );
-  return { pieces: pieces < pallet.quantity ? pieces : undefined };
+  const ofJob = await jobTaken(ctx, pallet, pieces, jobId);
+  if (ofJob && typeof ofJob !== "string") return ofJob;
+  return {
+    pieces: pieces < pallet.quantity ? pieces : undefined,
+    // A pallet of one job says itself whose they are.
+    jobId: (pallet.jobs && ofJob) ?? undefined,
+  };
 }
 
 /**
@@ -291,8 +299,8 @@ async function asksFirst(
   const owner = ownerReader(ctx);
   const customer = signedCustomerReader(ctx);
   const read = async (pallet: Pallet) => {
-    const job = (await owner(pallet))?.job;
-    return job ? [{ pallet, job }] : [];
+    const own = await owner(pallet);
+    return own ? [{ pallet, job: { ...own.job, deliveryOn: own.day } }] : [];
   };
   const added = (await Promise.all(pallets.added.map(read))).flat();
   if (!added.length) return null;
@@ -329,7 +337,7 @@ async function asksFirst(
   // Whoever taps the first goods of an empty truck has just read their day.
   if (!later || (!pallets.on.length && !scanned)) return null;
   const { name } = await customer(later.job.customerId);
-  const product = await productReader(ctx, warehouseId)(later.job.productId);
+  const product = await productReader(ctx, warehouseId)(later.pallet.productId);
   return refused("OTHER_DAY", {
     pallet: later.pallet.code,
     customer: name,

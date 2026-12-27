@@ -6,6 +6,7 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { stamp } from "../finishedGoods";
+import { jobPieces } from "../lib/inventorySchemaValidators";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import {
   mutationWithOrg,
@@ -15,9 +16,17 @@ import {
 import { CODE } from "../model/authorization/featureRegistry";
 import { toMakeOf } from "../model/stock/packJobs";
 import { palletDigits } from "../model/stock/palletDigits";
+import {
+  goodsOf,
+  isShared,
+  MAX_JOBS,
+  piecesOf,
+  sameParts,
+  totalOf,
+} from "../model/stock/palletParts";
 import { roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockChange } from "./command";
-import { endJob, jobLineOf, mayEndJobs, type LastPallet } from "./followJobs";
+import { endJob, mayEndJobs, type LastPallet } from "./followJobs";
 import { checkLot } from "./handlingLots";
 import {
   buildingWith,
@@ -36,6 +45,17 @@ import {
   jobReader,
   signedCustomerReader,
 } from "./jobsReading";
+import {
+  isRecount,
+  numberOnJob,
+  ownerReader,
+  partsOf,
+  partsText,
+  RECOUNTED,
+  RECOUNTED_SHARED,
+  sharesOf,
+  type Part,
+} from "./palletJobs";
 import { labelReader, nextOf, pageArgs, pageOf } from "./productsShared";
 import { productReader } from "./rules";
 import { seating } from "./seating";
@@ -52,12 +72,17 @@ type Job = Doc<"stockPackJobs">;
 type Line = Doc<"stockPalletLines">;
 type Pallet = Doc<"finishedGoodsPallets">;
 
-/** What the book calls a new pallet, one more without a job, and a recount. */
+/** What the book calls a new pallet, of one job, of several, and of none. */
 const PACKED = "pallets.packed";
 const PACKED_LAST = "pallets.packedLast";
+const PACKED_SHARED = "pallets.packedShared";
 const PACKED_SPARE = "pallets.packedSpare";
-const RECOUNTED = "pallets.recounted";
-const MAKES_PALLETS = new Set([PACKED, PACKED_LAST, PACKED_SPARE]);
+const MAKES_PALLETS = new Set([
+  PACKED,
+  PACKED_LAST,
+  PACKED_SHARED,
+  PACKED_SPARE,
+]);
 
 /** One job and its pallets, the newest first. */
 export const bay = queryWithOrg({
@@ -79,9 +104,50 @@ export const bay = queryWithOrg({
       job: await jobReader(ctx, args.warehouseId)(job),
       items: await Promise.all(lines.page.map((line) => jobPallet(ctx, line))),
       cursor: nextOf(lines),
+      matches: await matchesOf(ctx, job),
     };
   },
 });
+
+/** So many open jobs of a customer are looked at, and so many are offered. */
+const LOOKED_AT = 200;
+const OFFERED = 8;
+
+/**
+ * Jobs whose pieces fit on the last pallet of this one: the same product for
+ * the same customer. Empty while this job still fills whole pallets.
+ */
+async function matchesOf(ctx: TenantFunctionContext, job: Job) {
+  const toMake = toMakeOf(job);
+  if (job.status !== "OPEN" || !job.productId) return [];
+  if (toMake <= 0 || toMake >= job.perPallet) return [];
+  const { rows } = await ctx.tenantDb
+    .byIndex<Job>(
+      "stockPackJobs",
+      "by_orgId_warehouseId_customerId_status_deliveryOn",
+      [
+        { field: "warehouseId", value: job.warehouseId },
+        { field: "customerId", value: job.customerId },
+        { field: "status", value: "OPEN" },
+      ],
+    )
+    .upTo(LOOKED_AT);
+  return rows
+    .filter((other) => fitsWith(job, other) && toMakeOf(other) > 0)
+    .slice(0, OFFERED)
+    .map((other) => ({
+      id: other._id,
+      number: other.number,
+      deliveryOn: other.deliveryOn,
+      toMake: toMakeOf(other),
+    }));
+}
+
+/** Pieces of both can stand on one pallet. */
+const fitsWith = (job: Job, other: Job) =>
+  other._id !== job._id &&
+  other.productId === job.productId &&
+  other.customerId === job.customerId;
 
 /** What is written on the stickers of these pallets, in the order given. */
 export const stickers = queryWithOrg({
@@ -98,12 +164,13 @@ export const stickers = queryWithOrg({
     if (isRefusal(pallets)) return null;
     const label = labelReader(ctx, args.warehouseId);
     const customer = signedCustomerReader(ctx);
+    const owner = ownerReader(ctx);
     const undo = await undoOf(ctx, args.warehouseId, pallets);
     return {
       pallets: await Promise.all(
         pallets.map(async (pallet) => {
-          const line = await jobLineOf(ctx, pallet._id);
-          const job = line && (await jobOf(ctx, { ...args, ...line }));
+          const own = await owner(pallet);
+          const job = own && own.job;
           const product = await label(pallet.productId);
           return {
             id: pallet._id,
@@ -117,16 +184,22 @@ export const stickers = queryWithOrg({
             job: job && {
               id: job._id,
               number: job.number,
-              deliveryOn: job.deliveryOn,
+              /** The first day, when it is for more than one job. */
+              deliveryOn: own.day,
               customer: await customer(job.customerId),
               ordered: job.ordered,
               here: job.here,
               left: job.left,
               /** "Pallet 3". Never "of 3": there can always be one more. */
-              no: line.no,
+              no: own.no,
               /** The day on the job's sheet, when it says one. */
               madeOn: job.madeOn ?? null,
             },
+            /** The jobs that share it, the one above first. */
+            shares: sharesOf(own).map((share, i) => ({
+              ...share,
+              toMake: toMakeOf(own!.all[i]!.job),
+            })),
             /** Its pieces can still be set here: see `change`. */
             open: isOpen(pallet),
             undone: isUndone(pallet),
@@ -172,6 +245,7 @@ export const find = queryWithOrg({
     const last = counter?.palletSequence ?? 0;
     const label = labelReader(ctx, args.warehouseId);
     const customer = signedCustomerReader(ctx);
+    const owner = ownerReader(ctx);
     const items = [];
     for (const number of endingIn(digits, last)) {
       const [pallet] = await ctx.tenantDb
@@ -184,16 +258,17 @@ export const find = queryWithOrg({
         ])
         .take(1);
       if (!pallet || palletState(pallet) === "gone") continue;
-      const line = await jobLineOf(ctx, pallet._id);
-      const job = line && (await jobOf(ctx, { ...args, ...line }));
+      const own = await owner(pallet);
       items.push({
         id: pallet._id,
         code: pallet.code,
         pieces: pallet.quantity,
         product: await label(pallet.productId),
-        job: job && {
-          number: job.number,
-          customer: await customer(job.customerId),
+        job: own && {
+          number: own.job.number,
+          /** So many other jobs share it. */
+          more: own.all.length - 1,
+          customer: await customer(own.job.customerId),
         },
       });
       if (items.length === FOUND) break;
@@ -252,7 +327,7 @@ async function undoOf(
     if (
       !made ||
       !MAKES_PALLETS.has(made.text.key) ||
-      own.slice(0, -1).some(({ text }) => text.key !== RECOUNTED)
+      own.slice(0, -1).some(({ text }) => !isRecount(text.key))
     )
       return null;
     for (const entry of own) entries.set(entry._id, entry);
@@ -263,15 +338,17 @@ async function undoOf(
     waiting.push(...together);
   }
   // The job would ask for more again, and that is for who may end it.
-  const ends = [...entries.values()].some(({ endedJob }) => endedJob);
-  if (ends && !(await mayEndJobs(ctx))) return null;
+  const ended = [...entries.values()].flatMap(
+    ({ endedJob }) => endedJob?.jobId ?? [],
+  )[0];
+  if (ended && !(await mayEndJobs(ctx))) return null;
   return {
     ids: [...entries.values()]
       .sort((a, b) => b._creationTime - a._creationTime)
       .map(({ _id }) => _id),
     codes: [...codes.values()].sort(),
-    /** Somebody said "the job is done" with one of them. */
-    endedJob: ends,
+    /** The job of which somebody said "it is done" with one of them. */
+    endedJob: ended ?? null,
   };
 }
 
@@ -294,13 +371,14 @@ async function madeWith(
     for (const id of made?.palletIds ?? []) if (!asked.has(id)) others.add(id);
   }
   const rows = await palletRows(ctx, warehouseId, [...others]);
+  const owner = ownerReader(ctx);
   return Promise.all(
     (isRefusal(rows) ? [] : rows).map(async (pallet) => ({
       id: pallet._id,
       code: pallet.code,
       pieces: pallet.quantity,
       /** Null without a job. */
-      no: (await jobLineOf(ctx, pallet._id))?.no ?? null,
+      no: (await owner(pallet))?.no ?? null,
       undone: isUndone(pallet),
     })),
   );
@@ -327,6 +405,9 @@ function moreThanOrdered(
  */
 const last = v.optional(v.object({ packed: v.number(), ordered: v.number() }));
 
+/** How many pieces are of which job. */
+const jobParts = v.optional(jobPieces);
+
 const packArgs = {
   ...writeArgs,
   jobId: v.id("stockPackJobs"),
@@ -337,6 +418,8 @@ const packArgs = {
   over: v.optional(v.number()),
   /** Pieces for a second pallet that stays here, without a job. */
   spare: v.optional(v.number()),
+  /** Pieces of other jobs that stand on the same pallet, besides `pieces`. */
+  also: jobParts,
   last,
 };
 interface PackArgs {
@@ -346,6 +429,7 @@ interface PackArgs {
   readonly pieces: number;
   readonly over?: number | undefined;
   readonly spare?: number | undefined;
+  readonly also?: readonly Part[] | undefined;
   readonly last?: LastPallet | undefined;
 }
 
@@ -363,23 +447,65 @@ export const full = mutationWithOrg({
     ),
 });
 
+/** More of this job than still has to be made. */
+const jobNeedsFewer = (job: Job, most: number) =>
+  refused("JOB_NEEDS_FEWER", { job: job.number, pieces: most }, "also");
+
+/** The other jobs of a pallet, when their pieces may stand on it with `job`. */
+async function jobsWith(
+  ctx: TenantFunctionContext,
+  { warehouseId, pieces }: PackArgs,
+  job: Job,
+  also: readonly Part[],
+  unit: string | undefined,
+): Promise<readonly Job[] | StockRefusal> {
+  if (also.length >= MAX_JOBS)
+    return refused("TOO_MANY_JOBS", { most: MAX_JOBS });
+  if (also.length && !pieces)
+    return refused("PIECES_INVALID", undefined, "pieces");
+  const others: Job[] = [];
+  for (const { jobId, pieces: some } of also) {
+    const other = await jobOf(ctx, { warehouseId, jobId });
+    if (!other) return refused("JOB_NOT_FOUND");
+    if (!fitsWith(job, other) || others.some(({ _id }) => _id === jobId))
+      return refused("JOBS_DO_NOT_MATCH", {
+        job: job.number,
+        other: other.number,
+      });
+    if (other.status !== "OPEN")
+      return refused("JOB_CLOSED", { job: other.number });
+    if (!piecesOk(some, unit))
+      return refused("PIECES_INVALID", undefined, "also");
+    if (some > toMakeOf(other)) return jobNeedsFewer(other, toMakeOf(other));
+    others.push(other);
+  }
+  return others;
+}
+
 async function pack(
   ctx: TenantFunctionContext,
   args: PackArgs,
 ): Promise<StockRefusal | StockChange> {
-  const { warehouseId, buildingId, pieces, spare } = args;
+  const { warehouseId, buildingId, pieces, spare, also = [] } = args;
   const job = await jobOf(ctx, args);
   if (!job) return refused("JOB_NOT_FOUND");
   if (job.status !== "OPEN") return refused("JOB_CLOSED", { job: job.number });
   const building = await buildingOf(ctx, args);
   if (building?.status !== "ACTIVE") return refused("BUILDING_NOT_FOUND");
+  const { productId } = job;
+  if (!productId) return refused("JOB_NEEDS_PRODUCT", { job: job.number });
   const products = productReader(ctx, warehouseId);
-  const product = await products(job.productId);
+  const product = await products(productId);
   if (!product) return refused("PRODUCT_NOT_FOUND");
   if (!(pieces === 0 && spare) && !piecesOk(pieces, product.unit))
     return refused("PIECES_INVALID", undefined, "pieces");
   if (spare !== undefined && !piecesOk(spare, product.unit))
     return refused("PIECES_INVALID", undefined, "spare");
+  const others = await jobsWith(ctx, args, job, also, product.unit);
+  if (isRefusal(others)) return others;
+  const goods = goodsOf([{ jobId: job._id, pieces }, ...also]);
+  if (others.length && !piecesOk(goods.quantity, product.unit))
+    return refused("PIECES_INVALID", undefined, "pieces");
   const more = pieces ? moreThanOrdered(job, pieces, args.over) : null;
   if (more) return more;
   // Nobody types a lot at the bay. A product that needs one says so.
@@ -393,27 +519,21 @@ async function pack(
   const palletIds = await insertPallets(ctx, {
     warehouseId,
     buildingId,
-    productId: job.productId,
-    quantities: [...(pieces ? [pieces] : []), ...(spare ? [spare] : [])],
+    productId,
+    quantities: [
+      ...(pieces ? [goods.quantity] : []),
+      ...(spare ? [spare] : []),
+    ],
     lot,
     size: usualSize(product),
     packedAt,
-    ofJob: pieces > 0,
+    ...(pieces ? { ofJob: true, jobs: goods.jobs } : {}),
   });
-  const no = job.lastNo + 1;
+  let no = 0;
   if (pieces) {
-    // Only the number is given here. `followJobs` counts the pieces. And the
-    // job keeps its `updatedAt`, so an open office page can still save.
-    await ctx.tenantDb.insert("stockPalletLines", {
-      warehouseId,
-      palletId: palletIds[0]!,
-      jobId: job._id,
-      no,
-      pieces: 0,
-      left: 0,
-      here: false,
-    });
-    await ctx.tenantDb.patch("stockPackJobs", job._id, { lastNo: no });
+    const pallet = { _id: palletIds[0]!, warehouseId };
+    no = await numberOnJob(ctx, pallet, job._id);
+    for (const { _id } of others) await numberOnJob(ctx, pallet, _id);
   }
   const codes = await Promise.all(
     palletIds.map(async (id) => {
@@ -430,7 +550,13 @@ async function pack(
     event: {
       buildingId,
       kind: "RECEIVED",
-      key: ended ? PACKED_LAST : pieces ? PACKED : PACKED_SPARE,
+      key: others.length
+        ? PACKED_SHARED
+        : ended
+          ? PACKED_LAST
+          : pieces
+            ? PACKED
+            : PACKED_SPARE,
       ...(ended ? { endedJob: ended } : {}),
       values: {
         pallets: codes.length,
@@ -439,6 +565,12 @@ async function pack(
         job: job.number,
         ...(pieces ? { no } : {}),
         ...(codes[1] ? { spare: codes[1] } : {}),
+        ...(others.length
+          ? {
+              last: ended ? "yes" : "no",
+              others: others.map(({ number }) => number).join(", "),
+            }
+          : {}),
       },
     },
   };
@@ -449,8 +581,11 @@ export const change = mutationWithOrg({
   args: {
     ...writeArgs,
     palletId: v.id("finishedGoodsPallets"),
+    /** All that is on it. */
     pieces: v.number(),
     over: v.optional(v.number()),
+    /** Of which jobs they are. Needed when several share the pallet. */
+    jobs: jobParts,
     /** The `rev` of the pallet that was changed. */
     rev: v.optional(v.number()),
     last,
@@ -470,16 +605,19 @@ export const change = mutationWithOrg({
     ),
 });
 
+interface RecountArgs {
+  readonly warehouseId: Id<"warehouses">;
+  readonly palletId: Id<"finishedGoodsPallets">;
+  readonly pieces: number;
+  readonly over?: number | undefined;
+  readonly jobs?: readonly Part[] | undefined;
+  readonly rev?: number | undefined;
+  readonly last?: LastPallet | undefined;
+}
+
 async function recount(
   ctx: TenantFunctionContext,
-  args: {
-    readonly warehouseId: Id<"warehouses">;
-    readonly palletId: Id<"finishedGoodsPallets">;
-    readonly pieces: number;
-    readonly over?: number | undefined;
-    readonly rev?: number | undefined;
-    readonly last?: LastPallet | undefined;
-  },
+  args: RecountArgs,
 ): Promise<StockRefusal | StockChange> {
   const { warehouseId, palletId, pieces } = args;
   const { places } = seating(ctx, warehouseId);
@@ -498,22 +636,37 @@ async function recount(
   const product = await productReader(ctx, warehouseId)(pallet.productId);
   if (!piecesOk(pieces, product?.unit))
     return refused("PIECES_INVALID", undefined, "pieces");
-  if (pieces === was) return refused("NOTHING_CHANGED");
-  const line =
-    pieces > was || args.last ? await jobLineOf(ctx, palletId) : null;
+  const parts = await partsOf(ctx, pallet);
+  const shared = isShared(pallet);
+  if (shared && !args.jobs)
+    return refused("SAY_WHICH_JOB", { pallet: name }, "jobs");
+  const now = partsSaid(parts, args, product?.unit);
+  if (!now) return refused("PIECES_INVALID", undefined, "pieces");
+  const { jobs } = goodsOf(now);
+  const goods = { quantity: pieces, jobs };
+  if (pieces === was && sameParts(pallet, goods))
+    return refused("NOTHING_CHANGED");
+  // What is said of its end is about the job that was said first.
+  const about =
+    args.jobs?.[0]?.jobId ?? now.find((part) => part.pieces > 0)?.jobId;
   let ended: Awaited<ReturnType<typeof endJob>> = null;
-  if (line) {
-    const job = await ctx.tenantDb.getX<Job>("stockPackJobs", line.jobId);
-    const others = { ...job, here: roundPieces(job.here - line.pieces) };
-    const more = pieces > was && moreThanOrdered(others, pieces, args.over);
-    if (more) return more;
-    const all = { ...job, here: roundPieces(others.here + pieces) };
+  for (const [i, { jobId, pieces: some }] of now.entries()) {
+    const had = parts[i]!.pieces;
+    const last = jobId === about ? args.last : undefined;
+    if (some <= had && !last) continue;
+    const job = await ctx.tenantDb.getX<Job>("stockPackJobs", jobId);
+    const others = { ...job, here: roundPieces(job.here - had) };
+    const more = some > had && moreThanOrdered(others, some, args.over);
+    // Of one of several nobody is asked: the office can order more.
+    if (more) return shared ? jobNeedsFewer(job, toMakeOf(others)) : more;
+    const all = { ...job, here: roundPieces(others.here + some) };
     // The job was done with this pallet, and still is with fewer on it.
-    if (args.last) ended = await endJob(ctx, all, args.last);
+    if (last) ended = await endJob(ctx, all, last);
     if (ended && isRefusal(ended)) return ended;
   }
   await ctx.tenantDb.patch("finishedGoodsPallets", palletId, {
     quantity: pieces,
+    jobs,
     ...stamp(ctx),
   });
   return {
@@ -521,14 +674,39 @@ async function recount(
     event: {
       buildingId,
       kind: "CORRECTED",
-      key: RECOUNTED,
+      key: shared ? RECOUNTED_SHARED : RECOUNTED,
       ...(ended ? { endedJob: ended } : {}),
       values: {
         pallet: name,
         from: was,
         to: pieces,
         unit: product?.unit ?? "",
+        ...(shared ? { jobs: await partsText(ctx, now) } : {}),
       },
     },
   };
+}
+
+/**
+ * The parts of a pallet with these pieces on it. Null: what was said does not
+ * add up, or is of a job that is not on it. One job alone gets them all.
+ */
+function partsSaid(
+  parts: readonly Part[],
+  { pieces, jobs }: Pick<RecountArgs, "pieces" | "jobs">,
+  unit: string | undefined,
+): readonly Part[] | null {
+  if (!parts.length) return parts;
+  const alone = parts.find((part) => part.pieces > 0)?.jobId;
+  const said = jobs ?? (alone ? [{ jobId: alone, pieces }] : []);
+  const ok = said.every(
+    (one) =>
+      (one.pieces === 0 || piecesOk(one.pieces, unit)) &&
+      parts.some(({ jobId }) => jobId === one.jobId),
+  );
+  const now = parts.map(({ jobId }) => ({
+    jobId,
+    pieces: piecesOf(said, jobId),
+  }));
+  return ok && totalOf(now) === pieces ? now : null;
 }

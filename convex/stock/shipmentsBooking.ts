@@ -15,12 +15,13 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { isStaging } from "../model/stock/fit";
+import { isShared, piecesOf, type Goods } from "../model/stock/palletParts";
 import { linesWithout, type BookedPallet } from "../model/stock/shipping";
 import { activeMove } from "./places";
 import { changesOf, type RecordedChange } from "./recorder";
 import { stockRules } from "./rules";
 import { seating, type Seating } from "./seating";
-import { MAX_PALLETS } from "./shared";
+import { MAX_PALLETS, refused, type StockRefusal } from "./shared";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Shipment = Doc<"stockShipments">;
@@ -42,6 +43,12 @@ export const bookedNow = (row: Booking, pallet: Pallet): Booked => {
   return { row, pallet, part, pieces: part ? row.pieces! : pallet.quantity };
 };
 
+/** So many pieces of the pallet can leave with this booking at most. */
+export const mostFor = (
+  { jobId }: Pick<Booking, "jobId">,
+  { quantity, jobs }: Goods,
+) => (jobId && jobs ? piecesOf(jobs, jobId) : quantity);
+
 export const countsAs = ({ row, pallet, pieces }: Booked) => ({
   productId: pallet.productId,
   pieces,
@@ -59,20 +66,27 @@ export const bookingOf = (ctx: TenantFunctionContext, palletId: string) =>
 
 /**
  * More turns out to be on a pallet that leaves whole. A shipment that asks
- * for pieces still gets what was booked; the rest of the pallet stays.
+ * for pieces still gets what was booked; the rest of the pallet stays. One
+ * that jobs share only goes whole on a plan, so it has to come off first.
  */
-export async function keepBooked(ctx: TenantFunctionContext, pallet: Pallet) {
+export async function keepBooked(
+  ctx: TenantFunctionContext,
+  pallet: Pallet,
+): Promise<StockRefusal | null> {
   const row = await bookingOf(ctx, pallet._id);
-  if (!row || row.byHand || row.pieces !== undefined) return;
+  if (!row || row.byHand || row.pieces !== undefined) return null;
   const { lines } = await ctx.tenantDb.getX<Shipment>(
     "stockShipments",
     row.shipmentId,
   );
   const line = lines.find(({ productId }) => productId === pallet.productId);
-  if (line?.unit === "PIECES")
-    await ctx.tenantDb.patch("stockShipmentPallets", row._id, {
-      pieces: pallet.quantity,
-    });
+  if (line?.unit !== "PIECES") return null;
+  if (isShared(pallet))
+    return refused("PALLET_BOOKED", { pallet: pallet.code });
+  await ctx.tenantDb.patch("stockShipmentPallets", row._id, {
+    pieces: pallet.quantity,
+  });
+  return null;
 }
 
 /**
@@ -136,18 +150,21 @@ export async function book(
   picks: readonly {
     readonly palletId: Id<"finishedGoodsPallets">;
     readonly pieces?: number | undefined;
+    /** Of this job, when several share the pallet. */
+    readonly jobId?: Booking["jobId"];
     readonly byHand: boolean;
     /** It is on the truck already. */
     readonly loaded?: Partial<Pick<Booking, "scannedAt">>;
   }[],
 ) {
-  for (const { palletId, pieces, byHand, loaded } of picks) {
+  for (const { palletId, pieces, jobId, byHand, loaded } of picks) {
     await ctx.tenantDb.insert("stockShipmentPallets", {
       warehouseId: shipment.warehouseId,
       buildingId: shipment.buildingId,
       shipmentId: shipment._id,
       palletId,
       ...(pieces === undefined ? {} : { pieces }),
+      ...(jobId ? { jobId } : {}),
       byHand,
       active: true,
       ...(loaded

@@ -26,6 +26,7 @@ export function NumberBox({
   max = Number.MAX_SAFE_INTEGER,
   steps = false,
   big = false,
+  labelHidden = big,
   required = false,
   disabled = false,
   placeholder,
@@ -45,6 +46,8 @@ export function NumberBox({
   readonly steps?: boolean;
   /** The one number of a screen: very large, its unit under it, no box. */
   readonly big?: boolean;
+  /** Only read out, where what it counts is written beside it. */
+  readonly labelHidden?: boolean;
   readonly required?: boolean;
   readonly disabled?: boolean;
   readonly placeholder?: string;
@@ -72,7 +75,7 @@ export function NumberBox({
       label={label}
       hint={hint}
       required={required}
-      srOnlyLabel={big}
+      srOnlyLabel={labelHidden}
       error={
         error ??
         (unclear

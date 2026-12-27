@@ -113,6 +113,7 @@ vi.mock("convex/react", async (importOriginal) => {
     useConvex: () => client,
     useConvexAuth: () => ({ isLoading: false, isAuthenticated: true }),
     useMutation: getTestMutation,
+    useAction: getTestMutation,
     useQuery: (reference: Reference, args: unknown) => {
       const known = useAnswer(reference, args);
       if (known.state === "FAILED") throw known.error;

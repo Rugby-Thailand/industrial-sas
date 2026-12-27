@@ -8,9 +8,16 @@ import { isStaging } from "../model/stock/fit";
 import { fieldsBefore, fieldsChanged, placesPallet } from "../model/stock/undo";
 import { CANCELLED_BLOCK } from "../model/stock/reasons";
 import { asksForLess, shortOf } from "../model/stock/shipping";
-import { jobLineOf, mayEndJobs } from "./followJobs";
+import { mayEndJobs } from "./followJobs";
 import { buildingWith } from "./handlingPallets";
 import { palletsOfLot } from "./lotsReading";
+import {
+  isRecount,
+  jobLinesOf,
+  mayHaveJob,
+  RECOUNTED,
+  RECOUNTED_SHARED,
+} from "./palletJobs";
 import { activeMove, openPlaces } from "./places";
 import { MAX_PALLETS } from "./shared";
 import {
@@ -19,6 +26,7 @@ import {
   bookingOf,
   bookingsOf,
   countsAs,
+  mostFor,
 } from "./shipmentsBooking";
 import {
   laterChange,
@@ -84,7 +92,8 @@ const RIGHT_BY_KEY: Readonly<Record<string, readonly string[]>> = {
   "pallets.measured": [movePallets],
   "pallets.split": [movePallets],
   "pallets.merged": [movePallets],
-  "pallets.recounted": [handleGoods],
+  [RECOUNTED]: [handleGoods],
+  [RECOUNTED_SHARED]: [handleGoods],
 };
 
 /** The rights that let somebody take this back; one of them is enough. */
@@ -188,11 +197,14 @@ async function packedSince(
   for (const { table, id, was } of records) {
     if (table !== "finishedGoodsPallets") continue;
     const pallet = await ctx.tenantDb.get<Pallet>(table, id);
-    if (pallet?.packedAt === undefined) continue;
-    if (was === "CREATED" && (await jobLineOf(ctx, id))?.left)
+    if (!pallet || !mayHaveJob(pallet)) continue;
+    if (
+      was === "CREATED" &&
+      (await jobLinesOf(ctx, id)).some(({ left }) => left)
+    )
       return { code: "PARTLY_LEFT" } as const;
     if (
-      key === "pallets.recounted" &&
+      isRecount(key) &&
       pallet.status === "STORED" &&
       !(await holdsOneOf(ctx, [approveStock]))
     )
@@ -381,17 +393,22 @@ async function bookedOn(
   return null;
 }
 
-/** A truck takes more pieces of a pallet than there would be on it again. */
+/**
+ * A truck takes more pieces of a pallet than there would be on it again, or of
+ * a job that shares it.
+ */
 async function takesMore(
   ctx: TenantFunctionContext,
   records: readonly StoredRecord[],
 ) {
   for (const record of records) {
     if (record.table !== "finishedGoodsPallets") continue;
-    const { quantity } = fieldsBefore(record) as Partial<Pallet>;
-    if (quantity === undefined) continue;
+    const fields = fieldsBefore(record);
+    if (!("quantity" in fields || "jobs" in fields)) continue;
     const booking = await bookingOf(ctx, record.id);
-    if ((booking?.pieces ?? 0) > quantity) return record.id;
+    if (booking?.pieces === undefined) continue;
+    const pallet = await palletAfter(ctx, records, record.id);
+    if (pallet && booking.pieces > mostFor(booking, pallet)) return record.id;
   }
   return null;
 }

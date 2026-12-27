@@ -41,6 +41,7 @@ import {
   openPlaces,
   placeIdOf,
 } from "./places";
+import { isRecount } from "./palletJobs";
 import { recordWrites, changesOf } from "./recorder";
 import { goneByTruck, openWhileFilled, unbook } from "./shipmentsBooking";
 import { rollBack } from "./shared";
@@ -286,7 +287,7 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
   if (entry.endedJob) await openJobAgain(ctx, entry.endedJob);
   await followJobs(ctx, changes, { kind: entry.kind, undone: true });
   // Its place counts on what stands there, as for `handling.correct`.
-  if (entry.text.key === "pallets.recounted")
+  if (isRecount(entry.text.key))
     await refuseCountedPlaces(ctx, await standingOn(ctx, pallets));
   const resized: Placement[] = [];
   for (const { before, after } of pallets)

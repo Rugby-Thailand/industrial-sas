@@ -387,7 +387,7 @@ export async function listedJobs(
     ),
     Promise.all(
       jobs.map((job) =>
-        job.kind === "PALLETS"
+        job.kind === "PALLETS" && job.row.productId
           ? ctx.tenantDb.get<Doc<"finishedGoodsProducts">>(
               "finishedGoodsProducts",
               job.row.productId,
@@ -399,7 +399,13 @@ export async function listedJobs(
   return jobs.map((job, index) =>
     job.kind === "SHEET"
       ? jobRow(job.row, timezone, today, names)
-      : palletJobRow(job.row, today, names, products[index]?.name ?? null),
+      : palletJobRow(
+          job.row,
+          today,
+          names,
+          // The office has not chosen a product yet: what the sheet says.
+          products[index]?.name ?? job.row.productText ?? null,
+        ),
   );
 }
 

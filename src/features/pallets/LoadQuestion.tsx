@@ -32,13 +32,16 @@ export function LoadQuestion({
   if (stage.ask === "pallet") {
     const pallet = pallets.get(stage.palletId);
     if (!pallet) return null;
-    const { id, code, no, onPallet, product, place } = pallet;
+    const { id, code, no, onPallet, product, place, shares } = pallet;
     return (
       <PackQuestion
         {...shared}
         title={code}
         text={[
           ...(no === null ? [] : [t("no", { no })]),
+          ...(shares.length
+            ? [shares.map(({ number }) => number).join(" + ")]
+            : []),
           `${format.number(onPallet)} ${product.unit}`,
           product.name,
           ...(place ? [place] : []),
