@@ -45,6 +45,7 @@ vi.mock("@/i18n/navigation", () => ({
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { listScans } from "@/lib/browser/scanOutbox";
 import { historyRefs, palletRefs } from "@/lib/convex/stockApi";
+import { isGuardTraversal } from "@/lib/navigationGuard";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import {
   forget,
@@ -322,6 +323,30 @@ describe("a pallet that is on the screen", () => {
     await waitFor(() => expect(kept()).toHaveLength(0));
     expect((await placed())["P-000001"]).toEqual([spot]);
     expect(sent).toHaveLength(1);
+  });
+
+  it("takes a scan while the page still clears up after the last one", async () => {
+    await open();
+    signalGoesQuietly();
+    await press("It stands here");
+    const next = palletLabel(pallets[1]!);
+    // The scanner is as fast as the page: it reads while the mark of the
+    // write goes out of the history, which would take the new address along.
+    const back = window.history.back.bind(window.history);
+    const scanned = vi.fn();
+    vi.spyOn(window.history, "back").mockImplementation(() => {
+      back();
+      if (scanned.mock.calls.length) return;
+      scanned(isGuardTraversal());
+      queueMicrotask(() => {
+        for (const key of [...next, "Enter"])
+          fireEvent.keyDown(document.body, { key });
+      });
+    });
+    await shellNotices();
+    expect(await screen.findByText(/^No signal. Scan the label/)).toBeVisible();
+    expect(scanned).toHaveBeenCalledExactlyOnceWith(true);
+    expect(query("pallet")).toBe(pallets[1]);
   });
 
   it("asks about another label, as with a signal", async () => {
