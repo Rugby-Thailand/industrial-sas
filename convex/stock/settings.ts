@@ -2,8 +2,8 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
+import { customerFloor } from "../customers";
 import { dashboardSettingsRow, settingsValues } from "../dashboard";
-import { customerFloor } from "../customers/validators";
 import { created, stamp } from "../finishedGoods";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import { jobScanHistoryRange } from "../lib/jobScanStock";
