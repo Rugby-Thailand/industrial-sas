@@ -242,7 +242,7 @@
       "more": "There are more. They are asked after these.",
       "left": "{count, plural, one {# pallet left} other {# pallets left}}",
       "nothing": "Nothing left",
-      "saidBy": "{name}, {time}",
+      "saidBy": "{name} · {time}",
       "undo": "Undo",
       "noUndo": "Taking a truck back is switched off.",
       "off": "This question is switched off in Settings.",
