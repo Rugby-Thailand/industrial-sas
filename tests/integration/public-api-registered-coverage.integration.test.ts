@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(156);
+    expect(coveredModules).toHaveLength(157);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -110,9 +110,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 185 representative functions, not every public export
+    // The inventory covers 187 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(185);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(187);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -392,7 +392,13 @@ describe("representative registered payloads and safe HR capability gates", () =
       "stock/transfers:coming": { items: [], more: false },
       "stock/returns:returnable": { items: [], cursor: null },
       "stock/papers:find": { items: [], more: false },
-      "stock/loads:open": { filling: [], left: [] },
+      "stock/loads:open": {
+        ...{ filling: [], left: [], planned: [] },
+        planning: "off",
+      },
+      "stock/plans:jobs": { jobs: [], more: false },
+      // Nobody plans trucks until that step is switched on.
+      "stock/plans:screen": { plan: "off", trucks: [], truck: null },
       "stock/lots:ids": [],
       "stock/products:minimums": { items: [], more: false },
       "stock/counts:open": { items: [], more: false },
