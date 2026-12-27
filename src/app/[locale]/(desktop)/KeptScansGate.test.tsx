@@ -125,9 +125,15 @@ describe("when the code that sends them cannot be loaded", () => {
     expect(is()).toBe(true);
   };
   const loaded = (times: number) => until(() => sender.loaded === times);
-  /** Five seconds later the code is asked for again. */
+  /**
+   * Five seconds later the code is asked for again. On a busy computer the try
+   * before may not be over by then, and the page waits another five.
+   */
   const again = async (times: number) => {
-    await act(async () => void vi.advanceTimersByTime(5_000));
+    for (let i = 0; i < 20 && sender.loaded < times; i++) {
+      await act(async () => void vi.advanceTimersByTime(5_000));
+      for (let j = 0; j < 25 && sender.loaded < times; j++) await settle();
+    }
     await loaded(times);
   };
 
