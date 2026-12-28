@@ -30,12 +30,17 @@ vi.mock("../fixtures/convex-tenant-world", async (original) => {
 
 const ROWS = 50;
 const IN_ROW = 20;
-const STORED = 4_600;
+const USUAL = 4_600;
 const WAITING = 400;
 const AT_ONCE = 500;
 
-/** Rows of spots like A01, filled with four or five pallets each. */
-async function largeBuilding() {
+/**
+ * Rows of spots like A01, filled with four or five pallets each. `dense`: with
+ * so many, in three stacks of four that are filled one after the other.
+ */
+async function largeBuilding(dense?: number) {
+  const COUNT = dense ? 200 : ROWS * IN_ROW;
+  const STORED = dense ? COUNT * dense : USUAL;
   const world = await createStockWorld();
   const { orgA: orgId, warehouseId, buildingId, userA } = world;
   const shared = { orgId, warehouseId };
@@ -51,12 +56,12 @@ async function largeBuilding() {
     floorId: Id<"storageFloors">;
     held: number;
   }[] = [];
-  for (let from = 0; from < ROWS * IN_ROW; from += AT_ONCE)
+  for (let from = 0; from < COUNT; from += AT_ONCE)
     await world.t.run(async (ctx) => {
       const { _id, _creationTime, ...zone } = (await ctx.db.get(
         world.places.A01.zoneId,
       ))!;
-      for (let i = from; i < from + AT_ONCE && i < ROWS * IN_ROW; i++) {
+      for (let i = from; i < from + AT_ONCE && i < COUNT; i++) {
         const rowName = `F1-R${Math.floor(i / IN_ROW)}`;
         const code = `${rowName}-${(i % IN_ROW) + 1}`;
         const locationId = await ctx.db.insert("locations", {
@@ -73,6 +78,12 @@ async function largeBuilding() {
           rowName,
           qrValue: `ISAS:LOCATION:1:${locationId}`,
           planOrder: 10 + i,
+          ...(dense
+            ? {
+                ...{ widthMm: 3_900, maxStackHeightMm: 20_000 },
+                load: { ...zone.load!, columns: 3, high: 4 },
+              }
+            : {}),
         });
         spots.push({ locationId, zoneId, floorId: zone.floorId, held: 0 });
       }
@@ -110,7 +121,9 @@ async function largeBuilding() {
           positionCode: at,
           qrValue: at,
           mode: "GEOMETRIC",
-          slot: { c: n % 2, l: Math.floor(n / 2) },
+          slot: dense
+            ? { c: Math.floor(n / 4), l: n % 4 }
+            : { c: n % 2, l: Math.floor(n / 2) },
           xMm: 100,
           yMm: 100,
           zMm: 0,
@@ -215,9 +228,10 @@ it("reads one row while it is open, and ranks the building only when asked", asy
     expect(before.ids.has(id)).toBe(false);
 }, 120_000);
 
-it("stays within the limits when every free spot is in somebody's way", async () => {
-  const { world, spots, waiting } = await largeBuilding();
-  const { warehouseId, buildingId, orgA: orgId } = world;
+/** Every pallet leaves sooner than the first one that waits. */
+async function inTheWay(dense?: number) {
+  const { world, spots, waiting } = await largeBuilding(dense);
+  const { warehouseId, orgA: orgId } = world;
   const film = { productId: world.products.film, ordered: 1_000_000 };
   const soon = await insertPackJob(world, "FO-1", {
     ...{ ...film, deliveryOn: "2026-12-28" },
@@ -244,12 +258,20 @@ it("stays within the limits when every free spot is in somebody's way", async ()
         });
       }
     });
-  for (const deep of ["skip", "must"] as const) {
+  const rule = async (deep: "skip" | "must") =>
     expectWritten(
       await call(world, settings.save, {
         ...{ warehouseId, requestId: deep, set: { flow: { deep } } },
       }),
     );
+  return { world, spots, mine, rule };
+}
+
+it("stays within the limits when every free spot is in somebody's way", async () => {
+  const { world, spots, mine, rule } = await inTheWay();
+  const { warehouseId, buildingId } = world;
+  for (const deep of ["skip", "must"] as const) {
+    await rule(deep);
     const args = {
       ...{ warehouseId, palletId: mine },
       // The few empty places of the world itself.
@@ -262,7 +284,7 @@ it("stays within the limits when every free spot is in somebody's way", async ()
         spot: { code: expect.stringMatching(/^F1-R/) },
         none: null,
       });
-    else expect(found).toMatchObject({ spot: null, none: "BLOCKS" });
+    else expect(found).toMatchObject({ spot: null, none: "NOT_FOUND" });
     const ranked = await countedReads(world, storing.suggest, args);
     process.stdout.write(
       `suggest, ${deep}: ${ranked.total} ${JSON.stringify([...ranked.reads])}\n`,
@@ -291,4 +313,20 @@ it("stays within the limits when every free spot is in somebody's way", async ()
       ...{ locationId: spots[0]!.locationId, palletIds: [mine], how: "PLACE" },
     }),
   );
+}, 180_000);
+
+it("stays within them where ten and more pallets stand on a spot", async () => {
+  const { world, mine, rule } = await inTheWay(10);
+  for (const deep of ["skip", "must"] as const) {
+    await rule(deep);
+    const found = expectAllowed(
+      await call(world, storing.suggest, {
+        ...{ warehouseId: world.warehouseId, palletId: mine },
+        skip: Object.values(world.places).map(({ id }) => id),
+      }),
+    );
+    expect(found).toMatchObject(
+      deep === "skip" ? { none: null } : { spot: null, none: "NOT_FOUND" },
+    );
+  }
 }, 180_000);

@@ -13,14 +13,23 @@ function laneReader({ place, settings }: PlaceState) {
     hasBoards(place) ? `${c % cols}|${l}` : `${c % cols}`;
 }
 
-/** The pallets that have to wait until one on this position is gone. */
-export function behind(state: PlaceState, seat: Seat): BoardPallet[] {
+/**
+ * The pallets that have to wait until one on this position is gone. `arrive`:
+ * their place was kept, and they are put there now.
+ */
+export function behind(
+  state: PlaceState,
+  seat: Seat,
+  arrive?: ReadonlySet<string>,
+): BoardPallet[] {
   const laneOf = laneReader(state);
   const lane = laneOf(seat);
   return state.seats
     .filter(
       (other) =>
-        other.state === "stored" && !other.move && laneOf(other) === lane,
+        (other.state === "stored" || arrive?.has(other.pallet.id)) &&
+        !other.move &&
+        laneOf(other) === lane,
     )
     .map(({ pallet }) => pallet);
 }

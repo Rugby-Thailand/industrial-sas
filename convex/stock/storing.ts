@@ -35,6 +35,7 @@ import {
   zoneNamed,
   spotsOf,
   heldIn,
+  inNobodysWay,
   rank,
 } from "./storingSpots";
 import { rowOrder } from "./rowOrder";
@@ -152,9 +153,22 @@ export const spotFor = queryWithOrg({
       const zone =
         placement &&
         (await ctx.tenantDb.get<Zone>("storageZones", placement.zoneId));
+      // Its place is kept, and somebody stands at another one with it.
+      const other =
+        view.state === "kept" && deep !== "off" && args.spot !== undefined
+          ? await zoneNamed(ctx, building, args.spot)
+          : null;
       return {
         ...shared,
         pallet: view,
+        ...(other && other._id !== zone?._id
+          ? {
+              spot: {
+                ...spotOf(other),
+                ...(await verdictOf(ctx, warehouseId, pallet, other, deep)),
+              },
+            }
+          : {}),
         ...(zone ? { row: await rowView(ctx, warehouseId, zone) } : {}),
       };
     }
@@ -216,26 +230,34 @@ export const suggest = queryWithOrg({
 
     const passed = new Set(args.skip ?? []);
     const old = await oldSpotOf(ctx, pallet, args.skip);
-    const before = spots.zones.find(
+    const seen = spots.zones.find(
       (zone) => zone.locationId === old && zone.locationId !== args.not,
     );
     const products = productReader(ctx, warehouseId);
     const product = await products(pallet.productId);
     const order = flow.deep === "off" ? undefined : rowOrder(ctx);
     const day = await order?.dayOf(pallet);
+    const keepFree =
+      order && day !== undefined
+        ? { order, day, must: flow.deep === "must" }
+        : undefined;
+    const places = openPlaces(ctx, warehouseId);
+    // Where it has to stand in nobody's way, it cannot be stored there.
+    const before =
+      seen && keepFree?.must
+        ? await inNobodysWay(seen, places, keepFree)
+        : seen;
     const ranked = await rank({
       ctx,
       spots,
-      places: openPlaces(ctx, warehouseId),
+      places,
       held: await heldIn(ctx, warehouseId, building._id),
       pallet,
       passed,
-      not: new Set([args.not, before?.locationId]),
+      not: new Set([args.not, seen?.locationId]),
       conditionOf: () => product?.condition ?? "",
       rule,
-      ...(order && day !== undefined
-        ? { keepFree: { order, day, must: flow.deep === "must" } }
-        : {}),
+      ...(keepFree ? { keepFree } : {}),
     });
     const [spot, next] = before ? [before, ...ranked.best] : ranked.best;
     return {
@@ -243,11 +265,11 @@ export const suggest = queryWithOrg({
       next: next ? spotOf(next) : null,
       none: spot
         ? null
-        : ranked.blocks
-          ? "BLOCKS"
-          : ranked.all
-            ? "FULL"
-            : "NOT_FOUND",
+        : !ranked.all
+          ? "NOT_FOUND"
+          : ranked.blocks || before !== seen
+            ? "BLOCKS"
+            : "FULL",
       plan: spot
         ? await floorPlan(
             ctx,

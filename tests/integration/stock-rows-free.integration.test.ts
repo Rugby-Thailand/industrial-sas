@@ -7,6 +7,7 @@ import * as handling from "../../convex/stock/handling";
 import * as packing from "../../convex/stock/packing";
 import * as settings from "../../convex/stock/settings";
 import * as storing from "../../convex/stock/storing";
+import { dashboardRows } from "../fixtures/dashboard-world";
 import { expectRefused } from "../fixtures/domain-results";
 import { insertPackJob, usualPallet } from "../fixtures/pack-jobs";
 import {
@@ -164,13 +165,76 @@ describe("keep rows free", () => {
     expect(await seatOf(late)).toMatchObject({ slot: { c: 1, l: 1 } });
   });
 
-  it("looks at each of several pallets that come together", async () => {
+  it("puts several that come together in so that the last to leave is first", async () => {
     const { packed, store, seatOf } = await rowsWorld("must");
     const [first, second] = [await packed(28), await packed(30)];
-    // One position, two high: the later one would stand on the sooner one.
-    expectRefused(await store([first, second], "A02"), "BLOCKS_SOONER");
-    expectWritten(await store([second, first], "A02"));
+    // One position, two high: the later one has to stand below.
+    const at = (levels: number[]) => ({
+      slots: levels.map((level) => ({ column: 0, level })),
+    });
+    expectRefused(
+      await store([first, second], "A02", at([0, 1])),
+      "BLOCKS_SOONER",
+    );
+    expectWritten(await store([first, second], "A02"));
     expect(await seatOf(first)).toMatchObject({ slot: { c: 0, l: 1 } });
+    expect(await seatOf(second)).toMatchObject({ slot: { c: 0, l: 0 } });
+  });
+
+  it("leaves the clean stack to the one that needs it", async () => {
+    const { world, packed, stands, store, seatOf } = await rowsWorld("must");
+    for (const l of [0, 1]) {
+      await stands(31, "A01", 0, l);
+      await stands(28, "A01", 1, l);
+    }
+    const [plain, late] = [await world.pallet(), await packed(30)];
+    expectWritten(await store([plain, late], "A01"));
+    expect(await seatOf(late)).toMatchObject({ slot: { c: 0, l: 2 } });
+    expect(await seatOf(plain)).toMatchObject({ slot: { c: 1, l: 2 } });
+  });
+
+  it("counts one whose place was kept and that arrives with the others", async () => {
+    const { packed, stands, store, seatOf } = await rowsWorld("must");
+    const kept = await packed(28);
+    expectWritten(await store([kept], "A01", { how: "RESERVE" }));
+    expect(await seatOf(kept)).toMatchObject({ slot: { c: 0, l: 0 } });
+    await stands(27, "A01", 1, 0);
+    const late = await packed(30);
+    expectRefused(await store([kept, late], "A01"), "BLOCKS_SOONER");
+    const sooner = await packed(26);
+    expectWritten(await store([kept, sooner], "A01"));
+    expect(await seatOf(kept)).toMatchObject({ status: "STORED" });
+    expect(await seatOf(sooner)).toMatchObject({ slot: { c: 1, l: 1 } });
+  });
+
+  it("also says it of another spot than the one that is kept", async () => {
+    const { packed, stands, store, look } = await rowsWorld("skip");
+    await stands(28, "A02", 0, 0);
+    const late = await packed(30);
+    expectWritten(await store([late], "A01", { how: "RESERVE" }));
+    expect(await look(late, "A02")).toMatchObject({ refused: null, blocks: 1 });
+    expect(await look(late, "A01")).toBeUndefined();
+  });
+
+  it("offers the spot of an old sheet, but not where it may not stand", async () => {
+    for (const [deep, code] of [
+      ["skip", "A02"],
+      ["must", undefined],
+    ] as const) {
+      const { world, packed, stands, suggest } = await rowsWorld(deep);
+      await stands(28, "A02", 0, 0);
+      const late = await packed(30);
+      await world.t.run(async (ctx) => {
+        await ctx.db.patch(late, { arrivedAt: 1 });
+        await dashboardRows(ctx, world).scan("FO-30", "2026-12-01", {
+          ...{ palletId: late, locationId: world.places.A02.id },
+        });
+      });
+      const found = await suggest(late);
+      if (code) expect(found.spot?.code).toBe(code);
+      else expect([found.spot?.code, found.next?.code]).not.toContain("A02");
+      expect(found.spot).not.toBeNull();
+    }
   });
 
   it("does not count a job that is closed", async () => {

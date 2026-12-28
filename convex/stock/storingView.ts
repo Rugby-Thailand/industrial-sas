@@ -15,7 +15,7 @@ import {
   settingsOf,
 } from "./places";
 import type { StepState } from "../model/stock/flow";
-import { blocksSooner, rowOrder } from "./rowOrder";
+import { ALL_OF_ONE_PLACE, blocksSooner, rowOrder } from "./rowOrder";
 import { productReader } from "./rules";
 import { MAX_AREAS, type RefusalValues } from "./shared";
 import {
@@ -61,7 +61,7 @@ export async function verdictOf(
     noRoom(open, [palletRowOf(pallet)], () => product?.condition ?? ""),
   );
   if (refused || deep === "off") return { refused };
-  const order = rowOrder(ctx);
+  const order = rowOrder(ctx, ALL_OF_ONE_PLACE);
   const { blocks } = await order.seatFor(open, await order.dayOf(pallet));
   if (!blocks) return { refused: null };
   return deep === "must"

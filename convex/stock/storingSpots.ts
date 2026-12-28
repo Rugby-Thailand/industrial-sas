@@ -33,6 +33,8 @@ const SAME_AT_ONCE = 50;
 const EACH_KIND = 8;
 /** Spots opened before the phone is asked to scan one. */
 const MAX_OPENED = 200;
+/** Pallets that may stand on those, where each has to leave in time. */
+const MAX_STOOD = 400;
 /** More pallets than any one spot of a layout holds. */
 const MAX_HELD = 500;
 /** A report with this reason says that something stands on a spot. */
@@ -209,6 +211,16 @@ interface KeepFree {
   readonly day: string;
   readonly must: boolean;
 }
+/** The spot, unless a pallet there would be in the way of a sooner one. */
+export async function inNobodysWay(
+  zone: Zone,
+  places: Places,
+  { order, day }: KeepFree,
+) {
+  const open = await places.open(zone.locationId);
+  return open && (await order.seatFor(open, day)).blocks ? undefined : zone;
+}
+
 interface Ranked {
   readonly best: readonly Zone[];
   /** There was no more to look at. */
@@ -266,6 +278,7 @@ export async function rank({
     ? await zonesWith(ctx, pallet.productId, could[0]!.buildingId)
     : new Set<string>();
   let opened = 0;
+  let stood = 0;
   /** The one that is in the way of the fewest. */
   let last: { readonly zone: Zone; readonly blocks: number } | undefined;
   const inTheWay = (all: boolean): Ranked =>
@@ -287,7 +300,9 @@ export async function rank({
         kind.slice(batch * EACH_KIND, (batch + 1) * EACH_KIND),
       );
       if (!some.length) break;
-      if (opened >= MAX_OPENED) return inTheWay(false);
+      const more = some.reduce((sum, zone) => sum + (held(zone) ?? 0), stood);
+      if (opened >= MAX_OPENED || (keepFree && stood > 0 && more > MAX_STOOD))
+        return inTheWay(false);
       const taken = new Set(some.slice(0, MAX_OPENED - opened));
       opened += taken.size;
       // In the order of the plan, which the same score keeps.
@@ -295,6 +310,7 @@ export async function rank({
       const states = (
         await Promise.all(zones.map((zone) => places.open(zone.locationId)))
       ).flatMap((state) => (state?.active ? [state] : []));
+      stood += states.reduce((sum, { seats }) => sum + seats.length, 0);
       const rooms = states.map((state) => roomIn(state, [row], conditionOf));
       const good: Zone[] = [];
       for (const { state } of suggestPlaces(

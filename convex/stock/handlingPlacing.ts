@@ -103,8 +103,15 @@ export async function putAwayPallets(
     slotsTaken(open, rowsOf(coming), slots);
   const onto: Awaited<ReturnType<typeof keepRowsFree>> =
     noPlace || how !== "PLACE"
-      ? { slots }
-      : await keepRowsFree(ctx, args.warehouseId, open, coming, slots);
+      ? { pallets: coming, slots }
+      : await keepRowsFree(
+          ctx,
+          args.warehouseId,
+          open,
+          coming,
+          slots,
+          onlyPallets(kept),
+        );
   const refusal =
     noPlace ??
     onto.refusal ??
@@ -114,7 +121,9 @@ export async function putAwayPallets(
       : null);
   if (refusal) return refusal;
   await seats.confirm(onlyPallets(kept), { verified });
-  await putOn(seats, open, coming, how, { verified, slots: onto.slots });
+  await putOn(seats, open, onto.pallets, how, {
+    ...{ verified, slots: onto.slots },
+  });
   await seats.settle();
   return {
     documentId: pallets[0]!._id,

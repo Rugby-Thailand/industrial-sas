@@ -147,7 +147,7 @@ function Pallet({
   readonly suggestion: ReturnType<typeof useStoreSuggestion>;
 }) {
   const t = useTranslations("PalletsFloor.store");
-  const { reasonText } = useStockTexts();
+  const { errorText, reasonText } = useStockTexts();
   const { short } = useDayWords();
   const mayStore = useCan("stock", "movePallets");
   const mayCount = useCan("stock", "handleGoods");
@@ -194,7 +194,10 @@ function Pallet({
   );
   /** Where rows are kept free, one is told before it goes in the way. */
   const asksOther =
-    rules.deep !== "off" && !noSignal && pallet !== null && other?.id;
+    rules.deep !== "off" &&
+    !noSignal &&
+    pallet !== null &&
+    (other?.id ?? other?.code);
   const otherAnswer = useQuery(
     storingRefs.spotFor,
     asksOther
@@ -206,11 +209,7 @@ function Pallet({
         }
       : "skip",
   );
-  const otherBlocks = !asksOther
-    ? 0
-    : otherAnswer?.ok
-      ? (otherAnswer.value.spot?.blocks ?? 0)
-      : otherAnswer && 0;
+  const otherSpot = otherAnswer?.ok ? otherAnswer.value.spot : undefined;
   const [asking, setAsking] = useState(false);
   const askStep = useWorkflowStep("taken", "store-taken", asking, () =>
     setAsking(false),
@@ -599,7 +598,13 @@ function Pallet({
         header={header}
         shown={shown.code}
         scanned={other.code ?? keptText("aSpot")}
-        blocks={otherBlocks}
+        asking={Boolean(asksOther) && otherAnswer === undefined}
+        blocks={otherSpot?.blocks ?? 0}
+        refused={
+          otherSpot?.refused
+            ? errorText(otherSpot.refused.code, otherSpot.refused.values)
+            : null
+        }
         mustScan={mustScan}
         onUse={() =>
           // Once the question is out of the address: Back would take the mark

@@ -381,11 +381,6 @@ const PRICE: readonly (readonly [
       scan === "off" ? "scanOff" : scan === "skip" ? "scanSkip" : null,
   ],
   [
-    "deep",
-    Rows3,
-    ({ store, deep }) => (store === "off" || deep !== "off" ? null : "deep"),
-  ],
-  [
     "label",
     Tag,
     ({ store, label }) =>
@@ -435,6 +430,11 @@ const PRICE: readonly (readonly [
         : order === "off"
           ? "orderOff"
           : "orderSkip",
+  ],
+  [
+    "deep",
+    Rows3,
+    ({ store, deep }) => (store === "off" || deep !== "off" ? null : "deep"),
   ],
 ];
 type PriceText =
