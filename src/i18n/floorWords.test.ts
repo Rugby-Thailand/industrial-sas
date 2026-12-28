@@ -98,3 +98,10 @@ it("keeps the Thai word where there is none", () => {
     b: { c: "x", d: "ค" },
   });
 });
+
+it("takes a text the build has prepared, which is a list, as one", () => {
+  const list = (word: string) => [["count", "n"], word] as unknown as string;
+  expect(
+    withWords({ a: list("งาน"), b: "ก" }, { a: list("ວຽກ"), b: list("ກ") }),
+  ).toEqual({ a: list("ວຽກ"), b: list("ກ") });
+});

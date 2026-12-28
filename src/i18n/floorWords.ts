@@ -11,17 +11,18 @@ export const FLOOR_WORDS: Readonly<
   km: () => import("./floor/km.json"),
 };
 
+/** A text is one string, or a list once the build has prepared it. */
+const isGroup = (word: string | Words | undefined): word is Words =>
+  typeof word === "object" && !Array.isArray(word);
+
 /** The words of a page, with those of another language where it has them. */
 export function withWords(base: Words, over: Words): Words {
   const words: Record<string, string | Words> = { ...base };
   for (const [key, word] of Object.entries(over)) {
     const under = base[key];
-    words[key] =
-      typeof word === "string" || under === undefined
-        ? word
-        : typeof under === "string"
-          ? under
-          : withWords(under, word);
+    if (under === undefined || isGroup(under) === isGroup(word))
+      words[key] =
+        isGroup(under) && isGroup(word) ? withWords(under, word) : word;
   }
   return words;
 }
