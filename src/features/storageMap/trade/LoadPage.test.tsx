@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { shipmentRefs } from "@/lib/convex/stockApi";
+import { flowRules } from "../../../../convex/model/stock/flow";
 import {
   booked,
   changeWorld,
@@ -144,6 +145,17 @@ describe("loading", () => {
     });
     // Without a delivery note in the answer it goes back.
     await waitFor(() => expect(now.page()).toBe("b1/todo"));
+  });
+
+  it("marks nothing by a hand scanner while scanning is off", () => {
+    open({}, { rules: { flow: flowRules({ flow: { scan: "off" } }) } });
+    const heard = command(shipmentRefs.tick);
+    act(() => void now.layer().onCode!("ISAS:PALLET:1:3"));
+    expect(heard).not.toHaveBeenCalled();
+    expect(tick("P-000003")).not.toBeChecked();
+    expect(now.message()).toBeFalsy();
+    // Any other code still goes where the map takes it.
+    expect(now.layer().onCode!("A1")).toBe(false);
   });
 
   it("ticks by scanning only when labels have to be scanned", async () => {

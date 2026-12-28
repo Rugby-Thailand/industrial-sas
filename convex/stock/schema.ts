@@ -9,7 +9,9 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { jobPieces } from "../lib/inventorySchemaValidators";
 import { byOrg, tenantFields } from "../lib/tenantTable";
+import type { FlowRule } from "../model/stock/flow";
 
 const warehouse = { warehouseId: v.id("warehouses") };
 const building = { ...warehouse, buildingId: v.id("storageBuildings") };
@@ -52,6 +54,8 @@ const dispatchedPallet = v.object({
   pieces: v.number(),
   /** Pieces that came back since. */
   returned: v.number(),
+  /** What went of each job, when several jobs share the pallet. */
+  jobs: v.optional(jobPieces),
 });
 const deliveryLine = v.object({
   productId: v.id("finishedGoodsProducts"),
@@ -101,8 +105,8 @@ export const historyKind = v.union(
   v.literal("PLANNED"),
   v.literal("SETTINGS"),
 );
-/** What was ordered, and what it became as "this was the last pallet". */
-const endedJobFields = v.object({
+/** What a change made of the order of a job, and what it was before. */
+const orderChange = v.object({
   jobId: v.id("stockPackJobs"),
   ordered: v.number(),
   orderedFirst: v.optional(v.number()),
@@ -124,6 +128,39 @@ const undoRecordFields = v.object({
 export const historyText = v.object({
   key: v.string(),
   values: v.record(v.string(), v.union(v.string(), v.number())),
+});
+
+const step = v.optional(
+  v.union(v.literal("off"), v.literal("skip"), v.literal("must")),
+);
+const flow = v.object({
+  next: step,
+  store: step,
+  deep: step,
+  label: step,
+  count: step,
+  height: step,
+  plan: step,
+  order: step,
+  fetch: step,
+  scan: step,
+  arrive: step,
+} satisfies Record<FlowRule, typeof step>);
+
+const signs = v.object({
+  print: v.optional(v.boolean()),
+  cut: v.optional(v.boolean()),
+  mix: v.optional(v.boolean()),
+});
+
+const sticker = v.object({
+  customer: v.optional(v.boolean()),
+  barcode: v.optional(v.boolean()),
+  madeOn: v.optional(v.boolean()),
+  copies: v.optional(v.union(v.literal(1), v.literal(2))),
+  colour: v.optional(
+    v.union(v.literal("hand"), v.literal("printer"), v.literal("none")),
+  ),
 });
 
 export const stockTables = {
@@ -151,6 +188,23 @@ export const stockTables = {
       secondApprover: v.boolean(),
       blindCounts: v.boolean(),
       overReceivePercent: v.number(),
+      /** The steps of the floor that were chosen, see `model/stock/flow.ts`. */
+      flow: v.optional(flow),
+      /** The machine signs a business has, see `model/stock/nextSigns.ts`. */
+      signs: v.optional(signs),
+      /** The packing bays by name, see `model/stock/prints.ts`. */
+      bays: v.optional(v.array(v.object({ id: v.string(), name: v.string() }))),
+      /** What was chosen for the sticker; a missing switch keeps its default. */
+      sticker: v.optional(sticker),
+      /** What was chosen about trucks, see `model/stock/trucks.ts`. */
+      trucks: v.optional(
+        v.object({
+          evening: v.optional(v.boolean()),
+          hour: v.optional(v.number()),
+          late: v.optional(v.boolean()),
+          undo: v.optional(v.boolean()),
+        }),
+      ),
       ...stamps,
     }),
   ).index("by_orgId_warehouseId", byOrg("warehouseId")),
@@ -268,6 +322,8 @@ export const stockTables = {
       palletId: v.id("finishedGoodsPallets"),
       /** Only this many pieces leave; the rest stays. */
       pieces: v.optional(v.number()),
+      /** Of this job they are, when several jobs share the pallet. */
+      jobId: v.optional(v.id("stockPackJobs")),
       /** Picked by a person, so it does not count for a line. */
       byHand: v.boolean(),
       /** Without a plan this says that it is on the truck, and only this. */
@@ -283,6 +339,50 @@ export const stockTables = {
     .index("by_orgId_shipmentId_active", byOrg("shipmentId", "active"))
     .index("by_orgId_palletId_active", byOrg("palletId", "active"))
     .index("by_orgId_buildingId_active", byOrg("buildingId", "active")),
+  /**
+   * The answer to "Did these leave today?", once for each building and day.
+   * It stands while none of its entries in the book was undone.
+   */
+  stockDayChecks: defineTable(
+    tenantFields({
+      ...building,
+      day: v.string(),
+      answeredAt: v.number(),
+      answeredByUserId: v.id("users"),
+      /** So many pallets were said to have left. 0: nothing left. */
+      pallets: v.number(),
+      /** One for each truck that left with the answer. */
+      historyIds: v.array(v.id("stockHistory")),
+      /** Trucks the answer itself made, for pallets nobody had loaded. */
+      madeIds: v.array(v.id("stockShipments")),
+    }),
+  ).index("by_orgId_buildingId_day", byOrg("buildingId", "day")),
+
+  /**
+   * A sticker that waits to be printed by the station of a bay. Deleted a day
+   * later by `operations/temporaryRetention`.
+   */
+  stockPrints: defineTable(
+    tenantFields({
+      ...warehouse,
+      /** The bay whose station prints it. */
+      bay: v.string(),
+      palletIds: v.array(v.id("finishedGoodsPallets")),
+      /** The first of them, to find what became of a pallet's sticker. */
+      palletId: v.id("finishedGoodsPallets"),
+      askedByUserId: v.id("users"),
+      createdAt: v.number(),
+      expiresAt: v.number(),
+      done: v.boolean(),
+      doneAt: v.optional(v.number()),
+      /** Since when the one open page that prints it has had it. */
+      claimedAt: v.optional(v.number()),
+    }),
+  )
+    .index("by_orgId_warehouseId_bay_done", byOrg("warehouseId", "bay", "done"))
+    .index("by_orgId_warehouseId_palletId", byOrg("warehouseId", "palletId"))
+    .index("by_orgId_expiresAt", byOrg("expiresAt")),
+
   /** What really left, once per loading. */
   stockDispatches: defineTable(
     tenantFields({
@@ -318,7 +418,15 @@ export const stockTables = {
        */
       numberKey: v.optional(v.string()),
       customerId: v.id("customers"),
-      productId: v.id("finishedGoodsProducts"),
+      /**
+       * Missing while a job from a photo waits for the office to choose it;
+       * no pallet is packed without one.
+       */
+      productId: v.optional(v.id("finishedGoodsProducts")),
+      /** The product as the photographed sheet names it. */
+      productText: v.optional(v.string()),
+      /** The photo of its old sheet. It is evidence, not a saved ticket. */
+      photoAssetId: v.optional(v.id("jobTicketAssets")),
       /** Pieces. */
       ordered: v.number(),
       /** What was ordered first, when the job was closed with fewer. */
@@ -346,8 +454,9 @@ export const stockTables = {
       left: v.number(),
       palletsHere: v.number(),
       palletsLeft: v.number(),
+      /** When the first was packed of the pallets that are here or left. */
       firstPackedAt: v.optional(v.number()),
-      /** The last time some of it left. An undone truck only clears it when nothing is out. */
+      /** When the last left of what is still out: not of an undone truck. */
       lastLeftAt: v.optional(v.number()),
       ...stamps,
     }),
@@ -378,11 +487,26 @@ export const stockTables = {
       pieces: v.number(),
       /** Pieces that left from this pallet. */
       left: v.number(),
+      /**
+       * When the last of those left, and when the first of these pieces were
+       * packed while any of them count. Lines from before `jobTimes` do not
+       * have them.
+       */
+      leftAt: v.optional(v.number()),
+      packedAt: v.optional(v.number()),
+      /** Other jobs have pieces on the pallet too, or left with it. */
+      shares: v.optional(v.literal(true)),
       /** The pallet is in stock. */
       here: v.boolean(),
     }),
   )
     .index("by_orgId_palletId", byOrg("palletId"))
+    .index("by_orgId_jobId_leftAt_left", byOrg("jobId", "leftAt", "left"))
+    .index(
+      "by_orgId_jobId_packedAt_here_left",
+      byOrg("jobId", "packedAt", "here", "left"),
+    )
+    .index("by_orgId_jobId_shares", byOrg("jobId", "shares"))
     .index("by_orgId_jobId_no", byOrg("jobId", "no"))
     .index("by_orgId_jobId_here_no", byOrg("jobId", "here", "no")),
 
@@ -590,8 +714,16 @@ export const stockTables = {
       locationIds: v.array(v.id("locations")),
       /** Absent: too much was changed to undo it here. */
       undoId: v.optional(v.id("stockHistoryUndo")),
-      /** The job that was done with it, as it was before. */
-      endedJob: v.optional(endedJobFields),
+      /** The job that was done with it: "this was the last pallet". */
+      endedJob: v.optional(orderChange),
+      /** Jobs that were done with fewer, until their pieces came off again. */
+      openedJobs: v.optional(v.array(orderChange)),
+      /**
+       * The job that was made of its old paper sheets with this. Sheets in
+       * more than one building have an entry in the book of each, and Undo of
+       * one takes all of them back.
+       */
+      fromSheets: v.optional(v.id("stockPackJobs")),
       undoneAt: v.optional(v.number()),
       undoneByUserId: v.optional(v.id("users")),
     }),
@@ -627,7 +759,7 @@ export const stockTables = {
       day: v.string(),
       productId: v.id("finishedGoodsProducts"),
       kind: historyKind,
-      /** Losses keep their reason. */
+      /** Losses keep their reason. `ON_PALLET`: made of old sheets. */
       reason: v.string(),
       pallets: v.number(),
       pieces: v.number(),

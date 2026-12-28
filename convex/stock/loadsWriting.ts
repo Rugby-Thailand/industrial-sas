@@ -19,14 +19,8 @@ import {
   type PalletHere,
 } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
-import {
-  goesOn,
-  loadOf,
-  onHold,
-  ownerReader,
-  sinceOf,
-  type Load,
-} from "./loadsShared";
+import { goesOn, loadOf, onHold, sinceOf, type Load } from "./loadsShared";
+import { jobTaken, ownerReader, type JobId } from "./palletJobs";
 import { productReader, stockRules, unitOf } from "./rules";
 import { seating } from "./seating";
 import {
@@ -53,6 +47,7 @@ import {
   standing,
   takeAway,
 } from "./shipmentsLoading";
+import { mustStandSomewhere } from "./storingRules";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type PalletId = Id<"finishedGoodsPallets">;
@@ -78,6 +73,8 @@ export interface PutArgs {
   readonly scanned?: boolean | undefined;
   /** Of one pallet only so many pieces go; the rest stays on it. */
   readonly pieces?: number | undefined;
+  /** Of this job, when several have pieces on it. */
+  readonly jobId?: JobId | undefined;
   readonly anyway?: readonly Asked[] | undefined;
 }
 
@@ -194,7 +191,7 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
 }
 
 /** The number of a truck is given when its first pallet goes on. */
-async function openLoad(
+export async function openLoad(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   buildingId: Id<"storageBuildings">,
@@ -239,6 +236,9 @@ async function staysHere(
   }
   const problem = await mayNotLeave(ctx, pallet);
   if (problem) return problem;
+  const unstored =
+    !booked && (await mustStandSomewhere(ctx, pallet.warehouseId, pallet));
+  if (unstored) return unstored;
   if (!open || !isStored(item)) return null;
   const onIt = booked && !(await putAwaySince(ctx, booked));
   if (open.counting && !onIt)
@@ -256,9 +256,15 @@ async function staysHere(
 /** The pieces that go of one pallet. All of them is the same as nothing. */
 async function piecesFor(
   ctx: TenantFunctionContext,
-  { warehouseId, palletIds, pieces }: PutArgs,
+  { warehouseId, palletIds, pieces, jobId }: PutArgs,
   going: readonly PalletHere[],
-): Promise<{ readonly pieces?: number | undefined } | StockRefusal> {
+): Promise<
+  | {
+      readonly pieces?: number | undefined;
+      readonly jobId?: JobId | undefined;
+    }
+  | StockRefusal
+> {
   if (pieces === undefined) return {};
   const { pallet } = going[0]!;
   const product = await productReader(ctx, warehouseId)(pallet.productId);
@@ -270,7 +276,13 @@ async function piecesFor(
       { pallet: pallet.code, pieces: pallet.quantity },
       "pieces",
     );
-  return { pieces: pieces < pallet.quantity ? pieces : undefined };
+  const ofJob = await jobTaken(ctx, pallet, pieces, jobId);
+  if (ofJob && typeof ofJob !== "string") return ofJob;
+  return {
+    pieces: pieces < pallet.quantity ? pieces : undefined,
+    // A pallet of one job says itself whose they are.
+    jobId: (pallet.jobs && ofJob) ?? undefined,
+  };
 }
 
 /**
@@ -291,8 +303,8 @@ async function asksFirst(
   const owner = ownerReader(ctx);
   const customer = signedCustomerReader(ctx);
   const read = async (pallet: Pallet) => {
-    const job = (await owner(pallet))?.job;
-    return job ? [{ pallet, job }] : [];
+    const own = await owner(pallet);
+    return own ? [{ pallet, job: { ...own.job, deliveryOn: own.day } }] : [];
   };
   const added = (await Promise.all(pallets.added.map(read))).flat();
   if (!added.length) return null;
@@ -329,7 +341,7 @@ async function asksFirst(
   // Whoever taps the first goods of an empty truck has just read their day.
   if (!later || (!pallets.on.length && !scanned)) return null;
   const { name } = await customer(later.job.customerId);
-  const product = await productReader(ctx, warehouseId)(later.job.productId);
+  const product = await productReader(ctx, warehouseId)(later.pallet.productId);
   return refused("OTHER_DAY", {
     pallet: later.pallet.code,
     customer: name,
@@ -364,18 +376,20 @@ export async function takeOffLoad(
 }
 
 /** Why the truck cannot leave with these now. */
-async function truckStays(
+export async function truckStays(
   ctx: TenantFunctionContext,
   load: Load,
   leaving: readonly Booked[],
   places: ReturnType<typeof seating>["places"],
+  /** Nobody can scan a truck that is gone already. */
+  toldLater = false,
 ): Promise<StockRefusal | null> {
   const [stopped] = stoppedOn(leaving);
   if (stopped) return onHold(stopped.pallet);
   if (!leaving.length) return refused("NOTHING_ON_TRUCK");
-  const { scanLabels } = await stockRules(ctx, load.warehouseId);
+  const { flow } = await stockRules(ctx, load.warehouseId);
   const unread = leaving.filter(({ row }) => row.scannedAt === undefined);
-  if (scanLabels && unread.length)
+  if (!toldLater && flow.scan === "must" && unread.length)
     return refused("SCAN_THE_TRUCK", { pallets: unread.length });
   const today = dayOf(ctx);
   for (const item of leaving) {
@@ -402,7 +416,7 @@ async function truckStays(
  */
 export async function truckLeaves(
   ctx: TenantFunctionContext,
-  args: OnLoad,
+  args: OnLoad & { readonly toldLater?: boolean },
 ): Answer {
   const db = ctx.tenantDb;
   const { warehouseId } = args;
@@ -412,7 +426,13 @@ export async function truckLeaves(
   const leaving =
     load.status === "LOADING" ? await bookingsOf(ctx, load._id) : [];
   const seats = seating(ctx, warehouseId);
-  const problem = await truckStays(ctx, load, leaving, seats.places);
+  const problem = await truckStays(
+    ctx,
+    load,
+    leaving,
+    seats.places,
+    args.toldLater,
+  );
   if (problem) return problem;
 
   const sendings = await byCustomer(ctx, leaving);

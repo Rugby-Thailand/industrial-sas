@@ -8,9 +8,19 @@ import { isStaging } from "../model/stock/fit";
 import { fieldsBefore, fieldsChanged, placesPallet } from "../model/stock/undo";
 import { CANCELLED_BLOCK } from "../model/stock/reasons";
 import { asksForLess, shortOf } from "../model/stock/shipping";
-import { jobLineOf, mayEndJobs } from "./followJobs";
+import { mayEndJobs } from "./followJobs";
 import { buildingWith } from "./handlingPallets";
 import { palletsOfLot } from "./lotsReading";
+import { builtOnJob, madeTogether } from "./oldSheets";
+import {
+  isRecount,
+  jobLinesOf,
+  MACHINED,
+  MACHINED_COUNTED,
+  mayHaveJob,
+  RECOUNTED,
+  RECOUNTED_SHARED,
+} from "./palletJobs";
 import { activeMove, openPlaces } from "./places";
 import { MAX_PALLETS } from "./shared";
 import {
@@ -19,6 +29,7 @@ import {
   bookingOf,
   bookingsOf,
   countsAs,
+  mostFor,
 } from "./shipmentsBooking";
 import {
   laterChange,
@@ -84,7 +95,10 @@ const RIGHT_BY_KEY: Readonly<Record<string, readonly string[]>> = {
   "pallets.measured": [movePallets],
   "pallets.split": [movePallets],
   "pallets.merged": [movePallets],
-  "pallets.recounted": [handleGoods],
+  [RECOUNTED]: [handleGoods],
+  [RECOUNTED_SHARED]: [handleGoods],
+  [MACHINED]: [handleGoods],
+  [MACHINED_COUNTED]: [handleGoods],
 };
 
 /** The rights that let somebody take this back; one of them is enough. */
@@ -129,11 +143,39 @@ async function changesCost(
   return false;
 }
 
+type WhyNot = UndoProblem | { readonly code: "NOT_ALLOWED" } | null;
+
 /** Why this change cannot be taken back now, or null when it can. */
 export async function whyNotUndo(
   ctx: TenantFunctionContext,
   entry: History,
-): Promise<UndoProblem | { readonly code: "NOT_ALLOWED" } | null> {
+): Promise<WhyNot> {
+  const together = await madeTogether(ctx, entry);
+  for (const one of together) {
+    const problem = await whyNotOne(ctx, one);
+    if (problem) return problem;
+  }
+  if (!entry.fromSheets) return null;
+  // It also brings the paper sheets back.
+  if (!(await holdsOneOf(ctx, [CODE.scanRecords.update])))
+    return { code: "NOT_ALLOWED" };
+  const subject = await builtOnJob(ctx, entry.fromSheets, together);
+  return subject === null ? null : changedSince(ctx, entry, subject);
+}
+
+async function changedSince(
+  ctx: TenantFunctionContext,
+  entry: History,
+  subject: string,
+): Promise<UndoProblem> {
+  const later = await laterChange(ctx, entry, [subject]);
+  return { code: "CHANGED_SINCE", ...(later ? { later } : {}) };
+}
+
+async function whyNotOne(
+  ctx: TenantFunctionContext,
+  entry: History,
+): Promise<WhyNot> {
   if (
     !(await holdsOneOf(ctx, rightsToUndo(entry))) ||
     (entry.endedJob && !(await mayEndJobs(ctx)))
@@ -152,9 +194,7 @@ export async function whyNotUndo(
     (await bookedOn(ctx, entry, records)) ??
     (await takesMore(ctx, records)) ??
     (await datedOn(ctx, records));
-  if (subject === null) return null;
-  const later = await laterChange(ctx, entry, [subject]);
-  return { code: "CHANGED_SINCE", ...(later ? { later } : {}) };
+  return subject === null ? null : changedSince(ctx, entry, subject);
 }
 
 /** Whoever ends a cancelled block says why, which undoing does not ask for. */
@@ -188,11 +228,14 @@ async function packedSince(
   for (const { table, id, was } of records) {
     if (table !== "finishedGoodsPallets") continue;
     const pallet = await ctx.tenantDb.get<Pallet>(table, id);
-    if (pallet?.packedAt === undefined) continue;
-    if (was === "CREATED" && (await jobLineOf(ctx, id))?.left)
+    if (!pallet || !mayHaveJob(pallet)) continue;
+    if (
+      was === "CREATED" &&
+      (await jobLinesOf(ctx, id)).some(({ left }) => left)
+    )
       return { code: "PARTLY_LEFT" } as const;
     if (
-      key === "pallets.recounted" &&
+      isRecount(key) &&
       pallet.status === "STORED" &&
       !(await holdsOneOf(ctx, [approveStock]))
     )
@@ -381,17 +424,22 @@ async function bookedOn(
   return null;
 }
 
-/** A truck takes more pieces of a pallet than there would be on it again. */
+/**
+ * A truck takes more pieces of a pallet than there would be on it again, or of
+ * a job that shares it.
+ */
 async function takesMore(
   ctx: TenantFunctionContext,
   records: readonly StoredRecord[],
 ) {
   for (const record of records) {
     if (record.table !== "finishedGoodsPallets") continue;
-    const { quantity } = fieldsBefore(record) as Partial<Pallet>;
-    if (quantity === undefined) continue;
+    const fields = fieldsBefore(record);
+    if (!("quantity" in fields || "jobs" in fields)) continue;
     const booking = await bookingOf(ctx, record.id);
-    if ((booking?.pieces ?? 0) > quantity) return record.id;
+    if (booking?.pieces === undefined) continue;
+    const pallet = await palletAfter(ctx, records, record.id);
+    if (pallet && booking.pieces > mostFor(booking, pallet)) return record.id;
   }
   return null;
 }

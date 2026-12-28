@@ -109,7 +109,8 @@
         "EXPIRED": "{count, number} พาเลทหมดอายุ",
         "BOOKED": "{count, number} พาเลทอยู่ในการส่งอื่น",
         "COUNTING": "{count, number} พาเลทกำลังนับ",
-        "UNDER": "{count, number} พาเลทมีพาเลทอื่นทับ"
+        "UNDER": "{count, number} พาเลทมีพาเลทอื่นทับ",
+        "UNFINISHED": "{count, number} พาเลทยังไม่เสร็จ"
       }
     },
     "shipment": {

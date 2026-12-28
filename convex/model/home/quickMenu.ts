@@ -71,6 +71,7 @@ type QuickMenuBadge = HrNotificationEvent | "PAYSLIPS" | "AGGREGATE";
 
 const STANDARD_QUICK_MENU_KEYS = [
   "planner.storageMap",
+  "planner.palletFloor",
   "planner.finishedGoods",
   "planner.jobScan",
   "planner.jobScanRecords",
@@ -151,6 +152,7 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
   (
     [
       planner("planner.storageMap"),
+      planner("planner.palletFloor"),
       planner("planner.finishedGoods"),
       planner("planner.jobScan"),
       planner("planner.jobScanRecords", CODE.scanRecords.read),

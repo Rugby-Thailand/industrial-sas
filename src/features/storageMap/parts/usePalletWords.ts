@@ -3,8 +3,10 @@
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import type { BadgeTone } from "@/components/ui/StatusBadge";
+import { useSignName } from "@/features/pallets";
 import { useStockTexts } from "@/features/storageKit";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
+import { nextSignOf } from "../../../../convex/model/stock/nextSigns";
 import type { PlacedPallet } from "../data/boardStock";
 import { useDesk } from "../desk/DeskContext";
 import { daysInStock } from "../engine";
@@ -20,6 +22,7 @@ export function usePalletWords() {
   const t = useTranslations("StockMap.pallet");
   const words = useWords();
   const { reasonText } = useStockTexts();
+  const signName = useSignName();
   const { board, today, now } = useDesk();
   const { rules } = board;
   return useMemo(() => {
@@ -56,8 +59,9 @@ export function usePalletWords() {
     const factsOf = (
       pallet: BoardPallet,
       also: { readonly product?: boolean; readonly place?: string } = {},
-    ) =>
-      words.line(
+    ) => {
+      const sign = nextSignOf(rules.nextSigns, pallet);
+      return words.line(
         also.product && words.product(pallet.productId),
         also.place,
         words.pieces(pallet.pieces, pallet.productId),
@@ -65,7 +69,9 @@ export function usePalletWords() {
         pallet.hold !== undefined &&
           t("holdWhy", { reason: reasonText(pallet.hold) }),
         t("age", { days: age(pallet) }),
+        sign && signName(sign),
       );
+    };
     return {
       age,
       markOf,
@@ -73,5 +79,5 @@ export function usePalletWords() {
       isOld: (pallet: BoardPallet) => age(pallet) >= rules.oldDays,
       open: (code: string) => t("open", { pallet: code }),
     };
-  }, [t, words, reasonText, rules, today, now]);
+  }, [t, words, reasonText, signName, rules, today, now]);
 }

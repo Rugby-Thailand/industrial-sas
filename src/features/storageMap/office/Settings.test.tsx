@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   layoutPlanRefs,
@@ -17,6 +23,7 @@ import {
   refusal,
   setUpPlacing,
 } from "../testing/office";
+import { withFlow } from "../testing/withFlow";
 
 setUpPlacing();
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -25,7 +32,11 @@ const type = (label: string, value: string) =>
 /** The rules are folded, by what they are about. */
 const unfold = (name: string) =>
   fireEvent.click(button(new RegExp(`^${name}`)));
-const rules = { ...DEFAULT_STOCK_SETTINGS, fullPercent: 95, oldDays: 90 };
+const rules = withFlow({
+  ...DEFAULT_STOCK_SETTINGS,
+  fullPercent: 95,
+  oldDays: 90,
+});
 beforeEach(() => {
   query(stockSettingsRefs.get, () => answered({ rules, version: 7 }));
   query(layoutPlanRefs.list, () => answered([]));
@@ -38,11 +49,13 @@ describe("settings", () => {
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     unfold("Warnings");
     type("Stock is old after", "60");
-    unfold("Putting away");
-    const scan = screen.getByRole("checkbox", { name: "Scan to finish" });
-    fireEvent.click(scan);
-    expect(now.layer().rules).toEqual({ oldDays: 60, scanLabels: true });
-    fireEvent.click(scan);
+    unfold("Counting");
+    const approver = screen.getByRole("checkbox", {
+      name: "Someone else approves",
+    });
+    fireEvent.click(approver);
+    expect(now.layer().rules).toEqual({ oldDays: 60, secondApprover: false });
+    fireEvent.click(approver);
     fireEvent.click(button("Save"));
     await waitFor(() => expect(now.message()).toBe("1 setting changed"));
     expect(save).toHaveBeenCalledWith({
@@ -118,6 +131,17 @@ describe("settings", () => {
     now.desk().back();
     fireEvent.click(await screen.findByRole("button", { name: /^Labels/ }));
     await waitFor(() => expect(now.page()).toBe("labels/spots"));
+  });
+
+  it("leads to the steps of the floor only who may change spots", () => {
+    openOffice("at=settings");
+    expect(screen.getByText("Steps").closest("a")).toHaveAttribute(
+      "href",
+      "/storage-map/settings",
+    );
+    cleanup();
+    openOffice("at=settings", { grants: [CODE.stock.movePallets] });
+    expect(screen.queryByText("Steps")).toBeNull();
   });
 
   it("only shows the rules to who may not change them", () => {

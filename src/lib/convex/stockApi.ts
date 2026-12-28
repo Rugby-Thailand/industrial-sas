@@ -102,12 +102,22 @@ export type ShipmentPage = NonNullable<RefValue<typeof shipmentRefs.get>>;
 export type DeliveryNote = NonNullable<RefValue<typeof shipmentRefs.dispatch>>;
 
 /** Jobs that are packed on pallets, not on paper sheets. */
+/** Old paper sheets that become pallets. */
+export const oldSheetRefs = {
+  sheets: typedClientRef(api.stock.jobsFromSheets.sheets),
+  convert: typedClientRef(api.stock.jobsFromSheets.convert),
+};
+export type OldSheets = NonNullable<RefValue<typeof oldSheetRefs.sheets>>;
+export type OldSheet = OldSheets["sheets"][number];
 export const packJobRefs = {
   list: typedClientRef(api.stock.jobs.list),
   get: typedClientRef(api.stock.jobs.get),
   create: typedClientRef(api.stock.jobs.create),
   change: typedClientRef(api.stock.jobs.change),
   finish: typedClientRef(api.stock.jobs.finish),
+  sheetMatch: typedClientRef(api.stock.jobs.sheetMatch),
+  addFromPhoto: typedClientRef(api.stock.jobs.addFromPhoto),
+  takeBack: typedClientRef(api.stock.jobs.takeBack),
 };
 export type PackJob = RefValue<typeof packJobRefs.list>["items"][number];
 export type PackJobPage = NonNullable<RefValue<typeof packJobRefs.get>>;
@@ -119,7 +129,22 @@ export const packingRefs = {
   find: typedClientRef(api.stock.packing.find),
   full: typedClientRef(api.stock.packing.full),
   change: typedClientRef(api.stock.packing.change),
+  machineDone: typedClientRef(api.stock.packing.machineDone),
 };
+/** Printing at a packing bay's station, and what stands on the sticker. */
+export const printRefs = {
+  settings: typedClientRef(api.stock.prints.settings),
+  saveSettings: typedClientRef(api.stock.prints.saveSettings),
+  watch: typedClientRef(api.stock.prints.watch),
+  waiting: typedClientRef(api.stock.prints.waiting),
+  ask: typedClientRef(api.stock.prints.ask),
+  cancel: typedClientRef(api.stock.prints.cancel),
+  claim: typedClientRef(api.stock.prints.claim),
+  done: typedClientRef(api.stock.prints.done),
+};
+export type PrintSettings = NonNullable<RefValue<typeof printRefs.settings>>;
+export type PrintWatch = NonNullable<RefValue<typeof printRefs.watch>>;
+export type PrintList = NonNullable<RefValue<typeof printRefs.waiting>>;
 export type PackBay = NonNullable<RefValue<typeof packingRefs.bay>>;
 export type JobPallet = PackBay["items"][number];
 export type StickerPage = NonNullable<RefValue<typeof packingRefs.stickers>>;
@@ -127,6 +152,15 @@ export type StickerPallet = StickerPage["pallets"][number];
 export type FoundPallet = NonNullable<
   RefValue<typeof packingRefs.find>
 >["items"][number];
+
+/** Storing with a phone: what comes next for a pallet, and a spot for it. */
+export const storingRefs = {
+  spotFor: typedClientRef(api.stock.storing.spotFor),
+  suggest: typedClientRef(api.stock.storing.suggest),
+};
+export type StorePage = NonNullable<RefValue<typeof storingRefs.spotFor>>;
+export type StorePallet = NonNullable<StorePage["pallet"]>;
+export type StoreSuggestion = NonNullable<RefValue<typeof storingRefs.suggest>>;
 
 /** Trucks that are filled without a plan. */
 export const loadRefs = {
@@ -143,6 +177,28 @@ export type LoadCustomer = LoadPage["rows"][number];
 export type LoadPallet = LoadCustomer["pallets"][number];
 export type Trucks = RefValue<typeof loadRefs.open>;
 export type LeftPage = NonNullable<RefValue<typeof loadRefs.left>>;
+
+/** The evening question, the late jobs, and the settings of trucks. */
+export const dayCheckRefs = {
+  rows: typedClientRef(api.stock.dayChecks.rows),
+  question: typedClientRef(api.stock.dayChecks.question),
+  answer: typedClientRef(api.stock.dayChecks.answer),
+  reopen: typedClientRef(api.stock.dayChecks.reopen),
+  settings: typedClientRef(api.stock.dayChecks.settings),
+  saveSettings: typedClientRef(api.stock.dayChecks.saveSettings),
+};
+export type DayRowsPage = RefValue<typeof dayCheckRefs.rows>;
+export type EveningQuestion = NonNullable<
+  RefValue<typeof dayCheckRefs.question>
+>;
+
+/** The start screen of the floor. */
+export const floorRefs = {
+  today: typedClientRef(api.stock.floor.today),
+  seen: typedClientRef(api.stock.floor.seen),
+};
+export type FloorToday = RefValue<typeof floorRefs.today>;
+export type FloorSeen = RefValue<typeof floorRefs.seen>;
 
 /** Goods that come in, and what was kept apart. */
 export const deliveryRefs = {

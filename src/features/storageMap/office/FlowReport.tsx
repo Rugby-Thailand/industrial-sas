@@ -127,7 +127,7 @@ function ProductChoice({
 }
 
 function FlowOf({
-  flow: { weeks, lasting, more, moreDays },
+  flow: { weeks, fromSheets, lasting, more, moreDays },
   productId,
 }: {
   readonly flow: Flow;
@@ -171,6 +171,13 @@ function FlowOf({
           cell={words.number}
         />
       )}
+      {fromSheets > 0 ? (
+        <p className="text-xs text-muted">
+          {t("fromSheets", {
+            amount: words.pieces(fromSheets, productId ?? undefined),
+          })}
+        </p>
+      ) : null}
       <Group
         title={t("lasting")}
         helpText={t("lastingHelp")}

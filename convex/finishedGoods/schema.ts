@@ -6,6 +6,7 @@ import {
   batchFormat,
   geometricPlacementFields,
   locationOnlyPlacementFields,
+  packedPalletFields,
   palletStatus,
 } from "../lib/inventorySchemaValidators";
 import { byOrg, tenantFields } from "../lib/tenantTable";
@@ -308,16 +309,7 @@ export const finishedGoodsTables = {
        * made: pieces split off another pallet keep its date.
        */
       arrivedAt: v.optional(v.number()),
-      /**
-       * Somebody packed it here and tapped Full. It is in the warehouse from
-       * then on, before it has a place. Never cleared, not even when it ends.
-       */
-      packedAt: v.optional(v.number()),
-      /**
-       * It was packed for a job (`stockPalletLines` says which one), so its
-       * pieces are not split or put together with others. Never cleared.
-       */
-      ofJob: v.optional(v.literal(true)),
+      ...packedPalletFields,
       /** Where it stood when a count did not find it. */
       missingFromLocationId: v.optional(v.id("locations")),
       lengthMm: v.optional(v.number()),
@@ -442,6 +434,8 @@ export const finishedGoodsTables = {
       voidReason: v.optional(v.string()),
       voidedAt: v.optional(v.number()),
       voidedByUserId: v.optional(v.id("users")),
+      /** The pallet it became: void since then (`convex/stock/oldSheets.ts`). */
+      palletId: v.optional(v.id("finishedGoodsPallets")),
       /** Set while the job has left the warehouse; return to stock clears it and the shipment fields. */
       shippedAt: v.optional(v.number()),
       shippedByUserId: v.optional(v.id("users")),
@@ -549,6 +543,10 @@ export const finishedGoodsTables = {
       "by_orgId_warehouseId_voided_shippedAt_numberKey",
       byOrg("warehouseId", "voided", "shippedAt", "numberKey"),
     )
+    /** Every sheet of a job, also those that left. */
+    .index("by_orgId_warehouseId_numberKey", byOrg("warehouseId", "numberKey"))
+    /** The old sheet of a pallet: where it stood, and what Undo brings back. */
+    .index("by_orgId_palletId", byOrg("palletId"))
     /**
      * Search reconciliation (`convex/lib/searchReadiness.ts`): scans changed
      * or created since the search watermark, whoever wrote them.

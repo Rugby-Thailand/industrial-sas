@@ -2,13 +2,16 @@
 
 import { OctagonX } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Sign } from "@/components/signs/Sign";
 import { Spinner } from "@/components/ui/spinner";
 import { useStockTexts } from "@/features/storageKit";
 import type { LoadPage, LoadPallet } from "@/lib/convex/stockApi";
+import type { NextSign } from "../../../convex/model/stock/nextSigns";
 import { CANCELLED_BLOCK } from "../../../convex/model/stock/reasons";
 import { CustomerSign } from "./CustomerSign";
+import { NextMark } from "./NextSign";
+import { MoreJobs } from "./SharedPallet";
 
 /** The second of two quick taps must not answer what the first one asked. */
 export const SEEN_MS = 400;
@@ -18,6 +21,10 @@ export type Stopped = Pick<LoadPage["stopped"][number], "code" | "reason"> & {
   readonly customer?: LoadPage["stopped"][number]["customer"] | undefined;
   readonly product?: LoadPallet["product"] | undefined;
   readonly no?: number | null | undefined;
+  /** So many other jobs share it. */
+  readonly more?: number | undefined;
+  /** Not finished: the machine it still goes to. */
+  readonly next?: NextSign | null | undefined;
 };
 
 /**
@@ -25,10 +32,13 @@ export type Stopped = Pick<LoadPage["stopped"][number], "code" | "reason"> & {
  * somebody sees it from where they stand.
  */
 export function Stop({
-  pallet: { code, reason, customer, product, no = null },
+  pallet: { code, reason, customer, product, no = null, more = 0, next },
   ready = true,
   busy = false,
   problem,
+  by,
+  action,
+  also,
   onPutBack,
 }: {
   readonly pallet: Stopped;
@@ -37,6 +47,12 @@ export function Stop({
   readonly busy?: boolean;
   /** Why the last try to take it off did not work. */
   readonly problem?: string | undefined;
+  /** Who stopped it, and when, where that is known. */
+  readonly by?: string | undefined;
+  /** The button's words where it does not take the pallet off. */
+  readonly action?: string | undefined;
+  /** A second way on, under the button. */
+  readonly also?: ReactNode;
   /** Left out for somebody who may not load. */
   readonly onPutBack?: ((at: number) => void) | undefined;
 }) {
@@ -62,7 +78,11 @@ export function Stop({
       tabIndex={-1}
       className="grid min-h-[min(34rem,70dvh)] content-center justify-items-center gap-2 rounded-xl bg-sign-16 px-6 py-8 text-center text-sign-16-contrast outline-none"
     >
-      {reason === CANCELLED_BLOCK ? (
+      {next ? (
+        <span className="rounded-full bg-sign-16-contrast p-3">
+          <NextMark next={next} size={72} />
+        </span>
+      ) : reason === CANCELLED_BLOCK ? (
         <Sign
           kind="cancelled"
           size={72}
@@ -72,7 +92,14 @@ export function Stop({
       ) : (
         <OctagonX aria-hidden="true" className="size-18" />
       )}
-      <p className="text-3xl leading-tight font-bold">{t("stop.title")}</p>
+      <p className="text-3xl leading-tight font-bold">
+        {t(next ? "unfinished.title" : "stop.title")}
+      </p>
+      {next ? (
+        <p className="text-lg wrap-anywhere">
+          {t(`unfinished.ask.${next}`, { pallet: code })}
+        </p>
+      ) : null}
       {reason ? (
         <p className="text-lg wrap-anywhere">{reasonText(reason)}</p>
       ) : null}
@@ -88,9 +115,15 @@ export function Stop({
           </p>
         ) : null}
         <p className="text-xl font-semibold tabular-nums">{code}</p>
-        {facts ? <p className="wrap-anywhere">{facts}</p> : null}
+        {facts ? (
+          <p className="wrap-anywhere">
+            {facts}
+            <MoreJobs count={more} />
+          </p>
+        ) : null}
       </div>
-      <p className="text-sm">{t("stop.who")}</p>
+      {by ? <p className="text-sm tabular-nums">{by}</p> : null}
+      {next ? null : <p className="text-sm">{t("stop.who")}</p>}
       {problem ? <p className="mt-2 font-semibold">{problem}</p> : null}
       {onPutBack ? (
         <button
@@ -100,9 +133,10 @@ export function Stop({
           className="mt-4 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg bg-sign-16-contrast px-7 text-base font-semibold text-sign-16 focus-ring"
         >
           {busy ? <Spinner aria-hidden="true" /> : null}
-          {t("stop.putBack")}
+          {action ?? t("stop.putBack")}
         </button>
       ) : null}
+      {also}
     </div>
   );
 }

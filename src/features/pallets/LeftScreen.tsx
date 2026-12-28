@@ -76,7 +76,7 @@ export function LeftScreen({
       <StickyActionBar placement="responsive">
         <ErrorNotice message={takeBack.failure?.message ?? null} />
         <div className="grid gap-2">
-          {mayLoad && page && !page.earlier ? (
+          {mayLoad && page && !page.earlier && !page.fixed ? (
             <Button
               variant="ghost"
               pending={takeBack.busy}

@@ -21,6 +21,7 @@ import {
   type QueryCtx,
 } from "../_generated/server";
 import { signDemoFunctions } from "../customers";
+import * as sheets from "../finishedGoods/jobScans";
 import * as workflow from "../finishedGoods/workflow";
 import { tenantHandler } from "../lib/tenantRegistry";
 import {
@@ -43,6 +44,7 @@ import { roomIn } from "../model/stock/fit";
 import { importParts } from "../model/stock/importRows";
 import { MAX_PALLETS, stockFunctions } from "../stock";
 import { seedJobs } from "./jobsDemo";
+import { SHEET_SPOTS, seedSheets } from "./sheetsDemo";
 import { SIGN_COMPANIES } from "./signsDemoData";
 
 export const STOCK_DEMO_CONFIRMATION = "LOCAL_STOCK_FIXTURES_V1";
@@ -154,7 +156,12 @@ interface Answer {
 }
 
 /** The parts of the app the seed uses, by the name of their file. */
-const PARTS = { ...stockFunctions, workflow, signs: signDemoFunctions };
+const PARTS = {
+  ...stockFunctions,
+  workflow,
+  sheets,
+  signs: signDemoFunctions,
+};
 type FunctionName = {
   [
     Part in keyof typeof PARTS
@@ -781,6 +788,17 @@ export const seed = internalAction({
           names,
         }),
     });
+    await seedSheets(call, {
+      today,
+      spots: take("sheets", empty(1), SHEET_SPOTS).map(({ id, place }) => ({
+        id,
+        code: place.code,
+      })),
+    });
+
+    // Two packing bays, for the print station.
+    for (const name of ["จุดแพ็ก A", "จุดแพ็ก B"])
+      await write("prints.saveSettings", { buildingId, set: { addBay: name } });
 
     await ctx.runMutation(internal.staging.stockDemo.makeLate, {
       shipmentId: lateShipment.documentId,

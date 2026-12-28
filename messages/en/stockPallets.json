@@ -8,14 +8,18 @@
       "released": "{products, plural, =1 {{pallets, number} × {product}} other {{pallets, plural, one {# pallet} other {# pallets}}}} released from {places, plural, =1 {{place}} other {# spots}}",
       "measured": "{products, plural, =1 {{pallets, number} × {product}} other {{pallets, plural, one {# pallet} other {# pallets}}}} measured: {width, number} × {depth, number} × {height, number} m",
       "added": "{products, plural, =1 {{pallets, number} × {product}} other {{pallets, plural, one {# pallet} other {# pallets}}}} added to the stock",
+      "fromSheets": "{pallets, plural, one {# old sheet} other {# old sheets}} of {job} became pallets: {product}",
       "packed": "{pallet} packed: {product}, pallet {no, number} of {job}{pallets, plural, =1 {} other {, and {spare} without a job}}",
       "packedLast": "{pallet} packed: {product}, pallet {no, number} and the last one of {job}{pallets, plural, =1 {} other {, and {spare} without a job}}",
+      "packedShared": "{pallet} packed: {product}, pallet {no, number}{last, select, yes { and the last one} other {}} of {job}, together with {others}{pallets, plural, =1 {} other {, and {spare} without a job}}",
       "packedSpare": "{pallet} packed: {product}, left over from {job}",
       "split": "{pieces, number} {unit} taken off {pallet} onto the new pallet {to}",
       "merged": "{pieces, number} {unit} moved from {pallet} onto {to}",
       "piecesOut": "{pieces, number} {unit} of {product} taken out of stock from {pallet}",
       "corrected": "{pallet} corrected from {from, number} to {to, number} {unit}",
+      "correctedShared": "{pallet} corrected from {from, number} to {to, number} {unit}: {jobs}",
       "recounted": "{pallet} corrected at packing from {from, number} to {to, number} {unit}",
+      "recountedShared": "{pallet} corrected at packing to {to, number} {unit}: {jobs}",
       "resized": "Size of {pallet} corrected from {sizeFrom} to {sizeTo} m",
       "lotSet": "{pallets, number} × {product}: lot set to {lot}",
       "held": "{products, plural, =1 {{pallets, number} × {product}} other {{pallets, plural, one {# pallet} other {# pallets}}}} put on hold",
@@ -33,7 +37,10 @@
       "opened": "{places, plural, =1 {{place} opened again} other {# spots opened again}}",
       "limits": "Settings of {places, plural, =1 {{place}} other {# spots}} changed",
       "reported": "Problem {number} reported",
-      "settled": "Problem {number} settled"
+      "settled": "Problem {number} settled",
+      "machined": "{pallet}: {before, select, PRINT {print} CUT {die cut} MIX {mixed paper} other {ready to ship}} → {after, select, PRINT {print} CUT {die cut} MIX {mixed paper} other {ready to ship}}",
+      "machinedCounted": "{pallet}: {before, select, PRINT {print} CUT {die cut} MIX {mixed paper} other {ready to ship}} → {after, select, PRINT {print} CUT {die cut} MIX {mixed paper} other {ready to ship}}, corrected from {from, number} to {to, number} {unit}",
+      "countedNote": "counted: {counted, number}"
     },
     "errors": {
       "UNKNOWN": "This could not be saved. Try again.",
@@ -78,6 +85,7 @@
       "NOT_ENOUGH_ROOM": "{place} has room for {free, plural, one {# more pallet} other {# more pallets}}, not for {pallets, number}.",
       "SLOT_TAKEN": "This position on {place} is not free any more. Choose another one.",
       "SLOTS_DO_NOT_MATCH": "Choose one position on {place} for each pallet.",
+      "COUNT_FIRST": "Count {pallet} first.",
       "SCAN_FIRST": "Scan the label of {place} first.",
       "SIZE_INVALID": "Check the size. Width and depth go from 0.3 to 3 m, height from 0.1 to 3 m.",
       "LEVELS_INVALID": "Enter a whole number from 1 to {most, number}.",
@@ -117,7 +125,10 @@
       "UNDO_TAKEN": "The position on {place} is taken now.",
       "UNDO_NOTHING_BELOW": "The pallet below it on {place} is gone.",
       "UNDO_NO_LONGER_FITS": "It does not fit on {place} any more.",
-      "CANCELLED_BLOCK_STAYS": "{pallet} is a cancelled block. End that hold first."
+      "CANCELLED_BLOCK_STAYS": "{pallet} is a cancelled block. End that hold first.",
+      "SAY_WHAT_NEXT": "Say first where this pallet goes next",
+      "SIGN_IS_OFF": "This sign is switched off. Choose again",
+      "OTHER_NEXT": "{pallet} and {other} do not have the same next sign"
     },
     "reasons": {
       "QUALITY_CHECK": "Quality check",

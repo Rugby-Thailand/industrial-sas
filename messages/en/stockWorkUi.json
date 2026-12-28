@@ -291,7 +291,8 @@
         "needs": "Needs",
         "age": "In stock",
         "value": "Value",
-        "added": "Added"
+        "added": "Added",
+        "next": "Next"
       },
       "inBuilding": "{spot} in {building}",
       "jobPallet": "{job}, <whole>pallet {no, number}</whole>",
@@ -321,7 +322,6 @@
       "noHistory": "Nothing has changed since it was added.",
       "links": {
         "pieces": "Take pieces off",
-        "piecesOut": "Take pieces out of stock",
         "correct": "Correct pieces or size",
         "setLot": "Set lot",
         "changeLot": "Change lot",
@@ -330,7 +330,6 @@
         "report": "Report a problem",
         "short": {
           "pieces": "Pieces",
-          "piecesOut": "Pieces out",
           "correct": "Correct",
           "lot": "Lot",
           "hold": "Hold",
@@ -355,7 +354,8 @@
           "hold": "To ship it, end the hold first.",
           "expired": "It has expired, so it cannot be shipped."
         }
-      }
+      },
+      "changeNext": "Change"
     },
     "spots": {
       "title": "Select spots",

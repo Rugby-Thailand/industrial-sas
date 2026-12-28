@@ -4,10 +4,16 @@
  * (`model/dashboard/settings.ts`): both screens warn about the same things.
  * There is no pallet size or stacking here: each place has its own.
  */
+import type { Flow } from "./flow";
+import type { ChosenSigns, NextSign } from "./nextSigns";
+
 export interface StockSettingsValues {
   /** Which place to suggest first: with the same product, part full, empty. */
   readonly suggest: "SAME" | "FILL" | "EMPTY";
-  /** Scan the label of the place or the pallet before a step is finished. */
+  /**
+   * The old switch "Scan to finish". Only `flowRules` still reads it: it
+   * speaks for the steps that nobody has chosen on the Steps page.
+   */
   readonly scanLabels: boolean;
   /** A place is due for a count this many days after the last one. */
   readonly countEveryDays: number;
@@ -45,6 +51,11 @@ export const STOCK_SETTING_LIMITS = {
 
 /** What every rule of the map needs: the stock's settings and the shared two. */
 export interface StockRules extends StockSettingsValues {
+  /** The steps of the floor, with the defaults filled in. */
+  readonly flow: Flow;
+  readonly signs: ChosenSigns;
+  /** The machine signs in use; none while the rule `next` is off. */
+  readonly nextSigns: readonly NextSign[];
   readonly fullPercent: number;
   readonly oldDays: number;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Truck } from "lucide-react";
+import { Plus, Settings, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -20,6 +20,7 @@ import { Link } from "@/i18n/navigation";
 import { useQuery } from "@/lib/convex/react";
 import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
+import { DayRows } from "./DayRows";
 import { ClosedJobs } from "./ClosedJobs";
 import { BlocksLegend } from "./JobBlocks";
 import { jobDays } from "./jobDays";
@@ -40,6 +41,7 @@ export function JobsScreen() {
   const t = useTranslations("PalletsOffice");
   const mayPlan = useCan("stock", "planWork");
   const mayLoad = useCan("stock", "handleGoods");
+  const maySet = useCan("stock", "changePlaces");
   const [form, setForm] = useState<Form>(null);
   return (
     <PageContainer size="wide">
@@ -57,6 +59,13 @@ export function JobsScreen() {
             onClick={() => setForm({ job: undefined })}
           >
             <Plus aria-hidden="true" />
+          </IconButton>
+        ) : null}
+        {maySet ? (
+          <IconButton asChild label={t("settings.title")}>
+            <Link href={ROUTES.palletSettings}>
+              <Settings aria-hidden="true" />
+            </Link>
           </IconButton>
         ) : null}
       </PageHeader>
@@ -143,6 +152,7 @@ function Jobs({
   );
   return (
     <>
+      <DayRows warehouseId={warehouseId} onLate={show} />
       <FillingTrucks
         trucks={trucks?.filling ?? []}
         more={trucks?.moreFilling}
@@ -183,13 +193,16 @@ function Jobs({
           if (arriving.current) event.preventDefault();
           arriving.current = false;
         }}
-        onDone={(jobId, { number, deliveryOn }) => {
+        onDone={(jobId, { number, deliveryOn }, all) => {
           const was = last?.job;
           if (!was) show(jobId);
           setSaid({
             text: was
-              ? t("changed", { number }) + oldStickers(was, deliveryOn)
+              ? (all
+                  ? t("changedAll", { numbers: all.numbers })
+                  : t("changed", { number })) + oldStickers(was, deliveryOn)
               : t("added", { number }),
+            ...(all?.undo ? { undo: all.undo } : {}),
           });
         }}
         onOpenJob={show}

@@ -8,9 +8,10 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { batchUnitsChanged, command } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { TenantTableName } from "../lib/tenantDb";
+import { ON_PALLET } from "../model/stock/oldSheets";
 import { roundPieces } from "../model/stock/shipping";
 import { undoRecord } from "../model/stock/undo";
-import { followJobs } from "./followJobs";
+import { followJobs, ordersOf } from "./followJobs";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
 import { readOnce } from "./readOnce";
 import { changesOf, recordWrites, type RecordedChange } from "./recorder";
@@ -38,6 +39,10 @@ export interface StockEvent {
   readonly lines?: readonly Omit<HistoryLine, "value">[];
   /** The job that is done with this change. */
   readonly endedJob?: History["endedJob"];
+  /** The job that was made of its paper sheets with this change. */
+  readonly fromSheets?: History["fromSheets"];
+  /** Jobs that were done with fewer, and are not with this change. */
+  readonly openedJobs?: History["openedJobs"] | undefined;
 }
 
 export interface StockChange {
@@ -58,6 +63,8 @@ export interface ChangeAnswer {
   readonly skipped?: number;
   /** The revision of the record after this change. */
   readonly rev?: number;
+  /** Of the settings after this change. */
+  readonly version?: number;
   /** Found on a place without room: they wait for another one. */
   readonly waiting?: number;
   /** The delivery note of what left. */
@@ -88,28 +95,51 @@ export async function stockCommand(
   table: TenantTableName,
   run: (ctx: TenantFunctionContext) => Promise<StockRefusal | StockChange>,
 ): Promise<StockOutcome> {
-  const outcome = await command(ctx, args, operation, table, async () => {
-    const own = { ...ctx, tenantDb: readOnce(ctx.tenantDb) };
-    const recorder = recordWrites(own.tenantDb);
-    const result = await run({ ...own, tenantDb: recorder.db });
-    if ("written" in result) return result;
-    const changes = recorder.changes();
-    const places = await placesOf(own, changes);
-    await refuseCountedPlaces(own, places);
-    const { documentId, event } = result;
-    await followBatches(own, changes);
-    await followJobs(own, changes, { kind: event?.kind });
-    const historyId =
-      event &&
-      (await writeHistory(own, args.warehouseId, documentId, event, changes, [
-        ...places.keys(),
-      ]));
-    const answer = { ...result.answer, ...(historyId ? { historyId } : {}) };
-    return { documentId, answer };
-  });
+  const outcome = await command(ctx, args, operation, table, () =>
+    recordedChange(
+      { ...ctx, tenantDb: readOnce(ctx.tenantDb) },
+      args.warehouseId,
+      run,
+    ),
+  );
   if (!outcome.written) return outcome;
   const { documentId, replayed, answer } = outcome;
   return { written: true, documentId, replayed, ...answer };
+}
+
+/**
+ * One change with its entry in the book, inside a command. `stockCommand` is
+ * one of these; a command that does several things that can each be undone
+ * runs one for each.
+ */
+export async function recordedChange(
+  own: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  run: (ctx: TenantFunctionContext) => Promise<StockRefusal | StockChange>,
+) {
+  const recorder = recordWrites(own.tenantDb);
+  const result = await run({ ...own, tenantDb: recorder.db });
+  if ("written" in result) {
+    // A refusal says that nothing was done, so it never keeps a write.
+    const { code, values, field } = result.error;
+    return recorder.wrote() ? rollBack(code, values, field) : result;
+  }
+  const changes = recorder.changes();
+  const places = await placesOf(own, changes);
+  await refuseCountedPlaces(own, places);
+  const { documentId, event } = result;
+  await followBatches(own, changes);
+  await followJobs(own, changes, {
+    kind: event?.kind,
+    orders: ordersOf(event),
+  });
+  const historyId =
+    event &&
+    (await writeHistory(own, warehouseId, documentId, event, changes, [
+      ...places.keys(),
+    ]));
+  const answer = { ...result.answer, ...(historyId ? { historyId } : {}) };
+  return { documentId, answer };
 }
 
 /** Every place a change touched, and whether pallets came or left there. */
@@ -278,6 +308,8 @@ async function writeHistory(
     locationIds: places.slice(0, MAX_LISTED),
     ...(undoId ? { undoId } : {}),
     ...(event.endedJob ? { endedJob: event.endedJob } : {}),
+    ...(event.fromSheets ? { fromSheets: event.fromSheets } : {}),
+    ...(event.openedJobs?.length ? { openedJobs: event.openedJobs } : {}),
   });
   const subjects = new Set<string>([
     documentId,
@@ -315,15 +347,14 @@ async function writeUndo(
 /** Adds an entry to its day's numbers, or takes it off again (-1). */
 export async function addToDays(
   ctx: TenantFunctionContext,
-  entry: Pick<
-    History,
-    "warehouseId" | "buildingId" | "kind" | "at" | "lines"
-  > & { readonly reason?: string | undefined },
+  entry: Pick<History, "warehouseId" | "buildingId" | "kind" | "at" | "lines"> &
+    Partial<Record<"reason" | "fromSheets", string | undefined>>,
   sign: 1 | -1,
 ) {
   const db = ctx.tenantDb;
   const day = dayOf(ctx, entry.at);
-  const reason = entry.reason ?? "";
+  // Old sheets that became pallets were here before: reports tell them apart.
+  const reason = entry.reason ?? (entry.fromSheets ? ON_PALLET : "");
   for (const line of entry.lines) {
     // Pieces a count found are not less of a loss: they get their own row.
     const kind: HistoryKind =

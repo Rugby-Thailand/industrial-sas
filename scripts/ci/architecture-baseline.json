@@ -37,6 +37,7 @@
     "convex/finishedGoods/workflow.ts → convex/customers/validators.ts",
     "convex/finishedGoods/workflow.ts → convex/customers/warehouseScope.ts",
     "convex/staging/hrDemo.ts → convex/hr/shared.ts",
+    "convex/staging/stockDemo.ts → convex/finishedGoods/jobScans.ts",
     "convex/staging/stockDemo.ts → convex/finishedGoods/workflow.ts"
   ],
   "frontendImports": [

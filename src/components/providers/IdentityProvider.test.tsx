@@ -37,6 +37,7 @@ vi.mock("@clerk/nextjs", () => ({
     state.clerkProps.push(props);
     return <div data-testid="clerk-provider">{children}</div>;
   },
+  useClerk: () => ({ session: null, addListener: () => () => {} }),
 }));
 
 vi.mock("@clerk/localizations/en-US", () => ({

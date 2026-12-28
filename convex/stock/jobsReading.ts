@@ -1,6 +1,7 @@
 /** Jobs on pallets as the pages show them. Registers no functions. */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { holding } from "../model/stock/palletParts";
 import { palletState, placeOf } from "./handlingPages";
 import { labelReader } from "./productsShared";
 import { rowOf } from "./shared";
@@ -55,7 +56,11 @@ export function jobReader(ctx: TenantFunctionContext, warehouseId: string) {
     rev: job.updatedAt,
     number: job.number,
     customer: await customer(job.customerId),
-    product: await label(job.productId),
+    // Without a product, the name is what the sheet says.
+    product: job.productId
+      ? await label(job.productId)
+      : { productId: null, sku: "", name: job.productText ?? "—", unit: "" },
+    productText: job.productText ?? null,
     ordered: job.ordered,
     orderedFirst: job.orderedFirst ?? null,
     perPallet: job.perPallet,
@@ -86,12 +91,20 @@ export async function jobPallet(
     state === "stored" && pallet.placementId
       ? await placeOf(ctx, pallet.placementId)
       : null;
+  const others = await Promise.all(
+    holding(pallet.jobs ?? [])
+      .filter(({ jobId }) => jobId !== line.jobId)
+      .map(({ jobId }) => ctx.tenantDb.getX<Job>("stockPackJobs", jobId)),
+  );
   return {
     id: pallet._id,
     code: pallet.code,
     no: line.no,
     pieces: line.pieces,
     left: line.left,
+    /** The numbers of the jobs that share it, and all pieces on it. */
+    others: others.map(({ number }) => number),
+    onPallet: pallet.quantity,
     packedAt: pallet.packedAt ?? pallet.createdAt,
     state,
     /** How a pallet that is gone ended. */

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useStockCommand, type StockDone } from "@/features/storageKit";
 import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
 import { packedOf } from "../../../convex/model/stock/packJobs";
+import type { FilledJob } from "./jobDraft";
 import { useDayWords } from "./useDayWords";
 
 /** What was just done to a job, and what puts it back. */
@@ -15,7 +16,10 @@ export interface Said {
     readonly number: string;
     /** The job as this change left it. Somebody may have changed it since. */
     readonly rev: number;
-    readonly set: Partial<Pick<PackJob, "deliveryOn" | "ordered">>;
+    readonly set: Partial<FilledJob> & {
+      /** The other jobs that changed with it. */
+      readonly together?: string[];
+    };
   };
 }
 const undoOf = (

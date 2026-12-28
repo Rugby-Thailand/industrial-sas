@@ -35,6 +35,7 @@ import {
   DEFAULT_STOCK_SETTINGS,
   type StockRules,
 } from "../../../../convex/model/stock/settings";
+import { withFlow } from "./withFlow";
 import { boardAssembler } from "../data/boardStock";
 import type { Board } from "../data/useBoard";
 import {
@@ -51,6 +52,9 @@ import { useDragToMove } from "../placing/useDragToMove";
 
 type Query = (args: Record<string, unknown>) => unknown;
 const queries = vi.hoisted(() => new Map<string, Query>());
+const spies = vi.hoisted(() => ({ left: vi.fn<(path: string) => void>() }));
+/** The pages of the app that the desk was left for. */
+export const left = spies.left;
 
 // The set-up of all tests answers `useQuery` from a short list of its own.
 vi.mock("@/lib/convex/useQuery", async () => {
@@ -62,7 +66,7 @@ vi.mock("@/lib/convex/useQuery", async () => {
 });
 vi.mock("@/i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => <a {...props} />,
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: spies.left, replace: vi.fn() }),
   usePathname: () => "/storage-map",
 }));
 
@@ -224,13 +228,13 @@ function boardOf(world: World): Board {
       countedElsewhere: [],
       truncated: world.tooManyWait ?? false,
     } as unknown as StockUnplaced,
-    rules: {
+    rules: withFlow({
       ...DEFAULT_STOCK_SETTINGS,
       scanLabels: false,
       fullPercent: 95,
       oldDays: 90,
       ...world.rules,
-    },
+    }),
     products: new Map(
       (world.products ?? PRODUCTS).map((product) => [product.id, product]),
     ),

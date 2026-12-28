@@ -18,6 +18,7 @@ const JOBS = [
   [-1, "FO69120041", "Northgate Foods", "SC-4030", 960, 240, 4],
   [0, "FO69120043", "Sunpeak", "SP-08", 400, 200, 2],
   [0, "FO69120044", "Northgate Foods", "TI-12", 1800, 300, 2],
+  [0, "FO69120045", "Kanda Motor", "CG-90", 600, 250, 2],
   [0, "FO69120046", "ศรีเมฆา อิเล็กทรอนิกส์", "GB-M", 500, 180, 0],
   [0, "FO69120047", "Sunpeak", "EX-590-BC4", 1050, 150, 0],
   [1, "FO69120050", "Wintermark", "SP-08", 800, 200, 1],
@@ -32,6 +33,8 @@ const JOBS = [
 const JOB_WITH_UNDONE = "FO69120044";
 /** One pallet of this job is on its spot already. */
 const JOB_WITH_STORED = "FO69120038";
+/** The rest of the first one is on one pallet with the start of the other. */
+const SHARED = { first: "FO69120045", other: "FO69120053", pieces: [100, 150] };
 /** This one is not made any more. */
 const STOPPED_JOB = "FO69120029";
 /** The customer cancelled the last pallet of this job, so it may not leave. */
@@ -61,6 +64,7 @@ export async function seedJobs(
   const names = [...new Set(JOBS.map(([, , name]) => name))];
   const customerIds = await customersOf(names);
   const packedOf = new Map<string, Pallets>();
+  const jobIds = new Map<string, string>();
   for (const [days, number, name, sku, ordered, perPallet, full] of JOBS) {
     const { documentId: jobId } = await write<{ documentId: string }>(
       "jobs.create",
@@ -73,6 +77,7 @@ export async function seedJobs(
         deliveryOn: addDays(today, days),
       },
     );
+    jobIds.set(number, jobId);
     const pack = () =>
       write<{ palletIds: Pallets; historyId: string }>("packing.full", {
         jobId,
@@ -104,6 +109,14 @@ export async function seedJobs(
     const { rev } = await read<{ rev: number }>("jobs.get", { jobId });
     await write("jobs.finish", { jobId, rev });
   }
+
+  const [rest, start] = SHARED.pieces;
+  await write("packing.full", {
+    jobId: jobIds.get(SHARED.first),
+    buildingId,
+    pieces: rest,
+    also: [{ jobId: jobIds.get(SHARED.other), pieces: start }],
+  });
 
   const fill = async (pallets: Readonly<Record<string, number>>) =>
     write<{ documentId: string }>("loads.put", {

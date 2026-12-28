@@ -56,6 +56,7 @@ export const putAway = mutationWithOrg({
     how: v.union(v.literal("PLACE"), v.literal("RESERVE")),
     scanned,
     slots,
+    counted: v.optional(v.number()),
   },
   returns: v.any(),
   permissionCode: CODE.stock.movePallets,
@@ -85,7 +86,12 @@ export const putAwayMany = mutationWithOrg({
 });
 
 export const confirm = mutationWithOrg({
-  args: { ...inBuilding, palletIds, scanned },
+  args: {
+    ...inBuilding,
+    palletIds,
+    scanned,
+    counted: v.optional(v.number()),
+  },
   returns: v.any(),
   permissionCode: CODE.stock.movePallets,
   target: { table: TABLE },
@@ -197,6 +203,8 @@ export const takePieces = mutationWithOrg({
     buildingId: v.optional(v.id("storageBuildings")),
     palletId,
     pieces: v.number(),
+    /** Whose they are, when jobs share the pallet and not all of it goes. */
+    jobId: v.optional(v.id("stockPackJobs")),
     to: v.union(
       v.object({ kind: v.literal("NEW"), heightMm: v.optional(v.number()) }),
       v.object({ kind: v.literal("PALLET"), palletId }),

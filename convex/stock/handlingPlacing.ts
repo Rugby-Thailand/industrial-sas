@@ -36,6 +36,7 @@ import type { OpenPlace } from "./places";
 import { productReader } from "./rules";
 import { seating, type StoreOptions } from "./seating";
 import { refused, type StockRefusal } from "./shared";
+import { countFirst } from "./storingRules";
 
 type Verified = StoreOptions["verified"];
 type PalletIds = readonly Id<"finishedGoodsPallets">[];
@@ -67,6 +68,8 @@ export async function putAwayPallets(
     readonly how: "PLACE" | "RESERVE";
     readonly scanned?: Verified;
     readonly slots?: Slots | undefined;
+    /** How many pieces somebody says are on it, see `countFirst`. */
+    readonly counted?: number | undefined;
   },
 ): Change {
   const { how, scanned: verified, slots } = args;
@@ -93,7 +96,8 @@ export async function putAwayPallets(
       : null) ??
     slotsTaken(open, rowsOf(coming), slots) ??
     (how === "PLACE"
-      ? await scanFirst(ctx, args.warehouseId, verified, place)
+      ? ((await scanFirst(ctx, args.warehouseId, verified, place)) ??
+        (await countFirst(ctx, args.warehouseId, pallets, args.counted)))
       : null);
   if (refusal) return refusal;
   await seats.confirm(onlyPallets(kept), { verified });
@@ -108,10 +112,17 @@ export async function putAwayPallets(
       values: {
         ...(await namesOf(pallets, products)),
         ...placeValues([place]),
+        ...countedValue(args.counted),
       },
     },
   };
 }
+
+/** Kept in the history: the number somebody checked when storing. */
+const countedValue = (
+  counted: number | undefined,
+): Readonly<Record<string, number>> =>
+  counted === undefined ? {} : { counted };
 
 /** Places are kept for many pallets at once, each group at its own place. */
 export async function reserveInGroups(
@@ -170,6 +181,7 @@ export async function endReservation(
   args: InBuilding & {
     readonly palletIds: PalletIds;
     readonly scanned?: Verified;
+    readonly counted?: number | undefined;
   },
   how: "CONFIRM" | "RELEASE",
 ): Change {
@@ -181,7 +193,18 @@ export async function endReservation(
     onlyReserved(here) ??
     (how === "CONFIRM"
       ? (cannotArrive(here) ??
-        (await scanFirst(ctx, args.warehouseId, args.scanned, codes[0] ?? "")))
+        (await scanFirst(
+          ctx,
+          args.warehouseId,
+          args.scanned,
+          codes[0] ?? "",
+        )) ??
+        (await countFirst(
+          ctx,
+          args.warehouseId,
+          onlyPallets(here),
+          args.counted,
+        )))
       : null);
   if (refusal) return refusal;
   const pallets = onlyPallets(here);
@@ -198,6 +221,7 @@ export async function endReservation(
       values: {
         ...(await namesOf(pallets, productReader(ctx, args.warehouseId))),
         ...placeValues(codes),
+        ...countedValue(how === "CONFIRM" ? args.counted : undefined),
       },
     },
   };

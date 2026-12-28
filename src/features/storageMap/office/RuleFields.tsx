@@ -4,7 +4,6 @@ import {
   ClipboardCheck,
   EyeOff,
   Forklift,
-  QrCode,
   TriangleAlert,
   Truck,
   UserCheck,
@@ -50,7 +49,7 @@ export function RuleFields({
     );
   };
   const toggle = (
-    field: "scanLabels" | "secondApprover" | "blindCounts",
+    field: "secondApprover" | "blindCounts",
     icon: LucideIcon,
   ) => ({
     label: t(field),
@@ -88,7 +87,7 @@ export function RuleFields({
         Forklift,
         t("putting"),
         t(`suggests.${rules.suggest ?? "SAME"}`),
-        ["suggest", "scanLabels"],
+        ["suggest"],
         <>
           <Choices
             label={t("suggest")}
@@ -99,11 +98,6 @@ export function RuleFields({
               help: t(`suggestHelp.${value}`),
             }))}
             onValueChange={(suggest) => onChange({ suggest })}
-          />
-          <Toggles
-            hideLabel
-            label={t("scanLabels")}
-            options={[toggle("scanLabels", QrCode)]}
           />
         </>,
       )}

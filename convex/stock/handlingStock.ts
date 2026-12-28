@@ -1,4 +1,5 @@
 /** Whole pallets in and out of the stock by hand, on hold and corrected. */
+import type { NextSign } from "../model/stock/nextSigns";
 import type { Doc, Id } from "../_generated/dataModel";
 import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
@@ -16,6 +17,7 @@ import {
   type OutReason,
 } from "../model/stock/reasons";
 import type { BoardProduct } from "../model/stock/board";
+import { isShared, type Goods } from "../model/stock/palletParts";
 import { palletCount, splitOver } from "../model/stock/receiving";
 import type { StockChange } from "./command";
 import { checkLot, lotRow, type LotInput, type LotToUse } from "./handlingLots";
@@ -37,6 +39,7 @@ import {
   type LoadSize,
   type Pallet,
 } from "./handlingPallets";
+import { countedAgain, partsText, type Part } from "./palletJobs";
 import { palletRowOf } from "./places";
 import { productReader } from "./rules";
 import { seating } from "./seating";
@@ -49,7 +52,7 @@ import {
   rowOf,
   type StockRefusal,
 } from "./shared";
-import { bookingOf, keepBooked, unbook } from "./shipmentsBooking";
+import { bookingOf, keepBooked, mostFor, unbook } from "./shipmentsBooking";
 
 type PalletIds = readonly Id<"finishedGoodsPallets">[];
 interface InWarehouse {
@@ -177,8 +180,18 @@ export async function insertPallets(
     readonly size: ReturnType<typeof sizeFields> | undefined;
     /** They were just packed here, so they count as in from this moment. */
     readonly packedAt?: number;
-    /** The first one is for a job. */
+    /**
+     * They stand here for longer already, on paper, and each is for a job:
+     * when each of them came.
+     */
+    readonly cameAt?: readonly number[];
+    /** The first one is for a job, or for these. */
     readonly ofJob?: boolean;
+    readonly jobs?: Part[] | undefined;
+    /** The machine they still go to. */
+    readonly next?: NextSign | undefined;
+    /** The packing bay they were packed at. */
+    readonly bay?: string | undefined;
   },
 ) {
   const { warehouseId, buildingId, productId, quantities, lot, size } = goods;
@@ -186,7 +199,8 @@ export async function insertPallets(
   const codes = await nextPalletCodes(ctx, warehouseId, quantities.length);
   const now = Date.now();
   const ids: Id<"finishedGoodsPallets">[] = [];
-  for (const [i, quantity] of quantities.entries())
+  for (const [i, quantity] of quantities.entries()) {
+    const came = goods.cameAt?.[i];
     ids.push(
       (await ctx.tenantDb.insert("finishedGoodsPallets", {
         warehouseId,
@@ -205,11 +219,18 @@ export async function insertPallets(
         ...(lot?.expiresOn === undefined ? {} : { expiresOn: lot.expiresOn }),
         waitingBuildingId: buildingId,
         ...(goods.packedAt === undefined ? {} : { packedAt: goods.packedAt }),
-        ...(goods.ofJob && i === 0 ? { ofJob: true as const } : {}),
+        ...(came === undefined ? {} : { packedAt: came, arrivedAt: came }),
+        ...(came !== undefined || (goods.ofJob && i === 0)
+          ? { ofJob: true as const }
+          : {}),
+        ...(goods.jobs && i === 0 ? { jobs: goods.jobs } : {}),
+        ...(goods.next ? { next: goods.next } : {}),
+        ...(goods.bay ? { bay: goods.bay } : {}),
         ...palletStatusPatch(unplacedStatus(size ?? {}), now),
         ...created(ctx),
       })) as Id<"finishedGoodsPallets">,
     );
+  }
   return ids;
 }
 
@@ -406,16 +427,22 @@ export async function correctPallet(
       size.lengthMm !== pallet.lengthMm ||
       size.heightMm !== pallet.heightMm);
   if (pieces === pallet.quantity && !sized) return refused("NOTHING_CHANGED");
+  const goods =
+    pieces === pallet.quantity
+      ? pallet
+      : await countedAgain(ctx, pallet, pieces);
   const refusal =
     beingCounted(here) ??
-    (await bookedPieces(ctx, pallet, pieces)) ??
+    (await bookedPieces(ctx, pallet, goods)) ??
     (sized && open
       ? tooBigFor(open, palletRowOf({ ...pallet, ...size }))
       : null);
   if (refusal) return refusal;
-  if (pieces > pallet.quantity) await keepBooked(ctx, pallet);
+  const kept = pieces > pallet.quantity && (await keepBooked(ctx, pallet));
+  if (kept) return kept;
   await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
     quantity: pieces,
+    ...(goods.jobs ? { jobs: goods.jobs } : {}),
     ...(size
       ? {
           widthMm: size.widthMm,
@@ -435,17 +462,21 @@ export async function correctPallet(
   const measuresOf = (row: Pick<Pallet, "widthMm" | "lengthMm" | "heightMm">) =>
     sizeText([row.widthMm, row.lengthMm, row.heightMm]);
   const counted = pieces !== pallet.quantity;
+  const shared = counted && isShared(pallet) ? goods.jobs : undefined;
   return {
     documentId: pallet._id,
     event: {
       buildingId,
       kind: "CORRECTED",
-      key: `pallets.${counted ? "corrected" : "resized"}`,
+      key: shared
+        ? "pallets.correctedShared"
+        : `pallets.${counted ? "corrected" : "resized"}`,
       values: {
         pallet: code,
         ...(counted
           ? { from: pallet.quantity, to: pieces, unit: product?.unit ?? "" }
           : {}),
+        ...(shared ? { jobs: await partsText(ctx, shared) } : {}),
         ...(sized && size
           ? { sizeFrom: measuresOf(pallet), sizeTo: measuresOf(size) }
           : {}),
@@ -459,11 +490,12 @@ export async function correctPallet(
 export async function bookedPieces(
   ctx: TenantFunctionContext,
   pallet: Pallet,
-  staying: number,
+  staying: Goods,
 ): Promise<StockRefusal | null> {
-  if (!pallet.shipmentId || staying >= pallet.quantity) return null;
+  if (!pallet.shipmentId || staying.quantity >= pallet.quantity) return null;
   const booking = await bookingOf(ctx, pallet._id);
-  return (booking?.pieces ?? pallet.quantity) > staying
+  return booking?.pieces === undefined ||
+    booking.pieces > mostFor(booking, staying)
     ? refused("PALLET_BOOKED", { pallet: pallet.code })
     : null;
 }

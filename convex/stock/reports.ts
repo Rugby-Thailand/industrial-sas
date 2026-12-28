@@ -8,6 +8,7 @@ import { queryWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import {
   flowSince,
+  fromSheetsOf,
   lastingOf,
   LOSS_KINDS,
   lossesOf,
@@ -158,6 +159,7 @@ export const flow = queryWithOrg({
     );
     return {
       weeks: weeksOf(days.rows, today),
+      fromSheets: fromSheetsOf(days.rows),
       /** What runs out first is on top. */
       lasting: await Promise.all(
         lastingOf(here, dailyUse(days.rows, today)).map(

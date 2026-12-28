@@ -89,7 +89,8 @@ function LoadForm({
   const { errorText } = useStockTexts();
   const { warehouseId, board, today, open, back } = useDesk();
   const mayPlan = useCan("stock", "planWork");
-  const { scanLabels } = board.rules;
+  const { scan } = board.rules.flow;
+  const mustScan = scan === "must";
   const { stock } = board;
   const { pallets, short } = shipment;
   const [keep, setKeep] = useState(true);
@@ -173,7 +174,13 @@ function LoadForm({
     }),
     [walk, loaded],
   );
-  const onCode = useReadsCodes(readLabel);
+  const reads = useReadsCodes(readLabel);
+  // While nothing is scanned, the label of a pallet of this truck does nothing.
+  const passes = useCallback(
+    (text: string) => palletIn(pallets, text) !== undefined,
+    [pallets],
+  );
+  const onCode = scan === "off" ? passes : reads;
   useMapLayer(
     useMemo(() => ({ filter, route, onCode }), [filter, route, onCode]),
   );
@@ -190,7 +197,7 @@ function LoadForm({
     ),
   };
   function ship() {
-    if (scanLabels && !count) {
+    if (mustScan && !count) {
       setScanFirst(true);
       return;
     }
@@ -259,12 +266,14 @@ function LoadForm({
           ? t("allLoaded")
           : t("progress", { count, total: pallets.length })}
       </p>
-      <ScanField
-        label={t(scanLabels ? "scanEach" : "scanOrTick")}
-        hint={t("scanHint")}
-        onCode={readLabel}
-        keepOpen
-      />
+      {scan === "off" ? null : (
+        <ScanField
+          label={t(mustScan ? "scanEach" : "scanOrTick")}
+          hint={t("scanHint")}
+          onCode={readLabel}
+          keepOpen
+        />
+      )}
       <WaitingArea shipment={shipment} />
       <StopRows walk={walk}>
         {(pallet, turn, spot) => (
@@ -274,7 +283,7 @@ function LoadForm({
             pallet={pallet}
             turn={turn}
             spot={spot}
-            scanOnly={scanLabels}
+            scanOnly={mustScan}
             stays={staysFor(pallet)}
             refusalOf={refusalOf}
             ticks={ticks}

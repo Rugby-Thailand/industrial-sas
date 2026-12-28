@@ -8,6 +8,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantIndexPage, TenantOwnedDocument } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { isIsoDate, type IsoDate } from "../model/hr/calendar";
+import { MOST_PIECES } from "../model/stock/amounts";
 import { productReader } from "./rules";
 import { buildingOf, dayOf, refused, type StockRefusal } from "./shared";
 
@@ -35,6 +36,36 @@ export const pageOf = (args: {
 });
 export const nextOf = (page: TenantIndexPage<TenantOwnedDocument>) =>
   page.isDone ? null : page.continueCursor;
+
+/** More rows of one part number than this is not looked at. */
+const SAME_PART = 20;
+
+/**
+ * The products in use that a customer calls by this number, at most two:
+ * one is a match, two are none. Archived ones are not in the way.
+ */
+export async function productsByPart(
+  ctx: TenantFunctionContext,
+  warehouseId: string,
+  customerId: string,
+  partKey: string,
+): Promise<readonly string[]> {
+  const rows = await ctx.tenantDb
+    .byIndex<Doc<"finishedGoodsProducts">>(
+      "finishedGoodsProducts",
+      "by_orgId_warehouseId_customerId_customerPartKey",
+      [
+        { field: "warehouseId", value: warehouseId },
+        { field: "customerId", value: customerId },
+        { field: "customerPartKey", value: partKey },
+      ],
+    )
+    .take(SAME_PART);
+  return rows
+    .filter(({ status }) => status === "ACTIVE")
+    .slice(0, 2)
+    .map(({ _id }) => _id as string);
+}
 
 const NO_SETTINGS = async () => null;
 
@@ -82,7 +113,7 @@ export function tooLong(
 }
 
 /** Pieces of one product in one line, whatever its unit (`amountOk`). */
-export const MAX_PIECES = 9_999_999;
+export const MAX_PIECES = MOST_PIECES;
 /** Pallets and days are whole numbers. */
 export const isCount = (value: number, max = MAX_PIECES) =>
   Number.isInteger(value) && value >= 1 && value <= max;

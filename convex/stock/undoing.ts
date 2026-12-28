@@ -31,9 +31,10 @@ import {
   inStock,
   refuseCountedPlaces,
 } from "./command";
-import { followJobs, openJobAgain } from "./followJobs";
+import { followJobs, orderAsBefore, ordersOf } from "./followJobs";
 import { buildingWith, lotDate } from "./handlingPallets";
 import { lotsHeldSince } from "./lotsReading";
+import { bringSheetsBack, madeTogether } from "./oldSheets";
 import {
   activeCountLines,
   isTooBig,
@@ -41,6 +42,7 @@ import {
   openPlaces,
   placeIdOf,
 } from "./places";
+import { isRecount } from "./palletJobs";
 import { recordWrites, changesOf } from "./recorder";
 import { goneByTruck, openWhileFilled, unbook } from "./shipmentsBooking";
 import { rollBack } from "./shared";
@@ -224,8 +226,13 @@ async function endCreated(ctx: TenantFunctionContext, record: StoredRecord) {
 /**
  * Writes the records back. Call it only when `undoProblem` found nothing. It
  * throws, and so rolls back, when a pallet would end up without its position.
+ * What was made in one tap is taken back as one.
  */
 export async function undoChange(ctx: TenantFunctionContext, entry: History) {
+  for (const one of await madeTogether(ctx, entry)) await takeBack(ctx, one);
+}
+
+async function takeBack(ctx: TenantFunctionContext, entry: History) {
   const records = (await recordsOf(ctx, entry)) ?? [];
   const recorder = recordWrites(ctx.tenantDb);
   const recorded = { ...ctx, tenantDb: recorder.db };
@@ -283,10 +290,12 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
     await openWhileFilled(recorded, id);
   const changes = recorder.changes();
   await followBatches(ctx, changes);
-  if (entry.endedJob) await openJobAgain(ctx, entry.endedJob);
-  await followJobs(ctx, changes, { kind: entry.kind, undone: true });
+  const orders = ordersOf(entry);
+  for (const order of orders) await orderAsBefore(ctx, order);
+  await followJobs(ctx, changes, { kind: entry.kind, undone: true, orders });
+  if (entry.fromSheets) await bringSheetsBack(ctx, entry.fromSheets, entry);
   // Its place counts on what stands there, as for `handling.correct`.
-  if (entry.text.key === "pallets.recounted")
+  if (isRecount(entry.text.key))
     await refuseCountedPlaces(ctx, await standingOn(ctx, pallets));
   const resized: Placement[] = [];
   for (const { before, after } of pallets)

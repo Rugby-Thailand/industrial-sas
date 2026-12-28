@@ -26,7 +26,7 @@ import {
 } from "../parts/SizeFields";
 import { Hint, TaskState } from "../parts/TaskParts";
 import { useParts } from "../parts/useParts";
-import { palletOf, useSpotsOnMap } from "./usePallet";
+import { palletOf, useShares, useSpotsOnMap } from "./usePallet";
 
 interface Input {
   readonly pieces: number | null;
@@ -58,6 +58,10 @@ function Correct({
   const { errorText, eventText } = useStockTexts();
   const { board, building, warehouseId } = useDesk();
   useSpotsOnMap([live]);
+  // As the server does it: of the job that leaves last, the last of them first.
+  const [lastJob] = [...useShares(live)]
+    .reverse()
+    .sort((a, b) => b.deliveryOn.localeCompare(a.deliveryOn));
   const [pallet, setPallet] = useState(live);
   const [input, setInput] = useState(() => inputOf(live));
   const [tried, setTried] = useState(false);
@@ -154,6 +158,11 @@ function Correct({
             : task.errorOf("pieces")
         }
       />
+      {lastJob && recount ? (
+        <p className="text-xs leading-4 text-muted">
+          {t("lastJob", { job: lastJob.number })}
+        </p>
+      ) : null}
       <SizeFields
         value={input.size}
         onChange={(next) => setInput({ ...input, size: next })}

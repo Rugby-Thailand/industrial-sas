@@ -25,15 +25,18 @@ export const mapSpotPath = (buildingId: string, locationId: string) =>
  * Without a building the map opens the one that was open last. `warehouseId`
  * is for links between warehouses: the map opens that one.
  */
-export const mapPalletPath = (palletId: string, warehouseId?: string) =>
-  mapPath({ at: "pallet", id: palletId, warehouseId });
+export const mapPalletPath = (
+  palletId: string,
+  warehouseId?: string,
+  buildingId?: string,
+) => mapPath({ building: buildingId, at: "pallet", id: palletId, warehouseId });
 
 export const mapProductPath = (productId: string, warehouseId?: string) =>
   mapPath({ at: "product", id: productId, warehouseId });
 
 /** What waits for a spot. Every page of the map takes a scanned label. */
-export const mapPutAwayPath = (warehouseId?: string) =>
-  mapPath({ at: "todo", tab: "put", warehouseId });
+export const mapPutAwayPath = (warehouseId?: string, buildingId?: string) =>
+  mapPath({ building: buildingId, at: "todo", tab: "put", warehouseId });
 
 /** The jobs on pallets, with this one open; `warehouseId` as above. */
 export const palletJobPath = (jobId: string, warehouseId?: string) =>
@@ -46,6 +49,41 @@ export const palletJobPath = (jobId: string, warehouseId?: string) =>
 export const palletPackingPath = (jobId: string) =>
   `${ROUTES.palletPacking}?${new URLSearchParams({ job: jobId })}`;
 
+/** Packing, with the list of jobs even when this device packed one before. */
+export const palletPackListPath = () => `${ROUTES.palletPacking}?pick=1`;
+
+/** "Did these leave today?" of one building. */
+export const palletEveningPath = (buildingId: string) =>
+  `${ROUTES.palletEvening}?${new URLSearchParams({ building: buildingId })}`;
+
+/** The old sheets of a job, to change into pallets. */
+export const oldSheetsPath = (number: string) =>
+  `${ROUTES.palletSheets}?${new URLSearchParams({ number })}`;
+
 /** Loading a truck; with an id the one that is being filled, or that left. */
 export const palletLoadPath = (truckId: string) =>
   `${ROUTES.palletLoading}?${new URLSearchParams({ truck: truckId })}`;
+
+/**
+ * Storing with a phone. With a pallet it opens on that pallet, and with a spot
+ * (its `locations` id or its code) that spot is the one offered.
+ */
+export const palletStorePath = (
+  target: {
+    readonly palletId?: string | undefined;
+    readonly spot?: string | undefined;
+    /** Without a pallet: whose waiting pallets come first. */
+    readonly buildingId?: string | undefined;
+  } = {},
+) => {
+  const query = new URLSearchParams();
+  if (target.palletId) query.set("pallet", target.palletId);
+  if (target.spot) query.set("spot", target.spot);
+  if (target.buildingId) query.set("building", target.buildingId);
+  const text = query.toString();
+  return `${ROUTES.palletStore}${text ? `?${text}` : ""}`;
+};
+
+/** At a machine: says what comes next for this pallet. */
+export const palletMachinePath = (palletId: string) =>
+  `${ROUTES.palletMachine}?${new URLSearchParams({ pallet: palletId })}`;

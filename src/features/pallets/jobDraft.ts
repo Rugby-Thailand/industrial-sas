@@ -33,14 +33,29 @@ export const sameDraft = (a: JobDraft, b: JobDraft) =>
     (field) => a[field] === b[field],
   );
 
+/** The fields of `was` that are something else now, to put them back. */
+export const changedFrom = (was: JobDraft, now: JobDraft): Partial<FilledJob> =>
+  Object.fromEntries(
+    Object.entries(was).filter(
+      ([field, value]) =>
+        value !== null && value !== now[field as keyof JobDraft],
+    ),
+  );
+
 export type FilledJob = {
   readonly [Field in keyof JobDraft]: NonNullable<JobDraft[Field]>;
 };
-/** The first field that is still empty, or the whole job. */
+/**
+ * The first field that is still empty, or the whole job. A job from a photo
+ * may leave its product to the office.
+ */
 export function filled(
   draft: JobDraft,
+  productMayWait = false,
 ): { readonly missing: keyof JobDraft } | { readonly job: FilledJob } {
-  for (const field of Object.keys(draft) as (keyof JobDraft)[])
+  for (const field of Object.keys(draft) as (keyof JobDraft)[]) {
+    if (field === "productId" && productMayWait) continue;
     if (draft[field] === null || draft[field] === "") return { missing: field };
+  }
   return { job: { ...draft, number: draft.number.trim() } as FilledJob };
 }

@@ -1,14 +1,19 @@
 import * as board from "./board";
 import * as counts from "./counts";
+import * as dayChecks from "./dayChecks";
 import * as deliveries from "./deliveries";
+import * as floor from "./floor";
 import * as handling from "./handling";
 import * as history from "./history";
 import * as importing from "./importing";
 import * as jobs from "./jobs";
+import * as jobsFromSheets from "./jobsFromSheets";
 import * as loads from "./loads";
 import * as moves from "./moves";
 import * as packing from "./packing";
+import * as storing from "./storing";
 import * as placeSettings from "./placeSettings";
+import * as prints from "./prints";
 import * as problems from "./problems";
 import * as products from "./products";
 import * as shipments from "./shipments";
@@ -17,15 +22,20 @@ import * as shipments from "./shipments";
 export const stockFunctions = {
   board,
   counts,
+  dayChecks,
   deliveries,
+  floor,
   handling,
   history,
   importing,
   jobs,
+  jobsFromSheets,
   loads,
   moves,
   packing,
+  storing,
   placeSettings,
+  prints,
   problems,
   products,
   shipments,

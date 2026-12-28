@@ -72,7 +72,7 @@ it("fills the layouts with stock and work in every state", async () => {
   expect(await states("stockCounts")).toEqual({ OPEN: 1, REVIEW: 1, DONE: 1 });
   expect(await states("stockProblems")).toEqual({ OPEN: 2 });
   expect(await states("stockKeptApart")).toEqual({ WAITING: 1 });
-  expect(await states("stockPackJobs")).toEqual({ OPEN: 11, CLOSED: 2 });
+  expect(await states("stockPackJobs")).toEqual({ OPEN: 12, CLOSED: 2 });
   // Jobs with none, some and all of their pallets, and one tapped by mistake.
   const { jobs, lines } = await world.t.run(async (ctx) => ({
     jobs: await ctx.db.query("stockPackJobs").collect(),
@@ -86,6 +86,15 @@ it("fills the layouts with stock and work in every state", async () => {
   expect(packed).toContain(1);
   // One undone, and three on a truck that left today without a plan.
   expect(lines.filter(({ here }) => !here)).toHaveLength(4);
+  // Two jobs of one customer share one pallet.
+  const ofJobs = lines.map(({ palletId }) => palletId);
+  expect(ofJobs.length - new Set(ofJobs).size).toBe(1);
+  // Two jobs are still on paper, with five sheets.
+  const sheets = await world.t.run((ctx) =>
+    ctx.db.query("finishedGoodsJobScans").collect(),
+  );
+  expect(new Set(sheets.map(({ factoryOrder }) => factoryOrder)).size).toBe(2);
+  expect(sheets.map(({ mapped }) => mapped)).toEqual(Array(5).fill(true));
   const left = await world.t.run((ctx) =>
     ctx.db
       .query("stockShipments")

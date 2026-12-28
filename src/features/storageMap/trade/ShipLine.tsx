@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Segmented } from "@/components/ui/Segmented";
 import { NumberBox } from "@/features/storageKit";
+import type { NextSign } from "../../../../convex/model/stock/nextSigns";
 import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { useDesk } from "../desk/DeskContext";
 import { MOST_AT_ONCE } from "../parts/inParts";
@@ -47,6 +48,7 @@ export function ShipLine({
   used,
   taken,
   shipmentId,
+  unfinished,
   booked,
   hold,
   productError,
@@ -62,6 +64,8 @@ export function ShipLine({
   /** Pallets that were picked by hand. */
   readonly taken: ReadonlySet<string>;
   readonly shipmentId: string | undefined;
+  /** The signs that hold a pallet back. None for our own buildings. */
+  readonly unfinished: readonly NextSign[];
   /** What the system picked for this line, to start the other unit with. */
   readonly booked: { readonly pallets: number; readonly pieces: number };
   /** It is being saved: what can leave stays as it was. */
@@ -85,8 +89,10 @@ export function ShipLine({
     () =>
       productId === null || loading
         ? null
-        : whatCanLeave(places, { productId, shipmentId, today, taken }),
-    [places, loading, productId, shipmentId, today, taken],
+        : whatCanLeave(places, {
+            ...{ productId, shipmentId, today, taken, unfinished },
+          }),
+    [places, loading, productId, shipmentId, today, taken, unfinished],
   );
   const can = useHeld(now, hold);
   const block = board.rules.shortShipments === "BLOCK";

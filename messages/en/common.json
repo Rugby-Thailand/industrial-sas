@@ -29,7 +29,27 @@
     "dataPending": "Data not loaded",
     "copied": "Copied",
     "copySelected": "Selected. Copy it by hand.",
-    "copyFailed": "Couldn’t copy. Select the text and copy it by hand."
+    "copyFailed": "Couldn’t copy. Select the text and copy it by hand.",
+    "keptNoSignal": "No signal. {count, plural, one {# scan is} other {# scans are}} kept.",
+    "keptStayOpen": "Keep the app open.",
+    "keptSending": "Sending {count, plural, one {# kept scan} other {# kept scans}}",
+    "keptNewVersion": "There is a new version of the app.",
+    "keptReload": "Load the page again to send {count, plural, one {# kept scan} other {# kept scans}}.",
+    "keptAsks": "A kept scan needs an answer.",
+    "keptOld": "A kept scan is older than a day.",
+    "keptCount": "{count, plural, one {# scan waits} other {# scans wait}} on this phone.",
+    "keptLook": "Go to it",
+    "signOutKept": "{count, plural, one {# scan is} other {# scans are}} not sent yet",
+    "signOutKeptHint": "Signing out throws them away.",
+    "signOutNoSignal": "No signal. Sending and signing out need one.",
+    "signOutAsks": "One needs an answer first, on its page.",
+    "signOutSend": "Send now, then sign out",
+    "signOutSending": "Sending",
+    "signOutStay": "Stay",
+    "signOutThrow": "Sign out and throw away",
+    "signingOut": "Signing out",
+    "signOutFailed": "Signing out did not work.",
+    "signOutFailedHint": "Nothing was thrown away."
   },
   "Locale": {
     "switchTo": "Switch language to"
@@ -157,7 +177,8 @@
         "storageLocations": "Locations",
         "customers": "Customers",
         "customerReview": "To check",
-        "customerLine": "LINE"
+        "customerLine": "LINE",
+        "palletFloor": "Pallets"
       },
       "purchasing": {
         "mine": "Requests",
@@ -176,7 +197,8 @@
     },
     "hrSalaries": "Employee salaries",
     "hrPayroll": "Payroll",
-    "hrPayrollSettings": "How you pay"
+    "hrPayrollSettings": "How you pay",
+    "palletFloor": "Pallet floor"
   },
   "AuthorizationRefusal": {
     "message": "{reason, select, NO_PERMISSION {{detail, select, both {You don't have {action} on {feature}} other {You don't have permission for this action}}} OUT_OF_WAREHOUSE_SCOPE {{detail, select, both {You can't use {action} on {feature} outside your assigned warehouses} feature {{feature} is outside your assigned warehouses} other {This action is outside your assigned warehouses}}} ENTITLEMENT_DISABLED {{detail, select, none {This module is not enabled for your organization} other {{feature} is not enabled for your organization}}} HR_PERIOD_CLOSING {This HR period is closing and cannot be changed} SELF_APPROVAL {You can't approve a request you created or edited} REQUESTER_HOLDS_ROLE {The administrator who asked now holds this role. Reject the request, or take the role from them first} ACCESS_CHANGED {Somebody else changed this in the meantime. Look at what changed, then try again} AUTHORIZATION_DENIED {{detail, select, both {{action} on {feature} was refused} other {The request could not be completed}}} other {The request could not be completed}}"

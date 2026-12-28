@@ -1,5 +1,6 @@
 "use client";
 
+import { Camera } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
@@ -12,6 +13,7 @@ import {
   DialogTitle,
   type DialogCompletionHandle,
 } from "@/components/ui/dialog";
+import { IconButton } from "@/components/ui/IconButton";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { TextLink } from "@/components/ui/TextLink";
 import { CustomerPicker } from "@/features/customers";
@@ -26,13 +28,17 @@ import {
 } from "@/features/storageKit";
 import { useCan } from "@/hooks/useCan";
 import { useFinishSaved } from "@/hooks/useFinishSaved";
+import { useRouter } from "@/i18n/navigation";
 import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
+import { guardedNavigate } from "@/lib/navigationGuard";
+import { oldSheetsPath } from "@/lib/storageMapPaths";
 import { JOB_TICKET_CODE_LIMITS } from "../../../convex/model/finishedGoods/jobTicketCodes";
 import { countsWhole } from "../../../convex/model/stock/amounts";
 import { palletsToMake } from "../../../convex/model/stock/packJobs";
 import { JobBlocks } from "./JobBlocks";
 import {
+  changedFrom,
   draftOf,
   EMPTY_JOB,
   filled,
@@ -40,12 +46,28 @@ import {
   type FilledJob,
   type JobDraft,
 } from "./jobDraft";
+import { JobPhoto, useMayPhotograph } from "./JobPhoto";
+import { SheetMark } from "./SheetMark";
+import { useOnPaper } from "./useOnPaper";
+import type { Said } from "./useJobActions";
+
+/** Jobs that share a pallet and got another customer in one change. */
+export interface ChangedTogether {
+  /** Their numbers, that of the form first. */
+  readonly numbers: string;
+  /** What puts them all back, as `Said` takes it. */
+  readonly undo: NonNullable<Said["undo"]> | undefined;
+}
 
 export interface JobFormProps {
   readonly warehouseId: string;
   /** The job to change; without one a new job is added. */
   readonly job: PackJob | undefined;
-  readonly onDone: (jobId: string, saved: FilledJob) => void;
+  readonly onDone: (
+    jobId: string,
+    saved: FilledJob,
+    all?: ChangedTogether,
+  ) => void;
   /** The number is taken: goes to the job that has it. */
   readonly onOpenJob: (jobId: string) => void;
 }
@@ -64,6 +86,17 @@ export function JobFormDialog({
   const t = useTranslations("PalletsOffice");
   const completion = useRef<DialogCompletionHandle | null>(null);
   const [saving, setSaving] = useState(false);
+  const [taking, setTaking] = useState(false);
+  const mayPhotograph = useMayPhotograph();
+  const router = useRouter();
+  const toSheets = (number: string) =>
+    guardedNavigate(() => router.push(oldSheetsPath(number)));
+  if (!open && taking) setTaking(false);
+  const leave = (then: () => void) =>
+    completion.current?.complete(() => {
+      onClose();
+      then();
+    });
   return (
     <Dialog
       open={open}
@@ -83,9 +116,30 @@ export function JobFormDialog({
         <DialogHeader>
           <DialogTitle>{t(form.job ? "changeTitle" : "add")}</DialogTitle>
         </DialogHeader>
-        {open ? (
+        {open && !form.job && !taking && mayPhotograph ? (
+          <IconButton
+            label={t("fromPhoto")}
+            className="justify-self-start"
+            onClick={() => setTaking(true)}
+          >
+            <Camera aria-hidden="true" />
+          </IconButton>
+        ) : null}
+        {open && taking ? (
+          <JobPhoto
+            warehouseId={form.warehouseId}
+            saving={saving}
+            onSaving={setSaving}
+            onDone={(jobId, saved) => leave(() => form.onDone(jobId, saved))}
+            onOpenJob={(jobId) => leave(() => form.onOpenJob(jobId))}
+            onSheets={(number) => leave(() => toSheets(number))}
+            onType={() => setTaking(false)}
+            bar="sticky"
+          />
+        ) : open ? (
           <JobForm
             {...form}
+            onSheets={toSheets}
             completion={completion}
             close={onClose}
             saving={saving}
@@ -102,11 +156,14 @@ function JobForm({
   job,
   onDone,
   onOpenJob,
+  onSheets,
   completion,
   close,
   saving,
   onSaving,
 }: JobFormProps & {
+  /** The job is on paper sheets: goes to where they become pallets. */
+  readonly onSheets: (number: string) => void;
   readonly completion: RefObject<DialogCompletionHandle | null>;
   readonly close: () => void;
   /** The dialog can't be left yet, as it last heard. */
@@ -162,9 +219,15 @@ function JobForm({
     ...(job && !mayReadCustomers ? { customerId: job.customer.name } : {}),
   };
   const taken = failure?.code === "JOB_EXISTS" && failure.values?.jobId;
+  const onPaper = useOnPaper(failure);
+  /** Jobs on the same pallets: they go to the new customer with it, or none. */
+  const sharing =
+    failure?.code === "JOB_SHARES_A_PALLET" ? failure.values : undefined;
 
-  function submit() {
-    const result = filled(draft);
+  /** A job from a photo may go on without its product for now. */
+  const mayWait = job !== undefined && !job.product.productId;
+  function submit(also?: typeof sharing) {
+    const result = filled(draft, mayWait && draft.productId === null);
     if ("missing" in result) {
       setMissing(result.missing);
       return;
@@ -173,9 +236,35 @@ function JobForm({
       then.current = () => onDone(jobId, result.job);
       leave();
     };
-    if (job)
+    // Null is no product yet: nothing is sent, and it stays so.
+    const changed = {
+      ...result.job,
+      productId: result.job.productId ?? undefined,
+    };
+    if (job && also) {
+      const together = String(also.together).split(" ");
       change.run(
-        { warehouseId, jobId: job.id, rev: job.rev, ...result.job },
+        { warehouseId, jobId: job.id, rev: job.rev, ...changed, together },
+        ({ documentId, rev }) => {
+          then.current = () =>
+            onDone(documentId, result.job, {
+              numbers: `${result.job.number}, ${also.others}`,
+              undo:
+                rev === undefined
+                  ? undefined
+                  : {
+                      jobId: job.id,
+                      number: job.number,
+                      rev,
+                      set: { ...changedFrom(first, draft), together },
+                    },
+            });
+          leave();
+        },
+      );
+    } else if (job)
+      change.run(
+        { warehouseId, jobId: job.id, rev: job.rev, ...changed },
         ({ documentId }) => done(documentId),
       );
     else
@@ -219,6 +308,19 @@ function JobForm({
           {t("openIt")}
         </Button>
       ) : null}
+      {onPaper ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            then.current = () => onSheets(onPaper);
+            leave();
+          }}
+        >
+          {t("openSheets")}
+        </Button>
+      ) : null}
       {fixed.customerId ? (
         <Fixed label={t("customer")}>{fixed.customerId}</Fixed>
       ) : mayReadCustomers ? (
@@ -231,7 +333,21 @@ function JobForm({
             disabled={busy}
             onChange={(customerId) => set({ customerId })}
           />
-          <ErrorNotice message={errorOf("customerId") ?? null} />
+          {sharing && failure ? (
+            <Notice
+              tone="warning"
+              role="alert"
+              className="mt-2"
+              title={failure.message}
+              action={
+                <Button type="button" size="sm" onClick={() => submit(sharing)}>
+                  {t("changeAll", { jobs: Number(sharing.jobs) })}
+                </Button>
+              }
+            />
+          ) : (
+            <ErrorNotice message={errorOf("customerId") ?? null} />
+          )}
         </div>
       ) : (
         <Notice tone="warning" title={t("noCustomers")} />
@@ -267,6 +383,9 @@ function JobForm({
           }
         />
       )}
+      {job?.productText && draft.productId === null ? (
+        <SheetMark text={t("sheetSays", { text: job.productText })} />
+      ) : null}
       <div className={PAIR}>
         <NumberBox
           label={t("ordered")}

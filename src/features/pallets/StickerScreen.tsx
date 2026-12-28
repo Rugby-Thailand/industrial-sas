@@ -26,8 +26,12 @@ import { packedOf, toMakeOf } from "../../../convex/model/stock/packJobs";
 import { roundPieces } from "../../../convex/model/stock/shipping";
 import { CustomerSign } from "./CustomerSign";
 import { readPrintAtOnce } from "./printMemory";
+import { OtherPrinters } from "./OtherPrinters";
+import { MoreJobs, SharedCount, useSharedCount } from "./SharedPallet";
+import { StationSaid } from "./StationSaid";
 import { MM, RING, Sticker } from "./Sticker";
 import { StickerPrint } from "./StickerPrint";
+import { useStationPrint } from "./useStationPrint";
 
 interface StickerScreenProps {
   readonly warehouseId: string;
@@ -38,6 +42,12 @@ interface StickerScreenProps {
   /** It cannot be left yet. */
   readonly busy: boolean;
   readonly onNext: () => void;
+  readonly nextLabel?: string;
+  /** What made this sticker new was one change to the pallet, at a machine. */
+  readonly change?: {
+    readonly historyId: string;
+    readonly onUndone: () => void;
+  };
 }
 
 /**
@@ -65,13 +75,21 @@ export function StickerScreen(props: StickerScreenProps) {
 }
 
 function Stickers({
-  page: { pallets, undo, together },
+  page: { pallets, undo: madeBy, together, sticker },
+  nextLabel,
+  change,
   warehouseId,
   fresh = false,
   busy,
   onNext,
 }: StickerScreenProps & { readonly page: StickerPage }) {
   const t = useTranslations("PalletsFloor.sticker");
+  // What was set here after a machine, the newest first.
+  const [after, setAfter] = useState<readonly string[]>([]);
+  // Full's own changes, or else what was done since the machine.
+  const undo = change
+    ? { ids: [...after, change.historyId], endedJob: null }
+    : madeBy;
   const mayPack = useCan("stock", "handleGoods");
   const history = useStockCommand(historyRefs.undo);
   const [recounting, setRecounting] = useState<string | null>(null);
@@ -93,6 +111,8 @@ function Stickers({
 
   // Read once: it is switched on the packing page, before Full.
   const [atOnce] = useState(readPrintAtOnce);
+  const atBay = useStationPrint(warehouseId, pallets, fresh);
+  const { station } = atBay;
   const [tapped, setTapped] = useState({ turn: 0, printing: false });
   const [sent, setSent] = useState<string | null>(null);
   // What somebody stopped, so it does not print by itself after all.
@@ -103,7 +123,16 @@ function Stickers({
     !undone &&
     recounting === null &&
     (tapped.printing ||
-      (fresh && atOnce && !isSent && stopped !== what && !working));
+      // Not before it is known whether a station prints it.
+      (fresh &&
+        atOnce &&
+        atBay.loaded &&
+        !station &&
+        !isSent &&
+        stopped !== what &&
+        !working));
+  // At a station it is enough that it was asked for.
+  const off = isSent || (station !== null && atBay.covered);
   const print = () =>
     setTapped(({ turn }) => ({ turn: turn + 1, printing: true }));
   /** A sticker that still waits for its letters is not printed. */
@@ -129,8 +158,12 @@ function Stickers({
   /** The newest change first. */
   const takeBack = ([historyId, ...rest]: readonly string[]) => {
     stop();
-    if (historyId !== undefined)
-      history.run({ warehouseId, historyId }, () => takeBack(rest));
+    if (historyId === undefined) return;
+    history.run({ warehouseId, historyId }, () => {
+      setAfter((ids) => ids.filter((id) => id !== historyId));
+      if (rest.length) takeBack(rest);
+      else if (change) history.complete(change.onUndone);
+    });
   };
   const next = (
     <Button
@@ -139,7 +172,7 @@ function Stickers({
       disabled={working || recounting !== null}
       onClick={onNext}
     >
-      {t("next")}
+      {nextLabel ?? t("next")}
     </Button>
   );
   const numberList = (
@@ -156,7 +189,8 @@ function Stickers({
             <Recount
               warehouseId={warehouseId}
               pallet={pallet}
-              lastOfJob={undo?.endedJob ?? false}
+              endedJob={undo?.endedJob ?? null}
+              onSaved={(id) => setAfter((ids) => [id, ...ids])}
               onBack={recount.back}
             />
           ) : (
@@ -164,6 +198,7 @@ function Stickers({
               {...pallet}
               unit={pallet.product.unit}
               no={pallet.job?.no}
+              more={pallet.shares.length - 1}
               // One number at a time, or the other one would be lost.
               {...(mayPack &&
               pallet.open &&
@@ -196,6 +231,24 @@ function Stickers({
       <>
         <p className="text-center text-base font-medium">{t("write")}</p>
         {numberList}
+        <OtherPrinters
+          bays={atBay.bays}
+          not={atBay.job?.bay ?? station?.id}
+          disabled={atBay.busy}
+          onBay={(bay) => {
+            atBay.send(bay);
+            writing.back();
+          }}
+          onHere={
+            station
+              ? () =>
+                  atBay.here(() => {
+                    print();
+                    writing.back();
+                  })
+              : undefined
+          }
+        />
         <StickyActionBar placement="responsive">
           <div className="grid gap-2">
             {next}
@@ -216,12 +269,14 @@ function Stickers({
       {numberList}
       {undone || recounting !== null ? null : (
         <div className="grid justify-items-center gap-1">
-          {single ? (
-            // What will come out, small. The words on it are for paper.
-            <div aria-hidden="true" className="[zoom:0.33]">
+          {single && !atBay.stuck ? (
+            // What will come out, small. The words on it are for paper. While
+            // no station takes it, the ways on need the room on a phone.
+            <div data-preview="" aria-hidden="true" className="[zoom:0.33]">
               <div className="border-2 border-border">
                 <Sticker
                   pallet={single}
+                  style={sticker}
                   timeZone={organization?.timezone}
                   dot={
                     dot ? (
@@ -232,7 +287,12 @@ function Stickers({
               </div>
             </div>
           ) : null}
-          {dot ? (
+          {sticker.copies > 1 ? (
+            <p className="text-sm text-muted">
+              {t("copies", { copies: sticker.copies })}
+            </p>
+          ) : null}
+          {dot && sticker.colour === "hand" ? (
             <p className="flex items-center gap-2 text-center text-sm">
               {t("stickDot")}
               <CustomerSign customer={dot} size={24} />
@@ -256,6 +316,7 @@ function Stickers({
         <StickerPrint
           key={tapped.turn}
           pallets={pallets}
+          style={sticker}
           onDone={(paper) => {
             setSent(paperOf(paper));
             setTapped(({ turn }) => ({ turn, printing: false }));
@@ -268,6 +329,9 @@ function Stickers({
           {t("jobDone")}
         </p>
       ) : null}
+      {undone || recounting !== null ? null : (
+        <StationSaid print={atBay} onHere={print} />
+      )}
       <StickyActionBar placement="responsive">
         <ErrorNotice message={history.failure?.message ?? null} />
         <p
@@ -278,17 +342,17 @@ function Stickers({
         </p>
         <div className="grid gap-2">
           {/* One big thing to do: print, and once it is sent, the next one. */}
-          {isSent || undone ? (
+          {off || undone ? (
             next
           ) : (
             <Button
               key="print"
               className="h-14 text-lg"
-              disabled={recounting !== null}
-              onClick={print}
+              disabled={recounting !== null || atBay.busy}
+              onClick={station ? () => atBay.send(station.id) : print}
             >
               <Printer aria-hidden="true" />
-              {t("print")}
+              {station ? t("printAt", { bay: station.name }) : t("print")}
             </Button>
           )}
           <div className="flex justify-between gap-2 empty:hidden">
@@ -304,11 +368,14 @@ function Stickers({
             ) : (
               <span />
             )}
-            {undone ? null : isSent ? (
+            {undone ? null : off ? (
               <Button
                 variant="ghost"
-                disabled={recounting !== null}
-                onClick={print}
+                disabled={recounting !== null || atBay.busy}
+                // What was printed on this device is printed on it again.
+                onClick={
+                  station && !isSent ? () => atBay.send(station.id) : print
+                }
               >
                 <Printer aria-hidden="true" />
                 {t("again")}
@@ -320,7 +387,7 @@ function Stickers({
                 onClick={onNext}
               >
                 <PackagePlus aria-hidden="true" />
-                {t("next")}
+                {nextLabel ?? t("next")}
               </Button>
             )}
           </div>
@@ -332,7 +399,11 @@ function Stickers({
 
 /** What of these pallets stands on paper: a change to it is a new sticker. */
 const paperOf = (pallets: readonly StickerPallet[]) =>
-  pallets.map((p) => `${p.id}:${p.pieces}:${p.job?.deliveryOn ?? ""}`).join();
+  pallets
+    .map(({ id, pieces, job, shares, next }) =>
+      [id, pieces, job?.id, job?.deliveryOn, shares.length, next].join(":"),
+    )
+    .join();
 
 function Code({
   code,
@@ -358,6 +429,7 @@ function Amount({
   pieces,
   unit,
   no,
+  more = 0,
   code,
   undone,
   onRecount,
@@ -366,6 +438,8 @@ function Amount({
   readonly unit: string | undefined;
   /** Which pallet of its job. */
   readonly no?: number | null | undefined;
+  /** So many other jobs share it. */
+  readonly more?: number;
   readonly code: string;
   readonly undone: boolean;
   readonly onRecount?: () => void;
@@ -383,7 +457,10 @@ function Amount({
         {format.number(pieces)}{" "}
         <span className="text-sm font-normal text-muted">{unit}</span>
       </p>
-      <p className="text-sm text-muted">{no ? t("no", { no }) : t("spare")}</p>
+      <p className="text-sm text-muted">
+        {no ? t("no", { no }) : t("spare")}
+        <MoreJobs count={more} />
+      </p>
       {onRecount ? (
         <Button
           variant="ghost"
@@ -403,36 +480,51 @@ function Amount({
 function Recount({
   warehouseId,
   pallet,
-  lastOfJob,
+  endedJob,
+  onSaved,
   onBack,
 }: {
   readonly warehouseId: string;
   readonly pallet: StickerPallet;
-  /** The job was done with it, and stays done with fewer pieces on it. */
-  readonly lastOfJob: boolean;
+  /** The job that was done with it, and stays done with fewer pieces on it. */
+  readonly endedJob: string | null;
+  /** With the change in the book, for Undo. */
+  readonly onSaved: (historyId: string) => void;
   readonly onBack: () => void;
 }) {
   const t = useTranslations("PalletsFloor.sticker");
   const change = useStockCommand(packingRefs.change);
-  // The pallet and its job as they were when somebody started to set it.
-  const [{ id, rev, pieces: was, product, job }] = useState(pallet);
-  const [pieces, setPieces] = useState<number | null>(was);
+  // The pallet and its jobs as they were when somebody started to set it.
+  const [{ id, rev, pieces: was, product, job, shares }] = useState(pallet);
+  const [all, setAll] = useState<number | null>(was);
+  // Of a pallet that jobs share, whoever packs it says how many of each.
+  const count = useSharedCount(shares);
+  const pieces = count.shared ? count.total : all;
+  const changed = count.shared ? count.changed : all !== was;
   const draft = useNavigationDraft({
-    dirty: pieces !== was,
+    dirty: changed,
     pending: false,
-    discard: () => setPieces(was),
+    discard: () => {
+      setAll(was);
+      count.reset();
+    },
   });
   const whole = countsWhole(product.unit);
+  const ready = pieces && changed && count.fits;
   const more =
     change.failure?.code === "MORE_THAN_ORDERED"
       ? Number(change.failure.values?.more)
       : undefined;
   const save = () => {
     if (!pieces) return;
+    // The first of its jobs is the one that was packed, and that can be done.
+    const [had, now] = count.shared
+      ? [shares[0]!.pieces, count.rows[0]!.pieces ?? 0]
+      : [was, pieces];
     const last =
-      lastOfJob && job && toMakeOf(job) === 0 && pieces < was
+      job && job.id === endedJob && toMakeOf(job) === 0 && now < had
         ? {
-            packed: roundPieces(packedOf(job) - was + pieces),
+            packed: roundPieces(packedOf(job) - had + now),
             ordered: job.ordered,
           }
         : undefined;
@@ -442,10 +534,12 @@ function Recount({
         palletId: id,
         rev,
         pieces,
+        ...count.args,
         ...(more === undefined ? {} : { over: more }),
         ...(last ? { last } : {}),
       },
-      () => {
+      ({ historyId }) => {
+        onSaved(historyId!);
         // It is saved now, so nobody is asked whether to throw it away.
         draft.settle();
         change.complete(onBack);
@@ -454,31 +548,37 @@ function Recount({
   };
   return (
     <div className="grid w-full justify-items-center gap-2">
-      <NumberBox
-        big
-        steps
-        className="w-full max-w-72"
-        label={t("pieces")}
-        unit={product.unit}
-        whole={whole}
-        min={whole ? 1 : 0.001}
-        value={pieces}
-        disabled={change.busy}
-        onChange={(next) => {
-          change.clear();
-          setPieces(next);
-        }}
-      />
+      {count.shared ? (
+        <SharedCount
+          count={count}
+          label={t("pieces")}
+          unit={product.unit}
+          disabled={change.busy}
+          onChange={change.clear}
+        />
+      ) : (
+        <NumberBox
+          big
+          steps
+          className="w-full max-w-72"
+          label={t("pieces")}
+          unit={product.unit}
+          whole={whole}
+          min={whole ? 1 : 0.001}
+          value={all}
+          disabled={change.busy}
+          onChange={(next) => {
+            change.clear();
+            setAll(next);
+          }}
+        />
+      )}
       <ErrorNotice message={change.failure?.message ?? null} />
       <div className="flex gap-2">
         <Button variant="ghost" disabled={change.busy} onClick={onBack}>
           {t("back")}
         </Button>
-        <Button
-          pending={change.busy}
-          disabled={!pieces || pieces === was}
-          onClick={save}
-        >
+        <Button pending={change.busy} disabled={!ready} onClick={save}>
           {more === undefined
             ? t("save")
             : t("sendAll", { pieces: pieces ?? 0 })}

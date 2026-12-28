@@ -853,6 +853,10 @@ describe("approving a count", () => {
     await count.written(count.mark(id, "SH1", { missing: inS }));
     await count.written(count.enter(id, "A02", 0));
     await count.written(count.finish(id));
+    // Undo knows a later part by the time the count was closed with. Here two
+    // changes can fall in one millisecond, from two phones they cannot.
+    const nextMoment = () => new Promise((resolve) => setTimeout(resolve, 2));
+    await nextMoment();
     const reasons = { A01: "NOT_KNOWN", SH1: "USED_INSIDE" };
     const first = await count.written(count.approve(id, reasons, SECOND));
     expect(first.left).toBe(1);
@@ -861,6 +865,7 @@ describe("approving a count", () => {
       lines: [{ done: true }, { done: false }, { done: true }],
     });
     expectRefused(await count.again(id, ["A01"]), "CORRECTED_ALREADY");
+    await nextMoment();
     const second = await count.written(count.approve(id, reasons, SECOND));
     expect(second.left).toBe(0);
     expect(await count.get(id)).toMatchObject({ status: "DONE" });

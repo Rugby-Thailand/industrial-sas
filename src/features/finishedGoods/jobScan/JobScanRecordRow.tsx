@@ -24,6 +24,7 @@ import type { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { JobScanPhotoPreview } from "./JobScanPhotoPreview";
 import { useThumbhashBackground } from "./thumbhashPlaceholder";
 import { useTicketPhotoUrl } from "./useTicketPhotoUrl";
+import { useToPallets } from "./useToPallets";
 
 type JobScanRecord = RefValue<typeof fgRefs.listJobScans>["items"][number];
 
@@ -83,6 +84,7 @@ export function JobScanRecordRow({
   const { shippedAt } = record;
   const shipped = shippedAt !== undefined;
   const canRelocate = canUpdate && !shipped;
+  const toPallets = useToPallets(record);
   const locationActionLabel = record.mapped
     ? t("changeLocationRecord", { job: record.factoryOrder })
     : t("setLocationRecord", { job: record.factoryOrder });
@@ -114,6 +116,7 @@ export function JobScanRecordRow({
                   icon: MapPin,
                   onSelect: () => onChangeLocation(),
                 },
+                ...toPallets,
               ]),
         ]
       : []),
