@@ -53,7 +53,7 @@
       "sheetOnPaper": "ဒါက အလုပ်စာရွက် {number}။ ပါလက်နံပါတ် မရှိသေးဘူး",
       "toPallets": "ပါလက်အဖြစ် ပြောင်းရန်",
       "fetch": "သွားယူရန်",
-      "arrived": "ရောက်ပြီ {pieces} ခု၊ {when}",
+      "arrived": "ဖောက်သည်ဆီ ရောက်ပြီ {pieces} ခု၊ {when}",
       "notArrived": "မရောက် {pieces}",
       "languages": "ဘာသာစကား"
     },
@@ -66,7 +66,7 @@
       "packedOf": "ထုပ်ပြီ {packed} / {ordered}",
       "cancelled": "ပယ်ဖျက်ပြီ",
       "noProduct": "ကုန်ပစ္စည်း မရှိသေး",
-      "missing": "မရောက် {pieces, number}"
+      "missing": "ဖောက်သည်ဆီ မရောက် {pieces, number}"
     },
     "blocks": {
       "left": "ထွက်ပြီ",
@@ -507,7 +507,7 @@
       "COUNT_FIRST": "{pallet} ကို အရင် ရေတွက်ပါ",
       "SCAN_FIRST": "အကွက် {place} တံဆိပ်ကို အရင် စကင်ဖတ်ပါ",
       "SIZE_INVALID": "အရွယ် ပြန်စစ်ပါ။ အနံနဲ့ အလျား 0.3 ကနေ 3 မီတာ၊ အမြင့် 0.1 ကနေ 3 မီတာ",
-      "PIECES_INVALID": "0 ထက်များတဲ့ အရေအတွက် ထည့်ပါ။ ခုနဲ့ ရေတွက်ရင် ဒသမ မပါရ",
+      "PIECES_INVALID": "0 ထက်များတဲ့ အရေအတွက် ထည့်ပါ။ တစ်ခုချင်း ရေတွက်ရင် ဒသမ မပါရ",
       "NOT_ENOUGH_PIECES": "{pallet} မှာ {pieces, number} ပဲ ရှိတယ်",
       "CHANGED_MEANWHILE": "{pallet} ကို တခြားသူ အခုလေးတင် ပြင်လိုက်တယ်။ ပြန်ကြည့်ပါ",
       "STACKS_TOO_HIGH": "အခု အကွက် {place} မှာ {high, number} ထပ် ရှိတယ်။ အပေါ်ဆုံး ပါလက်တွေကို အရင် ရွှေ့ပါ",
