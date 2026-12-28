@@ -59,7 +59,9 @@ export function FindSticker({ warehouseId }: { readonly warehouseId: string }) {
               facts={[
                 pallet.product.name,
                 pallet.job &&
-                  `${pallet.job.customer.name} ${pallet.job.number}`,
+                  `${pallet.job.customer.name} ${pallet.job.number}${
+                    pallet.job.more ? ` +${pallet.job.more}` : ""
+                  }`,
               ]
                 .filter(Boolean)
                 .join(" · ")}

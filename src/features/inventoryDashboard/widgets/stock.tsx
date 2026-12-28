@@ -65,6 +65,7 @@ export function JobsInStock({ ctx, size, definition }: WidgetProps) {
 /** In stock at least the warehouse's old-stock limit: a number, or the oldest jobs. */
 export function OldStock({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stock");
+  const tp = useTranslations("InventoryDashboard.palletJobs");
   const numbers = useNumbers();
   const state = useAging(ctx);
   const days = ctx.settings.oldStockDays;
@@ -115,7 +116,9 @@ export function OldStock({ ctx, size, definition }: WidgetProps) {
                       <span className="min-w-0 text-xs text-muted">
                         {joinDots([
                           job.partName,
-                          job.location && <Code>{job.location}</Code>,
+                          job.kind === "PALLETS"
+                            ? tp("here", { count: job.palletsHere ?? 0 })
+                            : job.location && <Code>{job.location}</Code>,
                         ])}
                       </span>
                     </li>
@@ -130,7 +133,7 @@ export function OldStock({ ctx, size, definition }: WidgetProps) {
 }
 
 /**
- * Jobs by time since scan as one bar on the ramp: the first two bands,
+ * Jobs by time in stock as one bar on the ramp: the first two bands,
  * the rest before the old-stock limit, and old stock (darkest, marked). The
  * table keeps every band. Folded on a phone until opened.
  */
@@ -194,7 +197,7 @@ export function StockAge({ ctx, size, definition }: WidgetProps) {
               table={{
                 caption: t("ageTitle"),
                 columns: [
-                  { label: t("timeSinceScan") },
+                  { label: t("timeInStock") },
                   { label: t("jobsColumn"), numeric: true },
                 ],
                 rows: aging.buckets.map((bucket) => {

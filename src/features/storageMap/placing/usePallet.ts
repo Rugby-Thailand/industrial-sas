@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { useConvex } from "@/lib/convex/react";
-import { historyRefs } from "@/lib/convex/stockApi";
+import { useConvex, useQuery } from "@/lib/convex/react";
+import { historyRefs, palletRefs } from "@/lib/convex/stockApi";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import type { PlacedPallet } from "../data/boardStock";
 import type { Board } from "../data/useBoard";
@@ -32,6 +32,16 @@ export function useSpotsOnMap(pallets: readonly BoardPallet[]) {
   useMapLayer(
     useMemo(() => (key ? { selected: key.split("\n") } : null), [key]),
   );
+}
+
+/** The jobs that share a pallet, with their pieces. Empty: at most one has it. */
+export function useShares({ id, ofJob }: BoardPallet) {
+  const { warehouseId } = useDesk();
+  const answer = useQuery(
+    palletRefs.pallet,
+    ofJob ? { warehouseId, palletId: id } : "skip",
+  );
+  return (answer?.ok ? answer.value?.job?.shares : null) ?? [];
 }
 
 /** The pallets a change was about, such as those it made. */

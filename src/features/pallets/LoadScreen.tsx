@@ -5,15 +5,18 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { valueOf } from "@/features/storageKit";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
+import { inPageAddress } from "@/lib/browser/pageAddress";
 import { useQuery } from "@/lib/convex/react";
 import { stockBoardRefs } from "@/lib/convex/stockApi";
 import { loadMemory } from "./loadMemory";
 import { LoadTruck } from "./LoadTruck";
 import { PackHeader } from "./PackHeader";
-import { FillingTrucks, LeftTrucks, useTrucks } from "./TruckRows";
+import { PlannedTrucks } from "./PlanOnTruck";
+import { ArrivalsRow, FillingTrucks, LeftTrucks, useTrucks } from "./TruckRows";
 import { useDeviceChoice } from "./useDeviceChoice";
 import { useInAddress } from "./useInAddress";
 import { WhereYouPack } from "./WhereYouPack";
@@ -36,6 +39,7 @@ export function LoadScreen() {
 
 function Load({ warehouseId }: { readonly warehouseId: string }) {
   const t = useTranslations("PalletsFloor.load");
+  const tPlan = useTranslations("PalletsFloor.plan");
   const { organization } = useWorkspace();
   const today = useBusinessDate(organization?.timezone);
   const [truckId, setTruckId] = useInAddress("truck");
@@ -49,10 +53,11 @@ function Load({ warehouseId }: { readonly warehouseId: string }) {
   useLayoutEffect(() => {
     if (recalled.current !== undefined) return;
     recalled.current = "";
-    if (truckId !== null || choice.truckId === null) return;
+    // A link names its truck, whatever this device fills.
+    if (inPageAddress("truck") !== null || choice.truckId === null) return;
     recalled.current = choice.truckId;
     setTruckId(choice.truckId);
-  }, [truckId, choice.truckId, setTruckId]);
+  }, [choice.truckId, setTruckId]);
   // A truck that this page opened stays the same view, now with a number.
   const [here, setHere] = useState<string>();
   const onStatus = useCallback(
@@ -105,20 +110,36 @@ function Load({ warehouseId }: { readonly warehouseId: string }) {
       />
     ) : null;
   const above = (
-    <FillingTrucks
-      trucks={trucks?.filling ?? []}
-      more={trucks?.moreFilling}
-      today={today}
-      onOpen={openTruck}
-    />
+    <>
+      <FillingTrucks
+        trucks={trucks?.filling ?? []}
+        more={trucks?.moreFilling}
+        today={today}
+        onOpen={openTruck}
+      />
+      <PlannedTrucks
+        trucks={trucks?.planned ?? []}
+        today={today}
+        onOpen={openTruck}
+      />
+      {/* Nobody can start a truck here, so an empty page would say nothing. */}
+      {trucks?.planning === "must" &&
+      !trucks.planned.length &&
+      !trucks.filling.length ? (
+        <EmptyState title={tPlan("none")} />
+      ) : null}
+    </>
   );
   const below = (
-    <LeftTrucks
-      trucks={trucks?.left ?? []}
-      more={trucks?.moreLeft}
-      today={today}
-      onOpen={openTruck}
-    />
+    <>
+      <LeftTrucks
+        trucks={trucks?.left ?? []}
+        more={trucks?.moreLeft}
+        today={today}
+        onOpen={openTruck}
+      />
+      <ArrivalsRow warehouseId={warehouseId} today={today} />
+    </>
   );
   if (buildingId === undefined)
     return (

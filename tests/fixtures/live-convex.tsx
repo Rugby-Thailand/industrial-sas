@@ -32,20 +32,36 @@ let waiting = new Set<Promise<void>>();
 /** Every function a screen asked since `signIn`, and those that said no. */
 export const asked = new Set<string>();
 export const refused: string[] = [];
+/**
+ * Queries whose refusal reaches the screen as it does in the browser, for a
+ * test of what the screen then says. Every other refusal throws.
+ */
+export const shownRefusals = new Set<string>();
 /** Everything the server told the screens since `signIn`. */
 export const told = (): unknown[] =>
   [...answers.values()].map((known) =>
     known.state === "READY" ? known.value : null,
   );
 
+let line: Promise<void> | undefined;
+let connect = () => {};
+/** Without a signal nothing is answered; what was asked is, once it is back. */
+export function setSignal(on: boolean): void {
+  connect();
+  line = on ? undefined : new Promise((resolve) => (connect = resolve));
+}
+/** For the writes of a test: they too wait for the signal. */
+export const signal = async (): Promise<void> => line;
+
 const isRefusal = (value: unknown) =>
   typeof value === "object" && value !== null && "denial" in value;
 
 async function answer(name: string, args: Args): Promise<unknown> {
   asked.add(name);
+  await line;
   try {
     const value = await ask(name, args);
-    if (!isRefusal(value)) return value;
+    if (!isRefusal(value) || shownRefusals.has(name)) return value;
     throw new Error(`REFUSED ${name}`);
   } catch (error) {
     refused.push(`${name} ${error instanceof Error ? error.message : ""}`);
@@ -107,6 +123,8 @@ vi.mock("convex/react", async (importOriginal) => {
   const client = {
     query: (reference: Reference, args: Args) =>
       live.once(getFunctionName(reference), args ?? {}),
+    mutation: (reference: Reference, args: Args) =>
+      getTestMutation(reference)(args),
   };
   return {
     ...(await importOriginal<object>()),
@@ -178,6 +196,7 @@ export function signIn(
   waiting = new Set();
   asked.clear();
   refused.length = 0;
+  shownRefusals.clear();
   ask = async (name, args) =>
     (await client.query(
       makeFunctionReference<"query">(name) as FunctionReference<"query">,

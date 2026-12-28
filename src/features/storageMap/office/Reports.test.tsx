@@ -142,7 +142,15 @@ describe("history", () => {
     const line = { product: "Green tea", lot: "L1", pieces: -5, value: -100 };
     const pages: Record<string, object> = {
       first: { items: [], cursor: "second" },
-      second: { items: [change("h1", { lines: [line] })], cursor: "third" },
+      second: {
+        items: [
+          change("h1", {
+            reason: "DAMAGED,TOO_MANY",
+            lines: [line, { ...line, reason: "TOO_MANY" }],
+          }),
+        ],
+        cursor: "third",
+      },
       third: { items: [change("h0")], cursor: null },
     };
     const asked = vi.fn(({ cursor }: Record<string, unknown>) =>
@@ -162,7 +170,10 @@ describe("history", () => {
     const [file, content] = vi.mocked(downloadCsv).mock.calls[0]!;
     expect(file).toMatch(/^history-.*-2027-01-10\.csv$/);
     const rows = content.split("\r\n");
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(4);
+    // Goods with their own reason show that one, others all of the change.
+    expect(rows[1]).toContain("Damaged");
+    expect(rows[2]).not.toContain("Damaged");
     expect(rows[1]).toContain('"2027-01-10","09:05","Moved","Noi"');
     // Below zero, and still a number for Excel.
     expect(rows[1]).toContain('"Green tea","L1","-5"');
@@ -409,6 +420,7 @@ describe("in and out", () => {
     const asked = vi.fn(() =>
       answered({
         weeks,
+        fromSheets: 0,
         lasting: [
           line("tea", "Green tea", 20),
           line("film", "Stretch film", 5_000),
@@ -425,6 +437,7 @@ describe("in and out", () => {
     expect(screen.getByText("Hardly any leaves")).toBeVisible();
     expect(screen.getByText(/The oldest ones are left out/)).toBeVisible();
     expect(screen.queryByText(/The real figures are higher/)).toBeNull();
+    expect(screen.queryByText(/were old sheets/)).toBeNull();
     fireEvent.click(button("Show as table"));
     expect(screen.getAllByRole("row")).toHaveLength(13);
     fireEvent.click(button("Choose product"));
@@ -432,6 +445,15 @@ describe("in and out", () => {
     fireEvent.click(button("All products"));
     fireEvent.click(button(/Green tea/));
     await waitFor(() => expect(now.page()).toBe("product/tea"));
+  });
+
+  it("says how much of what came in was here already, on old sheets", () => {
+    const flow = { lasting: [], more: false, moreDays: false };
+    query(stockReportRefs.flow, () =>
+      answered({ ...flow, weeks, fromSheets: 470 }),
+    );
+    openOffice("at=reports&tab=flow");
+    expect(screen.getByText(/470.*were old sheets/)).toBeVisible();
   });
 });
 

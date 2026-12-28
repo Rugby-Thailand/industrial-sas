@@ -157,3 +157,50 @@ export const palletStatus = v.union(
   v.literal("RESERVED"),
   v.literal("STORED"),
 );
+
+/** How many pieces each of the jobs on one pallet has. */
+export const jobPieces = v.array(
+  v.object({ jobId: v.id("stockPackJobs"), pieces: v.number() }),
+);
+
+/** What a pallet that somebody packed here keeps about it. */
+export const packedPalletFields = {
+  /**
+   * Somebody packed it here and tapped Full. It is in the warehouse from
+   * then on, before it has a place. Never cleared, not even when it ends.
+   */
+  packedAt: v.optional(v.number()),
+  /**
+   * It was packed for a job (`stockPalletLines` says which one), or its
+   * pieces came off such a pallet. Never cleared.
+   */
+  ofJob: v.optional(v.literal(true)),
+  /** The last time all of it came back from a customer. Never cleared. */
+  cameBackAt: v.optional(v.number()),
+  /**
+   * It came back weeks after its job was done with it. Its lines still say
+   * which job it was made for, but none of its pieces are of that job now.
+   */
+  noJob: v.optional(v.literal(true)),
+  /**
+   * The machine it still goes to, in the sign of the wall. Missing: ready.
+   * Whether it counts depends on the settings, see `model/stock/nextSigns.ts`.
+   */
+  next: v.optional(
+    v.union(v.literal("PRINT"), v.literal("CUT"), v.literal("MIX")),
+  ),
+  /**
+   * Several jobs share it: the pieces of each, which add up to `quantity`.
+   * A job stays in it with 0. Missing: all of it is of its one job.
+   */
+  jobs: v.optional(jobPieces),
+  /** The packing bay it was packed at, one of `stockSettings.bays`. */
+  bay: v.optional(v.string()),
+  /**
+   * When the pieces of a job were packed, where that was not when this pallet
+   * was: they came from another one. Of several times it is the first.
+   */
+  jobsPackedAt: v.optional(
+    v.array(v.object({ jobId: v.id("stockPackJobs"), at: v.number() })),
+  ),
+};

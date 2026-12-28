@@ -52,6 +52,9 @@ import { useDragToMove } from "../placing/useDragToMove";
 
 type Query = (args: Record<string, unknown>) => unknown;
 const queries = vi.hoisted(() => new Map<string, Query>());
+const spies = vi.hoisted(() => ({ left: vi.fn<(path: string) => void>() }));
+/** The pages of the app that the desk was left for. */
+export const left = spies.left;
 
 // The set-up of all tests answers `useQuery` from a short list of its own.
 vi.mock("@/lib/convex/useQuery", async () => {
@@ -63,7 +66,7 @@ vi.mock("@/lib/convex/useQuery", async () => {
 });
 vi.mock("@/i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => <a {...props} />,
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: spies.left, replace: vi.fn() }),
   usePathname: () => "/storage-map",
 }));
 
@@ -227,6 +230,8 @@ function boardOf(world: World): Board {
     } as unknown as StockUnplaced,
     rules: withFlow({
       ...DEFAULT_STOCK_SETTINGS,
+      sheets: true,
+      waitPlaces: 9,
       scanLabels: false,
       fullPercent: 95,
       oldDays: 90,

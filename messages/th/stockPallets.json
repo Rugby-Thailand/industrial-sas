@@ -8,14 +8,18 @@
       "released": "ยกเลิกการจอง{places, plural, =1 {ช่อง {place}} other {# ช่อง}} ของ {products, plural, =1 {{product} {pallets, number} พาเลท} other {{pallets, number} พาเลท}}",
       "measured": "วัดขนาด {products, plural, =1 {{product} {pallets, number} พาเลท} other {{pallets, number} พาเลท}}: {width, number} × {depth, number} × {height, number} ม.",
       "added": "เพิ่ม {products, plural, =1 {{product} {pallets, number} พาเลท} other {{pallets, number} พาเลท}} เข้าสต็อก",
+      "fromSheets": "เปลี่ยนใบงาน {job} เป็น {pallets, number} พาเลท: {product}",
       "packed": "แพ็ก {pallet}: {product} พาเลท {no, number} ของงาน {job}{pallets, plural, =1 {} other { และ {spare} ที่ไม่มีงาน}}",
       "packedLast": "แพ็ก {pallet}: {product} พาเลท {no, number} ซึ่งเป็นพาเลทสุดท้ายของงาน {job}{pallets, plural, =1 {} other { และ {spare} ที่ไม่มีงาน}}",
+      "packedShared": "แพ็ก {pallet}: {product} พาเลท {no, number}{last, select, yes { ซึ่งเป็นพาเลทสุดท้าย} other {}} ของงาน {job} รวมกับงาน {others}{pallets, plural, =1 {} other { และ {spare} ที่ไม่มีงาน}}",
       "packedSpare": "แพ็ก {pallet}: {product} ที่เกินจากงาน {job}",
       "split": "แบ่ง {pieces, number} {unit} จาก {pallet} ไปพาเลทใหม่ {to}",
       "merged": "ย้าย {pieces, number} {unit} จาก {pallet} ไปรวมกับ {to}",
       "piecesOut": "ตัด {product} {pieces, number} {unit} จาก {pallet} ออกจากสต็อก",
       "corrected": "แก้จำนวนของ {pallet} จาก {from, number} เป็น {to, number} {unit}",
+      "correctedShared": "แก้จำนวนของ {pallet} จาก {from, number} เป็น {to, number} {unit}: {jobs}",
       "recounted": "แก้จำนวนตอนแพ็กของ {pallet} จาก {from, number} เป็น {to, number} {unit}",
+      "recountedShared": "แก้จำนวนตอนแพ็กของ {pallet} เป็น {to, number} {unit}: {jobs}",
       "resized": "แก้ขนาดของ {pallet} จาก {sizeFrom} เป็น {sizeTo} ม.",
       "lotSet": "ระบุล็อต {lot} ให้ {product} {pallets, number} พาเลท",
       "held": "พักการใช้ {products, plural, =1 {{product} {pallets, number} พาเลท} other {{pallets, number} พาเลท}}",
@@ -33,7 +37,10 @@
       "opened": "เปิด{places, plural, =1 {ช่อง {place}} other {# ช่อง}} อีกครั้ง",
       "limits": "เปลี่ยนการตั้งค่าของ{places, plural, =1 {ช่อง {place}} other {# ช่อง}}",
       "reported": "แจ้งปัญหา {number}",
-      "settled": "แก้ปัญหา {number} แล้ว"
+      "settled": "แก้ปัญหา {number} แล้ว",
+      "machined": "{pallet}: {before, select, PRINT {พิมพ์} CUT {ไดคัท} MIX {กระดาษผสมโฟม} other {พร้อมจัดส่ง}} → {after, select, PRINT {พิมพ์} CUT {ไดคัท} MIX {กระดาษผสมโฟม} other {พร้อมจัดส่ง}}",
+      "machinedCounted": "{pallet}: {before, select, PRINT {พิมพ์} CUT {ไดคัท} MIX {กระดาษผสมโฟม} other {พร้อมจัดส่ง}} → {after, select, PRINT {พิมพ์} CUT {ไดคัท} MIX {กระดาษผสมโฟม} other {พร้อมจัดส่ง}} และแก้จำนวนจาก {from, number} เป็น {to, number} {unit}",
+      "countedNote": "นับได้ {counted, number}"
     },
     "errors": {
       "UNKNOWN": "บันทึกไม่สำเร็จ โปรดลองอีกครั้ง",
@@ -118,7 +125,11 @@
       "UNDO_TAKEN": "ตำแหน่งเดิมในช่อง {place} มีของวางแล้ว",
       "UNDO_NOTHING_BELOW": "พาเลทที่อยู่ข้างใต้ในช่อง {place} ไม่อยู่แล้ว",
       "UNDO_NO_LONGER_FITS": "วางในช่อง {place} ไม่ได้แล้ว",
-      "CANCELLED_BLOCK_STAYS": "{pallet} เป็นบล็อกยกเลิก ต้องเลิกพักก่อน"
+      "CANCELLED_BLOCK_STAYS": "{pallet} เป็นบล็อกยกเลิก ต้องเลิกพักก่อน",
+      "SAY_WHAT_NEXT": "เลือกก่อนว่าพาเลทนี้ไปไหนต่อ",
+      "SIGN_IS_OFF": "ป้ายนี้ปิดใช้แล้ว เลือกใหม่",
+      "OTHER_NEXT": "{pallet} กับ {other} มีป้ายขั้นต่อไปไม่เหมือนกัน",
+      "FOLLOWED": "ระบบทำเองหลังจากงานเปลี่ยน ให้เลิกทำการเปลี่ยนงานแทน"
     },
     "reasons": {
       "QUALITY_CHECK": "รอตรวจคุณภาพ",

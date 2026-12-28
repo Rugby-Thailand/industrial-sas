@@ -139,7 +139,9 @@ export const palletRow = (p: OccupancyPallet): PalletRow => ({
   ...(p.expiresOn === undefined ? {} : { expires: p.expiresOn }),
   ...(p.holdReason === undefined ? {} : { hold: p.holdReason }),
   ...(p.shipmentId === undefined ? {} : { shipmentId: p.shipmentId }),
+  ...(p.fetched === undefined ? {} : { fetched: true as const }),
   ...(p.ofJob ? { ofJob: true } : {}),
+  ...(p.next === undefined ? {} : { next: p.next }),
   ...(p.placementId === undefined ? {} : { holdId: p.placementId }),
   ...(p.moveState === undefined
     ? {}

@@ -22,6 +22,7 @@ type Work = {
   stock: {
     due: Record<string, number>;
     jobs: number;
+    jobsOnPallets: number;
     soonDays: number | null;
     oldest: { factoryOrder: string; days: number } | null;
     ready: { name: string; jobs: number }[];
@@ -33,7 +34,6 @@ type Work = {
     };
   } | null;
   shipped: Record<string, number | string | null> | null;
-  palletJobs: boolean;
 };
 
 describe("what is due for a customer", () => {
@@ -93,8 +93,8 @@ describe("what is due for a customer", () => {
       shipped: null,
     });
     expect(work.stock!.ages.reduce((sum, { jobs }) => sum + jobs, 0)).toBe(6);
-    // They never had a job on pallets, so nothing on the page speaks of them.
-    expect(work.palletJobs).toBe(false);
+    // They have no job on pallets, so nothing on the page speaks of them.
+    expect(work.stock!.jobsOnPallets).toBe(0);
     expect(work.stock!.palletJobs).toEqual({
       count: 0,
       cut: null,
@@ -238,6 +238,7 @@ describe("what is due for a customer with jobs on pallets", () => {
     });
     // The same day as the sheet. Three of its five pallets left.
     const half = await job("P-HALF", "2026-12-07", {
+      firstPackedAt: at("2026-10-01"),
       ordered: 5_000,
       here: 1_000,
       palletsHere: 1,
@@ -254,11 +255,13 @@ describe("what is due for a customer with jobs on pallets", () => {
     const work = await read();
     expect(work).toMatchObject({
       complete: true,
-      palletJobs: true,
       stock: {
         due: { late: 2, today: 1, soon: 1, later: 3, undated: 1 },
-        // Stock and what can be shipped by sheet stay sheets only.
-        jobs: 2,
+        // In stock are the two sheets and the job with a pallet here.
+        jobs: 3,
+        jobsOnPallets: 1,
+        oldest: { factoryOrder: "P-HALF", days: 70 },
+        // Only a sheet is shipped by choosing it from a list.
         ready: [{ name: "Warehouse ALPHA", jobs: 1 }],
         palletJobs: { count: 6, cut: null },
       },
@@ -279,23 +282,92 @@ describe("what is due for a customer with jobs on pallets", () => {
       expect.objectContaining({ number: "P-L1" }),
       expect.objectContaining({ number: "P-L2" }),
     ]);
+    expect(
+      work.stock!.ages.map(({ jobs }) => jobs).filter((jobs) => jobs > 0),
+    ).toEqual([2, 1]);
     expect((await read({ warehouseId: bravoA })).stock).toMatchObject({
       due: { late: 0, today: 1, soon: 0, later: 0, undated: 0 },
       jobs: 0,
+      jobsOnPallets: 0,
+      oldest: null,
       palletJobs: { count: 1 },
     });
   });
 
-  it("still knows of a job on pallets once all of it left", async () => {
-    const { world, customerId, run } = await customerWorld();
-    const read = () =>
-      run<Work>(due.getCustomerWork, { customerId, today: TODAY });
-    expect((await read()).palletJobs).toBe(false);
-    await insertPackJob(world, "P-DONE", { customerId, status: "CLOSED" });
-    expect(await read()).toMatchObject({
-      palletJobs: true,
-      stock: { due: { late: 0, today: 0 }, palletJobs: { count: 0 } },
+  it("tells when jobs on pallets came in and left, on one line with the sheets of that day", async () => {
+    const { world, customerId, run, seed } = await customerWorld();
+    const job = (
+      number: string,
+      fields: Parameters<typeof insertPackJob>[2] = {},
+    ) => insertPackJob(world, number, { customerId, ...fields });
+    await seed((_ctx, { scan }) =>
+      scan("FO-1", "2026-12-01", {
+        customerId,
+        shippedAt: at("2026-12-04"),
+      }),
+    );
+    // Here since the 1st; some of it left on the 3rd, which is not all of it.
+    await job("P-HERE", {
+      firstPackedAt: at("2026-12-01"),
+      palletsHere: 1,
+      lastLeftAt: at("2026-12-03"),
     });
+    await job("P-GONE", {
+      firstPackedAt: at("2026-12-02"),
+      lastLeftAt: at("2026-12-04"),
+      status: "CLOSED",
+      closedBecause: "ALL_LEFT",
+    });
+    await job("P-NOT-PACKED");
+    await job("P-CANCELLED", { status: "CLOSED", closedBecause: "CANCELLED" });
+    await insertPackJob(world, "P-OTHER", { firstPackedAt: at("2026-12-01") });
+    const events = await run<Record<string, unknown>[]>(
+      activity.getCustomerActivity,
+      { customerId },
+    );
+    expect(
+      events.map(({ kind, factoryOrders }) => [
+        kind,
+        [...(factoryOrders as string[])].sort(),
+      ]),
+    ).toEqual([
+      ["SHIPPED", ["FO-1", "P-GONE"]],
+      ["SCANNED", ["P-GONE"]],
+      ["SCANNED", ["FO-1", "P-HERE"]],
+    ]);
+  });
+
+  it("does not say what is in stock when more jobs on pallets were started than one read holds", async () => {
+    const { world, customerId, run, seed } = await customerWorld();
+    const one = await insertPackJob(world, "P-0", {
+      customerId,
+      firstPackedAt: at("2026-12-01"),
+      palletsHere: 1,
+    });
+    const more = (from: number, to: number) =>
+      seed(async (ctx) => {
+        const { _id, _creationTime, ...row } = (await ctx.db.get(one))!;
+        for (let i = from; i < to; i += 1)
+          await ctx.db.insert("stockPackJobs", {
+            ...row,
+            number: `P-${i}`,
+            numberKey: `P${i}`,
+            // Every second one has nothing here.
+            palletsHere: (i + 1) % 2,
+          });
+      });
+    const stock = async () =>
+      (await run<Work>(due.getCustomerWork, { customerId, today: TODAY }))
+        .stock;
+    // Past what the due figures read, those in stock are still all counted.
+    await more(1, 600);
+    expect(await stock()).toMatchObject({
+      jobs: 300,
+      jobsOnPallets: 300,
+      palletJobs: { count: 500, cut: "later" },
+    });
+    await more(600, 2_001);
+    expect(await stock()).toBeNull();
   });
 
   it("lists a customer with only jobs on pallets, and puts both kinds in one line", async () => {
@@ -721,6 +793,43 @@ describe("where a customer's activity stops", () => {
     expect(await read()).toEqual([
       "After",
       ["SHIPPED", 50, expect.stringMatching(/^SENT-/), true],
+    ]);
+  });
+
+  it("stops jobs on pallets by the same two clocks", async () => {
+    const { world, customerId, note, seed, read } = await feed();
+    const fifty = async (prefix: string, fields: object) => {
+      const one = await insertPackJob(world, `${prefix}-0`, {
+        customerId,
+        ...fields,
+      });
+      await seed(async (ctx) => {
+        const { _id, _creationTime, ...row } = (await ctx.db.get(one))!;
+        for (let i = 1; i < 51; i += 1)
+          await ctx.db.insert("stockPackJobs", {
+            ...row,
+            number: `${prefix}-${i}`,
+            numberKey: `${prefix}${i}`,
+          });
+      });
+    };
+    await note("Before", at("2026-12-02"));
+    await note("Between", at("2026-12-04"));
+    await fifty("HERE", { firstPackedAt: at("2026-12-03"), palletsHere: 1 });
+    expect(await read()).toEqual([
+      "Between",
+      ["SCANNED", 50, expect.stringMatching(/^HERE-/), true],
+    ]);
+    await fifty("LEFT", {
+      firstPackedAt: at("2026-10-02"),
+      lastLeftAt: at("2026-12-06"),
+      status: "CLOSED",
+      closedBecause: "ALL_LEFT",
+    });
+    await note("After", at("2026-12-07"));
+    expect(await read()).toEqual([
+      "After",
+      ["SHIPPED", 50, expect.stringMatching(/^LEFT-/), true],
     ]);
   });
 

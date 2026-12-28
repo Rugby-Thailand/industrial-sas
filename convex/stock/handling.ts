@@ -203,6 +203,8 @@ export const takePieces = mutationWithOrg({
     buildingId: v.optional(v.id("storageBuildings")),
     palletId,
     pieces: v.number(),
+    /** Whose they are, when jobs share the pallet and not all of it goes. */
+    jobId: v.optional(v.id("stockPackJobs")),
     to: v.union(
       v.object({ kind: v.literal("NEW"), heightMm: v.optional(v.number()) }),
       v.object({ kind: v.literal("PALLET"), palletId }),

@@ -3,7 +3,6 @@
 import {
   Lock,
   PackageMinus,
-  PackageOpen,
   Pencil,
   Scissors,
   Tag,
@@ -22,21 +21,25 @@ import { Notice } from "@/components/ui/Notice";
 import { TextLink as PageLink } from "@/components/ui/TextLink";
 import { useQuery } from "@/lib/convex/react";
 import { Link } from "@/i18n/navigation";
-import { palletJobPath, palletLoadPath } from "@/lib/storageMapPaths";
+import {
+  palletJobPath,
+  palletLoadPath,
+  palletMachinePath,
+} from "@/lib/storageMapPaths";
 import {
   historyRefs,
   palletRefs,
   type PalletPage as PalletAnswer,
 } from "@/lib/convex/stockApi";
-import { PrintStickerButton } from "@/features/pallets";
+import { NextMark, PrintStickerButton, useSignName } from "@/features/pallets";
 import { usePaged, useStockTexts } from "@/features/storageKit";
 import { conditionKey, needsCare } from "../../../../convex/model/stock/board";
 import { isExpired } from "../../../../convex/model/stock/leave";
+import { nextSignOf } from "../../../../convex/model/stock/nextSigns";
 import { CANCELLED_BLOCK } from "../../../../convex/model/stock/reasons";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { ActionTiles } from "../parts/ActionTiles";
-import { ONLY_OUT } from "../parts/address";
 import { HistoryFold } from "../parts/History";
 import { Person } from "../parts/Person";
 import { usePalletWords } from "../parts/usePalletWords";
@@ -67,7 +70,8 @@ export function PalletPage({ id }: { readonly id: string }) {
 
 function Pallet({ page }: { readonly page: PalletAnswer }) {
   const t = useTranslations("StockWork.pallet");
-  const { warehouseId, building, buildings, open, today } = useDesk();
+  const { warehouseId, building, buildings, board, open, today } = useDesk();
+  const signName = useSignName();
   const { reasonText } = useStockTexts();
   const { age } = usePalletWords();
   const words = useWords();
@@ -84,6 +88,7 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
   const [top] = onTop;
   const { id, code } = pallet;
   const expired = isExpired(pallet, today);
+  const sign = nextSignOf(board.rules.nextSigns, page.pallet) ?? "READY";
   const elsewhere =
     page.buildingId !== undefined && page.buildingId !== building.id
       ? buildings.find((one) => one.id === page.buildingId)
@@ -123,25 +128,70 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
       label: t("facts.pieces"),
       value: words.pieces(pallet.pieces, pallet.productId),
     },
+    state !== "gone" &&
+      board.rules.nextSigns.length > 0 && {
+        label: t("facts.next"),
+        value: (
+          <span className="inline-flex items-center gap-1.5">
+            <NextMark next={sign} size={20} />
+            {signName(sign)}
+            {rights.goods && works ? (
+              <PageLink href={palletMachinePath(id)}>
+                {t("changeNext")}
+              </PageLink>
+            ) : null}
+          </span>
+        ),
+      },
     page.job !== undefined && {
       label: t("facts.job"),
-      value: (
-        <PageLink
-          href={palletJobPath(page.job.id)}
-          // As low as the other facts, with the same room for a finger.
-          className="relative min-h-0 font-semibold after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] dense:min-h-0"
-        >
-          <span>
-            {t.rich("jobPallet", {
-              job: page.job.number,
-              no: page.job.no,
-              whole: (part) => (
-                <span className="whitespace-nowrap">{part}</span>
-              ),
-            })}
-          </span>
-        </PageLink>
+      fullWidth: page.job.shares.length > 0,
+      value: page.job.shares.length ? (
+        // Jobs that share it, each with its own pieces.
+        <ul className="grid gap-2 dense:gap-1">
+          {page.job.shares.map((share) => (
+            <li key={share.id}>
+              <JobLink job={share} />{" "}
+              <span className="whitespace-nowrap text-muted">
+                {words.pieces(share.pieces, pallet.productId)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <JobLink job={page.job} />
       ),
+    },
+    page.madeFor !== undefined && {
+      label: t("facts.madeFor"),
+      value: (
+        <ul className="grid gap-2 dense:gap-1">
+          {page.madeFor.map((job) => (
+            <li key={job.id}>
+              <JobLink job={job} />
+            </li>
+          ))}
+        </ul>
+      ),
+    },
+    page.sent !== undefined &&
+      page.sent.arrival !== null &&
+      // Nobody took it, and it is here again.
+      !(page.sent.arrival.pieces === 0 && page.sent.cameBackAt) && {
+        label: t("facts.arrived"),
+        value: words.line(
+          words.pieces(page.sent.arrival.pieces, pallet.productId),
+          words.moment(page.sent.arrival.at),
+          page.sent.to,
+          page.sent.arrival.missing > 0 &&
+            t("missing", {
+              amount: words.pieces(page.sent.arrival.missing, pallet.productId),
+            }),
+        ),
+      },
+    page.sent?.cameBackAt !== undefined && {
+      label: t("facts.cameBack"),
+      value: words.line(words.moment(page.sent.cameBackAt), page.sent.to),
     },
     lot !== undefined && {
       label: t("facts.lot"),
@@ -369,6 +419,34 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
   );
 }
 
+/** "FO69120145, pallet 3", to the page of that job. */
+function JobLink({
+  job: { id, number, no },
+}: {
+  readonly job: {
+    readonly id: string;
+    readonly number: string;
+    readonly no: number;
+  };
+}) {
+  const t = useTranslations("StockWork.pallet");
+  return (
+    <PageLink
+      href={palletJobPath(id)}
+      // As low as the other facts, with the same room for a finger.
+      className="relative min-h-0 font-semibold after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] dense:min-h-0"
+    >
+      <span>
+        {t.rich("jobPallet", {
+          job: number,
+          no,
+          whole: (part) => <span className="whitespace-nowrap">{part}</span>,
+        })}
+      </span>
+    </PageLink>
+  );
+}
+
 /** The less common things to do with a pallet. */
 function Links({
   page,
@@ -380,7 +458,7 @@ function Links({
   const t = useTranslations("StockWork.pallet.links");
   const { open } = useDesk();
   const go = useGo();
-  const { pallet, state, move, shipment, onTop, job } = page;
+  const { pallet, state, move, shipment, onTop } = page;
   const { id, lot } = pallet;
   const here = state !== "missing";
   const free = here && !move;
@@ -395,16 +473,13 @@ function Links({
             said: t("correct"),
             onPress: () => open({ at: "correct", id }),
           },
-        // Pieces of a job stay together: they only go out of the stock.
         rights.move &&
           free &&
-          !shipment &&
-          (!job || rights.approve) && {
-            icon: job ? PackageOpen : Scissors,
-            label: t(job ? "short.piecesOut" : "short.pieces"),
-            said: t(job ? "piecesOut" : "pieces"),
-            onPress: () =>
-              open({ at: "pieces", id, ...(job ? { tab: ONLY_OUT } : {}) }),
+          !shipment && {
+            icon: Scissors,
+            label: t("short.pieces"),
+            said: t("pieces"),
+            onPress: () => open({ at: "pieces", id }),
           },
         rights.approve &&
           here && {

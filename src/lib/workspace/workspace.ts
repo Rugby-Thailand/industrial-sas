@@ -2,6 +2,8 @@ export interface WarehouseOption {
   readonly id: string;
   readonly code: string;
   readonly name: string;
+  /** This warehouse takes no new paper sheets. */
+  readonly sheetsOff?: boolean | undefined;
 }
 
 export interface OrganizationSummary {

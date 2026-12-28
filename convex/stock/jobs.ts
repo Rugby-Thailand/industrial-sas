@@ -20,16 +20,23 @@ import {
 } from "../model/finishedGoods/jobTicketCodes";
 import { addDays, isIsoDate } from "../model/hr/calendar";
 import { amountOk } from "../model/stock/amounts";
-import { finished, numberKey, stateOf } from "../model/stock/packJobs";
+import {
+  finished,
+  keptMadeDay,
+  numberKey,
+  stateOf,
+} from "../model/stock/packJobs";
 import { palletCount } from "../model/stock/receiving";
 import { stockCommand, type StockChange } from "./command";
 import { piecesOk } from "./handlingPallets";
 import { jobOf, jobReader, signedCustomerReader } from "./jobsReading";
+import { goWithJob } from "./jobsTogether";
 import { peopleReader } from "./people";
 import {
   MAX_PIECES,
   nextOf,
   pageArgs,
+  productsByPart,
   pageOf,
   tooLong,
 } from "./productsShared";
@@ -137,6 +144,8 @@ export async function jobProblem(
   /** For many jobs at once: `sheetChecker` reads the old sheets once. */
   sheetsOf = (number: string) =>
     sheetsInStock(ctx.tenantDb, warehouseId, number),
+  /** Its paper sheets are void with this change, so they are not in the way. */
+  sheetsToo = false,
 ): Promise<StockRefusal | null> {
   const key = numberKey(job.number);
   if (!key) return refused("JOB_NUMBER_NEEDED", undefined, "number");
@@ -153,7 +162,7 @@ export async function jobProblem(
         { number: same.number, jobId: same._id },
         "number",
       );
-    const sheets = await sheetsOf(job.number);
+    const sheets = sheetsToo ? "NONE" : await sheetsOf(job.number);
     if (sheets !== "NONE")
       return refused(
         sheets === "HERE" ? "JOB_HAS_SHEETS" : "JOB_SHEETS_NOT_READY",
@@ -202,7 +211,7 @@ export async function jobProblem(
 }
 
 /** A day that has passed is fine: a late job can be added too. */
-function dayOk(ctx: TenantFunctionContext, day: string) {
+export function dayOk(ctx: TenantFunctionContext, day: string) {
   const today = dayOf(ctx);
   return (
     isIsoDate(day) &&
@@ -251,7 +260,14 @@ export async function insertJob(
   job: JobFields,
   more: Pick<Job, "source"> &
     Partial<
-      Pick<Job, "productText" | "photoAssetId" | "madeOn" | "productBarcode">
+      Pick<
+        Job,
+        | "orderedFirst"
+        | "productText"
+        | "photoAssetId"
+        | "madeOn"
+        | "productBarcode"
+      >
     >,
 ) {
   const now = Date.now();
@@ -308,24 +324,14 @@ export const sheetMatch = queryWithOrg({
     );
     const customerId = match.kind === "MATCHED" ? match.customerId : null;
     const partKey = customerPartKey(args.productCode);
-    const parts =
+    const productIds =
       customerId && partKey
-        ? await ctx.tenantDb
-            .byIndex<Doc<"finishedGoodsProducts">>(
-              "finishedGoodsProducts",
-              "by_orgId_warehouseId_customerId_customerPartKey",
-              [
-                { field: "warehouseId", value: args.warehouseId },
-                { field: "customerId", value: customerId },
-                { field: "customerPartKey", value: partKey },
-              ],
-            )
-            .take(2)
+        ? await productsByPart(ctx, args.warehouseId, customerId, partKey)
         : [];
     return {
       job: same && { id: same._id, number: same.number },
       customer: customerId ? await signedCustomerReader(ctx)(customerId) : null,
-      productIds: parts.map(({ _id }) => _id as string),
+      productIds,
     };
   },
 });
@@ -373,6 +379,7 @@ export const addFromPhoto = mutationWithOrg({
         if (long) return long;
         const problem = await jobProblem(inner, warehouseId, args);
         if (problem) return problem;
+        const madeOn = keptMadeDay(args.madeOn, dayOf(inner));
         if (photoAssetId) {
           const photo = await validateSaveJobAttachments(inner, warehouseId, [
             { source: "AI", imageAssetId: photoAssetId },
@@ -384,9 +391,7 @@ export const addFromPhoto = mutationWithOrg({
           source: "PHOTO",
           ...(productText ? { productText } : {}),
           ...(productBarcode ? { productBarcode } : {}),
-          ...(args.madeOn && isIsoDate(args.madeOn)
-            ? { madeOn: args.madeOn }
-            : {}),
+          ...(madeOn ? { madeOn } : {}),
           ...(photoAssetId ? { photoAssetId } : {}),
         });
         // Attached photos are never cleaned up.
@@ -433,6 +438,35 @@ async function onJob(
   return { documentId: job._id, answer: { rev: now } };
 }
 
+/**
+ * Whoever added a job from a photo by mistake takes it back themselves, as
+ * long as nothing was packed on it. That needs no right to plan the work. It
+ * is cancelled, which frees its number.
+ */
+export const takeBack = mutationWithOrg({
+  args: changeArgs,
+  returns: v.any(),
+  permissionCode: CODE.stock.handleGoods,
+  target: { table: "stockPackJobs", id: (args) => args.jobId },
+  warehouseId: ofWarehouse,
+  writer: inventoryWriter,
+  handler: async (ctx, args) =>
+    stockCommand(ctx, args, "stock.jobs.takeBack", "stockPackJobs", (inner) =>
+      onJob(inner, args, async (was, now) => {
+        if (
+          was.source !== "PHOTO" ||
+          was.createdByUserId !== inner.tenant.actor._id
+        )
+          return refused("NOT_ALLOWED");
+        if (was.lastNo > 0)
+          return refused("JOB_IS_PACKED", { number: was.number });
+        if (was.status !== "OPEN")
+          return refused("CHANGED_MEANWHILE", { pallet: was.number });
+        return { ...finished(was, now), numberKey: undefined };
+      }),
+    ),
+});
+
 /** What its pallets and their stickers say. */
 const FIXED_ONCE_PACKED = ["number", "productId"] as const;
 
@@ -452,6 +486,11 @@ export const change = mutationWithOrg({
     ordered: v.optional(jobFields.ordered),
     perPallet: v.optional(jobFields.perPallet),
     deliveryOn: v.optional(jobFields.deliveryOn),
+    /**
+     * Jobs that get the new customer too, because they share a pallet: those
+     * that `JOB_SHARES_A_PALLET` named. Undo names them again.
+     */
+    together: v.optional(v.array(v.id("stockPackJobs"))),
   },
   returns: v.any(),
   permissionCode: CODE.stock.planWork,
@@ -476,6 +515,18 @@ export const change = mutationWithOrg({
           return refused("JOB_IS_PACKED", { number: was.number }, fixed);
         const problem = await jobProblem(inner, args.warehouseId, job, was);
         if (problem) return problem;
+        const { customerId } = job;
+        const others =
+          customerId === was.customerId
+            ? []
+            : await goWithJob(inner, was, args.together);
+        if ("written" in others) return others;
+        for (const other of others)
+          await inner.tenantDb.patch("stockPackJobs", other._id, {
+            customerId,
+            updatedAt: Math.max(now, other.updatedAt + 1),
+            updatedByUserId: inner.tenant.actor._id,
+          });
         const fewer = job.ordered < (was.orderedFirst ?? 0);
         const { status, closedAt, closedBecause } = stateOf(
           { ...was, ordered: job.ordered },

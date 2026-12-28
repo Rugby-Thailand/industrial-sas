@@ -8,10 +8,23 @@ import { isStaging } from "../model/stock/fit";
 import { fieldsBefore, fieldsChanged, placesPallet } from "../model/stock/undo";
 import { CANCELLED_BLOCK } from "../model/stock/reasons";
 import { asksForLess, shortOf } from "../model/stock/shipping";
-import { jobLineOf, mayEndJobs } from "./followJobs";
+import { isTruck } from "../model/stock/truckPlan";
+import { mayEndJobs } from "./followJobs";
 import { buildingWith } from "./handlingPallets";
 import { palletsOfLot } from "./lotsReading";
+import { builtOnJob, madeTogether } from "./oldSheets";
+import {
+  isRecount,
+  jobLinesOf,
+  MACHINED,
+  MACHINED_COUNTED,
+  RECOUNTED,
+  RECOUNTED_SHARED,
+  wasPacked,
+} from "./palletJobs";
 import { activeMove, openPlaces } from "./places";
+import { plannedSince } from "./plansFollowing";
+import { lastSending } from "./sendings";
 import { MAX_PALLETS } from "./shared";
 import {
   activeBookings,
@@ -19,6 +32,7 @@ import {
   bookingOf,
   bookingsOf,
   countsAs,
+  mostFor,
 } from "./shipmentsBooking";
 import {
   laterChange,
@@ -44,6 +58,9 @@ const {
   changePlaces,
   seeCosts,
 } = CODE.stock;
+/** More trucks than one pallet was ever on. */
+const MAX_TRUCKS = 100;
+
 /** Any of these lets somebody report a problem. */
 export const WORK_RIGHTS = [
   movePallets,
@@ -61,6 +78,7 @@ const RIGHT_BY_KIND: Readonly<Record<HistoryKind, string>> = {
   SENT_TO_BUILDING: handleGoods,
   CAME_FROM_BUILDING: handleGoods,
   CUSTOMER_RETURN: handleGoods,
+  ARRIVED: handleGoods,
   PUT_AWAY: movePallets,
   MOVED: movePallets,
   FOUND: movePallets,
@@ -84,7 +102,10 @@ const RIGHT_BY_KEY: Readonly<Record<string, readonly string[]>> = {
   "pallets.measured": [movePallets],
   "pallets.split": [movePallets],
   "pallets.merged": [movePallets],
-  "pallets.recounted": [handleGoods],
+  [RECOUNTED]: [handleGoods],
+  [RECOUNTED_SHARED]: [handleGoods],
+  [MACHINED]: [handleGoods],
+  [MACHINED_COUNTED]: [handleGoods],
 };
 
 /** The rights that let somebody take this back; one of them is enough. */
@@ -129,11 +150,39 @@ async function changesCost(
   return false;
 }
 
+type WhyNot = UndoProblem | { readonly code: "NOT_ALLOWED" } | null;
+
 /** Why this change cannot be taken back now, or null when it can. */
 export async function whyNotUndo(
   ctx: TenantFunctionContext,
   entry: History,
-): Promise<UndoProblem | { readonly code: "NOT_ALLOWED" } | null> {
+): Promise<WhyNot> {
+  const together = await madeTogether(ctx, entry);
+  for (const one of together) {
+    const problem = await whyNotOne(ctx, one);
+    if (problem) return problem;
+  }
+  if (!entry.fromSheets) return null;
+  // It also brings the paper sheets back.
+  if (!(await holdsOneOf(ctx, [CODE.scanRecords.update])))
+    return { code: "NOT_ALLOWED" };
+  const subject = await builtOnJob(ctx, entry.fromSheets, together);
+  return subject === null ? null : changedSince(ctx, entry, subject);
+}
+
+async function changedSince(
+  ctx: TenantFunctionContext,
+  entry: History,
+  subject: string,
+): Promise<UndoProblem> {
+  const later = await laterChange(ctx, entry, [subject]);
+  return { code: "CHANGED_SINCE", ...(later ? { later } : {}) };
+}
+
+async function whyNotOne(
+  ctx: TenantFunctionContext,
+  entry: History,
+): Promise<WhyNot> {
   if (
     !(await holdsOneOf(ctx, rightsToUndo(entry))) ||
     (entry.endedJob && !(await mayEndJobs(ctx)))
@@ -147,14 +196,15 @@ export async function whyNotUndo(
     return { code: "NOT_ALLOWED" };
   const packed = await packedSince(ctx, entry, records);
   if (packed) return packed;
+  const back = await cameBackSince(ctx, entry, records);
+  if (back) return back;
   const subject =
     (await movedOn(ctx, entry, records)) ??
     (await bookedOn(ctx, entry, records)) ??
+    (await plannedSince(ctx, entry.warehouseId, records)) ??
     (await takesMore(ctx, records)) ??
     (await datedOn(ctx, records));
-  if (subject === null) return null;
-  const later = await laterChange(ctx, entry, [subject]);
-  return { code: "CHANGED_SINCE", ...(later ? { later } : {}) };
+  return subject === null ? null : changedSince(ctx, entry, subject);
 }
 
 /** Whoever ends a cancelled block says why, which undoing does not ask for. */
@@ -178,7 +228,8 @@ async function endsBlock(
 /**
  * What was packed or counted at the bay went on from there. On a spot its
  * pieces are only corrected by who may approve that. And a pallet that partly
- * left on a truck did exist, even with as many pieces on it again.
+ * left on a truck did exist, even with as many pieces on it again, and also
+ * when nothing of it is at the customer now.
  */
 async function packedSince(
   ctx: TenantFunctionContext,
@@ -188,15 +239,61 @@ async function packedSince(
   for (const { table, id, was } of records) {
     if (table !== "finishedGoodsPallets") continue;
     const pallet = await ctx.tenantDb.get<Pallet>(table, id);
-    if (pallet?.packedAt === undefined) continue;
-    if (was === "CREATED" && (await jobLineOf(ctx, id))?.left)
+    if (!pallet || !wasPacked(pallet)) continue;
+    if (was === "CREATED" && (await wasOut(ctx, pallet)))
       return { code: "PARTLY_LEFT" } as const;
     if (
-      key === "pallets.recounted" &&
+      isRecount(key) &&
       pallet.status === "STORED" &&
       !(await holdsOneOf(ctx, [approveStock]))
     )
       return { code: "NOT_ALLOWED" } as const;
+  }
+  return null;
+}
+
+/** Did any of it leave, whatever became of that? */
+const wasOut = async (ctx: TenantFunctionContext, pallet: Pallet) =>
+  pallet.cameBackAt !== undefined ||
+  (await jobLinesOf(ctx, pallet._id)).some(({ left }) => left) ||
+  (await lastSending(ctx, pallet._id, MAX_TRUCKS)) !== null;
+
+/** What says how many pieces a pallet has, and of which jobs. */
+const PIECES: ReadonlySet<string> = new Set([
+  "quantity",
+  "jobs",
+  "noJob",
+  "retiredAt",
+]);
+
+/**
+ * A pallet that comes back weeks later is of no job any more. Pieces of an
+ * older change that go on or off it now would be of none either, although a
+ * job counts them. So the return is taken back first.
+ */
+async function cameBackSince(
+  ctx: TenantFunctionContext,
+  entry: History,
+  records: readonly StoredRecord[],
+): Promise<UndoProblem | null> {
+  for (const record of records) {
+    if (record.table !== "finishedGoodsPallets") continue;
+    const fields = fieldsChanged(record);
+    // The return itself, or a change of it.
+    if (fields.includes("cameBackAt")) continue;
+    if (record.was === "CHANGED" && !fields.some((key) => PIECES.has(key)))
+      continue;
+    const pallet = await ctx.tenantDb.get<Pallet>(record.table, record.id);
+    const at = pallet?.cameBackAt;
+    if (at === undefined || at < entry.at) continue;
+    const later = await laterChange(
+      ctx,
+      { ...entry, at },
+      [record.id],
+      "CUSTOMER_RETURN",
+    );
+    if (later || at > entry.at)
+      return { code: "CHANGED_SINCE", ...(later ? { later } : {}) };
   }
   return null;
 }
@@ -302,8 +399,7 @@ async function goesOut(
  * And what a shipment asks for only goes back while nothing was booked for it
  * since.
  *
- * A truck that is filled without a plan asks for nothing. Its pallets go back
- * onto it while they are in its building, on a spot or not, and while the
+ * A truck of the loading page asks for nothing. Its pallets go back onto it while they are in its building, on a spot or not, and while the
  * truck is still being filled. What was put on it since does not matter.
  */
 async function bookedOn(
@@ -358,7 +454,8 @@ async function bookedOn(
       if (on + coming > MAX_PALLETS) return id;
       continue;
     }
-    if ((await load(id))?.unplanned) return id;
+    const after = await load(id);
+    if (after && isTruck(after)) return id;
     // Of one that the change wrote itself, the record says enough.
     if (!changed.has(id)) {
       const shipment = await db.get<Shipment>("stockShipments", id);
@@ -381,17 +478,22 @@ async function bookedOn(
   return null;
 }
 
-/** A truck takes more pieces of a pallet than there would be on it again. */
+/**
+ * A truck takes more pieces of a pallet than there would be on it again, or of
+ * a job that shares it.
+ */
 async function takesMore(
   ctx: TenantFunctionContext,
   records: readonly StoredRecord[],
 ) {
   for (const record of records) {
     if (record.table !== "finishedGoodsPallets") continue;
-    const { quantity } = fieldsBefore(record) as Partial<Pallet>;
-    if (quantity === undefined) continue;
+    const fields = fieldsBefore(record);
+    if (!("quantity" in fields || "jobs" in fields)) continue;
     const booking = await bookingOf(ctx, record.id);
-    if ((booking?.pieces ?? 0) > quantity) return record.id;
+    if (booking?.pieces === undefined) continue;
+    const pallet = await palletAfter(ctx, records, record.id);
+    if (pallet && booking.pieces > mostFor(booking, pallet)) return record.id;
   }
   return null;
 }
@@ -408,10 +510,18 @@ function loadsAfter(
   };
   return {
     load,
-    /** Also one that is over, as nothing is on it now: it goes on then. */
+    /**
+     * Also one without a plan that is over, as nothing is on it now: it goes on
+     * then. One with stops is only over when somebody cancelled it.
+     */
     isFilled: async (id: string) => {
       const row = await load(id);
-      return row?.unplanned === true && row.status !== "SENT";
+      return (
+        row !== null &&
+        isTruck(row) &&
+        row.status !== "SENT" &&
+        !(row.stops && row.status === "CANCELLED")
+      );
     },
   };
 }

@@ -55,12 +55,14 @@ export async function plannedShipment(
     shipmentId,
   );
   if (!shipment) return refused("SHIPMENT_NOT_FOUND");
+  if (shipment.stops && shipment.status === "PLANNED")
+    return refused("SHIPMENT_HAS_STOPS", { number: shipment.number });
   return shipment.status === "PLANNED"
     ? { shipment }
     : refused(NOT_PLANNED[shipment.status], { number: shipment.number });
 }
 const NOT_PLANNED = {
-  // A truck that is being filled has no plan, only what is on it.
+  // A truck that is being filled asks for nothing, it has what is on it.
   LOADING: "LOAD_IS_OPEN",
   SENT: "SHIPMENT_SENT",
   CANCELLED: "SHIPMENT_CANCELLED",

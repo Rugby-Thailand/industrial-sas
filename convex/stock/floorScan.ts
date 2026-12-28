@@ -4,8 +4,10 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
-import { MAX_WITHOUT_KEY } from "../lib/palletJobs";
+import { sheetsHere } from "../lib/palletJobs";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { nextSignOf } from "../model/stock/nextSigns";
+import { CAME_BACK_HOLD } from "../model/stock/reasons";
 import { numberKey } from "../model/stock/packJobs";
 import { palletByCode, placeByCode } from "./board";
 import { palletState, placeOf } from "./handlingPages";
@@ -13,10 +15,11 @@ import { pageAbout } from "./historyEntries";
 import { MAX_OPEN } from "./jobs";
 import { signedCustomerReader } from "./jobsReading";
 import { palletsEndingIn } from "./packing";
-import { ownerReader } from "./loadsShared";
+import { ownerReader } from "./palletJobs";
 import { peopleReader } from "./people";
 import { buildingReader, labelReader } from "./productsShared";
 import { stockRules } from "./rules";
+import { arrivalOf, lastSending } from "./sendings";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Job = Doc<"stockPackJobs">;
@@ -26,9 +29,6 @@ const PALLET_LABEL = "ISAS:PALLET:1:";
 const MAX_CODE = 500;
 /** Changes of one pallet read to find who held it. */
 const MAX_BACK = 20;
-/** A pallet leaves, comes back and leaves again. */
-const MAX_BOOKINGS = 5;
-const MAX_SENDINGS = 20;
 
 interface SeenArgs {
   readonly warehouseId: Warehouse;
@@ -129,17 +129,33 @@ async function seenPallet(ctx: TenantFunctionContext, pallet: Pallet) {
       ? {
           number: job.number,
           no: owner.no,
-          deliveryOn: job.deliveryOn,
+          /** So many other jobs share it. */
+          more: owner.all.length - 1,
+          deliveryOn: owner.day,
           customer: await signedCustomerReader(ctx)(job.customerId),
         }
       : null,
   };
-  const { flow } = await stockRules(ctx, pallet.warehouseId);
+  const { flow, nextSigns } = await stockRules(ctx, pallet.warehouseId);
+  const comes = await nextFor(ctx, pallet, state);
+  const sign = nextSignOf(nextSigns, pallet);
   return {
     ...card,
     /** Whether this business stores pallets on a spot at all. */
     storing: flow.store !== "off",
-    ...(await nextFor(ctx, pallet, state)),
+    /** Its sign. Null: the business uses none, or the pallet is gone. */
+    sign:
+      nextSigns.length && pallet.retiredAt === undefined
+        ? (sign ?? ("READY" as const))
+        : null,
+    // Before anything else is done with it, it goes to its machine.
+    ...(sign && (comes.next === "store" || comes.next === "stored")
+      ? {
+          ...comes,
+          next: "machine" as const,
+          stored: comes.next === "stored",
+        }
+      : comes),
   };
 }
 
@@ -222,9 +238,13 @@ async function heldBy(ctx: TenantFunctionContext, pallet: Pallet) {
   const { items } = await pageAbout(ctx, pallet.warehouseId, pallet._id, {
     limit: MAX_BACK,
   });
+  const cameBack = pallet.holdReason === CAME_BACK_HOLD;
   const entry = items.find(
-    ({ text, undoneAt }: Doc<"stockHistory">) =>
-      text.key === "pallets.held" && undoneAt === undefined,
+    ({ kind, text, undoneAt }: Doc<"stockHistory">) =>
+      // Goods that come back are on hold with the same change.
+      (text.key === "pallets.held" ||
+        (cameBack && kind === "CUSTOMER_RETURN")) &&
+      undoneAt === undefined,
   );
   return {
     reason: pallet.holdReason ?? "",
@@ -233,52 +253,32 @@ async function heldBy(ctx: TenantFunctionContext, pallet: Pallet) {
   };
 }
 
-/** When it left, with which truck and for whom. */
+/** When it left, with which truck and for whom, and what arrived of it. */
 async function leftWith(ctx: TenantFunctionContext, pallet: Pallet) {
-  const bookings = await ctx.tenantDb
-    .byIndex<Doc<"stockShipmentPallets">>(
-      "stockShipmentPallets",
-      "by_orgId_palletId_active",
-      [
-        { field: "palletId", value: pallet._id },
-        { field: "active", value: false },
-      ],
-    )
-    .take(MAX_BOOKINGS, "desc");
-  for (const { shipmentId } of bookings) {
-    const sendings = await ctx.tenantDb
-      .byIndex<Doc<"stockDispatches">>(
-        "stockDispatches",
-        "by_orgId_shipmentId",
-        [{ field: "shipmentId", value: shipmentId }],
-      )
-      .take(MAX_SENDINGS, "desc");
-    const sent = sendings.find(
-      (row) =>
-        row.undoneAt === undefined &&
-        row.pallets.some(({ palletId }) => palletId === pallet._id),
-    );
-    if (!sent) continue;
-    const shipment = await ctx.tenantDb.get<Doc<"stockShipments">>(
-      "stockShipments",
-      shipmentId,
-    );
-    const to =
-      sent.to?.kind === "CUSTOMER" && sent.to.customerId
-        ? await signedCustomerReader(ctx)(sent.to.customerId)
-        : null;
+  const last = await lastSending(ctx, pallet._id);
+  if (!last)
     return {
-      at: sent.sentAt,
-      truck: shipment?.number ?? sent.number,
-      to: to ?? null,
-      name: sent.to?.name ?? null,
+      at: pallet.retiredAt ?? null,
+      truck: null,
+      to: null,
+      name: null,
+      arrived: null,
     };
-  }
+  const { sending } = last;
+  const shipment = await ctx.tenantDb.get<Doc<"stockShipments">>(
+    "stockShipments",
+    sending.shipmentId,
+  );
+  const { to } = sending;
   return {
-    at: pallet.retiredAt ?? null,
-    truck: null,
-    to: null,
-    name: null,
+    at: sending.sentAt,
+    truck: shipment?.number ?? sending.number,
+    to:
+      to?.kind === "CUSTOMER" && to.customerId
+        ? await signedCustomerReader(ctx)(to.customerId)
+        : null,
+    name: to?.name ?? null,
+    arrived: await arrivalOf(ctx, last),
   };
 }
 
@@ -295,27 +295,14 @@ async function seenSheet(
       { field: "numberKey", value: key },
     ])
     .first();
-  if (job) return { kind: "sheet" as const, number: job.number };
-  const inStock = (numberKeyIs: { value: string } | "MISSING") =>
-    ctx.tenantDb.byIndex<Doc<"finishedGoodsJobScans">>(
-      "finishedGoodsJobScans",
-      "by_orgId_warehouseId_voided_shippedAt_numberKey",
-      [
-        { field: "warehouseId", value: warehouseId },
-        { field: "voided", value: undefined, missing: true },
-        { field: "shippedAt", value: undefined, missing: true },
-        numberKeyIs === "MISSING"
-          ? { field: "numberKey", value: undefined, missing: true }
-          : { field: "numberKey", ...numberKeyIs },
-      ],
-    );
-  let sheet = await inStock({ value: key }).first();
-  // As `sheetsInStock`: sheets from before the key are compared one by one.
-  sheet ??=
-    (await inStock("MISSING").upTo(MAX_WITHOUT_KEY)).rows.find(
-      ({ factoryOrder }) => numberKey(factoryOrder) === key,
-    ) ?? null;
-  return sheet ? { kind: "sheet" as const, number: sheet.factoryOrder } : null;
+  if (job)
+    return { kind: "sheet" as const, number: job.number, onPaper: false };
+  const {
+    rows: [sheet],
+  } = await sheetsHere(ctx.tenantDb, warehouseId, code, 1);
+  return sheet
+    ? { kind: "sheet" as const, number: sheet.factoryOrder, onPaper: true }
+    : null;
 }
 
 /** The bars on a sticker say the product, not the pallet. */

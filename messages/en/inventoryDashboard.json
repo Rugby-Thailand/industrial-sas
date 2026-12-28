@@ -128,7 +128,7 @@
     },
     "doNow": {
       "title": "Do now",
-      "info": "Tap a row to open its list. Late = past the delivery date and not delivered yet. Ship in {soon} days = due within {soon} days and not delivered yet. Full zones = registered pallets use {pct}%+ of the zone's floor. Old stock = in stock {old}+ days since scan.",
+      "info": "Tap a row to open its list. Late = past the delivery date and not delivered yet. Ship in {soon} days = due within {soon} days and not delivered yet. Full zones = registered pallets use {pct}%+ of the zone's floor. Old stock = in stock {old}+ days.",
       "late": "Late",
       "mostLate": "up to {days, plural, one {# day} other {# days}}",
       "dueSoon": "Ship in {days, plural, one {# day} other {# days}}",
@@ -165,10 +165,12 @@
     },
     "palletJobs": {
       "due": "A pallet job is due from the day it is added until all of it has left.",
+      "stock": "A pallet job is in stock while one of its pallets is here.",
+      "shipped": "A pallet job comes in with its first pallet and ships when the last one leaves.",
       "leftOut": "This building or storage type leaves pallet jobs out.",
-      "notYet": "Tickets only, pallet jobs are not in it yet.",
       "tag": "Tickets only",
-      "left": "{left, plural, =0 {{due, plural, one {# pallet} other {# pallets}} still due} other {{due, number} still due · {left, number} of {all, plural, one {# pallet} other {# pallets}} left}}"
+      "left": "{left, plural, =0 {{due, plural, one {# pallet} other {# pallets}} still due} other {{due, number} still due · {left, number} of {all, plural, one {# pallet} other {# pallets}} left}}",
+      "here": "{count, plural, one {# pallet} other {# pallets}} here"
     },
     "lateList": {
       "title": "Late jobs",
@@ -209,21 +211,21 @@
     },
     "stock": {
       "inStock": "Jobs in stock",
-      "inStockInfo": "Jobs scanned in and not shipped yet.",
+      "inStockInfo": "Jobs that came in and have not been shipped yet.",
       "oldTitle": "In stock {days}+ days",
-      "oldInfo": "Jobs in stock {days}+ days since scan.",
+      "oldInfo": "Jobs in stock for {days} days or more.",
       "noOldStock": "No old stock.",
       "oldCount": "{count, plural, one {# job} other {# jobs}}, oldest first",
       "days": "{count, plural, one {# day} other {# days}}",
-      "ageTitle": "Jobs by time since scan",
+      "ageTitle": "Jobs by time in stock",
       "band": "{from}–{to} days",
       "bandOver": "Over {days} days",
-      "timeSinceScan": "Time since scan",
+      "timeInStock": "Time in stock",
       "jobsColumn": "Jobs",
       "oldLabel": "old stock",
       "bandDetail": "{band}: {count, plural, one {# job} other {# jobs}}",
       "bandDetailOld": "{band} (old stock): {count, plural, one {# job} other {# jobs}}",
-      "ageLegend": "One bar by time since scan; darker = longer. The marked band is old stock ({days}+ days). The table view shows every band.",
+      "ageLegend": "One bar by time in stock; darker = longer. The marked band is old stock ({days}+ days). The table view shows every band.",
       "byCustomerTitle": "Who has the most jobs",
       "noJobs": "No jobs in stock.",
       "noCustomer": "No customer",
@@ -282,15 +284,15 @@
         "usedNow": "floor used now",
         "daysFull": "days full in the last 30",
         "daysRecorded": "{recorded, plural, one {# day recorded} other {# days recorded}}",
-        "jobsHere": "{count, plural, one {job} other {jobs}} mapped here",
+        "jobsHere": "{count, plural, one {job} other {jobs}} here",
         "trendLabel": "Floor used by registered pallets each day, last 30 days",
         "trendEmpty": "No daily history for this zone yet.",
         "day": "Day",
         "peak": "Peak",
         "last": "End of day",
         "fullLine": "Full {pct}%",
-        "jobsTitle": "Jobs mapped to this zone, oldest first",
-        "jobsEmpty": "No jobs in stock are mapped to this zone.",
+        "jobsTitle": "Jobs in this zone, oldest first",
+        "jobsEmpty": "No jobs in stock in this zone.",
         "jobsCapped": "Too many jobs in stock to look through here.",
         "jobLine": "{customer} · {days, plural, one {# day} other {# days}} in stock",
         "customersTitle": "Top customers here, by jobs",
@@ -298,7 +300,7 @@
         "otherCustomers": "+{count, plural, one {# more customer} other {# more customers}}",
         "noCustomer": "No customer",
         "oldStock": "{count, plural, =0 {No jobs} one {# job} other {# jobs}} in stock {days}+ days",
-        "seeJobs": "See jobs at this zone",
+        "seeTickets": "See tickets at this zone",
         "seePallets": "See pallets at this zone"
       }
     },
@@ -370,17 +372,17 @@
       "kpiDaysLate": "average days late",
       "kpiInStock": "average days in stock",
       "kpiShippedIn": "shipped/in",
-      "onTimeDefinition": "On time = shipped on or before its delivery date. Days late = days past it, for late jobs. Days in stock = from scan to shipped.",
+      "onTimeDefinition": "On time = shipped on or before its delivery date. Days late = days past it, for late jobs. Days in stock = from coming in to shipped.",
       "flowTitle": "Jobs in vs shipped",
-      "flowLabel": "Line chart of jobs scanned in and jobs shipped: {received} in, {shipped} shipped in the period",
-      "jobsIn": "Scanned in",
+      "flowLabel": "Line chart of jobs in and jobs shipped: {received} in, {shipped} shipped in the period",
+      "jobsIn": "In",
       "jobsShipped": "Shipped",
       "day": "Day",
       "week": "Week",
       "weekOf": "Week of {date}",
       "defOnTime": "On time = shipped on or before its delivery date. Jobs without a readable delivery date aren't counted.",
-      "defDaysInStock": "Days in stock = days from scan to shipped, for jobs shipped in this period.",
-      "defFlow": "Scanned in = jobs scanned into stock. Shipped = jobs marked as shipped out. Each counts on the day it happened.",
+      "defDaysInStock": "Days in stock = days from coming in to shipped, for jobs shipped in this period.",
+      "defFlow": "In = jobs that came into stock. Shipped = jobs that left. Each counts on the day it happened.",
       "palletFlowTitle": "Pallets in vs out",
       "palletFlowLabel": "Line chart of registered pallets in and out: {received} in, {shipped} out in the period",
       "palletsIn": "In",
@@ -405,16 +407,16 @@
       "unknownCustomer": "Customer no longer listed",
       "noCustomerShipments": "No jobs with a customer were shipped in this period.",
       "moreCustomers": "{count, plural, one {# more customer} other {# more customers}} shipped in this period.",
-      "defByCustomer": "Average days from scan to shipped for each customer's jobs shipped in this period, longest first.",
+      "defByCustomer": "Average days in stock of each customer's jobs shipped in this period, longest first.",
       "average": "avg",
       "latest": "latest {pct}",
       "dashMeaning": "– = no earlier period to compare"
     },
     "quality": {
       "title": "Data quality",
-      "intro": "Bad data makes the alerts wrong. Jobs in stock and pallets now.",
-      "ofJobs": "{part, number} of {total, plural, one {# job} other {# jobs}} in stock",
-      "ofAiJobs": "{part, number} of {total, plural, one {# job} other {# jobs}} read by AI",
+      "intro": "Bad data makes the alerts wrong. Tickets in stock and pallets now.",
+      "ofJobs": "{part, number} of {total, plural, one {# ticket} other {# tickets}} in stock",
+      "ofAiJobs": "{part, number} of {total, plural, one {# ticket} other {# tickets}} read by AI",
       "ofPallets": "{part, number} of {total, plural, one {# pallet} other {# pallets}} in the warehouse",
       "dates": "Delivery date readable",
       "datesBreakdown": "{unreadable, number} unreadable · {missing, number} missing on the ticket · {notRead, number} not read yet",
@@ -422,12 +424,12 @@
       "located": "Location matched",
       "defLocated": "Matched = saved at a place on the warehouse layout, not as typed text.",
       "ai": "AI read with no fix",
-      "noAi": "No jobs in stock were read by AI.",
+      "noAi": "No tickets in stock were read by AI.",
       "defAi": "No fix = saved from an AI read and never corrected afterwards. Changes made before saving aren't recorded.",
       "measured": "Pallets measured",
       "defMeasured": "Measured = length, width and height recorded. Covers every pallet not shipped or retired; filters don't narrow it.",
-      "noJobs": "No jobs in stock.",
-      "tooManyJobs": "Too many jobs in stock to check. Narrow the filters.",
+      "noJobs": "No tickets in stock.",
+      "tooManyJobs": "Too many tickets in stock to check. Narrow the filters.",
       "tooManyPallets": "Too many pallets to check.",
       "needsAttention": "needs attention",
       "good": "good"
@@ -553,7 +555,7 @@
         "description": "Share of jobs shipped by their delivery date"
       },
       "daysInStock": {
-        "description": "Days from scan to shipped"
+        "description": "Days from coming in to shipped"
       },
       "deliveryPerformance": {
         "description": "On time and late over the period"
@@ -568,7 +570,7 @@
         "description": "How much of the stock is old, night by night"
       },
       "daysInStockByCustomer": {
-        "description": "Average days from scan to shipped per customer"
+        "description": "Average days in stock per customer"
       },
       "dataQuality": {
         "description": "Readable dates, matched locations, AI reads and measured pallets"

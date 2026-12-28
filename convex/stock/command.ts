@@ -8,10 +8,12 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { batchUnitsChanged, command } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { TenantTableName } from "../lib/tenantDb";
+import { ON_PALLET } from "../model/stock/oldSheets";
 import { roundPieces } from "../model/stock/shipping";
 import { undoRecord } from "../model/stock/undo";
-import { followJobs } from "./followJobs";
+import { followJobs, ordersOf } from "./followJobs";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
+import { followPlans, type PlanFollowed } from "./plansFollowing";
 import { readOnce } from "./readOnce";
 import { changesOf, recordWrites, type RecordedChange } from "./recorder";
 import { dayOf, rollBack, type StockRefusal } from "./shared";
@@ -32,12 +34,20 @@ export interface StockEvent {
   readonly values?: Readonly<Record<string, string | number>>;
   /** A code of the reason lists, or what somebody typed. */
   readonly reason?: string;
+  /** Pallets that each have their own, when `reason` names several. */
+  readonly reasonOf?: ReadonlyMap<Id<"finishedGoodsPallets">, string>;
   /** Customer, supplier, team or building. */
   readonly party?: string;
   /** Goods that were not on a pallet here, such as lost on the way. */
   readonly lines?: readonly Omit<HistoryLine, "value">[];
+  /** Pallets it is about although it did not write them. */
+  readonly about?: readonly Id<"finishedGoodsPallets">[];
   /** The job that is done with this change. */
   readonly endedJob?: History["endedJob"];
+  /** The job that was made of its paper sheets with this change. */
+  readonly fromSheets?: History["fromSheets"];
+  /** Jobs that were done with fewer, and are not with this change. */
+  readonly openedJobs?: History["openedJobs"] | undefined;
 }
 
 export interface StockChange {
@@ -52,12 +62,16 @@ export interface StockChange {
 export interface ChangeAnswer {
   /** So many could not be done in this change. */
   readonly left?: number;
+  /** Fetched straight onto the truck: the waiting area took no more. */
+  readonly straight?: number;
   /** So many more fit on this truck. */
   readonly room?: number;
   /** Pallets left as they are, as they changed since they were counted. */
   readonly skipped?: number;
   /** The revision of the record after this change. */
   readonly rev?: number;
+  /** Of the settings after this change. */
+  readonly version?: number;
   /** Found on a place without room: they wait for another one. */
   readonly waiting?: number;
   /** The delivery note of what left. */
@@ -88,28 +102,65 @@ export async function stockCommand(
   table: TenantTableName,
   run: (ctx: TenantFunctionContext) => Promise<StockRefusal | StockChange>,
 ): Promise<StockOutcome> {
-  const outcome = await command(ctx, args, operation, table, async () => {
-    const own = { ...ctx, tenantDb: readOnce(ctx.tenantDb) };
-    const recorder = recordWrites(own.tenantDb);
-    const result = await run({ ...own, tenantDb: recorder.db });
-    if ("written" in result) return result;
-    const changes = recorder.changes();
-    const places = await placesOf(own, changes);
-    await refuseCountedPlaces(own, places);
-    const { documentId, event } = result;
-    await followBatches(own, changes);
-    await followJobs(own, changes, { kind: event?.kind });
-    const historyId =
-      event &&
-      (await writeHistory(own, args.warehouseId, documentId, event, changes, [
-        ...places.keys(),
-      ]));
-    const answer = { ...result.answer, ...(historyId ? { historyId } : {}) };
-    return { documentId, answer };
-  });
+  const outcome = await command(ctx, args, operation, table, () =>
+    recordedChange(
+      { ...ctx, tenantDb: readOnce(ctx.tenantDb) },
+      args.warehouseId,
+      run,
+    ),
+  );
   if (!outcome.written) return outcome;
   const { documentId, replayed, answer } = outcome;
   return { written: true, documentId, replayed, ...answer };
+}
+
+/**
+ * One change with its entry in the book, inside a command. `stockCommand` is
+ * one of these; a command that does several things that can each be undone
+ * runs one for each.
+ */
+export async function recordedChange(
+  own: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  run: (ctx: TenantFunctionContext) => Promise<StockRefusal | StockChange>,
+) {
+  const recorder = recordWrites(own.tenantDb);
+  const result = await run({ ...own, tenantDb: recorder.db });
+  if ("written" in result) {
+    // A refusal says that nothing was done, so it never keeps a write.
+    const { code, values, field } = result.error;
+    return recorder.wrote() ? rollBack(code, values, field) : result;
+  }
+  const changes = recorder.changes();
+  const places = await placesOf(own, changes);
+  await refuseCountedPlaces(own, places);
+  const { documentId, event } = result;
+  await followBatches(own, changes);
+  const turned = await followJobs(own, changes, {
+    kind: event?.kind,
+    orders: ordersOf(event),
+  });
+  const plans = await followPlans(own, warehouseId, {
+    jobIds: [...recorder.jobIds(), ...turned],
+  });
+  const historyId =
+    event &&
+    (await writeHistory(own, warehouseId, documentId, event, changes, [
+      ...places.keys(),
+    ]));
+  await tellPlans(own, warehouseId, plans);
+  const answer = { ...result.answer, ...(historyId ? { historyId } : {}) };
+  return { documentId, answer };
+}
+
+/** Plans that changed by themselves are in the book, right after the reason. */
+export async function tellPlans(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  plans: readonly PlanFollowed[],
+) {
+  for (const { planId, event } of plans)
+    await writeHistory(ctx, warehouseId, planId, event, [], []);
 }
 
 /** Every place a change touched, and whether pallets came or left there. */
@@ -173,7 +224,7 @@ export const inStock = (pallet: Pallet | null): pallet is Pallet =>
   pallet.retiredAt === undefined &&
   pallet.transferId === undefined;
 
-/** What a change did to the stock, by product and lot. */
+/** What a change did to the stock, by product, lot and reason. */
 function linesOf(
   changes: readonly RecordedChange[],
   event: StockEvent,
@@ -184,7 +235,7 @@ function linesOf(
   ) => {
     // A count can miss and find the same lot; both have to stay visible.
     const side = event.kind === "COUNTED" ? Math.sign(line.pieces) : 0;
-    const key = `${line.productId}|${line.lot ?? ""}|${side}`;
+    const key = `${line.productId}|${line.lot ?? ""}|${side}|${line.reason ?? ""}`;
     const sum = sums.get(key);
     sums.set(
       key,
@@ -205,10 +256,12 @@ function linesOf(
     const has = inStock(after) ? after.quantity : 0;
     const pallets = Number(inStock(after)) - Number(inStock(before));
     if (had === has && !pallets) continue;
+    const reason = event.reasonOf?.get(after._id);
     add({
       productId: after.productId,
       ...(after.lot === undefined ? {} : { lot: after.lot }),
       ...(after.lotId === undefined ? {} : { lotId: after.lotId }),
+      ...(reason === undefined ? {} : { reason }),
       pallets,
       pieces: roundPieces(has - had),
     });
@@ -262,6 +315,7 @@ async function writeHistory(
     ...changesOf<Placement>(changes, "finishedGoodsPlacements").map(
       ({ after }) => after.palletId,
     ),
+    ...(event.about ?? []),
   ]);
   const undoId = await writeUndo(ctx, warehouseId, changes);
   const historyId = await db.insert("stockHistory", {
@@ -278,6 +332,8 @@ async function writeHistory(
     locationIds: places.slice(0, MAX_LISTED),
     ...(undoId ? { undoId } : {}),
     ...(event.endedJob ? { endedJob: event.endedJob } : {}),
+    ...(event.fromSheets ? { fromSheets: event.fromSheets } : {}),
+    ...(event.openedJobs?.length ? { openedJobs: event.openedJobs } : {}),
   });
   const subjects = new Set<string>([
     documentId,
@@ -315,16 +371,16 @@ async function writeUndo(
 /** Adds an entry to its day's numbers, or takes it off again (-1). */
 export async function addToDays(
   ctx: TenantFunctionContext,
-  entry: Pick<
-    History,
-    "warehouseId" | "buildingId" | "kind" | "at" | "lines"
-  > & { readonly reason?: string | undefined },
+  entry: Pick<History, "warehouseId" | "buildingId" | "kind" | "at" | "lines"> &
+    Partial<Record<"reason" | "fromSheets", string | undefined>>,
   sign: 1 | -1,
 ) {
   const db = ctx.tenantDb;
   const day = dayOf(ctx, entry.at);
-  const reason = entry.reason ?? "";
+  // Old sheets that became pallets were here before: reports tell them apart.
+  const shared = entry.reason ?? (entry.fromSheets ? ON_PALLET : "");
   for (const line of entry.lines) {
+    const reason = line.reason ?? shared;
     // Pieces a count found are not less of a loss: they get their own row.
     const kind: HistoryKind =
       entry.kind === "COUNTED" && line.pieces > 0 ? "FOUND" : entry.kind;

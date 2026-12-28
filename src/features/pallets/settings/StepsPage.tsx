@@ -16,20 +16,23 @@ import { useTranslations } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
+import AnimatedToggle from "@/components/ui/animated-toggle";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
+import { TextLink } from "@/components/ui/TextLink";
 import { useStockCommand } from "@/features/storageKit";
 import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import { stockSettingsRefs } from "@/lib/convex/stockApi";
-import { ROUTES } from "@/lib/navigation";
+import { jobScanRecordsPath, ROUTES } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import {
   BUILT,
   FLOW_RULES,
+  flowRules,
   offersPresets,
   PRESET_IDS,
   presetChoice,
@@ -41,6 +44,8 @@ import {
   type RuleShape,
 } from "../../../../convex/model/stock/flow";
 import { AlwaysOn } from "./AlwaysOn";
+import { useQueuedChoices } from "./useQueuedChoices";
+import { WaitPlaces } from "./WaitPlaces";
 
 /** Off, can be skipped or must, for each step of the floor that is built. */
 export function StepsScreen({
@@ -86,9 +91,7 @@ function Steps({
   const t = useTranslations("PalletsOffice.steps");
   const mayChange = useCan("stock", "changePlaces");
   const outcome = useQuery(stockSettingsRefs.get, { warehouseId });
-  const save = useStockCommand(stockSettingsRefs.save);
-  /** Shown at once; the server's answer puts it right. */
-  const [wanted, setWanted] = useState<ChosenFlow>();
+  const choices = useChoices(warehouseId);
   if (!outcome?.ok)
     return (
       <>
@@ -103,20 +106,27 @@ function Steps({
         />
       </>
     );
-  const { rules, version } = outcome.value;
-  const flow: Flow = { ...rules.flow, ...wanted };
-  const disabled = !mayChange || save.busy;
+  const { chosen, rules, version } = outcome.value;
+  const {
+    sheets = rules.sheets,
+    waitPlaces = rules.waitPlaces,
+    ...unsaved
+  } = choices.unsaved;
+  // The server's own rule for what sits under what, with what is not saved yet.
+  const flow = flowRules({ flow: { ...chosen, ...unsaved } });
+  const disabled = !mayChange;
   const offered = offersPresets(built);
   const preset = presetOf(flow, built);
-  const choose = (next: ChosenFlow) => {
-    setWanted(next);
-    const done = () => setWanted(undefined);
-    save.run(
-      { warehouseId, expectedVersion: version, set: { flow: next } },
-      done,
-      done,
-    );
-  };
+  const sheetsStay = choices.failure?.code.endsWith("SHEETS_IN_STOCK");
+  const choose = (next: Choices) =>
+    choices.choose(next, {
+      chosen: {
+        ...chosen,
+        sheets: rules.sheets,
+        waitPlaces: rules.waitPlaces,
+      },
+      version,
+    });
   return (
     <>
       {head(offered ? t(`presets.${preset ?? "own"}`) : undefined)}
@@ -144,13 +154,64 @@ function Steps({
           disabled={disabled}
           onChoose={choose}
         />
-        <ErrorNotice message={save.failure?.message ?? null} />
+        {built.includes("fetch") && flow.fetch !== "off" ? (
+          <WaitPlaces
+            places={waitPlaces}
+            disabled={disabled}
+            onChange={(next) => choose({ waitPlaces: next })}
+          />
+        ) : null}
+        <div className="flex min-h-11 items-center justify-between gap-3 border-y border-border">
+          <span className="text-sm leading-5 font-semibold">{t("sheets")}</span>
+          <AnimatedToggle
+            label={t("sheets")}
+            checked={sheets}
+            disabled={disabled}
+            onChange={(next) => choose({ sheets: next })}
+          />
+        </div>
+        <ErrorNotice message={choices.failure?.message ?? null} />
+        {sheetsStay ? (
+          <TextLink
+            href={jobScanRecordsPath({ warehouseId, search: "" })}
+            className="inline-flex min-h-11 items-center"
+          >
+            {t("sheetsLink")}
+          </TextLink>
+        ) : null}
         <StepsInUse flow={flow} built={built} />
         <Price flow={flow} built={built} />
         <AlwaysOn rules={["number", "hold", "trail"]} />
       </div>
     </>
   );
+}
+
+/** The steps, and whether paper sheets can still be added. */
+type Choices = ChosenFlow & {
+  readonly sheets?: boolean;
+  readonly waitPlaces?: number;
+};
+
+function useChoices(warehouseId: string) {
+  const save = useStockCommand(stockSettingsRefs.save);
+  const queued = useQueuedChoices<Choices>(
+    ({ sheets, waitPlaces, ...flow }, version, done, refused) =>
+      save.run(
+        {
+          warehouseId,
+          expectedVersion: version!,
+          set: {
+            flow,
+            ...(sheets === undefined ? {} : { sheets }),
+            ...(waitPlaces === undefined ? {} : { waitPlaces }),
+          },
+        },
+        done,
+        refused,
+      ),
+  );
+  return { ...queued, failure: save.failure };
 }
 
 const COLUMNS = "grid grid-cols-[minmax(0,1fr)_repeat(3,3.25rem)] items-center";
@@ -271,10 +332,15 @@ function StepsInUse({
 }) {
   const t = useTranslations("PalletsOffice.steps");
   if (!WAY.some(([, , rule]) => rule && built.includes(rule))) return null;
+  // A step with a rule is drawn only once it is built.
+  const steps = WAY.filter(
+    ([, , rule]) => !rule || (built.includes(rule) && flow[rule] !== "off"),
+  );
   return (
     <ol aria-label={t("inUse")} className="flex flex-wrap gap-3">
-      {WAY.map(([step, Icon, rule]) =>
-        rule && flow[rule] === "off" ? null : (
+      {steps.map(([step, Icon, rule]) => {
+        const skip = rule && flow[rule] === "skip";
+        return (
           <li
             key={step}
             className="grid justify-items-center gap-1 text-xs text-muted"
@@ -282,15 +348,20 @@ function StepsInUse({
             <span
               className={cn(
                 "grid size-9 place-items-center rounded-full border-2 border-link text-link",
-                rule && flow[rule] !== "must" && "border-dashed",
+                skip && "border-dashed",
               )}
             >
               <Icon aria-hidden="true" className="size-4.5" />
             </span>
-            {t(`strip.${step}`)}
+            <span>
+              {t(`strip.${step}`)}
+              {skip ? (
+                <span className="sr-only">, {t("states.skip")}</span>
+              ) : null}
+            </span>
           </li>
-        ),
-      )}
+        );
+      })}
     </ol>
   );
 }
@@ -299,16 +370,84 @@ function StepsInUse({
 const PRICE: readonly (readonly [
   FlowRule,
   LucideIcon,
-  (flow: Flow) => boolean,
+  (flow: Flow) => PriceText | null,
 ])[] = [
-  ["store", MapPin, (flow) => flow.store === "off"],
-  ["scan", Truck, (flow) => flow.scan !== "must"],
-  ["label", Tag, (flow) => flow.store !== "off" && flow.label !== "must"],
-  ["count", Package, (flow) => flow.count !== "must"],
-  ["next", Tag, (flow) => flow.next === "off"],
-  ["arrive", Factory, (flow) => flow.arrive === "off"],
-  ["plan", Route, (flow) => flow.plan === "off"],
+  ["store", MapPin, (flow) => (flow.store === "off" ? "store" : null)],
+  [
+    "scan",
+    Truck,
+    ({ scan }) =>
+      scan === "off" ? "scanOff" : scan === "skip" ? "scanSkip" : null,
+  ],
+  [
+    "label",
+    Tag,
+    ({ store, label }) =>
+      store === "off" || label === "must"
+        ? null
+        : label === "off"
+          ? "label"
+          : "labelSkip",
+  ],
+  [
+    "count",
+    Package,
+    // It is checked while storing: without that there is nothing to say.
+    ({ store, count }) =>
+      store === "off" || count === "must"
+        ? null
+        : count === "off"
+          ? "countOff"
+          : "countSkip",
+  ],
+  ["next", Tag, (flow) => (flow.next === "off" ? "next" : null)],
+  [
+    "arrive",
+    Factory,
+    ({ arrive }) =>
+      arrive === "off" ? "arrive" : arrive === "skip" ? "arriveSkip" : null,
+  ],
+  [
+    "plan",
+    Route,
+    ({ plan }) =>
+      plan === "off" ? "plan" : plan === "skip" ? "planSkip" : null,
+  ],
+  [
+    "fetch",
+    Forklift,
+    ({ fetch }) =>
+      fetch === "off" ? "fetch" : fetch === "skip" ? "fetchSkip" : null,
+  ],
+  [
+    "order",
+    Route,
+    // Without a plan there is no order to give up.
+    ({ plan, order }) =>
+      plan === "off" || order === "must"
+        ? null
+        : order === "off"
+          ? "orderOff"
+          : "orderSkip",
+  ],
 ];
+type PriceText =
+  | "store"
+  | "scanOff"
+  | "scanSkip"
+  | "label"
+  | "labelSkip"
+  | "countOff"
+  | "countSkip"
+  | "next"
+  | "arrive"
+  | "arriveSkip"
+  | "plan"
+  | "planSkip"
+  | "orderOff"
+  | "orderSkip"
+  | "fetch"
+  | "fetchSkip";
 const MOST_PRICES = 5;
 
 function Price({
@@ -319,21 +458,22 @@ function Price({
   readonly built: readonly FlowRule[];
 }) {
   const t = useTranslations("PalletsOffice.steps.price");
-  const price = PRICE.filter(
-    ([rule, , costs]) => built.includes(rule) && costs(flow),
-  ).slice(0, MOST_PRICES);
+  const price = PRICE.flatMap(([rule, Icon, costs]) => {
+    const text = built.includes(rule) ? costs(flow) : null;
+    return text ? [{ text, Icon }] : [];
+  }).slice(0, MOST_PRICES);
   return (
     <section className="space-y-1.5">
       <h2 className="text-xs leading-4 font-medium text-muted">{t("title")}</h2>
       {price.length ? (
         <ul className="space-y-1.5">
-          {price.map(([rule, Icon]) => (
-            <li key={rule} className="flex gap-2 text-sm leading-5">
+          {price.map(({ text, Icon }) => (
+            <li key={text} className="flex gap-2 text-sm leading-5">
               <Icon
                 aria-hidden="true"
                 className="mt-0.5 size-4 shrink-0 text-warning"
               />
-              {t(rule)}
+              {t(text)}
             </li>
           ))}
         </ul>

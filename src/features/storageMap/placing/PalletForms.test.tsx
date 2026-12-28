@@ -251,24 +251,61 @@ describe("taking pieces off", () => {
     });
   });
 
-  it("only takes pieces of a job out of the stock", async () => {
+  /** Two jobs share it: 60 of FO-1 and 40 of FO-2. */
+  const shared = {
+    ...world,
+    standing: [
+      on("A1", pallet("1", { lot: "L1", ofJob: true })),
+      ...world.standing.slice(1),
+      on("A2", pallet("4", { lot: "L1", pieces: 20, ofJob: true }), {
+        seat: { c: 2, l: 0 },
+      }),
+    ],
+  };
+  const shares = [
+    { id: "j1", number: "FO-1", deliveryOn: "2026-12-28", no: 3, pieces: 60 },
+    { id: "j2", number: "FO-2", deliveryOn: "2026-12-29", no: 1, pieces: 40 },
+  ];
+
+  const sharing = () =>
+    query(palletRefs.pallet, () => ({ ok: true, value: { job: { shares } } }));
+
+  it("asks of which job they are when jobs share the pallet", async () => {
     const take = command(palletRefs.takePieces);
-    openPage("pieces/1/out", world);
-    expect(screen.queryByRole("radio", { name: /Another pallet/ })).toBeNull();
-    expect(
-      screen.getByRole("heading", { name: "Take pieces of P-1 out of stock" }),
-    ).toBeVisible();
-    type(/Pieces to take out/, "40");
-    fireEvent.click(screen.getByRole("radio", { name: "Damaged" }));
-    fireEvent.click(button(/out of stock/i));
-    await waitFor(() =>
-      expect(take).toHaveBeenCalledWith(
-        expect.objectContaining({
-          pieces: 40,
-          to: { kind: "OUT", reason: "DAMAGED" },
-        }),
-      ),
+    sharing();
+    openPage("pieces/1", shared);
+    expect(screen.queryByRole("group", { name: "Of which job?" })).toBeNull();
+    type(/Pieces to take off/, "50");
+    fireEvent.click(button("Split pallet"));
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose the job.");
+    fireEvent.click(screen.getByRole("radio", { name: /FO-2/ }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "P-1 only has 40 of job FO-2.",
     );
+    expect(take).not.toHaveBeenCalled();
+    type(/Pieces to take off/, "40");
+    fireEvent.click(button("Split pallet"));
+    await waitFor(() => expect(take).toHaveBeenCalledOnce());
+    expect(take.mock.calls[0]![0]).toMatchObject({
+      ...{ pieces: 40, jobId: "j2", to: { kind: "NEW" } },
+    });
+  });
+
+  it("does not ask when all of it goes on another pallet of a job", async () => {
+    const take = command(palletRefs.takePieces);
+    sharing();
+    openPage("pieces/1", shared);
+    type(/Pieces to take off/, "100");
+    expect(screen.queryByRole("group", { name: "Of which job?" })).toBeNull();
+    choose(/Another pallet/);
+    // One without a job is no target for it.
+    expect(selectOptionLabels("Which pallet?")).toEqual([
+      "P-4 · A2 · 20 rolls",
+    ]);
+    chooseOption("Which pallet?", "P-4 · A2 · 20 rolls");
+    fireEvent.click(button("Put together"));
+    await waitFor(() => expect(take).toHaveBeenCalledOnce());
+    expect(take.mock.calls[0]![0]).not.toHaveProperty("jobId");
   });
 
   it.each(["a height", "another pallet"])(
@@ -387,6 +424,27 @@ describe("correcting a pallet", () => {
       rev: 1,
     });
     expect(now.message()).toBe("P-1 corrected from 100 to 96 rolls");
+  });
+
+  it("says of which job the difference is when jobs share it", () => {
+    query(palletRefs.pallet, () => ({
+      ok: true,
+      value: {
+        job: {
+          shares: [
+            { id: "j1", number: "FO-1", deliveryOn: "2026-12-29" },
+            { id: "j2", number: "FO-2", deliveryOn: "2026-12-28" },
+          ],
+        },
+      },
+    }));
+    openPage("correct/1", {
+      standing: [on("A1", pallet("1", { ofJob: true }))],
+    });
+    const said = /The difference is of FO-1, which leaves last/;
+    expect(screen.queryByText(said)).toBeNull();
+    type("Pieces on it now", "96");
+    expect(screen.getByText(said)).toBeVisible();
   });
 
   it("does not accept a size that does not fit where it stands", () => {

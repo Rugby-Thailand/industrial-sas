@@ -425,6 +425,7 @@ describe("inventory dashboard with jobs on pallets", () => {
       // Of five pallets three left, two are packed: the day of J-LATE.
       half: await job("P-HALF", "2026-12-07", {
         customerId: alpha,
+        firstPackedAt: at("2026-09-05"),
         ordered: 5_000,
         lastNo: 5,
         here: 2_000,
@@ -457,8 +458,8 @@ describe("inventory dashboard with jobs on pallets", () => {
     expect(await summary()).toMatchObject({
       late: { count: 4, capped: false, veryLate: 1, mostDaysLate: 20 },
       dueSoon: { count: 2, capped: false },
-      // Sheets in stock only.
-      oldStock: { count: 2 },
+      // Two sheets, and the job of which two pallets are here.
+      oldStock: { count: 3, capped: false },
       noDeliveryDate: { count: 1 },
     });
     const { items, isDone } = await late();
@@ -508,7 +509,7 @@ describe("inventory dashboard with jobs on pallets", () => {
     ).toMatchObject({ hasPalletJobs: true });
   });
 
-  it("still knows of jobs on pallets once all of them left: on time does not count them", async () => {
+  it("still knows of jobs on pallets once all of them left", async () => {
     const { world, actor, warehouseId } = await dashboardWorld();
     const flag = async () =>
       expectAllowed(
@@ -522,7 +523,84 @@ describe("inventory dashboard with jobs on pallets", () => {
     expect(await flag()).toBe(true);
   });
 
-  it("says who is late from both kinds, and leaves the stock figures alone", async () => {
+  it("counts what is in stock by age, both kinds together, and leaves out a job with nothing here", async () => {
+    const { actor, live, job, ids, jobs, alpha, buildingX } =
+      await mixedWorld();
+    const aging = async (filters: object = {}) =>
+      expectAllowed(
+        await actor.query(api.dashboard.stock.aging, live(filters)),
+      );
+    // Started, but all that was made so far has left.
+    await job("P-EMPTY", "2026-12-30", {
+      firstPackedAt: at("2026-09-01"),
+      left: 1_000,
+      palletsLeft: 1,
+    });
+    const all = await aging();
+    expect(all).toMatchObject({ total: 8, oldStock: 3 });
+    const buckets = all["buckets"] as { minDays: number; jobs: number }[];
+    expect(buckets.reduce((sum, bucket) => sum + bucket.jobs, 0)).toBe(8);
+    expect(buckets.find(({ minDays }) => minDays === 91)).toMatchObject({
+      jobs: 3,
+    });
+    // By the day it came in: the first scan, or the first pallet.
+    expect((all["oldest"] as object[]).slice(0, 3)).toMatchObject([
+      { kind: "SHEET", id: ids.lateOld, daysInStock: 131, palletsHere: null },
+      { kind: "SHEET", id: ids.unparsed, daysInStock: 100 },
+      {
+        kind: "PALLETS",
+        id: jobs.half,
+        factoryOrder: "P-HALF",
+        customerName: "Alpha Buyer",
+        partName: "Print box",
+        daysInStock: 96,
+        palletsHere: 2,
+      },
+    ]);
+    for (const [filters, total] of [
+      [{ customerIds: [alpha] }, 4],
+      [{ customerIds: [alpha], lateOnly: true }, 2],
+      [{ storageFormats: ["PALLET"], customerIds: [alpha] }, 3],
+    ] as const)
+      expect(await aging(filters)).toMatchObject({ total });
+    // A building leaves it out.
+    expect(
+      (
+        (await aging({ buildingIds: [buildingX] }))["oldest"] as {
+          kind: string;
+        }[]
+      ).every(({ kind }) => kind === "SHEET"),
+    ).toBe(true);
+  });
+
+  it("refuses the stock figures, and does not guess the old ones, past what one read holds", async () => {
+    const { world, actor, live, job, summary } = await mixedWorld();
+    const one = await job("P-0", "2027-02-01", {
+      firstPackedAt: at("2026-08-01"),
+      palletsHere: 1,
+    });
+    await world.t.run(async (ctx) => {
+      const { _id, _creationTime, ...row } = (await ctx.db.get(one))!;
+      for (let i = 1; i < 2_000; i += 1)
+        await ctx.db.insert("stockPackJobs", {
+          ...row,
+          number: `P-${i}`,
+          numberKey: `P${i}`,
+        });
+    });
+    expect(await summary()).toMatchObject({
+      oldStock: { count: null, capped: true },
+    });
+    for (const read of [
+      api.dashboard.stock.aging,
+      api.dashboard.stock.byCustomer,
+    ])
+      expect(await actor.query(read, live())).toMatchObject({
+        value: { ok: false, code: "TOO_MANY_ROWS" },
+      });
+  });
+
+  it("says who is late and who has the most in stock, from both kinds", async () => {
     const { actor, live, alpha, beta } = await mixedWorld();
     const byCustomer = async (filters: object = {}) =>
       expectAllowed(
@@ -530,7 +608,7 @@ describe("inventory dashboard with jobs on pallets", () => {
       );
     const all = await byCustomer();
     expect(all).toMatchObject({
-      total: 7,
+      total: 8,
       lateBy: { others: { customers: 0, late: 0 }, capped: false },
     });
     const { customers } = all["lateBy"] as {
@@ -553,11 +631,11 @@ describe("inventory dashboard with jobs on pallets", () => {
       (all["customers"] as { customerId: string }[]).find(
         ({ customerId }) => customerId === alpha,
       ),
-    ).toMatchObject({ jobs: 3, late: 1 });
+    ).toMatchObject({ jobs: 4, late: 2, oldestDays: 131 });
     expect(
       await byCustomer({ customerIds: [alpha], lateOnly: true }),
     ).toMatchObject({
-      total: 1,
+      total: 2,
       lateBy: { customers: [{ customerId: alpha, late: 2, open: 2 }] },
     });
   });
@@ -875,7 +953,8 @@ describe("inventory dashboard with jobs on pallets", () => {
     expect(
       expectAllowed(await actor.query(api.dashboard.stock.byCustomer, live())),
     ).toMatchObject({
-      total: 7,
+      // The job with pallets here is found past what the late figures read.
+      total: 8,
       lateBy: {
         capped: true,
         customers: [

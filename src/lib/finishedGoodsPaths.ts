@@ -22,3 +22,27 @@ export const batchPath = (id: string, warehouseId?: string) =>
   warehouseId
     ? `${FG_PATH}/batches/${encodeURIComponent(id)}?warehouseId=${encodeURIComponent(warehouseId)}`
     : `${FG_PATH}/batches/${encodeURIComponent(id)}`;
+
+export function finishedGoodsAtLocationPath(
+  warehouseId: string,
+  location: {
+    readonly locationId: string;
+    readonly code: string;
+    readonly supportPositionId?: string;
+  },
+): string {
+  const query = new URLSearchParams({
+    fg: JSON.stringify({
+      tab: "pallets",
+      location: {
+        warehouseId,
+        locationId: location.locationId,
+        code: location.code,
+        ...(location.supportPositionId
+          ? { supportPositionId: location.supportPositionId }
+          : {}),
+      },
+    }),
+  });
+  return `${FG_PATH}?${query}`;
+}

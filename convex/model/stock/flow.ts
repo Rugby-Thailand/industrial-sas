@@ -41,7 +41,17 @@ const SHAPES: readonly RuleShape[] = FLOW_RULES;
  * The rules whose step is built. The page shows only these, and a ready-made
  * set changes only these. A step that is built adds its rules here.
  */
-export const BUILT: readonly FlowRule[] = ["store", "label", "count", "scan"];
+export const BUILT: readonly FlowRule[] = [
+  "next",
+  "store",
+  "label",
+  "count",
+  "plan",
+  "order",
+  "fetch",
+  "scan",
+  "arrive",
+];
 
 /**
  * The old switch "Scan to finish" speaks for these until a business chooses
@@ -54,20 +64,34 @@ export interface FlowRow {
   readonly flow?: ChosenFlow | undefined;
 }
 
+/**
+ * What this version understands. A newer one may have stored something else,
+ * which counts as not chosen.
+ */
+const isState = (value: unknown): value is StepState =>
+  (STEP_STATES as readonly unknown[]).includes(value);
+
 /** What was chosen or is the default, without looking at the parents. */
-function chosenValues(row: FlowRow | null): Flow {
+export function chosenFlow(row: FlowRow | null): Flow {
   return Object.fromEntries(
-    SHAPES.map(({ id, fallback }) => [
-      id,
-      row?.flow?.[id] ??
-        (row?.scanLabels && WAS_SCAN_LABELS.includes(id) ? "must" : fallback),
-    ]),
+    SHAPES.map(({ id, fallback }) => {
+      const own = row?.flow?.[id];
+      if (isState(own)) return [id, own];
+      const asked = row?.scanLabels && WAS_SCAN_LABELS.includes(id);
+      return [id, asked ? "must" : fallback];
+    }),
   ) as Flow;
 }
 
+/** A choice without what this version does not understand. */
+export const knownChoice = (flow: ChosenFlow | undefined): ChosenFlow =>
+  Object.fromEntries(
+    Object.entries(flow ?? {}).filter(([, value]) => isState(value)),
+  );
+
 /** How a warehouse works now. Null: nobody saved anything yet. */
 export function flowRules(row: FlowRow | null): Flow {
-  const chosen = chosenValues(row);
+  const chosen = chosenFlow(row);
   return Object.fromEntries(
     SHAPES.map(({ id, parent }) => [
       id,
@@ -81,7 +105,7 @@ export function changedRules(
   row: FlowRow | null,
   next: ChosenFlow,
 ): FlowRule[] {
-  const chosen = chosenValues(row);
+  const chosen = chosenFlow(row);
   return SHAPES.flatMap(({ id }) =>
     next[id] !== undefined && next[id] !== chosen[id] ? [id] : [],
   );

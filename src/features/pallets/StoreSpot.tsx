@@ -2,11 +2,11 @@
 
 import { Package } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { StorePage } from "@/lib/convex/stockApi";
+import type { StorePage, StoreSuggestion } from "@/lib/convex/stockApi";
 import { cn } from "@/lib/utils";
 
 type Row = NonNullable<StorePage["row"]>;
-type FloorMap = NonNullable<StorePage["map"]>;
+type FloorMap = NonNullable<StoreSuggestion["plan"]>;
 
 /** The floor from above with every row on it, and the row of the spot dark. */
 export function FloorRows({

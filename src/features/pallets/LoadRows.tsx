@@ -1,11 +1,12 @@
 "use client";
 
-import { Check, Minus, OctagonX, Truck } from "lucide-react";
+import { Check, Hourglass, MapPin, Minus, OctagonX, Truck } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Sign } from "@/components/signs/Sign";
 import type { LoadCustomer, LoadPallet } from "@/lib/convex/stockApi";
 import { cn } from "@/lib/utils";
 import { CustomerMark } from "./CustomerSign";
+import { NextMark } from "./NextSign";
 import { PalletMini } from "./PalletMini";
 import { useDayWords } from "./useDayWords";
 
@@ -24,8 +25,12 @@ export function countsOf({ pallets }: LoadCustomer) {
   );
   return { on, all: on + free.length, free };
 }
+/** How many more the plan of the truck has, that are not here yet. */
+export const comingOf = ({ coming = 0 }: LoadCustomer) => coming;
 /** Why none of them can go, in the order in which it is said. */
-const AWAY = ["other", "planned", "hold"] as const;
+const AWAY = ["other", "planned", "hold", "machine", "unstored"] as const;
+/** So many unfinished pallets of a customer are named; the rest are counted. */
+const MOST_NAMED = 3;
 
 /** One customer: a tap on it takes all of its pallets, a tap on one only that. */
 export function LoadRow({
@@ -44,16 +49,36 @@ export function LoadRow({
 }) {
   const t = useTranslations("PalletsFloor.load");
   const format = useFormatter();
+  const tPlan = useTranslations("PalletsFloor.plan");
   const { short } = useDayWords();
-  const { customer, day, late, pallets } = row;
-  const { on, all } = countsOf(row);
-  const why = AWAY.filter((one) => pallets.some(({ state }) => state === one));
-  const elsewhere = all === 0;
-  const places = [
-    ...new Set(pallets.flatMap(({ place }) => (place ? [rowOf(place)] : []))),
+  const { customer, day, late, pallets, stop } = row;
+  const { on, all: can } = countsOf(row);
+  const coming = comingOf(row);
+  const all = can + coming;
+  const planned = [
+    ...(stop === undefined ? [] : [tPlan("stop", { stop })]),
+    ...(coming ? [tPlan("coming", { count: coming })] : []),
   ];
-  const Away = why[0] === "hold" ? OctagonX : Truck;
+  const why = AWAY.filter((one) => pallets.some(({ state }) => state === one));
+  const elsewhere = can === 0;
+  const places = [
+    ...new Set(
+      pallets.flatMap(({ place, waits }) =>
+        waits ? [t("waitingArea")] : place ? [rowOf(place)] : [],
+      ),
+    ),
+  ];
+  const Away =
+    why[0] === "hold" || why[0] === "machine"
+      ? OctagonX
+      : why[0] === "unstored"
+        ? MapPin
+        : why.length
+          ? Truck
+          : Hourglass;
+  const unfinished = pallets.filter(({ state }) => state === "machine");
   const facts = [
+    ...planned,
     ...(day === null
       ? []
       : [late ? t("late", { day: short(day) }) : short(day)]),
@@ -62,7 +87,10 @@ export function LoadRow({
           places.slice(0, MOST_PLACES).join(", ") +
             (places.length > MOST_PLACES ? "…" : ""),
         ]
-      : [t("waits")]),
+      : // All on the truck: one that left the waiting area has no place now.
+        pallets.every(({ state }) => state === "on")
+        ? []
+        : [t("waits")]),
   ].join(" · ");
   const head = (
     <>
@@ -98,7 +126,9 @@ export function LoadRow({
             late && !elsewhere ? "text-danger" : "text-muted",
           )}
         >
-          {elsewhere ? why.map((one) => t(one)).join(" · ") : facts}
+          {elsewhere
+            ? [...planned, ...why.map((one) => t(one))].join(" · ")
+            : facts}
         </span>
       </span>
       {elsewhere ? (
@@ -132,7 +162,7 @@ export function LoadRow({
       ) : (
         <button
           type="button"
-          aria-pressed={on === all}
+          aria-pressed={on === can}
           onClick={(event) => onRow(event.timeStamp)}
           className={cn(
             line,
@@ -142,6 +172,20 @@ export function LoadRow({
           {head}
         </button>
       )}
+      {unfinished.length ? (
+        // Named, so that nobody wonders why the colour left them here.
+        <ul className="pl-14 text-sm">
+          {unfinished.slice(0, MOST_NAMED).map(({ id, code, next }) => (
+            <li key={id} className="flex items-center gap-1.5">
+              {next ? <NextMark next={next} size={16} /> : null}
+              {next ? t(`unfinished.ask.${next}`, { pallet: code }) : code}
+            </li>
+          ))}
+          {unfinished.length > MOST_NAMED ? (
+            <li className="text-muted">+{unfinished.length - MOST_NAMED}</li>
+          ) : null}
+        </ul>
+      ) : null}
       <ul className="flex flex-wrap pl-10">
         {pallets.map((pallet) => (
           <li key={pallet.id}>
@@ -173,7 +217,9 @@ function OnePallet({
 }) {
   const t = useTranslations("PalletsFloor.load");
   const format = useFormatter();
-  const { code, no, pieces, onPallet, place, state, scanned, product } = pallet;
+  const { code, no, pieces, onPallet, place, state, scanned, product, shares } =
+    pallet;
+  const spot = pallet.waits ? t("waitingArea") : place;
   const on = state === "on";
   const part = onPallet > 0 ? pieces / onPallet : 1;
   const amount =
@@ -186,9 +232,10 @@ function OnePallet({
   const said = [
     code,
     ...(no === null ? [] : [t("no", { no })]),
+    ...(shares.length ? [shares.map(({ number }) => number).join(" + ")] : []),
     product.name,
     `${amount} ${product.unit}`,
-    ...(place ? [place] : []),
+    ...(spot ? [spot] : []),
     t(`states.${state}`),
     ...(scanned ? [t("scanned")] : []),
   ].join(", ");
@@ -203,7 +250,11 @@ function OnePallet({
           : undefined
       }
       pale={
-        state === "other" || state === "planned" || (scans && on && !scanned)
+        state === "other" ||
+        state === "planned" ||
+        state === "machine" ||
+        state === "unstored" ||
+        (scans && on && !scanned)
       }
       mark={
         state === "hold"

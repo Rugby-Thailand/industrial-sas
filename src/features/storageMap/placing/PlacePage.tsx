@@ -19,7 +19,9 @@ import { hitOf, isPrinted } from "../desk/search";
 import { Group } from "../parts/Group";
 import { PalletRow } from "../parts/PalletRow";
 import { NothingHere } from "./NothingHere";
+import { CountFirst } from "../parts/CountFirst";
 import { inParts } from "../parts/inParts";
+import { useCountFirst, useUncounted } from "../parts/useCountFirst";
 import { Hint, MainButton, TaskState, useSaid } from "../parts/TaskParts";
 import { useFirst } from "../parts/useHeld";
 import { useHeldDesk, useParts } from "../parts/useParts";
@@ -118,9 +120,18 @@ function Confirm({ state: live }: { readonly state: PlaceState }) {
       ? null
       : errorText("PLACE_BEING_COUNTED", { place: counted });
   const stopped = obstacle !== null || !ticked.length;
+  const count = useCountFirst();
+  // One pallet that has to be counted is finished on its own storing page.
+  const only =
+    ticked.length === 1 && ticked[0]!.state === "reserved"
+      ? ticked[0]!.pallet.id
+      : undefined;
+  const leadsOn = useUncounted(only) ? only : undefined;
 
   function finish(scanned: Scanned | undefined) {
-    if (busy || stopped || (scan && !scanned)) return;
+    if (busy || stopped) return;
+    if (leadsOn !== undefined) return count.open(leadsOn, place.id);
+    if (scan && !scanned) return;
     kept.clear();
     moves.clear();
     const idsOf = (how: "reserved" | "target") =>
@@ -247,7 +258,10 @@ function Confirm({ state: live }: { readonly state: PlaceState }) {
           >
             {t("elsewhere")}
           </Button>
-          <MainButton busy={busy} disabled={stopped || (scan && !verified)}>
+          <MainButton
+            busy={busy}
+            disabled={stopped || (scan && !verified && leadsOn === undefined)}
+          >
             {t("done", { count: ticked.length })}
           </MainButton>
         </>
@@ -291,6 +305,21 @@ function Confirm({ state: live }: { readonly state: PlaceState }) {
       </Group>
       {ticked.length ? null : <p className="text-sm text-muted">{t("tick")}</p>}
       <TaskState task={moves.busy || moves.failure ? moves : kept} />
+      <CountFirst
+        task={kept}
+        pallets={ticked.map(({ pallet }) => pallet)}
+        onCount={(id) => count.open(id, place.id)}
+        onWithout={(id) => {
+          kept.clear();
+          setChosen(
+            new Set(
+              ticked.flatMap(({ pallet }) =>
+                pallet.id === id ? [] : [pallet.id],
+              ),
+            ),
+          );
+        }}
+      />
     </PanelPage>
   );
 }

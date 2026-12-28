@@ -52,9 +52,41 @@ export const palletPackingPath = (jobId: string) =>
 /** Packing, with the list of jobs even when this device packed one before. */
 export const palletPackListPath = () => `${ROUTES.palletPacking}?pick=1`;
 
+/** "Did these leave today?" of one building. */
+export const palletEveningPath = (buildingId: string) =>
+  `${ROUTES.palletEvening}?${new URLSearchParams({ building: buildingId })}`;
+
+/** The old sheets of a job, to change into pallets. */
+export const oldSheetsPath = (number: string) =>
+  `${ROUTES.palletSheets}?${new URLSearchParams({ number })}`;
+
 /** Loading a truck; with an id the one that is being filled, or that left. */
 export const palletLoadPath = (truckId: string) =>
   `${ROUTES.palletLoading}?${new URLSearchParams({ truck: truckId })}`;
+
+/** Fetching to the waiting area: for one planned truck, or the next one. */
+export const palletFetchPath = (
+  target: {
+    readonly truckId?: string | undefined;
+    readonly buildingId?: string | undefined;
+  } = {},
+) => {
+  const params = new URLSearchParams();
+  if (target.truckId) params.set("truck", target.truckId);
+  if (target.buildingId) params.set("building", target.buildingId);
+  const query = params.toString();
+  return `${ROUTES.palletFetch}${query ? `?${query}` : ""}`;
+};
+
+/** Planning the trucks; with an id the one that is planned. */
+export const palletPlanPath = (truckId?: string) =>
+  `${ROUTES.palletPlan}${truckId ? `?${new URLSearchParams({ truck: truckId })}` : ""}`;
+
+/** What arrived: of one truck, or the list of those nobody confirmed yet. */
+export const palletArrivalPath = (truckId?: string) =>
+  truckId === undefined
+    ? ROUTES.palletArrival
+    : `${ROUTES.palletArrival}?${new URLSearchParams({ truck: truckId })}`;
 
 /**
  * Storing with a phone. With a pallet it opens on that pallet, and with a spot
@@ -73,5 +105,9 @@ export const palletStorePath = (
   if (target.spot) query.set("spot", target.spot);
   if (target.buildingId) query.set("building", target.buildingId);
   const text = query.toString();
-  return `${ROUTES.storageMap}/store${text ? `?${text}` : ""}`;
+  return `${ROUTES.palletStore}${text ? `?${text}` : ""}`;
 };
+
+/** At a machine: says what comes next for this pallet. */
+export const palletMachinePath = (palletId: string) =>
+  `${ROUTES.palletMachine}?${new URLSearchParams({ pallet: palletId })}`;

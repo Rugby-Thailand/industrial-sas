@@ -61,12 +61,12 @@ import { TicketFieldScanner, type FieldScanTarget } from "./TicketFieldScanner";
 import { toDataUrl } from "./imageDataUrl";
 import { useJobScanAcquisition } from "./useJobScanAcquisition";
 import {
-  JobScanDraftGate,
   useJobScanDraftStore,
   useResumeTicketStep,
   type JobScanDraftSession,
 } from "./useJobScanDraft";
 import { JobScanDraftNotice } from "./JobScanDraftNotice";
+import { ScanGate } from "./ScanGate";
 import { useScanCustomer } from "./useScanCustomer";
 import { prepareJobTicketPhoto } from "./prepareJobTicketPhoto";
 import {
@@ -186,14 +186,14 @@ function JobScanWarehouseView({
   }
 
   return (
-    <JobScanDraftGate
+    <ScanGate
       key={`${scope}:${organization?.id ?? ""}:${warehouseId}`}
       warehouseId={warehouseId}
     >
       {(session) => (
         <JobScanWorkflow warehouseId={warehouseId} session={session} />
       )}
-    </JobScanDraftGate>
+    </ScanGate>
   );
 }
 

@@ -3,6 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { readWorkCustomers } from "../customers";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { IsoDate } from "../model/hr/calendar";
+import { backOf, missingOf } from "../model/stock/arrivals";
 import { isStaging } from "../model/stock/fit";
 import {
   blockedBy,
@@ -10,6 +11,8 @@ import {
   roundPieces,
   shortOf,
 } from "../model/stock/shipping";
+import { arrivalView } from "./arrivalsReading";
+import { floorReader } from "./customerFloor";
 import { activeMove, openPlaces } from "./places";
 import { labelReader, nextOf, pageOf } from "./productsShared";
 import { rowOf } from "./shared";
@@ -52,6 +55,8 @@ const headOf = (shipment: Shipment, today: IsoDate) => ({
   to: shipment.to ?? null,
   leavesOn: shipment.leavesOn,
   reference: shipment.reference ?? null,
+  /** Planned with its stops, so it is changed and loaded on other pages. */
+  hasStops: shipment.stops !== undefined,
   late: shipment.status === "PLANNED" && shipment.leavesOn < today,
 });
 const sumOf = (booked: readonly Pick<Booked, "pieces">[]) =>
@@ -69,9 +74,11 @@ export async function listShipments(
   const { rows, truncated } = await ctx.tenantDb
     .byIndex<Shipment>(
       "stockShipments",
-      "by_orgId_buildingId_status_leavesOn",
+      "by_orgId_buildingId_hasStops_status_leavesOn",
       [
         { field: "buildingId", value: args.buildingId },
+        // Those with stops are on the page where trucks are planned.
+        { field: "hasStops", value: undefined, missing: true },
         { field: "status", value: "PLANNED" },
       ],
     )
@@ -241,6 +248,10 @@ export async function listSent(
           returned: roundPieces(
             row.pallets.reduce((sum, { returned }) => sum + returned, 0),
           ),
+          /** The customer said that so many never came. */
+          missing: roundPieces(
+            row.pallets.reduce((sum, pallet) => sum + missingOf(pallet), 0),
+          ),
         })),
     ),
     cursor: nextOf(page),
@@ -288,15 +299,22 @@ export async function readDispatch(
     sentAt: row.sentAt,
     by: sentBy,
     undone: row.undoneAt !== undefined,
+    /** What the customer got, or whether somebody still says it. */
+    ...(await arrivalView(ctx, floorReader(ctx, warehouseId), row)),
     pallets: await Promise.all(
-      row.pallets.map(async ({ palletId, productId, code, ...rest }) => ({
-        id: palletId,
-        code,
-        product: await label(productId),
-        lot: rest.lot ?? "",
-        pieces: rest.pieces,
-        returned: rest.returned,
-      })),
+      row.pallets.map(async (pallet) => {
+        const { palletId, productId, code, ...rest } = pallet;
+        return {
+          id: palletId,
+          code,
+          product: await label(productId),
+          lot: rest.lot ?? "",
+          pieces: rest.pieces,
+          returned: rest.returned,
+          missing: missingOf(pallet),
+          back: backOf(pallet),
+        };
+      }),
     ),
     pieces: sumOf(row.pallets),
   };

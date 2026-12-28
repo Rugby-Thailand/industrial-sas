@@ -5,6 +5,11 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { Sign } from "@/components/signs/Sign";
 import { code128 } from "@/lib/code128";
 import type { StickerPallet } from "@/lib/convex/stockApi";
+import { SIGN_KINDS } from "../../../convex/model/stock/nextSigns";
+import {
+  DEFAULT_STICKER,
+  type StickerStyle,
+} from "../../../convex/model/stock/prints";
 
 /** The paper in the printer beside the bay, as CSS says it. */
 export const STICKER_PAGE = "100mm 150mm";
@@ -30,6 +35,8 @@ export const stickerCode = (palletId: string) => `ISAS:PALLET:1:${palletId}`;
 /** Millimetres across, inside the white edge. */
 const WIDE = 88;
 const QR = 38;
+/** The sign of what comes next, beside the number, in millimetres. */
+const NEXT = 15;
 /** The ring for the customer's round sticker, in millimetres. */
 export const RING = 19;
 /** A dot of the printer, 203 to the inch. A bar is never thinner than two. */
@@ -40,18 +47,23 @@ const DOT = 25.4 / 203;
  * The number, the day and the pieces are read from two metres away.
  */
 export function Sticker({
-  pallet: { id, code, pieces, packedAt, product, job, barcode },
+  pallet: { id, code, pieces, packedAt, product, job, shares, barcode, next },
   timeZone,
   dot,
+  style = DEFAULT_STICKER,
 }: {
   readonly pallet: StickerPallet;
   /** Says which day a pallet was packed. */
   readonly timeZone: string | undefined;
   /** On the screen only: the customer's round sticker, on its ring. */
   readonly dot?: ReactNode;
+  /** What the business switched on in Settings. */
+  readonly style?: StickerStyle;
 }) {
   const colour = job?.customer.colour ?? null;
   const company = job?.customer.company ?? null;
+  // Its own job, and so many others whose pieces stand on it as well.
+  const number = `${job?.number}${shares.length > 1 ? ` +${shares.length - 1}` : ""}`;
   const bars = code128(barcode);
   // Whole dots, four at most. Under two no scanner reads them: then the code
   // is only written.
@@ -61,7 +73,21 @@ export function Sticker({
       data-sticker={code}
       className="flex h-[149.6mm] w-[100mm] flex-col overflow-hidden bg-white px-[6mm] py-[4mm] text-left leading-[1.35] [overflow-wrap:break-word] [word-break:normal] text-black"
     >
-      <Fit text={code} width={WIDE} size={18} className="shrink-0" />
+      {next ? (
+        // Beside the number, so the sticker is no longer than without it.
+        <div className="flex shrink-0 items-center justify-between">
+          <Fit text={code} width={WIDE - NEXT - 2} size={18} />
+          <Sign
+            kind={next === "READY" ? "ready" : SIGN_KINDS[next]}
+            size={MM * NEXT}
+            black
+            decorative
+            className="[&>svg]:size-[15mm]"
+          />
+        </div>
+      ) : (
+        <Fit text={code} width={WIDE} size={18} className="shrink-0" />
+      )}
       <div className="mt-[2mm] flex shrink-0 gap-[3mm]">
         <QRCodeSVG
           value={stickerCode(id)}
@@ -96,27 +122,32 @@ export function Sticker({
         className="mt-[2mm] min-h-0 overflow-hidden border-t-[0.6mm] border-black pt-[1.5mm]"
       >
         {job ? (
-          <div className="flex items-start gap-[2mm]">
-            <div className="min-w-0 flex-1">
-              <p className="text-[3.2mm]">{WORDS.customer}</p>
-              <p
-                className="line-clamp-3 font-bold"
-                style={{
-                  fontSize: fitting(job.customer.name, 6, [30, 4.2], [60, 3.6]),
-                }}
-              >
-                <Words text={job.customer.name} />
-              </p>
-            </div>
-            {/* The customer's round sticker goes on here by hand. */}
+          <div className="flex items-start justify-end gap-[2mm]">
+            {style.customer ? (
+              <div className="min-w-0 flex-1">
+                <p className="text-[3.2mm]">{WORDS.customer}</p>
+                <p
+                  className="line-clamp-3 font-bold"
+                  style={{
+                    fontSize: fitting(
+                      job.customer.name,
+                      6,
+                      [30, 4.2],
+                      [60, 3.6],
+                    ),
+                  }}
+                >
+                  <Words text={job.customer.name} />
+                </p>
+              </div>
+            ) : null}
             {colour === null || !company ? null : (
-              <span
-                data-ring=""
-                className="grid shrink-0 place-items-center rounded-full border-[0.4mm] border-black"
-                style={{ width: `${RING}mm`, height: `${RING}mm` }}
-              >
-                {dot}
-              </span>
+              <CustomerColour
+                style={style}
+                colour={colour}
+                company={company}
+                dot={dot}
+              />
             )}
             {company ? (
               <Sign
@@ -139,7 +170,7 @@ export function Sticker({
         </p>
       </div>
       <div className="mt-auto shrink-0 pt-[1.5mm]">
-        {bars && thick >= 2 ? (
+        {!style.barcode ? null : bars && thick >= 2 ? (
           <>
             <svg
               viewBox={`0 0 ${bars.width} 10`}
@@ -167,26 +198,72 @@ export function Sticker({
             <div className="flex items-baseline justify-between gap-[3mm]">
               <p
                 className="line-clamp-2 min-w-0 font-bold"
-                style={{ fontSize: fitting(job.number, 5.5, [16, 4.5]) }}
+                style={{ fontSize: fitting(number, 5.5, [16, 4.5]) }}
               >
-                {WORDS.job} {job.number}
+                {WORDS.job} {number}
               </p>
               <p className="shrink-0 text-[5.5mm] font-bold whitespace-nowrap">
                 {WORDS.no} {job.no}
               </p>
             </div>
           ) : null}
-          <p className="text-[4mm]">
-            {WORDS.made} {madeDay(job?.madeOn || null, packedAt, timeZone)}
-          </p>
+          {style.madeOn ? (
+            <p className="text-[4mm]">
+              {WORDS.made} {madeDay(job?.madeOn || null, packedAt, timeZone)}
+            </p>
+          ) : null}
         </div>
       </div>
     </div>
   );
 }
 
+/**
+ * Whose colour it is: an empty ring for the round sticker that is put on by
+ * hand, the sign itself from a colour printer, or only the colour's number.
+ */
+function CustomerColour({
+  style,
+  colour,
+  company,
+  dot,
+}: {
+  readonly style: StickerStyle;
+  readonly colour: number;
+  readonly company: { readonly code: string; readonly name: string };
+  readonly dot: ReactNode;
+}) {
+  if (style.colour === "printer")
+    return (
+      <span data-colour="printer" className="shrink-0">
+        <Sign
+          kind="customer"
+          colour={colour}
+          company={company}
+          size={MM * RING}
+          decorative
+          className="[&>svg]:size-[19mm] [&>svg]:[print-color-adjust:exact]"
+        />
+      </span>
+    );
+  const number = style.colour === "none";
+  return (
+    <span
+      {...(number ? { "data-colour": "none" } : { "data-ring": "" })}
+      className="grid shrink-0 place-items-center rounded-full border-[0.4mm] border-black"
+      style={{ width: `${RING}mm`, height: `${RING}mm` }}
+    >
+      {number ? (
+        <span className="text-[9mm] leading-none font-extrabold">{colour}</span>
+      ) : (
+        dot
+      )}
+    </span>
+  );
+}
+
 /** Millimetres for the letters of a text: smaller the longer it is. */
-const fitting = (
+export const fitting = (
   text: string,
   usual: number,
   ...longer: readonly (readonly [over: number, size: number])[]
@@ -197,7 +274,7 @@ const fitting = (
  * A name breaks at its spaces first, so that a Thai word stays whole. Only a
  * part that is longer than the line breaks inside.
  */
-function Words({ text }: { readonly text: string }) {
+export function Words({ text }: { readonly text: string }) {
   return text.split(" ").map((part, index) => (
     // The parts of one name, which never move.
     <span key={index}>
@@ -209,7 +286,7 @@ function Words({ text }: { readonly text: string }) {
 
 /** CSS pixels in a millimetre. */
 export const MM = 96 / 25.4;
-const NUMBER = new Intl.NumberFormat("th-TH");
+export const NUMBER = new Intl.NumberFormat("th-TH");
 
 const dayOf = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
@@ -298,7 +375,7 @@ function onFonts(again: () => void) {
 }
 
 /** One line of big bold letters, made smaller until it fits. */
-function Fit({
+export function Fit({
   text,
   width,
   size,

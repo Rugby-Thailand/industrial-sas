@@ -12,10 +12,11 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { businessDayStart } from "../model/finishedGoods/dailyHistory";
 import { addDays } from "../model/hr/calendar";
 import { amountOk } from "../model/stock/amounts";
-import { CAME_BACK_HOLD, RETURN_REASONS } from "../model/stock/reasons";
+import { missingOf } from "../model/stock/arrivals";
+import { RETURN_REASONS } from "../model/stock/reasons";
 import { roundPieces } from "../model/stock/shipping";
+import { bringBack, outOf } from "./comingBack";
 import { stockCommand, type StockChange } from "./command";
-import { makePallets, type NewPallet } from "./lotsShared";
 import {
   labelReader,
   MAX_PIECES,
@@ -39,11 +40,9 @@ import {
 import { peopleReader } from "./people";
 
 type Dispatch = Doc<"stockDispatches">;
-type Left = Dispatch["pallets"][number];
 
 /** How long after it left something can still be taken back here. */
 const RETURN_DAYS = 183;
-const outOf = ({ pieces, returned }: Left) => roundPieces(pieces - returned);
 
 /**
  * What left for customers in the last months and has not all come back. With
@@ -115,6 +114,8 @@ export const returnable = queryWithOrg({
                 lot: pallet.lot ?? "",
                 pieces: pallet.pieces,
                 returned: pallet.returned,
+                /** Of them these never arrived, as somebody said. */
+                missing: missingOf(pallet),
               })),
             ),
           })),
@@ -172,25 +173,12 @@ async function takeBack(
   if (back.size > MAX_PALLETS)
     return refused("TOO_MANY_PALLETS", { most: MAX_PALLETS }, "lines");
 
-  const wanted: NewPallet[] = [];
-  for (const left of dispatch.pallets) {
-    const { palletId, productId, lot, lotId, expiresOn } = left;
-    const pieces = back.get(palletId);
-    if (!pieces) continue;
-    const known = lotId
-      ? await ctx.tenantDb.get<Doc<"stockLots">>("stockLots", lotId)
-      : null;
-    wanted.push({
-      productId,
-      pieces,
-      lot,
-      lotId: known?._id,
-      // The lot's date may have been corrected since.
-      expiresOn: known ? known.expiresOn : expiresOn,
-      ...(input.hold ? { holdReason: CAME_BACK_HOLD } : {}),
-    });
-  }
-  const palletIds = await makePallets(ctx, dispatch, wanted);
+  // The job is done with them, so they come back without one.
+  const coming = dispatch.pallets.flatMap((left) => {
+    const pieces = back.get(left.palletId);
+    return pieces ? [{ left, pieces }] : [];
+  });
+  const palletIds = await bringBack(ctx, dispatch, coming, input.hold);
   await ctx.tenantDb.patch("stockDispatches", dispatch._id, {
     pallets: dispatch.pallets.map((pallet) => ({
       ...pallet,
@@ -205,11 +193,11 @@ async function takeBack(
       kind: "CUSTOMER_RETURN",
       key: from ? "flows.cameBack" : "flows.cameBackOpen",
       values: {
-        pieces: roundPieces(wanted.reduce((sum, p) => sum + p.pieces, 0)),
+        pieces: roundPieces(coming.reduce((sum, p) => sum + p.pieces, 0)),
         unit: await unitOf(
           ctx,
           warehouseId,
-          wanted.map(({ productId }) => productId),
+          coming.map(({ left }) => left.productId),
         ),
         pallets: palletIds.length,
         ...(from ? { from } : {}),
@@ -223,8 +211,9 @@ async function takeBack(
 }
 
 /**
- * Takes goods back. They become new pallets that wait for a place, on hold
- * unless somebody checked them already.
+ * Takes goods back. A pallet that comes back whole keeps its number, a part of
+ * one becomes a new pallet. They wait for a place, on hold unless somebody
+ * checked them already.
  */
 export const comeBack = mutationWithOrg({
   args: {

@@ -6,6 +6,7 @@ import {
   batchFormat,
   geometricPlacementFields,
   locationOnlyPlacementFields,
+  packedPalletFields,
   palletStatus,
 } from "../lib/inventorySchemaValidators";
 import { byOrg, tenantFields } from "../lib/tenantTable";
@@ -15,6 +16,7 @@ import {
   masterDataStatus,
   ticketDateStatus,
 } from "../lib/validators";
+import { dailyHistoryTables } from "./dailyHistorySchema";
 
 export const finishedGoodsTables = {
   locations: defineTable(
@@ -304,20 +306,24 @@ export const finishedGoodsTables = {
       /** The building it waits in while it has no place. */
       waitingBuildingId: v.optional(v.id("storageBuildings")),
       /**
+       * It was fetched for a truck and may stand in the waiting area: the
+       * planned truck, or without a plan the day. It is not booked. Whether
+       * it still goes is worked out from the truck and its jobs.
+       */
+      fetched: v.optional(
+        v.object({
+          truckId: v.optional(v.id("stockShipments")),
+          day: v.string(),
+          at: v.number(),
+          by: v.id("users"),
+        }),
+      ),
+      /**
        * When the goods came into stock, if that was before the pallet was
        * made: pieces split off another pallet keep its date.
        */
       arrivedAt: v.optional(v.number()),
-      /**
-       * Somebody packed it here and tapped Full. It is in the warehouse from
-       * then on, before it has a place. Never cleared, not even when it ends.
-       */
-      packedAt: v.optional(v.number()),
-      /**
-       * It was packed for a job (`stockPalletLines` says which one), so its
-       * pieces are not split or put together with others. Never cleared.
-       */
-      ofJob: v.optional(v.literal(true)),
+      ...packedPalletFields,
       /** Where it stood when a count did not find it. */
       missingFromLocationId: v.optional(v.id("locations")),
       lengthMm: v.optional(v.number()),
@@ -442,6 +448,8 @@ export const finishedGoodsTables = {
       voidReason: v.optional(v.string()),
       voidedAt: v.optional(v.number()),
       voidedByUserId: v.optional(v.id("users")),
+      /** The pallet it became: void since then (`convex/stock/oldSheets.ts`). */
+      palletId: v.optional(v.id("finishedGoodsPallets")),
       /** Set while the job has left the warehouse; return to stock clears it and the shipment fields. */
       shippedAt: v.optional(v.number()),
       shippedByUserId: v.optional(v.id("users")),
@@ -549,6 +557,10 @@ export const finishedGoodsTables = {
       "by_orgId_warehouseId_voided_shippedAt_numberKey",
       byOrg("warehouseId", "voided", "shippedAt", "numberKey"),
     )
+    /** Every sheet of a job, also those that left. */
+    .index("by_orgId_warehouseId_numberKey", byOrg("warehouseId", "numberKey"))
+    /** The old sheet of a pallet: where it stood, and what Undo brings back. */
+    .index("by_orgId_palletId", byOrg("palletId"))
     /**
      * Search reconciliation (`convex/lib/searchReadiness.ts`): scans changed
      * or created since the search watermark, whoever wrote them.
@@ -896,105 +908,5 @@ export const finishedGoodsTables = {
       positionSequence: v.number(),
     }),
   ).index("by_orgId_warehouseId", byOrg("warehouseId")),
-  /**
-   * When daily history began for an organisation: its first history write
-   * after this was deployed. Events before it were never counted, so history
-   * never counts or reverses them. One row per organisation.
-   */
-  finishedGoodsHistoryStarts: defineTable(
-    tenantFields({ startedAt: v.number() }),
-  ).index("by_orgId", byOrg()),
-  /**
-   * Daily totals per warehouse and business date (`convex/lib/dailyHistory.ts`):
-   * one row without `customerId` for all customers, plus one per customer
-   * with job activity that day. No row means nothing counted that day.
-   */
-  finishedGoodsDailyStats: defineTable(
-    tenantFields({
-      warehouseId: v.id("warehouses"),
-      businessDate: v.string(),
-      customerId: v.optional(v.id("customers")),
-      jobsIn: v.number(),
-      jobsShipped: v.number(),
-      shippedOnTime: v.number(),
-      shippedLate: v.number(),
-      daysLateSum: v.number(),
-      daysInStockSum: v.number(),
-      /**
-       * Pallets count on the all-customers row only (pallets are not linked
-       * to customers); customer rows keep 0, so a customer filter has none.
-       */
-      palletsIn: v.number(),
-      palletsOut: v.number(),
-    }),
-  )
-    .index(
-      "by_orgId_warehouseId_customerId_businessDate",
-      byOrg("warehouseId", "customerId", "businessDate"),
-    )
-    /** Every customer's rows over a period (`dashboard/stats:byCustomer`). */
-    .index(
-      "by_orgId_warehouseId_businessDate",
-      byOrg("warehouseId", "businessDate"),
-    ),
-  /**
-   * End-of-day stock per warehouse and business date, counted by the
-   * midnight sweep (`convex/lib/dailyStock.ts`): one row without
-   * `customerId` for all customers, plus one per customer with stock. No
-   * all-customers row means that night was not counted.
-   */
-  finishedGoodsDailyStock: defineTable(
-    tenantFields({
-      warehouseId: v.id("warehouses"),
-      businessDate: v.string(),
-      customerId: v.optional(v.id("customers")),
-      /** Jobs in stock, and those at least the old-stock limit old then. */
-      stockJobs: v.number(),
-      oldStockJobs: v.number(),
-    }),
-  ).index(
-    "by_orgId_warehouseId_customerId_businessDate",
-    byOrg("warehouseId", "customerId", "businessDate"),
-  ),
-  /**
-   * Each zone's floor use per business date: written when its occupancy
-   * changes, and carried forward at midnight for zones that did not change.
-   */
-  storageZoneDailyOccupancy: defineTable(
-    tenantFields({
-      warehouseId: v.id("warehouses"),
-      buildingId: v.id("storageBuildings"),
-      zoneId: v.id("storageZones"),
-      businessDate: v.string(),
-      peakPct: v.number(),
-      lastPct: v.number(),
-      peakHeldCount: v.number(),
-      lastHeldCount: v.number(),
-    }),
-  )
-    .index("by_orgId_zoneId_businessDate", byOrg("zoneId", "businessDate"))
-    .index(
-      "by_orgId_warehouseId_businessDate",
-      byOrg("warehouseId", "businessDate"),
-    ),
-  /**
-   * Each zone's daily floor use by business month (`YYYY-MM`), written with
-   * every `storageZoneDailyOccupancy` row in the same transaction
-   * (`convex/lib/zoneMonthlyHistory.ts`). Slot `n` of each array is day
-   * `n + 1`, null where the zone has no daily row. Full days are counted at
-   * read time against the warehouse's current `zoneFullPct`
-   * (`convex/model/finishedGoods/zoneMonths.ts`).
-   */
-  storageZoneMonthlyOccupancy: defineTable(
-    tenantFields({
-      warehouseId: v.id("warehouses"),
-      buildingId: v.id("storageBuildings"),
-      zoneId: v.id("storageZones"),
-      month: v.string(),
-      peakPcts: v.array(v.union(v.number(), v.null())),
-      lastPcts: v.array(v.union(v.number(), v.null())),
-    }),
-  )
-    // Readers take one range per active zone, so archived zones cost nothing.
-    .index("by_orgId_zoneId_month", byOrg("zoneId", "month")),
+  ...dailyHistoryTables,
 };

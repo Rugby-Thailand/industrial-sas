@@ -7,6 +7,7 @@ import {
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
 import type { StockChange } from "./command";
+import { leaveForSpot } from "./fetchArea";
 import {
   backInStock,
   cannotArrive,
@@ -75,8 +76,12 @@ export async function putAwayPallets(
   const { how, scanned: verified, slots } = args;
   const products = productReader(ctx, args.warehouseId);
   const seats = seating(ctx, args.warehouseId);
-  const here = await palletsHere(ctx, args, args.palletIds, seats.places);
+  let here = await palletsHere(ctx, args, args.palletIds, seats.places);
   if (isRefusal(here)) return here;
+  if (await leaveForSpot(here, seats, args.buildingId)) {
+    here = await palletsHere(ctx, args, args.palletIds, seats.places);
+    if (isRefusal(here)) return here;
+  }
   const open = await placeHere(seats.places, args.locationId, args.buildingId);
   if (isRefusal(open)) return open;
   const pallets = onlyPallets(here);
@@ -112,10 +117,17 @@ export async function putAwayPallets(
       values: {
         ...(await namesOf(pallets, products)),
         ...placeValues([place]),
+        ...countedValue(args.counted),
       },
     },
   };
 }
+
+/** Kept in the history: the number somebody checked when storing. */
+const countedValue = (
+  counted: number | undefined,
+): Readonly<Record<string, number>> =>
+  counted === undefined ? {} : { counted };
 
 /** Places are kept for many pallets at once, each group at its own place. */
 export async function reserveInGroups(
@@ -132,8 +144,13 @@ export async function reserveInGroups(
     for (const id of palletIds) wanted.set(id, locationId);
   const products = productReader(ctx, args.warehouseId);
   const seats = seating(ctx, args.warehouseId);
-  const here = await palletsHere(ctx, args, [...wanted.keys()], seats.places);
+  const ids = [...wanted.keys()];
+  let here = await palletsHere(ctx, args, ids, seats.places);
   if (isRefusal(here)) return here;
+  if (await leaveForSpot(here, seats, args.buildingId)) {
+    here = await palletsHere(ctx, args, ids, seats.places);
+    if (isRefusal(here)) return here;
+  }
   const placed = notPlaced(here);
   if (placed) return placed;
   const groups = new Map<OpenPlace, Pallet[]>();
@@ -214,6 +231,7 @@ export async function endReservation(
       values: {
         ...(await namesOf(pallets, productReader(ctx, args.warehouseId))),
         ...placeValues(codes),
+        ...countedValue(how === "CONFIRM" ? args.counted : undefined),
       },
     },
   };

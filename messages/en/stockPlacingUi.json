@@ -230,7 +230,8 @@
       "reason": "Why was it wrong?",
       "changed": "Somebody changed {pallet} meanwhile.",
       "startOver": "Show the new numbers",
-      "save": "Save"
+      "save": "Save",
+      "lastJob": "Jobs share this pallet. The difference is of {job}, which leaves last."
     },
     "setLot": {
       "title": "Set the lot of {count, plural, one {# pallet} other {# pallets}}",
@@ -256,10 +257,10 @@
     },
     "pieces": {
       "title": "Take pieces off {pallet}",
-      "titleOut": "Take pieces of {pallet} out of stock",
       "pieces": "Pieces to take off",
-      "piecesOut": "Pieces to take out",
       "of": "On the pallet: {amount}",
+      "ofJob": "Of which job?",
+      "chooseJob": "Choose the job.",
       "nothingLeft": "That is every piece. There is nothing to split.",
       "onTop": "{pallet} stands on it, so it cannot be emptied.",
       "where": "Where do they go?",
@@ -320,6 +321,10 @@
     "drag": {
       "start": "Drag it to another spot",
       "to": "Move {count, plural, one {# pallet} other {# pallets}} to {spot}"
+    },
+    "countFirst": {
+      "count": "Count {pallet}",
+      "without": "Store the others"
     }
   }
 }

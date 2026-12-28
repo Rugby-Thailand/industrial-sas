@@ -56,6 +56,29 @@ describe("what can leave", () => {
   });
 });
 
+describe("a pallet that still goes to a machine", () => {
+  const places = () => [at("A1", [seat("1", 0, { next: "CUT" })])];
+  const request = { productId: "film", today: TODAY };
+
+  it("stays for a customer, and says why", () => {
+    const can = whatCanLeave(places(), { ...request, unfinished: ["CUT"] });
+    expect(can.pallets).toBe(0);
+    expect(Object.fromEntries(can.stay)).toEqual({ UNFINISHED: 1 });
+    expect(whatCanLeave(places(), request).pallets).toBe(1);
+  });
+
+  it("is not offered to a shipment to a customer", () => {
+    const short = {
+      id: "s1",
+      short: [{ product: { productId: "film" }, unit: "PALLETS" as const }],
+      parts: [],
+    };
+    const stock = { places: places(), loose: [] };
+    expect(canFill(stock, short, TODAY, ["CUT"])).toBe(false);
+    expect(canFill(stock, short, TODAY)).toBe(true);
+  });
+});
+
 const stockOf = (...places: PlaceState[]) => ({ places, loose: [] });
 
 describe("adding what came in to a shipment", () => {

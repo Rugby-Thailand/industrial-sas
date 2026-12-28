@@ -102,6 +102,13 @@ export type ShipmentPage = NonNullable<RefValue<typeof shipmentRefs.get>>;
 export type DeliveryNote = NonNullable<RefValue<typeof shipmentRefs.dispatch>>;
 
 /** Jobs that are packed on pallets, not on paper sheets. */
+/** Old paper sheets that become pallets. */
+export const oldSheetRefs = {
+  sheets: typedClientRef(api.stock.jobsFromSheets.sheets),
+  convert: typedClientRef(api.stock.jobsFromSheets.convert),
+};
+export type OldSheets = NonNullable<RefValue<typeof oldSheetRefs.sheets>>;
+export type OldSheet = OldSheets["sheets"][number];
 export const packJobRefs = {
   list: typedClientRef(api.stock.jobs.list),
   get: typedClientRef(api.stock.jobs.get),
@@ -110,6 +117,7 @@ export const packJobRefs = {
   finish: typedClientRef(api.stock.jobs.finish),
   sheetMatch: typedClientRef(api.stock.jobs.sheetMatch),
   addFromPhoto: typedClientRef(api.stock.jobs.addFromPhoto),
+  takeBack: typedClientRef(api.stock.jobs.takeBack),
 };
 /** Jobs from another system, such as a file. */
 export const jobImportRefs = {
@@ -129,7 +137,22 @@ export const packingRefs = {
   find: typedClientRef(api.stock.packing.find),
   full: typedClientRef(api.stock.packing.full),
   change: typedClientRef(api.stock.packing.change),
+  machineDone: typedClientRef(api.stock.packing.machineDone),
 };
+/** Printing at a packing bay's station, and what stands on the sticker. */
+export const printRefs = {
+  settings: typedClientRef(api.stock.prints.settings),
+  saveSettings: typedClientRef(api.stock.prints.saveSettings),
+  watch: typedClientRef(api.stock.prints.watch),
+  waiting: typedClientRef(api.stock.prints.waiting),
+  ask: typedClientRef(api.stock.prints.ask),
+  cancel: typedClientRef(api.stock.prints.cancel),
+  claim: typedClientRef(api.stock.prints.claim),
+  done: typedClientRef(api.stock.prints.done),
+};
+export type PrintSettings = NonNullable<RefValue<typeof printRefs.settings>>;
+export type PrintWatch = NonNullable<RefValue<typeof printRefs.watch>>;
+export type PrintList = NonNullable<RefValue<typeof printRefs.waiting>>;
 export type PackBay = NonNullable<RefValue<typeof packingRefs.bay>>;
 export type JobPallet = PackBay["items"][number];
 export type StickerPage = NonNullable<RefValue<typeof packingRefs.stickers>>;
@@ -141,9 +164,11 @@ export type FoundPallet = NonNullable<
 /** Storing with a phone: what comes next for a pallet, and a spot for it. */
 export const storingRefs = {
   spotFor: typedClientRef(api.stock.storing.spotFor),
+  suggest: typedClientRef(api.stock.storing.suggest),
 };
 export type StorePage = NonNullable<RefValue<typeof storingRefs.spotFor>>;
 export type StorePallet = NonNullable<StorePage["pallet"]>;
+export type StoreSuggestion = NonNullable<RefValue<typeof storingRefs.suggest>>;
 
 /** Trucks that are filled without a plan. */
 export const loadRefs = {
@@ -160,6 +185,53 @@ export type LoadCustomer = LoadPage["rows"][number];
 export type LoadPallet = LoadCustomer["pallets"][number];
 export type Trucks = RefValue<typeof loadRefs.open>;
 export type LeftPage = NonNullable<RefValue<typeof loadRefs.left>>;
+
+/** Fetching the goods of the next truck to the waiting area. */
+export const fetchRefs = {
+  screen: typedClientRef(api.stock.fetching.screen),
+  fetch: typedClientRef(api.stock.fetching.fetch),
+};
+export type FetchPage = RefValue<typeof fetchRefs.screen>;
+export type FetchReady = Extract<FetchPage, { kind: "ready" }>;
+
+/** Trucks that the office plans: which jobs, and in the order of the stops. */
+export const planRefs = {
+  screen: typedClientRef(api.stock.plans.screen),
+  jobs: typedClientRef(api.stock.plans.jobs),
+  save: typedClientRef(api.stock.plans.save),
+  cancel: typedClientRef(api.stock.plans.cancel),
+  seen: typedClientRef(api.stock.plans.seen),
+};
+export type PlanPage = RefValue<typeof planRefs.screen>;
+export type PlannedTruck = NonNullable<PlanPage["truck"]>;
+export type PlannedStop = PlannedTruck["stops"][number];
+export type JobToPlan = RefValue<typeof planRefs.jobs>["jobs"][number];
+
+/** What arrived at the customers of a truck that left. */
+export const arrivalRefs = {
+  open: typedClientRef(api.stock.arrivals.open),
+  truck: typedClientRef(api.stock.arrivals.truck),
+  confirm: typedClientRef(api.stock.arrivals.confirm),
+  takeBack: typedClientRef(api.stock.arrivals.takeBack),
+};
+export type WaitingTrucks = RefValue<typeof arrivalRefs.open>;
+export type ArrivalPage = NonNullable<RefValue<typeof arrivalRefs.truck>>;
+export type ArrivalSending = ArrivalPage["sendings"][number];
+export type ArrivalPallet = ArrivalSending["pallets"][number];
+
+/** The evening question, the late jobs, and the settings of trucks. */
+export const dayCheckRefs = {
+  rows: typedClientRef(api.stock.dayChecks.rows),
+  question: typedClientRef(api.stock.dayChecks.question),
+  answer: typedClientRef(api.stock.dayChecks.answer),
+  reopen: typedClientRef(api.stock.dayChecks.reopen),
+  settings: typedClientRef(api.stock.dayChecks.settings),
+  saveSettings: typedClientRef(api.stock.dayChecks.saveSettings),
+};
+export type DayRowsPage = RefValue<typeof dayCheckRefs.rows>;
+export type EveningQuestion = NonNullable<
+  RefValue<typeof dayCheckRefs.question>
+>;
 
 /** The start screen of the floor. */
 export const floorRefs = {
@@ -238,6 +310,7 @@ export type CountPage = NonNullable<RefValue<typeof countRefs.get>>;
 export const stockSettingsRefs = {
   get: typedClientRef(api.stock.settings.get),
   save: typedClientRef(api.stock.settings.save),
+  saveCustomer: typedClientRef(api.stock.settings.saveCustomer),
   setup: typedClientRef(api.stock.settings.setup),
 };
 

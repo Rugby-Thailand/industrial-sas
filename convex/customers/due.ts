@@ -15,17 +15,21 @@ import {
   LATE,
   MAX_JOB_ROWS,
   dashboardSettingsRow,
-  daysInStock,
   jobsByDeliveryDate,
   palletJobsByUrgency,
   palletJobsDue,
   rowsUpTo,
   settingsValues,
+  stockByAge,
   undatedJobs,
 } from "../dashboard";
 import { historyStartedAt } from "../lib/dailyHistory";
 import { customerStockJobs } from "../lib/jobScanStock";
-import { everHadPalletJob } from "../lib/palletJobs";
+import {
+  isInStock,
+  startedPalletJobs,
+  type PalletJob,
+} from "../lib/palletJobs";
 import {
   queryWithOrg,
   type TenantFunctionContext,
@@ -182,7 +186,10 @@ async function shippedOnTime(
   };
 }
 
-/** The customer's open jobs on pallets, the earliest delivery day first. */
+/**
+ * The customer's open jobs on pallets, the earliest delivery day first, and
+ * those of them in stock (`here`), null when they are more than one read holds.
+ */
 async function openPallets(
   ctx: TenantFunctionContext,
   customerId: Id<"customers">,
@@ -196,19 +203,26 @@ async function openPallets(
     })),
     today,
   );
-  const some =
-    jobs.length > 0 ||
-    (
-      await Promise.all(
-        warehouses.map(({ warehouse }) =>
-          everHadPalletJob(ctx.tenantDb, warehouse._id, customerId),
-        ),
-      )
-    ).includes(true);
+  // With every open job read, those in stock are among them.
+  let started: PalletJob[] | null = jobs;
+  if (cut !== null) {
+    started = [];
+    for (const { warehouse } of warehouses) {
+      const rows: readonly PalletJob[] | null = await rowsUpTo(
+        startedPalletJobs(ctx.tenantDb, warehouse._id, customerId),
+        Math.max(1, MAX_JOB_ROWS - started.length),
+      );
+      if (rows === null) {
+        started = null;
+        break;
+      }
+      started.push(...rows);
+    }
+  }
   return {
     jobs: jobs.sort((a, b) => a.deliveryOn.localeCompare(b.deliveryOn)),
     cut,
-    some,
+    here: started && started.filter(isInStock),
   };
 }
 
@@ -223,7 +237,7 @@ export const getCustomerWork = queryWithOrg({
       stock: v.union(
         v.null(),
         v.object({
-          /** Sheets in stock and open jobs on pallets; the rest is sheets only. */
+          /** Sheets in stock and open jobs on pallets, in stock or not. */
           due: dueCounts,
           /** Open jobs on pallets, the first few by delivery day. */
           palletJobs: v.object({
@@ -248,7 +262,10 @@ export const getCustomerWork = queryWithOrg({
             ),
           }),
           soonDays: v.union(v.number(), v.null()),
+          /** Sheets and jobs on pallets in stock, as are the ages and the oldest. */
           jobs: v.number(),
+          /** How many of them are on pallets. */
+          jobsOnPallets: v.number(),
           /** Jobs per age band, as on the dashboard; the last band is open. */
           ages: v.array(
             v.object({
@@ -259,11 +276,7 @@ export const getCustomerWork = queryWithOrg({
           ),
           oldest: v.union(
             v.null(),
-            v.object({
-              jobScanId: v.id("finishedGoodsJobScans"),
-              factoryOrder: v.string(),
-              days: v.number(),
-            }),
+            v.object({ factoryOrder: v.string(), days: v.number() }),
           ),
           /** Sheets late or due today, by warehouse: shipping works in one at a time. */
           ready: v.array(
@@ -287,8 +300,6 @@ export const getCustomerWork = queryWithOrg({
           share: v.union(v.number(), v.null()),
         }),
       ),
-      /** They have or had a job on pallets, which `shipped` does not count yet. */
-      palletJobs: v.boolean(),
     }),
   ),
   handler: async (ctx, { customerId, today, warehouseId }) => {
@@ -319,13 +330,8 @@ export const getCustomerWork = queryWithOrg({
       readStock(),
       openPallets(ctx, customer._id, today, scope.warehouses),
     ]);
-    if (read === null)
-      return {
-        complete: false,
-        stock: null,
-        shipped,
-        palletJobs: pallets.some,
-      };
+    if (read === null || pallets.here === null)
+      return { complete: false, stock: null, shipped };
     const byWarehouse = read.map(({ rows, index }) => {
       const { warehouse, soonDays } = scope.warehouses[index]!;
       const due = rows.reduce(
@@ -344,14 +350,12 @@ export const getCustomerWork = queryWithOrg({
         ),
       NOTHING_DUE,
     );
-    const jobs = read
-      .flatMap(({ rows }) => rows)
-      .map((scan) => ({ scan, days: daysInStock(scan, timezone, today) }));
-    const oldest = jobs.reduce<(typeof jobs)[number] | null>(
-      (found, job) =>
-        !found || job.scan.createdAt < found.scan.createdAt ? job : found,
-      null,
+    const jobs = stockByAge(
+      read.flatMap(({ rows }) => rows),
+      pallets.here,
+      { timezone, today },
     );
+    const oldest = jobs[0];
     return {
       complete: scope.complete && complete,
       stock: {
@@ -369,6 +373,7 @@ export const getCustomerWork = queryWithOrg({
         },
         soonDays: scope.soonDays,
         jobs: jobs.length,
+        jobsOnPallets: pallets.here.length,
         ages: [...AGE_BUCKET_EDGES, null].map((maxDays, index) => {
           const minDays = index === 0 ? 0 : AGE_BUCKET_EDGES[index - 1]! + 1;
           return {
@@ -380,11 +385,15 @@ export const getCustomerWork = queryWithOrg({
             ).length,
           };
         }),
-        oldest: oldest && {
-          jobScanId: oldest.scan._id,
-          factoryOrder: oldest.scan.factoryOrder,
-          days: oldest.days,
-        },
+        oldest: oldest
+          ? {
+              factoryOrder:
+                oldest.kind === "SHEET"
+                  ? oldest.row.factoryOrder
+                  : oldest.row.number,
+              days: oldest.days,
+            }
+          : null,
         ready: byWarehouse.flatMap(({ warehouse, due }) => {
           const ready = due.late + due.today;
           return ready
@@ -399,7 +408,6 @@ export const getCustomerWork = queryWithOrg({
         }),
       },
       shipped,
-      palletJobs: pallets.some,
     };
   },
 });

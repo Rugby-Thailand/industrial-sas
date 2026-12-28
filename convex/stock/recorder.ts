@@ -31,7 +31,12 @@ export const RECORDED: ReadonlySet<TenantTableName> = new Set<TenantTableName>([
   "stockCountLines",
   "stockProblems",
   "dashboardSettings",
+  // Only what the floor does for one of them, see `settings.saveCustomer`.
+  "customers",
 ]);
+
+/** What the plan of a truck follows of a job. */
+const PLANNED_WITH = ["status", "deliveryOn", "customerId"] as const;
 
 export interface RecordedChange<T = Fields> {
   readonly table: TenantTableName;
@@ -46,6 +51,8 @@ export function recordWrites(db: TenantDocumentAccess) {
     string,
     { table: TenantTableName; before: Fields | null; after: Fields }
   >();
+  const jobIds = new Set<string>();
+  let wrote = false;
   const known = async (table: TenantTableName, id: string) => {
     const entry = seen.get(id);
     if (entry) return entry;
@@ -60,17 +67,22 @@ export function recordWrites(db: TenantDocumentAccess) {
   const recorded: TenantDocumentAccess = {
     ...db,
     insert: async (table, payload) => {
+      wrote = true;
       const id = await db.insert(table, payload);
       if (RECORDED.has(table))
         seen.set(id, { table, before: null, after: { ...payload, _id: id } });
       return id;
     },
     patch: async (table, id, fields) => {
+      wrote = true;
+      if (table === "stockPackJobs" && PLANNED_WITH.some((f) => f in fields))
+        jobIds.add(id);
       const entry = RECORDED.has(table) ? await known(table, id) : null;
       await db.patch(table, id, fields);
       if (entry) entry.after = { ...entry.after, ...fields };
     },
     replace: async (table, id, fields) => {
+      wrote = true;
       const entry = RECORDED.has(table) ? await known(table, id) : null;
       await db.replace(table, id, fields);
       if (entry) entry.after = { ...fields, _id: id };
@@ -80,11 +92,16 @@ export function recordWrites(db: TenantDocumentAccess) {
       // so stock records are ended (`active`, a status), never removed.
       if (RECORDED.has(table))
         throw new Error(`Stock commands must not delete from ${table}`);
+      wrote = true;
       await db.delete(table, id);
     },
   };
   return {
     db: recorded,
+    /** Was anything written, in whatever table? */
+    wrote: () => wrote,
+    /** Jobs whose day, customer or status was written. */
+    jobIds: (): ReadonlySet<string> => jobIds,
     changes: (): RecordedChange[] =>
       [...seen].map(([id, entry]) => ({ id, ...entry })),
   };

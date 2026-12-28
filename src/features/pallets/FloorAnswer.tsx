@@ -25,12 +25,17 @@ import { guardedNavigate, navigateBack } from "@/lib/navigationGuard";
 import {
   mapPalletPath,
   palletLoadPath,
+  palletMachinePath,
+  oldSheetsPath,
   palletStorePath,
 } from "@/lib/storageMapPaths";
+import type { NextChoice } from "../../../convex/model/stock/nextSigns";
 import { clearCode, useStockCommand } from "@/features/storageKit";
 import { CustomerSign } from "./CustomerSign";
 import { handOver } from "./handOver";
 import { loadMemory } from "./loadMemory";
+import { NextButton, NextMark, useSignName } from "./NextSign";
+import { MoreJobs } from "./SharedPallet";
 import { Stop } from "./Stop";
 import { useDayWords } from "./useDayWords";
 import { useDeviceChoice } from "./useDeviceChoice";
@@ -43,7 +48,13 @@ const MAX_SAID = 40;
 const cut = (code: string) =>
   code.length > MAX_SAID ? `${code.slice(0, MAX_SAID)}…` : code;
 /** The questions of the server that the loading page asks. */
-const ASKED_THERE = ["SAME_COLOUR", "OTHER_DAY", "PALLET_ON_HOLD"];
+const ASKED_THERE = [
+  "SAME_COLOUR",
+  "OTHER_DAY",
+  "PALLET_ON_HOLD",
+  "PALLET_NOT_FINISHED",
+  ...["PLAN_FIRST", "ON_A_PLAN", "NOT_THIS_TRUCK", "JOB_IS_ON", "TOO_EARLY"],
+];
 
 /** What the code on the screen is, and the one thing that comes next. */
 export function FloorAnswer({
@@ -63,6 +74,8 @@ export function FloorAnswer({
   readonly onPick: (code: string) => void;
 }) {
   const t = useTranslations("PalletsFloor.today");
+  const mayPack = useCan("stock", "handleGoods");
+  const mayTake = useCan("scanRecords", "update");
   const answer = useQuery(floorRefs.seen, { warehouseId, code });
   if (!answer)
     return (
@@ -120,6 +133,17 @@ export function FloorAnswer({
           >
             {t("openThere")}
           </Link>
+        </Button>
+      </Said>
+    );
+  if (seen.kind === "sheet" && seen.onPaper && mayPack && mayTake)
+    return (
+      <Said
+        icon={CircleAlert}
+        text={t("sheetOnPaper", { number: seen.number })}
+      >
+        <Button asChild className="h-14 text-lg">
+          <Link href={oldSheetsPath(seen.number)}>{t("toPallets")}</Link>
         </Button>
       </Said>
     );
@@ -216,6 +240,7 @@ function SeenPallet({
           product,
           customer: job?.customer ?? null,
           no: job?.no ?? null,
+          more: job?.more,
         }}
         by={
           at === null
@@ -230,7 +255,7 @@ function SeenPallet({
             ? go(palletLoadPath(truck.id))
             : navigateBack(router, ROUTES.palletFloor)
         }
-        more={
+        also={
           mayRelease ? (
             <Link href={mapPath} className="mt-2 text-sm underline">
               {t("map")}
@@ -351,6 +376,31 @@ function SeenPallet({
         {onMap(t("map"))}
       </>
     );
+  } else if (pallet.next === "machine") {
+    says = (
+      <Status>
+        {pallet.stored
+          ? pallet.place
+          : pallet.place
+            ? t("keptAt", { place: pallet.place })
+            : t("waiting")}
+      </Status>
+    );
+    next = (
+      <>
+        <Button asChild className="h-14 text-lg">
+          <Link href={palletMachinePath(pallet.id)}>{t("atMachine")}</Link>
+        </Button>
+        {pallet.storing && !pallet.stored ? (
+          <Button asChild variant="ghost">
+            <Link href={palletStorePath({ palletId: pallet.id })}>
+              {t("storeIt")}
+            </Link>
+          </Button>
+        ) : null}
+        {onMap(t("map"))}
+      </>
+    );
   } else if (pallet.next === "truck") {
     says = <Status>{t("onTruck", { truck: pallet.truck.number })}</Status>;
     next = (
@@ -361,7 +411,7 @@ function SeenPallet({
   } else if (pallet.next === "planned")
     says = <Status>{t("onPlan", { truck: pallet.truck.number })}</Status>;
   else if (pallet.next === "left") {
-    const { at, truck, to, name } = pallet.left;
+    const { at, truck, to, name, arrived } = pallet.left;
     const who = to?.name ?? name ?? job?.customer.name;
     says = (
       <div className="grid justify-items-center gap-1">
@@ -369,6 +419,20 @@ function SeenPallet({
         {at === null ? null : <p>{t("leftAt", { when: moment(at) })}</p>}
         {truck ? <p>{t("truck", { truck })}</p> : null}
         {who ? <p>{t("for", { name: who })}</p> : null}
+        {arrived ? (
+          <p className="font-medium">
+            {t("arrived", {
+              pieces: format.number(arrived.pieces),
+              when: moment(arrived.at),
+            })}
+            {arrived.missing ? (
+              <span className="text-danger">
+                {" "}
+                · {t("notArrived", { pieces: format.number(arrived.missing) })}
+              </span>
+            ) : null}
+          </p>
+        ) : null}
       </div>
     );
   } else if (pallet.next === "travelling")
@@ -391,6 +455,16 @@ function SeenPallet({
         ) : null}
         <p className="wrap-anywhere text-muted">{product.name}</p>
       </div>
+      {pallet.sign ? (
+        <SeenSign
+          sign={pallet.sign}
+          onChange={
+            mayLoad && ["store", "stored"].includes(pallet.next)
+              ? () => go(palletMachinePath(pallet.id))
+              : undefined
+          }
+        />
+      ) : null}
       {says}
       <div className="grid justify-items-center gap-0.5 text-sm text-muted">
         {building ? <p>{t("building", { building: building.name })}</p> : null}
@@ -401,12 +475,38 @@ function SeenPallet({
         ) : null}
         {job ? (
           <>
-            <p>{t("job", { job: job.number, no: job.no })}</p>
+            <p>
+              {t("job", { job: job.number, no: job.no })}
+              <MoreJobs count={job.more} />
+            </p>
             <p>{t("leaves", { day: full(job.deliveryOn) })}</p>
           </>
         ) : null}
       </div>
       <div className="mx-auto grid w-full max-w-72 gap-2">{next}</div>
+    </div>
+  );
+}
+
+/** Its sign, and while it is in the warehouse the way to change it. */
+function SeenSign({
+  sign,
+  onChange,
+}: {
+  readonly sign: NextChoice;
+  readonly onChange: (() => void) | undefined;
+}) {
+  const name = useSignName();
+  return (
+    <div className="grid justify-items-center">
+      {onChange ? (
+        <NextButton next={sign} onOpen={onChange} />
+      ) : (
+        <p className="inline-flex items-center gap-2 font-semibold">
+          <NextMark next={sign} size={32} />
+          {name(sign)}
+        </p>
+      )}
     </div>
   );
 }

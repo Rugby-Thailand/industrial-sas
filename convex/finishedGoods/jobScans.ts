@@ -26,7 +26,7 @@ import { inventoryWriter } from "../lib/inventoryWriter";
 import { normalizeCode } from "../model/identifiers/normalization";
 import { writeOutcomeValidator } from "../lib/writeEnvelope";
 import { command, created, failure, stamp } from "./commands";
-import { palletJobRefusal, renumberRefusal } from "./jobScanPallets";
+import { newSheetRefusal, renumberRefusal } from "./jobScanPallets";
 import {
   readJobScanSelection,
   reviewedVersions,
@@ -469,7 +469,7 @@ export const saveJobScans = mutationWithOrg({
         const detailError = jobTicketDetailError(item);
         if (detailError) return failure(detailError.code, detailError.field);
       }
-      const onPallets = await palletJobRefusal(
+      const onPallets = await newSheetRefusal(
         ctx,
         args.warehouseId,
         args.items,

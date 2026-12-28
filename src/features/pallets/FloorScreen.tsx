@@ -20,10 +20,11 @@ import { useRouter } from "@/i18n/navigation";
 import { useConvex } from "@/lib/convex/react";
 import { useQueryParams } from "@/lib/deepLink";
 import { floorRefs, type FloorSeen } from "@/lib/convex/stockApi";
-import { updateBrowserQuery } from "@/lib/browser/history";
+import { updatePageAddress } from "@/lib/browser/pageAddress";
 import { ROUTES } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { palletLoadPath, palletStorePath } from "@/lib/storageMapPaths";
+import { DayRows } from "./DayRows";
 import { FloorRows } from "./FloorRows";
 import { FloorAnswer } from "./FloorAnswer";
 import { loadMemory } from "./loadMemory";
@@ -41,7 +42,7 @@ export function FloorScreen() {
   useEffect(() => {
     if (selectedWarehouseId === undefined) return;
     if (shown.current && shown.current !== selectedWarehouseId)
-      updateBrowserQuery((query) => query.delete("seen"), { mode: "replace" });
+      updatePageAddress((query) => query.delete("seen"));
     shown.current = selectedWarehouseId;
   }, [selectedWarehouseId]);
   return (
@@ -196,6 +197,7 @@ function Floor({ warehouseId }: { readonly warehouseId: string }) {
             <ScanIcon aria-hidden="true" className="size-14" />
             {t("scan")}
           </Button>
+          <DayRows warehouseId={warehouseId} />
           <FloorRows warehouseId={warehouseId} />
           <div className="max-w-72">{field}</div>
         </>

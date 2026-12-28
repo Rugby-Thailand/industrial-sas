@@ -58,6 +58,78 @@ export const customerPalletJobsByDay = (
     range,
   );
 
+/** A customer's open jobs by when they were added. Read them from the end. */
+export const newestPalletJobs = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  customerId: Id<"customers">,
+) =>
+  db.byIndex<PalletJob>(
+    "stockPackJobs",
+    "by_orgId_warehouseId_customerId_status_createdAt",
+    [
+      inWarehouse(warehouseId),
+      { field: "customerId", value: customerId },
+      OPEN,
+    ],
+  );
+
+/**
+ * Open jobs of which a pallet was packed, the one that was packed first at the
+ * top: a warehouse's, or one customer's there. `packedBefore` keeps only those
+ * from before that instant. Every job in stock is among them (`isInStock`);
+ * one of which everything left that was made so far is too.
+ */
+export const startedPalletJobs = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  customerId?: Id<"customers">,
+  packedBefore?: number,
+) =>
+  db.byIndex<PalletJob>(
+    "stockPackJobs",
+    customerId
+      ? "by_orgId_warehouseId_customerId_status_firstPackedAt"
+      : "by_orgId_warehouseId_status_firstPackedAt",
+    [
+      inWarehouse(warehouseId),
+      ...(customerId ? [{ field: "customerId", value: customerId }] : []),
+      OPEN,
+    ],
+    {
+      field: "firstPackedAt",
+      // Without one nothing is packed yet; that sorts before every number.
+      lower: { value: 0, inclusive: true },
+      ...(packedBefore === undefined
+        ? {}
+        : { upper: { value: packedBefore, inclusive: false } }),
+    },
+  );
+
+/**
+ * A customer's closed jobs of which something left, by the last time some of
+ * it did. A job that was cancelled is not among them: nothing of it is out.
+ */
+export const leftPalletJobs = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  customerId: Id<"customers">,
+) =>
+  db.byIndex<PalletJob>(
+    "stockPackJobs",
+    "by_orgId_warehouseId_customerId_status_lastLeftAt",
+    [
+      inWarehouse(warehouseId),
+      { field: "customerId", value: customerId },
+      { field: "status", value: "CLOSED" },
+    ],
+    { field: "lastLeftAt", lower: { value: 0, inclusive: true } },
+  );
+
+/** A job is in stock while a pallet of it is here, once, however many. */
+export const isInStock = ({ palletsHere }: Pick<PalletJob, "palletsHere">) =>
+  palletsHere > 0;
+
 /**
  * Whether a warehouse has or had a job on pallets, or one customer there.
  * Reads one row.
@@ -102,18 +174,15 @@ export async function palletJobByNumber(
  * Read at once. An old sheet is a few kB with its AI text, and one change may
  * read 16 MiB.
  */
-export const MAX_WITHOUT_KEY = 2_000;
+const MAX_WITHOUT_KEY = 2_000;
 
-/**
- * Whether a paper sheet with a number is still in the warehouse, however it is
- * written there. Sheets from before they had a `numberKey` are compared one by
- * one until `finishedGoods/jobScanNumberKeys` has filled it in; with more of
- * them than one read allows, nobody can tell. They are read once, for a change
- * that asks about many numbers and writes no sheet.
- */
-export function sheetChecker(db: TenantDocumentAccess, warehouseId: string) {
-  const inStock = (numberKeyIs: { value: string } | "MISSING") =>
-    db.byIndex<Doc<"finishedGoodsJobScans">>(
+type Sheet = Doc<"finishedGoodsJobScans">;
+
+/** The paper sheets that are still in the warehouse, by the number in the index. */
+const stockSheets =
+  (db: TenantDocumentAccess, warehouseId: string) =>
+  (numberKeyIs: { value: string } | "MISSING") =>
+    db.byIndex<Sheet>(
       "finishedGoodsJobScans",
       "by_orgId_warehouseId_voided_shippedAt_numberKey",
       [
@@ -125,6 +194,48 @@ export function sheetChecker(db: TenantDocumentAccess, warehouseId: string) {
           : { field: "numberKey", ...numberKeyIs },
       ],
     );
+
+/**
+ * The paper sheets with this number that are still in the warehouse, however
+ * it is written there, the first `most` of them. Sheets from before they had
+ * a `numberKey` are compared one by one until
+ * `finishedGoods/jobScanNumberKeys` has filled it in; with more of them than
+ * one read allows, `unknown` says that there may be others.
+ */
+export async function sheetsHere(
+  db: TenantDocumentAccess,
+  warehouseId: string,
+  number: string,
+  most: number,
+): Promise<{
+  readonly rows: readonly Sheet[];
+  readonly truncated: boolean;
+  readonly unknown: boolean;
+}> {
+  const key = numberKey(number);
+  const inStock = stockSheets(db, warehouseId);
+  const [same, old] = await Promise.all([
+    inStock({ value: key }).upTo(most),
+    inStock("MISSING").upTo(MAX_WITHOUT_KEY),
+  ]);
+  const rows = [
+    ...same.rows,
+    ...old.rows.filter((sheet) => numberKey(sheet.factoryOrder) === key),
+  ];
+  return {
+    rows: rows.slice(0, most),
+    truncated: same.truncated || rows.length > most,
+    unknown: old.truncated,
+  };
+}
+
+/**
+ * Whether a paper sheet with a number is still in the warehouse. The sheets
+ * without a `numberKey` are read once, for a change that asks about many
+ * numbers and writes no sheet.
+ */
+export function sheetChecker(db: TenantDocumentAccess, warehouseId: string) {
+  const inStock = stockSheets(db, warehouseId);
   let without: ReturnType<ReturnType<typeof inStock>["upTo"]> | undefined;
   return async (number: string): Promise<"NONE" | "HERE" | "UNKNOWN"> => {
     const key = numberKey(number);
@@ -138,6 +249,7 @@ export function sheetChecker(db: TenantDocumentAccess, warehouseId: string) {
   };
 }
 
+/** Whether a paper sheet with this number is still in the warehouse. */
 export const sheetsInStock = (
   db: TenantDocumentAccess,
   warehouseId: string,

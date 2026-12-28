@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(154);
+    expect(coveredModules).toHaveLength(159);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -110,9 +110,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 177 representative functions, not every public export
+    // The inventory covers 188 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(178);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(189);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -348,6 +348,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "stock/shipments:list": { items: [], more: false },
       "stock/jobs:list": { items: [], more: false, cursor: null },
       "stock/jobs:sheetMatch": { job: null, customer: null, productIds: [] },
+      "stock/jobsFromSheets:sheets": { job: null, count: 0, sheets: [] },
       "stock/packing:stickers": {
         pallets: [{ id: world.palletId, job: null, open: true }],
         undo: null,
@@ -356,6 +357,22 @@ describe("representative registered payloads and safe HR capability gates", () =
         building: null,
         pallet: { id: world.palletId, pieces: 50, state: "waits" },
         rules: { count: "skip", label: "skip", store: "skip" },
+      },
+      // The store rule is "skip" here, and the pallet waits: nothing to rank by.
+      "stock/storing:suggest": { none: null },
+      "stock/arrivals:open": { items: [], more: false },
+      "stock/dayChecks:rows": { late: null, days: [] },
+      "stock/dayChecks:question": {
+        building: { id: world.buildingId },
+        customers: [],
+        trucks: [],
+        answered: null,
+      },
+      "stock/dayChecks:settings": {
+        evening: true,
+        hour: 17,
+        late: false,
+        undo: true,
       },
       "stock/floor:today": {
         pack: { jobs: 0 },
@@ -368,12 +385,22 @@ describe("representative registered payloads and safe HR capability gates", () =
         next: "store",
         pieces: 50,
       },
+      "stock/prints:settings": { bays: [], sticker: { copies: 1 } },
+      "stock/prints:watch": { bays: [], job: null },
+      "stock/prints:waiting": null,
       "stock/packing:find": { items: [{ id: world.palletId, job: null }] },
       "stock/deliveries:list": { items: [], cursor: null },
       "stock/transfers:coming": { items: [], more: false },
       "stock/returns:returnable": { items: [], cursor: null },
       "stock/papers:find": { items: [], more: false },
-      "stock/loads:open": { filling: [], left: [] },
+      "stock/loads:open": {
+        ...{ filling: [], left: [], planned: [] },
+        planning: "off",
+      },
+      "stock/plans:jobs": { jobs: [], more: false },
+      // Nobody plans trucks until that step is switched on.
+      "stock/fetching:screen": { kind: "off" },
+      "stock/plans:screen": { plan: "off", trucks: [], truck: null },
       "stock/lots:ids": [],
       "stock/products:minimums": { items: [], more: false },
       "stock/counts:open": { items: [], more: false },

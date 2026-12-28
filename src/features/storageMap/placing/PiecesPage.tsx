@@ -6,6 +6,7 @@ import { FormSelect } from "@/components/ui/FormSelect";
 import { useCan } from "@/hooks/useCan";
 import { palletRefs } from "@/lib/convex/stockApi";
 import { NumberBox, useStockTexts } from "@/features/storageKit";
+import { nextSignOf } from "../../../../convex/model/stock/nextSigns";
 import { countsWhole } from "../../../../convex/model/stock/amounts";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { allAbove } from "../../../../convex/model/stock/fit";
@@ -20,44 +21,31 @@ import { noOutInput, outContent, OutFields, type OutInput } from "./OutFields";
 import { heightMm } from "../parts/SizeFields";
 import { TaskState } from "../parts/TaskParts";
 import { useHeldDesk, useParts } from "../parts/useParts";
-import { palletOf, usePalletsOf, useSpotsOnMap } from "./usePallet";
+import { palletOf, usePalletsOf, useShares, useSpotsOnMap } from "./usePallet";
 
 type To = "NEW" | "PALLET" | "OUT";
 /** A lot can have thousands of pallets; the near and small ones are enough. */
 const MOST_OTHERS = 40;
 
 /** Pieces come off a pallet: onto a new one, onto another one, or out. */
-export function PiecesPage({
-  id,
-  onlyOut = false,
-}: {
-  readonly id?: string | undefined;
-  /** A pallet of a job is not split or put together with another. */
-  readonly onlyOut?: boolean;
-}) {
+export function PiecesPage({ id }: { readonly id?: string | undefined }) {
   const { board } = useDesk();
   const found = palletOf(board, id);
   const [kept, setKept] = useState(found);
   // An emptied pallet is gone before the page has closed.
   if (found && found.pallet !== kept?.pallet) setKept(found);
-  return kept ? (
-    <Pieces {...kept} here={!!found} onlyOut={onlyOut} />
-  ) : (
-    <GonePallet />
-  );
+  return kept ? <Pieces {...kept} here={!!found} /> : <GonePallet />;
 }
 
 function Pieces({
   pallet,
   placed,
   here,
-  onlyOut,
 }: {
   readonly pallet: BoardPallet;
   readonly placed?: PlacedPallet | undefined;
   /** It is still in the building. */
   readonly here: boolean;
-  readonly onlyOut: boolean;
 }) {
   const t = useTranslations("StockPlacing.pieces");
   const words = useWords();
@@ -66,16 +54,19 @@ function Pieces({
   const mayTakeOut = useCan("stock", "approveStock");
   const palletsOf = usePalletsOf();
   useSpotsOnMap([pallet]);
+  const shares = useShares(pallet);
   const [pieces, setPieces] = useState<number | null>(null);
-  const [to, setTo] = useState<To>(onlyOut ? "OUT" : "NEW");
+  const [to, setTo] = useState<To>("NEW");
   const [target, setTarget] = useState("");
   const [height, setHeight] = useState<number | null>(null);
   const [out, setOut] = useState<OutInput | null>(null);
+  const [jobId, setJobId] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const task = useParts(palletRefs.takePieces, {
     dirty: pieces !== null || height !== null || target !== "" || out !== null,
     reset: () => {
       setPieces(null);
+      setJobId(null);
       setHeight(null);
       setTarget("");
       setOut(null);
@@ -93,8 +84,11 @@ function Pieces({
             other.lot === pallet.lot &&
             other.hold === pallet.hold &&
             !other.shipmentId &&
-            // The pieces of a job stay together, and no others come to them.
-            !other.ofJob &&
+            // Pieces of a job stay among those of jobs, and others with others.
+            !other.ofJob === !pallet.ofJob &&
+            // Nor do pallets that still go to different machines.
+            nextSignOf(board.rules.nextSigns, other) ===
+              nextSignOf(board.rules.nextSigns, pallet) &&
             seat.state === "stored" &&
             !seat.move &&
             !at.counting,
@@ -105,11 +99,15 @@ function Pieces({
             a.pallet.pieces - b.pallet.pieces,
         )
         .slice(0, MOST_OTHERS),
-    [board.stock.pallets, pallet, placed],
+    [board.stock.pallets, board.rules.nextSigns, pallet, placed],
   );
   if (!here && !task.busy) return <GonePallet />;
 
   const { code } = pallet;
+  // All of a pallet that jobs share is of all of them. Of a part somebody says.
+  const asksJob =
+    shares.length > 0 && pieces !== null && pieces < pallet.pieces;
+  const share = asksJob ? shares.find((one) => one.id === jobId) : undefined;
   const outInput = out ?? noOutInput(null, product?.supplier);
   const left = pieces === null ? null : pallet.pieces - pieces;
   const top = placed && allAbove(placed.at, placed.seat).at(-1)?.pallet.code;
@@ -127,7 +125,11 @@ function Pieces({
           ? t("nothingLeft")
           : left === 0 && top
             ? t("onTop", { pallet: top })
-            : undefined;
+            : share && pieces > share.pieces
+              ? errorText("NOT_ENOUGH_OF_JOB", {
+                  ...{ pallet: code, job: share.number, pieces: share.pieces },
+                })
+              : undefined;
   const heightWrong = height !== null && heightMm(height) === null;
   const chosen = others.some(({ pallet: other }) => other.id === target)
     ? target
@@ -136,6 +138,7 @@ function Pieces({
   const save = () => {
     setTried(true);
     if (pieces === null || pieces <= 0 || wrongPieces) return;
+    if (asksJob && !share) return;
     if (to === "NEW" && heightWrong) return;
     if (to === "PALLET" && !chosen) return;
     if (to === "OUT" && outInput.reason === null) return;
@@ -155,6 +158,7 @@ function Pieces({
             buildingId: building.id,
             palletId: pallet.id,
             pieces,
+            ...(share ? { jobId: share.id } : {}),
             to:
               to === "NEW"
                 ? { kind: "NEW", ...(mm === null ? {} : { heightMm: mm }) }
@@ -198,7 +202,7 @@ function Pieces({
   };
   return (
     <PanelPage
-      title={t(onlyOut ? "titleOut" : "title", { pallet: code })}
+      title={t("title", { pallet: code })}
       facts={words.line(
         words.product(pallet.productId),
         words.pieces(pallet.pieces, pallet.productId),
@@ -211,7 +215,7 @@ function Pieces({
       }
     >
       <NumberBox
-        label={t(onlyOut ? "piecesOut" : "pieces")}
+        label={t("pieces")}
         hint={t("of", {
           amount: words.pieces(pallet.pieces, pallet.productId),
         })}
@@ -220,28 +224,39 @@ function Pieces({
         onChange={setPieces}
         error={wrongPieces ?? task.errorOf("pieces")}
       />
-      {onlyOut ? null : (
-        <Choices<To>
-          label={t("where")}
-          value={to}
-          onValueChange={setTo}
-          options={[
-            { value: "NEW", label: t("to.NEW"), help: t("help.NEW") },
-            {
-              value: "PALLET",
-              label: t("to.PALLET"),
-              help: t(others.length ? "help.PALLET" : "noOther"),
-              disabled: !others.length,
-            },
-            {
-              value: "OUT",
-              label: t("to.OUT"),
-              help: t(mayTakeOut ? "help.OUT" : "askLead"),
-              disabled: !mayTakeOut,
-            },
-          ]}
+      {asksJob ? (
+        <Choices
+          label={t("ofJob")}
+          value={share?.id ?? null}
+          onValueChange={setJobId}
+          options={shares.map((one) => ({
+            value: one.id,
+            label: one.number,
+            figure: words.pieces(one.pieces, pallet.productId),
+          }))}
+          error={tried && !share ? t("chooseJob") : undefined}
         />
-      )}
+      ) : null}
+      <Choices<To>
+        label={t("where")}
+        value={to}
+        onValueChange={setTo}
+        options={[
+          { value: "NEW", label: t("to.NEW"), help: t("help.NEW") },
+          {
+            value: "PALLET",
+            label: t("to.PALLET"),
+            help: t(others.length ? "help.PALLET" : "noOther"),
+            disabled: !others.length,
+          },
+          {
+            value: "OUT",
+            label: t("to.OUT"),
+            help: t(mayTakeOut ? "help.OUT" : "askLead"),
+            disabled: !mayTakeOut,
+          },
+        ]}
+      />
       {to === "NEW" ? (
         <NumberBox
           label={t("height")}

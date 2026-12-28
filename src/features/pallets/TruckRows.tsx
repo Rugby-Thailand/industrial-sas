@@ -1,16 +1,20 @@
 "use client";
 
-import { Truck } from "lucide-react";
+import { Factory, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Tag } from "@/components/ui/Tag";
 import { valueOf } from "@/features/storageKit";
 import { useQuery } from "@/lib/convex/react";
-import { loadRefs, type Trucks } from "@/lib/convex/stockApi";
-import { palletLoadPath } from "@/lib/storageMapPaths";
-import { cn } from "@/lib/utils";
-import { CustomerSign, hasSign } from "./CustomerSign";
+import {
+  arrivalRefs,
+  loadRefs,
+  type Trucks,
+  type WaitingTrucks,
+} from "@/lib/convex/stockApi";
+import { palletArrivalPath, palletLoadPath } from "@/lib/storageMapPaths";
+import { CustomerSigns } from "./CustomerSigns";
 import { useMoment } from "./useMoment";
 
 export const useTrucks = (warehouseId: string, today: string | undefined) =>
@@ -56,7 +60,7 @@ export function FillingTrucks({
             truck={truck}
             onOpen={onOpen}
             title={t("on", { count: truck.pallets })}
-            when={t("since", { time: moment(truck.since) })}
+            facts={factsOf(truck, t("since", { time: moment(truck.since) }))}
             status={
               truck.stopped ? <Tag tone="danger">{t("stopped")}</Tag> : null
             }
@@ -97,7 +101,7 @@ export function LeftTrucks({
             truck={truck}
             onOpen={onOpen}
             title={t("pallets", { count: truck.pallets })}
-            when={moment(truck.leftAt)}
+            facts={factsOf(truck, moment(truck.leftAt))}
           />
         ))}
       </RowList>
@@ -106,16 +110,90 @@ export function LeftTrucks({
   );
 }
 
+/**
+ * The trucks of which nobody said yet what arrived, as one row that leads to
+ * them. Nothing while none waits, and so always where the step is off.
+ */
+export function ArrivalsRow({
+  warehouseId,
+  today,
+}: {
+  readonly warehouseId: string;
+  readonly today: string;
+}) {
+  const t = useTranslations("PalletsFloor.arrive");
+  const waiting = valueOf(useQuery(arrivalRefs.open, { warehouseId, today }));
+  if (!waiting?.items.length && !waiting?.more) return null;
+  const { items, more } = waiting;
+  const customers = new Map(
+    items.flatMap((truck) => truck.customers.map((one) => [one.id, one])),
+  );
+  return (
+    <RowList flush>
+      <ListRow
+        // With one truck there is nothing to choose.
+        href={palletArrivalPath(items.length === 1 ? items[0]!.id : undefined)}
+        leading={
+          <Factory aria-hidden="true" className="size-5 shrink-0 text-link" />
+        }
+        title={t("ask")}
+        facts={
+          items.length
+            ? t("trucks", { count: items.length, more: String(more) })
+            : t("tooMany")
+        }
+        status={<CustomerSigns customers={[...customers.values()]} />}
+      />
+    </RowList>
+  );
+}
+
+/** The same trucks one by one, the oldest first. */
+export function WaitingRows({
+  waiting: { items, more },
+  today,
+  onOpen,
+}: {
+  readonly waiting: WaitingTrucks;
+  readonly today: string;
+  readonly onOpen: OnOpen;
+}) {
+  const t = useTranslations("PalletsFloor.arrive");
+  const tTrucks = useTranslations("PalletsFloor.trucks");
+  const moment = useMoment(today);
+  return (
+    <>
+      <RowList flush>
+        {items.map((truck) => (
+          <TruckRow
+            key={truck.id}
+            truck={truck}
+            onOpen={onOpen}
+            title={tTrucks("pallets", { count: truck.pallets })}
+            facts={t("left", { time: moment(truck.leftAt) })}
+          />
+        ))}
+      </RowList>
+      {more ? <p className="text-sm text-muted">{tTrucks("more")}</p> : null}
+    </>
+  );
+}
+
+const factsOf = (
+  { by, building }: Trucks["filling"][number] | Trucks["left"][number],
+  when: string,
+) => [when, by.name, building?.name].filter(Boolean).join(" · ");
+
 function TruckRow({
-  truck: { id, by, building, customers },
+  truck: { id, customers },
   title,
-  when,
+  facts,
   status,
   onOpen,
 }: {
-  readonly truck: Trucks["filling"][number] | Trucks["left"][number];
+  readonly truck: Pick<Trucks["left"][number], "id" | "customers">;
   readonly title: string;
-  readonly when: string;
+  readonly facts: string;
   readonly status?: ReactNode;
   readonly onOpen: OnOpen | undefined;
 }) {
@@ -128,27 +206,8 @@ function TruckRow({
         <Truck aria-hidden="true" className="size-5 shrink-0 text-link" />
       }
       title={title}
-      facts={[when, by.name, building?.name].filter(Boolean).join(" · ")}
-      status={
-        // Wide enough that two customers are not read as one name.
-        <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-          {status}
-          {customers.map((customer) => (
-            <span key={customer.id} title={customer.name}>
-              <CustomerSign customer={customer} size={20} />
-              <span
-                className={cn(
-                  hasSign(customer)
-                    ? "sr-only"
-                    : "block max-w-24 truncate text-xs text-muted",
-                )}
-              >
-                {customer.name}
-              </span>
-            </span>
-          ))}
-        </span>
-      }
+      facts={facts}
+      status={<CustomerSigns customers={customers}>{status}</CustomerSigns>}
     />
   );
 }

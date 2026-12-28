@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { expect, it, vi } from "vitest";
@@ -7,7 +7,16 @@ import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { ticketPhotoUrls } from "./useTicketPhotoUrl";
 
+const go = vi.hoisted(() => ({
+  push: vi.fn<(href: string) => void>(),
+  mayPack: false,
+}));
+vi.mock("@/hooks/useCan", () => ({
+  useCan: (feature: string, action: string) =>
+    go.mayPack && feature === "stock" && action === "handleGoods",
+}));
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: go.push }),
   Link: ({ children, ...props }: ComponentProps<"a">) => (
     <a {...props}>{children}</a>
   ),
@@ -291,4 +300,24 @@ it("shows the ThumbHash while signing, then the signed thumbnail, with the full 
     "src",
     "https://r2.example/full",
   );
+});
+
+it("leads from a sheet in stock to its pallets, for who may pack", async () => {
+  const user = userEvent.setup();
+  const menu = async (job: string) => {
+    await user.click(
+      screen.getByRole("button", { name: `Actions for record ${job}` }),
+    );
+    return screen.queryByRole("menuitem", { name: "Change into pallets" });
+  };
+  show({ factoryOrder: "FO-1" }, { canManage: true });
+  expect(await menu("FO-1")).toBeNull();
+  cleanup();
+  go.mayPack = true;
+  show({ factoryOrder: "FO-1", shippedAt: 5 }, { canManage: true });
+  expect(await menu("FO-1")).toBeNull();
+  cleanup();
+  show({ factoryOrder: "FO-1" }, { canManage: true });
+  await user.click((await menu("FO-1"))!);
+  expect(go.push).toHaveBeenCalledWith("/storage-map/sheets?number=FO-1");
 });

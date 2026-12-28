@@ -7,12 +7,13 @@ import {
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ConvexReact from "convex/react";
 import { useConvexAuth } from "convex/react";
-import { ConvexClientProvider } from "./ConvexClientProvider";
+import { ConvexClientProvider, TOKEN_RETRY_MS } from "./ConvexClientProvider";
 import { useSessionRetry } from "./SessionRetryContext";
 import { EnvironmentProvider } from "./EnvironmentProvider";
+import { HUNG_MS } from "@/lib/browser/signalReturn";
 import { messagesFor } from "@/i18n/messages";
 import { useQuery } from "@/lib/convex/react";
 import { makeFunctionReference } from "convex/server";
@@ -214,6 +215,124 @@ it("keeps a failed identity within the automatic return-event budget", async () 
   await screen.findByText("ready");
   expect(state.getToken).toHaveBeenCalledTimes(5);
 });
+describe("a token that cannot be renewed", () => {
+  const failed = (more: object = {}) =>
+    Object.assign(new Error("Network error at https://clerk"), more);
+  // As it comes from Clerk's own script: not the class of the package.
+  const noSignal = () => failed({ code: "clerk_offline" });
+  const renew = () => state.fetchToken!({ forceRefreshToken: true });
+  const isOpen = () => expect(screen.getByText("ready")).toBeInTheDocument();
+  const open = async () => {
+    const view = render(tree());
+    await screen.findByText("ready");
+    return view;
+  };
+  const saysOnline = () =>
+    act(() => void window.dispatchEvent(new Event("online")));
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ["the browser knows that it is offline", noSignal()],
+    ["the network fails and the browser does not know", failed()],
+    ["a request takes too long", failed({ code: "network_error" })],
+    ["the answer is a 408", failed({ status: 408 })],
+    ["there were too many requests", failed({ status: 429 })],
+    ["Clerk has an error", failed({ status: 500 })],
+    ["Clerk is not there", failed({ status: 503 })],
+    ["nothing says what it was", "?"],
+  ])("keeps the open page and asks again when %s", async (_, error) => {
+    await open();
+    state.getToken.mockRejectedValueOnce(error);
+    const answered = vi.fn();
+    const renewed = renew().then(answered);
+    await waitFor(() => expect(state.getToken).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(answered).not.toHaveBeenCalled();
+    isOpen();
+    saysOnline();
+    await renewed;
+    expect(answered).toHaveBeenCalledWith("fixture-token");
+    isOpen();
+  });
+
+  it.each([400, 401, 403, 404, 422])(
+    "takes an answer of Clerk with a %s for a no",
+    async (status) => {
+      await open();
+      state.getToken.mockRejectedValueOnce(failed({ status }));
+      await expect(renew()).resolves.toBeNull();
+      expect(state.getToken).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it("asks again after a while where the browser does not notice", async () => {
+    await open();
+    vi.useFakeTimers();
+    state.getToken
+      .mockRejectedValueOnce(failed())
+      .mockRejectedValueOnce(failed());
+    const renewed = renew();
+    await vi.advanceTimersByTimeAsync(TOKEN_RETRY_MS);
+    expect(state.getToken).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(TOKEN_RETRY_MS);
+    await expect(renewed).resolves.toBe("fixture-token");
+  });
+
+  it("does not wait for a request that hangs once the signal is back", async () => {
+    await open();
+    vi.useFakeTimers();
+    state.getToken.mockReturnValueOnce(new Promise(() => {}));
+    const renewed = renew();
+    await vi.advanceTimersByTimeAsync(HUNG_MS - 1);
+    // It may still be answered, so there is no second one.
+    saysOnline();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(state.getToken).toHaveBeenCalledTimes(2);
+    saysOnline();
+    await expect(renewed).resolves.toBe("fixture-token");
+    expect(state.getToken).toHaveBeenCalledTimes(3);
+  });
+
+  it("asks Clerk once for all who wait", async () => {
+    await open();
+    state.getToken.mockRejectedValueOnce(failed());
+    const both = [renew(), renew()];
+    await waitFor(() => expect(state.getToken).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    both.push(renew());
+    saysOnline();
+    await expect(Promise.all(both)).resolves.toEqual(
+      both.map(() => "fixture-token"),
+    );
+    expect(state.getToken).toHaveBeenCalledTimes(3);
+    await renew();
+    expect(state.getToken).toHaveBeenCalledTimes(4);
+  });
+
+  it.each(["signed out", "gone to another organization"])(
+    "gives no token to a person who has %s meanwhile",
+    async (what) => {
+      const view = await open();
+      state.getToken.mockRejectedValueOnce(noSignal());
+      const renewed = renew();
+      await waitFor(() => expect(state.getToken).toHaveBeenCalledTimes(2));
+      if (what === "signed out") state.sessionId = null;
+      state.orgId = what === "signed out" ? null : "org-b";
+      await act(async () => view.rerender(tree()));
+      const asked = state.getToken.mock.calls.length;
+      saysOnline();
+      await expect(renewed).resolves.toBeNull();
+      expect(state.getToken).toHaveBeenCalledTimes(asked);
+    },
+  );
+
+  it("still offers to connect again where the first token does not come", async () => {
+    state.getToken.mockRejectedValueOnce(failed());
+    render(tree());
+    await screen.findByText("disconnected");
+  });
+});
+
 it("reuses the initial warming client without remounting children when Clerk finishes loading", async () => {
   state.isLoaded = false;
   state.sessionId = undefined;

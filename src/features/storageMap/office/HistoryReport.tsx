@@ -303,18 +303,22 @@ function HistoryExport({
           cursor: answer.value.cursor,
           rows: answer.value.items.flatMap((entry) =>
             // A change without goods, such as a setting, is one row too.
-            (entry.lines.length ? entry.lines : [undefined]).map((line) => [
-              dayOf(entry.at),
-              clock(entry.at),
-              t(`kinds.${entry.kind}`),
-              entry.by.name,
-              eventText(entry.text),
-              line?.product,
-              line?.lot,
-              line?.pieces,
-              entry.reason && reasonText(entry.reason),
-              ...(seesCosts ? [line?.value] : []),
-            ]),
+            (entry.lines.length ? entry.lines : [undefined]).map((line) => {
+              // One change can have goods with another reason each.
+              const reason = line?.reason ?? entry.reason;
+              return [
+                dayOf(entry.at),
+                clock(entry.at),
+                t(`kinds.${entry.kind}`),
+                entry.by.name,
+                eventText(entry.text),
+                line?.product,
+                line?.lot,
+                line?.pieces,
+                reason && reasonText(reason),
+                ...(seesCosts ? [line?.value] : []),
+              ];
+            }),
           ),
         };
       },

@@ -225,6 +225,8 @@ function boardOf(world: World): Board {
     } as unknown as StockUnplaced,
     rules: withFlow({
       ...DEFAULT_STOCK_SETTINGS,
+      sheets: true,
+      waitPlaces: 9,
       scanLabels: false,
       fullPercent: 95,
       oldDays: 90,

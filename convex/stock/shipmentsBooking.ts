@@ -3,24 +3,27 @@
  * nobody else can ship it; `stockShipmentPallets` says how much of it leaves
  * and whether it was loaded.
  *
- * On a truck that is filled without a plan the booking says that the pallet is
- * on it, and only that: a pallet is on the truck exactly as long as its
- * booking is active. Three things end it: somebody takes the pallet off, the
+ * On a truck that is filled on the loading page, with stops or without a plan,
+ * the booking says that the pallet is on it, and only that: a pallet is on the
+ * truck exactly as long as its booking is active. Three things end it: somebody takes the pallet off, the
  * truck leaves, or the pallet leaves the stock. A hold does not. It only stops
  * the truck until the hold ends or somebody takes the pallet off. A count does
  * not either: the pallet is not on its spot, so the truck may leave while that
  * spot has to stay as it is.
  */
+import { nextSignOf, type NextSign } from "../model/stock/nextSigns";
 import type { Doc, Id } from "../_generated/dataModel";
 import { stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { isStaging } from "../model/stock/fit";
+import { isShared, piecesOf, type Goods } from "../model/stock/palletParts";
 import { linesWithout, type BookedPallet } from "../model/stock/shipping";
+import { isTruck } from "../model/stock/truckPlan";
 import { activeMove } from "./places";
 import { changesOf, type RecordedChange } from "./recorder";
 import { stockRules } from "./rules";
 import { seating, type Seating } from "./seating";
-import { MAX_PALLETS } from "./shared";
+import { MAX_PALLETS, refused, type StockRefusal } from "./shared";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Shipment = Doc<"stockShipments">;
@@ -42,6 +45,12 @@ export const bookedNow = (row: Booking, pallet: Pallet): Booked => {
   return { row, pallet, part, pieces: part ? row.pieces! : pallet.quantity };
 };
 
+/** So many pieces of the pallet can leave with this booking at most. */
+export const mostFor = (
+  { jobId }: Pick<Booking, "jobId">,
+  { quantity, jobs }: Goods,
+) => (jobId && jobs ? piecesOf(jobs, jobId) : quantity);
+
 export const countsAs = ({ row, pallet, pieces }: Booked) => ({
   productId: pallet.productId,
   pieces,
@@ -59,25 +68,32 @@ export const bookingOf = (ctx: TenantFunctionContext, palletId: string) =>
 
 /**
  * More turns out to be on a pallet that leaves whole. A shipment that asks
- * for pieces still gets what was booked; the rest of the pallet stays.
+ * for pieces still gets what was booked; the rest of the pallet stays. One
+ * that jobs share only goes whole on a plan, so it has to come off first.
  */
-export async function keepBooked(ctx: TenantFunctionContext, pallet: Pallet) {
+export async function keepBooked(
+  ctx: TenantFunctionContext,
+  pallet: Pallet,
+): Promise<StockRefusal | null> {
   const row = await bookingOf(ctx, pallet._id);
-  if (!row || row.byHand || row.pieces !== undefined) return;
+  if (!row || row.byHand || row.pieces !== undefined) return null;
   const { lines } = await ctx.tenantDb.getX<Shipment>(
     "stockShipments",
     row.shipmentId,
   );
   const line = lines.find(({ productId }) => productId === pallet.productId);
-  if (line?.unit === "PIECES")
-    await ctx.tenantDb.patch("stockShipmentPallets", row._id, {
-      pieces: pallet.quantity,
-    });
+  if (line?.unit !== "PIECES") return null;
+  if (isShared(pallet))
+    return refused("PALLET_BOOKED", { pallet: pallet.code });
+  await ctx.tenantDb.patch("stockShipmentPallets", row._id, {
+    pieces: pallet.quantity,
+  });
+  return null;
 }
 
 /**
- * Pallets that a change sent away with a truck without a plan, or brought back
- * onto one. Whoever counts their spots does not see them there, before or
+ * Pallets that a change sent away with a truck of the loading page, or brought
+ * back onto one. Whoever counts their spots does not see them there, before or
  * after it, so for a count nothing moved.
  */
 export async function goneByTruck(
@@ -90,11 +106,11 @@ export async function goneByTruck(
     "stockShipmentPallets",
   )) {
     if (!before || before.active === after.active) continue;
-    const { unplanned } = await ctx.tenantDb.getX<Shipment>(
+    const shipment = await ctx.tenantDb.getX<Shipment>(
       "stockShipments",
       after.shipmentId,
     );
-    if (unplanned) gone.add(after.palletId);
+    if (isTruck(shipment)) gone.add(after.palletId);
   }
   return gone;
 }
@@ -136,18 +152,21 @@ export async function book(
   picks: readonly {
     readonly palletId: Id<"finishedGoodsPallets">;
     readonly pieces?: number | undefined;
+    /** Of this job, when several share the pallet. */
+    readonly jobId?: Booking["jobId"];
     readonly byHand: boolean;
     /** It is on the truck already. */
     readonly loaded?: Partial<Pick<Booking, "scannedAt">>;
   }[],
 ) {
-  for (const { palletId, pieces, byHand, loaded } of picks) {
+  for (const { palletId, pieces, jobId, byHand, loaded } of picks) {
     await ctx.tenantDb.insert("stockShipmentPallets", {
       warehouseId: shipment.warehouseId,
       buildingId: shipment.buildingId,
       shipmentId: shipment._id,
       palletId,
       ...(pieces === undefined ? {} : { pieces }),
+      ...(jobId ? { jobId } : {}),
       byHand,
       active: true,
       ...(loaded
@@ -224,10 +243,10 @@ export async function unbook(
   }
   for (const [shipmentId, booked] of taken) {
     const shipment = await db.getX<Shipment>("stockShipments", shipmentId);
-    if (held && shipment.unplanned) continue;
+    if (held && isTruck(shipment)) continue;
     const { shortShipments } = await stockRules(ctx, shipment.warehouseId);
     await freeBooked(ctx, booked, seats ?? seating(ctx, shipment.warehouseId));
-    if (shipment.unplanned) {
+    if (isTruck(shipment)) {
       await openWhileFilled(ctx, shipmentId);
       continue;
     }
@@ -253,6 +272,36 @@ export async function unbook(
 export const stoppedOn = (booked: readonly Booked[]) =>
   booked.filter(({ pallet }) => pallet.holdReason !== undefined);
 
+/**
+ * All that has to come off again: on hold, or with a machine sign that came
+ * back, or counts again, while it was on the truck.
+ */
+export const mustComeOff = (
+  booked: readonly Booked[],
+  nextSigns: readonly NextSign[],
+) => {
+  const held = stoppedOn(booked);
+  return booked.filter(
+    (item) => held.includes(item) || nextSignOf(nextSigns, item.pallet),
+  );
+};
+
+/**
+ * The machine it still has to go to before a customer gets it, as a refusal.
+ * To one of our own buildings it may go: the machine can stand there.
+ */
+export async function notFinished(
+  ctx: TenantFunctionContext,
+  { _id, code, next, warehouseId }: Pallet,
+) {
+  // Most pallets are ready, and that costs no read.
+  if (next === undefined) return null;
+  const { nextSigns } = await stockRules(ctx, warehouseId);
+  return nextSignOf(nextSigns, { next })
+    ? refused("PALLET_NOT_FINISHED", { pallet: code, next, palletId: _id })
+    : null;
+}
+
 export const NOT_LOADED = {
   loadedAt: undefined,
   loadedByUserId: undefined,
@@ -276,19 +325,22 @@ export async function putAwaySince(
 }
 
 /**
- * A truck without a plan is `LOADING` while something is on it, and
- * `CANCELLED` while nothing is. Call it after pallets went on or came off. As
- * it follows from the bookings, undoing never writes it back by itself.
+ * A truck is `LOADING` while something is on it. While nothing is, one with
+ * stops is `PLANNED` and one without a plan is `CANCELLED`. Call it after
+ * pallets went on or came off. As it follows from the bookings, undoing never
+ * writes it back by itself.
  */
 export async function openWhileFilled(
   ctx: TenantFunctionContext,
   shipmentId: Id<"stockShipments">,
 ) {
   const load = await ctx.tenantDb.getX<Shipment>("stockShipments", shipmentId);
-  if (!load.unplanned || load.status === "SENT") return;
+  if (!isTruck(load) || load.status === "SENT") return;
   const status = (await activeBookings(ctx, shipmentId)).length
     ? "LOADING"
-    : "CANCELLED";
+    : load.stops && load.status !== "CANCELLED"
+      ? "PLANNED"
+      : "CANCELLED";
   if (status !== load.status)
     await ctx.tenantDb.patch("stockShipments", shipmentId, {
       status,

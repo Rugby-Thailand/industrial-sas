@@ -6,6 +6,7 @@ import type { IsoDate } from "../hr/calendar";
 import type { PlaceState, SeatedPallet } from "./board";
 import { above, allAbove, hasBoards } from "./fit";
 import { isExpired } from "./leave";
+import { nextSignOf, type NextSign } from "./nextSigns";
 
 export { isExpired };
 
@@ -37,6 +38,11 @@ export interface LeaveRequest {
   readonly dayOf: (at: number) => IsoDate;
   /** Pallets that leave anyway, so what stands below them can follow. */
   readonly taken?: ReadonlySet<string> | undefined;
+  /**
+   * The signs of machines that hold a pallet back. Given only for goods that
+   * go to a customer: see `nextSigns.ts`.
+   */
+  readonly unfinished?: readonly NextSign[] | undefined;
 }
 
 export interface Leaving {
@@ -48,10 +54,12 @@ export interface Leaving {
 /** May this pallet leave now, apart from what stands on it? */
 function mayLeave(
   { pallet, move }: SeatedPallet,
-  { productId, shipmentId, today }: LeaveRequest,
+  { productId, shipmentId, today, unfinished = [] }: LeaveRequest,
 ) {
   const own = shipmentId !== undefined && pallet.shipmentId === shipmentId;
   return (
+    // One that is on the plan already stays on it, and stops the truck.
+    (own || !nextSignOf(unfinished, pallet)) &&
     pallet.productId === productId &&
     pallet.hold === undefined &&
     !isExpired(pallet, today) &&

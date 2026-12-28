@@ -10,10 +10,12 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import type { IsoDate } from "../model/hr/calendar";
 import { toMakeOf } from "../model/stock/packJobs";
+import { notGoing } from "./fetchArea";
+import { activeBuildings, fetchAim } from "./fetchReading";
 import { seenBy } from "./floorScan";
 import { MAX_OPEN } from "./jobs";
 import { signedCustomerReader } from "./jobsReading";
-import { ownerReader } from "./loadsShared";
+import { ownerReader } from "./palletJobs";
 import { todayArg, todayOf } from "./productsShared";
 import { stockRules } from "./rules";
 import { ofWarehouse, warehouseArgs } from "./shared";
@@ -116,15 +118,21 @@ async function toStore(
   ]);
   const known = new Set<string>(buildings.map(({ _id }) => _id));
   const inBuilding = new Map<string, number>();
+  const counted = (pallet: Pallet, id: string | undefined) => {
+    if (pallet.shipmentId || pallet.holdReason !== undefined) return false;
+    if (!id || !known.has(id)) return false;
+    inBuilding.set(id, (inBuilding.get(id) ?? 0) + 1);
+    return true;
+  };
   const waiting = groups
     .flatMap(({ rows }) => rows)
-    .filter((pallet) => {
-      if (pallet.shipmentId || pallet.holdReason !== undefined) return false;
-      const id = pallet.waitingBuildingId ?? buildings[0]?._id;
-      if (!id || !known.has(id)) return false;
-      inBuilding.set(id, (inBuilding.get(id) ?? 0) + 1);
-      return true;
-    });
+    .filter((pallet) =>
+      counted(pallet, pallet.waitingBuildingId ?? buildings[0]?._id),
+    );
+  // Fetched to the door and not wanted there any more: they wait as well.
+  for (const { _id } of buildings)
+    for (const pallet of await notGoing(ctx, warehouseId, _id))
+      if (counted(pallet, _id)) waiting.push(pallet);
   const owner = ownerReader(ctx);
   const owners = await Promise.all(waiting.slice(0, MAX_SIGNED).map(owner));
   return {
@@ -147,6 +155,27 @@ async function toStore(
   };
 }
 
+/** For which truck or day somebody fetches now. Null: the rule is off. */
+async function toFetch(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  today: IsoDate,
+) {
+  const { flow } = await stockRules(ctx, warehouseId);
+  if (flow.fetch === "off") return null;
+  const aim = await fetchAim(
+    ctx,
+    { warehouseId },
+    await activeBuildings(ctx, warehouseId),
+    today,
+  );
+  if (!aim || aim === "gone" || aim === "noTruck") return null;
+  return {
+    truck: aim.load ? { id: aim.load._id, no: aim.load.no ?? null } : null,
+    day: aim.day,
+  };
+}
+
 /**
  * The counts of the three rows, for the whole warehouse. Store is null where
  * the business switched storing off.
@@ -160,11 +189,13 @@ export const today = queryWithOrg({
   handler: async (ctx, args) => {
     const { warehouseId } = args;
     const { flow } = await stockRules(ctx, warehouseId);
-    const [{ pack, load }, store] = await Promise.all([
-      ofJobs(ctx, warehouseId, todayOf(ctx, args)),
+    const today = todayOf(ctx, args);
+    const [{ pack, load }, store, fetch] = await Promise.all([
+      ofJobs(ctx, warehouseId, today),
       flow.store === "off" ? null : toStore(ctx, warehouseId),
+      toFetch(ctx, warehouseId, today),
     ]);
-    return { pack, store, load };
+    return { pack, store, load, fetch };
   },
 });
 

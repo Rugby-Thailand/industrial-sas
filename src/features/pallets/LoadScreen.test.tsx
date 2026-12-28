@@ -76,6 +76,9 @@ import * as packing from "../../../convex/stock/packing";
 import * as settings from "../../../convex/stock/settings";
 import { JobsScreen, LoadScreen } from ".";
 import { stickerCode } from "./Sticker";
+import { ByLink } from "@tests/fixtures/by-link";
+import { nativeBack } from "@tests/fixtures/native-back";
+import { scannerKeys } from "@tests/fixtures/scanner";
 
 // The first answer waits for the server's files, also on a busy machine.
 configure({ asyncUtilTimeout: 10_000 });
@@ -202,11 +205,6 @@ const press = async (name: string | RegExp) => {
   );
   fireEvent.click(screen.getByRole("button", { name }));
 };
-const nativeBack = () =>
-  act(async () => {
-    window.history.back();
-    await new Promise((resolve) => setTimeout(resolve, 35));
-  });
 const codeOf = async (id: PalletId) => (await world.get(id))!.code;
 /** The picture of one pallet: what it says, and whether it is on. */
 const picture = async (id: PalletId) => button(new RegExp(await codeOf(id)));
@@ -392,6 +390,46 @@ describe("a customer or a pallet", () => {
     expect(await world.get(h)).toMatchObject({ quantity: 250 });
   });
 
+  it("goes in part of the job that somebody names, when jobs share it", async () => {
+    const { customerId } = (await world.get(siam))!;
+    const later = await newJob("FO-3", "Siam", day(2));
+    await world.t.run((ctx) => ctx.db.patch(later, { customerId }));
+    const shared = expectAllowed(
+      await call(world, packing.full, {
+        warehouseId: world.warehouseId,
+        requestId: "shared",
+        ...{ ...inBuilding(), jobId: siam, pieces: 200 },
+        also: [{ jobId: later, pieces: 100 }],
+      }),
+    ) as { palletIds: PalletId[] };
+    const id = shared.palletIds[0]!;
+    const { container } = show();
+    expect(await picture(id)).toHaveAccessibleName(/FO-1 \+ FO-3/);
+    fireEvent.click(await picture(id));
+    await isOn(id);
+    await new Promise((resolve) => setTimeout(resolve, 620));
+    fireEvent.click(await picture(id));
+    await press("Only some of it goes");
+    expect(await screen.findByText("Which job goes?")).toBeVisible();
+    // Nobody has said it yet, so nothing can go.
+    expect(await button("Only some of it goes")).toBeDisabled();
+    expect((await axe(container)).violations).toEqual([]);
+    fireEvent.click(screen.getByRole("radio", { name: /FO-1/ }));
+    expect(await screen.findByLabelText("Pieces for this truck")).toHaveValue(
+      "200",
+    );
+    fireEvent.click(screen.getByRole("radio", { name: /FO-3/ }));
+    await press("Load 100 pcs");
+    await waitFor(async () =>
+      expect(await picture(id)).toHaveAccessibleName(/100 of 300/),
+    );
+    await leaves(1);
+    await press(/stay here/);
+    await hasLeft();
+    expect(await world.get(later)).toMatchObject({ here: 0, left: 100 });
+    expect(await world.get(siam)).toMatchObject({ here: 1000, left: 0 });
+  });
+
   it("comes off again when somebody says so", async () => {
     show();
     await press(/^Siam/);
@@ -496,7 +534,7 @@ describe("a hand scanner", () => {
   });
 
   it("does not offer to take along what it did not read", async () => {
-    await done(settings.save, { set: { scanLabels: true } });
+    await done(settings.save, { set: { flow: { scan: "must" } } });
     show();
     await button(/^Siam/);
     gun(await codeOf(s[0]!));
@@ -509,7 +547,7 @@ describe("a hand scanner", () => {
   });
 
   it("has to read every pallet where the building asks for it", async () => {
-    await done(settings.save, { set: { scanLabels: true } });
+    await done(settings.save, { set: { flow: { scan: "must" } } });
     show();
     await press(/^Siam/);
     await isOn(...s);
@@ -547,6 +585,36 @@ describe("a change of the rule", () => {
     await leaves(2);
     await hasLeft();
   });
+
+  it("keeps the hand scanner quiet while scanning is off", async () => {
+    await rule("off");
+    show();
+    await button(/^Siam/);
+    gun(await codeOf(h));
+    gun("P-999999");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByText(/P-999999/)).toBeNull();
+    expect(await trucks()).toHaveLength(0);
+  });
+
+  it("closes the open camera, which stays closed when scanning is back", async () => {
+    show();
+    await press(/^Siam/);
+    await isOn(...s);
+    await press("Scan pallets");
+    await waitFor(() => expect(url()).toContain("overlay"));
+
+    await rule("off");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(url()).not.toContain("overlay"));
+
+    await rule("skip");
+    expect(await button("Scan pallets")).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // No step of the camera is left behind.
+    await nativeBack();
+    expect(url()).toBe(JOBS);
+  });
 });
 
 describe("what somebody has to look at", () => {
@@ -575,6 +643,46 @@ describe("what somebody has to look at", () => {
     expect(await button(/^Siam/)).toBeVisible();
     expect(url()).toBe(PAGE);
     expect(await world.rows("stockShipmentPallets")).toHaveLength(0);
+  });
+
+  it("takes a scan right after the answer, while the question closes", async () => {
+    await done(handling.hold, {
+      ...inBuilding(),
+      ...{ palletIds: [h], on: true, reason: CANCELLED_BLOCK },
+    });
+    show();
+    await button(/^Siam/);
+    gun(await codeOf(h));
+    await screen.findByRole("alert");
+    const next = await codeOf(s[0]!);
+    await press("Put it back");
+    // Nobody waits until the list is there again.
+    gun(next);
+    await isOn(s[0]!);
+  });
+
+  it("takes a scan in the moment the question is gone from the screen", async () => {
+    await done(handling.hold, {
+      ...inBuilding(),
+      ...{ palletIds: [h], on: true, reason: CANCELLED_BLOCK },
+    });
+    const { container } = show();
+    await button(/^Siam/);
+    gun(await codeOf(h));
+    await screen.findByRole("alert");
+    const next = await codeOf(s[0]!);
+    // The page has drawn the list, and the rest of it does not know that yet.
+    const scanned = vi.fn();
+    const drawn = new MutationObserver(() => {
+      if (scanned.mock.calls.length || screen.queryByRole("alert")) return;
+      scanned();
+      scannerKeys(next);
+    });
+    drawn.observe(container, { childList: true, subtree: true });
+    await press("Put it back");
+    await isOn(s[0]!);
+    drawn.disconnect();
+    expect(scanned).toHaveBeenCalledOnce();
   });
 
   it("turns red when a pallet on the truck is put on hold", async () => {
@@ -910,6 +1018,27 @@ describe("two trucks", () => {
     show();
     expect(await button("Tap what goes on")).toBeDisabled();
     await waitFor(() => expect(url()).toBe(PAGE));
+  });
+
+  it("opens the truck of a link, whatever this phone fills", async () => {
+    const first = show();
+    await press(/^Hana/);
+    await isOn(h);
+    await waitFor(() => expect(url()).not.toBe(PAGE));
+    first.unmount();
+    const other = await done(loads.put, {
+      ...inBuilding(),
+      palletIds: [s[0]!],
+    });
+    window.history.pushState({}, "", JOBS);
+    show(
+      <ByLink to={at(other)}>
+        <LoadScreen />
+      </ByLink>,
+    );
+    await isOn(s[0]!);
+    expect(url()).toBe(at(other));
+    await isFree(s[1]!);
   });
 
   it("are seen above the jobs, with the way to load", async () => {

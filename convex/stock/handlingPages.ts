@@ -10,7 +10,6 @@ import {
   roomFor,
 } from "../model/stock/fit";
 import { unitCostOf } from "./command";
-import { jobLineOf } from "./followJobs";
 import { lotByCode } from "./lotsShared";
 import { buildingWith, type Pallet } from "./handlingPallets";
 import { entryViews, pageAbout } from "./historyEntries";
@@ -27,7 +26,10 @@ import { openProblems } from "./problemsView";
 import { boardProduct, stockProductRow } from "./rules";
 import { rowOf } from "./shared";
 import { bookingOf } from "./shipmentsBooking";
+import { jobLinesOf, ownerReader, sharesOf, wasPacked } from "./palletJobs";
 import { mayRead, peopleReader } from "./people";
+import { arrivalOf, lastSending } from "./sendings";
+import { isUncounted } from "./storingRules";
 
 type Placement = Doc<"finishedGoodsPlacements">;
 const LATEST = 5;
@@ -95,6 +97,8 @@ export async function palletPage(
     by,
     lastPlace,
     job,
+    sent,
+    madeFor,
   ] = await Promise.all([
     db.get<Doc<"finishedGoodsProducts">>(
       "finishedGoodsProducts",
@@ -115,6 +119,8 @@ export async function palletPage(
       ? db.get<Doc<"locations">>("locations", pallet.missingFromLocationId)
       : null,
     jobView(ctx, pallet),
+    sentView(ctx, pallet),
+    madeForView(ctx, pallet),
   ]);
   const costs = await mayRead(ctx, CODE.stock.seeCosts);
   const unitCost = costs
@@ -129,6 +135,8 @@ export async function palletPage(
   return {
     pallet: palletRowOf(pallet, move),
     state,
+    /** Packed here and never stored: somebody may have to count it first. */
+    ...(isUncounted(pallet) ? { uncounted: true } : {}),
     ...(buildingId ? { buildingId } : {}),
     product: product && boardProduct(product, more),
     added: { at: pallet.arrivedAt ?? pallet.createdAt, by },
@@ -147,8 +155,10 @@ export async function palletPage(
     ...(move ? { move: await moveView(ctx, move) } : {}),
     ...(shipment ? { shipment } : {}),
     ...(job ? { job } : {}),
-    /** It was packed at the bay, so it has a sticker. */
-    ...(pallet.packedAt === undefined ? {} : { packed: true }),
+    ...(sent ? { sent } : {}),
+    ...(madeFor.length ? { madeFor } : {}),
+    /** It was packed at the bay or is for a job, so it has a sticker. */
+    ...(wasPacked(pallet) ? { packed: true } : {}),
     ...(transfer
       ? {
           transfer: {
@@ -176,15 +186,52 @@ export async function palletPage(
   };
 }
 
-/** Pallet 3 of a job. Its pieces stay together: see `refuseJobPallets`. */
+/** Pallet 3 of a job, and the jobs that share it. */
 async function jobView(ctx: TenantFunctionContext, pallet: Pallet) {
-  if (pallet.packedAt === undefined) return null;
-  const line = await jobLineOf(ctx, pallet._id);
-  if (!line) return null;
-  const { _id, number, deliveryOn } = await ctx.tenantDb.getX<
-    Doc<"stockPackJobs">
-  >("stockPackJobs", line.jobId);
-  return { id: _id, number, deliveryOn, no: line.no };
+  const owner = await ownerReader(ctx)(pallet);
+  return (
+    owner && {
+      id: owner.job._id,
+      number: owner.job.number,
+      deliveryOn: owner.day,
+      no: owner.no,
+      shares: sharesOf(owner),
+    }
+  );
+}
+
+/** The last time it left, what arrived, and since when it is back again. */
+async function sentView(ctx: TenantFunctionContext, pallet: Pallet) {
+  const { retirementKind, cameBackAt } = pallet;
+  if (retirementKind !== "SHIPPED" && cameBackAt === undefined) return null;
+  const last = await lastSending(ctx, pallet._id);
+  return (
+    last && {
+      at: last.sending.sentAt,
+      to: last.sending.to?.name ?? "",
+      truckId: last.sending.shipmentId,
+      arrival: await arrivalOf(ctx, last),
+      /** It stands here again, under the number it left with. */
+      ...(pallet.retiredAt === undefined && cameBackAt !== undefined
+        ? { cameBackAt }
+        : {}),
+    }
+  );
+}
+
+/** The jobs it was packed for, when it came back and is of none any more. */
+async function madeForView(ctx: TenantFunctionContext, pallet: Pallet) {
+  if (!pallet.noJob) return [];
+  const lines = await jobLinesOf(ctx, pallet._id);
+  return Promise.all(
+    lines.map(async ({ jobId, no }) => {
+      const job = await ctx.tenantDb.getX<Doc<"stockPackJobs">>(
+        "stockPackJobs",
+        jobId,
+      );
+      return { id: jobId, number: job.number, no };
+    }),
+  );
 }
 
 async function lotView(ctx: TenantFunctionContext, pallet: Pallet) {

@@ -1,7 +1,7 @@
 import type { PackJob } from "@/lib/convex/stockApi";
 import { isLate } from "../../../convex/model/stock/packJobs";
 
-type DatedJob = Pick<PackJob, "status" | "deliveryOn">;
+export type DatedJob = Pick<PackJob, "status" | "deliveryOn">;
 export interface JobDay<Job extends DatedJob> {
   readonly day: string;
   readonly late: boolean;

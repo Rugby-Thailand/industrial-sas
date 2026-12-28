@@ -43,6 +43,13 @@ export function JobRow({
         <>
           <CustomerSign customer={job.customer} className="mr-1.5" />
           {job.customer.name} · {job.number}
+          {job.missing ? (
+            // Why a job that had left is open again.
+            <span className="font-medium text-danger">
+              {" "}
+              · {t("missing", { pieces: job.missing })}
+            </span>
+          ) : null}
         </>
       }
       {...(open === undefined ? {} : { expanded: open })}

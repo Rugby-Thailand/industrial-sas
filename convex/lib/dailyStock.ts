@@ -1,14 +1,15 @@
 /**
  * End-of-day stock for the dashboard's old-stock share over time. The
  * midnight sweep (`convex/finishedGoods/dailyHistorySweep.ts`) counts each
- * warehouse's jobs in stock a page at a time and writes the totals into
- * `finishedGoodsDailyStock`: always the all-customers row, and a row for
- * each customer with stock.
+ * warehouse's jobs in stock a page at a time, the sheets first and then the
+ * jobs on pallets, and writes the totals into `finishedGoodsDailyStock`:
+ * always the all-customers row, and a row for each customer with stock.
  *
  * The all-customers row marks the night as counted, so a repeated sweep
- * writes nothing. Jobs scanned before the day ended count as they stand when
- * the sweep runs, just after midnight (a job shipped in those minutes is no
- * longer in stock); the old-stock limit is the warehouse's setting then.
+ * writes nothing. Jobs scanned (or first packed) before the day ended count
+ * as they stand when the sweep runs, just after midnight (a job shipped in
+ * those minutes is no longer in stock); the old-stock limit is the
+ * warehouse's setting then.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import { DEFAULT_DASHBOARD_SETTINGS } from "../model/dashboard/settings";
@@ -19,6 +20,7 @@ import {
   type StockCounts,
 } from "../model/finishedGoods/dailyHistory";
 import { addDays } from "../model/hr/calendar";
+import { isInStock, startedPalletJobs } from "./palletJobs";
 import {
   TENANT_INDEX_MAX_PAGE_SIZE,
   type TenantDocumentAccess,
@@ -32,7 +34,7 @@ export const STOCK_PAGE_SIZE = TENANT_INDEX_MAX_PAGE_SIZE;
 /** A running tally between pages: one entry per customer, "" for all. */
 export type StockTally = { key: string } & StockCounts;
 
-/** The scans that count on a date: scanned before it ended, old before `oldBefore`. */
+/** The jobs that count on a date: here before it ended, old before `oldBefore`. */
 export interface StockWindow {
   readonly endBefore: number;
   readonly oldBefore: number;
@@ -65,7 +67,7 @@ export async function stockRecorded(
   return (await stockRow(db, warehouseId, date, undefined)) !== null;
 }
 
-/** The scans that count on `date`, by the warehouse's old-stock limit now. */
+/** The jobs that count on `date`, by the warehouse's old-stock limit now. */
 export async function stockWindow(
   db: TenantDocumentAccess,
   warehouseId: Id<"warehouses">,
@@ -87,40 +89,71 @@ export async function stockWindow(
   };
 }
 
-/** Count one page (`limit` jobs) of the warehouse's jobs in stock into `tally`. */
+const palletJobsUntil = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  { endBefore }: StockWindow,
+) => startedPalletJobs(db, warehouseId, undefined, endBefore);
+
+/** Whether there is a job on pallets to count after the sheets. */
+export const hasPalletJobs = async (
+  ...args: Parameters<typeof palletJobsUntil>
+) => (await palletJobsUntil(...args).first()) !== null;
+
+/**
+ * Count one page (`limit` jobs) of the warehouse's jobs in stock into
+ * `tally`: sheets, or jobs on `pallets` that have one here.
+ */
 export async function countStockPage(
   db: TenantDocumentAccess,
   warehouseId: Id<"warehouses">,
   window: StockWindow,
   tally: readonly StockTally[],
-  page: { readonly cursor: string | undefined; readonly limit: number },
+  {
+    pallets,
+    ...page
+  }: {
+    readonly pallets: boolean;
+    readonly cursor: string | undefined;
+    readonly limit: number;
+  },
 ) {
-  const rows = await db
-    .byIndex<Doc<"finishedGoodsJobScans">>(
-      "finishedGoodsJobScans",
-      "by_orgId_warehouseId_voided_shippedAt_createdAt",
-      [
-        { field: "warehouseId", value: warehouseId },
-        { field: "voided", value: undefined, missing: true },
-        { field: "shippedAt", value: undefined, missing: true },
-      ],
-      {
-        field: "createdAt",
-        upper: { value: window.endBefore, inclusive: false },
-      },
-    )
-    .page(page);
+  const { page: jobs, ...rest } = pallets
+    ? await palletJobsUntil(db, warehouseId, window)
+        .page(page)
+        .then((rows) => ({
+          ...rows,
+          page: rows.page.filter(isInStock).map((job) => ({
+            customerId: job.customerId,
+            createdAt: job.firstPackedAt!,
+          })),
+        }))
+    : await db
+        .byIndex<Doc<"finishedGoodsJobScans">>(
+          "finishedGoodsJobScans",
+          "by_orgId_warehouseId_voided_shippedAt_createdAt",
+          [
+            { field: "warehouseId", value: warehouseId },
+            { field: "voided", value: undefined, missing: true },
+            { field: "shippedAt", value: undefined, missing: true },
+          ],
+          {
+            field: "createdAt",
+            upper: { value: window.endBefore, inclusive: false },
+          },
+        )
+        .page(page);
   const counts = tallyStock(
     new Map(
-      tally.map(({ key, ...rest }): [string, StockCounts] => [key, rest]),
+      tally.map(({ key, ...sums }): [string, StockCounts] => [key, sums]),
     ),
-    rows.page,
+    jobs,
     window.oldBefore,
   );
   return {
     tally: [...counts].map(([key, value]) => ({ key, ...value })),
-    cursor: rows.continueCursor,
-    isDone: rows.isDone,
+    cursor: rest.continueCursor,
+    isDone: rest.isDone,
   };
 }
 

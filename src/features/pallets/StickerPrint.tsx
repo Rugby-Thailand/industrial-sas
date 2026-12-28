@@ -1,17 +1,27 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { PrintSheet } from "@/components/system/PrintSheet";
 import type { StickerPallet } from "@/lib/convex/stockApi";
+import {
+  DEFAULT_STICKER,
+  type StickerStyle,
+} from "../../../convex/model/stock/prints";
+import { OldSheet } from "./OldSheet";
 import { Sticker, STICKER_PAGE } from "./Sticker";
 
-/** Sends one sticker a page to the printer, and says when the window closed. */
+/**
+ * Sends one sticker a page to the printer, and says when the window closed. The
+ * old sheet follows it once, for a customer who still wants that.
+ */
 export function StickerPrint({
   pallets,
+  style = DEFAULT_STICKER,
   onDone,
 }: {
   readonly pallets: readonly StickerPallet[];
+  readonly style?: StickerStyle;
   /** Gets the pallets as they stood on the paper. */
   readonly onDone: (paper: readonly StickerPallet[]) => void;
 }) {
@@ -33,17 +43,33 @@ export function StickerPrint({
       ready={paper !== null}
       onDone={() => onDone(paper ?? pallets)}
     >
-      {(paper ?? pallets).map((pallet) => (
-        <div
-          key={pallet.id}
-          className="break-inside-avoid break-after-page last:break-after-auto"
-        >
-          <Sticker pallet={pallet} timeZone={organization?.timezone} />
-        </div>
-      ))}
+      {(paper ?? pallets).flatMap((pallet) => [
+        ...Array.from({ length: style.copies }, (_, copy) => (
+          <Page key={`${pallet.id}:${copy}`}>
+            <Sticker
+              pallet={pallet}
+              timeZone={organization?.timezone}
+              style={style}
+            />
+          </Page>
+        )),
+        ...(pallet.job?.sheet
+          ? [
+              <Page key={`${pallet.id}:sheet`}>
+                <OldSheet pallet={pallet} timeZone={organization?.timezone} />
+              </Page>,
+            ]
+          : []),
+      ])}
     </PrintSheet>
   );
 }
+
+const Page = ({ children }: { readonly children: ReactNode }) => (
+  <div className="break-inside-avoid break-after-page last:break-after-auto">
+    {children}
+  </div>
+);
 
 /**
  * The sheet is not on the screen, so the browser would only fetch the Thai

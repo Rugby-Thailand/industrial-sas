@@ -111,6 +111,11 @@ export const storageLayoutTables = {
           holdReason: v.optional(v.string()),
           shipmentId: v.optional(v.id("stockShipments")),
           ofJob: v.optional(v.literal(true)),
+          /** It waits for a truck. */
+          fetched: v.optional(v.literal(true)),
+          next: v.optional(
+            v.union(v.literal("PRINT"), v.literal("CUT"), v.literal("MIX")),
+          ),
           since: v.optional(v.number()),
           rev: v.optional(v.number()),
           sizeMm: v.optional(
@@ -519,7 +524,9 @@ export const storageLayoutTables = {
     .index("by_orgId_warehouseId_qrValue", byOrg("warehouseId", "qrValue"))
     .index("by_orgId_warehouseId_code", byOrg("warehouseId", "code"))
     /** A building's areas in code order, so a building filter is index-backed. */
-    .index("by_orgId_buildingId_code", byOrg("buildingId", "code")),
+    .index("by_orgId_buildingId_code", byOrg("buildingId", "code"))
+    /** The spots of one row, for a phone that must not read the building. */
+    .index("by_orgId_buildingId_rowName", byOrg("buildingId", "rowName")),
   storagePositions: defineTable(
     tenantFields({
       version: v.optional(v.number()),

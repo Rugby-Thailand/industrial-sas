@@ -1,19 +1,18 @@
 /**
- * A truck that is filled without a plan: a shipment that is `LOADING` and asks
- * for nothing. Who its pallets are for is on their jobs. Registers no
- * functions.
+ * A truck that is filled on the loading page: a shipment that is `LOADING` and
+ * asks for nothing, with stops or without a plan. Who its pallets are for is
+ * on their jobs. Registers no functions.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { businessClock } from "../model/finishedGoods/dailyHistory";
-import { jobLineOf } from "./followJobs";
+import { isTruck } from "../model/stock/truckPlan";
 import { dayOf, refused, rowOf, type StockRefusal } from "./shared";
 
 type Pallet = Doc<"finishedGoodsPallets">;
-type Job = Doc<"stockPackJobs">;
 export type Load = Doc<"stockShipments">;
 
-/** A truck without a plan, whatever became of it. */
+/** A truck of the loading page, whatever became of it. */
 export async function loadOf(
   ctx: TenantFunctionContext,
   args: {
@@ -27,35 +26,24 @@ export async function loadOf(
     args.warehouseId,
     args.shipmentId,
   );
-  return load?.unplanned ? load : null;
+  return load && isTruck(load) ? load : null;
 }
 
 /**
  * Two phones fill one truck. When one of them empties it, both go on with that
- * one, while it is still that day and nobody chose another building.
+ * one, while it is still that day and nobody chose another building. One with
+ * stops goes on until it is cancelled.
  */
 export const goesOn = (
   ctx: TenantFunctionContext,
-  { status, createdAt, buildingId }: Load,
+  { status, createdAt, buildingId, stops }: Load,
   chosen: { readonly buildingId: Id<"storageBuildings"> },
 ) =>
-  status === "LOADING" ||
-  (dayOf(ctx, createdAt) === dayOf(ctx) && buildingId === chosen.buildingId);
-
-/** The job a pallet belongs to, with its number on the job. Null: no job. */
-export function ownerReader(ctx: TenantFunctionContext) {
-  const jobs = new Map<string, Promise<Job>>();
-  return async ({ _id, packedAt }: Pick<Pallet, "_id" | "packedAt">) => {
-    // Only a pallet that was packed on this way can have one.
-    const line = packedAt === undefined ? null : await jobLineOf(ctx, _id);
-    if (!line) return null;
-    const job =
-      jobs.get(line.jobId) ??
-      ctx.tenantDb.getX<Job>("stockPackJobs", line.jobId);
-    jobs.set(line.jobId, job);
-    return { job: await job, no: line.no };
-  };
-}
+  stops
+    ? status !== "CANCELLED"
+    : status === "LOADING" ||
+      (dayOf(ctx, createdAt) === dayOf(ctx) &&
+        buildingId === chosen.buildingId);
 
 /** The full stop at the truck, with the reason of the hold. */
 export const onHold = ({
@@ -64,11 +52,20 @@ export const onHold = ({
 }: Pick<Pallet, "code" | "holdReason">): StockRefusal =>
   refused("PALLET_ON_HOLD", { pallet: code, reason: holdReason });
 
-/** When filling began: the time of today, or else the day. */
-export const sinceOf = (
-  ctx: TenantFunctionContext,
-  { createdAt }: Pick<Load, "createdAt">,
-) =>
-  dayOf(ctx, createdAt) === dayOf(ctx)
-    ? businessClock(ctx.tenant.organization.settings.timezone, createdAt).time
-    : dayOf(ctx, createdAt);
+/**
+ * When filling began. One with stops was made when it was planned, so there
+ * its first pallet tells.
+ */
+export const fillingSince = (
+  { stops, createdAt }: Pick<Load, "stops" | "createdAt">,
+  booked: readonly { readonly row: { readonly loadedAt?: number } }[],
+) => {
+  const times = stops ? booked.flatMap(({ row }) => row.loadedAt ?? []) : [];
+  return times.length ? Math.min(...times) : createdAt;
+};
+
+/** A moment as the time of today, or else as its day. */
+export const sinceText = (ctx: TenantFunctionContext, at: number) =>
+  dayOf(ctx, at) === dayOf(ctx)
+    ? businessClock(ctx.tenant.organization.settings.timezone, at).time
+    : dayOf(ctx, at);

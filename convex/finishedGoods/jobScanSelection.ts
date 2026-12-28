@@ -27,7 +27,10 @@ export async function readJobScanSelection(
   );
   const records: Doc<"finishedGoodsJobScans">[] = [];
   for (const scan of fetched) {
-    if (!scan || scan.warehouseId !== warehouseId) return failure("NOT_FOUND");
+    // A void sheet is not in stock: a pallet took its place, and Undo of that
+    // needs the sheet as it was.
+    if (!scan || scan.warehouseId !== warehouseId || scan.voided)
+      return failure("NOT_FOUND");
     records.push(scan);
   }
   if (expectedVersions) {

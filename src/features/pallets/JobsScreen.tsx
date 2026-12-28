@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Settings, Truck } from "lucide-react";
+import { Plus, Route, Settings, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -9,7 +9,7 @@ import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
-import { RowList } from "@/components/ui/ListRow";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -20,6 +20,7 @@ import { Link } from "@/i18n/navigation";
 import { useQuery } from "@/lib/convex/react";
 import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
+import { DayRows } from "./DayRows";
 import { ClosedJobs } from "./ClosedJobs";
 import { BlocksLegend } from "./JobBlocks";
 import { jobDays } from "./jobDays";
@@ -28,7 +29,7 @@ import { JobsByDay } from "./JobsByDay";
 import { JobRow } from "./JobRow";
 import { OpenJob } from "./OpenJob";
 import { SaidBar } from "./SaidBar";
-import { FillingTrucks, useTrucks } from "./TruckRows";
+import { ArrivalsRow, FillingTrucks, useTrucks } from "./TruckRows";
 import { useJobActions, useOldStickers, type Said } from "./useJobActions";
 import { useJobInAddress } from "./useJobInAddress";
 
@@ -151,11 +152,25 @@ function Jobs({
   );
   return (
     <>
+      <DayRows warehouseId={warehouseId} onLate={show} />
+      {mayPlan && trucks && trucks.planning !== "off" ? (
+        <RowList flush>
+          <ListRow
+            href={ROUTES.palletPlan}
+            leading={
+              <Route aria-hidden="true" className="size-5 shrink-0 text-link" />
+            }
+            title={t("plan.link")}
+            value={trucks.planned.length || null}
+          />
+        </RowList>
+      ) : null}
       <FillingTrucks
         trucks={trucks?.filling ?? []}
         more={trucks?.moreFilling}
         today={today}
       />
+      <ArrivalsRow warehouseId={warehouseId} today={today} />
       {openId && !jobs.some((job) => job.id === openId) ? (
         <LinkedJob warehouseId={warehouseId} jobId={openId}>
           {row}
@@ -191,13 +206,16 @@ function Jobs({
           if (arriving.current) event.preventDefault();
           arriving.current = false;
         }}
-        onDone={(jobId, { number, deliveryOn }) => {
+        onDone={(jobId, { number, deliveryOn }, all) => {
           const was = last?.job;
           if (!was) show(jobId);
           setSaid({
             text: was
-              ? t("changed", { number }) + oldStickers(was, deliveryOn)
+              ? (all
+                  ? t("changedAll", { numbers: all.numbers })
+                  : t("changed", { number })) + oldStickers(was, deliveryOn)
               : t("added", { number }),
+            ...(all?.undo ? { undo: all.undo } : {}),
           });
         }}
         onOpenJob={show}

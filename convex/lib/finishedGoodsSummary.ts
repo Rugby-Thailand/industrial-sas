@@ -1,5 +1,6 @@
 import type { Doc } from "../_generated/dataModel";
 import { trackDailyHistory } from "./dailyHistory";
+import { followLatestPalletJobs } from "./latestPalletJob";
 import { DEFAULT_TIMEZONE } from "./organizationDefaults";
 import type { TenantDocumentAccess, TenantOwnedDocument } from "./tenantDb";
 import { refreshZoneOccupancy } from "./zoneOccupancy";
@@ -365,8 +366,9 @@ const isWarehouseRowTable = (
 export const FINISHED_GOODS_SOURCE_TABLES: ReadonlySet<string> = new Set([
   ...WAREHOUSE_ROW_TABLES,
   "finishedGoodsPlacements",
-  // Daily history only (`./dailyHistory`).
+  // Daily history (`./dailyHistory`), and the latest job of a customer.
   "finishedGoodsJobScans",
+  "stockPackJobs",
 ]);
 
 /**
@@ -455,19 +457,20 @@ export function trackFinishedGoodsWrites(
   const tracked: TenantDocumentAccess = {
     ...db,
     insert: async (table, payload) => {
-      const id = await db.insert(table, payload);
-      history.inserted(table, id);
+      const all = await history.counting(table, null, payload);
+      const id = await db.insert(table, all);
+      history.inserted(table, id, all);
       history.written(id, await note(table, id, true));
       return id;
     },
     patch: async (table, id, fields) => {
       await history.changing(table, id, fields, await note(table, id));
-      await db.patch(table, id, fields);
+      await db.patch(table, id, await history.counting(table, id, fields));
       history.written(id, await note(table, id, false, fields));
     },
     replace: async (table, id, fields) => {
       await history.changing(table, id, undefined, await note(table, id));
-      await db.replace(table, id, fields);
+      await db.replace(table, id, await history.counting(table, id, fields));
       history.written(id, await note(table, id));
     },
     delete: async (table, id) => {
@@ -509,7 +512,7 @@ export function trackFinishedGoodsWrites(
         placements,
         pallets: touched,
       });
-      await history.flush(zoneChanges);
+      await followLatestPalletJobs(db, await history.flush(zoneChanges));
       for (const warehouseId of storageWarehouses) {
         const state = await db
           .byIndex<Doc<"storageCatalogueSignals">>(

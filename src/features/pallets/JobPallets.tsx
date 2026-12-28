@@ -58,13 +58,25 @@ export function JobPallets({
                   )}
                 >
                   {pallet.code}
+                  {/* The jobs that share it with this one. */}
+                  {pallet.others.map((number) => (
+                    <span
+                      key={number}
+                      className="text-xs font-normal text-muted"
+                    >
+                      {" "}
+                      <span className="inline-block">+ {number}</span>
+                    </span>
+                  ))}
                 </span>
               }
               status={
                 <span
                   className={cn(
                     "text-xs",
-                    pallet.state === "missing" ? "text-danger" : "text-muted",
+                    pallet.state === "missing" || pallet.missing
+                      ? "text-danger"
+                      : "text-muted",
                   )}
                 >
                   {whereIs(pallet)}
@@ -109,8 +121,12 @@ export function JobPallets({
 
 function useWhere() {
   const t = useTranslations("PalletsOffice.pallets");
-  return ({ state, ended, place }: JobPallet) => {
+  return ({ state, ended, place, missing, cameBack, onHold }: JobPallet) => {
+    // It has its number still, but is of no job any more.
+    if (cameBack) return t("cameBack");
+    if (missing) return t("notArrived", { pieces: missing });
     if (state === "stored") return place?.code ?? null;
+    if (state === "waiting" && onHold) return t("onHold");
     if (state !== "gone") return t(state);
     return t(
       ended === "SHIPPED" ? "left" : ended === "UNDONE" ? "undone" : "removed",
