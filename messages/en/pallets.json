@@ -414,7 +414,7 @@
       "poleTo": "to {metres, number} m",
       "poleChange": "Height on the pole: {height}. Change it",
       "poleAbove": "Above the pole",
-      "ownFull": "The rows of {customer} are full"
+      "ownFull": "No room in the rows of {customer}"
     },
     "shared": {
       "recounted": "Somebody else counted it: {pieces, number} now",

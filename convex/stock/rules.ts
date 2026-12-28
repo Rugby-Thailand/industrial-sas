@@ -61,7 +61,10 @@ export async function stockRules(
 export const poleOf = (row: Doc<"stockSettings"> | null) =>
   row?.pole ?? DEFAULT_POLE;
 
-/** Whose each row of a building is. A height counts while its step is on. */
+/**
+ * Whose each row of a building is, empty where none is anybody's. A height
+ * counts while its step is on.
+ */
 export function areasOf(
   row: Doc<"stockSettings"> | null,
   buildingId: Id<"storageBuildings">,
@@ -69,7 +72,10 @@ export function areasOf(
   const heights = flowRules(row).height !== "off";
   return new Map(
     (row?.areas ?? [])
-      .filter((area) => area.buildingId === buildingId)
+      .filter(
+        ({ buildingId: its, customerId, height }) =>
+          its === buildingId && (customerId || (heights && height)),
+      )
       .map(({ row, customerId, height }) => [
         row,
         { customerId, ...(heights ? { height } : {}) },

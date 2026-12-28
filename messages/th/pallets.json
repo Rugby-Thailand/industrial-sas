@@ -414,7 +414,7 @@
       "poleTo": "ถึง {metres, number} ม.",
       "poleChange": "ความสูงบนเสา: {height} แก้ไข",
       "poleAbove": "สูงเกินเสา",
-      "ownFull": "แถวของ {customer} เต็ม"
+      "ownFull": "แถวของ {customer} ไม่มีที่ว่างที่วางได้"
     },
     "shared": {
       "recounted": "มีคนอื่นนับแล้ว ตอนนี้ {pieces, number}",

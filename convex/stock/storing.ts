@@ -230,14 +230,11 @@ export const suggest = queryWithOrg({
         plan: zone && (await floorPlan(ctx, building, zone.floorId)),
       };
     }
-    const [{ flow, suggest: rule }, spots, settings, owner] = await Promise.all(
-      [
-        stockRules(ctx, warehouseId),
-        spotsOf(ctx, building),
-        stockSettingsRow(ctx, warehouseId),
-        ownerReader(ctx)(pallet),
-      ],
-    );
+    const [{ flow, suggest: rule }, spots, settings] = await Promise.all([
+      stockRules(ctx, warehouseId),
+      spotsOf(ctx, building),
+      stockSettingsRow(ctx, warehouseId),
+    ]);
     if (
       flow.store === "off" ||
       (palletState(pallet) !== "waiting" && !(await needsSpot(ctx, pallet)))
@@ -276,7 +273,9 @@ export const suggest = queryWithOrg({
     );
     const areas = areasOf(settings, building._id);
     const about = {
-      customerId: owner?.job.customerId,
+      customerId: areas.size
+        ? (await ownerReader(ctx)(pallet))?.job.customerId
+        : undefined,
       height: poleHeightOf(row.h, poleOf(settings)),
     };
     const isOwn = ({ rowName }: Zone) =>
@@ -285,8 +284,12 @@ export const suggest = queryWithOrg({
     const ranked = await rank({
       ...{ ctx, could, places, held, pallet, passed, conditionOf, rule },
       turn: (zone) =>
-        // Only one that leaves may go to the door, and there it goes first.
-        zone.use === "STAGING" ? -1 : turnOf(areas.get(zone.rowName), about),
+        !areas.size
+          ? 0
+          : // Only one that leaves may go to the door, and there it goes first.
+            zone.use === "STAGING"
+            ? -1
+            : turnOf(areas.get(zone.rowName), about),
       ...(keepFree ? { keepFree } : {}),
     });
     const [spot, next] = before ? [before, ...ranked.best] : ranked.best;
