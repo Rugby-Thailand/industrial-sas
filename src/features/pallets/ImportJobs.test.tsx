@@ -165,9 +165,14 @@ it("shows what will happen, saves once, and takes it back", async () => {
   await press("ไฟล์อื่น");
 
   await press("ยกเลิกการนำเข้า");
-  await screen.findByText("ลบงานใหม่ 2 งาน");
+  await screen.findByText("ยกเลิกงานใหม่ 2 งาน");
   await press("ยกเลิกการนำเข้า");
-  await waitFor(async () => expect(await jobs()).toEqual([]));
+  await waitFor(async () =>
+    expect((await jobs()).map(({ closedBecause }) => closedBecause)).toEqual([
+      "CANCELLED",
+      "CANCELLED",
+    ]),
+  );
 });
 
 it("shows a value that was changed here and takes the file's with one tap", async () => {

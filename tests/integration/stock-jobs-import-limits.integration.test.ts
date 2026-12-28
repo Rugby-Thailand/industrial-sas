@@ -129,6 +129,9 @@ it(
     };
     await takeBack(second);
     await takeBack(first);
-    expect(await count()).toBe(2_000);
+    const open = (await world.rows("stockPackJobs")).filter(
+      ({ status }) => status === "OPEN",
+    );
+    expect(open).toHaveLength(2_000);
   },
 );

@@ -144,6 +144,7 @@
       "IMPORT_MISSING": "Missing: {columns}",
       "IMPORT_TWICE": "This number stands twice with other words.",
       "IMPORT_CANCELLED": "Job {number} was cancelled here.",
+      "IMPORT_SHARED": "{number} shares a pallet with another job. Change its customer by hand.",
       "IMPORT_NO_NUMBER": "No job number.",
       "IMPORT_TOO_LARGE": "This import is too large.",
       "IMPORT_NOT_FOUND": "This import is not here any more.",

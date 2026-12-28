@@ -5,16 +5,20 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import * as jobScans from "../../convex/finishedGoods/jobScans";
 import { CODE } from "../../convex/model/authorization/featureRegistry";
 import type { JobRow } from "../../convex/model/stock/jobRows";
+import { normalizeCustomerName } from "../../convex/model/customers/customers";
 import * as jobs from "../../convex/stock/jobs";
 import * as imports from "../../convex/stock/jobsImport";
 import { dashboardRows } from "../fixtures/dashboard-world";
 import { expectDenied, expectRefused } from "../fixtures/domain-results";
+import { planWorld } from "../fixtures/plan-world";
+import { sharedWorld } from "../fixtures/shared-world";
 import {
   call,
   createStockWorld,
   DAY,
   expectAllowed,
   expectWritten,
+  type StockWorld,
 } from "../fixtures/stock-world";
 
 const isoDay = (days = 0) =>
@@ -419,7 +423,7 @@ describe("what waits for a person", () => {
 
 describe("taking an import back", () => {
   it("removes the new jobs and gives the others what they had", async () => {
-    const { send, row, all, job, back, record, listed, ask } =
+    const { send, row, job, back, record, listed, ask, check } =
       await importWorld();
     await send([row("FO-1")]);
     const id = await send([
@@ -428,9 +432,12 @@ describe("taking an import back", () => {
     ]);
     const answer = expectAllowed(await back(id));
     expect(answer).toMatchObject({ written: true, left: 0 });
-    expect((await all()).map(({ number }) => number)).toEqual(["FO-1"]);
+    expect((await listed()).map(({ number }) => number)).toEqual(["FO-1"]);
     expect(await job("FO-1")).toMatchObject({ deliveryOn: isoDay(2) });
     expect((await listed())[0]!.differs).toEqual([]);
+    // Its new job is cancelled, and the number is free for the next file.
+    expect(await job("FO-2")).toMatchObject({ closedBecause: "CANCELLED" });
+    expect((await check([row("FO-2")]))[0]).toMatchObject({ kind: "NEW" });
     expect(await record(id)).toMatchObject({
       takenBackAt: expect.any(Number),
       kept: 0,
@@ -446,7 +453,7 @@ describe("taking an import back", () => {
   });
 
   it("asks first when pallets were packed since, and leaves those", async () => {
-    const { send, row, all, pack, back, ask } = await importWorld();
+    const { send, row, all, pack, back, ask, listed } = await importWorld();
     const id = await send([row("FO-1"), row("FO-2")]);
     await pack("FO-1");
     const plan = expectAllowed(
@@ -456,7 +463,7 @@ describe("taking an import back", () => {
     expectRefused(await back(id), "IMPORT_PACKED");
     expect(await all()).toHaveLength(2);
     expectWritten(await back(id, true));
-    expect((await all()).map(({ number }) => number)).toEqual(["FO-1"]);
+    expect((await listed()).map(({ number }) => number)).toEqual(["FO-1"]);
   });
 
   it("takes a packed job's new day back when nothing was packed since", async () => {
@@ -480,6 +487,66 @@ describe("taking an import back", () => {
       deliveryOn: isoDay(8),
       ordered: 500,
     });
+  });
+});
+
+describe("jobs that others hang on", () => {
+  /** Its name, by which an import finds it. */
+  const nameOf = (world: StockWorld, id: Id<"customers">) =>
+    world.t.run(async (ctx) => {
+      const { name } = (await ctx.db.get(id))!;
+      await ctx.db.patch(id, { normalizedName: normalizeCustomerName(name) });
+      return name;
+    });
+
+  it("does not give one job of a shared pallet another customer", async () => {
+    const at = await sharedWorld();
+    const { world, small, customerId, hana, ask, share } = at;
+    const { customerId: otherId } = (await world.get(hana))!;
+    const own = await nameOf(world, customerId);
+    const other = await nameOf(world, otherId);
+    const send = async (customer: string) =>
+      expectWritten(
+        await ask(imports.run, {
+          rows: [{ ref: 2, number: "FO-11", customer }],
+        }),
+      ) as Id<"stockJobImports">;
+    await send(own);
+    const id = await send(other);
+    expect((await world.get(small))!.customerId).toBe(otherId);
+    expectWritten(await ask(imports.takeBack, { importId: id }));
+    expect((await world.get(small))!.customerId).toBe(customerId);
+
+    await share();
+    const later = await send(other);
+    expect(await world.get(later)).toMatchObject({
+      changed: 0,
+      skipped: [{ code: "IMPORT_SHARED", values: { number: "FO-11" } }],
+    });
+    expect((await world.get(small))!.customerId).toBe(customerId);
+  });
+
+  it("takes a new job off the truck that was planned with it", async () => {
+    const { world, siam, plan, ask, told } = await planWorld();
+    const customer = await nameOf(world, (await world.get(siam))!.customerId);
+    const id = expectWritten(
+      await ask(imports.run, {
+        rows: [
+          {
+            ...{ ref: 2, number: "FO-77", customer },
+            ...{ product: "Film roll", ordered: 100, perPallet: 100 },
+            deliveryOn: isoDay(),
+          },
+        ],
+      }),
+    );
+    const added = (await world.rows("stockPackJobs")).find(
+      ({ number }) => number === "FO-77",
+    )!;
+    const truck = await plan([[siam, added._id]]);
+    expect(await told(truck)).toBe("Siam 4");
+    expectWritten(await ask(imports.takeBack, { importId: id }));
+    expect(await told(truck)).toBe("Siam 3");
   });
 });
 

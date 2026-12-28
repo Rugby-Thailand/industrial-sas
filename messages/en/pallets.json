@@ -984,7 +984,7 @@
       "takenBack": "Taken back",
       "takeBackRest": "Finish taking back",
       "backTitle": "Take this import back?",
-      "removes": "{count, plural, one {# new job goes} other {# new jobs go}}",
+      "removes": "{count, plural, one {# new job is} other {# new jobs are}} cancelled",
       "restores": "{count, plural, one {# job gets} other {# jobs get}} the old values",
       "packed": "{count, plural, one {# job has pallets and stays} other {# jobs have pallets and stay}}",
       "nothingBack": "There is nothing left to take back.",

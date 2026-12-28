@@ -14,6 +14,7 @@ import { amountOk } from "../model/stock/amounts";
 import type { JobRow } from "../model/stock/jobRows";
 import { numberKey, stateOf } from "../model/stock/packJobs";
 import { jobProblem, pick, type JobFields } from "./jobs";
+import { goWithJob } from "./jobsTogether";
 import { IMPORTED_FIELDS } from "./jobsImportValues";
 import { MAX_PIECES, tooLong } from "./productsShared";
 import { boardProduct, stockProductRow } from "./rules";
@@ -166,6 +167,12 @@ function productFinder(ctx: TenantFunctionContext, warehouseId: string) {
   };
 }
 
+/** Its customer cannot change alone, as others have pieces on its pallets. */
+export async function sharesPallet(ctx: TenantFunctionContext, job: Job) {
+  const others = await goWithJob(ctx, job);
+  return "written" in others || others.length > 0;
+}
+
 /** `importId` is the import that is running, when there is one already. */
 export function jobPlanner(
   ctx: TenantFunctionContext,
@@ -306,6 +313,9 @@ export function jobPlanner(
       });
       const problem = await problemOf(merged, job);
       if (problem) return skip(problem.error.code, problem.error.values);
+      // A pallet goes to one customer: whoever shares it is asked by the page.
+      if (patch["customerId"] !== undefined && (await sharesPallet(ctx, job)))
+        return skip("IMPORT_SHARED", { number: job.number });
       if (patch["ordered"] !== undefined) {
         const fewer = merged.ordered < (job.orderedFirst ?? 0);
         const { status, closedAt, closedBecause } = stateOf(

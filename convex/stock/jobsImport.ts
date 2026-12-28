@@ -14,10 +14,15 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { MAX_JOB_ROWS, MAX_ROWS_A_CALL, oneEach } from "../model/stock/jobRows";
-import { stateOf } from "../model/stock/packJobs";
+import { finished, stateOf } from "../model/stock/packJobs";
 import { stockCommand } from "./command";
 import { insertJob } from "./jobs";
-import { jobPlanner, type Plan, type Problem } from "./jobsImportRows";
+import {
+  jobPlanner,
+  sharesPallet,
+  type Plan,
+  type Problem,
+} from "./jobsImportRows";
 import {
   differencesOf,
   IMPORTED_FIELDS,
@@ -385,17 +390,35 @@ export const recent = queryWithOrg({
   },
 });
 
-/** Pallets were packed for the job since the import, so it stays. */
-const packedSince = (job: Job, change: Change) =>
-  job.lastNo > change.lastNo &&
-  (change.created || Object.keys(change.after).length > 0);
+/**
+ * The job stays as the import made it: pallets were packed for it since, or
+ * another job shares one now, and the two have to have one customer.
+ */
+async function hasToStay(ctx: TenantFunctionContext, job: Job, change: Change) {
+  if (
+    job.lastNo > change.lastNo &&
+    (change.created || Object.keys(change.after).length > 0)
+  )
+    return true;
+  const { customerId } = change.after;
+  return (
+    customerId !== undefined &&
+    customerId === job.customerId &&
+    customerId !== change.before.customerId &&
+    sharesPallet(ctx, job)
+  );
+}
 
 async function withJobs(ctx: TenantFunctionContext, changes: Change[]) {
   return Promise.all(
-    changes.map(async (change) => ({
-      change,
-      job: await ctx.tenantDb.get<Job>("stockPackJobs", change.jobId),
-    })),
+    changes.map(async (change) => {
+      const job = await ctx.tenantDb.get<Job>("stockPackJobs", change.jobId);
+      return {
+        change,
+        job,
+        stays: !!job && (await hasToStay(ctx, job, change)),
+      };
+    }),
   );
 }
 
@@ -418,9 +441,9 @@ export const takeBackPlan = queryWithOrg({
     let removes = 0;
     let restores = 0;
     const packed: string[] = [];
-    for (const { change, job } of await withJobs(ctx, [...rows])) {
+    for (const { change, job, stays } of await withJobs(ctx, [...rows])) {
       if (!job) continue;
-      if (packedSince(job, change)) packed.push(job.number);
+      if (stays) packed.push(job.number);
       else if (change.created) removes += 1;
       else if (Object.keys(change.after).length) restores += 1;
     }
@@ -457,8 +480,9 @@ function backPatch(job: Job, change: Change, importId: string) {
 }
 
 /**
- * Takes an import back, a part each call: its new jobs go, the others get
- * what they had. Jobs that pallets were packed for stay, and only when the
+ * Takes an import back, a part each call: its new jobs are cancelled, which
+ * frees their numbers, as a planned truck may name them. The others get what
+ * they had. Jobs that pallets were packed for stay, and only when the
  * person has seen which ones (`others`) is the rest taken back without them.
  * A connection calls it until `left` is 0.
  */
@@ -490,7 +514,7 @@ export const takeBack = mutationWithOrg({
         const { rows } = await changesLeft(inner, one._id).upTo(MAX_JOB_ROWS);
         if (one.takenBackAt === undefined && !args.others) {
           const packed = (await withJobs(inner, [...rows])).filter(
-            ({ change, job }) => job && packedSince(job, change),
+            ({ stays }) => stays,
           );
           if (packed.length)
             return refused("IMPORT_PACKED", {
@@ -502,17 +526,23 @@ export const takeBack = mutationWithOrg({
         const actor = inner.tenant.actor._id;
         let kept = 0;
         const part = rows.slice(0, BACK_A_PART);
-        for (const { change, job } of await withJobs(inner, [...part])) {
+        for (const { change, job, stays } of await withJobs(inner, [...part])) {
           await inner.tenantDb.patch("stockJobImportChanges", change._id, {
             done: true,
           });
           if (!job) continue;
-          if (packedSince(job, change)) {
+          if (stays) {
             kept += 1;
             continue;
           }
           if (change.created) {
-            await inner.tenantDb.delete("stockPackJobs", job._id);
+            await inner.tenantDb.patch("stockPackJobs", job._id, {
+              ...finished(job, now),
+              ...{ numberKey: undefined, importKey: undefined },
+              imported: undefined,
+              updatedAt: Math.max(now, job.updatedAt + 1),
+              updatedByUserId: actor,
+            });
             continue;
           }
           const { patch, changed } = backPatch(job, change, one._id);

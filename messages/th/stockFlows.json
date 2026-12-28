@@ -144,6 +144,7 @@
       "IMPORT_MISSING": "ขาด: {columns}",
       "IMPORT_TWICE": "เลขนี้มีสองแถวที่ข้อมูลไม่ตรงกัน",
       "IMPORT_CANCELLED": "งาน {number} ถูกยกเลิกในแอปแล้ว",
+      "IMPORT_SHARED": "{number} ใช้พาเลทร่วมกับงานอื่น กรุณาเปลี่ยนลูกค้าเอง",
       "IMPORT_NO_NUMBER": "ไม่มีเลขที่งาน",
       "IMPORT_TOO_LARGE": "การนำเข้านี้ใหญ่เกินไป",
       "IMPORT_NOT_FOUND": "ไม่พบการนำเข้านี้แล้ว",
