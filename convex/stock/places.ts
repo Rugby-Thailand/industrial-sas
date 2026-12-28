@@ -521,4 +521,20 @@ export async function placeIdOf(
   return position && !position.isDefault ? position.locationId : locationId;
 }
 
+/**
+ * Whether a place has to stay as it is until it is counted. That alone costs
+ * far less than to open the place.
+ */
+export function stillReader(ctx: TenantFunctionContext) {
+  const known = new Map<string, Promise<boolean>>();
+  return async (placement: OnPlace) => {
+    const id = await placeIdOf(ctx, placement);
+    const still =
+      known.get(id) ??
+      activeCountLines(ctx, id).then((lines) => lines.some(keptStill));
+    known.set(id, still);
+    return still;
+  };
+}
+
 /** The product's storage conditions, for the shared fit rules. */

@@ -24,6 +24,7 @@ const live = vi.hoisted(() => ({
   listeners: new Set<() => void>(),
   read: (_name: string, _args: unknown): unknown => ({ state: "PENDING" }),
   once: async (_name: string, _args: unknown): Promise<unknown> => undefined,
+  offline: (): boolean => false,
 }));
 
 let ask: (name: string, args: Args) => Promise<unknown>;
@@ -50,6 +51,7 @@ export function setSignal(on: boolean): void {
   connect();
   line = on ? undefined : new Promise((resolve) => (connect = resolve));
 }
+live.offline = () => line !== undefined;
 /** For the writes of a test: they too wait for the signal. */
 export const signal = async (): Promise<void> => line;
 
@@ -130,6 +132,8 @@ vi.mock("convex/react", async (importOriginal) => {
     ...(await importOriginal<object>()),
     useConvex: () => client,
     useConvexAuth: () => ({ isLoading: false, isAuthenticated: true }),
+    // As it is when a screen draws again after `setSignal`.
+    useConvexConnectionState: () => ({ isWebSocketConnected: !live.offline() }),
     useMutation: getTestMutation,
     useAction: getTestMutation,
     useQuery: (reference: Reference, args: unknown) => {
@@ -186,12 +190,15 @@ export async function send(
   return value!;
 }
 
-/** Answers the screens as this person from now on, and forgets the last one. */
+/**
+ * Answers the screens as this person from now on, and forgets the last one.
+ * Null is a phone that nobody signed in on.
+ */
 export function signIn(
   world: ConvexTenantWorld,
-  identity: { readonly subject: string; readonly org_id: string },
+  identity: { readonly subject: string; readonly org_id: string } | null,
 ): void {
-  const client = world.t.withIdentity(identity);
+  const client = identity ? world.t.withIdentity(identity) : world.t;
   answers = new Map();
   waiting = new Set();
   asked.clear();

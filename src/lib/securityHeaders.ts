@@ -78,6 +78,15 @@ export function sameOriginReferenceFrameHeaders(
 }
 
 /**
+ * The driver's page, which anybody can open. No other site learns its address
+ * and no search engine keeps it. The code behind `#` is in no request at all.
+ */
+export const DRIVER_PAGE_HEADERS: readonly ResponseHeader[] = [
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+];
+
+/**
  * Public build provenance for release smoke checks. The gated release build
  * sets RELEASE_SHA (a public commit SHA); any other value emits nothing.
  */

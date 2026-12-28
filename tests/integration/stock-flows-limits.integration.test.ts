@@ -1,7 +1,9 @@
 /** The most one change may do, with the limits of the real database. */
 import { afterEach, expect, it, vi } from "vitest";
 
-import type { Id } from "../../convex/_generated/dataModel";
+import type { Doc, Id } from "../../convex/_generated/dataModel";
+import { sha256Hex } from "../../convex/lib/idempotency";
+import { DRIVER_LIMITS } from "../../convex/model/stock/driver";
 import { MAX_SHEETS } from "../../convex/model/stock/oldSheets";
 import { MAX_JOBS } from "../../convex/model/stock/palletParts";
 import { MAX_PLAN_JOBS, MAX_STOPS } from "../../convex/model/stock/truckPlan";
@@ -10,6 +12,8 @@ import * as counts from "../../convex/stock/counts";
 import * as dayChecks from "../../convex/stock/dayChecks";
 import { MAX_ANSWER } from "../../convex/stock/dayChecksOffer";
 import * as deliveries from "../../convex/stock/deliveries";
+import * as driver from "../../convex/stock/driver";
+import * as driverCodes from "../../convex/stock/driverCodes";
 import * as fetching from "../../convex/stock/fetching";
 import * as floor from "../../convex/stock/floor";
 import * as handling from "../../convex/stock/handling";
@@ -471,6 +475,34 @@ it.each([
     expect(await read(loads.screen, { ...truck, buildingId })).toMatchObject({
       ...{ plan: { pallets: MOST, on: MOST }, stopped: [] },
     });
+    // The same truck, put on and sent with one yes to what its driver said.
+    await done(world, loads.takeOff, { ...truck, palletIds: packed });
+    await done(world, dayChecks.saveSettings, { set: { driver: true } });
+    const { secret, codeId } = await codeAtTheDoor(
+      world,
+      shipmentId as Id<"stockShipments">,
+    );
+    const pallets = await Promise.all(
+      packed.map(async (id) => (await world.get(id))!.code),
+    );
+    // As many trucks as may have one wait with a code of their own, and every
+    // driver says that these pallets are on theirs.
+    const codes = await codesOnTrucks(world, {
+      except: shipmentId as Id<"stockShipments">,
+      note: { palletIds: packed, numbers: pallets },
+    });
+    expect(
+      await call(world, driver.say, { code: secret, pallets, rev: 0 }),
+    ).toEqual({ said: true, rev: 1 });
+    await done(world, driverCodes.yes, { codeId, rev: 1 });
+    // The other trucks are still here, and their drivers have to say it again.
+    const left = await world.rows("stockDriverCodes");
+    expect([left.length, codes]).toEqual([
+      codes,
+      DRIVER_LIMITS.ofWarehouse - 1,
+    ]);
+    expect(left.filter(({ note, rev }) => note || rev !== 1)).toEqual([]);
+    await done(world, loads.takeBack, truck);
     // All of the jobs move, while their pallets are on the truck.
     for (const { jobs } of stops)
       for (const { jobId } of jobs)
@@ -916,34 +948,226 @@ it("lets as many arrive under what is planned for as many high stacks", async ()
   });
 }, 30_000);
 
-it("answers the evening question for as much as it offers", async () => {
-  const world = await createStockWorld();
-  const palletIds: PalletId[] = [];
-  for (let i = 0; i < MAX_ANSWER + 1; i++) palletIds.push(await world.pallet());
-  await packForJobs(world, palletIds);
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date(`${isoDay()}T18:00:00+07:00`));
+it.each([
+  ["trucks of other customers", false],
+  ["trucks of the one customer whose goods left", true],
+])(
+  "answers the evening question for as much as it offers, with codes on %s",
+  async (_, same) => {
+    const world = await createStockWorld();
+    const palletIds: PalletId[] = [];
+    for (let i = 0; i < MAX_ANSWER + 1; i++)
+      palletIds.push(await world.pallet());
+    await packForJobs(world, palletIds);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${isoDay()}T18:00:00+07:00`));
+    const one = await world.t.run(async (ctx) => {
+      const jobs = await ctx.db.query("stockPackJobs").collect();
+      const { customerId } = jobs[0]!;
+      for (const job of jobs)
+        await ctx.db.patch(job._id, {
+          ...(same ? { customerId } : {}),
+          deliveryOn: isoDay(),
+        });
+      return customerId;
+    });
+    const { buildingId, warehouseId } = world;
+    const asked = expectAllowed(
+      await call(world, dayChecks.question, {
+        ...{ warehouseId, buildingId, at: "x" },
+      }),
+    ) as unknown as {
+      readonly more: boolean;
+      readonly customers: readonly { readonly palletIds: PalletId[] }[];
+    };
+    const offered = asked.customers.flatMap((row) => row.palletIds);
+    expect([offered.length, asked.more]).toEqual([MAX_ANSWER, true]);
+    // Planned trucks wait, each with a code at the door.
+    await done(world, dayChecks.saveSettings, { set: { driver: true } });
+    await done(world, settings.save, { set: { flow: { plan: "skip" } } });
+    for (let i = 1; i < DRIVER_LIMITS.ofWarehouse; i++) {
+      const jobId = await insertPackJob(
+        world,
+        `PLANNED-${i}`,
+        same ? { customerId: one } : {},
+      );
+      const { customerId } = (await world.get(jobId))!;
+      await done(world, plans.save, {
+        ...{ buildingId, set: { stops: [{ customerId, jobs: [{ jobId }] }] } },
+      });
+    }
+    const codes = await codesOnTrucks(world);
+    expect(codes).toBe(DRIVER_LIMITS.ofWarehouse - 1);
+    await done(world, dayChecks.answer, {
+      ...{ buildingId, day: isoDay(), truckIds: [], palletIds: offered },
+    });
+    expect(await world.rows("stockDriverCodes")).toHaveLength(codes);
+    // The one that did not fit is asked again.
+    expect(await world.rows("stockDayChecks")).toEqual([]);
+    vi.useRealTimers();
+  },
+  120_000,
+);
+
+/** Codes on as many other planned trucks as may have one. Says how many. */
+async function codesOnTrucks(
+  world: StockWorld,
+  {
+    except,
+    note,
+  }: {
+    readonly except?: Id<"stockShipments">;
+    readonly note?: Doc<"stockDriverCodes">["note"];
+  } = {},
+): Promise<number> {
+  const trucks = (await world.rows("stockShipments"))
+    .filter(({ stops, status }) => stops && status === "PLANNED")
+    .filter(({ _id }) => _id !== except)
+    .slice(0, DRIVER_LIMITS.ofWarehouse - 1);
+  for (const { _id } of trucks) {
+    const codeId = await codeRow(world, _id);
+    if (note) await world.t.run((ctx) => ctx.db.patch(codeId, { note }));
+  }
+  return trucks.length;
+}
+
+const codeRow = (world: StockWorld, shipmentId?: Id<"stockShipments">) =>
+  world.t.run(async (ctx) => {
+    const { orgA: orgId, warehouseId, buildingId, userA } = world;
+    const truck = shipmentId && (await ctx.db.get(shipmentId));
+    return ctx.db.insert("stockDriverCodes", {
+      ...{ orgId, warehouseId, buildingId, day: isoDay() },
+      ...(truck ? { shipmentId, leavesOn: truck.leavesOn } : {}),
+      ...{ createdAt: Date.now(), createdByUserId: userA, rev: 0 },
+    });
+  });
+
+/** A code that is open, as `driverCodes.make` leaves it. */
+async function codeAtTheDoor(
+  world: StockWorld,
+  shipmentId?: Id<"stockShipments">,
+) {
+  const secret = "A".repeat(43);
+  const codeId = await codeRow(world, shipmentId);
   await world.t.run(async (ctx) => {
-    for (const job of await ctx.db.query("stockPackJobs").collect())
-      await ctx.db.patch(job._id, { deliveryOn: isoDay() });
+    await ctx.db.insert("stockDriverRoutes", {
+      codeHash: await sha256Hex(secret),
+      ownerOrganizationId: world.orgA,
+      codeId,
+    });
   });
-  const { buildingId, warehouseId } = world;
-  const asked = expectAllowed(
-    await call(world, dayChecks.question, {
-      ...{ warehouseId, buildingId, at: "x" },
-    }),
-  ) as unknown as {
-    readonly more: boolean;
-    readonly customers: readonly { readonly palletIds: PalletId[] }[];
+  return { secret, codeId };
+}
+
+it.each([
+  ["a job", 1],
+  ["as many jobs as share one", MAX_JOBS],
+])(
+  "loads and sends in one go what a driver said, each for another customer and %s",
+  async (_, sharing) => {
+    const world = await createStockWorld();
+    const stand = standOn(world, await spotsLikeA01(world, MOST));
+    const packed: PalletId[] = [];
+    for (let i = 0; i < MOST; i++)
+      packed.push(await stand(i, 1, await stand(i, 0)));
+    // The page lists more than one truck takes, each with its spot.
+    const more: PalletId[] = [];
+    for (let i = MOST; i < DRIVER_LIMITS.listed + 1; i++)
+      more.push(await world.pallet());
+    await packForJobs(world, packed, sharing);
+    await packForJobs(world, more);
+    await done(world, dayChecks.saveSettings, { set: { driver: true } });
+    await world.t.run(async (ctx) => {
+      for (const job of await ctx.db.query("stockPackJobs").collect())
+        await ctx.db.patch(job._id, { deliveryOn: isoDay() });
+    });
+    const { secret, codeId } = await codeAtTheDoor(world);
+    const seen = (await call(world, driver.look, { code: secret })) as {
+      more: boolean;
+      customers: { pallets: { number: string }[] }[];
+    };
+    expect(seen.customers.flatMap(({ pallets }) => pallets)).toHaveLength(
+      // Of so many jobs only the first are looked at, and the page says so.
+      sharing > 1 ? MOST : DRIVER_LIMITS.listed,
+    );
+    expect(seen.more).toBe(true);
+    // The dearest ones, whatever the list begins with.
+    const pallets = await Promise.all(
+      packed.map(async (id) => (await world.get(id))!.code),
+    );
+    expect(
+      await call(world, driver.say, { code: secret, pallets, rev: 0 }),
+    ).toEqual({ said: true, rev: 1 });
+    await done(world, driverCodes.yes, {
+      ...{ codeId, rev: 1, anyway: ["SAME_COLOUR"] },
+    });
+    expect(await world.rows("stockDispatches")).toHaveLength(MOST);
+    expect(await world.rows("stockDriverCodes")).toEqual([]);
+  },
+  120_000,
+);
+
+it("shows a driver a full truck of as many jobs whose pallets are all below others", async () => {
+  const world = await createStockWorld();
+  const { buildingId, products } = world;
+  // One of each job goes, which fills the largest truck.
+  const [jobs, perJob, pieces] = [48, 12, 120];
+  const stand = standOn(world, await spotsLikeA01(world, jobs * perJob));
+  const stops = new Map<Id<"customers">, Id<"stockPackJobs">[]>();
+  let customerId: Id<"customers"> | undefined;
+  for (let j = 0; j < jobs; j++) {
+    const jobId: Id<"stockPackJobs"> = await insertPackJob(world, `FO-${j}`, {
+      ...{ productId: products.film, perPallet: pieces, firstPackedAt: 1 },
+      ...{ ordered: pieces * perJob, here: pieces * perJob, lastNo: perJob },
+      ...{ palletsHere: perJob, deliveryOn: isoDay() },
+      ...(j % Math.ceil(jobs / MAX_STOPS) && customerId ? { customerId } : {}),
+    });
+    customerId = (await world.get(jobId))!.customerId;
+    stops.set(customerId, [...(stops.get(customerId) ?? []), jobId]);
+    for (let no = 1; no <= perJob; no++) {
+      const i = j * perJob + no - 1;
+      const palletId = await stand(i, 0);
+      await stand(i, 2, await stand(i, 1, palletId));
+      await world.t.run(async (ctx) => {
+        const { orgA: orgId, warehouseId } = world;
+        await ctx.db.patch(palletId, { packedAt: 1, quantity: pieces });
+        await ctx.db.insert("stockPalletLines", {
+          ...{ orgId, warehouseId, palletId, jobId, no, pieces },
+          ...{ left: 0, here: true },
+        });
+      });
+    }
+  }
+  await done(world, dayChecks.saveSettings, { set: { driver: true } });
+  await done(world, settings.save, { set: { flow: { plan: "skip" } } });
+  const plan = await done(world, plans.save, {
+    buildingId,
+    set: {
+      stops: [...stops].map(([customerId, ids]) => ({
+        customerId,
+        jobs: ids.map((jobId) => ({ jobId, pallets: 1 })),
+      })),
+    },
+  });
+  const { secret } = await codeAtTheDoor(
+    world,
+    plan.documentId as Id<"stockShipments">,
+  );
+  const seen = (await call(world, driver.look, { code: secret })) as {
+    more: boolean;
+    customers: { goes: number; pallets: { number: string }[] }[];
   };
-  const offered = asked.customers.flatMap((row) => row.palletIds);
-  expect([offered.length, asked.more]).toEqual([MAX_ANSWER, true]);
-  await done(world, dayChecks.answer, {
-    ...{ buildingId, day: isoDay(), truckIds: [], palletIds: offered },
-  });
-  // The one that did not fit is asked again.
-  expect(await world.rows("stockDayChecks")).toEqual([]);
-  vi.useRealTimers();
+  const listed = seen.customers.flatMap(({ pallets }) => pallets);
+  expect([seen.more, listed.length]).toEqual([true, DRIVER_LIMITS.listed]);
+  const pallets = seen.customers.flatMap(({ goes, pallets: some }) =>
+    some.slice(0, goes).map(({ number }) => number),
+  );
+  expect(
+    await call(world, driver.say, {
+      ...{ code: secret, rev: 0 },
+      pallets: pallets.slice(0, DRIVER_LIMITS.pallets),
+    }),
+  ).toEqual({ said: true, rev: 1 });
 }, 120_000);
 
 it("makes pallets of as many old sheets, and gives them all back", async () => {

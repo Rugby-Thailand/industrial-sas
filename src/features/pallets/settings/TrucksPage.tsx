@@ -6,6 +6,7 @@ import {
   Minus,
   Moon,
   Plus,
+  Smartphone,
   Undo2,
   type LucideIcon,
 } from "lucide-react";
@@ -87,9 +88,9 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
   const rules = { ...chosen, ...unsaved };
   const disabled = !mayChange;
   const choose = (set: ChosenTrucks) => queue(set, { chosen });
-  const plans = steps && flowRules({ flow: steps.chosen }).plan !== "off";
+  const flow = steps && flowRules({ flow: steps.chosen });
   const toggle = (
-    key: "evening" | "undo" | "late",
+    key: "evening" | "undo" | "late" | "driver",
     icon: LucideIcon,
     why?: string,
   ) => (
@@ -132,8 +133,13 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
         ) : null}
         {toggle("undo", Undo2, t("undoWhy"))}
         {toggle("late", CalendarClock)}
+        {toggle(
+          "driver",
+          Smartphone,
+          t(flow?.scan === "must" ? "driverScan" : "driverWhy"),
+        )}
       </ul>
-      {plans ? (
+      {flow && flow.plan !== "off" ? (
         <TruckSizes
           sizes={rules.sizes}
           onChange={mayChange ? (sizes) => choose({ sizes }) : undefined}

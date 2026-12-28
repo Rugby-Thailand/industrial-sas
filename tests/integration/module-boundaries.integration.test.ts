@@ -231,6 +231,9 @@ const RAW_PUBLIC_OWNERS: Readonly<Record<string, string>> = {
   "convex/staffLine/transport.ts#connect": "action",
   "convex/staffLine/transport.ts#remove": "action",
   "convex/customerLine/transportWebhook.ts#lineWebhook": "httpAction",
+  "convex/stock/driver.ts#look": "query",
+  "convex/stock/driver.ts#say": "mutation",
+  "convex/stock/driverCodes.ts#make": "action",
   "convex/customerLine/transport.ts#connectPrimary": "action",
   "convex/customerLine/transport.ts#testConnection": "action",
 };
@@ -680,6 +683,8 @@ describe("module import boundaries", () => {
         "local bootstrap seed; scripts/seed-local-test.mjs rebuilds derived projections after it",
       "convex/staging/stockDemo.ts":
         "local stock seed; only sets days back, which feed no projection",
+      "convex/stock/driverCodes.ts":
+        "deletes stockDriverCodes rows at midnight, inserts and deletes their routes",
       "convex/storageLayouts/zoneOccupancyBackfill.ts":
         "reads sources and rebuilds zone occupancy",
     };

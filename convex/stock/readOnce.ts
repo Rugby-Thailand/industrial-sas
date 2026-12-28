@@ -17,7 +17,11 @@ const LISTED: ReadonlySet<TenantTableName> = new Set<TenantTableName>([
   "stockCountLines",
 ]);
 
-export function readOnce(db: TenantDocumentAccess): TenantDocumentAccess {
+/** `also`: more tables of which it keeps the documents. */
+export function readOnce(
+  db: TenantDocumentAccess,
+  ...also: readonly TenantTableName[]
+): TenantDocumentAccess {
   const kept = new Map<TenantTableName, Map<string, Promise<unknown>>>();
   const once = <T>(
     table: TenantTableName,
@@ -47,7 +51,7 @@ export function readOnce(db: TenantDocumentAccess): TenantDocumentAccess {
     return done;
   };
   const get: TenantDocumentAccess["get"] = (table, id) =>
-    RECORDED.has(table)
+    RECORDED.has(table) || also.includes(table)
       ? once(table, [id], () => db.get(table, id))
       : db.get(table, id);
   return {

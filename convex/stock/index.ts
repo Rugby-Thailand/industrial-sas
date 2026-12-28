@@ -3,6 +3,8 @@ import * as board from "./board";
 import * as counts from "./counts";
 import * as dayChecks from "./dayChecks";
 import * as deliveries from "./deliveries";
+import * as driver from "./driver";
+import * as driverCodes from "./driverCodes";
 import * as fetching from "./fetching";
 import * as floor from "./floor";
 import * as handling from "./handling";
@@ -29,6 +31,8 @@ export const stockFunctions = {
   counts,
   dayChecks,
   deliveries,
+  driver,
+  driverCodes,
   fetching,
   floor,
   handling,

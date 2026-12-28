@@ -6,6 +6,7 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import { BARCODE_WASM_PATH } from "./src/features/finishedGoods/barcodeWasm";
 import { LOCALES } from "./src/i18n/routing";
 import {
+  DRIVER_PAGE_HEADERS,
   releaseProvenanceHeaders,
   sameOriginReferenceFrameHeaders,
   securityHeaders,
@@ -92,6 +93,8 @@ const nextConfig: NextConfig = {
           process.env.NODE_ENV === "production",
         ),
       },
+      // After the rule for every page, as the last value of a header counts.
+      { source: "/driver/:path*", headers: [...DRIVER_PAGE_HEADERS] },
       ...staticAssetCacheHeaders(),
     ];
   },

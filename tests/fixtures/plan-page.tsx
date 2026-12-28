@@ -57,6 +57,7 @@ vi.mock("@/i18n/navigation", () => {
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
+import { driverCodeRefs } from "@/lib/convex/driverApi";
 import {
   dayCheckRefs,
   fetchRefs,
@@ -111,6 +112,8 @@ export async function planPage(flow?: ChosenFlow) {
     [loadRefs.takeOff, "loads:takeOff"],
     [loadRefs.leave, "loads:leave"],
     [dayCheckRefs.saveSettings, "dayChecks:saveSettings"],
+    [driverCodeRefs.yes, "driverCodes:yes"],
+    [driverCodeRefs.no, "driverCodes:no"],
     [fetchRefs.fetch, "fetching:fetch"],
     [problemRefs.report, "problems:report"],
   ] as const)
@@ -122,6 +125,20 @@ export async function planPage(flow?: ChosenFlow) {
       await refresh();
       return answer;
     });
+  registerTestMutation(
+    driverCodeRefs.make,
+    async (args: Record<string, unknown>) => {
+      await gate;
+      const answer: unknown = await world.t
+        .withIdentity(identity)
+        .action(
+          makeFunctionReference<"action">("stock/driverCodes:make"),
+          args,
+        );
+      await refresh();
+      return answer;
+    },
+  );
   window.localStorage.clear();
   window.history.replaceState({ appNavigationIndex: 0, __NA: true }, "", JOBS);
   const stopHistory = trackAppHistory();

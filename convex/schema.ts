@@ -16,7 +16,7 @@ import { hrTables } from "./hr/schema";
 import { coreTables } from "./lib/coreSchema";
 import { procurementTables } from "./procurement/schema";
 import { staffLineTables, staffLineGlobalTables } from "./staffLine/schema";
-import { stockTables } from "./stock/schema";
+import { stockGlobalTables, stockTables } from "./stock/schema";
 import { storageLayoutTables } from "./storageLayouts/schema";
 
 const schema = defineSchema({
@@ -34,6 +34,7 @@ const schema = defineSchema({
   ...finishedGoodsTables,
   ...storageLayoutTables,
   ...stockTables,
+  ...stockGlobalTables,
   ...dashboardTables,
 });
 

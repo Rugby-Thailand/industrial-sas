@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  DRIVER_PAGE_HEADERS,
   SECURITY_POLICY,
   releaseProvenanceHeaders,
   sameOriginReferenceFrameHeaders,
@@ -40,6 +41,13 @@ describe("securityHeaders", () => {
     expect(asMap(true).get("Referrer-Policy")).toBe(
       "strict-origin-when-cross-origin",
     );
+  });
+
+  it("tells nobody the address of the driver's page, and keeps it out of searches", () => {
+    expect(DRIVER_PAGE_HEADERS).toEqual([
+      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+    ]);
   });
 
   it("allows only the same-origin camera and location and denies unused browser features", () => {
