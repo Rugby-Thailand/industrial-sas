@@ -93,9 +93,10 @@ it("reads it again when pieces went onto another pallet meanwhile", async () => 
     t: {
       withIdentity: (identity: Parameters<typeof withIdentity>[0]) => {
         const client = withIdentity(identity);
+        const read = client.query as (...asked: unknown[]) => Promise<unknown>;
         return {
-          query: async (...asked: Parameters<typeof client.query>) => {
-            const answer = await client.query(...asked);
+          query: async (...asked: unknown[]) => {
+            const answer = await read(...asked);
             // After the first page, that has the pallet with all its pieces.
             if (++pages === 1)
               expectWritten(
