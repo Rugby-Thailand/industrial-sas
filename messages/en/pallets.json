@@ -812,6 +812,7 @@
       "besides": "{count, plural, one {# more is on the truck already, and leaves with it} other {# more are on the truck already, and leave with it}}",
       "forDay": "{count, number} for {day}",
       "part": "only {pieces, number} of it",
+      "parts": "{count, plural, one {# of them goes only in part} other {# of them go only in part}}",
       "yes": "Yes, truck leaves",
       "anyway": "Take it along, truck leaves",
       "no": "No, that is wrong",

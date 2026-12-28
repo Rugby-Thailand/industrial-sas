@@ -492,6 +492,18 @@ it.each([
       except: shipmentId as Id<"stockShipments">,
       note: { palletIds: packed, numbers: pallets },
     });
+    // The page at the door reads as many of those notes as it can, and that of
+    // its own truck in any case.
+    const last = (await world.rows("stockDriverCodes")).at(-1)!.shipmentId!;
+    const page = async (own?: object) =>
+      (await read(driverCodes.open, { buildingId, ...own })) as unknown as {
+        codes: { truckId: string; note: object | null }[];
+      };
+    const noted = (await page({ shipmentId: last })).codes.filter(
+      ({ note }) => note,
+    );
+    expect([noted.length, noted.at(-1)!.truckId]).toEqual([8, last]);
+    expect((await page()).codes).toHaveLength(DRIVER_LIMITS.ofWarehouse);
     expect(
       await call(world, driver.say, { code: secret, pallets, rev: 0 }),
     ).toEqual({ said: true, rev: 1 });

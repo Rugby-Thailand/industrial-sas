@@ -556,6 +556,16 @@ describe("What the driver says", () => {
     expect((await own.look(code))!.said).toEqual([a]);
   });
 
+  it("is not a lost answer when nothing was said before", async () => {
+    const own = await driverWorld();
+    const code = await own.make();
+    expect(await own.say(code, [], -1)).toEqual({
+      said: false,
+      why: "CHANGED",
+    });
+    expect((await own.look(code))!.rev).toBe(0);
+  });
+
   it("is written so often at most", async () => {
     const own = await driverWorld();
     const code = await own.make();
@@ -574,6 +584,13 @@ describe("What the driver says", () => {
       why: "TOO_OFTEN",
     });
     expect((await own.look(code))!.rev).toBe(rev);
+    // Over is over, also for a code that asked too often.
+    const { world } = own;
+    const building = (status: "ACTIVE" | "ARCHIVED") =>
+      world.t.run((ctx) => ctx.db.patch(world.buildingId, { status }));
+    await building("ARCHIVED");
+    expect(await own.say(code, [], rev)).toEqual({ said: false, why: "OVER" });
+    await building("ACTIVE");
     vi.setSystemTime(Date.now() + windowMs);
     expect(await own.say(code, [], rev)).toEqual({ said: true, rev: rev + 1 });
   });

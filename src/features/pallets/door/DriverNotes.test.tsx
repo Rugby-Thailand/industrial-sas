@@ -373,6 +373,7 @@ describe("what the driver said", () => {
     await own.meanwhile(async () => {});
     const panel = await note(1);
     expect(panel).toHaveTextContent("1 more is on the truck already");
+    expect(panel).toHaveTextContent("1 of them goes only in part");
     await press("Show which");
     expect(panel).toHaveTextContent("only 100 of it");
     await press(YES);
