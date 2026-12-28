@@ -15,11 +15,12 @@ import { useCan } from "@/hooks/useCan";
 import { Aim } from "../Aim";
 import { PackHeader } from "../PackHeader";
 import { OldSteps } from "../OldSteps";
+import type { Corrections } from "../useCorrections";
 import { useStoreScan } from "../useStoreScan";
 import { KeptLines } from "./KeptLines";
 import { nameOf } from "./memory";
 import { useKeptTexts } from "./useKeptTexts";
-import { isSame, useKeptStoring, type Known } from "./useKeptStoring";
+import { useKeptStoring, type Known } from "./useKeptStoring";
 
 /**
  * A pallet of which nothing is on this phone, because it was scanned without a
@@ -32,8 +33,7 @@ export function StoreBlind({
   spot,
   onOpen,
   onCode,
-  late,
-  onLate,
+  corrections,
 }: {
   readonly warehouseId: string;
   readonly pallet: Known;
@@ -42,9 +42,7 @@ export function StoreBlind({
   readonly onOpen: (palletId: string) => void;
   /** Another pallet of which only the number was typed. */
   readonly onCode: (code: string) => void;
-  /** Its new spot was scanned while it was being sent to the old one. */
-  readonly late: Known | undefined;
-  readonly onLate: (pallet?: Known) => void;
+  readonly corrections: Corrections;
 }) {
   const t = useTranslations("PalletsFloor.store");
   const keptText = useTranslations("PalletsFloor.kept");
@@ -60,7 +58,7 @@ export function StoreBlind({
 
   const store = (at: Known) => {
     const tooLate = storing.isTooLate(known, at);
-    onLate(tooLate ? known : undefined);
+    corrections.note(known, tooLate);
     setSaid(
       tooLate
         ? undefined
@@ -99,7 +97,7 @@ export function StoreBlind({
   });
 
   const tooLate =
-    kept && !kept.stopped && isSame(late, known)
+    kept && !kept.stopped && corrections.isLate(known)
       ? keptText("onItsWay", {
           pallet: known.code ?? keptText("aPallet"),
           spot: spotOf(kept),
