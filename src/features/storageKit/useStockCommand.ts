@@ -50,6 +50,8 @@ export type StockJournal<Content> = (
 export function useStockCommand<Mutation extends StockMutation>(
   mutation: Mutation,
   journal?: StockJournal<Content<Mutation>>,
+  /** False where its caller outlives the page that somebody leaves. */
+  { holds = true }: { readonly holds?: boolean } = {},
 ) {
   const t = useTranslations("StockMap");
   const { errorText } = useStockTexts();
@@ -59,7 +61,7 @@ export function useStockCommand<Mutation extends StockMutation>(
   const [failure, setFailure] = useState<StockFailure>();
   const operation = useAsyncOperation({
     describeError: () => "UNKNOWN",
-    navigation: "write",
+    navigation: holds ? "write" : "read",
   });
   function run(
     content: Content<Mutation>,

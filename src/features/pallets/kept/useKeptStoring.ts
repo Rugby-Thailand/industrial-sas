@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useRef } from "react";
 import type { KeptScan, ScanContent } from "@/lib/browser/scanOutbox";
-import { nameOf, numbers } from "./memory";
+import { nameOf, NUMBER_LOST, numbers } from "./memory";
 import { palletCode, readCode } from "./readCode";
 import { useOutbox } from "./useOutbox";
 
@@ -93,7 +93,8 @@ export function useKeptStoring(warehouseId: string) {
       // reload that is not known any more, and still has to be asked for.
       const amounts =
         counted === undefined ? before && numbers.get(before.id) : { counted };
-      const number = before && !before.stopped ? before.number : undefined;
+      const number =
+        before?.stopped === NUMBER_LOST ? undefined : before?.number;
       const kept = before
         ? outbox.instead(before, { ...change, number }, amounts)
         : outbox.keep(

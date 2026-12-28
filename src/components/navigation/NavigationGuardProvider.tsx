@@ -1264,15 +1264,15 @@ function createGuardMachine(deps: MachineDeps) {
     return () => {
       connected = false;
       if (removing || restoring) {
-        // A traversal this connection queued can no longer be recognised:
-        // its event may arrive while detached, so a reconnect must not read
-        // the next real Back as it, nor a successor adopt the buffer it is
-        // leaving. The approval waiting for it belonged to this connection.
+        // A traversal this connection queued can no longer be recognised, so
+        // no reconnect may read the next real Back as it, nor a successor
+        // adopt its buffer. What waited for it belonged to this connection.
         if (buffer !== null) abandonedMarkers.add(buffer.marker);
         restoring = false;
         restoreCorrections = 0;
         removeRequested = false;
         finishRemoval();
+        refreshQueries();
       }
       // Its prompt and any save in flight belong to this connection only.
       if (attempt !== null) {

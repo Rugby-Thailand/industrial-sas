@@ -2,6 +2,7 @@ import { isGuardTraversal } from "@/lib/navigationGuard";
 import { appHistoryIndex } from "./appHistoryMarkers";
 import {
   browserQueryEvent,
+  committedPathname,
   removeBrowserQueryKeys,
   updateBrowserQuery,
 } from "./history";
@@ -100,9 +101,8 @@ export function updatePageAddress(
   mode: "push" | "replace" = "replace",
 ) {
   if (isGuardTraversal()) {
-    const path = window.location.pathname;
     const write = () => updatePageAddress(change, mode);
-    waiting = [...waiting, { path, write }];
+    waiting = [...waiting, { path: committedPathname(), write }];
     // The guard says so with this event once it is done.
     window.addEventListener(browserQueryEvent, writeWaiting);
     return;
