@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const sender = vi.hoisted(() => ({
   loaded: 0,
+  there: true,
   send: vi.fn(async (..._args: unknown[]) => {}),
 }));
 vi.mock("@/features/pallets/kept/sendKept", () => {
@@ -140,18 +141,16 @@ describe("when the code that sends them cannot be loaded", SLOW, () => {
     await loaded(times);
   };
 
-  /** A new version is online, and the code of this one is gone. */
-  const online = (there: boolean) => {
+  beforeEach(async () => {
+    // A new version is online, and the code of this one is gone. Once per test:
+    // of two mocks in a row the first one can win.
+    sender.there = false;
     vi.resetModules();
     vi.doMock("@/features/pallets/kept/sendKept", () => {
       sender.loaded++;
-      if (!there) throw new Error("Failed to load chunk");
+      if (!sender.there) throw new Error("Failed to load chunk");
       return { sendKept: sender.send };
     });
-  };
-
-  beforeEach(async () => {
-    online(false);
     vi.stubGlobal("fetch", app);
     app.mockClear().mockResolvedValue(new Response());
     sender.loaded = 0;
@@ -161,7 +160,7 @@ describe("when the code that sends them cannot be loaded", SLOW, () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
-    online(true);
+    sender.there = true;
   });
 
   it("says so after three times, and not any more once it is there", async () => {
@@ -171,7 +170,7 @@ describe("when the code that sends them cannot be loaded", SLOW, () => {
     expect(says()).toBe("");
     await again(3);
     await until(() => says() === "missing");
-    online(true);
+    sender.there = true;
     await again(4);
     await until(() => says() === "");
     expect(sender.send).toHaveBeenCalled();
