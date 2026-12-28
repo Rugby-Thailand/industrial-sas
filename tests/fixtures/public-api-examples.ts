@@ -402,6 +402,10 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     warehouseId: w.warehouses.alphaA,
     palletId: w.palletId,
   })),
+  example("stock/jobRecord:read", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    jobId: "no-job-has-this",
+  })),
   example("stock/jobs:sheetMatch", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     number: "FO-1",

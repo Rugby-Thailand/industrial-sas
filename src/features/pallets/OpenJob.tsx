@@ -22,6 +22,7 @@ import { palletPackingPath } from "@/lib/storageMapPaths";
 import { addDays, isIsoDate } from "../../../convex/model/hr/calendar";
 import { packedOf, toMakeOf } from "../../../convex/model/stock/packJobs";
 import { JobPallets } from "./JobPallets";
+import { JobRecord } from "./JobRecord";
 import { SheetMark } from "./SheetMark";
 import type { JobActions } from "./useJobActions";
 import { useDayWords } from "./useDayWords";
@@ -114,6 +115,9 @@ export function OpenJob({
               onChange={onChange}
               onMove={() => setMoving(true)}
             />
+          ) : null}
+          {job.started ? (
+            <JobRecord warehouseId={warehouseId} jobId={job.id} />
           ) : null}
         </div>
       )}

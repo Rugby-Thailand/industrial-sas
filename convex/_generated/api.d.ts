@@ -589,6 +589,7 @@ import type * as stock_historyUndo from "../stock/historyUndo.js";
 import type * as stock_importing from "../stock/importing.js";
 import type * as stock_importingRows from "../stock/importingRows.js";
 import type * as stock_index from "../stock/index.js";
+import type * as stock_jobRecord from "../stock/jobRecord.js";
 import type * as stock_jobTimes from "../stock/jobTimes.js";
 import type * as stock_jobs from "../stock/jobs.js";
 import type * as stock_jobsFromSheets from "../stock/jobsFromSheets.js";
@@ -1249,6 +1250,7 @@ declare const fullApi: ApiFromModules<{
   "stock/importing": typeof stock_importing;
   "stock/importingRows": typeof stock_importingRows;
   "stock/index": typeof stock_index;
+  "stock/jobRecord": typeof stock_jobRecord;
   "stock/jobTimes": typeof stock_jobTimes;
   "stock/jobs": typeof stock_jobs;
   "stock/jobsFromSheets": typeof stock_jobsFromSheets;
