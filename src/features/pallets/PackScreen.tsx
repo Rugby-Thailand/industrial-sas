@@ -6,6 +6,7 @@ import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { QueryGate } from "@/components/system/QueryGate";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
+import { inPageAddress } from "@/lib/browser/pageAddress";
 import { ChooseJob } from "./ChooseJob";
 import { FindSticker } from "./FindSticker";
 import { JobPhoto } from "./JobPhoto";
@@ -38,11 +39,13 @@ function Pack({ warehouseId }: { readonly warehouseId: string }) {
   const opening = useRef(true);
   useLayoutEffect(() => {
     // Somebody who came for the list of jobs is shown the list.
-    const list = new URLSearchParams(window.location.search).has("pick");
-    if (opening.current && !list && jobId === null && choice.jobId !== null)
+    const list = inPageAddress("pick") !== null;
+    // A link names its job, whatever this device packed last.
+    const linked = inPageAddress("job") !== null;
+    if (opening.current && !list && !linked && choice.jobId !== null)
       setJobId(choice.jobId);
     opening.current = false;
-  }, [jobId, choice.jobId, setJobId]);
+  }, [choice.jobId, setJobId]);
   const [finding, setFinding] = useState(false);
   const step = useWorkflowStep("find", "pallet-find", finding, () =>
     setFinding(false),

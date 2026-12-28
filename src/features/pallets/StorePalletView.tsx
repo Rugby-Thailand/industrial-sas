@@ -47,6 +47,7 @@ import { learn } from "./kept/memory";
 import { StoreBlind } from "./kept/StoreBlind";
 import { isSame, useKeptStoring, type Known } from "./kept/useKeptStoring";
 import { useKeptTexts } from "./kept/useKeptTexts";
+import { OtherLabel } from "./OtherLabel";
 import { PackHeader } from "./PackHeader";
 import { PrintStickerButton } from "./PrintStickerButton";
 import { StoreBuilding, WaitsElsewhere } from "./StoreBuilding";
@@ -212,6 +213,8 @@ function Pallet({
   /** The spot that was asked for, when it is of another building. */
   const [elsewhere, setElsewhere] = useState<string>();
   const [said, setSaid] = useState<string>();
+  /** The spot that `move` is for. */
+  const [aim, setAim] = useState<Known>();
   const camera = useRef<DialogCompletionHandle>(null);
   const [looking, setLooking] = useState(false);
 
@@ -415,10 +418,15 @@ function Pallet({
     // It waits, so the label says where.
     if (goesOut) return store(at, "SCAN");
     if (pallet.state === "stored") {
-      if (!building || busy || !(early.current || isSame(late, pallet))) return;
-      if (isSame(at, pallet.place ?? {})) return onLate(undefined);
+      const meant = early.current || move.busy || isSame(late, pallet);
+      if (!building || !meant) return;
+      if (!move.busy && isSame(at, pallet.place ?? {}))
+        return onLate(undefined);
       if (noSignal || at.id === undefined)
         return setSaid(keptText("needsSignal"));
+      if (busy) return;
+      setAim(at);
+      onLate(undefined);
       return move.run(
         {
           warehouseId,
@@ -427,7 +435,8 @@ function Pallet({
           locationId: at.id,
           scanned: "SCAN",
         },
-        () => onLate(undefined),
+        () => {},
+        () => onLate(pallet),
       );
     }
     if (!(waits || kept) || mustCount) return;
@@ -466,8 +475,9 @@ function Pallet({
       }),
   );
   const read = (code: string) => {
-    // Somebody who is asked something looks at the screen first.
-    if (ignores || busy) return;
+    // Somebody who is asked something looks at the screen first. An answer
+    // that waits for the signal holds nobody up.
+    if (ignores || (busy && !noSignal)) return;
     early.current = goesOut;
     scan(code);
   };
@@ -566,6 +576,12 @@ function Pallet({
     undo.failure?.message ??
     move.failure?.message ??
     report.failure?.message ??
+    (move.busy && noSignal
+      ? keptText("moves", {
+          pallet: pallet?.code ?? "",
+          spot: aim?.code ?? keptText("aSpot"),
+        })
+      : undefined) ??
     (isSame(late, pallet ?? {}) ? tooLate : undefined) ??
     (held && whyNot(held)) ??
     null;
@@ -700,41 +716,22 @@ function Pallet({
 
   if (other && shown)
     return (
-      <>
-        {header}
-        <div className="grid justify-items-center gap-4 text-center">
-          <p className="text-lg font-semibold">{t("wrong.title")}</p>
-          <p className="text-sm text-success">{t("wrong.here")}</p>
-          <Aim code={shown.code} />
-          <p className="text-sm text-warning">{t("wrong.scanned")}</p>
-          <Aim code={other.code ?? keptText("aSpot")} />
-        </div>
-        <StickyActionBar placement="responsive">
-          <div className="grid gap-2">
-            <Button
-              className="h-14 w-full text-lg"
-              onClick={() =>
-                // Once the question is out of the address: Back would take the
-                // mark of the write instead, and leave the question there. The
-                // scanned label is read, so it can be stored there.
-                wrongStep.complete(() => {
-                  if (other.id) choose(other.id);
-                  store(other, "SCAN");
-                })
-              }
-            >
-              {t("wrong.useScanned", {
-                spot: other.code ?? keptText("aSpot"),
-              })}
-            </Button>
-            <Button variant="ghost" onClick={wrongStep.back}>
-              {t(mustScan ? "wrong.again" : "wrong.keep", {
-                spot: shown.code,
-              })}
-            </Button>
-          </div>
-        </StickyActionBar>
-      </>
+      <OtherLabel
+        header={header}
+        shown={shown.code}
+        scanned={other.code ?? keptText("aSpot")}
+        mustScan={mustScan}
+        onUse={() =>
+          // Once the question is out of the address: Back would take the mark
+          // of the write instead, and leave the question there. The scanned
+          // label is read, so it can be stored there.
+          wrongStep.complete(() => {
+            if (other.id) choose(other.id);
+            store(other, "SCAN");
+          })
+        }
+        onKeep={wrongStep.back}
+      />
     );
 
   if (asking && shown && building)

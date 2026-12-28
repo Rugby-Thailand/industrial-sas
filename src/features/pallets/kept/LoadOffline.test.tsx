@@ -805,7 +805,7 @@ describe("a truck that is opened while something lies over its page", () => {
     await stays(truckId);
   });
 
-  it("stays open when they went out behind a question", async () => {
+  const opensBehindQuestion = async () => {
     show();
     await ready();
     await signalGoes();
@@ -817,6 +817,20 @@ describe("a truck that is opened while something lies over its page", () => {
     await signalReturns();
     const truckId = await opens();
     expect(window.location.search).toContain("asked=1");
+    return truckId;
+  };
+
+  it("stays open when they went out behind a question", async () => {
+    const truckId = await opensBehindQuestion();
+    await nativeBack();
+    await stays(truckId);
+  });
+
+  it("is there again when Back returns from the other trucks", async () => {
+    const truckId = await opensBehindQuestion();
+    await press("Other trucks");
+    await waitFor(() => expect(window.location.search).toBe(""));
+    expect(await screen.findByText("Being loaded")).toBeVisible();
     await nativeBack();
     await stays(truckId);
   });

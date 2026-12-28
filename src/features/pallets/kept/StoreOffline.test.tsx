@@ -631,6 +631,56 @@ describe("another spot for a pallet that waits, with the signal back", () => {
     await nextWorks();
   });
 
+  it("frees the scanner when the signal goes while the new spot is sent", async () => {
+    let moves = () => {};
+    let asked = false;
+    const until = new Promise<void>((resolve) => (moves = resolve));
+    registerTestMutation(
+      moveRefs.moveNow,
+      async (args: Record<string, unknown>) => {
+        asked = true;
+        await until;
+        const answer: unknown = await world.t
+          .withIdentity(identity)
+          .mutation(
+            makeFunctionReference<"mutation">("stock/moves:moveNow"),
+            args,
+          );
+        await refresh();
+        return answer;
+      },
+    );
+    const spot = await open();
+    await signalGoes();
+    await press("It stands here");
+    await screen.findByText("Waits");
+    await signalReturns();
+    await sends();
+    await scan(spotLabel(not(spot)));
+    await allSent();
+    await screen.findByText(/Scan the new spot again/);
+    await scan(spotLabel(not(spot)));
+    await waitFor(() => expect(asked).toBe(true));
+    await waitFor(() => expect(screen.queryByText(/Scan the new/)).toBeNull());
+
+    await signalGoes();
+    expect(
+      await screen.findByText(
+        `P-000001 moves to ${not(spot)} when the signal is back.`,
+      ),
+    ).toBeVisible();
+    // Another spot cannot be kept for it, and that is said.
+    await scan(spotLabel("SH1"));
+    expect(await screen.findByText("This needs a signal")).toBeVisible();
+    await nextWorks();
+    await signalReturns();
+    await act(async () => moves());
+    await waitFor(async () =>
+      expect((await placed())["P-000001"]!.at(-1)).toBe(not(spot)),
+    );
+    expect(query("pallet")).toBe(pallets[1]);
+  });
+
   it("frees the scanner also for somebody who does not scan it again", async () => {
     const spot = await open();
     await signalGoes();
@@ -766,6 +816,40 @@ it("asks for the count that is a must, on the page of the pallet", async () => {
   await press("It stands here");
   await waitFor(() => expect(kept()).toHaveLength(0));
   expect((await placed())["P-000001"]).toHaveLength(1);
+});
+
+it("asks for a count again after a reload, also when the spot was corrected", async () => {
+  show();
+  await start();
+  await press("Next: P-000001");
+  await press("Change the number of pieces");
+  await press("Save 400");
+  await screen.findByRole("button", { name: "It stands here" });
+  await signalGoes();
+  await press("It stands here");
+  await waitFor(() => expect(kept()).toMatchObject([{ number: true }]));
+
+  // The page is closed and opened again, still without a signal.
+  cleanup();
+  forget();
+  show();
+  await scan(palletLabel(pallets[0]!));
+  const spot = kept()[0]!.spot === "A01" ? "A02" : "A01";
+  await scan(spotLabel(spot));
+  // Its name, or only its label where this phone does not know the name.
+  await waitFor(() =>
+    expect([spot, spotLabel(spot)]).toContain(kept()[0]!.spot),
+  );
+  expect(kept()).toMatchObject([{ number: true }]);
+  await signalReturns();
+  expect(
+    (
+      await screen.findAllByText(
+        "The number of pieces was not kept. Do it again.",
+      )
+    )[0],
+  ).toBeVisible();
+  expect((await placed())["P-000001"]).toEqual([]);
 });
 
 it("takes it as done when somebody stored it in the same spot", async () => {
