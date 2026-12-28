@@ -404,7 +404,17 @@
       "again": "Try again",
       "building": "Building you store in",
       "chooseBuilding": "Choose the building",
-      "changeBuilding": "{building}, change the building"
+      "changeBuilding": "{building}, change the building",
+      "pole": "How high is it on the pole?",
+      "poleHeights": {
+        "low": "Low",
+        "middle": "Middle",
+        "high": "High"
+      },
+      "poleTo": "to {metres, number} m",
+      "poleChange": "Height on the pole: {height}. Change it",
+      "poleAbove": "Above the pole",
+      "ownFull": "The rows of {customer} are full"
     },
     "shared": {
       "recounted": "Somebody else counted it: {pieces, number} now",
@@ -1264,6 +1274,26 @@
       "readOnly": "Only somebody who may change the places can change this",
       "same": "All the same",
       "exceptions": "{count, plural, one {# exception} other {# exceptions}}"
+    },
+    "places": {
+      "title": "Places",
+      "loading": "Loading the rows",
+      "readOnly": "Only somebody who may change spots can change this.",
+      "building": "Building",
+      "why": "A pallet is sent to its own rows first. Any free spot still takes it.",
+      "heights": "Colours on the pole",
+      "heightsOff": "Off under Steps: “Height on the pole”.",
+      "to": "{metres} m",
+      "lower": "{height}: 5 cm lower",
+      "higher": "{height}: 5 cm higher",
+      "rows": "Rows",
+      "none": "This building has no rows",
+      "spots": "{count, plural, one {# spot} other {# spots}}",
+      "customer": "Customer",
+      "anybody": "Anybody",
+      "height": "Height",
+      "anyHeight": "Any",
+      "close": "Close"
     }
   }
 }

@@ -37,6 +37,26 @@ export const isUncounted = (
   pallet.cameBackAt === undefined;
 
 /**
+ * Where the height on the pole is a must, somebody says it before a pallet
+ * from the bay gets its first spot.
+ */
+export async function heightFirst(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  pallets: readonly Pallet[],
+): Promise<StockRefusal | null> {
+  const open = pallets.find(needsPole);
+  if (!open) return null;
+  const { flow } = await stockRules(ctx, warehouseId);
+  return flow.height === "must"
+    ? refused("HEIGHT_FIRST", { pallet: open.code })
+    : null;
+}
+export const needsPole = (
+  pallet: Parameters<typeof isUncounted>[0] & Pick<Pallet, "poleAt">,
+) => isUncounted(pallet) && pallet.poleAt === undefined;
+
+/**
  * Before a pallet gets its first spot. `counted` is the number somebody says
  * is on it; a different one is changed first, with `packing.change`.
  */

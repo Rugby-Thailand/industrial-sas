@@ -11,10 +11,9 @@ import { v } from "convex/values";
 
 import { jobPieces } from "../lib/inventorySchemaValidators";
 import { byOrg, tenantFields } from "../lib/tenantTable";
-import type { FlowRule } from "../model/stock/flow";
-import type { FloorLanguage } from "../model/stock/languages";
 import { imported, jobImportTables } from "./jobsImportSchema";
 import { stamps, warehouse } from "./schemaFields";
+import { areas, flow, languages, pole, signs, sticker } from "./settingsSchema";
 
 const building = { ...warehouse, buildingId: v.id("storageBuildings") };
 /** One product of a shipment: whole pallets, or a number of pieces. */
@@ -182,45 +181,6 @@ const plannedStop = v.object({
   ),
 });
 
-const step = v.optional(
-  v.union(v.literal("off"), v.literal("skip"), v.literal("must")),
-);
-const flow = v.object({
-  next: step,
-  store: step,
-  deep: step,
-  label: step,
-  count: step,
-  height: step,
-  plan: step,
-  order: step,
-  fetch: step,
-  scan: step,
-  arrive: step,
-} satisfies Record<FlowRule, typeof step>);
-
-const signs = v.object({
-  print: v.optional(v.boolean()),
-  cut: v.optional(v.boolean()),
-  mix: v.optional(v.boolean()),
-});
-
-const languages = v.object({
-  lo: v.optional(v.boolean()),
-  my: v.optional(v.boolean()),
-  km: v.optional(v.boolean()),
-} satisfies Record<FloorLanguage, unknown>);
-
-const sticker = v.object({
-  customer: v.optional(v.boolean()),
-  barcode: v.optional(v.boolean()),
-  madeOn: v.optional(v.boolean()),
-  copies: v.optional(v.union(v.literal(1), v.literal(2))),
-  colour: v.optional(
-    v.union(v.literal("hand"), v.literal("printer"), v.literal("none")),
-  ),
-});
-
 export const stockTables = {
   ...jobImportTables,
 
@@ -256,6 +216,10 @@ export const stockTables = {
       signs: v.optional(signs),
       /** Languages of the floor beside Thai and English. Missing is off. */
       languages: v.optional(languages),
+      /** Where the colours of the pole end, see `model/stock/areas.ts`. */
+      pole: v.optional(pole),
+      /** Rows that are for one customer, one height, or both. */
+      areas: v.optional(areas),
       /** The packing bays by name, see `model/stock/prints.ts`. */
       bays: v.optional(v.array(v.object({ id: v.string(), name: v.string() }))),
       /** What was chosen for the sticker; a missing switch keeps its default. */

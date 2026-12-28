@@ -14,6 +14,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
+import { poleHeightOf, turnOf, type PoleLimits } from "../model/stock/areas";
 import type { Flow } from "../model/stock/flow";
 import { WAITING_STATUSES, waitingRange } from "./board";
 import { needsSpot, notGoing } from "./fetchArea";
@@ -25,9 +26,15 @@ import { sheetOf } from "./oldSheets";
 import { ownerReader, sharesToCount } from "./palletJobs";
 import { openPlaces, palletRowOf, placeIdOf } from "./places";
 import { labelReader } from "./productsShared";
-import { productReader, stockRules } from "./rules";
+import {
+  areasOf,
+  poleOf,
+  productReader,
+  stockRules,
+  stockSettingsRow,
+} from "./rules";
 import { ofWarehouse, rowOf, warehouseArgs } from "./shared";
-import { isUncounted } from "./storingRules";
+import { isUncounted, needsPole } from "./storingRules";
 import {
   type Pallet,
   type Zone,
@@ -35,6 +42,7 @@ import {
   zoneNamed,
   spotsOf,
   heldIn,
+  couldTake,
   inNobodysWay,
   rank,
 } from "./storingSpots";
@@ -57,7 +65,9 @@ interface BuildingName {
   readonly name: string;
 }
 export interface StorePage {
-  readonly rules: Pick<Flow, "store" | "deep" | "label" | "count">;
+  readonly rules: Pick<Flow, "store" | "deep" | "label" | "count" | "height">;
+  /** The colours of the pole, while somebody reads heights on it. */
+  readonly pole?: PoleLimits;
   readonly building: BuildingName | null;
   readonly buildings: readonly BuildingName[];
   readonly waiting: Awaited<ReturnType<typeof waitingFor>>;
@@ -83,6 +93,8 @@ export interface StoreSuggestion {
    * `BLOCKS` when each free one is in the way of a pallet that leaves sooner.
    */
   readonly none: "NOT_MEASURED" | "FULL" | "NOT_FOUND" | "BLOCKS" | null;
+  /** The customer has rows here, and none of them has room for it. */
+  readonly ownFull?: boolean;
   /** Where the rows of the floor of the spot are. */
   readonly plan: Awaited<ReturnType<typeof floorPlan>> | null;
 }
@@ -105,15 +117,17 @@ export const spotFor = queryWithOrg({
   warehouseId: ofWarehouse,
   handler: async (ctx, args): Promise<StorePage> => {
     const { warehouseId } = args;
-    const [{ flow }, at] = await Promise.all([
+    const [{ flow }, at, settings] = await Promise.all([
       stockRules(ctx, warehouseId),
       whereabouts(ctx, args),
+      stockSettingsRow(ctx, warehouseId),
     ]);
     const { pallet, placement, building, buildings } = at;
-    const { store, deep, label, count } = flow;
-    const rules = { store, deep, label, count };
+    const { store, deep, label, count, height } = flow;
+    const rules = { store, deep, label, count, height };
     const shared = {
       rules,
+      ...(height === "off" ? {} : { pole: poleOf(settings) }),
       building: building && nameOf(building),
       buildings: buildings.map(nameOf),
       waiting: await waitingFor(
@@ -216,10 +230,14 @@ export const suggest = queryWithOrg({
         plan: zone && (await floorPlan(ctx, building, zone.floorId)),
       };
     }
-    const [{ flow, suggest: rule }, spots] = await Promise.all([
-      stockRules(ctx, warehouseId),
-      spotsOf(ctx, building),
-    ]);
+    const [{ flow, suggest: rule }, spots, settings, owner] = await Promise.all(
+      [
+        stockRules(ctx, warehouseId),
+        spotsOf(ctx, building),
+        stockSettingsRow(ctx, warehouseId),
+        ownerReader(ctx)(pallet),
+      ],
+    );
     if (
       flow.store === "off" ||
       (palletState(pallet) !== "waiting" && !(await needsSpot(ctx, pallet)))
@@ -247,20 +265,42 @@ export const suggest = queryWithOrg({
       seen && keepFree?.must
         ? await inNobodysWay(seen, places, keepFree)
         : seen;
-    const ranked = await rank({
-      ctx,
+    const held = await heldIn(ctx, warehouseId, building._id);
+    const conditionOf = () => product?.condition ?? "";
+    const could = couldTake(
       spots,
-      places,
-      held: await heldIn(ctx, warehouseId, building._id),
+      held,
       pallet,
-      passed,
-      not: new Set([args.not, seen?.locationId]),
-      conditionOf: () => product?.condition ?? "",
-      rule,
+      new Set([args.not, seen?.locationId]),
+      conditionOf,
+    );
+    const areas = areasOf(settings, building._id);
+    const about = {
+      customerId: owner?.job.customerId,
+      height: poleHeightOf(row.h, poleOf(settings)),
+    };
+    const isOwn = ({ rowName }: Zone) =>
+      about.customerId !== undefined &&
+      areas.get(rowName)?.customerId === about.customerId;
+    const ranked = await rank({
+      ...{ ctx, could, places, held, pallet, passed, conditionOf, rule },
+      turn: (zone) =>
+        // Only one that leaves may go to the door, and there it goes first.
+        zone.use === "STAGING" ? -1 : turnOf(areas.get(zone.rowName), about),
       ...(keepFree ? { keepFree } : {}),
     });
     const [spot, next] = before ? [before, ...ranked.best] : ranked.best;
+    // Its own rows are looked at first, so none of them had a spot for it,
+    // other than one that somebody passed over.
+    const ownFull =
+      spots.zones.some(isOwn) &&
+      ![
+        ...(before ? [before] : []),
+        ...ranked.best,
+        ...spots.zones.filter(({ locationId }) => passed.has(locationId)),
+      ].some(isOwn);
     return {
+      ...(ownFull ? { ownFull } : {}),
       spot: spot ? spotOf(spot) : null,
       next: next ? spotOf(next) : null,
       none: spot
@@ -471,6 +511,9 @@ async function palletView(
     hold: pallet.holdReason ?? null,
     /** Packed here and never stored: somebody may check its pieces. */
     uncounted: isUncounted(pallet),
+    /** Its height as far as anybody knows, in mm, and whether it was read. */
+    heightMm: pallet.heightMm ?? null,
+    needsPole: needsPole(pallet),
     place: location ? { id: locationId!, code: location.code } : null,
     /** For "Undo" of the storing, also after a reload. */
     stored:

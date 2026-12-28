@@ -19,5 +19,6 @@ export { StickerSettingsScreen } from "./settings/StickerPage";
 export { SheetToPalletScreen } from "./SheetToPallet";
 export { StoreScreen } from "./StoreScreen";
 export { SignSettingsScreen } from "./settings/SignsPage";
+export { PlaceSettingsScreen } from "./settings/PlacesPage";
 export { PalletSettingsScreen } from "./settings/PalletSettings";
 export { StepsScreen } from "./settings/StepsPage";

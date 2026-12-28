@@ -1,6 +1,14 @@
 "use client";
 
-import { ClipboardList, Lock, Signpost, Tag, Truck, Users } from "lucide-react";
+import {
+  ClipboardList,
+  Lock,
+  Rows3,
+  Signpost,
+  Tag,
+  Truck,
+  Users,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
@@ -54,6 +62,7 @@ function Overview({ warehouseId }: { readonly warehouseId: string }) {
   const trucks = valueOf(useQuery(dayCheckRefs.settings, { warehouseId }));
   const tTrucks = useTranslations("PalletsOffice.trucks");
   const tSigns = useTranslations("PalletsOffice.signs");
+  const tPlaces = useTranslations("PalletsOffice.places");
   const name = useSignName();
   const printing = valueOf(useQuery(printRefs.settings, { warehouseId }));
   const tSticker = useTranslations("PalletsOffice.sticker");
@@ -87,6 +96,11 @@ function Overview({ warehouseId }: { readonly warehouseId: string }) {
           value={
             outcome.value.rules.nextSigns.map(name).join(", ") || tSigns("off")
           }
+        />
+        <ListRow
+          href={ROUTES.palletPlaceSettings}
+          leading={<Rows3 aria-hidden="true" className="size-5 text-muted" />}
+          title={tPlaces("title")}
         />
         <CustomersRow />
         <ListRow
