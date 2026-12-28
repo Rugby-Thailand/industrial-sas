@@ -194,6 +194,27 @@ describe("the row on a page", () => {
   });
 });
 
+describe("the page without a building to ask about", () => {
+  const says = (words: string) =>
+    waitFor(() => expect(screen.getByText(words)).toBeVisible());
+
+  it("says from when it asks, and then asks", async () => {
+    show(<EveningScreen />);
+    await says("Asked from 17:00.");
+    at("17:00");
+    lookAgain();
+    expect(await screen.findByRole("button", { name: /Siam/ })).toBeVisible();
+  });
+
+  it("says that the question is off", async () => {
+    await elsewhere(dayChecks.saveSettings, {
+      ...{ buildingId: world.buildingId, set: { evening: false } },
+    });
+    show(<EveningScreen />);
+    await says("This question is switched off in Settings.");
+  });
+});
+
 describe("the question", () => {
   beforeEach(() => at("17:05"));
 

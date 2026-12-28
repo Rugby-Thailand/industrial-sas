@@ -361,7 +361,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       // The store rule is "skip" here, and the pallet waits: nothing to rank by.
       "stock/storing:suggest": { none: null },
       "stock/arrivals:open": { items: [], more: false },
-      "stock/dayChecks:rows": { late: null, days: [] },
+      "stock/dayChecks:rows": { late: null, days: [], hour: 17 },
       "stock/dayChecks:question": {
         building: { id: world.buildingId },
         customers: [],

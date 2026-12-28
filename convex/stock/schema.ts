@@ -147,7 +147,7 @@ const undoRecordFields = v.object({
  * A message and what to fill in. `pallets.placed` is `events.placed` of the
  * namespace `StockPallets`; `flows` and `counts` work the same way.
  */
-export const historyText = v.object({
+const historyText = v.object({
   key: v.string(),
   values: v.record(v.string(), v.union(v.string(), v.number())),
 });

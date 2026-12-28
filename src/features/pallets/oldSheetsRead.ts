@@ -116,7 +116,7 @@ export interface SheetsDraft {
 export const NOTHING_CHOSEN: SheetsDraft = { pieces: {} };
 
 /** What has to be answered before the tap, in the order of the page. */
-export const QUESTIONS = [
+const QUESTIONS = [
   "customerId",
   "productId",
   "deliveryOn",

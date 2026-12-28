@@ -52,7 +52,7 @@ import { useOnPaper } from "./useOnPaper";
 import type { Said } from "./useJobActions";
 
 /** Jobs that share a pallet and got another customer in one change. */
-export interface ChangedTogether {
+interface ChangedTogether {
   /** Their numbers, that of the form first. */
   readonly numbers: string;
   /** What puts them all back, as `Said` takes it. */

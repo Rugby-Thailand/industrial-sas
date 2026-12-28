@@ -43,7 +43,7 @@ export function WhereYouPack({
       </Button>
     );
   return (
-    <div className="w-60 max-w-full">
+    <div className={use === "load" ? "w-full sm:w-60" : "w-60 max-w-full"}>
       <SelectControl
         size="compact"
         label={t("building")}

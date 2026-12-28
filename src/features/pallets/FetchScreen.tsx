@@ -37,6 +37,16 @@ import { useInAddress } from "./useInAddress";
 import { WaitingPicture, type DrawnPallet } from "./WaitingPicture";
 import { WhereYouPack } from "./WhereYouPack";
 
+type Cannot = FetchReady["cannot"][number];
+
+/** One line per reason, however many pallets have it. */
+function byReason(cannot: readonly Cannot[]) {
+  const lines = new Map<Cannot["why"], Cannot[]>();
+  for (const one of cannot)
+    lines.set(one.why, [...(lines.get(one.why) ?? []), one]);
+  return [...lines];
+}
+
 /** The storekeeper's phone: fetch the goods of the next truck to the door. */
 export function FetchScreen() {
   const t = useTranslations("PalletsFloor.fetch");
@@ -271,10 +281,15 @@ function FetchList({
       )}
       {page.cannot.length ? (
         <ul className="grid gap-1 text-sm text-muted">
-          {page.cannot.map(({ id, code, why, place }) => (
-            <li key={id}>
-              {t(`cannot.${why}`, { pallet: code })}
-              {place ? ` · ${place}` : ""}
+          {byReason(page.cannot).map(([why, pallets]) => (
+            <li key={why}>
+              {t(`cannot.${why}`, {
+                pallets: pallets
+                  .map(({ code, place }) =>
+                    place ? `${code} (${place})` : code,
+                  )
+                  .join(", "),
+              })}
             </li>
           ))}
         </ul>

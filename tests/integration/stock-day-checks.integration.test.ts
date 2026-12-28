@@ -135,7 +135,10 @@ describe("When it asks", () => {
     const { question, rows, saying, s } = await eveningWorld();
     at("16:59");
     expect(await question()).toMatchObject({ status: "early", day: today });
-    expect(await rows()).toEqual({ late: null, days: [] });
+    expect(await rows()).toEqual({
+      ...{ late: null, days: [] },
+      ...{ asked: false, hour: 17 },
+    });
     expectRefused(await saying(s), "NOT_ASKED_YET");
 
     at("17:00");
@@ -184,7 +187,7 @@ describe("When it asks", () => {
     expect((await question()).status).toBe("ask");
     await set({ evening: false });
     expect((await question()).status).toBe("off");
-    expect((await rows()).days).toEqual([]);
+    expect(await rows()).toMatchObject({ days: [], asked: false, hour: null });
     expectRefused(
       await ask(dayChecks.saveSettings, {
         buildingId,

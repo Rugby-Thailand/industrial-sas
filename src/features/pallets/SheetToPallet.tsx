@@ -60,7 +60,7 @@ function WhichJob() {
   return (
     <>
       <PackHeader title={t("untitled")} />
-      <div className="mx-auto w-full max-w-72">
+      <div className="sm:max-w-72">
         <ScanField
           label={t("number")}
           onCode={(code) =>

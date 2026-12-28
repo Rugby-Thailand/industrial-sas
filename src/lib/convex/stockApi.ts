@@ -128,7 +128,6 @@ export const jobImportRefs = {
   takeBack: typedClientRef(api.stock.jobsImport.takeBack),
 };
 export type PackJob = RefValue<typeof packJobRefs.list>["items"][number];
-export type PackJobPage = NonNullable<RefValue<typeof packJobRefs.get>>;
 
 /** The packing bay: a full pallet gets its number and its job. */
 export const packingRefs = {
@@ -157,9 +156,6 @@ export type PackBay = NonNullable<RefValue<typeof packingRefs.bay>>;
 export type JobPallet = PackBay["items"][number];
 export type StickerPage = NonNullable<RefValue<typeof packingRefs.stickers>>;
 export type StickerPallet = StickerPage["pallets"][number];
-export type FoundPallet = NonNullable<
-  RefValue<typeof packingRefs.find>
->["items"][number];
 
 /** Storing with a phone: what comes next for a pallet, and a spot for it. */
 export const storingRefs = {
@@ -191,7 +187,7 @@ export const fetchRefs = {
   screen: typedClientRef(api.stock.fetching.screen),
   fetch: typedClientRef(api.stock.fetching.fetch),
 };
-export type FetchPage = RefValue<typeof fetchRefs.screen>;
+type FetchPage = RefValue<typeof fetchRefs.screen>;
 export type FetchReady = Extract<FetchPage, { kind: "ready" }>;
 
 /** Trucks that the office plans: which jobs, and in the order of the stops. */

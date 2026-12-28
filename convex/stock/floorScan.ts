@@ -14,7 +14,7 @@ import { palletState, placeOf } from "./handlingPages";
 import { pageAbout } from "./historyEntries";
 import { MAX_OPEN } from "./jobs";
 import { signedCustomerReader } from "./jobsReading";
-import { palletsEndingIn } from "./packing";
+import { palletsEndingIn } from "./packingFind";
 import { ownerReader } from "./palletJobs";
 import { peopleReader } from "./people";
 import { buildingReader, labelReader } from "./productsShared";
