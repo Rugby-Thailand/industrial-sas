@@ -1,6 +1,18 @@
 import { isGuardTraversal } from "@/lib/navigationGuard";
 import { appHistoryIndex } from "./appHistoryMarkers";
-import { removeBrowserQueryKeys, updateBrowserQuery } from "./history";
+import {
+  browserQueryEvent,
+  removeBrowserQueryKeys,
+  updateBrowserQuery,
+} from "./history";
+
+/**
+ * What the address names now. A page that is opened by a link is drawn once
+ * before the router writes its address, and `useBrowserQuery` still has the
+ * one of the page before. Ask here in a layout effect: by then it is written.
+ */
+export const inPageAddress = (key: string) =>
+  new URLSearchParams(window.location.search).get(key);
 
 /**
  * What is open on a page, such as a truck or a pallet, is in its address. The
@@ -13,9 +25,11 @@ interface Below {
   readonly path: string;
   /** The entry of the page itself. */
   readonly first: number;
+  /** The last one that this is about. What was opened later is another page. */
+  last: number;
   readonly values: Map<string, string | null>;
 }
-let below: Below | undefined;
+let belows: readonly Below[] = [];
 
 /** The steps that lie over the page now, and the entry under them all. */
 function over() {
@@ -33,27 +47,47 @@ function over() {
   return keys.length ? { keys, first } : undefined;
 }
 
-function forget() {
-  below = undefined;
-  window.removeEventListener("popstate", onPop, true);
+function setBelows(next: readonly Below[]) {
+  belows = next;
+  if (next.length) window.addEventListener("popstate", onPop, true);
+  else window.removeEventListener("popstate", onPop, true);
+}
+/** The entries from this one on have what they need. Those below still wait. */
+function onlyUnder(index: number) {
+  for (const one of belows) one.last = Math.min(one.last, index - 1);
+  setBelows(belows.filter(({ first, last }) => last >= first));
 }
 
 function onPop() {
-  if (!below || isGuardTraversal()) return;
-  const { path, first, values } = below;
-  const here = appHistoryIndex() ?? first;
-  const same = window.location.pathname === path;
-  if (same && here >= first) {
+  if (isGuardTraversal()) return;
+  const here = appHistoryIndex() ?? 0;
+  const one = belows.find(({ first, last }) => first <= here && here <= last);
+  if (one?.path === window.location.pathname) {
     const query = new URLSearchParams(window.location.search);
-    if ([...values].some(([key, value]) => query.get(key) !== value))
+    if ([...one.values].some(([key, value]) => query.get(key) !== value))
       // Before the router and the pages read the address.
       updateBrowserQuery((next) => {
-        for (const [key, value] of values)
+        for (const [key, value] of one.values)
           if (value === null) next.delete(key);
           else next.set(key, value);
       });
   }
-  if (!same || here <= first) forget();
+  onlyUnder(here);
+}
+
+/**
+ * What came while the guard takes its own entry out of the history, after a
+ * save for example. Written at once, it would be lost with that entry.
+ */
+let waiting: readonly { readonly path: string; readonly write: () => void }[] =
+  [];
+function writeWaiting() {
+  if (isGuardTraversal()) return;
+  window.removeEventListener(browserQueryEvent, writeWaiting);
+  const all = waiting;
+  waiting = [];
+  for (const { path, write } of all)
+    if (path === window.location.pathname) write();
 }
 
 /**
@@ -65,17 +99,27 @@ export function updatePageAddress(
   change: (query: URLSearchParams) => void,
   mode: "push" | "replace" = "replace",
 ) {
+  if (isGuardTraversal()) {
+    const path = window.location.pathname;
+    const write = () => updatePageAddress(change, mode);
+    waiting = [...waiting, { path, write }];
+    // The guard says so with this event once it is done.
+    window.addEventListener(browserQueryEvent, writeWaiting);
+    return;
+  }
+  writeWaiting();
   const cover = over();
+  const here = appHistoryIndex() ?? 0;
   if (!cover) {
-    forget();
+    onlyUnder(here);
     updateBrowserQuery(change, { mode });
     return;
   }
   const { keys, first } = cover;
-  if (mode === "push" && first === (appHistoryIndex() ?? 0) - 1) {
+  if (mode === "push" && first === here - 1) {
     // Another view comes, so what lies over this one is over. It gives its
     // entry to that view: Back then leads to this one, as always.
-    forget();
+    onlyUnder(here);
     const query = new URLSearchParams(
       removeBrowserQueryKeys(window.location.search, keys),
     );
@@ -97,13 +141,15 @@ export function updatePageAddress(
   updateBrowserQuery(change, { mode });
   if (mode === "push") return;
   const path = window.location.pathname;
-  if (below?.path !== path || below.first !== first) {
-    forget();
-    below = { path, first, values: new Map() };
-    window.addEventListener("popstate", onPop, true);
+  let below = belows.find((one) => one.first === first && one.path === path);
+  if (!below) {
+    onlyUnder(first);
+    below = { path, first, last: here, values: new Map() };
+    setBelows([...belows, below]);
   }
+  below.last = here;
   const after = new URLSearchParams(window.location.search);
   for (const key of new Set([...before.keys(), ...after.keys()]))
     if (before.get(key) !== after.get(key))
-      below!.values.set(key, after.get(key));
+      below.values.set(key, after.get(key));
 }

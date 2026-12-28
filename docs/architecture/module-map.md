@@ -153,7 +153,9 @@ Clerk tells the other tabs only about a sign-out of its own. `signOut.tsx` there
 
 ### What is open on a page
 
-The truck, job, pallet or spot that is open on a page is in its address. Write it with `updatePageAddress` (`src/lib/browser/pageAddress.ts`), never with `updateBrowserQuery`: the camera or a question over the page has a history entry of its own, and Back would take the new truck away with it.
+The truck, job, pallet or spot that is open on a page is in its address. Write it with `updatePageAddress` (`src/lib/browser/pageAddress.ts`), never with `updateBrowserQuery`: the camera or a question over the page has a history entry of its own, and Back would take the new truck away with it. It also waits while the navigation guard takes its own entry out after a save; a change written at that moment would be lost.
+
+A page that a link opens is drawn once with the address of the page before it. A page that would open what this device used last therefore asks `inPageAddress` in a layout effect, and not what it was drawn with: else the link to one truck opens another (`LoadScreen`, `PackScreen`). `ByLink` in `tests/fixtures/by-link.tsx` opens a page like that in a test.
 
 ### Steps of the floor
 
