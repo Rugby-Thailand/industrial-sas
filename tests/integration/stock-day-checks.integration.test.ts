@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
+import * as counts from "../../convex/stock/counts";
 import * as dayChecks from "../../convex/stock/dayChecks";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
@@ -284,6 +285,29 @@ describe("The answer", () => {
     expect(await gone(s)).toEqual(["here", "here", "here"]);
     await say([...s, h[1]!]);
     expect(await gone([h[0]!, h[1]!])).toEqual(["here", "SHIPPED"]);
+  });
+
+  it("leaves out what stands in a place that is being counted", async () => {
+    const { world, s, h, ask, done, buildingId, question, saying } =
+      await eveningWorld();
+    const { A01 } = world.places;
+    expectWritten(
+      await ask(handling.putAway, {
+        ...{ buildingId, locationId: A01.id, palletIds: [h[0]], how: "PLACE" },
+      }),
+    );
+    await done(counts.start, {
+      ...{ buildingId, locationIds: [A01.id], scope: { kind: "PICKED" } },
+      ...{ blind: false, still: true },
+    });
+    at("17:30");
+    const [hana, siam] = (await question()).customers;
+    expect(hana).toMatchObject({
+      palletIds: [h[1]],
+      blocked: [{ code: "PLACE_BEING_COUNTED", count: 1 }],
+    });
+    expect(siam).toMatchObject({ palletIds: s, blocked: [] });
+    expectRefused(await saying([h[0]!]), "QUESTION_CHANGED");
   });
 
   it("records what was not scanned where a truck must be scanned", async () => {

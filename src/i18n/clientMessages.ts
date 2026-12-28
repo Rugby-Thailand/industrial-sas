@@ -150,3 +150,15 @@ export function pickMessages<K extends MessageNamespace>(
   }
   return picked as Pick<MessageCatalogue, K>;
 }
+
+/**
+ * All words of the driver's page, which strangers open: its own, and the names
+ * of the round stickers. The rest of these namespaces stays on the server.
+ */
+export function driverMessages(messages: Readonly<Record<string, unknown>>) {
+  const {
+    PalletsFloor: { driver },
+    Signs: { colours, spoken },
+  } = pickMessages(messages, ["PalletsFloor", "Signs"]);
+  return { PalletsFloor: { driver }, Signs: { colours, spoken } };
+}

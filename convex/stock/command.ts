@@ -11,6 +11,7 @@ import type { TenantTableName } from "../lib/tenantDb";
 import { ON_PALLET } from "../model/stock/oldSheets";
 import { roundPieces } from "../model/stock/shipping";
 import { undoRecord } from "../model/stock/undo";
+import { followCodes } from "./driverEnding";
 import { followJobs, ordersOf } from "./followJobs";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
 import { followPlans, type PlanFollowed } from "./plansFollowing";
@@ -102,13 +103,21 @@ export async function stockCommand(
   table: TenantTableName,
   run: (ctx: TenantFunctionContext) => Promise<StockRefusal | StockChange>,
 ): Promise<StockOutcome> {
-  const outcome = await command(ctx, args, operation, table, () =>
-    recordedChange(
-      { ...ctx, tenantDb: readOnce(ctx.tenantDb) },
-      args.warehouseId,
-      run,
+  return answered(
+    await command(ctx, args, operation, table, () =>
+      recordedChange(
+        { ...ctx, tenantDb: readOnce(ctx.tenantDb) },
+        args.warehouseId,
+        run,
+      ),
     ),
   );
+}
+
+/** What a command answers, with what its change says at the top. */
+export function answered(
+  outcome: Awaited<ReturnType<typeof command>>,
+): StockOutcome {
   if (!outcome.written) return outcome;
   const { documentId, replayed, answer } = outcome;
   return { written: true, documentId, replayed, ...answer };
@@ -143,6 +152,7 @@ export async function recordedChange(
   const plans = await followPlans(own, warehouseId, {
     jobIds: [...recorder.jobIds(), ...turned],
   });
+  await followCodes(own, warehouseId, changes, { plans: plans.length > 0 });
   const historyId =
     event &&
     (await writeHistory(own, warehouseId, documentId, event, changes, [

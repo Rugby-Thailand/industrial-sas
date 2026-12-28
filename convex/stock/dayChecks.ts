@@ -494,6 +494,7 @@ export const saveSettings = mutationWithOrg({
       hour: v.optional(v.number()),
       late: v.optional(v.boolean()),
       undo: v.optional(v.boolean()),
+      driver: v.optional(v.boolean()),
       /** All of them: a size that is left out is not offered any more. */
       sizes: v.optional(v.array(truckSize)),
     }),

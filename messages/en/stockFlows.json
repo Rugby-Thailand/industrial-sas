@@ -36,6 +36,7 @@
       "lotReleased": "Hold ended for {pallets, plural, one {# pallet} other {# pallets}} of lot {lot}",
       "truckLeft": "Truck {number} left with {pallets, plural, one {# pallet} other {# pallets}}{customers, plural, =0 {} =1 { for {to}} other { for # customers}}: {pieces, number} {unit}",
       "truckToldLater": "Truck {number} had left with {pallets, plural, one {# pallet} other {# pallets}}{customers, plural, =0 {} =1 { for {to}} other { for # customers}}: {pieces, number} {unit}. Said later{unscanned, plural, =0 {} one {, # not scanned} other {, # not scanned}}",
+      "truckLeftByDriver": "Truck {number} left with {pallets, plural, one {# pallet} other {# pallets}} (said by the driver, code of {time}){customers, plural, =0 {} =1 { for {to}} other { for # customers}}: {pieces, number} {unit}",
       "truckPlanned": "Truck {no, number} planned for {day}, {number}",
       "truckPlanChanged": "Truck {no, number} of {day}: {what, select, ORDER {another order of the stops} JOBS {other jobs or pallets} DAY {moved to this day} SIZE {another size} BUILDING {stands at another building} other {changed}}, {number}",
       "truckPlanCancelled": "Truck {no, number} of {day} cancelled, {number}",
@@ -190,7 +191,16 @@
       "ARRIVAL_NOT_ASKED": "Counting at the customer is switched off.",
       "MORE_CAME_BACK": "{pieces, number} of {pallet} came back already. At least that many arrived.",
       "ARRIVAL_SAID": "Somebody confirmed what arrived from this truck. Take that back first.",
-      "ARRIVAL_CHANGED_SINCE": "Something that came back was changed since. Undo that first."
+      "ARRIVAL_CHANGED_SINCE": "Something that came back was changed since. Undo that first.",
+      "DRIVER_CODES_OFF": "Drivers do not use their own phone here. Settings says so",
+      "DRIVER_CODES_SCAN": "Every pallet has to be scanned here, and a driver cannot do that",
+      "DRIVER_CODE_LATER": "This truck leaves on {day}. Make the code on that day",
+      "DRIVER_CODES_MANY": "{most, plural, one {# code is} other {# codes are}} open already. They end when their trucks leave, or at midnight",
+      "DRIVER_CODES_OWN": "You have {most, plural, one {# open code} other {# open codes}} already. They end when their trucks leave, or at midnight",
+      "DRIVER_CODES_OFTEN": "Too many new codes. Try again in {minutes, plural, one {# minute} other {# minutes}}",
+      "DRIVER_NOTE_OVER": "This is answered already, or the code has ended",
+      "DRIVER_NOTE_CHANGED": "The driver has just changed this. Look at it again",
+      "DRIVER_TRUCK_CHANGED": "What is on the truck has just changed. Look at it again"
     }
   }
 }

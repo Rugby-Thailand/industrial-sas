@@ -20,6 +20,8 @@ import { useQueryParams } from "@/lib/deepLink";
 import { ROUTES } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { CustomerMark, CustomerSign } from "./CustomerSign";
+import { DriverNotes } from "./door/DriverNotes";
+import { useDriverCodes } from "./door/useDriverCodes";
 import { useAskingTime } from "./useAskingTime";
 import { useDayWords } from "./useDayWords";
 import { useMoment } from "./useMoment";
@@ -125,6 +127,7 @@ function Question({
   const mayLoad = useCan("stock", "handleGoods");
   const say = useStockCommand(dayCheckRefs.answer);
   const reopen = useStockCommand(dayCheckRefs.reopen);
+  const codes = useDriverCodes(warehouseId, buildingId);
   const answer = useQuery(
     dayCheckRefs.question,
     at === undefined ? "skip" : { warehouseId, buildingId, at },
@@ -152,7 +155,10 @@ function Question({
       </>
     );
   const head = (
-    <Head meta={`${short(page.day)}, ${page.time} · ${page.building.name}`} />
+    <>
+      <Head meta={`${short(page.day)}, ${page.time} · ${page.building.name}`} />
+      <DriverNotes warehouseId={warehouseId} codes={codes} />
+    </>
   );
   const failure = say.failure?.message ?? reopen.failure?.message ?? null;
   if (page.status !== "ask")

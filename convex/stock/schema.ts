@@ -261,6 +261,7 @@ export const stockTables = {
           hour: v.optional(v.number()),
           late: v.optional(v.boolean()),
           undo: v.optional(v.boolean()),
+          driver: v.optional(v.boolean()),
           sizes: v.optional(v.array(truckSize)),
         }),
       ),
@@ -438,6 +439,44 @@ export const stockTables = {
       madeIds: v.array(v.id("stockShipments")),
     }),
   ).index("by_orgId_buildingId_day", byOrg("buildingId", "day")),
+
+  /**
+   * A code at the door. It opens one truck for the phone of its driver, and
+   * holds the only thing that phone can write: which pallets were loaded. A
+   * code that is over is deleted, so no undo brings it back. The code itself is
+   * nowhere: `stockDriverRoutes` finds this row by its hash.
+   */
+  stockDriverCodes: defineTable(
+    tenantFields({
+      ...building,
+      /** The planned truck it opens. Missing: the next one of the building. */
+      shipmentId: v.optional(v.id("stockShipments")),
+      /** The day of that truck then. On another day the code is over. */
+      leavesOn: v.optional(v.string()),
+      /** The only day it is good for. */
+      day: v.string(),
+      createdAt: v.number(),
+      createdByUserId: v.id("users"),
+      /** Goes up with every change of the note. */
+      rev: v.number(),
+      note: v.optional(
+        v.object({
+          palletIds: v.array(v.id("finishedGoodsPallets")),
+          /** The same pallets as the phone named them. */
+          numbers: v.array(v.string()),
+        }),
+      ),
+      /**
+       * When the note last changed, also when it was taken back. Trucks that
+       * left before that were of other drivers.
+       */
+      saidAt: v.optional(v.number()),
+      /** How often the phone asked to write in this stretch of time. */
+      wrote: v.optional(
+        v.object({ windowStart: v.number(), count: v.number() }),
+      ),
+    }),
+  ).index("by_orgId_warehouseId", byOrg("warehouseId")),
 
   /**
    * A sticker that waits to be printed by the station of a bay. Deleted a day
@@ -926,4 +965,16 @@ export const stockTables = {
   )
     .index("by_orgId_buildingId_userId", byOrg("buildingId", "userId"))
     .index("by_orgId_warehouseId", byOrg("warehouseId")),
+};
+
+/**
+ * A driver has no login, so nothing says whose code it is. This finds the code
+ * by its hash, and nothing else. Deleted at the end of the day.
+ */
+export const stockGlobalTables = {
+  stockDriverRoutes: defineTable({
+    codeHash: v.string(),
+    ownerOrganizationId: v.id("organizations"),
+    codeId: v.id("stockDriverCodes"),
+  }).index("by_codeHash", ["codeHash"]),
 };

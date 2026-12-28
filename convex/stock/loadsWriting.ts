@@ -3,11 +3,14 @@
  * each customer. What a plan adds to that is in `plansLoading`. Registers no
  * functions.
  */
+import { v, type Infer } from "convex/values";
+
 import type { Doc, Id } from "../_generated/dataModel";
 import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { standsOn } from "../model/stock/leave";
 import { roundPieces } from "../model/stock/shipping";
+import { TRUCK_LEFT } from "../model/stock/trucks";
 import type { StockChange } from "./command";
 import { floorReader, scanFirst } from "./customerFloor";
 import {
@@ -71,7 +74,13 @@ interface OnLoad {
 }
 
 /** What somebody is asked once. The answer comes back in `anyway`. */
-export type Asked = "SAME_COLOUR" | "OTHER_DAY" | "TOO_EARLY" | "ON_A_PLAN";
+export const asked = v.union(
+  v.literal("SAME_COLOUR"),
+  v.literal("OTHER_DAY"),
+  v.literal("TOO_EARLY"),
+  v.literal("ON_A_PLAN"),
+);
+export type Asked = Infer<typeof asked>;
 
 export interface PutArgs {
   readonly warehouseId: Id<"warehouses">;
@@ -87,6 +96,10 @@ export interface PutArgs {
   /** Of this job, when several have pieces on it. */
   readonly jobId?: JobId | undefined;
   readonly anyway?: readonly Asked[] | undefined;
+  /** All of them or none: one that stays is refused with its reason. */
+  readonly whole?: boolean | undefined;
+  /** A driver said them, and nobody here has read which day they are for. */
+  readonly said?: boolean | undefined;
 }
 
 const hasLeft = (load: Load) =>
@@ -95,7 +108,8 @@ const hasLeft = (load: Load) =>
 /**
  * Puts pallets on a truck. One pallet is refused with its reason. Of several,
  * those that can go are put on: the answer says how many were `skipped` and
- * how many are `left`, because one tap or one truck takes no more.
+ * how many are `left`, because one tap or one truck takes no more. With
+ * `whole` they all go, or nothing happens.
  */
 export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
   const { warehouseId } = args;
@@ -136,10 +150,14 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
   const door = await atTheDoor(ctx, warehouseId, buildingId, seats);
   const going: PalletHere[] = [];
   const leaves = new Set<string>(on.keys());
+  // When all go or none, the plan counts them in the order they are given.
+  const planned = new Map<PalletHere, StockRefusal | null>();
+  if (args.whole)
+    for (const item of here) planned.set(item, await plan.stays(item.pallet));
   // The top of a stack first: what stands below it can follow then.
   for (const item of topFirst(here)) {
     const problem =
-      (await plan.stays(item.pallet)) ??
+      (args.whole ? planned.get(item) : await plan.stays(item.pallet)) ??
       (await staysHere(ctx, item, leaves, on.get(item.pallet._id))) ??
       (await door.stays(item, on.has(item.pallet._id)));
     if (problem) problems.push(problem);
@@ -148,24 +166,25 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
       leaves.add(item.pallet._id);
     }
   }
-  if (!going.length) return problems[0]!;
+  if (!going.length || (args.whole && problems.length)) return problems[0]!;
   const parts = await piecesFor(ctx, args, going);
   if (isRefusal(parts)) return parts;
   const fresh = going.filter(({ pallet }) => !on.has(pallet._id));
   const room = MAX_PALLETS - on.size;
-  if (fresh.length && room <= 0)
+  if (fresh.length && (args.whole ? fresh.length > room : room <= 0))
     return refused("TRUCK_IS_FULL", { most: MAX_PALLETS });
   const added = fresh.slice(0, room);
   const news = added.map(({ pallet }) => pallet);
-  const asked =
+  const question =
     (await plan.asks(news, args.anyway ?? [])) ??
-    (plan.decided
+    (plan.decided && !args.said
       ? null
       : await asksFirst(ctx, args, {
           added: news,
           on: booked.map(({ pallet }) => pallet),
+          decided: plan.decided,
         }));
-  if (asked) return asked;
+  if (question) return question;
 
   const loadId = load?._id ?? (await openLoad(ctx, warehouseId, buildingId));
   const now = Date.now();
@@ -324,14 +343,16 @@ async function piecesFor(
  */
 async function asksFirst(
   ctx: TenantFunctionContext,
-  { warehouseId, anyway = [], scanned }: PutArgs,
+  { warehouseId, anyway = [], scanned, said }: PutArgs,
   pallets: {
     readonly added: readonly Pallet[];
     readonly on: readonly Pallet[];
+    /** The office decided whose goods go together. */
+    readonly decided: boolean;
   },
 ): Promise<StockRefusal | null> {
-  if (anyway.includes("SAME_COLOUR") && anyway.includes("OTHER_DAY"))
-    return null;
+  const sameColour = !pallets.decided && !anyway.includes("SAME_COLOUR");
+  if (!sameColour && anyway.includes("OTHER_DAY")) return null;
   const owner = ownerReader(ctx);
   const customer = signedCustomerReader(ctx);
   const read = async (pallet: Pallet) => {
@@ -343,7 +364,7 @@ async function asksFirst(
   const on = (await Promise.all(pallets.on.map(read))).flat();
   const customers = new Set(on.map(({ job }) => job.customerId));
 
-  if (!anyway.includes("SAME_COLOUR"))
+  if (sameColour)
     for (const { pallet, job } of added) {
       if (customers.has(job.customerId)) continue;
       const { id, name, colour } = await customer(job.customerId);
@@ -365,13 +386,14 @@ async function asksFirst(
     }
   if (anyway.includes("OTHER_DAY")) return null;
   const today = dayOf(ctx);
-  const latest = on.reduce(
+  // What is on the truck says nothing about the days of what a driver said.
+  const latest = (said ? [] : on).reduce(
     (day, { job }) => (job.deliveryOn > day ? job.deliveryOn : day),
     today,
   );
   const later = added.find(({ job }) => job.deliveryOn > latest);
   // Whoever taps the first goods of an empty truck has just read their day.
-  if (!later || (!pallets.on.length && !scanned)) return null;
+  if (!later || (!pallets.on.length && !scanned && !said)) return null;
   const { name } = await customer(later.job.customerId);
   const product = await productReader(ctx, warehouseId)(later.pallet.productId);
   return refused("OTHER_DAY", {
@@ -523,8 +545,6 @@ export async function truckLeaves(
     },
   };
 }
-/** How the book calls it. `takeBack` looks for it. */
-export const TRUCK_LEFT = "flows.truckLeft";
 
 /** Whose pallets these are, in the order they went on. */
 async function byCustomer(

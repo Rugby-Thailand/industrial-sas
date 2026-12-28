@@ -26,6 +26,7 @@ import {
   sizeOf,
   takesOf,
   weighed,
+  type LookedPlan,
   type Stop,
 } from "./plansReading";
 import { trucksOf } from "./dayChecksRules";
@@ -46,6 +47,24 @@ const stopOf = (stops: readonly Stop[], parts: readonly { jobId: JobId }[]) =>
   stops.findIndex(({ jobs }) =>
     jobs.some(({ jobId }) => parts.some((part) => part.jobId === jobId)),
   );
+
+/**
+ * Puts pallets on this plan one after the other, in thought. It answers with
+ * the job that has all its pallets on the truck, or null: there is room.
+ */
+function counting(now: LookedPlan["now"]) {
+  const goes = new Map<string, number>();
+  const comes = (jobId: JobId) => goes.get(jobId) ?? 0;
+  return (stop: number, parts: readonly { jobId: JobId }[]) => {
+    const jobs = now[stop]!.jobs.filter(({ jobId }) =>
+      parts.some((part) => part.jobId === jobId),
+    );
+    if (jobs.every((job) => job.on.length + comes(job.jobId) >= job.pallets))
+      return jobs[0]!;
+    for (const { jobId } of jobs) goes.set(jobId, comes(jobId) + 1);
+    return null;
+  };
+}
 
 const notThisTruck = async (
   ctx: TenantFunctionContext,
@@ -116,12 +135,12 @@ function onPlan(
 ): PlanRules {
   const stops = goingStops(load.stops);
   // Only read when a pallet goes on that was not yet.
+  let counts: ReturnType<typeof counting> | undefined;
   let read: Promise<Awaited<ReturnType<typeof lookAtPlan>>> | undefined;
   const look = () =>
     (read ??= openPlans(ctx, load.warehouseId).then((plans) =>
       lookAtPlan(ctx, load, plans),
     ));
-  const goes = new Map<string, number>();
   return {
     decided: true,
     stays: async (pallet) => {
@@ -130,26 +149,17 @@ function onPlan(
       const at = stopOf(stops, parts);
       if (at < 0) return notThisTruck(ctx, load, pallet);
       const { now } = await look();
-      const jobs = now[at]!.jobs.filter(({ jobId }) =>
-        parts.some((part) => part.jobId === jobId),
+      const full = (counts ??= counting(now))(at, parts);
+      if (!full) return null;
+      const { number } = await ctx.tenantDb.getX<Job>(
+        "stockPackJobs",
+        full.jobId,
       );
-      const open = jobs.filter(
-        (job) => job.on.length + (goes.get(job.jobId) ?? 0) < job.pallets,
-      );
-      if (!open.length) {
-        const [job] = jobs;
-        const { number } = await ctx.tenantDb.getX<Job>(
-          "stockPackJobs",
-          job!.jobId,
-        );
-        return refused("JOB_IS_ON", {
-          pallet: pallet.code,
-          job: number,
-          pallets: job!.pallets,
-        });
-      }
-      for (const { jobId } of jobs) goes.set(jobId, (goes.get(jobId) ?? 0) + 1);
-      return null;
+      return refused("JOB_IS_ON", {
+        pallet: pallet.code,
+        job: number,
+        pallets: full.pallets,
+      });
     },
     asks: async (added, anyway) => {
       const must = flow.order === "must";
@@ -299,15 +309,23 @@ export async function planShown(
     ),
   ];
   const customer = signedCustomerReader(ctx);
-  const ofPlan = (owner: Owner | null) =>
-    owner
-      ? stopOf(
-          stops,
-          owner.all.map(({ job }) => ({ jobId: job._id })),
-        )
-      : -1;
+  const partsOf = (owner: Owner | null) =>
+    (owner?.all ?? []).map(({ job }) => ({ jobId: job._id }));
+  const ofPlan = (owner: Owner | null) => stopOf(stops, partsOf(owner));
   return {
     pallets: wanted.map((id) => palletsById.get(id)!),
+    /** All of its jobs that are here, also those that the plan leaves. */
+    ofJobs: [...palletsById.values()],
+    /** There are more of them than anybody looked at. */
+    more: [...jobs.values()].some((job) => job.now.more),
+    /** Whether pallets that go on one after the other still have room. */
+    counting: () => {
+      const full = counting(now);
+      return (owner: Owner | null) => {
+        const stop = ofPlan(owner);
+        return stop >= 0 && !full(stop, partsOf(owner));
+      };
+    },
     isOff: (owner: Owner | null) => ofPlan(owner) < 0,
     /** The rows of the page, the stop that goes in first on top. */
     rows: async <View>(
