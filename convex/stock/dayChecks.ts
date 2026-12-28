@@ -214,11 +214,18 @@ export const rows = queryWithOrg({
   handler: async (ctx, { warehouseId }) => {
     const rules = await trucksOf(ctx, warehouseId);
     const { today, time } = clockOf(ctx);
+    const asked = isAsked(rules, time);
     const [late, days] = await Promise.all([
       rules.late ? lateJobs(ctx, warehouseId, today) : null,
-      isAsked(rules, time) ? dayRows(ctx, warehouseId, today) : [],
+      asked ? dayRows(ctx, warehouseId, today) : [],
     ]);
-    return { late, days };
+    return {
+      late,
+      days,
+      /** Whether the question is asked by now, and its hour. Null: never. */
+      asked,
+      hour: rules.evening ? rules.hour : null,
+    };
   },
 });
 

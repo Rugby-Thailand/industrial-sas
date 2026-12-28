@@ -164,6 +164,15 @@ describe("the fetch page", () => {
     ).toBeVisible();
     await waitFor(async () => expect(await nextCode()).not.toBe(code));
     expect(await own.world.rows("stockProblems")).toHaveLength(1);
+
+    // The next one too: still one line, with both.
+    const other = await nextCode();
+    await press("It is not there");
+    await press("Report it");
+    const line = await screen.findByText(
+      new RegExp(`^Reported as not there: .*${other}`),
+    );
+    expect(line).toHaveTextContent(code);
   });
 
   it("takes a tap where scanning is off", async () => {

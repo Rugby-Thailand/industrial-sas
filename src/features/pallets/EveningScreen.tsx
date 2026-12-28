@@ -50,6 +50,8 @@ function Head({ meta }: { readonly meta?: ReactNode }) {
   );
 }
 
+const hourOf = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+
 /** The building of the address, or else the first one that asks. */
 function Evening({ warehouseId }: { readonly warehouseId: string }) {
   const t = useTranslations("PalletsFloor.evening");
@@ -69,7 +71,15 @@ function Evening({ warehouseId }: { readonly warehouseId: string }) {
       <>
         <Head />
         {rows ? (
-          <Notice title={t("none")} />
+          <Notice
+            title={
+              rows.hour === null
+                ? t("off")
+                : rows.asked
+                  ? t("none")
+                  : t("early", { time: hourOf(rows.hour) })
+            }
+          />
         ) : (
           <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
         )}
@@ -141,7 +151,6 @@ function Question({
         <Notice title={t("gone")} />
       </>
     );
-  const hour = `${String(page.hour).padStart(2, "0")}:00`;
   const head = (
     <Head meta={`${short(page.day)}, ${page.time} · ${page.building.name}`} />
   );
@@ -167,7 +176,9 @@ function Question({
         ) : (
           <Notice
             title={
-              page.status === "off" ? t("off") : t("early", { time: hour })
+              page.status === "off"
+                ? t("off")
+                : t("early", { time: hourOf(page.hour) })
             }
           />
         )}
