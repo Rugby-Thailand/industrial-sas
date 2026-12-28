@@ -671,12 +671,12 @@
       "nextTruck": "Next truck",
       "mayNot": "You may not move goods",
       "cannot": {
-        "PALLET_ON_HOLD": "{pallet} is on hold",
-        "PALLET_EXPIRED": "{pallet} has expired",
-        "PALLET_NOT_FINISHED": "{pallet} is not finished",
-        "PALLET_NOT_THERE": "{pallet} was reported as not there",
-        "PALLET_NOT_IN_A_SPOT": "{pallet}: Not in a spot yet",
-        "PALLET_ELSEWHERE": "{pallet} is in another building"
+        "PALLET_ON_HOLD": "On hold: {pallets}",
+        "PALLET_EXPIRED": "Expired: {pallets}",
+        "PALLET_NOT_FINISHED": "Not finished: {pallets}",
+        "PALLET_NOT_THERE": "Reported as not there: {pallets}",
+        "PALLET_NOT_IN_A_SPOT": "Not in a spot yet: {pallets}",
+        "PALLET_ELSEWHERE": "In another building: {pallets}"
       },
       "truck": "Truck"
     },

@@ -199,7 +199,7 @@ function Floor({ warehouseId }: { readonly warehouseId: string }) {
           </Button>
           <DayRows warehouseId={warehouseId} />
           <FloorRows warehouseId={warehouseId} />
-          <div className="max-w-72">{field}</div>
+          <div className="sm:max-w-72">{field}</div>
         </>
       ) : (
         <>

@@ -279,8 +279,9 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     module: "planner",
     href: ROUTES.palletFloor,
     labelKey: "palletFloor",
-    // Its rows and what follows from them, so it is the current place there.
+    // All pages about pallets and their jobs, so it is the current place there.
     covers: [
+      ROUTES.palletJobs,
       ROUTES.palletPacking,
       ROUTES.palletStore,
       ROUTES.palletLoading,
@@ -288,6 +289,10 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       ROUTES.palletMachine,
       ROUTES.palletEvening,
       ROUTES.palletArrival,
+      ROUTES.palletPlan,
+      ROUTES.palletSheets,
+      ROUTES.palletPrintStation,
+      ROUTES.palletSettings,
     ],
     aliases: [
       "พาเลท",
