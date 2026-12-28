@@ -8,6 +8,7 @@ import { QueryGate } from "@/components/system/QueryGate";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { valueOf } from "@/features/storageKit";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
+import { inPageAddress } from "@/lib/browser/pageAddress";
 import { useQuery } from "@/lib/convex/react";
 import { stockBoardRefs } from "@/lib/convex/stockApi";
 import { loadMemory } from "./loadMemory";
@@ -49,10 +50,11 @@ function Load({ warehouseId }: { readonly warehouseId: string }) {
   useLayoutEffect(() => {
     if (recalled.current !== undefined) return;
     recalled.current = "";
-    if (truckId !== null || choice.truckId === null) return;
+    // A link names its truck, whatever this device fills.
+    if (inPageAddress("truck") !== null || choice.truckId === null) return;
     recalled.current = choice.truckId;
     setTruckId(choice.truckId);
-  }, [truckId, choice.truckId, setTruckId]);
+  }, [choice.truckId, setTruckId]);
   // A truck that this page opened stays the same view, now with a number.
   const [here, setHere] = useState<string>();
   const onStatus = useCallback(

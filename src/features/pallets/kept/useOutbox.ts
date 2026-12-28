@@ -172,7 +172,7 @@ export function useOutbox(warehouseId: string) {
     /** Done in another way: a new request in the place of the old one. */
     instead(
       scan: KeptScan,
-      change: Partial<Pick<KeptScan, "kind" | "pallet" | "spot">> & {
+      change: Partial<Pick<KeptScan, "kind" | "pallet" | "spot" | "number">> & {
         readonly content: ScanContent;
       },
       amounts: Readonly<Record<string, number>> | undefined,
@@ -189,7 +189,7 @@ export function useOutbox(warehouseId: string) {
       const done = changeScan(owner, scan, {
         ...change,
         requestId: crypto.randomUUID(),
-        number: amounts ? true : undefined,
+        number: amounts ? true : change.number,
         stopped: undefined,
         tried: false,
       });
