@@ -296,6 +296,45 @@ describe("the page of the rows", () => {
     expect(buildingId).toBeDefined();
   });
 
+  it("takes no building and no customer of another company", async () => {
+    const { world, ask, row, customerOf, jobId } = await areaWorld();
+    const mine = await customerOf(jobId);
+    const { buildingId, customerId } = await world.t.run(async (ctx) => {
+      const {
+        _id: _b,
+        _creationTime: _bt,
+        ...building
+      } = (await ctx.db.get(world.buildingId))!;
+      const {
+        _id: _c,
+        _creationTime: _ct,
+        ...customer
+      } = (await ctx.db.get(mine))!;
+      const theirs = { orgId: world.orgB };
+      return {
+        buildingId: await ctx.db.insert("storageBuildings", {
+          ...building,
+          ...theirs,
+        }),
+        customerId: await ctx.db.insert("customers", {
+          ...customer,
+          ...theirs,
+        }),
+      };
+    });
+    expectRefused(await row("A01", { customerId }), "JOB_CUSTOMER_NEEDED");
+    expectRefused(
+      await ask(areas.save, {
+        row: { buildingId, name: "A01", height: "low" },
+      }),
+      "BUILDING_NOT_FOUND",
+    );
+    expect(
+      (await world.t.run((ctx) => ctx.db.query("stockSettings").first()))
+        ?.areas,
+    ).toBeUndefined();
+  });
+
   it("is changed only by whoever may change places", async () => {
     const { row } = await areaWorld("SUPERVISOR");
     expectDenied(await row("A01", { height: "low" }));
