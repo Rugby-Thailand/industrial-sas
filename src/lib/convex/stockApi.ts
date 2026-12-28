@@ -41,6 +41,7 @@ export const palletRefs = {
   confirm: typedClientRef(api.stock.handling.confirm),
   release: typedClientRef(api.stock.handling.release),
   setSize: typedClientRef(api.stock.handling.setSize),
+  setPoleHeight: typedClientRef(api.stock.handling.setPoleHeight),
   addPallets: typedClientRef(api.stock.handling.addPallets),
   correct: typedClientRef(api.stock.handling.correct),
   hold: typedClientRef(api.stock.handling.hold),
@@ -312,6 +313,13 @@ export const stockSettingsRefs = {
   saveCustomer: typedClientRef(api.stock.settings.saveCustomer),
   setup: typedClientRef(api.stock.settings.setup),
 };
+
+/** Rows for one customer or height, and the colours of the painted pole. */
+export const areaRefs = {
+  get: typedClientRef(api.stock.areas.get),
+  save: typedClientRef(api.stock.areas.save),
+};
+export type AreasPage = RefValue<typeof areaRefs.get>;
 
 export const stockReportRefs = {
   value: typedClientRef(api.stock.reports.value),

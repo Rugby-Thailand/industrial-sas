@@ -404,7 +404,17 @@
       "again": "ลองอีกครั้ง",
       "building": "อาคารที่จัดเก็บ",
       "chooseBuilding": "เลือกอาคาร",
-      "changeBuilding": "{building} เปลี่ยนอาคาร"
+      "changeBuilding": "{building} เปลี่ยนอาคาร",
+      "pole": "สูงถึงสีไหนบนเสา",
+      "poleHeights": {
+        "low": "เตี้ย",
+        "middle": "กลาง",
+        "high": "สูง"
+      },
+      "poleTo": "ถึง {metres, number} ม.",
+      "poleChange": "ความสูงบนเสา: {height} แก้ไข",
+      "poleAbove": "สูงเกินเสา",
+      "ownFull": "แถวของ {customer} ไม่มีที่ว่างที่วางได้"
     },
     "shared": {
       "recounted": "มีคนอื่นนับแล้ว ตอนนี้ {pieces, number}",
@@ -1264,6 +1274,26 @@
       "readOnly": "ต้องมีสิทธิ์แก้พื้นที่จึงจะเปลี่ยนได้",
       "same": "เหมือนกันทุกราย",
       "exceptions": "ต่างจากรายอื่น {count, number} ราย"
+    },
+    "places": {
+      "title": "ที่เก็บ",
+      "loading": "กำลังโหลดแถว",
+      "readOnly": "ต้องมีสิทธิ์เปลี่ยนช่องเก็บ จึงแก้ได้",
+      "building": "อาคาร",
+      "why": "พาเลทจะถูกส่งไปแถวของตัวเองก่อน แต่ช่องว่างอื่นก็วางได้",
+      "heights": "สีบนเสา",
+      "heightsOff": "ขั้นตอน “ความสูงตามเสา” ปิดอยู่",
+      "to": "{metres} ม.",
+      "lower": "{height}: ลดลง 5 ซม.",
+      "higher": "{height}: เพิ่ม 5 ซม.",
+      "rows": "แถว",
+      "none": "อาคารนี้ไม่มีแถว",
+      "spots": "{count, number} ช่อง",
+      "customer": "ลูกค้า",
+      "anybody": "ใครก็ได้",
+      "height": "ความสูง",
+      "anyHeight": "ทุกระดับ",
+      "close": "ปิด"
     }
   }
 }

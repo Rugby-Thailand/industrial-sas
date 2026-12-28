@@ -230,35 +230,18 @@ interface Ranked {
 }
 
 /**
- * The two best spots, best first. Only spots that could take the pallet are
- * opened: a few beside the same product, a few part full and a few empty,
- * until one fits. One in the way of a pallet that leaves sooner comes last.
+ * The spots of a building that could take the pallet by its size, by what it
+ * needs and by how many already stand there.
  */
-export async function rank({
-  ctx,
-  spots,
-  places,
-  held,
-  pallet,
-  passed,
-  not,
-  conditionOf,
-  rule,
-  keepFree,
-}: {
-  readonly ctx: TenantFunctionContext;
-  readonly spots: Spots;
-  readonly places: Places;
-  readonly held: (zone: Zone) => number | null;
-  readonly pallet: Pallet;
-  readonly passed: ReadonlySet<string>;
-  readonly not: ReadonlySet<string | undefined>;
-  readonly conditionOf: (productId: string) => string;
-  readonly rule: Parameters<typeof suggestPlaces>[4];
-  readonly keepFree?: KeepFree;
-}): Promise<Ranked> {
+export function couldTake(
+  spots: Spots,
+  held: (zone: Zone) => number | null,
+  pallet: Pallet,
+  not: ReadonlySet<string | undefined>,
+  conditionOf: (productId: string) => string,
+): Zone[] {
   const row = palletRowOf(pallet);
-  const could = spots.zones.filter((zone) => {
+  return spots.zones.filter((zone) => {
     const { locationId } = zone;
     if (not.has(locationId)) return false;
     if (spots.reported.has(locationId) || spots.counted.has(locationId))
@@ -274,6 +257,40 @@ export async function rank({
       (held(zone) ?? 0) < roomOf(zone, floor, settings)
     );
   });
+}
+
+/**
+ * The two best spots, best first. Only spots that could take the pallet are
+ * opened: a few beside the same product, a few part full and a few empty,
+ * until one fits. One in the way of a pallet that leaves sooner comes last.
+ * Rows that are for this customer or height come before all others (`turn`).
+ */
+export async function rank({
+  ctx,
+  could,
+  places,
+  held,
+  pallet,
+  passed,
+  turn,
+  conditionOf,
+  rule,
+  keepFree,
+}: {
+  readonly ctx: TenantFunctionContext;
+  /** See `couldTake`. */
+  readonly could: readonly Zone[];
+  readonly places: Places;
+  readonly held: (zone: Zone) => number | null;
+  readonly pallet: Pallet;
+  readonly passed: ReadonlySet<string>;
+  /** The lowest first; the same for all where no row is for anybody. */
+  readonly turn: (zone: Zone) => number;
+  readonly conditionOf: (productId: string) => string;
+  readonly rule: Parameters<typeof suggestPlaces>[4];
+  readonly keepFree?: KeepFree;
+}): Promise<Ranked> {
+  const row = palletRowOf(pallet);
   const beside = could.length
     ? await zonesWith(ctx, pallet.productId, could[0]!.buildingId)
     : new Set<string>();
@@ -285,11 +302,18 @@ export async function rank({
     last && !keepFree?.must
       ? { best: [last.zone], all: false }
       : { best: [], all, blocks: last !== undefined };
-  // What somebody passed over comes back when nothing else is left.
-  for (const open of [
-    could.filter((zone) => !passed.has(zone.locationId)),
-    could.filter((zone) => passed.has(zone.locationId)),
+  const fresh = could.filter((zone) => !passed.has(zone.locationId));
+  const again = could.filter((zone) => passed.has(zone.locationId));
+  const byTurn = (zones: readonly Zone[], old: boolean) =>
+    [...new Set(zones.map(turn))]
+      .sort((a, b) => a - b)
+      .map((now) => ({ old, open: zones.filter((one) => turn(one) === now) }));
+  for (const { old, open } of [
+    ...byTurn(fresh, false),
+    ...byTurn(again, true),
   ]) {
+    // What somebody passed over comes back when nothing else is left.
+    if (old && last && !keepFree?.must) break;
     const kinds = [
       open.filter((zone) => beside.has(zone._id)),
       open.filter((zone) => !beside.has(zone._id) && held(zone) !== 0),
@@ -333,7 +357,6 @@ export async function rank({
       }
       if (good.length) return { best: good, all: false };
     }
-    if (last && !keepFree?.must) break;
   }
   return inTheWay(true);
 }

@@ -43,6 +43,7 @@ import { useKeptTexts } from "./kept/useKeptTexts";
 import { OtherLabel } from "./OtherLabel";
 import { PackHeader } from "./PackHeader";
 import { PrintStickerButton } from "./PrintStickerButton";
+import { usePoleHeight } from "./PoleHeight";
 import { StoreBuilding, WaitsElsewhere } from "./StoreBuilding";
 import { StoreCount } from "./StoreCount";
 import { FloorRows } from "./StoreSpot";
@@ -170,7 +171,6 @@ function Pallet({
   const goesTo = pallet ? corrections.goesTo(pallet) : undefined;
   usePendingGuard(goesTo !== undefined);
   const isLate = pallet !== null && corrections.isLate(pallet);
-  const busy = sending || undo.busy || goesTo !== undefined || report.busy;
   /** What waits on this phone for this pallet. */
   const held = pallet ? keeping.of(pallet) : undefined;
   const goesOut = held !== undefined && !held.stopped;
@@ -221,17 +221,6 @@ function Pallet({
   const waits = pallet?.state === "waits";
   const kept = pallet?.state === "kept";
   const storing = rules.store !== "off";
-  const place = useStoreSpot({
-    page,
-    stale,
-    suggestion,
-    spot,
-    onSpot,
-    /** What was said about the last spot is over. */
-    onAnother: put.clear,
-  });
-  const { shown, blocked, none, stuck, plan, choose, skipFrom } = place;
-
   const mustCount =
     pallet !== null &&
     (waits || kept) &&
@@ -240,6 +229,31 @@ function Pallet({
     // A number that somebody confirmed is asked again when it is another now.
     (rules.count === "must" || outdated) &&
     counted === undefined;
+  const height = usePoleHeight({
+    ...{ warehouseId, page, noSignal },
+    mayStore: mayStore && storing && !goesOut && (waits || kept) && !mustCount,
+    onRead: (changed) => {
+      put.clear();
+      place.forget();
+      // Another spot may be the best one now. One that somebody scanned
+      // before the first height stays, where it is high enough.
+      if (changed && spot !== null) onSpot(null);
+    },
+  });
+  const place = useStoreSpot({
+    page,
+    stale,
+    suggestion,
+    spot,
+    onSpot,
+    /** What was said about the last spot is over. */
+    onAnother: put.clear,
+    paused: height.asks,
+  });
+  const { shown, blocked, none, stuck, plan, choose, skipFrom } = place;
+  const busy =
+    sending || undo.busy || goesTo !== undefined || report.busy || height.busy;
+
   const mustScan = rules.label === "must";
   // A question is over when the page shows something else in its place: with
   // it, its step leaves the address. Else the scanner would wait for an answer
@@ -250,7 +264,7 @@ function Pallet({
   if (other && !(mayAsk && shown && !mustCount)) setOther(undefined);
   if (asking && !(mayAsk && shown && building && !mustCount)) setAsking(false);
   /** Questions that a scan must not answer for somebody. */
-  const ignores = other !== undefined || asking || counting;
+  const ignores = other !== undefined || asking || counting || height.asks;
 
   /** A spot of which only the number was read has no ID yet. */
   const store = (at: Known, scanned?: "SCAN") => {
@@ -315,7 +329,7 @@ function Pallet({
       if (busy || corrections.busy) return setSaid(t("notAsked"));
       return corrections.move(pallet, { id, code }, building.id);
     }
-    if (!(waits || kept) || mustCount) return;
+    if (!(waits || kept) || mustCount || height.asks) return;
     // With no spot that would do, the label says where as well.
     if (!shown || blocked)
       return noSignal || at.id === undefined
@@ -592,6 +606,23 @@ function Pallet({
       </>
     );
 
+  if (height.asks)
+    return (
+      <>
+        {header}
+        {hold}
+        {height.pole}
+        <StickyActionBar placement="responsive">
+          <ErrorNotice
+            message={
+              height.failure ?? (noSignal ? keptText("needsSignal") : null)
+            }
+          />
+          {nextButton(false)}
+        </StickyActionBar>
+      </>
+    );
+
   if (other && shown)
     return (
       <OtherLabel
@@ -668,6 +699,11 @@ function Pallet({
             {place.notice}
           </p>
         ) : null}
+        {waits && shown && suggestion.found?.ownFull && pallet.job ? (
+          <p className="text-center text-sm text-warning">
+            {t("ownFull", { customer: pallet.job.customer.name })}
+          </p>
+        ) : null}
         {place.elsewhere ? (
           <p className="text-center text-sm text-warning">{t("elsewhere")}</p>
         ) : null}
@@ -692,6 +728,7 @@ function Pallet({
               setCounting(true);
               countStep.enter();
             }}
+            height={height.change}
             sticker={
               changed ? (
                 <PrintStickerButton

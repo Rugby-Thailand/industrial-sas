@@ -109,6 +109,7 @@ beforeEach(async () => {
   for (const [ref, name] of [
     [palletRefs.putAway, "handling:putAway"],
     [palletRefs.confirm, "handling:confirm"],
+    [palletRefs.setPoleHeight, "handling:setPoleHeight"],
     [packingRefs.change, "packing:change"],
     [historyRefs.undo, "history:undo"],
     [problemRefs.report, "problems:report"],
@@ -698,4 +699,56 @@ it("asks again when somebody comes back after a minute", async () => {
   await visible("visible");
   clock.mockRestore();
   await waitFor(() => expect(spotInAddress()).toBe(world.places.A02.id));
+});
+
+it("asks the height on the pole before the first spot where that is a must", async () => {
+  await rule({ height: "must" });
+  const { container } = show();
+  await press("Next: P-000001");
+  expect(await screen.findByText("How high is it on the pole?")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "It stands here" })).toBeNull();
+  expect((await axe(container)).violations).toEqual([]);
+  await press(/^Low/);
+  await press("It stands here");
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect((await pallet()).heightMm).toBe(900);
+});
+
+it("keeps the spot that was scanned before the height, where it is high enough", async () => {
+  await rule({ height: "must" });
+  const { id } = world.places.A02;
+  window.history.replaceState(
+    { appNavigationIndex: 0, __NA: true },
+    "",
+    `${START}?pallet=${palletId}&spot=${id}`,
+  );
+  show();
+  await press(/^Low/);
+  await screen.findByRole("button", { name: "It stands here" });
+  expect(spotInAddress()).toBe(id);
+});
+
+it("changes the height where it can be skipped, and Back leaves it alone", async () => {
+  await rule({ height: "skip" });
+  show();
+  await open();
+  const before = (await pallet()).heightMm;
+  const word = /^Height on the pole: /;
+  await press(word);
+  expect(await screen.findByText("How high is it on the pole?")).toBeVisible();
+  await nativeBack();
+  expect(
+    await screen.findByRole("button", { name: "It stands here" }),
+  ).toBeVisible();
+  expect((await pallet()).heightMm).toBe(before);
+  await press(word);
+  await press(/^High/);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", {
+        name: "Height on the pole: High. Change it",
+      }),
+    ).toBeVisible(),
+  );
+  expect((await pallet()).heightMm).toBe(2_200);
 });

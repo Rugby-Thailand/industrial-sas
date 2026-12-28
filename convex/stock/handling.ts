@@ -11,6 +11,7 @@ import { takePiecesOff } from "./handlingPieces";
 import {
   endReservation,
   foundPallet,
+  measureOnPole,
   measurePallets,
   putAwayPallets,
   reserveInGroups,
@@ -22,6 +23,7 @@ import {
   holdPallets,
   takeOutPallets,
 } from "./handlingStock";
+import { poleHeight } from "./settingsSchema";
 import { buildingArgs, ofWarehouse, warehouseArgs, writeArgs } from "./shared";
 
 const TABLE = "finishedGoodsPallets";
@@ -126,6 +128,20 @@ export const setSize = mutationWithOrg({
   handler: (ctx, args) =>
     stockCommand(ctx, args, "stock.handling.setSize", TABLE, (inner) =>
       measurePallets(inner, args),
+    ),
+});
+
+/** The colour that a pallet reaches on the painted pole. */
+export const setPoleHeight = mutationWithOrg({
+  args: { ...inBuilding, palletId: v.id(TABLE), height: poleHeight },
+  returns: v.any(),
+  permissionCode: CODE.stock.movePallets,
+  target: { table: TABLE },
+  warehouseId: ofWarehouse,
+  writer: inventoryWriter,
+  handler: (ctx, args) =>
+    stockCommand(ctx, args, "stock.handling.setPoleHeight", TABLE, (inner) =>
+      measureOnPole(inner, args),
     ),
 });
 

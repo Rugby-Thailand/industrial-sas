@@ -4,7 +4,8 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { stockRules } from "./rules";
+import { flowRules } from "../model/stock/flow";
+import { stockRules, stockSettingsRow } from "./rules";
 import { refused, type StockRefusal } from "./shared";
 
 type Pallet = Doc<"finishedGoodsPallets">;
@@ -35,6 +36,26 @@ export const isUncounted = (
   pallet.packedAt !== undefined &&
   pallet.storedAt === undefined &&
   pallet.cameBackAt === undefined;
+
+/**
+ * Where the height on the pole is a must, somebody says it before a pallet
+ * from the bay gets its first spot.
+ */
+export async function heightFirst(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  pallets: readonly Pallet[],
+): Promise<StockRefusal | null> {
+  const open = pallets.find(needsPole);
+  if (!open) return null;
+  const { height } = flowRules(await stockSettingsRow(ctx, warehouseId));
+  return height === "must"
+    ? refused("HEIGHT_FIRST", { pallet: open.code })
+    : null;
+}
+export const needsPole = (
+  pallet: Parameters<typeof isUncounted>[0] & Pick<Pallet, "poleAt">,
+) => isUncounted(pallet) && pallet.poleAt === undefined;
 
 /**
  * Before a pallet gets its first spot. `counted` is the number somebody says

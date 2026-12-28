@@ -91,6 +91,7 @@ const SEAT = new Set([
   "widthMm",
   "lengthMm",
   "heightMm",
+  "poleAt",
 ]);
 const LEFT = ["retiredAt", "retirementKind", "transferId"];
 const GOODS = [...LEFT, "shipmentId", "holdReason", "quantity"];
@@ -102,8 +103,9 @@ const PAPERS = new Set(["stockShipments", "stockDeliveries"]);
  * The fields that must still be as the change left them. A pallet that left
  * since cannot be changed back at all. Its goods, booking and hold depend on
  * each other, so none of them goes back alone when another one changed. And
- * one that came or went does not go back while it got a place since. A
- * delivery is no request again once some of it came.
+ * one that came or went does not go back while it got a place since, nor does
+ * a height that was read on the pole. A delivery is no request again once some
+ * of it came.
  *
  * `row` is the record now. Its `jobs` are goods too, where it has them: a
  * pallet that no jobs share is watched as it always was.
@@ -117,7 +119,9 @@ function watched(table: string, changed: readonly string[], row: Fields) {
     : table !== "finishedGoodsPallets"
       ? []
       : changed.every((key) => SEAT.has(key))
-        ? LEFT
+        ? changed.includes("poleAt")
+          ? [...LEFT, "placementId", "status"]
+          : LEFT
         : changed.some((key) => LEFT.includes(key))
           ? [...goods, "placementId", "status"]
           : goods;

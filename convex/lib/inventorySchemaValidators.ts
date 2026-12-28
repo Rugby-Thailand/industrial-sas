@@ -170,6 +170,8 @@ export const packedPalletFields = {
    * then on, before it has a place. Never cleared, not even when it ends.
    */
   packedAt: v.optional(v.number()),
+  /** Somebody read its height on the painted pole. Never cleared. */
+  poleAt: v.optional(v.number()),
   /**
    * It was packed for a job (`stockPalletLines` says which one), or its
    * pieces came off such a pallet. Never cleared.

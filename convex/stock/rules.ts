@@ -4,6 +4,7 @@ import { dashboardSettingsRow, settingsValues } from "../dashboard";
 import { sheetsOn } from "../lib/sheetsSwitch";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { sharedUnit } from "../model/stock/amounts";
+import { DEFAULT_POLE, type AreaOf } from "../model/stock/areas";
 import { conditionKey, type BoardProduct } from "../model/stock/board";
 import {
   DEFAULT_STOCK_SETTINGS,
@@ -30,9 +31,11 @@ export async function stockSettingsRow(
 export async function stockRules(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
+  /** The settings, where they are read already. */
+  known?: Doc<"stockSettings"> | null,
 ): Promise<StockRules> {
   const [row, dashboard] = await Promise.all([
-    stockSettingsRow(ctx, warehouseId),
+    known === undefined ? stockSettingsRow(ctx, warehouseId) : known,
     dashboardSettingsRow(ctx, warehouseId),
   ]);
   const { zoneFullPct, oldStockDays } = settingsValues(dashboard);
@@ -55,6 +58,31 @@ export async function stockRules(
     fullPercent: zoneFullPct,
     oldDays: oldStockDays,
   };
+}
+
+export const poleOf = (row: Doc<"stockSettings"> | null) =>
+  row?.pole ?? DEFAULT_POLE;
+
+/**
+ * Whose each row of a building is, empty where none is anybody's. A height
+ * counts while its step is on.
+ */
+export function areasOf(
+  row: Doc<"stockSettings"> | null,
+  buildingId: Id<"storageBuildings">,
+): ReadonlyMap<string | undefined, AreaOf<Id<"customers">>> {
+  const heights = flowRules(row).height !== "off";
+  return new Map(
+    (row?.areas ?? [])
+      .filter(
+        ({ buildingId: its, customerId, height }) =>
+          its === buildingId && (customerId || (heights && height)),
+      )
+      .map(({ row, customerId, height }) => [
+        row,
+        { customerId, ...(heights ? { height } : {}) },
+      ]),
+  );
 }
 
 export async function stockProductRow(

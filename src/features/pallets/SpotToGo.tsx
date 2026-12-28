@@ -30,6 +30,7 @@ export function SpotToGo({
   noSignal,
   mayCount,
   onCount,
+  height,
   sticker,
   onTaken,
   label,
@@ -43,6 +44,8 @@ export function SpotToGo({
   readonly noSignal: boolean;
   readonly mayCount: boolean;
   readonly onCount: () => void;
+  /** How high it is on the pole, where that is read. */
+  readonly height: ReactNode;
   /** To print it again, after another number was counted. */
   readonly sticker: ReactNode;
   readonly onTaken: () => void;
@@ -81,6 +84,7 @@ export function SpotToGo({
         ) : (
           <p className="text-sm">{pieces}</p>
         )}
+        {height}
         {sticker}
       </div>
       {page.row ? (

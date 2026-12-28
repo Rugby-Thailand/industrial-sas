@@ -130,7 +130,10 @@
       "SAY_WHAT_NEXT": "Say first where this pallet goes next",
       "SIGN_IS_OFF": "This sign is switched off. Choose again",
       "OTHER_NEXT": "{pallet} and {other} do not have the same next sign",
-      "FOLLOWED": "The app did this by itself after a job changed. Undo that change instead."
+      "FOLLOWED": "The app did this by itself after a job changed. Undo that change instead.",
+      "HEIGHT_FIRST": "Say how high {pallet} is on the pole first",
+      "HEIGHT_OFF": "Reading heights on the pole is switched off",
+      "POLE_INVALID": "Each colour ends above the one below it, from {least, number} to {most, number} m"
     },
     "reasons": {
       "QUALITY_CHECK": "Quality check",

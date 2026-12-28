@@ -6,6 +6,9 @@ import {
   palletStatusPatch,
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
+import type { PoleHeight } from "../model/stock/areas";
+import { flowRules } from "../model/stock/flow";
+import { DEFAULT_LOAD } from "../model/storageMap/language";
 import type { StockChange } from "./command";
 import { leaveForSpot } from "./fetchArea";
 import {
@@ -33,12 +36,19 @@ import {
   type PalletHere,
   type Slots,
 } from "./handlingPallets";
+import { loadOf } from "./loadsShared";
 import type { OpenPlace } from "./places";
-import { productReader } from "./rules";
+import { isTooBig, palletRowOf } from "./places";
+import {
+  poleOf,
+  productReader,
+  stockProductRow,
+  stockSettingsRow,
+} from "./rules";
 import { keepRowsFree } from "./rowOrder";
 import { seating, type StoreOptions } from "./seating";
 import { refused, type StockRefusal } from "./shared";
-import { countFirst } from "./storingRules";
+import { countFirst, heightFirst } from "./storingRules";
 
 type Verified = StoreOptions["verified"];
 type PalletIds = readonly Id<"finishedGoodsPallets">[];
@@ -117,6 +127,7 @@ export async function putAwayPallets(
     onto.refusal ??
     (how === "PLACE"
       ? ((await scanFirst(ctx, args.warehouseId, verified, place)) ??
+        (await heightFirst(ctx, args.warehouseId, pallets)) ??
         (await countFirst(ctx, args.warehouseId, pallets, args.counted)))
       : null);
   if (refusal) return refusal;
@@ -226,6 +237,7 @@ export async function endReservation(
           args.scanned,
           codes[0] ?? "",
         )) ??
+        (await heightFirst(ctx, args.warehouseId, onlyPallets(here))) ??
         (await countFirst(
           ctx,
           args.warehouseId,
@@ -271,19 +283,41 @@ export async function measurePallets(
   if (known) return refused("ALREADY_MEASURED", { pallet: known.pallet.code });
   if (!sizeOk(args)) return refused("SIZE_INVALID", undefined, "size");
   const pallets = onlyPallets(here);
-  const size = sizeFields(args);
+  await sizePallets(ctx, pallets, args);
+  return measuredChange(ctx, args, pallets, args);
+}
+
+async function sizePallets(
+  ctx: TenantFunctionContext,
+  pallets: readonly Pallet[],
+  measured: LoadSize,
+  poleAt?: number,
+) {
+  const size = sizeFields(measured);
   for (const pallet of pallets)
     await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
       widthMm: size.widthMm,
       lengthMm: size.lengthMm,
       heightMm: size.heightMm,
-      ...palletStatusPatch(
-        unplacedStatus({ ...pallet, ...size }),
-        Date.now(),
-        pallet,
-      ),
+      ...(poleAt === undefined ? {} : { poleAt }),
+      // One that a place is kept for stays as it is.
+      ...(pallet.placementId
+        ? {}
+        : palletStatusPatch(
+            unplacedStatus({ ...pallet, ...size }),
+            Date.now(),
+            pallet,
+          )),
       ...stamp(ctx),
     });
+}
+
+async function measuredChange(
+  ctx: TenantFunctionContext,
+  args: InBuilding,
+  pallets: readonly Pallet[],
+  size: LoadSize,
+): Change {
   return {
     documentId: pallets[0]!._id,
     event: {
@@ -292,12 +326,64 @@ export async function measurePallets(
       key: "pallets.measured",
       values: {
         ...(await namesOf(pallets, productReader(ctx, args.warehouseId))),
-        width: args.widthMm / 1000,
-        depth: args.depthMm / 1000,
-        height: args.heightMm / 1000,
+        width: size.widthMm / 1000,
+        depth: size.depthMm / 1000,
+        height: size.heightMm / 1000,
       },
     },
   };
+}
+
+/**
+ * Somebody read the height of a pallet on the painted pole. A place that was
+ * kept for it is free again when it is too low, so another one is offered.
+ */
+export async function measureOnPole(
+  ctx: TenantFunctionContext,
+  args: InBuilding & {
+    readonly palletId: Id<"finishedGoodsPallets">;
+    readonly height: PoleHeight;
+  },
+): Change {
+  const { warehouseId, buildingId } = args;
+  const settings = await stockSettingsRow(ctx, warehouseId);
+  if (flowRules(settings).height === "off") return refused("HEIGHT_OFF");
+  const seats = seating(ctx, warehouseId);
+  const here = await palletsHere(ctx, args, [args.palletId], seats.places);
+  if (isRefusal(here)) return here;
+  const placed = notPlaced(here);
+  if (placed) return placed;
+  const { pallet, open } = here[0]!;
+  const { shipmentId, code } = pallet;
+  // Another phone put it on a truck meanwhile.
+  if (
+    shipmentId &&
+    (await loadOf(ctx, { warehouseId, shipmentId }))?.status === "LOADING"
+  )
+    return refused("PALLET_BOOKED", { pallet: code });
+  const usual = await stockProductRow(ctx, pallet.productId);
+  const size: LoadSize = {
+    widthMm: pallet.widthMm ?? usual?.palletWidthMm ?? DEFAULT_LOAD.w,
+    depthMm: pallet.lengthMm ?? usual?.palletDepthMm ?? DEFAULT_LOAD.d,
+    heightMm: poleOf(settings)[args.height],
+  };
+  if (
+    pallet.poleAt !== undefined &&
+    pallet.widthMm === size.widthMm &&
+    pallet.lengthMm === size.depthMm &&
+    pallet.heightMm === size.heightMm
+  )
+    return refused("NOTHING_CHANGED");
+  await sizePallets(ctx, [pallet], size, Date.now());
+  const now = await ctx.tenantDb.getX<Pallet>(
+    "finishedGoodsPallets",
+    pallet._id,
+  );
+  if (open && isTooBig(open, palletRowOf(now))) {
+    await seats.unplace([now], buildingId);
+    await seats.settle();
+  }
+  return measuredChange(ctx, args, [pallet], size);
 }
 
 /** A pallet that a count did not find is back, on this place. */
