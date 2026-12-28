@@ -15,6 +15,7 @@ import lao from "../../i18n/floor/lo.json";
 import burmese from "../../i18n/floor/my.json";
 import * as settings from "../../../convex/stock/settings";
 import { FloorScreen, SignSettingsScreen } from ".";
+import { useDayWords } from "./useDayWords";
 
 let own: Awaited<ReturnType<typeof planPage>>;
 beforeEach(async () => {
@@ -98,6 +99,20 @@ it("keeps the language for the next page, and goes back to Thai", async () => {
   fireEvent.click(list.getByText("ไทย"));
   expect(await screen.findByRole("button", { name: TH.scan })).toBeVisible();
   expect(window.localStorage.getItem("floor:language")).toBeNull();
+});
+
+it("writes the days in that language, which Chrome itself does not know", async () => {
+  await words({ km: true });
+  window.localStorage.setItem("floor:language", '"km"');
+  const Day = () => <p>{useDayWords().full("2026-12-28")}</p>;
+  own.show(
+    <FloorLanguageProvider fonts="">
+      <Day />
+    </FloorLanguageProvider>,
+    "floor",
+    "th",
+  );
+  expect(await screen.findByText("ចន្ទ 28 ធ្នូ")).toBeVisible();
 });
 
 it("has the one button for Thai and English while no other is on", async () => {

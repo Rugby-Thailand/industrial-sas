@@ -2,6 +2,7 @@
 
 import { useBusinessDateText } from "@/hooks/useBusinessClock";
 import { useFloorLanguage } from "@/i18n/FloorLanguage";
+import { FLOOR_DAYS } from "@/i18n/floorDays";
 
 const FORMS = {
   weekday: { weekday: "short" },
@@ -20,17 +21,26 @@ export function useDayWords() {
   const short = useBusinessDateText(FORMS.short);
   const full = useBusinessDateText(FORMS.full);
   if (language === null) return { weekday, date, month, short, full };
-  /** The address stays Thai, so its own dates would be too. */
-  const spoken = (form: keyof typeof FORMS) => (day: string) =>
-    new Intl.DateTimeFormat([`${language}-u-nu-latn`, "th"], {
-      ...FORMS[form],
-      timeZone: "UTC",
-    }).format(new Date(`${day}T00:00:00Z`));
+  const names = FLOOR_DAYS[language];
+  const parts = (day: string) => {
+    const at = new Date(`${day}T00:00:00Z`);
+    return {
+      weekday: names.weekdays[at.getUTCDay()] ?? "",
+      date: String(at.getUTCDate()),
+      month: names.months[at.getUTCMonth()] ?? "",
+    };
+  };
   return {
-    weekday: spoken("weekday"),
-    date: spoken("date"),
-    month: spoken("month"),
-    short: spoken("short"),
-    full: spoken("full"),
+    weekday: (day: string) => parts(day).weekday,
+    date: (day: string) => parts(day).date,
+    month: (day: string) => parts(day).month,
+    short: (day: string) => {
+      const { weekday, date } = parts(day);
+      return `${weekday} ${date}`;
+    },
+    full: (day: string) => {
+      const { weekday, date, month } = parts(day);
+      return `${weekday} ${date} ${month}`;
+    },
   };
 }

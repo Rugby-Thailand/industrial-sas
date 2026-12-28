@@ -39,6 +39,20 @@ function asks(elements: readonly MessageFormatElement[]): string[] {
 }
 const values = (text: string) => [...new Set(asks(parse(text)))].sort();
 
+/** The text without its values. */
+const said = (elements: readonly MessageFormatElement[]): string =>
+  elements
+    .map((one) => {
+      if (one.type === TYPE.literal) return one.value;
+      if (one.type === TYPE.tag) return said(one.children);
+      if (one.type === TYPE.select || one.type === TYPE.plural)
+        return Object.values(one.options)
+          .map(({ value }) => said(value))
+          .join(" ");
+      return " ";
+    })
+    .join("");
+
 const LETTERS = { lo: /[຀-໿]/, my: /[က-႟]/, km: /[ក-៿]/ };
 const thai = new Map(flat(messagesFor("th") as unknown as Words));
 const words = Object.fromEntries(
@@ -63,10 +77,11 @@ describe.each(FLOOR_LANGUAGES)("the words of the floor in %s", (language) => {
   it("are in that language", () => {
     for (const [key, word] of words[language]) {
       expect(word.trim(), key).toBe(word);
-      expect(word, key).not.toMatch(/[ก-๛]/);
-      // A code or a number alone needs no letters.
-      if (/[ก-๛]/.test(thai.get(key)!) && word !== "Die Cut")
-        expect(word, key).toMatch(LETTERS[language]);
+      const foreign = said(parse(word))
+        .replace(/QR|Die Cut/g, "")
+        .match(/\p{L}+/gu)
+        ?.filter((part) => !LETTERS[language].test(part));
+      expect(foreign ?? [], key).toEqual([]);
     }
   });
 
