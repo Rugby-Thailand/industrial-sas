@@ -81,6 +81,7 @@
       "PLACE_TOO_SMALL": "ช่อง {place} เล็กเกินไปสำหรับพาเลทขนาดนี้",
       "PALLET_TOO_WIDE": "{pallet} กว้างเกินตำแหน่งวางในช่อง {place}",
       "PALLET_TOO_HIGH": "{pallet} สูง {height, number} ม. แต่ละชั้นของช่อง {place} รับได้ {level, number} ม.",
+      "BLOCKS_SOONER": "ช่อง {place} บัง {count, number} พาเลทที่ออกก่อน {pallet}",
       "PLACE_FULL": "ช่อง {place} เต็มแล้ว",
       "NOT_ENOUGH_ROOM": "ช่อง {place} วางได้อีก {free, number} พาเลท ไม่พอสำหรับ {pallets, number} พาเลท",
       "SLOT_TAKEN": "ตำแหน่งนี้ในช่อง {place} ไม่ว่างแล้ว เลือกตำแหน่งอื่น",

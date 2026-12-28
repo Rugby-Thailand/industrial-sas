@@ -189,6 +189,8 @@ export function useStoreSpot({
     /** Why it cannot take the pallet now, and whether that is so. */
     refusal,
     blocked,
+    /** So many that leave sooner would stand behind it. */
+    blocks: (waits && shown && named?.blocks) || 0,
     /** What is to be said about it, or about the one before. */
     notice:
       stuck && shown && refusal

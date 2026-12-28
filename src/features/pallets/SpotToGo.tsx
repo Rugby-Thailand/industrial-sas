@@ -9,11 +9,21 @@ import { Aim } from "./Aim";
 import { FloorRows, RowSpots } from "./StoreSpot";
 import type { useStoreSpot } from "./useStoreSpot";
 
+/** It would stand in front of pallets that leave sooner. */
+export function InFront({ count }: { readonly count: number }) {
+  const t = useTranslations("PalletsFloor.store");
+  return count ? (
+    <p role="alert" className="font-semibold text-danger">
+      {t("inFront", { count })}
+    </p>
+  ) : null;
+}
+
 /** The spot a pallet goes to: where it is, its row, and the ways past it. */
 export function SpotToGo({
   page,
   pallet,
-  place: { plan, stuck, choose, skipFrom },
+  place: { plan, stuck, blocks, choose, skipFrom },
   shown,
   busy,
   stale,
@@ -52,6 +62,7 @@ export function SpotToGo({
         <div className="min-w-0">
           <Aim code={shown.code} />
           {kept ? <p className="text-sm text-muted">{t("kept")}</p> : null}
+          <InFront count={blocks} />
         </div>
         {plan && page.row ? <FloorRows map={plan} row={page.row.name} /> : null}
       </div>
@@ -76,6 +87,7 @@ export function SpotToGo({
         <RowSpots
           row={page.row}
           current={shown.id}
+          bad={blocks > 0}
           disabled={busy || kept || noSignal}
           onChoose={choose}
         />

@@ -16,6 +16,7 @@ import {
   settingsOf,
   type Places,
 } from "./places";
+import type { RowOrder } from "./rowOrder";
 import { MAX_AREAS } from "./shared";
 
 export type Pallet = Doc<"finishedGoodsPallets">;
@@ -202,10 +203,24 @@ export const roomOf = (
   settings: ReturnType<typeof settingsOf> | undefined,
 ) => roomFor(fitOf(placeOfRows(zone, null, floor), settings));
 
+/** The rule "keep rows free", for a pallet that leaves on this day. */
+interface KeepFree {
+  readonly order: RowOrder;
+  readonly day: string;
+  readonly must: boolean;
+}
+interface Ranked {
+  readonly best: readonly Zone[];
+  /** There was no more to look at. */
+  readonly all: boolean;
+  /** There is room, but only in the way of pallets that leave sooner. */
+  readonly blocks?: boolean;
+}
+
 /**
  * The two best spots, best first. Only spots that could take the pallet are
  * opened: a few beside the same product, a few part full and a few empty,
- * until one fits. `all`: there was no more to look at.
+ * until one fits. One in the way of a pallet that leaves sooner comes last.
  */
 export async function rank({
   ctx,
@@ -217,6 +232,7 @@ export async function rank({
   not,
   conditionOf,
   rule,
+  keepFree,
 }: {
   readonly ctx: TenantFunctionContext;
   readonly spots: Spots;
@@ -227,7 +243,8 @@ export async function rank({
   readonly not: ReadonlySet<string | undefined>;
   readonly conditionOf: (productId: string) => string;
   readonly rule: Parameters<typeof suggestPlaces>[4];
-}): Promise<{ readonly best: readonly Zone[]; readonly all: boolean }> {
+  readonly keepFree?: KeepFree;
+}): Promise<Ranked> {
   const row = palletRowOf(pallet);
   const could = spots.zones.filter((zone) => {
     const { locationId } = zone;
@@ -249,6 +266,12 @@ export async function rank({
     ? await zonesWith(ctx, pallet.productId, could[0]!.buildingId)
     : new Set<string>();
   let opened = 0;
+  /** The one that is in the way of the fewest. */
+  let last: { readonly zone: Zone; readonly blocks: number } | undefined;
+  const inTheWay = (all: boolean): Ranked =>
+    last && !keepFree?.must
+      ? { best: [last.zone], all: false }
+      : { best: [], all, blocks: last !== undefined };
   // What somebody passed over comes back when nothing else is left.
   for (const open of [
     could.filter((zone) => !passed.has(zone.locationId)),
@@ -264,7 +287,7 @@ export async function rank({
         kind.slice(batch * EACH_KIND, (batch + 1) * EACH_KIND),
       );
       if (!some.length) break;
-      if (opened >= MAX_OPENED) return { best: [], all: false };
+      if (opened >= MAX_OPENED) return inTheWay(false);
       const taken = new Set(some.slice(0, MAX_OPENED - opened));
       opened += taken.size;
       // In the order of the plan, which the same score keeps.
@@ -273,17 +296,30 @@ export async function rank({
         await Promise.all(zones.map((zone) => places.open(zone.locationId)))
       ).flatMap((state) => (state?.active ? [state] : []));
       const rooms = states.map((state) => roomIn(state, [row], conditionOf));
-      const best = suggestPlaces(states, rooms, [row], conditionOf, rule);
-      if (best.length)
-        return {
-          best: best
-            .slice(0, 2)
-            .map(({ state }) => states.find((one) => one === state)!.zone),
-          all: false,
-        };
+      const good: Zone[] = [];
+      for (const { state } of suggestPlaces(
+        states,
+        rooms,
+        [row],
+        conditionOf,
+        rule,
+      )) {
+        const { zone } = states.find((one) => one === state)!;
+        const { blocks, unsure } = keepFree
+          ? await keepFree.order.seatFor(state, keepFree.day)
+          : { blocks: 0, unsure: false };
+        // It looked up as many pallets as it may.
+        if (unsure)
+          return good.length ? { best: good, all: false } : inTheWay(false);
+        if (!blocks) good.push(zone);
+        else if (!last || blocks < last.blocks) last = { zone, blocks };
+        if (good.length === 2) break;
+      }
+      if (good.length) return { best: good, all: false };
     }
+    if (last && !keepFree?.must) break;
   }
-  return { best: [], all: true };
+  return inTheWay(true);
 }
 
 /**

@@ -7,9 +7,11 @@ import { expect, it, vi } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
 import { ZONE_OCCUPANCY_VERSION } from "../../convex/lib/zoneOccupancy";
 import * as handling from "../../convex/stock/handling";
+import * as settings from "../../convex/stock/settings";
 import * as storing from "../../convex/stock/storing";
 import type * as tenantWorld from "../fixtures/convex-tenant-world";
 import { countedReads } from "../fixtures/counted-reads";
+import { insertPackJob } from "../fixtures/pack-jobs";
 import {
   call,
   createStockWorld,
@@ -212,3 +214,81 @@ it("reads one row while it is open, and ranks the building only when asked", asy
   for (const id of [theirs, other.zoneId, other.locationId])
     expect(before.ids.has(id)).toBe(false);
 }, 120_000);
+
+it("stays within the limits when every free spot is in somebody's way", async () => {
+  const { world, spots, waiting } = await largeBuilding();
+  const { warehouseId, buildingId, orgA: orgId } = world;
+  const film = { productId: world.products.film, ordered: 1_000_000 };
+  const soon = await insertPackJob(world, "FO-1", {
+    ...{ ...film, deliveryOn: "2026-12-28" },
+  });
+  const later = await insertPackJob(world, "FO-2", {
+    ...{ ...film, deliveryOn: "2026-12-30" },
+  });
+  const mine = waiting[0]!._id;
+  // Not prepared, so what stands on a spot is read from its placements: that
+  // is the most this can take.
+  const [prepared] = await world.rows("storageZoneOccupancyReadiness");
+  await world.t.run((ctx) => ctx.db.delete(prepared!._id));
+  const pallets = await world.rows("finishedGoodsPallets");
+  for (let from = 0; from < pallets.length; from += AT_ONCE)
+    await world.t.run(async (ctx) => {
+      for (const [i, { _id }] of pallets
+        .slice(from, from + AT_ONCE)
+        .entries()) {
+        await ctx.db.patch(_id, { packedAt: 1, ofJob: true });
+        await ctx.db.insert("stockPalletLines", {
+          ...{ orgId, warehouseId, palletId: _id },
+          ...{ jobId: _id === mine ? later : soon, no: from + i + 1 },
+          ...{ pieces: 100, left: 0, here: true },
+        });
+      }
+    });
+  for (const deep of ["skip", "must"] as const) {
+    expectWritten(
+      await call(world, settings.save, {
+        ...{ warehouseId, requestId: deep, set: { flow: { deep } } },
+      }),
+    );
+    const args = {
+      ...{ warehouseId, palletId: mine },
+      // The few empty places of the world itself.
+      skip: Object.values(world.places).map(({ id }) => id),
+    };
+    const found = expectAllowed(await call(world, storing.suggest, args));
+    // It gives up after some hundred pallets, and says so where it is a must.
+    if (deep === "skip")
+      expect(found).toMatchObject({
+        spot: { code: expect.stringMatching(/^F1-R/) },
+        none: null,
+      });
+    else expect(found).toMatchObject({ spot: null, none: "BLOCKS" });
+    const ranked = await countedReads(world, storing.suggest, args);
+    process.stdout.write(
+      `suggest, ${deep}: ${ranked.total} ${JSON.stringify([...ranked.reads])}\n`,
+    );
+    const live = {
+      ...{ warehouseId, palletId: mine, spot: spots[0]!.locationId },
+    };
+    const answer = expectAllowed(await call(world, storing.spotFor, live));
+    expect(answer).toMatchObject({
+      spot:
+        deep === "must"
+          ? { refused: { code: "BLOCKS_SOONER" } }
+          : { refused: null, blocks: 2 },
+    });
+    const look = await countedReads(world, storing.spotFor, live);
+    expect(look.total).toBeLessThan(600);
+  }
+  expectWritten(
+    await call(world, settings.save, {
+      ...{ warehouseId, requestId: "off", set: { flow: { deep: "skip" } } },
+    }),
+  );
+  expectWritten(
+    await call(world, handling.putAway, {
+      ...{ warehouseId, buildingId, requestId: "there" },
+      ...{ locationId: spots[0]!.locationId, palletIds: [mine], how: "PLACE" },
+    }),
+  );
+}, 180_000);

@@ -358,7 +358,7 @@ export function slotsTaken(
   }
   return null;
 }
-const seatAt = (pallet: PalletRow, seat: Seat): HeldSeat => ({
+export const seatAt = (pallet: PalletRow, seat: Seat): HeldSeat => ({
   ...seat,
   pallet,
   holdId: "",

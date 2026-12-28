@@ -291,6 +291,30 @@ it("goes on with the next scan after that question, and Back as before", async (
   expect(await screen.findByText("1 waits")).toBeVisible();
 });
 
+it("says in red that a pallet would stand in front of one that leaves sooner", async () => {
+  await rule({ deep: "skip" });
+  const soon = await insertPackJob(world, "FO-9", {
+    ...{ productId: world.products.film, ordered: 400, perPallet: 400 },
+    deliveryOn: "2026-12-20",
+  });
+  const { palletIds } = expectAllowed(
+    await write(packing.full, {
+      ...{ jobId: soon, buildingId: world.buildingId, pieces: 400 },
+    }),
+  ) as { palletIds: Id<"finishedGoodsPallets">[] };
+  await storeElsewhere(palletIds[0]!, "A02");
+  show();
+  expect(await open()).not.toBe("A02");
+  expect(screen.queryByText(/leaves sooner/)).not.toBeInTheDocument();
+  await scan("A02");
+  expect(
+    await screen.findByText("In front of 1 that leaves sooner"),
+  ).toBeVisible();
+  await press("Put it here anyway");
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect(screen.getByText("A02")).toBeVisible();
+});
+
 it("stores on the label alone when the label is a must", async () => {
   await rule({ label: "must" });
   show();

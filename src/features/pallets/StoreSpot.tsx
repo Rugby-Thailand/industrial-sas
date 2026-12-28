@@ -50,11 +50,14 @@ const short = (code: string, row: string) =>
 export function RowSpots({
   row,
   current,
+  bad,
   disabled,
   onChoose,
 }: {
   readonly row: Row;
   readonly current: string;
+  /** The current one is in the way of others. */
+  readonly bad: boolean;
   readonly disabled: boolean;
   readonly onChoose: (id: string) => void;
 }) {
@@ -80,7 +83,12 @@ export function RowSpots({
                 className={cn(
                   "grid h-11 w-full cursor-pointer place-items-center content-center rounded-md border text-sm font-semibold tabular-nums focus-ring disabled:cursor-default",
                   here
-                    ? "border-2 border-text bg-selected"
+                    ? cn(
+                        "border-2",
+                        bad
+                          ? "border-danger bg-danger-surface text-danger"
+                          : "border-text bg-selected",
+                      )
                     : full
                       ? "border-border bg-surface text-muted"
                       : "border-dashed border-text/40",
