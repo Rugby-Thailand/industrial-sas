@@ -10,7 +10,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Sign } from "@/components/signs/Sign";
 import { Button } from "@/components/ui/button";
 import { LOCALES } from "@/i18n/routing";
@@ -22,7 +22,13 @@ import {
 import { driverRefs, type DriverLook } from "@/lib/convex/driverApi";
 import { cn } from "@/lib/utils";
 import { DRIVER_LIMITS, DRIVER_PATH } from "../../../convex/model/stock/driver";
-import { keepTicks, keptTicks, useDriverCode, type Ticks } from "./driverCode";
+import {
+  forgetCode,
+  keepTicks,
+  keptTicks,
+  useDriverCode,
+  type Ticks,
+} from "./driverCode";
 
 type Row = DriverLook["customers"][number];
 type Pallet = Row["pallets"][number];
@@ -38,6 +44,9 @@ export function DriverScreen() {
   const [last, setLast] = useState<DriverLook>();
   if (page && page !== last) setLast(page);
   const over = code === null || page === null;
+  useEffect(() => {
+    if (page === null) forgetCode();
+  }, [page]);
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col">
       <header className="flex items-start gap-3 px-4 pt-4 pb-2">

@@ -61,6 +61,7 @@ export function DriverNotes({
   const [about, setAbout] = useState<{
     readonly codeId: string;
     readonly rev: number;
+    readonly truck: string;
     readonly anyway: readonly Anyway[];
   }>();
   const [left, setLeft] = useState<{
@@ -78,23 +79,25 @@ export function DriverNotes({
   const said = (codes?.codes ?? []).filter(
     (code): code is Said => code.note !== null,
   );
-  /** The driver changed it, or somebody else answered it first. */
-  const other = /^DRIVER_NOTE_/.test(failure?.code ?? "");
+  /** The driver changed it, or somebody else answered it or filled the truck. */
+  const other = /^DRIVER_(NOTE|TRUCK)_/.test(failure?.code ?? "");
   // What was wrong with a note says nothing about the one after it.
-  const isAbout = ({ id, rev }: Said) =>
-    about?.codeId === id && (about.rev === rev || other);
+  const isAbout = ({ id, rev, note: { truck } }: Said) =>
+    about?.codeId === id &&
+    ((about.rev === rev && about.truck === truck) || other);
   const answer = (code: Said, take: boolean) => {
     const { id: codeId, rev, note } = code;
     const before = isAbout(code) && !other ? about!.anyway : [];
     const anyway =
       take && question && isAbout(code) ? [...before, question] : before;
-    setAbout({ codeId, rev, anyway });
+    const { truck } = note;
+    setAbout({ codeId, rev, truck, anyway });
     setLeft(undefined);
     (take ? deny : yes).clear();
     if (!take) return deny.run({ warehouseId, codeId, rev }, () => {});
     yes.run(
       {
-        ...{ warehouseId, codeId, rev },
+        ...{ warehouseId, codeId, rev, truck },
         ...(anyway.length ? { anyway } : {}),
       },
       ({ documentId: truckId }) => {
@@ -235,6 +238,9 @@ function Note({
                       {pallet.place ? (
                         <span className="text-muted">{` · ${pallet.place}`}</span>
                       ) : null}
+                      {pallet.part === null ? null : (
+                        <span className="font-semibold text-warning">{` · ${t("part", { pieces: pallet.part })}`}</span>
+                      )}
                       {pallet.day ? (
                         <span className="font-semibold text-warning">{` · ${full(pallet.day)}`}</span>
                       ) : null}

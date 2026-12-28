@@ -7,6 +7,7 @@ import * as counts from "../../convex/stock/counts";
 import * as dayChecks from "../../convex/stock/dayChecks";
 import * as driverCodes from "../../convex/stock/driverCodes";
 import * as handling from "../../convex/stock/handling";
+import * as loads from "../../convex/stock/loads";
 import * as packing from "../../convex/stock/packing";
 import * as settings from "../../convex/stock/settings";
 import { driverWorld, type DriverWorld } from "../fixtures/driver-world";
@@ -279,6 +280,53 @@ describe("Fewer go with a planned truck than are here", () => {
     expectWritten(await own.yes());
   });
 
+  it("takes one that two jobs share after one below it", async () => {
+    const own = await driverWorld();
+    const { customerId } = (await own.world.get(own.siam))!;
+    const job = (number: string) =>
+      own.newJob(number, "Siam", { customerId, ordered: 4_000 });
+    const [one, two] = [await job("FO-71"), await job("FO-72")];
+    const single = await own.pack(two, 400);
+    const { palletIds } = await own.done(packing.full, {
+      ...{ jobId: one, buildingId: own.buildingId, pieces: 200 },
+      also: [{ jobId: two, pieces: 200 }],
+    });
+    const [shared] = palletIds as [PalletId];
+    // The shared one on top: it comes down first, and is counted last.
+    await own.store([single], "A02");
+    await own.store([shared], "A02");
+    const code = await own.make(
+      await own.plan([
+        [
+          [one, 1],
+          [two, 1],
+        ],
+      ]),
+    );
+    expect((await own.look(code))!.customers[0]!.goes).toBe(2);
+    await own.says(code, [shared, single]);
+    expectWritten(await own.yes());
+  });
+
+  it("stays while it has to be fetched to the waiting area first", async () => {
+    const own = await driverWorld({ plan: "skip", fetch: "must" });
+    const [a, b] = await own.numbers([own.s[0]!, own.s[1]!]);
+    await own.store([own.s[0]!], "A01");
+    const code = await own.make();
+    const seen = (await own.look(code))!.customers.flatMap(
+      ({ pallets }) => pallets,
+    );
+    const stateOf = (number: string) =>
+      seen.find((pallet) => pallet.number === number);
+    // Where it stands is nothing for whoever cannot take it.
+    expect(stateOf(a!)).toEqual({ number: a, place: "", state: "stays" });
+    expect(stateOf(b!)).toMatchObject({ state: "free" });
+    expect(await own.says(code, [own.s[0]!])).toEqual({
+      said: false,
+      why: "NOT_THESE",
+    });
+  });
+
   it("stays while its place is being counted, and goes after it", async () => {
     const own = await driverWorld();
     const { A01 } = own.world.places;
@@ -469,7 +517,7 @@ describe("What the driver says", () => {
     expect(await own.say(code, [b!], 1)).toEqual({ said: true, rev: 2 });
   });
 
-  it("counts whatever is asked with a code, but for the same note again", async () => {
+  it("counts whatever is asked with a code, also the same note again", async () => {
     const own = await driverWorld();
     const code = await own.make();
     const [a] = await own.numbers([own.s[0]!]);
@@ -479,19 +527,28 @@ describe("What the driver says", () => {
     expect(await asked()).toBe(1);
     // Its answer was lost.
     expect(await own.say(code, [a!], 0)).toEqual({ said: true, rev: 1 });
-    expect(await asked()).toBe(1);
-    // A note that was never there, whatever the number of it is.
-    for (const rev of [99, 0, -1, 0.5, 1e300])
-      expect(await own.say(code, [], rev)).toEqual({
+    expect(await asked()).toBe(2);
+    // The same note is not right for every number: only for the one before.
+    // And a note that was never there is wrong with any.
+    for (const [note, rev] of [
+      [[a!], -1],
+      [[a!], 0.5],
+      [[], 99],
+      [[], 0],
+      [[], -1],
+      [[], 1e300],
+    ] as const)
+      expect(await own.say(code, note, rev)).toEqual({
         said: false,
         why: "CHANGED",
       });
-    expect(await asked()).toBe(6);
+    expect(await asked()).toBe(8);
     const { limit } = DRIVER_LIMITS.say;
-    for (let i = 6; i < limit; i += 1) await own.say(code, [], 99);
-    // Used up: neither a wrong note nor a right one is looked up any more.
-    for (const rev of [99, 1])
-      expect(await own.say(code, [], rev)).toEqual({
+    for (let i = 8; i < limit; i += 1) await own.say(code, [a!], 0);
+    // Used up: neither a wrong note nor a right one is looked up any more,
+    // nor the truck and the building of the code.
+    for (const rev of [99, 1, 0])
+      expect(await own.say(code, rev ? [] : [a!], rev)).toEqual({
         said: false,
         why: "TOO_OFTEN",
       });
@@ -724,6 +781,8 @@ describe("A code", () => {
     const own = await driverWorld();
     const { world, warehouseId, buildingId } = own;
     const { ofPerson, ofWarehouse, make } = DRIVER_LIMITS;
+    const { customerId } = (await world.get(own.siam))!;
+    const stops = [{ customerId, jobs: [{ jobId: own.siam, day: today }] }];
     const others = (count: number, createdByUserId = world.userA) =>
       world.t.run(async (ctx) => {
         for (let i = 0; i < count; i += 1) {
@@ -731,11 +790,12 @@ describe("A code", () => {
             ...{ orgId: world.orgA, warehouseId, buildingId },
             ...{ number: `X-${createdByUserId}-${i}`, status: "PLANNED" },
             ...{ leavesOn: today, lines: [], createdAt: 1, updatedAt: 1 },
-            ...{ createdByUserId, updatedByUserId: createdByUserId },
+            ...{ createdByUserId, updatedByUserId: createdByUserId, stops },
           } as never);
           await ctx.db.insert("stockDriverCodes", {
             ...{ orgId: world.orgA, warehouseId, buildingId, shipmentId },
             ...{ day: today, createdAt: Date.now(), createdByUserId, rev: 0 },
+            leavesOn: today,
           } as never);
         }
       });
@@ -765,6 +825,28 @@ describe("A code", () => {
       code: "DRIVER_CODES_OFTEN",
       values: { minutes: 10 },
     });
+  });
+
+  it("of a building that was closed takes nobody's place", async () => {
+    const own = await driverWorld();
+    const { world, warehouseId } = own;
+    const { otherBuildingId } = world;
+    await world.t.run(async (ctx) => {
+      for (let i = 0; i < DRIVER_LIMITS.ofPerson; i += 1)
+        await ctx.db.insert("stockDriverCodes", {
+          ...{ orgId: world.orgA, warehouseId, buildingId: otherBuildingId },
+          ...{ day: today, createdAt: Date.now(), rev: 0 },
+          createdByUserId: world.userA,
+        } as never);
+    });
+    expect((await own.making()).value.error).toMatchObject({
+      code: "DRIVER_CODES_OWN",
+    });
+    await world.t.run((ctx) =>
+      ctx.db.patch(otherBuildingId, { status: "ARCHIVED" }),
+    );
+    await own.make();
+    expect(await world.rows("stockDriverCodes")).toHaveLength(1);
   });
 
   it("of another business is of nobody here", async () => {
@@ -1079,6 +1161,43 @@ describe("Yes", () => {
     expect(await own.say(code, [], 2)).toEqual(OVER);
   });
 
+  it("means the truck that was read, not what was put on it meanwhile", async () => {
+    const own = await driverWorld();
+    const { s: siam, h: hana } = own;
+    const truck = await own.plan([[[own.siam, 2]], [[own.hana, 2]]]);
+    const code = await own.make(truck);
+    await own.says(code, [siam[0]!]);
+    const view = async () => (await own.codes())[0]!;
+    const changed = async (read: Awaited<ReturnType<typeof view>>) =>
+      expect(await refusal(own.yes({}, undefined, read))).toEqual({
+        code: "DRIVER_TRUCK_CHANGED",
+      });
+    let read = await view();
+    expect(read.note).toMatchObject({ pallets: 1, besides: 0 });
+    // Somebody fills it meanwhile. The driver's note is the same.
+    const first = await own.put([hana[0]!], { shipmentId: truck });
+    expect(first).toBe(truck);
+    expect((await view()).rev).toBe(read.rev);
+    await changed(read);
+
+    // Only a part of the pallet that the driver named: the note says so.
+    read = await view();
+    expect(read.note).toMatchObject({ pallets: 1, besides: 1 });
+    await own.put([siam[0]!], { shipmentId: truck, pieces: 100 });
+    await changed(read);
+    expect(await own.sendings()).toEqual([]);
+    read = await view();
+    expect(
+      read.note!.customers.flatMap(({ pallets }) => pallets),
+    ).toMatchObject([{ id: siam[0], part: 100 }]);
+
+    // It is taken off again: that is another truck as well.
+    await own.done(loads.takeOff, { shipmentId: truck, palletIds: [hana[0]!] });
+    await changed(read);
+    expectWritten(await own.yes());
+    expect(await own.sums(own.siam)).toMatchObject({ left: 100 });
+  });
+
   it("needs a login, the right to load, and a note", async () => {
     const own = await driverWorld();
     const { world, warehouseId } = own;
@@ -1089,8 +1208,12 @@ describe("Yes", () => {
     await own.says(code, [own.s[0]!]);
     const [{ id: codeId, rev } = { id: "", rev: 0 }] = await own.codes();
     const args = { warehouseId, requestId: "stranger", codeId, rev } as never;
-    for (const fn of [api.stock.driverCodes.yes, api.stock.driverCodes.no])
-      await expect(world.t.mutation(fn, args)).rejects.toMatchObject({
+    const { yes, no } = api.stock.driverCodes;
+    for (const asked of [
+      world.t.mutation(yes, { ...(args as object), truck: "" } as never),
+      world.t.mutation(no, args),
+    ])
+      await expect(asked).rejects.toMatchObject({
         data: { kind: "TENANT_CONTEXT_DENIED" },
       });
     await expect(

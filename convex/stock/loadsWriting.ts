@@ -150,10 +150,14 @@ export async function putOn(ctx: TenantFunctionContext, args: PutArgs): Answer {
   const door = await atTheDoor(ctx, warehouseId, buildingId, seats);
   const going: PalletHere[] = [];
   const leaves = new Set<string>(on.keys());
+  // When all go or none, the plan counts them in the order they are given.
+  const planned = new Map<PalletHere, StockRefusal | null>();
+  if (args.whole)
+    for (const item of here) planned.set(item, await plan.stays(item.pallet));
   // The top of a stack first: what stands below it can follow then.
   for (const item of topFirst(here)) {
     const problem =
-      (await plan.stays(item.pallet)) ??
+      (args.whole ? planned.get(item) : await plan.stays(item.pallet)) ??
       (await staysHere(ctx, item, leaves, on.get(item.pallet._id))) ??
       (await door.stays(item, on.has(item.pallet._id)));
     if (problem) problems.push(problem);

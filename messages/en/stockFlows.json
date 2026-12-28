@@ -199,7 +199,8 @@
       "DRIVER_CODES_OWN": "You have {most, plural, one {# open code} other {# open codes}} already. They end when their trucks leave, or at midnight",
       "DRIVER_CODES_OFTEN": "Too many new codes. Try again in {minutes, plural, one {# minute} other {# minutes}}",
       "DRIVER_NOTE_OVER": "This is answered already, or the code has ended",
-      "DRIVER_NOTE_CHANGED": "The driver has just changed this. Look at it again"
+      "DRIVER_NOTE_CHANGED": "The driver has just changed this. Look at it again",
+      "DRIVER_TRUCK_CHANGED": "What is on the truck has just changed. Look at it again"
     }
   }
 }

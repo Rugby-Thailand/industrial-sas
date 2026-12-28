@@ -81,10 +81,31 @@ export function sameOriginReferenceFrameHeaders(
  * The driver's page, which anybody can open. No other site learns its address
  * and no search engine keeps it. The code behind `#` is in no request at all.
  */
-export const DRIVER_PAGE_HEADERS: readonly ResponseHeader[] = [
+export const driverPageHeaders = (
+  /** The one place besides the app that this page talks to. */
+  convexUrl: string | undefined,
+): readonly ResponseHeader[] => [
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+  // It needs no camera and no place. The driver scans before it opens.
+  {
+    key: "Permissions-Policy",
+    value: PERMISSIONS_POLICY.replaceAll("(self)", "()"),
+  },
+  // Only watched on the other pages. This one is small enough to hold to it.
+  {
+    key: "Content-Security-Policy",
+    value: REPORTED_CSP.replace(
+      "connect-src 'self' https: wss:",
+      ["connect-src 'self'", ...convexSources(convexUrl)].join(" "),
+    ),
+  },
 ];
+function convexSources(url: string | undefined): readonly string[] {
+  if (!url || !URL.canParse(url)) return ["https:", "wss:"];
+  const { origin } = new URL(url);
+  return [origin, origin.replace(/^http/, "ws")];
+}
 
 /**
  * Public build provenance for release smoke checks. The gated release build

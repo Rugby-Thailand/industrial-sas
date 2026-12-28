@@ -469,6 +469,9 @@ describe("somebody else meanwhile", () => {
     await meanwhile(() => own.yes());
     expect(await screen.findByText("This code has ended")).toBeVisible();
     expect(screen.getByText("Ask somebody here if you can go.")).toBeVisible();
+    // The tab keeps nothing of it.
+    expect(window.sessionStorage).toHaveLength(0);
+    expect(window).not.toHaveProperty("driverCode");
     unmount();
     show();
     expect(await screen.findByText("This code has ended")).toBeVisible();

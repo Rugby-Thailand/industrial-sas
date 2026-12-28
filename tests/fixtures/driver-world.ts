@@ -30,6 +30,7 @@ export interface CodeView {
   readonly note: {
     readonly pallets: number;
     readonly besides: number;
+    readonly truck: string;
     readonly customers: readonly {
       readonly customer: { readonly name: string } | null;
       readonly pallets: readonly {
@@ -37,6 +38,7 @@ export interface CodeView {
         readonly code: string;
         readonly place: string;
         readonly day: string | null;
+        readonly part: number | null;
       }[];
     }[];
   } | null;
@@ -96,10 +98,11 @@ export async function atTheDoor<
   const yes = async (
     more: Values = {},
     requestId?: string,
-    code?: Pick<CodeView, "id" | "rev">,
+    code?: Pick<CodeView, "id" | "rev"> & Partial<Pick<CodeView, "note">>,
   ) => {
-    const { id, rev } = code ?? (await codes())[0]!;
-    return ask(driverCodes.yes, { codeId: id, rev, ...more }, requestId);
+    const { id, rev, note } = code ?? (await codes())[0]!;
+    const truck = note?.truck ?? "";
+    return ask(driverCodes.yes, { codeId: id, rev, truck, ...more }, requestId);
   };
   const no = async (code?: Pick<CodeView, "id" | "rev">) => {
     const { id, rev } = code ?? (await codes())[0]!;

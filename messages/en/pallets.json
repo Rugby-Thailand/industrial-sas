@@ -811,6 +811,7 @@
       "which": "Show which",
       "besides": "{count, plural, one {# more is on the truck already, and leaves with it} other {# more are on the truck already, and leave with it}}",
       "forDay": "{count, number} for {day}",
+      "part": "only {pieces, number} of it",
       "yes": "Yes, truck leaves",
       "anyway": "Take it along, truck leaves",
       "no": "No, that is wrong",

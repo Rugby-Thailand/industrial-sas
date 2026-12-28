@@ -144,16 +144,12 @@ describe("the code", () => {
   });
 
   it("says why there is none", async () => {
-    const { world, warehouseId } = await open({});
-    // As many as one person may have open, all for another building.
-    await world.t.run(async (ctx) => {
-      for (let i = 0; i < DRIVER_LIMITS.ofPerson; i++)
-        await ctx.db.insert("stockDriverCodes", {
-          ...{ orgId: world.orgA, warehouseId, day: day(), rev: 0 },
-          buildingId: world.otherBuildingId,
-          ...{ createdAt: Date.now(), createdByUserId: world.userA },
-        });
-    });
+    await open({ plan: "skip" });
+    // As many as one person may have open, each for a planned truck.
+    for (let i = 0; i < DRIVER_LIMITS.ofPerson; i++) {
+      const job = await own.newJob(`FO-1${i}`, "Siam", { ordered: 400 });
+      await own.make(await own.plan([[job]]));
+    }
     load();
     await press(NEW);
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -356,6 +352,32 @@ describe("what the driver said", () => {
     await nativeBack();
     expect(address()).toBe(`/load?truck=${other}`);
     expect(h).toHaveLength(2);
+  });
+
+  it("is looked at again when the truck was filled meanwhile", async () => {
+    const { siam, hana, s, h, plan, put } = await open({ plan: "skip" });
+    const truck = await plan([[siam], [hana]]);
+    await own.says(await own.make(truck), [s[0]!]);
+    load(truck);
+    await note(1);
+    // The page does not know it yet.
+    await put([h[0]!], { shipmentId: truck });
+    await put([s[0]!], { shipmentId: truck, pieces: 100 });
+    await press(YES);
+    expect(
+      await screen.findByText(
+        "What is on the truck has just changed. Look at it again",
+      ),
+    ).toBeVisible();
+    expect(await own.sendings()).toEqual([]);
+    await own.meanwhile(async () => {});
+    const panel = await note(1);
+    expect(panel).toHaveTextContent("1 more is on the truck already");
+    await press("Show which");
+    expect(panel).toHaveTextContent("only 100 of it");
+    await press(YES);
+    await screen.findByRole("heading", { name: "Truck left" });
+    expect(await own.sums(siam)).toMatchObject({ left: 100 });
   });
 
   it("can be read by somebody who may not load, and not answered", async () => {

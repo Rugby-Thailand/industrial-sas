@@ -26,6 +26,17 @@ export function useDriverCode() {
   return code && isDriverCode(code) ? code : code === undefined ? code : null;
 }
 
+/** The code is over: this tab keeps nothing of it, and nothing it opened. */
+export function forgetCode() {
+  delete (window as { driverCode?: string }).driverCode;
+  try {
+    sessionStorage.removeItem(CODE);
+    sessionStorage.removeItem(TICKS);
+  } catch {
+    // Then nothing was kept.
+  }
+}
+
 /** What is ticked on this phone and not said yet. */
 export interface Ticks {
   readonly numbers: readonly string[];

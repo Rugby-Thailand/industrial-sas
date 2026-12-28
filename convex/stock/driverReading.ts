@@ -9,14 +9,16 @@ import { DRIVER_LIMITS, type DriverPalletState } from "../model/stock/driver";
 import { floorReader } from "./customerFloor";
 import { blockerOf, duePallets } from "./dayChecksOffer";
 import { openCodes, type DriverCode, type OpenCode } from "./driverEnding";
+import { atTheDoor } from "./fetchArea";
 import { palletState } from "./handlingPages";
-import { buildingWith } from "./handlingPallets";
+import { buildingWith, isRefusal, palletsHere } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
 import type { Load } from "./loadsShared";
 import { ownerReader, type Owner } from "./palletJobs";
 import { placeIdOf, stillReader } from "./places";
 import { planShown } from "./plansLoading";
 import { placeCodeReader } from "./reportsStock";
+import { seating } from "./seating";
 import { bookingsOf } from "./shipmentsBooking";
 import { mustStandSomewhere } from "./storingRules";
 
@@ -65,7 +67,7 @@ export async function driverRows(
    */
   only?: ReadonlySet<string>,
 ): Promise<{ readonly rows: readonly DriverRow[]; readonly more: boolean }> {
-  const read = palletReader(ctx, warehouseId, load);
+  const read = palletReader(ctx, { warehouseId, building, load, flow });
   const cut = (all: readonly Pallet[]) =>
     new Set(
       all
@@ -195,8 +197,14 @@ export function spotReader(ctx: TenantFunctionContext) {
 
 function palletReader(
   ctx: TenantFunctionContext,
-  warehouseId: Id<"warehouses">,
-  load: Load | null,
+  {
+    warehouseId,
+    building: { _id: buildingId },
+    load,
+    flow,
+  }: Pick<OpenCode, "building" | "load" | "flow"> & {
+    readonly warehouseId: Id<"warehouses">;
+  },
 ) {
   const isStill = stillReader(ctx);
   const spot = spotReader(ctx);
@@ -212,6 +220,21 @@ function palletReader(
           ),
         ),
     ));
+  const seats = seating(ctx, warehouseId);
+  let door: ReturnType<typeof atTheDoor> | undefined;
+  /** It has to go to the waiting area first. Nothing is read without the rule. */
+  const isFetchedFirst = async (pallet: Pallet) => {
+    if (flow.fetch !== "must") return false;
+    const here = await palletsHere(
+      ctx,
+      { warehouseId },
+      [pallet._id],
+      seats.places,
+    );
+    if (isRefusal(here)) return true;
+    door ??= atTheDoor(ctx, warehouseId, buildingId, seats);
+    return (await door).isFetchedFirst(here[0]!);
+  };
   const stateOf = async (
     pallet: Pallet,
     customerId: Id<"customers"> | undefined,
@@ -222,7 +245,8 @@ function palletReader(
       ? pallet.holdReason !== undefined
       : !hasRoom ||
         (await blockerOf(ctx, pallet, isStill)) ||
-        (await mustStandSomewhere(ctx, warehouseId, pallet));
+        (await mustStandSomewhere(ctx, warehouseId, pallet)) ||
+        (await isFetchedFirst(pallet));
     if (stays) return "stays";
     if (
       (await floor.scans(customerId)) &&

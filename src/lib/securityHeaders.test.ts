@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  DRIVER_PAGE_HEADERS,
+  driverPageHeaders,
   SECURITY_POLICY,
   releaseProvenanceHeaders,
   sameOriginReferenceFrameHeaders,
   securityHeaders,
+  type ResponseHeader,
 } from "./securityHeaders";
 
 const asMap = (isProduction: boolean): Map<string, string> =>
-  new Map(securityHeaders(isProduction).map((h) => [h.key, h.value]));
+  headersOf(securityHeaders(isProduction));
+const headersOf = (headers: readonly ResponseHeader[]) =>
+  new Map(headers.map((h) => [h.key, h.value]));
 
 describe("securityHeaders", () => {
   it("allows only same-origin framing of sandboxed reference assets", () => {
@@ -44,10 +47,29 @@ describe("securityHeaders", () => {
   });
 
   it("tells nobody the address of the driver's page, and keeps it out of searches", () => {
-    expect(DRIVER_PAGE_HEADERS).toEqual([
-      { key: "Referrer-Policy", value: "no-referrer" },
-      { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
-    ]);
+    const driver = headersOf(driverPageHeaders("https://one.convex.cloud"));
+    expect(driver.get("Referrer-Policy")).toBe("no-referrer");
+    expect(driver.get("X-Robots-Tag")).toBe("noindex, nofollow, noarchive");
+  });
+
+  it("lets the driver's page talk to our server only, without camera or place", () => {
+    const driver = headersOf(driverPageHeaders("https://one.convex.cloud"));
+    const policy = driver.get("Content-Security-Policy") ?? "";
+    expect(policy).toContain(
+      "connect-src 'self' https://one.convex.cloud wss://one.convex.cloud;",
+    );
+    expect(policy).toContain("script-src 'self' ");
+    expect(policy).toContain("frame-ancestors 'none'");
+    expect(driver.get("Permissions-Policy")).toContain("camera=(), ");
+    expect(driver.get("Permissions-Policy")).not.toContain("self");
+    // The local one, where a developer tries it.
+    expect(
+      headersOf(driverPageHeaders("http://127.0.0.1:3210")).get(
+        "Content-Security-Policy",
+      ),
+    ).toContain(
+      "connect-src 'self' http://127.0.0.1:3210 ws://127.0.0.1:3210;",
+    );
   });
 
   it("allows only the same-origin camera and location and denies unused browser features", () => {

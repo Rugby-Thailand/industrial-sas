@@ -29,6 +29,7 @@ import { MAX_PALLETS } from "../../convex/stock/shared";
 import * as returns from "../../convex/stock/returns";
 import * as settings from "../../convex/stock/settings";
 import * as shipments from "../../convex/stock/shipments";
+import { truckKey } from "../../convex/stock/shipmentsBooking";
 import * as storing from "../../convex/stock/storing";
 import * as transfers from "../../convex/stock/transfers";
 import type * as tenantWorld from "../fixtures/convex-tenant-world";
@@ -494,7 +495,9 @@ it.each([
     expect(
       await call(world, driver.say, { code: secret, pallets, rev: 0 }),
     ).toEqual({ said: true, rev: 1 });
-    await done(world, driverCodes.yes, { codeId, rev: 1 });
+    await done(world, driverCodes.yes, {
+      ...{ codeId, rev: 1, truck: await truckKey([]) },
+    });
     // The other trucks are still here, and their drivers have to say it again.
     const left = await world.rows("stockDriverCodes");
     expect([left.length, codes]).toEqual([
@@ -1099,7 +1102,8 @@ it.each([
       await call(world, driver.say, { code: secret, pallets, rev: 0 }),
     ).toEqual({ said: true, rev: 1 });
     await done(world, driverCodes.yes, {
-      ...{ codeId, rev: 1, anyway: ["SAME_COLOUR"] },
+      ...{ codeId, rev: 1, truck: await truckKey([]) },
+      anyway: ["SAME_COLOUR"],
     });
     expect(await world.rows("stockDispatches")).toHaveLength(MOST);
     expect(await world.rows("stockDriverCodes")).toEqual([]);

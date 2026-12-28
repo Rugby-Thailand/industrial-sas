@@ -34,10 +34,16 @@ interface Opened extends OpenCode {
   readonly ctx: TenantFunctionContext;
 }
 
-/** What the code opens. A code that cannot be one costs no read at all. */
+/**
+ * What the code opens. One that cannot be a code costs no read at all, and one
+ * that never was one read of an index: less than any function of the app costs
+ * whoever is not signed in.
+ */
 async function opened(
   db: QueryCtx["db"],
   code: string,
+  /** Asked before the truck and the building are looked up, which costs more. */
+  goesOn: (row: DriverCode) => boolean = () => true,
 ): Promise<Opened | null> {
   if (!isDriverCode(code)) return null;
   const codeHash = await sha256Hex(code);
@@ -70,7 +76,7 @@ async function opened(
   const warehouse =
     row &&
     (await ctx.tenantDb.get<Doc<"warehouses">>("warehouses", row.warehouseId));
-  if (warehouse?.status !== "ACTIVE") return null;
+  if (warehouse?.status !== "ACTIVE" || !goesOn(row!)) return null;
   const open = await lookAtCode(ctx, row);
   return open && { ...open, ctx };
 }
@@ -97,6 +103,7 @@ export const look = publicQuery({
           pallets: v.array(
             v.object({
               number: v.string(),
+              /** Where it stands, of those that can be ticked. Else "". */
               place: v.string(),
               state: v.union(
                 v.literal("free"),
@@ -135,7 +142,7 @@ export const look = publicQuery({
           },
           pallets: pallets.map(({ number, place, state }) => ({
             number,
-            place,
+            place: state === "free" ? place : "",
             state,
           })),
           goes,
@@ -184,21 +191,18 @@ export const say = publicMutation({
     )
       return not("NOT_THESE");
     const wanted = new Set(args.pallets);
-    const open = await opened(ctx.db, args.code);
-    if (!open) return not("OVER");
-    const { code } = open;
-    const before = new Set(code.note?.numbers);
-    // The answer to the first try was lost on its way.
-    if (
-      code.rev > args.rev &&
-      before.size === wanted.size &&
-      [...wanted].every((number) => before.has(number))
-    )
-      return { said: true as const, rev: code.rev };
-    // Whatever else is asked counts, before anything is read for it.
     const now = Date.now();
-    const wrote = usedInWindow(code.wrote, DRIVER_LIMITS.say, now);
-    if (!wrote) return not("TOO_OFTEN");
+    // Whatever is asked counts, before anything is read for it.
+    let wrote: ReturnType<typeof usedInWindow> = null;
+    let known = false;
+    const open = await opened(ctx.db, args.code, (row) => {
+      known = true;
+      wrote = usedInWindow(row.wrote, DRIVER_LIMITS.say, now);
+      return wrote !== null;
+    });
+    if (known && !wrote) return not("TOO_OFTEN");
+    if (!open || !wrote) return not("OVER");
+    const { code } = open;
     /** The one row that this page writes. */
     const write = (fields: {
       readonly rev?: number;
@@ -209,8 +213,18 @@ export const say = publicMutation({
       return createTenantDocumentAccess(
         { orgId: code.orgId, requestId },
         createMutationTenantStorage(ctx, requestId),
-      ).patch("stockDriverCodes", code._id, { ...fields, wrote });
+      ).patch("stockDriverCodes", code._id, { ...fields, wrote: wrote! });
     };
+    const before = new Set(code.note?.numbers);
+    // The answer to the try before this one was lost on its way.
+    if (
+      code.rev === args.rev + 1 &&
+      before.size === wanted.size &&
+      [...wanted].every((number) => before.has(number))
+    ) {
+      await write({});
+      return { said: true as const, rev: code.rev };
+    }
     if (code.rev !== args.rev) {
       await write({});
       return not("CHANGED");

@@ -14,8 +14,8 @@ export const DRIVER_PATH = "/driver";
 export const DRIVER_LIMITS = {
   /**
    * Open codes at once, that one person made and that a warehouse has. With
-   * all of them open the largest yes reads 3,850 index ranges of the 4,096
-   * that one change may, and 3,773 without any (2026-12-28): fewer codes would
+   * all of them open the largest yes reads about 3,850 index ranges of the 4,096
+   * that one change may, and about 3,770 without any (2026-12-28): fewer would
    * save next to nothing.
    */
   ofPerson: 10,

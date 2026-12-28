@@ -3,7 +3,7 @@
  * sees what its driver said, and says yes or no. Only the yes puts pallets on a
  * truck and lets it leave, with the right and in the name of whoever says it.
  */
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -13,6 +13,7 @@ import { consumeActionQuota } from "../lib/actionQuota";
 import { sha256Hex } from "../lib/idempotency";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import { mintRequestId } from "../lib/requestId";
+import { toPublicDenial } from "../lib/tenantContext";
 import { createTenantDocumentAccess } from "../lib/tenantDb";
 import {
   mutationWithOrg,
@@ -54,7 +55,7 @@ import { asked, putOn, truckLeaves } from "./loadsWriting";
 import { ownerReader } from "./palletJobs";
 import { peopleReader } from "./people";
 import { readOnce } from "./readOnce";
-import { bookingsOf } from "./shipmentsBooking";
+import { activeBookings, bookingsOf, truckKey } from "./shipmentsBooking";
 import {
   buildingArgs,
   buildingOf,
@@ -106,15 +107,20 @@ const makeCode = mutationWithOrg({
     const now = Date.now();
     const day = dayOf(ctx, now);
     const actorId = ctx.tenant.actor._id;
-    const codes = await codesOf(ctx, warehouseId);
+    const all = await codesOf(ctx, warehouseId);
+    const good = new Set(
+      (await openCodes(ctx, warehouseId, all)).map(({ code }) => code._id),
+    );
+    // Over without a change that ended them, as of a building that was closed.
+    // They take nobody's place.
+    for (const code of all) if (!good.has(code._id)) await endCode(ctx, code);
+    const codes = all.filter(({ _id }) => good.has(_id));
     const before = codes.filter((code) =>
       shipmentId
         ? code.shipmentId === shipmentId
         : !code.shipmentId && code.buildingId === building!._id,
     );
-    const others = codes.filter(
-      (code) => code.day === day && !before.includes(code),
-    );
+    const others = codes.filter((code) => !before.includes(code));
     const { ofPerson, ofWarehouse: ofAll, make } = DRIVER_LIMITS;
     if (others.length >= ofAll)
       return refused("DRIVER_CODES_MANY", { most: ofAll });
@@ -212,6 +218,15 @@ export const make = action({
       StockRefusal | (Omit<Kept, "endsAt"> & { readonly code: string })
     >
   > => {
+    // Whoever is not signed in costs nothing more than this.
+    if (!(await ctx.auth.getUserIdentity()))
+      throw new ConvexError(
+        toPublicDenial({
+          code: "ANONYMOUS",
+          cause: "NO_IDENTITY",
+          requestId: mintRequestId(),
+        }),
+      );
     const code = base64url(crypto.getRandomValues(new Uint8Array(CODE_BYTES)));
     const outcome: TenantFunctionOutcome<StockRefusal | Kept> =
       await ctx.runMutation(internal.stock.driverCodes.keep, {
@@ -300,7 +315,14 @@ function codeReader(ctx: TenantFunctionContext) {
       }),
     );
     const on = load ? await bookingsOf(ctx, load._id) : [];
+    const parts = new Map(
+      on.flatMap(({ pallet, part, pieces }) =>
+        part ? [[pallet._id, pieces] as const] : [],
+      ),
+    );
     return {
+      /** Goes back with the yes, which means this truck and no other. */
+      truck: await truckKey(on.map(({ row }) => row)),
       pallets: palletIds.length,
       /** On the truck already, so they leave with these. */
       besides: on.filter(({ pallet }) => !palletIds.includes(pallet._id))
@@ -310,7 +332,15 @@ function codeReader(ctx: TenantFunctionContext) {
           async (id) => ({
             customer: id ? await customer(id) : null,
             pallets: rows.flatMap(({ customerId, pallet }) =>
-              customerId === id ? [pallet] : [],
+              customerId === id
+                ? [
+                    {
+                      ...pallet,
+                      /** Only so many pieces of it go. Null: all of them. */
+                      part: parts.get(pallet.id) ?? null,
+                    },
+                  ]
+                : [],
             ),
           }),
         ),
@@ -365,7 +395,12 @@ async function noteFor(
  * here, and then nothing has happened.
  */
 export const yes = mutationWithOrg({
-  args: { ...answerArgs, anyway: v.optional(v.array(asked)) },
+  args: {
+    ...answerArgs,
+    /** Of the note that was read: what else is on the truck leaves with it. */
+    truck: v.string(),
+    anyway: v.optional(v.array(asked)),
+  },
   returns: v.any(),
   permissionCode: CODE.stock.handleGoods,
   target: { table: TABLE, id: (args) => args.codeId },
@@ -380,6 +415,9 @@ export const yes = mutationWithOrg({
       const said = await noteFor(own, args);
       if ("written" in said) return said;
       const { code, note, load, building } = said;
+      const on = load ? await activeBookings(own, load._id) : [];
+      if ((await truckKey(on)) !== args.truck)
+        return refused("DRIVER_TRUCK_CHANGED");
       const pallets = await Promise.all(
         note.palletIds.map((id) =>
           tenantDb.getX<Doc<"finishedGoodsPallets">>(
@@ -393,8 +431,8 @@ export const yes = mutationWithOrg({
           warehouseId,
           buildingId: building._id,
           shipmentId: load?._id,
-          // One that jobs share counts for each of them, so it goes on last,
-          // as `goes` counts it on the driver's page.
+          // One that jobs share counts for each of them, so the plan counts it
+          // last, as `goes` does on the driver's page.
           palletIds: pallets
             .sort((a, b) => (a.jobs?.length ?? 1) - (b.jobs?.length ?? 1))
             .map(({ _id }) => _id),

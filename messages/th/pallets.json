@@ -811,6 +811,7 @@
       "which": "ดูว่าพาเลทไหน",
       "besides": "มีอีก {count, number} พาเลทบนรถแล้ว จะออกไปด้วยกัน",
       "forDay": "{count, number} พาเลท ส่ง {day}",
+      "part": "ไปแค่ {pieces, number}",
       "yes": "ใช่ รถออกได้",
       "anyway": "เอาไปด้วย รถออกได้",
       "no": "ไม่ใช่",

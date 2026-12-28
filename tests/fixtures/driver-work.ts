@@ -109,6 +109,8 @@ export async function driverWork(
   );
   let made = 0;
   let doors: readonly Door[] = [];
+  /** What is on the truck of each code, as our people read it. */
+  const trucks = new Map<string, string>();
   const over = new Set<string>();
   const today = () =>
     new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(
@@ -232,7 +234,10 @@ export async function driverWork(
         25,
         answered && [
           driverCodes.yes,
-          { ...answered, ...(likely(0.8) ? { anyway: ANYWAY } : {}) },
+          {
+            ...{ ...answered, truck: trucks.get(answered.codeId) ?? "" },
+            ...(likely(0.8) ? { anyway: ANYWAY } : {}),
+          },
         ],
       ],
       [10, answered && [driverCodes.no, answered]],
@@ -581,7 +586,11 @@ export async function driverWork(
       [buildingId, otherBuildingId].map(async (id) => {
         const { value } = (await call(world, driverCodes.open, {
           ...{ warehouseId, buildingId: id },
-        })) as unknown as { value: { codes: { id: string }[] } };
+        })) as unknown as {
+          value: { codes: { id: string; note: { truck: string } | null }[] };
+        };
+        for (const { id, note } of value.codes)
+          trucks.set(id, note?.truck ?? "");
         return value.codes.map((code) => code.id);
       }),
     );
