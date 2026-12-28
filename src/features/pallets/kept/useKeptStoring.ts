@@ -89,11 +89,13 @@ export function useKeptStoring(warehouseId: string) {
             : {}),
         },
       };
-      // Another spot does not change how many somebody counted before.
+      // Another spot does not change how many somebody counted before. After a
+      // reload that is not known any more, and still has to be asked for.
       const amounts =
         counted === undefined ? before && numbers.get(before.id) : { counted };
+      const number = before && !before.stopped ? before.number : undefined;
       const kept = before
-        ? outbox.instead(before, change, amounts)
+        ? outbox.instead(before, { ...change, number }, amounts)
         : outbox.keep(
             kind,
             { ...change.content, ...amounts, warehouseId },
