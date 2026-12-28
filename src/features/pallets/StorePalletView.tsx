@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  CircleCheck,
-  MapPin,
-  Pencil,
-  ScanLine,
-  Truck,
-  Undo2,
-} from "lucide-react";
+import { CircleCheck, ScanLine, Truck, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useConnectionStall } from "@/components/system/connectionStall";
@@ -52,16 +45,15 @@ import { PackHeader } from "./PackHeader";
 import { PrintStickerButton } from "./PrintStickerButton";
 import { StoreBuilding, WaitsElsewhere } from "./StoreBuilding";
 import { StoreCount } from "./StoreCount";
-import { FloorRows, RowSpots } from "./StoreSpot";
+import { FloorRows } from "./StoreSpot";
 import { useDayWords } from "./useDayWords";
 import type { Corrections } from "./useCorrections";
 import { useStoreScan } from "./useStoreScan";
 import { useConfirmedCount } from "./useRecount";
+import { SpotToGo } from "./SpotToGo";
+import { TakenSpot } from "./TakenSpot";
+import { useStoreSpot } from "./useStoreSpot";
 import { useStoreSuggestion } from "./useStoreSuggestion";
-
-type Spot = { readonly id: string; readonly code: string };
-/** Away this long, the phone asks for the spot again. */
-const AWAY_MS = 60_000;
 
 interface Props {
   readonly warehouseId: string;
@@ -155,7 +147,7 @@ function Pallet({
   readonly suggestion: ReturnType<typeof useStoreSuggestion>;
 }) {
   const t = useTranslations("PalletsFloor.store");
-  const { errorText, reasonText } = useStockTexts();
+  const { reasonText } = useStockTexts();
   const { short } = useDayWords();
   const mayStore = useCan("stock", "movePallets");
   const mayCount = useCan("stock", "handleGoods");
@@ -204,14 +196,6 @@ function Pallet({
   const askStep = useWorkflowStep("taken", "store-taken", asking, () =>
     setAsking(false),
   );
-  /** Spots somebody passed over. */
-  const [passed, setPassed] = useState<readonly string[]>([]);
-  /** A spot that somebody else was faster at, or that closed. */
-  const [gone, setGone] = useState<{ spot: string; say: string }>();
-  /** The spot on the screen is the only one there is. */
-  const [only, setOnly] = useState<string>();
-  /** The spot that was asked for, when it is of another building. */
-  const [elsewhere, setElsewhere] = useState<string>();
   const [said, setSaid] = useState<string>();
   const camera = useRef<DialogCompletionHandle>(null);
   const [looking, setLooking] = useState(false);
@@ -219,131 +203,16 @@ function Pallet({
   const waits = pallet?.state === "waits";
   const kept = pallet?.state === "kept";
   const storing = rules.store !== "off";
-  const named = page.spot ?? null;
-  const shown: Spot | null = kept
-    ? (pallet.place ?? null)
-    : waits && named?.id === spot
-      ? named
-      : // Still on the way: what was asked for, or what was on the screen.
-        stale
-        ? named
-        : null;
-  const refusal = waits && shown && named ? named.refused : null;
-  const blocked = Boolean(refusal);
-  const why = (at: Spot, { code, values }: NonNullable<typeof refusal>) =>
-    code === "PLACE_FULL"
-      ? t("fullNow", { spot: at.code })
-      : errorText(code, values);
-
-  /** Puts the best spot on the screen. Without one, the last stays. */
-  const offer = (skip: readonly string[], not?: string) =>
-    suggestion
-      .ask({
-        ...(skip.length ? { skip: [...skip] } : {}),
-        ...(not === undefined ? {} : { not }),
-      })
-      .then((found) => {
-        if (!found) return;
-        if (found.spot) onSpot(found.spot.id);
-        else setOnly(not);
-      });
-  /** Somebody chose this one: nothing said about the last one holds. */
-  const choose = (id: string) => {
-    setGone(undefined);
-    setElsewhere(undefined);
-    put.clear();
-    onSpot(id);
-  };
-  const skipFrom = (id: string) => {
-    const all = [...passed, id];
-    setPassed(all);
-    setGone(undefined);
-    put.clear();
-    void offer(all, id);
-  };
-
-  if (!stale && waits && page.elsewhere && spot && elsewhere !== spot)
-    setElsewhere(spot);
-  // One that filled up, or closed, is said so, once.
-  const closed =
-    !stale && waits && storing && !page.elsewhere && named?.id === spot
-      ? (named?.refused ?? undefined)
-      : undefined;
-  const [seen, setSeen] = useState<string>();
-  const closedSpot = closed ? named!.id : undefined;
-  if (seen !== closedSpot) {
-    setSeen(closedSpot);
-    if (closed)
-      setGone({
-        spot: named!.id,
-        say:
-          closed.code === "PLACE_FULL"
-            ? t("takenNow", { spot: named!.code })
-            : why(named!, closed),
-      });
-  }
-
-  // A spot is asked for when none is named, when the named one cannot take the
-  // pallet, or is not in this building. The one on the screen is in the
-  // address, so it does not change under somebody who is walking to it.
-  const wanting = useRef<string>(undefined);
-  useEffect(() => {
-    if (stale || !waits || !storing) return;
-    if (spot === null) {
-      if (wanting.current === "") return;
-      wanting.current = "";
-      void offer(passed);
-    } else if (page.elsewhere) {
-      if (wanting.current === spot) return;
-      wanting.current = spot;
-      void offer(passed);
-    } else if (named?.id === spot && named.refused) {
-      if (wanting.current === spot || page.pallet === null) return;
-      wanting.current = spot;
-      // The one that was already known to come next, else asked for now.
-      const ready = [suggestion.found?.spot, suggestion.found?.next].find(
-        (one) => one && one.id !== spot && !passed.includes(one.id),
-      );
-      if (ready && spot === suggestion.found?.spot?.id) onSpot(ready.id);
-      else void offer(passed, spot);
-    } else wanting.current = undefined;
+  const place = useStoreSpot({
+    page,
+    stale,
+    suggestion,
+    spot,
+    onSpot,
+    /** What was said about the last spot is over. */
+    onAnother: put.clear,
   });
-
-  // Where the rows are, for a spot that nobody suggested.
-  const floorId = page.row?.floorId;
-  const plan = floorId === undefined ? undefined : suggestion.plans[floorId];
-  const planned = useRef<string>(undefined);
-  const spotCode = page.spot?.id ?? pallet?.place?.id;
-  useEffect(() => {
-    // The ranking brings the plan with it, so it is waited for.
-    if (stale || !floorId || !spotCode || plan || planned.current === floorId)
-      return;
-    planned.current = floorId;
-    suggestion.planFor(spotCode);
-  });
-
-  // Back after a while: what was best may be taken, and a full hall emptied.
-  const back = useRef<() => void>(undefined);
-  useEffect(() => {
-    back.current = () => {
-      if (!waits || !storing) return;
-      setOnly(undefined);
-      if (!shown || blocked) void offer(passed, spot ?? undefined);
-      else void suggestion.ask({ not: shown.id, skip: [...passed] });
-    };
-  });
-  useEffect(() => {
-    let left: number | undefined;
-    const seen = () => {
-      if (document.visibilityState === "hidden") left = Date.now();
-      else if (left !== undefined && Date.now() - left > AWAY_MS) {
-        left = undefined;
-        back.current?.();
-      }
-    };
-    document.addEventListener("visibilitychange", seen);
-    return () => document.removeEventListener("visibilitychange", seen);
-  }, []);
+  const { shown, blocked, none, stuck, plan, choose, skipFrom } = place;
 
   const mustCount =
     pallet !== null &&
@@ -727,47 +596,30 @@ function Pallet({
 
   if (asking && shown && building)
     return (
-      <>
-        {header}
-        <p className="text-center text-xl font-semibold">
-          {t("takenAsk", { spot: shown.code })}
-        </p>
-        <StickyActionBar placement="responsive">
-          <ErrorNotice message={report.failure?.message ?? null} />
-          <Button
-            className="h-14 w-full text-lg"
-            pending={report.busy}
-            onClick={() =>
-              report.run(
-                {
-                  warehouseId,
-                  buildingId: building.id,
-                  locationId: shown.id,
-                  reason: "WRONG_SPOT",
-                },
-                () => {
-                  report.complete(() => {
-                    askStep.back();
-                    skipFrom(shown.id);
-                  });
-                },
-              )
-            }
-          >
-            {t("takenReport")}
-          </Button>
-        </StickyActionBar>
-      </>
+      <TakenSpot
+        header={header}
+        spot={shown.code}
+        problem={report.failure?.message ?? null}
+        busy={report.busy}
+        onReport={() =>
+          report.run(
+            {
+              warehouseId,
+              buildingId: building.id,
+              locationId: shown.id,
+              reason: "WRONG_SPOT",
+            },
+            () => {
+              report.complete(() => {
+                askStep.back();
+                skipFrom(shown.id);
+              });
+            },
+          )
+        }
+      />
     );
 
-  // No spot can be offered: why, and the label of one is the way on.
-  const none =
-    refusal?.code === "PALLET_NOT_MEASURED"
-      ? "NOT_MEASURED"
-      : waits && !shown && spot === null
-        ? (suggestion.found?.none ?? null)
-        : null;
-  const stuck = blocked && only === shown?.id;
   const seeking = waits && !shown && !none && !suggestion.failed;
   const primary = "h-14 w-full text-lg";
   const scanButton = (
@@ -786,24 +638,12 @@ function Pallet({
       {header}
       <div className="grid gap-3">
         {hold}
-        {stuck && shown && refusal ? (
+        {place.notice ? (
           <p role="alert" className="text-center font-semibold text-warning">
-            {why(shown, refusal)} {t("noOther")}
-          </p>
-        ) : blocked && shown && refusal && gone?.spot === shown.id ? (
-          <p role="alert" className="text-center font-semibold text-warning">
-            {why(shown, refusal)}
-          </p>
-        ) : gone && gone.spot !== shown?.id ? (
-          <p role="alert" className="text-center font-semibold text-warning">
-            {gone.say}
-          </p>
-        ) : only !== undefined && only === shown?.id ? (
-          <p role="alert" className="text-center font-semibold text-warning">
-            {t("noOther")}
+            {place.notice}
           </p>
         ) : null}
-        {elsewhere || page.elsewhere ? (
+        {place.elsewhere ? (
           <p className="text-center text-sm text-warning">{t("elsewhere")}</p>
         ) : null}
         {none === "NOT_MEASURED" ? (
@@ -814,98 +654,44 @@ function Pallet({
             </Button>
           </div>
         ) : shown ? (
-          <>
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <Aim code={shown.code} />
-                {kept ? (
-                  <p className="text-sm text-muted">{t("kept")}</p>
-                ) : null}
-              </div>
-              {plan && page.row ? (
-                <FloorRows map={plan} row={page.row.name} />
-              ) : null}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {mayCount &&
-              mayStore &&
-              waits &&
-              rules.count !== "off" &&
-              pallet.uncounted ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={t("change")}
-                  disabled={busy}
-                  onClick={() => {
-                    setCounting(true);
-                    countStep.enter();
-                  }}
-                >
-                  {t("pieces", {
-                    pieces: pallet.pieces,
-                    unit: pallet.product.unit,
-                  })}
-                  <Pencil aria-hidden="true" />
-                </Button>
-              ) : (
-                <p className="text-sm">
-                  {t("pieces", {
-                    pieces: pallet.pieces,
-                    unit: pallet.product.unit,
-                  })}
-                </p>
-              )}
-              {changed ? (
+          <SpotToGo
+            page={page}
+            pallet={pallet}
+            place={place}
+            shown={shown}
+            busy={busy}
+            stale={stale}
+            noSignal={noSignal}
+            mayCount={mayCount && mayStore}
+            onCount={() => {
+              setCounting(true);
+              countStep.enter();
+            }}
+            sticker={
+              changed ? (
                 <PrintStickerButton
                   warehouseId={warehouseId}
                   palletId={pallet.id}
                 />
-              ) : null}
-            </div>
-            {page.row ? (
-              <RowSpots
-                row={page.row}
-                current={shown.id}
-                disabled={busy || kept || noSignal}
-                onChoose={choose}
-              />
-            ) : null}
-            {waits && !stuck ? (
-              <div className="flex flex-wrap justify-between gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={busy || stale || noSignal}
-                  onClick={() => skipFrom(shown.id)}
-                >
-                  <MapPin aria-hidden="true" />
-                  {t("another")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={busy || noSignal}
-                  onClick={() => {
-                    setAsking(true);
-                    askStep.enter();
-                  }}
-                >
-                  {t("taken")}
-                </Button>
-              </div>
-            ) : null}
-            {mustScan && mayStore ? (
-              <div className="max-w-72">
-                <ScanField
-                  label={t("label")}
-                  hint={t("cameraHint")}
-                  disabled={busy}
-                  onCode={read}
-                />
-              </div>
-            ) : null}
-          </>
+              ) : null
+            }
+            onTaken={() => {
+              setAsking(true);
+              askStep.enter();
+            }}
+            label={
+              mustScan && mayStore ? (
+                <div className="max-w-72">
+                  <ScanField
+                    label={t("label")}
+                    hint={t("cameraHint")}
+                    disabled={busy}
+                    onCode={read}
+                  />
+                </div>
+              ) : null
+            }
+          />
         ) : none ? (
           <div className="grid justify-items-center gap-2 text-center">
             <p className="text-lg">
@@ -922,7 +708,7 @@ function Pallet({
         ) : suggestion.failed ? (
           <div className="grid justify-items-center gap-2 text-center">
             <p role="alert">{t("notAsked")}</p>
-            <Button variant="ghost" onClick={() => void offer(passed)}>
+            <Button variant="ghost" onClick={place.askAgain}>
               {t("again")}
             </Button>
           </div>
