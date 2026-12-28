@@ -1,10 +1,8 @@
 "use client";
 
-import { Languages } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
-import { useLocaleSwitch } from "@/components/shell/LocaleSwitcher";
 import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
 import type { DialogCompletionHandle } from "@/components/ui/dialog";
@@ -27,6 +25,7 @@ import { palletLoadPath, palletStorePath } from "@/lib/storageMapPaths";
 import { DayRows } from "./DayRows";
 import { FloorRows } from "./FloorRows";
 import { FloorAnswer } from "./FloorAnswer";
+import { FloorLanguageButton } from "./FloorLanguageButton";
 import { loadMemory } from "./loadMemory";
 import { useDeviceChoice } from "./useDeviceChoice";
 import { useInAddress } from "./useInAddress";
@@ -65,20 +64,10 @@ function FloorHeader({
   readonly back?: string;
   readonly children?: ReactNode;
 }) {
-  const t = useTranslations("PalletsFloor.today");
-  const language = useLocaleSwitch();
   return (
     <PageHeader compact title={title} backFallbackHref={back ?? null}>
       {children}
-      {/* A wider screen has its switch at the top. */}
-      <IconButton
-        className="sm:hidden"
-        label={t("language")}
-        pending={language.isPending}
-        onClick={language.choose}
-      >
-        <Languages aria-hidden="true" />
-      </IconButton>
+      <FloorLanguageButton />
     </PageHeader>
   );
 }

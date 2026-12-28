@@ -9,6 +9,8 @@ export interface MenuAction {
   readonly id: string;
   readonly label: string;
   readonly icon?: LucideIcon;
+  /** When the label is in another language than the page. */
+  readonly lang?: string;
   readonly tone?: "default" | "destructive";
   readonly onSelect: () => void;
 }
@@ -49,9 +51,10 @@ export function ActionMenu({
           }}
           className="z-50 max-h-(--radix-dropdown-menu-content-available-height) max-w-[calc(100vw-1rem)] min-w-44 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
         >
-          {actions.map(({ id, label, icon: Icon, tone, onSelect }) => (
+          {actions.map(({ id, label, lang, icon: Icon, tone, onSelect }) => (
             <DropdownMenu.Item
               key={id}
+              lang={lang}
               onSelect={() => {
                 chosen.current = onSelect;
               }}

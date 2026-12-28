@@ -13,6 +13,7 @@ import {
 } from "../model/stock/settings";
 import { DEFAULT_WAIT_PLACES } from "../model/stock/fetch";
 import { flowRules } from "../model/stock/flow";
+import { languagesOn } from "../model/stock/languages";
 import { signsInUse } from "../model/stock/nextSigns";
 
 export async function stockSettingsRow(
@@ -48,6 +49,7 @@ export async function stockRules(
     flow,
     signs,
     nextSigns: signsInUse(flow.next, signs),
+    floorLanguages: languagesOn(row?.languages),
     sheets: sheetsOn(row),
     waitPlaces: row?.waitPlaces ?? DEFAULT_WAIT_PLACES,
     fullPercent: zoneFullPct,

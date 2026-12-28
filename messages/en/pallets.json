@@ -282,6 +282,7 @@
       "camera": "Point at the sticker on the pallet",
       "number": "Or type the number",
       "language": "Switch to Thai",
+      "languages": "Language",
       "again": "Scan another",
       "notAsked": "That did not work. Scan it again.",
       "pack": "Pack",
@@ -1129,12 +1130,20 @@
       "needsWeight": "Enter up to {most, number} tonnes, or nothing"
     },
     "signs": {
-      "title": "Machine signs",
+      "title": "Signs and languages",
       "loading": "Loading the signs",
       "off": "None",
       "readOnly": "Only somebody who may change spots can change this.",
       "stepOff": "The sign for the next machine is off under Steps.",
-      "why": "Switch off a machine you do not have. Its pallets count as ready."
+      "why": "Switch off a machine you do not have. Its pallets count as ready.",
+      "languages": "Languages on the floor",
+      "languageNames": {
+        "lo": "Lao",
+        "my": "Burmese",
+        "km": "Khmer"
+      },
+      "languagesWhy": "Nobody who speaks them has read the words yet. Let one of your people read the pages before the others use them.",
+      "poster": "Print the wall poster"
     },
     "sticker": {
       "title": "Sticker and bays",
