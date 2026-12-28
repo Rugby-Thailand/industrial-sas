@@ -117,17 +117,20 @@ export const spotFor = queryWithOrg({
   warehouseId: ofWarehouse,
   handler: async (ctx, args): Promise<StorePage> => {
     const { warehouseId } = args;
-    const [{ flow }, at, settings] = await Promise.all([
-      stockRules(ctx, warehouseId),
-      whereabouts(ctx, args),
+    const [settings, at] = await Promise.all([
       stockSettingsRow(ctx, warehouseId),
+      whereabouts(ctx, args),
     ]);
+    const { flow } = await stockRules(ctx, warehouseId, settings);
     const { pallet, placement, building, buildings } = at;
     const { store, deep, label, count, height } = flow;
     const rules = { store, deep, label, count, height };
     const shared = {
       rules,
-      ...(height === "off" ? {} : { pole: poleOf(settings) }),
+      // One that was fetched to the door stands there, so nobody measures it.
+      ...(height === "off" || !pallet || palletState(pallet) === "stored"
+        ? {}
+        : { pole: poleOf(settings) }),
       building: building && nameOf(building),
       buildings: buildings.map(nameOf),
       waiting: await waitingFor(
@@ -230,11 +233,15 @@ export const suggest = queryWithOrg({
         plan: zone && (await floorPlan(ctx, building, zone.floorId)),
       };
     }
-    const [{ flow, suggest: rule }, spots, settings] = await Promise.all([
-      stockRules(ctx, warehouseId),
-      spotsOf(ctx, building),
+    const [settings, spots] = await Promise.all([
       stockSettingsRow(ctx, warehouseId),
+      spotsOf(ctx, building),
     ]);
+    const { flow, suggest: rule } = await stockRules(
+      ctx,
+      warehouseId,
+      settings,
+    );
     if (
       flow.store === "off" ||
       (palletState(pallet) !== "waiting" && !(await needsSpot(ctx, pallet)))
@@ -293,14 +300,19 @@ export const suggest = queryWithOrg({
       ...(keepFree ? { keepFree } : {}),
     });
     const [spot, next] = before ? [before, ...ranked.best] : ranked.best;
-    // Its own rows are looked at first, so none of them had a spot for it,
-    // other than one that somebody passed over.
+    // Its own rows are looked at first, right after the door. So with a spot
+    // that is not its own, none of them has room for it, other than one that
+    // somebody passed over, or that is on the screen now.
     const ownFull =
+      spot !== undefined &&
+      spot.use !== "STAGING" &&
       spots.zones.some(isOwn) &&
       ![
         ...(before ? [before] : []),
         ...ranked.best,
-        ...spots.zones.filter(({ locationId }) => passed.has(locationId)),
+        ...spots.zones.filter(
+          ({ locationId }) => passed.has(locationId) || locationId === args.not,
+        ),
       ].some(isOwn);
     return {
       ...(ownFull ? { ownFull } : {}),

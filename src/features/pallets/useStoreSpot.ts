@@ -22,6 +22,7 @@ export function useStoreSpot({
   spot,
   onSpot,
   onAnother,
+  paused,
 }: {
   readonly page: StorePage;
   /** An older answer is never acted on. */
@@ -32,6 +33,8 @@ export function useStoreSpot({
   readonly onSpot: (id: string) => void;
   /** Somebody wants another one than the last. */
   readonly onAnother: () => void;
+  /** Something is asked first that decides which spot is the best. */
+  readonly paused: boolean;
 }) {
   const t = useTranslations("PalletsFloor.store");
   const { errorText } = useStockTexts();
@@ -117,7 +120,8 @@ export function useStoreSpot({
   // address, so it does not change under somebody who is walking to it.
   const wanting = useRef<string>(undefined);
   useEffect(() => {
-    if (stale || !waits || !storing) return;
+    if (paused) wanting.current = undefined;
+    if (stale || !waits || !storing || paused) return;
     if (spot === null) {
       if (wanting.current === "") return;
       wanting.current = "";
@@ -215,5 +219,11 @@ export function useStoreSpot({
     choose,
     skipFrom,
     askAgain: () => void offer(passed),
+    /** The pallet is another size now: what was said about spots is over. */
+    forget: () => {
+      setPassed([]);
+      setGone(undefined);
+      setOnly(undefined);
+    },
   };
 }

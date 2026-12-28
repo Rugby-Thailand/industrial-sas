@@ -88,7 +88,7 @@ export function Pole({
 export function usePoleHeight({
   warehouseId,
   page: { pole, pallet, rules, building },
-  /** It waits for its first spot, and this person may store it. */
+  /** It waits for its spot, and this person may store it. */
   mayStore,
   noSignal,
   onRead,
@@ -97,7 +97,8 @@ export function usePoleHeight({
   readonly page: StorePage;
   readonly mayStore: boolean;
   readonly noSignal: boolean;
-  readonly onRead: () => void;
+  /** `changed`: it had a height, and somebody asked to change it. */
+  readonly onRead: (changed: boolean) => void;
 }) {
   const t = useTranslations("PalletsFloor.store");
   const read = useStockCommand(palletRefs.setPoleHeight);
@@ -106,14 +107,15 @@ export function usePoleHeight({
     setOpen(false),
   );
   const can = pole !== undefined && pallet !== null && building && mayStore;
-  if (open && !can) setOpen(false);
-  if (!can) return { asks: false, failure: undefined };
+  // Its step leaves the address with it, else Back would do nothing once.
+  if (open && (!can || noSignal)) setOpen(false);
+  if (!can) return { asks: false, busy: false, failure: undefined };
   const { heightMm, needsPole } = pallet;
   const height = heightMm === null ? null : poleHeightOf(heightMm, pole);
   const must = rules.height === "must" && needsPole;
   return {
     /** Nothing else is asked until somebody said it, or went back. */
-    asks: !noSignal && (must || open || heightMm === null),
+    asks: must || (!noSignal && (open || heightMm === null)),
     failure: read.failure?.message,
     busy: read.busy,
     pole: (
@@ -122,8 +124,10 @@ export function usePoleHeight({
         <Pole
           pole={pole}
           height={height}
-          disabled={read.busy}
-          onChoose={(next) =>
+          disabled={read.busy || noSignal}
+          onChoose={(next) => {
+            if (open && !needsPole && heightMm === pole[next])
+              return step.back();
             read.run(
               {
                 warehouseId,
@@ -134,11 +138,11 @@ export function usePoleHeight({
               () =>
                 read.complete(() => {
                   // The question leaves the address before the spot does.
-                  if (open) step.complete(onRead);
-                  else onRead();
+                  if (open) step.complete(() => onRead(true));
+                  else onRead(false);
                 }),
-            )
-          }
+            );
+          }}
         />
       </div>
     ),

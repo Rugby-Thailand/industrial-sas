@@ -943,3 +943,35 @@ it("takes it as done when somebody stored it in the same spot", async () => {
   await waitFor(() => expect(kept()).toHaveLength(0));
   expect((await placed())["P-000001"]).toEqual(["A01"]);
 });
+
+it("waits for the signal where the height on the pole is a must", async () => {
+  await rule({ height: "must" });
+  show();
+  await start();
+  await press("Next: P-000001");
+  await screen.findByText("How high is it on the pole?");
+  await signalGoes();
+  expect(await screen.findByText("This needs a signal")).toBeVisible();
+  expect(screen.getByRole("button", { name: /^Low/ })).toBeDisabled();
+  await scan(spotLabel("A01"));
+  expect(kept()).toEqual([]);
+  await signalReturns();
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: /^Low/ })).toBeEnabled(),
+  );
+});
+
+it("leaves the pole when the signal goes, and Back still leaves the pallet", async () => {
+  await rule({ height: "skip" });
+  show();
+  await start();
+  await press("Next: P-000001");
+  await press(/^Height on the pole: /);
+  await screen.findByText("How high is it on the pole?");
+  expect(query("pole")).not.toBeNull();
+  await signalGoes();
+  await screen.findByRole("button", { name: "It stands here" });
+  await waitFor(() => expect(query("pole")).toBeNull());
+  await nativeBack();
+  await waitFor(() => expect(query("pallet")).toBeNull());
+});

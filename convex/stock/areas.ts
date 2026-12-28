@@ -29,7 +29,7 @@ import {
   writeArgs,
   type StockRefusal,
 } from "./shared";
-import { pole, poleHeight } from "./settingsSchema";
+import { poleChange, poleHeight } from "./settingsSchema";
 
 type Zone = Doc<"storageZones">;
 type Building = Doc<"storageBuildings">;
@@ -74,6 +74,10 @@ export const get = queryWithOrg({
   },
 });
 
+/** Goods wait at the door for their truck, whoever they are for. */
+const isForSomebody = ({ status, use }: Zone) =>
+  status === "ACTIVE" && use !== "STAGING";
+
 async function rowsOf(
   ctx: TenantFunctionContext,
   buildingId: Id<"storageBuildings">,
@@ -90,10 +94,9 @@ async function rowsOf(
       .map((area) => [area.row, area]),
   );
   const spots = new Map<string, { count: number; order: number }>();
-  for (const { rowName, status, use, planOrder = 0 } of zones) {
-    // Goods wait at the door for their truck, whoever they are for.
-    if (rowName === undefined || status !== "ACTIVE" || use === "STAGING")
-      continue;
+  for (const zone of zones) {
+    const { rowName, planOrder = 0 } = zone;
+    if (rowName === undefined || !isForSomebody(zone)) continue;
     const row = spots.get(rowName);
     spots.set(rowName, {
       count: (row?.count ?? 0) + 1,
@@ -125,7 +128,11 @@ const rowArgs = v.object({
 });
 
 export const save = mutationWithOrg({
-  args: { ...writeArgs, row: v.optional(rowArgs), pole: v.optional(pole) },
+  args: {
+    ...writeArgs,
+    row: v.optional(rowArgs),
+    pole: v.optional(poleChange),
+  },
   returns: v.any(),
   permissionCode: CODE.stock.changePlaces,
   target: { table: "stockSettings" },
@@ -138,12 +145,14 @@ export const save = mutationWithOrg({
       "stock.areas.save",
       "stockSettings",
       async (ctx): Promise<StockRefusal | StockChange> => {
-        const { warehouseId, row, pole: lines } = args;
+        const { warehouseId, row, pole: moved } = args;
         const own = await stockSettingsRow(ctx, warehouseId);
         const buildingId = await bookOf(ctx, warehouseId, row?.buildingId);
         if (!buildingId) return refused("BUILDING_NOT_FOUND");
         const next: Partial<Pick<Doc<"stockSettings">, "pole" | "areas">> = {};
-        if (lines) {
+        if (moved) {
+          const now = poleOf(own);
+          const lines = { ...now, ...moved };
           if (!poleOk(lines))
             return refused(
               "POLE_INVALID",
@@ -153,7 +162,6 @@ export const save = mutationWithOrg({
               },
               "pole",
             );
-          const now = poleOf(own);
           if (POLE_HEIGHTS.some((height) => lines[height] !== now[height]))
             next.pole = lines;
         }
@@ -212,18 +220,20 @@ async function withRow(
 ): Promise<
   StockRefusal | { readonly changed: boolean; readonly areas: Areas }
 > {
-  const [zone, customer] = await Promise.all([
+  const [building, zones, customer] = await Promise.all([
+    ctx.tenantDb.get<Building>("storageBuildings", buildingId),
     ctx.tenantDb
       .byIndex<Zone>("storageZones", "by_orgId_buildingId_rowName", [
         { field: "buildingId", value: buildingId },
         { field: "rowName", value: name },
       ])
-      .first(),
+      .all(MAX_AREAS),
     customerId
       ? ctx.tenantDb.get<Doc<"customers">>("customers", customerId)
       : null,
   ]);
-  if (!zone) return refused("PLACE_NOT_FOUND");
+  if (building?.status !== "ACTIVE" || !zones.some(isForSomebody))
+    return refused("PLACE_NOT_FOUND");
   if (customerId && customer?.status !== "ACTIVE")
     return refused("JOB_CUSTOMER_NEEDED", undefined, "customerId");
   const areas = own?.areas ?? [];

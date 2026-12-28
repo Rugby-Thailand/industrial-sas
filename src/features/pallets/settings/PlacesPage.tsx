@@ -62,6 +62,7 @@ export function PlaceSettingsScreen() {
 function Places({ warehouseId }: { readonly warehouseId: string }) {
   const t = useTranslations("PalletsOffice.places");
   const mayChange = useCan("stock", "changePlaces");
+  const mayRead = useCan("customers", "read");
   const [buildingId, setBuildingId] = useState(
     () => phoneBuilding(warehouseId) ?? undefined,
   );
@@ -121,7 +122,12 @@ function Places({ warehouseId }: { readonly warehouseId: string }) {
                 title={one.name}
                 facts={t("spots", { count: one.spots })}
                 value={<Whose row={one} heights={height !== "off"} />}
-                disabled={!mayChange || live === undefined}
+                disabled={
+                  // With neither a customer nor a height there is no choice.
+                  !mayChange ||
+                  live === undefined ||
+                  (!mayRead && height === "off")
+                }
                 onOpen={() => setOpen(one.name)}
               />
             ))}
@@ -325,7 +331,10 @@ function Heights({
     <IconButton
       label={label}
       disabled={disabled || save.busy || !poleOk(moved(one, by))}
-      onClick={() => save.run({ warehouseId, pole: moved(one, by) }, () => {})}
+      onClick={() =>
+        // Only this line, so that nobody moves another one back.
+        save.run({ warehouseId, pole: { [one]: pole[one] + by } }, () => {})
+      }
     >
       {by > 0 ? <Plus aria-hidden="true" /> : <Minus aria-hidden="true" />}
     </IconButton>

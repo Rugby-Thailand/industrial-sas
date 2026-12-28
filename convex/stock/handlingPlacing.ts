@@ -36,6 +36,7 @@ import {
   type PalletHere,
   type Slots,
 } from "./handlingPallets";
+import { loadOf } from "./loadsShared";
 import type { OpenPlace } from "./places";
 import { isTooBig, palletRowOf } from "./places";
 import {
@@ -353,12 +354,26 @@ export async function measureOnPole(
   const placed = notPlaced(here);
   if (placed) return placed;
   const { pallet, open } = here[0]!;
+  const { shipmentId, code } = pallet;
+  // Another phone put it on a truck meanwhile.
+  if (
+    shipmentId &&
+    (await loadOf(ctx, { warehouseId, shipmentId }))?.status === "LOADING"
+  )
+    return refused("PALLET_BOOKED", { pallet: code });
   const usual = await stockProductRow(ctx, pallet.productId);
   const size: LoadSize = {
     widthMm: pallet.widthMm ?? usual?.palletWidthMm ?? DEFAULT_LOAD.w,
     depthMm: pallet.lengthMm ?? usual?.palletDepthMm ?? DEFAULT_LOAD.d,
     heightMm: poleOf(settings)[args.height],
   };
+  if (
+    pallet.poleAt !== undefined &&
+    pallet.widthMm === size.widthMm &&
+    pallet.lengthMm === size.depthMm &&
+    pallet.heightMm === size.heightMm
+  )
+    return refused("NOTHING_CHANGED");
   await sizePallets(ctx, [pallet], size, Date.now());
   const now = await ctx.tenantDb.getX<Pallet>(
     "finishedGoodsPallets",

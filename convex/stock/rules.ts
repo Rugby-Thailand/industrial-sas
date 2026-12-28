@@ -31,9 +31,11 @@ export async function stockSettingsRow(
 export async function stockRules(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
+  /** The settings, where they are read already. */
+  known?: Doc<"stockSettings"> | null,
 ): Promise<StockRules> {
   const [row, dashboard] = await Promise.all([
-    stockSettingsRow(ctx, warehouseId),
+    known === undefined ? stockSettingsRow(ctx, warehouseId) : known,
     dashboardSettingsRow(ctx, warehouseId),
   ]);
   const { zoneFullPct, oldStockDays } = settingsValues(dashboard);

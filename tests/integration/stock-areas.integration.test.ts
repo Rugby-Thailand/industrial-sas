@@ -6,6 +6,7 @@ import type { StepState } from "../../convex/model/stock/flow";
 import * as areas from "../../convex/stock/areas";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
+import * as loads from "../../convex/stock/loads";
 import * as packing from "../../convex/stock/packing";
 import * as settings from "../../convex/stock/settings";
 import * as storing from "../../convex/stock/storing";
@@ -251,6 +252,31 @@ describe("the painted pole", () => {
     expectRefused(await read(palletId, "low"), "ALREADY_PLACED");
   });
 
+  it("is not read on a truck, nor written twice, nor taken back once it stands", async () => {
+    const { world, ask, packOne, read, rule, store } = await areaWorld();
+    await rule("skip");
+    const palletId = await packOne();
+    expectWritten(await read(palletId, "middle"));
+    expectRefused(await read(palletId, "middle"), "NOTHING_CHANGED");
+    const measured = await world.t.run((ctx) =>
+      ctx.db.query("stockHistory").order("desc").first(),
+    );
+    expectWritten(await store(palletId, "A01"));
+    expectRefused(
+      await ask(history.undo, { historyId: measured!._id }),
+      "CHANGED_SINCE",
+    );
+
+    const onTruck = await packOne();
+    expectWritten(
+      await ask(loads.put, {
+        buildingId: world.buildingId,
+        palletIds: [onTruck],
+      }),
+    );
+    expectRefused(await read(onTruck, "low"), "PALLET_BOOKED");
+  });
+
   it("has the lines a business painted, one above the other", async () => {
     const { ask, page, packOne, read, rule, spotFor } = await areaWorld();
     await rule("skip");
@@ -333,6 +359,22 @@ describe("the page of the rows", () => {
       (await world.t.run((ctx) => ctx.db.query("stockSettings").first()))
         ?.areas,
     ).toBeUndefined();
+  });
+
+  it("moves one line, and gives nobody a door or a building that is closed", async () => {
+    const { world, ask, page, row, buildingId } = await areaWorld();
+    expectWritten(await ask(areas.save, { pole: { low: 850 } }));
+    expectWritten(await ask(areas.save, { pole: { high: 2_300 } }));
+    expect((await page()).pole).toEqual({
+      low: 850,
+      middle: 1_450,
+      high: 2_300,
+    });
+    expectRefused(await row("OUT", { height: "low" }), "PLACE_NOT_FOUND");
+    await world.t.run((ctx) =>
+      ctx.db.patch(buildingId, { status: "ARCHIVED" }),
+    );
+    expectRefused(await row("A01", { height: "low" }), "PLACE_NOT_FOUND");
   });
 
   it("is changed only by whoever may change places", async () => {

@@ -4,7 +4,8 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { stockRules } from "./rules";
+import { flowRules } from "../model/stock/flow";
+import { stockRules, stockSettingsRow } from "./rules";
 import { refused, type StockRefusal } from "./shared";
 
 type Pallet = Doc<"finishedGoodsPallets">;
@@ -47,8 +48,8 @@ export async function heightFirst(
 ): Promise<StockRefusal | null> {
   const open = pallets.find(needsPole);
   if (!open) return null;
-  const { flow } = await stockRules(ctx, warehouseId);
-  return flow.height === "must"
+  const { height } = flowRules(await stockSettingsRow(ctx, warehouseId));
+  return height === "must"
     ? refused("HEIGHT_FIRST", { pallet: open.code })
     : null;
 }

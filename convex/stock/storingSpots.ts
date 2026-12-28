@@ -304,13 +304,16 @@ export async function rank({
       : { best: [], all, blocks: last !== undefined };
   const fresh = could.filter((zone) => !passed.has(zone.locationId));
   const again = could.filter((zone) => passed.has(zone.locationId));
-  const turns = [...new Set(fresh.map(turn))].sort((a, b) => a - b);
-  for (const open of [
-    ...turns.map((now) => fresh.filter((zone) => turn(zone) === now)),
-    again,
+  const byTurn = (zones: readonly Zone[], old: boolean) =>
+    [...new Set(zones.map(turn))]
+      .sort((a, b) => a - b)
+      .map((now) => ({ old, open: zones.filter((one) => turn(one) === now) }));
+  for (const { old, open } of [
+    ...byTurn(fresh, false),
+    ...byTurn(again, true),
   ]) {
     // What somebody passed over comes back when nothing else is left.
-    if (open === again && last && !keepFree?.must) break;
+    if (old && last && !keepFree?.must) break;
     const kinds = [
       open.filter((zone) => beside.has(zone._id)),
       open.filter((zone) => !beside.has(zone._id) && held(zone) !== 0),

@@ -9,6 +9,7 @@ const STEPS = {
     count: "store-count",
     label: "store-label",
     taken: "store-taken",
+    pole: "store-pole",
   },
 } as const;
 

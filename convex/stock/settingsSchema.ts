@@ -57,6 +57,13 @@ export const poleHeight = v.union(
   v.literal("high"),
 );
 
+/** The lines that somebody moves; the others stay. */
+export const poleChange = v.object({
+  low: v.optional(v.number()),
+  middle: v.optional(v.number()),
+  high: v.optional(v.number()),
+});
+
 /** Rows that are for one customer, for one height, or for both. */
 export const areas = v.array(
   v.object({

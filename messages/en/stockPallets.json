@@ -133,7 +133,7 @@
       "FOLLOWED": "The app did this by itself after a job changed. Undo that change instead.",
       "HEIGHT_FIRST": "Say how high {pallet} is on the pole first",
       "HEIGHT_OFF": "Reading heights on the pole is switched off",
-      "POLE_INVALID": "Each colour ends above the one below it, from {least} to {most} m"
+      "POLE_INVALID": "Each colour ends above the one below it, from {least, number} to {most, number} m"
     },
     "reasons": {
       "QUALITY_CHECK": "Quality check",

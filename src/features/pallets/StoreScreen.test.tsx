@@ -714,6 +714,20 @@ it("asks the height on the pole before the first spot where that is a must", asy
   expect((await pallet()).heightMm).toBe(900);
 });
 
+it("keeps the spot that was scanned before the height, where it is high enough", async () => {
+  await rule({ height: "must" });
+  const { id } = world.places.A02;
+  window.history.replaceState(
+    { appNavigationIndex: 0, __NA: true },
+    "",
+    `${START}?pallet=${palletId}&spot=${id}`,
+  );
+  show();
+  await press(/^Low/);
+  await screen.findByRole("button", { name: "It stands here" });
+  expect(spotInAddress()).toBe(id);
+});
+
 it("changes the height where it can be skipped, and Back leaves it alone", async () => {
   await rule({ height: "skip" });
   show();
