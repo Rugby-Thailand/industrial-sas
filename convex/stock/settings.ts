@@ -29,6 +29,10 @@ import {
   knownChoice,
   type ChosenFlow,
 } from "../model/stock/flow";
+import {
+  FLOOR_LANGUAGES,
+  type ChosenLanguages,
+} from "../model/stock/languages";
 import { SIGN_KINDS, type ChosenSigns } from "../model/stock/nextSigns";
 import {
   DEFAULT_STOCK_SETTINGS,
@@ -185,6 +189,8 @@ export const save = mutationWithOrg({
       flow: fields.flow,
       /** Only the signs that change; the others stay as they are. */
       signs: fields.signs,
+      /** Only the languages that change; the others stay as they are. */
+      languages: fields.languages,
       sheets: fields.sheets,
       waitPlaces: fields.waitPlaces,
     }),
@@ -218,6 +224,7 @@ export const save = mutationWithOrg({
           oldDays,
           flow,
           signs,
+          languages,
           sheets,
           waitPlaces,
           // The steps took its place. What is stored still speaks for them.
@@ -254,6 +261,21 @@ export const save = mutationWithOrg({
         const nextSigns: { signs?: ChosenSigns } = switched.length
           ? { signs: { ...own?.signs, ...signs } }
           : {};
+        const spoken = FLOOR_LANGUAGES.filter(
+          (name) =>
+            languages?.[name] !== undefined &&
+            languages[name] !== (own?.languages?.[name] ?? false),
+        );
+        const nextLanguages: { languages?: ChosenLanguages } = spoken.length
+          ? {
+              languages: {
+                ...own?.languages,
+                ...Object.fromEntries(
+                  spoken.map((name) => [name, languages![name]]),
+                ),
+              },
+            }
+          : {};
         const nextSheets: { sheets?: boolean } = sheetsSwitched
           ? { sheets }
           : {};
@@ -278,6 +300,7 @@ export const save = mutationWithOrg({
           Number(places) +
           Number(sheetsSwitched) +
           switched.length +
+          spoken.length +
           STOCK_SETTING_FIELDS.filter((field) => next[field] !== before[field])
             .length;
         const changed = steps.length + others;
@@ -317,6 +340,7 @@ export const save = mutationWithOrg({
             ...next,
             ...nextFlow,
             ...nextSigns,
+            ...nextLanguages,
             ...nextSheets,
             ...nextPlaces,
             ...created(ctx),
@@ -327,6 +351,7 @@ export const save = mutationWithOrg({
             ...next,
             ...nextFlow,
             ...nextSigns,
+            ...nextLanguages,
             ...nextSheets,
             ...nextPlaces,
             ...at,

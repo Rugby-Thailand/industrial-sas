@@ -4,6 +4,7 @@
  * (`model/dashboard/settings.ts`): both screens warn about the same things.
  * There is no pallet size or stacking here: each place has its own.
  */
+import type { FloorLanguage } from "./languages";
 import type { Flow } from "./flow";
 import type { ChosenSigns, NextSign } from "./nextSigns";
 
@@ -56,6 +57,8 @@ export interface StockRules extends StockSettingsValues {
   readonly signs: ChosenSigns;
   /** The machine signs in use; none while the rule `next` is off. */
   readonly nextSigns: readonly NextSign[];
+  /** Languages of the floor pages beside Thai and English. */
+  readonly floorLanguages: readonly FloorLanguage[];
   /** New paper sheets can be scanned. */
   readonly sheets: boolean;
   /** So many pallets the waiting area takes, where fetching is on. */

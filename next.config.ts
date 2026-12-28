@@ -16,11 +16,12 @@ import { storageLayoutRedirects } from "./src/lib/storageLayoutRedirects";
 
 // Messages compile to ICU-free data at build time, so pages ship the small
 // formatter instead of the ICU parser. `t.raw` cannot read compiled messages.
+// The floor languages load later in the browser, so they compile the same way.
 const withNextIntl = createNextIntlPlugin({
   requestConfig: "./src/i18n/request.ts",
   experimental: {
     messages: {
-      path: "./messages",
+      path: ["./messages", "./src/i18n/floor"],
       format: "json",
       locales: LOCALES,
       precompile: true,

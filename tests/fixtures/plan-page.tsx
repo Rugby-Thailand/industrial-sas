@@ -37,12 +37,14 @@ vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
   }),
 }));
 vi.mock("@/i18n/navigation", () => {
-  const go = (mode: "pushState" | "replaceState") => (href: string) =>
-    window.history[mode](
-      {},
-      "",
-      `/${window.location.pathname.split("/")[1]}${href}`,
-    );
+  const go =
+    (mode: "pushState" | "replaceState") =>
+    (href: string, { locale }: { readonly locale?: string } = {}) =>
+      window.history[mode](
+        {},
+        "",
+        `/${locale ?? window.location.pathname.split("/")[1]}${href}`,
+      );
   const router = {
     push: go("pushState"),
     replace: go("replaceState"),
@@ -145,11 +147,11 @@ export async function planPage(flow?: ChosenFlow) {
   return {
     ...own,
     ...{ mayDo, stopHistory },
-    show(page: ReactNode, path: string) {
-      window.history.pushState({}, "", `/en/storage-map/${path}`);
+    show(page: ReactNode, path: string, locale: "th" | "en" = "en") {
+      window.history.pushState({}, "", `/${locale}/storage-map/${path}`);
       return renderWithIntl(
         <NavigationGuardProvider>{page}</NavigationGuardProvider>,
-        { locale: "en", workspace: false },
+        { locale, workspace: false },
       );
     },
     /** Somebody else does something meanwhile, and the page hears of it. */

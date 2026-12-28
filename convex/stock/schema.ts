@@ -12,6 +12,7 @@ import { v } from "convex/values";
 import { jobPieces } from "../lib/inventorySchemaValidators";
 import { byOrg, tenantFields } from "../lib/tenantTable";
 import type { FlowRule } from "../model/stock/flow";
+import type { FloorLanguage } from "../model/stock/languages";
 import { imported, jobImportTables } from "./jobsImportSchema";
 import { stamps, warehouse } from "./schemaFields";
 
@@ -204,6 +205,12 @@ const signs = v.object({
   mix: v.optional(v.boolean()),
 });
 
+const languages = v.object({
+  lo: v.optional(v.boolean()),
+  my: v.optional(v.boolean()),
+  km: v.optional(v.boolean()),
+} satisfies Record<FloorLanguage, unknown>);
+
 const sticker = v.object({
   customer: v.optional(v.boolean()),
   barcode: v.optional(v.boolean()),
@@ -247,6 +254,8 @@ export const stockTables = {
       flow: v.optional(flow),
       /** The machine signs a business has, see `model/stock/nextSigns.ts`. */
       signs: v.optional(signs),
+      /** Languages of the floor beside Thai and English. Missing is off. */
+      languages: v.optional(languages),
       /** The packing bays by name, see `model/stock/prints.ts`. */
       bays: v.optional(v.array(v.object({ id: v.string(), name: v.string() }))),
       /** What was chosen for the sticker; a missing switch keeps its default. */

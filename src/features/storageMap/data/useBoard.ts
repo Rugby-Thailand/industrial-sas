@@ -32,6 +32,7 @@ const FALLBACK_RULES: StockRules = {
   signs: {},
   // Until the warehouse's rules are here, no pallet is called unfinished.
   nextSigns: [],
+  floorLanguages: [],
   sheets: true,
   waitPlaces: 9,
   fullPercent: 95,

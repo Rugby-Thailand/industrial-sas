@@ -8,6 +8,8 @@ import { useEffect, useState } from "react";
  */
 export function useThaiLetters(
   weights: readonly number[] = [400, 700, 800],
+  /** Letters of other languages that the paper has too. */
+  others = "",
 ): boolean {
   const [ready, setReady] = useState(false);
   const asked = weights.join(" ");
@@ -21,12 +23,12 @@ export function useThaiLetters(
       asked
         .split(" ")
         .map((weight) =>
-          document.fonts.load(`${weight} 16px ${family}`, "กขP0"),
+          document.fonts.load(`${weight} 16px ${family}`, `กขP0${others}`),
         ),
     ).then(done, done);
     return () => {
       open = false;
     };
-  }, [asked]);
+  }, [asked, others]);
   return ready;
 }

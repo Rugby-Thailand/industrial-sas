@@ -10,5 +10,8 @@ export const withFlow = <Rules extends FlowRow & { signs?: ChosenSigns }>(
 ) => {
   const flow = flowRules(rules);
   const signs = rules.signs ?? {};
-  return { ...rules, flow, signs, nextSigns: signsInUse(flow.next, signs) };
+  return {
+    ...{ ...rules, flow, signs, floorLanguages: [] },
+    nextSigns: signsInUse(flow.next, signs),
+  };
 };

@@ -19,7 +19,10 @@
 
 @theme inline {
   --font-sans:
-    var(--font-geist), var(--font-noto-sans-thai, "Noto Sans Thai"), sans-serif;
+    var(--font-geist), var(--font-noto-sans-thai, "Noto Sans Thai"),
+    var(--font-noto-sans-lao, "Noto Sans Lao"),
+    var(--font-noto-sans-myanmar, "Noto Sans Myanmar"),
+    var(--font-noto-sans-khmer, "Noto Sans Khmer"), sans-serif;
   --font-mono: var(--font-geist-mono), monospace;
 
   --color-canvas: var(--token-canvas);
@@ -377,7 +380,10 @@
   --sidebar-border: #c4d0de;
   --sidebar-ring: #1740b8;
   --font-sans:
-    var(--font-geist), var(--font-noto-sans-thai, "Noto Sans Thai"), sans-serif;
+    var(--font-geist), var(--font-noto-sans-thai, "Noto Sans Thai"),
+    var(--font-noto-sans-lao, "Noto Sans Lao"),
+    var(--font-noto-sans-myanmar, "Noto Sans Myanmar"),
+    var(--font-noto-sans-khmer, "Noto Sans Khmer"), sans-serif;
   --font-serif: Noto Serif Georgian, ui-serif, serif;
   --font-mono: var(--font-geist-mono), monospace;
   --shadow-color: oklch(0.2571 0.1161 272.24);
@@ -579,7 +585,10 @@ body {
   --sidebar-border: #2a384e;
   --sidebar-ring: #c6daff;
   --font-sans:
-    var(--font-geist), var(--font-noto-sans-thai, "Noto Sans Thai"), sans-serif;
+    var(--font-geist), var(--font-noto-sans-thai, "Noto Sans Thai"),
+    var(--font-noto-sans-lao, "Noto Sans Lao"),
+    var(--font-noto-sans-myanmar, "Noto Sans Myanmar"),
+    var(--font-noto-sans-khmer, "Noto Sans Khmer"), sans-serif;
   --font-serif: Noto Serif Georgian, ui-serif, serif;
   --font-mono: var(--font-geist-mono), monospace;
   --shadow-color: oklch(0.2571 0.1161 272.24);

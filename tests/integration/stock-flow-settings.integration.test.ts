@@ -19,6 +19,7 @@ import * as history from "../../convex/stock/history";
 import * as loads from "../../convex/stock/loads";
 import * as packing from "../../convex/stock/packing";
 import * as settings from "../../convex/stock/settings";
+import { expectRefused } from "../fixtures/domain-results";
 import { insertPackJob, usualPallet } from "../fixtures/pack-jobs";
 import {
   call,
@@ -45,7 +46,7 @@ async function flowWorld() {
     expectAllowed(
       await call(world, settings.get, { warehouseId }),
     ) as unknown as {
-      rules: { flow: Flow; scanLabels: boolean };
+      rules: { flow: Flow; scanLabels: boolean; floorLanguages: string[] };
       chosen: Flow;
       version: number;
     };
@@ -284,6 +285,23 @@ describe("what a save takes", () => {
       const answer = expectAllowed(await save(set)) as Values;
       expect(answer.version).toBe((await read()).version);
     }
+  });
+});
+
+describe("the languages of the floor", () => {
+  it("are all off, and one is changed without the others", async () => {
+    const { read, ask, saved, save, row } = await flowWorld();
+    expect((await read()).rules.floorLanguages).toEqual([]);
+    await saved({ languages: { km: true } });
+    await saved({ languages: { lo: true } });
+    expect((await read()).rules.floorLanguages).toEqual(["lo", "km"]);
+    // What is on already is no change.
+    expectRefused(await save({ languages: { lo: true } }), "NOTHING_CHANGED");
+    const off = await saved({ languages: { km: false } });
+    expect((await row())!.languages).toEqual({ lo: true, km: false });
+    expect((await read()).rules.floorLanguages).toEqual(["lo"]);
+    expectWritten(await ask(history.undo, { historyId: off }));
+    expect((await read()).rules.floorLanguages).toEqual(["lo", "km"]);
   });
 });
 
