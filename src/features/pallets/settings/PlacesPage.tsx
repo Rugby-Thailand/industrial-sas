@@ -32,6 +32,7 @@ import {
   type PoleLimits,
 } from "../../../../convex/model/stock/areas";
 import { CustomerSign } from "../CustomerSign";
+import { phoneBuilding } from "../phoneBuilding";
 import { POLE_COLOURS } from "../PoleHeight";
 import { SettingRow } from "./SettingRow";
 
@@ -61,7 +62,9 @@ export function PlaceSettingsScreen() {
 function Places({ warehouseId }: { readonly warehouseId: string }) {
   const t = useTranslations("PalletsOffice.places");
   const mayChange = useCan("stock", "changePlaces");
-  const [buildingId, setBuildingId] = useState<string>();
+  const [buildingId, setBuildingId] = useState(() =>
+    phoneBuilding(warehouseId),
+  );
   const [open, setOpen] = useState<string>();
   const outcome = useQuery(areaRefs.get, {
     warehouseId,

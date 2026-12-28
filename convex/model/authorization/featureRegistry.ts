@@ -87,6 +87,7 @@ const STOCK_MODULES = [
   stock("lots"),
   stock("counts"),
   stock("settings"),
+  stock("areas"),
   stock("reports"),
   stock("importing"),
   stock("papers"),
