@@ -68,7 +68,7 @@ const jobFields = {
   perPallet: v.number(),
   deliveryOn: v.string(),
 };
-type JobFields = Pick<Job, keyof typeof jobFields>;
+export type JobFields = Pick<Job, keyof typeof jobFields>;
 /** An undefined field is taken off the row. */
 type JobPatch = {
   [Field in keyof Omit<Job, "_id" | "_creationTime" | "orgId">]?:
@@ -141,8 +141,12 @@ export async function jobProblem(
   warehouseId: string,
   job: JobFields,
   was?: Job,
-  /** Its paper sheets are void with this change, so they are not in the way. */
-  sheetsToo = false,
+  /**
+   * For many jobs at once: `sheetChecker` reads the old sheets once. Sheets
+   * that are void with this change are not in the way.
+   */
+  sheetsOf = (number: string) =>
+    sheetsInStock(ctx.tenantDb, warehouseId, number),
 ): Promise<StockRefusal | null> {
   const key = numberKey(job.number);
   if (!key) return refused("JOB_NUMBER_NEEDED", undefined, "number");
@@ -159,9 +163,7 @@ export async function jobProblem(
         { number: same.number, jobId: same._id },
         "number",
       );
-    const sheets = sheetsToo
-      ? "NONE"
-      : await sheetsInStock(ctx.tenantDb, warehouseId, job.number);
+    const sheets = await sheetsOf(job.number);
     if (sheets !== "NONE")
       return refused(
         sheets === "HERE" ? "JOB_HAS_SHEETS" : "JOB_SHEETS_NOT_READY",
@@ -219,7 +221,7 @@ export function dayOk(ctx: TenantFunctionContext, day: string) {
   );
 }
 
-const pick = (job: JobFields): JobFields => ({
+export const pick = (job: JobFields): JobFields => ({
   number: job.number.trim(),
   customerId: job.customerId,
   ...(job.productId ? { productId: job.productId } : {}),

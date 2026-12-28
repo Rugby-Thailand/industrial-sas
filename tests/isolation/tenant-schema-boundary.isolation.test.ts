@@ -50,12 +50,14 @@ describe("schema table classification", () => {
   it("limits tables without orgId to the global allowlist", () => {
     // `customerLineRoutes` resolves a signed webhook to its single owning
     // organization before any tenant row is read; it holds no tenant data.
+    // `stockDriverRoutes` does the same for the hash of a driver's code.
     expect([...GLOBAL_TABLES]).toEqual([
       "organizations",
       "users",
       "permissions",
       "customerLineRoutes",
       "staffLineRoutes",
+      "stockDriverRoutes",
       "usdThbRates",
     ]);
     expect(globalFacts.map((table) => table.name).sort()).toEqual(

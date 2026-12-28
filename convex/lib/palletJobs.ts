@@ -178,6 +178,23 @@ const MAX_WITHOUT_KEY = 2_000;
 
 type Sheet = Doc<"finishedGoodsJobScans">;
 
+/** The paper sheets that are still in the warehouse, by the number in the index. */
+const stockSheets =
+  (db: TenantDocumentAccess, warehouseId: string) =>
+  (numberKeyIs: { value: string } | "MISSING") =>
+    db.byIndex<Sheet>(
+      "finishedGoodsJobScans",
+      "by_orgId_warehouseId_voided_shippedAt_numberKey",
+      [
+        { field: "warehouseId", value: warehouseId },
+        { field: "voided", value: undefined, missing: true },
+        { field: "shippedAt", value: undefined, missing: true },
+        numberKeyIs === "MISSING"
+          ? { field: "numberKey", value: undefined, missing: true }
+          : { field: "numberKey", ...numberKeyIs },
+      ],
+    );
+
 /**
  * The paper sheets with this number that are still in the warehouse, however
  * it is written there, the first `most` of them. Sheets from before they had
@@ -196,19 +213,7 @@ export async function sheetsHere(
   readonly unknown: boolean;
 }> {
   const key = numberKey(number);
-  const inStock = (numberKeyIs: { value: string } | "MISSING") =>
-    db.byIndex<Sheet>(
-      "finishedGoodsJobScans",
-      "by_orgId_warehouseId_voided_shippedAt_numberKey",
-      [
-        { field: "warehouseId", value: warehouseId },
-        { field: "voided", value: undefined, missing: true },
-        { field: "shippedAt", value: undefined, missing: true },
-        numberKeyIs === "MISSING"
-          ? { field: "numberKey", value: undefined, missing: true }
-          : { field: "numberKey", ...numberKeyIs },
-      ],
-    );
+  const inStock = stockSheets(db, warehouseId);
   const [same, old] = await Promise.all([
     inStock({ value: key }).upTo(most),
     inStock("MISSING").upTo(MAX_WITHOUT_KEY),
@@ -224,12 +229,29 @@ export async function sheetsHere(
   };
 }
 
+/**
+ * Whether a paper sheet with a number is still in the warehouse. The sheets
+ * without a `numberKey` are read once, for a change that asks about many
+ * numbers and writes no sheet.
+ */
+export function sheetChecker(db: TenantDocumentAccess, warehouseId: string) {
+  const inStock = stockSheets(db, warehouseId);
+  let without: ReturnType<ReturnType<typeof inStock>["upTo"]> | undefined;
+  return async (number: string): Promise<"NONE" | "HERE" | "UNKNOWN"> => {
+    const key = numberKey(number);
+    const [same, old] = await Promise.all([
+      inStock({ value: key }).first(),
+      (without ??= inStock("MISSING").upTo(MAX_WITHOUT_KEY)),
+    ]);
+    if (same || old.rows.some((sheet) => numberKey(sheet.factoryOrder) === key))
+      return "HERE";
+    return old.truncated ? "UNKNOWN" : "NONE";
+  };
+}
+
 /** Whether a paper sheet with this number is still in the warehouse. */
-export async function sheetsInStock(
+export const sheetsInStock = (
   db: TenantDocumentAccess,
   warehouseId: string,
   number: string,
-): Promise<"NONE" | "HERE" | "UNKNOWN"> {
-  const { rows, unknown } = await sheetsHere(db, warehouseId, number, 1);
-  return rows.length ? "HERE" : unknown ? "UNKNOWN" : "NONE";
-}
+) => sheetChecker(db, warehouseId)(number);

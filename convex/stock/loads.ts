@@ -14,7 +14,7 @@ import { pageAbout } from "./historyEntries";
 import { whyNotUndo } from "./historyUndo";
 import { loadLeft, loadScreen, openLoads } from "./loadsReading";
 import { loadOf } from "./loadsShared";
-import { putOn, takeOffLoad, TRUCK_LEFT, truckLeaves } from "./loadsWriting";
+import { asked, putOn, takeOffLoad, truckLeaves } from "./loadsWriting";
 import { todayArg, todayOf } from "./productsShared";
 import { readOnce } from "./readOnce";
 import {
@@ -26,7 +26,7 @@ import {
   writeArgs,
 } from "./shared";
 import { undoChange } from "./undoing";
-import { TRUCK_TOLD_LATER } from "../model/stock/trucks";
+import { TRUCK_LEAVES } from "../model/stock/trucks";
 import { trucksOf } from "./dayChecksRules";
 
 const TABLE = "stockShipments";
@@ -75,16 +75,7 @@ export const put = mutationWithOrg({
     /** Whose they are, when several jobs have pieces on it. */
     jobId: v.optional(v.id("stockPackJobs")),
     /** What somebody was asked and said yes to. */
-    anyway: v.optional(
-      v.array(
-        v.union(
-          v.literal("SAME_COLOUR"),
-          v.literal("OTHER_DAY"),
-          v.literal("TOO_EARLY"),
-          v.literal("ON_A_PLAN"),
-        ),
-      ),
-    ),
+    anyway: v.optional(v.array(asked)),
   },
   returns: v.any(),
   permissionCode: CODE.stock.handleGoods,
@@ -151,8 +142,7 @@ export const takeBack = mutationWithOrg({
       });
       const entry = items.find(
         ({ text, undoneAt }: Doc<"stockHistory">) =>
-          (text.key === TRUCK_LEFT || text.key === TRUCK_TOLD_LATER) &&
-          undoneAt === undefined,
+          TRUCK_LEAVES.includes(text.key) && undoneAt === undefined,
       );
       if (!entry) return refused("LOAD_NOT_FOUND");
       if (dayOf(own, entry.at) !== dayOf(own))

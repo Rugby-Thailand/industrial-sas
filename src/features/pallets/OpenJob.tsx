@@ -21,6 +21,7 @@ import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
 import { palletPackingPath } from "@/lib/storageMapPaths";
 import { addDays, isIsoDate } from "../../../convex/model/hr/calendar";
 import { packedOf, toMakeOf } from "../../../convex/model/stock/packJobs";
+import { ImportDiff } from "./ImportDiff";
 import { JobPallets } from "./JobPallets";
 import { JobRecord } from "./JobRecord";
 import { SheetMark } from "./SheetMark";
@@ -84,6 +85,11 @@ export function OpenJob({
           })}
         />
       )}
+      <ImportDiff
+        warehouseId={warehouseId}
+        job={job}
+        mayPlan={actions !== undefined}
+      />
       {job.started ? (
         <JobPallets warehouseId={warehouseId} jobId={job.id} />
       ) : null}

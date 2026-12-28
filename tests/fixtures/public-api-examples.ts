@@ -452,6 +452,21 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("stock/dayChecks:settings", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
   })),
+  // The two without a session: a code that nobody made.
+  example("stock/driver:look", "query", () => ({ code: "a".repeat(43) })),
+  example("stock/driver:say", "mutation", () => ({
+    code: "a".repeat(43),
+    pallets: ["001"],
+    rev: 0,
+  })),
+  example("stock/driverCodes:make", "action", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+  })),
+  example("stock/driverCodes:open", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+  })),
   example("stock/floor:today", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     today: "2026-12-10",
@@ -515,6 +530,10 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("stock/importing:check", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     buildingId: w.buildingId,
+    rows: [],
+  })),
+  example("stock/jobsImport:check", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
     rows: [],
   })),
   example("stock/summary:mine", "query", (w) => ({

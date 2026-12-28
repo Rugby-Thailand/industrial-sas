@@ -85,6 +85,12 @@ async function connectionDenied(operation: Promise<unknown>) {
   expect(transport).not.toHaveBeenCalled();
 }
 
+/** What a phone without a session gets for a code that opens nothing. */
+const NO_CODE: Readonly<Record<string, Value>> = {
+  "stock/driver:look": null,
+  "stock/driver:say": { said: false, why: "OVER" },
+};
+
 describe("representative registered coverage of every shipping public module", () => {
   it("matches runtime exports, includes every function kind and makes coverage gaps explicit", () => {
     const publicEntries = Object.entries(current).filter(
@@ -97,7 +103,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(160);
+    expect(coveredModules).toHaveLength(163);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -110,14 +116,40 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 190 representative functions, not every public export
+    // The inventory covers 195 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(190);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(195);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
   for (const example of PUBLIC_API_EXAMPLES) {
     describe(example.name, () => {
+      // The driver at the door has no session. Who asks makes no difference:
+      // without a code that is open, everybody gets the one same answer.
+      if (Object.hasOwn(NO_CODE, example.name)) {
+        it.each([
+          ["nobody", null],
+          ["an unknown person", { subject: "unknown_public_fixture" }],
+          ["somebody of this business", PUBLIC_API_ACTOR],
+          ["somebody of another business", PUBLIC_API_FOREIGN_ACTOR],
+        ])("answers %s without a code the same", async (_who, identity) => {
+          const world = await createPublicApiWorld(MODULES);
+          await expect(
+            invokePublicExample(world, example, identity ?? undefined),
+          ).resolves.toEqual(NO_CODE[example.name]);
+          expect(transport).not.toHaveBeenCalled();
+        });
+        it("takes no argument that it does not name", async () => {
+          const world = await createPublicApiWorld(MODULES);
+          await expect(
+            invokePublicExample(world, example, undefined, {
+              ...example.args(world),
+              warehouseId: world.warehouses.alphaA,
+            }),
+          ).rejects.toThrow(/Validator error|extra field/i);
+        });
+        return;
+      }
       const rawLineAction =
         example.name === "customerLine/transport:connectPrimary" ||
         example.name === "staffLine/transport:connect";
@@ -375,6 +407,8 @@ describe("representative registered payloads and safe HR capability gates", () =
         late: false,
         undo: true,
       },
+      // Off until a business wants it.
+      "stock/driverCodes:open": { on: false, codes: [] },
       "stock/floor:today": {
         pack: { jobs: 0 },
         store: { pallets: 0 },
@@ -410,6 +444,7 @@ describe("representative registered payloads and safe HR capability gates", () =
         items: [{ kind: "RECEIVED", lines: [{ pallets: 1, pieces: 50 }] }],
       },
       "stock/importing:check": { items: [] },
+      "stock/jobsImport:check": { items: [] },
       "stock/summary:mine": { time: "08:00", line: false },
       "stock/placeSettings:save": {
         written: false,
@@ -754,6 +789,8 @@ describe("representative registered payloads and safe HR capability gates", () =
     expect(Object.keys(expected).sort()).toEqual(
       PUBLIC_API_EXAMPLES.filter((example) => example.kind !== "action")
         .map(({ name }) => name)
+        // Whole answers of these two are above and in `stock-driver`.
+        .filter((name) => !Object.hasOwn(NO_CODE, name))
         .sort(),
     );
     for (const example of PUBLIC_API_EXAMPLES) {

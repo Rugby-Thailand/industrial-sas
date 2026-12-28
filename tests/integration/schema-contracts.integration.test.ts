@@ -41,6 +41,8 @@ describe("uniqueness and bounded-lookup contracts", () => {
           "permissions",
           "customerLineRoutes",
           "staffLineRoutes",
+          // The phone of a driver names no business, only its code.
+          "stockDriverRoutes",
         ].includes(contract.table),
     );
     const unscoped = tenantContracts.filter(

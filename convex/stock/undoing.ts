@@ -32,6 +32,7 @@ import {
   refuseCountedPlaces,
   tellPlans,
 } from "./command";
+import { followCodes } from "./driverEnding";
 import { followJobs, orderAsBefore, ordersOf } from "./followJobs";
 import { buildingWith, lotDate } from "./handlingPallets";
 import { lotsHeldSince } from "./lotsReading";
@@ -330,6 +331,11 @@ async function takeBack(ctx: TenantFunctionContext, entry: History) {
   const plans = await followPlans(ctx, entry.warehouseId, {
     jobIds: [...turned, ...(entry.fromSheets ? [entry.fromSheets] : [])],
     planIds: plansAmong(changes),
+  });
+  await followCodes(ctx, entry.warehouseId, changes, {
+    plans: plans.length > 0,
+    // Settings that go away are not among the changes.
+    rules: records.some(({ table }) => table === "stockSettings"),
   });
   // Its place counts on what stands there, as for `handling.correct`.
   if (isRecount(entry.text.key))

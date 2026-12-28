@@ -14,6 +14,7 @@ import { CodeCameraDialog } from "@/features/finishedGoods";
 import { ScanField, useScannerKeys } from "@/features/storageKit";
 import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
+import type { DriverCodes } from "@/lib/convex/driverApi";
 import { useQuery } from "@/lib/convex/react";
 import {
   loadRefs,
@@ -26,6 +27,9 @@ import {
   palletMachinePath,
   palletPlanPath,
 } from "@/lib/storageMapPaths";
+import { DriverCodeButton } from "./door/DriverCodeButton";
+import { DriverNotes } from "./door/DriverNotes";
+import { useDriverCodes } from "./door/useDriverCodes";
 import { KeptLines } from "./kept/KeptLines";
 import { learn } from "./kept/memory";
 import { useOutbox } from "./kept/useOutbox";
@@ -54,6 +58,8 @@ interface LoadTruckProps {
   readonly onOther: () => void;
   /** A new truck in place of this one. */
   readonly onNext: () => void;
+  /** Another truck that has just left. Back returns to this one. */
+  readonly onShow: (truckId: string) => void;
   /** The building, while it can still be chosen. */
   readonly where?: ReactNode;
   readonly above?: ReactNode;
@@ -89,6 +95,18 @@ export function LoadTruck(props: LoadTruckProps) {
   };
   const status = live?.load?.status;
   const outbox = useOutbox(warehouseId);
+  const codes = useDriverCodes(
+    warehouseId,
+    page?.building.id,
+    page?.plan ? page.load?.id : undefined,
+  );
+  const notes = (
+    <DriverNotes
+      warehouseId={warehouseId}
+      codes={codes}
+      onLeft={props.onShow}
+    />
+  );
   useEffect(() => {
     if (live && truckId !== null) onStatus(status === "LOADING");
   }, [live, status, truckId, onStatus]);
@@ -126,6 +144,7 @@ export function LoadTruck(props: LoadTruckProps) {
       <>
         <OldSteps of="load" />
         <PackHeader title={t("title")} />
+        {notes}
         <Notice title={t("gone")} />
         <KeptLines outbox={outbox} loading onNewTruck={toNewTruck} />
         {props.above}
@@ -142,6 +161,7 @@ export function LoadTruck(props: LoadTruckProps) {
       <>
         <OldSteps of="load" />
         <PackHeader title={tPlan("choose")} />
+        {notes}
         <KeptLines outbox={outbox} loading />
         {props.above}
         {props.below}
@@ -151,6 +171,7 @@ export function LoadTruck(props: LoadTruckProps) {
     <Filling
       {...props}
       page={page}
+      codes={codes}
       onNewTruck={toNewTruck}
       opened={waits ? opened?.palletIds : undefined}
       onOpened={(id, palletIds) => {
@@ -207,10 +228,12 @@ function Filling({
   truckId,
   today,
   page,
+  codes,
   opened,
   onOpened,
   onStatus,
   onOther,
+  onShow,
   onNewTruck,
   where,
   above,
@@ -218,6 +241,7 @@ function Filling({
 }: Omit<LoadTruckProps, "onOpened"> & {
   readonly onNewTruck: (from: string | undefined) => void;
   readonly page: LoadPage;
+  readonly codes: DriverCodes | undefined;
   /** Put on, but not in `page` yet. */
   readonly opened: ReadonlySet<string> | undefined;
   readonly onOpened: (truckId: string, palletIds: readonly string[]) => void;
@@ -229,6 +253,9 @@ function Filling({
   const mayPlan = useCan("stock", "planWork");
   const id = useId();
   const { plan } = page;
+  /** A code opens a planned truck, or the next one before anything is on it. */
+  const planned = plan ? (page.load?.id ?? null) : null;
+  const opensByCode = plan ? planned !== null : page.load === null;
   const planHead = usePlanHead(plan, today);
   const title = planHead?.title ?? t("title");
   const [scanning, setScanning] = useState(false);
@@ -505,6 +532,15 @@ function Filling({
             <Truck aria-hidden="true" />
           </IconButton>
         ) : null}
+        {mayLoad && codes?.on && opensByCode ? (
+          <DriverCodeButton
+            warehouseId={warehouseId}
+            buildingId={page.building.id}
+            truckId={planned}
+            no={plan?.no ?? null}
+            codes={codes.codes}
+          />
+        ) : null}
         {mayLoad && page.fetch ? (
           <IconButton asChild label={t("fetch")}>
             <Link
@@ -523,6 +559,14 @@ function Filling({
           </IconButton>
         ) : null}
       </PackHeader>
+      <DriverNotes
+        warehouseId={warehouseId}
+        codes={codes}
+        onLeft={onShow}
+        {...(kept.waits
+          ? { stays: { truckId: planned, why: keptText("leave") } }
+          : {})}
+      />
       {filling ? null : where}
       {filling ? null : above}
       {plan ? <PlanOnTruck plan={plan} rows={rows} /> : null}

@@ -3,6 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { holding } from "../model/stock/palletParts";
 import { palletState, placeOf } from "./handlingPages";
+import { differencesOf, valueReader } from "./jobsImportValues";
 import { labelReader } from "./productsShared";
 import { rowOf } from "./shared";
 
@@ -51,6 +52,7 @@ export function signedCustomerReader(ctx: TenantFunctionContext) {
 export function jobReader(ctx: TenantFunctionContext, warehouseId: string) {
   const label = labelReader(ctx, warehouseId);
   const customer = signedCustomerReader(ctx);
+  const shown = valueReader(customer, label);
   return async (job: Job) => ({
     id: job._id,
     rev: job.updatedAt,
@@ -76,6 +78,10 @@ export function jobReader(ctx: TenantFunctionContext, warehouseId: string) {
     missing: job.missing ?? 0,
     palletsHere: job.palletsHere,
     palletsLeft: job.palletsLeft,
+    /** Where the job is not what the last import said. */
+    differs: await Promise.all(
+      differencesOf(job).map(({ field, value }) => shown(field, value)),
+    ),
   });
 }
 

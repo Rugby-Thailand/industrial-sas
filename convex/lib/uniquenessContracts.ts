@@ -400,6 +400,7 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   { table: "organizations", key: ["clerkOrganizationId"], condition: ALWAYS },
   { table: "users", key: ["clerkUserId"], condition: ALWAYS },
   { table: "permissions", key: ["code"], condition: ALWAYS },
+  { table: "stockDriverRoutes", key: ["codeHash"], condition: ALWAYS },
   { table: "staffLineRoutes", key: ["webhookKey"], condition: ALWAYS },
   { table: "staffLineRoutes", key: ["botUserId"], condition: ALWAYS },
   { table: "staffLineRoutes", key: ["ownerOrganizationId"], condition: ALWAYS },
@@ -666,6 +667,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     table: "stockPackJobs",
     key: ["orgId", "warehouseId", "numberKey"],
     condition: whenPresent("numberKey"),
+  },
+  {
+    table: "stockJobImportChanges",
+    key: ["orgId", "importId", "jobId"],
+    condition: ALWAYS,
   },
   // "Pallet 3" of a job is given once, also when that pallet is undone.
   {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera } from "lucide-react";
+import { Camera, FileUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
@@ -116,14 +116,25 @@ export function JobFormDialog({
         <DialogHeader>
           <DialogTitle>{t(form.job ? "changeTitle" : "add")}</DialogTitle>
         </DialogHeader>
-        {open && !form.job && !taking && mayPhotograph ? (
-          <IconButton
-            label={t("fromPhoto")}
-            className="justify-self-start"
-            onClick={() => setTaking(true)}
-          >
-            <Camera aria-hidden="true" />
-          </IconButton>
+        {open && !form.job && !taking ? (
+          // Other ways to add jobs than typing one.
+          <div className="flex gap-2 justify-self-start">
+            {mayPhotograph ? (
+              <IconButton
+                label={t("fromPhoto")}
+                onClick={() => setTaking(true)}
+              >
+                <Camera aria-hidden="true" />
+              </IconButton>
+            ) : null}
+            <IconButton
+              label={t("fromFile")}
+              disabled={saving}
+              onClick={() => leave(() => router.push(ROUTES.palletJobImport))}
+            >
+              <FileUp aria-hidden="true" />
+            </IconButton>
+          </div>
         ) : null}
         {open && taking ? (
           <JobPhoto

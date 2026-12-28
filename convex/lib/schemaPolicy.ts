@@ -18,6 +18,7 @@ export const GLOBAL_TABLES = [
   "permissions",
   "customerLineRoutes",
   "staffLineRoutes",
+  "stockDriverRoutes",
   "usdThbRates",
 ] as const;
 
@@ -228,8 +229,11 @@ export const TENANT_TABLES = [
   "stockShipmentPallets",
   "stockDispatches",
   "stockDayChecks",
+  "stockDriverCodes",
   "stockPrints",
   "stockPackJobs",
+  "stockJobImports",
+  "stockJobImportChanges",
   "stockPalletLines",
   "stockTransfers",
   "stockDeliveries",
