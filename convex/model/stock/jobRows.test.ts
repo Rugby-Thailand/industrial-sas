@@ -12,14 +12,29 @@ describe("a day in an exported table", () => {
     ["1-2-2027", "2027-02-01"],
     ["31.12.2026 00:00", "2026-12-31"],
     ["2026-12-31T08:30:00", "2026-12-31"],
+    ["2569/12/31", "2026-12-31"],
+    ["31/12/2569 2:30:00 PM", "2026-12-31"],
+    ["31/12/2569 14:30 น.", "2026-12-31"],
+    ["31-Dec-2026", "2026-12-31"],
+    ["1 September 2026", "2026-09-01"],
+    ["31 ธ.ค. 2569", "2026-12-31"],
+    ["31 ธันวาคม 2569", "2026-12-31"],
+    ["2026-12-31T08:30:00+07:00", "2026-12-31"],
+    // A system that keeps midnight in Thailand as the evening before.
+    ["2026-12-30T17:00:00.000Z", "2026-12-31"],
     // The number Excel keeps for 31 December 2026.
     ["46387", "2026-12-31"],
   ])("reads %s", (text, day) => expect(readDay(text)).toBe(day));
 
-  it.each(["31/12/69", "12/31/2026", "soon", "2026-02-30", "99999"])(
-    "does not guess %s",
-    (text) => expect(readDay(text)).toBeNull(),
-  );
+  it.each([
+    "31/12/69",
+    "31-Dec-26",
+    "31 Foo 2026",
+    "12/31/2026",
+    "soon",
+    "2026-02-30",
+    "99999",
+  ])("does not guess %s", (text) => expect(readDay(text)).toBeNull());
 });
 
 describe("the columns", () => {
@@ -71,10 +86,72 @@ describe("the columns", () => {
       ]),
   );
 
+  it.each([
+    ["Job Date,Job No,Qty", [undefined, "number", "ordered"]],
+    ["Job,Job Status,Due", ["number", undefined, "deliveryOn"]],
+    ["Customer Code,Customer Name,FO", [undefined, "customer", "number"]],
+    [
+      "Customer Part No.,Customer,Order No",
+      ["productCode", "customer", "number"],
+    ],
+    ["Job no,Ship To,Delivery Date", ["number", undefined, "deliveryOn"]],
+    ["Job no,Item,Description", ["number", undefined, "product"]],
+    ["เลขที่งาน,จำนวนพาเลท,จำนวน (ชิ้น)", ["number", undefined, "ordered"]],
+    ["เลขที่งาน,Qty,Order qty", ["number", undefined, "ordered"]],
+    ["ใบสั่งผลิต,รหัสลูกค้า,ลูกค้า", ["number", undefined, "customer"]],
+    // A mark that also separates cells, inside the name of a column.
+    [
+      "เลขที่งาน,ลูกค้า,สินค้า (ขนาด; จำนวน),วันส่ง",
+      ["number", "customer", "product", "deliveryOn"],
+    ],
+  ])("are told from their neighbours: %s", (header, columns) => {
+    const cells = columns.map((name, i) =>
+      name === "deliveryOn"
+        ? "2026-12-31"
+        : name === "ordered"
+          ? "5"
+          : `cell ${i}`,
+    );
+    const [row] = readJobTable(`${header}\n${cells.join(",")}`)!.rows;
+    const at = (name: string) => columns.indexOf(name);
+    expect(row!.number).toBe(cells[at("number")]);
+    for (const name of ["customer", "product", "productCode"] as const)
+      expect(row![name]).toBe(cells[at(name)]);
+    expect(row!.deliveryOn).toBe(cells[at("deliveryOn")]);
+    expect(row!.ordered).toBe(at("ordered") < 0 ? undefined : 5);
+  });
+
   it("must name the job number: nothing is read by its place", () => {
     expect(readJobTable("FO-1\tSiam\t100")).toBeNull();
     expect(readJobTable("customer,qty\nSiam,1")).toBeNull();
     expect(readJobTable("")).toBeNull();
+  });
+
+  it("keeps a cell of two lines, an inch and a comma together", () => {
+    const table = readJobTable(
+      [
+        "Job No,Customer,Product,Qty",
+        'FO-1,"Siam Print',
+        'Co., Ltd.",Tape 2",500',
+        "",
+        '"FO-2","The ""A"" shop","2"" tape",1',
+        '"FO-3,Siam,Box,2',
+      ].join("\r\n"),
+    );
+    expect(table?.rows).toEqual([
+      {
+        ...{ ref: 2, number: "FO-1", customer: "Siam Print Co., Ltd." },
+        ...{ product: 'Tape 2"', ordered: 500 },
+      },
+      {
+        ...{ ref: 4, number: "FO-2", customer: 'The "A" shop' },
+        ...{ product: '2" tape', ordered: 1 },
+      },
+      {
+        ...{ ref: 5, number: '"FO-3', customer: "Siam" },
+        ...{ product: "Box", ordered: 2 },
+      },
+    ]);
   });
 
   it("lists rows with a cell that cannot be read", () => {

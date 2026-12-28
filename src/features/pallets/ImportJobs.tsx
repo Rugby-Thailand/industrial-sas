@@ -257,8 +257,8 @@ function Preview({
   );
   const forYou = [...file.forYou, ...skipped].sort((a, b) => a.ref - b.ref);
   const saves = added.length + changed.length;
-  // A row that is the same still tells what the file says now.
-  const sends = saves + same.length + skipped.length > 0;
+  // Its values are known from now on, so that the next file can change them.
+  const tells = same.some((item) => item.tells);
 
   return (
     <div className="space-y-3">
@@ -315,11 +315,13 @@ function Preview({
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
-          disabled={checking || denied || !sends}
+          disabled={checking || denied || !(saves || tells)}
           // The server lists the rows it does not save itself.
           onClick={() => onSave([...file.forYou])}
         >
-          {saves || checking ? t("save", { count: saves }) : t("saveNothing")}
+          {saves || checking
+            ? t("save", { count: saves })
+            : t(tells ? "saveSame" : "saveNothing")}
         </Button>
         <Button type="button" variant="ghost" onClick={onOther}>
           {t("other")}
@@ -371,8 +373,14 @@ function Progress({
   const t = useTranslations("PalletsOffice.import");
   const { job, state, failure } = run;
   const { done, rows, forYou, importId } = job!;
-  const recent = valueOf(useQuery(jobImportRefs.recent, { warehouseId }));
-  const saved = recent?.find(({ id }) => id === importId);
+  const [saved] =
+    valueOf(
+      useQuery(
+        jobImportRefs.recent,
+        importId ? ({ warehouseId, importId } as never) : "skip",
+      ),
+    ) ?? [];
+  const waiting = forYou.length + (saved?.skippedCount ?? 0);
   const finished = done >= rows.length;
   const busy = state !== "idle";
   const all = [...forYou, ...(saved?.skipped ?? [])].sort(
@@ -416,7 +424,7 @@ function Progress({
       ) : null}
       {failure ? <Notice tone="danger" role="alert" title={failure} /> : null}
       {all.length ? (
-        <Disclosure defaultOpen plain label={t("person")} badge={all.length}>
+        <Disclosure defaultOpen plain label={t("person")} badge={waiting}>
           <ForYouList rows={all} />
         </Disclosure>
       ) : null}

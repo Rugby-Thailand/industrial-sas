@@ -5,7 +5,7 @@
  */
 import type { IsoDate } from "../hr/calendar";
 import { readNumber } from "./amounts";
-import { cellsOf, readDate } from "./importRows";
+import { readDate } from "./importRows";
 import { numberKey } from "./packJobs";
 
 /** Jobs of one import. */
@@ -34,38 +34,88 @@ export interface JobRow {
 
 export type JobColumn = Exclude<keyof JobRow, "ref">;
 
+/** The end of a name, or something in brackets behind it: "Qty (pcs)". */
+const END = String.raw`\.? *([([/].*)?$`;
+const named = (names: string, end = END) =>
+  new RegExp(`^(${names})${end}`, "i");
+const NO = "(#|(no|number|num|id|code)(?![a-z]))";
+
 /**
- * The columns by their name in Thai or English, tried in this order:
- * "จำนวนต่อพาเลท" also starts like the number of pieces, and "รหัสสินค้า"
- * holds the word for product.
+ * The columns by their name in Thai or English, tried in this order, the
+ * clearest name first: "จำนวนต่อพาเลท" also starts like the number of pieces,
+ * and "Job date", "Customer code" and "Ship to" are something else.
  */
-const COLUMNS: readonly (readonly [JobColumn, RegExp])[] = [
+const COLUMNS: readonly (readonly [JobColumn, readonly RegExp[]])[] = [
   [
     "number",
-    /^(เลขที่(ใบ)?(งาน|สั่ง)|เลข(ใบ)?งาน|ใบสั่ง(ผลิต|งาน)|job(\b|_)|work ?order|factory ?order|order ?(no|number|#)|fo(\b|_))/i,
+    [
+      new RegExp(
+        `^(job|work ?order|(factory|production) ?order|fo|wo)[ _.-]*${NO}`,
+        "i",
+      ),
+      /^(เลขที่(ใบ)?(งาน|สั่ง)|เลข(ใบ)?งาน)/,
+      named("job|work ?order|(factory|production) ?order|fo|wo"),
+      named("ใบสั่ง(ผลิต|งาน)?|ใบงาน"),
+      new RegExp(`^order[ _.-]*${NO}`, "i"),
+    ],
   ],
-  ["perPallet", /(ต่อ|\/) ?พาเลท|^(จำนวน)?ต่อพาเลท|per[ _]?pallet|\/ ?pallet/i],
+  ["perPallet", [/(ต่อ|\/) ?พาเลท|per[ _]?pallet|\/ ?pallet/i]],
   [
     "productCode",
-    /^(รหัส(สินค้า|ชิ้นงาน)|part ?(no|number|#|code)|product ?code|item ?(code|no)|sku)/i,
+    [
+      /^รหัส(สินค้า|ชิ้นงาน)/,
+      new RegExp(`^(customer'?s? ?)?(part|product|item)[ _.-]*${NO}`, "i"),
+      /^sku/i,
+    ],
   ],
-  ["customer", /^(ชื่อ)?ลูกค้า|^customer/i],
+  [
+    "customer",
+    [named("ชื่อลูกค้า|customer[ _]?name"), named("ลูกค้า|customer")],
+  ],
   [
     "product",
-    /^((ชื่อ)?(สินค้า|ชิ้นงาน)|ชื่องาน|product|part ?name|item|description)/i,
+    [
+      named("ชื่อ(สินค้า|ชิ้นงาน|งาน)|(part|product|item)[ _]?name"),
+      named("สินค้า|ชิ้นงาน|product([ _]?description)?|part"),
+      named("(item[ _]?)?description|รายละเอียด(สินค้า)?"),
+      named("item|รายการ"),
+    ],
   ],
   [
     "deliveryOn",
-    /^((วัน(ที่)?|กำหนด)(ส่ง|จัดส่ง|ส่งของ|ส่งมอบ)|deliver|due|ship)/i,
+    [
+      /^((วัน(ที่)?|กำหนด)(ส่ง|จัดส่ง)|กำหนดวันส่ง)/,
+      /^(deliver\w*|due|ship\w*)[ _.-]*(date|day|on|by)\b/i,
+      named("delivery|due"),
+    ],
   ],
   [
     "ordered",
-    /^(จำนวน(สั่ง|ผลิต|ชิ้น|ทั้งหมด)?|ยอด(สั่ง|ผลิต)|qty|quantity|ordered|order ?qty|pieces|pcs)/i,
+    [
+      /^(จำนวน(ที่)?(สั่ง|ผลิต)|ยอด(สั่ง|ผลิต))/,
+      named("order(ed)?[ _]?(qty|quantity|pieces|pcs)|ordered"),
+      named(
+        "จำนวน(ชิ้น|ทั้งหมด)?|qty|quantity|pieces|pcs",
+        String.raw`(?!.*(พาเลท|pallet))${END}`,
+      ),
+    ],
   ],
 ];
 
-const columnOf = (cell: string) =>
-  COLUMNS.find(([, pattern]) => pattern.test(cell.trim()))?.[0];
+/** Which column each cell of a header is; one that nobody knows is left out. */
+function columnsOf(cells: readonly string[]) {
+  const header: (JobColumn | undefined)[] = cells.map(() => undefined);
+  for (const [name, patterns] of COLUMNS)
+    for (const pattern of patterns) {
+      const at = cells.findIndex(
+        (cell, i) => header[i] === undefined && pattern.test(cell),
+      );
+      if (at < 0) continue;
+      header[at] = name;
+      break;
+    }
+  return header;
+}
 
 /** ๐ to ๙ as 0 to 9. */
 export const latinDigits = (text: string) =>
@@ -76,15 +126,49 @@ const EXCEL_DAYS = { first: 30_000, last: 80_000 };
 const excelDate = (days: number) =>
   new Date(Date.UTC(1899, 11, 30 + days)).toISOString().slice(0, 10);
 
+const MONTHS = [
+  ["jan", "ม.ค.", "มกราคม"],
+  ["feb", "ก.พ.", "กุมภาพันธ์"],
+  ["mar", "มี.ค.", "มีนาคม"],
+  ["apr", "เม.ย.", "เมษายน"],
+  ["may", "พ.ค.", "พฤษภาคม"],
+  ["jun", "มิ.ย.", "มิถุนายน"],
+  ["jul", "ก.ค.", "กรกฎาคม"],
+  ["aug", "ส.ค.", "สิงหาคม"],
+  ["sep", "ก.ย.", "กันยายน"],
+  ["oct", "ต.ค.", "ตุลาคม"],
+  ["nov", "พ.ย.", "พฤศจิกายน"],
+  ["dec", "ธ.ค.", "ธันวาคม"],
+] as const;
+const monthOf = (word: string) =>
+  1 +
+  MONTHS.findIndex(
+    ([english, short, long]) =>
+      new RegExp(`^${english}[a-z]*\\.?$`, "i").test(word) ||
+      word === short ||
+      word === long,
+  );
+
+const BANGKOK = 7 * 60 * 60 * 1_000;
+
 /**
- * A day as a spreadsheet writes it: 2026-12-31, 31/12/2569, 31-12-2026, with
- * or without a time, or the number Excel keeps. A year of two digits could be
+ * A day as a spreadsheet writes it: 2026-12-31, 31/12/2569, 31-Dec-2026,
+ * 31 ธ.ค. 2569, with or without a time, or the number Excel keeps. A time
+ * with its zone is the day it is in Thailand. A year of two digits could be
  * either calendar, so it is not read.
  */
 export function readDay(text: string): IsoDate | null {
-  const plain = latinDigits(text)
-    .trim()
-    .replace(/[ T]\d\d?:\d\d(:\d\d)?(\.\d+)?Z?$/, "");
+  const typed = latinDigits(text).trim();
+  if (/^\d{4}-\d\d-\d\dT\d\d:\d\d.*(Z|[+-]\d\d:?\d\d)$/.test(typed)) {
+    const at = Date.parse(typed);
+    return Number.isNaN(at)
+      ? null
+      : readDate(new Date(at + BANGKOK).toISOString().slice(0, 10));
+  }
+  const plain = typed.replace(
+    /[ T]+\d\d?:\d\d(:\d\d)?(\.\d+)?( ?(am|pm|น\.))?$/i,
+    "",
+  );
   const serial = /^(\d{5})(\.\d+)?$/.exec(plain);
   if (serial) {
     const days = Number(serial[1]);
@@ -92,7 +176,16 @@ export function readDay(text: string): IsoDate | null {
       ? excelDate(days)
       : null;
   }
-  return readDate(plain.replace(/^(\d\d?)-(\d\d?)-(\d{4})$/, "$1/$2/$3"));
+  const worded = /^(\d\d?)[ -]+([^\d\s-]+)[ -]+(\d{4})$/.exec(plain);
+  if (worded) {
+    const month = monthOf(worded[2]!);
+    return month ? readDate(`${worded[1]}/${month}/${worded[3]}`) : null;
+  }
+  return readDate(
+    plain
+      .replace(/^(\d\d?)-(\d\d?)-(\d{4})$/, "$1/$2/$3")
+      .replace(/^(\d{4})[/.](\d\d?)[/.](\d\d?)$/, "$1-$2-$3"),
+  );
 }
 
 export interface UnreadRow {
@@ -114,38 +207,76 @@ export interface JobTable {
 /** A title or two may stand above the names of the columns. */
 const HEADER_WITHIN = 10;
 
+interface Line {
+  readonly cells: readonly string[];
+  /** Its row in the spreadsheet. */
+  readonly line: number;
+}
+
+/**
+ * The rows of a table with their cells. Quotes hold a cell together only when
+ * they stand around all of it, so 2" stays an inch; a cell in quotes may have
+ * lines of its own.
+ */
+function linesOf(text: string, separator: string): Line[] {
+  const quoted = new RegExp(
+    `"([^"]*(?:""[^"]*)*)" *(?=${separator}|\\r|\\n|$)`,
+    "y",
+  );
+  const plain = new RegExp(`[^${separator}\\r\\n]*`, "y");
+  const lines: Line[] = [];
+  let cells: string[] = [];
+  for (let at = 0, line = 1; ;) {
+    quoted.lastIndex = plain.lastIndex = at;
+    const inside = quoted.exec(text);
+    const cell = inside ?? plain.exec(text)!;
+    cells.push(
+      (inside ? inside[1]!.replaceAll('""', '"') : cell[0])
+        .replace(/\s+/g, " ")
+        .trim(),
+    );
+    at += cell[0].length;
+    if (text[at] === separator) {
+      at += 1;
+      continue;
+    }
+    if (cells.some(Boolean)) lines.push({ cells, line });
+    if (at >= text.length) return lines;
+    cells = [];
+    line += 1;
+    at += text.startsWith("\r\n", at) ? 2 : 1;
+  }
+}
+
 /**
  * The rows of an exported table, or null when no line names a column with the
  * job numbers and one more: nothing is guessed from the order of the cells.
  */
 export function readJobTable(text: string): JobTable | null {
-  const lines = text
-    .replace(/^\uFEFF/, "")
-    .split(/\r\n|\r|\n/)
-    .map((content, i) => ({ content, line: i + 1 }))
-    .filter(({ content }) => content.replace(/[\t;,"]/g, "").trim());
-  for (const [at, { content }] of lines.slice(0, HEADER_WITHIN).entries()) {
-    for (const separator of ["\t", ";", ","]) {
-      if (!content.includes(separator)) continue;
-      const header = cellsOf(content, separator).map(columnOf);
-      if (!header.includes("number") || header.filter(Boolean).length < 2)
-        continue;
-      return read(lines.slice(at + 1), separator, header);
+  const content = text.replace(/^\uFEFF/, "");
+  let best: { table: Line[]; header: (JobColumn | undefined)[] } | undefined;
+  const found = (header: readonly unknown[]) => header.filter(Boolean).length;
+  for (const separator of ["\t", ";", ","]) {
+    if (!content.includes(separator)) continue;
+    const lines = linesOf(content, separator);
+    for (const [at, { cells }] of lines.slice(0, HEADER_WITHIN).entries()) {
+      const header = columnsOf(cells);
+      if (!header.includes("number") || found(header) < 2) continue;
+      if (!best || found(header) > found(best.header))
+        best = { table: lines.slice(at + 1), header };
+      break;
     }
   }
-  return null;
+  return best ? read(best.table, best.header) : null;
 }
 
 function read(
-  lines: readonly { readonly content: string; readonly line: number }[],
-  separator: string,
+  lines: readonly Line[],
   header: readonly (JobColumn | undefined)[],
 ): JobTable {
   const rows: JobRow[] = [];
   const unread: UnreadRow[] = [];
-  for (const { content, line } of lines) {
-    const cells = cellsOf(content, separator);
-    // The first column of a name counts.
+  for (const { cells, line } of lines) {
     const cell = (name: JobColumn) => cells[header.indexOf(name)] ?? "";
     const number = latinDigits(cell("number"));
     const refuse = (problem: UnreadRow["problem"]) =>

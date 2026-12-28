@@ -250,6 +250,8 @@ export const stockTables = {
       /** What the sender calls it. */
       label: v.optional(v.string()),
       ...stamps,
+      /** Rows that were sent; `MAX_JOB_ROWS` holds for them. */
+      rows: v.number(),
       added: v.number(),
       changed: v.number(),
       same: v.number(),
@@ -257,7 +259,7 @@ export const stockTables = {
       skipped: v.array(skippedRow),
       skippedCount: v.number(),
       takenBackAt: v.optional(v.number()),
-      /** Jobs that stayed because pallets were packed for them. */
+      /** Jobs that had to stay when it was taken back. */
       kept: v.optional(v.number()),
     }),
   ).index("by_orgId_warehouseId_createdAt", byOrg("warehouseId", "createdAt")),
@@ -272,6 +274,8 @@ export const stockTables = {
       created: v.boolean(),
       /** The last "pallet 3" then: more since means packed since. */
       lastNo: v.number(),
+      /** Pieces that had left then. */
+      left: v.number(),
       /** The fields of the job that the import set, before and after. */
       before: v.object(importedFields),
       after: v.object(importedFields),

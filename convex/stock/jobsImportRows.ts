@@ -49,6 +49,8 @@ export type Plan =
         Partial<Pick<Job, "status" | "closedAt" | "closedBecause">>;
       readonly imported: Omit<Imported, "importId">;
       readonly importKey: string;
+      /** The row says something new, even when no value of the job changes. */
+      readonly tells: boolean;
       /** A name of the row that the app does not know; the rest is taken. */
       readonly note: Problem | undefined;
     };
@@ -56,6 +58,8 @@ export type Plan =
 const MAX_NAME = JOB_TICKET_TEXT_LIMITS.partName;
 /** As many as the stock import finds by name. */
 const MAX_PRODUCTS = 5_000;
+/** Old products of a customer may have the same part number. */
+const MAX_SAME_PART = 20;
 
 const skip = (code: string, values?: Problem["values"]): Plan => ({
   kind: "SKIP",
@@ -133,7 +137,7 @@ function productFinder(ctx: TenantFunctionContext, warehouseId: string) {
           { field: "customerPartKey", value: key },
         ],
       )
-      .take(2);
+      .take(MAX_SAME_PART);
     return rows.filter(({ status }) => status === "ACTIVE");
   };
   return async (
@@ -167,6 +171,20 @@ function productFinder(ctx: TenantFunctionContext, warehouseId: string) {
   };
 }
 
+/** Whether two rows, or a row and what an earlier one said, are the same. */
+function sameSaid(
+  a: Partial<Imported>,
+  b: Partial<Imported>,
+  fields: readonly (keyof Imported)[] = SAID_FIELDS,
+) {
+  return fields.every((field) =>
+    field === "number"
+      ? numberKey(a.number ?? "") === numberKey(b.number ?? "")
+      : a[field] === b[field],
+  );
+}
+const SAID_FIELDS = ["number", "productText", ...IMPORTED_FIELDS] as const;
+
 /** Its customer cannot change alone, as others have pieces on its pallets. */
 export async function sharesPallet(ctx: TenantFunctionContext, job: Job) {
   const others = await goWithJob(ctx, job);
@@ -184,6 +202,19 @@ export function jobPlanner(
   const sheets = sheetChecker(ctx.tenantDb, warehouseId);
   const problemOf = (job: JobFields, was?: Job) =>
     jobProblem(ctx, warehouseId, job, was, sheets);
+  /** The jobs that rows of this call were for, by the number of the row. */
+  const seen = new Map<string, string>();
+  const changedBy = async (importId: string, jobId: string) =>
+    (await ctx.tenantDb
+      .byIndex<Doc<"stockJobImportChanges">>(
+        "stockJobImportChanges",
+        "by_orgId_importId_jobId",
+        [
+          { field: "importId", value: importId },
+          { field: "jobId", value: jobId },
+        ],
+      )
+      .first()) !== null;
 
   /** The job with this number, or the one an import had under it. */
   async function jobFor(key: string) {
@@ -276,14 +307,21 @@ export function jobPlanner(
     if (job.closedBecause === "CANCELLED")
       return skip("IMPORT_CANCELLED", { number: job.number });
     const before = job.imported;
-    if (
-      importId &&
-      before?.importId === importId &&
-      (["customerId", "productText", ...IMPORTED_FIELDS] as const).some(
-        (field) => said[field] !== undefined && said[field] !== before[field],
-      )
-    )
-      return skip("IMPORT_TWICE", { number: job.number });
+    const { importId: _, ...earlier } = before ?? {};
+    const twice = skip("IMPORT_TWICE", { number: job.number });
+    // A job that was renumbered here can be meant by two numbers of one file.
+    if ((seen.get(job._id) ?? key) !== key) return twice;
+    seen.set(job._id, key);
+    if (importId && (await changedBy(importId, job._id))) {
+      const names = SAID_FIELDS.filter((field) => said[field] !== undefined);
+      return before?.importId === importId && sameSaid(said, before, names)
+        ? {
+            ...{ kind: "KNOWN", job, patch: {}, imported: earlier },
+            ...{ importKey: job.importKey ?? key, tells: false },
+            note: undefined,
+          }
+        : twice;
+    }
 
     const patch: Record<string, unknown> = {};
     for (const field of IMPORTED_FIELDS) {
@@ -330,16 +368,29 @@ export function jobPlanner(
         });
       }
     }
-    const { importId: _, ...earlier } = before ?? {};
+    const imported = { ...earlier, ...said };
+    // The office may have chosen the product of a name that nobody knew.
+    const unknownProduct =
+      job.productId !== undefined &&
+      productText !== undefined &&
+      !product &&
+      (productText !== before?.productText ||
+        job.productId === before.productId);
     return {
-      kind: "KNOWN",
-      job,
-      patch,
-      imported: { ...earlier, ...said },
-      importKey: key,
+      ...{ kind: "KNOWN", job, patch, imported, importKey: key },
+      tells:
+        Object.keys(patch).length > 0 ||
+        !before ||
+        !sameSaid(imported, before) ||
+        job.importKey !== key,
       note: customerProblem
         ? { ...customerProblem, code: `${customerProblem.code}_KEPT` }
-        : undefined,
+        : unknownProduct
+          ? {
+              code: "IMPORT_PRODUCT_UNKNOWN_KEPT",
+              values: { name: productText },
+            }
+          : undefined,
     };
   };
 }

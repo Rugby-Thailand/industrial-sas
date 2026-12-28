@@ -6,6 +6,7 @@ import * as jobScans from "../../convex/finishedGoods/jobScans";
 import { CODE } from "../../convex/model/authorization/featureRegistry";
 import type { JobRow } from "../../convex/model/stock/jobRows";
 import { normalizeCustomerName } from "../../convex/model/customers/customers";
+import { customerPartKey } from "../../convex/model/customers/partNumbers";
 import * as jobs from "../../convex/stock/jobs";
 import * as imports from "../../convex/stock/jobsImport";
 import { dashboardRows } from "../fixtures/dashboard-world";
@@ -388,8 +389,51 @@ describe("what waits for a person", () => {
     });
     expect(await record(id)).toMatchObject({
       changed: 1,
+      skippedCount: 1,
+      rows: 1,
       skipped: [{ code: "IMPORT_CUSTOMER_UNKNOWN_KEPT" }],
     });
+  });
+
+  it("says that it does not know the product of a job that has one", async () => {
+    const { send, row, job, record, change, check, world } =
+      await importWorld();
+    await send([row("FO-1"), row("FO-2", { product: "Blue carton" })]);
+    const next = [row("FO-1", { product: "Blue carton" })];
+    const said = {
+      code: "IMPORT_PRODUCT_UNKNOWN_KEPT",
+      values: { name: "Blue carton" },
+    };
+    expect((await check(next))[0]).toMatchObject({
+      kind: "SAME",
+      problem: said,
+    });
+    const id = await send(next);
+    expect(await job("FO-1")).toMatchObject({ productId: world.products.film });
+    expect(await record(id)).toMatchObject({ same: 1, skipped: [said] });
+    // Until somebody chose a product for that name.
+    expect((await check(next))[0]).toMatchObject({ problem: said });
+    await change("FO-2", { productId: world.products.film });
+    const [chosen] = await check([row("FO-2", { product: "Blue carton" })]);
+    expect(chosen!.problem).toBeUndefined();
+  });
+
+  it("knows a part number behind old products with the same one", async () => {
+    const { send, row, job, world, customerId } = await importWorld();
+    const part = { customerId, customerPartKey: customerPartKey("PART-99")! };
+    const { film } = world.products;
+    await world.t.run(async (ctx) => {
+      const { _id, _creationTime, ...product } = (await ctx.db.get(film))!;
+      await ctx.db.delete(_id);
+      for (const sku of ["OLD-1", "OLD-2"])
+        await ctx.db.insert("finishedGoodsProducts", {
+          ...{ ...product, ...part, sku, status: "ARCHIVED" as const },
+        });
+      await ctx.db.insert("finishedGoodsProducts", { ...product, ...part });
+    });
+    await send([row("FO-1", { product: undefined, productCode: "PART-99" })]);
+    const { productId } = await job("FO-1");
+    expect(await world.get(productId!)).toMatchObject({ sku: "FILM" });
   });
 
   it("uses the usual pieces of the product when none are given", async () => {
@@ -459,8 +503,8 @@ describe("taking an import back", () => {
     const plan = expectAllowed(
       await ask(imports.takeBackPlan, { importId: id }),
     );
-    expect(plan).toEqual({ removes: 1, restores: 0, packed: ["FO-1"] });
-    expectRefused(await back(id), "IMPORT_PACKED");
+    expect(plan).toEqual({ removes: 1, restores: 0, stay: ["FO-1"] });
+    expectRefused(await back(id), "IMPORT_STAY");
     expect(await all()).toHaveLength(2);
     expectWritten(await back(id, true));
     expect((await listed()).map(({ number }) => number)).toEqual(["FO-1"]);
@@ -487,6 +531,135 @@ describe("taking an import back", () => {
       deliveryOn: isoDay(8),
       ordered: 500,
     });
+  });
+});
+
+describe("imports that follow each other", () => {
+  it("can take back the last one that said something new", async () => {
+    const { send, row, job, back, listed } = await importWorld();
+    await send([row("FO-1")]);
+    const later = [row("FO-1", { deliveryOn: isoDay(5) })];
+    const id = await send(later);
+    // The same file again, and with its number written otherwise.
+    await send(later);
+    await send([{ ...later[0]!, number: "fo 1".replace(" ", "-") }]);
+    expectWritten(await back(id));
+    expect(await job("FO-1")).toMatchObject({ deliveryOn: isoDay(2) });
+    expect((await listed())[0]!.differs).toEqual([]);
+    await send([row("FO-1", { deliveryOn: isoDay(8) })]);
+    expect(await job("FO-1")).toMatchObject({ deliveryOn: isoDay(8) });
+  });
+
+  it("leaves a job alone that a later one changed, until that is taken back", async () => {
+    const { ask, send, row, job, back, record, listed } = await importWorld();
+    const first = await send([row("FO-1"), row("FO-2")]);
+    const second = await send([row("FO-1", { deliveryOn: isoDay(5) })]);
+    const third = await send([
+      row("FO-1", { deliveryOn: isoDay(5), ordered: 700 }),
+    ]);
+    const stay = { removes: 0, restores: 0, stay: ["FO-1"] };
+    const plan = async (importId: string) =>
+      expectAllowed(await ask(imports.takeBackPlan, { importId }));
+    expect(await plan(second)).toEqual(stay);
+    expect(await plan(first)).toEqual({ ...stay, removes: 1 });
+    expectRefused(await back(second), "IMPORT_STAY");
+    expectWritten(await back(third));
+    expect(await job("FO-1")).toMatchObject({
+      ...{ ordered: 500, deliveryOn: isoDay(5) },
+      imported: { ordered: 500, deliveryOn: isoDay(5), importId: second },
+    });
+    expectWritten(await back(second));
+    expect((await listed()).flatMap(({ differs }) => differs)).toEqual([]);
+    expectWritten(await back(first));
+    expect(await record(first)).toMatchObject({ kept: 0 });
+    expect(await listed()).toEqual([]);
+  });
+
+  it("says how many had to stay", async () => {
+    const { send, row, back, record, world } = await importWorld();
+    const first = await send([row("FO-1"), row("FO-2")]);
+    await send([row("FO-1", { deliveryOn: isoDay(5) })]);
+    expectWritten(await back(first, true));
+    expect(await record(first)).toMatchObject({ kept: 1 });
+    expect(
+      expectAllowed(
+        await call(world, imports.recent, {
+          ...{ warehouseId: world.warehouseId, importId: first },
+        }),
+      ),
+    ).toMatchObject([{ id: first, kept: 1, unfinished: false }]);
+  });
+
+  it("changes a job once in an import, by whatever number it is meant", async () => {
+    const { send, row, change, record, world, back, check } =
+      await importWorld();
+    const id = await send([row("FO-1")]);
+    await send([row("fo -1")], id);
+    expect(await record(id)).toMatchObject({ added: 1, same: 1 });
+    await change("FO-1", { number: "FO-1A" });
+    // It is still the FO-1 of the other system, whose FO-1A is another job.
+    const both = [
+      row("FO-1", { deliveryOn: isoDay(5) }),
+      row("FO-1A", { ref: 3 }),
+    ];
+    expect((await check(both))[1]).toMatchObject({
+      problem: { code: "IMPORT_TWICE" },
+    });
+    const next = await send(both);
+    await send([row("FO-1A", { ref: 4 })], next);
+    expect(await record(next)).toMatchObject({
+      ...{ added: 0, changed: 1, skippedCount: 2 },
+      skipped: [{ code: "IMPORT_TWICE" }, { code: "IMPORT_TWICE" }],
+    });
+    expect(await world.rows("stockJobImportChanges")).toHaveLength(2);
+    expectWritten(await back(next));
+    expectWritten(await back(id));
+    expect((await check([row("FO-1")]))[0]).toMatchObject({ kind: "NEW" });
+  });
+
+  it("is continued by whoever began it", async () => {
+    const { ask, send, row, world, all } = await importWorld();
+    const id = await send([row("FO-1")]);
+    await world.t.run(async (ctx) => {
+      const { _id, _creationTime, ...user } = (await ctx.db.get(world.userA))!;
+      const createdByUserId = await ctx.db.insert("users", {
+        ...user,
+        clerkUserId: "user_other",
+      });
+      await ctx.db.patch(id as Id<"stockJobImports">, { createdByUserId });
+    });
+    expectRefused(
+      await ask(imports.run, { rows: [row("FO-2")], importId: id }),
+      "IMPORT_NOT_FOUND",
+    );
+    expect(await all()).toHaveLength(1);
+  });
+});
+
+describe("old values that do not fit any more", () => {
+  it("stay away from a job with too many pallets by then", async () => {
+    const { send, row, job, change, back } = await importWorld();
+    await send([row("FO-1", { ordered: 1_000, perPallet: 10 })]);
+    const id = await send([row("FO-1", { ordered: 1_000, perPallet: 100 })]);
+    await change("FO-1", { ordered: 50_000 });
+    expectRefused(await back(id), "IMPORT_STAY");
+    expectWritten(await back(id, true));
+    expect(await job("FO-1")).toMatchObject({
+      ...{ ordered: 50_000, perPallet: 100 },
+    });
+    await change("FO-1", { deliveryOn: isoDay(4) });
+  });
+
+  it("stay away from a job of which pieces left since", async () => {
+    const { send, row, job, pack, back, world } = await importWorld();
+    await send([row("FO-1")]);
+    await pack("FO-1");
+    const id = await send([row("FO-1", { deliveryOn: isoDay(5) })]);
+    const { _id } = await job("FO-1");
+    await world.t.run((ctx) =>
+      ctx.db.patch(_id, { here: 0, palletsHere: 0, left: 100, palletsLeft: 1 }),
+    );
+    expectRefused(await back(id), "IMPORT_STAY");
   });
 });
 

@@ -18,7 +18,7 @@ const WHEN = {
   hour: "2-digit",
   minute: "2-digit",
 } as const;
-/** Numbers of packed jobs that are named. */
+/** Numbers of the jobs that stay that are named. */
 const NAMED = 20;
 
 /** The rows somebody has to look at, each with its reason. */
@@ -68,7 +68,12 @@ export function ImportHistory({
             })}
             status={
               one.takenBackAt !== null && !one.unfinished ? (
-                <span className="text-xs text-muted">{t("takenBack")}</span>
+                <span className="text-xs text-muted">
+                  {[
+                    t("takenBack"),
+                    ...(one.kept ? [t("stayed", { count: one.kept })] : []),
+                  ].join(" · ")}
+                </span>
               ) : undefined
             }
             actions={
@@ -129,7 +134,7 @@ function TakeBack({
   // What was asked about stays on screen while the parts change the answer.
   const [shown, setShown] = useState<typeof plan>();
   if (!busy && plan !== undefined && plan !== shown) setShown(plan);
-  const packed = shown?.packed.length ?? 0;
+  const stay = shown?.stay.length ?? 0;
   const some = shown ? shown.removes + shown.restores > 0 : false;
 
   async function run() {
@@ -141,7 +146,7 @@ function TakeBack({
           requestId: crypto.randomUUID(),
           warehouseId,
           importId,
-          ...(packed ? { others: true } : {}),
+          ...(stay ? { others: true } : {}),
         } as never),
       );
       if ("failure" in answer) {
@@ -162,7 +167,7 @@ function TakeBack({
       }}
       title={t("backTitle")}
       cancelLabel={t("no")}
-      confirmLabel={t(packed ? "confirmOthers" : "confirmBack")}
+      confirmLabel={t(stay ? "confirmOthers" : "confirmBack")}
       pendingLabel={t("confirmBack")}
       pending={busy}
       confirmDisabled={!shown}
@@ -178,15 +183,15 @@ function TakeBack({
           {shown.restores ? (
             <li>{t("restores", { count: shown.restores })}</li>
           ) : null}
-          {packed ? (
+          {stay ? (
             <li className="wrap-anywhere text-warning">
-              {t("packed", { count: packed })}
+              {t("stay", { count: stay })}
               {": "}
-              {shown.packed.slice(0, NAMED).join(", ")}
-              {packed > NAMED ? " …" : ""}
+              {shown.stay.slice(0, NAMED).join(", ")}
+              {stay > NAMED ? " …" : ""}
             </li>
           ) : null}
-          {!some && !packed ? <li>{t("nothingBack")}</li> : null}
+          {!some && !stay ? <li>{t("nothingBack")}</li> : null}
         </ul>
       ) : null}
     </ConfirmDialog>

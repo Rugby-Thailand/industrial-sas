@@ -94,7 +94,7 @@ const ORDER: readonly Column[] = [
 ];
 
 /** The cells of one line; a quoted cell may hold the separator. */
-export function cellsOf(line: string, separator: string) {
+function cellsOf(line: string, separator: string) {
   const cells: string[] = [];
   let cell = "";
   let quoted = false;

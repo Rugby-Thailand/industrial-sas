@@ -161,7 +161,7 @@ it("shows what will happen, saves once, and takes it back", async () => {
   choose(file);
   expect(
     await screen.findByRole("button", { name: "ไม่มีอะไรต้องบันทึก" }),
-  ).toBeVisible();
+  ).toBeDisabled();
   await press("ไฟล์อื่น");
 
   await press("ยกเลิกการนำเข้า");
@@ -190,6 +190,52 @@ it("shows a value that was changed here and takes the file's with one tap", asyn
   await waitFor(async () =>
     expect((await jobs())[0]).toMatchObject({ ordered: 500 }),
   );
+});
+
+it("remembers what a file says of a job that was typed here", async () => {
+  render();
+  const file = csv([`FO-1,สยามพริ้นท์,กล่อง,,500,100,${day(2)}`]);
+  choose(file);
+  await press("บันทึก 1 งาน");
+  await screen.findByText("บันทึกแล้ว");
+  const [job] = await jobs();
+  // As somebody types it: no file has said anything of it.
+  await world.t.run((ctx) =>
+    ctx.db.patch(job!._id, { imported: undefined, importKey: undefined }),
+  );
+  await act(() => refresh());
+  await press("ไฟล์อื่น");
+  choose(file);
+  await press("จำข้อมูลจากไฟล์ไว้");
+  await screen.findByText("บันทึกแล้ว");
+  expect((await jobs())[0]).toMatchObject({ imported: { ordered: 500 } });
+  await press("ไฟล์อื่น");
+  choose(file);
+  expect(
+    await screen.findByRole("button", { name: "ไม่มีอะไรต้องบันทึก" }),
+  ).toBeDisabled();
+});
+
+it("names the jobs that stay when an import is taken back", async () => {
+  render();
+  choose(
+    csv([
+      `FO-1,สยามพริ้นท์,กล่อง,,500,100,${day(2)}`,
+      `FO-2,สยามพริ้นท์,กล่อง,,500,100,${day(2)}`,
+    ]),
+  );
+  await press("บันทึก 2 งาน");
+  await screen.findByText("บันทึกแล้ว");
+  const [job] = await jobs();
+  await world.t.run((ctx) =>
+    ctx.db.patch(job!._id, { lastNo: 1, here: 100, palletsHere: 1 }),
+  );
+  await act(() => refresh());
+  await press("ไฟล์อื่น");
+  await press("ยกเลิกการนำเข้า");
+  expect(await screen.findByText(/^1 งานจะคงไว้ตามเดิม.*FO-1$/)).toBeVisible();
+  await press("ยกเลิกงานที่เหลือ");
+  expect(await screen.findByText("ยกเลิกแล้ว · คงไว้ 1 งาน")).toBeVisible();
 });
 
 it("is reached from the form of a new job", async () => {
