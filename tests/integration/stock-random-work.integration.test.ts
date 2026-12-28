@@ -25,6 +25,7 @@ import * as jobShipments from "../../convex/finishedGoods/jobShipments";
 import * as arrivals from "../../convex/stock/arrivals";
 import * as counts from "../../convex/stock/counts";
 import * as dayChecks from "../../convex/stock/dayChecks";
+import * as driverCodes from "../../convex/stock/driverCodes";
 import * as fetching from "../../convex/stock/fetching";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
@@ -50,6 +51,7 @@ import {
   missingJobs,
 } from "../fixtures/arrivals-work";
 import { chance } from "../fixtures/chance";
+import { driverWork } from "../fixtures/driver-work";
 import { jobDays } from "../fixtures/job-days";
 import { insertPackJob, usualPallet } from "../fixtures/pack-jobs";
 import {
@@ -852,6 +854,12 @@ function trucksOf() {
       // at once: there is no filled truck to compare it with.
       if (!was && status === "SENT") madeGone.add(_id);
       if (!(unplanned || stops) || !was) continue;
+      // The same with a yes to what a driver said, also on a planned truck.
+      if (fn === driverCodes.yes && status === "SENT") {
+        if (was.status !== "SENT") left.delete(_id);
+        madeGone.add(_id);
+        continue;
+      }
       if (isFilled(was) && status === "SENT") {
         left.set(_id, before);
         whatLeft(before, after, _id, check);
@@ -1658,6 +1666,7 @@ async function work(
   atTheDoor = false,
   /** Another system sends jobs too, and takes an import back. */
   importing = false,
+  withDrivers = false,
 ) {
   const chances = chance(seed);
   const { below, likely, one, some } = chances;
@@ -1822,6 +1831,7 @@ async function work(
         how: "PLACE",
       });
 
+  const drivers = withDrivers ? await driverWork(world, chances, STEPS) : null;
   const lotIds = (await world.rows("stockLots")).map(({ _id }) => _id);
   const actions = (state: State): Choice[] => {
     const here = state.finishedGoodsPallets.filter(
@@ -3169,6 +3179,7 @@ async function work(
       ],
       ...(planning ? planned() : []),
       ...(atTheDoor ? fetches() : []),
+      ...(drivers?.choices(state) ?? []),
       ...arrivalChoices(state, chances, (id) =>
         id === buildingId ? one(spots.slice(0, 3))! : places.B01.id,
       ),
@@ -3224,6 +3235,9 @@ async function work(
       ],
       where,
     ).toEqual([]);
+    const atDoors = await drivers?.follow(before, after, action, answer);
+    expect(atDoors?.wrong ?? [], where).toEqual([]);
+    for (const what of atDoors?.happened ?? []) happened.add(what);
     if (isFirst) expect(TRUCK_REFUSALS, where).not.toContain(answer);
     if (answer !== "written") expect(after, where).toEqual(before);
     if (atTheDoor) {
@@ -3448,6 +3462,47 @@ it(
           "the first of a fetch list was taken",
           "a truck waited for a later stop",
           "FETCH_FIRST",
+        ]),
+      );
+  },
+);
+
+it(
+  "keeps it whole when drivers say on their own phones what they took",
+  { timeout: 600_000 },
+  async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    let written = 0;
+    const happened = new Set<string>();
+    for (let seed = FROM; seed < FROM + SEEDS; seed++)
+      written += await work(seed, happened, true, false, false, true);
+    expect(written).toBeGreaterThan((SEEDS * STEPS) / 4);
+    if (USUAL && SEEDS >= 30)
+      expect([...happened]).toEqual(
+        expect.arrayContaining([
+          "a code opened a planned truck",
+          "a code opened the next truck",
+          "a driver said it",
+          "SAID_CHANGED",
+          "somebody said yes to a driver",
+          "somebody said no to a driver",
+          "a code was over with a new one",
+          "a code was over at midnight",
+          "a code was over with its rule",
+          "a code was over as everything is scanned",
+          "a code was over as its pallets left",
+          "a code was over as its pallets left without a plan",
+          "a code was over as trucks need a plan",
+          "a code was over with the next truck",
+          "a code was over without plans",
+          "a code was over with its truck",
+          "a code was over with a cancelled plan",
+          "a code was over as its truck was moved",
+          "a code was over as its truck is empty",
+          "a note was taken off by another planned truck",
+          "fewer went with a truck than its driver saw",
+          "JOB_IS_ON",
+          "something was taken back after a code was over",
         ]),
       );
   },

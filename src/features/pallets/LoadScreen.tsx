@@ -165,6 +165,9 @@ function Load({ warehouseId }: { readonly warehouseId: string }) {
       onStatus={onStatus}
       onOther={() => startNew(true)}
       onNext={() => startNew()}
+      onShow={(id) => {
+        if (id !== truckId) openTruck(id);
+      }}
       where={where}
       above={above}
       below={below}

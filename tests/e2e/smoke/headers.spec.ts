@@ -26,6 +26,22 @@ test.describe("security headers", () => {
     expect(headers["x-powered-by"]).toBeUndefined();
   });
 
+  test("the driver's page needs no session, and its address stays here", async ({
+    request,
+  }) => {
+    for (const locale of ["th", "en"]) {
+      const response = await request.get(`/driver/${locale}`, {
+        maxRedirects: 0,
+      });
+      expect(response.status()).toBe(200);
+      const headers = response.headers();
+      expect(headers["referrer-policy"]).toBe("no-referrer");
+      expect(headers["x-robots-tag"]).toBe("noindex, nofollow, noarchive");
+      expect(headers["x-frame-options"]).toBe("DENY");
+      expect(headers["set-cookie"]).toBeUndefined();
+    }
+  });
+
   test("redirects carry the same policy", async ({ request }) => {
     const response = await request.get("/th/finished-goods", {
       maxRedirects: 0,

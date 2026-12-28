@@ -36,6 +36,7 @@
       "lotReleased": "เลิกพักล็อต {lot} {pallets, number} พาเลท",
       "truckLeft": "รถ {number} ออกพร้อม {pallets, number} พาเลท{customers, plural, =0 {} =1 { ของ {to}} other { ของลูกค้า # ราย}}: {pieces, number} {unit}",
       "truckToldLater": "รถ {number} ออกไปแล้วพร้อม {pallets, number} พาเลท{customers, plural, =0 {} =1 { ของ {to}} other { ของลูกค้า # ราย}}: {pieces, number} {unit} บอกภายหลัง{unscanned, plural, =0 {} other { ไม่ได้สแกน # พาเลท}}",
+      "truckLeftByDriver": "รถ {number} ออกพร้อม {pallets, number} พาเลท (คนขับแจ้ง รหัสเวลา {time}){customers, plural, =0 {} =1 { ของ {to}} other { ของลูกค้า # ราย}}: {pieces, number} {unit}",
       "truckPlanned": "วางแผนรถ {no, number} วันที่ {day} แล้ว ({number})",
       "truckPlanChanged": "รถ {no, number} วันที่ {day}: {what, select, ORDER {เปลี่ยนลำดับจุดส่ง} JOBS {เปลี่ยนงานหรือจำนวนพาเลท} DAY {ย้ายมาวันนี้} SIZE {เปลี่ยนขนาดรถ} BUILDING {จอดที่อาคารอื่น} other {แก้ไขแล้ว}} ({number})",
       "truckPlanCancelled": "ยกเลิกรถ {no, number} วันที่ {day} ({number})",
@@ -206,7 +207,16 @@
       "ARRIVAL_NOT_ASKED": "ปิดการนับที่ลูกค้าอยู่",
       "MORE_CAME_BACK": "{pallet} ส่งกลับมาแล้ว {pieces, number} จำนวนที่ถึงต้องไม่น้อยกว่านี้",
       "ARRIVAL_SAID": "มีคนยืนยันของที่ถึงลูกค้าแล้ว ย้อนกลับข้อนั้นก่อน",
-      "ARRIVAL_CHANGED_SINCE": "ของที่ส่งกลับมีการเปลี่ยนแปลงหลังจากนั้น ย้อนกลับข้อนั้นก่อน"
+      "ARRIVAL_CHANGED_SINCE": "ของที่ส่งกลับมีการเปลี่ยนแปลงหลังจากนั้น ย้อนกลับข้อนั้นก่อน",
+      "DRIVER_CODES_OFF": "ที่นี่คนขับไม่ได้ใช้มือถือของตัวเอง ตามที่ตั้งค่าไว้",
+      "DRIVER_CODES_SCAN": "ที่นี่ต้องสแกนทุกพาเลท และคนขับสแกนแทนไม่ได้",
+      "DRIVER_CODE_LATER": "รถคันนี้ออกวันที่ {day} ค่อยสร้างรหัสในวันนั้น",
+      "DRIVER_CODES_MANY": "มีรหัสเปิดอยู่ {most, number} รหัสแล้ว รหัสจะหมดเมื่อรถออก หรือตอนเที่ยงคืน",
+      "DRIVER_CODES_OWN": "คุณเปิดรหัสไว้ {most, number} รหัสแล้ว รหัสจะหมดเมื่อรถออก หรือตอนเที่ยงคืน",
+      "DRIVER_CODES_OFTEN": "สร้างรหัสใหม่บ่อยเกินไป ลองอีกครั้งใน {minutes, number} นาที",
+      "DRIVER_NOTE_OVER": "มีคนตอบข้อนี้ไปแล้ว หรือรหัสหมดอายุแล้ว",
+      "DRIVER_NOTE_CHANGED": "คนขับเพิ่งแก้ข้อนี้ ดูอีกครั้งก่อน",
+      "DRIVER_TRUCK_CHANGED": "ของบนรถเพิ่งเปลี่ยน ดูอีกครั้งก่อน"
     }
   }
 }

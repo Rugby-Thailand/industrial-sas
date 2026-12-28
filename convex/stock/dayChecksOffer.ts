@@ -13,9 +13,10 @@ import type { Load } from "./loadsShared";
 import { truckStays } from "./loadsWriting";
 import { ownerReader } from "./palletJobs";
 import { peopleReader } from "./people";
+import { stillReader } from "./places";
 import { seating } from "./seating";
 import { bookingsOf } from "./shipmentsBooking";
-import { mayNotLeave, standing } from "./shipmentsLoading";
+import { mayNotLeave } from "./shipmentsLoading";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Job = Doc<"stockPackJobs">;
@@ -97,16 +98,23 @@ export async function fillingIn(
 }
 
 /** Why a pallet that nobody loaded cannot be said to have left. */
-async function blockerOf(
+export async function blockerOf(
   ctx: TenantFunctionContext,
   pallet: Pallet,
-  places: ReturnType<typeof seating>["places"],
+  isStill: ReturnType<typeof stillReader>,
 ) {
   if (pallet.shipmentId) return "PALLET_IS_PLANNED";
   const problem = await mayNotLeave(ctx, pallet);
   if (problem) return problem.error.code;
-  const at = await standing(ctx, places, pallet);
-  return at?.open.counting ? "PLACE_BEING_COUNTED" : null;
+  const placement = pallet.placementId
+    ? await ctx.tenantDb.get<Doc<"finishedGoodsPlacements">>(
+        "finishedGoodsPlacements",
+        pallet.placementId,
+      )
+    : null;
+  return placement?.status === "STORED" && (await isStill(placement))
+    ? "PLACE_BEING_COUNTED"
+    : null;
 }
 
 /** Everything the question of one building shows, and may be answered with. */
@@ -122,6 +130,7 @@ export async function offerOf(
   ]);
   const due = listed.get(buildingId)!;
   const { places } = seating(ctx, warehouseId);
+  const isStill = stillReader(ctx);
   const onTruck = new Set(
     filling.flatMap(({ booked }) => booked.map(({ pallet }) => pallet._id)),
   );
@@ -133,7 +142,7 @@ export async function offerOf(
   let more = due.more;
   for (const { pallet, job } of due.pallets) {
     if (onTruck.has(pallet._id)) continue;
-    const why = await blockerOf(ctx, pallet, places);
+    const why = await blockerOf(ctx, pallet, isStill);
     if (!why && free >= MAX_ANSWER) {
       more = true;
       continue;

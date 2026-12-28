@@ -380,6 +380,23 @@ export default tseslint.config(
     },
   },
   {
+    // Makes a code that nobody can guess, which only an action can.
+    files: ["convex/stock/driverCodes.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": rawBuilders(["action"]),
+    },
+  },
+  {
+    // The phone of a driver, who has no login.
+    files: ["convex/stock/driver.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": rawBuilders([
+        "query",
+        "mutation",
+      ]),
+    },
+  },
+  {
     files: [
       "convex/customerLine/transportWebhook.ts",
       "convex/staffLine/webhook.ts",

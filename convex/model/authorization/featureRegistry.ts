@@ -71,6 +71,7 @@ const STOCK_MODULES = [
   stock("fetching"),
   stock("arrivals"),
   stock("dayChecks"),
+  stock("driverCodes"),
   stock("jobs"),
   stock("jobsFromSheets"),
   stock("jobsImport"),

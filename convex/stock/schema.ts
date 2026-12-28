@@ -12,15 +12,10 @@ import { v } from "convex/values";
 import { jobPieces } from "../lib/inventorySchemaValidators";
 import { byOrg, tenantFields } from "../lib/tenantTable";
 import type { FlowRule } from "../model/stock/flow";
+import { imported, jobImportTables } from "./jobsImportSchema";
+import { stamps, warehouse } from "./schemaFields";
 
-const warehouse = { warehouseId: v.id("warehouses") };
 const building = { ...warehouse, buildingId: v.id("storageBuildings") };
-const stamps = {
-  createdAt: v.number(),
-  createdByUserId: v.id("users"),
-  updatedAt: v.number(),
-  updatedByUserId: v.id("users"),
-};
 /** One product of a shipment: whole pallets, or a number of pieces. */
 export const shipmentLine = v.object({
   productId: v.id("finishedGoodsProducts"),
@@ -203,29 +198,6 @@ const flow = v.object({
   arrive: step,
 } satisfies Record<FlowRule, typeof step>);
 
-/** What another system said of a job; a field it did not name is left out. */
-const importedFields = {
-  number: v.optional(v.string()),
-  customerId: v.optional(v.id("customers")),
-  productId: v.optional(v.id("finishedGoodsProducts")),
-  productText: v.optional(v.string()),
-  ordered: v.optional(v.number()),
-  orderedFirst: v.optional(v.number()),
-  perPallet: v.optional(v.number()),
-  deliveryOn: v.optional(v.string()),
-};
-const imported = v.object({
-  ...importedFields,
-  importId: v.id("stockJobImports"),
-});
-/** A row of an import that was not saved, and why. */
-export const skippedRow = v.object({
-  ref: v.number(),
-  number: v.string(),
-  code: v.string(),
-  values: v.optional(v.record(v.string(), v.union(v.string(), v.number()))),
-});
-
 const signs = v.object({
   print: v.optional(v.boolean()),
   cut: v.optional(v.boolean()),
@@ -243,48 +215,7 @@ const sticker = v.object({
 });
 
 export const stockTables = {
-  /** One import of jobs from another system, so it can be taken back. */
-  stockJobImports: defineTable(
-    tenantFields({
-      ...warehouse,
-      /** What the sender calls it. */
-      label: v.optional(v.string()),
-      ...stamps,
-      /** Rows that were sent; `MAX_JOB_ROWS` holds for them. */
-      rows: v.number(),
-      added: v.number(),
-      changed: v.number(),
-      same: v.number(),
-      /** The first of them; `skippedCount` counts all. */
-      skipped: v.array(skippedRow),
-      skippedCount: v.number(),
-      takenBackAt: v.optional(v.number()),
-      /** Jobs that had to stay when it was taken back. */
-      kept: v.optional(v.number()),
-    }),
-  ).index("by_orgId_warehouseId_createdAt", byOrg("warehouseId", "createdAt")),
-  /** What an import did to one job. */
-  stockJobImportChanges: defineTable(
-    tenantFields({
-      ...warehouse,
-      importId: v.id("stockJobImports"),
-      jobId: v.id("stockPackJobs"),
-      /** Taken back, or left as it is. */
-      done: v.boolean(),
-      created: v.boolean(),
-      /** The last "pallet 3" then: more since means packed since. */
-      lastNo: v.number(),
-      /** Pieces that had left then. */
-      left: v.number(),
-      /** The fields of the job that the import set, before and after. */
-      before: v.object(importedFields),
-      after: v.object(importedFields),
-      importedBefore: v.optional(imported),
-      importKeyBefore: v.optional(v.string()),
-    }),
-  )
-    .index("by_orgId_importId_done", byOrg("importId", "done"))
-    .index("by_orgId_importId_jobId", byOrg("importId", "jobId")),
+  ...jobImportTables,
 
   /** Last number given out, one row per warehouse and kind of document. */
   stockCounters: defineTable(
@@ -327,6 +258,7 @@ export const stockTables = {
           hour: v.optional(v.number()),
           late: v.optional(v.boolean()),
           undo: v.optional(v.boolean()),
+          driver: v.optional(v.boolean()),
           sizes: v.optional(v.array(truckSize)),
         }),
       ),
@@ -504,6 +436,44 @@ export const stockTables = {
       madeIds: v.array(v.id("stockShipments")),
     }),
   ).index("by_orgId_buildingId_day", byOrg("buildingId", "day")),
+
+  /**
+   * A code at the door. It opens one truck for the phone of its driver, and
+   * holds the only thing that phone can write: which pallets were loaded. A
+   * code that is over is deleted, so no undo brings it back. The code itself is
+   * nowhere: `stockDriverRoutes` finds this row by its hash.
+   */
+  stockDriverCodes: defineTable(
+    tenantFields({
+      ...building,
+      /** The planned truck it opens. Missing: the next one of the building. */
+      shipmentId: v.optional(v.id("stockShipments")),
+      /** The day of that truck then. On another day the code is over. */
+      leavesOn: v.optional(v.string()),
+      /** The only day it is good for. */
+      day: v.string(),
+      createdAt: v.number(),
+      createdByUserId: v.id("users"),
+      /** Goes up with every change of the note. */
+      rev: v.number(),
+      note: v.optional(
+        v.object({
+          palletIds: v.array(v.id("finishedGoodsPallets")),
+          /** The same pallets as the phone named them. */
+          numbers: v.array(v.string()),
+        }),
+      ),
+      /**
+       * When the note last changed, also when it was taken back. Trucks that
+       * left before that were of other drivers.
+       */
+      saidAt: v.optional(v.number()),
+      /** How often the phone asked to write in this stretch of time. */
+      wrote: v.optional(
+        v.object({ windowStart: v.number(), count: v.number() }),
+      ),
+    }),
+  ).index("by_orgId_warehouseId", byOrg("warehouseId")),
 
   /**
    * A sticker that waits to be printed by the station of a bay. Deleted a day
@@ -997,4 +967,16 @@ export const stockTables = {
   )
     .index("by_orgId_buildingId_userId", byOrg("buildingId", "userId"))
     .index("by_orgId_warehouseId", byOrg("warehouseId")),
+};
+
+/**
+ * A driver has no login, so nothing says whose code it is. This finds the code
+ * by its hash, and nothing else. Deleted at the end of the day.
+ */
+export const stockGlobalTables = {
+  stockDriverRoutes: defineTable({
+    codeHash: v.string(),
+    ownerOrganizationId: v.id("organizations"),
+    codeId: v.id("stockDriverCodes"),
+  }).index("by_codeHash", ["codeHash"]),
 };

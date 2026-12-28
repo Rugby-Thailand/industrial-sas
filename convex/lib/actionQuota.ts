@@ -48,42 +48,55 @@ export function assertActionRateLimit(limit: ActionRateLimit): void {
     throw new Error("Invalid action rate limit declaration.");
 }
 
+/** What was used in the last window, and may be used in this one. */
+interface QuotaWindow {
+  readonly windowStart: number;
+  readonly count: number;
+}
+
+/**
+ * One use more in the window of `now`, for a caller that keeps the count on a
+ * row of its own. Null: this window is used up.
+ */
+export function usedInWindow(
+  row: QuotaWindow | null | undefined,
+  limit: Pick<ActionRateLimit, "limit" | "windowMs">,
+  now: number,
+): QuotaWindow | null {
+  const windowStart = now - (now % limit.windowMs);
+  const count = row?.windowStart === windowStart ? row.count : 0;
+  return count >= limit.limit ? null : { windowStart, count: count + 1 };
+}
+
 export async function consumeActionQuota(
   tenantDb: TenantDocumentAccess,
   actorUserId: string,
   limit: ActionRateLimit,
   now: number,
 ): Promise<ActionQuotaVerdict> {
-  const windowStart = now - (now % limit.windowMs);
   const row = await tenantDb
     .byIndex<Doc<"actionQuotas">>("actionQuotas", "by_orgId_actorUserId_key", [
       { field: "actorUserId", value: actorUserId },
       { field: "key", value: limit.key },
     ])
     .unique();
-  if (row === null) {
+  const used = usedInWindow(row, limit, now);
+  if (used === null)
+    return {
+      allowed: false,
+      retryAfterMs: limit.windowMs - (now % limit.windowMs),
+      remaining: 0,
+    };
+  if (row === null)
     await tenantDb.insert("actionQuotas", {
       actorUserId,
       key: limit.key,
-      windowStart,
-      count: 1,
+      ...used,
     });
-    return { allowed: true, retryAfterMs: 0, remaining: limit.limit - 1 };
-  }
-  const count = row.windowStart === windowStart ? row.count : 0;
-  if (count >= limit.limit)
-    return {
-      allowed: false,
-      retryAfterMs: windowStart + limit.windowMs - now,
-      remaining: 0,
-    };
-  await tenantDb.patch("actionQuotas", row._id, {
-    windowStart,
-    count: count + 1,
-  });
+  else await tenantDb.patch("actionQuotas", row._id, { ...used });
   return {
     allowed: true,
     retryAfterMs: 0,
-    remaining: limit.limit - count - 1,
+    remaining: limit.limit - used.count,
   };
 }

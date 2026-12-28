@@ -14,6 +14,7 @@
 import { nextSignOf, type NextSign } from "../model/stock/nextSigns";
 import type { Doc, Id } from "../_generated/dataModel";
 import { stamp } from "../finishedGoods";
+import { sha256Hex } from "../lib/idempotency";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { isStaging } from "../model/stock/fit";
 import { isShared, piecesOf, type Goods } from "../model/stock/palletParts";
@@ -127,6 +128,18 @@ export const activeBookings = (
       { field: "active", value: true },
     ])
     .all(MAX_READ);
+/**
+ * What is on a truck, in a few letters: another pallet, one less, or a part
+ * instead of all of it gives others. Whoever says that a truck leaves says it
+ * of the truck they saw.
+ */
+export const truckKey = (rows: readonly Booking[]) =>
+  sha256Hex(
+    rows
+      .map(({ palletId, pieces, jobId }) => [palletId, pieces, jobId].join())
+      .sort()
+      .join(" "),
+  );
 export const bookedPallets = (
   ctx: TenantFunctionContext,
   rows: readonly Booking[],

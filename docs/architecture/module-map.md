@@ -42,10 +42,13 @@ allowed. The sessionless ingress exceptions are:
 - `convex/lib/clerkWebhook.ts#clerkWebhook`: verifies the Clerk webhook signature.
 - `convex/customerLine/transportWebhook.ts#lineWebhook`: resolves the OA from its opaque route key, then verifies the raw-body signature and destination before applying events.
 - `convex/staffLine/webhook.ts#staffLineWebhook`: the same checks for the Staff LINE OA (`/webhooks/staff-line/<key>`), with the `staffLine` entitlement required.
+- `convex/stock/driver.ts#look` and `#say`: the phone of a truck driver. The hash of the code at the door is the only way in, both read through a storage that refuses writes, and `#say` patches one row of its own ([The driver's own phone](#the-drivers-own-phone)).
 
 `convex/customerLine/transport.ts#connectPrimary` and `#testConnection` use the raw action context to call internal authorization and persistence across LINE API requests. Both require the active tenant actor and the LINE settings grant. The final mutation rechecks the actor and connection before recording setup. The exact registration owner test covers these actions. The authenticated internal `connectAdditional` action registers a separate account with its own webhook and credentials without changing the primary account shown in v1.
 
 `convex/staffLine/transport.ts#connect` and `#remove` follow the same pattern for the Staff LINE OA: they require the active tenant actor, `staffLine.manage` and the `staffLine` entitlement, and the final mutation rechecks the actor before writing the global route claim.
+
+`convex/stock/driverCodes.ts#make` uses the raw action context because only an action has random numbers that nobody can work out. It draws the code and hands its hash to an internal mutation, which asks for the right to load like every other command.
 
 `convex/staffLine/menus.ts` is internal only. It keeps per-user rich menus on the organization's Staff LINE bot in step with each linked member's chat topics: bindings carry the pending flag, `sync` drains them under a lease, and a nightly cron re-checks LINE's menu and alias lists. Rich menus are bot-wide and dev shares production's bot, so every LINE menu write needs the Convex variable `STAFF_LINE_MENU_WRITES=on` (see `.env.example`); without it sync logs and does nothing.
 
@@ -168,6 +171,25 @@ At `/storage-map/arrive` somebody says what each customer of a truck got. It is 
 - So two sendings can name one pallet, and "left" is about the last one. A reader that looks for the sending of a pallet asks `sendings.ts`.
 - What is missing is `missing` on the line and the job, and no longer `left`. `followJobs` writes both from what `arrivalChanges` says, so the job is open and due again until the pieces are made or the office ends it.
 - Pallets of one arrival can come back for several reasons. The entry in the book names all of them, and each of its `lines` its own (`reasonOf` of a `StockEvent`), so the figures of the day count each pallet under its reason.
+
+### The driver's own phone
+
+`/driver/{th,en}#<code>` is the only page of the app without a login. Somebody who may load makes a code for one truck at `/storage-map/load`, and its driver ticks what was loaded. **Nothing of the stock changes from that phone.** Its one write is `note` on its own row in `stockDriverCodes`. When somebody here says yes, `driverCodes.yes` puts those pallets on the truck and lets it leave through `putOn` and `truckLeaves`, with that person's right, in one mutation, with every refusal the loading page has. The rule is `trucks.driver`, off by default.
+
+- `convex/stock/driver.ts` has the two public functions. `look` has an exact `returns`, and `stock-driver.integration.test.ts` compares the whole answer: a field more is a decision. It holds no id, no person, no other day and no reason why a pallet stays (`state: "stays"`). `state: "scan"` goes as well, but somebody here has to read its sticker first (the customer wants that), so a driver cannot tick it. Where every pallet has to be scanned there are no codes at all.
+- `say` counts every call with a good code before it reads anything for it, also one with a wrong `rev`. Only the same note again is free: its first answer was lost.
+- `convex/stock/driverEnding.ts#openCodes` is the one place that says whether a code is open. Every call with a code asks it (the phone, our own people's reads, `yes` and `no`), and `whyNoCode` in it is also what `make` refuses with and what shows or hides the button.
+- A code is 32 random bytes. Only its SHA-256 is kept, in the global table `stockDriverRoutes`. Ending a code deletes its row, so an ended code, a wrong one and one of another business are the same: `null` and `OVER`. No Undo brings one back. A route goes at midnight with `driverCodes.end`.
+- A plan says how many pallets of a job go, and never which ones. So the phone of a planned truck lists every pallet of its jobs that stands in the building and is on no other truck, as the loading page takes any of them, and `goes` of a customer says how many of the free ones do. `counting` in `plansLoading.ts` counts that and is also what `putOn` refuses with (`JOB_IS_ON`), so one tap for all is never too many. When fewer go than are here, the tap opens the list and the driver ticks the numbers: nothing guesses. The page waits when more are ticked than go. `say` does not count that again, the yes does.
+- What ends a code: **`followCodes`, at the end of every stock change and every Undo, after `followPlans`.** No command has to remember it. It reads the codes only when a truck left, was cancelled or got other stops, another day or building, or when the settings changed, and deletes those that `openCodes` does not find any more:
+  - its truck left, was cancelled, has nothing planned any more, or is on another day or at another building than when the code was made. When the evening question tells all of its goods as gone, its jobs fall off the plan, so that ends it too;
+  - a truck left with any pallet its note names, whichever truck that was. One exception: the code is of a planned truck, and so is the truck that left. Two plans can share a job, so that was the other driver's: only the note is taken off, `rev` goes up, and the phone says that it does not count any more;
+  - it is for "the next truck" and has no note, and a truck without a plan that was begun after it left. Trucks that left before the note last changed (`saidAt`) were of other drivers;
+  - the rules changed so that no such code could be made now.
+- What the evening question tells of some goods of a planned truck says nothing about the truck: it is still planned with the rest, and so is its code.
+- A new code for the same truck ends the one before it, and midnight in the business's time zone ends them all.
+- A yes always asks about goods of a later day than today (`said` in `putOn`), also on a planned truck: nobody here has read that day. The note shows the day of every pallet that is not for today.
+- The code comes after `#`, which no server sees, and the page takes it out of the address and out of its own history as soon as it runs. That keeps it off a picture of the screen, and is no secret on the phone itself: the browser may have written the whole address down before, and scripts that load on their own may run first. It is the driver's own phone, and the code is worth nothing once the truck has left. The page has a root layout of its own (`src/app/driver/[locale]`), without Clerk, the shell or the menus, and `src/instrumentation-client.ts` never starts Sentry there: an error on that page is not reported. `src/proxy.ts` leaves it alone and `next.config.ts` sends `no-referrer` and `noindex` with it.
 
 ### Steps of the floor
 

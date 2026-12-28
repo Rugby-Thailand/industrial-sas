@@ -179,15 +179,20 @@ export async function waitingRoom(
   const product = productReader(ctx, warehouseId);
   let used = areas.reduce((sum, { open }) => sum + open.seats.length, 0);
   const free = areas.reduce((sum, { room }) => sum + room, 0);
+  /** The area that would take it now. Nothing is counted. */
+  const fits = async (pallet: Pallet) => {
+    if (used >= waitPlaces) return null;
+    const condition = (await product(pallet.productId))?.condition ?? "";
+    const row = { ...palletRowOf(pallet), fetched: true as const };
+    return areaFor(areas, row, condition) ?? null;
+  };
   return {
     areas,
     /** So many places there are at most, taken ones too. */
     places: Math.min(waitPlaces, used + free),
+    fits,
     async take(pallet: Pallet) {
-      if (used >= waitPlaces) return null;
-      const condition = (await product(pallet.productId))?.condition ?? "";
-      const row = { ...palletRowOf(pallet), fetched: true as const };
-      const area = areaFor(areas, row, condition);
+      const area = await fits(pallet);
       if (!area) return null;
       area.list.push(pallet);
       used++;
@@ -204,24 +209,31 @@ export async function atTheDoor(
   seats: Seating,
 ) {
   const { flow } = await stockRules(ctx, warehouseId);
-  let room: ReturnType<typeof waitingRoom> | undefined;
+  let read: ReturnType<typeof waitingRoom> | undefined;
+  const room = () =>
+    (read ??= waitingRoom(ctx, warehouseId, buildingId, seats.places));
+  /** On a spot, and it has to be fetched from there if anything has. */
+  const onSpot = ({ pallet, open }: PalletHere) =>
+    pallet.status === "STORED" && open && !isStaging(open.place);
   return {
     /**
      * Where fetching is a must, a pallet on a spot goes on only when the
      * waiting area takes no more. One at the bay without a spot goes on.
      */
     async stays(
-      { pallet, open }: PalletHere,
+      item: PalletHere,
       onTruck: boolean,
     ): Promise<StockRefusal | null> {
-      if (flow.fetch !== "must" || onTruck) return null;
-      if (pallet.status !== "STORED" || !open || isStaging(open.place))
-        return null;
-      room ??= waitingRoom(ctx, warehouseId, buildingId, seats.places);
-      return (await (await room).take(pallet))
-        ? refused("FETCH_FIRST", { pallet: pallet.code })
+      if (flow.fetch !== "must" || onTruck || !onSpot(item)) return null;
+      return (await (await room()).take(item.pallet))
+        ? refused("FETCH_FIRST", { pallet: item.pallet.code })
         : null;
     },
+    /** The same for one pallet of a list, whatever the others of it do. */
+    isFetchedFirst: async (item: PalletHere) =>
+      flow.fetch === "must" &&
+      onSpot(item) &&
+      (await (await room()).fits(item.pallet)) !== null,
     /** What went on the truck gives its place in the waiting area back. */
     async leave(added: readonly PalletHere[]) {
       const there = added.filter(

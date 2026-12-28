@@ -1,7 +1,8 @@
 /**
  * What a business chose about its trucks: whether the app asks in the evening
  * what left, whether late jobs have a row, whether a truck can be taken back,
- * and which sizes it has. The server and the settings page both use it.
+ * whether drivers use their own phone, and which sizes it has. The server and
+ * the settings page both use it.
  */
 export interface TruckSize {
   readonly id: string;
@@ -21,6 +22,8 @@ export interface TruckRules {
   readonly late: boolean;
   /** A truck can be taken back until the end of the day. */
   readonly undo: boolean;
+  /** "Drivers use their own phone": a code at the door opens one truck. */
+  readonly driver: boolean;
   /** The trucks a plan can choose from, the smallest first. */
   readonly sizes: readonly TruckSize[];
 }
@@ -89,14 +92,16 @@ export function sizesProblem(sizes: readonly TruckSize[]) {
 }
 
 /**
- * Nothing else changes by itself. The question is on: it only shows where
- * pallets of due jobs are still here, so never without pallet jobs.
+ * Nothing else changes by itself, and no page opens without a login. The
+ * question is on: it only shows where pallets of due jobs are still here, so
+ * never without pallet jobs.
  */
 export const DEFAULT_TRUCK_RULES: TruckRules = {
   evening: true,
   hour: 17,
   late: false,
   undo: true,
+  driver: false,
   sizes: DEFAULT_TRUCK_SIZES,
 };
 
@@ -110,5 +115,15 @@ export const truckRules = (
 export const isAsked = ({ evening, hour }: TruckRules, time: string) =>
   evening && Number(time.slice(0, 2)) >= hour;
 
+/** How the book calls a truck that left from the loading page. */
+export const TRUCK_LEFT = "flows.truckLeft";
 /** How the book calls a leave that was told in the evening. */
 export const TRUCK_TOLD_LATER = "flows.truckToldLater";
+/** And one that its driver said on their own phone, and somebody here allowed. */
+export const TRUCK_LEFT_BY_DRIVER = "flows.truckLeftByDriver";
+/** Each of them can be taken back with "It has not left". */
+export const TRUCK_LEAVES: readonly string[] = [
+  TRUCK_LEFT,
+  TRUCK_TOLD_LATER,
+  TRUCK_LEFT_BY_DRIVER,
+];
