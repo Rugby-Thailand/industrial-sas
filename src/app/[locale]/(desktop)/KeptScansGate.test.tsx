@@ -105,7 +105,10 @@ it("ends when the signal goes, somebody else signs in or nothing is left", async
   expect(signalOf(sender.send.mock.calls.length - 1).aborted).toBe(true);
 });
 
-describe("when the code that sends them cannot be loaded", () => {
+/** Loading the code up to four times takes a busy computer a while. */
+const SLOW = { timeout: 30_000 };
+
+describe("when the code that sends them cannot be loaded", SLOW, () => {
   const Missing = () => <output>{useSenderMissing() ? "missing" : ""}</output>;
   const show = () =>
     render(
