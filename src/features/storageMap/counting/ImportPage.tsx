@@ -8,7 +8,7 @@ import { ListRow } from "@/components/ui/ListRow";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/textarea";
 import { downloadCsv, toCsv } from "@/lib/csv";
-import { useStockTexts } from "@/features/storageKit";
+import { readTable, useStockTexts } from "@/features/storageKit";
 import {
   readRows,
   rowsWithout,
@@ -20,7 +20,6 @@ import { Group } from "../parts/Group";
 import { useWords } from "../parts/useWords";
 import { Meter } from "./CountParts";
 import { MainButton } from "../parts/TaskParts";
-import { readTable } from "./importFile";
 import { progressOf, restOf } from "./importJob";
 import { MOST_ROWS, useCheckedRows, type CheckedRow } from "./useCheckedRows";
 import { useImportRun, type ImportRun } from "./useImportRun";

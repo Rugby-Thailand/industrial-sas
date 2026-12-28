@@ -531,7 +531,13 @@ async function convertSheets(ctx: TenantFunctionContext, args: ConvertArgs) {
     ...{ customerId, productId, ordered, deliveryOn },
     perPallet: Math.max(...going.map(({ pieces }) => pieces)),
   };
-  const problem = await jobProblem(ctx, warehouseId, fields, undefined, true);
+  const problem = await jobProblem(
+    ctx,
+    warehouseId,
+    fields,
+    undefined,
+    async () => "NONE",
+  );
   if (problem) return problem;
   const lot = await checkLot(
     ctx,

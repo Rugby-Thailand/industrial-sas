@@ -12,15 +12,10 @@ import { v } from "convex/values";
 import { jobPieces } from "../lib/inventorySchemaValidators";
 import { byOrg, tenantFields } from "../lib/tenantTable";
 import type { FlowRule } from "../model/stock/flow";
+import { imported, jobImportTables } from "./jobsImportSchema";
+import { stamps, warehouse } from "./schemaFields";
 
-const warehouse = { warehouseId: v.id("warehouses") };
 const building = { ...warehouse, buildingId: v.id("storageBuildings") };
-const stamps = {
-  createdAt: v.number(),
-  createdByUserId: v.id("users"),
-  updatedAt: v.number(),
-  updatedByUserId: v.id("users"),
-};
 /** One product of a shipment: whole pallets, or a number of pieces. */
 export const shipmentLine = v.object({
   productId: v.id("finishedGoodsProducts"),
@@ -220,6 +215,8 @@ const sticker = v.object({
 });
 
 export const stockTables = {
+  ...jobImportTables,
+
   /** Last number given out, one row per warehouse and kind of document. */
   stockCounters: defineTable(
     tenantFields({ ...warehouse, kind: v.string(), last: v.number() }),
@@ -569,6 +566,10 @@ export const stockTables = {
       deliveryOn: v.string(),
       madeOn: v.optional(v.string()),
       productBarcode: v.optional(v.string()),
+      /** What the last import said, to tell a change made by hand. */
+      imported: v.optional(imported),
+      /** `numberKey` as the imports say it; it stays when the job is cancelled. */
+      importKey: v.optional(v.string()),
       source: v.union(
         v.literal("MANUAL"),
         v.literal("PHOTO"),
@@ -616,6 +617,7 @@ export const stockTables = {
       ...stamps,
     }),
   )
+    .index("by_orgId_warehouseId_importKey", byOrg("warehouseId", "importKey"))
     .index("by_orgId_warehouseId_numberKey", byOrg("warehouseId", "numberKey"))
     .index(
       "by_orgId_warehouseId_status_deliveryOn",

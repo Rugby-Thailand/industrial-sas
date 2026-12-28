@@ -1,5 +1,5 @@
 /** Reads the file of a spreadsheet as text, whatever Excel saved it as. */
-import { MAX_IMPORT_BYTES } from "../../../../convex/model/stock/importRows";
+import { MAX_IMPORT_BYTES } from "../../../convex/model/stock/importRows";
 
 export type ReadFile =
   { readonly text: string } | { readonly problem: "tooLarge" | "notText" };

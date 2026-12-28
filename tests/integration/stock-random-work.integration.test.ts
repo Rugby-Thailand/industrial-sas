@@ -30,6 +30,7 @@ import * as fetching from "../../convex/stock/fetching";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
 import * as jobs from "../../convex/stock/jobs";
+import * as jobsImport from "../../convex/stock/jobsImport";
 import * as jobsFromSheets from "../../convex/stock/jobsFromSheets";
 import * as loads from "../../convex/stock/loads";
 import * as lots from "../../convex/stock/lots";
@@ -83,6 +84,7 @@ const TABLES = [
   "stockHistory",
   "stockPackJobs",
   "stockPalletLines",
+  "stockJobImports",
   "stockDayChecks",
   "stockSettings",
   "finishedGoodsDailyStats",
@@ -1662,6 +1664,8 @@ async function work(
   happened: Set<string>,
   planning = false,
   atTheDoor = false,
+  /** Another system sends jobs too, and takes an import back. */
+  importing = false,
   withDrivers = false,
 ) {
   const chances = chance(seed);
@@ -2028,6 +2032,7 @@ async function work(
       ...(likely(0.3) ? { scanned: true } : {}),
     });
     const job = one(state.stockPackJobs);
+    const imported = importing ? one(state.stockJobImports) : undefined;
     const onJob = job && { jobId: job._id, rev: job.updatedAt };
     const gone = state.stockPackJobs.find(
       ({ closedBecause }) => closedBecause === "ALL_LEFT",
@@ -3106,6 +3111,31 @@ async function work(
           { ...onJob, ordered: one([100, 150, 250, 400])! },
         ],
       ],
+      // Another system orders more or less, and its import is taken back.
+      [
+        1,
+        importing &&
+          job && [
+            jobsImport.run,
+            {
+              rows: [
+                {
+                  ref: 1,
+                  number: job.number,
+                  ordered: one([100, 150, 250, 400])!,
+                },
+              ],
+            },
+          ],
+      ],
+      [
+        1,
+        importing &&
+          imported && [
+            jobsImport.takeBack,
+            { importId: imported._id, others: true },
+          ],
+      ],
       // What left today and nobody said so, and taking that answer back.
       [
         4,
@@ -3221,7 +3251,13 @@ async function work(
     // An office page that is open can still save after work on the floor,
     // unless that changed what the office sets: how much is ordered.
     const [fn] = action;
-    if (fn !== jobs.finish && fn !== jobs.change)
+    const office: unknown[] = [
+      jobs.finish,
+      jobs.change,
+      jobsImport.run,
+      jobsImport.takeBack,
+    ];
+    if (!office.includes(fn))
       // Sheets that became pallets are one more job.
       expect(revs(after).slice(0, revs(before).length), where).toEqual(
         revs(before).map((rev, at) =>
@@ -3253,6 +3289,16 @@ async function work(
       happened.add("an older change waited for a return to be undone");
     before = after;
   }
+  if (importing)
+    for (const {
+      added,
+      changed,
+      same,
+      takenBackAt,
+    } of before.stockJobImports) {
+      if (added + changed + same) happened.add("an import of jobs");
+      if (takenBackAt) happened.add("an import was taken back");
+    }
   return done.filter((text) => text.endsWith("written")).length;
 }
 
@@ -3346,6 +3392,20 @@ it(
 );
 
 it(
+  "keeps jobs and their pallets right when another system changes them",
+  { timeout: 600_000 },
+  async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const happened = new Set<string>();
+    for (let seed = FROM; seed < FROM + Math.ceil(SEEDS / 3); seed++)
+      await work(seed, happened, false, false, true);
+    expect([...happened]).toEqual(
+      expect.arrayContaining(["an import of jobs", "an import was taken back"]),
+    );
+  },
+);
+
+it(
   "keeps it whole when the office plans the trucks",
   { timeout: 600_000 },
   async () => {
@@ -3415,7 +3475,7 @@ it(
     let written = 0;
     const happened = new Set<string>();
     for (let seed = FROM; seed < FROM + SEEDS; seed++)
-      written += await work(seed, happened, true, false, true);
+      written += await work(seed, happened, true, false, false, true);
     expect(written).toBeGreaterThan((SEEDS * STEPS) / 4);
     if (USUAL && SEEDS >= 30)
       expect([...happened]).toEqual(

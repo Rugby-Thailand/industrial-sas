@@ -119,6 +119,14 @@ export const packJobRefs = {
   addFromPhoto: typedClientRef(api.stock.jobs.addFromPhoto),
   takeBack: typedClientRef(api.stock.jobs.takeBack),
 };
+/** Jobs from another system, such as a file. */
+export const jobImportRefs = {
+  check: typedClientRef(api.stock.jobsImport.check),
+  run: typedClientRef(api.stock.jobsImport.run),
+  recent: typedClientRef(api.stock.jobsImport.recent),
+  takeBackPlan: typedClientRef(api.stock.jobsImport.takeBackPlan),
+  takeBack: typedClientRef(api.stock.jobsImport.takeBack),
+};
 export type PackJob = RefValue<typeof packJobRefs.list>["items"][number];
 
 /** The packing bay: a full pallet gets its number and its job. */
