@@ -170,9 +170,11 @@ function Note({
   const mayLoad = useCan("stock", "handleGoods");
   const [open, setOpen] = useState(false);
   const customers = note.customers.flatMap(({ customer }) => customer ?? []);
+  const pallets = note.customers.flatMap((row) => row.pallets);
+  const parts = pallets.filter(({ part }) => part !== null).length;
   /** Pallets that are not for today, by their day. */
   const days = new Map<string, number>();
-  for (const { day } of note.customers.flatMap(({ pallets }) => pallets))
+  for (const { day } of pallets)
     if (day) days.set(day, (days.get(day) ?? 0) + 1);
   return (
     <section
@@ -197,6 +199,11 @@ function Note({
           {note.besides ? (
             <p className="text-sm text-muted">
               {t("besides", { count: note.besides })}
+            </p>
+          ) : null}
+          {parts ? (
+            <p className="text-sm font-semibold text-warning">
+              {t("parts", { count: parts })}
             </p>
           ) : null}
           {[...days].sort().map(([day, count]) => (

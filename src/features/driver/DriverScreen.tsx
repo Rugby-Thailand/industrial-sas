@@ -45,8 +45,8 @@ export function DriverScreen() {
   if (page && page !== last) setLast(page);
   const over = code === null || page === null;
   useEffect(() => {
-    if (page === null) forgetCode();
-  }, [page]);
+    if (over) forgetCode();
+  }, [over]);
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col">
       <header className="flex items-start gap-3 px-4 pt-4 pb-2">

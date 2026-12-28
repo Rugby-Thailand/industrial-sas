@@ -812,6 +812,7 @@
       "besides": "มีอีก {count, number} พาเลทบนรถแล้ว จะออกไปด้วยกัน",
       "forDay": "{count, number} พาเลท ส่ง {day}",
       "part": "ไปแค่ {pieces, number}",
+      "parts": "ในนี้มี {count, number} พาเลทที่ไปแค่บางส่วน",
       "yes": "ใช่ รถออกได้",
       "anyway": "เอาไปด้วย รถออกได้",
       "no": "ไม่ใช่",

@@ -29,6 +29,7 @@ import { DRIVER_LIMITS, isDriverCode } from "../model/stock/driver";
 import type { DriverCode, OpenCode } from "./driverEnding";
 import { driverRows, lookAtCode } from "./driverReading";
 import { readOnce } from "./readOnce";
+import { buildingOf, dayOf } from "./shared";
 
 interface Opened extends OpenCode {
   readonly ctx: TenantFunctionContext;
@@ -36,14 +37,18 @@ interface Opened extends OpenCode {
 
 /**
  * What the code opens. One that cannot be a code costs no read at all, and one
- * that never was one read of an index: less than any function of the app costs
- * whoever is not signed in.
+ * that never was costs a hash and one read of an index. Nobody counts those:
+ * Convex tells a function nothing of where a call comes from, and to keep a
+ * count of all strangers together would let one of them shut out every driver.
  */
 async function opened(
   db: QueryCtx["db"],
   code: string,
   /** Asked before the truck and the building are looked up, which costs more. */
-  goesOn: (row: DriverCode) => boolean = () => true,
+  goesOn: (
+    row: DriverCode,
+    ctx: TenantFunctionContext,
+  ) => Promise<boolean> = async () => true,
 ): Promise<Opened | null> {
   if (!isDriverCode(code)) return null;
   const codeHash = await sha256Hex(code);
@@ -76,7 +81,7 @@ async function opened(
   const warehouse =
     row &&
     (await ctx.tenantDb.get<Doc<"warehouses">>("warehouses", row.warehouseId));
-  if (warehouse?.status !== "ACTIVE" || !goesOn(row!)) return null;
+  if (warehouse?.status !== "ACTIVE" || !(await goesOn(row!, ctx))) return null;
   const open = await lookAtCode(ctx, row);
   return open && { ...open, ctx };
 }
@@ -194,14 +199,19 @@ export const say = publicMutation({
     const now = Date.now();
     // Whatever is asked counts, before anything is read for it.
     let wrote: ReturnType<typeof usedInWindow> = null;
-    let known = false;
-    const open = await opened(ctx.db, args.code, (row) => {
-      known = true;
+    let why: "OVER" | "TOO_OFTEN" = "OVER";
+    const open = await opened(ctx.db, args.code, async (row, reading) => {
       wrote = usedInWindow(row.wrote, DRIVER_LIMITS.say, now);
+      // A code that nothing ended yet can be over all the same.
+      if (
+        !wrote &&
+        row.day === dayOf(reading) &&
+        (await buildingOf(reading, row))?.status === "ACTIVE"
+      )
+        why = "TOO_OFTEN";
       return wrote !== null;
     });
-    if (known && !wrote) return not("TOO_OFTEN");
-    if (!open || !wrote) return not("OVER");
+    if (!open || !wrote) return not(why);
     const { code } = open;
     /** The one row that this page writes. */
     const write = (fields: {
@@ -218,6 +228,7 @@ export const say = publicMutation({
     const before = new Set(code.note?.numbers);
     // The answer to the try before this one was lost on its way.
     if (
+      args.rev >= 0 &&
       code.rev === args.rev + 1 &&
       before.size === wanted.size &&
       [...wanted].every((number) => before.has(number))

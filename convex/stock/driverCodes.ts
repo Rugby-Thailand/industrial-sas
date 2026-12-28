@@ -270,19 +270,55 @@ export const open = queryWithOrg({
     ]);
     const building = await buildingOf(ctx, load ?? { warehouseId, buildingId });
     const read = codeReader(ctx);
+    const here = (await openCodes(ctx, warehouseId, codes))
+      .filter((code) => code.building._id === buildingId)
+      .sort((a, b) => a.code.createdAt - b.code.createdAt);
+    const shown = notesToShow(here, load?._id);
     return {
       /** Whether this truck can have a code now. */
       on: !whyNoCode(rules, shipmentId ? load : "next", building),
-      codes: (
-        await Promise.all(
-          (await openCodes(ctx, warehouseId, codes))
-            .filter((code) => code.building._id === buildingId)
-            .map(read),
-        )
-      ).sort((a, b) => a.at - b.at),
+      codes: await Promise.all(
+        here.map((code) => read(code, shown.has(code.code._id))),
+      ),
     };
   },
 });
+
+/** Pallets of notes that one page reads: eight full trucks. */
+const MAX_NOTED = 8 * DRIVER_LIMITS.pallets;
+
+/**
+ * The notes one page shows: the one of its own truck, then whoever waits the
+ * longest. More come up as soon as those are answered.
+ */
+function notesToShow(codes: readonly OpenCode[], own?: string) {
+  const waiting = codes
+    .flatMap(({ code, load }) =>
+      code.note
+        ? [
+            {
+              code,
+              pallets: code.note.palletIds.length,
+              own: load?._id === own,
+            },
+          ]
+        : [],
+    )
+    .sort(
+      (a, b) =>
+        Number(own !== undefined && b.own) -
+          Number(own !== undefined && a.own) ||
+        (a.code.saidAt ?? 0) - (b.code.saidAt ?? 0),
+    );
+  const shown = new Set<string>();
+  let pallets = 0;
+  for (const one of waiting) {
+    pallets += one.pallets;
+    if (pallets > MAX_NOTED) break;
+    shown.add(one.code._id);
+  }
+  return shown;
+}
 
 function codeReader(ctx: TenantFunctionContext) {
   const person = peopleReader(ctx);
@@ -347,7 +383,7 @@ function codeReader(ctx: TenantFunctionContext) {
       ),
     };
   };
-  return async ({ code, load }: OpenCode) => ({
+  return async ({ code, load }: OpenCode, withNote: boolean) => ({
     id: code._id,
     rev: code.rev,
     /** Null: it is for the next truck of the building. */
@@ -357,7 +393,8 @@ function codeReader(ctx: TenantFunctionContext) {
     /** "07:20": so people tell one code from another. */
     time: timeOf(ctx, code.createdAt),
     by: await person(code.createdByUserId),
-    note: code.note ? await noteOf(code.note.palletIds, load) : null,
+    note:
+      code.note && withNote ? await noteOf(code.note.palletIds, load) : null,
   });
 }
 
