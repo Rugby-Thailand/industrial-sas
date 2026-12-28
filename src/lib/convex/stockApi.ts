@@ -128,6 +128,9 @@ export const jobImportRefs = {
   takeBack: typedClientRef(api.stock.jobsImport.takeBack),
 };
 export type PackJob = RefValue<typeof packJobRefs.list>["items"][number];
+/** What the paper form said of a job, for Quality. */
+export const jobRecordRef = typedClientRef(api.stock.jobRecord.read);
+export type JobRecordPage = NonNullable<RefValue<typeof jobRecordRef>>;
 
 /** The packing bay: a full pallet gets its number and its job. */
 export const packingRefs = {

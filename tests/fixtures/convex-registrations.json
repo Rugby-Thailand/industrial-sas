@@ -751,6 +751,7 @@
   "stock/history:undo": "public",
   "stock/importing:check": "public",
   "stock/importing:run": "public",
+  "stock/jobRecord:read": "public",
   "stock/jobs:addFromPhoto": "public",
   "stock/jobs:change": "public",
   "stock/jobs:create": "public",
