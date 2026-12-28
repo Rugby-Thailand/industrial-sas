@@ -37,12 +37,14 @@ vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
   }),
 }));
 vi.mock("@/i18n/navigation", () => {
-  const go = (mode: "pushState" | "replaceState") => (href: string) =>
-    window.history[mode](
-      {},
-      "",
-      `/${window.location.pathname.split("/")[1]}${href}`,
-    );
+  const go =
+    (mode: "pushState" | "replaceState") =>
+    (href: string, { locale }: { readonly locale?: string } = {}) =>
+      window.history[mode](
+        {},
+        "",
+        `/${locale ?? window.location.pathname.split("/")[1]}${href}`,
+      );
   const router = {
     push: go("pushState"),
     replace: go("replaceState"),

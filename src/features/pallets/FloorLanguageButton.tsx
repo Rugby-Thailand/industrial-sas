@@ -35,6 +35,7 @@ export function FloorLanguageButton() {
         className="sm:hidden"
         label={t("language")}
         pending={address.isPending}
+        keepFocusWhilePending
         onClick={address.choose}
       >
         <Languages aria-hidden="true" />
@@ -43,7 +44,7 @@ export function FloorLanguageButton() {
   const now = language ?? locale;
   const row = (id: string, label: string, onSelect: () => void) => ({
     ...{ id, label, lang: id, onSelect },
-    ...(id === now ? { icon: Check } : {}),
+    ...(id === now ? { icon: Check, current: true } : {}),
   });
   /** What has no words in a language of the floor is Thai, as on the wall. */
   const go = (to: string) => {
@@ -66,7 +67,11 @@ export function FloorLanguageButton() {
         ),
       ]}
     >
-      <IconButton label={t("languages")} pending={address.isPending}>
+      <IconButton
+        label={t("languages")}
+        pending={address.isPending}
+        keepFocusWhilePending
+      >
         <Languages aria-hidden="true" />
       </IconButton>
     </ActionMenu>

@@ -11,6 +11,8 @@ export interface MenuAction {
   readonly icon?: LucideIcon;
   /** When the label is in another language than the page. */
   readonly lang?: string;
+  /** The one that holds now, such as the language somebody reads. */
+  readonly current?: boolean;
   readonly tone?: "default" | "destructive";
   readonly onSelect: () => void;
 }
@@ -51,24 +53,27 @@ export function ActionMenu({
           }}
           className="z-50 max-h-(--radix-dropdown-menu-content-available-height) max-w-[calc(100vw-1rem)] min-w-44 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
         >
-          {actions.map(({ id, label, lang, icon: Icon, tone, onSelect }) => (
-            <DropdownMenu.Item
-              key={id}
-              lang={lang}
-              onSelect={() => {
-                chosen.current = onSelect;
-              }}
-              className={cn(
-                "flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm outline-none data-highlighted:bg-raised dense:min-h-control dense:py-1",
-                tone === "destructive" && "text-danger",
-              )}
-            >
-              {Icon ? (
-                <Icon aria-hidden="true" className="size-4 shrink-0" />
-              ) : null}
-              {label}
-            </DropdownMenu.Item>
-          ))}
+          {actions.map(
+            ({ id, label, lang, current, icon: Icon, tone, onSelect }) => (
+              <DropdownMenu.Item
+                key={id}
+                lang={lang}
+                aria-current={current || undefined}
+                onSelect={() => {
+                  chosen.current = onSelect;
+                }}
+                className={cn(
+                  "flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm outline-none data-highlighted:bg-raised dense:min-h-control dense:py-1",
+                  tone === "destructive" && "text-danger",
+                )}
+              >
+                {Icon ? (
+                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                ) : null}
+                {label}
+              </DropdownMenu.Item>
+            ),
+          )}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

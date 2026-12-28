@@ -267,7 +267,14 @@ export const save = mutationWithOrg({
             languages[name] !== (own?.languages?.[name] ?? false),
         );
         const nextLanguages: { languages?: ChosenLanguages } = spoken.length
-          ? { languages: { ...own?.languages, ...languages } }
+          ? {
+              languages: {
+                ...own?.languages,
+                ...Object.fromEntries(
+                  spoken.map((name) => [name, languages![name]]),
+                ),
+              },
+            }
           : {};
         const nextSheets: { sheets?: boolean } = sheetsSwitched
           ? { sheets }
