@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { trackAppHistory } from "./appHistory";
 import { appHistoryIndex } from "./appHistoryMarkers";
 import { updateBrowserQuery } from "./history";
-import { updatePageAddress } from "./pageAddress";
+import { inPageAddress, updatePageAddress } from "./pageAddress";
 
 let stop = () => {};
 beforeEach(() => {
@@ -85,4 +85,54 @@ it("opens another view in place of what lies over this one", async () => {
   expect(history.state).toMatchObject({ cameraOrigin: undefined });
   await back();
   expect(location.search).toBe("?open=1&truck=a");
+});
+
+it("leads back to what was opened under a question, from the view after it", async () => {
+  cover("asked");
+  updatePageAddress(truck("a"));
+  updatePageAddress(truck(null), "push");
+  expect(location.search).toBe("?open=1");
+  // Something is opened under the camera there as well.
+  cover("camera");
+  updatePageAddress(truck("b"));
+  await back();
+  expect(location.search).toBe("?open=1&truck=b");
+  await back();
+  expect(location.search).toBe("?open=1&truck=a");
+  await back();
+  expect(location.pathname).toBe("/list");
+});
+
+describe("a page that was left while something lay over it", () => {
+  const link = (url: string) => history.pushState({}, "", url);
+  beforeEach(() => {
+    cover("asked");
+    updatePageAddress(truck("a"));
+    link("/floor");
+    link("/list?open=1&truck=b");
+  });
+
+  it("changes nothing of a later visit", async () => {
+    cover("camera");
+    await back();
+    expect(location.search).toBe("?open=1&truck=b");
+    link("/floor");
+    await back();
+    expect(location.search).toBe("?open=1&truck=b");
+  });
+
+  it("still has what was opened when Back returns to it", async () => {
+    await back();
+    expect(location.pathname).toBe("/floor");
+    await back();
+    expect(location.search).toBe("?open=1&asked=1&truck=a");
+    await back();
+    expect(location.search).toBe("?open=1&truck=a");
+  });
+});
+
+it("reads what the address says now", () => {
+  updatePageAddress(truck("a"));
+  expect(inPageAddress("truck")).toBe("a");
+  expect(inPageAddress("job")).toBeNull();
 });

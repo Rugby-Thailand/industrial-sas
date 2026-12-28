@@ -76,6 +76,7 @@ import * as packing from "../../../convex/stock/packing";
 import * as settings from "../../../convex/stock/settings";
 import { JobsScreen, LoadScreen } from ".";
 import { stickerCode } from "./Sticker";
+import { ByLink } from "@tests/fixtures/by-link";
 import { nativeBack } from "@tests/fixtures/native-back";
 import { scannerKeys } from "@tests/fixtures/scanner";
 
@@ -1017,6 +1018,27 @@ describe("two trucks", () => {
     show();
     expect(await button("Tap what goes on")).toBeDisabled();
     await waitFor(() => expect(url()).toBe(PAGE));
+  });
+
+  it("opens the truck of a link, whatever this phone fills", async () => {
+    const first = show();
+    await press(/^Hana/);
+    await isOn(h);
+    await waitFor(() => expect(url()).not.toBe(PAGE));
+    first.unmount();
+    const other = await done(loads.put, {
+      ...inBuilding(),
+      palletIds: [s[0]!],
+    });
+    window.history.pushState({}, "", JOBS);
+    show(
+      <ByLink to={at(other)}>
+        <LoadScreen />
+      </ByLink>,
+    );
+    await isOn(s[0]!);
+    expect(url()).toBe(at(other));
+    await isFree(s[1]!);
   });
 
   it("are seen above the jobs, with the way to load", async () => {

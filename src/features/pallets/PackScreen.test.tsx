@@ -75,6 +75,7 @@ import * as handling from "../../../convex/stock/handling";
 import * as history from "../../../convex/stock/history";
 import * as packing from "../../../convex/stock/packing";
 import { JobsScreen, PackScreen } from ".";
+import { ByLink } from "@tests/fixtures/by-link";
 import { nativeBack } from "@tests/fixtures/native-back";
 
 // The first answer waits for the server's files, also on a busy machine.
@@ -929,6 +930,23 @@ it("does not open with a job that is packed, or that somebody left", async () =>
   openAgain();
   expect(await button(/FO-2/)).toBeVisible();
   expect(url()).toBe(PAGE);
+});
+
+it("opens the job of a link, whatever this device packed last", async () => {
+  await open();
+  const other = await newJob("FO-2", { perPallet: 250 });
+  cleanup();
+  window.history.pushState({}, "", JOBS);
+  renderWithIntl(
+    <NavigationGuardProvider>
+      <ByLink to={at(other)}>
+        <PackScreen />
+      </ByLink>
+    </NavigationGuardProvider>,
+    { locale: "en", workspace: false },
+  );
+  expect(await pieces()).toHaveValue("250");
+  expect(url()).toBe(at(other));
 });
 
 it("keeps the job of this device when one of another warehouse is looked at", async () => {
