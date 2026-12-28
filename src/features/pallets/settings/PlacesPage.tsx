@@ -62,8 +62,8 @@ export function PlaceSettingsScreen() {
 function Places({ warehouseId }: { readonly warehouseId: string }) {
   const t = useTranslations("PalletsOffice.places");
   const mayChange = useCan("stock", "changePlaces");
-  const [buildingId, setBuildingId] = useState(() =>
-    phoneBuilding(warehouseId),
+  const [buildingId, setBuildingId] = useState(
+    () => phoneBuilding(warehouseId) ?? undefined,
   );
   const [open, setOpen] = useState<string>();
   const outcome = useQuery(areaRefs.get, {
@@ -100,7 +100,7 @@ function Places({ warehouseId }: { readonly warehouseId: string }) {
               <SelectControl
                 size="compact"
                 label={t("building")}
-                value={buildingId ?? building ?? ""}
+                value={(live ? building : buildingId) ?? ""}
                 options={buildings.map(({ id, code }) => ({
                   value: id,
                   label: code,
