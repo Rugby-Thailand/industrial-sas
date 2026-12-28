@@ -290,7 +290,7 @@ async function sizePallets(
   ctx: TenantFunctionContext,
   pallets: readonly Pallet[],
   measured: LoadSize,
-  more: Partial<Pick<Pallet, "poleAt">> = {},
+  poleAt?: number,
 ) {
   const size = sizeFields(measured);
   for (const pallet of pallets)
@@ -298,7 +298,7 @@ async function sizePallets(
       widthMm: size.widthMm,
       lengthMm: size.lengthMm,
       heightMm: size.heightMm,
-      ...more,
+      ...(poleAt === undefined ? {} : { poleAt }),
       // One that a place is kept for stays as it is.
       ...(pallet.placementId
         ? {}
@@ -359,7 +359,7 @@ export async function measureOnPole(
     depthMm: pallet.lengthMm ?? usual?.palletDepthMm ?? DEFAULT_LOAD.d,
     heightMm: poleOf(settings)[args.height],
   };
-  await sizePallets(ctx, [pallet], size, { poleAt: Date.now() });
+  await sizePallets(ctx, [pallet], size, Date.now());
   const now = await ctx.tenantDb.getX<Pallet>(
     "finishedGoodsPallets",
     pallet._id,
