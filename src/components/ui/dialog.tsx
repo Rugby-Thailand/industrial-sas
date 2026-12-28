@@ -5,6 +5,7 @@ import * as React from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
+import { SpokenLanguage } from "@/i18n/spokenLanguage";
 import { cn } from "@/lib/utils";
 import { useBackDisclosure } from "@/hooks/useBackDisclosure";
 import { DraftForegroundContext } from "@/components/providers/draftGuard";
@@ -151,6 +152,7 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        lang={React.use(SpokenLanguage)}
         data-camera-dialog={camera || undefined}
         onOpenAutoFocus={(event) => {
           opener.current =

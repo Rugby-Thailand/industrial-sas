@@ -2,7 +2,8 @@
 
 import { Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
 import AnimatedToggle from "@/components/ui/animated-toggle";
@@ -34,6 +35,7 @@ import { WallPoster } from "./WallPoster";
 /** The machines this business has, and the languages people read here. */
 export function SignSettingsScreen() {
   const t = useTranslations("PalletsOffice.signs");
+  const { readiness } = useWorkspace();
   const [printing, setPrinting] = useState(false);
   const done = useCallback(() => setPrinting(false), []);
   return (
@@ -46,6 +48,8 @@ export function SignSettingsScreen() {
         <IconButton
           label={t("poster")}
           pending={printing}
+          keepFocusWhilePending
+          disabled={readiness.kind !== "READY_TO_QUERY"}
           onClick={() => setPrinting(true)}
         >
           <Printer aria-hidden="true" />
@@ -76,6 +80,10 @@ function Poster({
   const mayRead = useCan("customers", "read");
   const board = useQuery(api.customers.signs.companies, mayRead ? {} : "skip");
   const outcome = useQuery(stockSettingsRefs.get, { warehouseId });
+  const denied = outcome?.ok === false;
+  useEffect(() => {
+    if (denied) onDone();
+  }, [denied, onDone]);
   if (!outcome?.ok || (mayRead && !board)) return null;
   const { rules } = outcome.value;
   return (

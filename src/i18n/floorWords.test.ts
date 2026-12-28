@@ -33,7 +33,14 @@ function asks(elements: readonly MessageFormatElement[]): string[] {
         ]),
       ];
     if (one.type === TYPE.plural)
-      return [one.value, ...asks(one.options.other!.value)];
+      return [
+        one.value,
+        ...Object.entries(one.options).flatMap(([name, { value }]) => [
+          // English and Thai do not have the same forms, but the same numbers.
+          ...(name.startsWith("=") ? [`${one.value}${name}`] : []),
+          ...asks(value),
+        ]),
+      ];
     return [one.value];
   });
 }

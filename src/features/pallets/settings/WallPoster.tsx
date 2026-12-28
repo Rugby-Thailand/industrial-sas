@@ -5,6 +5,7 @@ import { Sign } from "@/components/signs/Sign";
 import { PrintSheet } from "@/components/system/PrintSheet";
 import { useThaiLetters } from "@/components/system/useThaiLetters";
 import { FLOOR_WORDS, type Words } from "@/i18n/floorWords";
+import { cn } from "@/lib/utils";
 import {
   LANGUAGE_WORDS,
   type FloorLanguage,
@@ -75,14 +76,22 @@ export function WallPoster({
   }, [asked, onDone]);
 
   const own = companies.length ? companies.slice(0, MOST_COMPANIES) : [NOBODY];
-  const coloured = own.find(({ customer }) => customer !== undefined) ?? NOBODY;
+  const coloured =
+    own.find(({ customer }) => customer !== undefined) ?? own[0]!;
   const ofCompanies = (kind: "raw" | "goods") =>
     own.map((company) => (
       <span key={company.code} className="grid justify-items-center gap-1">
-        <Sign kind={kind} size={own.length > 1 ? 52 : 88} company={company} />
-        <span className="max-w-[20mm] text-center text-[8pt] leading-tight break-words">
-          {company.name}
-        </span>
+        <Sign kind={kind} size={own.length > 1 ? 52 : 72} company={company} />
+        {company.name ? (
+          <span
+            className={cn(
+              "line-clamp-2 text-center text-[8pt] leading-tight break-words",
+              own.length > 1 ? "max-w-[20mm]" : "max-w-[60mm]",
+            )}
+          >
+            {company.name}
+          </span>
+        ) : null}
       </span>
     ));
   const rows: readonly (readonly [string, ReactNode])[] = [
@@ -123,7 +132,7 @@ export function WallPoster({
             key={kind}
             className="grid min-h-0 flex-1 grid-cols-[66mm_1fr] items-center gap-6 border-t border-[currentColor]/20 first:border-0"
           >
-            <span aria-hidden="true" className="flex justify-center gap-3">
+            <span aria-hidden="true" className="flex justify-center gap-2">
               {mark}
             </span>
             <span className="grid gap-1">

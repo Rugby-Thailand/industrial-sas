@@ -22,6 +22,7 @@ import {
 } from "../../convex/model/stock/languages";
 import { FLOOR_WORDS, withWords, type Words } from "./floorWords";
 import { usePathname } from "./navigation";
+import { SpokenLanguage } from "./spokenLanguage";
 
 /** The pages of the simple way. Only these have words in every language. */
 const PAGES: readonly string[] = [
@@ -33,12 +34,20 @@ const PAGES: readonly string[] = [
 
 // On the device, as people share the phones and not the accounts.
 const KEY = "floor:language";
+/** On a phone that keeps nothing, the choice holds until the page is closed. */
+let unsaved: FloorLanguage | null = null;
 const read = () =>
   preferences.read(
     KEY,
     (saved) => (isFloorLanguage(saved) ? saved : null),
     null,
-  );
+  ) ?? unsaved;
+function write(next: FloorLanguage | null) {
+  unsaved = null;
+  if (!next) preferences.remove(KEY);
+  else if (!preferences.write(KEY, next)) unsaved = next;
+  for (const listener of listeners) listener();
+}
 const listeners = new Set<() => void>();
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -90,7 +99,19 @@ export function FloorLanguageProvider({
     settings?.ok === true &&
     !settings.value.rules.floorLanguages.includes(wanted);
 
+  // It has no button any more to take it back, so the phone forgets it.
+  useEffect(() => {
+    if (off) write(null);
+  }, [off]);
+
   const [words, setWords] = useState<Partial<Record<FloorLanguage, Words>>>({});
+  /** Counts what may bring words that did not come the last time. */
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    const retry = () => setAgain((count) => count + 1);
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, []);
   useEffect(() => {
     if (!wanted || words[wanted]) return;
     let open = true;
@@ -98,13 +119,13 @@ export function FloorLanguageProvider({
       ({ default: found }) => {
         if (open) setWords((all) => ({ ...all, [wanted]: found }));
       },
-      // Without a signal it stays Thai, until the page is opened again.
+      // Without a signal it stays Thai, until there is one again.
       () => {},
     );
     return () => {
       open = false;
     };
-  }, [wanted, words]);
+  }, [wanted, words, again]);
 
   const over = wanted && !off ? words[wanted] : undefined;
   const language = over ? wanted : null;
@@ -121,18 +142,19 @@ export function FloorLanguageProvider({
   }, [fonts]);
 
   const choose = useCallback((next: FloorLanguage | null) => {
-    if (next) preferences.write(KEY, next);
-    else preferences.remove(KEY);
-    for (const listener of listeners) listener();
+    write(next);
+    setAgain((count) => count + 1);
   }, []);
   const value = useMemo(() => ({ language, choose }), [language, choose]);
   return (
     <Chosen.Provider value={value}>
-      <NextIntlClientProvider locale={locale} messages={messages}>
-        <div lang={language ?? undefined} className="contents">
-          {children}
-        </div>
-      </NextIntlClientProvider>
+      <SpokenLanguage value={language ?? undefined}>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <div lang={language ?? undefined} className="contents">
+            {children}
+          </div>
+        </NextIntlClientProvider>
+      </SpokenLanguage>
     </Chosen.Provider>
   );
 }

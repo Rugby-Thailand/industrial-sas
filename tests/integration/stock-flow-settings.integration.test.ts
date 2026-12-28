@@ -293,7 +293,7 @@ describe("the languages of the floor", () => {
     const { read, ask, saved, save, row } = await flowWorld();
     expect((await read()).rules.floorLanguages).toEqual([]);
     await saved({ languages: { km: true } });
-    await saved({ languages: { lo: true, km: true } });
+    await saved({ languages: { lo: true } });
     expect((await read()).rules.floorLanguages).toEqual(["lo", "km"]);
     // What is on already is no change.
     expectRefused(await save({ languages: { lo: true } }), "NOTHING_CHANGED");
