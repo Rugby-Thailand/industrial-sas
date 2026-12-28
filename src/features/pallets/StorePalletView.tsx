@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useConnectionStall } from "@/components/system/connectionStall";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
+import { usePendingGuard } from "@/components/providers/draftGuard";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/Notice";
 import { IconButton } from "@/components/ui/IconButton";
@@ -31,7 +32,6 @@ import { Link } from "@/i18n/navigation";
 import { useQuery } from "@/lib/convex/react";
 import {
   historyRefs,
-  moveRefs,
   palletRefs,
   problemRefs,
   storingRefs,
@@ -54,6 +54,7 @@ import { StoreBuilding, WaitsElsewhere } from "./StoreBuilding";
 import { StoreCount } from "./StoreCount";
 import { FloorRows, RowSpots } from "./StoreSpot";
 import { useDayWords } from "./useDayWords";
+import type { Corrections } from "./useCorrections";
 import { useStoreScan } from "./useStoreScan";
 import { useConfirmedCount } from "./useRecount";
 import { useStoreSuggestion } from "./useStoreSuggestion";
@@ -75,9 +76,7 @@ interface Props {
   readonly onOpen: (palletId: string, spot?: string | null) => void;
   /** To one of which only the number was typed, without a signal. */
   readonly onCode: (code: string) => void;
-  /** Its new spot was scanned while it was being sent to the old one. */
-  readonly late: Known | undefined;
-  readonly onLate: (pallet?: Known) => void;
+  readonly corrections: Corrections;
 }
 
 /** One pallet: where it goes, and what to do when that is not possible. */
@@ -118,8 +117,7 @@ export function StorePalletView(props: Props) {
         spot={spot}
         onOpen={props.onOpen}
         onCode={props.onCode}
-        late={props.late}
-        onLate={props.onLate}
+        corrections={props.corrections}
       />
     );
   if (!page)
@@ -150,8 +148,7 @@ function Pallet({
   onOpen,
   onCode,
   onBuilding,
-  late,
-  onLate,
+  corrections,
 }: Omit<Props, "palletId" | "buildingId"> & {
   readonly page: StorePage;
   readonly stale: boolean;
@@ -174,11 +171,14 @@ function Pallet({
     outbox.journal("confirm"),
   );
   const undo = useStockCommand(historyRefs.undo);
-  const move = useStockCommand(moveRefs.moveNow);
   const report = useStockCommand(problemRefs.report);
   const sending = put.busy || confirm.busy;
-  const busy = sending || undo.busy || move.busy || report.busy;
   const { pallet, rules, building, waiting } = page;
+  /** Its new spot, while it is being moved there. */
+  const goesTo = pallet ? corrections.goesTo(pallet) : undefined;
+  usePendingGuard(goesTo !== undefined);
+  const isLate = pallet !== null && corrections.isLate(pallet);
+  const busy = sending || undo.busy || goesTo !== undefined || report.busy;
   /** What waits on this phone for this pallet. */
   const held = pallet ? keeping.of(pallet) : undefined;
   const goesOut = held !== undefined && !held.stopped;
@@ -213,8 +213,6 @@ function Pallet({
   /** The spot that was asked for, when it is of another building. */
   const [elsewhere, setElsewhere] = useState<string>();
   const [said, setSaid] = useState<string>();
-  /** The spot that `move` is for. */
-  const [aim, setAim] = useState<Known>();
   const camera = useRef<DialogCompletionHandle>(null);
   const [looking, setLooking] = useState(false);
 
@@ -373,7 +371,7 @@ function Pallet({
     const keeps = outbox.on || at.id === undefined;
     if (!keeps && !building) return;
     setSaid(undefined);
-    onLate(undefined);
+    corrections.note(pallet, false);
     const stays = kept && at.id === pallet.place?.id;
     if (keeps || !building || at.id === undefined) {
       setSaid(
@@ -412,32 +410,23 @@ function Pallet({
     setSaid(undefined);
     if (!pallet || !storing || !mayStore || counting || asking) return;
     if (sending || keeping.isTooLate(pallet, at)) {
-      if (goesOut || !isSame(at, shown ?? {})) onLate(pallet);
+      if (goesOut || !isSame(at, shown ?? {})) corrections.note(pallet, true);
       return;
     }
     // It waits, so the label says where.
     if (goesOut) return store(at, "SCAN");
     if (pallet.state === "stored") {
-      const meant = early.current || move.busy || isSame(late, pallet);
-      if (!building || !meant) return;
-      if (!move.busy && isSame(at, pallet.place ?? {}))
-        return onLate(undefined);
-      if (noSignal || at.id === undefined)
-        return setSaid(keptText("needsSignal"));
-      if (busy) return;
-      setAim(at);
-      onLate(undefined);
-      return move.run(
-        {
-          warehouseId,
-          buildingId: building.id,
-          palletIds: [pallet.id],
-          locationId: at.id,
-          scanned: "SCAN",
-        },
-        () => {},
-        () => onLate(pallet),
-      );
+      if (!building || !(early.current || goesTo || isLate)) return;
+      if (!goesTo && isSame(at, pallet.place ?? {})) {
+        corrections.seen(pallet);
+        return corrections.note(pallet, false);
+      }
+      // The same label again.
+      if (goesTo && isSame(at, goesTo)) return;
+      const { id, code } = at;
+      if (noSignal || id === undefined) return setSaid(keptText("needsSignal"));
+      if (busy || corrections.busy) return setSaid(t("notAsked"));
+      return corrections.move(pallet, { id, code }, building.id);
     }
     if (!(waits || kept) || mustCount) return;
     // With no spot that would do, the label says where as well.
@@ -476,8 +465,8 @@ function Pallet({
   );
   const read = (code: string) => {
     // Somebody who is asked something looks at the screen first. An answer
-    // that waits for the signal holds nobody up.
-    if (ignores || (busy && !noSignal)) return;
+    // that waits for the signal, or that the page itself hears, holds nobody.
+    if (ignores || (busy && !noSignal && !goesTo)) return;
     early.current = goesOut;
     scan(code);
   };
@@ -574,15 +563,17 @@ function Pallet({
     put.failure?.message ??
     confirm.failure?.message ??
     undo.failure?.message ??
-    move.failure?.message ??
+    (pallet && isSame(corrections.failure?.pallet, pallet)
+      ? corrections.failure?.message
+      : undefined) ??
     report.failure?.message ??
-    (move.busy && noSignal
+    (goesTo && noSignal
       ? keptText("moves", {
           pallet: pallet?.code ?? "",
-          spot: aim?.code ?? keptText("aSpot"),
+          spot: goesTo.code ?? keptText("aSpot"),
         })
       : undefined) ??
-    (isSame(late, pallet ?? {}) ? tooLate : undefined) ??
+    (isLate ? tooLate : undefined) ??
     (held && whyNot(held)) ??
     null;
 

@@ -47,7 +47,7 @@ vi.mock("@/features/finishedGoods/BarcodeCameraBox", () => ({
 }));
 
 import { trackAppHistory } from "@/lib/browser/appHistory";
-import { addScan, listScans } from "@/lib/browser/scanOutbox";
+import { addScan, changeScan, listScans } from "@/lib/browser/scanOutbox";
 import { historyRefs, moveRefs, palletRefs } from "@/lib/convex/stockApi";
 import { isGuardTraversal } from "@/lib/navigationGuard";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
@@ -634,23 +634,25 @@ describe("another spot for a pallet that waits, with the signal back", () => {
     await nextWorks();
   });
 
-  it("frees the scanner when the signal goes while the new spot is sent", async () => {
+  /** The new spot is scanned, and the answer to that takes its time. */
+  const isMoving = async (answer?: () => unknown) => {
     let moves = () => {};
-    let asked = false;
+    let asked = 0;
     const until = new Promise<void>((resolve) => (moves = resolve));
     registerTestMutation(
       moveRefs.moveNow,
       async (args: Record<string, unknown>) => {
-        asked = true;
-        await until;
-        const answer: unknown = await world.t
+        const first = ++asked === 1;
+        if (first) await until;
+        if (first && answer) return answer();
+        const done: unknown = await world.t
           .withIdentity(identity)
           .mutation(
             makeFunctionReference<"mutation">("stock/moves:moveNow"),
             args,
           );
         await refresh();
-        return answer;
+        return done;
       },
     );
     const spot = await open();
@@ -663,13 +665,21 @@ describe("another spot for a pallet that waits, with the signal back", () => {
     await allSent();
     await screen.findByText(/Scan the new spot again/);
     await scan(spotLabel(not(spot)));
-    await waitFor(() => expect(asked).toBe(true));
+    await waitFor(() => expect(asked).toBe(1));
     await waitFor(() => expect(screen.queryByText(/Scan the new/)).toBeNull());
+    return { spot, moves: () => act(async () => moves()) };
+  };
+  const isAt = (spot: string) =>
+    waitFor(async () =>
+      expect((await placed())["P-000001"]!.at(-1)).toBe(spot),
+    );
 
+  it("frees the scanner when the signal goes while the new spot is sent", async () => {
+    const { spot, moves } = await isMoving();
     await signalGoes();
     expect(
       await screen.findByText(
-        `P-000001 moves to ${not(spot)} when the signal is back.`,
+        `P-000001 moves to ${not(spot)} when the signal is back. Keep this page open.`,
       ),
     ).toBeVisible();
     // Another spot cannot be kept for it, and that is said.
@@ -677,11 +687,50 @@ describe("another spot for a pallet that waits, with the signal back", () => {
     expect(await screen.findByText("This needs a signal")).toBeVisible();
     await nextWorks();
     await signalReturns();
-    await act(async () => moves());
-    await waitFor(async () =>
-      expect((await placed())["P-000001"]!.at(-1)).toBe(not(spot)),
-    );
+    await moves();
+    await isAt(not(spot));
     expect(query("pallet")).toBe(pallets[1]);
+  });
+
+  it("asks nothing of a pallet that was moved while the next one was open", async () => {
+    const { spot, moves } = await isMoving();
+    // Read twice: it goes there already.
+    await scan(spotLabel(not(spot)));
+    expect(screen.queryByText(/That did not work/)).toBeNull();
+    await scan(spotLabel("SH1"));
+    expect(
+      await screen.findByText("That did not work. Scan it again."),
+    ).toBeVisible();
+    await nextWorks();
+    await moves();
+    await isAt(not(spot));
+    await scan(palletLabel(pallets[0]!));
+    await waitFor(() => expect(query("pallet")).toBe(pallets[0]));
+    expect(await screen.findByText(not(spot), { selector: "p" })).toBeVisible();
+    // A label that is read now is not meant for it.
+    await scan(spotLabel("SH1"));
+    await nextWorks();
+    expect(screen.queryByText(/Scan the new|did not move/)).toBeNull();
+    await isAt(not(spot));
+  });
+
+  it("tells on the next pallet that the one before was not moved", async () => {
+    const { spot, moves } = await isMoving(() => {
+      throw new Error("Server Error");
+    });
+    await nextWorks();
+    await moves();
+    expect(
+      await screen.findByText(`P-000001 did not move to ${not(spot)}`),
+    ).toBeVisible();
+    await press("Answer");
+    await waitFor(() => expect(query("pallet")).toBe(pallets[0]));
+    // Its own page says it, and takes the spot again.
+    await waitFor(() => expect(screen.queryByText(/did not move/)).toBeNull());
+    await scan(spotLabel(not(spot)));
+    await isAt(not(spot));
+    await nextWorks();
+    expect(screen.queryByText(/did not move|Scan the new/)).toBeNull();
   });
 
   it("frees the scanner also for somebody who does not scan it again", async () => {
@@ -853,6 +902,30 @@ it("asks for a count again after a reload, also when the spot was corrected", as
     )[0],
   ).toBeVisible();
   expect((await placed())["P-000001"]).toEqual([]);
+});
+
+it("does not lose a count with the spot that was refused", async () => {
+  show();
+  await start();
+  await press("Next: P-000001");
+  await press("Change the number of pieces");
+  await press("Save 400");
+  await screen.findByRole("button", { name: "It stands here" });
+  await signalGoes();
+  await press("It stands here");
+  await waitFor(() => expect(kept()).toMatchObject([{ number: true }]));
+  const [mine] = kept();
+  await act(
+    async () =>
+      void changeScan(NOK, mine!, { stopped: "PLACE_FULL", tried: true }),
+  );
+  cleanup();
+  forget();
+  show();
+  await scan(palletLabel(pallets[0]!));
+  await scan(spotLabel(mine!.spot === "A01" ? "A02" : "A01"));
+  await waitFor(() => expect(kept()[0]!.stopped).toBeUndefined());
+  expect(kept()).toMatchObject([{ number: true }]);
 });
 
 it("takes it as done when somebody stored it in the same spot", async () => {

@@ -50,6 +50,12 @@ export function getCommittedBrowserQuery(): BrowserQuerySnapshot {
   return committed.snapshot;
 }
 
+/** The page that is open, also while a guard briefly visits another entry. */
+export const committedPathname = () =>
+  committed && isGuardTraversal()
+    ? new URL(committed.href).pathname
+    : window.location.pathname;
+
 export function getServerBrowserQuery(): BrowserQuerySnapshot {
   return serverSnapshot;
 }
