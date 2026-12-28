@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { PrintSheet } from "@/components/system/PrintSheet";
+import { useThaiLetters } from "@/components/system/useThaiLetters";
 import type { StickerPallet } from "@/lib/convex/stockApi";
 import {
   DEFAULT_STICKER,
@@ -70,27 +71,3 @@ const Page = ({ children }: { readonly children: ReactNode }) => (
     {children}
   </div>
 );
-
-/**
- * The sheet is not on the screen, so the browser would only fetch the Thai
- * letters once the page is already drawn for paper.
- */
-function useThaiLetters() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const family = getComputedStyle(document.body).fontFamily || "sans-serif";
-    let open = true;
-    const done = () => {
-      if (open) setReady(true);
-    };
-    void Promise.all(
-      [400, 700, 800].map((weight) =>
-        document.fonts.load(`${weight} 16px ${family}`, "กขP0"),
-      ),
-    ).then(done, done);
-    return () => {
-      open = false;
-    };
-  }, []);
-  return ready;
-}

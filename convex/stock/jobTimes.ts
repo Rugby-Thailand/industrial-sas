@@ -15,13 +15,9 @@ import type { TenantIndexEquality, TenantIndexRange } from "../lib/tenantDb";
 import { jobsArrived } from "../model/stock/arrivals";
 import { packedOf, type PalletPart } from "../model/stock/packJobs";
 import { jobLinesOf, type JobId, type PalletLine } from "./palletJobs";
+import { palletTrucks } from "./palletTrucks";
 
 type Pallet = Doc<"finishedGoodsPallets">;
-type Dispatch = Doc<"stockDispatches">;
-type Booking = Doc<"stockShipmentPallets">;
-
-/** More trucks than one pallet is ever put on. */
-const MOST_TRUCKS = 100;
 /** So many lines without a time one change looks at, for all its jobs. */
 const MOST_OLD_LINES = 1_000;
 
@@ -89,43 +85,19 @@ interface Gone {
  */
 export function jobTimes(ctx: TenantFunctionContext) {
   const db = ctx.tenantDb;
-  const sendings = new Map<string, readonly Dispatch[]>();
+  const trucksOf = palletTrucks(ctx);
   const pallets = new Map<string, readonly Gone[]>();
   let most = MOST_OLD_LINES;
 
-  const sendingsOf = async (shipmentId: string) => {
-    const found =
-      sendings.get(shipmentId) ??
-      (await db
-        .byIndex<Dispatch>("stockDispatches", "by_orgId_shipmentId", [
-          { field: "shipmentId", value: shipmentId },
-        ])
-        .all(1_000));
-    sendings.set(shipmentId, found);
-    return found;
-  };
   const goneFrom = async (palletId: string) => {
     // Without `jobs` on the paper all of it was of the pallet's first job.
     const [first] = await jobLinesOf(ctx, palletId);
-    const bookings = await db
-      .byIndex<Booking>("stockShipmentPallets", "by_orgId_palletId_active", [
-        { field: "palletId", value: palletId },
-        { field: "active", value: false },
-      ])
-      .take(MOST_TRUCKS, "desc");
-    const gone: Gone[] = [];
-    for (const id of new Set(bookings.map(({ shipmentId }) => shipmentId)))
-      for (const sending of await sendingsOf(id)) {
-        if (sending.undoneAt !== undefined || sending.transferId) continue;
-        for (const one of sending.pallets)
-          // What came back or did not arrive is not out.
-          if (one.palletId === palletId)
-            gone.push({
-              at: sending.sentAt,
-              jobs: jobsArrived(one, first?.jobId),
-            });
-      }
-    return gone;
+    return (await trucksOf(palletId)).flatMap(({ sending, one }): Gone[] =>
+      sending.undoneAt === undefined
+        ? // What came back or did not arrive is not out.
+          [{ at: sending.sentAt, jobs: jobsArrived(one, first?.jobId) }]
+        : [],
+    );
   };
   /** When pieces of its job last left from the pallet of this line. */
   const leftFrom = async ({ palletId, jobId }: PalletLine) => {

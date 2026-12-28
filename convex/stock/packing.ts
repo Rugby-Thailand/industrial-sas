@@ -76,6 +76,7 @@ const MAKES_PALLETS = new Set([
   PACKED_SHARED,
   PACKED_SPARE,
 ]);
+export const packsPallets = (key: string) => MAKES_PALLETS.has(key);
 
 /** One job and its pallets, the newest first. */
 export const bay = queryWithOrg({
@@ -270,7 +271,7 @@ async function undoOf(
     const made = own.at(-1);
     if (
       !made ||
-      !MAKES_PALLETS.has(made.text.key) ||
+      !packsPallets(made.text.key) ||
       // What a machine said stays: taking Full back would lose its sign.
       own.slice(0, -1).some(({ text }) => !isBayRecount(text.key))
     )
@@ -312,7 +313,7 @@ async function madeWith(
     const { items } = await pageAbout(ctx, warehouseId, _id, {
       limit: MAX_BACK,
     });
-    const made = items.find(({ text }) => MAKES_PALLETS.has(text.key));
+    const made = items.find(({ text }) => packsPallets(text.key));
     for (const id of made?.palletIds ?? []) if (!asked.has(id)) others.add(id);
   }
   const rows = await palletRows(ctx, warehouseId, [...others]);
