@@ -128,7 +128,7 @@ export function FloorLanguageProvider({
   const value = useMemo(() => ({ language, choose }), [language, choose]);
   return (
     <Chosen.Provider value={value}>
-      <NextIntlClientProvider messages={messages}>
+      <NextIntlClientProvider locale={locale} messages={messages}>
         <div lang={language ?? undefined} className="contents">
           {children}
         </div>
