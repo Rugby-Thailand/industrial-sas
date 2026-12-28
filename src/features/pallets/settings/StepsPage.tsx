@@ -8,6 +8,7 @@ import {
   Package,
   Plus,
   Route,
+  Rows3,
   Tag,
   Truck,
   type LucideIcon,
@@ -430,11 +431,17 @@ const PRICE: readonly (readonly [
           ? "orderOff"
           : "orderSkip",
   ],
+  [
+    "deep",
+    Rows3,
+    ({ store, deep }) => (store === "off" || deep !== "off" ? null : "deep"),
+  ],
 ];
 type PriceText =
   | "store"
   | "scanOff"
   | "scanSkip"
+  | "deep"
   | "label"
   | "labelSkip"
   | "countOff"

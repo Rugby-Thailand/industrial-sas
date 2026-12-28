@@ -14,6 +14,8 @@ import {
   placeSettingsRow,
   settingsOf,
 } from "./places";
+import type { StepState } from "../model/stock/flow";
+import { ALL_OF_ONE_PLACE, blocksSooner, rowOrder } from "./rowOrder";
 import { productReader } from "./rules";
 import { MAX_AREAS, type RefusalValues } from "./shared";
 import {
@@ -32,25 +34,39 @@ export interface SpotRefusal {
   readonly values?: RefusalValues | undefined;
 }
 
-/** Why the spot cannot take the pallet now, as `putAway` would say it. */
-export async function refusalOf(
+/** Whether a spot would do for a pallet. */
+export interface SpotVerdict {
+  /** Why it cannot take the pallet now, as `putAway` would say it. */
+  readonly refused: SpotRefusal | null;
+  /** It may go there, in front of so many that leave sooner. */
+  readonly blocks?: number;
+}
+
+export async function verdictOf(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   pallet: Pallet,
   zone: Zone,
-): Promise<SpotRefusal | null> {
+  deep: StepState,
+): Promise<SpotVerdict> {
   const open = await openPlaces(ctx, warehouseId).open(zone.locationId);
   if (!open?.active)
-    return { code: "PLACE_NOT_IN_USE", values: { place: zone.code } };
+    return {
+      refused: { code: "PLACE_NOT_IN_USE", values: { place: zone.code } },
+    };
   const product = await productReader(ctx, warehouseId)(pallet.productId);
-  const refusal = noRoom(
-    open,
-    [palletRowOf(pallet)],
-    () => product?.condition ?? "",
+  const said = (refusal: ReturnType<typeof noRoom>) =>
+    refusal && { code: refusal.error.code, values: refusal.error.values };
+  const refused = said(
+    noRoom(open, [palletRowOf(pallet)], () => product?.condition ?? ""),
   );
-  return refusal
-    ? { code: refusal.error.code, values: refusal.error.values }
-    : null;
+  if (refused || deep === "off") return { refused };
+  const order = rowOrder(ctx, ALL_OF_ONE_PLACE);
+  const { blocks } = await order.seatFor(open, await order.dayOf(pallet));
+  if (!blocks) return { refused: null };
+  return deep === "must"
+    ? { refused: said(blocksSooner(zone.code, pallet.code, blocks)) }
+    : { refused: null, blocks };
 }
 
 const rowNameOf = (zone: Zone) => zone.rowName ?? zone.label;

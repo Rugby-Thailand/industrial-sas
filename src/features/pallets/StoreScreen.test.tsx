@@ -291,6 +291,75 @@ it("goes on with the next scan after that question, and Back as before", async (
   expect(await screen.findByText("1 waits")).toBeVisible();
 });
 
+/** One that leaves sooner than the others stands on A02. */
+async function soonerOnA02() {
+  const soon = await insertPackJob(world, "FO-9", {
+    ...{ productId: world.products.film, ordered: 400, perPallet: 400 },
+    deliveryOn: "2026-12-20",
+  });
+  const { palletIds } = expectAllowed(
+    await write(packing.full, {
+      ...{ jobId: soon, buildingId: world.buildingId, pieces: 400 },
+    }),
+  ) as { palletIds: Id<"finishedGoodsPallets">[] };
+  await storeElsewhere(palletIds[0]!, "A02");
+}
+
+it("says in red that a pallet would stand in front of one that leaves sooner", async () => {
+  await rule({ deep: "skip" });
+  await soonerOnA02();
+  show();
+  expect(await open()).not.toBe("A02");
+  expect(screen.queryByText(/leaves sooner/)).not.toBeInTheDocument();
+  await scan("A02");
+  expect(
+    await screen.findByText("In front of 1 that leaves sooner"),
+  ).toBeVisible();
+  await press("Put it here anyway");
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect(screen.getByText("A02")).toBeVisible();
+});
+
+it("says it too when the pallet has a place that is kept for it", async () => {
+  await rule({ deep: "skip" });
+  await soonerOnA02();
+  expectWritten(
+    await write(handling.putAway, {
+      ...{ buildingId: world.buildingId, locationId: world.places.A01.id },
+      ...{ palletIds: [palletId], how: "RESERVE" },
+    }),
+  );
+  show();
+  await scan("P-000001");
+  expect(await screen.findByText("A place is kept here")).toBeVisible();
+  await scan("A02");
+  expect(
+    await screen.findByText("In front of 1 that leaves sooner"),
+  ).toBeVisible();
+  await press("Put it here anyway");
+  expect(await screen.findByText("Stored")).toBeVisible();
+  expect(screen.getByText("A02")).toBeVisible();
+});
+
+it("has no way to put it there where rows have to stay free", async () => {
+  await rule({ deep: "must" });
+  await soonerOnA02();
+  show();
+  const offered = await open();
+  await scan("A02");
+  expect(
+    await screen.findByText(
+      "At A02, P-000001 would stand in front of 1 pallet that leaves sooner.",
+    ),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "It stands in A02" }),
+  ).toBeDisabled();
+  await press(`It goes in ${offered}`);
+  await press("It stands here");
+  expect(await screen.findByText("Stored")).toBeVisible();
+});
+
 it("stores on the label alone when the label is a must", async () => {
   await rule({ label: "must" });
   show();

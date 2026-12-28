@@ -35,9 +35,11 @@ import {
   zoneNamed,
   spotsOf,
   heldIn,
+  inNobodysWay,
   rank,
 } from "./storingSpots";
-import { type SpotRefusal, refusalOf, rowView, floorPlan } from "./storingView";
+import { rowOrder } from "./rowOrder";
+import { type SpotVerdict, verdictOf, rowView, floorPlan } from "./storingView";
 
 /** As many as the screen counts; more reads "99+". */
 const MAX_WAITING = 100;
@@ -55,17 +57,17 @@ interface BuildingName {
   readonly name: string;
 }
 export interface StorePage {
-  readonly rules: Pick<Flow, "store" | "label" | "count">;
+  readonly rules: Pick<Flow, "store" | "deep" | "label" | "count">;
   readonly building: BuildingName | null;
   readonly buildings: readonly BuildingName[];
   readonly waiting: Awaited<ReturnType<typeof waitingFor>>;
   /** Null without a pallet in the call, or when there is no such pallet. */
   readonly pallet: Awaited<ReturnType<typeof palletView>> | null;
   /**
-   * The spot that was asked about, or where the pallet has its place.
-   * `refused` says why it cannot take the pallet now.
+   * The spot that was asked about, or where the pallet has its place, and
+   * whether it would do.
    */
-  readonly spot?: (StoreSpot & { readonly refused: SpotRefusal | null }) | null;
+  readonly spot?: (StoreSpot & SpotVerdict) | null;
   /** A spot was asked for that is not in this building. */
   readonly elsewhere?: boolean;
   /** The row of the spot, with what each of its spots holds. */
@@ -77,9 +79,10 @@ export interface StoreSuggestion {
   readonly spot: StoreSpot | null;
   readonly next: StoreSpot | null;
   /**
-   * Why there is no spot: `NOT_FOUND` when not every one could be looked at.
+   * Why there is no spot: `NOT_FOUND` when not every one could be looked at,
+   * `BLOCKS` when each free one is in the way of a pallet that leaves sooner.
    */
-  readonly none: "NOT_MEASURED" | "FULL" | "NOT_FOUND" | null;
+  readonly none: "NOT_MEASURED" | "FULL" | "NOT_FOUND" | "BLOCKS" | null;
   /** Where the rows of the floor of the spot are. */
   readonly plan: Awaited<ReturnType<typeof floorPlan>> | null;
 }
@@ -107,7 +110,8 @@ export const spotFor = queryWithOrg({
       whereabouts(ctx, args),
     ]);
     const { pallet, placement, building, buildings } = at;
-    const rules = { store: flow.store, label: flow.label, count: flow.count };
+    const { store, deep, label, count } = flow;
+    const rules = { store, deep, label, count };
     const shared = {
       rules,
       building: building && nameOf(building),
@@ -149,9 +153,22 @@ export const spotFor = queryWithOrg({
       const zone =
         placement &&
         (await ctx.tenantDb.get<Zone>("storageZones", placement.zoneId));
+      // Its place is kept, and somebody stands at another one with it.
+      const other =
+        view.state === "kept" && deep !== "off" && args.spot !== undefined
+          ? await zoneNamed(ctx, building, args.spot)
+          : null;
       return {
         ...shared,
         pallet: view,
+        ...(other && other._id !== zone?._id
+          ? {
+              spot: {
+                ...spotOf(other),
+                ...(await verdictOf(ctx, warehouseId, pallet, other, deep)),
+              },
+            }
+          : {}),
         ...(zone ? { row: await rowView(ctx, warehouseId, zone) } : {}),
       };
     }
@@ -164,7 +181,7 @@ export const spotFor = queryWithOrg({
       pallet: view,
       spot: {
         ...spotOf(zone),
-        refused: await refusalOf(ctx, warehouseId, pallet, zone),
+        ...(await verdictOf(ctx, warehouseId, pallet, zone, deep)),
       },
       row: await rowView(ctx, warehouseId, zone),
     };
@@ -213,27 +230,46 @@ export const suggest = queryWithOrg({
 
     const passed = new Set(args.skip ?? []);
     const old = await oldSpotOf(ctx, pallet, args.skip);
-    const before = spots.zones.find(
+    const seen = spots.zones.find(
       (zone) => zone.locationId === old && zone.locationId !== args.not,
     );
     const products = productReader(ctx, warehouseId);
     const product = await products(pallet.productId);
+    const order = flow.deep === "off" ? undefined : rowOrder(ctx);
+    const day = await order?.dayOf(pallet);
+    const keepFree =
+      order && day !== undefined
+        ? { order, day, must: flow.deep === "must" }
+        : undefined;
+    const places = openPlaces(ctx, warehouseId);
+    // Where it has to stand in nobody's way, it cannot be stored there.
+    const before =
+      seen && keepFree?.must
+        ? await inNobodysWay(seen, places, keepFree)
+        : seen;
     const ranked = await rank({
       ctx,
       spots,
-      places: openPlaces(ctx, warehouseId),
+      places,
       held: await heldIn(ctx, warehouseId, building._id),
       pallet,
       passed,
-      not: new Set([args.not, before?.locationId]),
+      not: new Set([args.not, seen?.locationId]),
       conditionOf: () => product?.condition ?? "",
       rule,
+      ...(keepFree ? { keepFree } : {}),
     });
     const [spot, next] = before ? [before, ...ranked.best] : ranked.best;
     return {
       spot: spot ? spotOf(spot) : null,
       next: next ? spotOf(next) : null,
-      none: spot ? null : ranked.all ? "FULL" : "NOT_FOUND",
+      none: spot
+        ? null
+        : !ranked.all
+          ? "NOT_FOUND"
+          : ranked.blocks || before !== seen
+            ? "BLOCKS"
+            : "FULL",
       plan: spot
         ? await floorPlan(
             ctx,

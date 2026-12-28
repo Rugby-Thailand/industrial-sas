@@ -35,6 +35,7 @@ import {
 } from "./handlingPallets";
 import type { OpenPlace } from "./places";
 import { productReader } from "./rules";
+import { keepRowsFree } from "./rowOrder";
 import { seating, type StoreOptions } from "./seating";
 import { refused, type StockRefusal } from "./shared";
 import { countFirst } from "./storingRules";
@@ -93,20 +94,36 @@ export async function putAwayPallets(
       : [];
   const coming = onlyPallets(here.filter((item) => !kept.includes(item)));
   const place = open.place.code;
-  const refusal =
+  const noPlace =
     notPlaced(here) ??
     cannotArrive(kept) ??
     (coming.length
       ? noRoom(open, rowsOf(coming), await conditionsOf(coming, products))
       : null) ??
-    slotsTaken(open, rowsOf(coming), slots) ??
+    slotsTaken(open, rowsOf(coming), slots);
+  const onto: Awaited<ReturnType<typeof keepRowsFree>> =
+    noPlace || how !== "PLACE"
+      ? { pallets: coming, slots }
+      : await keepRowsFree(
+          ctx,
+          args.warehouseId,
+          open,
+          coming,
+          slots,
+          onlyPallets(kept),
+        );
+  const refusal =
+    noPlace ??
+    onto.refusal ??
     (how === "PLACE"
       ? ((await scanFirst(ctx, args.warehouseId, verified, place)) ??
         (await countFirst(ctx, args.warehouseId, pallets, args.counted)))
       : null);
   if (refusal) return refusal;
   await seats.confirm(onlyPallets(kept), { verified });
-  await putOn(seats, open, coming, how, { verified, slots });
+  await putOn(seats, open, onto.pallets, how, {
+    ...{ verified, slots: onto.slots },
+  });
   await seats.settle();
   return {
     documentId: pallets[0]!._id,

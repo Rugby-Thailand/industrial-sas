@@ -13,7 +13,7 @@ export type StepState = (typeof STEP_STATES)[number];
 export const FLOW_RULES = [
   { id: "next", fallback: "skip" },
   { id: "store", fallback: "skip" },
-  { id: "deep", parent: "store", fallback: "skip" },
+  { id: "deep", parent: "store", fallback: "off" },
   { id: "label", parent: "store", fallback: "skip" },
   { id: "count", parent: "store", fallback: "skip" },
   { id: "height", parent: "store", later: true, fallback: "off" },
@@ -44,6 +44,7 @@ const SHAPES: readonly RuleShape[] = FLOW_RULES;
 export const BUILT: readonly FlowRule[] = [
   "next",
   "store",
+  "deep",
   "label",
   "count",
   "plan",

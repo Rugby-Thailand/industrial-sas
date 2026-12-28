@@ -147,7 +147,7 @@ function Pallet({
   readonly suggestion: ReturnType<typeof useStoreSuggestion>;
 }) {
   const t = useTranslations("PalletsFloor.store");
-  const { reasonText } = useStockTexts();
+  const { errorText, reasonText } = useStockTexts();
   const { short } = useDayWords();
   const mayStore = useCan("stock", "movePallets");
   const mayCount = useCan("stock", "handleGoods");
@@ -192,6 +192,24 @@ function Pallet({
     other !== undefined,
     () => setOther(undefined),
   );
+  /** Where rows are kept free, one is told before it goes in the way. */
+  const asksOther =
+    rules.deep !== "off" &&
+    !noSignal &&
+    pallet !== null &&
+    (other?.id ?? other?.code);
+  const otherAnswer = useQuery(
+    storingRefs.spotFor,
+    asksOther
+      ? {
+          warehouseId,
+          palletId: pallet.id,
+          spot: asksOther,
+          ...(building ? { buildingId: building.id } : {}),
+        }
+      : "skip",
+  );
+  const otherSpot = otherAnswer?.ok ? otherAnswer.value.spot : undefined;
   const [asking, setAsking] = useState(false);
   const askStep = useWorkflowStep("taken", "store-taken", asking, () =>
     setAsking(false),
@@ -580,6 +598,13 @@ function Pallet({
         header={header}
         shown={shown.code}
         scanned={other.code ?? keptText("aSpot")}
+        asking={Boolean(asksOther) && otherAnswer === undefined}
+        blocks={otherSpot?.blocks ?? 0}
+        refused={
+          otherSpot?.refused
+            ? errorText(otherSpot.refused.code, otherSpot.refused.values)
+            : null
+        }
         mustScan={mustScan}
         onUse={() =>
           // Once the question is out of the address: Back would take the mark
@@ -697,7 +722,7 @@ function Pallet({
             <p className="text-lg">
               {none === "FULL"
                 ? t("full", { building: building?.code ?? "" })
-                : t("search")}
+                : t(none === "BLOCKS" ? "allBlock" : "search")}
             </p>
             <Button asChild variant="ghost">
               <Link href={mapPalletPath(pallet.id)}>{t("map")}</Link>
@@ -759,7 +784,7 @@ function Pallet({
               }
             >
               {mustScan ? <ScanLine aria-hidden="true" /> : null}
-              {t(mustScan ? "scanLabel" : "here")}
+              {t(mustScan ? "scanLabel" : place.blocks ? "anyway" : "here")}
             </Button>
           )}
         </div>

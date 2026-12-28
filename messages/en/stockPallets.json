@@ -81,6 +81,7 @@
       "PLACE_TOO_SMALL": "{place} is too small for a pallet of this size.",
       "PALLET_TOO_WIDE": "{pallet} is wider than one position on {place}.",
       "PALLET_TOO_HIGH": "{pallet} is {height, number} m high. Each level on {place} takes {level, number} m.",
+      "BLOCKS_SOONER": "At {place}, {pallet} would stand in front of {count, plural, one {# pallet that leaves} other {# pallets that leave}} sooner.",
       "PLACE_FULL": "{place} has no free position.",
       "NOT_ENOUGH_ROOM": "{place} has room for {free, plural, one {# more pallet} other {# more pallets}}, not for {pallets, number}.",
       "SLOT_TAKEN": "This position on {place} is not free any more. Choose another one.",

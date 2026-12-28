@@ -142,7 +142,7 @@ export function useStoreSpot({
   const floorId = page.row?.floorId;
   const plan = floorId === undefined ? undefined : suggestion.plans[floorId];
   const planned = useRef<string>(undefined);
-  const spotCode = page.spot?.id ?? pallet?.place?.id;
+  const spotCode = (waits && page.spot?.id) || pallet?.place?.id;
   useEffect(() => {
     // The ranking brings the plan with it, so it is waited for.
     if (stale || !floorId || !spotCode || plan || planned.current === floorId)
@@ -189,10 +189,14 @@ export function useStoreSpot({
     /** Why it cannot take the pallet now, and whether that is so. */
     refusal,
     blocked,
+    /** So many that leave sooner would stand behind it. */
+    blocks: (waits && shown && named?.blocks) || 0,
     /** What is to be said about it, or about the one before. */
     notice:
       stuck && shown && refusal
-        ? `${why(shown, refusal)} ${t("noOther")}`
+        ? suggestion.found?.none === "BLOCKS"
+          ? t("allBlock")
+          : `${why(shown, refusal)} ${t("noOther")}`
         : blocked && shown && refusal && gone?.spot === shown.id
           ? why(shown, refusal)
           : gone && gone.spot !== shown?.id
