@@ -3,8 +3,11 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { axe } from "jest-axe";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { refused } from "@tests/fixtures/live-convex";
+import { ORG_A } from "@tests/fixtures/hr-backend";
+import { refused, signIn } from "@tests/fixtures/live-convex";
 import { button, planPage, press, settled } from "@tests/fixtures/plan-page";
+import { expectWritten } from "@tests/fixtures/stock-world";
+import * as handling from "../../../convex/stock/handling";
 import { JobRecord } from "./JobRecord";
 
 let own: Awaited<ReturnType<typeof planPage>>;
@@ -13,7 +16,7 @@ beforeEach(async () => {
   vi.stubGlobal("print", vi.fn());
   Object.defineProperty(document, "fonts", {
     configurable: true,
-    value: { ready: Promise.resolve() },
+    value: { ready: Promise.resolve(), load: () => Promise.resolve([]) },
   });
   own = await planPage({});
 });
@@ -76,6 +79,78 @@ it("prints every pallet of the job with its sums, and is gone then", async () =>
   act(() => void fireEvent(window, new Event("afterprint")));
   expect(paper()).toBeNull();
   expect(await button(PRINT)).toBeEnabled();
+});
+
+it("reads it again when pieces went onto another pallet meanwhile", async () => {
+  const { world, siam, s } = own;
+  await world.t.run((ctx) => ctx.db.patch(siam, { ordered: 10_000 }));
+  for (let i = 0; i < 12; i++) await own.pack(siam, 400);
+  await own.store([s[0]!]);
+  let pages = 0;
+  const withIdentity = world.t.withIdentity.bind(world.t);
+  const between = {
+    ...world,
+    t: {
+      withIdentity: (identity: Parameters<typeof withIdentity>[0]) => {
+        const client = withIdentity(identity);
+        return {
+          query: async (...asked: Parameters<typeof client.query>) => {
+            const answer = await client.query(...asked);
+            // After the first page, that has the pallet with all its pieces.
+            if (++pages === 1)
+              expectWritten(
+                await own.ask(handling.takePieces, {
+                  ...{ buildingId: world.buildingId, palletId: s[0] },
+                  ...{ pieces: 100, to: { kind: "NEW" } },
+                }),
+              );
+            return answer;
+          },
+        };
+      },
+    },
+  } as unknown as typeof world;
+  signIn(between, { subject: "user_fixture_a", org_id: ORG_A });
+  show();
+  await press(PRINT);
+  await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1));
+  expect(pages).toBe(4);
+  // That it was split stands under both of them.
+  const all = lines().filter((row) => row.length === 8);
+  expect(all).toHaveLength(16);
+  expect(all[0]!.slice(4)).toEqual(["300", "0", "—", "300"]);
+  expect(
+    [...paper()!.querySelectorAll("tfoot td")].map((cell) => cell.textContent),
+  ).toEqual(["16 pallets", "5,800", "0", "—", "5,800"]);
+});
+
+it("says how much of what left is not confirmed, and strikes what is undone", async () => {
+  const { world, siam, s } = own;
+  await own.leave(await own.put([s[0]!]));
+  await own.leave(await own.put([s[1]!]));
+  await world.t.run(async (ctx) => {
+    const [sending] = await ctx.db.query("stockDispatches").collect();
+    await ctx.db.patch(sending!._id, {
+      arrival: { at: Date.now(), byUserId: world.userA },
+    });
+    const line = (await ctx.db.query("stockPalletLines").collect()).find(
+      ({ palletId }) => palletId === s[2],
+    )!;
+    await ctx.db.patch(line._id, { pieces: 0, here: false });
+    const { here } = (await ctx.db.get(siam))!;
+    await ctx.db.patch(siam, { here: here - line.pieces });
+  });
+  show();
+  await press(PRINT);
+  await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1));
+  expect(lines().map((row) => row[6])).toEqual(["400", "—", "—"]);
+  expect(paper()!.querySelectorAll("tfoot td")[3]).toHaveTextContent(
+    "400400 not confirmed",
+  );
+  const struck = [...paper()!.querySelectorAll("tbody tr")].map((row) =>
+    row.children[1]!.classList.contains("line-through"),
+  );
+  expect(struck).toEqual([false, false, true]);
 });
 
 it("prints nothing when it cannot be read", async () => {

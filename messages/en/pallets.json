@@ -851,6 +851,7 @@
       "in": "In",
       "out": "Out",
       "arrived": "Customer got",
+      "open": "{pieces} not confirmed",
       "balance": "Balance",
       "total": "{count, plural, one {# pallet} other {# pallets}}",
       "moreChanges": "There were more changes. See the page of the pallet.",

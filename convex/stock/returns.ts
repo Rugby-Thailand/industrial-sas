@@ -205,6 +205,8 @@ async function takeBack(
       },
       reason: input.reason,
       ...(from ? { party: from } : {}),
+      // Of a part of one a new pallet is made: the book of the old one says it.
+      about: coming.map(({ left }) => left.palletId),
     },
     answer: { palletIds },
   };

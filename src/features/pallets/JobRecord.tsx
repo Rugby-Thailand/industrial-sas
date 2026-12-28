@@ -7,12 +7,24 @@ import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/Notice";
 import { useConvex } from "@/lib/convex/react";
 import { jobRecordRef, type JobRecordPage } from "@/lib/convex/stockApi";
+import { roundPieces } from "../../../convex/model/stock/shipping";
 import { JobRecordPaper } from "./JobRecordPaper";
 
 export interface JobRecordOf extends Pick<JobRecordPage, "job" | "items"> {
   /** When it was read. */
   readonly at: number;
 }
+
+/** So often it is read again while people work on the job. */
+const MOST_READS = 4;
+
+const fits = ({ job, items }: JobRecordOf) =>
+  roundPieces(items.reduce((sum, { pieces }) => sum + pieces, 0)) ===
+    job.here &&
+  roundPieces(items.reduce((sum, { went }) => sum + went, 0)) ===
+    roundPieces(job.left + job.missing);
+const same = (a: JobRecordOf, b: JobRecordOf) =>
+  JSON.stringify([a.job, a.items]) === JSON.stringify([b.job, b.items]);
 
 /**
  * Prints the record of a job. All of its pallets are read first: half of them
@@ -37,7 +49,7 @@ export function JobRecord({
       here.current = false;
     };
   }, []);
-  async function read(): Promise<JobRecordOf> {
+  async function readAll(): Promise<JobRecordOf> {
     const items: JobRecordPage["items"][number][] = [];
     let cursor: string | undefined;
     for (;;) {
@@ -52,6 +64,21 @@ export function JobRecord({
         return { job: answer.value.job, items, at: Date.now() };
       cursor = answer.value.cursor;
     }
+  }
+  /**
+   * Pieces can go onto another pallet between two pages, and then they are
+   * read twice or not at all. So it is read again until the pallets hold what
+   * the job says, or say the same twice.
+   */
+  async function read(): Promise<JobRecordOf> {
+    let last = await readAll();
+    for (let more = 0; more < MOST_READS && !fits(last); more++) {
+      const again = await readAll();
+      if (same(last, again)) return again;
+      last = again;
+    }
+    if (fits(last)) return last;
+    throw new Error("The job kept changing");
   }
   async function print() {
     setFailed(false);
@@ -77,7 +104,12 @@ export function JobRecord({
         <Printer aria-hidden="true" />
         {t("print")}
       </Button>
-      {failed ? <ErrorNotice message={t("failed")} /> : null}
+      {failed ? (
+        // Under the buttons it stands between.
+        <div className="ml-2.5 basis-full">
+          <ErrorNotice message={t("failed")} />
+        </div>
+      ) : null}
       {paper ? (
         <JobRecordPaper record={paper} onDone={() => setPaper(null)} />
       ) : null}

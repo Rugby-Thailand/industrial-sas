@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { PrintSheet } from "@/components/system/PrintSheet";
+import { useThaiLetters } from "@/components/system/useThaiLetters";
 import { DescriptionList } from "@/components/ui/DescriptionList";
 import {
   Table,
@@ -26,6 +27,8 @@ type Change = Pallet["changes"][number];
 const DAY = { day: "numeric", month: "short", year: "numeric" } as const;
 const CLOCK = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;
 
+const WEIGHTS = [400, 600];
+
 /**
  * One A4 record of a job for Quality, in place of the sheets of paper FM-PD-02.
  * What was corrected or taken back stands under its pallet, so a number that
@@ -40,6 +43,7 @@ export function JobRecordPaper({
 }) {
   const t = useTranslations("PalletsOffice.record");
   const format = useFormatter();
+  const ready = useThaiLetters(WEIGHTS);
   const { organization } = useWorkspace();
   const zone = organization?.timezone;
   const inZone = zone ? { timeZone: zone } : {};
@@ -53,6 +57,11 @@ export function JobRecordPaper({
   const sum = (of: (pallet: Pallet) => number) =>
     number(roundPieces(items.reduce((all, pallet) => all + of(pallet), 0)));
   const said = items.filter(({ arrived }) => arrived !== null);
+  /** What left and nobody said yet that it arrived. */
+  const open = (pieces: number) =>
+    pieces ? (
+      <span className="block">{t("open", { pieces: number(pieces) })}</span>
+    ) : null;
   /** Days and pieces on the left, whose and what on the right. */
   const facts: readonly (readonly [string, string | null])[] = [
     [t("leaves"), day(job.deliveryOn)],
@@ -74,7 +83,13 @@ export function JobRecordPaper({
     ],
   ];
   return (
-    <PrintSheet page="A4" margin="12mm" onDone={onDone} className="text-[9pt]">
+    <PrintSheet
+      page="A4"
+      margin="12mm"
+      ready={ready}
+      onDone={onDone}
+      className="text-[9pt]"
+    >
       <div className="flex items-start justify-between gap-6">
         <div className="min-w-0">
           <p>{organization?.name}</p>
@@ -129,7 +144,8 @@ export function JobRecordPaper({
         </TableHeader>
         <TableBody>
           {items.map((pallet) => {
-            const off = pallet.ended !== null && pallet.ended !== "SHIPPED";
+            // Undone, written off or lost: nothing of it counts for the job.
+            const off = pallet.came === 0;
             const under = pallet.changes.length > 0 || pallet.more;
             return [
               <Line key={pallet.id} joined={under}>
@@ -156,7 +172,14 @@ export function JobRecordPaper({
                   )}
                 </Cell>
                 <Cell numeric>
-                  {pallet.arrived === null ? "—" : number(pallet.arrived)}
+                  {pallet.arrived === null ? (
+                    "—"
+                  ) : (
+                    <>
+                      {number(pallet.arrived)}
+                      {open(pallet.open)}
+                    </>
+                  )}
                 </Cell>
                 <Cell numeric className="font-semibold">
                   {number(pallet.pieces)}
@@ -189,7 +212,18 @@ export function JobRecordPaper({
             <Cell numeric>{sum(({ came }) => came)}</Cell>
             <Cell numeric>{sum(({ went }) => went)}</Cell>
             <Cell numeric>
-              {said.length ? sum(({ arrived }) => arrived ?? 0) : "—"}
+              {said.length ? (
+                <>
+                  {sum(({ arrived }) => arrived ?? 0)}
+                  {open(
+                    roundPieces(
+                      items.reduce((all, pallet) => all + pallet.open, 0),
+                    ),
+                  )}
+                </>
+              ) : (
+                "—"
+              )}
             </Cell>
             <Cell numeric>{sum(({ pieces }) => pieces)}</Cell>
           </Line>
@@ -215,7 +249,7 @@ function ChangeText({
     ...(reason ? [reasonText(reason)] : []),
     by,
     ...(undone
-      ? [t("undone", { name: undone.by, when: moment(undone.at) })]
+      ? [t("undone", { name: undone.by || "?", when: moment(undone.at) })]
       : []),
   ]
     .filter(Boolean)
@@ -227,12 +261,12 @@ function Signed({
   by,
   day,
 }: {
-  readonly by: Pallet["packed"];
+  readonly by: Pallet["packed"] | Pallet["checked"];
   readonly day: (at: number) => string;
 }) {
   return by ? (
     <>
-      {by.by || "?"}
+      {by.by === null ? "—" : by.by || "?"}
       <span className="block">{day(by.at)}</span>
     </>
   ) : (
@@ -258,7 +292,7 @@ const Head = ({
   className = "",
   ...props
 }: ComponentProps<typeof TableHead>) => (
-  <TableHead className={cn("h-auto px-1 py-1", className)} {...props} />
+  <TableHead wrap className={cn("h-auto px-1 py-1", className)} {...props} />
 );
 const Cell = ({
   className = "",
