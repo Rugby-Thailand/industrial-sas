@@ -683,6 +683,8 @@ describe("module import boundaries", () => {
         "local bootstrap seed; scripts/seed-local-test.mjs rebuilds derived projections after it",
       "convex/staging/stockDemo.ts":
         "local stock seed; only sets days back, which feed no projection",
+      "convex/stock/driver.ts":
+        "a driver without a session; writes the note on their own stockDriverCodes row and nothing else",
       "convex/stock/driverCodes.ts":
         "deletes stockDriverCodes rows at midnight, inserts and deletes their routes",
       "convex/storageLayouts/zoneOccupancyBackfill.ts":
