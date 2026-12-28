@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardList, Lock, Signpost, Tag, Truck } from "lucide-react";
+import { ClipboardList, Lock, Signpost, Tag, Truck, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
@@ -8,6 +8,7 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import {
   dayCheckRefs,
@@ -22,8 +23,10 @@ import {
   type FlowRule,
 } from "../../../../convex/model/stock/flow";
 import { valueOf } from "@/features/storageKit";
+import { api } from "../../../../convex/_generated/api";
 import { useSignName } from "../NextSign";
 import { ALWAYS_ON, AlwaysOn } from "./AlwaysOn";
+import { ownSteps } from "./CustomersPage";
 
 /** One line for each page of the settings, with what it says now. */
 export function PalletSettingsScreen() {
@@ -85,6 +88,7 @@ function Overview({ warehouseId }: { readonly warehouseId: string }) {
             outcome.value.rules.nextSigns.map(name).join(", ") || tSigns("off")
           }
         />
+        <CustomersRow />
         <ListRow
           href={ROUTES.palletStickerSettings}
           leading={<Tag aria-hidden="true" className="size-5 text-muted" />}
@@ -118,6 +122,29 @@ function Overview({ warehouseId }: { readonly warehouseId: string }) {
         <AlwaysOn rules={ALWAYS_ON} reasons />
       </Disclosure>
     </div>
+  );
+}
+
+/** Only for whoever may see the customers. */
+function CustomersRow() {
+  const t = useTranslations("PalletsOffice.customers");
+  const mayRead = useCan("customers", "read");
+  const board = useQuery(api.customers.signs.companies, mayRead ? {} : "skip");
+  if (!mayRead) return null;
+  const own = board?.ok ? ownSteps(board.value) : undefined;
+  return (
+    <ListRow
+      href={ROUTES.palletCustomerSettings}
+      leading={<Users aria-hidden="true" className="size-5 text-muted" />}
+      title={t("title")}
+      value={
+        own === undefined
+          ? undefined
+          : own
+            ? t("exceptions", { count: own })
+            : t("same")
+      }
+    />
   );
 }
 

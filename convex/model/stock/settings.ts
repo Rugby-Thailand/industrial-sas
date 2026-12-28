@@ -56,6 +56,10 @@ export interface StockRules extends StockSettingsValues {
   readonly signs: ChosenSigns;
   /** The machine signs in use; none while the rule `next` is off. */
   readonly nextSigns: readonly NextSign[];
+  /** New paper sheets can be scanned. */
+  readonly sheets: boolean;
+  /** So many pallets the waiting area takes, where fetching is on. */
+  readonly waitPlaces: number;
   readonly fullPercent: number;
   readonly oldDays: number;
 }

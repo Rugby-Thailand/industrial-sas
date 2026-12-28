@@ -16,16 +16,18 @@ import { useTranslations } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
+import AnimatedToggle from "@/components/ui/animated-toggle";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
+import { TextLink } from "@/components/ui/TextLink";
 import { useStockCommand } from "@/features/storageKit";
 import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import { stockSettingsRefs } from "@/lib/convex/stockApi";
-import { ROUTES } from "@/lib/navigation";
+import { jobScanRecordsPath, ROUTES } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import {
   BUILT,
@@ -43,6 +45,7 @@ import {
 } from "../../../../convex/model/stock/flow";
 import { AlwaysOn } from "./AlwaysOn";
 import { useQueuedChoices } from "./useQueuedChoices";
+import { WaitPlaces } from "./WaitPlaces";
 
 /** Off, can be skipped or must, for each step of the floor that is built. */
 export function StepsScreen({
@@ -103,14 +106,27 @@ function Steps({
         />
       </>
     );
-  const { chosen, version } = outcome.value;
+  const { chosen, rules, version } = outcome.value;
+  const {
+    sheets = rules.sheets,
+    waitPlaces = rules.waitPlaces,
+    ...unsaved
+  } = choices.unsaved;
   // The server's own rule for what sits under what, with what is not saved yet.
-  const flow = flowRules({ flow: { ...chosen, ...choices.unsaved } });
+  const flow = flowRules({ flow: { ...chosen, ...unsaved } });
   const disabled = !mayChange;
   const offered = offersPresets(built);
   const preset = presetOf(flow, built);
-  const choose = (next: ChosenFlow) =>
-    choices.choose(next, { chosen, version });
+  const sheetsStay = choices.failure?.code.endsWith("SHEETS_IN_STOCK");
+  const choose = (next: Choices) =>
+    choices.choose(next, {
+      chosen: {
+        ...chosen,
+        sheets: rules.sheets,
+        waitPlaces: rules.waitPlaces,
+      },
+      version,
+    });
   return (
     <>
       {head(offered ? t(`presets.${preset ?? "own"}`) : undefined)}
@@ -138,7 +154,31 @@ function Steps({
           disabled={disabled}
           onChoose={choose}
         />
+        {built.includes("fetch") && flow.fetch !== "off" ? (
+          <WaitPlaces
+            places={waitPlaces}
+            disabled={disabled}
+            onChange={(next) => choose({ waitPlaces: next })}
+          />
+        ) : null}
+        <div className="flex min-h-11 items-center justify-between gap-3 border-y border-border">
+          <span className="text-sm leading-5 font-semibold">{t("sheets")}</span>
+          <AnimatedToggle
+            label={t("sheets")}
+            checked={sheets}
+            disabled={disabled}
+            onChange={(next) => choose({ sheets: next })}
+          />
+        </div>
         <ErrorNotice message={choices.failure?.message ?? null} />
+        {sheetsStay ? (
+          <TextLink
+            href={jobScanRecordsPath({ warehouseId, search: "" })}
+            className="inline-flex min-h-11 items-center"
+          >
+            {t("sheetsLink")}
+          </TextLink>
+        ) : null}
         <StepsInUse flow={flow} built={built} />
         <Price flow={flow} built={built} />
         <AlwaysOn rules={["number", "hold", "trail"]} />
@@ -147,14 +187,29 @@ function Steps({
   );
 }
 
+/** The steps, and whether paper sheets can still be added. */
+type Choices = ChosenFlow & {
+  readonly sheets?: boolean;
+  readonly waitPlaces?: number;
+};
+
 function useChoices(warehouseId: string) {
   const save = useStockCommand(stockSettingsRefs.save);
-  const queued = useQueuedChoices<ChosenFlow>((flow, version, done, refused) =>
-    save.run(
-      { warehouseId, expectedVersion: version!, set: { flow } },
-      done,
-      refused,
-    ),
+  const queued = useQueuedChoices<Choices>(
+    ({ sheets, waitPlaces, ...flow }, version, done, refused) =>
+      save.run(
+        {
+          warehouseId,
+          expectedVersion: version!,
+          set: {
+            flow,
+            ...(sheets === undefined ? {} : { sheets }),
+            ...(waitPlaces === undefined ? {} : { waitPlaces }),
+          },
+        },
+        done,
+        refused,
+      ),
   );
   return { ...queued, failure: save.failure };
 }
@@ -346,8 +401,35 @@ const PRICE: readonly (readonly [
           : "countSkip",
   ],
   ["next", Tag, (flow) => (flow.next === "off" ? "next" : null)],
-  ["arrive", Factory, (flow) => (flow.arrive === "off" ? "arrive" : null)],
-  ["plan", Route, (flow) => (flow.plan === "off" ? "plan" : null)],
+  [
+    "arrive",
+    Factory,
+    ({ arrive }) =>
+      arrive === "off" ? "arrive" : arrive === "skip" ? "arriveSkip" : null,
+  ],
+  [
+    "plan",
+    Route,
+    ({ plan }) =>
+      plan === "off" ? "plan" : plan === "skip" ? "planSkip" : null,
+  ],
+  [
+    "fetch",
+    Forklift,
+    ({ fetch }) =>
+      fetch === "off" ? "fetch" : fetch === "skip" ? "fetchSkip" : null,
+  ],
+  [
+    "order",
+    Route,
+    // Without a plan there is no order to give up.
+    ({ plan, order }) =>
+      plan === "off" || order === "must"
+        ? null
+        : order === "off"
+          ? "orderOff"
+          : "orderSkip",
+  ],
 ];
 type PriceText =
   | "store"
@@ -359,7 +441,13 @@ type PriceText =
   | "countSkip"
   | "next"
   | "arrive"
-  | "plan";
+  | "arriveSkip"
+  | "plan"
+  | "planSkip"
+  | "orderOff"
+  | "orderSkip"
+  | "fetch"
+  | "fetchSkip";
 const MOST_PRICES = 5;
 
 function Price({

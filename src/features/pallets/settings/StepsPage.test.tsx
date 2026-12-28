@@ -35,6 +35,7 @@ vi.mock("@/i18n/navigation", () => ({
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { stockSettingsRefs } from "@/lib/convex/stockApi";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
+import { jobScan } from "@tests/fixtures/dashboard-world";
 import { ORG_A } from "@tests/fixtures/hr-backend";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import {
@@ -149,6 +150,49 @@ describe("the Steps page", () => {
     expect(await radio("Scan onto the truck: Off")).toBeChecked();
   });
 
+  it("switches paper sheets off and on again", async () => {
+    show(<StepsScreen />);
+    const sheets = () =>
+      screen.findByRole("switch", { name: "Scan paper job tickets" });
+    expect(await sheets()).toBeChecked();
+    fireEvent.click(await sheets());
+    await waitFor(async () =>
+      expect((await world.rows("stockSettings"))[0]?.sheets).toBe(false),
+    );
+    expect(await sheets()).not.toBeChecked();
+    fireEvent.click(await sheets());
+    await waitFor(async () =>
+      expect((await world.rows("stockSettings"))[0]?.sheets).toBe(true),
+    );
+    expect(await sheets()).toBeChecked();
+  });
+
+  it("says how many sheets are in stock, with a way to them", async () => {
+    await world.t.run(async (ctx) => {
+      for (const number of ["FO-1", "FO-2"])
+        await ctx.db.insert("finishedGoodsJobScans", {
+          orgId: world.orgA,
+          ...jobScan(world, number, 1),
+        } as never);
+    });
+    show(<StepsScreen />);
+    const sheets = () =>
+      screen.findByRole("switch", { name: "Scan paper job tickets" });
+    fireEvent.click(await sheets());
+    expect(
+      await screen.findByText(
+        "2 job tickets are still in stock. Ship them out before you switch this off.",
+      ),
+    ).toBeVisible();
+    expect(await sheets()).toBeChecked();
+    expect(
+      screen.getByRole("link", { name: "See the tickets in stock" }),
+    ).toHaveAttribute(
+      "href",
+      expect.stringContaining("/finished-goods/scan/records?"),
+    );
+  });
+
   it("only shows the steps to who may not change them", async () => {
     who.rights = new Set();
     show(<StepsScreen />);
@@ -179,6 +223,23 @@ describe("the Steps page", () => {
       expect(await flow()).toMatchObject({ store: "must", scan: "must" }),
     );
     expect(screen.getByText("Scan floor label")).toBeVisible();
+  });
+});
+
+describe("counting at the customer", () => {
+  it("says what it costs, unless it is a must", async () => {
+    show(<StepsScreen built={["arrive"]} />);
+    fireEvent.click(await screen.findByRole("button", { name: "More steps" }));
+    expect(await radio("Count at the customer: Off")).toBeChecked();
+    const none = "The app does not know what arrived";
+    const less = "Missing pieces show only when somebody says so";
+    expect(screen.getByText(none)).toBeVisible();
+    fireEvent.click(await radio("Count at the customer: Can skip"));
+    expect(await screen.findByText(less)).toBeVisible();
+    fireEvent.click(await radio("Count at the customer: Must"));
+    await waitFor(async () => expect(await flow()).toEqual({ arrive: "must" }));
+    expect(screen.queryByText(none)).toBeNull();
+    expect(screen.queryByText(less)).toBeNull();
   });
 });
 

@@ -248,7 +248,6 @@ describe("a sheet that became a pallet", () => {
       [
         "dashboard: age",
         "customer: jobs",
-        "customer: work",
         "requirements of the sheets",
         "dashboard: zone A01",
         "map: place A01",
@@ -303,27 +302,38 @@ describe("a sheet that became a pallet", () => {
     expect(await figures(w)).toEqual(before);
   });
 
-  it("is not counted at midnight", async () => {
+  it("is counted at midnight with its job, once", async () => {
     const counted = async (undone: boolean) => {
       const w = await readersWorld();
       const { historyId } = await convertAll(w);
       vi.setSystemTime(Date.now() + 60_000);
       if (undone) expectWritten(await w.ask(history.undo, { historyId }));
-      await w.world.t.run((ctx) =>
-        (
-          dailyHistorySweep.recordStock as unknown as {
-            _handler(ctx: unknown, args: object): Promise<unknown>;
-          }
-        )._handler(ctx, {
-          warehouseId: w.warehouseId,
-          businessDate: thaiDay(0),
-        }),
-      );
+      // It hands over from the sheets to the jobs on pallets.
+      let next: object | null = {
+        warehouseId: w.warehouseId,
+        businessDate: thaiDay(0),
+      };
+      while (next) {
+        const args: object = next;
+        next = null;
+        const scheduler = {
+          runAfter: (_ms: number, _fn: unknown, more: object) => {
+            next = more;
+          },
+        };
+        await w.world.t.run((ctx) =>
+          (
+            dailyHistorySweep.recordStock as unknown as {
+              _handler(ctx: unknown, args: object): Promise<unknown>;
+            }
+          )._handler({ ...ctx, scheduler }, args),
+        );
+      }
       const rows = await w.rows("finishedGoodsDailyStock");
       return rows.find(({ customerId }) => !customerId)?.stockJobs;
     };
-    // Only FO-2 is on paper; after undo also the four sheets of FO-1.
-    expect(await counted(false)).toBe(1);
+    // FO-2 on paper and FO-1 on pallets; after undo the four sheets of FO-1.
+    expect(await counted(false)).toBe(2);
     expect(await counted(true)).toBe(5);
   });
 });

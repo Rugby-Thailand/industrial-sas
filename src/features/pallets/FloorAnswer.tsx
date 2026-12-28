@@ -53,6 +53,7 @@ const ASKED_THERE = [
   "OTHER_DAY",
   "PALLET_ON_HOLD",
   "PALLET_NOT_FINISHED",
+  ...["PLAN_FIRST", "ON_A_PLAN", "NOT_THIS_TRUCK", "JOB_IS_ON", "TOO_EARLY"],
 ];
 
 /** What the code on the screen is, and the one thing that comes next. */
@@ -410,7 +411,7 @@ function SeenPallet({
   } else if (pallet.next === "planned")
     says = <Status>{t("onPlan", { truck: pallet.truck.number })}</Status>;
   else if (pallet.next === "left") {
-    const { at, truck, to, name } = pallet.left;
+    const { at, truck, to, name, arrived } = pallet.left;
     const who = to?.name ?? name ?? job?.customer.name;
     says = (
       <div className="grid justify-items-center gap-1">
@@ -418,6 +419,20 @@ function SeenPallet({
         {at === null ? null : <p>{t("leftAt", { when: moment(at) })}</p>}
         {truck ? <p>{t("truck", { truck })}</p> : null}
         {who ? <p>{t("for", { name: who })}</p> : null}
+        {arrived ? (
+          <p className="font-medium">
+            {t("arrived", {
+              pieces: format.number(arrived.pieces),
+              when: moment(arrived.at),
+            })}
+            {arrived.missing ? (
+              <span className="text-danger">
+                {" "}
+                · {t("notArrived", { pieces: format.number(arrived.missing) })}
+              </span>
+            ) : null}
+          </p>
+        ) : null}
       </div>
     );
   } else if (pallet.next === "travelling")

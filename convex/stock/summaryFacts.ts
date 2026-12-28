@@ -40,8 +40,13 @@ export async function morningFacts(
     db
       .byIndex<Doc<"stockShipments">>(
         "stockShipments",
-        "by_orgId_buildingId_status_leavesOn",
-        waiting("PLANNED"),
+        "by_orgId_buildingId_hasStops_status_leavesOn",
+        [
+          building,
+          // A truck with stops counts as a truck once something is on it.
+          { field: "hasStops", value: undefined, missing: true },
+          { field: "status", value: "PLANNED" },
+        ],
       )
       .upTo(MAX_OPEN),
     db

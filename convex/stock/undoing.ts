@@ -30,6 +30,7 @@ import {
   followBatches,
   inStock,
   refuseCountedPlaces,
+  tellPlans,
 } from "./command";
 import { followJobs, orderAsBefore, ordersOf } from "./followJobs";
 import { buildingWith, lotDate } from "./handlingPallets";
@@ -43,6 +44,7 @@ import {
   placeIdOf,
 } from "./places";
 import { isRecount } from "./palletJobs";
+import { followPlans, isFollowed, plansAmong } from "./plansFollowing";
 import { recordWrites, changesOf } from "./recorder";
 import { goneByTruck, openWhileFilled, unbook } from "./shipmentsBooking";
 import { rollBack } from "./shared";
@@ -57,8 +59,12 @@ export interface UndoProblem {
   readonly code:
     | "UNDONE_ALREADY"
     | "TOO_LONG_AGO"
+    /** A plan followed its job. Undoing the change of the job undoes it too. */
+    | "FOLLOWED"
     /** Something later touched the same thing. */
     | "CHANGED_SINCE"
+    /** Of its truck somebody said what arrived. That is taken back first. */
+    | "ARRIVAL_SAID"
     /** Pieces of it are on a truck, so it was a pallet after all. */
     | "PARTLY_LEFT"
     /** A cancelled block is released instead. */
@@ -91,11 +97,12 @@ export async function recordsOf(
   );
 }
 
-/** The next change in the book about one of these things. */
+/** The next change in the book about one of these things, of `kind` if given. */
 export async function laterChange(
   ctx: TenantFunctionContext,
   entry: History,
   subjects: readonly string[],
+  kind?: History["kind"],
 ) {
   for (const subject of subjects) {
     const rows = await ctx.tenantDb
@@ -111,6 +118,7 @@ export async function laterChange(
       const other = await ctx.tenantDb.get<History>("stockHistory", historyId);
       if (!other || other.undoneAt !== undefined) continue;
       if (other._creationTime < entry._creationTime) continue;
+      if (kind && other.kind !== kind) continue;
       const { _id, text, at, buildingId } = other;
       return { _id, text, at, buildingId };
     }
@@ -145,6 +153,22 @@ async function wentElsewhere(
   return buildingId !== undefined && buildingId !== entry.buildingId;
 }
 
+/** A truck was at the customer, so it did leave. */
+async function arrivedSince(
+  ctx: TenantFunctionContext,
+  entry: History,
+  records: readonly StoredRecord[],
+): Promise<UndoProblem | null> {
+  for (const { table, was, id } of records) {
+    if (table !== "stockDispatches" || was !== "CREATED") continue;
+    const sent = await ctx.tenantDb.get<Doc<"stockDispatches">>(table, id);
+    if (!sent?.arrival) continue;
+    const later = await laterChange(ctx, entry, [id]);
+    return { code: "ARRIVAL_SAID", ...(later ? { later } : {}) };
+  }
+  return null;
+}
+
 /** Why a change cannot be undone any more, or null when it can. */
 export async function undoProblem(
   ctx: TenantFunctionContext,
@@ -152,7 +176,10 @@ export async function undoProblem(
 ): Promise<UndoProblem | null> {
   if (entry.undoneAt !== undefined) return { code: "UNDONE_ALREADY" };
   const records = await recordsOf(ctx, entry);
-  if (!records) return { code: "TOO_LONG_AGO" };
+  if (!records)
+    return { code: isFollowed(entry) ? "FOLLOWED" : "TOO_LONG_AGO" };
+  const arrived = await arrivedSince(ctx, entry, records);
+  if (arrived) return arrived;
   for (const record of records) {
     const now = await ctx.tenantDb.get<TenantOwnedDocument>(
       record.table,
@@ -206,6 +233,8 @@ async function endCreated(ctx: TenantFunctionContext, record: StoredRecord) {
     case "stockCountLines":
       return db.patch(table, id, { active: false });
     case "stockDispatches":
+      // Nobody is asked what arrived of a truck that did not leave.
+      return db.patch(table, id, { undoneAt: Date.now(), awaits: undefined });
     case "stockReceipts":
       return db.patch(table, id, { undoneAt: Date.now() });
     case "stockSettings":
@@ -292,8 +321,16 @@ async function takeBack(ctx: TenantFunctionContext, entry: History) {
   await followBatches(ctx, changes);
   const orders = ordersOf(entry);
   for (const order of orders) await orderAsBefore(ctx, order);
-  await followJobs(ctx, changes, { kind: entry.kind, undone: true, orders });
+  const turned = await followJobs(ctx, changes, {
+    kind: entry.kind,
+    undone: true,
+    orders,
+  });
   if (entry.fromSheets) await bringSheetsBack(ctx, entry.fromSheets, entry);
+  const plans = await followPlans(ctx, entry.warehouseId, {
+    jobIds: [...turned, ...(entry.fromSheets ? [entry.fromSheets] : [])],
+    planIds: plansAmong(changes),
+  });
   // Its place counts on what stands there, as for `handling.correct`.
   if (isRecount(entry.text.key))
     await refuseCountedPlaces(ctx, await standingOn(ctx, pallets));
@@ -325,6 +362,7 @@ async function takeBack(ctx: TenantFunctionContext, entry: History) {
     byTruck: await goneByTruck(ctx, changes),
   });
   await endLots(ctx, entry, records);
+  await tellPlans(ctx, entry.warehouseId, plans);
   await addToDays(ctx, entry, -1);
   await ctx.tenantDb.patch("stockHistory", entry._id, {
     undoneAt: Date.now(),
@@ -496,6 +534,7 @@ async function checkPlaces(
         back &&
         isStaging(open.place) &&
         !pallet.shipmentId &&
+        !pallet.fetched &&
         !withLot.has(pallet.id)
       )
         rollBack("PLACE_FOR_BOOKED", { place });

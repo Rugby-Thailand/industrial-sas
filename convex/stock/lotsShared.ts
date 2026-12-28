@@ -9,6 +9,8 @@ import {
   type KnownLot,
   type LotProblem,
 } from "../model/stock/receiving";
+import { goodsOf } from "../model/stock/palletParts";
+import { numberOnJob, type Part } from "./palletJobs";
 import { stockProductRow } from "./rules";
 import { dayOf, nextPalletCodes } from "./shared";
 
@@ -121,6 +123,8 @@ export interface NewPallet {
   readonly lotId?: Id<"stockLots"> | undefined;
   readonly expiresOn?: string | undefined;
   readonly holdReason?: string | undefined;
+  /** The jobs its pieces are of, and when they were packed. */
+  readonly jobs?: readonly (Part & { readonly packedAt: number })[] | undefined;
 }
 
 /**
@@ -141,7 +145,7 @@ export async function makePallets(
   const products = new Map<string, Doc<"stockProducts"> | null>();
   const ids: Id<"finishedGoodsPallets">[] = [];
   for (const [i, pallet] of wanted.entries()) {
-    const { productId } = pallet;
+    const { productId, jobs = [] } = pallet;
     if (!products.has(productId))
       products.set(productId, await stockProductRow(ctx, productId));
     const usual = products.get(productId);
@@ -167,6 +171,17 @@ export async function makePallets(
       }),
       waitingBuildingId: at.buildingId,
       arrivedAt: now,
+      ...(jobs.length
+        ? {
+            ofJob: true as const,
+            jobs: goodsOf(jobs.map(({ jobId, pieces }) => ({ jobId, pieces })))
+              .jobs,
+            jobsPackedAt: jobs.map(({ jobId, packedAt }) => ({
+              jobId,
+              at: packedAt,
+            })),
+          }
+        : {}),
       ...palletStatusPatch(
         size ? "AWAITING_PLACEMENT" : "AWAITING_MEASUREMENT",
         now,
@@ -174,6 +189,13 @@ export async function makePallets(
       ...created(ctx),
     });
     ids.push(id as Id<"finishedGoodsPallets">);
+    // It is a pallet of the job like any other, with the next number.
+    for (const { jobId } of jobs)
+      await numberOnJob(
+        ctx,
+        { _id: ids[i]!, warehouseId: at.warehouseId },
+        jobId,
+      );
   }
   return ids;
 }

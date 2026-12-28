@@ -33,7 +33,7 @@ type Detail = Extract<Ready<"spaceZone">, { days: unknown }>;
 
 /**
  * One zone of the space map: its floor use over the last 30 days, the jobs
- * mapped to it, its customers and old stock. Uses the shared Back-aware
+ * in it, its customers and old stock. Uses the shared Back-aware
  * Sheet, a half sheet from the bottom on phones (the map stays in view above)
  * and a side sheet from 768px; a link inside it first gives the sheet's
  * history entry back.
@@ -133,7 +133,7 @@ function ZoneDetail({
   const gaugeText = useGaugeValueText();
   const locale = useLocale();
   const numbers = useNumbers();
-  const canSeeJobs = useCan("scanRecords", "read");
+  const canSeeTickets = useCan("scanRecords", "read");
   // The pallets tab borrows the storage layout Read.
   const canSeePallets = useCan("buildings", "read");
   const { zone, jobs } = detail;
@@ -264,14 +264,14 @@ function ZoneDetail({
         <p className="text-sm">
           {t("oldStock", { count: jobs.oldStock, days: detail.oldStockDays })}
         </p>
-        {canSeeJobs
+        {canSeeTickets
           ? link(
               jobScanRecordsPath({
                 warehouseId: ctx.warehouseId,
                 search: "",
                 locationId: zone.locationId,
               }),
-              t("seeJobs"),
+              t("seeTickets"),
             )
           : null}
       </Section>

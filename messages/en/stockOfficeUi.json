@@ -22,6 +22,7 @@
         "PUT_AWAY": "Put away",
         "MOVED": "Moved",
         "SHIPPED": "Shipped",
+        "ARRIVED": "At the customer",
         "SENT_TO_BUILDING": "Sent to another building",
         "CAME_FROM_BUILDING": "Came from another building",
         "CUSTOMER_RETURN": "Customer return",

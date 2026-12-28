@@ -26,6 +26,7 @@ import {
 } from "../model/customers/customers";
 import {
   isReviewPendingScan,
+  latestJobOf,
   recordNewestCustomerJobLinks,
   removeCustomerAliasFromSearchText,
 } from "./activitySummary";
@@ -372,30 +373,12 @@ export const listCustomerActivitySummaries = queryWithOrg({
       }
       if (rows === null) continue;
       let linkedProductCount = 0;
-      let latestJob:
-        | {
-            jobScanId: Id<"finishedGoodsJobScans">;
-            factoryOrder: string;
-            createdAt: number;
-            warehouseId: Id<"warehouses">;
-          }
-        | undefined;
+      let latestJob: ReturnType<typeof latestJobOf>;
       for (const row of rows) {
         linkedProductCount += row.linkedProductCount;
-        if (
-          row.latestJobScanId !== undefined &&
-          row.latestJobFactoryOrder !== undefined &&
-          row.latestJobCreatedAt !== undefined &&
-          (latestJob === undefined ||
-            row.latestJobCreatedAt > latestJob.createdAt)
-        ) {
-          latestJob = {
-            jobScanId: row.latestJobScanId,
-            factoryOrder: row.latestJobFactoryOrder,
-            createdAt: row.latestJobCreatedAt,
-            warehouseId: row.warehouseId,
-          };
-        }
+        const latest = latestJobOf(row);
+        if (latest && !(latestJob && latestJob.createdAt >= latest.createdAt))
+          latestJob = latest;
       }
       summaries.push({
         customerId,

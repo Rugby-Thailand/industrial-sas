@@ -2,21 +2,26 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
+import { customerFloor } from "../customers";
 import { dashboardSettingsRow, settingsValues } from "../dashboard";
 import { created, stamp } from "../finishedGoods";
 import { inventoryWriter } from "../lib/inventoryWriter";
+import { jobScanHistoryRange } from "../lib/jobScanStock";
 import { appendDomainAudit, diffFields } from "../lib/masterDataStore";
 import {
   mutationWithOrg,
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { sheetsOn } from "../lib/sheetsSwitch";
 import { CODE } from "../model/authorization/featureRegistry";
+import { FLOOR_SWITCHES, floorKept } from "../model/customers/floor";
 import {
   DASHBOARD_SETTING_LIMITS,
   dashboardSettingProblem,
   sameDashboardSettings,
 } from "../model/dashboard/settings";
+import { DEFAULT_WAIT_PLACES, WAIT_PLACES } from "../model/stock/fetch";
 import {
   BUILT,
   changedRules,
@@ -89,6 +94,31 @@ function rangeProblem(values: StockSettingsValues): StockRefusal | null {
   return null;
 }
 
+/**
+ * How many sheets one look counts. It reads that many documents at most, and
+ * none that were shipped or deleted.
+ */
+export const MAX_SHEETS_COUNTED = 1_000;
+
+/**
+ * Sheets cannot be switched off while some are still in stock. The range that
+ * is read here is the one a new sheet goes into, so a sheet saved in the same
+ * moment makes one of the two mutations run again.
+ */
+async function sheetsInStockProblem(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+): Promise<StockRefusal | null> {
+  const { index, equality } = jobScanHistoryRange(warehouseId, "ALL");
+  const { rows, truncated } = await ctx.tenantDb
+    .byIndex("finishedGoodsJobScans", index, equality)
+    .upTo(MAX_SHEETS_COUNTED);
+  if (!rows.length) return null;
+  const values = { sheets: rows.length };
+  if (truncated) return refused("MORE_SHEETS_IN_STOCK", values);
+  return refused("SHEETS_IN_STOCK", values);
+}
+
 /** "Full" and "old" are the dashboard's, saved by the dashboard's rules. */
 async function saveDashboard(
   ctx: TenantFunctionContext,
@@ -155,6 +185,8 @@ export const save = mutationWithOrg({
       flow: fields.flow,
       /** Only the signs that change; the others stay as they are. */
       signs: fields.signs,
+      sheets: fields.sheets,
+      waitPlaces: fields.waitPlaces,
     }),
   },
   returns: v.any(),
@@ -186,10 +218,13 @@ export const save = mutationWithOrg({
           oldDays,
           flow,
           signs,
+          sheets,
+          waitPlaces,
           // The steps took its place. What is stored still speaks for them.
           scanLabels: _ignored,
           ...set
         } = args.set;
+        const sheetsSwitched = sheets !== undefined && sheets !== sheetsOn(own);
         const before: StockSettingsValues = own ?? DEFAULT_STOCK_SETTINGS;
         const sent: Partial<StockSettingsValues> = set;
         const next = Object.fromEntries(
@@ -219,7 +254,29 @@ export const save = mutationWithOrg({
         const nextSigns: { signs?: ChosenSigns } = switched.length
           ? { signs: { ...own?.signs, ...signs } }
           : {};
+        const nextSheets: { sheets?: boolean } = sheetsSwitched
+          ? { sheets }
+          : {};
+        const places =
+          waitPlaces !== undefined &&
+          waitPlaces !== (own?.waitPlaces ?? DEFAULT_WAIT_PLACES);
+        const nextPlaces: { waitPlaces?: number } = places
+          ? { waitPlaces }
+          : {};
+        if (
+          places &&
+          (!Number.isInteger(waitPlaces) ||
+            waitPlaces < WAIT_PLACES.min ||
+            waitPlaces > WAIT_PLACES.max)
+        )
+          return refused(
+            "SETTING_OUT_OF_RANGE",
+            { least: WAIT_PLACES.min, most: WAIT_PLACES.max },
+            "waitPlaces",
+          );
         const others =
+          Number(places) +
+          Number(sheetsSwitched) +
           switched.length +
           STOCK_SETTING_FIELDS.filter((field) => next[field] !== before[field])
             .length;
@@ -244,6 +301,10 @@ export const save = mutationWithOrg({
         }
         const changesShared = !sameDashboardSettings(shared, nextShared);
         if (!changed && !changesShared) return refused("NOTHING_CHANGED");
+        if (sheetsSwitched && !sheets) {
+          const inStock = await sheetsInStockProblem(ctx, warehouseId);
+          if (inStock) return inStock;
+        }
 
         const sharedAt = changesShared
           ? await saveDashboard(ctx, args, row, nextShared)
@@ -256,6 +317,8 @@ export const save = mutationWithOrg({
             ...next,
             ...nextFlow,
             ...nextSigns,
+            ...nextSheets,
+            ...nextPlaces,
             ...created(ctx),
             ...at,
           }));
@@ -264,6 +327,8 @@ export const save = mutationWithOrg({
             ...next,
             ...nextFlow,
             ...nextSigns,
+            ...nextSheets,
+            ...nextPlaces,
             ...at,
           });
         const all =
@@ -291,6 +356,63 @@ export const save = mutationWithOrg({
                 : Math.max(at.updatedAt, sharedAt),
           },
           event: { buildingId, kind: "SETTINGS", ...said },
+        };
+      },
+    ),
+});
+
+/**
+ * What the floor does for one customer although the steps do not ask it of
+ * everybody. A switch that is not named stays as it is.
+ */
+export const saveCustomer = mutationWithOrg({
+  args: { ...writeArgs, customerId: v.id("customers"), set: customerFloor },
+  returns: v.any(),
+  permissionCode: CODE.stock.changePlaces,
+  target: { table: "customers", id: (args) => args.customerId },
+  warehouseId: ofWarehouse,
+  writer: inventoryWriter,
+  handler: (ctx, args) =>
+    stockCommand(
+      ctx,
+      args,
+      "stock.settings.saveCustomer",
+      "customers",
+      async (ctx) => {
+        const { warehouseId, customerId } = args;
+        const [customer, buildingId] = await Promise.all([
+          ctx.tenantDb.get<Doc<"customers">>("customers", customerId),
+          bookOf(ctx, warehouseId, undefined),
+        ]);
+        if (customer?.status !== "ACTIVE")
+          return refused("JOB_CUSTOMER_NEEDED", undefined, "customerId");
+        if (!buildingId) return refused("BUILDING_NOT_FOUND");
+        const { floor, name } = customer;
+        const next = floorKept(floor, args.set);
+        const changed = FLOOR_SWITCHES.filter(
+          (id) => next?.[id] !== floorKept(floor, {})?.[id],
+        );
+        if (!changed.length) return refused("NOTHING_CHANGED");
+        await ctx.tenantDb.patch("customers", customerId, {
+          floor: next,
+          ...stamp(ctx),
+        });
+        return {
+          documentId: customerId,
+          event: {
+            buildingId,
+            kind: "SETTINGS",
+            key: "counts.customer",
+            values: {
+              customer: name,
+              ...Object.fromEntries(
+                FLOOR_SWITCHES.map((id) => [
+                  id,
+                  !changed.includes(id) ? "same" : next?.[id] ? "on" : "off",
+                ]),
+              ),
+            },
+          },
         };
       },
     ),

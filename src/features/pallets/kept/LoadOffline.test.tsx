@@ -82,6 +82,8 @@ import type { Doc, Id } from "../../../../convex/_generated/dataModel";
 import * as handling from "../../../../convex/stock/handling";
 import * as loads from "../../../../convex/stock/loads";
 import * as packing from "../../../../convex/stock/packing";
+import * as plans from "../../../../convex/stock/plans";
+import * as settings from "../../../../convex/stock/settings";
 import { LoadScreen } from "..";
 
 configure({ asyncUtilTimeout: 10_000 });
@@ -929,6 +931,84 @@ it("says that a pallet is being sent, and not that it needs a signal", async () 
   expect(screen.queryByText("This needs a signal")).toBeNull();
   await act(async () => go());
   await arrived(siam[0]!);
+});
+
+describe("a truck that the office planned", () => {
+  /** The jobs of these pallets, the first stop first. */
+  async function planned(...stops: readonly PalletId[]) {
+    expectWritten(
+      await elsewhere(settings.save, {
+        set: { flow: { plan: "skip", order: "skip" } },
+      }),
+    );
+    const lines = (await world.rows(
+      "stockPalletLines",
+    )) as Doc<"stockPalletLines">[];
+    const chosen = await Promise.all(
+      stops.map(async (id) => {
+        const { jobId } = lines.find(({ palletId }) => palletId === id)!;
+        const { customerId } = (await world.get(jobId))!;
+        return { customerId, jobs: [{ jobId }] };
+      }),
+    );
+    return expectWritten(
+      await elsewhere(plans.save, {
+        buildingId: world.buildingId,
+        set: { stops: chosen },
+      }),
+    );
+  }
+  const openTruck = async (truckId: string) => {
+    window.history.replaceState(
+      { appNavigationIndex: 0, __NA: true },
+      "",
+      `/en/storage-map/load?truck=${truckId}`,
+    );
+    show();
+    await screen.findByRole("heading", { level: 1, name: "Load truck 1" });
+  };
+
+  it("stops a kept pallet of another truck in red, and drops it", async () => {
+    await openTruck(await planned(hana));
+    await signalGoes();
+    gun(label(siam[0]!));
+    gun(label(hana));
+    await waitFor(() => expect(kept()).toHaveLength(2));
+    await signalReturns();
+    expect(await screen.findByText("Not this truck")).toBeVisible();
+    expect(kept()).toHaveLength(2);
+    await answer("Put it back");
+    await arrived(hana);
+  });
+
+  it("loads a kept one that was too early once somebody says so", async () => {
+    await openTruck(await planned(siam[0]!, hana));
+    await signalGoes();
+    gun(label(siam[0]!));
+    await waitFor(() => expect(kept()).toHaveLength(1));
+    await signalReturns();
+    expect(await screen.findByText("Too early")).toBeVisible();
+    expect(await onTrucks()).toEqual([]);
+    await answer("Load it anyway");
+    await arrived(siam[0]!);
+  });
+
+  it("asks about a kept one that is planned for another truck", async () => {
+    await planned(siam[0]!);
+    show();
+    await screen.findByRole("button", { name: /^Hana/ });
+    await signalGoes();
+    gun(label(siam[0]!));
+    await waitFor(() => expect(kept()).toHaveLength(1));
+    await signalReturns();
+    expect(
+      await screen.findByRole("heading", { name: "Planned for truck 1" }),
+    ).toBeVisible();
+    expect(await onTrucks()).toEqual([]);
+    await answer("Take it along");
+    await waitFor(() => expect(kept()).toHaveLength(0));
+    expect(await onTrucks()).toHaveLength(1);
+  });
 });
 
 describe("whose scans, and how old", () => {

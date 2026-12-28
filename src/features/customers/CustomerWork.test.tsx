@@ -72,8 +72,9 @@ const stock = {
   due: { late: 2, today: 1, soon: 3, later: 4, undated: 1 },
   soonDays: 7,
   jobs: 11,
+  jobsOnPallets: 0,
   ages: [{ minDays: 0, maxDays: 30, jobs: 11 }],
-  oldest: { jobScanId: "scan-9", factoryOrder: "FO-9", days: 21 },
+  oldest: { factoryOrder: "FO-9", days: 21 },
   ready: [{ warehouseId: "warehouse-a", name: "QA Warehouse", jobs: 3 }],
   palletJobs: { count: 0, cut: null, first: [] },
 };
@@ -96,6 +97,28 @@ const requirements = {
   updatedBy: "Mali",
 };
 
+const workspace = {
+  access: {
+    canManage: true,
+    canViewWarehouseData: true,
+    canReview: false,
+    canScan: false,
+  },
+  timezone: "Asia/Bangkok",
+  warehouses: [
+    { warehouseId: "warehouse-a", name: "QA Warehouse", code: "QA" },
+  ],
+  scopeAvailable: true,
+  warehousesComplete: true,
+  rollup: {
+    linkedJobs: bounded(0),
+    linkedProducts: bounded(0),
+    storedPallets: bounded(0),
+    unmappedJobs: bounded(0),
+  },
+  latestJobs: [],
+};
+
 let stop: () => void;
 beforeEach(() => {
   server.permissions = [
@@ -114,27 +137,7 @@ beforeEach(() => {
   router.push.mockImplementation(go("pushState"));
   router.replace.mockImplementation(go("replaceState"));
   answer(customers.catalogue.getCustomer, customer);
-  answer(customers.workspace.getCustomerWorkspace, {
-    access: {
-      canManage: true,
-      canViewWarehouseData: true,
-      canReview: false,
-      canScan: false,
-    },
-    timezone: "Asia/Bangkok",
-    warehouses: [
-      { warehouseId: "warehouse-a", name: "QA Warehouse", code: "QA" },
-    ],
-    scopeAvailable: true,
-    warehousesComplete: true,
-    rollup: {
-      linkedJobs: bounded(0),
-      linkedProducts: bounded(0),
-      storedPallets: bounded(0),
-      unmappedJobs: bounded(0),
-    },
-    latestJobs: [],
-  });
+  answer(customers.workspace.getCustomerWorkspace, workspace);
   answer(customers.requirements.getCustomerRequirements, null);
   answer(customers.places.getCustomerPlaces, {
     timezone: "Asia/Bangkok",
@@ -148,7 +151,6 @@ beforeEach(() => {
     complete: true,
     stock: null,
     shipped: null,
-    palletJobs: false,
   });
   answer(customers.activity.getCustomerActivity, []);
 });
@@ -209,7 +211,6 @@ describe("customer page", () => {
         averageDaysLate: 2,
         share: null,
       },
-      palletJobs: false,
     });
     const { container } = openPage();
     const rules = card("Shipping requirements");
@@ -280,7 +281,6 @@ describe("customer page", () => {
         averageDaysLate: 0,
         share: null,
       },
-      palletJobs: true,
     });
     const { container } = openPage();
     const due = card("Due");
@@ -295,9 +295,7 @@ describe("customer page", () => {
     expect(later).toHaveTextContent("1 pallet still due");
     expect(later).not.toHaveTextContent("Late");
     expect(due).toHaveTextContent("5 more pallet jobs");
-    expect(card("Shipped on time")).toHaveTextContent(
-      "Tickets only, pallet jobs are not in it yet",
-    );
+    expect(card("Shipped on time")).not.toHaveTextContent(/ticket/i);
     expect(await axe(container)).toHaveNoViolations();
     await userEvent.click(within(due).getByRole("button", { name: /Due/ }));
     expect(
@@ -305,6 +303,62 @@ describe("customer page", () => {
         "A pallet job is due from the day it is added until all of it has left.",
       ),
     ).toBeVisible();
+  });
+
+  it("counts what is in stock on tickets and on pallets, and opens the list of tickets only where there is one", async () => {
+    const withStock = (linkedJobs: number, jobsOnPallets: number) => {
+      const jobs = linkedJobs + jobsOnPallets;
+      answer(customers.workspace.getCustomerWorkspace, {
+        ...workspace,
+        rollup: { ...workspace.rollup, linkedJobs: bounded(linkedJobs) },
+      });
+      answer(customers.due.getCustomerWork, {
+        complete: true,
+        stock: {
+          ...stock,
+          jobs,
+          jobsOnPallets,
+          ages: [{ minDays: 0, maxDays: null, jobs }],
+          oldest: { factoryOrder: "PJ-1", days: 12 },
+        },
+        shipped: null,
+      });
+    };
+    withStock(0, 4);
+    const page = openPage();
+    // Without a ticket the card is there for the jobs on pallets.
+    const inStock = card("In stock");
+    expect(within(inStock).getByText("Jobs in stock")).toBeVisible();
+    expect(inStock).toHaveTextContent("Jobs in stock4");
+    expect(inStock).toHaveTextContent("Oldest: PJ-1, here 12 days");
+    expect(
+      within(inStock).queryByRole("button", { name: /Jobs in stock/ }),
+    ).toBeNull();
+    page.unmount();
+
+    withStock(3, 4);
+    openPage();
+    expect(card("In stock")).toHaveTextContent("Jobs in stock7");
+    await userEvent.click(
+      within(card("In stock")).getByRole("button", { name: /Jobs in stock/ }),
+    );
+    expect(href()).toContain("section=jobs");
+  });
+
+  it("works with a server from before this, which counts only tickets", async () => {
+    const { jobsOnPallets: _new, ...before } = stock;
+    answer(customers.workspace.getCustomerWorkspace, {
+      ...workspace,
+      rollup: { ...workspace.rollup, linkedJobs: bounded(3) },
+    });
+    answer(customers.due.getCustomerWork, {
+      complete: true,
+      stock: before,
+      shipped: null,
+      palletJobs: true,
+    });
+    openPage();
+    expect(card("In stock")).toHaveTextContent("Jobs in stock3");
   });
 
   it.each([
@@ -334,7 +388,6 @@ describe("customer page", () => {
           },
         },
         shipped: null,
-        palletJobs: true,
       });
       openPage();
       const due = card("Due");
@@ -385,7 +438,6 @@ describe("customer page", () => {
         averageDaysLate: 0,
         share: null,
       },
-      palletJobs: false,
     });
     openPage();
     expect(screen.queryByRole("region", { name: "Due" })).toBeNull();

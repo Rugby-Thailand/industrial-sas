@@ -17,13 +17,11 @@ import {
 } from "@/lib/convex/stockApi";
 import type { NextSign } from "../../../convex/model/stock/nextSigns";
 import { useKeptPuts, type Said } from "./kept/useKeptPuts";
+import { isAsked, type Asked } from "./loadAsked";
+import { isPlanRefusal, type PlanRefusal } from "./PlanStop";
 import { SEEN_MS } from "./Stop";
 
 type Values = NonNullable<StockFailure["values"]>;
-/** What the server asks once before it puts a pallet on. */
-type Asked = "SAME_COLOUR" | "OTHER_DAY";
-const isAsked = (code: string): code is Asked =>
-  code === "SAME_COLOUR" || code === "OTHER_DAY";
 
 export interface Put {
   readonly do: "put";
@@ -33,7 +31,7 @@ export interface Put {
   readonly pieces?: number;
   /** Of which job they are, when several share the pallet. */
   readonly jobId?: string | undefined;
-  readonly anyway?: readonly Asked[];
+  readonly anyway?: readonly (Asked | "TOO_EARLY")[];
   /** The scan on this phone that it answers. */
   readonly kept?: string;
 }
@@ -54,6 +52,13 @@ export type Stage =
   | {
       readonly ask: "anyway";
       readonly why: Asked;
+      readonly values: Values;
+      readonly put: Put;
+    }
+  /** The plan of the truck says no, and only "too early" can be passed. */
+  | {
+      readonly ask: "plan";
+      readonly code: PlanRefusal;
       readonly values: Values;
       readonly put: Put;
     }
@@ -285,6 +290,10 @@ export function useLoading({
                 },
               },
             },
+          ]);
+        else if (isPlanRefusal(code))
+          stop([
+            { do: "show", stage: { ask: "plan", code, values, put: now } },
           ]);
         else if (isAsked(code))
           stop([

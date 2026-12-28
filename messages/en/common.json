@@ -323,7 +323,8 @@
     "FG_SITE_UNAVAILABLE": "This delivery site was removed. Choose another site and try again.",
     "FG_CUSTOMER_REQUIRED": "Choose the customer before entering their part number.",
     "FG_DUPLICATE_PART_NO": "This customer already has a product with this part number. Use another number.",
-    "FG_JOB_ON_PALLETS": "This job is on pallets, so it has no paper ticket. Find it under Pallet jobs."
+    "FG_JOB_ON_PALLETS": "This job is on pallets, so it has no paper ticket. Find it under Pallet jobs.",
+    "FG_SHEETS_ARE_OFF": "Job ticket scanning is off in this warehouse, so no new ticket can be saved. Add the job under Pallet jobs."
   },
   "Search": {
     "trigger": "Search pages…",

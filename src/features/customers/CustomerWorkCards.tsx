@@ -169,11 +169,15 @@ function PalletJobs({
 /** Seven server age bands as the bar's four steps: a week, a month, 90 days, older. */
 const STEP: readonly Segment["step"][] = [0, 1, 2, 2, 3, 3, 3];
 
-/** What we hold for them, how long it has been here, and the newest jobs. */
+/**
+ * What we hold for them, how long it has been here, and the newest tickets. A
+ * figure without `onOpen` has no list of its own on this page.
+ */
 export function StockCard({
   stock,
   figures,
   children,
+  hasTickets,
   onOpen,
 }: {
   readonly stock: Stock | null | undefined;
@@ -184,6 +188,8 @@ export function StockCard({
     readonly pallets: ReactNode;
   };
   readonly children: ReactNode;
+  /** Some of the jobs are on tickets, which have their own list. */
+  readonly hasTickets: boolean;
   readonly onOpen: (section: "jobs" | "products" | "stock") => void;
 }) {
   const t = useTranslations("CustomerProfile.stock");
@@ -218,9 +224,9 @@ export function StockCard({
           {
             id: "jobs",
             icon: ClipboardList,
-            label: workspace("linkedJobs"),
+            label: workspace("jobsInStock"),
             value: figures.jobs,
-            onOpen: () => onOpen("jobs"),
+            ...(hasTickets ? { onOpen: () => onOpen("jobs") } : {}),
           },
           {
             id: "stock",
@@ -263,18 +269,10 @@ export function StockCard({
 }
 
 /**
- * Whether their jobs left on or before the delivery date on the ticket. A
- * percentage only once there is enough history; until then, the counts. Jobs
- * on pallets are not in this history yet, and `palletJobs` makes it say so.
+ * Whether their jobs left on or before the delivery date. A percentage only
+ * once there is enough history; until then, the counts.
  */
-export function ShippedOnTimeCard({
-  shipped,
-  palletJobs,
-}: {
-  readonly shipped: Shipped;
-  /** They have or had one. */
-  readonly palletJobs: boolean;
-}) {
+export function ShippedOnTimeCard({ shipped }: { readonly shipped: Shipped }) {
   const t = useTranslations("CustomerProfile.shipped");
   const format = useFormatter();
   const date = useBusinessDateText();
@@ -336,9 +334,6 @@ export function ShippedOnTimeCard({
             : []),
         ]}
       />
-      {palletJobs ? (
-        <p className="text-xs text-muted">{t("ticketsOnly")}</p>
-      ) : null}
     </SectionCard>
   );
 }

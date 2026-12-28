@@ -22,7 +22,7 @@
       "noCustomers": "No customers match these filters.",
       "deliveryInstructions": "Delivery instructions",
       "warehouseSummary": "Warehouse activity summary",
-      "linkedJobs": "Linked job tickets",
+      "jobsInStock": "Jobs in stock",
       "linkedProducts": "Linked products",
       "latestJobs": "Latest job tickets",
       "atLeast": "At least {count, number}",
@@ -647,11 +647,11 @@
       "bandOver": "Over {days} days",
       "bandJobs": "{band}: {count, plural, one {# job} other {# jobs}}",
       "oldest": "Oldest: {job}, here {days, plural, one {# day} other {# days}}",
-      "latest": "Latest"
+      "latest": "Latest tickets"
     },
     "shipped": {
       "title": "Shipped on time",
-      "help": "Compares the day a job left the warehouse with the delivery date on its ticket. It does not say when the goods arrived or whether the quantity was complete. A percentage shows after 90 days of history and 20 jobs with a date.",
+      "help": "Compares the day a job left the warehouse with its delivery date. It does not say when the goods arrived or whether the quantity was complete. A percentage shows after 90 days of history and 20 jobs with a date.",
       "counts": "{onTime, number} of {dated, number} jobs",
       "since": "since {date}",
       "countsSince": "{onTime, number} of {dated, number} jobs since {date}",
@@ -659,13 +659,12 @@
       "late": "Shipped late",
       "averageLate": "Average delay",
       "days": "{days, plural, one {# day} other {# days}}",
-      "undated": "No date on ticket",
-      "ticketsOnly": "Tickets only, pallet jobs are not in it yet"
+      "undated": "No delivery date"
     },
     "activity": {
       "title": "Recent activity",
-      "scanned": "Scanned {count, plural, one {# job} other {# jobs}}",
-      "scannedMore": "Scanned at least {count, plural, one {# job} other {# jobs}}",
+      "scanned": "{count, plural, one {# job} other {# jobs}} came in",
+      "scannedMore": "At least {count, plural, one {# job} other {# jobs}} came in",
       "shipped": "Shipped {count, plural, one {# job} other {# jobs}}",
       "shippedMore": "Shipped at least {count, plural, one {# job} other {# jobs}}",
       "jobsAndMore": "{jobs} and {count, number} more",

@@ -142,7 +142,15 @@ describe("history", () => {
     const line = { product: "Green tea", lot: "L1", pieces: -5, value: -100 };
     const pages: Record<string, object> = {
       first: { items: [], cursor: "second" },
-      second: { items: [change("h1", { lines: [line] })], cursor: "third" },
+      second: {
+        items: [
+          change("h1", {
+            reason: "DAMAGED,TOO_MANY",
+            lines: [line, { ...line, reason: "TOO_MANY" }],
+          }),
+        ],
+        cursor: "third",
+      },
       third: { items: [change("h0")], cursor: null },
     };
     const asked = vi.fn(({ cursor }: Record<string, unknown>) =>
@@ -162,7 +170,10 @@ describe("history", () => {
     const [file, content] = vi.mocked(downloadCsv).mock.calls[0]!;
     expect(file).toMatch(/^history-.*-2027-01-10\.csv$/);
     const rows = content.split("\r\n");
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(4);
+    // Goods with their own reason show that one, others all of the change.
+    expect(rows[1]).toContain("Damaged");
+    expect(rows[2]).not.toContain("Damaged");
     expect(rows[1]).toContain('"2027-01-10","09:05","Moved","Noi"');
     // Below zero, and still a number for Excel.
     expect(rows[1]).toContain('"Green tea","L1","-5"');

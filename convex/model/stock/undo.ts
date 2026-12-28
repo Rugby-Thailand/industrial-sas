@@ -32,12 +32,15 @@ const STAMPS = new Set([
 
 /**
  * A truck without a plan is open while something is on it, and over while
- * nothing is. That follows from what is on it, so it is no change of its own.
+ * nothing is. One with stops waits while nothing is on it. That follows from
+ * what is on it, so it is no change of its own.
  */
 const asOpen = (fields: Fields): Fields =>
   fields.unplanned && fields.status === "CANCELLED"
     ? { ...fields, status: "LOADING" }
-    : fields;
+    : fields.stops !== undefined && fields.status === "LOADING"
+      ? { ...fields, status: "PLANNED" }
+      : fields;
 
 /** The same text for the same value, whatever the order of its keys. */
 function canonical(value: unknown): string {
@@ -84,6 +87,7 @@ const SEAT = new Set([
   "status",
   "storedAt",
   "waitingBuildingId",
+  "fetched",
   "widthMm",
   "lengthMm",
   "heightMm",

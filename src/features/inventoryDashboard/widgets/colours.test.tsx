@@ -170,7 +170,7 @@ describe("dashboard colours", () => {
         item.querySelector("[aria-hidden]")?.className.match(/bg-data-\d/)?.[0],
       ]);
     expect(keys).toEqual([
-      ["Scanned in", "bg-data-1"],
+      ["In", "bg-data-1"],
       ["Shipped", "bg-data-2"],
     ]);
   });

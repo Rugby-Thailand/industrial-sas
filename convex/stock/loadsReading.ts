@@ -9,10 +9,13 @@ import type { IsoDate } from "../model/hr/calendar";
 import { nextSignOf, type NextSign } from "../model/stock/nextSigns";
 import { toMakeOf } from "../model/stock/packJobs";
 import { roundPieces } from "../model/stock/shipping";
+import { goingStops, isTruck } from "../model/stock/truckPlan";
+import { arrivalView } from "./arrivalsReading";
+import { floorReader, type FloorReader } from "./customerFloor";
 import { palletState } from "./handlingPages";
 import { buildingWith } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
-import { goesOn, loadOf, type Load } from "./loadsShared";
+import { fillingSince, goesOn, loadOf, type Load } from "./loadsShared";
 import {
   jobLinesOf,
   ownerReader,
@@ -22,6 +25,8 @@ import {
 } from "./palletJobs";
 import { peopleReader } from "./people";
 import { placeIdOf } from "./places";
+import { planShown, type PlanShown } from "./plansLoading";
+import { plansWith } from "./plansReading";
 import { buildingReader, labelReader } from "./productsShared";
 import { placeCodeReader } from "./reportsStock";
 import { stockRules } from "./rules";
@@ -48,7 +53,10 @@ const MAX_TRUCKS = 30;
 const MAX_LEFT = 99;
 
 /** Open jobs that have pallets here, the first to leave first. */
-async function jobsHere(ctx: TenantFunctionContext, warehouseId: Warehouse) {
+export async function jobsHere(
+  ctx: TenantFunctionContext,
+  warehouseId: Warehouse,
+) {
   const { rows, truncated } = await ctx.tenantDb
     .byIndex<Job>("stockPackJobs", "by_orgId_warehouseId_status_deliveryOn", [
       { field: "warehouseId", value: warehouseId },
@@ -190,7 +198,9 @@ export async function loadScreen(
   const load = args.shipmentId
     ? await loadOf(ctx, { warehouseId, shipmentId: args.shipmentId })
     : null;
-  const filling = load?.status === "LOADING" ? load : null;
+  // One with stops waits for its first pallet.
+  const filling =
+    load?.status === "LOADING" || load?.status === "PLANNED" ? load : null;
   const over = load?.status === "CANCELLED" && !goesOn(ctx, load, args);
   const buildingId = filling?.buildingId ?? args.buildingId;
   const building = await buildingOf(ctx, { warehouseId, buildingId });
@@ -201,12 +211,31 @@ export async function loadScreen(
     jobsHere(ctx, warehouseId),
     filling ? bookingsOf(ctx, filling._id) : [],
   ]);
-  const stopped = mustComeOff(all, nextSigns);
-  const booked = all.filter((item) => !stopped.includes(item));
-  const listed = (await palletsOfJobs(ctx, here.jobs, [buildingId])).get(
-    buildingId,
-  )!;
+  // On hold, or not finished: the machine sign came back, or the rule was
+  // switched on, while it was on the truck.
+  const held = mustComeOff(all, nextSigns);
   const owner = ownerReader(ctx);
+  const plan = await planShown(ctx, filling, flow, today);
+  const floor = floorReader(ctx, warehouseId);
+  /** On a planned truck: of a job that is not on its plan any more. */
+  const off = new Set(
+    plan
+      ? (
+          await Promise.all(
+            all.map(async ({ pallet }) =>
+              plan.isOff(await owner(pallet)) ? [pallet._id] : [],
+            ),
+          )
+        ).flat()
+      : [],
+  );
+  const stopped = all.filter(
+    (item) => held.includes(item) || off.has(item.pallet._id),
+  );
+  const booked = all.filter((item) => !stopped.includes(item));
+  const listed = plan
+    ? { pallets: await inBuilding(ctx, plan.pallets, buildingId), more: false }
+    : (await palletsOfJobs(ctx, here.jobs, [buildingId])).get(buildingId)!;
   const customer = signedCustomerReader(ctx);
   const label = labelReader(ctx, warehouseId);
   const known = new Set<string>(listed.pallets.map(({ pallet }) => pallet._id));
@@ -221,6 +250,7 @@ export async function loadScreen(
   const read = palletReader(ctx, {
     ...{ filling, booked, label, nextSigns },
     mustStand: flow.store === "must",
+    atDoor: flow.fetch !== "off",
   });
   const items = (
     await Promise.all([...listed.pallets, ...others].map(read))
@@ -232,11 +262,21 @@ export async function loadScreen(
       id: load._id,
       number: load.number,
       status: load.status,
-      since: load.createdAt,
+      since: fillingSince(load, all),
     },
     /** Another page asked for a truck that nobody can fill or look at here. */
     gone: args.shipmentId !== undefined && (!load || over),
-    rows: await rowsOf(items, today, customer),
+    rows: plan
+      ? await plan.rows(items, floor)
+      : (await rowsOf(items, today, customer, floor)).map(
+          (row): typeof row & Partial<OfStop> => row,
+        ),
+    /** How the truck is planned. Null: it is not. */
+    plan: plan?.view ?? null,
+    /** Whether trucks are planned here at all. */
+    planning: flow.plan,
+    /** Whether pallets are fetched to the door first. */
+    fetch: flow.fetch !== "off",
     /** Put on hold while they were on this truck: they have to come off. */
     stopped: await Promise.all(
       stopped.map(async ({ pallet }) => {
@@ -245,6 +285,8 @@ export async function loadScreen(
           id: pallet._id,
           code: pallet.code,
           reason: pallet.holdReason ?? "",
+          /** Its job is not on this truck any more. */
+          off: off.has(pallet._id),
           /** Not on hold: the machine it still goes to. */
           next:
             pallet.holdReason === undefined
@@ -260,8 +302,29 @@ export async function loadScreen(
     ),
     /** Whether stickers are read at the truck. */
     scan: flow.scan,
-    more: here.truncated || listed.more,
+    more: (!plan && here.truncated) || listed.more,
   };
+}
+
+/** What only a row of a planned truck has. */
+type OfStop = Pick<
+  Awaited<ReturnType<PlanShown["rows"]>>[number],
+  "stop" | "coming"
+>;
+
+/** The pallets of a plan that somebody can load in this building. */
+async function inBuilding(
+  ctx: TenantFunctionContext,
+  pallets: readonly Pallet[],
+  buildingId: Building,
+) {
+  const owner = ownerReader(ctx);
+  const listed = await Promise.all(
+    pallets.map(async (pallet) =>
+      whereIs(ctx, { pallet, owner: await owner(pallet) }),
+    ),
+  );
+  return listed.filter((one) => one.buildingId === buildingId);
 }
 
 /** One pallet as the row of its customer shows it. Null: it is on its way. */
@@ -273,9 +336,12 @@ function palletReader(
     label,
     nextSigns,
     mustStand,
+    atDoor,
   }: {
     /** Storing is a must: one without a spot does not go on. */
     readonly mustStand: boolean;
+    /** Whether pallets are fetched to the door first. */
+    readonly atDoor: boolean;
     readonly filling: Load | null;
     readonly booked: readonly Booked[];
     readonly label: ReturnType<typeof labelReader>;
@@ -313,6 +379,8 @@ function palletReader(
               : mustStand && where !== "stored"
                 ? ("unstored" as const)
                 : ("free" as const);
+    /** Fetched: it stands in the waiting area. */
+    const waits = atDoor && where === "stored" && pallet.fetched !== undefined;
     return {
       owner,
       view: {
@@ -332,9 +400,10 @@ function palletReader(
         onPallet: pallet.quantity,
         scanned: mine?.row.scannedAt !== undefined,
         place:
-          where === "stored" && placement
+          where === "stored" && placement && !waits
             ? await code(await placeIdOf(ctx, placement))
             : "",
+        ...(waits ? { waits } : {}),
       },
     };
   };
@@ -347,6 +416,7 @@ async function rowsOf(
   items: readonly ReadPallet[],
   today: IsoDate,
   customer: ReturnType<typeof signedCustomerReader>,
+  floor: FloorReader,
 ) {
   const groups = new Map<string, ReadPallet[]>();
   for (const item of items) {
@@ -368,6 +438,8 @@ async function rowsOf(
         /** The day of the oldest of them. */
         day,
         late: day !== null && day < today,
+        /** The sticker of every pallet is read, also when others need it not. */
+        scans: await floor.scans(first?.owner?.job.customerId),
         pallets: group.map(({ view }) => view),
       };
     }),
@@ -431,6 +503,9 @@ export async function openLoads(
       ),
     ),
   ]);
+  const { flow } = await stockRules(ctx, warehouseId);
+  const waiting =
+    flow.plan === "off" ? [] : await plansWith(ctx, warehouseId, "PLANNED");
   const person = peopleReader(ctx);
   const building = buildingReader(ctx);
   const customer = signedCustomerReader(ctx);
@@ -450,14 +525,29 @@ export async function openLoads(
         id: load._id,
         number: load.number,
         building: await building(load.buildingId),
-        since: load.createdAt,
+        since: fillingSince(load, booked),
         by: await person(load.createdByUserId),
         pallets: booked.length - stopped,
         /** On hold or not finished, and still to be taken off. */
         stopped,
         customers: await signsOf(owners.map((one) => one?.job.customerId)),
+        /** "Truck 2" of its day, when it was planned. */
+        no: (flow.plan !== "off" && load.no) || null,
       };
     }),
+  );
+  const planned = await Promise.all(
+    waiting.map(async (load) => ({
+      id: load._id,
+      number: load.number,
+      no: load.no ?? null,
+      day: load.leavesOn,
+      late: load.leavesOn < today,
+      building: await building(load.buildingId),
+      customers: await signsOf(
+        goingStops(load.stops).map(({ customerId }) => customerId),
+      ),
+    })),
   );
   const trucks = new Map<Id<"stockShipments">, Dispatch[]>();
   for (const row of sendings.flatMap(latest(MAX_LEFT)))
@@ -466,7 +556,7 @@ export async function openLoads(
   const left = await Promise.all(
     [...trucks].map(async ([id, rows]) => {
       const load = await db.get<Load>("stockShipments", id);
-      if (!load?.unplanned) return [];
+      if (!load || !isTruck(load)) return [];
       const [last] = rows;
       return [
         {
@@ -486,6 +576,9 @@ export async function openLoads(
       .filter(({ pallets, stopped }) => pallets + stopped > 0)
       .sort((a, b) => a.since - b.since),
     left: left.flat().sort((a, b) => b.leftAt - a.leftAt),
+    /** Trucks with a plan that nothing is on yet, the first to leave first. */
+    planned: planned.filter(({ customers }) => customers.length > 0),
+    planning: flow.plan,
     /** A building has more of them than are listed. */
     moreFilling: loads.some((rows) => rows.length > MAX_TRUCKS),
     moreLeft: sendings.some((rows) => rows.length > MAX_LEFT),
@@ -517,6 +610,7 @@ export async function loadLeft(
     .filter(({ undoneAt }) => undoneAt === undefined)
     .reverse();
   const customer = signedCustomerReader(ctx);
+  const floor = floorReader(ctx, args.warehouseId);
   const { jobs } = await jobsHere(ctx, args.warehouseId);
   const [last] = sendings;
   return {
@@ -555,6 +649,8 @@ export async function loadLeft(
           toMake: roundPieces(own.reduce((sum, job) => sum + toMakeOf(job), 0)),
           closed:
             own.length > 0 && own.every(({ status }) => status === "CLOSED"),
+          /** What arrived, or whether somebody is asked to say it. */
+          arrival: await arrivalView(ctx, floor, row),
         };
       }),
     ),

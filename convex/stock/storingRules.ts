@@ -25,9 +25,16 @@ export async function mustStandSomewhere(
     : null;
 }
 
-/** A pallet from the bay that has never had a spot: its count can be checked. */
-export const isUncounted = (pallet: Pick<Pallet, "packedAt" | "storedAt">) =>
-  pallet.packedAt !== undefined && pallet.storedAt === undefined;
+/**
+ * A pallet from the bay that has never had a spot: its count can be checked.
+ * One that came back from a customer is looked at by whoever releases it.
+ */
+export const isUncounted = (
+  pallet: Pick<Pallet, "packedAt" | "storedAt" | "cameBackAt">,
+) =>
+  pallet.packedAt !== undefined &&
+  pallet.storedAt === undefined &&
+  pallet.cameBackAt === undefined;
 
 /**
  * Before a pallet gets its first spot. `counted` is the number somebody says

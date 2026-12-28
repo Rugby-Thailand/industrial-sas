@@ -1,0 +1,212 @@
+"use client";
+
+import {
+  pointsAttribute,
+  projectIsometricPoint,
+} from "@/lib/storageLayouts/isometricGeometry";
+import { Box } from "./PalletPicture";
+
+/** One stop as the drawing needs it, the first stop first. */
+export interface DrawnStop {
+  readonly customer: { readonly colour: number | null };
+  readonly pallets: number;
+  readonly on: number;
+}
+
+type Corner = readonly [x: number, y: number, z: number];
+const at = ([x, y, z]: Corner) => projectIsometricPoint({ x, y, z });
+const face = (...corners: readonly Corner[]) =>
+  pointsAttribute(corners.map(at));
+
+/** One metre. */
+const M = 30;
+const CAB = 1.2 * M;
+const DOOR = 0.6 * M;
+const HIGH = 2.2 * M;
+const LOAD = { wood: 0.14 * M, high: 1.3 * M };
+const GAP = 0.06 * M;
+/** A longer one is drawn as long as this; the numbers beside it are right. */
+const MOST_ALONG = 13;
+
+/** Small trucks have one row of pallets, larger ones two beside each other. */
+function roomOf(pallets: number) {
+  const across = pallets > 4 ? 2 : 1;
+  const [long, wide] = across === 1 ? [1 * M, 1.2 * M] : [1.2 * M, 1 * M];
+  const along = Math.min(MOST_ALONG, Math.ceil(pallets / across));
+  return {
+    ...{ across, along, long, wide },
+    length: along * (long + GAP) + 0.3 * M,
+    width: across * (wide + GAP) + 0.12 * M,
+  };
+}
+
+const signPaint = (colour: number | null) =>
+  colour === null
+    ? ["var(--plan-wood)", "var(--plan-text)"]
+    : [`var(--token-sign-${colour})`, `var(--token-sign-${colour}-contrast)`];
+
+/** The last stop stands at the cab and the first at the doors. */
+function places(stops: readonly DrawnStop[]) {
+  return stops
+    .flatMap(({ customer, pallets, on }, i) =>
+      Array.from({ length: pallets }, (_, nth) => ({
+        ...{ stop: i + 1, colour: customer.colour },
+        on: nth < on,
+      })),
+    )
+    .reverse()
+    .sort((a, b) => b.stop - a.stop || Number(b.on) - Number(a.on));
+}
+
+/**
+ * The truck with its sides cut open: a pallet for every one that goes, in the
+ * colour of its customer and with the number of its stop.
+ */
+export function TruckPicture({
+  pallets,
+  stops,
+  label,
+  loading = false,
+}: {
+  /** How many the truck takes. */
+  readonly pallets: number;
+  readonly stops: readonly DrawnStop[];
+  readonly label: string;
+  /** At the truck: what is not on yet is only a mark on its floor. */
+  readonly loading?: boolean;
+}) {
+  const room = roomOf(pallets);
+  const { length: L, width: W, across, along, long, wide } = room;
+  const load = places(stops).slice(0, Math.min(pallets, along * across));
+  const next = loading ? load.findIndex(({ on }) => !on) : -1;
+  const left = at([-CAB, W, 0]).x - 4;
+  const top = at([-CAB, 0, HIGH]).y - 4;
+  const right = at([L + DOOR, 0, 0]).x + 4;
+  const bottom = at([L + DOOR, W, 0]).y + 0.5 * M;
+  const line = {
+    fill: "none",
+    stroke: "var(--plan-muted)",
+    strokeWidth: 1.4,
+    strokeLinejoin: "round",
+  } as const;
+  const glass = {
+    fill: "color-mix(in srgb, var(--plan-wall) 12%, transparent)",
+    stroke: "var(--plan-wall)",
+    strokeOpacity: 0.5,
+    strokeWidth: 0.8,
+  } as const;
+  const wheels = [-CAB * 0.6, L * 0.74, ...(L > 7 * M ? [L * 0.9] : [])];
+  return (
+    <svg
+      viewBox={`${left} ${top} ${right - left} ${bottom - top}`}
+      role="img"
+      aria-label={label}
+      className="mx-auto block max-h-56 w-full max-w-sm [@media(max-height:40rem)]:max-h-40"
+    >
+      <Box
+        at={[-CAB, 0.05 * M, -0.3 * M]}
+        size={[CAB - 0.12 * M, W - 0.1 * M, HIGH * 0.8]}
+        paint="var(--plan-wall)"
+      />
+      <polygon
+        points={face(
+          [-CAB + 0.18 * M, W - 0.05 * M, 0.62 * M],
+          [-0.34 * M, W - 0.05 * M, 0.62 * M],
+          [-0.34 * M, W - 0.05 * M, 1.12 * M],
+          [-CAB + 0.32 * M, W - 0.05 * M, 1.12 * M],
+        )}
+        fill="var(--plan-background)"
+        fillOpacity="0.75"
+      />
+      {/* Not of wood: a pallet of cardboard has to be seen on it. */}
+      <Box
+        at={[0, 0, -0.26 * M]}
+        size={[L, W, 0.26 * M]}
+        paint="color-mix(in srgb, var(--plan-wall) 45%, var(--plan-floor))"
+      />
+      <polygon
+        points={face([0, 0, 0], [L, 0, 0], [L, 0, HIGH], [0, 0, HIGH])}
+        {...glass}
+      />
+      <polygon
+        points={face([0, 0, 0], [0, W, 0], [0, W, HIGH], [0, 0, HIGH])}
+        {...glass}
+      />
+      {load.map(({ stop, colour, on }, i) => {
+        const x = 0.15 * M + Math.floor(i / across) * (long + GAP);
+        const y = 0.08 * M + (i % across) * (wide + GAP);
+        const [paint, ink] = signPaint(colour);
+        const stands = !loading || on;
+        const high = stands ? LOAD.wood + LOAD.high : 0;
+        const word = at([x + long / 2, y + wide / 2, high]);
+        return (
+          <g key={i} data-on={stands || undefined}>
+            {stands ? (
+              <>
+                <Box at={[x, y, 0]} size={[long, wide, LOAD.wood]} />
+                <Box
+                  at={[x, y, LOAD.wood]}
+                  size={[long, wide, LOAD.high]}
+                  paint={paint}
+                />
+              </>
+            ) : (
+              <polygon
+                points={face(
+                  [x, y, 0],
+                  [x + long, y, 0],
+                  [x + long, y + wide, 0],
+                  [x, y + wide, 0],
+                )}
+                fill={paint}
+                fillOpacity={i === next ? 1 : 0.35}
+                stroke={paint}
+                strokeWidth="1.4"
+              />
+            )}
+            <text
+              transform={`matrix(1 0.5 -1 0.5 ${word.x} ${word.y})`}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={0.58 * M}
+              fontWeight="700"
+              fill={stands || i === next ? ink : "var(--plan-text)"}
+            >
+              {stop}
+            </text>
+          </g>
+        );
+      })}
+      <polyline
+        points={face([0, W, 0], [0, W, HIGH], [L, W, HIGH], [L, 0, HIGH])}
+        {...line}
+      />
+      <polyline points={face([L, W, 0], [L, W, HIGH])} {...line} />
+      <polyline points={face([L, 0, 0], [L, 0, HIGH])} {...line} />
+      {[
+        [0, -0.1 * M],
+        [W, W + 0.1 * M],
+      ].map(([y = 0, out = 0]) => (
+        <polygon
+          key={y}
+          points={face(
+            [L, y, 0],
+            [L + DOOR, out, 0],
+            [L + DOOR, out, HIGH],
+            [L, y, HIGH],
+          )}
+          {...glass}
+        />
+      ))}
+      {wheels.map((x) => {
+        const { x: cx, y: cy } = at([x, W, -0.28 * M]);
+        return (
+          <g key={x} transform={`matrix(1 0.5 0 1 ${cx} ${cy})`}>
+            <circle r={0.36 * M} fill="var(--plan-text)" />
+            <circle r={0.14 * M} fill="var(--plan-background)" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

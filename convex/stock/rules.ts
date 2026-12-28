@@ -1,6 +1,7 @@
 /** The settings and product facts the stock commands decide with. */
 import type { Doc, Id } from "../_generated/dataModel";
 import { dashboardSettingsRow, settingsValues } from "../dashboard";
+import { sheetsOn } from "../lib/sheetsSwitch";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { sharedUnit } from "../model/stock/amounts";
 import { conditionKey, type BoardProduct } from "../model/stock/board";
@@ -10,6 +11,7 @@ import {
   type StockRules,
   type StockSettingsValues,
 } from "../model/stock/settings";
+import { DEFAULT_WAIT_PLACES } from "../model/stock/fetch";
 import { flowRules } from "../model/stock/flow";
 import { signsInUse } from "../model/stock/nextSigns";
 
@@ -46,6 +48,8 @@ export async function stockRules(
     flow,
     signs,
     nextSigns: signsInUse(flow.next, signs),
+    sheets: sheetsOn(row),
+    waitPlaces: row?.waitPlaces ?? DEFAULT_WAIT_PLACES,
     fullPercent: zoneFullPct,
     oldDays: oldStockDays,
   };

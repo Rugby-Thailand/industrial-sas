@@ -58,6 +58,78 @@ export const customerPalletJobsByDay = (
     range,
   );
 
+/** A customer's open jobs by when they were added. Read them from the end. */
+export const newestPalletJobs = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  customerId: Id<"customers">,
+) =>
+  db.byIndex<PalletJob>(
+    "stockPackJobs",
+    "by_orgId_warehouseId_customerId_status_createdAt",
+    [
+      inWarehouse(warehouseId),
+      { field: "customerId", value: customerId },
+      OPEN,
+    ],
+  );
+
+/**
+ * Open jobs of which a pallet was packed, the one that was packed first at the
+ * top: a warehouse's, or one customer's there. `packedBefore` keeps only those
+ * from before that instant. Every job in stock is among them (`isInStock`);
+ * one of which everything left that was made so far is too.
+ */
+export const startedPalletJobs = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  customerId?: Id<"customers">,
+  packedBefore?: number,
+) =>
+  db.byIndex<PalletJob>(
+    "stockPackJobs",
+    customerId
+      ? "by_orgId_warehouseId_customerId_status_firstPackedAt"
+      : "by_orgId_warehouseId_status_firstPackedAt",
+    [
+      inWarehouse(warehouseId),
+      ...(customerId ? [{ field: "customerId", value: customerId }] : []),
+      OPEN,
+    ],
+    {
+      field: "firstPackedAt",
+      // Without one nothing is packed yet; that sorts before every number.
+      lower: { value: 0, inclusive: true },
+      ...(packedBefore === undefined
+        ? {}
+        : { upper: { value: packedBefore, inclusive: false } }),
+    },
+  );
+
+/**
+ * A customer's closed jobs of which something left, by the last time some of
+ * it did. A job that was cancelled is not among them: nothing of it is out.
+ */
+export const leftPalletJobs = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  customerId: Id<"customers">,
+) =>
+  db.byIndex<PalletJob>(
+    "stockPackJobs",
+    "by_orgId_warehouseId_customerId_status_lastLeftAt",
+    [
+      inWarehouse(warehouseId),
+      { field: "customerId", value: customerId },
+      { field: "status", value: "CLOSED" },
+    ],
+    { field: "lastLeftAt", lower: { value: 0, inclusive: true } },
+  );
+
+/** A job is in stock while a pallet of it is here, once, however many. */
+export const isInStock = ({ palletsHere }: Pick<PalletJob, "palletsHere">) =>
+  palletsHere > 0;
+
 /**
  * Whether a warehouse has or had a job on pallets, or one customer there.
  * Reads one row.

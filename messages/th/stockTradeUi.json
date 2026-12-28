@@ -43,7 +43,8 @@
       "to": "ไป {building}",
       "waitsForThem": "ปลายทางยังไม่ยืนยัน",
       "shipped": "ส่งแล้ว",
-      "cameBack": "ส่งกลับ {amount}"
+      "cameBack": "ส่งกลับ {amount}",
+      "missing": "ขาด {amount}"
     },
     "walk": {
       "title": "รายการหยิบ",
@@ -130,7 +131,9 @@
       "isLoading": "รถคันนี้กำลังขึ้นของอยู่ โดยไม่มีแผนส่ง",
       "wasCancelled": "การส่งนี้ถูกยกเลิก",
       "plannedBy": "วางแผนโดย {name} {when}",
-      "cancelShort": "ยกเลิก"
+      "cancelShort": "ยกเลิก",
+      "hasStops": "รถคันนี้วางแผนจุดส่งไว้แล้ว",
+      "openTruck": "เปิดรถ"
     },
     "load": {
       "title": "ขึ้นของ",
@@ -172,7 +175,11 @@
       "pallets": "พาเลท",
       "returned": "ส่งกลับ {amount}",
       "againShort": "ส่งอีกครั้ง",
-      "cameBackShort": "ส่งกลับ"
+      "cameBackShort": "ส่งกลับ",
+      "missing": "ขาด {amount}",
+      "arrived": "ถึงลูกค้า {amount}",
+      "arrival": "ของที่ถึงลูกค้า",
+      "arrivalShort": "ของที่ถึง"
     },
     "comeBack": {
       "title": "มีของส่งกลับ",

@@ -18,6 +18,7 @@ const EVENTS = {
   approvedOwn: corrected,
   settings: { changed: 1 },
   steps: { changed: 3 },
+  customer: { customer: "Siam", scan: "on", arrive: "off", sheet: "same" },
   bayAdded: { name: "A" },
   bayRemoved: { name: "A" },
   bayRenamed: { name: "A", to: "B" },
@@ -49,6 +50,8 @@ const ERRORS = {
   OWN_COUNT: {},
   SETTINGS_CHANGED_MEANWHILE: {},
   SETTING_OUT_OF_RANGE: { least: 1, most: 365 },
+  SHEETS_IN_STOCK: { sheets: 1 },
+  MORE_SHEETS_IN_STOCK: { sheets: 1_000 },
   TIME_INVALID: {},
   NOTHING_TO_IMPORT: {},
   ROW_NO_PRODUCT: {},
@@ -78,6 +81,7 @@ const SUMMARY = {
 /** Codes the pallet commands use as well: their sentences are with those. */
 const WITH_PALLETS = new Set([
   "BUILDING_NOT_FOUND",
+  "JOB_CUSTOMER_NEEDED",
   "LOT_DATE_NEEDED",
   "LOT_OTHER_DATE",
   "LOT_OTHER_PRODUCT",

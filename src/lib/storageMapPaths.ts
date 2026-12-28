@@ -64,6 +64,30 @@ export const oldSheetsPath = (number: string) =>
 export const palletLoadPath = (truckId: string) =>
   `${ROUTES.palletLoading}?${new URLSearchParams({ truck: truckId })}`;
 
+/** Fetching to the waiting area: for one planned truck, or the next one. */
+export const palletFetchPath = (
+  target: {
+    readonly truckId?: string | undefined;
+    readonly buildingId?: string | undefined;
+  } = {},
+) => {
+  const params = new URLSearchParams();
+  if (target.truckId) params.set("truck", target.truckId);
+  if (target.buildingId) params.set("building", target.buildingId);
+  const query = params.toString();
+  return `${ROUTES.palletFetch}${query ? `?${query}` : ""}`;
+};
+
+/** Planning the trucks; with an id the one that is planned. */
+export const palletPlanPath = (truckId?: string) =>
+  `${ROUTES.palletPlan}${truckId ? `?${new URLSearchParams({ truck: truckId })}` : ""}`;
+
+/** What arrived: of one truck, or the list of those nobody confirmed yet. */
+export const palletArrivalPath = (truckId?: string) =>
+  truckId === undefined
+    ? ROUTES.palletArrival
+    : `${ROUTES.palletArrival}?${new URLSearchParams({ truck: truckId })}`;
+
 /**
  * Storing with a phone. With a pallet it opens on that pallet, and with a spot
  * (its `locations` id or its code) that spot is the one offered.

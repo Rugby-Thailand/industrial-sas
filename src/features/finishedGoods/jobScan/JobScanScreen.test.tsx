@@ -18,14 +18,18 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, describe, beforeEach, expect, it, vi } from "vitest";
 import { StrictMode, type ComponentProps, type ReactNode } from "react";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
 } from "@tests/fixtures/convex-tenant-world";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
-import { querySuccess, writeSuccess } from "@tests/fixtures/finished-goods-ui";
+import {
+  querySuccess,
+  writeFailure,
+  writeSuccess,
+} from "@tests/fixtures/finished-goods-ui";
 import { JobScanScreen } from "./JobScanScreen";
 import type * as PhotoCaptureModule from "./PhotoCapture";
 import type * as PreparePhotoModule from "./prepareJobTicketPhoto";
@@ -39,7 +43,7 @@ const mocks = vi.hoisted(() => ({
   warehouses: [
     { id: "warehouse-a", code: "WH-A", name: "Warehouse A" },
     { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
-  ] as { id: string; code: string; name: string }[],
+  ] as { id: string; code: string; name: string; sheetsOff?: true }[],
   resize: vi.fn(),
   prepareUpload: vi.fn(),
   upload: vi.fn(),
@@ -2188,4 +2192,52 @@ it("shows when the operator can retry a daily-limit refusal", async () => {
     await screen.findByText(/Daily photo limit reached. Retry after .+2027/),
   ).toBeVisible();
   expect(mocks.upload).not.toHaveBeenCalled();
+});
+
+describe("a warehouse with paper sheets switched off", () => {
+  const off = () =>
+    mocks.warehouses.map((warehouse) =>
+      warehouse.id === "warehouse-a"
+        ? { ...warehouse, sheetsOff: true as const }
+        : warehouse,
+    );
+  let on: typeof mocks.warehouses;
+  beforeEach(() => {
+    on = mocks.warehouses;
+  });
+  afterEach(() => {
+    mocks.warehouses = on;
+  });
+
+  it("says so on the old address, and where to go", () => {
+    mocks.warehouses = off();
+    renderWithIntl(<JobScanScreen />, {
+      finishedGoodsWorkflow: "jobScan",
+      locale: "en",
+    });
+    expect(screen.getByTestId("job-scan-switched-off")).toHaveTextContent(
+      "Job ticket scanning is off in this warehouse.",
+    );
+    expect(
+      screen.getByRole("link", { name: "Open pallet jobs" }),
+    ).toHaveAttribute("href", expect.stringContaining("/storage-map/jobs"));
+    expect(screen.queryByRole("button", { name: "Manual" })).toBeNull();
+  });
+
+  it("keeps what was typed on a page that was already open", async () => {
+    mocks.save.mockResolvedValue(writeFailure("SHEETS_ARE_OFF"));
+    const view = start(true);
+    addTicket();
+    mocks.warehouses = off();
+    view.rerender(<JobScanScreen />);
+    expect(screen.queryByTestId("job-scan-switched-off")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+    expect(
+      await screen.findByText(/so no new ticket can be saved/),
+    ).toBeVisible();
+    expect(screen.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
+      "FO69070073",
+    );
+    expect(screen.queryByTestId("job-scan-switched-off")).toBeNull();
+  });
 });

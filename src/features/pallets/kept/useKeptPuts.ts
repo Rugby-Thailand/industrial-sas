@@ -9,6 +9,8 @@ import {
 } from "@/lib/browser/scanOutbox";
 import type { LoadPallet } from "@/lib/convex/stockApi";
 import type { NextSign } from "../../../../convex/model/stock/nextSigns";
+import { isAsked } from "../loadAsked";
+import { isPlanRefusal } from "../PlanStop";
 import type { Put, Stage, Wish } from "../useLoading";
 import { nameOf, numbers, refusals } from "./memory";
 import { palletCode, readCode } from "./readCode";
@@ -180,18 +182,14 @@ export function useKeptPuts({
   /** What is asked about a scan that the server did not take. */
   function stageOf({ id, requestId, content }: KeptScan): Stage {
     const { code, values = {} } = refusals.get(requestId) ?? { code: "" };
-    if (code === "SAME_COLOUR" || code === "OTHER_DAY")
-      return {
-        ask: "anyway",
-        why: code,
-        values,
-        put: {
-          do: "put",
-          palletIds: content.palletIds ?? [],
-          kept: id,
-          anyway: (content.anyway ?? []) as NonNullable<Put["anyway"]>,
-        },
-      };
+    const put: Put = {
+      do: "put",
+      palletIds: content.palletIds ?? [],
+      kept: id,
+      anyway: (content.anyway ?? []) as NonNullable<Put["anyway"]>,
+    };
+    if (isAsked(code)) return { ask: "anyway", why: code, values, put };
+    if (isPlanRefusal(code)) return { ask: "plan", code, values, put };
     if (code === "PALLET_ON_HOLD" || code === "PALLET_NOT_FINISHED")
       return {
         ask: "stop",

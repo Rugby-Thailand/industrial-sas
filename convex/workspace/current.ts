@@ -2,6 +2,7 @@ import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
 import { grantedNavigationPermissions } from "../lib/navigationGrants";
+import { sheetsSwitchedOff } from "../lib/sheetsSwitch";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { queryWithOrg } from "../lib/tenantFunctions";
 
@@ -22,6 +23,8 @@ export const workspaceValidator = v.object({
       id: v.id("warehouses"),
       code: v.string(),
       name: v.string(),
+      /** No new paper sheets here; the menu leaves their scanning out. */
+      sheetsOff: v.optional(v.literal(true)),
     }),
   ),
   navigationPermissions: v.array(v.string()),
@@ -76,16 +79,22 @@ export async function currentWorkspace(ctx: TenantFunctionContext) {
     allowedWarehouses(ctx),
     grantedNavigationPermissions(ctx),
   ]);
+  const sheetsOff = await Promise.all(
+    allowed.warehouses.map((warehouse) =>
+      sheetsSwitchedOff(ctx.tenantDb, warehouse._id),
+    ),
+  );
   return {
     organization: {
       id: ctx.tenant.organization._id,
       name: ctx.tenant.organization.name,
       timezone: ctx.tenant.organization.settings.timezone,
     },
-    warehouses: allowed.warehouses.map((warehouse) => ({
+    warehouses: allowed.warehouses.map((warehouse, index) => ({
       id: warehouse._id,
       code: warehouse.code,
       name: warehouse.name,
+      ...(sheetsOff[index] ? { sheetsOff: true as const } : {}),
     })),
     navigationPermissions,
     complete: allowed.complete,

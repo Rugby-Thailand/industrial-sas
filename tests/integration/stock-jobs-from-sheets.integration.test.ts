@@ -147,6 +147,28 @@ describe("three sheets of one job", () => {
     ]);
   });
 
+  it("count as one job on the day of the first sheet, until it is undone", async () => {
+    const { world } = await threeSheets();
+    const days = async () =>
+      (await world.rows("finishedGoodsDailyStats"))
+        .filter(({ jobsIn }) => jobsIn > 0)
+        .map((row) => [row.businessDate, row.customerId ?? "all", row.jobsIn])
+        .sort();
+    const onPaper = await days();
+    const { documentId, historyId } = converted(await world.convert());
+    const { customerId } = (await world.get(documentId))!;
+    const first = thaiDay(-12);
+    expect(await days()).toEqual(
+      [
+        [first, "all", 1],
+        [first, customerId, 1],
+      ].sort(),
+    );
+    later();
+    expectWritten(await undo(world, historyId));
+    expect(await days()).toEqual(onPaper);
+  });
+
   it("are told apart from new goods in the report of in and out", async () => {
     const { world } = await threeSheets();
     const cameIn = async () => {

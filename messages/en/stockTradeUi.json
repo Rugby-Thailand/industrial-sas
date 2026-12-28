@@ -43,7 +43,8 @@
       "to": "To {building}",
       "waitsForThem": "not confirmed there yet",
       "shipped": "Shipped",
-      "cameBack": "{amount} came back"
+      "cameBack": "{amount} came back",
+      "missing": "{amount} did not arrive"
     },
     "walk": {
       "title": "Pick list",
@@ -130,7 +131,9 @@
       "isLoading": "This truck is being filled now, without a plan.",
       "wasCancelled": "This shipment was cancelled.",
       "plannedBy": "Planned by {name}, {when}",
-      "cancelShort": "Cancel"
+      "cancelShort": "Cancel",
+      "hasStops": "This truck is planned with its stops",
+      "openTruck": "Open it"
     },
     "load": {
       "title": "Load",
@@ -172,7 +175,11 @@
       "pallets": "Pallets",
       "returned": "{amount} came back",
       "againShort": "Ship again",
-      "cameBackShort": "Came back"
+      "cameBackShort": "Came back",
+      "missing": "{amount} did not arrive",
+      "arrived": "Arrived: {amount}",
+      "arrival": "What arrived at the customer",
+      "arrivalShort": "Arrived"
     },
     "comeBack": {
       "title": "Goods came back",

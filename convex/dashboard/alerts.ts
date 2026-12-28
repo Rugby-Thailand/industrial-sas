@@ -2,7 +2,8 @@
  * Inventory dashboard alerts ("Do now"): live counts of what needs action.
  * Every count is one bounded range; one that reaches its limit says so with
  * `capped` instead of reading on. Late and due soon are sheets in stock and
- * open jobs on pallets together, each kind with its own range and limit.
+ * open jobs on pallets together, old stock is both kinds in stock, each kind
+ * with its own range and limit.
  */
 import { MAX_OPEN_PALLET_JOBS } from "../lib/palletJobs";
 import { queryWithOrg } from "../lib/tenantFunctions";
@@ -16,6 +17,7 @@ import {
   inStockSince,
   jobsByDeliveryDate,
   matchesFilters,
+  palletJobsInStock,
   stockJobs,
   undatedJobs,
   type Scan,
@@ -69,6 +71,7 @@ export const summary = queryWithOrg({
     const latePallets = palletJobs.map((due) => due(LATE(today)));
     // Nothing due soon or without a date is late.
     const none = Promise.resolve([] as const);
+    const oldBefore = inStockSince(timezone, today, settings.oldStockDays);
     const [
       lateRows,
       latePalletRows,
@@ -76,6 +79,7 @@ export const summary = queryWithOrg({
       soonPalletRows,
       undated,
       old,
+      oldPalletJobs,
       zones,
     ] = await Promise.all([
       rowsUpTo(late, MAX_JOB_ROWS),
@@ -96,14 +100,10 @@ export const summary = queryWithOrg({
         ? none
         : rowsUpTo(undatedJobs(db, warehouseId), MAX_JOB_ROWS),
       rowsOfAll(
-        stockJobs(
-          db,
-          warehouseId,
-          filters.customerIds,
-          inStockSince(timezone, today, settings.oldStockDays),
-        ),
+        stockJobs(db, warehouseId, filters.customerIds, oldBefore),
         MAX_JOB_ROWS,
       ),
+      palletJobsInStock(db, input, oldBefore),
       zoneUse(ctx, warehouseId, filters.buildingIds),
     ]);
     const matches = (scan: Scan) => matchesFilters(scan, filters, today);
@@ -150,7 +150,10 @@ export const summary = queryWithOrg({
               ),
       },
       dueSoon: plusPallets(count(soon, checked([])), soonPalletRows),
-      oldStock: count(old, checked(["customerIds"])),
+      // A started job on pallets may have none here: past the limit, unknown.
+      oldStock: oldPalletJobs
+        ? plusPallets(count(old, checked(["customerIds"])), oldPalletJobs)
+        : { count: null, capped: true },
       unreadableDates: count(undated, status("UNREADABLE")),
       noDeliveryDate: count(undated, status("MISSING")),
       /** Saved before ticket dates were read: no date status at all. */

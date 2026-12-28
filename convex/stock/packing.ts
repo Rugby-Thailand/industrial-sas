@@ -32,6 +32,7 @@ import {
 import { stickerStyle } from "../model/stock/prints";
 import { roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockChange } from "./command";
+import { floorReader } from "./customerFloor";
 import {
   endJob,
   mayEndJobs,
@@ -186,6 +187,7 @@ export const stickers = queryWithOrg({
     const owner = ownerReader(ctx);
     const undo = await undoOf(ctx, args.warehouseId, pallets);
     const { nextSigns } = await stockRules(ctx, args.warehouseId);
+    const floor = floorReader(ctx, args.warehouseId);
     return {
       sticker: stickerStyle(await stockSettingsRow(ctx, args.warehouseId)),
       signs: nextSigns,
@@ -216,6 +218,8 @@ export const stickers = queryWithOrg({
               no: own.no,
               /** The day on the job's sheet, when it says one. */
               madeOn: job.madeOn ?? null,
+              /** This customer wants the old paper sheet beside the sticker. */
+              sheet: await floor.sheet(job.customerId),
             },
             /** The jobs that share it, the one above first. */
             shares: sharesToCount(own),

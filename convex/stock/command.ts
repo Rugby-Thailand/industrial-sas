@@ -13,6 +13,7 @@ import { roundPieces } from "../model/stock/shipping";
 import { undoRecord } from "../model/stock/undo";
 import { followJobs, ordersOf } from "./followJobs";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
+import { followPlans, type PlanFollowed } from "./plansFollowing";
 import { readOnce } from "./readOnce";
 import { changesOf, recordWrites, type RecordedChange } from "./recorder";
 import { dayOf, rollBack, type StockRefusal } from "./shared";
@@ -33,10 +34,14 @@ export interface StockEvent {
   readonly values?: Readonly<Record<string, string | number>>;
   /** A code of the reason lists, or what somebody typed. */
   readonly reason?: string;
+  /** Pallets that each have their own, when `reason` names several. */
+  readonly reasonOf?: ReadonlyMap<Id<"finishedGoodsPallets">, string>;
   /** Customer, supplier, team or building. */
   readonly party?: string;
   /** Goods that were not on a pallet here, such as lost on the way. */
   readonly lines?: readonly Omit<HistoryLine, "value">[];
+  /** Pallets it is about although it did not write them. */
+  readonly about?: readonly Id<"finishedGoodsPallets">[];
   /** The job that is done with this change. */
   readonly endedJob?: History["endedJob"];
   /** The job that was made of its paper sheets with this change. */
@@ -57,6 +62,8 @@ export interface StockChange {
 export interface ChangeAnswer {
   /** So many could not be done in this change. */
   readonly left?: number;
+  /** Fetched straight onto the truck: the waiting area took no more. */
+  readonly straight?: number;
   /** So many more fit on this truck. */
   readonly room?: number;
   /** Pallets left as they are, as they changed since they were counted. */
@@ -129,17 +136,31 @@ export async function recordedChange(
   await refuseCountedPlaces(own, places);
   const { documentId, event } = result;
   await followBatches(own, changes);
-  await followJobs(own, changes, {
+  const turned = await followJobs(own, changes, {
     kind: event?.kind,
     orders: ordersOf(event),
+  });
+  const plans = await followPlans(own, warehouseId, {
+    jobIds: [...recorder.jobIds(), ...turned],
   });
   const historyId =
     event &&
     (await writeHistory(own, warehouseId, documentId, event, changes, [
       ...places.keys(),
     ]));
+  await tellPlans(own, warehouseId, plans);
   const answer = { ...result.answer, ...(historyId ? { historyId } : {}) };
   return { documentId, answer };
+}
+
+/** Plans that changed by themselves are in the book, right after the reason. */
+export async function tellPlans(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  plans: readonly PlanFollowed[],
+) {
+  for (const { planId, event } of plans)
+    await writeHistory(ctx, warehouseId, planId, event, [], []);
 }
 
 /** Every place a change touched, and whether pallets came or left there. */
@@ -203,7 +224,7 @@ export const inStock = (pallet: Pallet | null): pallet is Pallet =>
   pallet.retiredAt === undefined &&
   pallet.transferId === undefined;
 
-/** What a change did to the stock, by product and lot. */
+/** What a change did to the stock, by product, lot and reason. */
 function linesOf(
   changes: readonly RecordedChange[],
   event: StockEvent,
@@ -214,7 +235,7 @@ function linesOf(
   ) => {
     // A count can miss and find the same lot; both have to stay visible.
     const side = event.kind === "COUNTED" ? Math.sign(line.pieces) : 0;
-    const key = `${line.productId}|${line.lot ?? ""}|${side}`;
+    const key = `${line.productId}|${line.lot ?? ""}|${side}|${line.reason ?? ""}`;
     const sum = sums.get(key);
     sums.set(
       key,
@@ -235,10 +256,12 @@ function linesOf(
     const has = inStock(after) ? after.quantity : 0;
     const pallets = Number(inStock(after)) - Number(inStock(before));
     if (had === has && !pallets) continue;
+    const reason = event.reasonOf?.get(after._id);
     add({
       productId: after.productId,
       ...(after.lot === undefined ? {} : { lot: after.lot }),
       ...(after.lotId === undefined ? {} : { lotId: after.lotId }),
+      ...(reason === undefined ? {} : { reason }),
       pallets,
       pieces: roundPieces(has - had),
     });
@@ -292,6 +315,7 @@ async function writeHistory(
     ...changesOf<Placement>(changes, "finishedGoodsPlacements").map(
       ({ after }) => after.palletId,
     ),
+    ...(event.about ?? []),
   ]);
   const undoId = await writeUndo(ctx, warehouseId, changes);
   const historyId = await db.insert("stockHistory", {
@@ -354,8 +378,9 @@ export async function addToDays(
   const db = ctx.tenantDb;
   const day = dayOf(ctx, entry.at);
   // Old sheets that became pallets were here before: reports tell them apart.
-  const reason = entry.reason ?? (entry.fromSheets ? ON_PALLET : "");
+  const shared = entry.reason ?? (entry.fromSheets ? ON_PALLET : "");
   for (const line of entry.lines) {
+    const reason = line.reason ?? shared;
     // Pieces a count found are not less of a loss: they get their own row.
     const kind: HistoryKind =
       entry.kind === "COUNTED" && line.pieces > 0 ? "FOUND" : entry.kind;

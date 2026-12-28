@@ -175,6 +175,13 @@ export const packedPalletFields = {
    * pieces came off such a pallet. Never cleared.
    */
   ofJob: v.optional(v.literal(true)),
+  /** The last time all of it came back from a customer. Never cleared. */
+  cameBackAt: v.optional(v.number()),
+  /**
+   * It came back weeks after its job was done with it. Its lines still say
+   * which job it was made for, but none of its pieces are of that job now.
+   */
+  noJob: v.optional(v.literal(true)),
   /**
    * The machine it still goes to, in the sign of the wall. Missing: ready.
    * Whether it counts depends on the settings, see `model/stock/nextSigns.ts`.

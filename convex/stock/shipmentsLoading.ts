@@ -22,10 +22,11 @@ import {
   shortOf,
 } from "../model/stock/shipping";
 import type { HistoryKind, StockChange } from "./command";
+import { customerIdOf, floorReader } from "./customerFloor";
 import { goesWhole, wholeOnly } from "./palletJobs";
 import { activeMove, type OpenPlace, type Places } from "./places";
 import { tooLong, typed } from "./productsShared";
-import { productReader, stockRules, unitOf } from "./rules";
+import { productReader, unitOf } from "./rules";
 import { seating, type Seating } from "./seating";
 import {
   buildingOf,
@@ -91,6 +92,47 @@ export async function standing(
   return open && seat ? { open, seat } : null;
 }
 
+export interface Area {
+  readonly open: OpenPlace;
+  /** Free spots on its floor. */
+  readonly room: number;
+  /** What was chosen for it now. */
+  readonly list: Pallet[];
+}
+
+/** The waiting areas of a building in use, the one with our goods first. */
+export async function openAreas(
+  ctx: TenantFunctionContext,
+  places: Places,
+  buildingId: string,
+  ours: ReadonlySet<string>,
+): Promise<Area[]> {
+  const areas: Area[] = [];
+  for (const zone of (await waitingAreas(ctx, buildingId)).slice(
+    0,
+    MAX_PLACES,
+  )) {
+    const open = await places.open(zone.locationId);
+    if (!open?.active) continue;
+    const room = freeSeats(open).filter(({ l }) => l === 0).length;
+    areas.push({ open, room, list: [] });
+  }
+  const holdsOurs = ({ open }: Area) =>
+    open.seats.some(({ pallet }) => ours.has(pallet.id));
+  return areas.sort((a, b) => Number(holdsOurs(b)) - Number(holdsOurs(a)));
+}
+
+/** The first area that still takes this pallet. */
+export const areaFor = (
+  areas: readonly Area[],
+  row: BoardPallet,
+  condition: string,
+) =>
+  areas.find(
+    ({ open, room, list }) =>
+      room > list.length && roomIn(open, [row], () => condition).free > 0,
+  );
+
 /** Plans to bring what is booked to the waiting area, on the floor only. */
 export async function bringShipmentOut(
   ctx: TenantFunctionContext,
@@ -114,30 +156,15 @@ export async function bringShipmentOut(
   }
   if (!inside.length && !left) return refused("NOTHING_TO_BRING");
 
-  const areas: { open: OpenPlace; room: number; list: Pallet[] }[] = [];
-  for (const zone of (await waitingAreas(ctx, shipment.buildingId)).slice(
-    0,
-    MAX_PLACES,
-  )) {
-    const open = await seats.places.open(zone.locationId);
-    if (!open?.active) continue;
-    const room = freeSeats(open).filter(({ l }) => l === 0).length;
-    areas.push({ open, room, list: [] });
-  }
+  const areas = await openAreas(ctx, seats.places, shipment.buildingId, ours);
   if (!areas.length) return refused("NO_WAITING_AREA");
-  const holdsOurs = ({ open }: (typeof areas)[number]) =>
-    open.seats.some(({ pallet }) => ours.has(pallet.id));
-  areas.sort((a, b) => Number(holdsOurs(b)) - Number(holdsOurs(a)));
 
   const product = productReader(ctx, args.warehouseId);
   // The top of a stack first, so it is planned in the order it can be moved.
   inside.sort((a, b) => b.level - a.level);
   for (const { pallet, row } of inside) {
     const condition = (await product(pallet.productId))?.condition ?? "";
-    const area = areas.find(
-      ({ open, room, list }) =>
-        room > list.length && roomIn(open, [row], () => condition).free > 0,
-    );
+    const area = areaFor(areas, row, condition);
     if (area) area.list.push(pallet);
     else left++;
   }
@@ -195,11 +222,14 @@ export async function tickPallet(
     if (unfinished) return unfinished;
     if (at && at.open.zone.buildingId !== shipment.buildingId)
       return refused("PALLET_NOT_IN_A_SPOT", { pallet: pallet.code });
-    if (!args.scanned && !loaded.has(pallet._id)) {
-      const { flow } = await stockRules(ctx, args.warehouseId);
-      if (flow.scan === "must")
-        return refused("SCAN_THE_PALLET", { pallet: pallet.code });
-    }
+    if (
+      !args.scanned &&
+      !loaded.has(pallet._id) &&
+      (await floorReader(ctx, args.warehouseId).scans(
+        customerIdOf(shipment.to),
+      ))
+    )
+      return refused("SCAN_THE_PALLET", { pallet: pallet.code });
     const top = at && blockedBy(at.open, at.seat, loaded);
     if (top)
       return refused("PALLET_ON_TOP", { pallet: pallet.code, top: top.code });
@@ -247,8 +277,10 @@ async function loadProblem(
   leaving: readonly Booked[],
   places: Places,
 ) {
-  const { flow } = await stockRules(ctx, warehouseId);
-  if (flow.scan === "must" && leaving.some(({ row }) => !row.loadedAt))
+  if (
+    leaving.some(({ row }) => !row.loadedAt) &&
+    (await floorReader(ctx, warehouseId).scans(customerIdOf(to)))
+  )
     return refused("SCAN_THE_PALLETS");
   const today = dayOf(ctx);
   const ids = new Set<string>(leaving.map(({ pallet }) => pallet._id));
@@ -320,7 +352,7 @@ export async function sendShipment(
   const transferId = target
     ? await startTransfer(ctx, shipment, target._id, reference)
     : undefined;
-  const gone = await takeAway(ctx, leaving, seats, transferId);
+  const gone = await takeAway(ctx, leaving, seats, now, transferId);
   if (transferId)
     await db.patch("stockTransfers", transferId, {
       palletIds: gone.map(({ palletId }) => palletId),
@@ -349,6 +381,7 @@ export async function sendShipment(
     sentAt: now,
     sentByUserId: ctx.tenant.actor._id,
     pallets: gone,
+    ...(await floorReader(ctx, warehouseId).awaits(to)),
     ...(transferId ? { transferId } : {}),
   });
   await seats.settle();
@@ -425,10 +458,11 @@ export async function takeAway(
   ctx: TenantFunctionContext,
   leaving: readonly Booked[],
   seats: Seating,
+  /** When it left, on the paper and on the pallets. */
+  now: number,
   transferId?: Id<"stockTransfers">,
 ): Promise<Doc<"stockDispatches">["pallets"]> {
   const db = ctx.tenantDb;
-  const now = Date.now();
   const parts = leaving.filter(({ part }) => part).length;
   const codes =
     transferId && parts
@@ -438,7 +472,9 @@ export async function takeAway(
   for (const { row, pallet, pieces, part } of leaving) {
     let { _id: palletId, code } = pallet;
     await db.patch("stockShipmentPallets", row._id, { active: false });
-    const parts = pallet.jobs && partsLeaving(row, pallet, pieces, part);
+    const parts = pallet.noJob
+      ? []
+      : pallet.jobs && partsLeaving(row, pallet, pieces, part);
     if (part) {
       await db.patch("finishedGoodsPallets", pallet._id, {
         quantity: roundPieces(pallet.quantity - pieces),
@@ -466,6 +502,7 @@ export async function takeAway(
         placementId: undefined,
         waitingBuildingId: undefined,
         shipmentId: undefined,
+        fetched: undefined,
         ...palletStatusPatch(unplacedStatus(pallet), now, pallet),
         ...(transferId
           ? { transferId }

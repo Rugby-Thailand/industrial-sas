@@ -18,6 +18,7 @@ import {
   fitOf,
   freeSeats,
   hasBoards,
+  isStaging,
   levelHeight,
   reseated,
   seatOrigin,
@@ -256,6 +257,8 @@ export function seating(
         await db.patch("finishedGoodsPallets", pallet._id, {
           placementId: id,
           waitingBuildingId: undefined,
+          // Out of the waiting area it waits for no truck any more.
+          fetched: isStaging(open.place) ? pallet.fetched : undefined,
           ...palletStatusPatch("STORED", Date.now(), pallet),
           ...stamp(ctx),
         });
@@ -313,6 +316,7 @@ export function seating(
         await db.patch("finishedGoodsPallets", pallet._id, {
           placementId: undefined,
           waitingBuildingId,
+          fetched: undefined,
           ...palletStatusPatch(unplacedStatus(pallet), Date.now(), pallet),
           ...stamp(ctx),
         });
@@ -397,6 +401,8 @@ export function seating(
         await db.patch("finishedGoodsPallets", pallet._id, {
           placementId: move.targetPlacementId,
           waitingBuildingId: undefined,
+          fetched:
+            arrived && isStaging(arrived.place) ? pallet.fetched : undefined,
           ...palletStatusPatch("STORED", Date.now(), pallet),
           ...stamp(ctx),
         });

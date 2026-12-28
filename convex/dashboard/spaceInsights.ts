@@ -7,8 +7,9 @@
  * - `fit`: how much of the allowed stacking height pallets reach, and pallets
  *   kept in a zone of another storage condition, from the zones' occupancy
  *   entries (refused above `MAX_FIT_PLACEMENTS` held placements).
- * - `zone`: one zone's detail sheet: its 30 days, and the jobs mapped to it
- *   (that zone's own index range, up to `MAX_ZONE_JOB_ROWS`).
+ * - `zone`: one zone's detail sheet: its 30 days, and the jobs in it: the
+ *   sheets mapped to it (that zone's own index range, up to
+ *   `MAX_ZONE_JOB_ROWS`) and the jobs of the pallets that stand there.
  *
  * Rules live in `convex/model/dashboard/spaceInsights.ts`. Only the building
  * filter applies.
@@ -16,7 +17,11 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { historyStartedAt } from "../lib/dailyHistory";
-import { queryWithOrg } from "../lib/tenantFunctions";
+import { everHadPalletJob, type PalletJob } from "../lib/palletJobs";
+import {
+  queryWithOrg,
+  type TenantFunctionContext,
+} from "../lib/tenantFunctions";
 import { zoneOccupancyReady } from "../lib/zoneOccupancy";
 import { CODE } from "../model/authorization/featureRegistry";
 import {
@@ -34,7 +39,7 @@ import {
 } from "../model/dashboard/spaceInsights";
 import { businessDate, zoneLevel } from "../model/finishedGoods/dailyHistory";
 import { recordedDays, windowStart } from "../model/finishedGoods/zoneMonths";
-import { daysInStock, jobRow, zoneStockJobs } from "./jobReads";
+import { listedStock, stockByAge, zoneStockJobs } from "./jobReads";
 import {
   customerNames,
   dashboardInput,
@@ -50,8 +55,12 @@ import { zoneUse, type ZoneUse } from "./zoneReads";
 const MAX_FIT_PLACEMENTS = 5_000;
 /** Most distinct products `fit` checks for their storage condition. */
 const MAX_FIT_PRODUCTS = 300;
-/** Most jobs in stock one zone's sheet reads (its own index range). */
+/** Most sheets in stock one zone's detail reads (its own index range). */
 const MAX_ZONE_JOB_ROWS = 1_000;
+/** Most stored pallets it looks through for their jobs. */
+const MAX_ZONE_PALLETS = 500;
+/** Most jobs that can share one pallet, with room to spare. */
+const JOBS_OF_PALLET = 20;
 const ZONE_CUSTOMERS = 3;
 const ZONE_OLDEST = 5;
 const ZONE_FILTERS = ["buildingIds"] as const;
@@ -318,6 +327,48 @@ export const fit = queryWithOrg({
   },
 });
 
+/**
+ * The jobs whose pallets stand in a zone, each once, or null when more pallets
+ * stand there than one zone's detail reads. A warehouse without jobs on
+ * pallets has none, for one read.
+ */
+async function palletJobsInZone(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  zoneId: Id<"storageZones">,
+): Promise<PalletJob[] | null> {
+  const db = ctx.tenantDb;
+  if (!(await everHadPalletJob(db, warehouseId))) return [];
+  const standing = await db
+    .byIndex<Doc<"finishedGoodsPlacements">>(
+      "finishedGoodsPlacements",
+      "by_orgId_zoneId_status",
+      [
+        { field: "zoneId", value: zoneId },
+        { field: "status", value: "STORED" },
+      ],
+    )
+    .upTo(MAX_ZONE_PALLETS);
+  if (standing.truncated) return null;
+  const lines = await Promise.all(
+    standing.rows.map(({ palletId }) =>
+      db
+        .byIndex<Doc<"stockPalletLines">>(
+          "stockPalletLines",
+          "by_orgId_palletId",
+          [{ field: "palletId", value: palletId }],
+        )
+        .take(JOBS_OF_PALLET),
+    ),
+  );
+  const ids = new Set(
+    lines.flat().flatMap((line) => (line.pieces > 0 ? [line.jobId] : [])),
+  );
+  return Promise.all(
+    [...ids].map((id) => db.getX<PalletJob>("stockPackJobs", id)),
+  );
+}
+
 export const zone = queryWithOrg({
   args: { ...liveArgs, zoneId: v.string() },
   permissionCode: CODE.inventoryDashboard.read,
@@ -333,8 +384,8 @@ export const zone = queryWithOrg({
     if (!row || row.warehouseId !== warehouseId)
       return { ok: true as const, zone: null };
     const from = windowStart(today, SPACE_INSIGHT_RULES.windowDays);
-    const [summary, ready, dayRows, jobs, historyStartedOn] = await Promise.all(
-      [
+    const [summary, ready, dayRows, jobs, palletJobs, historyStartedOn] =
+      await Promise.all([
         db
           .byIndex<Doc<"storageZoneOccupancy">>(
             "storageZoneOccupancy",
@@ -356,9 +407,9 @@ export const zone = queryWithOrg({
           )
           .all(SPACE_INSIGHT_RULES.windowDays),
         rowsUpTo(zoneStockJobs(db, row._id), MAX_ZONE_JOB_ROWS),
+        palletJobsInZone(ctx, warehouseId, row._id),
         historyStart(ctx, timezone),
-      ],
-    );
+      ]);
     const level = !ready
       ? null
       : summary
@@ -372,21 +423,22 @@ export const zone = queryWithOrg({
       lastPct,
     }));
     const stats = windowStats(days, settings.zoneFullPct);
-    // Oldest scan first, as the index keeps them.
-    const here = (jobs ?? []).filter(
-      (scan) => scan.warehouseId === warehouseId,
+    const here = stockByAge(
+      (jobs ?? []).filter((scan) => scan.warehouseId === warehouseId),
+      palletJobs ?? [],
+      input,
     );
     const names = await customerNames(
       ctx,
-      here.map((scan) => scan.customerId),
+      here.map((job) => job.row.customerId),
     );
     const byCustomer = new Map<string, { name: string | null; jobs: number }>();
-    for (const scan of here) {
-      const key = scan.customerId ?? `text:${scan.customer ?? ""}`;
-      const name =
-        (scan.customerId && names.get(scan.customerId)) ??
-        scan.customer ??
-        null;
+    for (const job of here) {
+      const { customerId } = job.row;
+      // Who the ticket names, when the sheet is not linked to a customer.
+      const written = job.kind === "SHEET" ? job.row.customer : undefined;
+      const key = customerId ?? `text:${written ?? ""}`;
+      const name = (customerId && names.get(customerId)) ?? written ?? null;
       const entry = byCustomer.get(key) ?? { name, jobs: 0 };
       entry.jobs += 1;
       byCustomer.set(key, entry);
@@ -394,9 +446,7 @@ export const zone = queryWithOrg({
     const customers = [...byCustomer.values()].sort(
       (a, b) => b.jobs - a.jobs || (a.name ?? "").localeCompare(b.name ?? ""),
     );
-    const old = here.filter(
-      (scan) => daysInStock(scan, timezone, today) >= settings.oldStockDays,
-    );
+    const old = here.filter(({ days }) => days >= settings.oldStockDays);
     return {
       ok: true as const,
       zoneFullPct: settings.zoneFullPct,
@@ -417,12 +467,10 @@ export const zone = queryWithOrg({
       fullDays: stats.fullDays,
       recordedDays: stats.recordedDays,
       jobs: {
-        capped: jobs === null,
+        capped: jobs === null || palletJobs === null,
         count: here.length,
         oldStock: old.length,
-        oldest: here
-          .slice(0, ZONE_OLDEST)
-          .map((scan) => jobRow(scan, timezone, today, names)),
+        oldest: await listedStock(ctx, here.slice(0, ZONE_OLDEST), input),
         customers: customers.slice(0, ZONE_CUSTOMERS),
         otherCustomers: Math.max(0, customers.length - ZONE_CUSTOMERS),
       },

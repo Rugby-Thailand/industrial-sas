@@ -22,6 +22,7 @@
         "PUT_AWAY": "เก็บเข้าช่อง",
         "MOVED": "ย้าย",
         "SHIPPED": "ส่งออก",
+        "ARRIVED": "ถึงลูกค้า",
         "SENT_TO_BUILDING": "ส่งไปอาคารอื่น",
         "CAME_FROM_BUILDING": "มาจากอาคารอื่น",
         "CUSTOMER_RETURN": "ลูกค้าคืนของ",

@@ -1,13 +1,17 @@
 /**
  * A customer's recent activity, merged from what is already recorded: jobs
- * scanned and shipped, Customer LINE questions, changes to the customer (its
+ * that came in and left, Customer LINE questions, changes to the customer (its
  * audit events) and notes. Every source is one bounded read, newest first.
+ *
+ * A job on a sheet came in when it was scanned and left when it was shipped; a
+ * job on pallets came in with its first pallet and left with its last.
  */
 import { v, type Infer } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { recentCustomerQuestions } from "../customerLine";
 import { customerStockJobs, jobScanListReader } from "../lib/jobScanStock";
+import { leftPalletJobs, startedPalletJobs } from "../lib/palletJobs";
 import {
   queryWithOrg,
   type TenantFunctionContext,
@@ -29,7 +33,7 @@ import { allowedCustomerWarehouses } from "./warehouseScope";
 
 /** Lines shown, and the most any one source can fill. */
 const EVENTS = 20;
-/** Jobs read per warehouse, scanned and shipped each. */
+/** Jobs read per warehouse, here and left each, sheets and pallets each. */
 const JOBS = 50;
 /**
  * Audit rows read for the changes shown. Opening a file or refusing a write
@@ -46,6 +50,7 @@ const jobEvent = {
   warehouseName: v.string(),
 };
 const activityEvent = v.union(
+  /** Came in, by a scan or with its first pallet. */
   v.object({ kind: v.literal("SCANNED"), ...jobEvent }),
   v.object({
     kind: v.literal("SHIPPED"),
@@ -99,7 +104,7 @@ async function warehouseJobs(
   warehouse: Doc<"warehouses">,
 ): Promise<Source[]> {
   const { timezone } = ctx.tenant.organization.settings;
-  const [stockRead, shippedRead] = await Promise.all([
+  const [stockRead, shippedRead, packedRead, leftRead] = await Promise.all([
     customerStockJobs(ctx.tenantDb, customerId, warehouse._id).take(
       JOBS + 1,
       "desc",
@@ -107,11 +112,21 @@ async function warehouseJobs(
     jobScanListReader(ctx.tenantDb, warehouse._id, "SHIPPED", {
       customerId,
     }).take(JOBS + 1, "desc"),
+    startedPalletJobs(ctx.tenantDb, warehouse._id, customerId).take(
+      JOBS + 1,
+      "desc",
+    ),
+    leftPalletJobs(ctx.tenantDb, warehouse._id, customerId).take(
+      JOBS + 1,
+      "desc",
+    ),
   ]);
-  // Stock is read by scan time and shipments by shipping time, so each cutoff
-  // is on its own clock.
+  // Stock is read by the time it came in and shipments by the time they left,
+  // so each cutoff is on its own clock.
   const inStock = bounded(stockRead, JOBS, (scan) => scan.createdAt);
   const shipped = bounded(shippedRead, JOBS, (scan) => scan.shippedAt!);
+  const packed = bounded(packedRead, JOBS, (job) => job.firstPackedAt!);
+  const left = bounded(leftRead, JOBS, (job) => job.lastLeftAt!);
   const line = (kind: "SCANNED" | "SHIPPED") => (group: JobGroup) =>
     ({
       kind,
@@ -120,35 +135,60 @@ async function warehouseJobs(
       warehouseName: warehouse.name,
     }) as ActivityEvent;
   const on = (at: number) => businessDate(timezone, at);
-  // A job shipped since was scanned too, so its scan is still an event.
-  const scans = [...inStock.rows, ...shipped.rows].map((scan) => ({
-    at: scan.createdAt,
-    on: on(scan.createdAt),
-    factoryOrder: scan.factoryOrder,
-  }));
+  // A job that left since came in too, so that is still an event.
+  const cameIn = [
+    ...[...inStock.rows, ...shipped.rows].map((scan) => ({
+      at: scan.createdAt,
+      on: on(scan.createdAt),
+      factoryOrder: scan.factoryOrder,
+    })),
+    ...[...packed.rows, ...left.rows].flatMap(({ firstPackedAt, number }) =>
+      firstPackedAt === undefined
+        ? []
+        : [{ at: firstPackedAt, on: on(firstPackedAt), factoryOrder: number }],
+    ),
+  ];
   const days = (...cutoffs: readonly (number | undefined)[]) =>
     cutoffs.flatMap((at) => (at === undefined ? [] : [on(at)]));
+  /** The later of two reads' ends: before it, one of them may miss jobs. */
+  const latest = (...cutoffs: readonly (number | undefined)[]) => {
+    const known = cutoffs.filter((at) => at !== undefined);
+    return known.length ? Math.max(...known) : undefined;
+  };
   return [
     {
-      // A shipment left unread was scanned before it shipped, so the day its
-      // read stopped may be missing scans as well.
-      events: groupJobs(scans, days(inStock.cutoffAt, shipped.cutoffAt)).map(
-        line("SCANNED"),
-      ),
-      cutoffAt: inStock.cutoffAt,
+      // A shipment left unread came in before it left, so the day its read
+      // stopped may be missing jobs that came in as well.
+      events: groupJobs(
+        cameIn,
+        days(
+          inStock.cutoffAt,
+          shipped.cutoffAt,
+          packed.cutoffAt,
+          left.cutoffAt,
+        ),
+      ).map(line("SCANNED")),
+      cutoffAt: latest(inStock.cutoffAt, packed.cutoffAt),
     },
     {
       events: groupJobs(
-        shipped.rows.map((scan) => ({
-          at: scan.shippedAt!,
-          on: on(scan.shippedAt!),
-          factoryOrder: scan.factoryOrder,
-          shipmentRef: scan.shipmentRef,
-          siteName: scan.shipmentSiteName,
-        })),
-        days(shipped.cutoffAt),
+        [
+          ...shipped.rows.map((scan) => ({
+            at: scan.shippedAt!,
+            on: on(scan.shippedAt!),
+            factoryOrder: scan.factoryOrder,
+            shipmentRef: scan.shipmentRef,
+            siteName: scan.shipmentSiteName,
+          })),
+          ...left.rows.map(({ lastLeftAt, number }) => ({
+            at: lastLeftAt!,
+            on: on(lastLeftAt!),
+            factoryOrder: number,
+          })),
+        ],
+        days(shipped.cutoffAt, left.cutoffAt),
       ).map(line("SHIPPED")),
-      cutoffAt: shipped.cutoffAt,
+      cutoffAt: latest(shipped.cutoffAt, left.cutoffAt),
     },
   ];
 }

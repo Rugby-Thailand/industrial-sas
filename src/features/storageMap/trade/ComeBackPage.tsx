@@ -22,7 +22,7 @@ import { TickRow } from "../parts/TickRow";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { COMING_IN } from "../parts/address";
-import { canComeBack, leftOf } from "./comeBack";
+import { arrivedLeft, canComeBack, leftOf } from "./comeBack";
 import { MayDo, WithDispatch } from "./records";
 import { useHeld } from "../parts/useHeld";
 import { useTradeWords } from "../parts/useTradeWords";
@@ -207,7 +207,11 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
               value={words.pieces(left, pallet.product.productId)}
               checked={pieces !== undefined}
               onCheckedChange={(on) =>
-                setAmount(pallet.id, on ? left : undefined)
+                // What never came does not come back. More can be typed.
+                setAmount(
+                  pallet.id,
+                  on ? arrivedLeft(pallet) || left : undefined,
+                )
               }
               footer={
                 pieces === undefined ? null : (

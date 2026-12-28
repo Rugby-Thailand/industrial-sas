@@ -368,10 +368,7 @@ describe("a pallet that is on the screen", () => {
       back();
       if (scanned.mock.calls.length) return;
       scanned(isGuardTraversal());
-      queueMicrotask(() => {
-        for (const key of [...next, "Enter"])
-          fireEvent.keyDown(document.body, { key });
-      });
+      queueMicrotask(() => scannerKeys(next));
     });
     await shellNotices();
     expect(await screen.findByText(/^No signal. Scan the label/)).toBeVisible();

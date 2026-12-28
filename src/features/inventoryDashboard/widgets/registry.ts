@@ -30,6 +30,7 @@ type WidgetQuery =
  * `stock` is the stock on hand today, `period` sums the selected period.
  */
 type WidgetTime = "live" | "stock" | "period";
+type PalletJobsCounted = "due" | "stock" | "shipped";
 
 export const FILTER_NAMES = [
   "customerIds",
@@ -62,15 +63,12 @@ export interface WidgetDefinition {
   /** Counts registered pallets: left out of the default layout without placements. */
   readonly pallets?: true;
   /**
-   * Counts open jobs on pallets next to the sheets in stock. A building or
-   * another storage type leaves those jobs out, and the card says so.
+   * How it counts jobs on pallets next to those on sheets, which its ⓘ says
+   * where there are any: what is `due`, what is in `stock`, or what came in
+   * and was `shipped`. A building or another storage type leaves those jobs
+   * out of a card that applies them, and the card says so.
    */
-  readonly palletJobs?: true;
-  /**
-   * Says what was shipped on time from daily history, which has only sheets
-   * yet. Where there are jobs on pallets, the card says so.
-   */
-  readonly ticketsOnly?: true;
+  readonly palletJobs?: PalletJobsCounted;
 }
 
 export const WIDGETS = {
@@ -82,7 +80,7 @@ export const WIDGETS = {
     query: "alerts",
     time: "live",
     filters: JOBS,
-    palletJobs: true,
+    palletJobs: "due",
   },
   lateTile: {
     group: "alerts",
@@ -92,7 +90,7 @@ export const WIDGETS = {
     query: "alerts",
     time: "live",
     filters: JOBS,
-    palletJobs: true,
+    palletJobs: "due",
   },
   soonTile: {
     group: "alerts",
@@ -103,7 +101,7 @@ export const WIDGETS = {
     query: "alerts",
     time: "live",
     filters: JOBS,
-    palletJobs: true,
+    palletJobs: "due",
   },
   howLate: {
     group: "delivery",
@@ -113,7 +111,7 @@ export const WIDGETS = {
     query: "alerts",
     time: "live",
     filters: JOBS,
-    palletJobs: true,
+    palletJobs: "due",
   },
   lateList: {
     group: "delivery",
@@ -123,7 +121,7 @@ export const WIDGETS = {
     query: "late",
     time: "live",
     filters: JOBS,
-    palletJobs: true,
+    palletJobs: "due",
   },
   shipSoon: {
     group: "delivery",
@@ -134,7 +132,7 @@ export const WIDGETS = {
     query: "soon",
     time: "live",
     filters: JOBS,
-    palletJobs: true,
+    palletJobs: "due",
   },
   lateByCustomer: {
     group: "delivery",
@@ -144,7 +142,7 @@ export const WIDGETS = {
     query: "byCustomer",
     time: "live",
     filters: JOBS,
-    palletJobs: true,
+    palletJobs: "due",
   },
   longerThanUsual: {
     group: "delivery",
@@ -154,6 +152,7 @@ export const WIDGETS = {
     query: "byCustomer",
     time: "live",
     filters: JOBS,
+    palletJobs: "stock",
   },
   jobsInStock: {
     group: "stock",
@@ -163,6 +162,7 @@ export const WIDGETS = {
     query: "aging",
     time: "stock",
     filters: JOBS,
+    palletJobs: "stock",
   },
   oldStock: {
     group: "stock",
@@ -173,6 +173,7 @@ export const WIDGETS = {
     query: "aging",
     time: "stock",
     filters: JOBS,
+    palletJobs: "stock",
   },
   stockAge: {
     group: "stock",
@@ -182,6 +183,7 @@ export const WIDGETS = {
     query: "aging",
     time: "stock",
     filters: JOBS,
+    palletJobs: "stock",
   },
   byCustomer: {
     group: "stock",
@@ -191,6 +193,7 @@ export const WIDGETS = {
     query: "byCustomer",
     time: "stock",
     filters: JOBS,
+    palletJobs: "stock",
   },
   spaceUsed: {
     group: "space",
@@ -248,7 +251,7 @@ export const WIDGETS = {
     query: "stats",
     time: "period",
     filters: HISTORY,
-    ticketsOnly: true,
+    palletJobs: "shipped",
   },
   daysInStock: {
     group: "stats",
@@ -258,6 +261,7 @@ export const WIDGETS = {
     query: "stats",
     time: "period",
     filters: HISTORY,
+    palletJobs: "shipped",
   },
   deliveryPerformance: {
     group: "stats",
@@ -267,7 +271,7 @@ export const WIDGETS = {
     query: "stats",
     time: "period",
     filters: HISTORY,
-    ticketsOnly: true,
+    palletJobs: "shipped",
   },
   flow: {
     group: "stats",
@@ -277,6 +281,7 @@ export const WIDGETS = {
     query: "stats",
     time: "period",
     filters: HISTORY,
+    palletJobs: "shipped",
   },
   /** Pallets are not linked to customers: the all-customers view only. */
   palletFlow: {
@@ -297,6 +302,7 @@ export const WIDGETS = {
     query: "stats",
     time: "period",
     filters: HISTORY,
+    palletJobs: "stock",
   },
   daysInStockByCustomer: {
     group: "stats",
@@ -306,6 +312,7 @@ export const WIDGETS = {
     query: "statsByCustomer",
     time: "period",
     filters: HISTORY,
+    palletJobs: "shipped",
   },
   /** Jobs in stock and pallets now; pallets have no customer or building. */
   dataQuality: {

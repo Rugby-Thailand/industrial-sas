@@ -60,6 +60,7 @@ import {
 } from "./RequirementsEditors";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { useCan } from "@/hooks/useCan";
+import { useSheetsOff } from "@/hooks/useSheetsOff";
 
 const SECTIONS = [
   "overview",
@@ -217,6 +218,12 @@ function WorkspaceContent({
   });
   const state = access?.canViewWarehouseData === false ? normalized : selection;
   const section = state.section;
+  // The scan page opens in the warehouse shown here, or else in the chosen one.
+  const sheetsOff = useSheetsOff(
+    workspace.warehouses.some(({ id }) => id === state.warehouse)
+      ? state.warehouse
+      : undefined,
+  );
   const navigate = useGuardedUrl();
   const canonicalHref = workspaceHref(customerId, normalized, query, "");
   const canonicalQuery = canonicalHref.split("?")[1] ?? "";
@@ -394,7 +401,7 @@ function WorkspaceContent({
           >
             <div inert={changingUrl} className="contents">
               <CustomerLineEntry customerId={customerId} />
-              {showWarehouse && access?.canScan && !archived ? (
+              {showWarehouse && access?.canScan && !archived && !sheetsOff ? (
                 <Button asChild>
                   <Link
                     href={customerJobScanPath(
@@ -568,10 +575,7 @@ function WorkspaceContent({
                   />
                 ) : null}
                 {work?.shipped ? (
-                  <ShippedOnTimeCard
-                    shipped={work.shipped}
-                    palletJobs={work.palletJobs}
-                  />
+                  <ShippedOnTimeCard shipped={work.shipped} />
                 ) : null}
                 {containers ? (
                   <ContainersCard

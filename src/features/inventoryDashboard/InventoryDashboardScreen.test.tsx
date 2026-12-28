@@ -386,7 +386,7 @@ describe("Today", () => {
     // Definitions sit behind each card's ⓘ.
     expect(
       within(region("Jobs in stock")).queryByText(
-        "Jobs scanned in and not shipped yet.",
+        "Jobs that came in and have not been shipped yet.",
       ),
     ).toBeNull();
     // Late (3) plus full zones (1).
@@ -406,7 +406,9 @@ describe("Today", () => {
     fireEvent.click(about);
     const dialog = await screen.findByRole("dialog", { name: "Jobs in stock" });
     expect(
-      within(dialog).getByText("Jobs scanned in and not shipped yet."),
+      within(dialog).getByText(
+        "Jobs that came in and have not been shipped yet.",
+      ),
     ).toBeVisible();
     await nativeBack();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -667,11 +669,11 @@ describe("Space", () => {
     expect(below.children).toHaveLength(2);
     expect(within(below).getByText("days full in the last 30")).toBeVisible();
     expect(within(below).getByText("2 days recorded")).toBeVisible();
-    expect(within(below).getByText("jobs mapped here")).toBeVisible();
+    expect(within(below).getByText("jobs here")).toBeVisible();
     expect(within(sheet).getByText("FO-9")).toBeVisible();
     expect(within(sheet).getByText("Siam Steel · 2 jobs")).toBeVisible();
     expect(
-      within(sheet).getByRole("link", { name: "See jobs at this zone" }),
+      within(sheet).getByRole("link", { name: "See tickets at this zone" }),
     ).toHaveAttribute(
       "href",
       jobScanRecordsPath({
@@ -681,7 +683,7 @@ describe("Space", () => {
       }),
     );
     // Both links are full touch targets (48 px), not a 20 px text line.
-    for (const name of ["See jobs at this zone", "See pallets at this zone"])
+    for (const name of ["See tickets at this zone", "See pallets at this zone"])
       expect(within(sheet).getByRole("link", { name })).toHaveClass(
         "min-h-touch",
       );
@@ -864,14 +866,14 @@ describe("Stats", () => {
     const flow = region("Jobs in vs shipped");
     expect(
       within(flow).getByRole("img", {
-        name: "Line chart of jobs scanned in and jobs shipped: 5 in, 4 shipped in the period",
+        name: "Line chart of jobs in and jobs shipped: 5 in, 4 shipped in the period",
       }),
     ).toBeVisible();
     fireEvent.click(within(flow).getByRole("button", { name: "Table" }));
     expect(within(flow).getAllByRole("row")).toHaveLength(9);
     // Job age: one bar on the ramp, old stock darkest; the total by
     // the title and every band in the table.
-    const age = region("Jobs by time since scan");
+    const age = region("Jobs by time in stock");
     expect(within(age).getByText("10 jobs")).toBeVisible();
     const bar = within(age).getByRole("img", {
       name: "0–7 days: 2 jobs, 8–30 days: 3 jobs, 31–90 days: 4 jobs, Over 90 days (old stock): 1 job",
@@ -901,7 +903,7 @@ describe("Stats", () => {
     await render();
     fireEvent.click(tab("Stats"));
     await flushQueries();
-    const age = region("Jobs by time since scan");
+    const age = region("Jobs by time in stock");
     expect(within(age).getByText("No jobs in stock.")).toBeVisible();
     expect(within(age).queryByRole("img")).toBeNull();
     expect(within(age).queryByRole("group", { name: "Show as" })).toBeNull();

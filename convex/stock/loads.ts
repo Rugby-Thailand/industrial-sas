@@ -1,6 +1,6 @@
 /**
- * Loading a truck without a plan. The first pallet opens the truck, any phone
- * can go on with it, and "Truck leaves" sends what is on it.
+ * Loading a truck. Without a plan the first pallet opens it. Any phone can go
+ * on with it, and "Truck leaves" sends what is on it.
  */
 import { v } from "convex/values";
 
@@ -76,7 +76,14 @@ export const put = mutationWithOrg({
     jobId: v.optional(v.id("stockPackJobs")),
     /** What somebody was asked and said yes to. */
     anyway: v.optional(
-      v.array(v.union(v.literal("SAME_COLOUR"), v.literal("OTHER_DAY"))),
+      v.array(
+        v.union(
+          v.literal("SAME_COLOUR"),
+          v.literal("OTHER_DAY"),
+          v.literal("TOO_EARLY"),
+          v.literal("ON_A_PLAN"),
+        ),
+      ),
     ),
   },
   returns: v.any(),

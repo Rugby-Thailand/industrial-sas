@@ -5,6 +5,7 @@ import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { useGrantedPermissions } from "@/components/shell/search/useGrantedPermissions";
 import { clientRef } from "@/lib/convex/clientRef";
 import { namedFor } from "@/lib/entryNames";
+import { isSwitchedOff } from "@/lib/navigation";
 import { quickMenuTile } from "@/lib/quickMenuCatalog";
 import { api } from "../../../convex/_generated/api";
 import {
@@ -39,6 +40,7 @@ export function usePinnedSidebarMenus(eligible: boolean) {
   return {
     items: current.data.value.pinnedKeys
       .filter(isQuickMenuKey)
+      .filter((key) => !isSwitchedOff(key, granted))
       .slice(0, SIDEBAR_PIN_LIMIT)
       .map((key) => namedFor(quickMenuTile(key), granted)),
     settled,

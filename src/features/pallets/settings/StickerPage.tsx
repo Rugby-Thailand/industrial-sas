@@ -216,6 +216,7 @@ const SAMPLE: StickerPallet = {
     left: 0,
     no: 3,
     madeOn: null,
+    sheet: false,
   },
   shares: [],
   open: false,

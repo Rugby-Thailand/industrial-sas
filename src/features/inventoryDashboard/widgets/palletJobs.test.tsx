@@ -20,12 +20,16 @@ import { DEFAULT_DASHBOARD_SETTINGS } from "../../../../convex/model/dashboard/s
 import type { DashboardContext } from "../dashboardApi";
 import { NO_FILTERS } from "../dashboardState";
 import { WIDGET_COMPONENTS } from "./components";
-import { WIDGETS, type WidgetKey } from "./registry";
+import { WIDGETS, type WidgetDefinition, type WidgetKey } from "./registry";
 
 const SCAN_RECORDS = "finishedGoods.scanRecords.read";
 const BUILDINGS = "masterData.storageLayout.read";
-const DUE =
-  "A pallet job is due from the day it is added until all of it has left.";
+const NOTES = {
+  due: "A pallet job is due from the day it is added until all of it has left.",
+  stock: "A pallet job is in stock while one of its pallets is here.",
+  shipped:
+    "A pallet job comes in with its first pallet and ships when the last one leaves.",
+};
 const LEFT_OUT = "This building or storage type leaves pallet jobs out.";
 const NOT_ALL =
   "Too many pallet jobs to count them all: late ones are counted first.";
@@ -236,11 +240,15 @@ it("works with a server from before jobs on pallets, which leaves the new fields
   );
 });
 
-const COUNTING = (Object.keys(WIDGETS) as WidgetKey[]).filter(
-  (key) => "palletJobs" in WIDGETS[key],
-);
-it("marks every card that counts late or due jobs", () => {
-  expect(COUNTING).toEqual([
+const COUNTING = (Object.keys(WIDGETS) as WidgetKey[]).flatMap((key) => {
+  const definition: WidgetDefinition = WIDGETS[key];
+  return definition.palletJobs ? [[key, definition.palletJobs] as const] : [];
+});
+const keysOf = (kind: string) =>
+  COUNTING.flatMap(([key, counted]) => (counted === kind ? [key] : []));
+
+it("marks every card that counts jobs by what it counts of a job on pallets", () => {
+  expect(keysOf("due")).toEqual([
     "doNow",
     "lateTile",
     "soonTile",
@@ -249,43 +257,68 @@ it("marks every card that counts late or due jobs", () => {
     "shipSoon",
     "lateByCustomer",
   ]);
+  expect(keysOf("stock")).toEqual([
+    "longerThanUsual",
+    "jobsInStock",
+    "oldStock",
+    "stockAge",
+    "byCustomer",
+    "oldStockShare",
+  ]);
+  expect(keysOf("shipped")).toEqual([
+    "onTime",
+    "daysInStock",
+    "deliveryPerformance",
+    "flow",
+    "daysInStockByCustomer",
+  ]);
 });
 
-it.each(COUNTING)("%s says when a job on pallets is due", async (key) => {
-  await render(key);
-  about();
-  expect(screen.getByText(DUE)).toBeVisible();
-  expect(screen.queryByText("Tickets only")).toBeNull();
-  cleanup();
-  // A building or a storage type leaves them out, and the card says that.
-  for (const filters of [
-    { ...NO_FILTERS, buildingIds: ["building-a"] },
-    { ...NO_FILTERS, storageFormats: ["BOX" as const, "OTHER" as const] },
-  ]) {
-    await render(key, { filters });
-    expect(screen.getByText("Tickets only")).toBeVisible();
+it.each(COUNTING)(
+  "%s says how it counts a job on pallets",
+  async (key, kind) => {
+    const note = NOTES[kind];
+    await render(key);
     about();
-    expect(screen.getByText(LEFT_OUT)).toBeVisible();
-    expect(screen.queryByText(DUE)).toBeNull();
+    expect(screen.getByText(note)).toBeVisible();
+    expect(screen.queryByText("Tickets only")).toBeNull();
     cleanup();
-  }
-  // They stand on pallets, so that storage type keeps them in.
-  await render(key, {
-    filters: { ...NO_FILTERS, storageFormats: ["PALLET", "BOX"] },
-  });
-  expect(screen.queryByText("Tickets only")).toBeNull();
-  about();
-  expect(screen.getByText(DUE)).toBeVisible();
-  cleanup();
-  // Without jobs on pallets no card speaks of them.
-  await render(key, {
-    hasPalletJobs: false,
-    filters: { ...NO_FILTERS, buildingIds: ["building-a"] },
-  });
-  about();
-  expect(screen.queryByText(/pallet job/i)).toBeNull();
-  expect(screen.queryByText("Tickets only")).toBeNull();
-});
+    // A building or a storage type leaves them out, and the card says that. The
+    // daily history has neither: it shows the whole warehouse then, all of it.
+    const applies = (WIDGETS[key].filters as readonly string[]).includes(
+      "buildingIds",
+    );
+    for (const filters of [
+      { ...NO_FILTERS, buildingIds: ["building-a"] },
+      { ...NO_FILTERS, storageFormats: ["BOX" as const, "OTHER" as const] },
+    ]) {
+      await render(key, { filters });
+      expect(screen.queryAllByText("Tickets only")).toHaveLength(
+        applies ? 1 : 0,
+      );
+      about();
+      expect(screen.queryAllByText(LEFT_OUT)).toHaveLength(applies ? 1 : 0);
+      expect(screen.queryAllByText(note)).toHaveLength(applies ? 0 : 1);
+      cleanup();
+    }
+    // They stand on pallets, so that storage type keeps them in.
+    await render(key, {
+      filters: { ...NO_FILTERS, storageFormats: ["PALLET", "BOX"] },
+    });
+    expect(screen.queryByText("Tickets only")).toBeNull();
+    about();
+    expect(screen.getByText(note)).toBeVisible();
+    cleanup();
+    // Without jobs on pallets no card speaks of them.
+    await render(key, {
+      hasPalletJobs: false,
+      filters: { ...NO_FILTERS, buildingIds: ["building-a"] },
+    });
+    about();
+    expect(screen.queryByText(/pallet job/i)).toBeNull();
+    expect(screen.queryByText("Tickets only")).toBeNull();
+  },
+);
 
 it.each([
   "lateTile",
@@ -304,19 +337,24 @@ it.each([
   },
 );
 
-it.each(["onTime", "deliveryPerformance"] as const)(
-  "%s says it counts tickets only while there are jobs on pallets",
-  async (key) => {
-    const NOTE = "Tickets only, pallet jobs are not in it yet.";
-    await render(key);
-    expect(screen.getByText("Tickets only")).toBeVisible();
-    about();
-    expect(screen.getByText(NOTE)).toBeVisible();
-    expect(screen.queryByText(DUE)).toBeNull();
-    cleanup();
-    await render(key, { hasPalletJobs: false });
-    about();
-    expect(screen.queryByText("Tickets only")).toBeNull();
-    expect(screen.queryByText(NOTE)).toBeNull();
-  },
-);
+it("lists the oldest stock of both kinds: where a sheet is, and how many pallets of a job are here", async () => {
+  const old = { daysInStock: 120, customerName: "Siam Steel" };
+  server.answers["dashboard/stock:aging"] = () => ({
+    ok: true,
+    total: 3,
+    oldStock: 3,
+    oldStockDays: 90,
+    buckets: [],
+    oldest: [
+      palletJob("half", { ...old, palletsHere: 2 }),
+      palletJob("one", { ...old, palletsHere: 1 }),
+      job("1", { ...old, palletsHere: null }),
+    ],
+  });
+  await render("oldStock");
+  const rows = screen.getAllByRole("listitem").map((row) => row.textContent);
+  expect(rows[0]).toMatch(/^PJ-half · Siam Steel.*Print box · 2 pallets here$/);
+  expect(rows[1]).toMatch(/ · 1 pallet here$/);
+  expect(rows[2]).toMatch(/^FO-1 /);
+  expect(rows[2]).not.toContain("pallet");
+});

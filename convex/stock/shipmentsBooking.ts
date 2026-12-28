@@ -3,9 +3,9 @@
  * nobody else can ship it; `stockShipmentPallets` says how much of it leaves
  * and whether it was loaded.
  *
- * On a truck that is filled without a plan the booking says that the pallet is
- * on it, and only that: a pallet is on the truck exactly as long as its
- * booking is active. Three things end it: somebody takes the pallet off, the
+ * On a truck that is filled on the loading page, with stops or without a plan,
+ * the booking says that the pallet is on it, and only that: a pallet is on the
+ * truck exactly as long as its booking is active. Three things end it: somebody takes the pallet off, the
  * truck leaves, or the pallet leaves the stock. A hold does not. It only stops
  * the truck until the hold ends or somebody takes the pallet off. A count does
  * not either: the pallet is not on its spot, so the truck may leave while that
@@ -18,6 +18,7 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { isStaging } from "../model/stock/fit";
 import { isShared, piecesOf, type Goods } from "../model/stock/palletParts";
 import { linesWithout, type BookedPallet } from "../model/stock/shipping";
+import { isTruck } from "../model/stock/truckPlan";
 import { activeMove } from "./places";
 import { changesOf, type RecordedChange } from "./recorder";
 import { stockRules } from "./rules";
@@ -91,8 +92,8 @@ export async function keepBooked(
 }
 
 /**
- * Pallets that a change sent away with a truck without a plan, or brought back
- * onto one. Whoever counts their spots does not see them there, before or
+ * Pallets that a change sent away with a truck of the loading page, or brought
+ * back onto one. Whoever counts their spots does not see them there, before or
  * after it, so for a count nothing moved.
  */
 export async function goneByTruck(
@@ -105,11 +106,11 @@ export async function goneByTruck(
     "stockShipmentPallets",
   )) {
     if (!before || before.active === after.active) continue;
-    const { unplanned } = await ctx.tenantDb.getX<Shipment>(
+    const shipment = await ctx.tenantDb.getX<Shipment>(
       "stockShipments",
       after.shipmentId,
     );
-    if (unplanned) gone.add(after.palletId);
+    if (isTruck(shipment)) gone.add(after.palletId);
   }
   return gone;
 }
@@ -242,10 +243,10 @@ export async function unbook(
   }
   for (const [shipmentId, booked] of taken) {
     const shipment = await db.getX<Shipment>("stockShipments", shipmentId);
-    if (held && shipment.unplanned) continue;
+    if (held && isTruck(shipment)) continue;
     const { shortShipments } = await stockRules(ctx, shipment.warehouseId);
     await freeBooked(ctx, booked, seats ?? seating(ctx, shipment.warehouseId));
-    if (shipment.unplanned) {
+    if (isTruck(shipment)) {
       await openWhileFilled(ctx, shipmentId);
       continue;
     }
@@ -324,19 +325,22 @@ export async function putAwaySince(
 }
 
 /**
- * A truck without a plan is `LOADING` while something is on it, and
- * `CANCELLED` while nothing is. Call it after pallets went on or came off. As
- * it follows from the bookings, undoing never writes it back by itself.
+ * A truck is `LOADING` while something is on it. While nothing is, one with
+ * stops is `PLANNED` and one without a plan is `CANCELLED`. Call it after
+ * pallets went on or came off. As it follows from the bookings, undoing never
+ * writes it back by itself.
  */
 export async function openWhileFilled(
   ctx: TenantFunctionContext,
   shipmentId: Id<"stockShipments">,
 ) {
   const load = await ctx.tenantDb.getX<Shipment>("stockShipments", shipmentId);
-  if (!load.unplanned || load.status === "SENT") return;
+  if (!isTruck(load) || load.status === "SENT") return;
   const status = (await activeBookings(ctx, shipmentId)).length
     ? "LOADING"
-    : "CANCELLED";
+    : load.stops && load.status !== "CANCELLED"
+      ? "PLANNED"
+      : "CANCELLED";
   if (status !== load.status)
     await ctx.tenantDb.patch("stockShipments", shipmentId, {
       status,

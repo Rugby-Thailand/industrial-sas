@@ -56,6 +56,24 @@ const dispatchedPallet = v.object({
   returned: v.number(),
   /** What went of each job, when several jobs share the pallet. */
   jobs: v.optional(jobPieces),
+  /** What the customer did not get, once somebody said what arrived. */
+  short: v.optional(
+    v.object({
+      pieces: v.number(),
+      /** Of which jobs. Missing: the pallet left without a job. */
+      jobs: v.optional(jobPieces),
+      /**
+       * It came back on the truck, as this pallet: the same one when all of it
+       * did. Missing: nobody knows where the pieces are.
+       */
+      back: v.optional(
+        v.object({
+          palletId: v.id("finishedGoodsPallets"),
+          reason: v.string(),
+        }),
+      ),
+    }),
+  ),
 });
 const deliveryLine = v.object({
   productId: v.id("finishedGoodsProducts"),
@@ -86,6 +104,8 @@ const historyLine = v.object({
   pieces: v.number(),
   /** Baht at the lot's cost that day. Only for people who may see costs. */
   value: v.optional(v.number()),
+  /** Of these pieces, when the change has several reasons. */
+  reason: v.optional(v.string()),
 });
 export const historyKind = v.union(
   v.literal("RECEIVED"),
@@ -95,6 +115,8 @@ export const historyKind = v.union(
   v.literal("SENT_TO_BUILDING"),
   v.literal("CAME_FROM_BUILDING"),
   v.literal("CUSTOMER_RETURN"),
+  /** Somebody said what the customer got. */
+  v.literal("ARRIVED"),
   v.literal("SUPPLIER_RETURN"),
   v.literal("USED"),
   v.literal("WRITTEN_OFF"),
@@ -128,6 +150,40 @@ const undoRecordFields = v.object({
 export const historyText = v.object({
   key: v.string(),
   values: v.record(v.string(), v.union(v.string(), v.number())),
+});
+
+/** A size of truck, see `model/stock/trucks.ts`. */
+export const truckSize = v.object({
+  id: v.string(),
+  name: v.optional(v.string()),
+  pallets: v.number(),
+  kg: v.optional(v.number()),
+});
+/** A customer a truck visits, with its jobs: see `model/stock/truckPlan.ts`. */
+const plannedStop = v.object({
+  customerId: v.id("customers"),
+  jobs: v.array(
+    v.object({
+      jobId: v.id("stockPackJobs"),
+      /** Only so many of its pallets. Missing: all that are left of it. */
+      pallets: v.optional(v.number()),
+      /** The day the job left on when it was planned. */
+      day: v.string(),
+      /** It left the plan by itself, and comes back if that is undone. */
+      off: v.optional(
+        v.object({
+          why: v.union(
+            v.literal("DAY"),
+            v.literal("DONE"),
+            v.literal("CANCELLED"),
+            v.literal("CUSTOMER"),
+          ),
+          at: v.number(),
+          seen: v.optional(v.literal(true)),
+        }),
+      ),
+    }),
+  ),
 });
 
 const step = v.optional(
@@ -188,6 +244,8 @@ export const stockTables = {
       secondApprover: v.boolean(),
       blindCounts: v.boolean(),
       overReceivePercent: v.number(),
+      /** So many pallets the waiting area takes, where the step is on. */
+      waitPlaces: v.optional(v.number()),
       /** The steps of the floor that were chosen, see `model/stock/flow.ts`. */
       flow: v.optional(flow),
       /** The machine signs a business has, see `model/stock/nextSigns.ts`. */
@@ -203,8 +261,11 @@ export const stockTables = {
           hour: v.optional(v.number()),
           late: v.optional(v.boolean()),
           undo: v.optional(v.boolean()),
+          sizes: v.optional(v.array(truckSize)),
         }),
       ),
+      /** False: no new paper sheets. Missing is on. */
+      sheets: v.optional(v.boolean()),
       ...stamps,
     }),
   ).index("by_orgId_warehouseId", byOrg("warehouseId")),
@@ -290,7 +351,7 @@ export const stockTables = {
       number: v.string(),
       status: v.union(
         v.literal("PLANNED"),
-        /** A truck that is being filled now, without a plan. */
+        /** A truck that is being filled now, with stops or without a plan. */
         v.literal("LOADING"),
         v.literal("SENT"),
         v.literal("CANCELLED"),
@@ -300,6 +361,17 @@ export const stockTables = {
        * it goes to is on its pallets. It stays set after the truck left.
        */
       unplanned: v.optional(v.literal(true)),
+      /**
+       * A truck that the office planned: its customers in the order it visits
+       * them. It asks for no `lines` and books nothing until its pallets go on.
+       */
+      stops: v.optional(v.array(plannedStop)),
+      /** It has `stops`, for the index: every list shows only one kind. */
+      hasStops: v.optional(v.literal(true)),
+      /** "Truck 2" of its day. */
+      no: v.optional(v.number()),
+      /** The truck it was planned for, with the size it had then. */
+      truck: v.optional(truckSize),
       to: v.optional(shipmentParty),
       leavesOn: v.string(),
       /** Delivery note or job number. */
@@ -311,6 +383,15 @@ export const stockTables = {
     .index(
       "by_orgId_buildingId_status_leavesOn",
       byOrg("buildingId", "status", "leavesOn"),
+    )
+    // Without `hasStops` it lists only what is planned on the storage map.
+    .index(
+      "by_orgId_buildingId_hasStops_status_leavesOn",
+      byOrg("buildingId", "hasStops", "status", "leavesOn"),
+    )
+    .index(
+      "by_orgId_warehouseId_hasStops_status_leavesOn",
+      byOrg("warehouseId", "hasStops", "status", "leavesOn"),
     )
     // Nothing reads it but the check that a number is there once.
     .index("by_orgId_warehouseId_number", byOrg("warehouseId", "number")),
@@ -398,10 +479,23 @@ export const stockTables = {
       transferId: v.optional(v.id("stockTransfers")),
       /** Undone: the pallets are back in stock. */
       undoneAt: v.optional(v.number()),
+      /**
+       * Nobody said yet what arrived, and it must be said or can be, as the
+       * rule and the customer were when it left.
+       */
+      awaits: v.optional(v.union(v.literal("skip"), v.literal("must"))),
+      /** Somebody said what arrived: all of it, but for `short`. */
+      arrival: v.optional(
+        v.object({ at: v.number(), byUserId: v.id("users") }),
+      ),
     }),
   )
     .index("by_orgId_buildingId_sentAt", byOrg("buildingId", "sentAt"))
-    .index("by_orgId_shipmentId", byOrg("shipmentId")),
+    .index("by_orgId_shipmentId", byOrg("shipmentId"))
+    .index(
+      "by_orgId_warehouseId_awaits_sentAt",
+      byOrg("warehouseId", "awaits", "sentAt"),
+    ),
 
   /**
    * A job that is packed on pallets, not on paper sheets. What is packed and
@@ -454,10 +548,32 @@ export const stockTables = {
       left: v.number(),
       palletsHere: v.number(),
       palletsLeft: v.number(),
+      /** Pieces that left and did not arrive. They are not in `left`. */
+      missing: v.optional(v.number()),
       /** When the first was packed of the pallets that are here or left. */
       firstPackedAt: v.optional(v.number()),
       /** When the last left of what is still out: not of an undone truck. */
       lastLeftAt: v.optional(v.number()),
+      /**
+       * What it counts in the daily history (`JobCount`). Only
+       * `convex/lib/dailyHistory.ts` writes it, together with what changes.
+       */
+      counted: v.optional(
+        v.object({
+          customerId: v.id("customers"),
+          inOn: v.optional(v.string()),
+          shippedOn: v.optional(v.string()),
+          daysInStock: v.optional(v.number()),
+          judged: v.optional(
+            v.array(v.object({ dueOn: v.string(), leftAt: v.number() })),
+          ),
+          /**
+           * `finishedGoods/palletJobHistory:fill` counted it, and no change
+           * has counted it anew since.
+           */
+          backfilled: v.optional(v.boolean()),
+        }),
+      ),
       ...stamps,
     }),
   )
@@ -469,6 +585,25 @@ export const stockTables = {
     .index(
       "by_orgId_warehouseId_customerId_status_deliveryOn",
       byOrg("warehouseId", "customerId", "status", "deliveryOn"),
+    )
+    /** The newest of a customer (`newestPalletJobs`). */
+    .index(
+      "by_orgId_warehouseId_customerId_status_createdAt",
+      byOrg("warehouseId", "customerId", "status", "createdAt"),
+    )
+    /** What is in stock, the longest here first (`startedPalletJobs`). */
+    .index(
+      "by_orgId_warehouseId_status_firstPackedAt",
+      byOrg("warehouseId", "status", "firstPackedAt"),
+    )
+    .index(
+      "by_orgId_warehouseId_customerId_status_firstPackedAt",
+      byOrg("warehouseId", "customerId", "status", "firstPackedAt"),
+    )
+    /** What left for a customer, the newest first (`leftPalletJobs`). */
+    .index(
+      "by_orgId_warehouseId_customerId_status_lastLeftAt",
+      byOrg("warehouseId", "customerId", "status", "lastLeftAt"),
     ),
 
   /**
@@ -485,8 +620,10 @@ export const stockTables = {
       no: v.number(),
       /** Pieces of the job on the pallet now. */
       pieces: v.number(),
-      /** Pieces that left from this pallet. */
+      /** Pieces that left from this pallet, and arrived as far as known. */
       left: v.number(),
+      /** Those that did not arrive. They are not in `left`. */
+      missing: v.optional(v.number()),
       /**
        * When the last of those left, and when the first of these pieces were
        * packed while any of them count. Lines from before `jobTimes` do not
