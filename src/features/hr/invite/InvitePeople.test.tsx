@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { getTestMutation } from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 // Inviting the ticked people, with the server and our own route played here.
@@ -14,7 +15,7 @@ vi.mock("convex/react", () => ({
     args === "skip"
       ? undefined
       : { ok: true, requestId: "q", value: { ok: true, items: state.items } },
-  useMutation: () => vi.fn(),
+  useMutation: getTestMutation,
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({ status: "READY", permissions: [] }),

@@ -270,7 +270,7 @@ async function endUnsavedAccess(
     row.employeeId,
   );
   const taken = employee === null ? [] : await endAccess(ctx, employee);
-  await raw.db.patch(id, {
+  await raw.db.patch("hrLifecycleSchedules", id, {
     accessEndedAt: Date.now(),
     endedRoles: [...new Set([...(row.endedRoles ?? []), ...taken])],
     version: row.version + 1,

@@ -186,7 +186,7 @@ export const joined = internalMutation({
       });
       return null;
     }
-    await raw.db.patch(row._id, {
+    await raw.db.patch("hrInvitations", row._id, {
       status: "UNLINKED",
       joinedUserId: membership.userId,
       email: undefined,
