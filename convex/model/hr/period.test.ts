@@ -111,6 +111,45 @@ describe("period rows", () => {
       pending: () => false,
     });
 
+  it("counts only work on a day after the last day of the job", () => {
+    const after = (day: object, pending = false) =>
+      buildPeriodRows({
+        startDate: "2026-10-05",
+        endDate: "2026-10-11",
+        employees: employees.slice(1),
+        offsetMinutes: OFFSET,
+        now: at("2026-10-12", 600),
+        holidayName: () => undefined,
+        recorded: (_, date) =>
+          date === "2026-10-08"
+            ? {
+                plan: {
+                  kind: "NONWORKING",
+                  reason: "UNSCHEDULED",
+                  breakMinutes: 0,
+                },
+                revision: 1,
+                ...day,
+              }
+            : undefined,
+        pending: (_, date) => pending && date === "2026-10-08",
+      }).map((row) => row.businessDate);
+    const job = ["2026-10-06", "2026-10-07"];
+    const decided = { revision: 1, reason: "Did not come" };
+    expect(after({})).toEqual(job);
+    expect(
+      after({ certification: { ...decided, disposition: "ABSENT" } }),
+    ).toEqual(job);
+    expect(after({ clockInAt: at("2026-10-08", 510) })).toEqual([
+      ...job,
+      "2026-10-08",
+    ]);
+    expect(
+      after({ certification: { ...decided, disposition: "WORKED" } }),
+    ).toEqual([...job, "2026-10-08"]);
+    expect(after({}, true)).toEqual([...job, "2026-10-08"]);
+  });
+
   it("generates scheduled days without attendance so an empty period is not complete", () => {
     const rows = build();
     expect(

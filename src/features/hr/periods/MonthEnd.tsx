@@ -123,7 +123,11 @@ export function MonthEnd({ onStep, returnedFrom }: StepProps) {
   const tooEarly = place.future && left.length > 0;
   return (
     <>
-      <PageHeader title={name ?? t("title")} compact {...back}>
+      <PageHeader
+        title={name ? `${t("title")} · ${name}` : t("title")}
+        compact
+        {...back}
+      >
         {chosen?.status === "DRAFT" && !confirmation.active ? (
           <Button
             type="button"

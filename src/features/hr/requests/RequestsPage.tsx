@@ -183,6 +183,8 @@ function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
   const date = query.get("date");
   const [chosen, setChosen] = useUrlBackedState(asked ?? "", kindOf(asked));
   const [sent, setSent] = useState<Sent | null>(null);
+  // Forgetting the clock happens on several days, for the same reason.
+  const [fixReason, setFixReason] = useState("");
   // Days and money have forms of their own; each keeps what was typed.
   const [typed, setTyped] = useState<{
     readonly time?: { readonly kind: TimeKind; readonly draft: Draft };
@@ -212,6 +214,7 @@ function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
           leaveType: leave.types[0] ?? EMPTY.leaveType,
           from: day,
           to: day,
+          reason: kind === "TIME_FIX" ? fixReason : "",
         };
         const noMoney = emptyMoney(leave.today, categories, advance);
         const show = (next: FormKind) => {
@@ -224,7 +227,8 @@ function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
             { mode: "replace" },
           );
         };
-        const onSent = (answer: Sent) => {
+        const onSent = (answer: Sent, reason = "") => {
+          setFixReason(reason);
           // The next request starts empty, not with the day of this one.
           updateBrowserQuery((search) => search.delete("date"), {
             mode: "replace",
@@ -240,6 +244,11 @@ function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
                 {t("notInUse", { kind: names(`kinds.${chosen}`) })}
               </p>
             )}
+            {leave.gate === "POLICY_NOT_ACTIVE" ? (
+              <p className="pb-3 text-sm leading-6 text-muted">
+                {t("leaveOff")}
+              </p>
+            ) : null}
             {isMoney(kind) ? (
               <MoneyForm
                 kinds={kinds}
@@ -291,7 +300,9 @@ function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
                     });
                   show(next);
                 }}
-                onSent={onSent}
+                onSent={(answer, reason) =>
+                  onSent(answer, kind === "TIME_FIX" ? reason : "")
+                }
               />
             )}
           </>
@@ -354,7 +365,7 @@ function CorrectRequest({ id }: { readonly id: string }) {
                     employeeId={leave.employeeId}
                     returned={opened}
                     onKind={() => undefined}
-                    onSent={setSent}
+                    onSent={(answer) => setSent(answer)}
                   />
                 ) : (
                   <RequestForm
@@ -367,7 +378,7 @@ function CorrectRequest({ id }: { readonly id: string }) {
                     leave={leave}
                     returned={opened}
                     onKind={() => undefined}
-                    onSent={setSent}
+                    onSent={(answer) => setSent(answer)}
                   />
                 )
               }

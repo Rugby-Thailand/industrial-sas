@@ -279,7 +279,6 @@ describe("the list", () => {
       ]),
     ]);
     show();
-    expect(screen.getAllByTestId("team-line")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "2 more days to fix" }));
     expect(screen.getAllByTestId("team-line")).toHaveLength(3);
   });

@@ -15,9 +15,13 @@ import {
   startApprovals,
   type ApprovalsServer,
 } from "@tests/fixtures/hr-approvals";
+import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { chooseOption } from "@tests/fixtures/select-control";
 
+import { hrRefs } from "@/lib/convex/hrApi";
+
 import type { Outcome } from "./items";
+import { UnsavedAnswers } from "./UnsavedAnswers";
 import { HOLD_MS } from "./useRowDecision";
 
 let server: ApprovalsServer;
@@ -103,6 +107,61 @@ describe("a decision", () => {
     expect(server.sent()).toEqual([
       ["request", { id: "r1", outcome: "APPROVED", expectedVersion: 1 }],
     ]);
+  });
+
+  it("says on the next page when an answer sent on leaving was refused", async () => {
+    server.refusals.set("r1", "PERIOD_CLOSED");
+    const page = openApprovals();
+    press(`Approve: ${OT}`);
+    page.unmount();
+    await pass(0);
+    renderWithIntl(<UnsavedAnswers />, { locale: "en" });
+    expect(read(screen.getByRole("alert"))).toContain(
+      "Overtime Sat 26 Dec · Somchai Kaew",
+    );
+    press("Close");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says nothing on the next page when it was saved", async () => {
+    const page = openApprovals();
+    press(`Approve: ${OT}`);
+    page.unmount();
+    await pass(0);
+    renderWithIntl(<UnsavedAnswers />, { locale: "en" });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says nothing when the page is left while a saved answer is on its way", async () => {
+    let answer = () => {};
+    server.accept(
+      "request",
+      hrRefs.decideRequest,
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ written: true });
+        }),
+    );
+    const page = openApprovals();
+    press(`Approve: ${OT}`);
+    await pass(HOLD_MS);
+    expect(server.calls).toHaveLength(1);
+    page.unmount();
+    answer();
+    await pass(0);
+    renderWithIntl(<UnsavedAnswers />, { locale: "en" });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("tells only the person who answered, in that company", async () => {
+    server.refusals.set("r1", "PERIOD_CLOSED");
+    const page = openApprovals();
+    press(`Approve: ${OT}`);
+    page.unmount();
+    await pass(0);
+    startApprovals();
+    renderWithIntl(<UnsavedAnswers />, { locale: "en" });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("two rows can wait at the same time", async () => {
@@ -513,7 +572,12 @@ describe("a stand-in", () => {
     expect(screen.queryByRole("form")).toBeNull();
     expect(screen.getByText(/28 – 30 Dec/u)).toBeVisible();
 
-    press("End Boon Sak standing in");
+    // One tap asks first, so a slip ends nothing.
+    press("Stop Boon Sak standing in");
+    press("Keep");
+    expect(server.calls.at(-1)?.command).not.toBe("endStandIn");
+    press("Stop Boon Sak standing in");
+    press("Yes, stop");
     await pass(0);
     expect(server.calls.at(-1)?.command).toBe("endStandIn");
     expect(screen.queryByText(/28 – 30 Dec/u)).toBeNull();

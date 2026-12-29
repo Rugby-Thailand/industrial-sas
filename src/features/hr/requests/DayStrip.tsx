@@ -13,10 +13,18 @@ import type { OwnDay } from "./draft";
 
 export const STRIP_DAYS = 14;
 
-/** A recorded day that lacks a time and still takes a fix. */
-export const lacksTime = (day: OwnDay | undefined, today: string): boolean =>
+/**
+ * A recorded day that lacks a time and still takes a fix. Today is one once its
+ * shift is over and nobody clocked in, as the month of My time says it.
+ */
+export const lacksTime = (
+  day: OwnDay | undefined,
+  today: string,
+  now: number,
+): boolean =>
   day?.kind === "WORK" &&
-  day.date < today &&
+  (day.date < today ||
+    (day.date === today && day.endAt <= now && day.clockInAt === undefined)) &&
   !day.leave &&
   day.noFix === null &&
   (day.workedFromAt === undefined || day.workedToAt === undefined);
@@ -41,6 +49,7 @@ export function DayStrip({
   start,
   days,
   today,
+  now,
   from,
   to,
   range,
@@ -53,6 +62,8 @@ export function DayStrip({
   readonly start: string;
   readonly days: ReadonlyMap<string, OwnDay>;
   readonly today: string;
+  /** When the form was opened. */
+  readonly now: number;
   readonly from: string;
   readonly to: string;
   readonly range: boolean;
@@ -80,7 +91,7 @@ export function DayStrip({
           ? t("dayOff")
           : null,
       day !== undefined && "leave" in day && day.leave ? t("onLeave") : null,
-      past && lacksTime(day, today) ? t("lacksTime") : null,
+      past && lacksTime(day, today, now) ? t("lacksTime") : null,
     ]
       .filter((word) => word !== null)
       .join(" · ");
@@ -159,7 +170,7 @@ export function DayStrip({
                 )}
               >
                 {Number(date.slice(8))}
-                {past && lacksTime(day, today) ? (
+                {past && lacksTime(day, today, now) ? (
                   <CircleAlert
                     className={cn(
                       "absolute top-1/2 left-full ml-px size-3 -translate-y-1/2",

@@ -221,7 +221,7 @@ export function timeDayReader(
       overtimeInRange(ctx, employee._id, from, to),
       Promise.all(
         closed.map((period) =>
-          closedEmployeeRows(ctx, period, employee._id, from, to),
+          closedEmployeeRows(ctx, period, employee, from, to),
         ),
       ),
     ]);

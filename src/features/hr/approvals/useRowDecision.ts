@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { useHrWrite, type HrWriteState } from "../useHrWrite";
+import { classifyOutcome, useHrWrite, type HrWriteState } from "../useHrWrite";
 import { versionOf, type Answer, type InboxItem } from "./items";
 import { intentOf, useAnswer, type Send } from "./useAnswer";
 
@@ -40,6 +40,7 @@ export type Phase =
   | { readonly kind: "DONE"; readonly answer: Answer }
   | { readonly kind: "TAKEN" };
 const OPEN: Phase = { kind: "OPEN" };
+const UNKNOWN = { kind: "UNCERTAIN" } as const;
 
 /**
  * One row's decision, from the tap to the answer. It waits five seconds in
@@ -50,12 +51,15 @@ export function useRowDecision({
   item,
   live,
   onEnding,
+  onUnsaved,
 }: {
   readonly item: InboxItem;
   /** Whether the list still holds the row. */
   readonly live: boolean;
   /** The controls of the row are about to go. */
   readonly onEnding: () => void;
+  /** The answer was not saved, and the row that would say so is gone. */
+  readonly onUnsaved: () => void;
 }) {
   const answerOf = useAnswer();
   const write = useHrWrite(intentOf(item), undefined, versionOf(item));
@@ -64,7 +68,29 @@ export function useRowDecision({
   if (!live && (phase.kind === "OPEN" || phase.kind === "HOLDING"))
     setPhase({ kind: "TAKEN" });
 
+  const gone = useRef(false);
+  // Whom to tell once the row is gone: the person and company that decided.
+  const unsaved = useRef(onUnsaved);
+  const tell = (state: HrWriteState<unknown>) => {
+    if (
+      state.kind !== "SAVED" &&
+      !(state.kind === "REFUSED" && TAKEN.has(state.code))
+    )
+      unsaved.current();
+  };
+  // A write says nothing to a row that is gone, so the server's own answer is
+  // kept beside it.
+  const answered = useRef<HrWriteState<unknown>>(UNKNOWN);
+  const listening =
+    (send: Send): Send =>
+    async (requestId) => {
+      answered.current = UNKNOWN;
+      const outcome = await send(requestId);
+      answered.current = classifyOutcome(outcome);
+      return outcome;
+    };
   const settle = (answer: Answer, state: HrWriteState<unknown>) => {
+    if (gone.current) return tell(answered.current);
     const taken = state.kind === "REFUSED" && TAKEN.has(state.code);
     if (state.kind === "SAVED" || taken) {
       onEnding();
@@ -81,7 +107,7 @@ export function useRowDecision({
   const submit = (answer: Answer, send: Send) => {
     sent.current = answer;
     setPhase({ kind: "SENDING", answer });
-    void write.submit(send).then((state) => settle(answer, state));
+    void write.submit(listening(send)).then((state) => settle(answer, state));
   };
 
   const held = phase.kind === "HOLDING" ? phase : null;
@@ -109,15 +135,22 @@ export function useRowDecision({
       window.removeEventListener("pagehide", now);
     };
   }, [held]);
-  useEffect(
-    () => () => {
+  const sendLeft = useEffectEvent((left: Held) => {
+    void left
+      .send(crypto.randomUUID())
+      .then(classifyOutcome, () => UNKNOWN)
+      .then(tell);
+  });
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
       const left = waiting.current;
       waiting.current = null;
       // The row is gone, so its own write state can no longer send it.
-      if (left) void left.send(crypto.randomUUID()).catch(() => undefined);
-    },
-    [],
-  );
+      if (left) sendLeft(left);
+    };
+  }, []);
 
   return {
     phase,
@@ -128,6 +161,7 @@ export function useRowDecision({
     decide: (answer: Answer, reason = "") => {
       if (write.locked || phase.kind !== "OPEN") return;
       write.reset();
+      unsaved.current = onUnsaved;
       const send = answerOf(item, answer, reason);
       if (item.source === "ACCESS") submit(answer, send);
       else setPhase({ kind: "HOLDING", answer, send });

@@ -107,7 +107,7 @@ describe("groups", () => {
     });
   });
 
-  it("keeps a problem from six days ago on top, with today under it", async () => {
+  it("stands somebody by today, with a problem from six days ago under it", async () => {
     const hr = await fixture(2);
     await hr.start("E001", 18);
     for (const day of [21, 22, 23])
@@ -117,16 +117,18 @@ describe("groups", () => {
     vi.setSystemTime(at(TODAY, 9));
     expect(await hr.groups()).toMatchObject({
       total: 2,
-      groups: { FIX: 1, IN: 1 },
+      groups: { FIX: 0, IN: 2 },
+      withEarlier: 1,
     });
-    expect(await hr.part("FIX")).toMatchObject([
+    expect(await hr.part("IN")).toMatchObject([
       {
         code: "E001",
         days: [
-          { date: dec(18), chips: ["MISSING_RECORD"], group: "FIX" },
           { date: dec(TODAY), group: "IN" },
+          { date: dec(18), chips: ["MISSING_RECORD"], group: "FIX" },
         ],
       },
+      { code: "E002", days: [{ date: dec(TODAY), group: "IN" }] },
     ]);
 
     // Fixed with the revision that was read, and refused with an older one.
@@ -156,8 +158,13 @@ describe("groups", () => {
       error: { code: "DECISION_STALE" },
     });
     saved(await fix(loaded.detail.revision, "ลืมลงเวลา"));
-    expect(await hr.part("FIX")).toEqual([]);
-    expect(await hr.groups()).toMatchObject({ groups: { FIX: 0, IN: 2 } });
+    expect((await hr.part("IN"))[0]!.days).toMatchObject([
+      { date: dec(TODAY) },
+    ]);
+    expect(await hr.groups()).toMatchObject({
+      groups: { FIX: 0, IN: 2 },
+      withEarlier: 0,
+    });
   });
 
   it("shows a running night shift as the day it began", async () => {

@@ -1,7 +1,7 @@
 /**
- * Team today: where everybody stands now, with what is still open from the
- * last seven days on top. The counts and the list behind each count come from
- * the same `standing`, so they always agree.
+ * Team today: where everybody stands now, and under it what is still open from
+ * the last seven days. The counts and the list behind each count come from the
+ * same `standing`, so they always agree.
  */
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -42,12 +42,12 @@ import {
   type TimeDay,
 } from "./timeRows";
 
-/** Problems stay on top this many days, or until somebody fixes them. */
+/** Problems stay listed this many days, or until somebody fixes them. */
 const OPEN_DAYS = 7;
 /** Without a punch the answer still changes; this is how late it may be. */
 const STALE_MS = 10 * 60_000;
 
-/** `REST` is everybody without something to fix. */
+/** `REST` is everybody without something to fix today. */
 const PARTS = [...TIME_GROUPS, "REST"] as const;
 type Part = (typeof PARTS)[number];
 const isPart = (value: string): value is Part =>
@@ -60,24 +60,34 @@ const windowOf = (clock: OrgClock) => ({
 const groupOn = (day: TimeStatus) => groupOf(day.chips);
 
 /**
- * One person's group and the days that show it: every open problem, then the
- * day they are in now. A night shift that began yesterday is still that day.
- * Null when nothing is open and they are not employed today.
+ * One person's group and the days that show it: the day they are in now, then
+ * every earlier day that is still open. An old gap never hides that somebody is
+ * at work. A night shift that began yesterday is still that day. Who is not
+ * employed today is listed for the open days alone; null when none is open.
  */
 function standing(
   days: readonly TimeDay[],
   today: IsoDate,
-): { readonly group: TimeGroup; readonly days: readonly TimeDay[] } | null {
+): {
+  readonly group: TimeGroup;
+  readonly days: readonly TimeDay[];
+  /** Days gone by that still need somebody. */
+  readonly earlier: number;
+} | null {
   const open = days.filter((day) => groupOn(day) === "FIX");
   const now =
     days.filter((day) => day.status === "IN_PROGRESS").at(-1) ??
     days.find((day) => day.date === today);
-  if (open.length > 0)
-    return {
-      group: "FIX",
-      days: now === undefined || open.includes(now) ? open : [...open, now],
-    };
-  return now === undefined ? null : { group: groupOn(now), days: [now] };
+  if (now === undefined)
+    return open.length === 0
+      ? null
+      : { group: "FIX", days: open, earlier: open.length };
+  const earlier = open.filter((day) => day !== now);
+  return {
+    group: groupOn(now),
+    days: [now, ...earlier],
+    earlier: earlier.length,
+  };
 }
 
 /** When the next shift starts, for an answer nobody's punch changes. */
@@ -130,11 +140,13 @@ export const groups = timeReviewQuery({
       OFF: 0,
     };
     let total = 0;
+    let withEarlier = 0;
     for (const own of days) {
       const place = standing(own, clock.today);
       if (place === null) continue;
       counts[place.group] += 1;
       total += 1;
+      if (place.earlier > 0) withEarlier += 1;
     }
     return {
       ok: true as const,
@@ -142,6 +154,8 @@ export const groups = timeReviewQuery({
       now: clock.now,
       total,
       groups: counts,
+      /** People with an earlier day that still needs somebody. */
+      withEarlier,
       refreshAt: refreshAt(days.flat(), clock.now),
     };
   },

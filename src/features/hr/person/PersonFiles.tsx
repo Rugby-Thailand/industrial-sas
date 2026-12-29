@@ -121,6 +121,9 @@ function FileStatus({ file }: { readonly file: PersonFile }) {
   const locale = useLocale();
   const { today } = useHrAccess();
   const { expiresDate } = file;
+  // An entry without its file is a note to fetch it, not a document in place.
+  if (file.attachments.length === 0)
+    return <StatusBadge tone="muted" label={t("noFile")} />;
   if (
     expiresDate === undefined ||
     today === undefined ||

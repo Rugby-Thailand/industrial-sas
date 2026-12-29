@@ -5,6 +5,7 @@ import {
   typedTime,
   type TypedTime,
 } from "../../../../convex/model/hr/typedTime";
+import { MAX_PLAUSIBLE_MINUTES } from "../../../../convex/model/hr/schedule";
 import { formatTime, parseTimeInput } from "../format";
 import { minuteOf, type LineMark } from "../parts/dayLine";
 import { clockText, type Draft, type OwnDay } from "./draft";
@@ -18,6 +19,10 @@ export interface Fix {
   /** Early for a shift after midnight. */
   readonly inDayBefore: boolean;
   readonly outNextDay: boolean;
+  /** A time nobody recorded or typed yet: it is the shift's. */
+  readonly fromShift: boolean;
+  /** Longer than any day can be, so one of the times is wrong. */
+  readonly tooLong: boolean;
   /** Both times are usable and one of them is new. */
   readonly ready: boolean;
   readonly start?: TypedTime;
@@ -85,13 +90,20 @@ export function fixOf(
       if (to > kept.to) marks.push({ kind: "ADDED", from: kept.to, to });
     } else marks.push({ kind: "ADDED", from, to });
   }
+  const tooLong =
+    from !== null && to !== null && to - from > MAX_PLAUSIBLE_MINUTES;
   const isNew = timeIn !== nowIn || timeOut !== nowOut;
   return {
     timeIn,
     timeOut,
     inDayBefore: from !== null && from < 0,
     outNextDay: to !== null && to >= DAY,
-    ready: to !== null && isNew,
+    fromShift:
+      planned !== null &&
+      ((draft.timeIn === null && nowIn === undefined) ||
+        (draft.timeOut === null && nowOut === undefined)),
+    tooLong,
+    ready: to !== null && isNew && !tooLong,
     ...(from === null || timeIn === text(recorded?.clockInAt)
       ? {}
       : { start: typedTime(from) }),
