@@ -92,6 +92,7 @@ export default defineConfig({
             "convex/lib/**/*.test.ts",
             "scripts/check-fast.test.mjs",
             "scripts/heavy.test.mjs",
+            "scripts/lib/dev-slot.test.mjs",
             "scripts/performance/lib.test.mjs",
             "scripts/ci/lint-promises.test.mjs",
             "scripts/ci/startup-js-budget.test.mjs",

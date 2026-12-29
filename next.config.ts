@@ -1,6 +1,5 @@
 import createNextIntlPlugin from "next-intl/plugin";
 import type { NextConfig } from "next";
-import path from "node:path";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
 import { BARCODE_WASM_PATH } from "./src/features/finishedGoods/barcodeWasm";
@@ -42,41 +41,18 @@ const nextConfig: NextConfig = {
     // the router, which clears this cache, on every sign-in, sign-out and
     // organization switch.
     staleTimes: { dynamic: 60 },
+    // Several dev servers run at once on one machine. Drop compiled pages from
+    // memory once they are saved in .next, and compile React natively instead
+    // of in about ten Babel processes. Builds keep the Babel compiler.
+    turbopackMemoryEviction: "full",
+    ...(process.env.NODE_ENV === "development"
+      ? { turbopackRustReactCompiler: true }
+      : {}),
   },
   typescript: {
     // Trusted CI runs the same pinned TypeScript 6 checker as a required lane.
     // Local/default builds retain Next's own check; only exact CI opt-in skips it.
     ignoreBuildErrors: process.env.CI_EXTERNAL_TYPECHECK === "1",
-  },
-
-  webpack(config, { dev }) {
-    if (dev) {
-      // Recording frames and review notes must not re-emit chunks during refresh.
-      // Preserve Next's existing node_modules/.git/.next exclusions.
-      const previous = config.watchOptions?.ignored;
-      const root = process.cwd().replaceAll(path.sep, "/");
-      const folders = ["artifacts", ".cache"];
-      const ignored =
-        previous instanceof RegExp
-          ? new RegExp(
-              `${previous.source}|^(?:${folders
-                .map((folder) =>
-                  `${root}/${folder}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-                )
-                .join("|")})(?:/|$)`,
-              previous.flags,
-            )
-          : [
-              ...(Array.isArray(previous)
-                ? previous
-                : previous
-                  ? [previous]
-                  : []),
-              ...folders.map((folder) => `${root}/${folder}/**`),
-            ];
-      config.watchOptions = { ...config.watchOptions, ignored };
-    }
-    return config;
   },
 
   async headers() {

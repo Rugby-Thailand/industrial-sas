@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { setTimeout } from "node:timers/promises";
 
 /** @param {number} pid */
-function alive(pid) {
+export function processAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   try {
     process.kill(pid, 0);
@@ -26,7 +26,7 @@ function alive(pid) {
 }
 
 /** @param {string} slot */
-function owner(slot) {
+export function owner(slot) {
   try {
     return JSON.parse(readFileSync(path.join(slot, "owner.json"), "utf8"));
   } catch (error) {
@@ -45,7 +45,7 @@ function owner(slot) {
  */
 function abandoned(dir) {
   const record = owner(dir);
-  if (record) return !alive(record.pid);
+  if (record) return !processAlive(record.pid);
   try {
     return Date.now() - statSync(dir).mtimeMs > 5000;
   } catch (error) {
