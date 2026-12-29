@@ -35,6 +35,7 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
     permissions: ["hr.rules.manage"],
     timezone: "Asia/Bangkok",
     timezoneSupported: true,
+    today: "2026-01-15",
     identityKey: "organization-qa|actor-qa",
     sites: [{ id: "site-qa", code: "QA", name: "QA Site" }],
   }),
@@ -69,11 +70,12 @@ it("protects a second holiday draft after the previous holiday saved successfull
     </NavigationGuardProvider>,
     { locale: "en" },
   );
+  fireEvent.click(screen.getByRole("button", { name: "Add a holiday" }));
   const date = screen.getByLabelText(/^Date/);
-  const name = screen.getByLabelText(/Name or reason/);
+  const name = screen.getByLabelText(/^Name(?! in English)/);
   fireEvent.change(date, { target: { value: "2026-02-03" } });
   fireEvent.change(name, { target: { value: "First QA holiday" } });
-  fireEvent.click(screen.getByTestId("hr-holiday-add"));
+  fireEvent.click(screen.getByTestId("company-holiday-save"));
   await waitFor(() => expect(writes.save).toHaveBeenCalledTimes(1));
   await waitFor(() => expect(name).toHaveValue(""));
   // Settle the same-document guard buffer from the first saved command.

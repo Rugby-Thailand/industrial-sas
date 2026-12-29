@@ -43,7 +43,7 @@ import {
   HrFrozenPeriodsScreen,
   HrFrozenPeriodDetailScreen,
 } from "./FrozenPeriodsScreen";
-import { HrHolidaysScreen, HrUpcomingHoliday } from "./HolidaysScreen";
+import { HrHolidaysScreen } from "./HolidaysScreen";
 import { HrHistoryScreen } from "./HistoryScreen";
 import { HrRequestsScreen } from "./requests/RequestsPage";
 import { HrOneRequestScreen } from "./requests/OneRequest";
@@ -94,42 +94,51 @@ it("converts the Thai Buddhist year to the canonical query and recovers an empty
     hrWorkflow: "holidays",
     locale: "th",
   });
-  const year = screen.getByLabelText("ปี พ.ศ.");
-  expect(year).toHaveValue(2569);
-  expect(state.query).toHaveBeenLastCalledWith("hr/self:holidays", {
+  expect(screen.getByRole("heading", { name: "2569" })).toBeVisible();
+  expect(state.query).toHaveBeenCalledWith("hr/self:holidays", {
     clockRefresh: expect.any(Number),
     year: 2026,
   });
-  fireEvent.change(year, { target: { value: "2570" } });
-  expect(screen.getByText("ยังไม่กำหนดวันหยุดสำหรับปีนี้")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "ดาวน์โหลด CSV" })).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "ปีปัจจุบัน" }));
-  expect(year).toHaveValue(2569);
-  expect(screen.getByText("Year end")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "ปีถัดไป" }));
+  expect(state.query).toHaveBeenLastCalledWith("hr/self:holidays", {
+    clockRefresh: expect.any(Number),
+    year: 2027,
+  });
+  expect(screen.getByText("ยังไม่ได้กำหนดวันหยุดปี 2570")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "ดาวน์โหลดรายการ" }),
+  ).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "ปีก่อน" }));
+  expect(screen.getByRole("heading", { name: "2569" })).toBeVisible();
+  expect(screen.getAllByText("Year end")).not.toHaveLength(0);
 });
 
 it("shows next January only after the next-year calendar finishes loading", () => {
-  let next: unknown;
+  let january: unknown;
   state.query.mockImplementation((_ref, args: { year: number }) =>
     args.year === 2026
       ? envelope({ ...calendar, holidays: [], nextHoliday: null })
-      : next,
+      : january,
   );
-  const view = renderWithIntl(<HrUpcomingHoliday today="2026-12-31" />, {
+  const view = renderWithIntl(<HrHolidaysScreen />, {
+    hrWorkflow: "holidays",
     locale: "en",
     preserveProviders: true,
   });
+  expect(screen.queryByText("2027 is not set yet")).not.toBeInTheDocument();
   expect(
-    screen.queryByText("No upcoming holiday configured"),
+    screen.queryByRole("group", { name: "Next holiday" }),
   ).not.toBeInTheDocument();
-  next = envelope({
+  january = envelope({
     ...calendar,
     year: 2027,
     holidays: [{ id: "jan", date: "2027-01-01", name: "New year" }],
     nextHoliday: { id: "jan", date: "2027-01-01", name: "New year" },
   });
-  view.rerender(<HrUpcomingHoliday today="2026-12-31" />);
-  expect(screen.getByText("New year")).toBeInTheDocument();
+  view.rerender(<HrHolidaysScreen />);
+  const next = within(screen.getByRole("group", { name: "Next holiday" }));
+  expect(next.getByText("New year")).toBeVisible();
+  expect(next.getByText("tomorrow")).toBeVisible();
 });
 
 it("shows refused holiday queries without offering an export", () => {
@@ -140,7 +149,7 @@ it("shows refused holiday queries without offering an export", () => {
   });
   expect(screen.getByTestId("hr-error")).toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: "Download CSV" }),
+    screen.queryByRole("button", { name: "Download list" }),
   ).not.toBeInTheDocument();
 });
 

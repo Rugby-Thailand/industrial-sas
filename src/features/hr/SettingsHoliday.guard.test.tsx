@@ -35,6 +35,7 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
     permissions: ["hr.rules.manage"],
     timezone: "Asia/Bangkok",
     timezoneSupported: true,
+    today: "2026-01-15",
     identityKey: "org-a:user-a",
     sites: [{ id: "w1", code: "HQ", name: "Head office" }],
   }),
@@ -74,9 +75,10 @@ function openSettings() {
     </NavigationGuardProvider>,
     { locale: "en" },
   );
+  fireEvent.click(screen.getByRole("button", { name: "Add a holiday" }));
   return {
     date: screen.getByLabelText(/^Date/),
-    name: screen.getByLabelText(/Name or reason/),
+    name: screen.getByLabelText(/^Name(?! in English)/),
   };
 }
 
@@ -85,7 +87,7 @@ it("stops showing the last save once the next holiday is typed, and Discard clea
   const { date, name } = openSettings();
   fireEvent.change(date, { target: { value: "2026-02-03" } });
   fireEvent.change(name, { target: { value: "First holiday" } });
-  fireEvent.click(screen.getByTestId("hr-holiday-add"));
+  fireEvent.click(screen.getByTestId("company-holiday-save"));
   expect(await screen.findByText("Saved")).toBeVisible();
   expect(name).toHaveValue("");
   settle();
@@ -120,7 +122,7 @@ it("still retries a lost holiday save as the same command, then guards the follo
   const { date, name } = openSettings();
   fireEvent.change(date, { target: { value: "2026-02-03" } });
   fireEvent.change(name, { target: { value: "First holiday" } });
-  fireEvent.click(screen.getByTestId("hr-holiday-add"));
+  fireEvent.click(screen.getByTestId("company-holiday-save"));
   expect(await screen.findByTestId("hr-write-uncertain")).toBeVisible();
   // Fixed while the outcome is unknown, with the entry still shown.
   expect(date).toBeDisabled();
@@ -151,7 +153,7 @@ it("still retries a lost holiday save as the same command, then guards the follo
 
   // The next save is a new command, not a replay of the first.
   fireEvent.change(date, { target: { value: "2026-02-04" } });
-  fireEvent.click(screen.getByTestId("hr-holiday-add"));
+  fireEvent.click(screen.getByTestId("company-holiday-save"));
   await waitFor(() => expect(writes.save).toHaveBeenCalledTimes(3));
   const third = writes.save.mock.calls[2]![0] as Record<string, string>;
   expect(third).toMatchObject({ date: "2026-02-04", name: "Second holiday" });

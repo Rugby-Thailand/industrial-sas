@@ -5,6 +5,10 @@
  * nothing changes until the calendar is applied there. Applying makes the
  * site's dates match the calendar's active days; dates entered by hand or
  * from another calendar stay unless the calendar names the same date.
+ *
+ * The holidays page does not use named calendars: there a workplace's own dates
+ * are the one list, and `holidayYear.ts` sets a year of them for several
+ * workplaces.
  */
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -30,7 +34,7 @@ import {
 } from "./shared";
 
 type Calendar = Doc<"hrHolidayCalendars">;
-type Day = Calendar["days"][number];
+export type Day = Calendar["days"][number];
 type Holiday = Doc<"hrHolidays">;
 
 const MAX_NAME = 120;
@@ -97,7 +101,7 @@ function validFacts(
   };
 }
 
-function validDays(year: number, days: readonly Day[]): Refusal | Day[] {
+export function validDays(year: number, days: readonly Day[]): Refusal | Day[] {
   if (days.length > MAX_CALENDAR_DAYS)
     return fail("HOLIDAY_DAYS_INVALID", "days");
   const seen = new Set<string>();
@@ -127,7 +131,7 @@ const yearCalendars = async (ctx: TenantFunctionContext, year: number) =>
     ])
     .all(MAX_CALENDARS_PER_YEAR);
 
-const validYear = (year: number) =>
+export const validYear = (year: number) =>
   Number.isInteger(year) && year >= 2000 && year <= 2200;
 
 /** Why a calendar cannot take this name in this year, or its name key. */

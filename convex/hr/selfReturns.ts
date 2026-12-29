@@ -191,6 +191,7 @@ const holiday = v.object({
   id: v.id("hrHolidays"),
   date: v.string(),
   name: v.string(),
+  nameEn: v.optional(v.string()),
 });
 export const holidaysReturns = v.union(
   refusal("YEAR_INVALID", timezoneUnsupported.value, notLinked.value),

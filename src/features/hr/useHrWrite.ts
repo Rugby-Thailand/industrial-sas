@@ -207,6 +207,7 @@ function operationFor(intent: string): string | undefined {
     ["warning-acknowledge:", "hr.warning.acknowledge"],
     ["holiday:delete:", "hr.holiday.delete"],
     ["holiday:", "hr.holiday.save"],
+    ["holiday-year:", "hr.holidayYear.save"],
     ["shift:", "hr.shift.save"],
     ["roster:", "hr.roster.assign"],
     ["shift-pattern-save:", "hr.shiftPattern.save"],

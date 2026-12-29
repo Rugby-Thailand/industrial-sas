@@ -29,3 +29,11 @@ export async function yearHolidays(
     // Fails rather than truncates if the one-per-date rule were broken.
     .all(MAX_YEAR_HOLIDAYS);
 }
+
+/** A holiday as an employee's page shows it. */
+export const holidayItem = (row: Doc<"hrHolidays">) => ({
+  id: row._id,
+  date: row.date,
+  name: row.name,
+  ...(row.nameEn === undefined ? {} : { nameEn: row.nameEn }),
+});

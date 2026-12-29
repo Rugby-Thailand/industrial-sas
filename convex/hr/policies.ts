@@ -9,6 +9,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { addDays, isIsoDate } from "../model/hr/calendar";
+import { keepsLabourDay, LEAST_HOLIDAYS } from "../model/hr/thaiHolidays";
 import {
   ACCOUNT_TYPES,
   POLICY_PRESET,
@@ -320,11 +321,11 @@ async function readiness(
     );
     if (holidays.length > 1000)
       blockers.push(`HOLIDAY_LIMIT_EXCEEDED:${warehouseId}`);
-    else if (
-      new Set(current.map((holiday) => holiday.date)).size < 13 ||
-      !current.some((holiday) => holiday.date === `${year}-05-01`)
-    )
-      blockers.push(`HOLIDAYS_REQUIRED:${warehouseId}`);
+    else {
+      const dates = new Set(current.map((holiday) => holiday.date));
+      if (dates.size < LEAST_HOLIDAYS || !keepsLabourDay(dates, year))
+        blockers.push(`HOLIDAYS_REQUIRED:${warehouseId}`);
+    }
   }
   return { blockers: [...new Set(blockers)], employees };
 }

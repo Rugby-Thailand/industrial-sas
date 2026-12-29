@@ -740,6 +740,7 @@ export const saveHoliday = mutationWithOrg({
     warehouseId: v.id("warehouses"),
     date: v.string(),
     name: v.string(),
+    nameEn: v.optional(v.string()),
   },
   returns: v.any(),
   permissionCode: CODE.companyHolidays.create,
@@ -758,6 +759,7 @@ export const saveHoliday = mutationWithOrg({
         warehouseId: args.warehouseId,
         date: args.date,
         name: args.name,
+        ...(args.nameEn === undefined ? {} : { nameEn: args.nameEn }),
       },
       table: "hrHolidays",
       warehouseId: args.warehouseId,
@@ -768,11 +770,20 @@ export const saveHoliday = mutationWithOrg({
         const name = args.name.trim();
         if (name.length < 1 || name.length > MAX_NAME_LENGTH)
           return fail("HOLIDAY_NAME_INVALID", "name");
+        const nameEn = args.nameEn?.trim() || undefined;
+        if (nameEn !== undefined && nameEn.length > MAX_NAME_LENGTH)
+          return fail("HOLIDAY_NAME_INVALID", "nameEn");
         if ((await closingPeriodCovering(ctx, site._id, args.date)) !== null)
           return fail("HR_PERIOD_CLOSING", "date");
         const existing = await holidayOn(ctx, site._id, args.date);
         if (existing !== null) {
-          await ctx.tenantDb.patch("hrHolidays", existing._id, { name });
+          // An English name belongs to the name it was written for.
+          await ctx.tenantDb.patch("hrHolidays", existing._id, {
+            name,
+            ...(args.nameEn === undefined && name === existing.name
+              ? {}
+              : { nameEn }),
+          });
           return {
             documentId: existing._id,
             changes: [{ field: "name", from: existing.name, to: name }],
@@ -782,6 +793,7 @@ export const saveHoliday = mutationWithOrg({
           warehouseId: site._id,
           date: args.date,
           name,
+          ...(nameEn === undefined ? {} : { nameEn }),
           createdAt: Date.now(),
           createdByUserId: ctx.tenant.actor._id,
         });

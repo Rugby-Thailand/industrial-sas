@@ -58,7 +58,7 @@ import { ownJob } from "./ownJob";
 import { clockOffer, type SelfState } from "./selfClock";
 import { hrCorrectionStatus } from "./schema/attendance";
 import { closedEmployeeRows } from "./periodData";
-import { yearHolidays } from "./yearHolidays";
+import { holidayItem, yearHolidays } from "./yearHolidays";
 import {
   buildDayDetail,
   correctionView,
@@ -362,11 +362,7 @@ export const holidays = queryWithOrg({
     if (employee === null)
       return { ok: false as const, code: "HR_NOT_LINKED" as const };
     const rows = await yearHolidays(ctx, employee.warehouseId, args.year);
-    const holidays = rows.map((row) => ({
-      id: row._id,
-      date: row.date,
-      name: row.name,
-    }));
+    const holidays = rows.map(holidayItem);
     return {
       ok: true as const,
       year: args.year,

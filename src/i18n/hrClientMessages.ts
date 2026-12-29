@@ -160,7 +160,7 @@ const WORKFLOWS = {
     hr: [
       "settings",
       "settingsPages",
-      "holidays",
+      "holidayYear",
       ...siteFilters,
       "pager",
       "form",
@@ -192,7 +192,10 @@ const WORKFLOWS = {
     hr: ["payslips", "pay", "pager", "write"],
     shared: ["AuthorizationRefusal", "Table"],
   },
-  holidays: { hr: ["holidays"], shared: ["AuthorizationRefusal"] },
+  holidays: {
+    hr: ["holidayYear", ...siteFilters, "pager", "form", "write"],
+    shared: ["AuthorizationRefusal"],
+  },
   profile: { hr: ["profile", "plan", "myLetters", "write"] },
 } as const satisfies Record<string, WorkflowMessages>;
 
