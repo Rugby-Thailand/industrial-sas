@@ -4,6 +4,7 @@ import { Check, ChevronDown, UserRoundPen, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { Button } from "@/components/ui/button";
 import { EntityAvatar } from "@/components/ui/EntityAvatar";
@@ -78,6 +79,7 @@ export function ApprovalRow({
   const [open, setOpen] = useState(opened);
   const [form, setForm] = useState<"NO" | "MOVE" | null>(null);
   const [reason, setReason] = useState("");
+  const identity = useHrAccess().identityKey ?? "anonymous";
   const decision = useRowDecision({
     item,
     live,
@@ -85,6 +87,7 @@ export function ApprovalRow({
     onUnsaved: () => {
       const { title, name: who } = words.names(item);
       answerNotSaved({
+        by: identity,
         what: `${title} · ${who}`,
         title: t("leftUnsent.title"),
         open: t("leftUnsent.open"),

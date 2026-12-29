@@ -2386,7 +2386,7 @@
         "endNo": "Keep"
       },
       "leftUnsent": {
-        "title": "Your answer was not saved",
+        "title": "Your answer may not be saved",
         "open": "See approvals",
         "close": "Close"
       }

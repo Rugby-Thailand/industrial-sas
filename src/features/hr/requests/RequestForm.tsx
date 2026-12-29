@@ -334,7 +334,11 @@ export function RequestForm({
     dirty:
       !write.locked &&
       (returned === undefined
-        ? hasWork(draft)
+        ? hasWork({
+            ...draft,
+            // The reason of the last time fix is put in, not typed.
+            reason: draft.reason === baseline.reason ? "" : draft.reason,
+          })
         : JSON.stringify(draft) !== JSON.stringify(baseline)),
     pending: sending.pending || uploads.busy,
     discard: () => setDraft(baseline),

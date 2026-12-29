@@ -823,6 +823,36 @@ describe("sending", () => {
 });
 
 describe("a time fix", () => {
+  it("lets Back go when only the reason of the last one is filled in", async () => {
+    window.history.replaceState({ appNavigationIndex: 0 }, "", "/en/hr/today");
+    const stop = trackAppHistory();
+    state.search = "?kind=fix&date=2026-12-24";
+    window.history.pushState({}, "", `/en/hr/requests${state.search}`);
+    registerTestMutation(hrRefs.submitCorrection, saved());
+    try {
+      renderWithIntl(
+        <NavigationGuardProvider>
+          <HrRequestsScreen />
+        </NavigationGuardProvider>,
+        { hrWorkflow: "requests", locale: "en" },
+      );
+      write("Forgot");
+      fireEvent.click(send());
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Ask for something else" }),
+      );
+      expect(reason()).toHaveValue("Forgot");
+      await act(async () => {
+        window.history.back();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(window.location.pathname).toBe("/en/hr/today");
+    } finally {
+      stop();
+    }
+  });
+
   it("opens with the day from the address and sends the missing time", async () => {
     days["2026-12-24"] = {
       clockInAt: Date.parse("2026-12-24T07:55+07:00"),

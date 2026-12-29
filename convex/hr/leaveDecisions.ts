@@ -248,7 +248,11 @@ export const decideLeaveRequest = async (
         employeeId: row.employeeId,
         event: "LEAVE_DECIDED",
         // The page puts it in words.
-        title: status,
+        title: !step.final
+          ? "STEP_APPROVED"
+          : args.decision === "KEEP"
+            ? "CANCELLATION_REFUSED"
+            : status,
         resourceId: row._id,
         eventKey: `leave:${row._id}:${row.version + 1}`,
       });

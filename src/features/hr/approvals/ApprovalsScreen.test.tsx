@@ -18,6 +18,8 @@ import {
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { chooseOption } from "@tests/fixtures/select-control";
 
+import { hrRefs } from "@/lib/convex/hrApi";
+
 import type { Outcome } from "./items";
 import { UnsavedAnswers } from "./UnsavedAnswers";
 import { HOLD_MS } from "./useRowDecision";
@@ -126,6 +128,38 @@ describe("a decision", () => {
     press(`Approve: ${OT}`);
     page.unmount();
     await pass(0);
+    renderWithIntl(<UnsavedAnswers />, { locale: "en" });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says nothing when the page is left while a saved answer is on its way", async () => {
+    let answer = () => {};
+    server.accept(
+      "request",
+      hrRefs.decideRequest,
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ written: true });
+        }),
+    );
+    const page = openApprovals();
+    press(`Approve: ${OT}`);
+    await pass(HOLD_MS);
+    expect(server.calls).toHaveLength(1);
+    page.unmount();
+    answer();
+    await pass(0);
+    renderWithIntl(<UnsavedAnswers />, { locale: "en" });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("tells only the person who answered, in that company", async () => {
+    server.refusals.set("r1", "PERIOD_CLOSED");
+    const page = openApprovals();
+    press(`Approve: ${OT}`);
+    page.unmount();
+    await pass(0);
+    startApprovals();
     renderWithIntl(<UnsavedAnswers />, { locale: "en" });
     expect(screen.queryByRole("alert")).toBeNull();
   });

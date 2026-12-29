@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 
+import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
@@ -12,7 +13,7 @@ import { forgetUnsaved, useUnsavedAnswers } from "./lateRefusals";
 
 /** Says on any HR page that an answer given a moment ago was not saved. */
 export function UnsavedAnswers() {
-  const unsaved = useUnsavedAnswers();
+  const unsaved = useUnsavedAnswers(useHrAccess().identityKey ?? "anonymous");
   const last = unsaved.at(-1);
   if (last === undefined) return null;
   return (
