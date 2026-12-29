@@ -158,6 +158,25 @@ const isCursorError = (error: unknown) =>
   (/cursor/i.test(error.message) ||
     ("code" in error && error.code === "INVALID_INDEX_QUERY"));
 
+/** `read` of every item, at most `together` at once, answered in item order. */
+async function inOrder<Item, Answer>(
+  items: readonly Item[],
+  together: number,
+  read: (item: Item) => Promise<Answer>,
+): Promise<Answer[]> {
+  const answers = new Array<Answer>(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(together, items.length) }, async () => {
+      while (next < items.length) {
+        const index = next++;
+        answers[index] = await read(items[index]!);
+      }
+    }),
+  );
+  return answers;
+}
+
 export async function hrScanPage<
   Document extends TenantOwnedDocument & { readonly _id: string },
   Row,
@@ -190,14 +209,25 @@ export async function hrScanPage<
       document: Document,
       lane?: HrLane,
     ) => boolean | Promise<boolean>;
+    /**
+     * The document `match` reads for a row, so that a chunk's are read
+     * together and not one after another. It decides nothing.
+     */
+    readonly prepare?: (document: Document) => Promise<unknown>;
+    /**
+     * The rest of matching, for a check that costs reads of its own: asked
+     * only of rows `match` let through, `concurrency` at once, so it must not
+     * depend on call order. It holds for retained IDs too.
+     */
+    readonly keep?: (document: Document) => Promise<boolean>;
     /** True when this and every later row of its lane cannot match. */
     readonly beyond?: (document: Document) => boolean;
     /** Presentation of a matched row; null drops it. */
     readonly hydrate: (document: Document) => Promise<Row | null>;
     /**
-     * Shown rows re-read, matched and hydrated at once (page order is kept);
-     * default 1, in order. Above 1 only when `match` and `hydrate` do not
-     * depend on call order.
+     * Rows kept, and shown rows re-read, matched and hydrated, at once (page
+     * order stays); default 1, in order. Above 1 only when `match` and
+     * `hydrate` do not depend on call order.
      */
     readonly concurrency?: number;
   },
@@ -232,8 +262,13 @@ export async function hrScanPage<
   const loaded = new Map<string, Document>();
   let scanned = 0;
 
+  const together = Math.max(1, options.concurrency ?? 1);
+  const keep = options.keep ?? (async () => true);
+
   const consider = async (rows: readonly Document[], lane: HrLane) => {
+    const matched: Document[] = [];
     let ended = false;
+    if (options.prepare) await Promise.all(rows.map(options.prepare));
     for (const row of rows) {
       if (options.beyond?.(row)) {
         ended = true;
@@ -241,9 +276,14 @@ export async function hrScanPage<
       }
       if (seen.has(row._id) || !(await options.match(row, lane))) continue;
       seen.add(row._id);
-      ids.push(row._id);
-      loaded.set(row._id, row);
+      matched.push(row);
     }
+    const kept = await inOrder(matched, together, keep);
+    for (const [index, row] of matched.entries())
+      if (kept[index]) {
+        ids.push(row._id);
+        loaded.set(row._id, row);
+      }
     return ended;
   };
   const reader = (lane: HrLane) =>
@@ -406,25 +446,16 @@ export async function hrScanPage<
     let document = loaded.get(id) ?? null;
     if (document === null) {
       document = await ctx.tenantDb.get<Document>(options.table, id);
-      if (document === null || !(await options.match(document))) return null;
+      if (
+        document === null ||
+        !(await options.match(document)) ||
+        !(await keep(document))
+      )
+        return null;
     }
     return await options.hydrate(document);
   };
-  const rows = new Array<Row | null>(shown.length);
-  let next = 0;
-  await Promise.all(
-    Array.from(
-      {
-        length: Math.min(Math.max(1, options.concurrency ?? 1), shown.length),
-      },
-      async () => {
-        while (next < shown.length) {
-          const index = next++;
-          rows[index] = await show(shown[index]!);
-        }
-      },
-    ),
-  );
+  const rows = await inOrder(shown, together, show);
   const page = rows.filter((row): row is Row => row !== null);
   const isDone = position.done && rest.length === 0;
   return {

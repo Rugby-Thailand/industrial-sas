@@ -2,6 +2,7 @@
  * Which days a pay run covers. A run goes on where the last approved one
  * ended, whatever the settings say since; the settings give where it ends.
  */
+import { memoizeLookup } from "../lib/tenantContextLookups";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
   payAfter,
@@ -43,17 +44,8 @@ export const runsOfMonth = async (
 
 /** The runs of a month, read once however many people ask for them. */
 export type MonthRuns = (payMonth: string) => Promise<readonly Run[]>;
-export function monthRuns(ctx: TenantFunctionContext): MonthRuns {
-  const known = new Map<string, Promise<readonly Run[]>>();
-  return (payMonth) => {
-    let runs = known.get(payMonth);
-    if (runs === undefined) {
-      runs = runsOfMonth(ctx, payMonth);
-      known.set(payMonth, runs);
-    }
-    return runs;
-  };
-}
+export const monthRuns = (ctx: TenantFunctionContext): MonthRuns =>
+  memoizeLookup((payMonth: string) => runsOfMonth(ctx, payMonth));
 
 /** Later pay months first, then the later half, then the later last day. */
 const newestFirst = (a: Run, b: Run) =>

@@ -16,6 +16,7 @@ import {
 } from "./authorization";
 import type { TenantDocumentAccess } from "./tenantDb";
 import type { ActiveTenantContext } from "./tenantContext";
+import { memoizeLookup } from "./tenantContextLookups";
 import type { TenantFunctionContext } from "./tenantFunctions";
 
 type MembershipRoleDocument = Doc<"membershipRoles">;
@@ -189,8 +190,8 @@ type OwnerContext = Pick<TenantFunctionContext, "tenantDb" | "members">;
  * cannot, so losing a warehouse never strands the owner's open work.
  */
 export function ownerCanAct(ctx: OwnerContext, permissionCode: string) {
-  const cache = new Map<string, Promise<boolean>>();
-  const check = async (userId: string, warehouseId: string) => {
+  const check = memoizeLookup(async (asked: readonly [string, string]) => {
+    const [userId, warehouseId] = asked;
     const member = await ctx.members.get(userId);
     if (!member?.active) return false;
     const [grants, membership] = await Promise.all([
@@ -212,14 +213,7 @@ export function ownerCanAct(ctx: OwnerContext, permissionCode: string) {
       )
       .unique();
     return grant !== null;
-  };
-  return (userId: string, warehouseId: string): Promise<boolean> => {
-    const key = `${userId}:${warehouseId}`;
-    let able = cache.get(key);
-    if (able === undefined) {
-      able = check(userId, warehouseId);
-      cache.set(key, able);
-    }
-    return able;
-  };
+  });
+  return (userId: string, warehouseId: string): Promise<boolean> =>
+    check([userId, warehouseId]);
 }

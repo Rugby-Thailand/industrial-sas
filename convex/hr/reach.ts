@@ -26,10 +26,11 @@ import {
 } from "../lib/tenantFunctions";
 import {
   buildSteps,
+  delegationCovers,
   type HrDelegationKind,
   type ResolvedStep,
 } from "../model/hr/requests";
-import { activeDelegations } from "./approvalFlows";
+import { delegationsToday } from "./approvalFlows";
 import type { HrLane } from "./pagination";
 import {
   fail,
@@ -64,7 +65,11 @@ interface StandIn {
   readonly createdByUserId: Id<"users">;
 }
 
+type Delegation = Doc<"hrApprovalDelegations">;
+
 interface StandInScope extends ReviewScope {
+  /** Every stand-in of the actor today, whatever it covers. */
+  readonly delegations: readonly Delegation[];
   readonly standIns: readonly StandIn[];
   /** Whether the person who is away could review at this site themselves. */
   readonly delegatorReaches: (
@@ -88,7 +93,7 @@ export interface LeaveScope extends StandInScope {
 async function standInsOf(
   ctx: TenantFunctionContext,
   kind: HrDelegationKind,
-): Promise<readonly StandIn[]> {
+): Promise<Pick<StandInScope, "delegations" | "standIns">> {
   const standIns: StandIn[] = [];
   // Most people stand in for nobody; then the answer never reads the clock.
   const any = await ctx.tenantDb
@@ -99,8 +104,11 @@ async function standInsOf(
     )
     .first();
   const clock = any === null ? null : orgClock(ctx);
+  const delegations =
+    clock === null ? [] : await delegationsToday(ctx, clock.today);
   if (clock !== null)
-    for (const row of await activeDelegations(ctx, kind, clock.today)) {
+    for (const row of delegations) {
+      if (!delegationCovers(row, clock.today, kind)) continue;
       const member = await ctx.members.get(row.delegatorUserId);
       const held =
         member === null
@@ -116,7 +124,7 @@ async function standInsOf(
           createdByUserId: row.createdByUserId,
         });
     }
-  return standIns;
+  return { delegations, standIns };
 }
 
 /**
@@ -125,7 +133,7 @@ async function standInsOf(
  */
 export const standsInForTime = async (
   ctx: TenantFunctionContext,
-): Promise<boolean> => (await standInsOf(ctx, "TIME")).length > 0;
+): Promise<boolean> => (await standInsOf(ctx, "TIME")).standIns.length > 0;
 
 async function standInScope(
   ctx: TenantFunctionContext,
@@ -134,7 +142,7 @@ async function standInScope(
 ): Promise<StandInScope> {
   return {
     ...scope,
-    standIns: await standInsOf(ctx, kind),
+    ...(await standInsOf(ctx, kind)),
     delegatorReaches: ownerCanAct(ctx, HR_PERMISSION.teamReview),
   };
 }

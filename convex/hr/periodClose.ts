@@ -42,7 +42,6 @@ import {
   fingerprintStep,
   liveRows,
   periodEmployee,
-  periodPending,
   periodRosterOf,
   scopedPeriod,
 } from "./periodData";
@@ -225,9 +224,9 @@ async function buildStep(
           employeeId: employee._id,
           businessDate: row.businessDate,
         });
-    const pending = await periodPending(ctx, employee._id, period);
+    const { pending, result } = await results.factsOf(employee._id);
     const rows = buildPeriodRows({
-      result: await results.of(employee._id),
+      result,
       assignment: (_id, date) => rosterAssignment(roster.get(date)),
       startDate: period.startDate,
       endDate: period.endDate,

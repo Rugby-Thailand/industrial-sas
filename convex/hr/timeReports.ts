@@ -386,6 +386,8 @@ export const overtime = timeReviewQuery({
       { ...args, from: basis.from, to: basis.to },
       {
         surface: "time-overtime",
+        // Every request without a stored entry is worked out from its day.
+        atMost: pageSize,
         criteria: {
           run: args.runId ?? null,
           mismatch: args.mismatchOnly ?? false,
@@ -515,6 +517,7 @@ export const leave = queryWithOrg({
     const labelOf = employeeLabels(ctx);
     return await timePage(ctx, await reviewScope(ctx), args, {
       surface: "time-leave",
+      leavesOut: "NOBODY",
       pageSize,
       cursor: args.cursor,
       scanCursor: args.scanCursor,
@@ -546,6 +549,7 @@ export const history = timeReviewQuery({
       { ...args, from: range.from, to: range.to },
       {
         surface: "time-history",
+        leavesOut: "MOST",
         pageSize,
         cursor: args.cursor,
         scanCursor: args.scanCursor,

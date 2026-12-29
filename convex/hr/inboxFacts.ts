@@ -3,6 +3,7 @@
  * overtime of that week. Read only for the rows a page shows.
  */
 import type { Doc } from "../_generated/dataModel";
+import { createQueryDocumentReader } from "../lib/queryDocumentReader";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
   ACCOUNT_TYPES,
@@ -27,19 +28,12 @@ type Request = Doc<"hrRequests">;
 
 /** Employees and names of one answer, each read once. */
 export function inboxReaders(ctx: TenantFunctionContext, today: string) {
-  const employees = new Map<string, Promise<Employee | null>>();
   const names = new Map<string, Promise<string | null>>();
   let standIns: ReturnType<typeof delegationsToday> | undefined;
   const name = (id: string | undefined) => memberName(ctx, id, names);
   return {
-    employee: (id: string) => {
-      let entry = employees.get(id);
-      if (entry === undefined) {
-        entry = ctx.tenantDb.get<Employee>("hrEmployees", id);
-        employees.set(id, entry);
-      }
-      return entry;
-    },
+    employee: createQueryDocumentReader(ctx.tenantDb, "hrEmployees"),
+    request: createQueryDocumentReader(ctx.tenantDb, "hrRequests"),
     name,
     /** The person who is away and until when, when the actor decides for them. */
     standsInFor: async (

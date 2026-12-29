@@ -13,6 +13,7 @@
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { HR_PERMISSION } from "../lib/permissions";
+import { createQueryDocumentReader } from "../lib/queryDocumentReader";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -29,7 +30,6 @@ import { rosterPlanFor, type RosterAssignment } from "../model/hr/roster";
 import { type DayPlan } from "../model/hr/schedule";
 import { overtimeChange } from "./overtimeEntries";
 import { isRunning } from "./plans";
-import type { HrRequest } from "./requestKinds/types";
 import {
   leaveClaimedDates,
   rosterCellEligible,
@@ -207,17 +207,12 @@ async function plan(
   const dates = datesInRange(from, to);
   const holidays = await holidaysInRange(ctx, site._id, from, to);
   const lockOn = periodLockReader(ctx, site._id, dates);
-  const requests = new Map<string, Promise<HrRequest | null>>();
+  const requestOf = createQueryDocumentReader(ctx.tenantDb, "hrRequests");
   /** The roster revision an approved shift change or swap still holds. */
   const requestRow = async (row: RosterRow | null) => {
     if (row?.requestId === undefined || row.warehouseId !== site._id)
       return false;
-    let request = requests.get(row.requestId);
-    if (request === undefined) {
-      request = ctx.tenantDb.get<HrRequest>("hrRequests", row.requestId);
-      requests.set(row.requestId, request);
-    }
-    const found = await request;
+    const found = await requestOf(row.requestId);
     return (
       (found?.status === "APPROVED" ||
         found?.status === "CANCELLATION_REQUESTED") &&

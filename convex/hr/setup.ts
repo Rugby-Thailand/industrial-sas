@@ -58,63 +58,62 @@ import {
 } from "./shared";
 
 const MAX_SITE_HOLIDAYS = 99;
+/** Registry rows described at once. */
+const ITEMS_TOGETHER = 25;
 
 function employeeItemReaders(ctx: TenantFunctionContext) {
+  const member = memoizeLookup(ctx.members.get);
+  const role = createQueryDocumentReader(ctx.tenantDb, "roles");
+  const roleOpens = memoizeLookup(
+    async ({ roleId, code }: { roleId: Id<"roles">; code: string }) => {
+      const found = await role(roleId);
+      return found !== null && (await roleGrants(ctx.tenantDb, found, code));
+    },
+  );
   return {
-    member: memoizeLookup(ctx.members.get),
+    member,
     names: new Map<string, Promise<string | null>>(),
-    access: new Map<string, Promise<boolean | undefined>>(),
     branch: createQueryDocumentReader(ctx.tenantDb, "hrBranches"),
     department: createQueryDocumentReader(ctx.tenantDb, "hrDepartments"),
     position: createQueryDocumentReader(ctx.tenantDb, "hrPositions"),
     level: createQueryDocumentReader(ctx.tenantDb, "hrPositionLevels"),
-    role: createQueryDocumentReader(ctx.tenantDb, "roles"),
+    /**
+     * Whether an active member's own active roles grant one HR permission, the
+     * same rule `grantedPermissionsAmong` applies to the actor. Display only:
+     * it lets HR administrators (who already see every member's HR roles in
+     * Settings) notice a linked account or supervisor who still lacks access.
+     * It grants nothing; every HR function re-authorizes its caller. Undefined
+     * for a missing or inactive member, whose state the registry reports
+     * separately.
+     */
+    holdsHr: memoizeLookup(
+      async (asked: {
+        userId: Id<"users"> | undefined;
+        code: string;
+      }): Promise<boolean | undefined> => {
+        if (asked.userId === undefined) return undefined;
+        const found = await member(asked.userId);
+        if (found === null || !found.active) return undefined;
+        const grants = await ctx.tenantDb
+          .byIndex<Doc<"membershipRoles">>(
+            "membershipRoles",
+            "by_orgId_membershipId_roleId",
+            [{ field: "membershipId", value: found.membershipId }],
+          )
+          .take(MEMBERSHIP_ROLE_LIMIT);
+        for (const { membershipId, roleId } of grants)
+          if (
+            membershipId === found.membershipId &&
+            (await roleOpens({ roleId, code: asked.code }))
+          )
+            return true;
+        return false;
+      },
+    ),
   };
 }
 
 type EmployeeItemReaders = ReturnType<typeof employeeItemReaders>;
-
-/**
- * Whether an active member's own active roles grant one HR permission, the
- * same rule `grantedPermissionsAmong` applies to the actor. Display only:
- * it lets HR administrators (who already see every member's HR roles in
- * Settings) notice a linked account or supervisor who still lacks access.
- * It grants nothing; every HR function re-authorizes its caller. Undefined
- * for a missing or inactive member, whose state the registry reports
- * separately.
- */
-async function memberHoldsHr(
-  ctx: TenantFunctionContext,
-  userId: Id<"users"> | undefined,
-  code: string,
-  readers: EmployeeItemReaders,
-): Promise<boolean | undefined> {
-  if (userId === undefined) return undefined;
-  const key = `${userId}:${code}`;
-  let entry = readers.access.get(key);
-  if (entry === undefined) {
-    entry = (async () => {
-      const member = await readers.member(userId);
-      if (member === null || !member.active) return undefined;
-      const grants = await ctx.tenantDb
-        .byIndex<Doc<"membershipRoles">>(
-          "membershipRoles",
-          "by_orgId_membershipId_roleId",
-          [{ field: "membershipId", value: member.membershipId }],
-        )
-        .take(MEMBERSHIP_ROLE_LIMIT);
-      for (const grant of grants) {
-        if (grant.membershipId !== member.membershipId) continue;
-        const role = await readers.role(grant.roleId);
-        if (role !== null && (await roleGrants(ctx.tenantDb, role, code)))
-          return true;
-      }
-      return false;
-    })();
-    readers.access.set(key, entry);
-  }
-  return await entry;
-}
 
 /** One employee as the registry and the editor show it. */
 async function employeeItem(
@@ -134,13 +133,14 @@ async function employeeItem(
     level,
   ] = await Promise.all([
     employee.userId === undefined ? null : readers.member(employee.userId),
-    memberHoldsHr(ctx, employee.userId, HR_PERMISSION.selfAccess, readers),
-    memberHoldsHr(
-      ctx,
-      employee.supervisorUserId,
-      HR_PERMISSION.teamReview,
-      readers,
-    ),
+    readers.holdsHr({
+      userId: employee.userId,
+      code: HR_PERMISSION.selfAccess,
+    }),
+    readers.holdsHr({
+      userId: employee.supervisorUserId,
+      code: HR_PERMISSION.teamReview,
+    }),
     memberName(ctx, employee.supervisorUserId, readers.names),
     employee.branchId ? readers.branch(employee.branchId) : null,
     employee.departmentId ? readers.department(employee.departmentId) : null,
@@ -318,6 +318,7 @@ export const employeesPage = queryWithOrg({
       table: "hrEmployees",
       lanes,
       chunk: filtered ? HR_MAX_CHUNK : input.pageSize,
+      concurrency: ITEMS_TOGETHER,
       match: async (employee) =>
         (args.warehouseId === undefined ||
           employee.warehouseId === args.warehouseId) &&

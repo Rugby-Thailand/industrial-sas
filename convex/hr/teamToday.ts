@@ -252,6 +252,7 @@ export const page = timeReviewQuery({
       {
         surface: "team-today",
         criteria: { part },
+        leavesOut: part === "REST" ? "SOME" : "MOST",
         pageSize,
         cursor: args.cursor,
         scanCursor: args.scanCursor,

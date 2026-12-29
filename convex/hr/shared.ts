@@ -25,6 +25,7 @@ import {
   TenantDbError,
   type TenantIndexReader,
 } from "../lib/tenantDb";
+import { memoizeLookup } from "../lib/tenantContextLookups";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { refusal } from "../lib/writeEnvelope";
 import {
@@ -246,25 +247,16 @@ export function siteResolver(
   scope: SiteScope,
   activeOnly: boolean,
 ): (warehouseId: string) => Promise<Doc<"warehouses"> | null> {
-  const grants = new Map<string, Promise<boolean>>();
-  const sites = new Map<string, Promise<Doc<"warehouses"> | null>>();
-  return (warehouseId) => {
-    let entry = sites.get(warehouseId);
-    if (entry === undefined) {
-      entry = (async () => {
-        if (!(await siteAllowed(ctx, scope, warehouseId, grants))) return null;
-        const site = await ctx.tenantDb.get<Doc<"warehouses">>(
-          "warehouses",
-          warehouseId,
-        );
-        return site !== null && (!activeOnly || site.status === "ACTIVE")
-          ? site
-          : null;
-      })();
-      sites.set(warehouseId, entry);
-    }
-    return entry;
-  };
+  return memoizeLookup(async (warehouseId: string) => {
+    if (!(await siteAllowed(ctx, scope, warehouseId))) return null;
+    const site = await ctx.tenantDb.get<Doc<"warehouses">>(
+      "warehouses",
+      warehouseId,
+    );
+    return site !== null && (!activeOnly || site.status === "ACTIVE")
+      ? site
+      : null;
+  });
 }
 
 /** How a list orders authorized sites (part of every cursor binding). */
@@ -483,14 +475,23 @@ export async function reviewAccess(
     return "NOT_FOUND";
   if (!(await siteAllowed(ctx, scope.sites, employee.warehouseId, cache)))
     return "NOT_FOUND";
+  const identities = await scopedIdentities(ctx, scope, employee);
+  if (identities === null) return "LIMIT_EXCEEDED";
+  return identities.has(scope.actorUserId) ? "SELF_REVIEW" : null;
+}
+
+/** `employeeReviewIdentities`, read once per employee within one budget. */
+export function scopedIdentities(
+  ctx: TenantFunctionContext,
+  scope: Pick<ReviewScope, "identityCache" | "identityScanBudget">,
+  employee: Employee,
+) {
   let entry = scope.identityCache.get(employee._id);
   if (entry === undefined) {
     entry = employeeReviewIdentities(ctx, employee, scope.identityScanBudget);
     scope.identityCache.set(employee._id, entry);
   }
-  const identities = await entry;
-  if (identities === null) return "LIMIT_EXCEEDED";
-  return identities.has(scope.actorUserId) ? "SELF_REVIEW" : null;
+  return entry;
 }
 
 /**

@@ -168,18 +168,27 @@ export const due = queryWithOrg({
         ...(args.cursor ? { cursor: args.cursor } : {}),
       });
     const items = [];
-    for (const employee of page.page) {
-      if (!(await siteAllowed(ctx, scope, employee.warehouseId))) continue;
-      const profile =
-        args.kind === "PROBATION"
-          ? null
-          : await ctx.tenantDb
-              .byIndex<Doc<"hrEmployeeProfiles">>(
-                "hrEmployeeProfiles",
-                "by_orgId_employeeId",
-                [{ field: "employeeId", value: employee._id }],
-              )
-              .unique();
+    const grants = new Map<string, Promise<boolean>>();
+    const people = await Promise.all(
+      page.page.map(async (employee) => {
+        if (!(await siteAllowed(ctx, scope, employee.warehouseId, grants)))
+          return null;
+        const profile =
+          args.kind === "PROBATION"
+            ? null
+            : await ctx.tenantDb
+                .byIndex<Doc<"hrEmployeeProfiles">>(
+                  "hrEmployeeProfiles",
+                  "by_orgId_employeeId",
+                  [{ field: "employeeId", value: employee._id }],
+                )
+                .unique();
+        return { employee, profile };
+      }),
+    );
+    for (const person of people) {
+      if (person === null) continue;
+      const { employee, profile } = person;
       const dueDate = dueMilestone(args.kind, policy, employee, profile);
       if (dueDate === null || dueDate > until) continue;
       // Without a date of their own only a new starter is on probation.

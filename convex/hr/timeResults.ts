@@ -60,6 +60,8 @@ export const board = timeReviewQuery({
     const page = await timePage(ctx, scope, filter, {
       surface: "time-board",
       criteria: { chips: [...wanted].sort() },
+      // Without chips too: a period closed without them leaves no days.
+      leavesOut: wanted.length > 0 ? "MOST" : "SOME",
       pageSize,
       cursor: args.cursor,
       scanCursor: args.scanCursor,

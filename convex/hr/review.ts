@@ -11,6 +11,8 @@ import { v } from "convex/values";
 import { workedIntervalBlocker } from "./intervalIntegrity";
 
 import type { Doc } from "../_generated/dataModel";
+import { createQueryDocumentReader } from "../lib/queryDocumentReader";
+import { memoizeLookup } from "../lib/tenantContextLookups";
 import {
   mutationWithOrg,
   type TenantFunctionContext,
@@ -34,6 +36,7 @@ import { startBelongsToDate } from "../model/hr/typedTime";
 import { buildDayDetail, correctionView } from "./dayDetail";
 import { deliverNotification } from "./notifications";
 import {
+  HR_MAX_CHUNK,
   containsSearch,
   hrListInput,
   hrPageArgs,
@@ -254,8 +257,12 @@ export const queue = timeReviewQuery({
   },
 });
 
-/** Employees whose days one review page request evaluates at most. */
-const REVIEW_PAGE_CHUNK = 20;
+/**
+ * Employees one review page request looks at. Most have nothing to review, so
+ * it is more than a page; a search leaves few whose days are read at all.
+ */
+const REVIEW_PAGE_CHUNK = 50;
+const REVIEW_TOGETHER = 25;
 
 /**
  * The review queue, paged by employee before any day is evaluated. Each
@@ -325,53 +332,32 @@ export const queuePage = timeReviewQuery({
     const empty = compareDates(args.from, to) > 0;
     const dates = empty ? [] : datesInRange(args.from, to);
 
-    const sites = new Map<
-      string,
-      Promise<{
-        code: string;
-        holidays: ReadonlyMap<string, string>;
-        locked: ReturnType<typeof periodLockReader>;
-      }>
-    >();
-    const siteInfo = (warehouseId: string) => {
-      let entry = sites.get(warehouseId);
-      if (entry === undefined) {
-        entry = (async () => {
-          const site = await ctx.tenantDb.get<Doc<"warehouses">>(
-            "warehouses",
-            warehouseId,
-          );
-          // One date-range read for the site's holidays in the window.
-          const holidays: ReadonlyMap<string, string> =
-            dates.length === 0
-              ? new Map()
-              : await holidaysInRange(ctx, warehouseId, args.from, to);
-          return {
-            code: site?.code ?? "",
-            holidays,
-            locked: periodLockReader(ctx, warehouseId, dates),
-          };
-        })();
-        sites.set(warehouseId, entry);
-      }
-      return entry;
-    };
-    const evaluated = new Map<string, Promise<QueueDay[]>>();
-    const daysOf = (employee: Employee) => {
-      let entry = evaluated.get(employee._id);
-      if (entry === undefined) {
-        entry = evaluateEmployee(ctx, employee, {
+    const siteInfo = memoizeLookup(async (warehouseId: string) => {
+      const [site, holidays] = await Promise.all([
+        ctx.tenantDb.get<Doc<"warehouses">>("warehouses", warehouseId),
+        // One date-range read for the site's holidays in the window.
+        dates.length === 0
+          ? new Map<string, string>()
+          : holidaysInRange(ctx, warehouseId, args.from, to),
+      ]);
+      return {
+        code: site?.code ?? "",
+        holidays,
+        locked: periodLockReader(ctx, warehouseId, dates),
+      };
+    });
+    const daysOf = memoizeLookup(
+      (employee: Employee) =>
+        evaluateEmployee(ctx, employee, {
           from: args.from,
           to,
           dates,
           tab,
           clock,
           site: siteInfo(employee.warehouseId),
-        });
-        evaluated.set(employee._id, entry);
-      }
-      return entry;
-    };
+        }),
+      (employee) => employee._id,
+    );
 
     let identitiesComplete = true;
     const page = await hrScanPage(ctx, {
@@ -389,7 +375,8 @@ export const queuePage = timeReviewQuery({
       scanCursor: args.scanCursor,
       table: "hrEmployees",
       lanes: empty ? [] : lanes,
-      chunk: REVIEW_PAGE_CHUNK,
+      chunk: input.search === "" ? REVIEW_PAGE_CHUNK : HR_MAX_CHUNK,
+      concurrency: REVIEW_TOGETHER,
       // Each candidate costs its range's day reads: never more per request.
       peekLanes: 0,
       // Authorization, site and search before any day is read.
@@ -406,8 +393,9 @@ export const queuePage = timeReviewQuery({
         // In a team and in a department: listed once, in the first lane.
         if (own.lane !== null && laneRead && own.lane !== laneRead.key)
           return false;
-        return own.blocker === null && (await daysOf(employee)).length > 0;
+        return own.blocker === null;
       },
+      keep: async (employee) => (await daysOf(employee)).length > 0,
       hydrate: async (employee) => ({
         employeeId: employee._id,
         employeeCode: employee.code,
@@ -638,7 +626,7 @@ export const correctionAlertsPage = timeReviewQuery({
     const input = hrListInput(args);
     if (!input.ok) return input;
     const grants = new Map<string, Promise<boolean>>();
-    const employees = new Map<string, Employee>();
+    const employeeOf = createQueryDocumentReader(ctx.tenantDb, "hrEmployees");
     let complete = true;
     const page = await hrScanPage(ctx, {
       surface: "attendance-correction-alerts",
@@ -655,13 +643,11 @@ export const correctionAlertsPage = timeReviewQuery({
           order: "desc",
         },
       ],
+      prepare: (row: Doc<"hrCorrectionRequests">) => employeeOf(row.employeeId),
       match: async (row: Doc<"hrCorrectionRequests">) => {
         if (row.status !== "PENDING") return false;
-        const employee =
-          employees.get(row.employeeId) ??
-          (await ctx.tenantDb.get<Employee>("hrEmployees", row.employeeId));
+        const employee = await employeeOf(row.employeeId);
         if (!employee) return false;
-        employees.set(employee._id, employee);
         const blocker = await timeReviewAccess(ctx, scope, employee, grants);
         if (blocker === "LIMIT_EXCEEDED") complete = false;
         return blocker === null;
@@ -669,7 +655,7 @@ export const correctionAlertsPage = timeReviewQuery({
       hydrate: async (row) => ({
         id: row._id,
         employeeId: row.employeeId,
-        employeeName: employees.get(row.employeeId)!.displayName,
+        employeeName: (await employeeOf(row.employeeId))!.displayName,
         businessDate: row.businessDate,
       }),
     });

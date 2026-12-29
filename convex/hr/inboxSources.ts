@@ -32,9 +32,9 @@ import {
   movingConflicts,
 } from "./requests";
 import {
-  employeeReviewIdentities,
   linkedEmployee,
   reviewScope,
+  scopedIdentities,
   siteAllowed,
   type Employee,
 } from "./shared";
@@ -57,6 +57,11 @@ export interface InboxRange<Row = StoredRow, Shown = object> {
   readonly order: "submittedAt" | "expiresAt";
   /** Rows up to this value are over and never read. */
   readonly after?: number;
+  /**
+   * The documents `check` reads for a row, so that the next rows' are read
+   * together and not one after another. It decides nothing.
+   */
+  prepare?(row: Row): Promise<unknown>;
   check(row: Row): Promise<Verdict<Shown>>;
   /** When it was asked: the order across ranges. */
   askedAt(row: Row): number;
@@ -80,15 +85,8 @@ const personOf = (employee: Employee) => ({
 
 /** Whose accounts an employee is or was, read once and within one budget. */
 async function identityReader(ctx: TenantFunctionContext) {
-  const { identityCache, identityScanBudget } = await reviewScope(ctx);
-  return (employee: Employee) => {
-    let entry = identityCache.get(employee._id);
-    if (entry === undefined) {
-      entry = employeeReviewIdentities(ctx, employee, identityScanBudget);
-      identityCache.set(employee._id, entry);
-    }
-    return entry;
-  };
+  const scope = await reviewScope(ctx);
+  return (employee: Employee) => scopedIdentities(ctx, scope, employee);
 }
 
 async function requestRanges(
@@ -103,9 +101,10 @@ async function requestRanges(
   const show = async (
     row: Doc<"hrRequestAssignments">,
     request: Request,
+    employee: Employee,
     key: string,
   ) => ({
-    ...(await summary(ctx, request)),
+    ...(await summary(ctx, request, employee)),
     ...(await requestFacts(ctx, request, read)),
     source: "REQUEST" as const,
     purpose: row.purpose,
@@ -128,11 +127,12 @@ async function requestRanges(
       ],
       order: "submittedAt",
       askedAt: (row) => row.submittedAt,
+      prepare: async (row) => {
+        const request = await read.request(row.requestId);
+        if (request !== null) await read.employee(request.employeeId);
+      },
       check: async (row) => {
-        const request = await ctx.tenantDb.get<Request>(
-          "hrRequests",
-          row.requestId,
-        );
+        const request = await read.request(row.requestId);
         const employee =
           request === null ? null : await read.employee(request.employeeId);
         if (request === null || employee === null) return null;
@@ -140,7 +140,9 @@ async function requestRanges(
         if (decided === null || decided === "LIMIT_EXCEEDED") return decided;
         // Two approvers of one step may both be the actor's to decide for.
         // The request is listed once, under the key the decision names.
-        return decided.key === key ? () => show(row, request, key) : null;
+        return decided.key === key
+          ? () => show(row, request, employee, key)
+          : null;
       },
     }) satisfies InboxRange<Doc<"hrRequestAssignments">>;
   const { hrSites } = actor;
@@ -201,6 +203,12 @@ export async function waitingElsewhere(
     .sort((left, right) => left.submittedAt - right.submittedAt);
   const waiting: Request[] = [];
   let complete = scans.every((rows) => rows.length < ELSEWHERE_SCAN);
+  // The ones likely to be listed, read together instead of one by one.
+  await Promise.all(
+    others
+      .slice(0, ELSEWHERE_ROWS)
+      .map(({ employeeId }) => read.employee(employeeId)),
+  );
   // The rest is the rule of `reassign`, so a listed row is one HR may move.
   for (const row of others) {
     const employee = await read.employee(row.employeeId);
@@ -222,7 +230,7 @@ export async function waitingElsewhere(
   return {
     items: await Promise.all(
       waiting.map(async (row) => ({
-        ...(await summary(ctx, row)),
+        ...(await summary(ctx, row, await read.employee(row.employeeId))),
         ...(await requestFacts(ctx, row, read)),
         source: "REQUEST" as const,
         purpose: "DECISION" as const,
@@ -362,6 +370,7 @@ async function leaveRanges(
         equality: [{ field: "status", value: status }],
         order: "submittedAt",
         askedAt: (row) => row.submittedAt,
+        prepare: (row) => read.employee(row.employeeId),
         check: async (row) => {
           const employee = await read.employee(row.employeeId);
           if (employee === null) return null;
@@ -428,6 +437,7 @@ async function correctionRanges(
       equality: [{ field: "status", value: "PENDING" }],
       order: "submittedAt",
       askedAt: (row) => row.submittedAt,
+      prepare: (row) => read.employee(row.employeeId),
       check: async (row) => {
         const employee = await read.employee(row.employeeId);
         if (employee === null) return null;
@@ -506,12 +516,13 @@ export async function inboxRanges(
   counting: boolean,
 ) {
   const read = inboxReaders(ctx, day.today);
-  return [
-    ...(await requestRanges(ctx, day.today, read)),
-    ...(await leaveRanges(ctx, day.today, read, counting)),
-    ...(await correctionRanges(ctx, read)),
-    ...(await accessRanges(ctx, day.now, read)),
-  ];
+  const [requests, leave, corrections, access] = await Promise.all([
+    requestRanges(ctx, day.today, read),
+    leaveRanges(ctx, day.today, read, counting),
+    correctionRanges(ctx, read),
+    accessRanges(ctx, day.now, read),
+  ]);
+  return [...requests, ...leave, ...corrections, ...access];
 }
 
 type Range = Awaited<ReturnType<typeof inboxRanges>>[number];
