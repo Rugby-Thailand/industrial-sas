@@ -114,13 +114,15 @@ test("settings holiday save persists through reload", async ({
   const name = `Local browser ${randomUUID().slice(0, 8)}`;
   const date = info.project.name === "hr-mobile" ? "2027-12-28" : "2027-12-27";
   await page.goto("/en/hr/settings?section=holidays");
+  await page.getByRole("button", { name: "Add a holiday" }).click();
   await page.getByLabel(/^Date( \*)?$/).fill(date);
-  await page.getByLabel(/^Name or reason/).fill(name);
-  await page.getByRole("button", { name: "Save holiday", exact: true }).click();
-  await expect(page.getByLabel(/^Name or reason/)).toHaveValue("");
+  await page.getByLabel(/^Name( \*)?$/).fill(name);
+  await page.getByTestId("company-holiday-save").click();
+  // The page goes to the year of the new date.
+  await expect(page.getByRole("heading", { name: "2027" })).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("button", { name: `Remove holiday ${name}`, exact: true }),
+    page.getByRole("button", { name: `Remove ${name}`, exact: true }),
   ).toBeVisible();
 });
 

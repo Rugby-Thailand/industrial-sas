@@ -84,9 +84,12 @@ describe("choosing and setting", () => {
         { employeeId: "e1", date: "2027-01-06", expectedRevision: 0 },
       ],
     });
-    expect(
-      screen.queryByRole("group", { name: "Set the shift" }),
-    ).not.toBeInTheDocument();
+    // The message can be there a moment before the choice is let go.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("group", { name: "Set the shift" }),
+      ).not.toBeInTheDocument(),
+    );
     expect(day("Somchai Kaew", "4 January")).toHaveAccessibleName(
       "Somchai Kaew, Monday 4 January, Night 20:00–05:00",
     );

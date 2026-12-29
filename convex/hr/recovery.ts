@@ -50,6 +50,7 @@ const OPERATIONS = new Map<string, readonly string[]>([
     [CODE.companyHolidays.create, CODE.companyHolidays.update],
   ],
   ["hr.holiday.delete", [CODE.companyHolidays.delete]],
+  ["hr.holidayYear.save", [CODE.companyHolidays.create]],
   ["hr.shift.save", [HR_PERMISSION.scheduleManage]],
   ["hr.roster.assign", [HR_PERMISSION.scheduleManage]],
   ["hr.shiftPattern.save", [HR_PERMISSION.scheduleManage]],

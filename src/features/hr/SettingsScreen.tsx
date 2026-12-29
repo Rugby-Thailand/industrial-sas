@@ -15,6 +15,7 @@ import {
 } from "@/lib/hrSettingsSections";
 import { FOCUS_TARGET_IDS, ROUTES } from "@/lib/navigation";
 
+import { HolidayCalendar } from "./holidays/HolidayCalendar";
 import { BranchesPanel } from "./HrBranches";
 import { CompanyProfilePanel } from "./HrCompanyProfile";
 import { navigationKey } from "./HrListCriteria";
@@ -25,7 +26,6 @@ import { ApprovalSteps } from "./settings/ApprovalSteps";
 import { ClockDevices } from "./settings/ClockDevices";
 import { ClockPlaces } from "./settings/ClockPlaces";
 import { DocumentNumbers } from "./settings/DocumentNumbers";
-import { HolidaysSettings } from "./settings/HolidaysSettings";
 import { LateRules } from "./settings/LateRules";
 import { LeaverRules } from "./settings/LeaverRules";
 import { MoneySettings } from "./settings/MoneySettings";
@@ -121,7 +121,7 @@ function SettingsPage({
     case "organization":
       return <OrganizationPanel />;
     case "holidays":
-      return <HolidaysSettings />;
+      return <HolidayCalendar surface="settings" />;
     case "leave":
       return <HrPolicySettings capability="LEAVE" />;
     case "notices":

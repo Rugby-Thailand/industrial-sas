@@ -20,12 +20,11 @@
   "hr/clockDevices:importPunches": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/clockDevices:punches": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/clockPlaces:viewSelfie": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
-  "hr/holidayCalendars:applyToSites": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
-  "hr/holidayCalendars:copyToYear": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
-  "hr/holidayCalendars:list": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
-  "hr/holidayCalendars:save": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
-  "hr/holidayCalendars:saveDetails": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
-  "hr/holidayCalendars:siteHolidays": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
+  "hr/holidayCalendars:applyToSites": "Named holiday calendars with their own work times and pay have no screen: a workplace's own dates are the one list people see, and hr/holidayYear makes a year of them (2026-12-29).",
+  "hr/holidayCalendars:copyToYear": "Named holiday calendars with their own work times and pay have no screen: a workplace's own dates are the one list people see, and hr/holidayYear makes a year of them (2026-12-29).",
+  "hr/holidayCalendars:list": "Named holiday calendars with their own work times and pay have no screen: a workplace's own dates are the one list people see, and hr/holidayYear makes a year of them (2026-12-29).",
+  "hr/holidayCalendars:save": "Named holiday calendars with their own work times and pay have no screen: a workplace's own dates are the one list people see, and hr/holidayYear makes a year of them (2026-12-29).",
+  "hr/holidayCalendars:saveDetails": "Named holiday calendars with their own work times and pay have no screen: a workplace's own dates are the one list people see, and hr/holidayYear makes a year of them (2026-12-29).",
   "hr/leaveFlow:addAttachments": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/leaveFlow:queue": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/leavePay:list": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
@@ -83,5 +82,7 @@
   "hr/leave:selfDetail": "One's own leave request opens through hr/myRequests:one since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
   "hr/self:requestDetail": "A time fix opens through hr/myRequests:one since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
   "hr/preferences:current": "Today has no shortcuts to choose since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
-  "hr/preferences:save": "Today has no shortcuts to choose since 2026-12-26; kept for tabs opened before that deploy. Remove after one release."
+  "hr/preferences:save": "Today has no shortcuts to choose since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
+  "hr/setup:holidaysPage": "Superseded by hr/holidayCalendars:siteHolidays on 2026-12-29; kept for tabs opened before that deploy. Remove after one release.",
+  "hr/setup:listHolidays": "Superseded by hr/holidayCalendars:siteHolidays on 2026-12-29; kept for tabs opened before that deploy. Remove after one release."
 }
