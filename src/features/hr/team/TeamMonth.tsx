@@ -202,13 +202,19 @@ export function TeamMonth({
               // Overtime and leave may be planned for days to come.
               filter={{ ...range, ...people }}
               scope={scope}
-              people={summary?.employees}
+              // Filtered, the server also looks at people who are left out.
+              people={
+                Object.keys(people).length === 0
+                  ? summary?.employees
+                  : undefined
+              }
             />
           </span>
         ) : null}
         <HrSearchField
           id={`${id}-search`}
           label={t("search")}
+          placeholder={t("name")}
           value={criteria.q}
           onSettled={(q) => setCriteria({ q }, true)}
           className="min-w-36 flex-1 sm:max-w-56"
@@ -226,7 +232,7 @@ export function TeamMonth({
               ...departments.map((one) => ({ value: one.id, label: one.name })),
             ]}
             // As high as the search beside it.
-            className="min-h-button min-w-32 flex-1 py-1.5 sm:max-w-48"
+            className="min-h-button min-w-32 flex-1 py-1.5 *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate sm:max-w-48"
           />
         )}
         {chooseSite ? (

@@ -212,9 +212,11 @@ function FileState({
             style={done === undefined ? undefined : { width: `${done}%` }}
           />
         </span>
-        <p className="text-xs leading-4 text-muted tabular-nums">
-          {t("rows", { count: state.at.rows })}
-        </p>
+        {state.at.rows === 0 ? null : (
+          <p className="text-xs leading-4 text-muted tabular-nums">
+            {t("rows", { count: state.at.rows })}
+          </p>
+        )}
       </div>
     );
   }

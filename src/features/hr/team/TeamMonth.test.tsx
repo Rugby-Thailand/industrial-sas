@@ -563,7 +563,10 @@ describe("the download", () => {
         ),
       ),
     );
-    expect(within(dialog).getByRole("progressbar")).toBeVisible();
+    // Found among people the search leaves out, so it is not known how far.
+    expect(within(dialog).getByRole("progressbar")).not.toHaveAttribute(
+      "aria-valuenow",
+    );
     expect(dialog).toHaveTextContent("1 row");
     expect(state.saved).not.toHaveBeenCalled();
     await act(async () => next[1]!(part("A7,Som,no\r\n", 2, null)));
