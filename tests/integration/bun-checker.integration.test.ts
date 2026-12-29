@@ -90,7 +90,7 @@ describe("pinned Bun checker", () => {
   it("keeps the ordinary and fallback checks explicit", () => {
     const { scripts } = manifest;
     expect(scripts.typecheck).toBe(
-      "next typegen && node scripts/ci/install-bun-checker.mjs --run --check --no-pretty",
+      'next typegen && HEAVY_DIR="$HOME/.cache/agent-typecheck" HEAVY_SLOTS="${HEAVY_SLOTS:-2}" node scripts/heavy.mjs node scripts/ci/install-bun-checker.mjs --run --check --no-pretty',
     );
     expect(scripts["typecheck:ts6"]).toBe(
       "next typegen && node node_modules/typescript/bin/tsc --noEmit",
@@ -113,7 +113,7 @@ describe("pinned Bun checker", () => {
     expect(scripts.start).toBe(`${bunNext} start --port 3100`);
     expect(scripts["build:node"]).toBe(`${heavy} next build`);
     expect(scripts["start:node"]).toBe("next start --port 3100");
-    expect(scripts["dev:web:node"]).toBe("next dev --webpack --port 3100");
+    expect(scripts["dev:web:node"]).toBe("next dev --port 3100");
     // Tests stay on Node runners; Convex keeps its Node CLI.
     expect(scripts.test).toBe(`${heavy} vitest run`);
     expect(scripts["test:e2e"]).toBe(
@@ -319,7 +319,7 @@ setInterval(() => {}, 1000);
         },
       );
       expect(result.stdout).toContain(
-        "1.4.3 ran: run --bun --no-env-file next dev --webpack --port 3100 --hostname 127.0.0.1",
+        "1.4.3 ran: run --bun --no-env-file next dev --port 3100 --hostname 127.0.0.1",
       );
       expect(result.stdout).toContain("BUN_OPTIONS=--no-env-file");
       expect(result.status).toBe(3);
@@ -327,7 +327,7 @@ setInterval(() => {}, 1000);
   );
 
   it.each([false, true])(
-    "dev runs pinned Next directly and stops Convex on exit (older Bun on PATH: %s)",
+    "dev runs pinned Next and stops Convex on exit (older Bun on PATH: %s)",
     (olderOnPath) => {
       const script = repository();
       const repo = realpathSync(join(script, "../../.."));
@@ -337,6 +337,7 @@ setInterval(() => {}, 1000);
         "scripts/heavy.mjs",
         "scripts/ci/check-convex-codegen.mjs",
         "scripts/lib/childLifecycle.mjs",
+        "scripts/lib/dev-slot.mjs",
         "scripts/lib/loopback-ports.mjs",
         "scripts/lib/worktree.mjs",
         "scripts/lib/worktree-convex.mjs",
@@ -360,12 +361,12 @@ setInterval(() => {}, 1000);
         {
           cwd: repo,
           encoding: "utf8",
-          env: { NODE_ENV: "test", PATH: path, PORT: "3199" },
+          env: { DEV_SLOTS: "0", NODE_ENV: "test", PATH: path, PORT: "3199" },
           timeout: 5_000,
         },
       );
       expect(result.stdout).toContain(
-        `1.4.3 ran: --bun --no-env-file ${join(repo, "node_modules/next/dist/bin/next")} dev --webpack --port 3199`,
+        "1.4.3 ran: run --bun --no-env-file next dev --port 3199",
       );
       expect(result.stdout).toContain("BUN_OPTIONS=--no-env-file");
       expect(result.error).toBeUndefined();

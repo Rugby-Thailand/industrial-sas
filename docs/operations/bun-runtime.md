@@ -15,15 +15,20 @@ Node functions; it also leaves the older build-image Bun on PATH.
 
 | Surface                       | Command or configuration                                                                     |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `pnpm dev` (Next part)        | Resolves the cached pin, then runs the Next CLI directly under Bun                           |
-| `pnpm dev:web`                | The pin launcher runs `bun run --bun --no-env-file next dev --webpack --port 3100`           |
+| `pnpm dev` (Next part)        | Resolves the cached pin, then runs `bun run --bun --no-env-file next dev`                    |
+| `pnpm dev:web`                | The pin launcher runs `bun run --bun --no-env-file next dev --port 3100`                     |
 | `pnpm build`                  | `BUN_OPTIONS=--no-env-file bun run --bun --no-env-file next build` (also in the Vercel gate) |
 | `pnpm start`                  | same prefix, `next start --port 3100`                                                        |
 | Credential-free browser smoke | `playwright.config.ts` `webServer` runs `next start` with the same invocation                |
 | Hosted functions              | `vercel.json` and the generated release config: `"bunVersion": "1.4.x"`                      |
 | Type checking                 | Generates Next route types, then resolves the cached pin for `bun --check`                   |
 
-Framework flags (`--webpack`, `--port`, `--hostname`) are unchanged.
+Framework flags (`--port`, `--hostname`) are unchanged.
+
+Start Next with `bun run --bun`, not by passing Bun the path of Next's JS file.
+Turbopack starts helper processes with the `node` on `PATH` and gives them Bun's
+flags. `bun run --bun` makes that `node` Bun. Otherwise real Node rejects
+`--no-env-file`, the helpers exit without an error, and pages compile forever.
 
 `--no-env-file` stops Bun from loading `.env*` files before Next selects its
 environment files (Bun would otherwise pick `.env.development` during
@@ -88,7 +93,7 @@ and includes `.bun-version` in its key.
 ## Rollback
 
 - Local: `pnpm dev:web:node`, `pnpm build:node` and `pnpm start:node` run the
-  unchanged Node commands. For the full `pnpm dev` runner, revert the Next
+  same Next commands on Node. For the full `pnpm dev` runner, change the Next
   spawn in `scripts/dev.mjs`.
 - Hosted: make a reviewed forward-fix PR through the normal pipeline. Set the
   `build` script back to `next build`. Then remove `bunVersion` from
