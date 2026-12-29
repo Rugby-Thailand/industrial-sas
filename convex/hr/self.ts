@@ -786,7 +786,7 @@ export const history = queryWithOrg({
     const frozen = (
       await Promise.all(
         periods.map((period) =>
-          closedEmployeeRows(ctx, period, employee._id, args.from, to),
+          closedEmployeeRows(ctx, period, employee, args.from, to),
         ),
       )
     ).flat();

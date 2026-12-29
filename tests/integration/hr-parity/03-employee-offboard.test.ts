@@ -6,6 +6,7 @@ import type { TenantFunctionOutcome } from "../../../convex/lib/tenantFunctions"
 import * as profile from "../../../convex/hr/employeeProfile";
 import * as setup from "../../../convex/hr/setup";
 import * as self from "../../../convex/hr/self";
+import { thailandDefaults } from "../../../convex/model/hr/policy";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -1108,6 +1109,115 @@ it("callers that omit slice-03 fields never erase them; only an explicit empty v
   expect(
     (await call(world, profile.employeePayment, { employeeId: id })).payment,
   ).not.toHaveProperty("bankBranchCode");
+});
+
+async function approvedLeave(
+  world: ConvexTenantWorld,
+  employeeId: Id<"hrEmployees">,
+  date: string,
+) {
+  return await world.t.run(async ({ db }) => {
+    const config = thailandDefaults();
+    const policyVersionId = await db.insert("hrPolicyVersions", {
+      orgId: world.orgA,
+      capability: "LEAVE",
+      config,
+      effectiveDate: "2026-01-01",
+      version: 1,
+      draftVersion: 1,
+      preset: "test",
+      coverageConfirmed: true,
+      existingBenefitsReviewed: true,
+      activatedAt: 1,
+      activatedByUserId: world.userA,
+    });
+    return await db.insert("hrLeaveRequests", {
+      orgId: world.orgA,
+      employeeId,
+      warehouseId: world.warehouses.alphaA,
+      type: "ANNUAL",
+      from: date,
+      to: date,
+      dates: [date],
+      days: 1,
+      paidDays: 1,
+      payPercent: 100,
+      reason: "Family leave",
+      policyVersionId,
+      policyConfig: config,
+      daySnapshots: [
+        {
+          date,
+          revision: 0,
+          scheduled: false,
+          plan: { kind: "NONWORKING", reason: "UNSCHEDULED", breakMinutes: 0 },
+        },
+      ],
+      status: "APPROVED",
+      version: 1,
+      history: [{ action: "SUBMITTED", actorUserId: world.userA, at: 1 }],
+      submittedAt: 1,
+      updatedAt: 1,
+    });
+  });
+}
+
+it("lets somebody leave who was marked absent afterwards, and names booked leave", async () => {
+  const world = await fixture();
+  const employeeId = await hire(world);
+  const day = (businessDate: string, more: object) =>
+    world.t.run(({ db }) =>
+      db.insert("hrAttendanceDays", {
+        orgId: world.orgA,
+        employeeId,
+        warehouseId: world.warehouses.alphaA,
+        businessDate,
+        open: false,
+        revision: 1,
+        plan: { kind: "NONWORKING", reason: "UNSCHEDULED", breakMinutes: 0 },
+        createdAt: 1,
+        updatedAt: 1,
+        ...more,
+      }),
+    );
+  const leave = async () =>
+    await lifecycle(world, employeeId, {
+      kind: "OFFBOARD",
+      separationType: "RESIGNATION",
+      reason: "Stopped coming to work",
+      effectiveDate: "2026-10-05",
+    });
+  // Never came back: HR marked the day, and an old leave was cancelled.
+  await day("2026-10-06", {
+    certification: {
+      disposition: "ABSENT",
+      revision: 1,
+      reason: "Did not come",
+      decidedByUserId: world.userA,
+      decidedAt: 1,
+    },
+  });
+  // A list planned far ahead takes more than one read.
+  for (let ahead = 0; ahead < 120; ahead += 1)
+    await day(
+      new Date(Date.UTC(2026, 10, 1 + ahead)).toISOString().slice(0, 10),
+      {},
+    );
+  const booked = await day("2027-03-10", {
+    approvedLeaveRequestId: await approvedLeave(
+      world,
+      employeeId,
+      "2027-03-10",
+    ),
+  });
+  expect(await leave()).toMatchObject({
+    written: false,
+    error: { code: "EMPLOYMENT_EXCLUDES_LEAVE", field: "effectiveDate" },
+  });
+  await world.t.run(({ db }) =>
+    db.patch(booked, { approvedLeaveRequestId: undefined }),
+  );
+  expect(await leave()).toMatchObject({ written: true });
 });
 
 it("keeps recorded shifts inside the employment dates used by payroll", async () => {

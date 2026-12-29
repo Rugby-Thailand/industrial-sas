@@ -55,8 +55,18 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/hr/announcements",
-  Link: ({ children, href }: { children: ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
+  Link: ({
+    children,
+    href,
+    onClick,
+  }: {
+    children: ReactNode;
+    href: string;
+    onClick?: () => void;
+  }) => (
+    <a href={href} onClick={onClick}>
+      {children}
+    </a>
   ),
 }));
 import { HrAnnouncementsScreen } from "./AnnouncementsScreen";
@@ -215,7 +225,7 @@ it("shows bounded unread counts and offers another explicit batch without acknow
   );
   renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
   expect(screen.getByText("500+ unread")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Mark up to 500 read" }));
+  fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
   await screen.findByText("More unread notifications remain");
   expect(state.mutation.mock.calls[0]?.[0]).toBe("hr/notifications:markAll");
   expect(state.mutation).toHaveBeenCalledTimes(1);
@@ -239,6 +249,28 @@ it("notification links stay within known employee records and encode resource id
   expect(
     notificationHref({ ...base, event: "WARNING_ISSUED", resourceId: "x/y" }),
   ).toBe("/hr/profile?view=letters&letter=x%2Fy");
+  const about = (event: string, more: object = {}) =>
+    notificationHref({ ...base, event, ...more });
+  // Every one that tells of something leads to it.
+  expect(about("CLOCK_OUT_MISSING", { title: "2026-12-24" })).toBe(
+    "/hr/time?day=2026-12-24",
+  );
+  expect(about("REQUEST_WAITING", { resourceId: "r1" })).toBe("/hr/approvals");
+  expect(about("DOCUMENT_EXPIRING", { resourceId: "d1" })).toBe(
+    "/hr/profile?view=documents",
+  );
+  expect(
+    about("REQUEST_UPDATED", {
+      resourceId: "r1",
+      eventKey: "request:r1:2:APPROVED",
+    }),
+  ).toBe("/hr/requests/r1");
+  expect(
+    about("REQUEST_UPDATED", {
+      resourceId: "l1",
+      eventKey: "leave:l1:2:RETURNED",
+    }),
+  ).toBe("/hr/leave/l1");
   expect(
     notificationHref({
       ...base,
@@ -284,6 +316,34 @@ it("reading one notification records only notification status and keeps a safe l
     expect.objectContaining({ notificationId: "notification-1" }),
   ]);
 });
+it("says what became of a request, and opening it marks it read", async () => {
+  state.query.mockReturnValue(
+    envelope({
+      ok: true,
+      items: [
+        {
+          _id: "notification-2",
+          title: "OT-0007",
+          createdAt: 1,
+          unread: true,
+          event: "REQUEST_UPDATED",
+          eventKey: "request:r1:2:REJECTED",
+          resourceId: "r1",
+        },
+      ],
+      nextCursor: null,
+      unreadCount: 1,
+      unreadCountComplete: true,
+    }),
+  );
+  renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
+  fireEvent.click(screen.getByRole("link", { name: /Your request · Refused/ }));
+  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
+  expect(state.mutation.mock.calls[0]).toEqual([
+    "hr/notifications:markOne",
+    expect.objectContaining({ notificationId: "notification-2" }),
+  ]);
+});
 it("a failed read keeps the notification and shows the write's failure", async () => {
   state.query.mockReturnValue(
     envelope({
@@ -310,7 +370,7 @@ it("a failed read keeps the notification and shows the write's failure", async (
   // Convex drops the optimistic read with the failed write, leaving the
   // server's unread row (modelled here by the query mock) and its failure.
   expect(await screen.findByRole("alert")).toBeVisible();
-  expect(screen.getByText("Unread")).toBeVisible();
+  expect(screen.getByRole("img", { name: "Unread" })).toBeVisible();
 });
 
 it("opening shows plain text and records one reading, and Confirm is a separate act", async () => {

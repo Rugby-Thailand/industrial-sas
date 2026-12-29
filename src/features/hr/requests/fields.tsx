@@ -105,12 +105,18 @@ export function FixFields({
           onChange={(event) => onChange({ timeOut: event.target.value })}
         />
         <p className="text-xs leading-5 text-muted">
+          {fix.outNextDay ? (
+            <b className="font-semibold text-warning">
+              {t("outNextDay")}
+              {fix.inDayBefore || fix.fromShift ? " · " : null}
+            </b>
+          ) : null}
           {[
+            fix.fromShift ? t("fromShift") : null,
             fix.marks.some((mark) => mark.kind === "ADDED")
               ? t("striped")
               : null,
             fix.inDayBefore ? t("inDayBefore") : null,
-            fix.outNextDay ? t("outNextDay") : null,
           ]
             .filter((word) => word !== null)
             .join(" · ")}

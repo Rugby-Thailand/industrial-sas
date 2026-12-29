@@ -22,6 +22,8 @@ const NOTHING: ClockRules = {
 };
 /** A tap on a page that has just opened waits this long for the rules. */
 const RULES_WAIT_MS = 4_000;
+/** A photo nobody demands may hold the time back this long, and no longer. */
+export const PHOTO_WAIT_MS = 8_000;
 
 /** What is happening between the tap and the sending. */
 export type ProofStep =
@@ -109,9 +111,11 @@ export function useProof(today: LiveToday, clock: Clock) {
         },
       } as ProofAsk);
     });
-  const sent = async (held: Photo): Promise<string | null> => {
+  const sent = async (
+    held: Photo,
+    signal: AbortSignal,
+  ): Promise<string | null> => {
     if (held.id !== undefined) return held.id;
-    const signal = page.current?.signal ?? new AbortController().signal;
     try {
       const outcome = await beginUpload({
         fileName: held.file.name,
@@ -120,6 +124,7 @@ export function useProof(today: LiveToday, clock: Clock) {
         purpose: "CLOCK_SELFIE",
       });
       if (!outcome.ok || outcome.value.written !== true) return null;
+      if (signal.aborted) return null;
       const { uploadUrl, attachmentId } = outcome.value;
       await uploadSignedFile(
         { uploadUrl, contentType: held.file.type },
@@ -130,6 +135,36 @@ export function useProof(today: LiveToday, clock: Clock) {
       return attachmentId;
     } catch {
       return null;
+    }
+  };
+
+  /** Sends the photo; one that is not demanded gives up after a while. */
+  const sentInTime = async (
+    held: Photo,
+    demanded: boolean,
+  ): Promise<string | null> => {
+    const open = page.current?.signal;
+    const stop = new AbortController();
+    const left = () => stop.abort();
+    open?.addEventListener("abort", left);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        sent(held, stop.signal),
+        ...(demanded
+          ? []
+          : [
+              new Promise<null>((resolve) => {
+                timer = setTimeout(() => {
+                  stop.abort();
+                  resolve(null);
+                }, PHOTO_WAIT_MS);
+              }),
+            ]),
+      ]);
+    } finally {
+      clearTimeout(timer);
+      open?.removeEventListener("abort", left);
     }
   };
 
@@ -157,7 +192,7 @@ export function useProof(today: LiveToday, clock: Clock) {
     }
     if (held !== null) {
       setStep("SENDING_PHOTO");
-      const id = await sent(held);
+      const id = await sentInTime(held, asked.selfie === "REQUIRED");
       if (id !== null) proof = { ...proof, selfieId: id };
       else if (asked.selfie === "REQUIRED") return "CLOCK_PHOTO_NOT_SENT";
       else setLost(true);

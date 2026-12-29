@@ -59,6 +59,21 @@ export async function deliverNotification(
     createdAt: Date.now(),
   });
 }
+
+export const notifyCorrectionDecided = (
+  ctx: TenantFunctionContext,
+  correction: Doc<"hrCorrectionRequests">,
+  /** The page puts it in words. */
+  result: "APPROVED" | "RETURNED",
+) =>
+  deliverNotification(ctx, {
+    employeeId: correction.employeeId,
+    event: "CORRECTION_DECIDED",
+    eventKey: `correction:${correction._id}:${correction.version + 1}`,
+    title: result,
+    resourceId: correction._id,
+  });
+
 export const list = queryWithOrg({
   args: {
     cursor: v.optional(v.string()),

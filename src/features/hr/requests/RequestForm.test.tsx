@@ -102,7 +102,10 @@ const supervisor = {
 };
 
 let days: Record<string, object>;
+afterEach(() => vi.useRealTimers());
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(Date.parse(`${TODAY}T09:00:00+07:00`));
   days = {};
   state.answers.clear();
   state.query.mockReset();
@@ -634,6 +637,19 @@ describe("sending", () => {
     });
   });
 
+  it("says there is no connection and sends nothing, for every kind", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const submit = registerTestMutation(hrRefs.submitRequest, saved());
+    offsite();
+    fireEvent.click(send());
+    expect(await screen.findByText(/no (internet|connection)/i)).toBeVisible();
+    expect(submit).not.toHaveBeenCalled();
+    online.mockReturnValue(true);
+    fireEvent.click(send());
+    expect(await screen.findByText(/^Sent\. Waiting for/)).toBeVisible();
+    online.mockRestore();
+  });
+
   it("keeps the draft and says why when the server refuses", async () => {
     registerTestMutation(
       hrRefs.submitRequest,
@@ -807,6 +823,36 @@ describe("sending", () => {
 });
 
 describe("a time fix", () => {
+  it("lets Back go when only the reason of the last one is filled in", async () => {
+    window.history.replaceState({ appNavigationIndex: 0 }, "", "/en/hr/today");
+    const stop = trackAppHistory();
+    state.search = "?kind=fix&date=2026-12-24";
+    window.history.pushState({}, "", `/en/hr/requests${state.search}`);
+    registerTestMutation(hrRefs.submitCorrection, saved());
+    try {
+      renderWithIntl(
+        <NavigationGuardProvider>
+          <HrRequestsScreen />
+        </NavigationGuardProvider>,
+        { hrWorkflow: "requests", locale: "en" },
+      );
+      write("Forgot");
+      fireEvent.click(send());
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Ask for something else" }),
+      );
+      expect(reason()).toHaveValue("Forgot");
+      await act(async () => {
+        window.history.back();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(window.location.pathname).toBe("/en/hr/today");
+    } finally {
+      stop();
+    }
+  });
+
   it("opens with the day from the address and sends the missing time", async () => {
     days["2026-12-24"] = {
       clockInAt: Date.parse("2026-12-24T07:55+07:00"),
@@ -835,6 +881,22 @@ describe("a time fix", () => {
     expect(
       screen.getByRole("button", { name: /23 Dec/, pressed: true }),
     ).toHaveAccessibleName(/A time is missing/);
+  });
+
+  it("takes one of the two common reasons with a tap", async () => {
+    const submit = registerTestMutation(hrRefs.submitCorrection, saved());
+    show("?kind=fix&date=2026-12-24");
+    const forgot = within(
+      screen.getByRole("group", { name: "Common reasons" }),
+    ).getAllByRole("button")[0]!;
+    fireEvent.click(forgot);
+    expect(forgot).toHaveAttribute("aria-pressed", "true");
+    expect(reason()).toHaveValue(forgot.textContent);
+    fireEvent.click(send());
+    await screen.findByText(/^Sent\. Waiting for/);
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: forgot.textContent }),
+    );
   });
 
   it("says why a day takes no fix instead of asking for times", () => {

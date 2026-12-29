@@ -312,7 +312,7 @@ it("shows what happened to a request in the organization timezone", () => {
   expect(screen.getByText("Please explain")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "See that day" })).toHaveAttribute(
     "href",
-    "/hr/time/2026-12-31",
+    "/hr/time?day=2026-12-31",
   );
 });
 

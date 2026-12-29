@@ -10,7 +10,7 @@ import { useHrQuery } from "@/hooks/useHrQuery";
 import { Link } from "@/i18n/navigation";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
-import { HR_CODES, hrDayPath } from "@/lib/navigation";
+import { HR_CODES, ROUTES } from "@/lib/navigation";
 
 import { HrGate, HrInlineError } from "../HrShared";
 import { CancelForm } from "./CancelForm";
@@ -102,7 +102,7 @@ function Actions({
         )}
         {day ? (
           <Button asChild variant="ghost" className="text-link first:-ml-3">
-            <Link href={hrDayPath(item.from)}>
+            <Link href={`${ROUTES.hrTime}?day=${item.from}`}>
               {t("openDay")}
               <ArrowRight aria-hidden="true" />
             </Link>

@@ -382,13 +382,11 @@ test("employee committed ID-only real reload recovers without sensitive payload 
   await expect(page.getByTestId("hr-employee-payment")).toContainText("9012");
   const reopened = await open(page, "payment");
   await expect(
-    reopened.getByRole("button", { name: "Check previous write", exact: true }),
+    reopened.getByRole("button", { name: "Check", exact: true }),
   ).toBeVisible();
-  await reopened
-    .getByRole("button", { name: "Check previous write", exact: true })
-    .click();
+  await reopened.getByRole("button", { name: "Check", exact: true }).click();
   await expect(
-    reopened.getByText("The previous write was saved", { exact: true }),
+    reopened.getByText("It was saved last time", { exact: true }),
   ).toBeVisible();
   expect((await api.query(PAYMENT, { employeeId: id })).value.version).toBe(1);
 });
@@ -429,14 +427,11 @@ test("employee unsent ID-only real reload fences request without replaying priva
   await page.goBack();
   await page.reload();
   const reopened = await open(page, "personal");
-  await reopened
-    .getByRole("button", { name: "Check previous write", exact: true })
-    .click();
+  await reopened.getByRole("button", { name: "Check", exact: true }).click();
   await expect(
-    reopened.getByText(
-      "Unable to confirm whether the previous write was saved",
-      { exact: true },
-    ),
+    reopened.getByText("We do not know whether it was saved last time", {
+      exact: true,
+    }),
   ).toBeVisible();
   expect(
     (await api.query(PROFILE, { employeeId: id })).value.profile.nickname,

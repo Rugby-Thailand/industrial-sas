@@ -384,24 +384,31 @@ function SmallClock({
           <Check className="size-6" />
         </span>
       ) : (
-        <button
-          type="button"
-          disabled={
-            clock.locked || proof.step !== null || proof.blocked !== null
-          }
-          onClick={onTap}
-          title={t(ACTIONS[clock.action].label)}
-          data-testid="hr-clock-action"
-          className={cn(
-            round,
-            "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-60",
-            clock.action === "CLOCK_IN"
-              ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-              : "bg-accent-surface text-link hover:bg-selected",
-          )}
-        >
-          <ButtonFace clock={clock} proof={proof} labelled={false} />
-        </button>
+        <span className="flex shrink-0 flex-col items-center gap-1">
+          <button
+            type="button"
+            disabled={
+              clock.locked || proof.step !== null || proof.blocked !== null
+            }
+            onClick={onTap}
+            data-testid="hr-clock-action"
+            className={cn(
+              round,
+              "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-60",
+              clock.action === "CLOCK_IN"
+                ? "bg-primary text-primary-foreground hover:bg-primary-hover"
+                : "bg-accent-surface text-link hover:bg-selected",
+            )}
+          >
+            <ButtonFace clock={clock} proof={proof} labelled={false} />
+          </button>
+          <span
+            aria-hidden="true"
+            className="text-xs leading-4 font-medium text-text"
+          >
+            {t(ACTIONS[clock.action].label)}
+          </span>
+        </span>
       )}
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex flex-wrap items-center justify-between gap-x-3">

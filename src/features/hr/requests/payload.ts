@@ -111,6 +111,7 @@ export type Missing =
   | "newDay"
   | "workday"
   | "time"
+  | "timeTooLong"
   | "location"
   | "colleague"
   | "shift"
@@ -128,6 +129,7 @@ export function missingOf(
   facts: {
     readonly day: OwnDay | undefined;
     readonly fixReady: boolean;
+    readonly fixTooLong?: boolean;
     /** Working days of leave, once counted. */
     readonly leaveDays: number;
     readonly reasonRequired: boolean;
@@ -162,6 +164,7 @@ export function missingOf(
           ? "file"
           : null;
     case "TIME_FIX":
+      if (facts.fixTooLong) return "timeTooLong";
       if (!facts.fixReady) return "time";
       return reason.length < SHORT_REASON ? "reasonShort" : null;
     case "OFFSITE":
