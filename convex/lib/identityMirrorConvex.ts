@@ -1,6 +1,8 @@
 import { kickMenuSync, revokeMember, tenantWriter } from "./staffLineBindings";
 import {
   internalMutationGeneric,
+  makeFunctionReference,
+  type FunctionReference,
   type GenericMutationCtx,
 } from "convex/server";
 import { v } from "convex/values";
@@ -19,6 +21,19 @@ import {
   type IdentityMirrorPort,
 } from "./identityWebhook";
 
+/** HR links whoever came in with its invitation; it checks everything again. */
+const joinedByInvitation = makeFunctionReference<
+  "mutation",
+  {
+    invitation: string;
+    clerkOrganizationId: string;
+    clerkMembershipId: string;
+  }
+>("hr/invitationJoin:joined") as unknown as FunctionReference<
+  "mutation",
+  "internal"
+>;
+
 const locale = v.union(v.literal("th"), v.literal("en"));
 const organizationIdentity = {
   clerkOrganizationId: v.string(),
@@ -33,6 +48,7 @@ const membershipIdentity = {
   ...organizationIdentity,
   ...userIdentity,
   clerkMembershipId: v.string(),
+  invitation: v.optional(v.string()),
 };
 const eventClock = {
   eventId: v.string(),
@@ -332,9 +348,22 @@ export const applyClerkIdentityEvent = internalMutationGeneric({
     ),
     externalId: v.string(),
   }),
-  handler: async (ctx, { event }) =>
-    await applyIdentityWebhookEvent(
+  handler: async (ctx, { event }) => {
+    const result = await applyIdentityWebhookEvent(
       event,
       createConvexIdentityMirrorPort(ctx as GenericMutationCtx<DataModel>),
-    ),
+    );
+    // Saved with the membership: a repeated or older delivery starts nothing.
+    if (
+      result.outcome === "APPLIED" &&
+      event.type === "membership.upsert" &&
+      event.data.invitation !== undefined
+    )
+      await ctx.scheduler.runAfter(0, joinedByInvitation, {
+        invitation: event.data.invitation,
+        clerkOrganizationId: event.data.clerkOrganizationId,
+        clerkMembershipId: event.data.clerkMembershipId,
+      });
+    return result;
+  },
 });

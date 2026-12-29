@@ -159,6 +159,8 @@ export const hrRefs = Object.freeze({
   saveEmployeePayment: clientRef(api.hr.employeeProfile.saveEmployeePayment),
   revealPrivate: clientRef(api.hr.employeeProfile.reveal),
   employeeLifecycle: clientRef(api.hr.employeeProfile.employeeLifecycle),
+  leavingPreview: clientRef(api.hr.leaving.preview),
+  cancelPlannedChange: clientRef(api.hr.lifecycleSchedules.cancel),
   recordEmploymentEvent: clientRef(
     api.hr.employeeProfile.recordEmploymentEvent,
   ),
@@ -182,6 +184,8 @@ export const hrRefs = Object.freeze({
   deleteHoliday: clientRef(api.hr.setup.deleteHoliday),
   employeeAccess: clientRef(api.hr.memberAccess.employeeAccess),
   setMemberAccess: clientRef(api.hr.memberAccess.setMemberAccess),
+  invitations: clientRef(api.hr.invitations.people),
+  linkInvited: clientRef(api.hr.invitations.link),
   periods: clientRef(api.hr.periods.list),
   periodsPage: clientRef(api.hr.periods.listPage),
   periodPreview: clientRef(api.hr.periods.preview),

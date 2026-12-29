@@ -201,6 +201,7 @@ function operationFor(intent: string): string | undefined {
     ["employee-profile:", "hr.employee.profile.save"],
     ["employee-payment:", "hr.employee.payment.save"],
     ["employee-lifecycle:", "hr.employee.lifecycle"],
+    ["leaving-cancel:", "hr.lifecycleSchedule.cancel"],
     ["employee-document-remove:", "hr.employeeDocument.remove"],
     ["employee-document:", "hr.employeeDocument.save"],
     ["warning-issue:", "hr.warning.issue"],

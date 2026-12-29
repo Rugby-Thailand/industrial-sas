@@ -93,7 +93,9 @@ export function WriteNotice({
     counted.join(),
   );
   const audience = effectiveAudience(draft.audience, counts, sites);
-  const people = countOf(audience, counts);
+  const reached = countOf(audience, counts);
+  const people = reached?.people;
+  const noAccount = reached?.noAccount ?? 0;
   const confirmation =
     draft.acknowledgmentRequired || counts?.policy?.confirmation === true;
 
@@ -106,7 +108,7 @@ export function WriteNotice({
         : audience === null && counts
           ? t("needAudience")
           : people === 0
-            ? t("needPeople")
+            ? t(noAccount > 0 ? "needAccounts" : "needPeople")
             : people === null
               ? t("tooMany")
               : null;
@@ -244,6 +246,11 @@ export function WriteNotice({
         disabled={write.locked}
         onChange={(next) => change({ audience: next })}
       />
+      {noAccount > 0 ? (
+        <p className="text-sm leading-6 text-muted">
+          {t("noAccount", { count: noAccount })}
+        </p>
+      ) : null}
       {answer.error !== undefined || (answer.data && !counts) ? (
         <p role="alert" className="text-sm leading-6 text-danger">
           {t("countFailed")}

@@ -129,6 +129,12 @@ export const hrPeopleTables = {
       /** Why the last attempt was refused; kept for HR to resolve. */
       errorCode: v.optional(v.string()),
       appliedAt: v.optional(v.number()),
+      /** Access ended although this leaving is not saved; done once. */
+      accessEndedAt: v.optional(v.number()),
+      /** The roles that went with it, to give back if they stay. */
+      endedRoles: v.optional(
+        v.array(v.union(v.literal("HR_EMPLOYEE"), v.literal("HR_SUPERVISOR"))),
+      ),
       ...audit,
     }),
   )

@@ -27,6 +27,7 @@ import {
   type Workplaces,
 } from "../model/authorization/sensitiveAreas";
 import { businessDateOf, timezoneOffsetMinutes } from "../model/hr/calendar";
+import { endsByItself } from "../model/hr/lifecycle";
 import { listOrgRoles, roleHolders } from "./roleRules";
 
 type MembershipId = Id<"memberships">;
@@ -254,10 +255,7 @@ export const leaversWithRoles = queryWithOrg({
           !(await ctx.members.get(membership.userId))?.active
         )
           return [];
-        const byItself =
-          left.separated &&
-          policy?.leaverAccessFrom !== undefined &&
-          left.lastWorkingDate >= policy.leaverAccessFrom;
+        const byItself = endsByItself(left.separation, policy);
         const taken = all.filter(
           ({ key }) => !(byItself && TAKEN_BY_HR.has(key)),
         );
@@ -298,12 +296,15 @@ async function lastDayOf(
       { field: "userId", value: userId },
     ])
     .take(10);
-  let last: { lastWorkingDate: string; separated: boolean } | null = null;
+  let last: {
+    lastWorkingDate: string;
+    separation: Doc<"hrEmployees">["separation"];
+  } | null = null;
   for (const { separation, employmentEndDate } of records) {
     const lastWorkingDate = separation?.lastWorkingDate ?? employmentEndDate;
     if (lastWorkingDate === undefined || lastWorkingDate >= today) return null;
     if (last === null || lastWorkingDate > last.lastWorkingDate)
-      last = { lastWorkingDate, separated: separation !== undefined };
+      last = { lastWorkingDate, separation };
   }
   return last;
 }

@@ -401,13 +401,24 @@ describe("the Access tab", () => {
       { account: account({ isSelf: true }) },
       /cannot change your own/,
     ],
-    ["somebody without an account", { account: null }, /No account in use/],
     ["roles that are not set up", { provisioned: false }, /not set up yet/],
   ])("holds the switches still for %s and says why", (_, over, why) => {
     access(over);
     openTab("access");
     for (const one of screen.getAllByRole("switch")) expect(one).toBeDisabled();
     expect(screen.getByText(why)).toBeVisible();
+  });
+
+  it("only says so when somebody without an account is not theirs to invite", () => {
+    state.permissions = EVERYTHING.filter(
+      (code) => code !== HR_CODES.peopleManage,
+    );
+    access({ account: null });
+    openTab("access");
+    expect(screen.getByText(/No account yet/)).toBeVisible();
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Invite/ })).toBeNull();
+    expect(state.asked).not.toContain(getFunctionName(hrRefs.invitations));
   });
 
   it("leads to the Access page only for those who may open it", () => {
@@ -433,6 +444,142 @@ describe("the Access tab", () => {
     );
     expect(screen.queryByText("Access")).toBeNull();
     expect(state.asked).not.toContain(getFunctionName(hrRefs.employeeAccess));
+  });
+});
+
+describe("inviting somebody without an account", () => {
+  const stands = (over: object) => {
+    answers(hrRefs.employeeAccess, {
+      ok: true,
+      provisioned: true,
+      account: null,
+    });
+    answers(hrRefs.invitations, {
+      ok: true,
+      items: [{ id: "e7", code: "EMP-007", displayName: "Somsak", ...over }],
+    });
+  };
+  const SENT = {
+    state: "SENT",
+    invitationId: "i1",
+    email: "nok@example.com",
+    until: "2026-11-19",
+  };
+  /** Our own route, as the browser asks it. */
+  const route = (...answered: object[]) => {
+    const asked: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_: string, { body }: { body: string }) => {
+        asked.push(JSON.parse(body) as Record<string, unknown>);
+        return Promise.resolve({
+          json: () => Promise.resolve(answered.shift() ?? { ok: true }),
+        });
+      }),
+    );
+    return asked;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+  const press = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name }));
+  const type = (value: string) =>
+    fireEvent.change(screen.getByRole("textbox", { name: /Email/ }), {
+      target: { value },
+    });
+
+  it("asks for one email, sends it, and closes without asking about changes", async () => {
+    stands({ state: "NONE" });
+    const asked = route();
+    openTab("access");
+    press("Invite to the app");
+    type("nok@");
+    press("Send");
+    expect(
+      await screen.findByText("This is not an email address"),
+    ).toBeVisible();
+    expect(asked).toEqual([]);
+    type("nok@example.com");
+    press("Send");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(asked).toEqual([
+      {
+        action: "SEND",
+        requestId: expect.any(String),
+        employeeId: "e7",
+        email: "nok@example.com",
+        locale: "en",
+      },
+    ]);
+    expect(window.location.search).toBe("?tab=access");
+  });
+
+  it("keeps the form and says why it was not sent", async () => {
+    stands({ state: "NONE" });
+    route({ ok: false, code: "INVITE_LIMIT" });
+    openTab("access");
+    press("Invite to the app");
+    type("nok@example.com");
+    press("Send");
+    expect(await screen.findByText(/no accounts left/)).toBeVisible();
+    expect(screen.getByRole("textbox", { name: /Email/ })).toHaveValue(
+      "nok@example.com",
+    );
+  });
+
+  it("Back closes the empty form, and asks first once an email is typed", async () => {
+    stands({ state: "NONE" });
+    openTab("access");
+    press("Invite to the app");
+    act(() => window.history.back());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(window.location.search).toBe("?tab=access");
+    press("Invite to the app");
+    type("nok@example.com");
+    act(() => window.history.back());
+    expect(
+      await screen.findByRole("dialog", { name: /Discard/ }),
+    ).toBeVisible();
+  });
+
+  it("shows who is invited, sends again in place of it, and takes it back", async () => {
+    stands(SENT);
+    const asked = route();
+    openTab("access");
+    expect(screen.getByText("Invited")).toBeVisible();
+    expect(screen.getByText("nok@example.com")).toBeVisible();
+    expect(screen.getByText(/19 Nov/)).toBeVisible();
+    press("Send again");
+    press("Send");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    press("Take back the invitation");
+    await waitFor(() => expect(asked).toHaveLength(2));
+    expect(asked).toMatchObject([
+      { action: "SEND", email: "nok@example.com", replaces: "i1" },
+      { action: "TAKE_BACK", invitationId: "i1" },
+    ]);
+    // The answer arrives inside React's own work.
+    await act(async () => {});
+  });
+
+  it("links somebody who came in but could not be linked then", async () => {
+    stands({
+      state: "UNLINKED",
+      invitationId: "i1",
+      problem: "INVITE_SENDER_ENDED",
+    });
+    const linked: unknown[] = [];
+    registerTestMutation(hrRefs.linkInvited, (args) => {
+      linked.push(args);
+      return Promise.resolve(written());
+    });
+    openTab("access");
+    expect(screen.getByText("In the app, but not linked yet")).toBeVisible();
+    press("Link now");
+    await waitFor(() =>
+      expect(linked).toEqual([
+        { requestId: expect.any(String), invitationId: "i1" },
+      ]),
+    );
   });
 });
 

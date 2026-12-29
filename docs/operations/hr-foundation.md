@@ -56,6 +56,11 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   `convex/model/hr/thaiHolidays.ts`. Add the dates of the moon holidays there
   each year from the Bank of Thailand's announcement; until then the page asks
   for them.
+- **Adding one person.** The form asks for the name, start date and code, the
+  workplace when there are several and the shift when there are two or more.
+  The rest is folded away. `employeeSave` takes `assignLater` for a new person
+  only, so a department or position the company requires may follow on their
+  page, where every later save asks for it.
 - **People from a file.** `/hr/employees?mode=file` reads a CSV in the browser
   ([peopleFile.ts](../../src/features/hr/people/peopleFile.ts)): UTF-8 or the
   older Thai encoding, comma, semicolon or tab, Buddhist years, Thai or English
@@ -207,6 +212,10 @@ commands, from clocking to an opened payslip. Start there.
   (`payrollSlips.self`, `open`) and the imported files (`payslips`), one row a
   month. Neither list holds an amount. Import stays, for old months and as the
   way back.
+- `hr/access:display` answers `payslips: { own, files }`, whether each payslip
+  page has something for the member (`payslipReach.ts`). Menus, the phone's bar,
+  Home and search leave an empty one out (`payslipsOff` in `navigationHr.ts`);
+  its address still opens.
 - Without `hr.payroll.read`, a member with `hr.payslips.manage` finds the same
   address as "Payslip files" (`payslipOverview.overview`, counts only): the
   people sent theirs and those still waiting, over every file of a month.
@@ -245,13 +254,56 @@ commands, from clocking to an opened payslip. Start there.
 - Leave without approval steps tells approvers nothing new until HR saves a
   switch for the event (`requestEvents.saveSwitch`).
 - Two crons run: `peopleJobs.dispatch` daily at 00:30 Bangkok and
-  `clockReminders.dispatch` every 15 minutes. Both do nothing for a tenant
+  `clockReminders.dispatch` every 15 minutes. Reminders do nothing for a tenant
   until it saves the matching settings.
-- The daily job ends a leaver's HR access only once HR turns on "When people
-  leave" in settings, which saves `leaverAccessFrom` in `peoplePolicy`. It then removes the HR employee and
-  supervisor roles of people offboarded with a last working day on or after
-  that date, after `leaverAccessDays`. It never removes HR officer, HR manager,
-  the two payroll roles or custom roles: remove those on the Access page.
+- **Inviting.** The Access tab of somebody without an account, and the bar for
+  ticked people in the list, invite them by email. It takes both `peopleManage`
+  and the right to give the basic roles. The browser asks our own route
+  `/api/hr/invitations` (`src/lib/invitations`), since only the Next server
+  holds the Clerk key: `invitations.begin` opens an `hrInvitations` row, Clerk
+  mails the invitation, `invitations.settle` keeps what Clerk said.
+- The invitation carries one thing, the ID of that row, in Clerk's
+  `publicMetadata`. Clerk copies it to the membership, and the
+  `organizationMembership` webhook brings it back. `invitationJoin.joined` then
+  links the account to the employee of that row and gives `HR_EMPLOYEE` and that
+  person's workplace, acting as whoever invited. A row works once, so a repeated
+  or late message changes nothing. If something stands in the way, the row says
+  why (`UNLINKED`) and HR links them with one press once it is solved.
+- The address is kept only while the invitation is open, and never in history.
+  One that ran out or failed keeps it for seven days, so HR can send it again;
+  then the daily job clears it (`peopleJobs`, step `INVITATIONS`).
+- Only an active member counts as an account. Somebody hired again whose
+  account was removed can be invited again, and the new account takes the place
+  of the old one. A link to an active account is never replaced.
+- Whoever has a last day that has passed cannot be invited or come in, also
+  while that leaving is not saved yet.
+- Clerk decides who can be invited. Today that takes an email address. People
+  without one need Username or Phone sign-in switched on in Clerk first, and the
+  invitation would have to be built for it. Clerk's limit of members for each
+  organization counts open invitations too. The email itself is Clerk's own
+  template, changed in its dashboard.
+- **Leaving.** "Last day" on a person's Job tab sends one command,
+  `employeeProfile.recordEmploymentEvent`. A day before today is saved at once.
+  Today or later becomes an `hrLifecycleSchedules` row that the daily job
+  carries out the day after, and that HR can change or take back
+  (`plannedChanges`). `leaving.preview` counts what it brings about.
+- HR access ends by itself after every leaving saved this way
+  (`separation.endsAccess`), `leaverAccessDays` after the last day. That takes
+  the HR employee and supervisor roles. HR officer, HR manager, the two payroll
+  roles and custom roles stay: the person's page and the Access page say so.
+  Older leavings end only if HR once chose a `leaverAccessFrom` date.
+- A last day is refused while approved leave or recorded work lies after it.
+  Leave approved later shows on the person's page at once, before the day comes.
+- A planned leaving that cannot be saved is shown as failed, or tried again each
+  night while a pay period is closing or a shift is still open. Access ends on
+  its normal day all the same (`peopleJobs.endUnsavedAccess`), once. Only a last
+  night shift that is still open gets one more night, to clock out.
+- The roles that go this way are kept with the leaving (`endedRoles`). Taking it
+  back, or entering a new day that is still ahead, gives exactly those back if
+  whoever does it may give the basic roles; else the page says that access has
+  ended and opens the Access tab. New requests skip an approver who has left.
+- An end date on the job form only stops clocking in and attendance. It takes no
+  access; the person's page says so once it has passed.
 - An organization from before the built-in roles HR officer, Payroll officer and
   Pay approver gets them with its next identity sync, or at once from
   `authorization/builtinRoles:seed`, run after `authorization/hrSplit:backfill`

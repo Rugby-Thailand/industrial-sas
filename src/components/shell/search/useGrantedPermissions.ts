@@ -7,12 +7,13 @@ import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { useSheetsOff } from "@/hooks/useSheetsOff";
 import { SHEETS_OFF } from "@/lib/navigation";
+import { payslipsOff } from "@/lib/navigationHr";
 
 import { MODULE_ENTRY_PERMISSION } from "../../../../convex/model/home/quickMenu";
 
 /**
  * The grants used by the sidebar and global search, with the chosen
- * warehouse's switch that takes a destination away.
+ * warehouse's switch and the empty payslip pages that take a destination away.
  */
 export function useGrantedPermissions(): readonly string[] {
   const workspace = useWorkspace();
@@ -25,6 +26,7 @@ export function useGrantedPermissions(): readonly string[] {
     ? workspace.navigationPermissions
     : null;
   const hrGrants = hr.status === "READY" ? hr.permissions : null;
+  const { payslips } = hr;
   const usageGrants = usage.status === "READY" ? usage.permissions : null;
   const effectiveGrants = effective?.ready ? effective.grantedCodes : null;
   return useMemo(
@@ -38,6 +40,7 @@ export function useGrantedPermissions(): readonly string[] {
         ...(usageGrants ?? []),
         ...(effectiveGrants ?? []),
         ...(sheetsOff ? [SHEETS_OFF] : []),
+        ...payslipsOff(hrGrants ?? [], payslips),
       ]),
     ],
     [
@@ -47,6 +50,7 @@ export function useGrantedPermissions(): readonly string[] {
       usageGrants,
       effectiveGrants,
       sheetsOff,
+      payslips,
     ],
   );
 }

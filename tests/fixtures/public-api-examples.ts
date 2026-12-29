@@ -604,6 +604,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/memberAccess:employeeAccess", "query", () => ({
     employeeId: "nobody",
   })),
+  example("hr/invitations:people", "query", () => ({
+    employeeIds: ["nobody"],
+  })),
   example("hr/preferences:current", "query", () => ({})),
   example("hr/recovery:reconcileRequest", "mutation", () => ({
     operation: "hr.preferences.save",
@@ -625,6 +628,10 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   })),
   example("hr/employeeProfile:employeeLifecycle", "query", () => ({
     employeeId: "missing",
+  })),
+  example("hr/leaving:preview", "query", () => ({
+    employeeId: "missing",
+    lastDay: "2000-01-01",
   })),
   example("hr/requestReads:mine", "query", () => ({})),
   example("hr/inbox:page", "query", () => ({ today: "2000-01-01" })),

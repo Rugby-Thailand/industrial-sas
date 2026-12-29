@@ -51,6 +51,11 @@ export const employeeSaveArgs = {
   // Modern callers replace this complete six-field group; legacy omission
   // preserves each saved value while still accepting supplied updates.
   replaceOrgFields: v.optional(v.literal(true)),
+  /**
+   * A new person whose department and position follow later. Only for a new
+   * record: one that has them cannot lose them this way.
+   */
+  assignLater: v.optional(v.literal(true)),
   employeeId: v.optional(v.id("hrEmployees")),
   expectedVersion: v.optional(v.number()),
   warehouseId: v.id("warehouses"),
@@ -222,6 +227,7 @@ export async function planEmployeeSave(
     ctx,
     { ...args, ...orgFields },
     before,
+    before === null && args.assignLater === true,
   );
   if (invalidOrg) return invalidOrg;
 

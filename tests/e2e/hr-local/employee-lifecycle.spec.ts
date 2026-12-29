@@ -41,12 +41,12 @@ test("employee offboard reinstate preserves separation gap and refuses reversed 
   await openPerson(page, code);
   await page
     .getByRole("button", {
-      name: "Record resignation or termination",
+      name: "Last day",
       exact: true,
     })
     .click();
   let d = page.getByRole("dialog", {
-    name: "Record resignation or termination",
+    name: "Last day",
     exact: true,
   });
   await d.getByLabel("Last working day", { exact: true }).fill("2026-09-30");

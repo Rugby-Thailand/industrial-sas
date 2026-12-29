@@ -328,6 +328,8 @@ export const FEATURE_REGISTRY = {
       hr("employeeProfile"),
       hr("employeeBulk"),
       hr("lifecycleSchedules"),
+      hr("leaving"),
+      hr("invitations"),
       hr("org"),
       hr("search"),
       hr("peoplePolicy"),

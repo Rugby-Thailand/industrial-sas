@@ -22,6 +22,7 @@ import {
 import { deliverNotification } from "./notifications";
 import { companyProfile } from "./org";
 import { payCommand } from "./payAccess";
+import { payslipFilesOn } from "./payslipReach";
 import { activePolicy, policyVersions } from "./policies";
 import {
   fail,
@@ -36,9 +37,6 @@ import {
 type Statement = Doc<"hrPayslipRows">;
 type Payload = Doc<"hrPayslipPayloads">;
 const SELF = HR_PERMISSION.selfAccess;
-const capabilities = () =>
-  process.env.HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED === "true" &&
-  process.env.HR_PAYSLIP_PRIVATE_STORAGE_ENABLED === "true";
 async function policyOf(ctx: TenantFunctionContext) {
   const clock = orgClock(ctx);
   return clock ? await activePolicy(ctx, "PAYSLIPS", clock.today) : null;
@@ -57,7 +55,7 @@ async function policyMetadata(
   return {
     verificationMinutes: policy.config.verificationMinutes,
     policyVersionId: policy._id,
-    capabilityAvailable: capabilities(),
+    capabilityAvailable: payslipFilesOn(),
     ...(next && clock
       ? { policyChangesAt: fromLocal(next.effectiveDate, 0, clock.offset) }
       : {}),
@@ -136,7 +134,7 @@ async function ownedPublished(ctx: TenantFunctionContext, rowId: string) {
     : null;
 }
 const verifiedExpiry = (ctx: TenantFunctionContext, minutes: number) =>
-  capabilities() ? freshUntil(ctx.identity, minutes, Date.now()) : null;
+  payslipFilesOn() ? freshUntil(ctx.identity, minutes, Date.now()) : null;
 
 export const list = queryWithOrg({
   args: { cursor: v.optional(v.string()) },
@@ -340,7 +338,7 @@ export const stage = mutationWithOrg({
           return fail("POLICY_ORG_SCOPE_REQUIRED");
         const policy = await policyOf(ctx);
         if (!policy) return fail("POLICY_NOT_ACTIVE");
-        if (!capabilities()) return fail("PAYSLIP_CAPABILITY_UNAVAILABLE");
+        if (!payslipFilesOn()) return fail("PAYSLIP_CAPABILITY_UNAVAILABLE");
         if (!args.sourceConfirmed)
           return fail(
             "PAYSLIP_SOURCE_CONFIRMATION_REQUIRED",
@@ -547,7 +545,7 @@ export const publish = mutationWithOrg({
           return fail("POLICY_ORG_SCOPE_REQUIRED");
         const policy = await policyOf(ctx);
         if (!policy) return fail("POLICY_NOT_ACTIVE");
-        if (!capabilities()) return fail("PAYSLIP_CAPABILITY_UNAVAILABLE");
+        if (!payslipFilesOn()) return fail("PAYSLIP_CAPABILITY_UNAVAILABLE");
         const batch = await ctx.tenantDb.get<Doc<"hrPayslipImports">>(
           "hrPayslipImports",
           args.importId,
@@ -663,7 +661,7 @@ async function revealed(ctx: TenantFunctionContext, rowId: string) {
   if (!row) return fail("NOT_FOUND");
   const policy = await policyOf(ctx);
   if (!policy) return fail("POLICY_NOT_ACTIVE");
-  if (!capabilities()) return fail("PAYSLIP_CAPABILITY_UNAVAILABLE");
+  if (!payslipFilesOn()) return fail("PAYSLIP_CAPABILITY_UNAVAILABLE");
   const expiresAt = verifiedExpiry(ctx, policy.config.verificationMinutes);
   if (!expiresAt) return fail("REVERIFICATION_REQUIRED");
   return {
@@ -736,7 +734,7 @@ export const ticket = mutationWithOrg({
         if (!row) return fail("NOT_FOUND");
         const policy = await policyOf(ctx);
         if (!policy) return fail("POLICY_NOT_ACTIVE");
-        if (!capabilities()) return fail("PAYSLIP_CAPABILITY_UNAVAILABLE");
+        if (!payslipFilesOn()) return fail("PAYSLIP_CAPABILITY_UNAVAILABLE");
         const expiry = verifiedExpiry(ctx, policy.config.verificationMinutes);
         if (!expiry) return fail("REVERIFICATION_REQUIRED");
         const issuedAt = Date.now(),
@@ -777,7 +775,7 @@ async function privateDocument(ctx: TenantFunctionContext, ticketId: string) {
   const row = await ownedPublished(ctx, ticket.rowId);
   const policy = await policyOf(ctx);
   if (!row || !policy) return fail("NOT_FOUND");
-  if (!capabilities()) return fail("PAYSLIP_CAPABILITY_UNAVAILABLE");
+  if (!payslipFilesOn()) return fail("PAYSLIP_CAPABILITY_UNAVAILABLE");
   if (ticket.policyVersionId !== policy._id)
     return fail("PAYSLIP_TICKET_EXPIRED");
   if (!verifiedExpiry(ctx, policy.config.verificationMinutes))

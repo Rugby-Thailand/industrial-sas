@@ -6,13 +6,13 @@ import type { TenantFunctionOutcome } from "../../../convex/lib/tenantFunctions"
 import * as profile from "../../../convex/hr/employeeProfile";
 import * as setup from "../../../convex/hr/setup";
 import * as self from "../../../convex/hr/self";
-import { thailandDefaults } from "../../../convex/model/hr/policy";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
   seedSecondActorForOrgA,
   type ConvexTenantWorld,
 } from "../../fixtures/convex-tenant-world";
+import { approvedLeave } from "../../fixtures/hr-booked-leave";
 
 // Real registered Convex handlers against the convex-test backend; nothing is
 // mocked. The reference product's exact save/validation wording was not observed: codes and
@@ -314,8 +314,8 @@ it("[guess] S03-19 offboarding requires a terminal status and a valid last worki
   const id = await hire(world);
   const before = await snapshot(world);
   for (const [effectiveDate, code] of [
-    [TODAY, "LIFECYCLE_LAST_DAY_NOT_PAST"],
-    [TOMORROW, "LIFECYCLE_LAST_DAY_NOT_PAST"],
+    // Today and later are kept for their day: hr-backend/people-leaving.
+    ["2028-01-01", "DATE_TOO_FAR"],
     ["2026-01-04", "LIFECYCLE_DATE_BEFORE_START"],
     ["20261001", "LIFECYCLE_DATE_INVALID"],
   ] as const)
@@ -1110,57 +1110,6 @@ it("callers that omit slice-03 fields never erase them; only an explicit empty v
     (await call(world, profile.employeePayment, { employeeId: id })).payment,
   ).not.toHaveProperty("bankBranchCode");
 });
-
-async function approvedLeave(
-  world: ConvexTenantWorld,
-  employeeId: Id<"hrEmployees">,
-  date: string,
-) {
-  return await world.t.run(async ({ db }) => {
-    const config = thailandDefaults();
-    const policyVersionId = await db.insert("hrPolicyVersions", {
-      orgId: world.orgA,
-      capability: "LEAVE",
-      config,
-      effectiveDate: "2026-01-01",
-      version: 1,
-      draftVersion: 1,
-      preset: "test",
-      coverageConfirmed: true,
-      existingBenefitsReviewed: true,
-      activatedAt: 1,
-      activatedByUserId: world.userA,
-    });
-    return await db.insert("hrLeaveRequests", {
-      orgId: world.orgA,
-      employeeId,
-      warehouseId: world.warehouses.alphaA,
-      type: "ANNUAL",
-      from: date,
-      to: date,
-      dates: [date],
-      days: 1,
-      paidDays: 1,
-      payPercent: 100,
-      reason: "Family leave",
-      policyVersionId,
-      policyConfig: config,
-      daySnapshots: [
-        {
-          date,
-          revision: 0,
-          scheduled: false,
-          plan: { kind: "NONWORKING", reason: "UNSCHEDULED", breakMinutes: 0 },
-        },
-      ],
-      status: "APPROVED",
-      version: 1,
-      history: [{ action: "SUBMITTED", actorUserId: world.userA, at: 1 }],
-      submittedAt: 1,
-      updatedAt: 1,
-    });
-  });
-}
 
 it("lets somebody leave who was marked absent afterwards, and names booked leave", async () => {
   const world = await fixture();

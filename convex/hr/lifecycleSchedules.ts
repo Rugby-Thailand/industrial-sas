@@ -11,8 +11,7 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { addDays, inclusiveDayCount, isIsoDate } from "../model/hr/calendar";
-import { normalizeReason } from "../model/hr/employee";
+import { planRolesBack } from "./basicRoles";
 import { planLifecycleChange } from "./employeeLifecycle";
 import { scopedEmployee } from "./employeeProfile";
 import {
@@ -20,6 +19,7 @@ import {
   planEmployeeSave,
   type EmployeeSave,
 } from "./employeeSave";
+import { scheduleChange } from "./plannedChanges";
 import { plannedChangeValidator } from "./schema/people";
 import {
   definedFields,
@@ -32,8 +32,6 @@ import {
   type Refusal,
 } from "./shared";
 
-const MAX_PLANNED = 20;
-const MAX_DAYS_AHEAD = 366;
 export type LifecycleSchedule = Doc<"hrLifecycleSchedules">;
 type Change = LifecycleSchedule["change"];
 
@@ -139,67 +137,29 @@ export const plan = mutationWithOrg({
         const clock = orgClock(ctx);
         if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
         const { change, effectiveDate } = args;
-        if (!isIsoDate(effectiveDate))
-          return fail("DATE_INVALID", "effectiveDate");
-        const dueDate =
-          change.kind === "OFFBOARD"
-            ? addDays(effectiveDate, 1)
-            : effectiveDate;
-        // Past and present changes are recorded directly.
-        if (dueDate <= clock.today)
-          return fail("CHANGE_NOT_FUTURE", "effectiveDate");
-        if (inclusiveDayCount(clock.today, dueDate) > MAX_DAYS_AHEAD)
-          return fail("DATE_TOO_FAR", "effectiveDate");
-        if ("reason" in change && normalizeReason(change.reason) === null)
-          return fail("REASON_REQUIRED", "reason");
-        const planned = (
-          await ctx.tenantDb
-            .byIndex<LifecycleSchedule>(
-              "hrLifecycleSchedules",
-              "by_orgId_employeeId_dueDate",
-              [{ field: "employeeId", value: employee._id }],
-              {
-                field: "dueDate",
-                lower: { value: clock.today, inclusive: true },
-              },
-            )
-            .all(1000)
-        ).filter((row) => row.status === "SCHEDULED");
-        if (planned.length >= MAX_PLANNED) return fail("LIMIT_EXCEEDED");
-        if (
-          planned.some(
-            (row) =>
-              row.change.kind === change.kind &&
-              (change.kind !== "ASSIGNMENT" ||
-                row.effectiveDate === effectiveDate),
-          )
-        )
-          return fail("CHANGE_ALREADY_PLANNED", "effectiveDate");
-        if (change.kind === "ASSIGNMENT") {
-          if (Object.keys(assignmentOf(change)).length === 0)
-            return fail("CHANGE_EMPTY", "change");
-          const checked = await planScheduledChange(
-            ctx,
-            employee,
-            change,
-            effectiveDate,
-          );
-          if (!("write" in checked)) return checked;
-        }
-        const id = await ctx.tenantDb.insert("hrLifecycleSchedules", {
-          employeeId: employee._id,
-          warehouseId: employee.warehouseId,
+        const planned = await scheduleChange(
+          ctx,
+          employee,
           change,
           effectiveDate,
-          dueDate,
-          status: "SCHEDULED",
-          version: 1,
-          createdAt: clock.now,
-          createdByUserId: ctx.tenant.actor._id,
-          updatedAt: clock.now,
-          updatedByUserId: ctx.tenant.actor._id,
-        });
-        return { documentId: id, warehouseId: employee.warehouseId };
+          clock,
+          {
+            check: async () => {
+              if (change.kind !== "ASSIGNMENT") return null;
+              if (Object.keys(assignmentOf(change)).length === 0)
+                return fail("CHANGE_EMPTY", "change");
+              const checked = await planScheduledChange(
+                ctx,
+                employee,
+                change,
+                effectiveDate,
+              );
+              return "write" in checked ? null : checked;
+            },
+          },
+        );
+        if (!("id" in planned)) return planned;
+        return { documentId: planned.id, warehouseId: employee.warehouseId };
       },
     }),
 });
@@ -224,21 +184,36 @@ export const cancel = mutationWithOrg({
           "hrLifecycleSchedules",
           args.scheduleId,
         );
-        if (
-          row === null ||
-          (await scopedEmployee(ctx, row.employeeId)) === null
-        )
+        const employee =
+          row === null ? null : await scopedEmployee(ctx, row.employeeId);
+        if (row === null || employee === null)
           return fail("NOT_FOUND", "scheduleId");
         if (row.version !== args.expectedVersion)
           return fail("VERSION_CONFLICT", "expectedVersion");
-        if (row.status !== "SCHEDULED") return fail("CHANGE_NOT_SCHEDULED");
+        // A leaving that could not be saved still takes the person's access
+        // away, so it can be taken back too.
+        if (
+          row.status !== "SCHEDULED" &&
+          !(row.status === "FAILED" && row.change.kind === "OFFBOARD")
+        )
+          return fail("CHANGE_NOT_SCHEDULED");
+        const { back } = await planRolesBack(
+          ctx,
+          employee,
+          row.endedRoles ?? [],
+        );
         await ctx.tenantDb.patch("hrLifecycleSchedules", row._id, {
           status: "CANCELLED",
           version: row.version + 1,
           updatedAt: Date.now(),
           updatedByUserId: ctx.tenant.actor._id,
         });
-        return { documentId: row._id, warehouseId: row.warehouseId };
+        for (const { write } of back) await write();
+        return {
+          documentId: row._id,
+          warehouseId: row.warehouseId,
+          changes: back.map(({ key }) => ({ field: key, to: "true" })),
+        };
       },
     }),
 });

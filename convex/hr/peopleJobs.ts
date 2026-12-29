@@ -1,30 +1,46 @@
 /**
  * The daily people job, per organization: apply planned employment changes
- * that are due, warn employees about expiring documents and, once HR has
- * set `leaverAccessFrom`, end the HR access of people who have left. Every
- * step is safe to repeat.
+ * that are due, warn employees about expiring documents, end the HR access of
+ * people who have left and forget the addresses of old invitations. Every step
+ * is safe to repeat.
  */
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Doc } from "../_generated/dataModel";
-import { internalMutation } from "../_generated/server";
+import type { Doc, Id } from "../_generated/dataModel";
+import { internalMutation, type MutationCtx } from "../_generated/server";
 import { createMemberDirectory } from "../lib/memberDirectory";
 import { HR_PERMISSION } from "../lib/permissions";
 import { createTenantDocumentAccess } from "../lib/tenantDb";
 import { createMutationTenantStorage } from "../lib/tenantStorage";
-import { addDays } from "../model/hr/calendar";
+import { addDays, inclusiveDayCount } from "../model/hr/calendar";
+import { addressIsOver } from "../model/hr/invitation";
 import { jobContext, organizationToday } from "./jobContext";
-import { accessEnded, revokeHrAccess } from "./leaverAccess";
+import { endAccess, endAccessWhenDue } from "./leaverAccess";
 import { planScheduledChange } from "./lifecycleSchedules";
 import { deliverNotification } from "./notifications";
 import { DEFAULT_PEOPLE_POLICY, policyRow } from "./peoplePolicy";
 import { hrCommand, type Employee } from "./shared";
 
+const STEPS = ["CHANGES", "DOCUMENTS", "LEAVERS", "INVITATIONS"] as const;
 const ORGANIZATIONS_PER_PAGE = 25;
 const ROWS_PER_PAGE = 50;
 /** Days a change blocked for a passing reason is tried again. */
 const RETRY_DAYS = 14;
+const DAY_MS = 86_400_000;
 const PASSING = new Set(["HR_PERIOD_CLOSING", "LIFECYCLE_OPEN_SHIFT"]);
+
+function systemContext(raw: MutationCtx, orgId: Id<"organizations">) {
+  const requestId = crypto.randomUUID();
+  return {
+    requestId,
+    tenantDb: createTenantDocumentAccess(
+      { orgId, requestId },
+      createMutationTenantStorage(raw, requestId),
+    ),
+    members: createMemberDirectory(raw.db, orgId),
+    scheduler: raw.scheduler,
+  };
+}
 
 export const dispatch = internalMutation({
   args: { cursor: v.optional(v.string()) },
@@ -35,7 +51,7 @@ export const dispatch = internalMutation({
       cursor: args.cursor ?? null,
     });
     for (const organization of page.page)
-      for (const step of ["CHANGES", "DOCUMENTS", "LEAVERS"] as const)
+      for (const step of STEPS)
         await raw.scheduler.runAfter(0, internal.hr.peopleJobs.runOrg, {
           orgId: organization._id,
           step,
@@ -51,11 +67,7 @@ export const dispatch = internalMutation({
 export const runOrg = internalMutation({
   args: {
     orgId: v.id("organizations"),
-    step: v.union(
-      v.literal("CHANGES"),
-      v.literal("DOCUMENTS"),
-      v.literal("LEAVERS"),
-    ),
+    step: v.union(...STEPS.map((step) => v.literal(step))),
     cursor: v.optional(v.string()),
   },
   returns: v.null(),
@@ -63,15 +75,7 @@ export const runOrg = internalMutation({
     const organization = await raw.db.get(args.orgId);
     const today = organization && organizationToday(organization);
     if (!today) return null;
-    const requestId = crypto.randomUUID();
-    const ctx = {
-      tenantDb: createTenantDocumentAccess(
-        { orgId: args.orgId, requestId },
-        createMutationTenantStorage(raw, requestId),
-      ),
-      members: createMemberDirectory(raw.db, args.orgId),
-      scheduler: raw.scheduler,
-    };
+    const ctx = systemContext(raw, args.orgId);
     const paging = {
       limit: ROWS_PER_PAGE,
       ...(args.cursor ? { cursor: args.cursor } : {}),
@@ -126,40 +130,26 @@ export const runOrg = internalMutation({
           });
       }
       next = page.isDone ? null : page.continueCursor;
-    } else if (saved?.leaverAccessFrom === undefined) {
-      next = null;
+    } else if (args.step === "INVITATIONS") {
+      // Only rows that still have an address.
+      const page = await ctx.tenantDb
+        .byIndex<Doc<"hrInvitations">>("hrInvitations", "by_orgId_email", [], {
+          field: "email",
+          lower: { value: "", inclusive: false },
+        })
+        .page(paging);
+      for (const row of page.page)
+        if (addressIsOver(row, Date.now()))
+          await ctx.tenantDb.patch("hrInvitations", row._id, {
+            email: undefined,
+          });
+      next = page.isDone ? null : page.continueCursor;
     } else {
-      const from = saved.leaverAccessFrom;
       const page = await ctx.tenantDb
         .byIndex<Employee>("hrEmployees", "by_orgId_code", [])
         .page(paging);
-      for (const employee of page.page) {
-        if (
-          !accessEnded(employee, today, {
-            leaverAccessDays: policy.leaverAccessDays,
-            from,
-          })
-        )
-          continue;
-        const removed = await revokeHrAccess(ctx, employee);
-        if (removed.length === 0) continue;
-        await ctx.tenantDb.insert("auditEvents", {
-          occurredAt: Date.now(),
-          actorKind: "SYSTEM",
-          actorPlatformRef: "hr-people-job",
-          action: "hr.access.leaverEnded",
-          entityTable: "hrEmployees",
-          entityId: employee._id,
-          warehouseId: employee.warehouseId,
-          outcome: "ALLOWED",
-          requestId,
-          changes: removed.map((field) => ({
-            field,
-            from: "true",
-            to: "false",
-          })),
-        });
-      }
+      for (const employee of page.page)
+        await endAccessWhenDue(ctx, employee, today, saved);
       next = page.isDone ? null : page.continueCursor;
     }
     if (next !== null)
@@ -238,6 +228,65 @@ export const applyChange = internalMutation({
       version: row.version + 1,
       updatedAt: Date.now(),
     });
+    // Somebody still in their last night shift has until tomorrow to clock out.
+    if (error !== "LIFECYCLE_OPEN_SHIFT" || today > row.dueDate)
+      await endUnsavedAccess(raw, row._id, today);
     return { applied: false, code: error };
+  },
+});
+
+/**
+ * The last day has passed, whatever keeps the leaving from being saved: access
+ * ends as many days after it as for everybody, once, unless HR takes the
+ * leaving back. The roles that go are kept with it, to give them back then.
+ */
+async function endUnsavedAccess(
+  raw: MutationCtx,
+  id: Id<"hrLifecycleSchedules">,
+  today: string,
+) {
+  const row = await raw.db.get(id);
+  if (
+    row?.change.kind !== "OFFBOARD" ||
+    (row.status !== "FAILED" && row.status !== "SCHEDULED") ||
+    row.accessEndedAt !== undefined
+  )
+    return;
+  const ctx = systemContext(raw, row.orgId);
+  const { leaverAccessDays } = (await policyRow(ctx)) ?? DEFAULT_PEOPLE_POLICY;
+  const ends = addDays(row.dueDate, leaverAccessDays);
+  if (today < ends) {
+    // One that is tried again tomorrow comes back here by itself.
+    if (row.status === "FAILED")
+      await raw.scheduler.runAfter(
+        (inclusiveDayCount(today, ends) - 1) * DAY_MS,
+        internal.hr.peopleJobs.endUnsavedLeaver,
+        { id },
+      );
+    return;
+  }
+  const employee = await ctx.tenantDb.get<Employee>(
+    "hrEmployees",
+    row.employeeId,
+  );
+  const taken = employee === null ? [] : await endAccess(ctx, employee);
+  await raw.db.patch("hrLifecycleSchedules", id, {
+    accessEndedAt: Date.now(),
+    endedRoles: [...new Set([...(row.endedRoles ?? []), ...taken])],
+    version: row.version + 1,
+    updatedAt: Date.now(),
+  });
+}
+
+/** End the access of somebody whose leaving was due and is still not saved. */
+export const endUnsavedLeaver = internalMutation({
+  args: { id: v.id("hrLifecycleSchedules") },
+  returns: v.null(),
+  handler: async (raw, args) => {
+    const row = await raw.db.get(args.id);
+    const organization = row && (await raw.db.get(row.orgId));
+    const today = organization && organizationToday(organization);
+    if (today) await endUnsavedAccess(raw, args.id, today);
+    return null;
   },
 });

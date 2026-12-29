@@ -230,15 +230,13 @@ function useRowValues(overview: SettingsOverview | undefined) {
           ? { text: t("value.legalRates"), set: true }
           : { text: overtime(rules.overtime), set: true };
       case "leavers":
-        return rules.leavers.from === null
-          ? { text: t("notOn"), set: false }
-          : {
-              text:
-                rules.leavers.days === 0
-                  ? t("value.leaversSameDay")
-                  : t("value.leavers", { count: rules.leavers.days }),
-              set: true,
-            };
+        return {
+          text:
+            rules.leavers.days === 0
+              ? t("value.leaversSameDay")
+              : t("value.leavers", { count: rules.leavers.days }),
+          set: true,
+        };
       case "money":
         // Both are a choice: a company may pay neither through the app.
         return {

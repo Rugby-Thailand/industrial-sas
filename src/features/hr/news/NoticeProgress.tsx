@@ -11,7 +11,9 @@ import { shortName } from "../parts/shortName";
 
 export interface ProgressCount {
   readonly acknowledgmentRequired: boolean;
+  /** Who can open the app; `noAccount` more got it and cannot yet. */
   readonly total: number;
+  readonly noAccount: number;
   readonly read: number;
   readonly confirmed: number;
   /** The first 50 who have not confirmed. */
@@ -62,6 +64,9 @@ export function NoticeProgress({
           done,
           total: count.total,
         })}
+        {count.noAccount > 0 ? (
+          <> · {t("noAccount", { count: count.noAccount })}</>
+        ) : null}
       </p>
       {waiting > 0 ? (
         <>
