@@ -79,6 +79,25 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   audited. The file can be imported again. `update` changes the department,
   position, level or supervisor of up to 50 ticked people.
 
+- **Month of a team.** `/hr/team?view=month` shows a page of people with one
+  mark a day (`timeResults.board`) and how many people are late, absent, on
+  leave or have something to fix (`timeResults.summary`). A chip chooses people;
+  their row keeps the whole month. The summary refuses more than 3,100 days or
+  200 people (`LIMIT_EXCEEDED`): the page then shows the list without numbers.
+  It covers a month, or up to 31 days such as a pay period, and never asks for a
+  day to come. It replaced the list of past days: `?view=days` opens it on the
+  last 31 days with who has something to fix.
+  `timeExport.download` writes one CSV a kind in parts of 20 people; the page
+  joins them and saves nothing when a part fails. The server's file keeps codes;
+  the page puts words in the reader's language in their place, and keeps codes
+  such as `00123` or `MAR-1` as text for a spreadsheet (`team/readableFile.ts`).
+  A file holds everybody the reader sees on the page and everybody their export
+  right covers (`exportScope` in `reach.ts`); `timeExport.covers` counts them, so
+  the download window can say when that is more people than the page shows. For
+  somebody whose leave the reader may not see, the Leave file has the number of
+  days and hours without the kind; leave HR entered from paper has none either. Leave by the hour counts as leave and leaves
+  the day on time or late (`hasChip`); files tell whole days from part days.
+
 ## Implemented without screens
 
 The modules below are complete commands and queries with tests. No screen calls
@@ -90,10 +109,10 @@ names each one until the HR screens add a caller.
   shift swap, expense and advance requests through one engine with delegation,
   resubmission and cancellation. `leaveFlow` gives leave the same steps.
 - **Time.** `clockPlaces` and `clockDevices` add places, QR codes, selfies and
-  imported device punches. `overtime`, `dayResults`, `timeResults`,
-  `timeReports` and `timeExport` turn closed and open days into results.
-  `shiftPatterns` and `recalculate` plan and re-plan days. `holidayCalendars`
-  keeps named calendars with their own work times and pay; no screen makes one.
+  imported device punches. `overtime` and `dayResults` turn closed and open days
+  into results; the month of a team shows them (above). `shiftPatterns` and
+  `recalculate` plan and re-plan days. `holidayCalendars` keeps named calendars
+  with their own work times and pay; no screen makes one.
 - **Payroll.** `payrollRuns` calculates, confirms and reopens a run in chunks;
   `payrollPayments` records results, `payrollFiles` writes CSV datasets and
   `payrollSlips` shows a payslip to its owner. Inputs are `salary`, `payItems`,

@@ -1,8 +1,7 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { useHrQuery } from "@/hooks/useHrQuery";
@@ -10,15 +9,10 @@ import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 
 import { useHrError } from "../HrShared";
-import { axisOf, dayMarks, shiftOf } from "../parts/dayLine";
 import { KIND_ICON } from "../parts/requestKinds";
-import { shortDate } from "../parts/shortDate";
-import { TimeAxis, TimeBar } from "../parts/TimeBar";
-import { useDayWords } from "../parts/useDayWords";
 import { fixHref, SENT_HREF } from "../requests/look";
 import { markOf, type MyDay } from "./dayMark";
-import { MarkIcon } from "./MarkIcon";
-import { useMarkWords } from "./useMarkWords";
+import { DaySummary } from "./DaySummary";
 
 const FixIcon = KIND_ICON.TIME_FIX;
 
@@ -39,62 +33,18 @@ export function DayPanel({
   readonly today: string;
   readonly timezone: string;
 }) {
-  const t = useTranslations("Hr.month");
-  const locale = useLocale();
-  const words = useDayWords(timezone);
-  const wordsOf = useMarkWords(timezone);
-  const [now] = useState(() => Date.now());
   const mark = markOf(day);
-  const marks = dayMarks(day, timezone, now);
-  const axis = axisOf(marks);
-  const shift = shiftOf(day);
-  const title = shortDate(day.date, locale, { weekday: true });
-  const facts = [
-    ...(shift === null
-      ? []
-      : [t("shift", { start: shift.startTime, end: shift.endTime })]),
-    ...(day.workedMinutes > 0
-      ? [t("worked", { time: words.minutes(day.workedMinutes) })]
-      : []),
-    ...(day.overtimeMinutes > 0
-      ? [t("overtime", { time: words.minutes(day.overtimeMinutes) })]
-      : []),
-  ];
   return (
-    <section aria-label={title} className="space-y-2">
-      <div className="flex flex-wrap items-center gap-x-3 text-sm leading-6">
-        <h2 className="font-semibold text-text">{title}</h2>
-        <p className="flex items-center gap-1.5 text-text">
-          {mark === null ? null : <MarkIcon mark={mark} />}
-          {wordsOf(day)}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        {day.startAt === null ? null : (
-          <p className="text-2xl leading-9 font-semibold text-text tabular-nums">
-            {words.time(day.startAt)} –{" "}
-            {day.endAt !== null
-              ? words.time(day.endAt)
-              : day.chips.includes("WORKING")
-                ? "…"
-                : "?"}
-          </p>
-        )}
-        {/* Today is still running; the clock on Today is the way to end it. */}
-        {day.date === today && mark !== "FIX" && mark !== "WAITING" ? null : (
+    <DaySummary
+      day={day}
+      timezone={timezone}
+      action={
+        // Today is still running; the clock on Today is the way to end it.
+        day.date === today && mark !== "FIX" && mark !== "WAITING" ? null : (
           <Fix day={day} urgent={mark === "FIX"} />
-        )}
-      </div>
-      {marks.length === 0 ? null : (
-        <div className="max-w-xl">
-          <TimeBar marks={marks} axis={axis} label={words.exact(day)} />
-          <TimeAxis axis={axis} />
-        </div>
-      )}
-      {facts.length === 0 ? null : (
-        <p className="text-sm leading-6 text-muted">{facts.join(" · ")}</p>
-      )}
-    </section>
+        )
+      }
+    />
   );
 }
 

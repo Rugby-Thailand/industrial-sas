@@ -547,6 +547,7 @@
   "hr/teamToday:groups": "public",
   "hr/teamToday:page": "public",
   "hr/teamToday:remind": "public",
+  "hr/timeExport:covers": "public",
   "hr/timeExport:download": "public",
   "hr/timeReports:departments": "public",
   "hr/timeReports:history": "public",

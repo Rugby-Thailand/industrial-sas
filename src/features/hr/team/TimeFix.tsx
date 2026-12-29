@@ -30,7 +30,9 @@ import { minuteOf, shiftOf } from "../parts/dayLine";
 import { useHrWrite } from "../useHrWrite";
 import type { TeamLine } from "./types";
 
-type Props = TeamLine & {
+type Props = {
+  readonly person: Pick<TeamLine["person"], "employeeId" | "name">;
+  readonly day: Pick<TeamLine["day"], "date" | "plan">;
   readonly timezone: string;
   readonly onClose: () => void;
   readonly onFixed: () => void;

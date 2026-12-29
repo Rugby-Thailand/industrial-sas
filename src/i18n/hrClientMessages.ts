@@ -99,6 +99,8 @@ const WORKFLOWS = {
   team: {
     hr: [
       "team",
+      "timeSheet",
+      "month",
       "groups",
       "dayLine",
       "leave",

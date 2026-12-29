@@ -15,6 +15,10 @@ export function useMarkWords(timezone: string) {
       day.earlyLeaveMinutes > 0
         ? [t("early", { time: words.minutes(day.earlyLeaveMinutes) })]
         : [];
+    const leave =
+      day.leavePart && day.leaveMinutes > 0
+        ? [`${t("mark.LEAVE")} ${words.minutes(day.leaveMinutes)}`]
+        : [];
     const mark = markOf(day);
     switch (mark) {
       case "FIX":
@@ -25,9 +29,12 @@ export function useMarkWords(timezone: string) {
         return [
           day.lateMinutes > 0 ? words.late(day.lateMinutes) : t("mark.LATE"),
           ...early,
+          ...leave,
         ].join(" · ");
       case "EARLY":
-        return early[0] ?? t("mark.EARLY");
+        return [early[0] ?? t("mark.EARLY"), ...leave].join(" · ");
+      case "LEAVE":
+        return leave[0] ?? t("mark.LEAVE");
       case "HOLIDAY":
         return "holidayName" in day.plan && day.plan.holidayName !== undefined
           ? day.plan.holidayName

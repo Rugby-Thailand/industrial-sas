@@ -21,9 +21,9 @@ import { HrGate, HrInlineError, useHrBack } from "../HrShared";
 import { MonthGrid, monthEnd, type MonthDay } from "../parts/MonthGrid";
 import { addMonths } from "../parts/months";
 import { shortDate } from "../parts/shortDate";
-import { useDayWords } from "../parts/useDayWords";
-import { DAY_MARKS, markOf, type MyDay } from "./dayMark";
+import { markOf, type MyDay } from "./dayMark";
 import { DayPanel } from "./DayPanel";
+import { MarkCounts } from "./MarkCounts";
 import { MarkIcon } from "./MarkIcon";
 import { useMarkWords } from "./useMarkWords";
 
@@ -121,7 +121,6 @@ function Month({
 }) {
   const t = useTranslations("Hr.month");
   const locale = useLocale();
-  const words = useDayWords(timezone);
   const wordsOf = useMarkWords(timezone);
   const outcome = useHrQuery(
     hrRefs.myTime,
@@ -154,32 +153,14 @@ function Month({
     list.find((day) => day.date === chosen) ??
     list.filter((day) => marks.get(day.date) === "FIX").at(-1) ??
     list.at(-1);
-  const counts = DAY_MARKS.map((mark) => ({
-    mark,
-    count: list.filter((day) => marks.get(day.date) === mark).length,
-  })).filter(({ count }) => count > 0);
   return (
     <div className="grid gap-x-10 gap-y-4 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
       <div className="space-y-2">
-        <ul
-          aria-label={t("summary")}
-          className="flex min-h-6 flex-wrap items-center gap-x-4 gap-y-0.5 text-sm leading-6 text-muted"
-        >
-          {counts.map(({ mark, count }) => (
-            <li key={mark} className="flex items-center gap-1.5">
-              <MarkIcon mark={mark} />
-              {t(`mark.${mark}`)}
-              <b className="font-semibold text-text tabular-nums">{count}</b>
-            </li>
-          ))}
-          {value !== undefined && value.totals.workedMinutes > 0 ? (
-            <li className="tabular-nums">
-              {t("worked", {
-                time: words.minutes(value.totals.workedMinutes),
-              })}
-            </li>
-          ) : null}
-        </ul>
+        <MarkCounts
+          days={list}
+          workedMinutes={value?.totals.workedMinutes ?? 0}
+          timezone={timezone}
+        />
         <MonthGrid
           month={month}
           today={today}

@@ -216,9 +216,7 @@ describe("the list", () => {
   it("puts what is open on top, then late before in, with its day in words", () => {
     people([PIM, SOMCHAI, ARTHIT]);
     show();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Team today",
-    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Team");
     expect(screen.getByText("3 people")).toBeInTheDocument();
     // Arthit's open Friday, his own today, then the others.
     expect(names()).toEqual(["Arthit W.", "", "Somchai K.", "Pim B."]);
@@ -292,7 +290,7 @@ describe("the list", () => {
     ];
     show();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Everyone today",
+      "Everyone",
     );
   });
 
