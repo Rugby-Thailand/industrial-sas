@@ -255,6 +255,7 @@ async function pagedPart(
     surface: "time-export",
     criteria: { report, run: options.runId ?? null },
     pageSize: PART_EMPLOYEES,
+    atMost: PART_EMPLOYEES,
     ...(kind === "c:" ? { cursor: value } : {}),
     ...(kind === "s:" ? { scanCursor: value } : {}),
     rowOf: async (employee) => await cellsOf(employee, await labelOf(employee)),

@@ -82,7 +82,7 @@ export async function memberTeller(ctx: TenantFunctionContext) {
     const [warehouses, held, displayName] = await Promise.all([
       warehousesOf(membership),
       membershipRoleRows(ctx.tenantDb, membership._id),
-      ctx.members.displayName(membership.userId),
+      ctx.members.nameOf(membership),
     ]);
     return {
       membershipId: membership._id,
@@ -155,7 +155,7 @@ export const membersPage = queryWithOrg({
         hydrate: async (membership) => ({
           _id: membership._id,
           membership,
-          name: (await ctx.members.displayName(membership.userId)) ?? "",
+          name: (await ctx.members.nameOf(membership)) ?? "",
         }),
         matches: ({ name }) =>
           search === "" || containsNormalized(name, search),

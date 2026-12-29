@@ -14,7 +14,6 @@ import {
   MAX_FLOW_STEPS,
   MAX_STEP_APPROVERS,
   MONEY_KINDS,
-  type HrDelegationKind,
   type HrFlowKind,
   type ResolvedStep,
 } from "../model/hr/requests";
@@ -192,16 +191,6 @@ export async function delegationsToday(
   return active;
 }
 
-/** The actor's stand-ins that cover this kind today. */
-export const activeDelegations = async (
-  ctx: TenantFunctionContext,
-  kind: HrDelegationKind,
-  today: string,
-): Promise<readonly Delegation[]> =>
-  (await delegationsToday(ctx, today)).filter((row) =>
-    delegationCovers(row, today, kind),
-  );
-
 /**
  * People whose approvals the actor may decide today for this kind, never on a
  * request whose employee or submitter set the stand-in up.
@@ -219,19 +208,6 @@ export const delegatorsFor = (
         !conflictedUserIds.has(row.createdByUserId),
     )
     .map((row) => row.delegatorUserId);
-
-export const activeDelegators = async (
-  ctx: TenantFunctionContext,
-  kind: HrFlowKind,
-  today: string,
-  conflictedUserIds: ReadonlySet<string>,
-): Promise<readonly Id<"users">[]> =>
-  delegatorsFor(
-    await delegationsToday(ctx, today),
-    kind,
-    today,
-    conflictedUserIds,
-  );
 
 export const flows = queryWithOrg({
   args: { kind: flowKindValidator },

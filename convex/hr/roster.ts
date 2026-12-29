@@ -18,6 +18,7 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { HR_PERMISSION } from "../lib/permissions";
+import { createQueryDocumentReader } from "../lib/queryDocumentReader";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -371,18 +372,9 @@ export const roster = queryWithOrg({
     // Site-level facts, read once and only for an answered page.
     let facts: ReturnType<typeof rosterSiteFacts> | undefined;
     const siteFacts = () => (facts ??= rosterSiteFacts(ctx, site._id, dates));
-    const departments = new Map<string, Promise<string | null>>();
-    const departmentName = (id: string | undefined) => {
-      if (id === undefined) return null;
-      let name = departments.get(id);
-      if (name === undefined) {
-        name = ctx.tenantDb
-          .get<Doc<"hrDepartments">>("hrDepartments", id)
-          .then((row) => row?.name ?? null);
-        departments.set(id, name);
-      }
-      return name;
-    };
+    const department = createQueryDocumentReader(ctx.tenantDb, "hrDepartments");
+    const departmentName = async (id: string | undefined) =>
+      id === undefined ? null : ((await department(id))?.name ?? null);
 
     // Preserve the unpaged contract: cap employed staff before applying UI
     // filters, and finish the bounded site scan across former-employee rows.

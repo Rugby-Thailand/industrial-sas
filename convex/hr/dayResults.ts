@@ -1,5 +1,6 @@
 /** Reads the work rules and approved leave a day's result depends on. */
 import type { Doc } from "../_generated/dataModel";
+import { createQueryDocumentReader } from "../lib/queryDocumentReader";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { inclusiveDayCount, type IsoDate } from "../model/hr/calendar";
 import {
@@ -30,29 +31,21 @@ export const workRulesOn = async (
   date: IsoDate,
 ): Promise<WorkRuleConfig | null> => rulesOn(await ruleVersions(ctx), date);
 
-type LeaveRequest = Doc<"hrLeaveRequests"> & {
-  /** Part-day leave; absent means whole days. */
-  readonly partial?:
-    | {
-        readonly startTime: string;
-        readonly endTime: string;
-        readonly endsNextDay: boolean;
-        readonly minutes: number;
-      }
-    | undefined;
-};
+/** One date somebody asked leave for, with the request behind it. */
+export interface LeaveDay {
+  readonly date: IsoDate;
+  readonly request: Doc<"hrLeaveRequests"> | null;
+}
 
-/** Approved leave by date. Leave awaiting cancellation is still in force. */
-export async function leaveFacts(
+/** Every date in the range that leave was asked for, whatever became of it. */
+export async function leaveDays(
   ctx: TenantFunctionContext,
   employeeId: string,
   from: IsoDate,
   to: IsoDate,
-  offset: number,
-): Promise<ReadonlyMap<IsoDate, LeaveFact>> {
-  const facts = new Map<IsoDate, LeaveFact>();
+): Promise<readonly LeaveDay[]> {
   const count = inclusiveDayCount(from, to);
-  if (count < 1) return facts;
+  if (count < 1) return [];
   const claims = await ctx.tenantDb
     .byIndex<Doc<"hrLeaveDayClaims">>(
       "hrLeaveDayClaims",
@@ -65,14 +58,43 @@ export async function leaveFacts(
       },
     )
     .all(count * 2);
-  const requests = new Map<string, LeaveRequest | null>();
-  for (const { leaveRequestId, businessDate } of claims) {
-    if (!requests.has(leaveRequestId))
-      requests.set(
-        leaveRequestId,
-        await ctx.tenantDb.get<LeaveRequest>("hrLeaveRequests", leaveRequestId),
-      );
-    const request = requests.get(leaveRequestId);
+  const requestOf = createQueryDocumentReader(ctx.tenantDb, "hrLeaveRequests");
+  return await Promise.all(
+    claims.map(async ({ leaveRequestId, businessDate }) => ({
+      date: businessDate,
+      request: await requestOf(leaveRequestId),
+    })),
+  );
+}
+
+/** Whether a date waits for a decision: a time fix, or leave. */
+export type PendingOn = (
+  date: IsoDate,
+  day: Doc<"hrAttendanceDays"> | undefined,
+) => boolean;
+
+/** Pending corrections and undecided leave both block a period's day. */
+export function pendingOn(days: readonly LeaveDay[]): PendingOn {
+  const waiting = new Set(
+    days
+      .filter(
+        ({ request }) =>
+          request?.status === "PENDING" ||
+          request?.status === "CANCELLATION_REQUESTED",
+      )
+      .map(({ date }) => date),
+  );
+  return (date, day) =>
+    day?.pendingCorrectionId !== undefined || waiting.has(date);
+}
+
+/** Approved leave by date. Leave awaiting cancellation is still in force. */
+function leaveFactsOf(
+  days: readonly LeaveDay[],
+  offset: number,
+): ReadonlyMap<IsoDate, LeaveFact> {
+  const facts = new Map<IsoDate, LeaveFact>();
+  for (const { date: businessDate, request } of days) {
     if (
       request?.status !== "APPROVED" &&
       request?.status !== "CANCELLATION_REQUESTED"
@@ -101,8 +123,18 @@ export async function leaveFacts(
   return facts;
 }
 
+export const leaveFacts = async (
+  ctx: TenantFunctionContext,
+  employeeId: string,
+  from: IsoDate,
+  to: IsoDate,
+  offset: number,
+): Promise<ReadonlyMap<IsoDate, LeaveFact>> =>
+  leaveFactsOf(await leaveDays(ctx, employeeId, from, to), offset);
+
 /** One employee's leave and the classifier of their finished days. */
 export interface EmployeeResults {
+  readonly pending: PendingOn;
   readonly leave: ReadonlyMap<IsoDate, LeaveFact>;
   readonly result: ResultOf;
 }
@@ -117,13 +149,14 @@ export async function dayResultReader(
   readonly versions: readonly RuleVersion[];
   readonly rulesOn: (date: IsoDate) => WorkRuleConfig | null;
   readonly factsOf: (employeeId: string) => Promise<EmployeeResults>;
-  readonly of: (employeeId: string) => Promise<ResultOf>;
 }> {
   const versions = await ruleVersions(ctx);
   const factsOf = async (employeeId: string): Promise<EmployeeResults> => {
-    const leave = await leaveFacts(ctx, employeeId, from, to, offset);
+    const days = await leaveDays(ctx, employeeId, from, to);
+    const leave = leaveFactsOf(days, offset);
     return {
       leave,
+      pending: pendingOn(days),
       result: (_employeeId, date, row) =>
         classifyDay(row, rulesOn(versions, date), leave.get(date)),
     };
@@ -132,6 +165,5 @@ export async function dayResultReader(
     versions,
     rulesOn: (date) => rulesOn(versions, date),
     factsOf,
-    of: async (employeeId) => (await factsOf(employeeId)).result,
   };
 }

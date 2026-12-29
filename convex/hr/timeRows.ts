@@ -5,6 +5,8 @@
  */
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
+import { createQueryDocumentReader } from "../lib/queryDocumentReader";
+import { memoizeLookup } from "../lib/tenantContextLookups";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
   compareDates,
@@ -18,6 +20,7 @@ import { timeStatus, type TotalledDay } from "../model/hr/timeStatus";
 import { dayResultReader, type EmployeeResults } from "./dayResults";
 import type { OvertimeEntry } from "./overtimeEntries";
 import {
+  HR_MAX_CHUNK,
   containsSearch,
   hrListInput,
   hrScanPage,
@@ -25,11 +28,7 @@ import {
   type HrLaneSource,
   type HrPageSize,
 } from "./pagination";
-import {
-  closedEmployeeRows,
-  periodEmployee,
-  periodPending,
-} from "./periodData";
+import { closedEmployeeRows, periodEmployee } from "./periodData";
 import { reachLanes, timeReview, type TimeScope } from "./reach";
 import {
   MAX_HR_EMPLOYEE_SCAN,
@@ -59,6 +58,12 @@ export const MAX_TIME_DAYS = 31;
 const MAX_WHOLE_CELLS = 3100;
 const MAX_WHOLE_EMPLOYEES = 200;
 const MAX_EVENTS = 2000;
+/** People one request works out when most of them are left out again. */
+const SPARSE_CHUNK = 50;
+/** Sites a filtered list may finish after the one it was reading. */
+const PEEKED_LANES = 8;
+/** People worked out at once; each makes about ten reads of their own. */
+const ROWS_TOGETHER = 25;
 
 export const timeFilterArgs = {
   clockRefresh: v.optional(v.number()),
@@ -177,6 +182,8 @@ const withoutLeavePay = ({
   return day;
 };
 
+const idOf = (row: { readonly _id: string }) => row._id;
+
 /** Loads site facts once, then any number of employees. */
 export function timeDayReader(
   ctx: TenantFunctionContext,
@@ -187,60 +194,37 @@ export function timeDayReader(
   mayReadLeave: (employee: Employee) => Promise<boolean>,
 ) {
   const results = dayResultReader(ctx, from, to, clock.offset);
-  const sites = new Map<
-    string,
-    Promise<{
-      readonly site: Doc<"warehouses"> | null;
-      readonly holidays: ReadonlyMap<IsoDate, string>;
-      readonly closed: readonly Doc<"hrPeriods">[];
-    }>
-  >();
-  const siteFacts = (warehouseId: string) => {
-    let facts = sites.get(warehouseId);
-    if (facts === undefined) {
-      facts = (async () => {
-        const [site, holidays, periods] = await Promise.all([
-          ctx.tenantDb.get<Doc<"warehouses">>("warehouses", warehouseId),
-          holidaysInRange(ctx, warehouseId, from, to),
-          sitePeriodsEndingFrom(ctx, warehouseId, from),
-        ]);
-        return {
-          site,
-          holidays,
-          closed: periods.filter(
-            (period) =>
-              period.status === "CLOSED" &&
-              compareDates(period.startDate, to) <= 0,
-          ),
-        };
-      })();
-      sites.set(warehouseId, facts);
-    }
-    return facts;
-  };
+  const siteFacts = memoizeLookup(async (warehouseId: string) => {
+    const [site, holidays, periods] = await Promise.all([
+      ctx.tenantDb.get<Doc<"warehouses">>("warehouses", warehouseId),
+      holidaysInRange(ctx, warehouseId, from, to),
+      sitePeriodsEndingFrom(ctx, warehouseId, from),
+    ]);
+    return {
+      site,
+      holidays,
+      closed: periods.filter(
+        (period) =>
+          period.status === "CLOSED" && compareDates(period.startDate, to) <= 0,
+      ),
+    };
+  });
 
   const read = async (employee: Employee): Promise<readonly TimeDay[]> => {
     if (compareDates(from, to) > 0) return [];
-    const range = {
-      warehouseId: employee.warehouseId,
-      startDate: from,
-      endDate: to,
-    };
     const { holidays, closed } = await siteFacts(employee.warehouseId);
     const reader = await results;
-    const [recorded, roster, pending, facts, overtime, frozen] =
-      await Promise.all([
-        employeeDaysInRange(ctx, employee._id, from, to),
-        employeeRosterInRange(ctx, employee, from, to),
-        periodPending(ctx, employee._id, range),
-        reader.factsOf(employee._id),
-        overtimeInRange(ctx, employee._id, from, to),
-        Promise.all(
-          closed.map((period) =>
-            closedEmployeeRows(ctx, period, employee._id, from, to),
-          ),
+    const [recorded, roster, facts, overtime, frozen] = await Promise.all([
+      employeeDaysInRange(ctx, employee._id, from, to),
+      employeeRosterInRange(ctx, employee, from, to),
+      reader.factsOf(employee._id),
+      overtimeInRange(ctx, employee._id, from, to),
+      Promise.all(
+        closed.map((period) =>
+          closedEmployeeRows(ctx, period, employee._id, from, to),
         ),
-      ]);
+      ),
+    ]);
     const closedRows = new Map(
       frozen
         .flat()
@@ -269,7 +253,7 @@ export function timeDayReader(
         const day = recorded.get(date);
         return day ? recordedDay(day, clock.offset) : undefined;
       },
-      pending: (_id, date) => pending(date, recorded.get(date)),
+      pending: (_id, date) => facts.pending(date, recorded.get(date)),
     });
     // A closed period answers for all its dates, as the employee's own page.
     const inClosed = (date: IsoDate) =>
@@ -296,19 +280,15 @@ export function timeDayReader(
         }),
       );
   };
-  const cache = new Map<string, Promise<readonly TimeDay[]>>();
   return {
     siteFacts,
-    daysOf: (employee: Employee) => {
-      let days = cache.get(employee._id);
-      if (days === undefined) {
-        days = Promise.all([read(employee), mayReadLeave(employee)]).then(
-          ([all, tells]) => (tells ? all : all.map(withoutLeavePay)),
-        );
-        cache.set(employee._id, days);
-      }
-      return days;
-    },
+    daysOf: memoizeLookup(async (employee: Employee) => {
+      const [all, tells] = await Promise.all([
+        read(employee),
+        mayReadLeave(employee),
+      ]);
+      return tells ? all : all.map(withoutLeavePay);
+    }, idOf),
   };
 }
 
@@ -450,20 +430,35 @@ export async function wholeSet(
       if (!all.complete) return null;
       sites.push(...all.sites.map((site) => site._id));
     }
-    for (const warehouseId of sites)
-      if (
-        !add(
-          await siteEmployeesInRange(
-            ctx,
-            warehouseId,
-            filter.from,
-            filter.to,
-            MAX_HR_EMPLOYEE_SCAN,
-            budget,
-          ),
-        )
-      )
+    if (filter.departmentId !== undefined) {
+      // One department, instead of everybody at every site.
+      const rows = await employeesInRange(
+        ctx.tenantDb.byIndex<Employee>("hrEmployees", "by_orgId_departmentId", [
+          { field: "departmentId", value: filter.departmentId },
+        ]),
+        filter.from,
+        filter.to,
+        budget.remaining,
+        budget,
+      );
+      const read = new Set<string>(sites);
+      if (!add(rows && rows.filter((row) => read.has(row.warehouseId))))
         return null;
+    } else
+      for (const warehouseId of sites)
+        if (
+          !add(
+            await siteEmployeesInRange(
+              ctx,
+              warehouseId,
+              filter.from,
+              filter.to,
+              MAX_HR_EMPLOYEE_SCAN,
+              budget,
+            ),
+          )
+        )
+          return null;
   }
   const grants = new Map<string, Promise<boolean>>();
   const visible: Employee[] = [];
@@ -491,6 +486,14 @@ export async function timePage<Row>(
     readonly pageSize: HrPageSize;
     readonly cursor?: string | undefined;
     readonly scanCursor?: string | undefined;
+    /**
+     * Whom `rowOf` answers null for; `SOME` unless told. With `NOBODY` only
+     * the people a page shows are worked out, and with `MOST` one request
+     * looks at more of them.
+     */
+    readonly leavesOut?: "NOBODY" | "SOME" | "MOST";
+    /** People one request may work out, when one can cost very many reads. */
+    readonly atMost?: number;
     readonly rowOf: (employee: Employee) => Promise<Row | null>;
   },
 ) {
@@ -522,15 +525,12 @@ export async function timePage<Row>(
   const search = searchOf(filter);
   if (search === null) return refused("SEARCH_INVALID");
   const grants = new Map<string, Promise<boolean>>();
-  const rows = new Map<string, Promise<Row | null>>();
-  const rowOf = (employee: Employee) => {
-    let row = rows.get(employee._id);
-    if (row === undefined) {
-      row = input.rowOf(employee);
-      rows.set(employee._id, row);
-    }
-    return row;
-  };
+  const rowOf = memoizeLookup(input.rowOf, idOf);
+  const { leavesOut = "SOME" } = input;
+  const narrow =
+    search !== "" ||
+    filter.departmentId !== undefined ||
+    filter.employeeId !== undefined;
   let complete = true;
   const page = await hrScanPage(ctx, {
     surface: input.surface,
@@ -550,53 +550,49 @@ export async function timePage<Row>(
     scanCursor: input.scanCursor,
     table: "hrEmployees",
     lanes: compareDates(filter.from, filter.to) > 0 ? [] : lanes,
-    chunk: input.pageSize,
-    peekLanes: 0,
+    // Whom a filter on the employee itself leaves out costs nothing, so each
+    // request looks through as many people as it may, of the next sites too
+    // as long as only the page itself is worked out.
+    chunk: Math.min(
+      input.atMost ?? HR_MAX_CHUNK,
+      narrow
+        ? HR_MAX_CHUNK
+        : leavesOut === "MOST"
+          ? SPARSE_CHUNK
+          : input.pageSize,
+    ),
+    peekLanes: narrow && leavesOut === "NOBODY" ? PEEKED_LANES : 0,
+    concurrency: ROWS_TOGETHER,
     match: async (employee: Employee, lane) => {
       if (!matches(employee, filter, search)) return false;
       const seen = await visibility(ctx, scope, employee, grants, lane?.key);
       if (seen === "LIMIT_EXCEEDED") complete = false;
-      return seen === true && (await rowOf(employee)) !== null;
+      return seen === true;
     },
-    hydrate: async (employee) => (await rowOf(employee))!,
+    ...(leavesOut === "NOBODY"
+      ? {}
+      : {
+          keep: async (employee: Employee) => (await rowOf(employee)) !== null,
+        }),
+    hydrate: rowOf,
   });
   return complete ? { ok: true as const, ...page } : refused("LIMIT_EXCEEDED");
 }
 
 /** Who an attendance row belongs to; names are read once per answer. */
 export function employeeLabels(ctx: TenantFunctionContext) {
-  const departments = new Map<string, Promise<string | null>>();
-  const sites = new Map<string, Promise<string>>();
-  const departmentName = (id: string) => {
-    let name = departments.get(id);
-    if (name === undefined) {
-      name = ctx.tenantDb
-        .get<Doc<"hrDepartments">>("hrDepartments", id)
-        .then((row) => row?.name ?? null);
-      departments.set(id, name);
-    }
-    return name;
-  };
-  const siteCode = (id: string) => {
-    let code = sites.get(id);
-    if (code === undefined) {
-      code = ctx.tenantDb
-        .get<Doc<"warehouses">>("warehouses", id)
-        .then((row) => row?.code ?? "");
-      sites.set(id, code);
-    }
-    return code;
-  };
+  const department = createQueryDocumentReader(ctx.tenantDb, "hrDepartments");
+  const site = createQueryDocumentReader(ctx.tenantDb, "warehouses");
   return async (employee: Employee) => ({
     employeeId: employee._id,
     code: employee.code,
     name: employee.displayName,
-    siteCode: await siteCode(employee.warehouseId),
+    siteCode: (await site(employee.warehouseId))?.code ?? "",
     departmentId: employee.departmentId ?? null,
     departmentName:
       employee.departmentId === undefined
         ? null
-        : await departmentName(employee.departmentId),
+        : ((await department(employee.departmentId))?.name ?? null),
   });
 }
 
@@ -621,17 +617,8 @@ export function punchReader(
   from: IsoDate,
   to: IsoDate,
 ) {
-  const names = new Map<string, Promise<string | null>>();
-  const nameOf = (table: "hrClockPlaces" | "hrClockDevices", id: string) => {
-    let name = names.get(id);
-    if (name === undefined) {
-      name = ctx.tenantDb
-        .get<Doc<"hrClockPlaces"> | Doc<"hrClockDevices">>(table, id)
-        .then((row) => row?.name ?? null);
-      names.set(id, name);
-    }
-    return name;
-  };
+  const place = createQueryDocumentReader(ctx.tenantDb, "hrClockPlaces");
+  const device = createQueryDocumentReader(ctx.tenantDb, "hrClockDevices");
   return async (employeeId: string): Promise<readonly Punch[]> => {
     if (compareDates(from, to) > 0) return [];
     const events = await ctx.tenantDb
@@ -659,13 +646,13 @@ export function punchReader(
           placeName:
             event.placeId === undefined
               ? null
-              : await nameOf("hrClockPlaces", event.placeId),
+              : ((await place(event.placeId))?.name ?? null),
           distanceMeters: event.distanceMeters ?? null,
           hasSelfie: event.selfieId !== undefined,
           deviceName:
             event.deviceId === undefined
               ? null
-              : await nameOf("hrClockDevices", event.deviceId),
+              : ((await device(event.deviceId))?.name ?? null),
         })),
     );
   };

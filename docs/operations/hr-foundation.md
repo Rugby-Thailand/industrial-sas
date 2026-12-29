@@ -235,6 +235,16 @@ are refused with `HR_PERIOD_CLOSING`. A staged close also discards its build
 if a roster row on the site changed after its snapshot. Leave approval refuses
 dates that employment no longer covers.
 
+## Paged lists and what they cost
+
+The database is far from the people who use it, so a list is slow when a screen has to ask many times, not when one answer reads many rows. `hrScanPage` ([pagination.ts](../../convex/hr/pagination.ts)) reads one chunk a request:
+
+- `match` runs one row after another and should cost no read of its own. `prepare` names the document it needs, and a chunk's are read together.
+- `keep` is the costly rest of matching, such as working out somebody's day. It runs `concurrency` at once, on the rows `match` let through.
+- `timePage` takes `leavesOut`: `NOBODY` works out only the people a page shows, `MOST` looks at more people in each request. A list where one person can cost very many reads, such as overtime, sets `atMost`.
+
+[hr-people-read-cost](../../tests/integration/hr-people-read-cost.integration.test.ts) holds the number of requests and reads at 130 people. Within one query use `createQueryDocumentReader` and `memoizeLookup` instead of a `Map` of promises.
+
 ## Workplace terminology
 
 HR calls an employee's `warehouseId` site its **Workplace** (Thai

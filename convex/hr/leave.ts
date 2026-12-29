@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { sha256Hex } from "../lib/idempotency";
 import { HR_PERMISSION } from "../lib/permissions";
+import { createQueryDocumentReader } from "../lib/queryDocumentReader";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -301,15 +302,7 @@ export const queuePage = queryWithOrg({
     // Exact site authorization: requests at sites beyond the preloaded scope
     // bound stay reachable, and a revoked site's requests disappear.
     const grants = new Map<string, Promise<boolean>>();
-    const employees = new Map<string, Promise<Employee | null>>();
-    const employeeOf = (id: string) => {
-      let entry = employees.get(id);
-      if (entry === undefined) {
-        entry = ctx.tenantDb.get<Employee>("hrEmployees", id);
-        employees.set(id, entry);
-      }
-      return entry;
-    };
+    const employeeOf = createQueryDocumentReader(ctx.tenantDb, "hrEmployees");
     let identitiesComplete = true;
     const page = await hrScanPage(ctx, {
       surface: "leave-queue",
@@ -325,6 +318,7 @@ export const queuePage = queryWithOrg({
         order: "desc" as const,
       })),
       chunk: input.pageSize,
+      prepare: (request: Request) => employeeOf(request.employeeId),
       match: async (request: Request) => {
         if (
           request.status !== "PENDING" &&

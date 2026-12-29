@@ -1,5 +1,6 @@
 /** The reads behind the History tab of the Access page. */
 import type { Doc } from "../_generated/dataModel";
+import { memoizeLookup } from "../lib/tenantContextLookups";
 import type { TenantIndexBound } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 
@@ -69,27 +70,18 @@ export async function accessHistory(ctx: TenantFunctionContext) {
 
 /** The name of the member a change is about, for the rows that have one. */
 export function affectedMembers(ctx: TenantFunctionContext) {
-  const names = new Map<string, Promise<string | null>>();
-  const load = async (membershipId: string) => {
+  const nameOf = memoizeLookup(async (membershipId: string) => {
     const membership = await ctx.tenantDb.get<Doc<"memberships">>(
       "memberships",
       membershipId,
     );
-    return membership === null
-      ? null
-      : await ctx.members.displayName(membership.userId);
-  };
+    return membership === null ? null : await ctx.members.nameOf(membership);
+  });
   return async (row: Doc<"auditEvents">): Promise<string | null> => {
     const membershipId =
       row.entityTable === "memberships"
         ? row.entityId
         : row.changes?.find(({ field }) => field === "targetMembershipId")?.to;
-    if (membershipId === undefined) return null;
-    let name = names.get(membershipId);
-    if (name === undefined) {
-      name = load(membershipId);
-      names.set(membershipId, name);
-    }
-    return await name;
+    return membershipId === undefined ? null : await nameOf(membershipId);
   };
 }

@@ -4,11 +4,7 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import {
-  activeDelegators,
-  configuredFlow,
-  resolveSteps,
-} from "./approvalFlows";
+import { configuredFlow, delegatorsFor, resolveSteps } from "./approvalFlows";
 import { HR_REVIEW, hrDeciders } from "./hrPeople";
 import type { LeaveRequest } from "./leaveLedger";
 import { plainStep, standInBlocker, type LeaveScope } from "./reach";
@@ -18,6 +14,7 @@ import {
   fail,
   orgClock,
   reviewAccess,
+  scopedIdentities,
   siteAllowed,
   type Employee,
   type Refusal,
@@ -81,11 +78,7 @@ export async function leaveBlocker(
       return blocker;
     return await standInBlocker(ctx, scope, employee, cache);
   }
-  const identities = await employeeReviewIdentities(
-    ctx,
-    employee,
-    scope.identityScanBudget,
-  );
+  const identities = await scopedIdentities(ctx, scope, employee);
   if (identities === null) return "LIMIT_EXCEEDED";
   const actor = ctx.tenant.actor._id;
   if (identities.has(actor)) return "SELF_REVIEW";
@@ -98,7 +91,7 @@ export async function leaveBlocker(
   const clock = orgClock(ctx);
   const standsIn =
     clock !== null &&
-    (await activeDelegators(ctx, "LEAVE", clock.today, identities)).some(
+    delegatorsFor(scope.delegations, "LEAVE", clock.today, identities).some(
       (id) => step.approverUserIds.includes(id) && !identities.has(id),
     );
   return standsIn ? null : "NOT_CURRENT_APPROVER";

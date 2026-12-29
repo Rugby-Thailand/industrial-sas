@@ -33,8 +33,13 @@ const getRequest = (ctx: TenantFunctionContext, id: string) =>
 const getEmployee = (ctx: TenantFunctionContext, id: string) =>
   ctx.tenantDb.get<Employee>("hrEmployees", id);
 
-export async function summary(ctx: TenantFunctionContext, request: Request) {
-  const employee = await getEmployee(ctx, request.employeeId);
+/** A request as a list shows it; `known` is its employee, when already read. */
+export async function summary(
+  ctx: TenantFunctionContext,
+  request: Request,
+  known?: Employee | null,
+) {
+  const employee = known ?? (await getEmployee(ctx, request.employeeId));
   return {
     id: request._id,
     number: request.number,
@@ -160,7 +165,7 @@ export const mine = queryWithOrg({
       items: await Promise.all(
         page.page
           .filter((row) => !args.status || row.status === args.status)
-          .map((row) => summary(ctx, row)),
+          .map((row) => summary(ctx, row, employee)),
       ),
       nextCursor: page.isDone ? null : page.continueCursor,
     };

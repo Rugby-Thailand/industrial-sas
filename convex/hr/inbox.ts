@@ -47,6 +47,8 @@ type Positions = Readonly<Record<string, Position>>;
 const PAGE_CHECKS = 50;
 const COUNT_CHECKS = 150;
 const COUNT_AHEAD = 100;
+/** Rows whose documents are read at once, when only a few more would fit. */
+const MIN_TOGETHER = 10;
 /** A menu entry shows no exact number above this. */
 const MAX_COUNT = 99;
 const MAX_CURSOR_LENGTH = 16_384;
@@ -86,6 +88,12 @@ async function readAhead(
       ];
 }
 
+interface Turn {
+  readonly queue: { next: number };
+  readonly range: Range;
+  readonly row: StoredRow;
+}
+
 /**
  * Walk the ranges together, oldest first, until enough rows are found, enough
  * are checked, or everything is read (`done`).
@@ -106,41 +114,55 @@ async function walk(
       return { range, rows, next: 0, ends: rows.length < limits.ahead };
     }),
   );
-  const positions: Record<string, Position> = { ...start };
-  const found: Shower[] = [];
-  let checked = 0;
-  for (;;) {
-    let oldest: { queue: (typeof queues)[number]; row: StoredRow } | null =
-      null;
+  /** Whose turn it is, or why nobody's is known. */
+  const oldest = (): Turn | "unknown" | "none" => {
+    let first: Turn | null = null;
     for (const queue of queues) {
       const row = queue.rows[queue.next];
       // What comes next in this range is unknown, so the order is too.
-      if (row === undefined && !queue.ends)
-        return { found, positions, checked, done: false };
+      if (row === undefined && !queue.ends) return "unknown";
       if (
         row !== undefined &&
-        (oldest === null ||
-          queue.range.askedAt(row) < oldest.queue.range.askedAt(oldest.row))
+        (first === null ||
+          queue.range.askedAt(row) < first.range.askedAt(first.row))
       )
-        oldest = { queue, row };
+        first = { queue, range: queue.range, row };
     }
-    if (oldest === null) return { found, positions, checked, done: true };
-    if (found.length === limits.rows || checked === limits.checks)
-      return { found, positions, checked, done: false };
-    const { queue, row } = oldest;
-    const verdict = await queue.range.check(row);
+    return first ?? "none";
+  };
+  const turns: Turn[] = [];
+  let next = oldest();
+  while (typeof next === "object" && turns.length < limits.checks) {
+    turns.push(next);
+    next.queue.next += 1;
+    next = oldest();
+  }
+  const positions: Record<string, Position> = { ...start };
+  const found: Shower[] = [];
+  let prepared = 0;
+  for (const [checked, { range, row }] of turns.entries()) {
+    const stopped = { found, positions, checked, done: false };
+    if (found.length === limits.rows) return stopped;
+    if (checked === prepared) {
+      // As many as could still fit, so little is read that is not shown.
+      prepared += Math.max(MIN_TOGETHER, limits.rows - found.length);
+      await Promise.all(
+        turns
+          .slice(checked, prepared)
+          .map((turn) => turn.range.prepare?.(turn.row)),
+      );
+    }
+    const verdict = await range.check(row);
     // The read budget of this request is used up: the next one looks again.
     // A row that does not fit in a whole request cannot be decided either.
-    if (verdict === "LIMIT_EXCEEDED" && checked > 0)
-      return { found, positions, checked, done: false };
+    if (verdict === "LIMIT_EXCEEDED" && checked > 0) return stopped;
     if (typeof verdict === "function") found.push(verdict);
-    checked += 1;
-    queue.next += 1;
-    positions[queue.range.key] = [
-      (row as StoredRow & Record<string, number>)[queue.range.order]!,
+    positions[range.key] = [
+      (row as StoredRow & Record<string, number>)[range.order]!,
       row._creationTime,
     ];
   }
+  return { found, positions, checked: turns.length, done: next === "none" };
 }
 
 const isPosition = (value: unknown): value is Position =>
@@ -238,12 +260,17 @@ export const count = queryWithOrg({
   handler: async (ctx, args) => {
     const day = businessToday(ctx, args.today);
     if (!day.ok) return day;
-    const { found, done } = await walk(
-      ctx,
-      await inboxRanges(ctx, day, true),
-      {},
-      { rows: MAX_COUNT + 1, checks: COUNT_CHECKS, ahead: COUNT_AHEAD },
-    );
+    const [{ found, done }, standsIn] = await Promise.all([
+      inboxRanges(ctx, day, true).then((ranges) =>
+        walk(
+          ctx,
+          ranges,
+          {},
+          { rows: MAX_COUNT + 1, checks: COUNT_CHECKS, ahead: COUNT_AHEAD },
+        ),
+      ),
+      standsInForTime(ctx),
+    ]);
     const waiting =
       found.length > MAX_COUNT || (!done && found.length > 0)
         ? ("MANY" as const)
@@ -254,7 +281,7 @@ export const count = queryWithOrg({
       ok: true as const,
       waiting,
       // Said only when so: the menu then has Team today as well.
-      ...((await standsInForTime(ctx)) ? { standsInForTime: true } : {}),
+      ...(standsIn ? { standsInForTime: true } : {}),
     };
   },
 });

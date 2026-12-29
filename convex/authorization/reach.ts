@@ -135,8 +135,7 @@ export const sensitiveHolders = queryWithOrg({
       return {
         membershipId,
         displayName:
-          (membership && (await ctx.members.displayName(membership.userId))) ??
-          "",
+          (membership && (await ctx.members.nameOf(membership))) ?? "",
         isSelf: membershipId === ctx.tenant.membership._id,
         partly,
         roles: roles.flatMap((role) => (role === null ? [] : [named(role)])),
@@ -246,14 +245,15 @@ export const leaversWithRoles = queryWithOrg({
           "memberships",
           membershipId,
         );
+        if (membership === null || !membershipEffective(membership, now))
+          return [];
+        // Nearly everybody still works here: their account is not looked at.
+        const left = await lastDayOf(ctx, membership.userId, today);
         if (
-          membership === null ||
-          !membershipEffective(membership, now) ||
+          left === null ||
           !(await ctx.members.get(membership.userId))?.active
         )
           return [];
-        const left = await lastDayOf(ctx, membership.userId, today);
-        if (left === null) return [];
         const byItself =
           left.separated &&
           policy?.leaverAccessFrom !== undefined &&
@@ -265,8 +265,7 @@ export const leaversWithRoles = queryWithOrg({
         return [
           {
             membershipId,
-            displayName:
-              (await ctx.members.displayName(membership.userId)) ?? "",
+            displayName: (await ctx.members.nameOf(membership)) ?? "",
             isSelf: membershipId === ctx.tenant.membership._id,
             lastWorkingDate: left.lastWorkingDate,
             roles: taken.map(named),

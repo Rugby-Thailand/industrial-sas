@@ -4,6 +4,8 @@ import type { GenericId } from "convex/values";
 import type { DataModel } from "../schema";
 import { memoizeLookup } from "./tenantContextLookups";
 
+type Membership = DataModel["memberships"]["document"];
+
 export interface OrganizationMember {
   readonly userId: GenericId<"users">;
   readonly membershipId: GenericId<"memberships">;
@@ -26,6 +28,13 @@ export interface MemberDirectoryPort {
    * (revoked) member keeps their name on historical records.
    */
   readonly displayName: (userId: string) => Promise<string | null>;
+  /**
+   * The same name for a membership already in hand, which is the proof the
+   * search above looks for: a list of members costs one read each.
+   */
+  readonly nameOf: (
+    membership: Pick<Membership, "orgId" | "userId">,
+  ) => Promise<string | null>;
   /** Active members in user order; null when more than `limit` exist. */
   readonly listActive: (
     limit: number,
@@ -33,8 +42,6 @@ export interface MemberDirectoryPort {
 }
 
 export const MEMBER_DIRECTORY_MAX = 500;
-
-type Membership = DataModel["memberships"]["document"];
 
 /** Rows read per status bucket: enough to detect an ambiguous duplicate. */
 const BUCKET_TAKE = 2;
@@ -108,7 +115,13 @@ export function createMemberDirectory(
     });
   };
 
+  const nameOf: MemberDirectoryPort["nameOf"] = async (membership) =>
+    membership.orgId === orgId
+      ? ((await userOf(membership.userId))?.displayName ?? null)
+      : null;
+
   return Object.freeze({
+    nameOf,
     get: async (userId: string) => {
       const id = db.normalizeId("users", userId);
       if (id === null) return null;

@@ -43,7 +43,6 @@ import {
   draftFingerprint,
   liveRows,
   periodEmployee,
-  periodPending,
   periodRosterOf,
   published,
   versionNumbered,
@@ -56,6 +55,7 @@ import {
   readablePeriod,
   readsDrafts,
 } from "./periodReading";
+import { leaveDays, pendingOn } from "./dayResults";
 import { revisionReason } from "./payrollPeriodLock";
 import {
   HR_MAX_CHUNK,
@@ -580,17 +580,14 @@ export const draftEmployeesPage = queryWithOrg({
           period.startDate,
           period.endDate,
         );
-        const [days, roster] = await Promise.all([
-          employeeDaysInRange(
-            ctx,
-            employee._id,
-            period.startDate,
-            period.endDate,
-          ),
+        const { startDate, endDate } = period;
+        const [days, roster, leave] = await Promise.all([
+          employeeDaysInRange(ctx, employee._id, startDate, endDate),
           periodRosterOf(ctx, employee._id, period),
+          leaveDays(ctx, employee._id, startDate, endDate),
         ]);
         const known = holidays;
-        const pending = await periodPending(ctx, employee._id, period);
+        const pending = pendingOn(leave);
         const rows = buildPeriodRows({
           assignment: (_id, date) => rosterAssignment(roster.get(date)),
           startDate: period.startDate,

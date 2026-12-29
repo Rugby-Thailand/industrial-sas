@@ -470,7 +470,7 @@ describe("review queue pages", () => {
       }),
     ).toMatchObject({ status: "reset" });
     // An employee that is no longer reviewable drops out of a retained page.
-    const state = JSON.parse(first.continueCursor);
+    expect(JSON.parse(first.continueCursor).ids).toContain(ids[20]);
     await world.t.run((ctx) =>
       ctx.db.patch(ids[20]!, { employmentStartDate: "2026-12-01" }),
     );
@@ -478,7 +478,7 @@ describe("review queue pages", () => {
       world,
       review.queuePage,
       args,
-      JSON.stringify({ ...state, ids: [ids[20]] }),
+      first.continueCursor,
     );
     expect(next.page.map((group: any) => group.employeeId)).toEqual(
       ids.slice(21),

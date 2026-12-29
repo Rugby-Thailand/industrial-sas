@@ -13,13 +13,17 @@ import { TenantDbError } from "./tenantDb";
 
 const EXACT_TAKE = 2;
 
-/** Promise cache owned by one resolution/query snapshot, never a process cache. */
+/**
+ * Promise cache owned by one resolution/query snapshot, never a process cache.
+ * A whole document names itself with `keyOf`; ids and small arguments need not.
+ */
 export function memoizeLookup<Input, Output>(
   read: (input: Input) => Promise<Output>,
+  keyOf: (input: Input) => string = JSON.stringify,
 ) {
   const pending = new Map<string, Promise<Output>>();
   return (input: Input): Promise<Output> => {
-    const key = JSON.stringify(input);
+    const key = keyOf(input);
     let result = pending.get(key);
     if (!result) {
       result = read(input);
