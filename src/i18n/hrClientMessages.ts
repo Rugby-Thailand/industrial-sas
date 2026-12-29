@@ -114,6 +114,7 @@ const WORKFLOWS = {
   employees: {
     hr: [
       "employees",
+      "peopleFile",
       "employeeProfile",
       ...siteFilters,
       "form",

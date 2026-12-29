@@ -211,6 +211,10 @@ describe("the other commands that save employee records", () => {
           "E2,Renamed by file,,",
           `E1,New by file,${await siteCode(f)},2026-01-01`,
         ].join("\n"),
+        seen: [
+          { code: "E2", version: 1 },
+          { code: "E1", version: 0 },
+        ],
       }),
     );
     const linked = await f.world.t.run((ctx) =>

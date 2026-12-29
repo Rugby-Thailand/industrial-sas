@@ -82,6 +82,11 @@ async function onePer<Row extends Profile | Payment>(
     .unique();
 }
 
+export const storedProfile = (
+  ctx: TenantFunctionContext,
+  employeeId: Id<"hrEmployees">,
+) => onePer<Profile>(ctx, "hrEmployeeProfiles", employeeId);
+
 const PROFILE_KEYS = Object.keys(
   profileFields,
 ) as (keyof typeof profileFields)[];
@@ -184,6 +189,11 @@ export async function planProfileSave(
   const fields: Record<string, unknown> = {};
   for (const key of PROFILE_KEYS)
     fields[key] = (valid.value as Record<string, unknown>)[key];
+  const changes = changedFields(
+    PROFILE_KEYS,
+    before as Record<string, unknown> | null,
+    fields,
+  );
   return {
     write: async (target: Pick<Employee, "_id" | "warehouseId">) => {
       const now = Date.now();
@@ -211,11 +221,7 @@ export async function planProfileSave(
       return {
         documentId: id,
         warehouseId: target.warehouseId,
-        changes: changedFields(
-          PROFILE_KEYS,
-          before as Record<string, unknown> | null,
-          fields,
-        ),
+        changes,
       };
     },
   };

@@ -11,8 +11,6 @@ import { MAX_LOT } from "./receiving";
 export const MAX_IMPORT_ROWS = 200;
 /** Pallets one change makes. */
 export const MAX_IMPORT_PALLETS = 20;
-/** The largest file the browser reads. */
-export const MAX_IMPORT_BYTES = 2_000_000;
 export const MAX_PIECES = 99_999;
 const MAX_PALLETS = 60;
 

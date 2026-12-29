@@ -936,7 +936,7 @@ function orgOptions(
  * The current choice keeps its name even when it is not among the shown
  * options; the server re-validates the member on save.
  */
-function MemberPickerField({
+export function MemberPickerField({
   id,
   surface,
   label,
@@ -955,7 +955,7 @@ function MemberPickerField({
   readonly value: string;
   readonly known:
     { readonly userId: string; readonly label: string } | undefined;
-  readonly onChange: (value: string) => void;
+  readonly onChange: (value: string, label?: string) => void;
   readonly error: string | undefined;
   readonly none: string;
   readonly option: (
@@ -1010,7 +1010,7 @@ function MemberPickerField({
           const entry = shown.find((candidate) => candidate.value === next);
           if (entry !== undefined)
             setChosen((current) => ({ ...current, [next]: entry.label }));
-          onChange(next);
+          onChange(next, entry?.label);
         }}
         error={error ?? failure}
         options={options}

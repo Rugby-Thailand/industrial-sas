@@ -36,13 +36,17 @@ interface EmployeeDraft {
 export const normalizeEmployeeCode = (code: string): string =>
   code.trim().toUpperCase();
 
+/** A name as it is stored. */
+export const cleanEmployeeName = (name: string): string =>
+  name.trim().replace(/\s+/g, " ");
+
 export function validateEmployeeDraft(
   draft: EmployeeDraft,
 ): Result<EmployeeDraft, EmployeeFieldError> {
   const code = normalizeEmployeeCode(draft.code);
   if (!CODE_PATTERN.test(code))
     return fail({ code: "EMPLOYEE_CODE_INVALID", field: "code" });
-  const displayName = draft.displayName.trim().replace(/\s+/g, " ");
+  const displayName = cleanEmployeeName(draft.displayName);
   if (displayName.length < 1 || displayName.length > MAX_NAME_LENGTH)
     return fail({ code: "EMPLOYEE_NAME_INVALID", field: "displayName" });
   if (!isIsoDate(draft.employmentStartDate))
