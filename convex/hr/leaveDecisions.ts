@@ -247,7 +247,8 @@ export const decideLeaveRequest = async (
       await deliverNotification(ctx, {
         employeeId: row.employeeId,
         event: "LEAVE_DECIDED",
-        title: "Leave request updated",
+        // The page puts it in words.
+        title: status,
         resourceId: row._id,
         eventKey: `leave:${row._id}:${row.version + 1}`,
       });

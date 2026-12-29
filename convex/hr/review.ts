@@ -667,12 +667,14 @@ export const correctionAlertsPage = timeReviewQuery({
 const notifyDecided = (
   ctx: TenantFunctionContext,
   correction: Doc<"hrCorrectionRequests">,
+  /** The page puts it in words. */
+  result: "APPROVED" | "RETURNED",
 ) =>
   deliverNotification(ctx, {
     employeeId: correction.employeeId,
     event: "CORRECTION_DECIDED",
     eventKey: `correction:${correction._id}:${correction.version + 1}`,
-    title: "Attendance correction reviewed",
+    title: result,
     resourceId: correction._id,
   });
 
@@ -760,7 +762,7 @@ export const decideCorrection = mutationWithOrg({
             updatedAt: decidedAt,
           });
           await retainReviewer(ctx, employee);
-          await notifyDecided(ctx, correction);
+          await notifyDecided(ctx, correction, "RETURNED");
           return {
             documentId: correction._id,
             warehouseId: employee.warehouseId,
@@ -842,7 +844,7 @@ export const decideCorrection = mutationWithOrg({
           ],
         });
         await retainReviewer(ctx, employee);
-        await notifyDecided(ctx, correction);
+        await notifyDecided(ctx, correction, "APPROVED");
         return {
           documentId: correction._id,
           warehouseId: employee.warehouseId,

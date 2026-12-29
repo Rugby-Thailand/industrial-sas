@@ -48,6 +48,7 @@ import {
   missingOf,
   SHORT_REASON,
 } from "./payload";
+import { QuickReasons } from "./QuickReasons";
 import { SendPart } from "./SendPart";
 import { useAllowance } from "./useAllowance";
 import { useSend } from "./useSend";
@@ -100,12 +101,13 @@ export function RequestForm({
   /** A request that was sent back, to correct and send again. */
   readonly returned?: MyRequest | undefined;
   readonly onKind: (kind: FormKind, draft: Draft) => void;
-  readonly onSent: (sent: Sent) => void;
+  readonly onSent: (sent: Sent, reason: string) => void;
 }) {
   const t = useTranslations("Hr.requestForm");
   const { today } = leave;
   const [draft, setDraft] = useState(typed ?? initial);
   const [baseline] = useState(initial);
+  const [opened] = useState(() => Date.now());
   const past = kind === "TIME_FIX";
   const base = past ? addDays(today, 1 - STRIP_DAYS) : today;
   const [shown, setShown] = useState({
@@ -128,8 +130,9 @@ export function RequestForm({
       : kind === "OVERTIME"
         ? today
         : past
-          ? ([...days.values()].filter((day) => lacksTime(day, today)).at(-1)
-              ?.date ?? null)
+          ? ([...days.values()]
+              .filter((day) => lacksTime(day, today, opened))
+              .at(-1)?.date ?? null)
           : null;
   const current: Draft =
     suggested === null ? draft : { ...draft, from: suggested, to: suggested };
@@ -290,6 +293,7 @@ export function RequestForm({
     {
       day,
       fixReady: fix?.ready === true,
+      fixTooLong: fix?.tooLong === true,
       leaveDays: count.data?.days ?? 0,
       reasonRequired: setting?.reasonRequired !== false,
       fileRequired: setting?.attachmentRequired === true,
@@ -340,12 +344,14 @@ export function RequestForm({
     sending.clear();
   };
   const done = (answer: unknown) =>
-    guard.settle(() => onSent(sentOf(answer, route)));
+    guard.settle(() => onSent(sentOf(answer, route), draft.reason));
   const submit = async () => {
     if (hint !== null || !checked || locked || !uploads.settled) return;
     const answer = await sending.send();
     if (answer !== null) done(answer);
   };
+  // A file added for another kind goes along, so it is shown here too.
+  const showFiles = !past && draft.files.length > 0;
   const canAttach =
     kind === "LEAVE" ||
     kind === "OFFSITE" ||
@@ -378,6 +384,7 @@ export function RequestForm({
         start={start}
         days={days}
         today={today}
+        now={opened}
         from={current.from}
         to={current.to}
         range={takesRange(kind)}
@@ -449,6 +456,13 @@ export function RequestForm({
         onChange={change}
       />
       <div className="space-y-1">
+        {past ? (
+          <QuickReasons
+            value={draft.reason}
+            disabled={locked}
+            onChange={(reason) => change({ reason })}
+          />
+        ) : null}
         <div className="flex items-end gap-1">
           <Textarea
             aria-label={t("reason")}
@@ -482,7 +496,7 @@ export function RequestForm({
             />
           ) : null}
         </div>
-        {canAttach ? (
+        {canAttach || showFiles ? (
           <FileList
             files={draft.files}
             disabled={locked}

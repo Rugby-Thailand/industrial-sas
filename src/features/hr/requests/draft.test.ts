@@ -68,12 +68,21 @@ describe("days", () => {
   });
   it("marks a past day without a time, unless it takes no fix", () => {
     const today = "2026-12-26";
-    expect(lacksTime(day(), today)).toBe(true);
-    expect(lacksTime(day({ workedFromAt: 1, workedToAt: 2 }), today)).toBe(
-      false,
-    );
-    expect(lacksTime(day({ noFix: "HR_PERIOD_CLOSED" }), today)).toBe(false);
-    expect(lacksTime(day({ date: today }), today)).toBe(false);
+    const now = Date.parse("2026-12-26T12:00:00+07:00");
+    const lacks = (patch?: Parameters<typeof day>[0]) =>
+      lacksTime(day(patch), today, now);
+    expect(lacks()).toBe(true);
+    expect(lacks({ workedFromAt: 1, workedToAt: 2 })).toBe(false);
+    expect(lacks({ noFix: "HR_PERIOD_CLOSED" })).toBe(false);
+  });
+  it("marks today only once its shift is over and nobody clocked in", () => {
+    const today = "2026-12-26";
+    const now = Date.parse("2026-12-26T18:00:00+07:00");
+    const lacks = (patch: Parameters<typeof day>[0]) =>
+      lacksTime(day({ date: today, ...patch }), today, now);
+    expect(lacks({ endAt: now + 1 })).toBe(false);
+    expect(lacks({ endAt: now })).toBe(true);
+    expect(lacks({ endAt: now, clockInAt: 1, workedFromAt: 1 })).toBe(false);
   });
 });
 

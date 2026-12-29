@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Undo2, UserRoundPen, X } from "lucide-react";
+import { Check, ChevronDown, UserRoundPen, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -27,6 +27,7 @@ import {
 import { MoveForm } from "./MoveForm";
 import { RowState, UndoButton, useVerbs } from "./RowState";
 import { SendBack } from "./SendBack";
+import { answerNotSaved } from "./lateRefusals";
 import type { ItemWords } from "./useItemWords";
 import { useRowDecision } from "./useRowDecision";
 
@@ -81,6 +82,15 @@ export function ApprovalRow({
     item,
     live,
     onEnding: () => onPassFocus(key),
+    onUnsaved: () => {
+      const { title, name: who } = words.names(item);
+      answerNotSaved({
+        what: `${title} · ${who}`,
+        title: t("leftUnsent.title"),
+        open: t("leftUnsent.open"),
+        close: t("leftUnsent.close"),
+      });
+    },
   });
   const { phase, write } = decision;
   const asking = phase.kind === "OPEN";
@@ -184,7 +194,7 @@ export function ApprovalRow({
             <span className="relative z-1 flex items-center">
               {refusals.length > 0 ? (
                 <IconButton label={label(verbs.no)} onClick={refuse}>
-                  {verbsOf(item) === "DECISION" ? <Undo2 /> : <X />}
+                  <X />
                 </IconButton>
               ) : null}
               <IconButton
@@ -243,7 +253,7 @@ export function ApprovalRow({
                         aria-disabled={decision.locked || undefined}
                         onClick={refuse}
                       >
-                        {isAccess ? null : <Undo2 aria-hidden="true" />}
+                        {isAccess ? null : <X aria-hidden="true" />}
                         {isAccess ? verbs.say("REJECT", "do") : verbs.no}
                       </Button>
                     ) : null}

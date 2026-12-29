@@ -16,6 +16,8 @@ import { useHrQuery } from "@/hooks/useHrQuery";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { cn } from "@/lib/utils";
 
+import { MINUTES_PER_DAY } from "../../../../convex/model/hr/calendar";
+import { MAX_PLAUSIBLE_MINUTES } from "../../../../convex/model/hr/schedule";
 import {
   typedEnd,
   typedStart,
@@ -131,26 +133,31 @@ function TimeFixForm({
     draft.settle();
     onFixed();
   };
+  const at = (instant: number) => minuteOf(instant, day.date, timezone);
+  const typed = parseTimeInput(start);
+  const from =
+    startAt !== undefined
+      ? at(startAt)
+      : typed === null
+        ? null
+        : typedStart(
+            typed,
+            plan && { from: at(plan.startAt), to: at(plan.endAt) },
+          );
+  const last = parseTimeInput(end);
+  const to = from === null || last === null ? null : typedEnd(last, from);
   const send = async (event: FormEvent) => {
     event.preventDefault();
     if (write.locked || changed) return;
-    const at = (instant: number) => minuteOf(instant, day.date, timezone);
-    const typed = parseTimeInput(start);
-    const from =
-      startAt !== undefined
-        ? at(startAt)
-        : typed === null
-          ? null
-          : typedStart(
-              typed,
-              plan && { from: at(plan.startAt), to: at(plan.endAt) },
-            );
-    const last = parseTimeInput(end);
-    const to = from === null || last === null ? null : typedEnd(last, from);
     const next = {
       ...(!absent && (from === null || to === null)
         ? { time: form("timeInvalid") }
-        : {}),
+        : !absent &&
+            from !== null &&
+            to !== null &&
+            to - from > MAX_PLAUSIBLE_MINUTES
+          ? { time: t("tooLong") }
+          : {}),
       ...(ready ? {} : { reason: form("reasonRequired") }),
     };
     setError(next);
@@ -209,6 +216,11 @@ function TimeFixForm({
               : formatTime(startAt, "en", timezone)}
             <span aria-hidden="true">–</span>
             {timeField(t("end"), end, setEnd)}
+            {to !== null && to >= MINUTES_PER_DAY ? (
+              <span className="text-xs font-semibold text-warning">
+                {t("nextDay")}
+              </span>
+            ) : null}
           </span>
         )}
         <span

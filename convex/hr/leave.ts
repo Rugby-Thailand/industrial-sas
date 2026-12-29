@@ -1124,7 +1124,8 @@ export const adjust = mutationWithOrg({
         await deliverNotification(ctx, {
           employeeId: row.employeeId,
           event: "LEAVE_DECIDED",
-          title: "Leave request updated",
+          // The page puts it in words; some of the days may be left.
+          title: dates.length ? "CHANGED" : status,
           resourceId: row._id,
           eventKey: `leave:${row._id}:${row.version + 1}`,
         });

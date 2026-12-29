@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { useHrWrite, type HrWriteState } from "../useHrWrite";
+import { classifyOutcome, useHrWrite, type HrWriteState } from "../useHrWrite";
 import { versionOf, type Answer, type InboxItem } from "./items";
 import { intentOf, useAnswer, type Send } from "./useAnswer";
 
@@ -50,12 +50,15 @@ export function useRowDecision({
   item,
   live,
   onEnding,
+  onUnsaved,
 }: {
   readonly item: InboxItem;
   /** Whether the list still holds the row. */
   readonly live: boolean;
   /** The controls of the row are about to go. */
   readonly onEnding: () => void;
+  /** The answer was not saved, and the row that would say so is gone. */
+  readonly onUnsaved: () => void;
 }) {
   const answerOf = useAnswer();
   const write = useHrWrite(intentOf(item), undefined, versionOf(item));
@@ -64,7 +67,20 @@ export function useRowDecision({
   if (!live && (phase.kind === "OPEN" || phase.kind === "HOLDING"))
     setPhase({ kind: "TAKEN" });
 
+  const gone = useRef(false);
+  // Called after the row is gone, so it is kept outside the render.
+  const tell = useRef<(state: HrWriteState<unknown>) => void>(() => undefined);
+  useEffect(() => {
+    tell.current = (state) => {
+      if (
+        state.kind !== "SAVED" &&
+        !(state.kind === "REFUSED" && TAKEN.has(state.code))
+      )
+        onUnsaved();
+    };
+  });
   const settle = (answer: Answer, state: HrWriteState<unknown>) => {
+    if (gone.current) return tell.current(state);
     const taken = state.kind === "REFUSED" && TAKEN.has(state.code);
     if (state.kind === "SAVED" || taken) {
       onEnding();
@@ -109,15 +125,20 @@ export function useRowDecision({
       window.removeEventListener("pagehide", now);
     };
   }, [held]);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
       const left = waiting.current;
       waiting.current = null;
       // The row is gone, so its own write state can no longer send it.
-      if (left) void left.send(crypto.randomUUID()).catch(() => undefined);
-    },
-    [],
-  );
+      if (left)
+        void left
+          .send(crypto.randomUUID())
+          .then(classifyOutcome, () => ({ kind: "UNCERTAIN" as const }))
+          .then((state) => tell.current(state));
+    };
+  }, []);
 
   return {
     phase,
