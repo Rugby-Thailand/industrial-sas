@@ -13,7 +13,9 @@ type LiteralValidators<Values extends readonly string[]> = {
   -readonly [Index in keyof Values]: VLiteral<Values[Index], "required">;
 };
 
-const literalUnion = <const Values extends readonly [string, ...string[]]>(
+export const literalUnion = <
+  const Values extends readonly [string, ...string[]],
+>(
   ...values: Values
 ) => {
   const members = values.map((value) =>

@@ -115,6 +115,7 @@ const WORKFLOWS = {
     hr: [
       "employees",
       "leaving",
+      "invite",
       "peopleFile",
       "employeeProfile",
       ...siteFilters,
@@ -128,6 +129,7 @@ const WORKFLOWS = {
     hr: [
       "person",
       "leaving",
+      "invite",
       "employees",
       "employeeProfile",
       ...siteFilters,

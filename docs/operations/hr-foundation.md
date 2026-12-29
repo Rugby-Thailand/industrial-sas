@@ -237,6 +237,25 @@ commands, from clocking to an opened payslip. Start there.
 - Two crons run: `peopleJobs.dispatch` daily at 00:30 Bangkok and
   `clockReminders.dispatch` every 15 minutes. Reminders do nothing for a tenant
   until it saves the matching settings.
+- **Inviting.** The Access tab of somebody without an account, and the bar for
+  ticked people in the list, invite them by email. It takes both `peopleManage`
+  and the right to give the basic roles. The browser asks our own route
+  `/api/hr/invitations` (`src/lib/invitations`), since only the Next server
+  holds the Clerk key: `invitations.begin` opens an `hrInvitations` row, Clerk
+  mails the invitation, `invitations.settle` keeps what Clerk said.
+- The invitation carries one thing, the ID of that row, in Clerk's
+  `publicMetadata`. Clerk copies it to the membership, and the
+  `organizationMembership` webhook brings it back. `invitationJoin.joined` then
+  links the account to the employee of that row and gives `HR_EMPLOYEE` and that
+  person's workplace, acting as whoever invited. A row works once, so a repeated
+  or late message changes nothing. If something stands in the way, the row says
+  why (`UNLINKED`) and HR links them with one press once it is solved.
+- The address is kept only while the invitation is open, and never in history.
+- Clerk decides who can be invited. Today that takes an email address. People
+  without one need Username or Phone sign-in switched on in Clerk first, and the
+  invitation would have to be built for it. Clerk's limit of members for each
+  organization counts open invitations too. The email itself is Clerk's own
+  template, changed in its dashboard.
 - **Leaving.** "Last day" on a person's Job tab sends one command,
   `employeeProfile.recordEmploymentEvent`. A day before today is saved at once.
   Today or later becomes an `hrLifecycleSchedules` row that the daily job

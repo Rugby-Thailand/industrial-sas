@@ -180,6 +180,12 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/holidayYear:save": ["hr.holidays.create"],
   "hr/holidayYear:workdays": ["hr.holidays.read"],
   "hr/leaving:preview": ["hr.people.manage"],
+  // Each also asks for the right to give the basic roles.
+  "hr/invitations:begin": ["hr.people.manage"],
+  "hr/invitations:link": ["hr.people.manage"],
+  "hr/invitations:open": ["hr.people.manage"],
+  "hr/invitations:people": ["hr.people.manage"],
+  "hr/invitations:settle": ["hr.people.manage"],
   "hr/inbox:count": ["hr.self.access"],
   "hr/inbox:elsewhere": ["hr.requests.manage"],
   "hr/inbox:outcome": ["hr.self.access"],

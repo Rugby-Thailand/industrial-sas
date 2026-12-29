@@ -821,7 +821,9 @@ function PersonRow({
         access.sites.length > 1 || access.sitesComplete === false
           ? employee.siteCode
           : undefined,
-        employee.linkedUserId ? undefined : t("unlinked"),
+        employee.linkedUserId
+          ? undefined
+          : t(employee.invited ? "invited" : "unlinked"),
       ]
         .filter(Boolean)
         .join(" · ")}

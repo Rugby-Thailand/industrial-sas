@@ -13,6 +13,8 @@ export type EmployeeRow = {
     { readonly lastDay: string; readonly failed: boolean } | undefined;
   readonly siteCode: string;
   readonly linkedUserId?: string | undefined;
+  /** An invitation to the app is out. */
+  readonly invited?: boolean | undefined;
   readonly linkedName?: string | undefined;
   readonly linkedActive: boolean;
   readonly linkedSelfAccess?: boolean | undefined;

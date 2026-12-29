@@ -459,14 +459,15 @@
       },
       "lastDay": "Last day {date}",
       "separatedHint": "Offboarded after {date}. To make them active again, use Reinstate on their Job tab.",
-      "noAccountYet": "{name} cannot clock in with the app yet: there is no account. Link one in the job details.",
+      "noAccountYet": "{name} cannot clock in with the app yet: there is no account.",
       "more": "More details",
       "shift": "Shift",
       "chooseShift": "Choose a shift",
       "shiftRequired": "Choose a shift",
       "shiftLater": "Set later",
       "ownHours": "Own hours",
-      "openPerson": "Open {name}"
+      "openPerson": "Open {name}",
+      "invited": "Invited"
     },
     "periods": {
       "title": "All periods",
@@ -1038,7 +1039,22 @@
       "DATE_TOO_FAR": "Choose a day within a year.",
       "CHANGE_ALREADY_PLANNED": "A last day is already planned. Change that one.",
       "CHANGE_NOT_SCHEDULED": "This last day is no longer waiting. Reload the page.",
-      "SCHEDULE_PLANNER_UNAVAILABLE": "Whoever entered it may no longer do so. Enter it again."
+      "SCHEDULE_PLANNER_UNAVAILABLE": "Whoever entered it may no longer do so. Enter it again.",
+      "INVITE_NOT_ALLOWED": "You may not invite people to the app",
+      "INVITE_EMAIL_INVALID": "This is not an email address",
+      "INVITE_EMAIL_USED": "This email already has an open invitation",
+      "INVITE_HAS_ACCOUNT": "This person already has a linked account",
+      "INVITE_PERSON_LEFT": "This person does not work here now",
+      "INVITE_OPEN": "This person is already invited",
+      "INVITE_JOINED": "This person is already in the app",
+      "INVITE_STALE": "This invitation has changed. Look at how it stands now",
+      "INVITE_ALREADY_MEMBER": "This email already has an account here. Choose it in the job details",
+      "INVITE_LIMIT": "The company has no accounts left. Ask your administrator to raise the limit",
+      "INVITE_TOO_MANY": "Too many at once. Wait a moment, then go on",
+      "INVITE_REFUSED": "The sign-in service did not accept this invitation. Tell your administrator",
+      "INVITE_UNSURE": "We are not sure it worked. Look at how it stands now; trying again is safe",
+      "INVITE_SENDER_ENDED": "Whoever invited them may not do so any more. Check the name, then link",
+      "INVITE_OWN_ACCOUNT": "This account belongs to whoever sent the invitation"
     },
     "selfService": {
       "title": "Your tasks",
@@ -2461,7 +2477,7 @@
           "HR_SUPERVISOR": "Sees and approves their team of {count, plural, one {# person} other {# people}}"
         },
         "noTeam": "No team yet",
-        "noAccount": "No account in use, so there is nothing to give yet. Link one in the job details.",
+        "noAccount": "No account yet. If they already have one, choose it in the job details.",
         "self": "You cannot change your own access.",
         "notSetUp": "The HR roles of this organization are not set up yet.",
         "otherRoles": "Other roles"
@@ -3533,6 +3549,25 @@
       "endedOpen": "They can still open the app",
       "enter": "Enter the last day",
       "tooFar": "Choose a day within a year"
+    },
+    "invite": {
+      "invite": "Invite to the app",
+      "title": "Invite {name}",
+      "about": "They get a link by email. Once they are in, their account is linked and they get the Staff role by itself.",
+      "aboutMany": "Fill in an email for everyone you invite. Leave the others empty.",
+      "email": "Email",
+      "send": "Send",
+      "sendMany": "{count, plural, =0 {Send} one {Send # invitation} other {Send # invitations}}",
+      "sending": "Not sure it was sent",
+      "sent": "Invited",
+      "until": "Works until {date}",
+      "expired": "The invitation ran out",
+      "failed": "The invitation was not sent",
+      "again": "Send again",
+      "takeBack": "Take back the invitation",
+      "unlinked": "In the app, but not linked yet",
+      "link": "Link now",
+      "leftOut": "{count, plural, one {# other person needs} other {# other people need}} no invitation: they have an account or do not work here now."
     }
   }
 }

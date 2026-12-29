@@ -4,7 +4,7 @@
  * page, where a sensitive one waits for a second administrator.
  */
 import { v } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import {
   deleteMemberRole,
   recheckMemberChat,
@@ -23,9 +23,11 @@ import { scopedEmployee } from "./employeeProfile";
 import {
   fail,
   hrCommand,
+  isRefusal,
   siteAllowed,
   siteScope,
   type Employee,
+  type Refusal,
 } from "./shared";
 
 /**
@@ -134,6 +136,62 @@ async function worksWhereActorLooks(
   return true;
 }
 
+const grantOf = (
+  ctx: TenantFunctionContext,
+  membershipId: string,
+  roleId: string,
+) =>
+  ctx.tenantDb
+    .byIndex<Doc<"membershipRoles">>(
+      "membershipRoles",
+      "by_orgId_membershipId_roleId",
+      [
+        { field: "membershipId", value: membershipId },
+        { field: "roleId", value: roleId },
+      ],
+    )
+    .unique();
+
+/**
+ * Check that one of the two basic roles may be given to a membership, then
+ * give it with `write`. It never gives a sensitive permission.
+ */
+export async function planBasicRole(
+  ctx: TenantFunctionContext,
+  membershipId: Id<"memberships">,
+  key: (typeof GRANTABLE_ROLES)[number],
+): Promise<Refusal | { readonly write: () => Promise<string> }> {
+  const role = (await hrRoles(ctx)).get(key);
+  if (role === undefined || role.status !== "ACTIVE")
+    return fail("HR_ROLES_NOT_PROVISIONED");
+  const existing = await grantOf(ctx, membershipId, role._id);
+  if (existing !== null) return { write: () => Promise.resolve(existing._id) };
+  const codes = await roleCodes(ctx.tenantDb, role);
+  if (sensitiveCodesAmong(codes).length > 0)
+    return fail("ROLE_HOLDS_SENSITIVE_ACCESS", "role");
+  const grants = await ctx.tenantDb
+    .byIndex<Doc<"membershipRoles">>(
+      "membershipRoles",
+      "by_orgId_membershipId_roleId",
+      [{ field: "membershipId", value: membershipId }],
+    )
+    .take(MEMBERSHIP_ROLE_LIMIT);
+  if (grants.length >= MEMBERSHIP_ROLE_LIMIT) return fail("ROLE_LIMIT_REACHED");
+  return {
+    write: async () => {
+      const id = await ctx.tenantDb.insert("membershipRoles", {
+        membershipId,
+        roleId: role._id,
+        grantedAt: Date.now(),
+        grantedByUserId: ctx.tenant.actor._id,
+      });
+      await recheckMemberChat(ctx.tenantDb, membershipId);
+      await kickMenuSync(ctx.scheduler, ctx.tenantDb);
+      return id;
+    },
+  };
+}
+
 export const setMemberAccess = mutationWithOrg({
   args: {
     requestId: v.string(),
@@ -161,42 +219,18 @@ export const setMemberAccess = mutationWithOrg({
         const role = (await hrRoles(ctx)).get(args.role);
         if (role === undefined || role.status !== "ACTIVE")
           return fail("HR_ROLES_NOT_PROVISIONED");
-        const existing = await ctx.tenantDb
-          .byIndex<Doc<"membershipRoles">>(
-            "membershipRoles",
-            "by_orgId_membershipId_roleId",
-            [
-              { field: "membershipId", value: member.membershipId },
-              { field: "roleId", value: role._id },
-            ],
-          )
-          .unique();
+        const existing = await grantOf(ctx, member.membershipId, role._id);
         const changes = (from: string, to: string) => [
           { field: "targetMembershipId", to: member.membershipId },
           { field: args.role, from, to },
         ];
         if (args.granted && existing === null) {
-          const codes = await roleCodes(ctx.tenantDb, role);
-          if (sensitiveCodesAmong(codes).length > 0)
-            return fail("ROLE_HOLDS_SENSITIVE_ACCESS", "role");
-          const grants = await ctx.tenantDb
-            .byIndex<Doc<"membershipRoles">>(
-              "membershipRoles",
-              "by_orgId_membershipId_roleId",
-              [{ field: "membershipId", value: member.membershipId }],
-            )
-            .take(MEMBERSHIP_ROLE_LIMIT);
-          if (grants.length >= MEMBERSHIP_ROLE_LIMIT)
-            return fail("ROLE_LIMIT_REACHED");
-          const id = await ctx.tenantDb.insert("membershipRoles", {
-            membershipId: member.membershipId,
-            roleId: role._id,
-            grantedAt: Date.now(),
-            grantedByUserId: ctx.tenant.actor._id,
-          });
-          await recheckMemberChat(ctx.tenantDb, member.membershipId);
-          await kickMenuSync(ctx.scheduler, ctx.tenantDb);
-          return { documentId: id, changes: changes("false", "true") };
+          const plan = await planBasicRole(ctx, member.membershipId, args.role);
+          if (isRefusal(plan)) return plan;
+          return {
+            documentId: await plan.write(),
+            changes: changes("false", "true"),
+          };
         }
         if (!args.granted && existing !== null) {
           await deleteMemberRole(ctx.tenantDb, existing, ctx.scheduler);

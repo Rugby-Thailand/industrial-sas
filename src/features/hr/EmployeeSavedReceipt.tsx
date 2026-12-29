@@ -10,6 +10,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { useQuery } from "@/lib/convex/react";
 import { HR_CODES, hrPersonPath } from "@/lib/navigation";
 
+import { useMayInvite } from "./invite/invitations";
 import type { PersonRecord } from "./person/personData";
 
 /**
@@ -25,6 +26,8 @@ export function EmployeeSavedReceipt({
   readonly onDismiss: () => void;
 }) {
   const t = useTranslations("Hr.employees");
+  const invite = useTranslations("Hr.invite");
+  const canInvite = useMayInvite();
   const canGrant = useHrCan(HR_CODES.basicRoles);
   const outcome = useQuery(hrRefs.employee, { employeeId });
   const saved =
@@ -36,6 +39,7 @@ export function EmployeeSavedReceipt({
     key: string;
     name: string;
     text: string;
+    action?: string;
     /** Whose page has the switch, when the reader may open it. */
     personId: string | undefined;
   }[] = [];
@@ -51,7 +55,8 @@ export function EmployeeSavedReceipt({
       key: "account",
       name: saved.displayName,
       text: t("noAccountYet", { name: saved.displayName }),
-      personId: undefined,
+      personId: canInvite ? saved.id : undefined,
+      action: invite("invite"),
     });
   if (saved?.supervisorReviewAccess === false && saved.supervisorName)
     missing.push({
@@ -95,7 +100,7 @@ export function EmployeeSavedReceipt({
                 <p className="text-text">{entry.text}</p>
                 {canGrant && entry.personId !== undefined ? (
                   <TextLink href={hrPersonPath(entry.personId, "access")}>
-                    {t("grantAccess", { name: entry.name })}
+                    {entry.action ?? t("grantAccess", { name: entry.name })}
                   </TextLink>
                 ) : null}
               </li>

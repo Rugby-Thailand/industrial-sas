@@ -26,6 +26,7 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
 import { MAX_NAME_LENGTH } from "../model/hr/employee";
 import { employmentState, type EmploymentState } from "../model/hr/lifecycle";
+import { invitedNow } from "./invitations";
 import { leavingOf, leavingReader } from "./plannedChanges";
 import { employmentDateBounds, orgClock } from "./shared";
 import { activeMembersPage, MAX_MEMBERS } from "./memberLists";
@@ -137,6 +138,7 @@ async function employeeItem(
     position,
     level,
     leaving,
+    invited,
   ] = await Promise.all([
     employee.userId === undefined ? null : readers.member(employee.userId),
     readers.holdsHr({
@@ -153,6 +155,9 @@ async function employeeItem(
     employee.positionId ? readers.position(employee.positionId) : null,
     employee.levelId ? readers.level(employee.levelId) : null,
     readers.leaving(employee),
+    employee.userId === undefined && employee.status === "ACTIVE"
+      ? invitedNow(ctx, employee)
+      : false,
   ]);
   return {
     id: employee._id,
@@ -162,6 +167,7 @@ async function employeeItem(
     siteId: site._id,
     siteCode: site.code,
     linkedUserId: employee.userId,
+    ...(invited ? { invited } : {}),
     linkedName: member?.displayName,
     linkedActive: member?.active ?? false,
     ...(linkedSelfAccess === undefined ? {} : { linkedSelfAccess }),

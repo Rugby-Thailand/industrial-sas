@@ -4,6 +4,7 @@ import { hrClockTables } from "./clock";
 import { hrEmployeeProfileTables } from "./employeeProfile";
 import { hrExpenseTables } from "./expenses";
 import { hrHolidayCalendarTables } from "./holidayCalendars";
+import { hrInvitationTables } from "./invitations";
 import { hrOrgTables } from "./org";
 import { hrPayInputTables } from "./payInputs";
 import { hrPayrollTables } from "./payroll";
@@ -34,4 +35,5 @@ export const hrTables = {
   ...hrExpenseTables,
   ...hrRequestSettingTables,
   ...hrPeopleTables,
+  ...hrInvitationTables,
 };

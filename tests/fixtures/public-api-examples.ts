@@ -604,6 +604,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/memberAccess:employeeAccess", "query", () => ({
     employeeId: "nobody",
   })),
+  example("hr/invitations:people", "query", () => ({
+    employeeIds: ["nobody"],
+  })),
   example("hr/preferences:current", "query", () => ({})),
   example("hr/recovery:reconcileRequest", "mutation", () => ({
     operation: "hr.preferences.save",
