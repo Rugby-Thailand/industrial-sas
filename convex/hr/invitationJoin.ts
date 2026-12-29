@@ -16,7 +16,8 @@ import { isEmployedOn } from "../model/hr/schedule";
 import { scopedEmployee } from "./employeeProfile";
 import { employeeSaveOf, planEmployeeSave } from "./employeeSave";
 import { jobContext } from "./jobContext";
-import { planBasicRole } from "./memberAccess";
+import { planBasicRole } from "./basicRoles";
+import { hasLeft } from "./plannedChanges";
 import {
   employmentOf,
   fail,
@@ -53,11 +54,12 @@ export async function joinPerson(
   if (employee === null) return fail("INVITE_SENDER_ENDED");
   if (
     employee.status !== "ACTIVE" ||
-    employee.separation !== undefined ||
+    (await hasLeft(ctx, employee, clock.today)) ||
     !stillEmployed(employee, clock.today)
   )
     return fail("INVITE_PERSON_LEFT");
-  if (employee.userId !== undefined && employee.userId !== userId)
+  // An account that is gone, as after a rehire, makes room for the new one.
+  if (employee.userId !== userId && (await inUse(ctx, employee.userId)))
     return fail("INVITE_HAS_ACCOUNT");
   const link =
     employee.userId === userId
@@ -107,6 +109,13 @@ export async function joinPerson(
     ],
   };
 }
+
+/** Whether this account is an active member now. */
+export const inUse = async (
+  ctx: Pick<TenantFunctionContext, "members">,
+  userId: Id<"users"> | undefined,
+): Promise<boolean> =>
+  userId !== undefined && (await ctx.members.get(userId))?.active === true;
 
 /** Employed now, or hired and about to start. */
 export const stillEmployed = (employee: Employee, today: string) =>

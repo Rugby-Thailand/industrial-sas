@@ -10,6 +10,7 @@ import { useMutation } from "@/lib/convex/react";
 
 import { addDays, formatBusinessDate } from "../format";
 import { RadioFieldset, useRefusalFields } from "../HrOrgShared";
+import { useHrError } from "../HrShared";
 import type { HrWriteState } from "../useHrWrite";
 import { useLeavingEffects } from "./leavingData";
 import { LeavingEffectList } from "./LeavingEffectList";
@@ -44,6 +45,7 @@ export function LastDayForm({
   const locale = useLocale();
   const id = useId();
   const refusal = useRefusalFields();
+  const message = useHrError();
   const record = useMutation(hrRefs.recordEmploymentEvent);
   const [subject] = useState(opened);
   const today = subject.today ?? "";
@@ -116,7 +118,12 @@ export function LastDayForm({
           type="date"
           label={t("lastWorkingDay")}
           value={draft.date}
-          error={errors.date}
+          error={
+            errors.date ??
+            (valid && effects?.blocked !== undefined
+              ? message(effects.blocked)
+              : undefined)
+          }
           min={min}
           max={max}
           onChange={(date) => setDraft((now) => ({ ...now, date }))}

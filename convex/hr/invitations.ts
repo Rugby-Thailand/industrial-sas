@@ -20,8 +20,14 @@ import {
   type InvitationState,
 } from "../model/hr/invitation";
 import { scopedEmployee } from "./employeeProfile";
-import { joinPerson, stillEmployed, type Invitation } from "./invitationJoin";
-import { hrRoles } from "./memberAccess";
+import { hasLeft } from "./plannedChanges";
+import {
+  inUse,
+  joinPerson,
+  stillEmployed,
+  type Invitation,
+} from "./invitationJoin";
+import { hrRoles } from "./basicRoles";
 import {
   fail,
   holds,
@@ -64,15 +70,16 @@ async function mine(ctx: TenantFunctionContext, id: string) {
   return employee === null ? null : { row, employee };
 }
 
-function stateOf(
+async function stateOf(
+  ctx: TenantFunctionContext,
   employee: Employee,
   row: Invitation | undefined,
   today: string,
-): InvitationState {
-  if (employee.userId !== undefined) return "ACCOUNT";
+): Promise<InvitationState> {
+  if (await inUse(ctx, employee.userId)) return "ACCOUNT";
   if (
     employee.status !== "ACTIVE" ||
-    employee.separation !== undefined ||
+    (await hasLeft(ctx, employee, today)) ||
     !stillEmployed(employee, today)
   )
     return "LEFT";
@@ -82,8 +89,10 @@ function stateOf(
     case "SENT":
       return isOpen(row, Date.now()) ? row.status : "EXPIRED";
     case "FAILED":
-    case "UNLINKED":
       return row.status;
+    case "UNLINKED":
+      // Without that account there is nobody to link: invite them again.
+      return (await inUse(ctx, row.joinedUserId)) ? "UNLINKED" : "NONE";
     default:
       return "NONE";
   }
@@ -108,7 +117,7 @@ export const people = queryWithOrg({
       const employee = await scopedEmployee(ctx, id);
       if (employee === null) continue;
       const row = await latestOf(ctx, employee._id);
-      const state = stateOf(employee, row, clock.today);
+      const state = await stateOf(ctx, employee, row, clock.today);
       const shown =
         row !== undefined && !["ACCOUNT", "LEFT", "NONE"].includes(state)
           ? {
@@ -156,9 +165,10 @@ export const begin = mutationWithOrg({
         if (employee === null) return fail("NOT_FOUND", "employeeId");
         const email = invitationEmail(args.email);
         if (email === null) return fail("INVITE_EMAIL_INVALID", "email");
-        if (employee.userId !== undefined) return fail("INVITE_HAS_ACCOUNT");
+        if (await inUse(ctx, employee.userId))
+          return fail("INVITE_HAS_ACCOUNT");
         const before = await latestOf(ctx, employee._id);
-        if (stateOf(employee, before, clock.today) === "LEFT")
+        if ((await stateOf(ctx, employee, before, clock.today)) === "LEFT")
           return fail("INVITE_PERSON_LEFT");
         const now = Date.now();
         if (before !== undefined && isOpen(before, now))

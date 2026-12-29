@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, Mail } from "lucide-react";
+import { CircleAlert, CircleCheck, Mail, RotateCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useLayoutEffect, useState, type FormEvent } from "react";
 
@@ -19,7 +19,16 @@ import {
   useInvitationRequest,
   useInvited,
   useMayInvite,
+  type Invited,
 } from "./invitations";
+
+/** Answers that would be the same for whoever comes next. */
+const STOPPING: ReadonlySet<string> = new Set([
+  "INVITE_LIMIT",
+  "INVITE_TOO_MANY",
+  "INVITE_UNSURE",
+  "DENIED",
+]);
 
 /** Invite the ticked people: one email each, and who has none is left out. */
 export function InvitePeople({
@@ -74,12 +83,16 @@ function InviteList({
     return () => onPending(false);
   }, [onPending, busy]);
 
-  const open = people.filter(canBeSent);
-  const out = people.filter(
-    ({ state }) => state === "SENT" || state === "SENDING",
+  // Whoever is being sent to keeps their field until the answer is in.
+  const isOpen = (person: Invited) =>
+    canBeSent(person) || sending === person.id;
+  const open = people.filter(isOpen);
+  const shown = people.filter(
+    (person) =>
+      isOpen(person) || person.state === "SENT" || person.state === "SENDING",
   );
-  const rest = people.length - open.length - out.length;
-  const emailOf = (person: (typeof people)[number]) =>
+  const rest = people.length - shown.length;
+  const emailOf = (person: Invited) =>
     (typed[person.id] ?? person.email ?? "").trim();
   const filled = open.filter((person) => emailOf(person) !== "");
   useDraftGuard(
@@ -88,6 +101,19 @@ function InviteList({
     busy,
   );
 
+  /** Null once it is sent, else why it is not, or may not be. */
+  const sendTo = async (person: Invited, email: string) => {
+    setSending(person.id);
+    const result = await send(person, email);
+    if (result.ok) return null;
+    setProblems((now) => ({ ...now, [person.id]: result.code }));
+    return result.code;
+  };
+  const again = async (person: Invited) => {
+    setProblems(({ [person.id]: _, ...others }) => others);
+    await sendTo(person, emailOf(person));
+    setSending(null);
+  };
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const wrong = Object.fromEntries(
@@ -98,21 +124,18 @@ function InviteList({
     setProblems(wrong);
     if (Object.keys(wrong).length > 0) return;
     // One after the other: each answer shows on its own line.
-    for (const person of filled) {
-      setSending(person.id);
-      const result = await send(person, emailOf(person));
-      if (!result.ok) {
-        setProblems((now) => ({ ...now, [person.id]: result.code }));
-        // The same answer waits for everybody after them.
-        if (
-          [
-            "INVITE_LIMIT",
-            "INVITE_TOO_MANY",
-            "INVITE_UNSURE",
-            "DENIED",
-          ].includes(result.code)
-        )
-          break;
+    for (const [index, person] of filled.entries()) {
+      const code = await sendTo(person, emailOf(person));
+      // The same answer waits for everybody after them; HR says when to go on.
+      if (code !== null && STOPPING.has(code)) {
+        const after = filled.slice(index + 1);
+        setProblems((now) => ({
+          ...now,
+          ...Object.fromEntries(
+            after.map(({ id: later }) => [later, "INVITE_NOT_SENT"]),
+          ),
+        }));
+        break;
       }
     }
     setSending(null);
@@ -126,9 +149,10 @@ function InviteList({
       <HrQueryState outcome={outcome}>
         {() => (
           <ul className="divide-y divide-border">
-            {[...open, ...out].map((person) => {
+            {shown.map((person) => {
               const problem = problems[person.id] ?? person.problem;
-              const waiting = canBeSent(person);
+              const waiting = isOpen(person);
+              const unsure = person.state === "SENDING";
               return (
                 <li
                   key={person.id}
@@ -168,18 +192,34 @@ function InviteList({
                       {sending === person.id ? <Spinner /> : null}
                     </div>
                   ) : (
-                    <p
+                    <div
                       id={`${id}-${person.id}`}
                       className="flex min-h-9 min-w-0 items-center gap-2 text-sm text-muted"
                     >
-                      <CircleCheck
-                        aria-hidden="true"
-                        className="size-4 shrink-0 text-success"
-                      />
-                      <span className="min-w-0 wrap-anywhere">
-                        {t("sent")} · {person.email}
+                      {unsure ? (
+                        <CircleAlert
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-warning"
+                        />
+                      ) : (
+                        <CircleCheck
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-success"
+                        />
+                      )}
+                      <span className="min-w-0 flex-1 wrap-anywhere">
+                        {t(unsure ? "sending" : "sent")} · {person.email}
                       </span>
-                    </p>
+                      {unsure ? (
+                        <IconButton
+                          label={t("again")}
+                          disabled={busy}
+                          onClick={() => void again(person)}
+                        >
+                          <RotateCw aria-hidden="true" />
+                        </IconButton>
+                      ) : null}
+                    </div>
                   )}
                   {waiting && problem !== undefined ? (
                     <p

@@ -41,6 +41,25 @@ export const isOpen = (
   now: number,
 ) => (row.status === "SENDING" || row.status === "SENT") && now < row.expiresAt;
 
+/** Days an address is kept after its invitation ran out or failed. */
+export const ADDRESS_DAYS = 7;
+
+/** Nobody needs the address any more, not even to send it again. */
+export const addressIsOver = (
+  row: {
+    readonly status: InvitationStatus;
+    readonly expiresAt: number;
+    readonly updatedAt: number;
+  },
+  now: number,
+) =>
+  !isOpen(row, now) &&
+  now >=
+    (row.status === "SENDING" || row.status === "SENT"
+      ? row.expiresAt
+      : row.updatedAt) +
+      ADDRESS_DAYS * 86_400_000;
+
 const EMAIL =
   /^[^\s@<>(),;:"[\]\\]+@[^\s@<>(),;:"[\]\\]+\.[^\s@.<>(),;:"[\]\\]{2,}$/u;
 /** The address as Clerk keeps it, or null when it is none. */

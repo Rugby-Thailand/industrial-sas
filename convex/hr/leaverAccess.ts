@@ -12,6 +12,7 @@ import { DEFAULT_PEOPLE_POLICY, policyRow } from "./peoplePolicy";
 import type { Employee } from "./shared";
 
 export const HR_ROLES = ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const;
+export type HrRole = (typeof HR_ROLES)[number];
 
 type AccessContext = Pick<
   TenantFunctionContext,
@@ -47,10 +48,13 @@ export const endAccessOf = async (
     await endAccessWhenDue(ctx, employee, today, await policyRow(ctx));
 };
 
-/** Take the HR roles now and keep a line about it. */
-export async function endAccess(ctx: AccessContext, employee: Employee) {
+/** Take the HR roles now, keep a line about it and answer which went. */
+export async function endAccess(
+  ctx: AccessContext,
+  employee: Employee,
+): Promise<readonly HrRole[]> {
   const removed = await revokeHrAccess(ctx, employee);
-  if (removed.length === 0) return;
+  if (removed.length === 0) return removed;
   await ctx.tenantDb.insert("auditEvents", {
     occurredAt: Date.now(),
     actorKind: "SYSTEM",
@@ -63,6 +67,7 @@ export async function endAccess(ctx: AccessContext, employee: Employee) {
     requestId: ctx.requestId,
     changes: removed.map((field) => ({ field, from: "true", to: "false" })),
   });
+  return removed;
 }
 
 /**
@@ -73,11 +78,11 @@ export async function endAccess(ctx: AccessContext, employee: Employee) {
 async function revokeHrAccess(
   ctx: Pick<TenantFunctionContext, "tenantDb" | "members" | "scheduler">,
   employee: Employee,
-): Promise<readonly string[]> {
+): Promise<readonly HrRole[]> {
   if (employee.userId === undefined) return [];
   const member = await ctx.members.get(employee.userId);
   if (member === null) return [];
-  const removed: string[] = [];
+  const removed: HrRole[] = [];
   for (const key of HR_ROLES) {
     const role = await ctx.tenantDb
       .byIndex<Doc<"roles">>("roles", "by_orgId_key", [

@@ -16,6 +16,8 @@ export interface TeamMember {
 }
 /** What somebody's leaving brings about, as `hr/leaving:preview` answers. */
 export interface LeavingEffects {
+  /** Why this last day cannot be saved. */
+  readonly blocked?: string;
   readonly access: {
     /** Holds a role that ends by itself. */
     readonly ends: boolean;

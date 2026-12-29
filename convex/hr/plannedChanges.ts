@@ -6,6 +6,9 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { addDays, inclusiveDayCount, isIsoDate } from "../model/hr/calendar";
 import { normalizeReason } from "../model/hr/employee";
+import { planRolesBack } from "./basicRoles";
+import { excludedAttendance } from "./employmentDays";
+import type { HrRole } from "./leaverAccess";
 import { fail, type Employee, type OrgClock, type Refusal } from "./shared";
 
 type Schedule = Doc<"hrLifecycleSchedules">;
@@ -52,6 +55,9 @@ export async function scheduleChange(
       return fail("LIFECYCLE_ALREADY_SEPARATED", "change");
     if (effectiveDate < employee.employmentStartDate)
       return fail("LIFECYCLE_DATE_BEFORE_START", "effectiveDate");
+    // Leave or work after it would keep the job from saving it that night.
+    const code = await leavingBlocker(ctx, employee, effectiveDate);
+    if (code !== null) return fail(code, "effectiveDate");
   }
   const planned = (
     await ctx.tenantDb
@@ -75,8 +81,19 @@ export async function scheduleChange(
     return fail("CHANGE_ALREADY_PLANNED", "effectiveDate");
   const refused = await check?.();
   if (refused) return refused;
-  // One that could not be saved makes room for the new last day.
-  if (change.kind === "OFFBOARD") await dropLeavings(ctx, employee._id);
+  // One that could not be saved makes room for the new last day, and gives
+  // back the access it ended: they work until then.
+  let endedRoles: readonly HrRole[] = [];
+  if (change.kind === "OFFBOARD") {
+    const { back, left } = await planRolesBack(
+      ctx,
+      employee,
+      await rolesTaken(ctx, employee._id),
+    );
+    await dropLeavings(ctx, employee._id);
+    for (const { write } of back) await write();
+    endedRoles = left;
+  }
   return {
     id: await ctx.tenantDb.insert("hrLifecycleSchedules", {
       employeeId: employee._id,
@@ -85,6 +102,7 @@ export async function scheduleChange(
       effectiveDate,
       dueDate,
       status: "SCHEDULED",
+      ...(endedRoles.length === 0 ? {} : { endedRoles: [...endedRoles] }),
       version: 1,
       createdAt: clock.now,
       createdByUserId: ctx.tenant.actor._id,
@@ -93,6 +111,24 @@ export async function scheduleChange(
     }),
   };
 }
+
+/**
+ * What keeps a leaving on this day from being saved: approved leave or
+ * recorded work after it.
+ */
+export const leavingBlocker = async (
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  lastDay: string,
+) =>
+  (
+    await excludedAttendance(
+      ctx,
+      employee,
+      employee.employmentStartDate,
+      lastDay,
+    )
+  )?.code ?? null;
 
 /** It waits for its day, or it was due and could not be saved. */
 const isOpen = (row: Schedule) =>
@@ -110,6 +146,25 @@ async function openLeavings(
     .take(MAX_SCHEDULES, "desc");
   return rows.filter(isOpen);
 }
+
+/** The roles that open leavings of this person have taken already. */
+export const rolesTaken = async (
+  ctx: Ctx,
+  employeeId: Id<"hrEmployees">,
+): Promise<readonly HrRole[]> => [
+  ...new Set(
+    (await openLeavings(ctx, employeeId)).flatMap(
+      (row) => row.endedRoles ?? [],
+    ),
+  ),
+];
+
+/** They have left, whether or not their leaving could be saved. */
+export const hasLeft = async (ctx: Ctx, employee: Employee, today: string) =>
+  employee.separation !== undefined ||
+  (await openLeavings(ctx, employee._id)).some(
+    (row) => row.effectiveDate < today,
+  );
 
 /** A new last day, or a leaving saved by hand, takes the place of those. */
 export async function dropLeavings(
@@ -140,9 +195,36 @@ function shown(employee: Employee, rows: readonly Schedule[]) {
   };
 }
 
-/** The leaving one person's page shows. */
-export const leavingOf = async (ctx: Ctx, employee: Employee) =>
+const leavingOf = async (ctx: Ctx, employee: Employee) =>
   shown(employee, await openLeavings(ctx, employee._id));
+
+/**
+ * The leaving one person's page shows, with what a list leaves out: leave
+ * approved since that would keep it from being saved, and access it has ended.
+ */
+export async function leavingDetail(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+) {
+  const leaving = await leavingOf(ctx, employee);
+  if (leaving === undefined) return undefined;
+  const blocker =
+    leaving.failed || leaving.problem !== undefined
+      ? null
+      : await leavingBlocker(ctx, employee, leaving.lastDay);
+  const { back, left } = await planRolesBack(
+    ctx,
+    employee,
+    await rolesTaken(ctx, employee._id),
+  );
+  return {
+    ...leaving,
+    ...(blocker === null ? {} : { problem: blocker, blocked: true as const }),
+    ...(back.length + left.length === 0
+      ? {}
+      : { accessEnded: true as const, accessReturns: left.length === 0 }),
+  };
+}
 
 /** The same for a list: read once for everybody, or one by one past a limit. */
 export function leavingReader(ctx: Ctx, today: string | undefined) {

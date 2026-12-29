@@ -1,10 +1,13 @@
 import { Buffer } from "node:buffer";
 
+import { makeFunctionReference } from "convex/server";
 import { Webhook } from "svix";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import * as invitationJoin from "../../../convex/hr/invitationJoin";
 import * as invitations from "../../../convex/hr/invitations";
+import * as lifecycleSchedules from "../../../convex/hr/lifecycleSchedules";
+import * as peopleJobs from "../../../convex/hr/peopleJobs";
 import * as setup from "../../../convex/hr/setup";
 import * as http from "../../../convex/http";
 import * as identityMirror from "../../../convex/lib/identityMirrorConvex";
@@ -15,6 +18,7 @@ import {
   ready,
   saved,
 } from "../../fixtures/hr-backend";
+import { memberChanges } from "../../fixtures/hr-members";
 
 // An invitation from HR to the join message Clerk sends, through the signed
 // webhook itself: who is linked, with what, and everybody who must not be.
@@ -40,6 +44,8 @@ async function fixture() {
     http,
     "hr/invitationJoin": invitationJoin,
     "hr/invitations": invitations,
+    "hr/lifecycleSchedules": lifecycleSchedules,
+    "hr/peopleJobs": peopleJobs,
     "hr/setup": setup,
     "lib/identityMirrorConvex": identityMirror,
   });
@@ -329,6 +335,41 @@ describe("coming in with an invitation", () => {
     expect(await f.row(id)).toMatchObject({ problem: "INVITE_PERSON_LEFT" });
   });
 
+  it("links nobody whose last day has passed, also while that leaving is not saved", async () => {
+    for (const status of ["SCHEDULED", "FAILED"] as const) {
+      const f = await fixture();
+      const id = await f.invite();
+      saved(
+        await f.call(HR_USER, lifecycleSchedules.plan, {
+          requestId: hrRequestId(),
+          employeeId: f.nok,
+          change: {
+            kind: "OFFBOARD",
+            separationType: "RESIGNATION",
+            reason: "New job",
+          },
+          effectiveDate: "2026-12-19",
+        }),
+      );
+      await f.t.run(async (ctx) => {
+        const plan = (await ctx.db.query("hrLifecycleSchedules").first())!;
+        await ctx.db.patch(plan._id, { status, errorCode: "X" });
+      });
+      // The last day itself is a working day.
+      expect(await f.state()).toMatchObject({ state: "SENT" });
+      vi.advanceTimersByTime(DAY);
+      expect(await f.state()).toMatchObject({ state: "LEFT" });
+      await f.joins(id);
+      await untouched(f);
+      expect(await f.row(id)).toMatchObject({
+        status: "UNLINKED",
+        problem: "INVITE_PERSON_LEFT",
+      });
+      expect(refused(await f.begin()).code).toBe("INVITE_PERSON_LEFT");
+      vi.setSystemTime(NOW);
+    }
+  });
+
   it("gives nothing when the staff role opens sensitive information by now", async () => {
     const f = await fixture();
     const id = await f.invite();
@@ -495,6 +536,74 @@ describe("who may invite, and whom", () => {
     await untouched(f, "user_wrong");
     await f.joins(next);
     expect((await f.person())!.userId).toBe((await f.accountOf())!.id);
+  });
+
+  it("invites somebody hired again whose account is gone, and never replaces one in use", async () => {
+    const f = await fixture();
+    const old = await f.member("old");
+    const back = await f.employee("E009", { userId: old.userId });
+    const listed = async () =>
+      ready(await f.call(HR_USER, setup.employeesPage, {})).page.find(
+        (row) => row.id === back,
+      );
+    expect(await f.state(back)).toMatchObject({ state: "ACCOUNT" });
+    expect(refused(await f.begin(back)).code).toBe("INVITE_HAS_ACCOUNT");
+    await memberChanges(f.world).suspend(old.userId);
+    expect(await f.state(back)).toMatchObject({ state: "NONE" });
+    const id = await f.invite(back);
+    expect(await listed()).toMatchObject({ invited: true });
+    await f.joins(id);
+    const account = (await f.accountOf())!;
+    expect((await f.person(back))!.userId).toBe(account.id);
+    expect(account.roles).toEqual(["HR_EMPLOYEE"]);
+  });
+
+  it("offers a new invitation when somebody who could not be linked has no account any more", async () => {
+    const f = await fixture();
+    const id = await f.invite();
+    await f.t.run((ctx) =>
+      ctx.db.patch(f.nok, { employmentEndDate: "2026-12-18" }),
+    );
+    await f.joins(id);
+    await f.t.run((ctx) =>
+      ctx.db.patch(f.nok, { employmentEndDate: undefined }),
+    );
+    expect(await f.state()).toMatchObject({ state: "UNLINKED" });
+    await memberChanges(f.world).suspend((await f.accountOf())!.id);
+    expect(await f.state()).toMatchObject({ state: "NONE" });
+    saved(await f.begin());
+  });
+
+  it("forgets the address of an invitation some days after it is over", async () => {
+    const f = await fixture();
+    const nightly = () =>
+      f.t.mutation(makeFunctionReference<"mutation">("hr/peopleJobs:runOrg"), {
+        orgId: f.world.orgA,
+        step: "INVITATIONS",
+      });
+    const failed = saved(await f.begin()).documentId as string;
+    saved(await f.settle(failed, { kind: "FAILED", problem: "INVITE_LIMIT" }));
+    const other = await f.employee("E002");
+    const sent = saved(await f.begin(other, { email: "two@example.com" }))
+      .documentId as string;
+    const emails = async () => [
+      (await f.row(failed))!.email,
+      (await f.row(sent))!.email,
+    ];
+    vi.advanceTimersByTime(6 * DAY);
+    await nightly();
+    expect(await emails()).toEqual(["nok@example.com", "two@example.com"]);
+    vi.advanceTimersByTime(DAY);
+    await nightly();
+    expect(await emails()).toEqual([undefined, "two@example.com"]);
+    // The other ran out after thirty days, and stays for seven more.
+    vi.advanceTimersByTime(29 * DAY);
+    await nightly();
+    expect((await emails())[1]).toBe("two@example.com");
+    vi.advanceTimersByTime(DAY);
+    await nightly();
+    expect((await emails())[1]).toBeUndefined();
+    expect(await f.state()).toMatchObject({ state: "FAILED" });
   });
 
   it("keeps why Clerk would not send it", async () => {

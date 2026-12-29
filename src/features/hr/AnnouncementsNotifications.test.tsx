@@ -1044,8 +1044,10 @@ it("counts only who can open the app before sending, and says who cannot", async
   type("Message", "Meet at the gate.");
   await screen.findByRole("button", { name: "Everyone 170", pressed: true });
   expect(button("Send to 170 people")).toBeEnabled();
-  expect(screen.getByText("5 more have no app account yet")).toBeVisible();
+  expect(
+    screen.getByText("5 more people cannot open the app yet"),
+  ).toBeVisible();
   fireEvent.click(button("Factory 0"));
-  expect(screen.getByText("Nobody there has an app account yet")).toBeVisible();
+  expect(screen.getByText("Nobody there can open the app yet")).toBeVisible();
   expect(button("Send")).toBeDisabled();
 });

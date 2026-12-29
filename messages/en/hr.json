@@ -1053,6 +1053,7 @@
       "INVITE_TOO_MANY": "Too many at once. Wait a moment, then go on",
       "INVITE_REFUSED": "The sign-in service did not accept this invitation. Tell your administrator",
       "INVITE_UNSURE": "We are not sure it worked. Look at how it stands now; trying again is safe",
+      "INVITE_NOT_SENT": "Not sent yet",
       "INVITE_SENDER_ENDED": "Whoever invited them may not do so any more. Check the name, then link",
       "INVITE_OWN_ACCOUNT": "This account belongs to whoever sent the invitation"
     },
@@ -1186,7 +1187,7 @@
         "more": "and {left} more",
         "failed": "The count did not load",
         "retry": "Try again",
-        "noAccount": "{count, plural, one {# has} other {# have}} no app account yet"
+        "noAccount": "{count, plural, one {# person} other {# people}} cannot open the app yet"
       },
       "policy": {
         "off": "The notice rules are not switched on",
@@ -1229,7 +1230,7 @@
         "unread": "Unread",
         "confirmed": "Confirmed {at}",
         "close": "Close",
-        "noAccount": "No app account yet",
+        "noAccount": "Cannot open the app yet",
         "title": "Who got it"
       },
       "writer": {
@@ -1258,8 +1259,8 @@
         "needPeople": "Nobody works there",
         "tooMany": "One notice reaches at most 500 people",
         "countFailed": "The number of people did not load",
-        "noAccount": "{count, plural, one {# more has} other {# more have}} no app account yet",
-        "needAccounts": "Nobody there has an app account yet"
+        "noAccount": "{count, plural, one {# more person} other {# more people}} cannot open the app yet",
+        "needAccounts": "Nobody there can open the app yet"
       },
       "today": "{count, plural, one {# person has} other {# people have}} not confirmed"
     },
@@ -3673,6 +3674,8 @@
       "undo": "Take back the last day",
       "undoAsk": "{name} stays?",
       "undoHint": "The last day is taken away and nothing changes for them.",
+      "undoReturns": "The last day is taken away and they can use the app again.",
+      "undoEnded": "The last day is taken away. Their app access has ended already: give it again under Access.",
       "undoYes": "They stay",
       "back": "Back",
       "whatHappens": "What happens",

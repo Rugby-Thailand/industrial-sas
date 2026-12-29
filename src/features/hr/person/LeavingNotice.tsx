@@ -2,7 +2,7 @@
 
 import { Pencil, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,8 @@ const LEFT_OVER: readonly EffectKey[] = [
   "requests",
 ];
 
+type Leaving = NonNullable<PersonRecord["leaving"]>;
+
 /**
  * Somebody is leaving, or has left: when, what that brings about, and what
  * somebody still has to do. Nothing for everybody else.
@@ -42,9 +44,70 @@ const LEFT_OVER: readonly EffectKey[] = [
 export function LeavingNotice({
   person,
   onLastDay,
+  onAccess,
 }: {
   readonly person: PersonRecord;
   readonly onLastDay: () => void;
+  /** Open the part with their access, for whoever may see it. */
+  readonly onAccess?: () => void;
+}) {
+  const t = useTranslations("Hr.leaving");
+  const [open, setOpen] = useState(false);
+  // The one they opened: it is gone from the page before its answer is here.
+  const [asked, setAsked] = useState<Leaving>();
+  const giveAgain = useRef(false);
+  return (
+    <>
+      <LeavingState
+        person={person}
+        onLastDay={onLastDay}
+        onUndo={(leaving) => {
+          giveAgain.current = false;
+          setAsked(leaving);
+          setOpen(true);
+        }}
+      />
+      {asked === undefined ? null : (
+        <PersonDialog
+          open={open}
+          title={t("undoAsk", { name: person.displayName })}
+          description={t(
+            !asked.accessEnded
+              ? "undoHint"
+              : asked.accessReturns
+                ? "undoReturns"
+                : "undoEnded",
+          )}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next && giveAgain.current) onAccess?.();
+          }}
+        >
+          {({ onSaved, ...form }) => (
+            <UndoForm
+              leaving={asked}
+              {...form}
+              onSaved={() => {
+                giveAgain.current =
+                  asked.accessEnded === true && !asked.accessReturns;
+                onSaved();
+              }}
+            />
+          )}
+        </PersonDialog>
+      )}
+    </>
+  );
+}
+
+function LeavingState({
+  person,
+  onLastDay,
+  onUndo,
+}: {
+  readonly person: PersonRecord;
+  readonly onLastDay: () => void;
+  readonly onUndo: (leaving: Leaving) => void;
 }) {
   const t = useTranslations("Hr.leaving");
   const types = useTranslations("Hr.employeeProfile.separation");
@@ -54,7 +117,6 @@ export function LeavingNotice({
   const canManage = useHrCan(HR_CODES.peopleManage);
   const canMove = useHrCan(HR_CODES.requests);
   const canOpenAccess = useCan("accessAdministration", "read");
-  const [undoing, setUndoing] = useState(false);
   const { leaving, separation, employmentEndDate } = person;
   const lastDay = leaving?.lastDay ?? separation?.lastWorkingDate ?? null;
   const effects = useLeavingEffects(person.id, canManage ? lastDay : null);
@@ -119,42 +181,32 @@ export function LeavingNotice({
     ) : null;
   if (leaving === undefined) return null;
   return (
-    <>
-      <Notice
-        tone={leaving.failed ? "danger" : "warning"}
-        testId="hr-planned-leaving"
-        title={t(leaving.failed ? "failed" : "planned", {
-          date: date(leaving.lastDay),
-        })}
-        body={
-          leaving.problem === undefined
-            ? types(leaving.type)
-            : message(leaving.problem)
-        }
-        action={
-          canManage ? (
-            <div className="flex gap-1">
-              <IconButton label={t("change")} onClick={onLastDay}>
-                <Pencil aria-hidden="true" />
-              </IconButton>
-              <IconButton label={t("undo")} onClick={() => setUndoing(true)}>
-                <Undo2 aria-hidden="true" />
-              </IconButton>
-            </div>
-          ) : undefined
-        }
-      >
-        {list}
-      </Notice>
-      <PersonDialog
-        open={undoing}
-        title={t("undoAsk", { name: person.displayName })}
-        description={t("undoHint")}
-        onOpenChange={setUndoing}
-      >
-        {(form) => <UndoForm leaving={leaving} {...form} />}
-      </PersonDialog>
-    </>
+    <Notice
+      tone={leaving.failed || leaving.blocked ? "danger" : "warning"}
+      testId="hr-planned-leaving"
+      title={t(leaving.failed ? "failed" : "planned", {
+        date: date(leaving.lastDay),
+      })}
+      body={
+        leaving.problem === undefined
+          ? types(leaving.type)
+          : message(leaving.problem)
+      }
+      action={
+        canManage ? (
+          <div className="flex gap-1">
+            <IconButton label={t("change")} onClick={onLastDay}>
+              <Pencil aria-hidden="true" />
+            </IconButton>
+            <IconButton label={t("undo")} onClick={() => onUndo(leaving)}>
+              <Undo2 aria-hidden="true" />
+            </IconButton>
+          </div>
+        ) : undefined
+      }
+    >
+      {list}
+    </Notice>
   );
 }
 
@@ -163,7 +215,7 @@ function UndoForm({
   onPending,
   onSaved,
 }: DialogForm & {
-  readonly leaving: NonNullable<PersonRecord["leaving"]>;
+  readonly leaving: Leaving;
 }) {
   const t = useTranslations("Hr.leaving");
   const cancel = useMutation(hrRefs.cancelPlannedChange);

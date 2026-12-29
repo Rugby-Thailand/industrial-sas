@@ -15,6 +15,11 @@ export type PersonRecord = EmployeeRecord & {
     readonly lastDay: string;
     readonly failed: boolean;
     readonly problem?: string;
+    /** It is still ahead, and could not be saved as things are now. */
+    readonly blocked?: true;
+    /** It has ended app access already; whether taking it back returns that. */
+    readonly accessEnded?: true;
+    readonly accessReturns?: boolean;
   };
   /** People still working who have this person as their supervisor. */
   readonly reports?: { readonly count: number; readonly more: boolean };

@@ -50,6 +50,7 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
       "hr.people.manage",
       "hr.private.read",
       "hr.private.manage",
+      "access.basicRoles.assign",
     ],
     timezoneSupported: true,
     timezone: "Asia/Bangkok",
@@ -512,6 +513,72 @@ it("shows a planned last day in the list and on the page, and takes it back", as
   await waitFor(() => expect(queryDialog()).toBeNull());
   expect(here()).toBe(origin);
 });
+
+it("says beside the date why it cannot be saved, and on the page once leave stands in the way", async () => {
+  const blocked = "EMPLOYMENT_EXCLUDES_LEAVE";
+  const words =
+    "There is approved leave after this day. Cancel that leave first.";
+  state.queries.set(
+    getFunctionName(hrRefs.leavingPreview),
+    effects({ blocked }),
+  );
+  const { view } = screenAt();
+  await openPerson();
+  fireEvent.click(getButton("Last day"));
+  const dialog = await findDialog("Last day");
+  expect(within(dialog).getByText(words)).toBeVisible();
+  expect(within(dialog).getByLabelText("Last working day")).toBeInvalid();
+  view.unmount();
+
+  person({ leaving: { ...LEAVING, problem: blocked, blocked: true } });
+  screenAt();
+  await openPerson();
+  const notice = await screen.findByTestId("hr-planned-leaving");
+  expect(notice).toHaveTextContent("Last day 31 October 2026");
+  expect(notice).toHaveTextContent(words);
+});
+
+it.each([
+  [undefined, "The last day is taken away and nothing changes for them.", ""],
+  [true, "The last day is taken away and they can use the app again.", ""],
+  [
+    false,
+    "The last day is taken away. Their app access has ended already: give it again under Access.",
+    "?tab=access",
+  ],
+])(
+  "says what staying means for their access, and opens it when it has to be given again (%s)",
+  async (accessReturns, words, tab) => {
+    const cancel = mutation(hrRefs.cancelPlannedChange);
+    cancel.mockImplementation(() => {
+      // The page hears that it is gone before the answer is here.
+      person({});
+      return Promise.resolve(saved("plan-1"));
+    });
+    person({
+      leaving: {
+        ...LEAVING,
+        failed: true,
+        problem: "HR_PERIOD_CLOSING",
+        ...(accessReturns === undefined
+          ? {}
+          : { accessEnded: true, accessReturns }),
+      },
+    });
+    state.queries.set(getFunctionName(hrRefs.leavingPreview), effects());
+    screenAt();
+    await openPerson();
+    const origin = here();
+    fireEvent.click(getButton("Take back the last day"));
+    const ask = await findDialog("Somsak stays?");
+    expect(within(ask).getByText(words)).toBeVisible();
+    fireEvent.click(getButton("They stay", ask));
+    await waitFor(() => expect(queryDialog()).toBeNull());
+    await waitFor(() => expect(here()).toBe(`${origin}${tab}`));
+    await traverse("back");
+    await waitFor(() => expect(here()).toBe(LIST));
+  },
+);
 
 it("says when a last day could not be saved, and what a leader leaves behind", async () => {
   const change = mutation(hrRefs.changePeople);

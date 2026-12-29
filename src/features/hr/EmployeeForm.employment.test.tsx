@@ -27,6 +27,10 @@ vi.mock("convex/react", async () => {
     useMutation: () => state.save,
   };
 });
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/hr/employees/new",
+}));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
     timezone: "Asia/Bangkok",
@@ -35,6 +39,7 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrCan: () => true,
 }));
 
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { EmployeeForm } from "./EmployeeForm";
 import type { EmployeeRecord } from "./employeeForm/employeeDraft";
@@ -148,14 +153,20 @@ const SAVED = {
   value: { written: true, documentId: "e9", replayed: false },
 };
 
-function render(employee?: EmployeeRecord, onDone = vi.fn()) {
+function render(
+  employee?: EmployeeRecord,
+  onDone = vi.fn(),
+  sites: readonly { id: string; code: string; name: string }[] = SITES,
+) {
   renderWithIntl(
-    <EmployeeForm
-      {...(employee === undefined ? {} : { employee })}
-      sites={SITES}
-      today="2026-10-20"
-      onDone={onDone}
-    />,
+    <NavigationGuardProvider>
+      <EmployeeForm
+        {...(employee === undefined ? {} : { employee })}
+        sites={sites}
+        today="2026-10-20"
+        onDone={onDone}
+      />
+    </NavigationGuardProvider>,
     { locale: "en" },
   );
   return onDone;
@@ -272,6 +283,47 @@ describe("employee Employment group (S01-13..18)", () => {
     save();
     await waitFor(() => expect(state.save).toHaveBeenCalledOnce());
     expect(state.save.mock.calls[0]![0]).not.toHaveProperty("schedule");
+  });
+
+  it("keeps nothing of the first workplace's shift after moving to one without shifts", async () => {
+    state.save.mockResolvedValue(SAVED);
+    suggest();
+    shifts([NIGHT]);
+    render(undefined, vi.fn(), [
+      ...SITES,
+      { id: "w2", code: "B2", name: "Second" },
+    ]);
+    chooseOption("Workplace", "HQ · Head office");
+    shifts([]);
+    chooseOption("Workplace", "B2 · Second");
+    typeName();
+    save();
+    await waitFor(() => expect(state.save).toHaveBeenCalledOnce());
+    expect(state.save.mock.calls[0]![0]).toMatchObject({
+      warehouseId: "w2",
+      schedule: {
+        workDays: [1, 2, 3, 4, 5],
+        startTime: "08:30",
+        endTime: "17:30",
+        endsNextDay: false,
+        breakMinutes: 60,
+      },
+    });
+  });
+
+  it("counts a form nobody touched as unchanged, with a code and a shift filled in", () => {
+    suggest();
+    shifts([NIGHT]);
+    render();
+    expect(screen.getByLabelText(/^Employee code/)).toHaveValue("6900012");
+    // An unsaved draft would make the browser ask before it leaves.
+    const leaving = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(false);
+    typeName();
+    const changed = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(changed);
+    expect(changed.defaultPrevented).toBe(true);
   });
 
   it("does not save before the shifts of the workplace are known", () => {

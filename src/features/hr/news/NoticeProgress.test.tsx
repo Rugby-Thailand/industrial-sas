@@ -64,7 +64,7 @@ it("keeps its place while loading, and a failure can be asked again", () => {
 it("says who cannot open the app yet beside the count, not inside it", () => {
   show(count({ noAccount: 4 }));
   expect(
-    screen.getByText("1 of 3 confirmed · 4 have no app account yet"),
+    screen.getByText("1 of 3 confirmed · 4 people cannot open the app yet"),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: "2 not yet" })).toBeVisible();
 });

@@ -11,6 +11,7 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { planRolesBack } from "./basicRoles";
 import { planLifecycleChange } from "./employeeLifecycle";
 import { scopedEmployee } from "./employeeProfile";
 import {
@@ -183,10 +184,9 @@ export const cancel = mutationWithOrg({
           "hrLifecycleSchedules",
           args.scheduleId,
         );
-        if (
-          row === null ||
-          (await scopedEmployee(ctx, row.employeeId)) === null
-        )
+        const employee =
+          row === null ? null : await scopedEmployee(ctx, row.employeeId);
+        if (row === null || employee === null)
           return fail("NOT_FOUND", "scheduleId");
         if (row.version !== args.expectedVersion)
           return fail("VERSION_CONFLICT", "expectedVersion");
@@ -197,13 +197,23 @@ export const cancel = mutationWithOrg({
           !(row.status === "FAILED" && row.change.kind === "OFFBOARD")
         )
           return fail("CHANGE_NOT_SCHEDULED");
+        const { back } = await planRolesBack(
+          ctx,
+          employee,
+          row.endedRoles ?? [],
+        );
         await ctx.tenantDb.patch("hrLifecycleSchedules", row._id, {
           status: "CANCELLED",
           version: row.version + 1,
           updatedAt: Date.now(),
           updatedByUserId: ctx.tenant.actor._id,
         });
-        return { documentId: row._id, warehouseId: row.warehouseId };
+        for (const { write } of back) await write();
+        return {
+          documentId: row._id,
+          warehouseId: row.warehouseId,
+          changes: back.map(({ key }) => ({ field: key, to: "true" })),
+        };
       },
     }),
 });

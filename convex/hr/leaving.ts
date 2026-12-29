@@ -8,10 +8,12 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { addDays, isIsoDate } from "../model/hr/calendar";
+import { planRolesBack } from "./basicRoles";
 import { scopedEmployee } from "./employeeProfile";
 import { HR_ROLES } from "./leaverAccess";
 import { DEFAULT_PEOPLE_POLICY, policyRow } from "./peoplePolicy";
-import { siteAllowed, siteScope, type Employee } from "./shared";
+import { leavingBlocker, rolesTaken } from "./plannedChanges";
+import { orgClock, siteAllowed, siteScope, type Employee } from "./shared";
 
 type Ctx = Pick<TenantFunctionContext, "tenantDb">;
 /** More is said as "more than". */
@@ -121,38 +123,57 @@ export const preview = queryWithOrg({
     if (employee === null) return { ok: false as const, code: "NOT_FOUND" };
     const { leaverAccessDays } =
       (await policyRow(ctx)) ?? DEFAULT_PEOPLE_POLICY;
-    const [access, team, requests, answers, shifts] = await Promise.all([
-      accessOf(ctx, employee),
-      teamOf(ctx, employee),
-      ownWaiting(ctx, employee),
-      employee.userId === undefined
-        ? []
-        : ctx.tenantDb
-            .byIndex<Doc<"hrRequestAssignments">>(
-              "hrRequestAssignments",
-              "by_orgId_approverKey_submittedAt",
-              [{ field: "approverKey", value: employee.userId }],
-            )
-            .take(MOST + 1),
-      ctx.tenantDb
-        .byIndex<Doc<"hrRosterAssignments">>(
-          "hrRosterAssignments",
-          "by_orgId_employeeId_businessDate",
-          [{ field: "employeeId", value: employee._id }],
-          {
-            field: "businessDate",
-            lower: { value: args.lastDay, inclusive: false },
-          },
-        )
-        .take(2 * MOST),
-    ]);
+    const today = orgClock(ctx)?.today;
+    const [access, blocked, back, team, requests, answers, shifts] =
+      await Promise.all([
+        accessOf(ctx, employee),
+        // One that is saved already has nothing left to keep it.
+        employee.separation === undefined
+          ? leavingBlocker(ctx, employee, args.lastDay)
+          : null,
+        // A failed leaving took them; a new day that is still ahead gives them
+        // back until then.
+        today === undefined || args.lastDay < today
+          ? []
+          : rolesTaken(ctx, employee._id).then(
+              async (taken) => (await planRolesBack(ctx, employee, taken)).back,
+            ),
+        teamOf(ctx, employee),
+        ownWaiting(ctx, employee),
+        employee.userId === undefined
+          ? []
+          : ctx.tenantDb
+              .byIndex<Doc<"hrRequestAssignments">>(
+                "hrRequestAssignments",
+                "by_orgId_approverKey_submittedAt",
+                [{ field: "approverKey", value: employee.userId }],
+              )
+              .take(MOST + 1),
+        ctx.tenantDb
+          .byIndex<Doc<"hrRosterAssignments">>(
+            "hrRosterAssignments",
+            "by_orgId_employeeId_businessDate",
+            [{ field: "employeeId", value: employee._id }],
+            {
+              field: "businessDate",
+              lower: { value: args.lastDay, inclusive: false },
+            },
+          )
+          .take(2 * MOST),
+      ]);
     return {
       ok: true as const,
+      /** Why this last day cannot be saved. */
+      ...(blocked === null ? {} : { blocked }),
       /** Null without an account in use. */
       access:
         access === null
           ? null
-          : { ...access, until: addDays(args.lastDay, leaverAccessDays) },
+          : {
+              ...access,
+              ends: access.ends || back.length > 0,
+              until: addDays(args.lastDay, leaverAccessDays),
+            },
       team,
       requests,
       /** Other people's requests that wait for this person's answer. */

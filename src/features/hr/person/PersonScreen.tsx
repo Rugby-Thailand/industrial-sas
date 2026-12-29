@@ -192,7 +192,13 @@ export function HrPersonScreen({
                   {...tabPanelProps(id, tab)}
                   className="pt-3"
                 >
-                  <Part tab={tab} person={person} />
+                  <Part
+                    tab={tab}
+                    person={person}
+                    {...(tabs.includes("access")
+                      ? { onAccess: () => openTab("access") }
+                      : {})}
+                  />
                 </div>
               </>
             )
@@ -206,13 +212,20 @@ export function HrPersonScreen({
 function Part({
   tab,
   person,
+  onAccess,
 }: {
   readonly tab: PersonTab;
   readonly person: PersonRecord;
+  readonly onAccess?: () => void;
 }) {
   switch (tab) {
     case "job":
-      return <PersonJob person={person} />;
+      return (
+        <PersonJob
+          person={person}
+          {...(onAccess === undefined ? {} : { onAccess })}
+        />
+      );
     case "shift":
       return <PersonShift person={person} />;
     case "private":

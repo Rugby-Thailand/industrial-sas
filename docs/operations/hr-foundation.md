@@ -270,6 +270,13 @@ commands, from clocking to an opened payslip. Start there.
   or late message changes nothing. If something stands in the way, the row says
   why (`UNLINKED`) and HR links them with one press once it is solved.
 - The address is kept only while the invitation is open, and never in history.
+  One that ran out or failed keeps it for seven days, so HR can send it again;
+  then the daily job clears it (`peopleJobs`, step `INVITATIONS`).
+- Only an active member counts as an account. Somebody hired again whose
+  account was removed can be invited again, and the new account takes the place
+  of the old one. A link to an active account is never replaced.
+- Whoever has a last day that has passed cannot be invited or come in, also
+  while that leaving is not saved yet.
 - Clerk decides who can be invited. Today that takes an email address. People
   without one need Username or Phone sign-in switched on in Clerk first, and the
   invitation would have to be built for it. Clerk's limit of members for each
@@ -285,9 +292,16 @@ commands, from clocking to an opened payslip. Start there.
   the HR employee and supervisor roles. HR officer, HR manager, the two payroll
   roles and custom roles stay: the person's page and the Access page say so.
   Older leavings end only if HR once chose a `leaverAccessFrom` date.
-- A planned leaving that cannot be saved, for example because whoever planned it
-  lost the right, is shown as failed and access still ends
-  (`peopleJobs.endUnsavedLeaver`). New requests skip an approver who has left.
+- A last day is refused while approved leave or recorded work lies after it.
+  Leave approved later shows on the person's page at once, before the day comes.
+- A planned leaving that cannot be saved is shown as failed, or tried again each
+  night while a pay period is closing or a shift is still open. Access ends on
+  its normal day all the same (`peopleJobs.endUnsavedAccess`), once. Only a last
+  night shift that is still open gets one more night, to clock out.
+- The roles that go this way are kept with the leaving (`endedRoles`). Taking it
+  back, or entering a new day that is still ahead, gives exactly those back if
+  whoever does it may give the basic roles; else the page says that access has
+  ended and opens the Access tab. New requests skip an approver who has left.
 - An end date on the job form only stops clocking in and attendance. It takes no
   access; the person's page says so once it has passed.
 - An organization from before the built-in roles HR officer, Payroll officer and

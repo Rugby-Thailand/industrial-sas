@@ -15,6 +15,7 @@ import {
   ready,
   saved,
 } from "../../fixtures/hr-backend";
+import { bookedLeave } from "../../fixtures/hr-booked-leave";
 import { memberChanges } from "../../fixtures/hr-members";
 
 // What really happens around a last day: the plan, the day itself, the access
@@ -78,8 +79,60 @@ async function fixture() {
     });
   const person = async (id = staffId) =>
     ready(await hr.call(HR_USER, setup.employee, { employeeId: id })).employee;
+  const allow = async (leaverAccessDays: number) =>
+    saved(
+      await hr.call(HR_USER, peoplePolicy.save, {
+        requestId: hrRequestId(),
+        probationDays: 119,
+        maleRetirementAge: 60,
+        femaleRetirementAge: 55,
+        socialSecurityAge: 60,
+        noticeDays: 30,
+        leaverAccessDays,
+        expectedVersion: 0,
+      }),
+    );
+  /** What the nightly job does with the one leaving that is still open. */
+  const night = async () => {
+    const plan = (await plans()).find(
+      ({ status }) => status === "SCHEDULED" || status === "FAILED",
+    )!;
+    if (plan.status === "FAILED")
+      await job("endUnsavedLeaver", { id: plan._id });
+    else await job("applyChange", { id: plan._id });
+    return (await plans()).find(({ _id }) => _id === plan._id)!;
+  };
+  const takeBack = async (by = HR_USER) => {
+    const { leaving: open } = await person();
+    return await hr.call(by, lifecycleSchedules.cancel, {
+      requestId: hrRequestId(),
+      scheduleId: open!.id,
+      expectedVersion: open!.version,
+    });
+  };
+  /** A pay period of their workplace that hangs while it is closing. */
+  const closing = () =>
+    t.run((ctx) =>
+      ctx.db.insert("hrPeriods", {
+        orgId: hr.world.orgA,
+        warehouseId: hr.world.warehouses.alphaA,
+        startDate: "2026-12-01",
+        endDate: "2026-12-31",
+        status: "CLOSING",
+        draftVersion: 1,
+        latestClosedVersion: 0,
+        createdAt: 1,
+        createdByUserId: hr.world.userA,
+        updatedAt: 1,
+        updatedByUserId: hr.world.userA,
+      }),
+    );
   return {
     ...hr,
+    allow,
+    night,
+    takeBack,
+    closing,
     staff,
     staffId,
     leave,
@@ -129,18 +182,7 @@ it("ends access at once for a last day that has passed, and after the days HR al
   expect(await f.rolesOf(f.staff.userId)).toEqual([]);
 
   const g = await fixture();
-  saved(
-    await g.call(HR_USER, peoplePolicy.save, {
-      requestId: hrRequestId(),
-      probationDays: 119,
-      maleRetirementAge: 60,
-      femaleRetirementAge: 55,
-      socialSecurityAge: 60,
-      noticeDays: 30,
-      leaverAccessDays: 2,
-      expectedVersion: 0,
-    }),
-  );
+  await g.allow(2);
   saved(await g.leave("2026-12-18"));
   const leavers = () =>
     g.job("runOrg", { orgId: g.world.orgA, step: "LEAVERS" });
@@ -193,7 +235,6 @@ it("ends access even when the leaving could not be saved, and says so until HR t
   });
   const { leaving: failed } = await f.person();
   expect(failed).toMatchObject({ failed: true, lastDay: TODAY });
-  await f.job("endUnsavedLeaver", { id: plan!._id });
   expect(await f.rolesOf(f.staff.userId)).toEqual([]);
   // Saving it by hand settles it.
   saved(await f.leave(TODAY));
@@ -217,6 +258,196 @@ it("does not end access for a failed leaving HR took back in time", async () => 
   );
   await f.job("endUnsavedLeaver", { id: plan!._id });
   expect(await f.rolesOf(f.staff.userId)).toEqual(["HR_EMPLOYEE"]);
+});
+
+it("refuses a last day before approved leave, in the preview and when it is saved", async () => {
+  const f = await fixture();
+  const booked = await bookedLeave(f.world, f.staffId, "2027-01-10");
+  expect(await f.preview("2026-12-20")).toMatchObject({
+    blocked: "EMPLOYMENT_EXCLUDES_LEAVE",
+  });
+  expect(await f.preview("2027-01-10")).not.toHaveProperty("blocked");
+  const refusal = {
+    error: { code: "EMPLOYMENT_EXCLUDES_LEAVE", field: "effectiveDate" },
+  };
+  expect(await f.leave("2026-12-20")).toMatchObject(refusal);
+  expect(
+    await f.call(HR_USER, lifecycleSchedules.plan, {
+      requestId: hrRequestId(),
+      employeeId: f.staffId,
+      change: {
+        kind: "OFFBOARD",
+        separationType: "RESIGNATION",
+        reason: "New job",
+      },
+      effectiveDate: "2026-12-20",
+    }),
+  ).toMatchObject(refusal);
+  expect(await f.plans()).toEqual([]);
+  await f.world.t.run((ctx) =>
+    ctx.db.patch(booked, { approvedLeaveRequestId: undefined }),
+  );
+  saved(await f.leave("2026-12-20"));
+});
+
+it("says on the page that leave approved since then stands in the way, before the night it fails", async () => {
+  const f = await fixture();
+  saved(await f.leave("2026-12-21"));
+  expect((await f.person()).leaving).not.toHaveProperty("problem");
+  await bookedLeave(f.world, f.staffId, "2026-12-28");
+  expect((await f.person()).leaving).toMatchObject({
+    failed: false,
+    blocked: true,
+    problem: "EMPLOYMENT_EXCLUDES_LEAVE",
+  });
+});
+
+/** Their leaving failed, and took both basic roles with it. */
+async function failedLeaving() {
+  const f = await fixture();
+  const access = memberChanges(f.world);
+  const manager = await f.member("manager", "HR_ADMIN");
+  await f.world.t.run(async (ctx) => {
+    const lead = (await ctx.db.query("roles").collect()).find(
+      ({ key, orgId }) => key === "HR_SUPERVISOR" && orgId === f.world.orgA,
+    )!;
+    const membership = (await ctx.db.query("memberships").collect()).find(
+      ({ userId }) => userId === f.staff.userId,
+    )!;
+    await ctx.db.insert("membershipRoles", {
+      orgId: f.world.orgA,
+      membershipId: membership._id,
+      roleId: lead._id,
+      grantedAt: 0,
+    });
+  });
+  saved(await f.leave(TODAY));
+  await bookedLeave(f.world, f.staffId, "2026-12-28");
+  nextDay();
+  expect(await f.night()).toMatchObject({ status: "FAILED" });
+  expect(await f.rolesOf(f.staff.userId)).toEqual([]);
+  return { ...f, access, manager };
+}
+
+it("gives back exactly the roles a failed leaving took when they stay", async () => {
+  const f = await failedLeaving();
+  expect((await f.person()).leaving).toMatchObject({
+    accessEnded: true,
+    accessReturns: true,
+  });
+  saved(await f.takeBack());
+  expect((await f.rolesOf(f.staff.userId)).sort()).toEqual([
+    "HR_EMPLOYEE",
+    "HR_SUPERVISOR",
+  ]);
+  // Nothing that was planned before ends it again.
+  for (const { _id } of await f.plans())
+    await f.job("endUnsavedLeaver", { id: _id });
+  expect(await f.rolesOf(f.staff.userId)).toHaveLength(2);
+});
+
+it("gives nothing back for somebody who may not give roles, and says access has ended", async () => {
+  const f = await failedLeaving();
+  await f.access.onlyCodes(f.manager.userId, [
+    "hr.people.read",
+    "hr.people.manage",
+  ]);
+  const seen = ready(
+    await f.call(f.manager.subject, setup.employee, { employeeId: f.staffId }),
+  ).employee.leaving;
+  expect(seen).toMatchObject({ accessEnded: true, accessReturns: false });
+  saved(await f.takeBack(f.manager.subject));
+  expect(await f.rolesOf(f.staff.userId)).toEqual([]);
+});
+
+it("gives the roles back until a new last day that is still ahead", async () => {
+  const f = await failedLeaving();
+  expect(await f.preview("2026-12-19")).toMatchObject({
+    access: { ends: false },
+  });
+  expect(await f.preview("2026-12-29")).toMatchObject({
+    access: { ends: true, until: "2026-12-29" },
+  });
+  saved(await f.leave("2026-12-29"));
+  expect(await f.rolesOf(f.staff.userId)).toHaveLength(2);
+  expect((await f.person()).leaving).not.toHaveProperty("accessEnded");
+  nextDay(10);
+  expect(await f.night()).toMatchObject({ status: "APPLIED" });
+  expect(await f.rolesOf(f.staff.userId)).toEqual([]);
+});
+
+it("ends access on its day while a period hangs in closing, and once only", async () => {
+  const f = await fixture();
+  await f.allow(1);
+  saved(await f.leave(TODAY));
+  const period = await f.closing();
+  nextDay();
+  expect(await f.night()).toMatchObject({
+    status: "SCHEDULED",
+    errorCode: "HR_PERIOD_CLOSING",
+  });
+  expect(await f.rolesOf(f.staff.userId)).toEqual(["HR_EMPLOYEE"]);
+  nextDay();
+  expect(await f.night()).toMatchObject({
+    status: "SCHEDULED",
+    endedRoles: ["HR_EMPLOYEE"],
+  });
+  expect(await f.rolesOf(f.staff.userId)).toEqual([]);
+  // The leaving itself follows once the period is closed.
+  await f.world.t.run((ctx) => ctx.db.patch(period, { status: "CLOSED" }));
+  nextDay();
+  expect(await f.night()).toMatchObject({ status: "APPLIED" });
+});
+
+it("counts the days of a failed leaving from the last day, not from the failure", async () => {
+  const f = await fixture();
+  await f.allow(3);
+  saved(await f.leave(TODAY));
+  await f.closing();
+  // Nobody ran the job for a while: the time to try again is over at once.
+  nextDay(16);
+  expect(await f.night()).toMatchObject({ status: "FAILED" });
+  expect(await f.rolesOf(f.staff.userId)).toEqual([]);
+
+  vi.setSystemTime(Date.UTC(2026, 11, 19, 3));
+  const g = await fixture();
+  await g.allow(3);
+  saved(await g.leave(TODAY));
+  await bookedLeave(g.world, g.staffId, "2026-12-28");
+  nextDay();
+  expect(await g.night()).toMatchObject({ status: "FAILED" });
+  nextDay(2);
+  await g.night();
+  expect(await g.rolesOf(g.staff.userId)).toEqual(["HR_EMPLOYEE"]);
+  nextDay();
+  await g.night();
+  expect(await g.rolesOf(g.staff.userId)).toEqual([]);
+});
+
+it("lets somebody in their last night shift clock out, for one more night", async () => {
+  const f = await fixture();
+  saved(await f.leave(TODAY));
+  const clockIn = (at: number) => ({ clockInAt: at, open: true });
+  const day = await bookedLeave(f.world, f.staffId, TODAY);
+  await f.world.t.run((ctx) =>
+    ctx.db.patch(day, {
+      approvedLeaveRequestId: undefined,
+      ...clockIn(Date.UTC(2026, 11, 19, 15)),
+    }),
+  );
+  vi.setSystemTime(Date.UTC(2026, 11, 19, 17, 30));
+  expect(await f.night()).toMatchObject({
+    status: "SCHEDULED",
+    errorCode: "LIFECYCLE_OPEN_SHIFT",
+  });
+  expect(await f.rolesOf(f.staff.userId)).toEqual(["HR_EMPLOYEE"]);
+  // Still not out a day later.
+  nextDay();
+  await f.world.t.run((ctx) =>
+    ctx.db.patch(day, clockIn(Date.now() - 3_600_000)),
+  );
+  expect(await f.night()).toMatchObject({ errorCode: "LIFECYCLE_OPEN_SHIFT" });
+  expect(await f.rolesOf(f.staff.userId)).toEqual([]);
 });
 
 it("shows what a leader leaves behind, and sends new requests to HR once they are gone", async () => {

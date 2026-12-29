@@ -82,6 +82,24 @@ export interface Draft {
 export const OWN_HOURS = "own";
 export const NO_SHIFT = "none";
 
+/** The week of a new person while no shift says otherwise. */
+export const USUAL_HOURS: Pick<
+  Draft,
+  | "hasSchedule"
+  | "workDays"
+  | "startTime"
+  | "endTime"
+  | "endsNextDay"
+  | "breakMinutes"
+> = {
+  hasSchedule: true,
+  workDays: [1, 2, 3, 4, 5],
+  startTime: "08:30",
+  endTime: "17:30",
+  endsNextDay: false,
+  breakMinutes: "60",
+};
+
 export const draftOf = (
   employee: EmployeeRecord | undefined,
   sites: readonly HrSite[],
@@ -105,12 +123,17 @@ export const draftOf = (
   onProbation: employee?.probationEndDate !== undefined,
   probationEndDate: employee?.probationEndDate ?? "",
   shift: OWN_HOURS,
+  ...USUAL_HOURS,
   hasSchedule: employee === undefined || employee.schedule !== undefined,
-  workDays: [...(employee?.schedule?.workDays ?? [1, 2, 3, 4, 5])],
-  startTime: employee?.schedule?.startTime ?? "08:30",
-  endTime: employee?.schedule?.endTime ?? "17:30",
-  endsNextDay: employee?.schedule?.endsNextDay ?? false,
-  breakMinutes: String(employee?.schedule?.breakMinutes ?? 60),
+  ...(employee?.schedule === undefined
+    ? {}
+    : {
+        workDays: [...employee.schedule.workDays],
+        startTime: employee.schedule.startTime,
+        endTime: employee.schedule.endTime,
+        endsNextDay: employee.schedule.endsNextDay,
+        breakMinutes: String(employee.schedule.breakMinutes),
+      }),
 });
 
 export type FieldErrors = Partial<Record<keyof Draft | "schedule", string>>;

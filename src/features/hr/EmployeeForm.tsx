@@ -149,7 +149,7 @@ export function EmployeeForm({
     initial.code === "" &&
     draft.code === ""
   ) {
-    setInitial({ ...initial, code: suggestedCode });
+    setInitial((current) => ({ ...current, code: suggestedCode }));
     setDraft((current) => ({ ...current, code: suggestedCode }));
   }
   // Unsaved edits survive search and navigation unless the user discards.

@@ -17,7 +17,7 @@ import {
 } from "../lib/tenantFunctions";
 import { employeeSaveArgs, planEmployeeSave } from "./employeeSave";
 import { validFacts, validYear } from "./holidayCalendars";
-import { GRANTABLE_ROLES, hrRoles } from "./memberAccess";
+import { GRANTABLE_ROLES, hrRoles } from "./basicRoles";
 import {
   ACCESS_PERMISSION,
   HR_PERMISSION,
@@ -27,7 +27,7 @@ import { isIsoDate } from "../model/hr/calendar";
 import { MAX_NAME_LENGTH } from "../model/hr/employee";
 import { employmentState, type EmploymentState } from "../model/hr/lifecycle";
 import { invitedNow } from "./invitations";
-import { leavingOf, leavingReader } from "./plannedChanges";
+import { leavingDetail, leavingReader } from "./plannedChanges";
 import { employmentDateBounds, orgClock } from "./shared";
 import { activeMembersPage, MAX_MEMBERS } from "./memberLists";
 import {
@@ -128,6 +128,8 @@ async function employeeItem(
   site: Doc<"warehouses">,
   readers: EmployeeItemReaders,
 ) {
+  const account =
+    employee.userId === undefined ? null : readers.member(employee.userId);
   const [
     member,
     linkedSelfAccess,
@@ -140,7 +142,7 @@ async function employeeItem(
     leaving,
     invited,
   ] = await Promise.all([
-    employee.userId === undefined ? null : readers.member(employee.userId),
+    account,
     readers.holdsHr({
       userId: employee.userId,
       code: HR_PERMISSION.selfAccess,
@@ -155,7 +157,7 @@ async function employeeItem(
     employee.positionId ? readers.position(employee.positionId) : null,
     employee.levelId ? readers.level(employee.levelId) : null,
     readers.leaving(employee),
-    employee.userId === undefined && employee.status === "ACTIVE"
+    employee.status === "ACTIVE" && !((await account)?.active ?? false)
       ? invitedNow(ctx, employee)
       : false,
   ]);
@@ -443,7 +445,7 @@ export const employee = queryWithOrg({
       employee: {
         ...(await employeeItem(ctx, record, site, {
           ...employeeItemReaders(ctx),
-          leaving: (of) => leavingOf(ctx, of),
+          leaving: (of) => leavingDetail(ctx, of),
         })),
         siteName: site.name,
         reports: await reportsOf(ctx, scope, record),

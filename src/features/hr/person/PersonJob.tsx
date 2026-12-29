@@ -36,7 +36,13 @@ import {
 import { useSteady } from "./useSteady";
 
 /** Where somebody works, for whom and since when, and what may change it. */
-export function PersonJob({ person }: { readonly person: PersonRecord }) {
+export function PersonJob({
+  person,
+  onAccess,
+}: {
+  readonly person: PersonRecord;
+  readonly onAccess?: () => void;
+}) {
   const outcome = useSteady(
     useQuery(hrRefs.employeeLifecycle, { employeeId: person.id }),
     person.id,
@@ -45,7 +51,11 @@ export function PersonJob({ person }: { readonly person: PersonRecord }) {
   const { open, dialog } = useLifecycleDialog(person, lifecycle);
   return (
     <div className="space-y-4">
-      <LeavingNotice person={person} onLastDay={() => open("OFFBOARD")} />
+      <LeavingNotice
+        person={person}
+        onLastDay={() => open("OFFBOARD")}
+        {...(onAccess === undefined ? {} : { onAccess })}
+      />
       <FactRows items={useJobFacts(person, lifecycle)} testId="hr-person-job" />
       <HrQueryState outcome={outcome}>
         {() =>

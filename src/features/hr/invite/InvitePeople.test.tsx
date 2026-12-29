@@ -30,11 +30,14 @@ const person = (id: string, displayName: string, over: object = {}) => ({
   state: "NONE",
   ...over,
 });
-let asked: { employeeId: string; email: string }[];
+let asked: { employeeId: string; email: string; replaces?: string }[];
 let answers: object[];
+/** What the live list says while an answer is on its way. */
+let meanwhile: (employeeId: string) => void;
 beforeEach(() => {
   asked = [];
   answers = [];
+  meanwhile = () => undefined;
   state.may = true;
   state.items = [
     person("e1", "Malee"),
@@ -50,7 +53,9 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn((_: string, { body }: { body: string }) => {
-      asked.push(JSON.parse(body) as (typeof asked)[number]);
+      const question = JSON.parse(body) as (typeof asked)[number];
+      asked.push(question);
+      meanwhile(question.employeeId);
       return Promise.resolve({
         json: () => Promise.resolve(answers.shift() ?? { ok: true }),
       });
@@ -107,10 +112,55 @@ it("goes on past one person's problem, and stops at one that is everybody's", as
   type(/Nok/, "nok@example.com");
   fireEvent.click(dialog.getByRole("button", { name: "Send 3 invitations" }));
   expect(await dialog.findByText(/already has an account here/)).toBeVisible();
-  await waitFor(() =>
-    expect(dialog.getAllByText(/no accounts left/)).toHaveLength(2),
-  );
+  expect(await dialog.findByText("Not sent yet")).toBeVisible();
+  expect(dialog.getAllByText(/no accounts left/)).toHaveLength(1);
   expect(asked.map(({ employeeId }) => employeeId)).toEqual(["e1", "e2"]);
+});
+
+it("never calls an unsure one invited, and lets HR go on with those after it", async () => {
+  const become = (id: string, over: object) => {
+    state.items = state.items.map((item) =>
+      (item as { id: string }).id === id ? { ...item, ...over } : item,
+    );
+  };
+  // The server keeps the row before Clerk is asked, and Clerk never answers.
+  meanwhile = (id) =>
+    become(id, {
+      state: "SENDING",
+      invitationId: `i-${id}`,
+      email: `${id}@example.com`,
+    });
+  answers = [{ ok: false, code: "INVITE_UNSURE" }];
+  const dialog = open();
+  type(/Malee/, "e1@example.com");
+  type(/Nok/, "e2@example.com");
+  fireEvent.click(dialog.getByRole("button", { name: "Send 3 invitations" }));
+  expect(
+    await dialog.findByText("Not sure it was sent · e1@example.com"),
+  ).toBeVisible();
+  expect(dialog.queryByText("Invited · e1@example.com")).toBeNull();
+  // Everybody after it says so, and keeps the address that was typed.
+  expect(dialog.getAllByText("Not sent yet")).toHaveLength(2);
+  expect(dialog.getByRole("textbox", { name: /Nok/ })).toHaveValue(
+    "e2@example.com",
+  );
+  expect(asked).toHaveLength(1);
+
+  meanwhile = (id) => become(id, { state: "SENT", email: `${id}@example.com` });
+  fireEvent.click(dialog.getByRole("button", { name: "Send 2 invitations" }));
+  await waitFor(() =>
+    expect(asked.map(({ employeeId }) => employeeId)).toEqual([
+      "e1",
+      "e2",
+      "e5",
+    ]),
+  );
+  expect(await dialog.findByText("Invited · e5@example.com")).toBeVisible();
+  expect(dialog.queryByText("Not sent yet")).toBeNull();
+  fireEvent.click(dialog.getByRole("button", { name: "Send again" }));
+  expect(await dialog.findByText("Invited · e1@example.com")).toBeVisible();
+  // The one that may still be out is taken back first.
+  expect(asked.at(-1)).toMatchObject({ employeeId: "e1", replaces: "i-e1" });
 });
 
 it("is not offered without both rights", () => {

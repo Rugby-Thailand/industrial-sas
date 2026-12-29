@@ -10,6 +10,7 @@ import { workDaysLabel } from "../format";
 import {
   NO_SHIFT,
   OWN_HOURS,
+  USUAL_HOURS,
   type Draft,
   type FormParts,
 } from "./employeeDraft";
@@ -54,7 +55,8 @@ export function useFirstShift(siteId: string, take: (hours: Hours) => void) {
     take(
       shifts.length === 1
         ? hoursOf(shifts[0]!)
-        : { shift: shifts.length > 1 ? "" : OWN_HOURS },
+        : // Nothing stays of the hours of the workplace chosen before.
+          { ...USUAL_HOURS, shift: shifts.length > 1 ? "" : OWN_HOURS },
     );
   }
   return { shifts, pending };
