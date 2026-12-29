@@ -150,6 +150,50 @@ it("checks a whole CSV before it creates or updates anyone", async () => {
   ]);
 });
 
+it("says what an import would change, and nothing for a file sent again", async () => {
+  const f = await fixture();
+  await f.department("Packing");
+  const csv = [
+    "employee_code,department,phone,nickname",
+    "E001,Packing,081-234-5678,Som",
+  ].join("\n");
+  const preview = () => f.call(HR_USER, employeeBulk.importPreview, { csv });
+  expect(await preview()).toMatchObject({
+    rows: [{ action: "UPDATE", fields: ["department", "nickname", "phone"] }],
+  });
+  const load = () =>
+    f.call(HR_USER, employeeBulk.importEmployees, {
+      requestId: hrRequestId(),
+      csv,
+    });
+  expect(await load()).toMatchObject({ created: 0, updated: 1 });
+  // A page that was reloaded sends the same people as a new request.
+  expect(await preview()).toMatchObject({
+    rows: [{ action: "SAME", fields: [] }],
+  });
+  expect(await load()).toMatchObject({ updated: 0, unchanged: 1 });
+  expect(
+    await f.world.t.run((ctx) => ctx.db.query("hrEmployeeProfiles").collect()),
+  ).toMatchObject([{ version: 1 }]);
+});
+
+it("does not make a second person of a code that lost its zeros", async () => {
+  const f = await fixture();
+  await f.employee("0012");
+  const preview = (code: string) =>
+    f.call(HR_USER, employeeBulk.importPreview, {
+      csv: `employee_code,display_name,site_code,start_date\n${code},Som,${f.siteCode},2026-12-01`,
+    });
+  expect(await preview("12")).toMatchObject({
+    ready: false,
+    errors: [{ row: 2, code: "EMPLOYEE_CODE_ZEROS", value: "0012" }],
+  });
+  expect(await preview("13")).toMatchObject({
+    ready: true,
+    rows: [{ action: "CREATE" }],
+  });
+});
+
 it("exports a file the import accepts unchanged", async () => {
   const f = await fixture();
   const plain = saved(

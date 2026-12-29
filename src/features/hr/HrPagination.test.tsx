@@ -148,7 +148,7 @@ describe("employee registry pages", () => {
       locale: "en",
     });
     expect(employeeCalls().at(-1)).toEqual({ pageSize: 20 });
-    expect(screen.getByText("20 employees on this page")).toBeInTheDocument();
+    expect(screen.getByText("20+ people")).toBeInTheDocument();
     const pager = screen.getByRole("navigation", {
       name: "Employee list pages",
     });
@@ -165,7 +165,7 @@ describe("employee registry pages", () => {
       ).getByRole("button", { name: "Next page" }),
     );
     expect(employeeCalls().at(-1)).toEqual({ pageSize: 20, cursor: "40" });
-    expect(screen.getByText("5 employees on this page")).toBeInTheDocument();
+    expect(screen.getByText("45 people")).toBeInTheDocument();
     expect(screen.getAllByText("Employee 44").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
 
@@ -179,7 +179,7 @@ describe("employee registry pages", () => {
       search: "employee 4",
     });
     expect(window.location.search).toBe("?q=employee+4");
-    expect(screen.getByText("6 employees on this page")).toBeInTheDocument();
+    expect(screen.getByText("6 people")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Search employees"), {
       target: { value: "" },
@@ -193,7 +193,7 @@ describe("employee registry pages", () => {
     // endpoint's sizes are offered, never the generic 100.
     chooseOption("Records per page", "50");
     expect(employeeCalls().at(-1)).toEqual({ pageSize: 50 });
-    expect(screen.getByText("45 employees on this page")).toBeInTheDocument();
+    expect(screen.getByText("45 people")).toBeInTheDocument();
     // One page now, but the size select stays so the change can be undone.
     chooseOption("Records per page", "20");
     expect(employeeCalls().at(-1)).toEqual({ pageSize: 20 });

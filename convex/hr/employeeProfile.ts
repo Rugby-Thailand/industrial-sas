@@ -184,7 +184,14 @@ export async function planProfileSave(
   const fields: Record<string, unknown> = {};
   for (const key of PROFILE_KEYS)
     fields[key] = (valid.value as Record<string, unknown>)[key];
+  const changes = changedFields(
+    PROFILE_KEYS,
+    before as Record<string, unknown> | null,
+    fields,
+  );
   return {
+    /** Names only; empty when the record says all of it already. */
+    changes,
     write: async (target: Pick<Employee, "_id" | "warehouseId">) => {
       const now = Date.now();
       const actor = ctx.tenant.actor._id;
@@ -211,11 +218,7 @@ export async function planProfileSave(
       return {
         documentId: id,
         warehouseId: target.warehouseId,
-        changes: changedFields(
-          PROFILE_KEYS,
-          before as Record<string, unknown> | null,
-          fields,
-        ),
+        changes,
       };
     },
   };

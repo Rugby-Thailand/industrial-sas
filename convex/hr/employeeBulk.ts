@@ -240,6 +240,26 @@ const VALUE_COLUMNS = [
   ["end_date", "employmentEndDate"],
   ["probation_end_date", "probationEndDate"],
 ] as const;
+const COLUMN_FIELDS: readonly (readonly [string, string])[] = [
+  ...REFERENCE_COLUMNS.map(([column, , field]) => [column, field] as const),
+  ...VALUE_COLUMNS,
+  ["employment_type", "employmentType"],
+];
+
+const LONGEST_NUMBER = 8;
+/**
+ * The person whose code is this number with zeros before it. A spreadsheet
+ * drops them, and "12" would then become a second "0012".
+ */
+async function codeWithZeros(ctx: TenantFunctionContext, code: string) {
+  if (!/^[1-9]\d*$/.test(code) || code.length >= LONGEST_NUMBER) return null;
+  const found = await Promise.all(
+    Array.from({ length: LONGEST_NUMBER - code.length }, (_, zeros) =>
+      employeeByCode(ctx, code.padStart(code.length + zeros + 1, "0")),
+    ),
+  );
+  return found.find((employee) => employee !== null)?.code ?? null;
+}
 
 /** Check one row against live data; writing happens only when all pass. */
 async function planRow(
@@ -250,6 +270,8 @@ async function planRow(
   | CsvError
   | {
       readonly action: "CREATE" | "UPDATE" | "SAME";
+      /** Columns that change somebody who is there already. */
+      readonly fields: readonly string[];
       readonly write: (requestId: string) => Promise<string>;
     }
 > {
@@ -288,9 +310,16 @@ async function planRow(
   // Someone at another site exists, but not for this administrator.
   if (found !== null && before === null)
     return error("EMPLOYEE_CODE_TAKEN", "employee_code");
-  if (before === null)
+  if (before === null) {
+    const stored = await codeWithZeros(ctx, cells.employee_code!);
+    if (stored !== null)
+      return {
+        ...error("EMPLOYEE_CODE_ZEROS", "employee_code"),
+        value: stored,
+      };
     for (const column of ["display_name", "site_code", "start_date"] as const)
       if (cells[column] === undefined) return error("VALUE_REQUIRED", column);
+  }
   const employeePlan = await planEmployeeSave(
     ctx,
     before === null
@@ -309,18 +338,27 @@ async function planRow(
       : await planProfileSave(ctx, before, profile as ProfileChanges);
   if (profilePlan !== null && !("write" in profilePlan))
     return error(profilePlan.error.code, profilePlan.error.field);
+  const personal = profilePlan?.changes.map(({ field }) => field) ?? [];
+  const fields =
+    before === null
+      ? []
+      : [
+          ...COLUMN_FIELDS.filter(
+            ([, key]) =>
+              key in changes && before[key as keyof Employee] !== changes[key],
+          ),
+          ...Object.entries(PROFILE_COLUMNS).filter(([, key]) =>
+            personal.includes(key),
+          ),
+        ].map(([column]) => column);
   const changed =
     before === null ||
     Object.entries(changes).some(
       ([key, value]) => before[key as keyof Employee] !== value,
     );
   return {
-    action:
-      before === null
-        ? "CREATE"
-        : changed || profilePlan !== null
-          ? "UPDATE"
-          : "SAME",
+    action: before === null ? "CREATE" : fields.length > 0 ? "UPDATE" : "SAME",
+    fields,
     write: async (requestId) => {
       let target: Pick<Employee, "_id" | "warehouseId">;
       if (changed) {
@@ -328,7 +366,7 @@ async function planRow(
         await recordHistory(ctx, requestId, "hr.employee.save", saved);
         target = { _id: saved.documentId, warehouseId: saved.warehouseId };
       } else target = before;
-      if (profilePlan !== null)
+      if (profilePlan !== null && personal.length > 0)
         // Field names only: personal values never enter the audit trail.
         await recordHistory(ctx, requestId, "hr.employee.profile.save", {
           ...(await profilePlan.write(target)),
@@ -371,7 +409,12 @@ export const importPreview = queryWithOrg({
     return {
       ready: errors.length === 0,
       errors,
-      rows: planned.map(({ row, code, action }) => ({ row, code, action })),
+      rows: planned.map(({ row, code, action, fields }) => ({
+        row,
+        code,
+        action,
+        fields,
+      })),
     };
   },
 });
