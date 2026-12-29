@@ -314,8 +314,8 @@ it("[guess] S03-19 offboarding requires a terminal status and a valid last worki
   const id = await hire(world);
   const before = await snapshot(world);
   for (const [effectiveDate, code] of [
-    [TODAY, "LIFECYCLE_LAST_DAY_NOT_PAST"],
-    [TOMORROW, "LIFECYCLE_LAST_DAY_NOT_PAST"],
+    // Today and later are kept for their day: hr-backend/people-leaving.
+    ["2028-01-01", "DATE_TOO_FAR"],
     ["2026-01-04", "LIFECYCLE_DATE_BEFORE_START"],
     ["20261001", "LIFECYCLE_DATE_INVALID"],
   ] as const)

@@ -154,10 +154,7 @@ async function rulesPart(
     requestsTotal: REQUEST_KINDS.length,
     places,
     devices: devices.reduce((sum, count) => sum + count, 0),
-    leavers: {
-      from: people?.leaverAccessFrom ?? null,
-      days: people?.leaverAccessDays ?? 0,
-    },
+    leavers: { days: people?.leaverAccessDays ?? 0 },
     money: {
       expenseTypes: categories.filter((row) => row.active).length,
       advances: advances?.enabled === true,

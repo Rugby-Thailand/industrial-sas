@@ -396,37 +396,68 @@ it("native Back closes a clean payment editor and Forward reopens it", async () 
   await waitFor(() => expect(here()).toBe(LIST));
 });
 
-it("recording a resignation refuses today, sends a past last working day with a reason and consumes its dialog", async () => {
+const effects = (overrides: Record<string, unknown> = {}) =>
+  query({
+    ok: true,
+    access: { ends: true, stays: 0, until: "2026-10-31" },
+    team: { people: [], more: false },
+    requests: { count: 0, more: false },
+    answers: { count: 0, more: false },
+    shifts: { count: 0, more: false },
+    ...overrides,
+  });
+const person = (overrides: Record<string, unknown>) =>
+  state.queries.set(
+    getFunctionName(hrRefs.employee),
+    query({ ok: true, employee: { ...employee, ...overrides } }),
+  );
+const LEAVING = {
+  id: "plan-1",
+  version: 1,
+  type: "RESIGNATION",
+  lastDay: "2026-10-31",
+  failed: false,
+};
+
+it("enters a last day, today or ahead, after showing what happens, and consumes its dialog", async () => {
   const record = mutation(hrRefs.recordEmploymentEvent);
   record.mockResolvedValue(saved("e7"));
+  state.queries.set(
+    getFunctionName(hrRefs.leavingPreview),
+    effects({
+      team: { people: [{ id: "e8", version: 2, name: "Malee" }], more: false },
+      requests: { count: 2, more: false },
+      shifts: { count: 50, more: true },
+    }),
+  );
   screenAt();
   await openPerson();
   const editorUrl = here();
-  const section = screen.getByTestId("hr-employee-lifecycle");
-  expect(screen.getByRole("main").querySelector("header")).toHaveTextContent(
-    "Active",
-  );
-  fireEvent.click(getButton("Record resignation or termination", section));
-  const dialog = await findDialog("Record resignation or termination");
-  expect(
-    within(dialog).getByText(
-      /can still open the app until their access is removed/,
-    ),
-  ).toBeVisible();
+  fireEvent.click(getButton("Last day"));
+  const dialog = await findDialog("Last day");
+  // Today is the usual answer, and it is a working day still.
   const date = within(dialog).getByLabelText("Last working day");
-  expect(date).toHaveAttribute("max", "2026-10-19");
-  fireEvent.change(date, { target: { value: "2026-10-20" } });
+  expect(date).toHaveValue("2026-10-20");
+  expect(within(dialog).getByTestId("hr-leaving")).toHaveTextContent(
+    "App access ends after 31 October 2026" +
+      "1 person needs a new team lead" +
+      "2 of their own requests have no answer yet" +
+      "50+ planned shifts after that day no longer count",
+  );
+  fireEvent.click(getButton("Save", dialog));
+  expect(
+    await within(dialog).findByText("Enter a reason of 3–500 characters."),
+  ).toBeVisible();
+  fireEvent.change(date, { target: { value: "2028-10-20" } });
   fireEvent.change(within(dialog).getByLabelText(/Reason/), {
     target: { value: "Moved away" },
   });
   fireEvent.click(getButton("Save", dialog));
   expect(
-    await within(dialog).findByText(
-      "The last working day must be before today.",
-    ),
+    await within(dialog).findByText("Choose a day within a year"),
   ).toBeVisible();
   expect(record).not.toHaveBeenCalled();
-  fireEvent.change(date, { target: { value: "2026-10-19" } });
+  fireEvent.change(date, { target: { value: "2026-10-31" } });
   fireEvent.click(within(dialog).getByRole("radio", { name: "Termination" }));
   fireEvent.click(getButton("Save", dialog));
   await waitFor(() => expect(record).toHaveBeenCalledOnce());
@@ -435,13 +466,113 @@ it("recording a resignation refuses today, sends a past last working day with a 
     expectedVersion: 4,
     kind: "OFFBOARD",
     separationType: "TERMINATION",
-    effectiveDate: "2026-10-19",
+    effectiveDate: "2026-10-31",
     reason: "Moved away",
   });
   await waitFor(() => expect(queryDialog()).toBeNull());
   await waitFor(() => expect(here()).toBe(editorUrl));
   await traverse("back");
   await waitFor(() => expect(here()).toBe(LIST));
+});
+
+it("shows a planned last day in the list and on the page, and takes it back", async () => {
+  const cancel = mutation(hrRefs.cancelPlannedChange);
+  cancel.mockResolvedValue(saved("plan-1"));
+  person({ leaving: LEAVING });
+  state.queries.set(
+    getFunctionName(hrRefs.employeesPage),
+    page([{ ...employee, leaving: LEAVING }]),
+  );
+  state.queries.set(getFunctionName(hrRefs.leavingPreview), effects());
+  screenAt();
+  expect(await screen.findByText(/^Leaves 31 Oct/)).toBeVisible();
+  await openPerson();
+  const origin = here();
+  const notice = await screen.findByTestId("hr-planned-leaving");
+  expect(notice).toHaveTextContent("Last day 31 October 2026Resignation");
+  // It is changed or taken back there, not entered a second time.
+  expect(queryButton("Last day", panel())).toBeNull();
+  fireEvent.click(getButton("Change the last day", notice));
+  expect(
+    within(await findDialog("Last day")).getByLabelText("Last working day"),
+  ).toHaveValue("2026-10-31");
+  await traverse("back");
+  await waitFor(() => expect(queryDialog()).toBeNull());
+  expect(here()).toBe(origin);
+  fireEvent.click(getButton("Take back the last day", notice));
+  const ask = await findDialog("Somsak stays?");
+  fireEvent.click(getButton("They stay", ask));
+  await waitFor(() =>
+    expect(cancel).toHaveBeenCalledWith({
+      requestId: expect.any(String),
+      scheduleId: "plan-1",
+      expectedVersion: 1,
+    }),
+  );
+  await waitFor(() => expect(queryDialog()).toBeNull());
+  expect(here()).toBe(origin);
+});
+
+it("says when a last day could not be saved, and what a leader leaves behind", async () => {
+  const change = mutation(hrRefs.changePeople);
+  change.mockResolvedValue(saved("e8"));
+  person({
+    leaving: {
+      ...LEAVING,
+      failed: true,
+      problem: "SCHEDULE_PLANNER_UNAVAILABLE",
+    },
+  });
+  const team = {
+    people: [
+      { id: "e8", version: 2, name: "Malee", userId: "u8" },
+      { id: "e9", version: 5, name: "Anan" },
+    ],
+    more: false,
+  };
+  state.queries.set(getFunctionName(hrRefs.leavingPreview), effects({ team }));
+  state.queries.set(
+    getFunctionName(hrRefs.memberOptionsPage),
+    page([
+      { userId: "u7", displayName: "Somsak" },
+      { userId: "u8", displayName: "Malee" },
+    ]),
+  );
+  screenAt();
+  await openPerson();
+  const notice = await screen.findByTestId("hr-planned-leaving");
+  expect(notice).toHaveTextContent(
+    "The last day 31 October 2026 was not saved",
+  );
+  expect(notice).toHaveTextContent("Enter it again");
+  fireEvent.click(getButton("New team lead", notice));
+  const dialog = await findDialog("New team lead");
+  expect(getButton("Save", dialog)).toBeDisabled();
+  fireEvent.click(within(dialog).getByRole("combobox"));
+  fireEvent.click(await screen.findByRole("option", { name: "Malee" }));
+  fireEvent.click(getButton("Save", dialog));
+  // Malee takes over the others; nobody leads themselves.
+  await waitFor(() => expect(change).toHaveBeenCalledOnce());
+  expect(change.mock.calls[0]![0]).toMatchObject({
+    employees: [{ id: "e9", expectedVersion: 5 }],
+    action: { kind: "ASSIGN", supervisorUserId: "u8" },
+  });
+  await waitFor(() => expect(queryDialog()).toBeNull());
+});
+
+it("says that an end date alone leaves the app open", async () => {
+  person({
+    employmentEndDate: "2026-10-01",
+    linkedActive: true,
+    linkedSelfAccess: true,
+  });
+  screenAt();
+  await openPerson();
+  expect(await screen.findByText("They can still open the app")).toBeVisible();
+  fireEvent.click(getButton("Enter the last day"));
+  expect(
+    within(await findDialog("Last day")).getByLabelText("Last working day"),
+  ).toHaveValue("2026-10-01");
 });
 
 it("an offboarded employee shows its history, offers reinstatement and no second resignation", async () => {
@@ -480,7 +611,7 @@ it("an offboarded employee shows its history, offers reinstatement and no second
   expect(
     within(screen.getByTestId("hr-lifecycle-history")).getByText("Moved away"),
   ).toBeVisible();
-  expect(queryButton("Record resignation or termination", section)).toBeNull();
+  expect(queryButton("Last day", section)).toBeNull();
   fireEvent.click(getButton("Reinstate", section));
   const dialog = await findDialog("Reinstate");
   fireEvent.change(within(dialog).getByLabelText("Reinstatement date"), {
@@ -651,8 +782,8 @@ const editors = [
   {
     name: "lifecycle",
     tab: "Job",
-    action: "Record resignation or termination",
-    title: "Record resignation or termination",
+    action: "Last day",
+    title: "Last day",
     field: /Reason/,
     value: "Retained departure reason",
     ref: hrRefs.recordEmploymentEvent,
@@ -852,8 +983,8 @@ const recoveryEditors = [
   },
   {
     tab: "Job",
-    action: "Record resignation or termination",
-    title: "Record resignation or termination",
+    action: "Last day",
+    title: "Last day",
     intent: "employee-lifecycle:e7",
     operation: "hr.employee.lifecycle",
   },
@@ -1115,10 +1246,10 @@ const lostResponseEditors = [
   {
     name: "lifecycle",
     tab: "Job",
-    action: "Record resignation or termination",
-    reopen: "Record resignation or termination",
-    title: "Record resignation or termination",
-    reopenTitle: "Record resignation or termination",
+    action: "Last day",
+    reopen: "Last day",
+    title: "Last day",
+    reopenTitle: "Last day",
     field: /Reason/,
     value: "Private departure reason",
     ref: hrRefs.recordEmploymentEvent,

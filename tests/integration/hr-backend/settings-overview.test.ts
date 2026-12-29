@@ -40,7 +40,7 @@ describe("the values beside the rows of HR settings", () => {
       overtime: null,
       requestsOn: 7,
       requestsTotal: 7,
-      leavers: { from: null, days: 0 },
+      leavers: { days: 0 },
       money: { expenseTypes: 0, advances: false },
       company: null,
       devices: 0,
@@ -147,7 +147,7 @@ describe("the values beside the rows of HR settings", () => {
       late: { after: 5, absentAfter: 240 },
       overtime: { workday: 20_000 },
       requestsOn: 6,
-      leavers: { from: TODAY, days: 7 },
+      leavers: { days: 7 },
       money: { expenseTypes: 1, advances: true },
     });
     expect(

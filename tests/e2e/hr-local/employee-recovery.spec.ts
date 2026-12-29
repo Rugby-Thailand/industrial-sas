@@ -171,12 +171,12 @@ test("employee committed offboard response loss exposes recovery after its origi
   try {
     await page
       .getByRole("button", {
-        name: "Record resignation or termination",
+        name: "Last day",
         exact: true,
       })
       .click();
     const dialog = page.getByRole("dialog", {
-      name: "Record resignation or termination",
+      name: "Last day",
       exact: true,
     });
     await dialog
@@ -247,7 +247,7 @@ for (const kind of ["profile", "payment", "lifecycle"] as const) {
         : SAVE_PROFILE;
     const opened = (await api.query(query, { employeeId: id })).value.version;
     const label = life
-      ? "Record resignation or termination"
+      ? "Last day"
       : payment
         ? "Edit payment details"
         : "Edit personal details";

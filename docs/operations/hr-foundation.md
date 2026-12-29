@@ -231,13 +231,23 @@ commands, from clocking to an opened payslip. Start there.
 - Leave without approval steps tells approvers nothing new until HR saves a
   switch for the event (`requestEvents.saveSwitch`).
 - Two crons run: `peopleJobs.dispatch` daily at 00:30 Bangkok and
-  `clockReminders.dispatch` every 15 minutes. Both do nothing for a tenant
+  `clockReminders.dispatch` every 15 minutes. Reminders do nothing for a tenant
   until it saves the matching settings.
-- The daily job ends a leaver's HR access only once HR turns on "When people
-  leave" in settings, which saves `leaverAccessFrom` in `peoplePolicy`. It then removes the HR employee and
-  supervisor roles of people offboarded with a last working day on or after
-  that date, after `leaverAccessDays`. It never removes HR officer, HR manager,
-  the two payroll roles or custom roles: remove those on the Access page.
+- **Leaving.** "Last day" on a person's Job tab sends one command,
+  `employeeProfile.recordEmploymentEvent`. A day before today is saved at once.
+  Today or later becomes an `hrLifecycleSchedules` row that the daily job
+  carries out the day after, and that HR can change or take back
+  (`plannedChanges`). `leaving.preview` counts what it brings about.
+- HR access ends by itself after every leaving saved this way
+  (`separation.endsAccess`), `leaverAccessDays` after the last day. That takes
+  the HR employee and supervisor roles. HR officer, HR manager, the two payroll
+  roles and custom roles stay: the person's page and the Access page say so.
+  Older leavings end only if HR once chose a `leaverAccessFrom` date.
+- A planned leaving that cannot be saved, for example because whoever planned it
+  lost the right, is shown as failed and access still ends
+  (`peopleJobs.endUnsavedLeaver`). New requests skip an approver who has left.
+- An end date on the job form only stops clocking in and attendance. It takes no
+  access; the person's page says so once it has passed.
 - An organization from before the built-in roles HR officer, Payroll officer and
   Pay approver gets them with its next identity sync, or at once from
   `authorization/builtinRoles:seed`, run after `authorization/hrSplit:backfill`

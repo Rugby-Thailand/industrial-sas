@@ -19,7 +19,7 @@ import { guardedNavigate } from "@/lib/navigationGuard";
 import { PAYROLL_CODES } from "@/lib/navigationHr";
 
 import { EmployeeEditor } from "../EmployeeEditor";
-import { EmploymentStateBadge } from "../EmploymentStateBadge";
+import { EmploymentStateBadge, LastDayBadge } from "../EmploymentStateBadge";
 import { HrGate, HrInlineError, HrQueryState, useHrBack } from "../HrShared";
 import { PayTab } from "./PayTab";
 import { answer, type PersonRecord } from "./personData";
@@ -130,6 +130,9 @@ export function HrPersonScreen({
               <EmploymentStateBadge
                 state={person.employmentState ?? person.status}
               />
+              {person.leaving === undefined ? null : (
+                <LastDayBadge leaving={person.leaving} />
+              )}
             </>
           )
         }

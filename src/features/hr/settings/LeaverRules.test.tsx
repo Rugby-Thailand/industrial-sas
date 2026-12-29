@@ -48,8 +48,8 @@ const show = () =>
     </NavigationGuardProvider>,
     { locale: "en", preserveProviders: true },
   );
-const toggle = () =>
-  screen.getByRole("switch", { name: "Close access when somebody leaves" });
+const slider = () =>
+  screen.getByRole("slider", { name: "Access closes after the last day" });
 const save = () => screen.getByRole("button", { name: "Save" });
 
 beforeEach(() => {
@@ -69,19 +69,13 @@ beforeEach(() => {
   });
 });
 
-it("starts the first of next month when it is turned on, and sends the rest back", async () => {
+it("closes access by itself, and only asks after how many days", async () => {
   show();
-  expect(toggle()).not.toBeChecked();
-  expect(screen.queryByRole("slider")).toBeNull();
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(slider()).toHaveAttribute("aria-valuetext", "Same day");
   expect(save()).toHaveAccessibleDescription("Nothing changed yet");
-  fireEvent.click(toggle());
-  expect(screen.getByLabelText("For people who leave from")).toHaveValue(
-    "2027-01-01",
-  );
-  const days = screen.getByRole("slider", { name: "After the last day" });
-  expect(days).toHaveAttribute("aria-valuetext", "Same day");
-  fireEvent.change(days, { target: { value: "7" } });
-  expect(days).toHaveAttribute("aria-valuetext", "7 days");
+  fireEvent.change(slider(), { target: { value: "7" } });
+  expect(slider()).toHaveAttribute("aria-valuetext", "7 days");
   fireEvent.click(save());
   await waitFor(() => expect(state.save).toHaveBeenCalledOnce());
   expect(state.save.mock.calls[0]![0]).toEqual({
@@ -89,11 +83,10 @@ it("starts the first of next month when it is turned on, and sends the rest back
     expectedVersion: 0,
     ...others,
     leaverAccessDays: 7,
-    leaverAccessFrom: "2027-01-01",
   });
 });
 
-it("turns off by leaving the date out, and needs a date while it is on", async () => {
+it("keeps the date chosen before, for people who left then", async () => {
   state.policy = {
     ...others,
     leaverAccessDays: 45,
@@ -101,22 +94,16 @@ it("turns off by leaving the date out, and needs a date while it is on", async (
     version: 6,
   };
   show();
-  expect(screen.getByRole("slider")).toHaveAttribute(
-    "aria-valuetext",
-    "45 days",
-  );
-  const from = screen.getByLabelText("For people who leave from");
-  fireEvent.change(from, { target: { value: "" } });
-  expect(save()).toBeDisabled();
-  expect(save()).toHaveAccessibleDescription("Choose the day it starts");
-  fireEvent.click(toggle());
+  expect(slider()).toHaveAttribute("aria-valuetext", "45 days");
+  fireEvent.change(slider(), { target: { value: "0" } });
   fireEvent.click(save());
   await waitFor(() => expect(state.save).toHaveBeenCalledOnce());
   expect(state.save.mock.calls[0]![0]).toEqual({
     requestId: expect.any(String),
     expectedVersion: 6,
     ...others,
-    leaverAccessDays: 45,
+    leaverAccessDays: 0,
+    leaverAccessFrom: "2026-10-01",
   });
 });
 
@@ -127,6 +114,6 @@ it("opens the Access page only for somebody who may see it", () => {
   state.can = true;
   show();
   expect(
-    screen.getByRole("link", { name: /Other roles are removed by hand/ }),
+    screen.getByRole("link", { name: /Remove others on the Access page/ }),
   ).toHaveAttribute("href", "/access");
 });

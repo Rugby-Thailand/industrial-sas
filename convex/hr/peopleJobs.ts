@@ -1,20 +1,19 @@
 /**
  * The daily people job, per organization: apply planned employment changes
- * that are due, warn employees about expiring documents and, once HR has
- * set `leaverAccessFrom`, end the HR access of people who have left. Every
- * step is safe to repeat.
+ * that are due, warn employees about expiring documents and end the HR access
+ * of people who have left. Every step is safe to repeat.
  */
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Doc } from "../_generated/dataModel";
-import { internalMutation } from "../_generated/server";
+import type { Doc, Id } from "../_generated/dataModel";
+import { internalMutation, type MutationCtx } from "../_generated/server";
 import { createMemberDirectory } from "../lib/memberDirectory";
 import { HR_PERMISSION } from "../lib/permissions";
 import { createTenantDocumentAccess } from "../lib/tenantDb";
 import { createMutationTenantStorage } from "../lib/tenantStorage";
 import { addDays } from "../model/hr/calendar";
 import { jobContext, organizationToday } from "./jobContext";
-import { accessEnded, revokeHrAccess } from "./leaverAccess";
+import { endAccess, endAccessWhenDue } from "./leaverAccess";
 import { planScheduledChange } from "./lifecycleSchedules";
 import { deliverNotification } from "./notifications";
 import { DEFAULT_PEOPLE_POLICY, policyRow } from "./peoplePolicy";
@@ -24,7 +23,21 @@ const ORGANIZATIONS_PER_PAGE = 25;
 const ROWS_PER_PAGE = 50;
 /** Days a change blocked for a passing reason is tried again. */
 const RETRY_DAYS = 14;
+const DAY_MS = 86_400_000;
 const PASSING = new Set(["HR_PERIOD_CLOSING", "LIFECYCLE_OPEN_SHIFT"]);
+
+function systemContext(raw: MutationCtx, orgId: Id<"organizations">) {
+  const requestId = crypto.randomUUID();
+  return {
+    requestId,
+    tenantDb: createTenantDocumentAccess(
+      { orgId, requestId },
+      createMutationTenantStorage(raw, requestId),
+    ),
+    members: createMemberDirectory(raw.db, orgId),
+    scheduler: raw.scheduler,
+  };
+}
 
 export const dispatch = internalMutation({
   args: { cursor: v.optional(v.string()) },
@@ -63,15 +76,7 @@ export const runOrg = internalMutation({
     const organization = await raw.db.get(args.orgId);
     const today = organization && organizationToday(organization);
     if (!today) return null;
-    const requestId = crypto.randomUUID();
-    const ctx = {
-      tenantDb: createTenantDocumentAccess(
-        { orgId: args.orgId, requestId },
-        createMutationTenantStorage(raw, requestId),
-      ),
-      members: createMemberDirectory(raw.db, args.orgId),
-      scheduler: raw.scheduler,
-    };
+    const ctx = systemContext(raw, args.orgId);
     const paging = {
       limit: ROWS_PER_PAGE,
       ...(args.cursor ? { cursor: args.cursor } : {}),
@@ -126,40 +131,12 @@ export const runOrg = internalMutation({
           });
       }
       next = page.isDone ? null : page.continueCursor;
-    } else if (saved?.leaverAccessFrom === undefined) {
-      next = null;
     } else {
-      const from = saved.leaverAccessFrom;
       const page = await ctx.tenantDb
         .byIndex<Employee>("hrEmployees", "by_orgId_code", [])
         .page(paging);
-      for (const employee of page.page) {
-        if (
-          !accessEnded(employee, today, {
-            leaverAccessDays: policy.leaverAccessDays,
-            from,
-          })
-        )
-          continue;
-        const removed = await revokeHrAccess(ctx, employee);
-        if (removed.length === 0) continue;
-        await ctx.tenantDb.insert("auditEvents", {
-          occurredAt: Date.now(),
-          actorKind: "SYSTEM",
-          actorPlatformRef: "hr-people-job",
-          action: "hr.access.leaverEnded",
-          entityTable: "hrEmployees",
-          entityId: employee._id,
-          warehouseId: employee.warehouseId,
-          outcome: "ALLOWED",
-          requestId,
-          changes: removed.map((field) => ({
-            field,
-            from: "true",
-            to: "false",
-          })),
-        });
-      }
+      for (const employee of page.page)
+        await endAccessWhenDue(ctx, employee, today, saved);
       next = page.isDone ? null : page.continueCursor;
     }
     if (next !== null)
@@ -238,6 +215,35 @@ export const applyChange = internalMutation({
       version: row.version + 1,
       updatedAt: Date.now(),
     });
+    // The last day has passed whatever kept the leaving from being saved, so
+    // access still ends on its day unless HR takes the leaving back.
+    if (!again && row.change.kind === "OFFBOARD") {
+      const { leaverAccessDays } =
+        (await policyRow(systemContext(raw, row.orgId))) ??
+        DEFAULT_PEOPLE_POLICY;
+      await raw.scheduler.runAfter(
+        leaverAccessDays * DAY_MS,
+        internal.hr.peopleJobs.endUnsavedLeaver,
+        { id: row._id },
+      );
+    }
     return { applied: false, code: error };
+  },
+});
+
+/** End the access of somebody whose leaving was due and is still not saved. */
+export const endUnsavedLeaver = internalMutation({
+  args: { id: v.id("hrLifecycleSchedules") },
+  returns: v.null(),
+  handler: async (raw, args) => {
+    const row = await raw.db.get(args.id);
+    if (row?.status !== "FAILED" || row.change.kind !== "OFFBOARD") return null;
+    const ctx = systemContext(raw, row.orgId);
+    const employee = await ctx.tenantDb.get<Employee>(
+      "hrEmployees",
+      row.employeeId,
+    );
+    if (employee !== null) await endAccess(ctx, employee);
+    return null;
   },
 });

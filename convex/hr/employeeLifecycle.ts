@@ -9,6 +9,7 @@ import {
 } from "../model/hr/lifecycle";
 import { isEmployedOn } from "../model/hr/schedule";
 import { validateEmployeeOrgReferences } from "./org";
+import { endAccessOf } from "./leaverAccess";
 import { isRunning } from "./plans";
 import { excludedAttendance } from "./employmentDays";
 import {
@@ -122,7 +123,11 @@ export async function planLifecycleChange(
           : { employmentEndDate: patch.employmentEndDate ?? undefined }),
         ...(patch.separation === undefined
           ? {}
-          : { separation: patch.separation ?? undefined }),
+          : {
+              separation: patch.separation
+                ? { ...patch.separation, endsAccess: true as const }
+                : undefined,
+            }),
         version,
         updatedAt: now,
         updatedByUserId: actor,
@@ -139,6 +144,12 @@ export async function planLifecycleChange(
         recordedAt: now,
         recordedByUserId: actor,
       });
+      if (patch.separation)
+        await endAccessOf(
+          ctx,
+          await ctx.tenantDb.get<Employee>("hrEmployees", employee._id),
+          clock.today,
+        );
       return [{ field: "lifecycle", from: event.fromState, to: event.toState }];
     },
   };

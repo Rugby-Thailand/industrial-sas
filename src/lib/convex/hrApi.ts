@@ -156,6 +156,8 @@ export const hrRefs = Object.freeze({
   saveEmployeePayment: clientRef(api.hr.employeeProfile.saveEmployeePayment),
   revealPrivate: clientRef(api.hr.employeeProfile.reveal),
   employeeLifecycle: clientRef(api.hr.employeeProfile.employeeLifecycle),
+  leavingPreview: clientRef(api.hr.leaving.preview),
+  cancelPlannedChange: clientRef(api.hr.lifecycleSchedules.cancel),
   recordEmploymentEvent: clientRef(
     api.hr.employeeProfile.recordEmploymentEvent,
   ),

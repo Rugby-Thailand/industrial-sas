@@ -626,6 +626,10 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/employeeProfile:employeeLifecycle", "query", () => ({
     employeeId: "missing",
   })),
+  example("hr/leaving:preview", "query", () => ({
+    employeeId: "missing",
+    lastDay: "2000-01-01",
+  })),
   example("hr/requestReads:mine", "query", () => ({})),
   example("hr/inbox:page", "query", () => ({ today: "2000-01-01" })),
   example("hr/ownStandIns:list", "query", () => ({ today: "2000-01-01" })),

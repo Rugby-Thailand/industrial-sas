@@ -32,6 +32,8 @@ export const employeeLifecycleFields = {
       type: separationType,
       lastWorkingDate: v.string(),
       reason: v.string(),
+      /** Their HR roles end by themselves; absent on older leavings. */
+      endsAccess: v.optional(v.literal(true)),
     }),
   ),
 };

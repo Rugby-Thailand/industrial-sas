@@ -54,6 +54,7 @@ import {
 import { EmployeeEditor } from "./EmployeeEditor";
 import {
   EmploymentStateBadge,
+  LastDayBadge,
   type EmploymentState,
 } from "./EmploymentStateBadge";
 import { EmployeeSavedReceipt } from "./EmployeeSavedReceipt";
@@ -826,7 +827,9 @@ function PersonRow({
         .join(" · ")}
       // Working is the normal case, so only another state is named.
       status={
-        state === "ACTIVE" && !employee.separation ? undefined : (
+        employee.leaving !== undefined ? (
+          <LastDayBadge leaving={employee.leaving} />
+        ) : state === "ACTIVE" && !employee.separation ? undefined : (
           <PersonStatus state={state} lastDay={employee.separation} />
         )
       }

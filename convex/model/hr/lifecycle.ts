@@ -11,8 +11,8 @@
  * - offboarding needs a last working day before today, so a person is never
  *   made INACTIVE (unable to clock in/out) on a day they still work;
  * - reinstatement is effective after the last working day, on or before today.
- * Offboarding never changes the linked sign-in, so a leaver can read their
- * history until the daily job ends their HR roles (`convex/hr/peopleJobs.ts`).
+ * Offboarding never changes the linked sign-in. The HR roles end once the days
+ * a leaver may still look are over (`convex/hr/leaverAccess.ts`).
  */
 import { fail, ok, type Result } from "../result";
 import { compareDates, isIsoDate } from "./calendar";
@@ -25,7 +25,30 @@ interface Separation {
   readonly type: SeparationType;
   readonly lastWorkingDate: string;
   readonly reason: string;
+  /** Their HR roles end by themselves; absent on older leavings. */
+  readonly endsAccess?: true | undefined;
 }
+
+export interface LeaverPolicy {
+  readonly leaverAccessDays: number;
+  readonly leaverAccessFrom?: string | undefined;
+}
+
+/**
+ * Whether the HR roles of somebody who left end by themselves. Every leaving
+ * saved since `endsAccess` exists does. An older one does when its last day is
+ * on or after the date HR once chose. A record that only carries an end date
+ * was never a leaving, and a rehire clears `separation`.
+ */
+export const endsByItself = (
+  separation:
+    Pick<Separation, "lastWorkingDate" | "endsAccess"> | null | undefined,
+  policy: LeaverPolicy | null,
+): boolean =>
+  separation != null &&
+  (separation.endsAccess === true ||
+    (policy?.leaverAccessFrom !== undefined &&
+      separation.lastWorkingDate >= policy.leaverAccessFrom));
 
 export type EmploymentState =
   "PROBATION" | "ACTIVE" | "INACTIVE" | "RESIGNED" | "TERMINATED";

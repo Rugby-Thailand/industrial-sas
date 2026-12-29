@@ -9,6 +9,8 @@ export type EmployeeRow = {
   readonly status: "ACTIVE" | "INACTIVE";
   readonly employmentState?: EmploymentState | undefined;
   readonly separation?: { readonly lastWorkingDate: string } | undefined;
+  readonly leaving?:
+    { readonly lastDay: string; readonly failed: boolean } | undefined;
   readonly siteCode: string;
   readonly linkedUserId?: string | undefined;
   readonly linkedName?: string | undefined;

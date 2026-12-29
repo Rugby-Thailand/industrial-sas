@@ -7,36 +7,70 @@ import type { Doc } from "../_generated/dataModel";
 import { deleteMemberRole } from "../authorization";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { addDays } from "../model/hr/calendar";
+import { endsByItself, type LeaverPolicy } from "../model/hr/lifecycle";
+import { DEFAULT_PEOPLE_POLICY, policyRow } from "./peoplePolicy";
 import type { Employee } from "./shared";
 
-const HR_ROLES = ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const;
+export const HR_ROLES = ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const;
 
-/**
- * Whether a leaver's grace period for reading HR is over. Only a leaver
- * offboarded through HR counts (a rehire clears `separation`), and only one
- * whose last working day is on or after the date HR turned this on, so
- * people who left before then, and records that merely carry an end date,
- * keep their access.
- */
-export const accessEnded = (
+type AccessContext = Pick<
+  TenantFunctionContext,
+  "tenantDb" | "members" | "scheduler" | "requestId"
+>;
+
+/** Take the HR roles of a leaver whose days are over; safe to repeat. */
+export async function endAccessWhenDue(
+  ctx: AccessContext,
   employee: Employee,
   today: string,
-  policy: { readonly leaverAccessDays: number; readonly from: string },
+  policy: LeaverPolicy | null,
+) {
+  const { separation } = employee;
+  if (
+    separation !== undefined &&
+    endsByItself(separation, policy) &&
+    addDays(
+      separation.lastWorkingDate,
+      (policy ?? DEFAULT_PEOPLE_POLICY).leaverAccessDays,
+    ) < today
+  )
+    await endAccess(ctx, employee);
+}
+
+/** The same for one leaving just saved. */
+export const endAccessOf = async (
+  ctx: AccessContext,
+  employee: Employee | null,
+  today: string,
 ) => {
-  const last = employee.separation?.lastWorkingDate;
-  return (
-    last !== undefined &&
-    last >= policy.from &&
-    addDays(last, policy.leaverAccessDays) < today
-  );
+  if (employee !== null)
+    await endAccessWhenDue(ctx, employee, today, await policyRow(ctx));
 };
+
+/** Take the HR roles now and keep a line about it. */
+export async function endAccess(ctx: AccessContext, employee: Employee) {
+  const removed = await revokeHrAccess(ctx, employee);
+  if (removed.length === 0) return;
+  await ctx.tenantDb.insert("auditEvents", {
+    occurredAt: Date.now(),
+    actorKind: "SYSTEM",
+    actorPlatformRef: "hr-people-job",
+    action: "hr.access.leaverEnded",
+    entityTable: "hrEmployees",
+    entityId: employee._id,
+    warehouseId: employee.warehouseId,
+    outcome: "ALLOWED",
+    requestId: ctx.requestId,
+    changes: removed.map((field) => ({ field, from: "true", to: "false" })),
+  });
+}
 
 /**
  * Remove the person's HR employee and supervisor roles and answer which ones
  * went. Organization and HR administrators keep their roles, which only the
  * organization's own access screens may change.
  */
-export async function revokeHrAccess(
+async function revokeHrAccess(
   ctx: Pick<TenantFunctionContext, "tenantDb" | "members" | "scheduler">,
   employee: Employee,
 ): Promise<readonly string[]> {

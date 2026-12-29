@@ -26,7 +26,8 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
 import { MAX_NAME_LENGTH } from "../model/hr/employee";
 import { employmentState, type EmploymentState } from "../model/hr/lifecycle";
-import { employmentDateBounds } from "./shared";
+import { leavingOf, leavingReader } from "./plannedChanges";
+import { employmentDateBounds, orgClock } from "./shared";
 import { activeMembersPage, MAX_MEMBERS } from "./memberLists";
 import {
   HR_MAX_CHUNK,
@@ -76,6 +77,7 @@ function employeeItemReaders(ctx: TenantFunctionContext) {
   return {
     member,
     names: new Map<string, Promise<string | null>>(),
+    leaving: leavingReader(ctx, orgClock(ctx)?.today),
     branch: createQueryDocumentReader(ctx.tenantDb, "hrBranches"),
     department: createQueryDocumentReader(ctx.tenantDb, "hrDepartments"),
     position: createQueryDocumentReader(ctx.tenantDb, "hrPositions"),
@@ -134,6 +136,7 @@ async function employeeItem(
     department,
     position,
     level,
+    leaving,
   ] = await Promise.all([
     employee.userId === undefined ? null : readers.member(employee.userId),
     readers.holdsHr({
@@ -149,6 +152,7 @@ async function employeeItem(
     employee.departmentId ? readers.department(employee.departmentId) : null,
     employee.positionId ? readers.position(employee.positionId) : null,
     employee.levelId ? readers.level(employee.levelId) : null,
+    readers.leaving(employee),
   ]);
   return {
     id: employee._id,
@@ -190,6 +194,7 @@ async function employeeItem(
             lastWorkingDate: employee.separation.lastWorkingDate,
           },
         }),
+    ...(leaving === undefined ? {} : { leaving }),
     schedule: employee.schedule,
     version: employee.version,
   };
@@ -430,7 +435,10 @@ export const employee = queryWithOrg({
     return {
       ok: true as const,
       employee: {
-        ...(await employeeItem(ctx, record, site, employeeItemReaders(ctx))),
+        ...(await employeeItem(ctx, record, site, {
+          ...employeeItemReaders(ctx),
+          leaving: (of) => leavingOf(ctx, of),
+        })),
         siteName: site.name,
         reports: await reportsOf(ctx, scope, record),
         ...(await supervisorRecord(ctx, scope, record)),
