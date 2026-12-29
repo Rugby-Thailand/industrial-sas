@@ -83,6 +83,11 @@ it("moves a holiday by itself only from a day nobody works on", () => {
       isRestDay("2027-05-01", unknown),
       mayMove("2027-05-01", unknown),
     ]).toEqual([false, true]);
+  // Nobody is there yet: many factories work Saturdays, hardly any Sundays.
+  const nobody = week(0, 0, 0, 0, 0, 0, 0);
+  expect(isRestDay("2027-05-01", nobody)).toBe(false);
+  expect(isRestDay("2027-05-02", nobody)).toBe(true);
+  expect(substituteDay("2027-05-02", nobody)).toBe("2027-05-03");
   // Closed on Mondays.
   expect(isRestDay("2027-05-03", week(0, 9, 9, 9, 9, 9, 9))).toBe(true);
 });

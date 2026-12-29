@@ -139,7 +139,7 @@ export interface WorkWeek {
   /** How many people are known to work on each weekday. */
   readonly people: readonly number[];
 }
-/** Banks and offices, and workplaces with nobody in them yet. */
+/** Which days may stand in at a workplace with nobody in it yet. */
 export const OFFICE_WEEK: WorkWeek = {
   complete: true,
   people: [1, 1, 1, 1, 1, 0, 0],
@@ -153,9 +153,13 @@ export const peopleOn = (date: IsoDate, week: WorkWeek): number =>
 const known = (week: WorkWeek) =>
   week.people.some((count) => count > 0) ? week : OFFICE_WEEK;
 
-/** Nobody works on this weekday; false while that is not known for sure. */
+/**
+ * Nobody works on this weekday; false while that is not known for sure. Of a
+ * workplace with nobody in it yet only Sunday is: many factories work Saturdays.
+ */
 export const isRestDay = (date: IsoDate, week: WorkWeek): boolean =>
-  week.complete && peopleOn(date, known(week)) === 0;
+  week.complete &&
+  (known(week) === week ? peopleOn(date, week) === 0 : isoWeekday(date) === 7);
 
 /** A holiday here may be given on another day: a weekend, or nobody works. */
 export const mayMove = (date: IsoDate, week: WorkWeek): boolean =>

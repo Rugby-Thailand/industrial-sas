@@ -6,8 +6,9 @@
  * `setup.ts`. `save` makes a year of them equal to a list, `plan` says
  * beforehand what that changes. Both use `planSite`, and `save` is given the
  * fingerprint of every list that was shown, so what was shown is what happens.
- * `workdays` says on which weekdays people work, for the substitute days. Dates in a closed month stay as they are, and so does what the
- * person may not change: adding, changing and removing are separate rights.
+ * `workdays` says on which weekdays people work, for the substitute days. Dates
+ * in a closed month stay as they are, and so does what the person may not
+ * change: adding, changing and removing are separate rights.
  */
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
