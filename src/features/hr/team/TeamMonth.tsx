@@ -32,6 +32,7 @@ import { dayToOpen, PersonMonth } from "./PersonMonth";
 import { RangeButton } from "./RangeButton";
 import { GROUP_ICON, type SheetPerson } from "./sheetMarks";
 import {
+  chosenRange,
   datesOf,
   isMonth,
   lastDays,
@@ -49,6 +50,8 @@ export const MONTH_CRITERIA = {
   q: "",
   show: "",
   department: "",
+  /** Only in links to the old list of past days; `certified` are settled days. */
+  tab: "",
 } as const;
 type Criteria = Readonly<
   Record<keyof typeof MONTH_CRITERIA | "site" | "view", string>
@@ -86,7 +89,10 @@ export function TeamMonth({
     ? {
         ...asked,
         view: "month",
-        show: asked.show || "fix",
+        // Days that were settled already have nothing left to fix.
+        show:
+          asked.show || (asked.tab.toLowerCase() === "certified" ? "" : "fix"),
+        tab: "",
         ...(asked.from === "" ? lastDays(today) : {}),
       }
     : asked;
@@ -186,7 +192,9 @@ export function TeamMonth({
             name={name}
             range={untilToday(range, today)}
             today={today}
-            onChange={(next) => setCriteria(writeRange(next, today))}
+            onChange={(next) =>
+              setCriteria(writeRange(chosenRange(next, range, today), today))
+            }
           />
           <IconButton
             label={t("later")}
@@ -202,12 +210,11 @@ export function TeamMonth({
               // Overtime and leave may be planned for days to come.
               filter={{ ...range, ...people }}
               scope={scope}
-              // Filtered, the server also looks at people who are left out.
-              people={
-                Object.keys(people).length === 0
-                  ? summary?.employees
-                  : undefined
+              filtered={Object.keys(people).length > 0}
+              shown={
+                group === null ? summary?.employees : summary?.groups[group]
               }
+              chosen={group !== null}
             />
           </span>
         ) : null}

@@ -5,6 +5,7 @@ import { queryWithOrg } from "../lib/tenantFunctions";
 import {
   SHEET_GROUP_KEYS,
   TIME_CHIPS,
+  hasChip,
   inSheetGroup,
   rankIssues,
   timeTotals,
@@ -72,9 +73,7 @@ export const board = timeReviewQuery({
         if (
           days.length === 0 ||
           (wanted.length > 0 &&
-            !days.some((day) =>
-              day.chips.some((chip) => wanted.includes(chip)),
-            ))
+            !days.some((day) => wanted.some((chip) => hasChip(day, chip))))
         )
           return null;
         return {
@@ -190,9 +189,7 @@ export const mine = queryWithOrg({
       days:
         wanted.length === 0
           ? days
-          : days.filter((day) =>
-              day.chips.some((chip) => wanted.includes(chip)),
-            ),
+          : days.filter((day) => wanted.some((chip) => hasChip(day, chip))),
     };
   },
 });

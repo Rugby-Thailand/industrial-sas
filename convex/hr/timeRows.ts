@@ -43,6 +43,7 @@ import {
   planView,
   recordedDay,
   scopedSites,
+  scopedSitesAnyStatus,
   siteAllowed,
   siteEmployeesInRange,
   siteOf,
@@ -115,6 +116,8 @@ export interface TimeDay extends TotalledDay {
   readonly issue: string | null;
   readonly disposition: PeriodRow["disposition"];
   readonly leaveMinutes: number;
+  /** Leave for some hours of the day, not for all of it. */
+  readonly leavePart: boolean;
   /** Only for who may read the leave itself. */
   readonly leavePayPercent?: number | undefined;
   readonly closed: boolean;
@@ -326,6 +329,10 @@ function timeDay(
         : (row.result?.leaveMinutes ??
           leave?.partial?.minutes ??
           plannedMinutes(row.plan)),
+    leavePart:
+      leave === undefined
+        ? row.result?.leaveMinutes !== undefined
+        : leave.partial !== undefined,
     ...(payPercent === undefined ? {} : { leavePayPercent: payPercent }),
     closed: input.closed,
   };
@@ -335,6 +342,8 @@ function timeDay(
 
 /** A `TimeScope` for time; leave and exports pass the plain review scope. */
 type Scope = ReviewScope | TimeScope;
+const readsClosedSites = (scope: Scope) =>
+  "closedSites" in scope && scope.closedSites === true;
 
 /**
  * Whether the actor may see this employee's attendance. HR also sees their
@@ -381,12 +390,16 @@ export async function wholeSet(
   ctx: TenantFunctionContext,
   scope: Scope,
   filter: TimeFilter,
+  /** More for an answer that reads no days of the people. */
+  most?: number,
 ): Promise<readonly Employee[] | null> {
   if (compareDates(filter.from, filter.to) > 0) return [];
-  const max = Math.min(
-    MAX_WHOLE_EMPLOYEES,
-    Math.floor(MAX_WHOLE_CELLS / inclusiveDayCount(filter.from, filter.to)),
-  );
+  const max =
+    most ??
+    Math.min(
+      MAX_WHOLE_EMPLOYEES,
+      Math.floor(MAX_WHOLE_CELLS / inclusiveDayCount(filter.from, filter.to)),
+    );
   const search = searchOf(filter);
   if (search === null) return null;
   const budget = { remaining: MAX_HR_EMPLOYEE_SCAN };
@@ -426,7 +439,9 @@ export async function wholeSet(
     const sites = [];
     if (filter.warehouseId !== undefined) sites.push(filter.warehouseId);
     else {
-      const all = await scopedSites(ctx, scope.sites);
+      const all = await (
+        readsClosedSites(scope) ? scopedSitesAnyStatus : scopedSites
+      )(ctx, scope.sites);
       if (!all.complete) return null;
       sites.push(...all.sites.map((site) => site._id));
     }
@@ -515,7 +530,7 @@ export async function timePage<Row>(
   else
     lanes = (
       await authorizedSiteLanes(ctx, scope.sites, {
-        activeOnly: true,
+        activeOnly: !readsClosedSites(scope),
         lane: (site) => ({
           index: "by_orgId_warehouseId_code",
           equality: [{ field: "warehouseId", value: site._id }],
@@ -543,7 +558,9 @@ export async function timePage<Row>(
       employee: filter.employeeId ?? null,
       search,
       // A stand-in that began or ended starts the list again.
-      reach: reach?.map((lane) => lane.key) ?? null,
+      reach:
+        reach?.map((lane) => lane.key) ??
+        (readsClosedSites(scope) ? "EVERY_SITE" : null),
     },
     pageSize: input.pageSize,
     cursor: input.cursor,

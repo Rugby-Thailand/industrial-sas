@@ -70,7 +70,12 @@ export function TeamTodayScreen() {
         title={t(everybody ? "titleEverybody" : "title")}
         {...back}
       >
-        {allowed && everybody && !month && access.sites.length > 1 ? (
+        {allowed &&
+        !month &&
+        (access.sites.length > 1 ||
+          access.sitesComplete === false ||
+          // A link may name a site; it can be taken off again.
+          criteria.site !== "") ? (
           <div className="w-40">
             <Label htmlFor={`${id}-site`} className="sr-only">
               {t("site")}

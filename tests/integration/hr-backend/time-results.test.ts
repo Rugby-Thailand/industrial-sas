@@ -1,15 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Id } from "../../../convex/_generated/dataModel";
+import * as leave from "../../../convex/hr/leave";
 import * as review from "../../../convex/hr/review";
 import * as timeExport from "../../../convex/hr/timeExport";
 import * as timeReports from "../../../convex/hr/timeReports";
 import * as timeResults from "../../../convex/hr/timeResults";
 import * as workRules from "../../../convex/hr/workRules";
+import { csvRecords } from "../../../convex/model/hr/employeeCsv";
+import { thailandDefaults } from "../../../convex/model/hr/policy";
 import {
   SHEET_GROUPS,
   type SheetGroup,
 } from "../../../convex/model/hr/timeStatus";
 import { HR_USER, hrRequestId, ready, saved } from "../../fixtures/hr-backend";
-import { at, range, timeWorld } from "../../fixtures/hr-time";
+import { at, dec, range, timeWorld } from "../../fixtures/hr-time";
 
 const RULES = {
   attendance: {
@@ -302,6 +306,206 @@ describe("daily results", () => {
     expect(mine.days).toMatchObject([
       { chips: ["ON_TIME"], clockInAt: at(21, 9), startAt: at(21, 8) },
     ]);
+  });
+});
+
+describe("leave by the hour", () => {
+  async function onLeave() {
+    const hr = await timeWorld(
+      {
+        "hr/leave": leave,
+        "hr/review": review,
+        "hr/timeResults": timeResults,
+        "hr/timeReports": timeReports,
+        "hr/timeExport": timeExport,
+      },
+      { rules: RULES },
+    );
+    await hr.world.t.run((ctx) =>
+      ctx.db.insert("hrPolicyVersions", {
+        orgId: hr.world.orgA,
+        capability: "LEAVE",
+        config: thailandDefaults(),
+        effectiveDate: "2026-01-01",
+        version: 1,
+        draftVersion: 1,
+        preset: "TEST",
+        coverageConfirmed: true,
+        existingBenefitsReviewed: true,
+        activatedAt: 0,
+        activatedByUserId: hr.world.userA,
+      }),
+    );
+    const take = async (code: string, day: number, partial?: object) => {
+      const { id: employeeId, subject } = hr.person(code);
+      await hr.world.t.run(async (ctx) => {
+        const has = await ctx.db
+          .query("hrLeaveAccounts")
+          .filter((q) => q.eq(q.field("employeeId"), employeeId))
+          .first();
+        if (has === null)
+          await ctx.db.insert("hrLeaveAccounts", {
+            orgId: hr.world.orgA,
+            employeeId,
+            warehouseId: hr.siteId,
+            type: "ANNUAL",
+            periodStart: "2026-01-01",
+            periodEnd: "2026-12-31",
+            granted: 6,
+            used: 0,
+            reserved: 0,
+            paidUsed: 0,
+            paidReserved: 0,
+            asOf: "2026-01-01",
+            sourceReference: "Opening",
+            version: 1,
+            reconciledByUserId: hr.world.userA,
+            reconciledAt: 0,
+          });
+      });
+      const draft = {
+        type: "ANNUAL" as const,
+        from: dec(day),
+        to: dec(day),
+        reason: "Family matters",
+        ...(partial === undefined ? {} : { partial }),
+      };
+      const { previewHash } = (await hr.call(
+        subject,
+        leave.preview,
+        draft as never,
+      )) as { previewHash?: string };
+      expect(previewHash).toBeDefined();
+      const leaveRequestId = saved(
+        await hr.call(subject, leave.submit, {
+          requestId: hrRequestId(),
+          ...draft,
+          expectedPreviewHash: previewHash!,
+        } as never),
+      ).documentId as Id<"hrLeaveRequests">;
+      saved(
+        await hr.call(HR_USER, leave.decide, {
+          requestId: hrRequestId(),
+          leaveRequestId,
+          expectedVersion: 1,
+          decision: "APPROVE",
+        }),
+      );
+    };
+    const morning = {
+      startTime: "08:00",
+      endTime: "12:00",
+      endsNextDay: false,
+    };
+    // E001: one whole day and one morning. E002: a morning, and late after it.
+    await take("E001", 21);
+    await take("E001", 22, morning);
+    await take("E002", 22, morning);
+    await hr.work("E001", at(22, 11, 58), at(22, 17));
+    await hr.work("E002", at(22, 12, 10), at(22, 17));
+    vi.setSystemTime(at(22, 18));
+    return { ...hr, take };
+  }
+
+  it("counts as leave everywhere, and leaves the day on time or late", async () => {
+    const hr = await onLeave();
+    const everybody = await hr.all<
+      Person & { totals: { chips: Record<string, number> } }
+    >(timeResults.board, range(21, 22));
+    const of = (code: string) => everybody.find((row) => row.code === code)!;
+    expect(of("E001").days).toMatchObject([
+      { chips: ["LEAVE"] },
+      { chips: ["ON_TIME"], leaveMinutes: 240 },
+    ]);
+    expect(of("E001").totals.chips).toMatchObject({ LEAVE: 2, ON_TIME: 1 });
+    expect(of("E002").days[1]).toMatchObject({
+      chips: ["LATE"],
+      lateMinutes: 10,
+      leaveMinutes: 240,
+    });
+    expect(of("E002").totals.chips).toMatchObject({ LEAVE: 1, LATE: 1 });
+    const listed = await hr.all<Person>(timeResults.board, {
+      ...range(22),
+      chips: [...SHEET_GROUPS.LEAVE],
+    });
+    expect(listed.map((row) => row.code)).toEqual(["E001", "E002"]);
+    expect(
+      ready(await hr.call(HR_USER, timeResults.summary, range(22))),
+    ).toMatchObject({ groups: { LEAVE: 2, LATE: 1 } });
+    const mine = await hr.call(hr.person("E002").subject, timeResults.mine, {
+      ...range(21, 22),
+      chips: ["LEAVE"],
+    } as never);
+    expect(ready(mine as { ok: boolean })).toMatchObject({
+      days: [{ date: dec(22) }],
+    });
+  });
+
+  it("is told apart from whole days, the same in Summary and in Leave", async () => {
+    const hr = await onLeave();
+    // Leave on a paper form, which HR enters as a day without a request.
+    saved(
+      await hr.call(HR_USER, review.disposeDay, {
+        requestId: hrRequestId(),
+        employeeId: hr.person("E003").id,
+        businessDate: dec(21),
+        expectedRevision: 0,
+        disposition: "LEAVE",
+        reason: "Paper form",
+      }),
+    );
+    // Planned for a day to come, so only the Leave file knows of it.
+    await hr.take("E003", 28);
+    const file = async (report: string, days = range(21, 22)) => {
+      let csv = "";
+      let cursor: string | null | undefined;
+      while (cursor !== null) {
+        const part = saved(
+          await hr.call(HR_USER, timeExport.download, {
+            requestId: hrRequestId(),
+            report,
+            unit: "HOURS",
+            ...days,
+            ...(cursor === undefined ? {} : { cursor }),
+          } as never),
+        ) as unknown as { csv: string; nextCursor: string | null };
+        csv += part.csv;
+        cursor = part.nextCursor;
+      }
+      const [columns, ...rows] = csvRecords(csv)!;
+      return rows.map((row) =>
+        Object.fromEntries(row.map((cell, index) => [columns![index]!, cell])),
+      );
+    };
+    const leaveOf = (rows: Awaited<ReturnType<typeof file>>) =>
+      rows
+        .map((row) => [
+          row.employee_code,
+          row.leave_whole_days,
+          row.leave_part_days,
+          row.leave_part_time,
+        ])
+        .filter(([, whole, part]) => whole !== "0" || part !== "0");
+    const expected = [
+      ["E001", "1", "1", "4:00"],
+      ["E002", "0", "1", "4:00"],
+      ["E003", "1", "0", "0:00"],
+    ];
+    expect(leaveOf(await file("SUMMARY"))).toEqual(expected);
+    const listed = await file("LEAVE");
+    expect(leaveOf(listed)).toEqual(expected);
+    expect(listed.filter((row) => row.leave_whole_days !== "0")).toMatchObject([
+      { employee_code: "E001", leave_type: "ANNUAL" },
+      { employee_code: "E003", leave_type: "" },
+    ]);
+    expect(leaveOf(await file("LEAVE", range(28)))).toEqual([
+      ["E003", "1", "0", "0:00"],
+    ]);
+    expect(
+      (await file("TIME"))
+        .filter((row) => row.date === dec(22))
+        .map((row) => row.status),
+    ).toEqual(["ON_TIME LEAVE", "LATE LEAVE", "MISSING_RECORD"]);
   });
 });
 

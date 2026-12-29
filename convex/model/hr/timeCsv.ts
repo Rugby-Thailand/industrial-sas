@@ -41,7 +41,9 @@ export const TIME_CSV_COLUMNS = Object.freeze({
     "early_leave_days",
     "early_leave",
     "absent_days",
-    "leave_days",
+    "leave_whole_days",
+    "leave_part_days",
+    "leave_part_time",
     "to_fix_days",
     "points",
   ],
@@ -102,6 +104,9 @@ export const TIME_CSV_COLUMNS = Object.freeze({
     "reserved_days",
     "left_days",
     "dates_in_range",
+    "leave_whole_days",
+    "leave_part_days",
+    "leave_part_time",
   ],
 } as const);
 export type TimeCsvReport = keyof typeof TIME_CSV_COLUMNS;

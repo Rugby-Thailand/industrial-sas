@@ -3393,7 +3393,10 @@
         "saved": "Saved · {count, plural, one {# row} other {# rows}}",
         "empty": "Nothing in these days",
         "failed": "No file was saved.",
-        "again": "Try again"
+        "again": "Try again",
+        "covers": "The files cover {count, plural, one {# person} other {# people}}",
+        "coversMore": "The files cover {count, plural, one {# person} other {# people}}, this page shows {shown}",
+        "maybeMore": "The files may hold more people than this page"
       },
       "file": {
         "column": {
@@ -3422,7 +3425,6 @@
           "late_days": "Days late",
           "early_leave_days": "Days left early",
           "absent_days": "Days absent",
-          "leave_days": "Days on leave",
           "to_fix_days": "Days to fix",
           "request_number": "Request no.",
           "request_status": "Request status",
@@ -3439,7 +3441,10 @@
           "used_days": "Days used",
           "reserved_days": "Days booked",
           "left_days": "Days left",
-          "dates_in_range": "Days in this period"
+          "dates_in_range": "Days in this period",
+          "leave_whole_days": "Leave, whole days",
+          "leave_part_days": "Leave, part days",
+          "leave_part_time": "Leave in part days (h:mm)"
         },
         "status": {
           "ON_TIME": "On time",

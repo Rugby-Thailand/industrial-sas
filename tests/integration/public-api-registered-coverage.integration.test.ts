@@ -116,9 +116,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 196 representative functions, not every public export
+    // The inventory covers 197 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(196);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(197);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -676,6 +676,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/requestForm:route": { ok: false, code: "HR_NOT_LINKED" },
       "hr/standIns:active": { ok: true, items: [] },
       "hr/teamToday:groups": { ok: true, groups: expect.any(Object) },
+      "hr/timeExport:covers": { ok: true, people: 0, wider: false },
       "hr/timeExport:download": { written: true, rows: 0, nextCursor: null },
       "hr/timeReports:departments": { ok: true, employees: 0, items: [] },
       "hr/timeResults:mine": { ok: false, code: "HR_NOT_LINKED" },

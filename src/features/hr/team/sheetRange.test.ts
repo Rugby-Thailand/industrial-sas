@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  chosenRange,
   datesOf,
   isMonth,
   readRange,
@@ -30,6 +31,21 @@ describe("the days of the month view", () => {
     expect(writeRange(MONTH, TODAY)).toEqual({ from: "", to: "" });
     expect(isMonth(MONTH)).toBe(true);
     expect(isMonth(PERIOD)).toBe(false);
+  });
+
+  it("stay the month when it is chosen again, or up to today", () => {
+    const soFar = { from: MONTH.from, to: TODAY };
+    expect(chosenRange(soFar, MONTH, TODAY)).toEqual(MONTH);
+    expect(chosenRange(soFar, PERIOD, TODAY)).toEqual(MONTH);
+    expect(turnRange(chosenRange(soFar, MONTH, TODAY), -1)).toEqual({
+      from: "2026-11-01",
+      to: "2026-11-30",
+    });
+    // A pay period that is not over yet keeps its end too.
+    const now = { from: "2026-12-26", to: "2027-01-25" };
+    expect(chosenRange({ from: now.from, to: TODAY }, now, TODAY)).toEqual(now);
+    const week = { from: "2026-12-07", to: "2026-12-11" };
+    expect(chosenRange(week, MONTH, TODAY)).toEqual(week);
   });
 
   it("turn to the same days of another month, never more than 31", () => {

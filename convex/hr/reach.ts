@@ -24,6 +24,7 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { CODE } from "../model/authorization/featureRegistry";
 import {
   buildSteps,
   delegationCovers,
@@ -82,6 +83,11 @@ interface StandInScope extends ReviewScope {
 export interface TimeScope extends StandInScope {
   readonly ownTeam: boolean;
   readonly departments: readonly Id<"hrDepartments">[];
+  /**
+   * Everybody is read by site, of closed sites as well: a team is listed
+   * wherever its people are, so a file of everybody has to hold them too.
+   */
+  readonly closedSites?: boolean;
 }
 
 /** Leave without approval steps: the supervisor, HR, or their stand-in. */
@@ -177,6 +183,35 @@ export async function timeScope(
     ...scope,
     ownTeam: reviews,
     departments: reviews && !admin ? await managedDepartments(ctx) : [],
+  };
+}
+
+/**
+ * Whose time a file may hold: everybody the member sees on the pages, and
+ * everybody at their workplaces for who handles requests or reads payroll. An
+ * export without Team review still holds who reports to the member.
+ */
+export async function exportScope(ctx: TenantFunctionContext): Promise<
+  TimeScope & {
+    /** It may hold people that the member's pages do not show. */
+    readonly wider: boolean;
+  }
+> {
+  const [page, base, pays] = await Promise.all([
+    timeScope(ctx),
+    reviewScope(ctx),
+    holds(ctx, CODE.hrPayroll.read),
+  ]);
+  const admin = base.admin || pays;
+  return {
+    ...(page ?? {
+      ...(await standInScope(ctx, "TIME", base)),
+      departments: [],
+    }),
+    admin,
+    ownTeam: true,
+    closedSites: admin && page !== null && !page.admin,
+    wider: page === null || (admin && !page.admin),
   };
 }
 

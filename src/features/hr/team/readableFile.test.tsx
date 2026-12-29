@@ -68,7 +68,7 @@ describe("a time file for people", () => {
       ],
       [
         '="01"',
-        "ช่าง, กะ 1",
+        '="ช่าง, กะ 1"',
         '="00123"',
         'สมชาย "ชาย" จ.',
         "2026-12-21",
@@ -77,10 +77,10 @@ describe("a time file for people", () => {
         "สาย, ออกก่อน",
       ],
       [
-        "HQ",
+        '="HQ"',
         '="3-1"',
-        "TG001",
-        "'=2+2",
+        '="TG001"',
+        `="'=2+2"`,
         "2026-12-22",
         "อังคาร",
         "0:00",
@@ -93,6 +93,22 @@ describe("a time file for people", () => {
     const [columns, row] = read(CSV, "en");
     expect(columns!.slice(2, 4)).toEqual(["Employee code", "Name"]);
     expect(row!.slice(5)).toEqual(["Mon", "7:50", "Late, Left early"]);
+  });
+
+  it.each(["MAR-1", "DEC01", "1E5", "1-2", "TRUE", "ABC"])(
+    "keeps the code %s as it is, whatever a spreadsheet makes of it",
+    (code) => {
+      const [, row] = read(
+        `site_code,employee_code,employee_name\r\n${code},${code},Som\r\n`,
+        "en",
+      );
+      expect(row).toEqual([`="${code}"`, `="${code}"`, "Som"]);
+    },
+  );
+
+  it("never makes a formula of a code that starts like one", () => {
+    const [, row] = read("employee_code\r\n'=2+2\r\n", "en");
+    expect(row).toEqual([`="'=2+2"`]);
   });
 
   it("never lets a value out of its quotes", () => {

@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { hasChip } from "../../../../convex/model/hr/timeStatus";
 import { useDayWords } from "../parts/useDayWords";
 import { DAY_MARKS, markOf, type MyDay } from "./dayMark";
 import { MarkIcon } from "./MarkIcon";
@@ -21,7 +22,11 @@ export function MarkCounts({
   const marks = days.map(markOf);
   const counts = DAY_MARKS.map((mark) => ({
     mark,
-    count: marks.filter((one) => one === mark).length,
+    count:
+      mark === "LEAVE"
+        ? // Hours of leave on a day that was late count for both.
+          days.filter((day) => hasChip(day, "LEAVE")).length
+        : marks.filter((one) => one === mark).length,
   })).filter(({ count }) => count > 0);
   return (
     <ul

@@ -359,7 +359,110 @@ describe("a month of the team", () => {
   });
 });
 
+describe("the site of a team lead", () => {
+  const TWO = [
+    { id: "w1", code: "HQ", name: "Head office" },
+    { id: "w2", code: "MK", name: "Mill" },
+  ];
+  const site = () => screen.queryByRole("combobox", { name: "Site" });
+  const shown = () =>
+    Object.fromEntries(new URLSearchParams(window.location.search));
+
+  it("goes along to Today, where it can be taken off again", async () => {
+    people([ARTHIT]);
+    state.access.sites = TWO;
+    show();
+    await chooseOption("Site", "MK · Mill");
+    expect(last(hrRefs.timeBoard)).toMatchObject({ warehouseId: "w2" });
+    fireEvent.click(screen.getByRole("radio", { name: "Today" }));
+    expect(shown()).toEqual({ site: "w2" });
+    expect(last(hrRefs.teamPage)).toMatchObject({ warehouseId: "w2" });
+    expect(site()).toHaveTextContent("Mill");
+    await chooseOption("Site", "All sites");
+    expect(shown()).toEqual({});
+    expect(last(hrRefs.teamPage)).not.toHaveProperty("warehouseId");
+  });
+
+  it("can be taken off a link even by who has only that one", () => {
+    state.access.sites = TWO.slice(0, 1);
+    renderWithIntl(screenAt("&site=w1", ""), {
+      locale: "en",
+      hrWorkflow: "team",
+      preserveProviders: true,
+    });
+    expect(site()).toBeVisible();
+  });
+
+  it("is not asked for when there is only one", () => {
+    renderWithIntl(screenAt("", ""), {
+      locale: "en",
+      hrWorkflow: "team",
+      preserveProviders: true,
+    });
+    expect(site()).toBeNull();
+  });
+});
+
+describe("the choice of days", () => {
+  const choose = async (preset?: string) => {
+    fireEvent.click(screen.getByRole("button", { name: /^Dates/ }));
+    const sheet = await screen.findByRole("dialog");
+    if (preset !== undefined)
+      fireEvent.click(within(sheet).getByRole("button", { name: preset }));
+    fireEvent.click(
+      within(sheet).getByRole("button", { name: "Apply filters" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  };
+
+  it.each([
+    ["Apply alone", undefined],
+    ["This month", "This month"],
+  ])("stays the month after %s", async (_what, preset) => {
+    people([ARTHIT]);
+    show();
+    await choose(preset);
+    expect(window.location.search).toBe("?view=month");
+    expect(screen.getByText("December 2026")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "A month earlier" }));
+    expect(last(hrRefs.timeBoard)).toMatchObject({
+      from: "2026-11-01",
+      to: "2026-11-30",
+    });
+  });
+
+  it("comes back to this month from another range", async () => {
+    people([ARTHIT]);
+    show("&from=2026-11-26&to=2026-12-05");
+    await choose("This month");
+    expect(window.location.search).toBe("?view=month");
+  });
+});
+
 describe("the link to the days gone by", () => {
+  it("shows the settled days of an old link to everybody, not what is open", () => {
+    people([ARTHIT, PIM]);
+    renderWithIntl(
+      screenAt("&tab=certified&from=2026-11-02&to=2026-11-20", "days"),
+      { locale: "en", hrWorkflow: "team", preserveProviders: true },
+    );
+    expect(names()).toHaveLength(2);
+    expect(last(hrRefs.timeBoard)).toMatchObject({
+      from: "2026-11-02",
+      to: "2026-11-20",
+    });
+    expect(last(hrRefs.timeBoard)).not.toHaveProperty("chips");
+    fireEvent.click(chip("1 Late"));
+    expect(
+      Object.fromEntries(new URLSearchParams(window.location.search)),
+    ).toEqual({
+      view: "month",
+      show: "late",
+      from: "2026-11-02",
+      to: "2026-11-20",
+    });
+  });
+
   it("shows who has something to fix in the last 31 days, whatever the month", () => {
     people([ARTHIT, PIM]);
     renderWithIntl(screenAt("&site=w1", "days"), {
@@ -416,6 +519,20 @@ describe("a day of the month", () => {
         "/hr/review?employee=a1&date=2026-12-03",
       ),
     );
+  });
+
+  it("counts hours of leave on a late day for both, as its row does", async () => {
+    const late = day("2026-12-03", ["LATE"], {
+      lateMinutes: 10,
+      leaveMinutes: 240,
+    });
+    people([person("a1", "Arthit Wongdee", [late])]);
+    show();
+    const counts = within(await open()).getByRole("list", {
+      name: "This month in short",
+    });
+    expect(counts).toHaveTextContent("Late1");
+    expect(counts).toHaveTextContent("Leave1");
   });
 
   it("opens the day of the kind that is filtered by", async () => {
@@ -572,10 +689,53 @@ describe("the download", () => {
     await act(async () => next[1]!(part("A7,Som,no\r\n", 2, null)));
     expect(state.saved).toHaveBeenCalledExactlyOnceWith(
       "overtime-2026-12-01_2026-12-31.csv",
-      '\uFEFFEmployee code,Name,Paid\r\n"=""00123""",สมชาย,Yes\r\nA7,Som,No\r\n',
+      '\uFEFFEmployee code,Name,Paid\r\n"=""00123""",สมชาย,Yes\r\n"=""A7""",Som,No\r\n',
     );
     expect(within(dialog).getByRole("status")).toHaveTextContent(
       "Saved · 3 rows",
+    );
+  });
+
+  const covers = (people: number | null, wider = true) =>
+    state.queries.set(
+      getFunctionName(hrRefs.downloadCovers),
+      answer({ ok: true, people, wider }),
+    );
+
+  it("says when the files hold more people than the page", async () => {
+    covers(131);
+    show("&q=Som");
+    expect(last(hrRefs.downloadCovers)).toBeUndefined();
+    const dialog = await open();
+    expect(last(hrRefs.downloadCovers)).toMatchObject({
+      from: "2026-12-01",
+      to: "2026-12-31",
+      search: "Som",
+    });
+    expect(within(dialog).getByRole("note")).toHaveTextContent(
+      "The files cover 131 people, this page shows 2",
+    );
+  });
+
+  it("says nothing when they hold the people of the page", async () => {
+    covers(2, false);
+    show();
+    expect(within(await open()).getByRole("note")).toBeEmptyDOMElement();
+  });
+
+  it("counts everybody against a page of only some", async () => {
+    covers(2, false);
+    show("&show=absent");
+    expect(within(await open()).getByRole("note")).toHaveTextContent(
+      "The files cover 2 people, this page shows 1",
+    );
+  });
+
+  it("says that there may be more when they are too many to count", async () => {
+    covers(null);
+    show();
+    expect(within(await open()).getByRole("note")).toHaveTextContent(
+      "The files may hold more people than this page",
     );
   });
 

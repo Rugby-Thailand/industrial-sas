@@ -44,6 +44,22 @@ export function writeRange(range: FilterRange, today: string): FilterRange {
 export const isMonth = ({ from, to }: FilterRange): boolean =>
   isWholeMonth({ startDate: from, endDate: to });
 
+/**
+ * What a choice of days up to today stands for. The days to come cannot be
+ * chosen, so the same days again are the whole range, and a month up to today
+ * is that month: what is planned for the rest of it belongs to it.
+ */
+export function chosenRange(
+  chosen: FilterRange,
+  shown: FilterRange,
+  today: string,
+): FilterRange {
+  const { from, to } = untilToday(shown, today);
+  if (chosen.from === from && chosen.to === to) return shown;
+  const month = whole(today.slice(0, 7));
+  return chosen.from === month.from && chosen.to === today ? month : chosen;
+}
+
 /** The same days a month earlier or later, on the last day of a short month. */
 export function turnRange(range: FilterRange, step: number): FilterRange {
   const month = (date: string) => addMonths(date.slice(0, 7), step);

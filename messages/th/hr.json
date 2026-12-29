@@ -3393,7 +3393,10 @@
         "saved": "บันทึกแล้ว · {count} แถว",
         "empty": "ไม่มีข้อมูลในช่วงนี้",
         "failed": "ยังไม่ได้บันทึกไฟล์",
-        "again": "ลองอีกครั้ง"
+        "again": "ลองอีกครั้ง",
+        "covers": "ไฟล์รวม {count} คน",
+        "coversMore": "ไฟล์รวม {count} คน หน้านี้แสดง {shown} คน",
+        "maybeMore": "ไฟล์อาจมีคนมากกว่าหน้านี้"
       },
       "file": {
         "column": {
@@ -3422,7 +3425,6 @@
           "late_days": "สาย (วัน)",
           "early_leave_days": "ออกก่อน (วัน)",
           "absent_days": "ขาดงาน (วัน)",
-          "leave_days": "ลา (วัน)",
           "to_fix_days": "ต้องแก้ (วัน)",
           "request_number": "เลขที่คำขอ",
           "request_status": "สถานะคำขอ",
@@ -3439,7 +3441,10 @@
           "used_days": "ใช้แล้ว (วัน)",
           "reserved_days": "จองไว้ (วัน)",
           "left_days": "เหลือ (วัน)",
-          "dates_in_range": "ลาในช่วงนี้ (วัน)"
+          "dates_in_range": "ลาในช่วงนี้ (วัน)",
+          "leave_whole_days": "ลาเต็มวัน (วัน)",
+          "leave_part_days": "ลาบางชั่วโมง (วัน)",
+          "leave_part_time": "ลาบางชั่วโมง (ชม.:นาที)"
         },
         "status": {
           "ON_TIME": "ตรงเวลา",

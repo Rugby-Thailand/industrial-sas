@@ -7,6 +7,7 @@ import {
   CircleCheck,
   Download,
   Sigma,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -22,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/IconButton";
 import { Spinner } from "@/components/ui/spinner";
+import { useHrQuery } from "@/hooks/useHrQuery";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { downloadCsv } from "@/lib/csv";
 
@@ -59,13 +61,19 @@ type State =
 export function TimeDownload({
   filter,
   scope,
-  people,
+  filtered,
+  shown,
+  chosen,
 }: {
   readonly filter: FileFilter;
   /** The days and the people the file is about, in words. */
   readonly scope: string;
-  /** How many people, when that is known, to show how far it is. */
-  readonly people: number | undefined;
+  /** Narrowed to a site, a department or a name. */
+  readonly filtered: boolean;
+  /** How many people the page lists, when that is known. */
+  readonly shown: number | undefined;
+  /** The page lists only who is late, on leave …; a file holds everybody. */
+  readonly chosen: boolean;
 }) {
   const t = useTranslations("Hr.timeSheet.download");
   const message = useHrError();
@@ -79,6 +87,28 @@ export function TimeDownload({
       left.current = true;
     };
   }, []);
+  const [open, setOpen] = useState(false);
+  const answer = useHrQuery(
+    hrRefs.downloadCovers,
+    open ? filter : "skip",
+    false,
+  );
+  const covers = answer?.ok && answer.value.ok ? answer.value : undefined;
+  const people = covers?.people ?? undefined;
+  const more =
+    covers === undefined
+      ? null
+      : people === undefined
+        ? covers.wider || chosen
+          ? t("maybeMore")
+          : null
+        : shown === undefined
+          ? covers.wider || chosen
+            ? t("covers", { count: people })
+            : null
+          : people > shown
+            ? t("coversMore", { count: people, shown })
+            : null;
   const busy = state.kind === "BUSY";
   const start = async (file: FileKind) => {
     if (busy) return;
@@ -106,9 +136,10 @@ export function TimeDownload({
   };
   return (
     <Dialog
-      onOpenChange={(open) => {
+      onOpenChange={(next) => {
+        setOpen(next);
         // What the last file came to is old news the next time.
-        if (open && !busy) setState({ kind: "IDLE" });
+        if (next && !busy) setState({ kind: "IDLE" });
       }}
     >
       <DialogTrigger asChild>
@@ -129,6 +160,17 @@ export function TimeDownload({
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <p className="text-sm leading-5 text-muted">{scope}</p>
+          <p
+            role="note"
+            className="flex items-center gap-1.5 text-sm leading-5 text-text empty:hidden"
+          >
+            {more === null ? null : (
+              <>
+                <Users aria-hidden="true" className="size-4 shrink-0" />
+                {more}
+              </>
+            )}
+          </p>
         </DialogHeader>
         <ul>
           {FILE_KINDS.map((file) => {
@@ -161,7 +203,8 @@ export function TimeDownload({
                 {mine ? (
                   <FileState
                     state={state}
-                    people={people}
+                    // Filtered, the server also looks at who is left out.
+                    people={filtered ? undefined : people}
                     message={message}
                     onAgain={() => void start(file)}
                   />

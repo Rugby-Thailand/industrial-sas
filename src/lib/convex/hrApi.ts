@@ -11,6 +11,7 @@ export const hrRefs = Object.freeze({
   timeBoard: clientRef(api.hr.timeResults.board),
   timeSummary: clientRef(api.hr.timeResults.summary),
   downloadTime: clientRef(api.hr.timeExport.download),
+  downloadCovers: clientRef(api.hr.timeExport.covers),
   myRequests: clientRef(api.hr.myRequests.list),
   myRequest: clientRef(api.hr.myRequests.one),
   ownDays: clientRef(api.hr.requestForm.days),

@@ -50,7 +50,13 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   `timeExport.download` writes one CSV a kind in parts of 20 people; the page
   joins them and saves nothing when a part fails. The server's file keeps codes;
   the page puts words in the reader's language in their place, and keeps codes
-  such as `00123` as text for a spreadsheet (`team/readableFile.ts`).
+  such as `00123` or `MAR-1` as text for a spreadsheet (`team/readableFile.ts`).
+  A file holds everybody the reader sees on the page and everybody their export
+  right covers (`exportScope` in `reach.ts`); `timeExport.covers` counts them, so
+  the download window can say when that is more people than the page shows. For
+  somebody whose leave the reader may not see, the Leave file has the number of
+  days and hours without the kind; leave HR entered from paper has none either. Leave by the hour counts as leave and leaves
+  the day on time or late (`hasChip`); files tell whole days from part days.
 
 ## Implemented without screens
 
