@@ -176,6 +176,8 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/announcements:audience": ["hr.announcements.manage"],
   "hr/announcements:progress": ["hr.announcements.manage"],
   "hr/employeeProfile:reveal": ["hr.private.read"],
+  "hr/holidayYear:plan": ["hr.holidays.read"],
+  "hr/holidayYear:save": ["hr.holidays.create"],
   "hr/inbox:count": ["hr.self.access"],
   "hr/inbox:elsewhere": ["hr.requests.manage"],
   "hr/inbox:outcome": ["hr.self.access"],
