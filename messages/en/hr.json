@@ -459,7 +459,14 @@
       },
       "lastDay": "Last day {date}",
       "separatedHint": "Offboarded after {date}. To make them active again, use Reinstate on their Job tab.",
-      "noAccountYet": "{name} cannot clock in with the app yet: there is no account. Link one in the job details."
+      "noAccountYet": "{name} cannot clock in with the app yet: there is no account. Link one in the job details.",
+      "more": "More details",
+      "shift": "Shift",
+      "chooseShift": "Choose a shift",
+      "shiftRequired": "Choose a shift",
+      "shiftLater": "Set later",
+      "ownHours": "Own hours",
+      "openPerson": "Open {name}"
     },
     "periods": {
       "title": "All periods",

@@ -1,4 +1,4 @@
-import type { EmployeeRecord } from "../EmployeeForm";
+import type { EmployeeRecord } from "../employeeForm/employeeDraft";
 import type { EmploymentState } from "../EmploymentStateBadge";
 
 /** One employee as the person page reads them. */

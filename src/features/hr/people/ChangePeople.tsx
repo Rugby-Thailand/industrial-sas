@@ -12,7 +12,7 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useMutation, useQuery } from "@/lib/convex/react";
 
-import { MemberPickerField } from "../EmployeeForm";
+import { MemberPickerField } from "../employeeForm/MemberPickerField";
 import { orgItems, type MasterRow } from "../HrOrgShared";
 import {
   FormActions,

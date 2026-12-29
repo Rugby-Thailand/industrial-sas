@@ -56,6 +56,11 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   `convex/model/hr/thaiHolidays.ts`. Add the dates of the moon holidays there
   each year from the Bank of Thailand's announcement; until then the page asks
   for them.
+- **Adding one person.** The form asks for the name, start date and code, the
+  workplace when there are several and the shift when there are two or more.
+  The rest is folded away. `employeeSave` takes `assignLater` for a new person
+  only, so a department or position the company requires may follow on their
+  page, where every later save asks for it.
 - **People from a file.** `/hr/employees?mode=file` reads a CSV in the browser
   ([peopleFile.ts](../../src/features/hr/people/peopleFile.ts)): UTF-8 or the
   older Thai encoding, comma, semicolon or tab, Buddhist years, Thai or English

@@ -69,9 +69,17 @@ export function EmployeeSavedReceipt({
           ? {}
           : { body: `${saved.displayName} · ${saved.code}` })}
         action={
-          <Button type="button" variant="outline" onClick={onDismiss}>
-            {t("dismiss")}
-          </Button>
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {saved === null ? null : (
+              // What the short form left out is added there.
+              <TextLink href={hrPersonPath(saved.id)}>
+                {t("openPerson", { name: saved.displayName })}
+              </TextLink>
+            )}
+            <Button type="button" variant="outline" onClick={onDismiss}>
+              {t("dismiss")}
+            </Button>
+          </span>
         }
       />
       {missing.length === 0 ? null : (
