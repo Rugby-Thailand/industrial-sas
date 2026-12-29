@@ -9,7 +9,7 @@ import { queryWithOrg } from "../lib/tenantFunctions";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import type { IsoDate } from "../model/hr/calendar";
-import { toMakeOf } from "../model/stock/packJobs";
+import { isLate, toMakeOf } from "../model/stock/packJobs";
 import { notGoing } from "./fetchArea";
 import { activeBuildings, fetchAim } from "./fetchReading";
 import { seenBy } from "./floorScan";
@@ -73,9 +73,15 @@ async function ofJobs(
     pack: { jobs: toMake.length, more: truncated, customers: packSigns! },
     load: {
       pallets: sum(here),
-      late: sum(here.filter(({ deliveryOn }) => deliveryOn < today)),
+      late: sum(here.filter((job) => isLate(job, today))),
       more: truncated,
       customers: loadSigns!,
+    },
+    /** By the day they leave, as the jobs page lists them. */
+    jobs: {
+      today: rows.filter(({ deliveryOn }) => deliveryOn === today).length,
+      late: rows.filter((job) => isLate(job, today)).length,
+      more: truncated,
     },
   };
 }
@@ -177,7 +183,8 @@ async function toFetch(
 }
 
 /**
- * The counts of the three rows, for the whole warehouse. Store is null where
+ * The counts of the three rows, for the whole warehouse, and the jobs that
+ * leave today or are late. Home shows the same counts. Store is null where
  * the business switched storing off.
  */
 export const today = queryWithOrg({
@@ -190,12 +197,12 @@ export const today = queryWithOrg({
     const { warehouseId } = args;
     const { flow } = await stockRules(ctx, warehouseId);
     const today = todayOf(ctx, args);
-    const [{ pack, load }, store, fetch] = await Promise.all([
+    const [{ pack, load, jobs }, store, fetch] = await Promise.all([
       ofJobs(ctx, warehouseId, today),
       flow.store === "off" ? null : toStore(ctx, warehouseId),
       toFetch(ctx, warehouseId, today),
     ]);
-    return { pack, store, load, fetch };
+    return { pack, store, load, jobs, fetch };
   },
 });
 

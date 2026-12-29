@@ -180,7 +180,6 @@
   "finishedGoods/batchManagement:repackAvailable": "public",
   "finishedGoods/batchManagement:replacementLabels": "public",
   "finishedGoods/catalogue:findSku": "public",
-  "finishedGoods/catalogue:homeQueue": "public",
   "finishedGoods/catalogue:page": "public",
   "finishedGoods/catalogue:productSummary": "public",
   "finishedGoods/catalogue:summary": "public",

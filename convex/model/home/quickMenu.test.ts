@@ -191,6 +191,39 @@ describe("home quick-menu catalog", () => {
     ).toEqual(["planner.jobScan", "planner.storageMap", "planner.customers"]);
   });
 
+  it("leads the first tiles with pallets, and leaves staff outside the warehouse theirs", () => {
+    const tiles = (granted: readonly string[]) =>
+      defaultPinnedKeys(availableQuickMenuKeys(granted));
+    const warehouse = [
+      "masterData.warehouse.read",
+      "masterData.storageLayout.read",
+    ];
+    const lead = [
+      "planner.palletFloor",
+      "planner.palletJobs",
+      "planner.storageMap",
+      "planner.finishedGoods",
+    ];
+    expect(tiles([...warehouse, "hr.self.access"])).toEqual([
+      ...lead,
+      "hr.today",
+      "hr.leave",
+    ]);
+    expect(tiles(warehouse)).toEqual([
+      ...lead,
+      "planner.jobScan",
+      "planner.storageLocations",
+    ]);
+    expect(tiles(["hr.self.access"])).toEqual([
+      "hr.announcements",
+      "hr.leave",
+      "hr.payslips",
+      "hr.notifications",
+      "hr.today",
+      "hr.requests",
+    ]);
+  });
+
   it("bounds pins and badge text", () => {
     expect(pinnedKeysProblem([])).toBeNull();
     expect(pinnedKeysProblem(["hr.leave", "hr.leave"])).toBe("DUPLICATE_KEY");

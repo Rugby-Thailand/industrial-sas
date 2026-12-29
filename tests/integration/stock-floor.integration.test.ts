@@ -87,16 +87,26 @@ interface Today {
     readonly buildings: readonly { name: string; pallets: number }[];
   } | null;
   readonly load: { readonly pallets: number; readonly late: number };
+  readonly jobs: { readonly today: number; readonly late: number };
 }
 const today = () => read<Today>(floor.today, { today: day() });
 const buildings = () => [world.buildingId, world.otherBuildingId];
 
 /** Every count of the start screen beside the list it opens. */
 async function countsAndLists() {
-  const { pack, store, load } = await today();
+  const { pack, store, load, jobs: byDay } = await today();
   const open = await read<{
-    items: { ordered: number; here: number; left: number }[];
+    items: {
+      ordered: number;
+      here: number;
+      left: number;
+      deliveryOn: string;
+    }[];
   }>(jobs.list, { status: "OPEN" });
+  expect(byDay).toMatchObject({
+    today: open.items.filter((job) => job.deliveryOn === day()).length,
+    late: open.items.filter((job) => job.deliveryOn < day()).length,
+  });
   expect(pack.jobs).toBe(open.items.filter((job) => toMakeOf(job) > 0).length);
   const stored = await read<{ waiting: { count: number } }>(storing.spotFor);
   expect(store?.pallets).toBe(stored.waiting.count);
@@ -221,6 +231,18 @@ describe("the counts of the floor", () => {
       storing: false,
     });
   });
+});
+
+it("counts the jobs that leave today and the late ones, without those that are closed", async () => {
+  await floorOfTheDay();
+  expect((await today()).jobs).toEqual({ today: 1, late: 1, more: false });
+  await world.t.run(async (ctx) => {
+    for (const job of await ctx.db.query("stockPackJobs").collect())
+      if (job.deliveryOn === day())
+        await ctx.db.patch(job._id, { status: "CLOSED" });
+      else await ctx.db.patch(job._id, { deliveryOn: day(1) });
+  });
+  expect((await today()).jobs).toEqual({ today: 0, late: 0, more: false });
 });
 
 describe("one scan", () => {
@@ -428,6 +450,7 @@ describe("one scan", () => {
   });
 });
 
-it("lists the floor start page among the pages of the search", () => {
+it("lists the start page of the floor and the jobs among the pages of the search", () => {
   expect(PAGE_KEYS).toContain("planner.palletFloor");
+  expect(PAGE_KEYS).toContain("planner.palletJobs");
 });

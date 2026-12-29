@@ -72,6 +72,7 @@ type QuickMenuBadge = HrNotificationEvent | "PAYSLIPS" | "AGGREGATE";
 const STANDARD_QUICK_MENU_KEYS = [
   "planner.storageMap",
   "planner.palletFloor",
+  "planner.palletJobs",
   "planner.finishedGoods",
   "planner.jobScan",
   "planner.jobScanRecords",
@@ -153,6 +154,7 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
     [
       planner("planner.storageMap"),
       planner("planner.palletFloor"),
+      planner("planner.palletJobs"),
       planner("planner.finishedGoods"),
       planner("planner.jobScan"),
       planner("planner.jobScanRecords", CODE.scanRecords.read),
@@ -244,25 +246,20 @@ export const QUICK_MENU_PERMISSION_CODES: readonly string[] = Object.freeze([
   ...new Set(QUICK_MENU_CATALOG.flatMap(quickMenuPermissions)),
 ]);
 
-/** Default candidate order, before reserving a slot for Today. */
-export const DEFAULT_QUICK_MENU_ORDER: readonly QuickMenuKey[] = Object.freeze([
+const DEFAULT_QUICK_MENU_LEAD: readonly QuickMenuKey[] = [
+  "planner.palletFloor",
+  "planner.palletJobs",
+  "planner.storageMap",
   "planner.finishedGoods",
-  "planner.jobScan",
   "hr.announcements",
   "hr.leave",
   "hr.payslips",
   "hr.notifications",
-  ...QUICK_MENU_KEYS.filter(
-    (key) =>
-      ![
-        "planner.finishedGoods",
-        "planner.jobScan",
-        "hr.announcements",
-        "hr.leave",
-        "hr.payslips",
-        "hr.notifications",
-      ].includes(key),
-  ),
+];
+/** Default candidate order, before reserving a slot for Today. */
+export const DEFAULT_QUICK_MENU_ORDER: readonly QuickMenuKey[] = Object.freeze([
+  ...DEFAULT_QUICK_MENU_LEAD,
+  ...QUICK_MENU_KEYS.filter((key) => !DEFAULT_QUICK_MENU_LEAD.includes(key)),
 ]);
 const DEFAULT_PINNED_COUNT = 6;
 
@@ -365,11 +362,13 @@ export function defaultPinnedKeys(
     allowed.has(key),
   ).slice(0, DEFAULT_PINNED_COUNT);
 
-  // When warehouse shortcuts fill the menu, give clock-in a tile and keep
-  // the aggregate Notifications badge, which also counts unread payslips.
-  return allowed.has("hr.today") && !pinned.includes("hr.today")
-    ? pinned.map((key) => (key === "hr.payslips" ? "hr.today" : key))
-    : pinned;
+  // When warehouse shortcuts fill the menu, give clock-in a tile. The bell on
+  // every page counts what is unread, payslips and announcements too.
+  if (!allowed.has("hr.today") || pinned.includes("hr.today")) return pinned;
+  const makesRoom = pinned.includes("hr.payslips")
+    ? "hr.payslips"
+    : "hr.announcements";
+  return pinned.map((key) => (key === makesRoom ? "hr.today" : key));
 }
 
 type PinnedKeysProblem = "TOO_MANY" | "UNKNOWN_KEY" | "DUPLICATE_KEY";

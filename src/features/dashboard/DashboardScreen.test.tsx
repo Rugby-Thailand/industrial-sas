@@ -25,6 +25,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { EntryCounts } from "@/components/shell/entryCounts";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { api } from "../../../convex/_generated/api";
@@ -51,6 +52,7 @@ const mocks = vi.hoisted(() => ({
   clerkLoaded: true,
   convexAuthLoading: false,
   hrAccess: false,
+  approvals: {} as Record<string, number>,
   recent: [] as string[],
   current: undefined as unknown,
   unread: undefined as unknown,
@@ -183,9 +185,11 @@ const command = {
 const location = () =>
   window.location.pathname + window.location.search + window.location.hash;
 const ui = () => (
-  <NavigationGuardProvider>
-    <DashboardScreen />
-  </NavigationGuardProvider>
+  <EntryCounts.Provider value={mocks.approvals}>
+    <NavigationGuardProvider>
+      <DashboardScreen />
+    </NavigationGuardProvider>
+  </EntryCounts.Provider>
 );
 const renderHome = () =>
   renderWithIntl(ui(), {
@@ -212,6 +216,7 @@ beforeEach(() => {
   mocks.clerkLoaded = true;
   mocks.convexAuthLoading = false;
   mocks.hrAccess = false;
+  mocks.approvals = {};
   mocks.sheetsOff = false;
   mocks.recent = [];
   mocks.current = current();
@@ -459,15 +464,15 @@ describe("Dashboard quick menus", () => {
     await waitFor(() => expect(location()).toBe(ORIGIN));
   });
 
-  it("keeps a verified personal work queue available when the pins read fails", () => {
+  it("keeps what waits when the pins read fails", () => {
     startAtHome();
     mocks.hrAccess = true;
+    mocks.approvals = { "hr.approvals": 1 };
     mocks.current = { status: "error", error: new Error("Pins read failed") };
     renderHome();
-    expect(screen.getByRole("heading", { name: "Work queue" })).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "Unread notifications 99+" }),
-    ).toBeVisible();
+      screen.getByRole("link", { name: /Approvals.*1 waits for you/ }),
+    ).toHaveAttribute("href", "/hr/approvals");
     expect(screen.getByText("Couldn’t load quick menus.")).toBeVisible();
   });
 
@@ -489,13 +494,28 @@ describe("Dashboard quick menus", () => {
     ).toBeNull();
   });
 
-  it("hides the Home work queue while the quick-menu scope is stale", () => {
+  it("hides what waits while the quick-menu scope is stale", () => {
     startAtHome();
+    mocks.approvals = { "hr.approvals": 1 };
     const view = renderHome();
-    expect(screen.getByRole("heading", { name: "Work queue" })).toBeVisible();
+    const waiting = () => screen.queryByRole("region", { name: "Waiting" });
+    expect(waiting()).toBeVisible();
     mocks.activeOrg = "org-b";
     view.rerender(ui());
-    expect(screen.queryByRole("heading", { name: "Work queue" })).toBeNull();
+    expect(waiting()).toBeNull();
+  });
+
+  it("puts what waits before the tiles", () => {
+    startAtHome();
+    mocks.approvals = { "hr.approvals": 1 };
+    renderHome();
+    expect(
+      screen
+        .getByRole("region", { name: "Waiting" })
+        .compareDocumentPosition(
+          screen.getByRole("region", { name: "Quick menu" }),
+        ),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("preserves the editor draft on read retry and retires it on access loss", async () => {
@@ -858,7 +878,7 @@ describe("Dashboard quick menus", () => {
     expect(screen.getByRole("button", { name: "Customize" })).toBeDisabled();
   });
 
-  it("emphasizes the first authorized pinned shortcut and keeps lead unread badges accessible", () => {
+  it("draws three tiles beside each other and keeps their unread badges accessible", () => {
     startAtHome();
     mocks.current = current({
       ...snapshot,
@@ -869,20 +889,17 @@ describe("Dashboard quick menus", () => {
         "hr.notifications",
       ],
     });
-    const view = renderHome();
+    renderHome();
     const quickMenu = screen.getByRole("region", { name: "Quick menu" });
-    const list = within(quickMenu).getByRole("list");
-    expect(list).toHaveClass("grid-cols-2");
-    expect(list).not.toHaveClass("sm:grid-cols-3");
-
-    const finishedGoods = within(quickMenu).getByRole("link", {
-      name: "Finished goods",
-    });
+    expect(within(quickMenu).getByRole("list")).toHaveClass("grid-cols-3");
+    expect(
+      within(quickMenu).getByRole("link", { name: "Finished goods" }),
+    ).not.toHaveAttribute("data-unread");
     const announcements = within(quickMenu).getByRole("link", {
       name: "Announcements, 1 unread notification",
     });
-    expect(finishedGoods).toHaveAttribute("data-lead", "");
-    expect(announcements).not.toHaveAttribute("data-lead");
+    expect(announcements).toHaveAttribute("data-unread", "");
+    expect(announcements).toHaveTextContent("1");
 
     const allMenus = within(quickMenu).getByRole("button", {
       name: "All menus",
@@ -890,26 +907,6 @@ describe("Dashboard quick menus", () => {
     expect(allMenus).not.toHaveClass("w-full");
     fireEvent.click(allMenus);
     expect(mocks.openMenus).toHaveBeenCalledOnce();
-
-    mocks.current = current({
-      ...snapshot,
-      pinnedKeys: [
-        "hr.announcements",
-        "planner.finishedGoods",
-        "hr.notifications",
-      ],
-    });
-    view.rerender(ui());
-
-    const leadAnnouncements = within(quickMenu).getByRole("link", {
-      name: "Announcements, 1 unread notification",
-    });
-    expect(leadAnnouncements).toHaveAttribute("data-lead", "");
-    expect(leadAnnouncements).toHaveAttribute("data-unread", "");
-    expect(leadAnnouncements).toHaveTextContent("1");
-    expect(
-      within(quickMenu).getByRole("link", { name: "Finished goods" }),
-    ).not.toHaveAttribute("data-lead");
   });
 
   it("retains empty, read error, and denied states in the Neon quick-menu layout", () => {

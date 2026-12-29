@@ -1,12 +1,16 @@
 {
   "Home": {
-    "workQueue": {
-      "title": "คิวงาน",
-      "warehouse": "คลังสินค้า · {name}",
-      "personal": "ส่วนตัว",
-      "awaitingStorage": "รอจัดเก็บ",
-      "moving": "กำลังเคลื่อนย้าย",
-      "unread": "การแจ้งเตือนที่ยังไม่ได้อ่าน"
+    "waiting": {
+      "title": "งานที่รอ",
+      "toPack": "รอแพ็ก {shown}",
+      "toStore": "รอเก็บ {shown}",
+      "toLoad": "รอขึ้นรถ {shown}",
+      "late": "ช้า {shown}",
+      "leaveToday": "{count, plural, other {ส่งวันนี้ {shown}}}",
+      "due": "มีงานครบกำหนดส่ง {shown} ราย",
+      "names": "{count, plural, other {รอเชื่อมชื่อ {shown}}}",
+      "approvals": "{count, plural, other {รอคุณ {shown} รายการ}}",
+      "unknown": "ยังนับไม่ได้"
     },
     "recent": {
       "title": "เปิดล่าสุดจากการค้นหา"

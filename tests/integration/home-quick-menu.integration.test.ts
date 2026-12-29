@@ -218,7 +218,7 @@ describe("workspace/quickMenus:current", () => {
     expect(await storedAuditEvents(world, world.orgA)).toEqual([]);
   });
 
-  it("pins Today alongside warehouse intake and Notifications until the member saves a menu", async () => {
+  it("pins Today and Leave after the warehouse until the member saves a menu", async () => {
     const world = await fixture("WAREHOUSE_AND_HR");
     const current = async () =>
       value<QuickMenuCurrent>(
@@ -227,12 +227,12 @@ describe("workspace/quickMenus:current", () => {
 
     expect(await current()).toMatchObject({
       pinnedKeys: [
+        "planner.palletFloor",
+        "planner.palletJobs",
+        "planner.storageMap",
         "planner.finishedGoods",
-        "planner.jobScan",
-        "hr.announcements",
-        "hr.leave",
         "hr.today",
-        "hr.notifications",
+        "hr.leave",
       ],
       customized: false,
     });
@@ -290,20 +290,21 @@ describe("workspace/quickMenus:current", () => {
     expect(current.availableKeys).toEqual([
       "planner.storageMap",
       "planner.palletFloor",
+      "planner.palletJobs",
       "planner.finishedGoods",
       "planner.jobScan",
       "planner.jobScanRecords",
       "planner.inventoryDashboard",
       "planner.storageLocations",
     ]);
-    // Default pins put the daily finished-goods pages before the map.
+    // Default pins lead with pallets, their jobs and the map.
     expect(current.pinnedKeys).toEqual([
+      "planner.palletFloor",
+      "planner.palletJobs",
+      "planner.storageMap",
       "planner.finishedGoods",
       "planner.jobScan",
-      "planner.storageMap",
-      "planner.palletFloor",
       "planner.jobScanRecords",
-      "planner.inventoryDashboard",
     ]);
   });
 
