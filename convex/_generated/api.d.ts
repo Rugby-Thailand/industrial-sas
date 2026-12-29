@@ -161,6 +161,7 @@ import type * as hr_employeeDocuments from "../hr/employeeDocuments.js";
 import type * as hr_employeeLifecycle from "../hr/employeeLifecycle.js";
 import type * as hr_employeeProfile from "../hr/employeeProfile.js";
 import type * as hr_employeeSave from "../hr/employeeSave.js";
+import type * as hr_employmentDays from "../hr/employmentDays.js";
 import type * as hr_holidayCalendars from "../hr/holidayCalendars.js";
 import type * as hr_hrPeople from "../hr/hrPeople.js";
 import type * as hr_inbox from "../hr/inbox.js";
@@ -840,6 +841,7 @@ declare const fullApi: ApiFromModules<{
   "hr/employeeLifecycle": typeof hr_employeeLifecycle;
   "hr/employeeProfile": typeof hr_employeeProfile;
   "hr/employeeSave": typeof hr_employeeSave;
+  "hr/employmentDays": typeof hr_employmentDays;
   "hr/holidayCalendars": typeof hr_holidayCalendars;
   "hr/hrPeople": typeof hr_hrPeople;
   "hr/inbox": typeof hr_inbox;

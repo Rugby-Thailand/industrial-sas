@@ -307,8 +307,7 @@ async function notices() {
   await arrive();
   return { backend, arrive, unread, show };
 }
-const markAll = () =>
-  screen.getByRole("button", { name: "Mark up to 500 read" });
+const markAll = () => screen.getByRole("button", { name: "Mark all read" });
 
 it("a committed command known by its number only is settled before a fresh one, and never sent again", async () => {
   const { backend, arrive, unread, show } = await notices();
@@ -318,8 +317,8 @@ it("a committed command known by its number only is settled before a fresh one, 
   await arrive();
   await show();
   expect(markAll()).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Check previous write" }));
-  await screen.findByText("The previous write was saved");
+  fireEvent.click(screen.getByRole("button", { name: "Check" }));
+  await screen.findByText("It was saved last time");
   expect(state.markAll).not.toHaveBeenCalled();
   expect(await unread()).toBe(1);
   fireEvent.click(markAll());
@@ -348,12 +347,8 @@ it.each([false, true])(
     sessionStorage.setItem(LEGACY_KEY, JSON.stringify(requestId));
     await arrive();
     await show();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Check previous write" }),
-    );
-    await screen.findByText(
-      "Unable to confirm whether the previous write was saved",
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    await screen.findByText("We do not know whether it was saved last time");
     expect(
       screen.queryByText("The previous write did not apply"),
     ).not.toBeInTheDocument();
@@ -373,10 +368,8 @@ it("an absent command is fenced before a fresh one, so a late original cannot ap
   const requestId = "legacy_queued_mark_all_request";
   sessionStorage.setItem(LEGACY_KEY, JSON.stringify(requestId));
   await show();
-  fireEvent.click(screen.getByRole("button", { name: "Check previous write" }));
-  await screen.findByText(
-    "Unable to confirm whether the previous write was saved",
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Check" }));
+  await screen.findByText("We do not know whether it was saved last time");
   fireEvent.click(markAll());
   await screen.findByText("Saved");
   await arrive();

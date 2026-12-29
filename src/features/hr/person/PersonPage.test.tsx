@@ -409,7 +409,9 @@ it("recording a resignation refuses today, sends a past last working day with a 
   fireEvent.click(getButton("Record resignation or termination", section));
   const dialog = await findDialog("Record resignation or termination");
   expect(
-    within(dialog).getByText(/sign-in and HR roles are not changed/),
+    within(dialog).getByText(
+      /can still open the app until their access is removed/,
+    ),
   ).toBeVisible();
   const date = within(dialog).getByLabelText("Last working day");
   expect(date).toHaveAttribute("max", "2026-10-19");
@@ -879,7 +881,7 @@ for (const status of ["COMMITTED", "FENCED"] as const) {
       fireEvent.click(getButton(editor.action));
       const dialog = await findDialog(editor.title);
       expect(getButton("Save", dialog)).toBeDisabled();
-      fireEvent.click(getButton("Check previous write", dialog));
+      fireEvent.click(getButton("Check", dialog));
       await waitFor(() =>
         expect(recover).toHaveBeenCalledWith({
           operation: editor.operation,
@@ -889,8 +891,8 @@ for (const status of ["COMMITTED", "FENCED"] as const) {
       expect(
         await within(dialog).findByText(
           status === "COMMITTED"
-            ? "The previous write was saved"
-            : "Unable to confirm whether the previous write was saved",
+            ? "It was saved last time"
+            : "We do not know whether it was saved last time",
         ),
       ).toBeVisible();
       expect(getButton("Save", dialog)).toBeEnabled();
@@ -1220,7 +1222,7 @@ it.each(
     fireEvent.click(await findButton(editor.reopen));
     const dialog = await findDialog(editor.reopenTitle);
     expect(getButton("Save", dialog)).toBeDisabled();
-    fireEvent.click(getButton("Check previous write", dialog));
+    fireEvent.click(getButton("Check", dialog));
     await waitFor(() =>
       expect(recover).toHaveBeenCalledWith({
         operation: editor.operation,
@@ -1230,8 +1232,8 @@ it.each(
     expect(
       await within(dialog).findByText(
         status === "COMMITTED"
-          ? "The previous write was saved"
-          : "Unable to confirm whether the previous write was saved",
+          ? "It was saved last time"
+          : "We do not know whether it was saved last time",
       ),
     ).toBeVisible();
     expect(getButton("Save", dialog)).toBeEnabled();
@@ -1266,7 +1268,7 @@ it("durable payment recovery is private to its actor: another actor after reload
   const other = await reloadAt(origin);
   fireEvent.click(await findButton("Edit payment details"));
   const dialog = await findDialog("Payment details");
-  expect(queryButton("Check previous write", dialog)).toBeNull();
+  expect(queryButton("Check", dialog)).toBeNull();
   expect(within(dialog).queryByTestId("hr-write-uncertain")).toBeNull();
   expect(getButton("Save", dialog)).toBeEnabled();
   expect(recover).not.toHaveBeenCalled();
@@ -1275,7 +1277,7 @@ it("durable payment recovery is private to its actor: another actor after reload
   await reloadAt(origin);
   fireEvent.click(await findButton("Edit payment details"));
   const own = await findDialog("Payment details");
-  fireEvent.click(getButton("Check previous write", own));
+  fireEvent.click(getButton("Check", own));
   await waitFor(() =>
     expect(recover).toHaveBeenCalledWith({
       operation: "hr.employee.payment.save",

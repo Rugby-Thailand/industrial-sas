@@ -80,6 +80,11 @@ export interface RecordedDay {
     (Certification & { readonly reason?: string | undefined }) | undefined;
 }
 
+const workedOn = (day: RecordedDay): boolean =>
+  day.clockInAt !== undefined ||
+  day.clockOutAt !== undefined ||
+  day.certification?.disposition === "WORKED";
+
 export interface PeriodRow {
   readonly employeeId: string;
   readonly employeeCode: string;
@@ -149,7 +154,11 @@ export function buildPeriodRows(input: {
     for (const date of dates) {
       const day = input.recorded(employee.id, date);
       const employed = isEmployedOn(employee.employment, date);
-      if (!employed && !day) continue;
+      const pending = input.pending(employee.id, date);
+      // Outside the job only work counts: somebody marked absent after they had
+      // stopped coming has nothing to decide or to be paid for.
+      if (!employed && !(day !== undefined && (pending || workedOn(day))))
+        continue;
       // A captured plan is never recomputed; otherwise holiday, then the
       // dated roster assignment, then the weekly schedule fallback.
       const plan =
@@ -169,7 +178,7 @@ export function buildPeriodRows(input: {
         clockOutAt: day?.clockOutAt,
         overtimeEndAt: day?.overtimeEndAt,
         certification: day?.certification,
-        pendingCorrection: input.pending(employee.id, date),
+        pendingCorrection: pending,
       });
       const reason =
         evaluation.certified && day?.certification?.reason

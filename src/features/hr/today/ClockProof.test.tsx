@@ -65,6 +65,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { ClockPanel } from "./ClockPanel";
 import type { ClockRules } from "./clockProof";
 import type { LiveToday } from "./useClock";
+import { PHOTO_WAIT_MS } from "./useProof";
 
 const DATE = "2026-12-26";
 const at = (time: string) => Date.parse(`${DATE}T${time}:00+07:00`);
@@ -445,6 +446,30 @@ describe("a photo", () => {
     expect(
       await screen.findByText("Time saved, but the photo was not sent"),
     ).toBeVisible();
+  });
+
+  it("lets the time go without the photo when sending it takes too long", async () => {
+    asks({ selfie: "OPTIONAL" });
+    state.upload.mockReturnValue(new Promise(() => undefined));
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Add photo" }));
+    await shoot();
+    await screen.findByRole("img", { name: "Photo" });
+    vi.useFakeTimers();
+    try {
+      tap();
+      await act(() => vi.advanceTimersByTimeAsync(PHOTO_WAIT_MS - 1));
+      expect(clockIn).not.toHaveBeenCalled();
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(clockIn).toHaveBeenCalledTimes(1);
+      expect(clockIn.mock.calls[0]![0]).not.toHaveProperty("proof");
+      expect(
+        screen.getByText("Time saved, but the photo was not sent"),
+      ).toBeVisible();
+      expect(state.upload.mock.calls[0]![2].aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("is taken at the tap where it is demanded; closing the camera sends nothing", async () => {

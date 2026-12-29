@@ -102,7 +102,10 @@ const supervisor = {
 };
 
 let days: Record<string, object>;
+afterEach(() => vi.useRealTimers());
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(Date.parse(`${TODAY}T09:00:00+07:00`));
   days = {};
   state.answers.clear();
   state.query.mockReset();
@@ -634,6 +637,19 @@ describe("sending", () => {
     });
   });
 
+  it("says there is no connection and sends nothing, for every kind", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const submit = registerTestMutation(hrRefs.submitRequest, saved());
+    offsite();
+    fireEvent.click(send());
+    expect(await screen.findByText(/no (internet|connection)/i)).toBeVisible();
+    expect(submit).not.toHaveBeenCalled();
+    online.mockReturnValue(true);
+    fireEvent.click(send());
+    expect(await screen.findByText(/^Sent\. Waiting for/)).toBeVisible();
+    online.mockRestore();
+  });
+
   it("keeps the draft and says why when the server refuses", async () => {
     registerTestMutation(
       hrRefs.submitRequest,
@@ -835,6 +851,22 @@ describe("a time fix", () => {
     expect(
       screen.getByRole("button", { name: /23 Dec/, pressed: true }),
     ).toHaveAccessibleName(/A time is missing/);
+  });
+
+  it("takes one of the two common reasons with a tap", async () => {
+    const submit = registerTestMutation(hrRefs.submitCorrection, saved());
+    show("?kind=fix&date=2026-12-24");
+    const forgot = within(
+      screen.getByRole("group", { name: "Common reasons" }),
+    ).getAllByRole("button")[0]!;
+    fireEvent.click(forgot);
+    expect(forgot).toHaveAttribute("aria-pressed", "true");
+    expect(reason()).toHaveValue(forgot.textContent);
+    fireEvent.click(send());
+    await screen.findByText(/^Sent\. Waiting for/);
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: forgot.textContent }),
+    );
   });
 
   it("says why a day takes no fix instead of asking for times", () => {

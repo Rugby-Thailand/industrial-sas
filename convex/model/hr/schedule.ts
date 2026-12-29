@@ -24,6 +24,8 @@ import type { ShiftOptions } from "./shiftOptions";
 export const MAX_PLAUSIBLE_MINUTES = 16 * 60;
 /** An open day becomes an exception this long after its planned end. */
 const OPEN_DAY_GRACE_MINUTES = 4 * 60;
+/** How long somebody who was called in after the shift may stay. */
+const CALLED_IN_MINUTES = 8 * 60;
 /**
  * Early arrivals can cross midnight into the next scheduled shift. Buses and
  * the change of clothes bring people an hour or so before it; whoever comes
@@ -287,7 +289,10 @@ export function clockInDateBoundaries(
 /**
  * The instant after which an open day without a clock-out is an exception.
  * `overtimeEndAt` is the end of the day's approved overtime: whoever may stay
- * that long must be able to clock out after it.
+ * that long must be able to clock out after it. Somebody called in once the
+ * shift was over has no planned end, so that day stays open for as long as an
+ * extra shift is; not longer, or a forgotten clock-out would become a night of
+ * work with the next morning's tap.
  */
 export function openDayDeadline(
   plan: DayPlan,
@@ -296,9 +301,12 @@ export function openDayDeadline(
 ): number {
   const longest = clockInAt + MAX_PLAUSIBLE_MINUTES * MS_PER_MINUTE;
   if (plan.kind !== "SCHEDULED") return longest;
-  return Math.min(
-    longest,
-    Math.max(plan.endAt, clockInAt, overtimeEndAt ?? 0) +
-      OPEN_DAY_GRACE_MINUTES * MS_PER_MINUTE,
-  );
+  const planned =
+    Math.max(plan.endAt, overtimeEndAt ?? 0) +
+    OPEN_DAY_GRACE_MINUTES * MS_PER_MINUTE;
+  const calledIn =
+    clockInAt >= plan.endAt
+      ? clockInAt + CALLED_IN_MINUTES * MS_PER_MINUTE
+      : clockInAt + OPEN_DAY_GRACE_MINUTES * MS_PER_MINUTE;
+  return Math.min(longest, Math.max(planned, calledIn));
 }

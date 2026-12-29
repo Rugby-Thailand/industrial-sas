@@ -137,6 +137,41 @@ async function fixture(schedule?: object) {
   return { ...hr, today, overtime, cancelled, minutes, device, punches };
 }
 
+describe("called in after the shift was over", () => {
+  it("lets them clock out late in the night", async () => {
+    const hr = await fixture();
+    saved(await hr.clockIn("E001", at(21, 21)));
+    expect(await hr.today(at(22, 3))).toMatchObject({
+      businessDate: dec(21),
+      nextAction: "CLOCK_OUT",
+    });
+    expect(saved(await hr.clockOut("E001", at(22, 3)))).toMatchObject({
+      businessDate: dec(21),
+    });
+    expect(saved(await hr.clockIn("E001", at(22, 8)))).toMatchObject({
+      businessDate: dec(22),
+    });
+  });
+
+  it("does not turn a forgotten clock-out into a night of work", async () => {
+    const hr = await fixture();
+    saved(await hr.clockIn("E001", at(21, 21)));
+    expect(await hr.today(at(22, 7, 55))).toMatchObject({
+      state: "UNRESOLVED_OPEN",
+      businessDate: dec(22),
+      nextAction: "CLOCK_IN",
+      openDay: { businessDate: dec(21) },
+    });
+    expect(
+      saved(
+        await hr.clockIn("E001", at(22, 7, 55), {
+          expectedBusinessDate: dec(22),
+        }),
+      ),
+    ).toMatchObject({ businessDate: dec(22) });
+  });
+});
+
 describe("a shift that starts at midnight", () => {
   it("keeps an early arrival for the coming shift after a missed night", async () => {
     const hr = await fixture(MIDNIGHT);

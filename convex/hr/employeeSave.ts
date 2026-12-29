@@ -23,12 +23,12 @@ import { foreignOpenBlocker } from "./intervalIntegrity";
 import { validateEmployeeOrgReferences } from "./org";
 import { planRequestMoves } from "./requestMoves";
 import { employeeOrgFields } from "./schema/org";
+import { excludedAttendance } from "./employmentDays";
 import {
   closingPeriodAt,
   diff,
   employeeReviewIdentities,
   employmentDateBounds,
-  excludedAttendanceField,
   fail,
   reviewedByActor,
   siteAllowed,
@@ -210,13 +210,13 @@ export async function planEmployeeSave(
       await employmentDateBounds(ctx, before),
     );
     if (invalidDates) return fail(invalidDates.code, invalidDates.field);
-    const excluded = await excludedAttendanceField(
+    const excluded = await excludedAttendance(
       ctx,
       before,
       args.employmentStartDate,
       args.employmentEndDate,
     );
-    if (excluded) return fail("EMPLOYMENT_EXCLUDES_ATTENDANCE", excluded);
+    if (excluded) return fail(excluded.code, excluded.field);
   }
   const invalidOrg = await validateEmployeeOrgReferences(
     ctx,

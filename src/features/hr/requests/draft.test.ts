@@ -165,6 +165,18 @@ describe("a time fix", () => {
       });
     });
   });
+  it("does not send a day longer than sixteen hours, and says which times are only planned", () => {
+    const early = fixOf({ timeIn: "04:00", timeOut: "20:30" }, day(), ZONE);
+    expect(early).toMatchObject({ tooLong: true, ready: false });
+    expect(
+      fixOf({ timeIn: "04:00", timeOut: "20:00" }, day(), ZONE),
+    ).toMatchObject({ tooLong: false, ready: true, fromShift: false });
+    // The arrival is recorded and the end is the shift's.
+    expect(fixOf(EMPTY, day(came), ZONE).fromShift).toBe(true);
+    expect(
+      fixOf({ timeIn: null, timeOut: "18:00" }, day(came), ZONE).fromShift,
+    ).toBe(false);
+  });
   it("is not ready while nothing changes", () => {
     const full = day({
       workedFromAt: at("2026-12-24", "08:00"),

@@ -34,7 +34,7 @@ import { buildPeriodRows } from "../model/hr/period";
 import { isEmployedOn } from "../model/hr/schedule";
 import { startBelongsToDate } from "../model/hr/typedTime";
 import { buildDayDetail, correctionView } from "./dayDetail";
-import { deliverNotification } from "./notifications";
+import { notifyCorrectionDecided } from "./notifications";
 import {
   HR_MAX_CHUNK,
   containsSearch,
@@ -664,19 +664,6 @@ export const correctionAlertsPage = timeReviewQuery({
       : { ok: false as const, code: "LIMIT_EXCEEDED" };
   },
 });
-const notifyDecided = (
-  ctx: TenantFunctionContext,
-  correction: Doc<"hrCorrectionRequests">,
-  /** The page puts it in words. */
-  result: "APPROVED" | "RETURNED",
-) =>
-  deliverNotification(ctx, {
-    employeeId: correction.employeeId,
-    event: "CORRECTION_DECIDED",
-    eventKey: `correction:${correction._id}:${correction.version + 1}`,
-    title: result,
-    resourceId: correction._id,
-  });
 
 export const decideCorrection = mutationWithOrg({
   args: {
@@ -762,7 +749,7 @@ export const decideCorrection = mutationWithOrg({
             updatedAt: decidedAt,
           });
           await retainReviewer(ctx, employee);
-          await notifyDecided(ctx, correction, "RETURNED");
+          await notifyCorrectionDecided(ctx, correction, "RETURNED");
           return {
             documentId: correction._id,
             warehouseId: employee.warehouseId,
@@ -844,7 +831,7 @@ export const decideCorrection = mutationWithOrg({
           ],
         });
         await retainReviewer(ctx, employee);
-        await notifyDecided(ctx, correction, "APPROVED");
+        await notifyCorrectionDecided(ctx, correction, "APPROVED");
         return {
           documentId: correction._id,
           warehouseId: employee.warehouseId,
