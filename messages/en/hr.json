@@ -22,13 +22,13 @@
       "uncertain": "We could not confirm whether this was saved",
       "uncertainHint": "The connection dropped before the reply. Retrying is safe and will not record it twice.",
       "retrySafely": "Try again safely",
-      "recoveryHint": "The earlier command needs to be checked before you can save new changes.",
-      "checkPrevious": "Check previous write",
-      "recoveredSaved": "The previous write was saved",
-      "recoveredUnknown": "Unable to confirm whether the previous write was saved",
-      "recoveredFencedHint": "This request is now blocked from running again. Check the latest record before making a new change.",
-      "recoveredHint": "Check the latest record before saving a new change.",
-      "recoveryUnavailable": "The saved request reference could not be read. Contact HR to check the record before starting another write."
+      "recoveryHint": "The connection dropped last time. Check first whether it was saved.",
+      "checkPrevious": "Check",
+      "recoveredSaved": "It was saved last time",
+      "recoveredUnknown": "We do not know whether it was saved last time",
+      "recoveredFencedHint": "It will not be saved twice. Look at the latest record, then try again.",
+      "recoveredHint": "Look at the latest record, then try again.",
+      "recoveryUnavailable": "Last time cannot be checked. Ask HR to look at the record before you try again."
     },
     "form": {
       "nextDay": "On the following day",
@@ -417,7 +417,7 @@
       "noReviewAccess": "No HR review access",
       "savedTitle": "Employee saved",
       "dismiss": "Dismiss",
-      "accessMissingTitle": "HR access is granted separately",
+      "accessMissingTitle": "Cannot use the app yet",
       "accessMissingSelf": "{name} cannot clock in or see their own records until HR self-service is granted.",
       "accessMissingReview": "{name} cannot review this employee's attendance until they have the Team lead role.",
       "grantAccess": "Open {name}’s access",
@@ -459,7 +459,8 @@
         "ALL": "All, including former"
       },
       "lastDay": "Last day {date}",
-      "separatedHint": "Offboarded after {date}. To make them active again, use Reinstate on their Job tab."
+      "separatedHint": "Offboarded after {date}. To make them active again, use Reinstate on their Job tab.",
+      "noAccountYet": "{name} cannot clock in with the app yet: there is no account. Link one in the job details."
     },
     "periods": {
       "title": "All periods",
@@ -530,7 +531,7 @@
       "discardRevisionHint": "The published rows and all source records are kept. Resolve pending requests and publish any changed attendance before discarding.",
       "revisionReasonLabel": "Reason for the revision",
       "revisionReasonRequired": "Enter a reason",
-      "reviseConfirm": "Open draft v{version}",
+      "reviseConfirm": "Open for changes",
       "showCurrent": "Show the current version",
       "draftTimezone": "The draft cannot be calculated: {timezone} is not supported",
       "draftTimezoneHint": "Closed versions remain selectable and exportable. Closing needs a supported timezone.",
@@ -799,7 +800,7 @@
       "EMPLOYMENT_END_BEFORE_EVENT": "The end date cannot be before the latest employment event.",
       "PROBATION_END_AFTER_EVENT": "The probation end cannot be moved after a recorded employment event. Keep the historical plan.",
       "PROBATION_END_AFTER_CONFIRMATION": "The probation end cannot be moved after the recorded confirmation date.",
-      "EMPLOYMENT_EXCLUDES_ATTENDANCE": "These dates would exclude recorded attendance from payroll. Include the first and last recorded shifts.",
+      "EMPLOYMENT_EXCLUDES_ATTENDANCE": "They worked on a day outside these dates. Include the first and the last day they worked.",
       "LIFECYCLE_OPEN_SHIFT": "This employee has an open shift. Have them clock out, or resolve the attendance record, before offboarding.",
       "LIFECYCLE_DATE_INVALID": "Enter a valid date.",
       "LIFECYCLE_DATE_BEFORE_START": "The date can't be before the employment start date.",
@@ -1037,7 +1038,8 @@
       "PAY_ACCOUNT_OWN_CHANGE": "You changed this account yourself, so somebody else has to approve it",
       "WARNING_NOT_OPEN": "This letter was already acknowledged or cancelled",
       "STATEMENT_INVALID": "The statement is too long",
-      "PAYROLL_BANK_FILE_EXISTS": "There is a bank file already. Look at it before you make another"
+      "PAYROLL_BANK_FILE_EXISTS": "There is a bank file already. Look at it before you make another",
+      "EMPLOYMENT_EXCLUDES_LEAVE": "There is approved leave after this day. Cancel that leave first."
     },
     "selfService": {
       "title": "Your tasks",
@@ -1279,7 +1281,7 @@
       "filters": "Notification filters",
       "unreadOnly": "Unread notifications only",
       "unreadCount": "{count, plural, one {# unread} other {# unread}}",
-      "markAll": "Mark up to 500 read",
+      "markAll": "Mark all read",
       "moreUnread": "More unread notifications remain",
       "moreUnreadHint": "Mark another batch when you are ready. Each action updates at most 500 notifications.",
       "empty": "No notifications",
@@ -1288,11 +1290,11 @@
       "read": "Read",
       "markRead": "Mark read",
       "event": {
-        "LEAVE_DECIDED": "Leave request updated",
-        "CORRECTION_DECIDED": "Correction request updated",
+        "LEAVE_DECIDED": "Your leave request",
+        "CORRECTION_DECIDED": "Your time fix",
         "PAYSLIP_PUBLISHED": "Payslip published",
         "PAYROLL_SLIP_RELEASED": "Your payslip is ready",
-        "REQUEST_UPDATED": "Your request was updated",
+        "REQUEST_UPDATED": "Your request",
         "REQUEST_WAITING": "A request needs your approval",
         "WARNING_ISSUED": "You received a warning letter",
         "DOCUMENT_EXPIRING": "A document is about to expire",
@@ -1300,7 +1302,19 @@
         "CLOCK_OUT_MISSING": "You have not clocked out yet",
         "PAYROLL_SENT_BACK": "A pay run came back to you to fix"
       },
-      "unreadCountIncomplete": "{count, plural, other {#+ unread}}"
+      "unreadCountIncomplete": "{count, plural, other {#+ unread}}",
+      "result": {
+        "STEP_APPROVED": "One step approved",
+        "APPROVED": "Approved",
+        "RETURNED": "Sent back to you to correct",
+        "REJECTED": "Refused",
+        "CANCELLATION_REFUSED": "Not cancelled",
+        "CANCELLED": "Cancelled",
+        "SUBMITTED": "Sent for you by HR",
+        "WITHDRAWN": "Cancelled by HR",
+        "CANCELLATION_REQUESTED": "Cancelling",
+        "CHANGED": "Days changed"
+      }
     },
     "frozen": {
       "title": "Closed periods",
@@ -1673,7 +1687,7 @@
       },
       "effective": "effective {date}",
       "recorded": "Recorded {at} by {name}",
-      "offboardNotice": "Their app sign-in and HR roles are not changed, and leave balances are not settled here.",
+      "offboardNotice": "They can still open the app until their access is removed. Leave they have left is settled separately.",
       "separationType": "Type",
       "separation": {
         "RESIGNATION": "Resignation",
@@ -2349,8 +2363,8 @@
         "from": "From",
         "to": "To",
         "save": "Save",
-        "end": "End",
-        "endOf": "End {name} standing in",
+        "end": "Stop",
+        "endOf": "Stop {name} standing in",
         "given": "{name} approves for you",
         "received": "You approve for {name}",
         "dates": "only {dates}",
@@ -2367,7 +2381,14 @@
           "SHIFT_SWAP": "shift swaps",
           "EXPENSE": "expense claims",
           "ADVANCE": "pay advances"
-        }
+        },
+        "endYes": "Yes, stop",
+        "endNo": "Keep"
+      },
+      "leftUnsent": {
+        "title": "Your answer may not be saved",
+        "open": "See approvals",
+        "close": "Close"
       }
     },
     "person": {
@@ -2421,7 +2442,8 @@
           "PASSPORT": "Passport",
           "MEDICAL": "Medical",
           "OTHER": "Other"
-        }
+        },
+        "noFile": "No file yet"
       },
       "warnings": {
         "title": "Warnings",
@@ -2521,12 +2543,15 @@
           "forgot": "Forgot",
           "broken": "Clock broken",
           "absent": "Absent"
-        }
+        },
+        "nextDay": "next day",
+        "tooLong": "Longer than 16 hours. Check both times"
       },
       "moreDays": "{count, plural, one {# more day} other {# more days}} to fix",
       "view": "Time to show",
       "today": "Today",
-      "month": "Month"
+      "month": "Month",
+      "earlier": "{count, plural, one {# person has} other {# people have}} earlier days to fix"
     },
     "groups": {
       "label": "Status today",
@@ -2730,9 +2755,10 @@
         "holiday": "Choose the holiday to move",
         "birthDate": "Enter the birth date",
         "reason": "Give a reason",
-        "reasonShort": "Give a reason",
+        "reasonShort": "Write at least 3 letters",
         "certificate": "Attach a medical certificate or explain more",
-        "file": "Attach a file first"
+        "file": "Attach a file first",
+        "timeTooLong": "Longer than 16 hours. Check both times"
       },
       "cancelRow": "Cancel {name}",
       "keepRow": "Keep {name} after all",
@@ -2795,7 +2821,14 @@
       },
       "used": "{days, plural, one {# day} other {# days}} used",
       "waiting": "{days, plural, one {# day} other {# days}} waiting for approval",
-      "notInUse": "{kind} cannot be asked for here yet"
+      "notInUse": "{kind} cannot be asked for here yet",
+      "fromShift": "Times from the shift",
+      "quickReasons": {
+        "label": "Common reasons",
+        "forgot": "Forgot",
+        "broken": "Clock broken"
+      },
+      "leaveOff": "Leave cannot be asked for in the app yet. Tell HR."
     },
     "month": {
       "title": "Time history",

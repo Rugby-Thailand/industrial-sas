@@ -3,6 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { evaluateDay, certificationIsCurrent } from "../model/hr/attendance";
 import type { IsoDate } from "../model/hr/calendar";
+import { holdsWork } from "./employmentDays";
 import { closedEmployeeRows } from "./periodData";
 import { isEmployedOn } from "../model/hr/schedule";
 import {
@@ -202,13 +203,15 @@ export async function buildDayDetail(
   ]);
   const frozen =
     lockedPeriod?.status === "CLOSED"
-      ? (
-          await closedEmployeeRows(ctx, lockedPeriod, employee._id, date, date)
-        )[0]
+      ? (await closedEmployeeRows(ctx, lockedPeriod, employee, date, date))[0]
       : undefined;
   // Recorded evidence remains readable even if employment bounds later change.
   // An absent date outside employment must not invent an attendance obligation.
-  if (!frozen && day === null && !isEmployedOn(employmentOf(employee), date))
+  if (
+    !frozen &&
+    (day === null || !holdsWork(day)) &&
+    !isEmployedOn(employmentOf(employee), date)
+  )
     return null;
   const plan = frozen
     ? planFromStored(frozen.plan)

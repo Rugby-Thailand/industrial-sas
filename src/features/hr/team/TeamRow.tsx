@@ -13,6 +13,7 @@ import { dayMarks, minuteOf, type LineAxis } from "../parts/dayLine";
 import { shortName } from "../parts/shortName";
 import { TimeBar } from "../parts/TimeBar";
 import { useDayWords } from "../parts/useDayWords";
+import { fixHref } from "../requests/look";
 import { TimeFix } from "./TimeFix";
 import type { TeamDay, TeamLine, TeamPerson } from "./types";
 import { useRemind } from "./useRemind";
@@ -37,8 +38,12 @@ function actionOf({
   person,
   day,
 }: TeamLine): "FIX" | "REMIND" | { readonly href: string } | null {
-  if (person.own) return null;
   const has = (chip: TeamDay["chips"][number]) => day.chips.includes(chip);
+  // Nobody decides on their own time, but they can ask for a missing one.
+  if (person.own)
+    return has("MISSING_END") || has("MISSING_RECORD")
+      ? { href: fixHref(day.date) }
+      : null;
   if (day.waiting?.kind === "LEAVE")
     return day.waiting.requestId === undefined
       ? null
@@ -64,17 +69,11 @@ export function TeamRow({
 }) {
   const t = useTranslations("Hr.team");
   const [unfolded, setUnfolded] = useState(false);
-  // Somebody with an open day is shown here too once they are at work.
-  const days = person.days.filter(
-    (day, index) => index === 0 || day.group === "FIX" || day.startAt !== null,
-  );
-  // Weeks of open days stay one line until somebody wants them all.
-  const open = days.filter((day) => day.group === "FIX").length;
-  const folded = !unfolded && open > 2 ? open - 1 : 0;
-  const shown =
-    folded === 0
-      ? days
-      : days.filter((day, index) => index === 0 || day.group !== "FIX");
+  const [now, ...earlier] = person.days;
+  // Where somebody is now comes first. Several earlier days stay one line
+  // until somebody wants them.
+  const folded = !unfolded && earlier.length > 1 ? earlier.length : 0;
+  const shown = folded === 0 ? person.days : now === undefined ? [] : [now];
   return (
     <li className="py-0.5">
       {shown.map((day, index) => (

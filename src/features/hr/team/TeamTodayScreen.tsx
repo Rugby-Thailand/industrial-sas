@@ -10,8 +10,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
+import { TextLink } from "@/components/ui/TextLink";
 import { Skeleton } from "@/components/ui/skeleton";
-import { HR_CODES, isTeamMonth } from "@/lib/navigation";
+import { HR_CODES, isTeamMonth, pastDaysPath } from "@/lib/navigation";
 
 import { TIME_GROUPS } from "../../../../convex/model/hr/timeStatus";
 import { useHrListCriteria } from "../HrListCriteria";
@@ -39,8 +40,8 @@ const byGroup = (left: TeamPerson, right: TeamPerson) =>
   TIME_GROUPS.indexOf(left.group) - TIME_GROUPS.indexOf(right.group);
 
 /**
- * Where everybody is now, with what is still open on top; `?view=month` shows
- * their whole month.
+ * Where everybody is now, with what needs somebody today on top; `?view=month`
+ * shows their whole month.
  */
 export function TeamTodayScreen() {
   const t = useTranslations("Hr.team");
@@ -119,6 +120,7 @@ export function TeamTodayScreen() {
             group={group}
             lists={lists}
             total={counts?.total}
+            earlier={counts?.withEarlier ?? 0}
             groups={counts?.groups ?? null}
             onGroup={(chosen) =>
               setCriteria({ group: chosen === "ALL" ? "" : chosen })
@@ -135,6 +137,7 @@ function TeamToday({
   group,
   lists,
   total,
+  earlier,
   groups,
   onGroup,
   onChanged,
@@ -142,6 +145,8 @@ function TeamToday({
   readonly group: CountedGroup | "ALL";
   readonly lists: TeamLists;
   readonly total: number | undefined;
+  /** People with an earlier day that still needs somebody. */
+  readonly earlier: number;
   readonly groups: Parameters<typeof GroupNumbers>[0]["counts"];
   readonly onGroup: (group: CountedGroup | "ALL") => void;
   readonly onChanged: () => void;
@@ -172,6 +177,11 @@ function TeamToday({
         selected={group}
         onSelect={onGroup}
       />
+      {earlier === 0 ? null : (
+        <TextLink href={pastDaysPath} className="text-sm">
+          {t("earlier", { count: earlier })}
+        </TextLink>
+      )}
       <p role="status" className="sr-only">
         {said}
       </p>

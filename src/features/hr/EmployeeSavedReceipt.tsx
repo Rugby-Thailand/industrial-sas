@@ -46,6 +46,13 @@ export function EmployeeSavedReceipt({
       text: t("accessMissingSelf", { name: saved.linkedName }),
       personId: saved.id,
     });
+  if (saved && saved.status === "ACTIVE" && !saved.linkedName)
+    missing.push({
+      key: "account",
+      name: saved.displayName,
+      text: t("noAccountYet", { name: saved.displayName }),
+      personId: undefined,
+    });
   if (saved?.supervisorReviewAccess === false && saved.supervisorName)
     missing.push({
       key: "review",

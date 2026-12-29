@@ -391,7 +391,14 @@ function ShiftsWeek({ today }: { readonly today: string }) {
     person.cells.map((cell) => markOf(cell, shifts)),
   );
   const lettering = letteringOf(marks, shifts);
-  const usual = marks.find((mark) => mark.kind === "USUAL");
+  // People's own hours differ, so each start and end is one line of the key.
+  const usuals = [
+    ...new Map(
+      marks.flatMap((mark) =>
+        mark.kind === "USUAL" ? [[hoursText(mark.hours), mark] as const] : [],
+      ),
+    ).values(),
+  ];
   const week =
     answer === undefined
       ? ""
@@ -582,12 +589,18 @@ function ShiftsWeek({ today }: { readonly today: string }) {
                           {hoursText(shift)}
                         </li>
                       ))}
-                      {usual === undefined ? null : (
-                        <li className="flex items-center gap-1.5 whitespace-nowrap">
+                      {usuals.map((usual) => (
+                        <li
+                          key={hoursText(usual.hours)}
+                          className="flex items-center gap-1.5 whitespace-nowrap"
+                        >
                           <MarkIcon mark={usual} />
                           {w("usual")}
+                          <span className="tabular-nums">
+                            {hoursText(usual.hours)}
+                          </span>
                         </li>
-                      )}
+                      ))}
                     </ul>
                   </div>
                 </>

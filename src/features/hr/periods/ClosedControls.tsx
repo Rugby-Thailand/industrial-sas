@@ -177,7 +177,7 @@ export function ClosedControls({
             onClick={() => void startRevision()}
             data-testid="hr-period-revise-confirm"
           >
-            {t("reviseConfirm", { version: version + 1 })}
+            {t("reviseConfirm")}
           </Button>
           <WriteFeedback
             state={revising.state}

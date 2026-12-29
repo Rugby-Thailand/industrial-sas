@@ -16,6 +16,7 @@ import {
   type PeriodRow,
 } from "../model/hr/period";
 import type { IsoDate } from "../model/hr/calendar";
+import { isEmployedOn } from "../model/hr/schedule";
 import {
   employeeRosterRowsInRange,
   employmentOf,
@@ -75,11 +76,27 @@ export async function versionNumbered(
   return published(found) ? found : null;
 }
 
+/**
+ * Whether a closed row still says something about this person. A month closed
+ * before HR entered that they had left holds days off and holidays after their
+ * last day; the closed version keeps them, and nobody counts them.
+ */
+const stillCounts = (
+  employee: Employee,
+  row: Pick<
+    Doc<"hrPeriodRows">,
+    "businessDate" | "originalStartAt" | "actualStartAt"
+  >,
+): boolean =>
+  row.originalStartAt !== undefined ||
+  row.actualStartAt !== undefined ||
+  isEmployedOn(employmentOf(employee), row.businessDate);
+
 /** Select employee rows from the current published version of this closed period. */
 export async function closedEmployeeRows(
   ctx: TenantFunctionContext,
   period: Period,
-  employeeId: string,
+  employee: Employee,
   from: IsoDate,
   to: IsoDate,
 ) {
@@ -89,13 +106,13 @@ export async function closedEmployeeRows(
     period.latestClosedVersion,
   );
   if (!version || period.status !== "CLOSED") return [];
-  return await ctx.tenantDb
+  const rows = await ctx.tenantDb
     .byIndex<Doc<"hrPeriodRows">>(
       "hrPeriodRows",
       "by_orgId_versionId_employeeId_businessDate",
       [
         { field: "versionId", value: version._id },
-        { field: "employeeId", value: employeeId },
+        { field: "employeeId", value: employee._id },
       ],
       {
         field: "businessDate",
@@ -104,6 +121,7 @@ export async function closedEmployeeRows(
       },
     )
     .all(datesInRange(from, to).length);
+  return rows.filter((row) => stillCounts(employee, row));
 }
 
 /**

@@ -81,6 +81,14 @@ function GivenLine({
   const t = useTranslations("Hr.approvals.standIn");
   const end = useMutation(hrRefs.endStandIn);
   const write = useHrWrite(`stand-in-end:${standIn.id}`);
+  const [asking, setAsking] = useState(false);
+  const stop = () =>
+    void write.submit(async (requestId) => {
+      const outcome = await end({ requestId, delegationId: standIn.id });
+      // The list lets go of the line before its own state is settled.
+      if (outcome.ok && outcome.value.written) onEnded();
+      return outcome;
+    });
   return (
     <li className="space-y-2 text-muted">
       <div className="flex flex-wrap items-center gap-x-1">
@@ -90,27 +98,45 @@ function GivenLine({
             text={t("given", { name: standIn.name })}
           />
         </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label={t("endOf", { name: standIn.name })}
-          pending={write.pending}
-          disabled={write.locked}
-          onClick={() =>
-            void write.submit(async (requestId) => {
-              const outcome = await end({
-                requestId,
-                delegationId: standIn.id,
-              });
-              // The list lets go of the line before its own state is settled.
-              if (outcome.ok && outcome.value.written) onEnded();
-              return outcome;
-            })
-          }
-        >
-          {t("end")}
-        </Button>
+        {asking ? (
+          <span
+            role="group"
+            aria-label={t("endOf", { name: standIn.name })}
+            className="flex items-center"
+          >
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              autoFocus
+              pending={write.pending}
+              disabled={write.locked}
+              onClick={stop}
+            >
+              {t("endYes")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={write.locked}
+              onClick={() => setAsking(false)}
+            >
+              {t("endNo")}
+            </Button>
+          </span>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={t("endOf", { name: standIn.name })}
+            disabled={write.locked}
+            onClick={() => setAsking(true)}
+          >
+            {t("end")}
+          </Button>
+        )}
       </div>
       <WriteFeedback
         state={write.state}

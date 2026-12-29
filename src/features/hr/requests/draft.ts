@@ -94,7 +94,10 @@ export const EMPTY: Draft = {
 export const takesRange = (kind: TimeKind): boolean =>
   kind === "LEAVE" || kind === "OFFSITE" || kind === "SHIFT_CHANGE";
 
-/** Entered work worth asking about before it is thrown away. A day is a tap. */
+/**
+ * Entered work worth asking about before it is thrown away. A day is one tap;
+ * a colleague, a shift or how long is a choice somebody thought about.
+ */
 export const hasWork = (draft: Draft): boolean =>
   draft.reason.trim() !== "" ||
   draft.files.length > 0 ||
@@ -102,7 +105,11 @@ export const hasWork = (draft: Draft): boolean =>
   draft.timeIn !== null ||
   draft.timeOut !== null ||
   draft.otStart !== null ||
-  draft.eventDate !== "";
+  draft.eventDate !== "" ||
+  draft.colleague !== "" ||
+  draft.shift !== "" ||
+  draft.holiday !== "" ||
+  draft.otMinutes !== EMPTY.otMinutes;
 
 /**
  * Another kind keeps the reason, the files and the days. A time fix is about

@@ -10,11 +10,11 @@ import {
 import { isEmployedOn } from "../model/hr/schedule";
 import { validateEmployeeOrgReferences } from "./org";
 import { isRunning } from "./plans";
+import { excludedAttendance } from "./employmentDays";
 import {
   closingPeriodAt,
   employmentDateBounds,
   employmentOf,
-  excludedAttendanceField,
   fail,
   openDays,
   orgClock,
@@ -91,15 +91,13 @@ export async function planLifecycleChange(
       )
     )
       return fail("LIFECYCLE_OPEN_SHIFT", "effectiveDate");
-    if (
-      await excludedAttendanceField(
-        ctx,
-        employee,
-        employee.employmentStartDate,
-        args.effectiveDate,
-      )
-    )
-      return fail("EMPLOYMENT_EXCLUDES_ATTENDANCE", "effectiveDate");
+    const excluded = await excludedAttendance(
+      ctx,
+      employee,
+      employee.employmentStartDate,
+      args.effectiveDate,
+    );
+    if (excluded) return fail(excluded.code, "effectiveDate");
   }
   // A staged close reads its site's employees from one snapshot; no
   // lifecycle change may land until it publishes or cancels.

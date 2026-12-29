@@ -64,12 +64,12 @@ import {
   hrScanPage,
   type HrLane,
 } from "./pagination";
+import { holdsCapturedWork } from "./employmentDays";
 import {
   employedInRange,
   employmentOf,
   employeeDaysInRange,
   fail,
-  hasCapturedPlan,
   holidaysInRange,
   hrCommand,
   isRefusal,
@@ -797,7 +797,7 @@ async function checkRecordedEmployment(
   if (days.length > 200) return "LIMIT_EXCEEDED";
   const employees = new Map<string, Employee>();
   for (const day of days) {
-    if (!hasCapturedPlan(day, offset)) continue;
+    if (!holdsCapturedWork(day, offset)) continue;
     const employee =
       employees.get(day.employeeId) ??
       (await ctx.tenantDb.get<Employee>("hrEmployees", day.employeeId));
@@ -859,7 +859,7 @@ async function discardEmploymentBlocker(
           },
         )
         .all(Math.min(dates.length + 1, remainingDays + 1));
-      if (recorded.some((day) => hasCapturedPlan(day, offset)))
+      if (recorded.some((day) => holdsCapturedWork(day, offset)))
         return "EMPLOYMENT_EXCLUDES_ATTENDANCE";
       if (recorded.length > remainingDays) return "LIMIT_EXCEEDED";
       remainingDays -= recorded.length;
