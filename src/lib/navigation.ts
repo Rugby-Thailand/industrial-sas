@@ -66,7 +66,7 @@ export interface NavigationItem {
   /** The module's entry permission, needed whatever `permissionMode` says. */
   readonly entryCode?: string;
   readonly permissionCodes: readonly string[];
-  /** A switch of the chosen warehouse that takes the destination away. */
+  /** What takes the destination away while it travels with the grants. */
   readonly unless?: string;
   readonly permissionMode?: "ALL" | "ANY";
 }
@@ -665,7 +665,7 @@ function targetPermissions(target: DestinationTarget): readonly string[] {
   }
 }
 
-/** True while the warehouse's own switch takes this place away. */
+/** True while the warehouse's own switch, or having no payslips, takes this place away. */
 export function isSwitchedOff(
   key: string,
   granted: readonly string[],

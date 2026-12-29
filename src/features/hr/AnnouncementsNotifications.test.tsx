@@ -122,8 +122,8 @@ const feed = (items: unknown[] = [], active = true) => ({
 const audience = (over: Record<string, unknown> = {}) => ({
   ok: true,
   policy: { confirmation: false },
-  everyone: { people: 175 },
-  sites: [{ id: "warehouse-1", people: 46 }],
+  everyone: { people: 175, noAccount: 0 },
+  sites: [{ id: "warehouse-1", people: 46, noAccount: 0 }],
   ...over,
 });
 const progress = (over: Record<string, unknown> = {}) => ({
@@ -131,6 +131,7 @@ const progress = (over: Record<string, unknown> = {}) => ({
   notice: { id: "notice-1", title: "Safety briefing" },
   acknowledgmentRequired: true,
   total: 46,
+  noAccount: 0,
   read: 40,
   confirmed: 34,
   waiting: [{ id: "r1", name: "Somchai Jaidee" }],
@@ -901,7 +902,7 @@ it("Back from unsaved text asks, and Save keeps it as a draft", async () => {
 it("Back from everybody who got the notice returns to the open notice", async () => {
   state.query.mockImplementation((name: string) =>
     name === "hr/announcements:receipts"
-      ? envelope({ ok: true, items: [], recipientCount: 0, nextCursor: null })
+      ? envelope({ ok: true, items: [], nextCursor: null })
       : envelope(feed([item()])),
   );
   window.history.replaceState(
@@ -1028,3 +1029,23 @@ it.each([
     expect(state.mutation).not.toHaveBeenCalled();
   },
 );
+
+it("counts only who can open the app before sending, and says who cannot", async () => {
+  showFeed();
+  answerOnce({
+    audience: audience({
+      everyone: { people: 170, noAccount: 5 },
+      sites: [{ id: "warehouse-1", people: 0, noAccount: 3 }],
+    }),
+  });
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  fireEvent.click(button("Write"));
+  type("Title", "Fire drill");
+  type("Message", "Meet at the gate.");
+  await screen.findByRole("button", { name: "Everyone 170", pressed: true });
+  expect(button("Send to 170 people")).toBeEnabled();
+  expect(screen.getByText("5 more have no app account yet")).toBeVisible();
+  fireEvent.click(button("Factory 0"));
+  expect(screen.getByText("Nobody there has an app account yet")).toBeVisible();
+  expect(button("Send")).toBeDisabled();
+});

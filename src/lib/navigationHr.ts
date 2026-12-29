@@ -36,6 +36,31 @@ export const PAYROLL_CODES = Object.freeze({
   pay: CODE.hrPayroll.recordPayment,
 } as const);
 
+/**
+ * These travel with the grants, as `SHEETS_OFF` does, while a payslip page has
+ * nothing for this person: no payslip of their own, no files and no way to
+ * bring one in, and so nothing at all behind Payroll. They are not
+ * permissions, and a link to the page still opens it.
+ */
+const PAYSLIPS_OFF = Object.freeze({
+  own: "hr.payslips.own.off",
+  files: "hr.payslips.files.off",
+  payroll: "hr.payroll.off",
+} as const);
+export function payslipsOff(
+  permissions: readonly string[],
+  payslips: { readonly own: boolean; readonly files: boolean } | undefined,
+): readonly string[] {
+  if (payslips === undefined) return [];
+  return [
+    ...(payslips.own ? [] : [PAYSLIPS_OFF.own]),
+    ...(payslips.files ? [] : [PAYSLIPS_OFF.files]),
+    ...(payslips.files || permissions.includes(PAYROLL_CODES.read)
+      ? []
+      : [PAYSLIPS_OFF.payroll]),
+  ];
+}
+
 /** Any one of these opens HR settings, which shows each its own sections. */
 export const HR_SETTINGS_CODES: readonly string[] = Object.freeze([
   HR_CODES.rules,
@@ -239,6 +264,7 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     module: "hr",
     href: HR_ROUTES.hrPayslips,
     labelKey: "hrPayslips",
+    unless: PAYSLIPS_OFF.own,
     menuLabelKey: "menu.pay",
     aliases: ["payslips", "pay", "สลิปเงินเดือน"],
     permissionCodes: [HR_CODES.self],
@@ -369,6 +395,7 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     // "Payslip files" for whoever may not read pay: `entryNames.ts`.
     href: HR_ROUTES.hrPayroll,
     labelKey: "hrPayroll",
+    unless: PAYSLIPS_OFF.payroll,
     covers: [HR_ROUTES.hrPayslipImport],
     aliases: [
       "เงินเดือน",
@@ -539,6 +566,7 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     module: "hr",
     href: HR_ROUTES.hrPayslipImport,
     labelKey: "hrPayslipImport",
+    unless: PAYSLIPS_OFF.files,
     aliases: ["import payslips", "นำเข้าสลิปเงินเดือน"],
     permissionCodes: [HR_CODES.payslips],
   },

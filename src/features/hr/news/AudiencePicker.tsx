@@ -7,9 +7,11 @@ import { cn } from "@/lib/utils";
 import { HrSiteChecklist } from "../HrSiteSelect";
 import type { NoticeAudience } from "./notice";
 
-/** `people: null` is more than one notice may reach. */
+/** Who can open the app; `people: null` is more than one notice may reach. */
 interface People {
   readonly people: number | null;
+  /** The others there, who have no account yet. */
+  readonly noAccount: number;
 }
 export interface AudienceCount {
   readonly policy: { readonly confirmation: boolean } | null;
@@ -21,21 +23,25 @@ export interface AudienceCount {
 /** What one notice may reach, the same as the server's limit. */
 const LIMIT = 500;
 
-/** People in an audience: undefined while unknown, null above the limit. */
+/** An audience in numbers: undefined while unknown, `people: null` above the limit. */
 export function countOf(
   audience: NoticeAudience | null,
   counts: AudienceCount | undefined,
-): number | null | undefined {
+): People | undefined {
   if (!audience || !counts) return undefined;
-  if (audience.mode === "ORGANIZATION") return counts.everyone?.people;
-  let total = 0;
+  if (audience.mode === "ORGANIZATION") return counts.everyone ?? undefined;
+  let people = 0;
+  let noAccount = 0;
   for (const id of audience.warehouseIds) {
     const site = counts.sites.find((known) => known.id === id);
     if (!site) return undefined;
-    if (site.people === null) return null;
-    total += site.people;
+    if (site.people === null) return { people: null, noAccount: 0 };
+    people += site.people;
+    noAccount += site.noAccount;
   }
-  return total > LIMIT ? null : total;
+  return people + noAccount > LIMIT
+    ? { people: null, noAccount: 0 }
+    : { people, noAccount };
 }
 
 /** Workplaces and Everyone as words with their number of people. */

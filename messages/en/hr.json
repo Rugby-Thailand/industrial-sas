@@ -1169,7 +1169,8 @@
         "waiting": "{left} not yet",
         "more": "and {left} more",
         "failed": "The count did not load",
-        "retry": "Try again"
+        "retry": "Try again",
+        "noAccount": "{count, plural, one {# has} other {# have}} no app account yet"
       },
       "policy": {
         "off": "The notice rules are not switched on",
@@ -1208,11 +1209,12 @@
         "cancel": "Cancel"
       },
       "recipients": {
-        "title": "{count, plural, one {# person} other {# people}}",
         "read": "Read {at}",
         "unread": "Unread",
         "confirmed": "Confirmed {at}",
-        "close": "Close"
+        "close": "Close",
+        "noAccount": "No app account yet",
+        "title": "Who got it"
       },
       "writer": {
         "new": "New notice",
@@ -1239,7 +1241,9 @@
         "needAudience": "Choose who gets it",
         "needPeople": "Nobody works there",
         "tooMany": "One notice reaches at most 500 people",
-        "countFailed": "The number of people did not load"
+        "countFailed": "The number of people did not load",
+        "noAccount": "{count, plural, one {# more has} other {# more have}} no app account yet",
+        "needAccounts": "Nobody there has an app account yet"
       },
       "today": "{count, plural, one {# person has} other {# people have}} not confirmed"
     },

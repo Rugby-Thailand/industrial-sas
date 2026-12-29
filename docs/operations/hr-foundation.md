@@ -193,6 +193,10 @@ commands, from clocking to an opened payslip. Start there.
   (`payrollSlips.self`, `open`) and the imported files (`payslips`), one row a
   month. Neither list holds an amount. Import stays, for old months and as the
   way back.
+- `hr/access:display` answers `payslips: { own, files }`, whether each payslip
+  page has something for the member (`payslipReach.ts`). Menus, the phone's bar,
+  Home and search leave an empty one out (`payslipsOff` in `navigationHr.ts`);
+  its address still opens.
 - Without `hr.payroll.read`, a member with `hr.payslips.manage` finds the same
   address as "Payslip files" (`payslipOverview.overview`, counts only): the
   people sent theirs and those still waiting, over every file of a month.

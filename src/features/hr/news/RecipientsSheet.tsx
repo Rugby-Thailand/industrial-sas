@@ -55,14 +55,10 @@ function Recipients({ announcementId }: { readonly announcementId: string }) {
     limit: 30,
     ...(cursor ? { cursor } : {}),
   });
-  const count =
-    outcome?.ok && outcome.value.ok ? outcome.value.recipientCount : undefined;
   return (
     <>
       <SheetHeader className="shrink-0 border-b border-border pr-14">
-        <SheetTitle>
-          {count === undefined ? menu("recipients") : t("title", { count })}
-        </SheetTitle>
+        <SheetTitle>{t("title")}</SheetTitle>
       </SheetHeader>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-2">
         <OutcomeGate outcome={outcome}>
@@ -81,7 +77,7 @@ function Recipients({ announcementId }: { readonly announcementId: string }) {
                             })
                           : person.readAt !== undefined
                             ? t("read", { at: time.dayAndTime(person.readAt) })
-                            : t("unread")
+                            : t(person.noAccount ? "noAccount" : "unread")
                       }
                       status={
                         person.acknowledgedAt === undefined ? null : (

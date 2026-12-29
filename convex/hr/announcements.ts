@@ -2,6 +2,7 @@
 import { v } from "convex/values";
 import { makeFunctionReference } from "convex/server";
 import { fromLocal, isIsoDate, parseLocalTime } from "../model/hr/calendar";
+import { isEmployedOn } from "../model/hr/schedule";
 import type { Doc } from "../_generated/dataModel";
 import { HR_PERMISSION } from "../lib/permissions";
 import {
@@ -11,9 +12,11 @@ import {
 } from "../lib/tenantFunctions";
 import { announcementAudienceValidator } from "./schema/announcements";
 import { activePolicy } from "./policies";
+import { appReaders } from "./appReaders";
 import { deliverNotification, completeRows500 } from "./notifications";
 import {
   eligibleEmployees,
+  employmentOf,
   fail,
   hrCommand,
   siteAllowed,
@@ -120,7 +123,11 @@ export const manage = queryWithOrg({
     };
   },
 });
-/** How many of the recipients read and confirmed one notice. Counted on asking, never kept. */
+/**
+ * How many of the recipients read and confirmed one notice. Counted on asking,
+ * never kept: only who can open the app, beside how many cannot yet. Somebody
+ * who has left counts for what they did and is not waited for.
+ */
 export const progress = queryWithOrg({
   /** Without an ID: the newest pinned notice that asks people to confirm. */
   args: { announcementId: v.optional(v.string()) },
@@ -151,17 +158,45 @@ export const progress = queryWithOrg({
     );
     if (!recipients)
       return { ok: false as const, code: "ANNOUNCEMENT_AUDIENCE_LIMIT" };
+    const clock = orgClock(ctx);
+    if (!clock) return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+    const canRead = await appReaders(ctx);
+    const employees = new Map(
+      await Promise.all(
+        [...new Set(recipients.map(({ employeeId }) => employeeId))].map(
+          async (id) =>
+            [id, await ctx.tenantDb.get<Employee>("hrEmployees", id)] as const,
+        ),
+      ),
+    );
+    const counted: Recipient[] = [];
+    let noAccount = 0;
+    for (const recipient of recipients) {
+      const done = row.acknowledgmentRequired
+        ? recipient.acknowledgedAt
+        : recipient.readAt;
+      const employee = employees.get(recipient.employeeId);
+      if (done !== undefined) counted.push(recipient);
+      else if (
+        employee?.status !== "ACTIVE" ||
+        !isEmployedOn(employmentOf(employee), clock.today)
+      )
+        continue;
+      else if (canRead(employee)) counted.push(recipient);
+      else noAccount++;
+    }
     const waiting = row.acknowledgmentRequired
-      ? recipients.filter((recipient) => recipient.acknowledgedAt === undefined)
+      ? counted.filter((recipient) => recipient.acknowledgedAt === undefined)
       : [];
     return {
       ok: true as const,
       notice: { id: row._id, title: row.title },
       acknowledgmentRequired: row.acknowledgmentRequired,
-      total: recipients.length,
-      read: recipients.filter((recipient) => recipient.readAt !== undefined)
+      total: counted.length,
+      noAccount,
+      read: counted.filter((recipient) => recipient.readAt !== undefined)
         .length,
-      confirmed: recipients.filter(
+      confirmed: counted.filter(
         (recipient) => recipient.acknowledgedAt !== undefined,
       ).length,
       waiting: waiting.slice(0, 50).map((recipient) => ({
@@ -187,7 +222,10 @@ async function newestPinned(ctx: TenantFunctionContext) {
 }
 /** People counted for one Write screen; far above what one notice may reach. */
 const AUDIENCE_READS = 10_000;
-/** What the notice policy allows, and how many people each audience has today. */
+/**
+ * What the notice policy allows, and how many people of each audience can open
+ * the app today, beside how many cannot yet.
+ */
 export const audience = queryWithOrg({
   args: { warehouseIds: v.array(v.string()) },
   returns: v.any(),
@@ -200,17 +238,25 @@ export const audience = queryWithOrg({
       return { ok: false as const, code: "ANNOUNCEMENT_AUDIENCE_INVALID" };
     const policy = await activePolicy(ctx, "ANNOUNCEMENTS", clock.today);
     const scope = await siteScope(ctx);
+    const canRead = await appReaders(ctx);
     // `people: null` is more than the 500 one notice may reach.
-    const count = async (warehouseId?: string) =>
-      (await eligibleEmployees(ctx, clock.today, 500, warehouseId))?.length ??
-      null;
+    const count = async (warehouseId?: string) => {
+      const found = await eligibleEmployees(ctx, clock.today, 500, warehouseId);
+      if (!found) return { people: null, noAccount: 0 };
+      const people = found.filter(canRead).length;
+      return { people, noAccount: found.length - people };
+    };
     const sites = [];
     let read = 0;
     for (const id of new Set(args.warehouseIds)) {
       if (!(await siteAllowed(ctx, scope, id))) continue;
-      const people = read < AUDIENCE_READS ? await count(id) : null;
-      read += people ?? 500;
-      sites.push({ id, people });
+      const counted =
+        read < AUDIENCE_READS
+          ? await count(id)
+          : { people: null, noAccount: 0 };
+      read +=
+        counted.people === null ? 500 : counted.people + counted.noAccount;
+      sites.push({ id, ...counted });
     }
     return {
       ok: true as const,
@@ -219,7 +265,7 @@ export const audience = queryWithOrg({
         : null,
       everyone:
         scope.all && policy?.config.announcementAudience === "ORGANIZATION"
-          ? { people: await count() }
+          ? await count()
           : null,
       sites,
     };
@@ -448,7 +494,10 @@ export const publish = mutationWithOrg({
       replay: async (id) => {
         const row = await ctx.tenantDb.get<Announcement>("hrAnnouncements", id);
         return row && (await canManageAnnouncement(ctx, row))
-          ? { version: row.version, recipientCount: row.recipientCount ?? 0 }
+          ? {
+              version: row.version,
+              recipientCount: row.readerCount ?? row.recipientCount ?? 0,
+            }
           : null;
       },
       run: async () => {
@@ -498,9 +547,11 @@ export async function publishAnnouncement(
     recipients.push(...eligible);
   }
   if (!recipients.length) return fail("ANNOUNCEMENT_AUDIENCE_EMPTY");
+  const readerCount = recipients.filter(await appReaders(ctx)).length;
   const version = row.version + 1;
   const acknowledgmentRequired =
     row.acknowledgmentRequired || policy.config.announcementAcknowledgment;
+  // Somebody without an account gets it too, and finds it once they join.
   for (const employee of recipients) {
     await ctx.tenantDb.insert("hrAnnouncementRecipients", {
       announcementId: row._id,
@@ -533,11 +584,12 @@ export async function publishAnnouncement(
     updatedByUserId: ctx.tenant.actor._id,
     policyVersionId: policy._id,
     recipientCount: recipients.length,
+    readerCount,
     acknowledgmentRequired,
   });
   return {
     documentId: row._id,
-    extra: { version, recipientCount: recipients.length },
+    extra: { version, recipientCount: readerCount },
     changes: [
       { field: "status", from: row.status, to: "PUBLISHED" },
       { field: "recipientCount", to: String(recipients.length) },
@@ -685,10 +737,21 @@ export const receipts = queryWithOrg({
         limit: limitOf(args.limit),
         ...(args.cursor ? { cursor: args.cursor } : {}),
       });
+    const canRead = await appReaders(ctx);
+    const items = [];
+    for (const receipt of page.page) {
+      const employee = await ctx.tenantDb.get<Employee>(
+        "hrEmployees",
+        receipt.employeeId,
+      );
+      items.push({
+        ...receipt,
+        noAccount: employee?.status === "ACTIVE" && !canRead(employee),
+      });
+    }
     return {
       ok: true as const,
-      items: page.page,
-      recipientCount: announcement.recipientCount ?? 0,
+      items,
       nextCursor: page.isDone ? null : page.continueCursor,
     };
   },
