@@ -14,7 +14,7 @@ import {
   FOCUS_TARGET_IDS,
   HR_CODES,
   hrReviewPath,
-  teamToFixPath,
+  pastDaysPath,
 } from "@/lib/navigation";
 
 import { useHrError, WriteFeedback } from "../HrShared";
@@ -58,7 +58,7 @@ export function CloseControls({
   const reviewHref =
     blocker === "PERIOD_NOT_READY" && canReview
       ? firstOpen === undefined
-        ? teamToFixPath
+        ? pastDaysPath
         : hrReviewPath({
             employeeId: firstOpen.employeeId,
             date: firstOpen.businessDate,
@@ -181,7 +181,7 @@ export function CloseFailureNotice({
   const reviewHref =
     failure.code === "PERIOD_NOT_READY" && canReview
       ? failure.employeeId === undefined || failure.businessDate === undefined
-        ? teamToFixPath
+        ? pastDaysPath
         : hrReviewPath({
             employeeId: failure.employeeId,
             date: failure.businessDate,

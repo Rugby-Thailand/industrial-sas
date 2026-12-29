@@ -27,6 +27,12 @@ export function readRange(asked: FilterRange, today: string): FilterRange {
     : whole(today.slice(0, 7));
 }
 
+/** The longest range that ends today, for what is still open in it. */
+export const lastDays = (today: string): FilterRange => ({
+  from: addDays(today, 1 - MAX_DAYS),
+  to: today,
+});
+
 /** What to put in the address; the month of today needs nothing. */
 export function writeRange(range: FilterRange, today: string): FilterRange {
   const now = whole(today.slice(0, 7));

@@ -53,7 +53,7 @@ it.each<[string, Page, Query, string]>([
     "review",
     ReviewPage,
     { from: "2026-10-01", to: "2026-10-09" },
-    "/th/hr/team?from=2026-10-01&to=2026-10-09&view=month&show=fix",
+    "/th/hr/team?from=2026-10-01&to=2026-10-09&view=days",
   ],
 ])(
   "sends the old %s list on with its query",

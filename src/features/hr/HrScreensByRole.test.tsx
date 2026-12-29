@@ -284,7 +284,13 @@ const PAGES: Readonly<
   ],
   "settings/shifts": ["shifts", () => <HrShiftListScreen />],
   shifts: ["shifts", () => <HrShiftsScreen />],
-  team: ["team", () => <TeamTodayScreen />, () => "", () => "view=month"],
+  team: [
+    "team",
+    () => <TeamTodayScreen />,
+    () => "",
+    () => "view=month",
+    () => "view=days",
+  ],
   time: [
     "history",
     () => <HrHistoryScreen />,

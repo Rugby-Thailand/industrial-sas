@@ -3361,6 +3361,95 @@
         "empty": "Nothing in these days",
         "failed": "No file was saved.",
         "again": "Try again"
+      },
+      "file": {
+        "column": {
+          "site_code": "Site",
+          "department": "Department",
+          "employee_code": "Employee code",
+          "employee_name": "Name",
+          "date": "Date",
+          "weekday": "Day",
+          "shift_start": "Shift start",
+          "shift_end": "Shift end",
+          "day_off": "Day off",
+          "clock_in": "Clock-in",
+          "clock_out": "Clock-out",
+          "counted_start": "Counted from",
+          "counted_end": "Counted to",
+          "worked": "Worked (h:mm)",
+          "late": "Late (h:mm)",
+          "early_leave": "Left early (h:mm)",
+          "overtime": "OT (h:mm)",
+          "leave": "Leave (h:mm)",
+          "leave_pay_percent": "Leave pay (%)",
+          "points": "Points",
+          "status": "Status",
+          "worked_days": "Days worked",
+          "late_days": "Days late",
+          "early_leave_days": "Days left early",
+          "absent_days": "Days absent",
+          "leave_days": "Days on leave",
+          "to_fix_days": "Days to fix",
+          "request_number": "Request no.",
+          "request_status": "Request status",
+          "source": "From",
+          "requested": "Requested (h:mm)",
+          "actual": "Done (h:mm)",
+          "payable": "To pay (h:mm)",
+          "rate_class": "OT type",
+          "rate": "Rate (times)",
+          "mismatch": "Hours differ",
+          "paid": "Paid",
+          "leave_type": "Leave type",
+          "entitled_days": "Days per year",
+          "used_days": "Days used",
+          "reserved_days": "Days booked",
+          "left_days": "Days left",
+          "dates_in_range": "Days in this period"
+        },
+        "status": {
+          "ON_TIME": "On time",
+          "LATE": "Late",
+          "VERY_LATE": "Very late",
+          "ABSENT": "Absent",
+          "LEAVE": "Leave",
+          "NONWORKING": "Day off",
+          "EARLY_LEAVE": "Left early",
+          "WORKED": "Worked",
+          "WORKING": "At work",
+          "UPCOMING": "Not started",
+          "NOT_CLOCKED_IN": "Not clocked in yet",
+          "MISSING_RECORD": "No time recorded",
+          "MISSING_END": "No clock-out",
+          "UNPLANNED_WORK": "Work outside the shift",
+          "PENDING_CORRECTION": "Time fix waiting for approval",
+          "NEEDS_REVIEW": "Being checked"
+        },
+        "dayOff": {
+          "HOLIDAY": "Company holiday",
+          "UNSCHEDULED": "Weekly day off",
+          "NO_SCHEDULE": "No shift set",
+          "OFF": "Day off"
+        },
+        "requestStatus": {
+          "PENDING": "Waiting",
+          "APPROVED": "Approved",
+          "CANCELLATION_REQUESTED": "Cancelling"
+        },
+        "source": {
+          "REQUEST": "Request",
+          "AUTOMATIC": "Automatic"
+        },
+        "rateClass": {
+          "WORKDAY_OT": "OT on a working day",
+          "HOLIDAY_WORK": "Work on a day off",
+          "HOLIDAY_OT": "OT on a day off"
+        },
+        "yesNo": {
+          "yes": "Yes",
+          "no": "No"
+        }
       }
     }
   }

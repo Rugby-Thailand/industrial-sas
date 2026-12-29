@@ -196,8 +196,8 @@ function people(rows: readonly Person[]) {
     }),
   );
 }
-const screenAt = (query = "") => {
-  window.history.replaceState(null, "", `/en/hr/team?view=month${query}`);
+const screenAt = (query = "", view = "month") => {
+  window.history.replaceState(null, "", `/en/hr/team?view=${view}${query}`);
   return (
     <NavigationGuardProvider>
       <TeamTodayScreen />
@@ -356,6 +356,36 @@ describe("a month of the team", () => {
     expect(
       Object.fromEntries(new URLSearchParams(window.location.search)),
     ).toEqual({ site: "w1", view: "month" });
+  });
+});
+
+describe("the link to the days gone by", () => {
+  it("shows who has something to fix in the last 31 days, whatever the month", () => {
+    people([ARTHIT, PIM]);
+    renderWithIntl(screenAt("&site=w1", "days"), {
+      locale: "en",
+      hrWorkflow: "team",
+      preserveProviders: true,
+    });
+    expect(names()).toHaveLength(1);
+    expect(last(hrRefs.timeBoard)).toMatchObject({
+      from: "2026-11-09",
+      to: TODAY,
+      warehouseId: "w1",
+      chips: [...SHEET_GROUPS.FIX],
+    });
+    // The rest of what it stands for stays when one thing is changed.
+    fireEvent.click(chip("2 All"));
+    expect(names()).toHaveLength(2);
+    expect(last(hrRefs.timeBoard)).toMatchObject({ from: "2026-11-09" });
+    expect(
+      Object.fromEntries(new URLSearchParams(window.location.search)),
+    ).toEqual({
+      view: "month",
+      site: "w1",
+      from: "2026-11-09",
+      to: TODAY,
+    });
   });
 });
 
@@ -524,14 +554,22 @@ describe("the download", () => {
         search: "Som",
       }),
     );
-    await act(async () => next[0]!(part("\uFEFFชื่อ\r\n", 1, "c1")));
+    await act(async () =>
+      next[0]!(
+        part(
+          "\uFEFFemployee_code,employee_name,paid\r\n00123,สมชาย,yes\r\n",
+          1,
+          "c1",
+        ),
+      ),
+    );
     expect(within(dialog).getByRole("progressbar")).toBeVisible();
     expect(dialog).toHaveTextContent("1 row");
     expect(state.saved).not.toHaveBeenCalled();
-    await act(async () => next[1]!(part("สมชาย\r\n", 2, null)));
+    await act(async () => next[1]!(part("A7,Som,no\r\n", 2, null)));
     expect(state.saved).toHaveBeenCalledExactlyOnceWith(
       "overtime-2026-12-01_2026-12-31.csv",
-      "\uFEFFชื่อ\r\nสมชาย\r\n",
+      '\uFEFFEmployee code,Name,Paid\r\n"=""00123""",สมชาย,Yes\r\nA7,Som,No\r\n',
     );
     expect(within(dialog).getByRole("status")).toHaveTextContent(
       "Saved · 3 rows",

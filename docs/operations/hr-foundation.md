@@ -45,9 +45,12 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   their row keeps the whole month. The summary refuses more than 3,100 days or
   200 people (`LIMIT_EXCEEDED`): the page then shows the list without numbers.
   It covers a month, or up to 31 days such as a pay period, and never asks for a
-  day to come. It replaced the list of past days, whose links lead here.
+  day to come. It replaced the list of past days: `?view=days` opens it on the
+  last 31 days with who has something to fix.
   `timeExport.download` writes one CSV a kind in parts of 20 people; the page
-  joins them and saves nothing when a part fails.
+  joins them and saves nothing when a part fails. The server's file keeps codes;
+  the page puts words in the reader's language in their place, and keeps codes
+  such as `00123` as text for a spreadsheet (`team/readableFile.ts`).
 
 ## Implemented without screens
 

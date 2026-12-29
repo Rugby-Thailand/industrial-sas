@@ -3361,6 +3361,95 @@
         "empty": "ไม่มีข้อมูลในช่วงนี้",
         "failed": "ยังไม่ได้บันทึกไฟล์",
         "again": "ลองอีกครั้ง"
+      },
+      "file": {
+        "column": {
+          "site_code": "สถานที่ทำงาน",
+          "department": "แผนก",
+          "employee_code": "รหัสพนักงาน",
+          "employee_name": "ชื่อ",
+          "date": "วันที่",
+          "weekday": "วัน",
+          "shift_start": "เริ่มกะ",
+          "shift_end": "เลิกกะ",
+          "day_off": "วันหยุด",
+          "clock_in": "ลงเวลาเข้า",
+          "clock_out": "ลงเวลาออก",
+          "counted_start": "นับเวลาตั้งแต่",
+          "counted_end": "นับเวลาถึง",
+          "worked": "ทำงาน (ชม.:นาที)",
+          "late": "สาย (ชม.:นาที)",
+          "early_leave": "ออกก่อน (ชม.:นาที)",
+          "overtime": "โอที (ชม.:นาที)",
+          "leave": "ลา (ชม.:นาที)",
+          "leave_pay_percent": "ค่าจ้างวันลา (%)",
+          "points": "คะแนน",
+          "status": "สถานะ",
+          "worked_days": "วันที่ทำงาน",
+          "late_days": "วันที่สาย",
+          "early_leave_days": "วันที่ออกก่อน",
+          "absent_days": "วันที่ขาดงาน",
+          "leave_days": "วันที่ลา",
+          "to_fix_days": "วันที่ต้องแก้",
+          "request_number": "เลขที่คำขอ",
+          "request_status": "สถานะคำขอ",
+          "source": "ที่มา",
+          "requested": "ขอ (ชม.:นาที)",
+          "actual": "ทำจริง (ชม.:นาที)",
+          "payable": "ที่ต้องจ่าย (ชม.:นาที)",
+          "rate_class": "ประเภทโอที",
+          "rate": "อัตรา (เท่า)",
+          "mismatch": "เวลาไม่ตรงกัน",
+          "paid": "จ่ายแล้ว",
+          "leave_type": "ประเภทการลา",
+          "entitled_days": "สิทธิ์ต่อปี (วัน)",
+          "used_days": "ใช้แล้ว (วัน)",
+          "reserved_days": "จองไว้ (วัน)",
+          "left_days": "เหลือ (วัน)",
+          "dates_in_range": "ลาในช่วงนี้ (วัน)"
+        },
+        "status": {
+          "ON_TIME": "ตรงเวลา",
+          "LATE": "สาย",
+          "VERY_LATE": "สายมาก",
+          "ABSENT": "ขาดงาน",
+          "LEAVE": "ลา",
+          "NONWORKING": "วันหยุด",
+          "EARLY_LEAVE": "ออกก่อน",
+          "WORKED": "มาทำงาน",
+          "WORKING": "กำลังทำงาน",
+          "UPCOMING": "ยังไม่ถึงเวลา",
+          "NOT_CLOCKED_IN": "ยังไม่ได้ลงเวลา",
+          "MISSING_RECORD": "ไม่ได้ลงเวลา",
+          "MISSING_END": "ไม่มีเวลาออก",
+          "UNPLANNED_WORK": "ทำงานนอกตาราง",
+          "PENDING_CORRECTION": "รออนุมัติแก้เวลา",
+          "NEEDS_REVIEW": "รอตรวจ"
+        },
+        "dayOff": {
+          "HOLIDAY": "วันหยุดบริษัท",
+          "UNSCHEDULED": "วันหยุดประจำสัปดาห์",
+          "NO_SCHEDULE": "ยังไม่ได้กำหนดกะ",
+          "OFF": "วันหยุด"
+        },
+        "requestStatus": {
+          "PENDING": "รออนุมัติ",
+          "APPROVED": "อนุมัติแล้ว",
+          "CANCELLATION_REQUESTED": "รอยกเลิก"
+        },
+        "source": {
+          "REQUEST": "คำขอ",
+          "AUTOMATIC": "อัตโนมัติ"
+        },
+        "rateClass": {
+          "WORKDAY_OT": "โอทีวันทำงาน",
+          "HOLIDAY_WORK": "ทำงานวันหยุด",
+          "HOLIDAY_OT": "โอทีวันหยุด"
+        },
+        "yesNo": {
+          "yes": "ใช่",
+          "no": "ไม่ใช่"
+        }
       }
     }
   }

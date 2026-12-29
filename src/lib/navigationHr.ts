@@ -147,9 +147,9 @@ export function movedEmployeeLink(params: ParamReader): string | null {
     : null;
 }
 
-/** The month of one's team, with only who has a day to fix or to check. */
-export const teamToFixPath = `${HR_ROUTES.hrTeam}?view=month&show=fix`;
-/** `days` was the list of past days, which the month took the place of. */
+/** The month view on the last days up to today, with who has one to fix. */
+export const pastDaysPath = `${HR_ROUTES.hrTeam}?view=days`;
+/** A month of one's team, or the days gone by that are still to fix. */
 export const isTeamMonth = (view: string | null): boolean =>
   view === "month" || view === "days";
 /** What only the month is narrowed by; the site is Team's own. */
@@ -170,9 +170,8 @@ const OLD_REVIEW_KEYS = ["tab", "from", "to", "q"] as const;
 export function movedReviewList(query: URLSearchParams): string {
   for (const key of ["employee", "date", "focus"]) query.delete(key);
   if (OLD_REVIEW_KEYS.some((key) => query.has(key))) {
-    query.set("view", "month");
-    if (query.get("tab")?.toLowerCase() !== "certified")
-      query.set("show", "fix");
+    const certified = query.get("tab")?.toLowerCase() === "certified";
+    query.set("view", certified ? "month" : "days");
     query.delete("tab");
   }
   return HR_ROUTES.hrTeam;
@@ -511,7 +510,7 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     key: "hr.review",
     kind: "PAGE",
     module: "hr",
-    href: teamToFixPath,
+    href: pastDaysPath,
     labelKey: "hrReview",
     aliases: [
       "ตรวจ",
@@ -531,7 +530,7 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     key: "hr.task.reviewDay",
     kind: "TASK",
     module: "hr",
-    href: teamToFixPath,
+    href: pastDaysPath,
     labelKey: "taskReviewDay",
     parent: "hr.review",
     aliases: [

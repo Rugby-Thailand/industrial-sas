@@ -102,9 +102,7 @@ describe("destination registry", () => {
       "hrSettings",
       "settingsHolidays",
     ]);
-    expect(staticDestination("hr.review").href).toBe(
-      "/hr/team?view=month&show=fix",
-    );
+    expect(staticDestination("hr.review").href).toBe("/hr/team?view=days");
   });
 
   it("builds typed record URLs only from valid parameters", () => {

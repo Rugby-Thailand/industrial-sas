@@ -43,7 +43,7 @@ export {
   readMeView,
   isTeamMonth,
   TEAM_MONTH_KEYS,
-  teamToFixPath,
+  pastDaysPath,
 } from "./navigationHr";
 import {
   type EmployeeFocus,

@@ -27,6 +27,7 @@ import { downloadCsv } from "@/lib/csv";
 
 import { useHrError } from "../HrShared";
 import { KIND_ICON } from "../parts/requestKinds";
+import { readableFile } from "./readableFile";
 import {
   FILE_KINDS,
   fileName,
@@ -36,6 +37,7 @@ import {
   type FileKind,
   type Progress,
 } from "./timeFile";
+import { useFileWords } from "./useFileWords";
 
 const ICON: Readonly<Record<FileKind, LucideIcon>> = {
   SUMMARY: Sigma,
@@ -67,6 +69,7 @@ export function TimeDownload({
 }) {
   const t = useTranslations("Hr.timeSheet.download");
   const message = useHrError();
+  const words = useFileWords();
   const send = useMutation(hrRefs.downloadTime);
   const [state, setState] = useState<State>({ kind: "IDLE" });
   const left = useRef(false);
@@ -89,7 +92,8 @@ export function TimeDownload({
         stopped: () => left.current,
       });
       if (whole === null) return;
-      if (whole.rows > 0) downloadCsv(fileName(file, filter), whole.csv);
+      if (whole.rows > 0)
+        downloadCsv(fileName(file, filter), readableFile(whole.csv, words));
       setState({ kind: "DONE", file, rows: whole.rows });
     } catch (error) {
       if (left.current) return;

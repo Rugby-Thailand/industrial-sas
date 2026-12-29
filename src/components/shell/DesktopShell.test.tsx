@@ -736,7 +736,7 @@ describe("sidebar hierarchy", () => {
     });
     fireEvent.click(option);
     await waitFor(() =>
-      expect(state.push).toHaveBeenCalledWith("/hr/team?view=month&show=fix"),
+      expect(state.push).toHaveBeenCalledWith("/hr/team?view=days"),
     );
     state.pathname = "/hr/team";
     view.rerender(shell());

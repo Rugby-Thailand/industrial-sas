@@ -34,6 +34,7 @@ import { GROUP_ICON, type SheetPerson } from "./sheetMarks";
 import {
   datesOf,
   isMonth,
+  lastDays,
   readRange,
   turnRange,
   untilToday,
@@ -49,7 +50,9 @@ export const MONTH_CRITERIA = {
   show: "",
   department: "",
 } as const;
-type Criteria = Readonly<Record<keyof typeof MONTH_CRITERIA | "site", string>>;
+type Criteria = Readonly<
+  Record<keyof typeof MONTH_CRITERIA | "site" | "view", string>
+>;
 
 /** Who may read the names of departments (`ORG_OPTIONS`). */
 const DEPARTMENT_CODES = [
@@ -63,8 +66,8 @@ const DEPARTMENT_CODES = [
  * server: the page of people, and how many of all of them each chip will list.
  */
 export function TeamMonth({
-  criteria,
-  setCriteria,
+  criteria: asked,
+  setCriteria: ask,
   entry,
   today,
 }: {
@@ -76,6 +79,19 @@ export function TeamMonth({
   const t = useTranslations("Hr.timeSheet");
   const locale = useLocale();
   const id = useId();
+  // `view=days` is the way in to what is still open; the first choice made
+  // there writes out what it stands for.
+  const past = asked.view === "days";
+  const criteria = past
+    ? {
+        ...asked,
+        view: "month",
+        show: asked.show || "fix",
+        ...(asked.from === "" ? lastDays(today) : {}),
+      }
+    : asked;
+  const setCriteria = (patch: Partial<Criteria>, typing?: boolean) =>
+    ask(past ? { ...criteria, ...patch } : patch, typing);
   const { sites, sitesComplete, timezone = "UTC" } = useHrAccess();
   const list = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
