@@ -402,7 +402,13 @@ export function MakeYear({
                       className="inline-flex items-center gap-1 tabular-nums"
                     >
                       <Icon aria-hidden="true" className="size-3.5" />
-                      {t(`total.${kind}`, { count: number })}
+                      {/* A phone has room for the sign and the number. */}
+                      <span aria-hidden="true" className="sm:hidden">
+                        {number}
+                      </span>
+                      <span className="max-sm:sr-only">
+                        {t(`total.${kind}`, { count: number })}
+                      </span>
                     </span>
                   );
                 })}

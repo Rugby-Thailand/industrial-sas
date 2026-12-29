@@ -623,12 +623,12 @@ function Months({
           aria-label={formatBusinessDate(`${month}-01`, locale, {
             monthOnly: true,
           })}
-          className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 py-1"
+          className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-baseline gap-x-2 py-1"
         >
           <h3
             aria-hidden="true"
             className={cn(
-              "pt-2.5 text-sm leading-5 font-semibold",
+              "text-sm leading-5 font-semibold",
               month < today.slice(0, 7) && "text-muted",
             )}
           >
@@ -649,7 +649,7 @@ function Months({
                     >
                       <time
                         dateTime={holiday.date}
-                        className="flex w-14 shrink-0 justify-between tabular-nums"
+                        className="flex w-16 shrink-0 justify-between tabular-nums"
                       >
                         <span className="font-normal text-muted">
                           {weekdayOf(holiday.date, locale)}
