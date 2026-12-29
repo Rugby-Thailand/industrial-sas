@@ -38,6 +38,41 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   view applies a cycle to at most 50 people and 62 days, skips locked days and
   has no Undo. `/hr/roster` redirects here; the shift list is on
   `/hr/settings/shifts`.
+- **Company holidays.** `/hr/holidays` shows everybody the year of their own
+  workplace, the next holiday first. A workplace's own dates (`hrHolidays`) are
+  the one list; single dates and whole years write to the same rows. HR sets a
+  year with `holidayYear.save` for up to 20 workplaces at once, after
+  `holidayYear.plan` showed what it adds, moves, renames and removes. Dates in a
+  closed month, and changes the person has no right to, stay as they are and are
+  named; a holiday that cannot leave a closed month stays, and its new date is
+  added next to it. Each list has a fingerprint, which saving and Undo send
+  back: a list changed by somebody else in between is refused
+  (`HOLIDAYS_CHANGED`). A holiday moves to a substitute day by itself only when
+  `holidayYear.workdays` knows that nobody at the chosen workplaces works on its
+  weekday; somebody without a weekly schedule makes that unknown, and then it
+  stays. For the leave policy a substitute counts as Labour Day only when nobody
+  at the workplace works on 1 May. Years outside 2000–2200 are refused; rows
+  saved with such a year before are listed on the page to be removed. The usual public holidays are in
+  `convex/model/hr/thaiHolidays.ts`. Add the dates of the moon holidays there
+  each year from the Bank of Thailand's announcement; until then the page asks
+  for them.
+- **People from a file.** `/hr/employees?mode=file` reads a CSV in the browser
+  ([peopleFile.ts](../../src/features/hr/people/peopleFile.ts)): UTF-8 or the
+  older Thai encoding, comma, semicolon or tab, Buddhist years, Thai or English
+  column names. It shows everything it converted. `employeeBulk.importPreview`
+  checks the file in parts of 50, and nothing can be saved while a row is wrong.
+  `importEmployees` then saves only new and changed people, part by part. A part
+  is all or nothing and keeps its request ID until it is answered. Nothing stays
+  in the browser: after a reload, choose the same file again and saved people
+  show as "the same". Excel workbooks are refused with how to save as CSV.
+  The preview gives each person's versions and the import sends them back: a
+  part with somebody whom a colleague changed since is refused as a whole and
+  names who (`EMPLOYEE_STALE`). Only cells that differ from what is stored, after
+  the same cleaning as a save, are checked and saved.
+- **The list as a file, and many people at once.** `exportEmployees` gives every
+  person the reader may see; personal details need `hr.private.read` and are
+  audited. The file can be imported again. `update` changes the department,
+  position, level or supervisor of up to 50 ticked people.
 
 - **Month of a team.** `/hr/team?view=month` shows a page of people with one
   mark a day (`timeResults.board`) and how many people are late, absent, on
@@ -69,15 +104,16 @@ names each one until the HR screens add a caller.
   shift swap, expense and advance requests through one engine with delegation,
   resubmission and cancellation. `leaveFlow` gives leave the same steps.
 - **Time.** `clockPlaces` and `clockDevices` add places, QR codes, selfies and
-  imported device punches. `overtime`, `dayResults` and `timeReports` turn
-  closed and open days into results; the month of a team shows them (below).
-  `shiftPatterns`, `holidayCalendars` and `recalculate` plan and re-plan days.
+  imported device punches. `overtime` and `dayResults` turn closed and open days
+  into results; the month of a team shows them (above). `shiftPatterns` and
+  `recalculate` plan and re-plan days. `holidayCalendars` keeps named calendars
+  with their own work times and pay; no screen makes one.
 - **Payroll.** `payrollRuns` calculates, confirms and reopens a run in chunks;
   `payrollPayments` records results, `payrollFiles` writes CSV datasets and
   `payrollSlips` shows a payslip to its owner. Inputs are `salary`, `payItems`,
   `bonuses`, `payAdjustments`, closed attendance and approved overtime.
 - **People.** `claims`, `claimPayments`, `warnings`, `employeeDocuments`,
-  `employeeBulk`, `lifecycleSchedules`, `leaveSettlements` and `peopleReports`.
+  `lifecycleSchedules`, `leaveSettlements` and `peopleReports`.
 
 `tests/integration/hr-backend/month-end.test.ts` runs one month through the real
 commands, from clocking to an opened payslip. Start there.

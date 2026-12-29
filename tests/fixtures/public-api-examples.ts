@@ -669,6 +669,10 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     until: "2026-12-31",
   })),
   example("hr/holidayCalendars:list", "query", () => ({ year: 2026 })),
+  example("hr/holidayYear:plan", "query", (w) => ({
+    year: 2026,
+    lists: [{ warehouseIds: [w.warehouses.alphaA], days: [] }],
+  })),
   example("hr/leaveFlow:queue", "query", () => ({})),
   example("hr/leavePay:list", "query", () => ({
     employeeId: "missing",

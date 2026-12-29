@@ -3,9 +3,16 @@
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { FilterRadios } from "@/components/system/FilterRadios";
 import { useQuery } from "@/lib/convex/react";
-import { Plus } from "lucide-react";
+import { FileUp, Funnel, ListChecks, Plus, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { appHistoryIndex } from "@/lib/browser/appHistory";
 import { updateHistoryMetadata } from "@/lib/browser/history";
 import { traverseBack } from "@/lib/navigationGuard";
@@ -15,15 +22,18 @@ import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import {
   AppliedFilterChip,
   ClearFilterButton,
-  FilterTrigger,
 } from "@/components/system/FilterActions";
 import { SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { CheckboxControl } from "@/components/ui/CheckboxControl";
+import { CountBadge } from "@/components/ui/CountBadge";
+import { IconButton } from "@/components/ui/IconButton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectControl } from "@/components/ui/SelectControl";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Toolbar } from "@/components/ui/Toolbar";
 import { EntityAvatar } from "@/components/ui/EntityAvatar";
 import { ListRow, RowList } from "@/components/ui/ListRow";
@@ -58,31 +68,33 @@ import { HrPagedState, HrSearchField, useHrPagedQuery } from "./HrPagedList";
 import { HrSiteSelect, siteLabel } from "./HrSiteSelect";
 import { HrFilterSheet } from "./HrFilterSheet";
 import { orgItems, type MasterRow } from "./HrOrgShared";
+import { PeopleDownload } from "./people/PeopleDownload";
+import type { EmployeeRow } from "./people/types";
+import {
+  MOST_SELECTED,
+  usePeopleSelection,
+  type PeopleSelection,
+} from "./people/usePeopleSelection";
 
-type EmployeeRow = {
-  readonly id: string;
-  readonly code: string;
-  readonly displayName: string;
-  readonly status: "ACTIVE" | "INACTIVE";
-  readonly employmentState?: EmploymentState | undefined;
-  readonly separation?: { readonly lastWorkingDate: string } | undefined;
-  readonly siteCode: string;
-  readonly linkedUserId?: string | undefined;
-  readonly linkedName?: string | undefined;
-  readonly linkedActive: boolean;
-  readonly linkedSelfAccess?: boolean | undefined;
-  readonly supervisorName?: string | null | undefined;
-  readonly supervisorReviewAccess?: boolean | undefined;
-  readonly departmentName?: string | undefined;
-  readonly positionName?: string | undefined;
-};
+const ImportPeople = lazy(() =>
+  import("./people/ImportPeople").then((module) => ({
+    default: module.ImportPeople,
+  })),
+);
+const ChangePeople = lazy(() =>
+  import("./people/ChangePeople").then((module) => ({
+    default: module.ChangePeople,
+  })),
+);
 
 type Saved = { readonly employeeId: string };
 
 /** The people one works with, to search; each row opens that person's page. */
 export function HrEmployeesScreen() {
   const t = useTranslations("Hr.employees");
+  const file = useTranslations("Hr.peopleFile");
   const back = useHrBack();
+  const [downloadProblem, setDownloadProblem] = useState<string | null>(null);
   const canManage = useHrCan(HR_CODES.peopleManage);
   const params = useQueryParams();
   const url = readEmployeesUrl(params);
@@ -105,8 +117,11 @@ export function HrEmployeesScreen() {
   // it into the editor entry and back into the list entry on Close, so a
   // reload of either keeps the list's page.
   const carry = useCarriedListState();
-  const add = () => {
-    const href = withCriteria(`${ROUTES.hrEmployees}?mode=new`, listCriteria);
+  const open = (mode: "new" | "file") => {
+    const href = withCriteria(
+      `${ROUTES.hrEmployees}?mode=${mode}`,
+      listCriteria,
+    );
     navigate(`${href}${window.location.hash}`, () => {
       const index = appHistoryIndex();
       openedFrom.current =
@@ -122,7 +137,7 @@ export function HrEmployeesScreen() {
             }
           : null;
       carry(href);
-      setAdding(true);
+      setAdding(mode === "new");
     });
   };
   useLayoutEffect(() => {
@@ -175,21 +190,35 @@ export function HrEmployeesScreen() {
     const href = `${listHref(criteria, window.location.search)}${window.location.hash}`;
     navigate(href, () => carry(href), "replace");
   };
+  if (url.mode === "FILE")
+    return (
+      <>
+        <PageHeader compact title={file("fromFileTitle")} {...back} />
+        <HrGate code={HR_CODES.peopleManage}>
+          <Suspense fallback={<Skeleton className="h-40 w-full max-w-xl" />}>
+            <ImportPeople onDone={() => close()} />
+          </Suspense>
+        </HrGate>
+      </>
+    );
   return (
     <>
-      <PageHeader title={t("title")} helpText={t("summary")} {...back}>
-        {canManage ? (
-          <Button
-            type="button"
-            onClick={add}
-            disabled={adding}
-            data-testid="hr-employee-add"
-          >
-            <Plus aria-hidden="true" />
-            {t("add")}
-          </Button>
-        ) : null}
+      <PageHeader compact title={t("title")} helpText={t("summary")} {...back}>
+        <HeaderActions
+          disabled={adding}
+          canManage={canManage}
+          onOpen={open}
+          onFailure={setDownloadProblem}
+        />
       </PageHeader>
+      {downloadProblem === null ? null : (
+        <Notice
+          tone="danger"
+          role="alert"
+          className="mb-3"
+          title={file("downloadFailed")}
+        />
+      )}
       <HrGate code={HR_CODES.peopleRead}>
         <EmployeesContent
           adding={adding}
@@ -198,8 +227,59 @@ export function HrEmployeesScreen() {
           formReady={adding && url.mode === "NEW"}
           invalidLink={url.mode === "LIST" && url.invalid}
           onClose={close}
+          onFile={() => open("file")}
         />
       </HrGate>
+    </>
+  );
+}
+
+/** Icons alone on a phone; the usual way to add somebody keeps its colour. */
+function HeaderActions({
+  disabled,
+  canManage,
+  onOpen,
+  onFailure,
+}: {
+  readonly disabled: boolean;
+  readonly canManage: boolean;
+  readonly onOpen: (mode: "new" | "file") => void;
+  readonly onFailure: (code: string | null) => void;
+}) {
+  const t = useTranslations("Hr.employees");
+  const file = useTranslations("Hr.peopleFile");
+  const canRead = useHrCan(HR_CODES.peopleRead);
+  return (
+    <>
+      {canRead ? <PeopleDownload onFailure={onFailure} /> : null}
+      {canManage ? (
+        <>
+          <Button
+            type="button"
+            variant="ghost"
+            className="max-sm:min-w-button max-sm:px-0"
+            aria-label={file("fromFile")}
+            title={file("fromFile")}
+            onClick={() => onOpen("file")}
+            disabled={disabled}
+          >
+            <FileUp aria-hidden="true" />
+            <span className="max-sm:hidden">{file("fromFile")}</span>
+          </Button>
+          <Button
+            type="button"
+            className="max-sm:min-w-button max-sm:px-0"
+            aria-label={t("add")}
+            title={t("add")}
+            onClick={() => onOpen("new")}
+            disabled={disabled}
+            data-testid="hr-employee-add"
+          >
+            <Plus aria-hidden="true" />
+            <span className="max-sm:hidden">{t("add")}</span>
+          </Button>
+        </>
+      ) : null}
     </>
   );
 }
@@ -243,13 +323,16 @@ function EmployeesContent({
   formReady,
   invalidLink,
   onClose,
+  onFile,
 }: {
   readonly adding: boolean;
   readonly formReady: boolean;
   readonly invalidLink: boolean;
   readonly onClose: (criteria: ListCriteria) => void;
+  readonly onFile: () => void;
 }) {
   const t = useTranslations("Hr.employees");
+  const people = useTranslations("Hr.peopleFile");
   const filterText = useTranslations("Hr.filterControls");
   const access = useHrAccess();
   const [criteria, setCriteria, entry] = useHrListCriteria(
@@ -299,6 +382,9 @@ function EmployeesContent({
     Number(department !== undefined);
   const clearFilters = () => setCriteria({ status: "", site: "", dept: "" });
   const clearSearch = () => setCriteria({ q: "" });
+  const canManage = useHrCan(HR_CODES.peopleManage);
+  const selection = usePeopleSelection();
+  if (adding && selection.on) selection.stop();
   // The last save's receipt on the list it returns to. It is not a history
   // entry: opening the form (or Forward to it) replaces it.
   const [receipt, setReceipt] = useState<Saved | null>(null);
@@ -329,6 +415,14 @@ function EmployeesContent({
             departments={departments}
             disabled={adding}
           />
+          {selection.on ? (
+            <Suspense fallback={null}>
+              <ChangePeople
+                selection={selection}
+                page={view.kind === "ready" ? view.rows : []}
+              />
+            </Suspense>
+          ) : null}
           {departmentProblem === null ? null : (
             <HrInlineError code={departmentProblem} />
           )}
@@ -370,19 +464,68 @@ function EmployeesContent({
                         }
                       />
                     ) : (
-                      <EmptyState title={t("empty")} body={t("emptyHint")} />
+                      <EmptyState
+                        title={t("empty")}
+                        body={t("emptyHint")}
+                        action={
+                          canManage ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={onFile}
+                            >
+                              <FileUp aria-hidden="true" />
+                              {people("fromFile")}
+                            </Button>
+                          ) : undefined
+                        }
+                      />
                     )
                   ) : (
                     <div
                       // Rows wait while the form is open or a page loads.
                       inert={adding || busy}
                     >
-                      <p className="pb-1 text-sm text-muted" role="status">
-                        {t("pageCount", { count: items.length })}
-                      </p>
+                      <div className="flex min-h-control items-center justify-between gap-2">
+                        <p
+                          className="text-sm text-muted tabular-nums"
+                          role="status"
+                        >
+                          {people("people", {
+                            count:
+                              (paging.page - 1) * (paging.pageSize ?? 0) +
+                              items.length,
+                            more: paging.canNext ? "+" : "",
+                          })}
+                          {selection.changed === null
+                            ? null
+                            : ` · ${people("bulk.saved", { count: selection.changed })}`}
+                        </p>
+                        {canManage ? (
+                          <IconButton
+                            label={people(
+                              selection.on ? "selectDone" : "select",
+                            )}
+                            aria-pressed={selection.on}
+                            onClick={
+                              selection.on ? selection.stop : selection.start
+                            }
+                          >
+                            {selection.on ? (
+                              <X aria-hidden="true" />
+                            ) : (
+                              <ListChecks aria-hidden="true" />
+                            )}
+                          </IconButton>
+                        ) : null}
+                      </div>
                       <RowList flush aria-label={t("tableLabel")}>
                         {items.map((employee) => (
-                          <PersonRow key={employee.id} employee={employee} />
+                          <PersonRow
+                            key={employee.id}
+                            employee={employee}
+                            selection={selection}
+                          />
                         ))}
                       </RowList>
                     </div>
@@ -510,13 +653,26 @@ function EmployeeFilters({
             focus={focus}
             trigger={
               <SheetTrigger asChild>
-                <FilterTrigger
-                  label={t("filters")}
-                  count={applied.length}
+                <IconButton
+                  label={
+                    applied.length > 0
+                      ? `${t("filters")} (${applied.length})`
+                      : t("filters")
+                  }
+                  className="relative"
                   onClick={() => {
                     focus.current = `${id}-status`;
                   }}
-                />
+                >
+                  <Funnel aria-hidden="true" />
+                  {applied.length > 0 ? (
+                    <CountBadge
+                      count={applied.length}
+                      tone="accent"
+                      className="pointer-events-none absolute -top-1 -right-1"
+                    />
+                  ) : null}
+                </IconButton>
               </SheetTrigger>
             }
             onApply={() => setCriteria(draft)}
@@ -578,6 +734,8 @@ function EmployeeFilters({
           ) : null}
         </div>
         <Segmented
+          // Two words to tap; the chosen one is filled, without a frame.
+          className="border-0 bg-transparent [&>label]:rounded-md [&>label]:border-l-0"
           label={t("status")}
           value={status?.value ?? ""}
           options={quickStatuses}
@@ -606,20 +764,58 @@ function EmployeeFilters({
   );
 }
 
-/** One person; the row opens their page. */
-function PersonRow({ employee }: { readonly employee: EmployeeRow }) {
+/** One person; the row opens their page, or is ticked while selecting. */
+function PersonRow({
+  employee,
+  selection,
+}: {
+  readonly employee: EmployeeRow;
+  readonly selection: PeopleSelection;
+}) {
   const t = useTranslations("Hr.employees");
+  const people = useTranslations("Hr.peopleFile");
+  const id = useId();
   const access = useHrAccess();
   const state = employee.employmentState ?? employee.status;
+  const ticked = selection.chosen.has(employee.id);
   return (
     <ListRow
-      href={hrPersonPath(employee.id)}
-      prefetch={false}
-      leading={<EntityAvatar name={employee.displayName} size="sm" />}
-      title={employee.displayName}
+      {...(selection.on
+        ? { selected: ticked }
+        : { href: hrPersonPath(employee.id), prefetch: false as const })}
+      leading={
+        selection.on ? (
+          <span className="grid size-8 shrink-0 place-items-center">
+            <CheckboxControl
+              id={id}
+              aria-label={people("selectOne", { name: employee.displayName })}
+              checked={ticked}
+              disabled={!ticked && selection.chosen.size >= MOST_SELECTED}
+              onChange={() => selection.toggle(employee)}
+            />
+          </span>
+        ) : (
+          <EntityAvatar name={employee.displayName} size="sm" />
+        )
+      }
+      title={
+        selection.on ? (
+          // The whole row ticks it.
+          <label
+            htmlFor={id}
+            className="cursor-pointer after:absolute after:inset-0"
+          >
+            {employee.displayName}
+          </label>
+        ) : (
+          employee.displayName
+        )
+      }
+      {...(selection.on ? { className: "relative" } : {})}
       facts={[
         employee.code,
-        employee.positionName ?? employee.departmentName,
+        employee.positionName,
+        employee.departmentName,
         // With one workplace it would say the same on every row.
         access.sites.length > 1 || access.sitesComplete === false
           ? employee.siteCode

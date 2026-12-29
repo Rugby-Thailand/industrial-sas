@@ -103,7 +103,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(164);
+    expect(coveredModules).toHaveLength(165);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -597,6 +597,10 @@ describe("representative registered payloads and safe HR capability gates", () =
       },
       "hr/employeeDocuments:expiring": { items: [], nextCursor: null },
       "hr/holidayCalendars:list": { ok: true, items: [] },
+      "hr/holidayYear:plan": {
+        ok: true,
+        sites: [{ added: [], moved: [], renamed: [], removed: [], kept: [] }],
+      },
       "hr/leaveFlow:queue": { complete: true, items: [] },
       "hr/leavePay:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
       "hr/leaveSettlements:list": {

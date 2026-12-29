@@ -917,7 +917,7 @@ describe("staged period close", () => {
 
 describe("settings sections", () => {
   function settings() {
-    state.queries.set(ref(hrRefs.listHolidays), {
+    state.queries.set(ref(hrRefs.siteHolidays), {
       ok: true,
       requestId: "q",
       value: { ok: true, complete: true, items: [] },
@@ -941,7 +941,7 @@ describe("settings sections", () => {
     view.rerender(<HrSettingsScreen />);
     expect(screen.queryByText("CSV v1 columns")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("textbox", { name: /Name or reason/ }),
+      screen.getByRole("region", { name: "Company holidays" }),
     ).toBeVisible();
     state.params = new URLSearchParams("section=policy");
     view.rerender(<HrSettingsScreen />);

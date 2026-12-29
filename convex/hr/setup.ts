@@ -16,6 +16,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { employeeSaveArgs, planEmployeeSave } from "./employeeSave";
+import { validFacts, validYear } from "./holidayCalendars";
 import { GRANTABLE_ROLES, hrRoles } from "./memberAccess";
 import {
   ACCESS_PERMISSION,
@@ -37,6 +38,7 @@ import {
   type HrLaneSource,
 } from "./pagination";
 import { MAX_HOLIDAY_YEAR, MIN_HOLIDAY_YEAR } from "./self";
+import { holidayFacts } from "./schema/holidayCalendars";
 import {
   authorizedSiteLanes,
   closingPeriodCovering,
@@ -58,6 +60,7 @@ import {
 } from "./shared";
 
 const MAX_SITE_HOLIDAYS = 99;
+const { nameEn: _nameEn, ...holidayRates } = holidayFacts;
 /** Registry rows described at once. */
 const ITEMS_TOGETHER = 25;
 
@@ -740,6 +743,9 @@ export const saveHoliday = mutationWithOrg({
     warehouseId: v.id("warehouses"),
     date: v.string(),
     name: v.string(),
+    nameEn: v.optional(v.string()),
+    /** Undo of a removal: the facts it had, and never over another holiday. */
+    restore: v.optional(v.object(holidayRates)),
   },
   returns: v.any(),
   permissionCode: CODE.companyHolidays.create,
@@ -758,6 +764,8 @@ export const saveHoliday = mutationWithOrg({
         warehouseId: args.warehouseId,
         date: args.date,
         name: args.name,
+        ...(args.nameEn === undefined ? {} : { nameEn: args.nameEn }),
+        ...(args.restore === undefined ? {} : { restore: args.restore }),
       },
       table: "hrHolidays",
       warehouseId: args.warehouseId,
@@ -765,14 +773,30 @@ export const saveHoliday = mutationWithOrg({
         const site = await siteOf(ctx, await siteScope(ctx), args.warehouseId);
         if (site === null) return fail("SITE_UNAVAILABLE", "warehouseId");
         if (!isIsoDate(args.date)) return fail("DATE_INVALID", "date");
+        // No page can show such a year, for example a Buddhist one.
+        if (!validYear(Number(args.date.slice(0, 4))))
+          return fail("HOLIDAY_YEAR_INVALID", "date");
         const name = args.name.trim();
         if (name.length < 1 || name.length > MAX_NAME_LENGTH)
           return fail("HOLIDAY_NAME_INVALID", "name");
+        const nameEn = args.nameEn?.trim() || undefined;
+        if (nameEn !== undefined && nameEn.length > MAX_NAME_LENGTH)
+          return fail("HOLIDAY_NAME_INVALID", "nameEn");
+        const rates = validFacts(args.restore ?? {});
+        if (!rates.ok) return fail(rates.code, rates.field);
         if ((await closingPeriodCovering(ctx, site._id, args.date)) !== null)
           return fail("HR_PERIOD_CLOSING", "date");
         const existing = await holidayOn(ctx, site._id, args.date);
+        if (existing !== null && args.restore !== undefined)
+          return fail("HOLIDAYS_CHANGED", "date");
         if (existing !== null) {
-          await ctx.tenantDb.patch("hrHolidays", existing._id, { name });
+          // An English name belongs to the name it was written for.
+          await ctx.tenantDb.patch("hrHolidays", existing._id, {
+            name,
+            ...(args.nameEn === undefined && name === existing.name
+              ? {}
+              : { nameEn }),
+          });
           return {
             documentId: existing._id,
             changes: [{ field: "name", from: existing.name, to: name }],
@@ -782,6 +806,8 @@ export const saveHoliday = mutationWithOrg({
           warehouseId: site._id,
           date: args.date,
           name,
+          ...(nameEn === undefined ? {} : { nameEn }),
+          ...rates.value,
           createdAt: Date.now(),
           createdByUserId: ctx.tenant.actor._id,
         });

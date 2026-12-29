@@ -466,7 +466,7 @@ export const FEATURE_REGISTRY = {
     route: "/hr/holidays",
     section: "hr",
     scope: "ORG",
-    modules: [hr("setup"), hr("holidayCalendars")],
+    modules: [hr("setup"), hr("holidayCalendars"), hr("holidayYear")],
     cells: {
       read: "hr.holidays.read",
       create: "hr.holidays.create",

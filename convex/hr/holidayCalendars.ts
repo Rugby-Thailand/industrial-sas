@@ -5,6 +5,10 @@
  * nothing changes until the calendar is applied there. Applying makes the
  * site's dates match the calendar's active days; dates entered by hand or
  * from another calendar stay unless the calendar names the same date.
+ *
+ * The holidays page does not use named calendars: there a workplace's own dates
+ * are the one list, and `holidayYear.ts` sets a year of them for several
+ * workplaces.
  */
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -15,6 +19,11 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
+import {
+  FIRST_HOLIDAY_YEAR,
+  holidayYearFits,
+  LAST_HOLIDAY_YEAR,
+} from "../model/hr/thaiHolidays";
 import { MINIMUM_OVERTIME_RATES } from "../model/hr/workRuleConfig";
 import { holidayFacts, holidayType } from "./schema/holidayCalendars";
 import {
@@ -30,7 +39,7 @@ import {
 } from "./shared";
 
 type Calendar = Doc<"hrHolidayCalendars">;
-type Day = Calendar["days"][number];
+export type Day = Calendar["days"][number];
 type Holiday = Doc<"hrHolidays">;
 
 const MAX_NAME = 120;
@@ -39,6 +48,7 @@ const MAX_CALENDARS_PER_YEAR = 99;
 export const MAX_CALENDAR_DAYS = 80;
 export const MAX_APPLY_SITES = 20;
 const MAX_RATE = 100_000;
+const MAX_OUTSIDE = 20;
 
 const daySchema = v.object({
   date: v.string(),
@@ -48,7 +58,7 @@ const daySchema = v.object({
 });
 
 /** Trimmed facts, or the field that is wrong. Rates never go below the law. */
-function validFacts(
+export function validFacts(
   facts: Pick<
     Day,
     "nameEn" | "type" | "workBasisPoints" | "overtimeBasisPoints"
@@ -97,7 +107,7 @@ function validFacts(
   };
 }
 
-function validDays(year: number, days: readonly Day[]): Refusal | Day[] {
+export function validDays(year: number, days: readonly Day[]): Refusal | Day[] {
   if (days.length > MAX_CALENDAR_DAYS)
     return fail("HOLIDAY_DAYS_INVALID", "days");
   const seen = new Set<string>();
@@ -127,8 +137,7 @@ const yearCalendars = async (ctx: TenantFunctionContext, year: number) =>
     ])
     .all(MAX_CALENDARS_PER_YEAR);
 
-const validYear = (year: number) =>
-  Number.isInteger(year) && year >= 2000 && year <= 2200;
+export const validYear = holidayYearFits;
 
 /** Why a calendar cannot take this name in this year, or its name key. */
 async function nameFor(
@@ -512,6 +521,17 @@ export const saveDetails = mutationWithOrg({
     }),
 });
 
+const detailed = (row: Holiday) => ({
+  id: row._id,
+  date: row.date,
+  name: row.name,
+  nameEn: row.nameEn ?? null,
+  type: row.type ?? null,
+  workBasisPoints: row.workBasisPoints ?? null,
+  overtimeBasisPoints: row.overtimeBasisPoints ?? null,
+  calendarId: row.calendarId ?? null,
+});
+
 /** One site's holidays of a year with their extra facts. */
 export const siteHolidays = queryWithOrg({
   args: { warehouseId: v.string(), year: v.number() },
@@ -523,30 +543,34 @@ export const siteHolidays = queryWithOrg({
       return { ok: false as const, code: "YEAR_INVALID" };
     const site = await siteOf(ctx, await siteScope(ctx), args.warehouseId);
     if (site === null) return { ok: false as const, code: "SITE_UNAVAILABLE" };
-    const rows = await ctx.tenantDb
-      .byIndex<Holiday>(
+    const between = (range: {
+      readonly lower?: { readonly value: string; readonly inclusive: boolean };
+      readonly upper?: { readonly value: string; readonly inclusive: boolean };
+    }) =>
+      ctx.tenantDb.byIndex<Holiday>(
         "hrHolidays",
         "by_orgId_warehouseId_date",
         [{ field: "warehouseId", value: site._id }],
-        {
-          field: "date",
-          lower: { value: `${args.year}-01-01`, inclusive: true },
-          upper: { value: `${args.year}-12-31`, inclusive: true },
-        },
-      )
-      .all(732);
+        { field: "date", ...range },
+      );
+    const rows = await between({
+      lower: { value: `${args.year}-01-01`, inclusive: true },
+      upper: { value: `${args.year}-12-31`, inclusive: true },
+    }).all(732);
+    // Saved with a year no page can show, such as 2570, before that was
+    // refused. More of them follow as these are removed.
+    const outside = [
+      ...(await between({
+        upper: { value: `${FIRST_HOLIDAY_YEAR}-01-01`, inclusive: false },
+      }).take(MAX_OUTSIDE)),
+      ...(await between({
+        lower: { value: `${LAST_HOLIDAY_YEAR}-12-31`, inclusive: false },
+      }).take(MAX_OUTSIDE)),
+    ];
     return {
       ok: true as const,
-      items: rows.map((row) => ({
-        id: row._id,
-        date: row.date,
-        name: row.name,
-        nameEn: row.nameEn ?? null,
-        type: row.type ?? null,
-        workBasisPoints: row.workBasisPoints ?? null,
-        overtimeBasisPoints: row.overtimeBasisPoints ?? null,
-        calendarId: row.calendarId ?? null,
-      })),
+      items: rows.map(detailed),
+      ...(outside.length === 0 ? {} : { outside: outside.map(detailed) }),
     };
   },
 });
