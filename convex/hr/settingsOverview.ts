@@ -22,6 +22,7 @@ import { MAX_SITE_DEVICES } from "./clockDevices";
 import { sitePlaces } from "./clockEvidence";
 import { ruleVersions } from "./dayResults";
 import { documentFormat } from "./documentNumbers";
+import { leaveRules } from "./leaveOpening";
 import { companyProfile } from "./org";
 import { policyRow } from "./peoplePolicy";
 import { activePolicy } from "./policies";
@@ -80,7 +81,7 @@ async function rulesPart(
   today: string,
 ) {
   const orgWide = ctx.tenant.membership.scopeMode === "ORG_WIDE";
-  const policy = async (capability: "LEAVE" | "ANNOUNCEMENTS" | "PAYSLIPS") =>
+  const policy = async (capability: "ANNOUNCEMENTS" | "PAYSLIPS") =>
     (await activePolicy(ctx, capability, today))?.effectiveDate ?? null;
   const [
     versions,
@@ -129,7 +130,11 @@ async function rulesPart(
     active(ctx, "hrDepartments"),
     active(ctx, "hrPositions"),
     documentFormat(ctx, "OVERTIME"),
-    policy("LEAVE"),
+    leaveRules(ctx).then(
+      (rules) =>
+        (rules.filter((rule) => rule.effectiveDate <= today).at(-1) ?? rules[0])
+          ?.effectiveDate ?? null,
+    ),
     policy("ANNOUNCEMENTS"),
     policy("PAYSLIPS"),
     expenseCategories(ctx),

@@ -24,6 +24,8 @@ async function fixture() {
       import("../../../convex/hr/employeeProfile"),
     "../convex/hr/org.ts": () => import("../../../convex/hr/org"),
     "../convex/hr/policies.ts": () => import("../../../convex/hr/policies"),
+    "../convex/hr/leaveChecks.ts": () =>
+      import("../../../convex/hr/leaveChecks"),
     "../convex/hr/announcements.ts": () =>
       import("../../../convex/hr/announcements"),
     "../convex/hr/periods.ts": () => import("../../../convex/hr/periods"),
@@ -812,13 +814,13 @@ it("offboarding refuses stale employee versions and permits a normally closed da
   expect((await event(w, id, "OFFBOARD", "2026-10-19")).written).toBe(true);
 });
 
-it("registered policy readiness/opening and announcement audience eligibility exclude separation gaps", async () => {
+it("registered leave checks/opening and announcement audience eligibility exclude separation gaps", async () => {
   const w = await fixture();
   const id = await hire(w);
   await event(w, id, "OFFBOARD", "2026-09-30");
   await event(w, id, "REINSTATE", "2026-10-19");
   const { thailandDefaults } = await import("../../../convex/model/hr/policy");
-  const draftId = await w.t.run(async (ctx) => {
+  await w.t.run(async (ctx) => {
     const membership = (await ctx.db.query("memberships").collect()).find(
       (row) => row.orgId === w.orgA && row.userId === w.userA,
     )!;
@@ -836,22 +838,12 @@ it("registered policy readiness/opening and announcement audience eligibility ex
       activatedAt: 1,
       activatedByUserId: w.userA,
     });
-    return ctx.db.insert("hrPolicyDrafts", {
-      orgId: w.orgA,
-      capability: "LEAVE",
-      config: thailandDefaults(),
-      effectiveDate: "2026-10-05",
-      version: 1,
-      preset: "test",
-      updatedAt: 1,
-      updatedByUserId: w.userA,
-    });
   });
-  const readiness = await query(w, api.hr.policies.current, {
-    capability: "LEAVE",
+  vi.setSystemTime(Date.UTC(2026, 9, 5, 3));
+  expect(await query(w, api.hr.leaveChecks.current, {})).toMatchObject({
+    people: 0,
   });
-  expect(readiness.employees).toEqual([]);
-  expect(readiness.blockers).toEqual([]);
+  vi.setSystemTime(Date.UTC(2026, 9, 19, 17, 1));
   expect(
     await mutation(w, api.hr.policies.reconcileOpening, {
       requestId: requestId(),
@@ -867,16 +859,10 @@ it("registered policy readiness/opening and announcement audience eligibility ex
       expectedVersion: 0,
     }),
   ).toMatchObject({ written: false, error: { code: "HR_OUTSIDE_EMPLOYMENT" } });
-  await w.t.run((ctx) =>
-    ctx.db.patch(draftId, { effectiveDate: "2026-10-19" }),
-  );
-  const employed = await query(w, api.hr.policies.current, {
-    capability: "LEAVE",
+  expect(await query(w, api.hr.leaveChecks.current, {})).toMatchObject({
+    people: 1,
+    week: { count: 1 },
   });
-  expect(
-    employed.employees.map((employee: { id: string }) => employee.id),
-  ).toEqual([id]);
-  expect(employed.blockers).toContain("SCHEDULE_REQUIRED:E001");
   const announcement = await mutation(w, api.hr.announcements.saveDraft, {
     requestId: requestId(),
     expectedVersion: 0,

@@ -333,7 +333,7 @@ export const FEATURE_REGISTRY = {
       hr("peoplePolicy"),
     ],
     cells: { read: "hr.people.read", update: "hr.people.manage" },
-    alsoGates: { read: [hr("roster")] },
+    alsoGates: { read: [hr("roster")], update: [hr("startList")] },
   },
   hrPrivate: {
     route: "/hr/employees",
@@ -364,7 +364,9 @@ export const FEATURE_REGISTRY = {
     scope: "ORG",
     modules: [hr("roster"), hr("shiftPatterns"), hr("recalculate")],
     cells: { update: "hr.schedule.manage" },
-    alsoGates: { update: [hr("org"), hr("settingsOverview")] },
+    alsoGates: {
+      update: [hr("org"), hr("settingsOverview"), hr("startList")],
+    },
   },
   hrWarnings: {
     route: "/hr/employees",
@@ -395,6 +397,10 @@ export const FEATURE_REGISTRY = {
     scope: "ORG",
     modules: [
       hr("policies"),
+      hr("leaveRules"),
+      hr("leaveChecks"),
+      hr("leaveUsed"),
+      hr("newsSwitch"),
       hr("workRules"),
       hr("peoplePolicy"),
       hr("approvalFlows"),
@@ -407,6 +413,7 @@ export const FEATURE_REGISTRY = {
       hr("clockDevices"),
       hr("claims"),
       hr("settingsOverview"),
+      hr("startList"),
     ],
     cells: { update: "hr.rules.manage" },
   },
@@ -474,6 +481,7 @@ export const FEATURE_REGISTRY = {
       update: "hr.holidays.update",
       delete: { code: "hr.holidays.delete", mode: "permanent" },
     },
+    alsoGates: { create: [hr("startList")] },
   },
   purchaseRequestsOwn: {
     ...purchasing,

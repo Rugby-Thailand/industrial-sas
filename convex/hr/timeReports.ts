@@ -12,7 +12,8 @@ import {
 } from "../lib/tenantFunctions";
 import { addDays, type IsoDate } from "../model/hr/calendar";
 import { rankIssues, timeTotals } from "../model/hr/timeStatus";
-import { grantedOn } from "./leaveLedger";
+import { grantedOn, type LeaveAccount } from "./leaveLedger";
+import { unopenedBalances } from "./leaveOpening";
 import type { HrRequest } from "./requestKinds/types";
 import {
   derivedOvertime,
@@ -436,13 +437,17 @@ export async function leaveRows(
   from: IsoDate,
   to: IsoDate,
 ) {
-  const accounts = await ctx.tenantDb
+  const opened = await ctx.tenantDb
     .byIndex<Doc<"hrLeaveAccounts">>(
       "hrLeaveAccounts",
       "by_orgId_employeeId_type_periodStart",
       [{ field: "employeeId", value: employeeId }],
     )
     .all(MAX_ACCOUNTS);
+  const accounts: LeaveAccount[] = [
+    ...opened,
+    ...(await unopenedBalances(ctx, employeeId, to)),
+  ];
   const claims = await ctx.tenantDb
     .byIndex<Doc<"hrLeaveDayClaims">>(
       "hrLeaveDayClaims",

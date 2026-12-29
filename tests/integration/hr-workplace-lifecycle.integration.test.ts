@@ -29,6 +29,7 @@ async function createWorld() {
     "../convex/hr/setup.ts": () => import("../../convex/hr/setup"),
     "../convex/hr/policies.ts": () => import("../../convex/hr/policies"),
     "../convex/hr/leave.ts": () => import("../../convex/hr/leave"),
+    "../convex/hr/leaveChecks.ts": () => import("../../convex/hr/leaveChecks"),
     "../convex/hr/announcements.ts": () =>
       import("../../convex/hr/announcements"),
     "../convex/hr/self.ts": () => import("../../convex/hr/self"),
@@ -314,7 +315,6 @@ describe("deactivating a workplace with active policies, people and pending work
     // Deactivate bravoA; HR cannot add 2027 holidays to bravoA or open empB in the editor.
     await world.t.run((ctx) => ctx.db.patch(bravoA, { status: "INACTIVE" }));
 
-    // Control: active alphaA missing 2027 holidays MUST still block 2027 policy activation.
     const draftV2 = written(
       await mutate<{ written: boolean; version?: number }>(
         world,
@@ -328,22 +328,20 @@ describe("deactivating a workplace with active policies, people and pending work
         },
       ),
     );
-    const blocked = await query<{
-      blockers: string[];
-      employees: { id: string }[];
-    }>(world, "hr/policies:current", { capability: "LEAVE" });
-    expect(blocked.blockers).toContain(`HOLIDAYS_REQUIRED:${alphaA}`);
-    expect(blocked.blockers).not.toContain(`HOLIDAYS_REQUIRED:${bravoA}`);
-    expect(blocked.employees.map((e) => e.id)).toEqual([empA]);
-
-    // Satisfy active alphaA's 2027 holidays; deactivated bravoA must not deadlock activation.
+    const missing = async () =>
+      (
+        await query<{ holidays: string[]; people: number }>(
+          world,
+          "hr/leaveChecks:current",
+          {},
+        )
+      ).holidays.length;
+    vi.setSystemTime(fromLocal("2027-01-04", 9 * 60, 420));
+    expect(await missing()).toBe(1);
+    // Only the workplace that is open counts.
     await seedYearHolidays(world, alphaA, 2027);
-    const ready = await query<{
-      blockers: string[];
-      employees: { id: string }[];
-    }>(world, "hr/policies:current", { capability: "LEAVE" });
-    expect(ready.blockers).toEqual([]);
-    expect(ready.employees.map((e) => e.id)).toEqual([empA]);
+    expect(await missing()).toBe(0);
+    vi.setSystemTime(fromLocal("2026-10-12", 9 * 60, 420));
 
     written(
       await mutate(world, "hr/policies:activate", {

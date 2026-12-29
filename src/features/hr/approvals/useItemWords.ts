@@ -216,6 +216,10 @@ export function useItemWords({
         facts.push(between(item.partial.startTime, item.partial.endTime));
       if (item.left !== null)
         facts.push(t("left", { days: Math.floor(item.left * 10) / 10 }));
+      if (item.uncountedBefore)
+        facts.push(
+          t("notCounted", { date: shortDate(item.uncountedBefore, locale) }),
+        );
     } else facts.push(...requestLine(item));
     if (item.standsInFor)
       facts.push(

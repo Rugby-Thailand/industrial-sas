@@ -237,13 +237,39 @@ export const hrPolicyTables = {
       preset: v.string(),
       coverageConfirmed: v.boolean(),
       existingBenefitsReviewed: v.boolean(),
+      /** When it was last saved; the next save names it. */
       activatedAt: v.number(),
       activatedByUserId: v.id("users"),
+      /** News only: from this date it is switched off. */
+      off: v.optional(v.literal(true)),
     }),
   ).index(
     "by_orgId_capability_effectiveDate",
     byOrg("capability", "effectiveDate"),
   ),
+  /**
+   * What somebody had used before the app counted leave, once HR has looked. A
+   * type without a number has not been looked at, which is not the same as 0.
+   */
+  hrLeaveStarts: defineTable(
+    tenantFields({
+      employeeId: v.id("hrEmployees"),
+      /** The first day the app counts, as it was when HR looked. */
+      before: v.string(),
+      used: v.object({
+        ANNUAL: v.optional(v.number()),
+        SICK: v.optional(v.number()),
+        PERSONAL: v.optional(v.number()),
+      }),
+      /** Sick days of those that were paid. */
+      sickPaid: v.optional(v.number()),
+      /** Annual days still there from earlier years. */
+      brought: v.optional(v.number()),
+      version: v.number(),
+      updatedAt: v.number(),
+      updatedByUserId: v.id("users"),
+    }),
+  ).index("by_orgId_employeeId", byOrg("employeeId")),
   hrLeaveAccounts: defineTable(
     tenantFields({
       employeeId: v.id("hrEmployees"),
@@ -258,6 +284,8 @@ export const hrPolicyTables = {
         v.array(v.object({ from: v.string(), base: v.number() })),
       ),
       rolloverPending: v.optional(v.boolean()),
+      /** Opened by the leave rules, not from a balance HR typed. */
+      fromRule: v.optional(v.literal(true)),
       used: v.number(),
       reserved: v.number(),
       paidUsed: v.number(),

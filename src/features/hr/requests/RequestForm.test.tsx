@@ -362,6 +362,7 @@ describe("leave", () => {
           paidAvailable: 6,
           used: 3,
           reserved: 1,
+          uncountedBefore: "2026-12-22",
         },
         {
           type: "SICK",
@@ -390,6 +391,9 @@ describe("leave", () => {
     expect(
       screen.getByRole("option", { name: "Annual leave" }),
     ).toHaveAccessibleDescription("6 days left");
+    expect(
+      screen.getByText("Days used before 22 Dec 2026 are not counted yet"),
+    ).toBeVisible();
   });
 
   it("starts over when the account is linked to another employee", () => {

@@ -17,12 +17,15 @@ export function useVersionedDraft<Draft>({
   saved,
   version,
   stale,
+  asIs = false,
 }: {
   readonly intent: string;
   readonly saved: Draft;
   readonly version: number;
   /** The code that says the version was old. */
   readonly stale: string;
+  /** What is shown is a proposal, which may be saved without a change. */
+  readonly asIs?: boolean;
 }) {
   const [edit, setEdit] = useState<{
     readonly draft: Draft;
@@ -50,7 +53,7 @@ export function useVersionedDraft<Draft>({
     submit: (
       send: (requestId: string, expectedVersion: number) => Promise<unknown>,
     ) => {
-      if (dirty && !write.locked)
+      if ((dirty || asIs) && !write.locked)
         void write
           .submit((requestId) => send(requestId, expectedVersion))
           .then(done);

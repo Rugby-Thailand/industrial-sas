@@ -36,6 +36,8 @@ describe("audited module parent destinations", () => {
     ["/th/hr/settings?section=late", "/hr/settings"],
     ["/th/hr/settings?section=rest", "/hr/settings"],
     ["/en/hr/settings?section=policy", "/hr/settings?section=rest"],
+    ["/en/hr/settings?section=leave", "/hr/settings?section=rest"],
+    ["/th/hr/settings?section=leave-used", "/hr/settings?section=leave"],
     [
       "/en/finished-goods/products/product-a/packing",
       "/finished-goods/products/product-a",

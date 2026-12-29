@@ -766,48 +766,27 @@ async function seedHr({ convex, warehouseId }) {
         name,
       });
 
-  // Leave policy: opening balances for everyone, then the statutory preset.
-  const policy = await read("hr/policies:current", { capability: "LEAVE" });
-  if (!policy.active) {
-    if (policy.draft.version === 0)
-      await call("hr/policies:saveDraft", {
-        requestId: rid("policy-draft"),
-        capability: "LEAVE",
-        expectedVersion: 0,
-        effectiveDate: isoDate(today),
-        config: { ...policy.draft.config, annualDays: 10 },
-      });
-    const grants = { ANNUAL: 10, SICK: 30, PERSONAL: 3, MILITARY: 60 };
-    for (const [n, employee] of policy.employees.entries())
-      for (const [type, granted] of Object.entries(grants)) {
-        if (employee.accounts.some((account) => account.type === type))
-          continue;
-        const used = {
-          ANNUAL: n % 5,
-          SICK: n % 3,
-          PERSONAL: n % 2,
-          MILITARY: 0,
-        }[type];
-        await call("hr/policies:reconcileOpening", {
-          requestId: rid("opening", employee.code, type),
-          employeeId: employee.id,
-          type,
-          asOf: isoDate(today),
-          granted,
-          used,
-          reserved: 0,
-          paidUsed: used,
-          paidReserved: 0,
-          sourceReference: "Opening balances register (demo)",
-          expectedVersion: 0,
-        });
-      }
-    await call("hr/policies:activate", {
-      requestId: rid("policy-activate"),
-      capability: "LEAVE",
-      expectedVersion: 1,
-      coverageConfirmed: true,
-      existingBenefitsReviewed: true,
+  // Leave: the company's days, then what people used before the app counted.
+  const rules = await read("hr/leaveRules:current", {});
+  if (rules.start === null) {
+    await call("hr/leaveRules:save", {
+      requestId: rid("leave-rules"),
+      expectedVersion: rules.version,
+      from: isoDate(today),
+      days: { ...rules.days, annualDays: 10 },
+    });
+    const { page } = await read("hr/leaveUsed:people", { pageSize: 50 });
+    await call("hr/leaveUsed:save", {
+      requestId: rid("leave-used"),
+      rows: page.map((person, n) => ({
+        employeeId: person.id,
+        expectedVersion: person.version,
+        used: {
+          ...(person.ANNUAL === null ? {} : { ANNUAL: n % 5 }),
+          ...(person.SICK === null ? {} : { SICK: n % 3 }),
+          ...(person.PERSONAL === null ? {} : { PERSONAL: n % 2 }),
+        },
+      })),
     });
   }
 

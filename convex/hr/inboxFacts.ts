@@ -19,6 +19,7 @@ import { delegationCovers, type HrDelegationKind } from "../model/hr/requests";
 import { delegationsToday } from "./approvalFlows";
 import { attachmentViews } from "./attachments";
 import { grantedOn, type LeaveRequest } from "./leaveLedger";
+import { leaveFacts, uncountedBefore } from "./leaveOpening";
 import { overtimeRequests, requestSpans } from "./overtimeEntries";
 import { leaveAccount } from "./policies";
 import { COLLEAGUE } from "./requests";
@@ -69,22 +70,30 @@ export const dayTimes = (day: Doc<"hrAttendanceDays"> | null) => ({
   },
 });
 
-/** Days left in the leave's own account once this request is taken. */
+/**
+ * Days left in the leave's own account once this request is taken, and the
+ * day before which nobody has counted that account.
+ */
 export async function leaveLeft(
   ctx: TenantFunctionContext,
   employee: Employee,
   row: LeaveRequest,
-): Promise<number | null> {
+): Promise<{ left: number | null; uncountedBefore: string | null }> {
   const counted = (type: LeaveType): type is AccountType =>
     (ACCOUNT_TYPES as readonly string[]).includes(type);
-  if (!counted(row.type)) return null;
+  if (!counted(row.type)) return { left: null, uncountedBefore: null };
   const account = await leaveAccount(ctx, employee, row.type, row.from);
-  return account === null
-    ? null
-    : Math.max(
-        0,
-        grantedOn(account, row.from) - account.used - account.reserved,
-      );
+  if (account === null) return { left: null, uncountedBefore: null };
+  const facts =
+    account.fromRule === true ? await leaveFacts(ctx, employee) : null;
+  return {
+    left: Math.max(
+      0,
+      grantedOn(account, row.from) - account.used - account.reserved,
+    ),
+    uncountedBefore:
+      facts === null ? null : uncountedBefore(account, employee, facts),
+  };
 }
 
 const minutesOf = (spans: readonly TimeSpan[]) =>

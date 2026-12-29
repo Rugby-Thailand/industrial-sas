@@ -612,6 +612,11 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/policies:current", "query", () => ({
     capability: "ANNOUNCEMENTS",
   })),
+  example("hr/leaveRules:current", "query", () => ({})),
+  example("hr/leaveChecks:current", "query", () => ({})),
+  example("hr/leaveUsed:people", "query", () => ({})),
+  example("hr/newsSwitch:current", "query", () => ({})),
+  example("hr/startList:current", "query", () => ({ today: "2099-06-15" })),
   example("hr/leave:homeBalance", "query", () => ({})),
   example("hr/leave:self", "query", () => ({})),
   example("hr/announcements:self", "query", () => ({})),

@@ -342,6 +342,18 @@ describe("money and access", () => {
     expect(screen.getAllByText("Cannot be opened")).toHaveLength(1);
   });
 
+  it("says when the days used before the app counted are not in the number", () => {
+    server.items = [
+      leave("l1", "Mali Suk", { left: 5, uncountedBefore: "2026-12-22" }),
+      leave("l2", "Nok Dee", { left: 5, uncountedBefore: null }),
+    ];
+    openApprovals();
+    expect(read(rowOf("Mali"))).toContain(
+      "5 days left · days before 22 Dec not counted",
+    );
+    expect(read(rowOf("Nok"))).not.toContain("not counted");
+  });
+
   it("an access change says who asked and how long is left, is sent at once and has no Undo", async () => {
     server.items = [accessChange("a1")];
     openApprovals();

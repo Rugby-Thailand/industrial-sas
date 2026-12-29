@@ -42,7 +42,7 @@ import type { OverviewOutcome, SettingsOverview } from "./overview";
 import { mayOpen, useSettingsAreas } from "./useSettingsAreas";
 import { useSettingsWords } from "./useSettingsWords";
 
-type RowKey = Exclude<HrSettingsSection, "branches"> | "shifts";
+type RowKey = Exclude<HrSettingsSection, "branches" | "leave-used"> | "shifts";
 
 const ICONS: Readonly<Record<RowKey, LucideIcon>> = {
   late: ClockAlert,
