@@ -177,6 +177,22 @@ it("says what an import would change, and nothing for a file sent again", async 
   ).toMatchObject([{ version: 1 }]);
 });
 
+it("names everything that is wrong with a row at once", async () => {
+  const f = await fixture();
+  const answer = await f.call(HR_USER, employeeBulk.importPreview, {
+    csv: `employee_code,display_name,site_code,department,position,start_date\nN1,,${f.siteCode},Nowhere,Nobody,`,
+  });
+  expect(answer).toMatchObject({
+    ready: false,
+    errors: [
+      { row: 2, code: "REFERENCE_NOT_FOUND", field: "department" },
+      { row: 2, code: "REFERENCE_NOT_FOUND", field: "position" },
+      { row: 2, code: "VALUE_REQUIRED", field: "display_name" },
+      { row: 2, code: "VALUE_REQUIRED", field: "start_date" },
+    ],
+  });
+});
+
 it("does not make a second person of a code that lost its zeros", async () => {
   const f = await fixture();
   await f.employee("0012");

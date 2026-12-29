@@ -261,13 +261,16 @@ async function codeWithZeros(ctx: TenantFunctionContext, code: string) {
   return found.find((employee) => employee !== null)?.code ?? null;
 }
 
-/** Check one row against live data; writing happens only when all pass. */
+/**
+ * Check one row against live data; writing happens only when all pass. What
+ * can be told apart is told together, so a file is corrected once.
+ */
 async function planRow(
   ctx: TenantFunctionContext,
   find: ReturnType<typeof references>,
   { row, cells }: EmployeeCsvRow,
 ): Promise<
-  | CsvError
+  | readonly CsvError[]
   | {
       readonly action: "CREATE" | "UPDATE" | "SAME";
       /** Columns that change somebody who is there already. */
@@ -276,20 +279,21 @@ async function planRow(
     }
 > {
   const error = (code: string, field?: string) => ({ row, code, field });
+  const errors: CsvError[] = [];
   const changes: Record<string, unknown> = {};
   for (const [column, finder, field] of REFERENCE_COLUMNS) {
     const value = cells[column];
     if (value === undefined) continue;
     const id = await find[finder](value);
-    if (id === null) return error("REFERENCE_NOT_FOUND", column);
-    changes[field] = id;
+    if (id === null) errors.push(error("REFERENCE_NOT_FOUND", column));
+    else changes[field] = id;
   }
   for (const [column, field] of VALUE_COLUMNS)
     if (cells[column] !== undefined) changes[field] = cells[column];
   if (cells.employment_type !== undefined) {
     const type = cells.employment_type.toUpperCase();
     if (type !== "PERMANENT" && type !== "FIXED_TERM")
-      return error("VALUE_INVALID", "employment_type");
+      errors.push(error("VALUE_INVALID", "employment_type"));
     changes.employmentType = type;
   }
   const profile: Record<string, string> = {};
@@ -302,24 +306,25 @@ async function planRow(
     if (profile[field] === undefined) continue;
     profile[field] = profile[field].toUpperCase();
     if (!(allowed as readonly string[]).includes(profile[field]))
-      return error("VALUE_INVALID", column);
+      errors.push(error("VALUE_INVALID", column));
   }
 
   const found = await employeeByCode(ctx, cells.employee_code!);
   const before = found && (await scopedEmployee(ctx, found._id));
   // Someone at another site exists, but not for this administrator.
   if (found !== null && before === null)
-    return error("EMPLOYEE_CODE_TAKEN", "employee_code");
+    return [error("EMPLOYEE_CODE_TAKEN", "employee_code")];
   if (before === null) {
     const stored = await codeWithZeros(ctx, cells.employee_code!);
     if (stored !== null)
-      return {
-        ...error("EMPLOYEE_CODE_ZEROS", "employee_code"),
-        value: stored,
-      };
+      return [
+        { ...error("EMPLOYEE_CODE_ZEROS", "employee_code"), value: stored },
+      ];
     for (const column of ["display_name", "site_code", "start_date"] as const)
-      if (cells[column] === undefined) return error("VALUE_REQUIRED", column);
+      if (cells[column] === undefined)
+        errors.push(error("VALUE_REQUIRED", column));
   }
+  if (errors.length > 0) return errors;
   const employeePlan = await planEmployeeSave(
     ctx,
     before === null
@@ -331,13 +336,13 @@ async function planRow(
       : employeeSaveOf(before, changes as Partial<EmployeeSave>),
   );
   if (!("write" in employeePlan))
-    return error(employeePlan.error.code, employeePlan.error.field);
+    return [error(employeePlan.error.code, employeePlan.error.field)];
   const profilePlan =
     Object.keys(profile).length === 0
       ? null
       : await planProfileSave(ctx, before, profile as ProfileChanges);
   if (profilePlan !== null && !("write" in profilePlan))
-    return error(profilePlan.error.code, profilePlan.error.field);
+    return [error(profilePlan.error.code, profilePlan.error.field)];
   const personal = profilePlan?.changes.map(({ field }) => field) ?? [];
   const fields =
     before === null
@@ -393,7 +398,7 @@ async function planFile(ctx: TenantFunctionContext, csv: string) {
     const plan = await planRow(ctx, find, row);
     if ("write" in plan)
       planned.push({ row: row.row, code: row.cells.employee_code!, ...plan });
-    else errors.push(plan);
+    else errors.push(...plan);
   }
   return { errors: errors.sort((a, b) => a.row - b.row), planned };
 }

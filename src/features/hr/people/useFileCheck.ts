@@ -63,6 +63,10 @@ export function useFileCheck(file: PeopleFile): FileCheck {
   const answers = useQueries(requests) as Readonly<Record<string, PartAnswer>>;
   const people: CheckedPerson[] = [];
   const problems: RowProblem[] = [...file.problems];
+  // Read wrongly already, so the server got the row without that cell.
+  const unread = new Map<number, (PersonColumn | undefined)[]>();
+  for (const { row, column } of file.problems)
+    unread.set(row, [...(unread.get(row) ?? []), column]);
   let checking = false;
   let denied = false;
   for (const [index, part] of parts.entries()) {
@@ -73,7 +77,7 @@ export function useFileCheck(file: PeopleFile): FileCheck {
     else {
       for (const { row, action, fields } of answer.value.rows) {
         const person = part.people[row - 2];
-        if (person !== undefined)
+        if (person !== undefined && !unread.has(person.row))
           people.push({
             ...person,
             action,
@@ -83,6 +87,7 @@ export function useFileCheck(file: PeopleFile): FileCheck {
       for (const { row, code, field, value } of answer.value.errors) {
         const column = columnOfField(field);
         const person = part.people[row - 2];
+        if (person && unread.get(person.row)?.includes(column)) continue;
         problems.push({
           row: person?.row ?? 1,
           code,

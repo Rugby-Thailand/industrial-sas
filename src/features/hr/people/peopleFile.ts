@@ -49,6 +49,7 @@ export interface Change {
 }
 export interface PeopleFile {
   readonly columns: readonly PersonColumn[];
+  /** Also those with a problem, without the cell that has it. */
   readonly people: readonly PersonLine[];
   readonly problems: readonly RowProblem[];
   readonly changes: readonly Change[];
@@ -303,13 +304,12 @@ export function readPeopleFile(
     seen.add(code);
     if (encoding === "windows-874" && /[ก-๙]/.test(read.display_name ?? ""))
       changed("letters", "", read.display_name!);
-    if (right)
-      people.push({
-        row,
-        code,
-        name: read.display_name ?? "",
-        cells: { ...read, employee_code: code },
-      });
+    people.push({
+      row,
+      code,
+      name: read.display_name ?? "",
+      cells: { ...read, employee_code: code },
+    });
   }
   if (people.length === 0 && problems.length === 0) return { code: "NOBODY" };
   const bare = people.filter(({ code }) => /^[1-9]\d*$/.test(code));

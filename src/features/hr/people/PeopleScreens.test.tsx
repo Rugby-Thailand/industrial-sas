@@ -212,6 +212,8 @@ const button = (name: string | RegExp) => screen.getByRole("button", { name });
 it("nothing can be saved while a row is wrong; the row, the column and the way out are named", async () => {
   state.preview = everybodyNew({
     P2: { code: "REFERENCE_NOT_FOUND", field: "department" },
+    // The date of this row never reaches the server.
+    P3: { code: "VALUE_REQUIRED", field: "start_date" },
   });
   open("?mode=file");
   await choose(
@@ -231,6 +233,7 @@ it("nothing can be saved while a row is wrong; the row, the column and the way o
   expect(wrong).toHaveTextContent(
     /Row 4Employment start “31\/31\/2569” is not a date/,
   );
+  expect(wrong).not.toHaveTextContent("is empty");
   expect(screen.getByText(/2 dates read as day\/month\/year/)).toBeVisible();
   expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
   expect(importPeople).not.toHaveBeenCalled();

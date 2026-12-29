@@ -178,7 +178,7 @@ function ChooseFile({
           <Button
             type="button"
             variant="ghost"
-            className="-ml-3 text-link"
+            className="-my-1 -ml-3 text-link dense:my-0"
             onClick={() =>
               downloadCsv(
                 t("templateName"),
@@ -218,7 +218,7 @@ function ChooseFile({
           void open(event.dataTransfer.files[0]);
         }}
         className={cn(
-          "flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-dashed border-border-strong/60 p-4 transition-colors",
+          "flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-dashed border-border-strong/60 p-4 transition-colors pointer-coarse:border-0 pointer-coarse:p-0",
           over && "border-link bg-accent-surface",
         )}
       >
@@ -227,8 +227,7 @@ function ChooseFile({
           type="file"
           accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv,text/plain,text/tab-separated-values"
           aria-label={t("choose")}
-          className="sr-only"
-          tabIndex={-1}
+          hidden
           onChange={(event) => {
             void open(event.target.files?.[0]);
             // The same file can be chosen again after it was corrected.
