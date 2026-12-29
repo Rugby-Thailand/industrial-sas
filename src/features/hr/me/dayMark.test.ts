@@ -39,6 +39,17 @@ describe("the one mark of a day", () => {
     ],
     ["a day off has none", day(["NONWORKING"]), null],
     ["a fine day", day(["ON_TIME"]), "FINE"],
+    ["hours of leave", day(["ON_TIME"], { leaveMinutes: 240 }), "LEAVE"],
+    [
+      "late for the rest of the day",
+      day(["LATE"], { leaveMinutes: 240 }),
+      "LATE",
+    ],
+    [
+      "at work after hours of leave",
+      day(["ON_TIME", "WORKING"], { leaveMinutes: 240 }),
+      null,
+    ],
     ["today, at work", day(["ON_TIME", "WORKING"]), null],
     ["today, before the shift", day(["UPCOMING"]), null],
     ["today, not here yet", day(["NOT_CLOCKED_IN"]), null],

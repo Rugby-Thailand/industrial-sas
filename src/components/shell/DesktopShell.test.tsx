@@ -732,7 +732,7 @@ describe("sidebar hierarchy", () => {
       target: { value: "exceptions" },
     });
     const option = await screen.findByRole("option", {
-      name: /Team's past days/,
+      name: /Team's month/,
     });
     fireEvent.click(option);
     await waitFor(() =>

@@ -76,20 +76,26 @@ describe("audited module parent destinations", () => {
     expect(resolvePageBackFallback(current, parent)).toBe(parent);
     expect(resolvePageBackFallback(current, "/hr/settings")).toBeNull();
   });
-  it("returns an older link to one day to the past days it was listed in", () => {
+  it("returns an older link to one day to the month it is in", () => {
     const current =
       "/en/hr/review?employee=employee-a&date=2026-10-13&tab=certified&focus=decision&site=site-a#queue";
     expect(moduleBackFallback(current)).toBe(
-      "/hr/team?tab=certified&site=site-a&view=days#queue",
+      "/hr/team?site=site-a&view=month#queue",
     );
   });
-  it("returns the past days to Team today, for the same site", () => {
-    const current = "/en/hr/team?view=days&tab=certified&q=som&site=site-a";
-    expect(moduleBackFallback(current)).toBe("/hr/team?site=site-a");
-    expect(resolvePageBackFallback(current, "/hr/team?site=site-a")).toBe(
-      "/hr/team?site=site-a",
-    );
-  });
+  it.each([
+    "view=month&show=late&department=d1&from=2026-09-26&to=2026-10-25&q=som",
+    "view=days&tab=certified&q=som",
+  ])(
+    "returns the month of a team to today, for the same site (%s)",
+    (query) => {
+      const current = `/en/hr/team?${query}&site=site-a`;
+      expect(moduleBackFallback(current)).toBe("/hr/team?site=site-a");
+      expect(resolvePageBackFallback(current, "/hr/team?site=site-a")).toBe(
+        "/hr/team?site=site-a",
+      );
+    },
+  );
   it.each([
     "https://example.com/hr/requests",
     "//example.com/hr/requests",

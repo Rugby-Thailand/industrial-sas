@@ -7,25 +7,34 @@ import { v } from "convex/values";
 import { HR_PERMISSION } from "../lib/permissions";
 import {
   mutationWithOrg,
+  queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { CODE } from "../model/authorization/featureRegistry";
-import { toLocal } from "../model/hr/calendar";
+import { compareDates, toLocal } from "../model/hr/calendar";
 import {
   duration,
   timeCsv,
   type TimeCsvReport,
   type TimeUnit,
 } from "../model/hr/timeCsv";
-import { TIME_ISSUES, issueMinutes, rankIssues } from "../model/hr/timeStatus";
-import { leaveReader } from "./reach";
+import {
+  TIME_CHIPS,
+  TIME_ISSUES,
+  hasChip,
+  inSheetGroup,
+  issueMinutes,
+  leaveTotals,
+  rankIssues,
+  timeTotals,
+  type SheetGroup,
+} from "../model/hr/timeStatus";
+import { exportScope, leaveReader } from "./reach";
 import {
   fail,
-  holds,
   hrCommand,
   isRefusal,
   orgClock,
-  reviewScope,
+  reviewAccess,
   type Employee,
   type Refusal,
   type ReviewScope,
@@ -36,6 +45,8 @@ import {
   overtimeBasis,
   overtimeRows,
   reportPeople,
+  sumLeave,
+  type LeaveInRange,
 } from "./timeReports";
 import {
   employeeLabels,
@@ -44,6 +55,7 @@ import {
   timeFilterArgs,
   timePage,
   timeRange,
+  wholeSet,
   type TimeFilter,
 } from "./timeRows";
 
@@ -74,17 +86,14 @@ const who = (label: Label) =>
   [label.siteCode, label.departmentName, label.code, label.name] as const;
 
 /**
- * Whose time a file may hold: everybody at the member's workplaces for who
- * handles requests or reads payroll, otherwise only the member's own team.
- * For files alone; the screens keep `reviewScope`.
+ * Whether the export right alone covers somebody, as it did before a file
+ * held everybody of the page: then their leave is in it with its kind.
  */
-async function exportScope(ctx: TenantFunctionContext): Promise<ReviewScope> {
-  const scope = await reviewScope(ctx);
-  return {
-    ...scope,
-    admin: scope.admin || (await holds(ctx, CODE.hrPayroll.read)),
-  };
-}
+const exportCovers = async (
+  ctx: TenantFunctionContext,
+  scope: ReviewScope,
+  employee: Employee,
+) => scope.admin || (await reviewAccess(ctx, scope, employee)) === null;
 
 async function wholePart(
   ctx: TenantFunctionContext,
@@ -190,18 +199,43 @@ async function pagedPart(
         row.paid ? "yes" : "no",
       ]);
   } else if (report === "LEAVE") {
-    cellsOf = async (employee, label) =>
-      (await leaveRows(ctx, employee._id, filter.from, filter.to)).map(
-        (row) => [
+    const mayRead = leaveReader(ctx, scope);
+    const inRange = (row: LeaveInRange) => [
+      row.datesInRange,
+      row.wholeDays,
+      row.partDays,
+      time(row.partMinutes),
+    ];
+    const today =
+      compareDates(filter.to, clock.today) > 0 ? clock.today : filter.to;
+    const reader = timeDayReader(ctx, filter.from, today, clock, mayRead);
+    cellsOf = async (employee, label) => {
+      // Leave on paper: HR settled the day and nobody asked for it here.
+      const past = compareDates(filter.from, today) <= 0;
+      const settled = (past ? await reader.daysOf(employee) : [])
+        .filter((day) => day.disposition === "LEAVE")
+        .map((day) => day.date);
+      const rowsTo = async (to: string) =>
+        await leaveRows(ctx, employee._id, filter.from, to, settled);
+      if (
+        (await exportCovers(ctx, scope, employee)) ||
+        (await mayRead(employee))
+      )
+        return (await rowsTo(filter.to)).map((row) => [
           ...who(label),
           row.type,
           row.granted,
           row.used,
           row.reserved,
           row.left,
-          row.datesInRange,
-        ],
-      );
+          ...inRange(row),
+        ]);
+      // The page tells them that a day was leave and how long, and no more.
+      const all = sumLeave(past ? await rowsTo(today) : []);
+      return all.datesInRange === 0
+        ? []
+        : [[...who(label), null, null, null, null, null, ...inRange(all)]];
+    };
   } else if (report === "HISTORY") {
     const punchesOf = punchReader(ctx, filter.from, filter.to);
     cellsOf = async (employee, label) =>
@@ -225,7 +259,32 @@ async function pagedPart(
       clock,
       leaveReader(ctx, scope),
     );
-    cellsOf = async (employee, label) =>
+    const summaryOf = async (employee: Employee, label: Label) => {
+      const days = await reader.daysOf(employee);
+      const totals = timeTotals(days);
+      const leave = leaveTotals(days);
+      const count = (group: SheetGroup) =>
+        days.filter((day) => inSheetGroup(day, group)).length;
+      return [
+        [
+          ...who(label),
+          days.filter((day) => day.workedMinutes > 0).length,
+          time(totals.workedMinutes),
+          time(totals.overtimeMinutes),
+          count("LATE"),
+          time(totals.lateMinutes),
+          totals.chips.EARLY_LEAVE ?? 0,
+          time(totals.earlyLeaveMinutes),
+          count("ABSENT"),
+          leave.wholeDays,
+          leave.partDays,
+          time(leave.partMinutes),
+          count("FIX"),
+          totals.penaltyPoints,
+        ],
+      ];
+    };
+    const daysOf = async (employee: Employee, label: Label) =>
       (await reader.daysOf(employee)).map((day) => [
         ...who(label),
         day.date,
@@ -244,8 +303,9 @@ async function pagedPart(
         time(day.leaveMinutes),
         day.leavePayPercent ?? null,
         day.penaltyPoints,
-        day.chips.join(" "),
+        TIME_CHIPS.filter((chip) => hasChip(day, chip)).join(" "),
       ]);
+    cellsOf = report === "SUMMARY" ? summaryOf : daysOf;
   }
   const [kind, value] =
     options.cursor === undefined
@@ -295,12 +355,46 @@ async function part(
     : await pagedPart(ctx, options);
 }
 
+/** The most people counted for the download window. */
+const MAX_COVERED = 1000;
+
+/**
+ * How many people a file for this filter covers, which may be more than the
+ * member's page shows; null when they are too many to count.
+ */
+export const covers = queryWithOrg({
+  args: timeFilterArgs,
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.periodExport,
+  target: { table: "hrAttendanceDays" },
+  handler: async (ctx, args) => {
+    const clock = orgClock(ctx);
+    if (clock === null)
+      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+    const range = timeRange(args.from, args.to, clock.today);
+    if (!range.ok) return range;
+    const scope = await exportScope(ctx);
+    const people = await wholeSet(
+      ctx,
+      scope,
+      { ...args, from: range.from, to: range.to },
+      MAX_COVERED,
+    );
+    return {
+      ok: true as const,
+      people: people === null ? null : people.length,
+      wider: scope.wider,
+    };
+  },
+});
+
 export const download = mutationWithOrg({
   args: {
     ...timeFilterArgs,
     requestId: v.string(),
     report: v.union(
       v.literal("TIME"),
+      v.literal("SUMMARY"),
       v.literal("DEPARTMENTS"),
       v.literal("PROBLEMS"),
       v.literal("PROBLEMS_BY_EMPLOYEE"),

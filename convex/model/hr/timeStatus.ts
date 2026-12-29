@@ -167,9 +167,7 @@ export function issueMinutes(day: IssueDay, issue: TimeIssue): number | null {
   if (issue === "UNPAID_LEAVE")
     return day.leavePayPercent === 0 ? day.leaveMinutes : null;
   if (issue === "LEAVE")
-    return day.leaveMinutes > 0 ||
-      day.leavePayPercent !== undefined ||
-      day.chips.includes("LEAVE")
+    return hasChip(day, "LEAVE") || day.leavePayPercent !== undefined
       ? day.leaveMinutes
       : null;
   if (!day.chips.includes(issue)) return null;
@@ -178,6 +176,58 @@ export function issueMinutes(day: IssueDay, issue: TimeIssue): number | null {
     : issue === "EARLY_LEAVE"
       ? day.earlyLeaveMinutes
       : 0;
+}
+
+/**
+ * What somebody looks for in a month of a whole team. To fix is everything a
+ * reviewer still has to settle; who is not in yet today is on Team today.
+ */
+export const SHEET_GROUPS = Object.freeze({
+  FIX: [
+    "MISSING_END",
+    "MISSING_RECORD",
+    "UNPLANNED_WORK",
+    "PENDING_CORRECTION",
+    "NEEDS_REVIEW",
+  ],
+  LATE: ["LATE", "VERY_LATE"],
+  ABSENT: ["ABSENT"],
+  LEAVE: ["LEAVE"],
+} as const satisfies Readonly<Record<string, readonly TimeChip[]>>);
+export type SheetGroup = keyof typeof SHEET_GROUPS;
+export const SHEET_GROUP_KEYS = Object.freeze(
+  Object.keys(SHEET_GROUPS) as SheetGroup[],
+);
+
+type ChipDay = Pick<TimeStatus, "chips"> & {
+  /** Approved leave of the day, also when it covers only some hours. */
+  readonly leaveMinutes?: number | undefined;
+};
+
+/**
+ * Whether a day counts under a chip. Hours of leave leave the day its own
+ * chip, on time or late for what was still to work, and count as leave too.
+ */
+export const hasChip = (day: ChipDay, chip: TimeChip): boolean =>
+  day.chips.includes(chip) || (chip === "LEAVE" && (day.leaveMinutes ?? 0) > 0);
+
+/** Whether a day belongs to a group; it may belong to several. */
+export const inSheetGroup = (day: ChipDay, group: SheetGroup): boolean =>
+  (SHEET_GROUPS[group] as readonly TimeChip[]).some((chip) =>
+    hasChip(day, chip),
+  );
+
+/** Whole days of leave, and the days and minutes of leave by the hour. */
+export function leaveTotals(
+  days: readonly (ChipDay & { readonly leavePart: boolean })[],
+) {
+  const leave = days.filter((day) => hasChip(day, "LEAVE"));
+  const part = leave.filter((day) => day.leavePart);
+  return {
+    wholeDays: leave.length - part.length,
+    partDays: part.length,
+    partMinutes: part.reduce((sum, day) => sum + (day.leaveMinutes ?? 0), 0),
+  };
 }
 
 export interface TimeTotals {
@@ -192,6 +242,7 @@ export interface TimeTotals {
 export interface TotalledDay extends TimeStatus {
   readonly workedMinutes: number;
   readonly overtimeMinutes: number;
+  readonly leaveMinutes?: number | undefined;
 }
 
 export function timeTotals(days: readonly TotalledDay[]): TimeTotals {
@@ -207,7 +258,8 @@ export function timeTotals(days: readonly TotalledDay[]): TimeTotals {
     early += day.earlyLeaveMinutes;
     points += day.penaltyPoints;
     overtime += day.overtimeMinutes;
-    for (const chip of day.chips) chips[chip] = (chips[chip] ?? 0) + 1;
+    for (const chip of TIME_CHIPS)
+      if (hasChip(day, chip)) chips[chip] = (chips[chip] ?? 0) + 1;
   }
   return {
     days: days.length,

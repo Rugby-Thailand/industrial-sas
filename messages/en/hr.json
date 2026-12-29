@@ -2424,8 +2424,8 @@
       }
     },
     "team": {
-      "title": "Team today",
-      "titleEverybody": "Everyone today",
+      "title": "Team",
+      "titleEverybody": "Everyone",
       "people": "{count, plural, one {# person} other {# people}}",
       "site": "Site",
       "allSites": "All sites",
@@ -2469,17 +2469,9 @@
         "tooLong": "Longer than 16 hours. Check both times"
       },
       "moreDays": "{count, plural, one {# more day} other {# more days}} to fix",
-      "past": {
-        "title": "Past days",
-        "view": "Days to show",
-        "open": "To check",
-        "certified": "Certified",
-        "range": "Dates",
-        "search": "Name or employee code",
-        "noneOpen": "No days to check",
-        "noneCertified": "No certified days",
-        "pages": "Pages of days"
-      },
+      "view": "Time to show",
+      "today": "Today",
+      "month": "Month",
       "earlier": "{count, plural, one {# person has} other {# people have}} earlier days to fix"
     },
     "groups": {
@@ -3459,6 +3451,158 @@
         "TWICE": "Two holidays on {date}",
         "SITES": "Tick a workplace",
         "MANY": "At most {count, plural, other {#}} workplaces at once"
+      }
+    },
+    "timeSheet": {
+      "table": "Days of each person",
+      "name": "Name",
+      "pages": "Pages of people",
+      "loading": "Loading",
+      "show": "Who to show",
+      "earlier": "A month earlier",
+      "later": "A month later",
+      "range": "Dates",
+      "search": "Name or code",
+      "department": "Department",
+      "allDepartments": "All departments",
+      "site": "Site",
+      "allSites": "All sites",
+      "nobody": "Nobody in this team yet",
+      "none": "Nobody here",
+      "tooManyDepartment": "Choose a department or site to see the numbers",
+      "tooManySite": "Choose a site to see the numbers",
+      "tooMany": "Too many people to count at once",
+      "groups": {
+        "ALL": "All",
+        "FIX": "To fix",
+        "LATE": "Late",
+        "ABSENT": "Absent",
+        "LEAVE": "Leave"
+      },
+      "totals": {
+        "LATE": "Late",
+        "ABSENT": "Absent",
+        "LEAVE": "Leave",
+        "OVERTIME": "OT"
+      },
+      "days": "{name} {count, plural, one {# day} other {# days}}",
+      "close": "Close",
+      "addEnd": "Add clock-out",
+      "addTimes": "Add times",
+      "check": "Check",
+      "details": "Details",
+      "fixed": "Time fixed for {name}",
+      "download": {
+        "open": "Download",
+        "busy": "Making the file",
+        "title": "Download for Excel",
+        "close": "Close",
+        "get": "Download {name}",
+        "kind": {
+          "SUMMARY": "Summary per person",
+          "TIME": "Every day",
+          "OVERTIME": "Overtime",
+          "LEAVE": "Leave"
+        },
+        "rows": "{count, plural, one {# row} other {# rows}}",
+        "saved": "Saved · {count, plural, one {# row} other {# rows}}",
+        "empty": "Nothing in these days",
+        "failed": "No file was saved.",
+        "again": "Try again",
+        "covers": "The files cover {count, plural, one {# person} other {# people}}",
+        "coversMore": "The files cover {count, plural, one {# person} other {# people}}, this page shows {shown}",
+        "maybeMore": "The files may hold more people than this page"
+      },
+      "file": {
+        "column": {
+          "site_code": "Site",
+          "department": "Department",
+          "employee_code": "Employee code",
+          "employee_name": "Name",
+          "date": "Date",
+          "weekday": "Day",
+          "shift_start": "Shift start",
+          "shift_end": "Shift end",
+          "day_off": "Day off",
+          "clock_in": "Clock-in",
+          "clock_out": "Clock-out",
+          "counted_start": "Counted from",
+          "counted_end": "Counted to",
+          "worked": "Worked (h:mm)",
+          "late": "Late (h:mm)",
+          "early_leave": "Left early (h:mm)",
+          "overtime": "OT (h:mm)",
+          "leave": "Leave (h:mm)",
+          "leave_pay_percent": "Leave pay (%)",
+          "points": "Points",
+          "status": "Status",
+          "worked_days": "Days worked",
+          "late_days": "Days late",
+          "early_leave_days": "Days left early",
+          "absent_days": "Days absent",
+          "to_fix_days": "Days to fix",
+          "request_number": "Request no.",
+          "request_status": "Request status",
+          "source": "From",
+          "requested": "Requested (h:mm)",
+          "actual": "Done (h:mm)",
+          "payable": "To pay (h:mm)",
+          "rate_class": "OT type",
+          "rate": "Rate (times)",
+          "mismatch": "Hours differ",
+          "paid": "Paid",
+          "leave_type": "Leave type",
+          "entitled_days": "Days per year",
+          "used_days": "Days used",
+          "reserved_days": "Days booked",
+          "left_days": "Days left",
+          "dates_in_range": "Days in this period",
+          "leave_whole_days": "Leave, whole days",
+          "leave_part_days": "Leave, part days",
+          "leave_part_time": "Leave in part days (h:mm)"
+        },
+        "status": {
+          "ON_TIME": "On time",
+          "LATE": "Late",
+          "VERY_LATE": "Very late",
+          "ABSENT": "Absent",
+          "LEAVE": "Leave",
+          "NONWORKING": "Day off",
+          "EARLY_LEAVE": "Left early",
+          "WORKED": "Worked",
+          "WORKING": "At work",
+          "UPCOMING": "Not started",
+          "NOT_CLOCKED_IN": "Not clocked in yet",
+          "MISSING_RECORD": "No time recorded",
+          "MISSING_END": "No clock-out",
+          "UNPLANNED_WORK": "Work outside the shift",
+          "PENDING_CORRECTION": "Time fix waiting for approval",
+          "NEEDS_REVIEW": "Being checked"
+        },
+        "dayOff": {
+          "HOLIDAY": "Company holiday",
+          "UNSCHEDULED": "Weekly day off",
+          "NO_SCHEDULE": "No shift set",
+          "OFF": "Day off"
+        },
+        "requestStatus": {
+          "PENDING": "Waiting",
+          "APPROVED": "Approved",
+          "CANCELLATION_REQUESTED": "Cancelling"
+        },
+        "source": {
+          "REQUEST": "Request",
+          "AUTOMATIC": "Automatic"
+        },
+        "rateClass": {
+          "WORKDAY_OT": "OT on a working day",
+          "HOLIDAY_WORK": "Work on a day off",
+          "HOLIDAY_OT": "OT on a day off"
+        },
+        "yesNo": {
+          "yes": "Yes",
+          "no": "No"
+        }
       }
     },
     "leaveSettings": {

@@ -30,6 +30,23 @@ export const TIME_CSV_COLUMNS = Object.freeze({
     "points",
     "status",
   ],
+  /** One row a person, for whoever pays them. */
+  SUMMARY: [
+    ...person,
+    "worked_days",
+    "worked",
+    "overtime",
+    "late_days",
+    "late",
+    "early_leave_days",
+    "early_leave",
+    "absent_days",
+    "leave_whole_days",
+    "leave_part_days",
+    "leave_part_time",
+    "to_fix_days",
+    "points",
+  ],
   DEPARTMENTS: [
     "department",
     "employees",
@@ -87,6 +104,9 @@ export const TIME_CSV_COLUMNS = Object.freeze({
     "reserved_days",
     "left_days",
     "dates_in_range",
+    "leave_whole_days",
+    "leave_part_days",
+    "leave_part_time",
   ],
 } as const);
 export type TimeCsvReport = keyof typeof TIME_CSV_COLUMNS;

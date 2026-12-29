@@ -430,12 +430,35 @@ export const overtime = timeReviewQuery({
 
 const MAX_ACCOUNTS = 500;
 
-/** Days used and entitled by leave type, and approved dates in the range. */
+/** Approved dates of leave: whole days, and days with leave by the hour. */
+export interface LeaveInRange {
+  readonly datesInRange: number;
+  readonly wholeDays: number;
+  readonly partDays: number;
+  readonly partMinutes: number;
+}
+export function sumLeave(rows: readonly LeaveInRange[]): LeaveInRange {
+  const sum = (key: keyof LeaveInRange) =>
+    rows.reduce((total, row) => total + row[key], 0);
+  return {
+    datesInRange: sum("datesInRange"),
+    wholeDays: sum("wholeDays"),
+    partDays: sum("partDays"),
+    partMinutes: sum("partMinutes"),
+  };
+}
+
+/**
+ * Days used and entitled by leave type, and approved dates in the range.
+ * `settled` are dates HR decided to be leave: one that nobody asked for has no
+ * type, and is a row of its own.
+ */
 export async function leaveRows(
   ctx: TenantFunctionContext,
   employeeId: string,
   from: IsoDate,
   to: IsoDate,
+  settled: readonly IsoDate[] = [],
 ) {
   const opened = await ctx.tenantDb
     .byIndex<Doc<"hrLeaveAccounts">>(
@@ -461,8 +484,9 @@ export async function leaveRows(
     )
     .all(100);
   const requests = new Map<string, Doc<"hrLeaveRequests"> | null>();
-  const dates = new Map<string, number>();
-  for (const { leaveRequestId } of claims) {
+  const dates = new Map<string | null, LeaveInRange[]>();
+  const requested = new Set<string>();
+  for (const { leaveRequestId, businessDate } of claims) {
     if (!requests.has(leaveRequestId))
       requests.set(
         leaveRequestId,
@@ -475,32 +499,50 @@ export async function leaveRows(
     if (
       request?.status === "APPROVED" ||
       request?.status === "CANCELLATION_REQUESTED"
-    )
-      dates.set(request.type, (dates.get(request.type) ?? 0) + 1);
+    ) {
+      requested.add(businessDate);
+      dates.set(request.type, [
+        ...(dates.get(request.type) ?? []),
+        {
+          datesInRange: 1,
+          wholeDays: request.partial === undefined ? 1 : 0,
+          partDays: request.partial === undefined ? 0 : 1,
+          partMinutes: request.partial?.minutes ?? 0,
+        },
+      ]);
+    }
   }
+  const others = settled.filter((date) => !requested.has(date)).length;
+  if (others > 0)
+    dates.set(null, [
+      { datesInRange: others, wholeDays: others, partDays: 0, partMinutes: 0 },
+    ]);
   // The balance of the leave year the range ends in.
   const current = accounts.filter(
     (account) => account.periodStart <= to && to <= account.periodEnd,
   );
-  const types = new Set<string>([
+  const types = new Set<string | null>([
     ...current.map((account) => account.type),
     ...dates.keys(),
   ]);
-  return [...types].sort().map((type) => {
-    const account = current.find((row) => row.type === type);
-    const granted = account === undefined ? null : grantedOn(account, to);
-    return {
-      type,
-      granted,
-      used: account?.used ?? null,
-      reserved: account?.reserved ?? null,
-      left:
-        account === undefined || granted === null
-          ? null
-          : granted - account.used - account.reserved,
-      datesInRange: dates.get(type) ?? 0,
-    };
-  });
+  const order = (type: string | null) => type ?? "~";
+  return [...types]
+    .sort((a, b) => (order(a) < order(b) ? -1 : 1))
+    .map((type) => {
+      const account = current.find((row) => row.type === type);
+      const granted = account === undefined ? null : grantedOn(account, to);
+      return {
+        type,
+        granted,
+        used: account?.used ?? null,
+        reserved: account?.reserved ?? null,
+        left:
+          account === undefined || granted === null
+            ? null
+            : granted - account.used - account.reserved,
+        ...sumLeave(dates.get(type) ?? []),
+      };
+    });
 }
 
 /**
