@@ -14,9 +14,11 @@ import * as leaveFlow from "../../convex/hr/leaveFlow";
 import * as recovery from "../../convex/hr/recovery";
 import * as review from "../../convex/hr/review";
 import * as search from "../../convex/hr/search";
+import * as timeExport from "../../convex/hr/timeExport";
 import * as timeReports from "../../convex/hr/timeReports";
 import * as timeResults from "../../convex/hr/timeResults";
 import { hrFilePrefix } from "../../convex/lib/ticketPhotoStorage";
+import { csvRecords } from "../../convex/model/hr/employeeCsv";
 import { thailandDefaults } from "../../convex/model/hr/policy";
 import { HR_USER, hrRequestId, hrWorld, saved } from "../fixtures/hr-backend";
 import { memberChanges } from "../fixtures/hr-members";
@@ -45,6 +47,7 @@ async function fixture() {
     "hr/recovery": recovery,
     "hr/review": review,
     "hr/search": search,
+    "hr/timeExport": timeExport,
     "hr/timeReports": timeReports,
     "hr/timeResults": timeResults,
   });
@@ -150,6 +153,30 @@ async function fixture() {
       expect(summary).toMatchObject({ ok: true, employees: days.length });
       return days;
     },
+    /** The rows of a whole file, and how many people the window counts. */
+    file: async (subject: string, report: string, days = range(21, 22)) => {
+      const parts: string[] = [];
+      let cursor: string | null | undefined;
+      while (cursor !== null) {
+        const part = saved(
+          await hr.call(subject, timeExport.download, {
+            requestId: hrRequestId(),
+            report: report as never,
+            unit: "HOURS",
+            ...days,
+            ...(cursor === undefined ? {} : { cursor }),
+          }),
+        );
+        parts.push(part.csv as string);
+        cursor = part.nextCursor as string | null;
+      }
+      const [columns, ...rows] = csvRecords(parts.join(""))!;
+      return rows.map((row) =>
+        Object.fromEntries(row.map((cell, index) => [columns![index]!, cell])),
+      );
+    },
+    covers: (subject: string) =>
+      hr.call(subject, timeExport.covers, range(21, 22)),
     day: (subject: string, employeeId: Id<"hrEmployees">) =>
       hr.call(subject, review.dayDetail, {
         employeeId,
@@ -445,6 +472,67 @@ it("keeps Team review without self access working as before", async () => {
   expect(await f.sees(f.boss.subject)).toEqual(["E001", "H001"]);
 });
 
+describe("a file of time", () => {
+  const codes = (rows: readonly Record<string, string>[]) =>
+    [...new Set(rows.map((row) => row.employee_code))].sort();
+  const EXPORT = ["hr.self.access", "hr.team.review", "hr.period.export"];
+
+  it("holds everybody of the page for a stand-in and a department manager", async () => {
+    const f = await fixture();
+    const { subject, userId } = f.helper;
+    await f.onlyCodes(userId, EXPORT);
+    await f.standIn({ kinds: ["TIME"] });
+    const departmentId = await f.department(f.helperId);
+    await f.patchEmployee(f.otherId, { departmentId });
+    await f.employee("N001");
+    const page = await f.sees(subject);
+    expect(page).toEqual(["E001", "X001"]);
+    for (const report of ["TIME", "SUMMARY", "PROBLEMS_BY_EMPLOYEE"])
+      expect(codes(await f.file(subject, report))).toEqual(page);
+    expect(await f.covers(subject)).toEqual({
+      ok: true,
+      people: 2,
+      wider: false,
+    });
+    // The page forgets them with the stand-in, and so does a file.
+    vi.setSystemTime(at(24, 10));
+    expect(codes(await f.file(subject, "TIME"))).toEqual(["X001"]);
+  });
+
+  it("holds everybody at the own workplaces with payroll, and says that it is wider", async () => {
+    const f = await fixture();
+    const { subject, userId } = f.boss;
+    await f.onlyCodes(userId, [...EXPORT, "hr.payroll.read"]);
+    const closed = f.world.warehouses.bravoA as Id<"warehouses">;
+    await f.patchEmployee(f.staffId, { warehouseId: closed });
+    // Nobody works there any more, but the page of the team still lists them.
+    await f.world.t.run((ctx) =>
+      ctx.db.patch("warehouses", closed, { status: "INACTIVE" }),
+    );
+    expect(await f.sees(subject)).toEqual(["E001", "H001"]);
+    const everybody = ["B001", "E001", "H001", "X001"];
+    for (const report of ["TIME", "PROBLEMS_BY_EMPLOYEE"])
+      expect(codes(await f.file(subject, report))).toEqual(everybody);
+    expect(await f.covers(subject)).toEqual({
+      ok: true,
+      people: 4,
+      wider: true,
+    });
+    await f.onlySites(userId, [f.siteA]);
+    expect(codes(await f.file(subject, "TIME"))).toEqual([
+      "B001",
+      "H001",
+      "X001",
+    ]);
+  });
+
+  it("is refused without the right to export", async () => {
+    const f = await fixture();
+    await expect(f.covers(f.boss.subject)).rejects.toThrow("DENIED");
+    await expect(f.file(f.boss.subject, "TIME")).rejects.toThrow("DENIED");
+  });
+});
+
 describe("leave", () => {
   async function withLeave() {
     const f = await fixture();
@@ -726,5 +814,43 @@ describe("leave", () => {
         range(21, 22),
       ),
     ).toEqual([]);
+  });
+
+  it("is in the file of a stand-in for time as days, without its kind", async () => {
+    const f = await withLeave();
+    const approved = await f.request(f.staffId, {
+      status: "APPROVED",
+      from: dec(21),
+      to: dec(21),
+      dates: [dec(21)],
+    });
+    await f.world.t.run((ctx) =>
+      ctx.db.insert("hrLeaveDayClaims", {
+        orgId: f.world.orgA,
+        employeeId: f.staffId,
+        leaveRequestId: approved,
+        businessDate: dec(21),
+      }),
+    );
+    await f.onlyCodes(f.helper.userId, ["hr.self.access", "hr.period.export"]);
+    await f.standIn({ kinds: ["TIME"] });
+    const file = async (subject: string) =>
+      (await f.file(subject, "LEAVE")).filter(
+        (row) => row.employee_code === "E001",
+      );
+    expect(await file(f.helper.subject)).toMatchObject([
+      { leave_type: "", used_days: "", leave_whole_days: "1" },
+    ]);
+    // Who decides the leave knows its kind anyway.
+    await f.onlyCodes(f.boss.userId, [
+      "hr.self.access",
+      "hr.team.review",
+      "hr.period.export",
+    ]);
+    expect(
+      (await file(f.boss.subject)).filter(
+        (row) => row.leave_whole_days !== "0",
+      ),
+    ).toMatchObject([{ leave_type: "SICK", leave_whole_days: "1" }]);
   });
 });

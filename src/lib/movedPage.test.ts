@@ -47,7 +47,7 @@ it.each<[string, Page, Query, string]>([
     "review",
     ReviewPage,
     { tab: "CERTIFIED", q: "สม", site: "w1" },
-    `/th/hr/team?${new URLSearchParams({ tab: "CERTIFIED", q: "สม", site: "w1", view: "days" })}`,
+    `/th/hr/team?${new URLSearchParams({ q: "สม", site: "w1", view: "month" })}`,
   ],
   [
     "review",

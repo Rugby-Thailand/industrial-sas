@@ -6,11 +6,11 @@ import {
 } from "./hrSettingsSections";
 import {
   movedReviewList,
-  PAST_DAYS_KEYS,
   readEmployeesUrl,
   readMeView,
-  readPastDays,
+  isTeamMonth,
   ROUTES,
+  TEAM_MONTH_KEYS,
 } from "./navigation";
 
 const internalOrigin = "https://page-back.invalid";
@@ -80,8 +80,12 @@ function selectedListParent(url: URL): string | null {
     readEmployeesUrl(url.searchParams).mode !== "LIST"
   )
     owned = ["mode"];
-  else if (url.pathname === ROUTES.hrTeam && readPastDays(url.searchParams))
-    owned = ["view", ...PAST_DAYS_KEYS];
+  else if (
+    url.pathname === ROUTES.hrTeam &&
+    isTeamMonth(url.searchParams.get("view"))
+  )
+    // `tab` belonged to the list of past days.
+    owned = ["view", "tab", ...TEAM_MONTH_KEYS];
   else if (
     url.pathname === ROUTES.hrProfile &&
     readMeView(url.searchParams) !== null

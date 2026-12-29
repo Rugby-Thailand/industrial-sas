@@ -33,7 +33,9 @@ export type DayMark = (typeof DAY_MARKS)[number];
 
 /** Null for a day off, and for today until something can be said about it. */
 export function markOf(
-  day: Pick<MyDay, "chips" | "plan" | "lateMinutes" | "earlyLeaveMinutes">,
+  day: Pick<MyDay, "chips" | "plan" | "lateMinutes" | "earlyLeaveMinutes"> & {
+    readonly leaveMinutes?: number;
+  },
 ): DayMark | null {
   const has = (...chips: readonly MyDay["chips"][number][]) =>
     chips.some((chip) => day.chips.includes(chip));
@@ -48,7 +50,9 @@ export function markOf(
     return "holidayName" in day.plan && day.plan.holidayName !== undefined
       ? "HOLIDAY"
       : null;
-  return has("ON_TIME", "WORKED") && !has("WORKING") ? "FINE" : null;
+  if (!has("ON_TIME", "WORKED") || has("WORKING")) return null;
+  // Some hours of leave on a day that was fine for the rest.
+  return (day.leaveMinutes ?? 0) > 0 ? "LEAVE" : "FINE";
 }
 
 /** A fine day is a dot, so the others stand out. */

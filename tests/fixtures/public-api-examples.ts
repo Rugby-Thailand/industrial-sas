@@ -752,6 +752,10 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/requestForm:route", "query", () => ({ kind: "TIME_FIX" })),
   example("hr/standIns:active", "query", () => ({})),
   example("hr/teamToday:groups", "query", () => ({})),
+  example("hr/timeExport:covers", "query", () => ({
+    from: "2026-12-01",
+    to: "2026-12-31",
+  })),
   example("hr/timeExport:download", "mutation", () => ({
     requestId: "coverage-hr-time-export",
     report: "TIME",

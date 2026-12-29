@@ -777,7 +777,7 @@ describe("AI Search", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
     await screen.findByRole("listbox");
     expect(screen.getByTestId("global-search-context")).toHaveTextContent(
-      "Using: HR › Team's past days › EMP-DEMO-003 › 8 Oct 2026",
+      "Using: HR › Team's month › EMP-DEMO-003 › 8 Oct 2026",
     );
     fireEvent.change(input(), { target: { value: "fix this one" } });
     fireEvent.click(aiRow());
@@ -1835,7 +1835,7 @@ describe("recent destinations", () => {
       ),
     ).toBe(false);
     expect(
-      screen.queryByRole("option", { name: /past days|Periods/ }),
+      screen.queryByRole("option", { name: /Team's month|Periods/ }),
     ).toBeNull();
   });
 
@@ -1859,7 +1859,7 @@ describe("recent destinations", () => {
     // A record is remembered as the page it opened on; nothing about the
     // person is stored.
     const recent = screen.getByRole("group", { name: "Recent" });
-    expect(names(recent)).toEqual(["Team's past daysHR", "Company holidaysHR"]);
+    expect(names(recent)).toEqual(["Team's monthHR", "Company holidaysHR"]);
     expect(JSON.stringify({ ...window.localStorage })).not.toMatch(
       /e2|EMP-DEMO|Anan/,
     );

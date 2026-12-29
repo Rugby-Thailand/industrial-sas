@@ -2461,8 +2461,8 @@
       }
     },
     "team": {
-      "title": "ทีมวันนี้",
-      "titleEverybody": "ทุกคนวันนี้",
+      "title": "ทีม",
+      "titleEverybody": "ทุกคน",
       "people": "{count} คน",
       "site": "สถานที่ทำงาน",
       "allSites": "ทุกสถานที่",
@@ -2506,17 +2506,9 @@
         "tooLong": "นานเกิน 16 ชั่วโมง ตรวจเวลาอีกครั้ง"
       },
       "moreDays": "อีก {count} วันที่ต้องแก้",
-      "past": {
-        "title": "วันที่ผ่านมา",
-        "view": "แสดงวันที่",
-        "open": "ต้องตรวจ",
-        "certified": "รับรองแล้ว",
-        "range": "ช่วงวันที่",
-        "search": "ชื่อหรือรหัสพนักงาน",
-        "noneOpen": "ไม่มีวันที่ต้องตรวจ",
-        "noneCertified": "ไม่มีวันที่รับรองแล้ว",
-        "pages": "หน้ารายการวัน"
-      },
+      "view": "เวลาที่แสดง",
+      "today": "วันนี้",
+      "month": "เดือน",
       "earlier": "{count} คนมีวันก่อนหน้าที่ต้องแก้"
     },
     "groups": {
@@ -3495,6 +3487,158 @@
         "TWICE": "มีวันหยุดซ้ำกันวันที่ {date}",
         "SITES": "เลือกสถานที่ทำงาน",
         "MANY": "ครั้งละไม่เกิน {count} แห่ง"
+      }
+    },
+    "timeSheet": {
+      "table": "วันของแต่ละคน",
+      "name": "ชื่อ",
+      "pages": "หน้ารายชื่อ",
+      "loading": "กำลังโหลด",
+      "show": "แสดงใคร",
+      "earlier": "เดือนก่อน",
+      "later": "เดือนถัดไป",
+      "range": "ช่วงวันที่",
+      "search": "ชื่อหรือรหัส",
+      "department": "แผนก",
+      "allDepartments": "ทุกแผนก",
+      "site": "สถานที่ทำงาน",
+      "allSites": "ทุกสถานที่",
+      "nobody": "ยังไม่มีคนในทีม",
+      "none": "ไม่มีใคร",
+      "tooManyDepartment": "เลือกแผนกหรือสถานที่เพื่อดูตัวเลข",
+      "tooManySite": "เลือกสถานที่เพื่อดูตัวเลข",
+      "tooMany": "คนมากเกินกว่าจะนับพร้อมกัน",
+      "groups": {
+        "ALL": "ทั้งหมด",
+        "FIX": "ต้องแก้",
+        "LATE": "สาย",
+        "ABSENT": "ขาดงาน",
+        "LEAVE": "ลา"
+      },
+      "totals": {
+        "LATE": "สาย",
+        "ABSENT": "ขาดงาน",
+        "LEAVE": "ลา",
+        "OVERTIME": "โอที"
+      },
+      "days": "{name} {count} วัน",
+      "close": "ปิด",
+      "addEnd": "เพิ่มเวลาออก",
+      "addTimes": "เพิ่มเวลา",
+      "check": "ตรวจ",
+      "details": "รายละเอียด",
+      "fixed": "แก้เวลาของ {name} แล้ว",
+      "download": {
+        "open": "ดาวน์โหลด",
+        "busy": "กำลังทำไฟล์",
+        "title": "ดาวน์โหลดไฟล์ Excel",
+        "close": "ปิด",
+        "get": "ดาวน์โหลด {name}",
+        "kind": {
+          "SUMMARY": "สรุปรายคน",
+          "TIME": "ทุกวัน",
+          "OVERTIME": "โอที",
+          "LEAVE": "การลา"
+        },
+        "rows": "{count} แถว",
+        "saved": "บันทึกแล้ว · {count} แถว",
+        "empty": "ไม่มีข้อมูลในช่วงนี้",
+        "failed": "ยังไม่ได้บันทึกไฟล์",
+        "again": "ลองอีกครั้ง",
+        "covers": "ไฟล์รวม {count} คน",
+        "coversMore": "ไฟล์รวม {count} คน หน้านี้แสดง {shown} คน",
+        "maybeMore": "ไฟล์อาจมีคนมากกว่าหน้านี้"
+      },
+      "file": {
+        "column": {
+          "site_code": "สถานที่ทำงาน",
+          "department": "แผนก",
+          "employee_code": "รหัสพนักงาน",
+          "employee_name": "ชื่อ",
+          "date": "วันที่",
+          "weekday": "วัน",
+          "shift_start": "เริ่มกะ",
+          "shift_end": "เลิกกะ",
+          "day_off": "วันหยุด",
+          "clock_in": "ลงเวลาเข้า",
+          "clock_out": "ลงเวลาออก",
+          "counted_start": "นับเวลาตั้งแต่",
+          "counted_end": "นับเวลาถึง",
+          "worked": "ทำงาน (ชม.:นาที)",
+          "late": "สาย (ชม.:นาที)",
+          "early_leave": "ออกก่อน (ชม.:นาที)",
+          "overtime": "โอที (ชม.:นาที)",
+          "leave": "ลา (ชม.:นาที)",
+          "leave_pay_percent": "ค่าจ้างวันลา (%)",
+          "points": "คะแนน",
+          "status": "สถานะ",
+          "worked_days": "ทำงาน (วัน)",
+          "late_days": "สาย (วัน)",
+          "early_leave_days": "ออกก่อน (วัน)",
+          "absent_days": "ขาดงาน (วัน)",
+          "to_fix_days": "ต้องแก้ (วัน)",
+          "request_number": "เลขที่คำขอ",
+          "request_status": "สถานะคำขอ",
+          "source": "ที่มา",
+          "requested": "ขอ (ชม.:นาที)",
+          "actual": "ทำจริง (ชม.:นาที)",
+          "payable": "ที่ต้องจ่าย (ชม.:นาที)",
+          "rate_class": "ประเภทโอที",
+          "rate": "อัตรา (เท่า)",
+          "mismatch": "เวลาไม่ตรงกัน",
+          "paid": "จ่ายแล้ว",
+          "leave_type": "ประเภทการลา",
+          "entitled_days": "สิทธิ์ต่อปี (วัน)",
+          "used_days": "ใช้แล้ว (วัน)",
+          "reserved_days": "จองไว้ (วัน)",
+          "left_days": "เหลือ (วัน)",
+          "dates_in_range": "ลาในช่วงนี้ (วัน)",
+          "leave_whole_days": "ลาเต็มวัน (วัน)",
+          "leave_part_days": "ลาบางชั่วโมง (วัน)",
+          "leave_part_time": "ลาบางชั่วโมง (ชม.:นาที)"
+        },
+        "status": {
+          "ON_TIME": "ตรงเวลา",
+          "LATE": "สาย",
+          "VERY_LATE": "สายมาก",
+          "ABSENT": "ขาดงาน",
+          "LEAVE": "ลา",
+          "NONWORKING": "วันหยุด",
+          "EARLY_LEAVE": "ออกก่อน",
+          "WORKED": "มาทำงาน",
+          "WORKING": "กำลังทำงาน",
+          "UPCOMING": "ยังไม่ถึงเวลา",
+          "NOT_CLOCKED_IN": "ยังไม่ได้ลงเวลา",
+          "MISSING_RECORD": "ไม่ได้ลงเวลา",
+          "MISSING_END": "ไม่มีเวลาออก",
+          "UNPLANNED_WORK": "ทำงานนอกตาราง",
+          "PENDING_CORRECTION": "รออนุมัติแก้เวลา",
+          "NEEDS_REVIEW": "รอตรวจ"
+        },
+        "dayOff": {
+          "HOLIDAY": "วันหยุดบริษัท",
+          "UNSCHEDULED": "วันหยุดประจำสัปดาห์",
+          "NO_SCHEDULE": "ยังไม่ได้กำหนดกะ",
+          "OFF": "วันหยุด"
+        },
+        "requestStatus": {
+          "PENDING": "รออนุมัติ",
+          "APPROVED": "อนุมัติแล้ว",
+          "CANCELLATION_REQUESTED": "รอยกเลิก"
+        },
+        "source": {
+          "REQUEST": "คำขอ",
+          "AUTOMATIC": "อัตโนมัติ"
+        },
+        "rateClass": {
+          "WORKDAY_OT": "โอทีวันทำงาน",
+          "HOLIDAY_WORK": "ทำงานวันหยุด",
+          "HOLIDAY_OT": "โอทีวันหยุด"
+        },
+        "yesNo": {
+          "yes": "ใช่",
+          "no": "ไม่ใช่"
+        }
       }
     }
   }

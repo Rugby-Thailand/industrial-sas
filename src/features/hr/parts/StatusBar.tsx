@@ -88,6 +88,73 @@ export function StatusBar({
   );
 }
 
+/** One choice of a filter: how many, its picture, and one word. */
+function NumberBody({
+  icon: Icon,
+  ink,
+  count,
+  name,
+}: {
+  readonly icon: LucideIcon;
+  readonly ink: string;
+  readonly count: number | undefined;
+  readonly name: string;
+}) {
+  return (
+    <>
+      <span className="flex items-center gap-1 text-lg leading-6 font-semibold text-text tabular-nums">
+        <Icon aria-hidden="true" className={cn("size-[18px]", ink)} />
+        {count ?? null}
+      </span>{" "}
+      <span className="block text-xs leading-[1.125rem]">{name}</span>
+    </>
+  );
+}
+const numberLook = (pressed: boolean) =>
+  cn(
+    "min-w-0 border-b-2 border-transparent px-0.5 pb-1 text-left text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+    "transition-colors hover:text-text",
+    pressed && "border-link text-text",
+  );
+const NUMBERS =
+  "flex flex-wrap justify-between gap-x-1 gap-y-2 sm:justify-start sm:gap-x-7";
+
+/** A row of such choices, of which one is taken. */
+export function NumberChoices<Value extends string>({
+  label,
+  choices,
+  selected,
+  onSelect,
+}: {
+  readonly label: string;
+  readonly choices: readonly {
+    readonly value: Value;
+    readonly icon: LucideIcon;
+    readonly ink: string;
+    /** Not known yet, or never: the choice stays, without a number. */
+    readonly count: number | undefined;
+    readonly name: string;
+  }[];
+  readonly selected: Value;
+  readonly onSelect: (value: Value) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className={NUMBERS}>
+      {choices.map(({ value, ...body }) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={selected === value}
+          onClick={() => onSelect(value)}
+          className={numberLook(selected === value)}
+        >
+          <NumberBody {...body} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /**
  * The same groups as numbers with an icon and a word. With `onSelect` they
  * filter a list; with `hrefOf` they open one.
@@ -111,25 +178,18 @@ export function GroupNumbers({
 }) {
   const t = useTranslations("Hr.groups");
   const item = (group: CountedGroup | "ALL", count: number | undefined) => {
-    const { icon: Icon, ink } =
+    const { icon, ink } =
       group === "ALL" ? { icon: Users, ink: "text-muted" } : GROUP_LOOK[group];
     const pressed = selected === group;
     const body = (
-      <>
-        <span className="flex items-center gap-1 text-lg leading-6 font-semibold text-text tabular-nums">
-          <Icon aria-hidden="true" className={cn("size-[18px]", ink)} />
-          {count ?? null}
-        </span>{" "}
-        <span className="block text-xs leading-[1.125rem]">
-          {t(`names.${group}`)}
-        </span>
-      </>
+      <NumberBody
+        icon={icon}
+        ink={ink}
+        count={count}
+        name={t(`names.${group}`)}
+      />
     );
-    const look = cn(
-      "min-w-0 border-b-2 border-transparent px-0.5 pb-1 text-left text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-      "transition-colors hover:text-text",
-      pressed && "border-link text-text",
-    );
+    const look = numberLook(pressed);
     return hrefOf && group !== "ALL" ? (
       <Link key={group} href={hrefOf(group)} className={look}>
         {body}
@@ -150,10 +210,7 @@ export function GroupNumbers({
     <div
       role="group"
       aria-label={t("label")}
-      className={cn(
-        "flex flex-wrap justify-between gap-x-1 gap-y-2 sm:justify-start sm:gap-x-7",
-        className,
-      )}
+      className={cn(NUMBERS, className)}
     >
       {hrefOf ? null : item("ALL", total)}
       {COUNTED_GROUPS.map((group) => item(group, counts?.[group]))}
