@@ -56,6 +56,23 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   `convex/model/hr/thaiHolidays.ts`. Add the dates of the moon holidays there
   each year from the Bank of Thailand's announcement; until then the page asks
   for them.
+- **People from a file.** `/hr/employees?mode=file` reads a CSV in the browser
+  ([peopleFile.ts](../../src/features/hr/people/peopleFile.ts)): UTF-8 or the
+  older Thai encoding, comma, semicolon or tab, Buddhist years, Thai or English
+  column names. It shows everything it converted. `employeeBulk.importPreview`
+  checks the file in parts of 50, and nothing can be saved while a row is wrong.
+  `importEmployees` then saves only new and changed people, part by part. A part
+  is all or nothing and keeps its request ID until it is answered. Nothing stays
+  in the browser: after a reload, choose the same file again and saved people
+  show as "the same". Excel workbooks are refused with how to save as CSV.
+  The preview gives each person's versions and the import sends them back: a
+  part with somebody whom a colleague changed since is refused as a whole and
+  names who (`EMPLOYEE_STALE`). Only cells that differ from what is stored, after
+  the same cleaning as a save, are checked and saved.
+- **The list as a file, and many people at once.** `exportEmployees` gives every
+  person the reader may see; personal details need `hr.private.read` and are
+  audited. The file can be imported again. `update` changes the department,
+  position, level or supervisor of up to 50 ticked people.
 
 ## Implemented without screens
 
@@ -77,7 +94,7 @@ names each one until the HR screens add a caller.
   `payrollSlips` shows a payslip to its owner. Inputs are `salary`, `payItems`,
   `bonuses`, `payAdjustments`, closed attendance and approved overtime.
 - **People.** `claims`, `claimPayments`, `warnings`, `employeeDocuments`,
-  `employeeBulk`, `lifecycleSchedules`, `leaveSettlements` and `peopleReports`.
+  `lifecycleSchedules`, `leaveSettlements` and `peopleReports`.
 
 `tests/integration/hr-backend/month-end.test.ts` runs one month through the real
 commands, from clocking to an opened payslip. Start there.

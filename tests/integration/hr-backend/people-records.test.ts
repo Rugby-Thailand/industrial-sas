@@ -16,6 +16,7 @@ import {
   ready,
   saved,
 } from "../../fixtures/hr-backend";
+import { memberChanges } from "../../fixtures/hr-members";
 
 const TODAY = "2026-12-19";
 const DAY = 86_400_000;
@@ -25,6 +26,18 @@ beforeEach(() => {
   vi.setSystemTime(Date.UTC(2026, 11, 19, 3));
 });
 afterEach(() => vi.useRealTimers());
+
+interface Preview {
+  readonly ready: boolean;
+  readonly rows: readonly {
+    readonly code: string;
+    readonly version: number;
+    readonly profileVersion?: number;
+    readonly action: string;
+    readonly fields: readonly string[];
+  }[];
+  readonly errors: readonly object[];
+}
 
 async function fixture() {
   const hr = await hrWorld({
@@ -85,8 +98,29 @@ async function fixture() {
       status: "ACTIVE",
       ...audit,
     }) as Promise<Id<"hrDepartments">>;
+  const previewFile = (csv: string, subject = HR_USER) =>
+    hr.call(subject, employeeBulk.importPreview, { csv }) as Promise<Preview>;
+  /** Saves what the reader saw, as the page does. */
+  const importFile = async (
+    csv: string,
+    seen?: Preview["rows"],
+    requestId = hrRequestId(),
+  ) =>
+    hr.call(HR_USER, employeeBulk.importEmployees, {
+      requestId,
+      csv,
+      seen: (seen ?? (await previewFile(csv)).rows).map(
+        ({ code, version, profileVersion }) => ({
+          code,
+          version,
+          ...(profileVersion === undefined ? {} : { profileVersion }),
+        }),
+      ),
+    });
   return {
     ...hr,
+    previewFile,
+    importFile,
     staff,
     staffId,
     insert,
@@ -123,11 +157,7 @@ it("checks a whole CSV before it creates or updates anyone", async () => {
       { row: 3, code: "E001", action: "UPDATE" },
     ],
   });
-  const load = (text: string) =>
-    f.call(HR_USER, employeeBulk.importEmployees, {
-      requestId: hrRequestId(),
-      csv: text,
-    });
+  const load = (text: string) => f.importFile(text);
   expect(await load(bad)).toMatchObject({
     error: { code: "IMPORT_ROWS_INVALID", reason: "4:REFERENCE_NOT_FOUND" },
   });
@@ -148,6 +178,210 @@ it("checks a whole CSV before it creates or updates anyone", async () => {
   expect((await preview(csv(["E001,,,,Packing,,"]))).rows).toMatchObject([
     { action: "SAME" },
   ]);
+});
+
+it("says what an import would change, and nothing for a file sent again", async () => {
+  const f = await fixture();
+  await f.department("Packing");
+  const csv = [
+    "employee_code,department,phone,nickname",
+    "E001,Packing,081-234-5678,Som",
+  ].join("\n");
+  const preview = () => f.call(HR_USER, employeeBulk.importPreview, { csv });
+  expect(await preview()).toMatchObject({
+    rows: [{ action: "UPDATE", fields: ["department", "nickname", "phone"] }],
+  });
+  const load = () => f.importFile(csv);
+  expect(await load()).toMatchObject({ created: 0, updated: 1 });
+  // A page that was reloaded sends the same people as a new request.
+  expect(await preview()).toMatchObject({
+    rows: [{ action: "SAME", fields: [] }],
+  });
+  expect(await load()).toMatchObject({ updated: 0, unchanged: 1 });
+  expect(
+    await f.world.t.run((ctx) => ctx.db.query("hrEmployeeProfiles").collect()),
+  ).toMatchObject([{ version: 1 }]);
+});
+
+it("names everything that is wrong with a row at once", async () => {
+  const f = await fixture();
+  const answer = await f.call(HR_USER, employeeBulk.importPreview, {
+    csv: `employee_code,display_name,site_code,department,position,start_date\nN1,,${f.siteCode},Nowhere,Nobody,`,
+  });
+  expect(answer).toMatchObject({
+    ready: false,
+    errors: [
+      { row: 2, code: "REFERENCE_NOT_FOUND", field: "department" },
+      { row: 2, code: "REFERENCE_NOT_FOUND", field: "position" },
+      { row: 2, code: "VALUE_REQUIRED", field: "display_name" },
+      { row: 2, code: "VALUE_REQUIRED", field: "start_date" },
+    ],
+  });
+});
+
+it("does not make a second person of a code that lost its zeros", async () => {
+  const f = await fixture();
+  await f.employee("0012");
+  const preview = (code: string) =>
+    f.call(HR_USER, employeeBulk.importPreview, {
+      csv: `employee_code,display_name,site_code,start_date\n${code},Som,${f.siteCode},2026-12-01`,
+    });
+  expect(await preview("12")).toMatchObject({
+    ready: false,
+    errors: [{ row: 2, code: "EMPLOYEE_CODE_ZEROS", value: "0012" }],
+  });
+  expect(await preview("13")).toMatchObject({
+    ready: true,
+    rows: [{ action: "CREATE" }],
+  });
+});
+
+it("tells nobody that a number has a code with zeros at a site they may not see", async () => {
+  const f = await fixture();
+  const hidden = await f.employee("0012");
+  await f.world.t.run((ctx) =>
+    ctx.db.patch(hidden, { warehouseId: f.world.warehouses.bravoA }),
+  );
+  const reader = await f.member("reader", "HR_ADMIN");
+  await memberChanges(f.world).onlySites(reader.userId, [
+    f.world.warehouses.alphaA,
+  ]);
+  expect(
+    await f.previewFile(
+      `employee_code,display_name,site_code,start_date\n12,Som,${f.siteCode},2026-12-01`,
+      reader.subject,
+    ),
+  ).toMatchObject({ ready: true, errors: [], rows: [{ action: "CREATE" }] });
+});
+
+it("takes a downloaded list back whatever became of the supervisor and the site", async () => {
+  const f = await fixture();
+  const boss = await f.member("boss");
+  await f.employee("B001", { userId: boss.userId });
+  const worker = await f.employee("E002", { supervisorUserId: boss.userId });
+  await memberChanges(f.world).suspend(boss.userId);
+  await f.world.t.run((ctx) =>
+    ctx.db.patch(f.world.warehouses.alphaA, { status: "INACTIVE" }),
+  );
+  const file = saved(
+    await f.call(HR_USER, employeeBulk.exportEmployees, {
+      requestId: hrRequestId(),
+      includePersonal: true,
+    }),
+  ).content!;
+  expect(file).toContain("B001");
+  const preview = await f.previewFile(file);
+  expect(preview).toMatchObject({ ready: true, errors: [] });
+  expect(preview.rows.map(({ action }) => action)).toEqual([
+    "SAME",
+    "SAME",
+    "SAME",
+  ]);
+  expect(await f.importFile(file)).toMatchObject({ updated: 0, unchanged: 3 });
+  // Personal details have a form of their own, which asks neither.
+  const phone = "employee_code,phone,supervisor_code\nE002,0812345678,B001";
+  expect(await f.importFile(phone)).toMatchObject({ updated: 1 });
+  expect(await f.employeeRow(worker)).toMatchObject({ version: 1 });
+  // A change of the job meets the rules of saving a job, as in the form.
+  expect(
+    await f.previewFile("employee_code,display_name\nE002,New Name"),
+  ).toMatchObject({ ready: false });
+});
+
+it("keeps a LINE ID whose first zero a spreadsheet dropped", async () => {
+  const f = await fixture();
+  const file = (id: string) => `employee_code,line_id\nE001,${id}`;
+  await f.importFile(file("0812345678"));
+  expect(await f.previewFile(file("812345678"))).toMatchObject({
+    rows: [{ action: "SAME", fields: [] }],
+  });
+  expect(await f.previewFile(file("812345679"))).toMatchObject({
+    rows: [{ action: "UPDATE", fields: ["line_id"] }],
+  });
+});
+
+it("compares values as they are stored, so a second space is no change", async () => {
+  const f = await fixture();
+  const file =
+    'employee_code,display_name,nickname,national_id\nE001,Employee  E001,"Som  O",0-1055-36000-01-1';
+  expect(await f.previewFile(file)).toMatchObject({
+    rows: [{ fields: ["nickname", "national_id"] }],
+  });
+  await f.importFile(file);
+  expect(await f.importFile(file)).toMatchObject({ updated: 0, unchanged: 1 });
+  expect(await f.employeeRow(f.staffId)).toMatchObject({ version: 1 });
+  expect(
+    await f.world.t.run((ctx) => ctx.db.query("hrEmployeeProfiles").collect()),
+  ).toMatchObject([
+    { version: 1, nickname: "Som O", nationalId: "0105536000011" },
+  ]);
+});
+
+it("saves nothing of a part when somebody in it was changed after the preview", async () => {
+  const f = await fixture();
+  await f.employee("E002");
+  const names = "employee_code,display_name\nE001,One\nE002,Two";
+  const seen = (await f.previewFile(names)).rows;
+  await f.importFile("employee_code,display_name\nE002,By a colleague");
+  expect(await f.importFile(names, seen)).toMatchObject({
+    written: false,
+    error: { code: "EMPLOYEE_STALE", reason: "E002" },
+  });
+  expect(await f.employeeRow(f.staffId)).toMatchObject({
+    displayName: "Employee E001",
+    version: 1,
+  });
+  expect(await f.importFile(names)).toMatchObject({ updated: 2 });
+
+  // The same for personal details, which have a version of their own.
+  const phones = "employee_code,phone\nE001,0812345678";
+  const before = (await f.previewFile(phones)).rows;
+  expect(before).toMatchObject([{ profileVersion: 0 }]);
+  await f.importFile("employee_code,phone\nE001,0899999999");
+  expect(await f.importFile(phones, before)).toMatchObject({
+    error: { code: "EMPLOYEE_STALE", reason: "E001" },
+  });
+
+  // And for a new person whom a colleague added meanwhile.
+  const added = `employee_code,display_name,site_code,start_date\nN1,Som,${f.siteCode},2026-12-01`;
+  const none = (await f.previewFile(added)).rows;
+  expect(none).toMatchObject([{ action: "CREATE", version: 0 }]);
+  await f.employee("N1");
+  expect(await f.importFile(added, none)).toMatchObject({
+    error: { code: "EMPLOYEE_STALE", reason: "N1" },
+  });
+});
+
+it("says the same numbers when a request is sent again", async () => {
+  const f = await fixture();
+  const file = `employee_code,display_name,site_code,start_date\nE001,One,,\nN1,Som,${f.siteCode},2026-12-01`;
+  const seen = (await f.previewFile(file)).rows;
+  const requestId = hrRequestId();
+  const first = await f.importFile(file, seen, requestId);
+  expect(first).toMatchObject({ replayed: false, created: 1, updated: 1 });
+  expect(await f.importFile(file, seen, requestId)).toEqual({
+    ...(first as object),
+    replayed: true,
+  });
+
+  const other = await f.employee("E002");
+  const departmentId = await f.department("Packing");
+  await f.world.t.run((ctx) => ctx.db.patch(other, { departmentId }));
+  const change = {
+    requestId: hrRequestId(),
+    employees: [
+      { id: f.staffId, expectedVersion: 2 },
+      { id: other, expectedVersion: 1 },
+    ],
+    action: { kind: "ASSIGN" as const, departmentId },
+  };
+  for (const replayed of [false, true])
+    expect(await f.call(HR_USER, employeeBulk.update, change)).toMatchObject({
+      replayed,
+      updated: 1,
+    });
+  // Who had it already keeps their version.
+  expect(await f.employeeRow(other)).toMatchObject({ version: 1 });
 });
 
 it("exports a file the import accepts unchanged", async () => {

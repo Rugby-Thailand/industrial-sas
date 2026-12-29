@@ -153,7 +153,7 @@ function beginCommand(
   return sessionPreferences.write(key, owner.record);
 }
 
-function errorCode(error: unknown): string | null {
+export function errorCode(error: unknown): string | null {
   const data =
     typeof error === "object" && error !== null && "data" in error
       ? error.data
@@ -197,6 +197,7 @@ export function classifyOutcome<Value>(outcome: unknown): HrWriteState<Value> {
 function operationFor(intent: string): string | undefined {
   const operations: readonly [string, string][] = [
     ["employee:", "hr.employee.save"],
+    ["people-change", "hr.employee.bulkUpdate"],
     ["employee-profile:", "hr.employee.profile.save"],
     ["employee-payment:", "hr.employee.payment.save"],
     ["employee-lifecycle:", "hr.employee.lifecycle"],

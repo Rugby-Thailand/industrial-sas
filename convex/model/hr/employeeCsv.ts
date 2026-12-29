@@ -59,10 +59,12 @@ export interface CsvError {
   readonly row: number;
   readonly code: string;
   readonly field?: string | undefined;
+  /** What is stored already, where the message has to name it. */
+  readonly value?: string | undefined;
 }
 
 /** RFC 4180 records; null when a quote is left open. */
-export function csvRecords(text: string): string[][] | null {
+export function csvRecords(text: string, separator = ","): string[][] | null {
   const records: string[][] = [];
   let record: string[] = [];
   let cell = "";
@@ -77,7 +79,7 @@ export function csvRecords(text: string): string[][] | null {
         index += 1;
       } else quoted = false;
     } else if (char === '"' && cell === "") quoted = true;
-    else if (char === ",") {
+    else if (char === separator) {
       record.push(cell);
       cell = "";
     } else if (char === "\n") {
@@ -92,7 +94,7 @@ export function csvRecords(text: string): string[][] | null {
 }
 
 /** Undo the apostrophe our exports put before a formula-like value. */
-const plain = (value: string) =>
+export const plain = (value: string) =>
   value.trim().replace(/^'(?=[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/, "");
 
 export function parseEmployeeCsv(text: string): {

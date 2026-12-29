@@ -124,16 +124,17 @@ export const isRecordId = (value: unknown): value is string =>
 
 type EmployeesUrlState =
   | { readonly mode: "LIST"; readonly invalid: boolean }
-  | { readonly mode: "NEW" };
+  | { readonly mode: "NEW" }
+  | { readonly mode: "FILE" };
 
 export function readEmployeesUrl(params: ParamReader): EmployeesUrlState {
   const mode = params.get("mode");
-  return mode === "new"
-    ? { mode: "NEW" }
-    : {
-        mode: "LIST",
-        invalid: mode !== null || params.get("employee") !== null,
-      };
+  if (mode === "new") return { mode: "NEW" };
+  if (mode === "file") return { mode: "FILE" };
+  return {
+    mode: "LIST",
+    invalid: mode !== null || params.get("employee") !== null,
+  };
 }
 
 /** Where a link from before people had a page of their own leads now. */

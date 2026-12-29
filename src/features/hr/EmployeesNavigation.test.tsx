@@ -568,7 +568,7 @@ it("filters employees by department through the URL and shows the position on th
   renderPeople();
   // One workplace, so its code would only repeat on every row.
   expect(screen.getByRole("link", { name: /Somsak/ })).toHaveTextContent(
-    "EMP-007 · General staff · No account",
+    "EMP-007 · General staff · Sales · No account",
   );
   fireEvent.click(screen.getByRole("button", { name: "Employee filters" }));
   chooseOption("Department", "Recruitment (inactive)");

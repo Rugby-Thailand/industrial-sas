@@ -1375,6 +1375,7 @@ describe("checks inside handlers, for the new codes on their own", () => {
         await f.call(manager.subject, employeeBulk.importEmployees, {
           requestId: hrRequestId(),
           csv,
+          seen: [],
         }),
       ).toMatchObject({
         written: false,
@@ -1390,12 +1391,14 @@ describe("checks inside handlers, for the new codes on their own", () => {
       await f.call(manager.subject, employeeBulk.importEmployees, {
         requestId: hrRequestId(),
         csv: names,
+        seen: [{ code: "E001", version: 1 }],
       }),
     ).toMatchObject({ written: true, updated: 1 });
     expect(
       await f.call(trusted.subject, employeeBulk.importEmployees, {
         requestId: hrRequestId(),
         csv: "employee_code,phone\nE001,0812345678",
+        seen: [{ code: "E001", version: 2, profileVersion: 0 }],
       }),
     ).toMatchObject({ written: true, updated: 1 });
   });
