@@ -509,6 +509,13 @@ describe("what the count reads", () => {
             : { decision: "KEEP" as const, reason: "Still needed" }),
         }),
       );
+      // Leave that stays is no approval of what was asked.
+      const told = await f.world.t.run((ctx) =>
+        ctx.db.query("hrNotifications").collect(),
+      );
+      expect(told.filter((row) => row.event === "LEAVE_DECIDED")).toMatchObject(
+        [{ title: status === "PENDING" ? "APPROVED" : "CANCELLATION_REFUSED" }],
+      );
     },
   );
 

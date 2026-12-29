@@ -76,10 +76,6 @@ export function useSend({
       leaveRequestId: returned.id,
       expectedVersion: returned.version,
     };
-    if (!navigator.onLine) {
-      setProblem("OFFLINE");
-      return null;
-    }
     // The answer binds the sending to exactly these days and this reason.
     const outcome = await client.query(hrRefs.previewLeave, {
       ...payload,
@@ -155,6 +151,11 @@ export function useSend({
     /** Resolves to the server's answer, null when nothing was saved. */
     send: async (): Promise<unknown> => {
       if (busy.current || write.locked) return null;
+      // Convex would hold it back and send it later, with the form locked.
+      if (!navigator.onLine) {
+        setProblem("OFFLINE");
+        return null;
+      }
       busy.current = true;
       setProblem(null);
       setChecking(true);

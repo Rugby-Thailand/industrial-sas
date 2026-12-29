@@ -138,15 +138,13 @@ for (const section of ["personal", "contact"] as const) {
       await page.getByRole("button", { name: label, exact: true }).click();
       await expect(
         dialog.getByRole("button", {
-          name: "Check previous write",
+          name: "Check",
           exact: true,
         }),
       ).toBeVisible();
-      await dialog
-        .getByRole("button", { name: "Check previous write", exact: true })
-        .click();
+      await dialog.getByRole("button", { name: "Check", exact: true }).click();
       await expect(
-        dialog.getByText("The previous write was saved", { exact: true }),
+        dialog.getByText("It was saved last time", { exact: true }),
       ).toBeVisible();
       expect((await api.query(PROFILE, { employeeId: id })).value.version).toBe(
         1,
@@ -203,13 +201,13 @@ test("employee committed offboard response loss exposes recovery after its origi
     // Recovery must remain available even though OFFBOARD became REINSTATE.
     await page.getByRole("button", { name: "Reinstate", exact: true }).click();
     const recovery = page.getByRole("button", {
-      name: "Check previous write",
+      name: "Check",
       exact: true,
     });
     await expect(recovery).toBeVisible();
     await recovery.click();
     await expect(
-      page.getByText("The previous write was saved", { exact: true }),
+      page.getByText("It was saved last time", { exact: true }),
     ).toBeVisible();
     const lifecycle = (await api.query(LIFE, { employeeId: id })).value;
     expect(lifecycle.events).toHaveLength(1);
@@ -330,14 +328,11 @@ for (const kind of ["profile", "payment", "lifecycle"] as const) {
     await expect(
       reopened.getByRole("button", { name: "Save", exact: true }),
     ).toBeDisabled();
-    await reopened
-      .getByRole("button", { name: "Check previous write", exact: true })
-      .click();
+    await reopened.getByRole("button", { name: "Check", exact: true }).click();
     await expect(
-      reopened.getByText(
-        "Unable to confirm whether the previous write was saved",
-        { exact: true },
-      ),
+      reopened.getByText("We do not know whether it was saved last time", {
+        exact: true,
+      }),
     ).toBeVisible();
     expect((await api.query(query, { employeeId: id })).value).toEqual(
       beforeRecovery,

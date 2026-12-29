@@ -70,6 +70,7 @@ export function ListRow({
   /** Extra lines under the facts, such as what to do next. */
   readonly children?: ReactNode;
   readonly href?: string;
+  /** Opens the record; with `href`, runs beside following the link. */
   readonly onOpen?: () => void;
   /** Somebody points at the row, for a picture that shows the same record. */
   readonly onPoint?: (on: boolean) => void;
@@ -160,6 +161,7 @@ export function ListRow({
         {href !== undefined ? (
           <Link
             href={href}
+            onClick={onOpen}
             {...shared}
             aria-current={selected ? "page" : undefined}
             {...(prefetch === undefined ? {} : { prefetch })}

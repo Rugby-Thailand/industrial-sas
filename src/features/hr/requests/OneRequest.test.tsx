@@ -250,7 +250,7 @@ it("draws a time fix and leads to its day", () => {
   ).toBeVisible();
   expect(screen.getByRole("link", { name: "See that day" })).toHaveAttribute(
     "href",
-    "/hr/time/2026-12-24",
+    "/hr/time?day=2026-12-24",
   );
   // A time fix that waits can be taken back too.
   expect(screen.getByRole("button", { name: "Cancel request" })).toBeVisible();

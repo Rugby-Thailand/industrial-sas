@@ -245,7 +245,7 @@ describe("the month", () => {
     world(sites, { bn: BLOCKED, lk: DONE });
     open();
     expect(
-      screen.getByRole("heading", { level: 1, name: "November" }),
+      screen.getByRole("heading", { level: 1, name: "Month end · November" }),
     ).toBeVisible();
     const bangNa = within(places()).getByRole("button", { name: /^1 of 3/ });
     expect(bangNa).toHaveAccessibleName(
@@ -395,7 +395,7 @@ describe("closing", () => {
     ).toBeVisible();
     // December is the next month with work, and is not turned to by itself.
     expect(
-      screen.getByRole("heading", { level: 1, name: "November" }),
+      screen.getByRole("heading", { level: 1, name: "Month end · November" }),
     ).toBeVisible();
     expect(places()).toHaveTextContent("Closed");
     expect(
@@ -653,7 +653,7 @@ describe("every period", () => {
       await pop;
     });
     expect(
-      screen.getByRole("heading", { level: 1, name: "November" }),
+      screen.getByRole("heading", { level: 1, name: "Month end · November" }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "All periods" })).toHaveFocus();
   });
