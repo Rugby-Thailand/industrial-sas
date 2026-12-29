@@ -18,7 +18,6 @@
     "src/features/finishedGoods/jobScan/JobScanRecords.tsx": 1066,
     "src/features/finishedGoods/jobScan/JobScanScreen.tsx": 1116,
     "src/features/finishedGoods/jobScan/LocationPicker.tsx": 1276,
-    "src/features/hr/EmployeeForm.tsx": 1254,
     "src/features/purchasing/PurchaseOrderDetail.tsx": 1217,
     "src/features/purchasing/PurchasingSettings.tsx": 1841
   },

@@ -8,6 +8,7 @@ import { NoticeProgress, type ProgressCount } from "./NoticeProgress";
 const count = (over: Partial<ProgressCount> = {}): ProgressCount => ({
   acknowledgmentRequired: true,
   total: 3,
+  noAccount: 0,
   read: 2,
   confirmed: 1,
   waiting: [
@@ -58,4 +59,12 @@ it("keeps its place while loading, and a failure can be asked again", () => {
   expect(screen.getByRole("alert")).toHaveTextContent("The count did not load");
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(retry).toHaveBeenCalledOnce();
+});
+
+it("says who cannot open the app yet beside the count, not inside it", () => {
+  show(count({ noAccount: 4 }));
+  expect(
+    screen.getByText("1 of 3 confirmed · 4 people cannot open the app yet"),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "2 not yet" })).toBeVisible();
 });

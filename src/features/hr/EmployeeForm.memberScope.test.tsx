@@ -24,7 +24,8 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
 }));
 
 import { hrRefs } from "@/lib/convex/hrApi";
-import { EmployeeForm, type EmployeeRecord } from "./EmployeeForm";
+import { EmployeeForm } from "./EmployeeForm";
+import type { EmployeeRecord } from "./employeeForm/employeeDraft";
 
 const SITES = [{ id: "w1", code: "HQ", name: "Head office" }];
 const ACCOUNT = "Linked account";
@@ -84,6 +85,7 @@ describe("employee account selector scope (HR-001)", () => {
   it("keeps accounts linked in or outside scope unavailable, naming only in-scope codes", () => {
     members([FREE, IN_SCOPE, ELSEWHERE]);
     render();
+    fireEvent.click(screen.getByRole("button", { name: "More details" }));
     const menu = openSelect(ACCOUNT);
 
     expect(option(menu, "u-free")).not.toHaveAttribute("data-disabled");

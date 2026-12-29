@@ -296,9 +296,11 @@ it("hardening control Bangkok midnight uses organization date", async () => {
   const w = await fixture();
   const id = await hire(w);
   vi.setSystemTime(Date.UTC(2026, 9, 19, 16, 59));
-  expect((await event(w, id, "OFFBOARD", "2026-10-19")).error.code).toBe(
-    "LIFECYCLE_LAST_DAY_NOT_PAST",
-  );
+  // Still a working day in Bangkok, so it is only planned.
+  expect((await event(w, id, "OFFBOARD", "2026-10-19")).written).toBe(true);
+  expect(await w.t.run((ctx: any) => ctx.db.get(id))).toMatchObject({
+    status: "ACTIVE",
+  });
   vi.setSystemTime(Date.UTC(2026, 9, 19, 17));
   expect((await event(w, id, "OFFBOARD", "2026-10-19")).written).toBe(true);
 });

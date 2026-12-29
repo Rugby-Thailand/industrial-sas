@@ -347,7 +347,7 @@
       "noSupervisor": "No supervisor",
       "employmentStart": "Employment start",
       "employmentEnd": "Employment end",
-      "employmentEndHint": "Leave empty while employed",
+      "employmentEndHint": "They cannot clock in after this day, but can still open the app. For somebody who leaves, use “Last day”.",
       "schedule": "Schedule",
       "hasSchedule": "Has a regular shift",
       "noScheduleHint": "Without a shift every date is nonworking.",
@@ -459,7 +459,15 @@
       },
       "lastDay": "Last day {date}",
       "separatedHint": "Offboarded after {date}. To make them active again, use Reinstate on their Job tab.",
-      "noAccountYet": "{name} cannot clock in with the app yet: there is no account. Link one in the job details."
+      "noAccountYet": "{name} cannot clock in with the app yet: there is no account.",
+      "more": "More details",
+      "shift": "Shift",
+      "chooseShift": "Choose a shift",
+      "shiftRequired": "Choose a shift",
+      "shiftLater": "Set later",
+      "ownHours": "Own hours",
+      "openPerson": "Open {name}",
+      "invited": "Invited"
     },
     "periods": {
       "title": "All periods",
@@ -1028,6 +1036,26 @@
       "HOLIDAY_YEAR_INVALID": "Check the year",
       "SITES_INVALID": "Choose the workplaces again",
       "EMPLOYMENT_EXCLUDES_LEAVE": "There is approved leave after this day. Cancel that leave first.",
+      "DATE_TOO_FAR": "Choose a day within a year.",
+      "CHANGE_ALREADY_PLANNED": "A last day is already planned. Change that one.",
+      "CHANGE_NOT_SCHEDULED": "This last day is no longer waiting. Reload the page.",
+      "SCHEDULE_PLANNER_UNAVAILABLE": "Whoever entered it may no longer do so. Enter it again.",
+      "INVITE_NOT_ALLOWED": "You may not invite people to the app",
+      "INVITE_EMAIL_INVALID": "This is not an email address",
+      "INVITE_EMAIL_USED": "This email already has an open invitation",
+      "INVITE_HAS_ACCOUNT": "This person already has a linked account",
+      "INVITE_PERSON_LEFT": "This person does not work here now",
+      "INVITE_OPEN": "This person is already invited",
+      "INVITE_JOINED": "This person is already in the app",
+      "INVITE_STALE": "This invitation has changed. Look at how it stands now",
+      "INVITE_ALREADY_MEMBER": "This email already has an account here. Choose it in the job details",
+      "INVITE_LIMIT": "The company has no accounts left. Ask your administrator to raise the limit",
+      "INVITE_TOO_MANY": "Too many at once. Wait a moment, then go on",
+      "INVITE_REFUSED": "The sign-in service did not accept this invitation. Tell your administrator",
+      "INVITE_UNSURE": "We are not sure it worked. Look at how it stands now; trying again is safe",
+      "INVITE_NOT_SENT": "Not sent yet",
+      "INVITE_SENDER_ENDED": "Whoever invited them may not do so any more. Check the name, then link",
+      "INVITE_OWN_ACCOUNT": "This account belongs to whoever sent the invitation",
       "LEAVE_RULE_LOWER": "People already have these days. They can go up, not down.",
       "LEAVE_USED_OVER": "That is more days than somebody has. Check the numbers.",
       "LEAVE_USED_STALE": "Somebody else just saved these days. Look at them and type again.",
@@ -1119,7 +1147,8 @@
         "waiting": "{left} not yet",
         "more": "and {left} more",
         "failed": "The count did not load",
-        "retry": "Try again"
+        "retry": "Try again",
+        "noAccount": "{count, plural, one {# person} other {# people}} cannot open the app yet"
       },
       "policy": {
         "off": "The notice rules are not switched on",
@@ -1158,11 +1187,12 @@
         "cancel": "Cancel"
       },
       "recipients": {
-        "title": "{count, plural, one {# person} other {# people}}",
         "read": "Read {at}",
         "unread": "Unread",
         "confirmed": "Confirmed {at}",
-        "close": "Close"
+        "close": "Close",
+        "noAccount": "Cannot open the app yet",
+        "title": "Who got it"
       },
       "writer": {
         "new": "New notice",
@@ -1189,7 +1219,9 @@
         "needAudience": "Choose who gets it",
         "needPeople": "Nobody works there",
         "tooMany": "One notice reaches at most 500 people",
-        "countFailed": "The number of people did not load"
+        "countFailed": "The number of people did not load",
+        "noAccount": "{count, plural, one {# more person} other {# more people}} cannot open the app yet",
+        "needAccounts": "Nobody there can open the app yet"
       },
       "today": "{count, plural, one {# person has} other {# people have}} not confirmed"
     },
@@ -1577,7 +1609,6 @@
         "contact": "Leave a field empty to clear it.",
         "payment": "Bank details used for paying this employee.",
         "CONFIRM_PROBATION": "Record the date probation was confirmed.",
-        "OFFBOARD": "Record a resignation or termination after the last working day.",
         "REINSTATE": "Make an offboarded employee active again."
       },
       "state": {
@@ -1589,7 +1620,7 @@
       },
       "action": {
         "CONFIRM_PROBATION": "Confirm probation",
-        "OFFBOARD": "Record resignation or termination",
+        "OFFBOARD": "Last day",
         "REINSTATE": "Reinstate"
       },
       "probationEnd": "Probation ends",
@@ -1606,7 +1637,6 @@
       },
       "effective": "effective {date}",
       "recorded": "Recorded {at} by {name}",
-      "offboardNotice": "They can still open the app until their access is removed. Leave they have left is settled separately.",
       "separationType": "Type",
       "separation": {
         "RESIGNATION": "Resignation",
@@ -1614,18 +1644,15 @@
       },
       "dateLabel": {
         "CONFIRM_PROBATION": "Confirmation date",
-        "OFFBOARD": "Last working day",
         "REINSTATE": "Reinstatement date"
       },
       "dateHint": {
         "CONFIRM_PROBATION": "Today or earlier.",
-        "OFFBOARD": "Before today. Scheduled offboarding isn't supported yet.",
         "REINSTATE": "After the last working day, today or earlier."
       },
       "reason": "Reason",
       "reasonRequired": "Enter a reason of 3–500 characters.",
       "dateFuture": "Choose today or an earlier date.",
-      "lastDayNotPast": "The last working day must be before today.",
       "dateTooEarly": "Choose {date} or later.",
       "fullName": "Full name",
       "fullNameEn": "Full name (English)",
@@ -2012,13 +2039,10 @@
       },
       "legalStop": "Stops at the legal minimum.",
       "leavers": {
-        "close": "Close access when somebody leaves",
-        "roles": "Staff and Team lead roles only",
-        "others": "Other roles are removed by hand on the Access page",
-        "after": "After the last day",
+        "others": "Only Staff and Team lead roles close by themselves. Remove others on the Access page",
+        "after": "Access closes after the last day",
         "sameDay": "Same day",
-        "days": "{count, plural, one {# day} other {# days}}",
-        "from": "For people who leave from"
+        "days": "{count, plural, one {# day} other {# days}}"
       },
       "meters": "{amount} m",
       "kilometers": "{amount} km",
@@ -2417,7 +2441,7 @@
           "HR_SUPERVISOR": "Sees and approves their team of {count, plural, one {# person} other {# people}}"
         },
         "noTeam": "No team yet",
-        "noAccount": "No account in use, so there is nothing to give yet. Link one in the job details.",
+        "noAccount": "No account yet. If they already have one, choose it in the job details.",
         "self": "You cannot change your own access.",
         "notSetUp": "The HR roles of this organization are not set up yet.",
         "otherRoles": "Other roles"
@@ -3604,6 +3628,57 @@
           "no": "No"
         }
       }
+    },
+    "leaving": {
+      "planned": "Last day {date}",
+      "failed": "The last day {date} was not saved",
+      "badge": "Leaves {date}",
+      "badgeFailed": "Last day {date} not saved",
+      "change": "Change the last day",
+      "undo": "Take back the last day",
+      "undoAsk": "{name} stays?",
+      "undoHint": "The last day is taken away and nothing changes for them.",
+      "undoReturns": "The last day is taken away and they can use the app again.",
+      "undoEnded": "The last day is taken away. Their app access has ended already: give it again under Access.",
+      "undoYes": "They stay",
+      "back": "Back",
+      "whatHappens": "What happens",
+      "access": "App access ends after {date}",
+      "noAccess": "No app access",
+      "stays": "Other access stays until an administrator removes it",
+      "team": "{count, plural, one {#{more} person needs} other {#{more} people need}} a new team lead",
+      "answers": "{count, plural, one {#{more} request waits} other {#{more} requests wait}} for their answer",
+      "requests": "{count, plural, one {#{more} of their own requests has} other {#{more} of their own requests have}} no answer yet",
+      "shifts": "{count, plural, one {#{more} planned shift} other {#{more} planned shifts}} after that day no longer count",
+      "open": "Open",
+      "handOver": "New team lead",
+      "newLead": "New team lead",
+      "newLeadHint": "It counts from now, not from the last day.",
+      "pick": "Choose",
+      "leftOver": "Still to do",
+      "ended": "The job ended on {date}",
+      "endedOpen": "They can still open the app",
+      "enter": "Enter the last day",
+      "tooFar": "Choose a day within a year"
+    },
+    "invite": {
+      "invite": "Invite to the app",
+      "title": "Invite {name}",
+      "about": "They get a link by email. Once they are in, their account is linked and they get the Staff role by itself.",
+      "aboutMany": "Fill in an email for everyone you invite. Leave the others empty.",
+      "email": "Email",
+      "send": "Send",
+      "sendMany": "{count, plural, =0 {Send} one {Send # invitation} other {Send # invitations}}",
+      "sending": "Not sure it was sent",
+      "sent": "Invited",
+      "until": "Works until {date}",
+      "expired": "The invitation ran out",
+      "failed": "The invitation was not sent",
+      "again": "Send again",
+      "takeBack": "Take back the invitation",
+      "unlinked": "In the app, but not linked yet",
+      "link": "Link now",
+      "leftOut": "{count, plural, one {# other person needs} other {# other people need}} no invitation: they have an account or do not work here now."
     },
     "leaveSettings": {
       "help": "Filled in with the least Thai law gives; you may give more. Sick leave itself has no limit, the number is the days the company pays. Everybody's days follow from their start date.",

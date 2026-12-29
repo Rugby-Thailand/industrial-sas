@@ -37,6 +37,8 @@ type UserIdentity = {
 type MembershipIdentity = OrganizationIdentity &
   UserIdentity & {
     readonly clerkMembershipId: string;
+    /** Our own invitation that brought them in, set only through our server. */
+    readonly invitation?: string;
   };
 
 export type IdentityWebhookEvent =
@@ -190,7 +192,10 @@ function validateMembership(data: Record<string, unknown>) {
     "clerkUserId",
     "displayName",
     ...(data.preferredLocale === undefined ? [] : ["preferredLocale"]),
+    ...(data.invitation === undefined ? [] : ["invitation"]),
   ]);
+  if (data.invitation !== undefined)
+    boundedString(data.invitation, MAX_IDENTITY_REFERENCE_LENGTH);
   boundedString(data.clerkMembershipId, MAX_IDENTITY_REFERENCE_LENGTH);
   boundedString(data.clerkOrganizationId, MAX_IDENTITY_REFERENCE_LENGTH);
   boundedString(data.name, MAX_IDENTITY_DISPLAY_NAME_LENGTH);

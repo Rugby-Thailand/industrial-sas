@@ -37,6 +37,8 @@ type FlowNode = Infer<typeof flowNodeValidator>;
 const ANY_DEPARTMENT = "*";
 /** Occupants of one position or level read per step. */
 const MAX_OCCUPANTS = 100;
+/** Records one account may have; it has one, or a few from before. */
+const MAX_RECORDS = 10;
 
 async function flowRow(
   ctx: TenantFunctionContext,
@@ -130,7 +132,23 @@ async function candidatesOf(
   }
 }
 
-/** Candidates who are still active members; a step of none goes to HR. */
+/** Somebody HR recorded as gone; an account without a record is not. */
+async function hasLeft(ctx: TenantFunctionContext, userId: string) {
+  const records = await ctx.tenantDb
+    .byIndex<Employee>("hrEmployees", "by_orgId_userId", [
+      { field: "userId", value: userId },
+    ])
+    .take(MAX_RECORDS);
+  return (
+    records.length > 0 &&
+    records.every(({ separation }) => separation !== undefined)
+  );
+}
+
+/**
+ * Candidates who are active members and still work here; a step of none goes
+ * to HR.
+ */
 async function activeCandidates(
   ctx: TenantFunctionContext,
   employee: Employee,
@@ -138,7 +156,11 @@ async function activeCandidates(
 ): Promise<readonly string[]> {
   const active: string[] = [];
   for (const userId of await candidatesOf(ctx, employee, node))
-    if ((await ctx.members.get(userId))?.active === true) active.push(userId);
+    if (
+      (await ctx.members.get(userId))?.active === true &&
+      !(await hasLeft(ctx, userId))
+    )
+      active.push(userId);
   return active;
 }
 

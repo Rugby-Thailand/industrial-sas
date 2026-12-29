@@ -193,6 +193,7 @@ export const TENANT_TABLES = [
   "hrPeoplePolicies",
   "hrEmployeeDocuments",
   "hrLifecycleSchedules",
+  "hrInvitations",
   "hrLeaveSettlements",
   "hrWarningLetters",
   "actionQuotas",

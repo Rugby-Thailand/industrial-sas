@@ -103,7 +103,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(170);
+    expect(coveredModules).toHaveLength(172);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -116,9 +116,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 203 representative functions, not every public export
+    // The inventory covers 205 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(203);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(205);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -536,6 +536,7 @@ describe("representative registered payloads and safe HR capability gates", () =
         sitesComplete: true,
       },
       "hr/memberAccess:employeeAccess": { ok: false, code: "NOT_FOUND" },
+      "hr/invitations:people": { ok: true, items: [] },
       "hr/preferences:current": { ok: false, code: "HR_NOT_LINKED" },
       "hr/recovery:reconcileRequest": { resolved: true, status: "FENCED" },
       "hr/policies:current": { ok: false, code: "POLICY_ORG_SCOPE_REQUIRED" },
@@ -573,6 +574,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/org:getCompanyProfile": { profile: null },
       "hr/roster:shifts": { ok: true, complete: true, items: [] },
       "hr/employeeProfile:employeeLifecycle": { ok: false, code: "NOT_FOUND" },
+      "hr/leaving:preview": { ok: false, code: "NOT_FOUND" },
       "hr/selfPeriods:list": { ok: false, code: "HR_NOT_LINKED" },
       // A client may not read with a date of its own.
       "hr/inbox:page": { ok: false, code: "BUSINESS_DATE_CHANGED" },

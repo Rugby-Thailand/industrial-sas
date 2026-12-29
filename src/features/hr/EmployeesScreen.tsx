@@ -54,6 +54,7 @@ import {
 import { EmployeeEditor } from "./EmployeeEditor";
 import {
   EmploymentStateBadge,
+  LastDayBadge,
   type EmploymentState,
 } from "./EmploymentStateBadge";
 import { EmployeeSavedReceipt } from "./EmployeeSavedReceipt";
@@ -820,13 +821,17 @@ function PersonRow({
         access.sites.length > 1 || access.sitesComplete === false
           ? employee.siteCode
           : undefined,
-        employee.linkedUserId ? undefined : t("unlinked"),
+        employee.linkedUserId
+          ? undefined
+          : t(employee.invited ? "invited" : "unlinked"),
       ]
         .filter(Boolean)
         .join(" · ")}
       // Working is the normal case, so only another state is named.
       status={
-        state === "ACTIVE" && !employee.separation ? undefined : (
+        employee.leaving !== undefined ? (
+          <LastDayBadge leaving={employee.leaving} />
+        ) : state === "ACTIVE" && !employee.separation ? undefined : (
           <PersonStatus state={state} lastDay={employee.separation} />
         )
       }

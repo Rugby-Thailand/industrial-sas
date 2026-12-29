@@ -1,5 +1,6 @@
 import type { WebhookEvent } from "@clerk/backend/webhooks";
 
+import { INVITATION_METADATA_KEY } from "../model/hr/invitation";
 import {
   MAX_IDENTITY_DISPLAY_NAME_LENGTH,
   MAX_IDENTITY_REFERENCE_LENGTH,
@@ -63,6 +64,18 @@ function displayName(
     throw new InvalidClerkWebhookPayloadError();
   }
   return name || `Clerk user ${clerkUserId}`;
+}
+
+/**
+ * The invitation a member came in with. Only the Backend API writes this
+ * metadata; anything else in its place is no invitation, never a bad event.
+ */
+function invitationOf(value: unknown): string | undefined {
+  if (value === null || typeof value !== "object") return undefined;
+  const id = (value as Record<string, unknown>)[INVITATION_METADATA_KEY];
+  return isValidIdentityText(id, MAX_IDENTITY_REFERENCE_LENGTH)
+    ? id
+    : undefined;
 }
 
 function preferredLocale(value: unknown): "th" | "en" | undefined {
@@ -168,6 +181,7 @@ export function normalizeVerifiedClerkEvent(
       const data = record(event.data);
       const organization = record(data.organization);
       const publicUserData = record(data.public_user_data);
+      const invitation = invitationOf(data.public_metadata);
       const clerkUserId = requiredString(
         publicUserData.user_id,
         MAX_IDENTITY_REFERENCE_LENGTH,
@@ -197,6 +211,7 @@ export function normalizeVerifiedClerkEvent(
             data.id,
             MAX_IDENTITY_REFERENCE_LENGTH,
           ),
+          ...(invitation === undefined ? {} : { invitation }),
         },
       };
     }

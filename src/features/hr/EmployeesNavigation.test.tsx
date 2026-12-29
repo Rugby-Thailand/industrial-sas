@@ -150,6 +150,10 @@ beforeEach(() => {
       isDone: true,
     },
   });
+  state.queries.set(getFunctionName(hrRefs.shifts), {
+    ok: true,
+    value: { ok: true, items: [] },
+  });
   window.history.replaceState({ appNavigationIndex: 0 }, "", "/en/hr/today");
   stopTracking = trackAppHistory();
 });
