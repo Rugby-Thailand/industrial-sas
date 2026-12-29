@@ -47,6 +47,10 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   is all or nothing and keeps its request ID until it is answered. Nothing stays
   in the browser: after a reload, choose the same file again and saved people
   show as "the same". Excel workbooks are refused with how to save as CSV.
+  The preview gives each person's versions and the import sends them back: a
+  part with somebody whom a colleague changed since is refused as a whole and
+  names who (`EMPLOYEE_STALE`). Only cells that differ from what is stored, after
+  the same cleaning as a save, are checked and saved.
 - **The list as a file, and many people at once.** `exportEmployees` gives every
   person the reader may see; personal details need `hr.private.read` and are
   audited. The file can be imported again. `update` changes the department,

@@ -70,11 +70,22 @@ describe("the letters of a file", () => {
   });
 
   it.each([
-    ["employee_code,display_name\nA1,?????? ???"],
-    ["employee_code,display_name\nA1,______ ____"],
-    ["????,????\nA1,x"],
+    ["employee_code,display_name\nA1,Som\nA2,?????? ???"],
+    ["employee_code,display_name\nA1,Som\nA2,______ ____"],
   ])("are not made up when they were lost: %s", (text) => {
-    expect(read(text)).toEqual({ code: "LOST_LETTERS" });
+    expect(good(text).problems).toEqual([
+      { row: 3, code: "LETTERS_LOST", column: "display_name" },
+    ]);
+  });
+
+  it("are missed in the names of the columns", () => {
+    expect(read("????,????\nA1,x")).toEqual({ code: "LOST_LETTERS" });
+  });
+
+  it("are not looked for in a column that is not read", () => {
+    const file = good("code,name,Remark\nA1,Som,call back???");
+    expect(file.problems).toEqual([]);
+    expect(file.ignored).toEqual(["Remark"]);
   });
 });
 
@@ -210,6 +221,14 @@ describe("numbers that Excel changed", () => {
         value: "1.10E+12",
       },
       { row: 2, code: "NUMBER_SHORTENED", column: "phone", value: "8.12E+08" },
+    ]);
+  });
+
+  it("takes a code with an E in it as it is", () => {
+    const file = good("code,name\n1E001,Som\n2e10,Lek\n8.1E+08,Nid");
+    expect(file.people.map(({ code }) => code)).toEqual(["1E001", "2E10"]);
+    expect(file.problems).toMatchObject([
+      { row: 4, code: "NUMBER_SHORTENED", value: "8.1E+08" },
     ]);
   });
 

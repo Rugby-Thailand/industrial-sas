@@ -75,6 +75,15 @@ const trimmed = (value: string | undefined): string | undefined => {
   return text === "" ? undefined : text;
 };
 
+/** One personal detail as it is stored; undefined when nothing is left. */
+export function cleanProfileValue(
+  field: string,
+  value: string | undefined,
+): string | undefined {
+  const text = trimmed(value);
+  return field === "nationalId" ? text?.replace(/[\s-]/g, "") : text;
+}
+
 /** The Thai 13-digit identification number check digit (mod 11). */
 export function validThaiNationalId(value: string): boolean {
   if (!/^\d{13}$/.test(value)) return false;
@@ -94,9 +103,8 @@ export function validateProfile(
 ): Result<ProfileDraft, ProfileError> {
   const out: Record<string, string> = {};
   for (const [field, max] of Object.entries(PROFILE_TEXT_FIELDS)) {
-    let value = trimmed(draft[field as ProfileTextField]);
+    const value = cleanProfileValue(field, draft[field as ProfileTextField]);
     if (value === undefined) continue;
-    if (field === "nationalId") value = value.replace(/[\s-]/g, "");
     if (value.length > max)
       return fail({ code: "PROFILE_TEXT_TOO_LONG", field });
     out[field] = value;

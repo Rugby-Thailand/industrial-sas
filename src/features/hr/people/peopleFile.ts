@@ -83,10 +83,14 @@ const NUMBERS: ReadonlySet<PersonColumn> = new Set([
   "branch_no",
   "national_id",
   "postal_code",
+  "line_id",
   ...PHONES,
 ]);
-/** 1.10E+12, as Excel writes a number that is wider than its column. */
-const SHORTENED = /^\d([.,]\d+)?e\+?\d+$/i;
+/**
+ * 1.10E+12, as Excel writes a number that is wider than its column. It always
+ * has the plus, so a code such as 1E001 is not one.
+ */
+const SHORTENED = /^\d([.,]\d+)?e\+\d{2,}$/i;
 /** Letters that were lost before the file came here. */
 const LOST = /\?{3,}|\uFFFD/;
 /** Excel on a Mac puts a line where it has no letter. */
@@ -249,17 +253,18 @@ export function readPeopleFile(
       problem("TOO_MANY_CELLS");
       continue;
     }
-    if (
-      cells.some((cell) => LOST.test(cell)) ||
-      LOST_NAME.test(at("display_name"))
-    )
-      return { code: "LOST_LETTERS" };
     const read: Partial<Record<PersonColumn, string>> = {};
     let right = true;
     for (const [index, column] of header.entries()) {
       const cell = cells[index] ?? "";
       if (column === undefined || column === "status" || cell === "") continue;
       used.add(column);
+      if ((column === "display_name" ? LOST_NAME : LOST).test(cell)) {
+        // Without the cell, so many such rows are one line to read.
+        problem("LETTERS_LOST", column);
+        right = false;
+        continue;
+      }
       let value = cell;
       if (NUMBERS.has(column)) {
         value = digits(cell);
@@ -335,16 +340,20 @@ export function readPeopleFile(
   };
 }
 
-export interface FilePart {
+/** A LINE ID that is a phone number, without its first zero. */
+export const isBareLineId = (text: string | undefined) =>
+  text !== undefined && /^[1-9]\d{8}$/.test(text);
+
+export interface FilePart<Person extends PersonLine = PersonLine> {
   readonly csv: string;
-  readonly people: readonly PersonLine[];
+  readonly people: readonly Person[];
 }
 
 /** The people as files the server takes, one after the other. */
-export function partsOf(
+export function partsOf<Person extends PersonLine>(
   columns: readonly PersonColumn[],
-  people: readonly PersonLine[],
-): readonly FilePart[] {
+  people: readonly Person[],
+): readonly FilePart<Person>[] {
   const line = (cells: readonly string[]) => cells.map(csvField).join(",");
   return Array.from(
     { length: Math.ceil(people.length / MAX_EMPLOYEE_ROWS) },

@@ -6,6 +6,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { useQueries } from "@/lib/convex/react";
 
 import {
+  isBareLineId,
   partsOf,
   type PeopleFile,
   type PersonLine,
@@ -28,6 +29,9 @@ type PartAnswer =
         }[];
         readonly rows: readonly {
           readonly row: number;
+          readonly code: string;
+          readonly version: number;
+          readonly profileVersion?: number;
           readonly action: "CREATE" | "UPDATE" | "SAME";
           readonly fields: readonly string[];
         }[];
@@ -36,12 +40,20 @@ type PartAnswer =
 export interface CheckedPerson extends PersonLine {
   readonly action: "CREATE" | "UPDATE" | "SAME";
   readonly fields: readonly PersonColumn[];
+  /** The record this answer is about; saving refuses a newer one. */
+  readonly seen: {
+    readonly code: string;
+    readonly version: number;
+    readonly profileVersion?: number;
+  };
 }
 export interface FileCheck {
   readonly checking: boolean;
   readonly denied: boolean;
   readonly people: readonly CheckedPerson[];
   readonly problems: readonly RowProblem[];
+  /** New LINE IDs that Excel may have taken the first zero from. */
+  readonly bareLineIds: readonly string[];
 }
 
 /**
@@ -75,13 +87,20 @@ export function useFileCheck(file: PeopleFile): FileCheck {
     if (answer === undefined) checking = true;
     else if (!answer.ok) denied = true;
     else {
-      for (const { row, action, fields } of answer.value.rows) {
+      for (const { row, action, fields, ...seen } of answer.value.rows) {
         const person = part.people[row - 2];
         if (person !== undefined && !unread.has(person.row))
           people.push({
             ...person,
             action,
             fields: fields.flatMap((field) => columnOfField(field) ?? []),
+            seen: {
+              code: seen.code,
+              version: seen.version,
+              ...(seen.profileVersion === undefined
+                ? {}
+                : { profileVersion: seen.profileVersion }),
+            },
           });
       }
       for (const { row, code, field, value } of answer.value.errors) {
@@ -102,5 +121,11 @@ export function useFileCheck(file: PeopleFile): FileCheck {
     denied,
     people,
     problems: problems.sort((a, b) => a.row - b.row),
+    bareLineIds: people.flatMap(({ action, fields, cells }) =>
+      (action === "CREATE" || fields.includes("line_id")) &&
+      isBareLineId(cells.line_id)
+        ? [cells.line_id!]
+        : [],
+    ),
   };
 }

@@ -134,8 +134,10 @@ const everybodyNew =
   (csv: string) => ({
     ok: true,
     value: {
-      rows: linesOf(csv).map((_, index) => ({
+      rows: linesOf(csv).map((line, index) => ({
         row: index + 2,
+        code: line.split(",")[0]!,
+        version: 0,
         action: "CREATE",
         fields: [],
       })),
@@ -145,6 +147,9 @@ const everybodyNew =
       }),
     },
   });
+
+const savedPart = ({ csv }: Record<string, unknown>) =>
+  saved({ created: linesOf(csv as string).length, updated: 0 });
 
 let stopTracking: () => void;
 let actor = 0;
@@ -172,7 +177,7 @@ beforeEach(() => {
       },
     });
   state.preview = everybodyNew();
-  importPeople = vi.fn<Send>(() => Promise.resolve(saved()));
+  importPeople = vi.fn<Send>((args) => Promise.resolve(savedPart(args)));
   registerTestMutation(hrRefs.importPeople, importPeople);
   vi.mocked(downloadCsv).mockReset();
   window.sessionStorage.clear();
@@ -250,13 +255,12 @@ it("nothing can be saved while a row is wrong; the row, the column and the way o
 });
 
 it("goes on after a dropped connection with the same request, and sends no part twice", async () => {
-  const answers = [
-    () => Promise.resolve(saved()),
-    () => Promise.reject(new Error("offline")),
-    () => Promise.resolve(saved()),
-    () => Promise.resolve(saved()),
-  ];
-  importPeople.mockImplementation(() => answers.shift()!());
+  let calls = 0;
+  importPeople.mockImplementation((args) =>
+    ++calls === 2
+      ? Promise.reject(new Error("offline"))
+      : Promise.resolve(savedPart(args)),
+  );
   open("?mode=file&q=Som");
   await choose(people(120));
   fireEvent.click(
@@ -294,6 +298,83 @@ it("a list that changed since the check is checked again before anything else is
   fireEvent.click(button("Check again"));
   expect(
     await screen.findByRole("button", { name: "Save 2 people" }),
+  ).toBeEnabled();
+});
+
+it("sends the versions the reader saw, and names who was changed since", async () => {
+  state.preview = (csv) => ({
+    ok: true,
+    value: {
+      errors: [],
+      rows: linesOf(csv).map((line, index) => ({
+        row: index + 2,
+        code: line.split(",")[0]!,
+        version: 4,
+        profileVersion: 2,
+        action: "UPDATE",
+        fields: ["display_name"],
+      })),
+    },
+  });
+  importPeople.mockResolvedValueOnce({
+    ok: true,
+    requestId: "r",
+    value: {
+      written: false,
+      error: { code: "EMPLOYEE_STALE", field: "seen", reason: "P2" },
+    },
+  });
+  // The numbers at the end are the server's, not those of the preview.
+  importPeople.mockResolvedValueOnce(saved({ created: 0, updated: 1 }));
+  open("?mode=file");
+  await choose(people(2));
+  fireEvent.click(await screen.findByRole("button", { name: "Save 2 people" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Person 2 changed since the check. Check the file again",
+  );
+  expect(importPeople.mock.calls[0]![0]).toMatchObject({
+    seen: [
+      { code: "P1", version: 4, profileVersion: 2 },
+      { code: "P2", version: 4, profileVersion: 2 },
+    ],
+  });
+  fireEvent.click(button("Check again"));
+  fireEvent.click(await screen.findByRole("button", { name: "Save 2 people" }));
+  expect(await screen.findByText("1 person saved")).toBeVisible();
+  expect(screen.getByText("0 new · 1 changed")).toBeVisible();
+});
+
+it("warns about a new LINE ID without its first zero and leaves it as it is", async () => {
+  open("?mode=file");
+  await choose(
+    "code,name,site_code,start_date,line_id\nP1,Som,HQ,2026-12-01,812345678",
+  );
+  expect(
+    await screen.findByText(/LINE ID 812345678: if yours begins with 0/),
+  ).toBeVisible();
+  fireEvent.click(button("Save 1 person"));
+  await screen.findByText("1 person saved");
+  expect(importPeople.mock.calls[0]![0].csv).toMatch(/,812345678$/);
+});
+
+it("says so when the browser cannot read the file, and takes another", async () => {
+  open("?mode=file");
+  const input = await screen.findByLabelText("Choose a file", {
+    selector: "input",
+  });
+  const held = new File(["x"], "people.csv");
+  held.arrayBuffer = () =>
+    Promise.reject(new DOMException("held", "NotReadableError"));
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [held] } });
+  });
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "This file could not be read.",
+  );
+  expect(button("Choose a file")).toBeEnabled();
+  await choose(people(1));
+  expect(
+    await screen.findByRole("button", { name: "Save 1 person" }),
   ).toBeEnabled();
 });
 
@@ -389,7 +470,7 @@ it("changes ticked people together and leaves out who has it already", async () 
       { ...malee, departmentId: "d2", departmentName: "Packing" },
     ]),
   );
-  const change = vi.fn<Send>(() => Promise.resolve(saved({ changed: 1 })));
+  const change = vi.fn<Send>(() => Promise.resolve(saved({ updated: 1 })));
   registerTestMutation(hrRefs.changePeople, change);
   open("");
   fireEvent.click(await screen.findByRole("button", { name: "Select people" }));
@@ -410,4 +491,36 @@ it("changes ticked people together and leaves out who has it already", async () 
   });
   expect(await screen.findByText(/1 person changed/)).toBeVisible();
   expect(screen.queryByRole("checkbox")).toBeNull();
+});
+
+it("says how many were changed when the first answer was lost", async () => {
+  // The change was saved, so the list shows it before the answer is asked again.
+  const change = vi
+    .fn<Send>()
+    .mockImplementationOnce(() => {
+      state.queries.set(
+        getFunctionName(hrRefs.employeesPage),
+        listed([
+          { ...somsak, version: 5, departmentId: "d2" },
+          { ...malee, version: 5, departmentId: "d2" },
+        ]),
+      );
+      return Promise.reject(new Error("offline"));
+    })
+    .mockResolvedValue(saved({ replayed: true, updated: 2 }));
+  registerTestMutation(hrRefs.changePeople, change);
+  open("");
+  fireEvent.click(await screen.findByRole("button", { name: "Select people" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Select this page" }),
+  );
+  fireEvent.click(button("Change"));
+  await screen.findByRole("dialog", { name: "Change 2 people" });
+  chooseOption("New value", "Packing");
+  fireEvent.click(button("Save"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Try again safely" }),
+  );
+  expect(await screen.findByText(/2 people changed/)).toBeVisible();
+  expect(change.mock.calls[1]).toEqual(change.mock.calls[0]);
 });

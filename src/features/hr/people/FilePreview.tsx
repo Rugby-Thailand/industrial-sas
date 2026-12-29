@@ -42,7 +42,6 @@ import {
   type CheckedPerson,
   type FileCheck,
 } from "./useFileCheck";
-import type { Expected } from "./usePeopleImport";
 
 /** Rows named one by one before the rest is a number. */
 const ROWS_NAMED = 12;
@@ -58,7 +57,7 @@ export function FilePreview({
   readonly name: string;
   readonly file: PeopleFile;
   readonly onOther: () => void;
-  readonly onSave: (parts: readonly FilePart[], expected: Expected) => void;
+  readonly onSave: (parts: readonly FilePart<CheckedPerson>[]) => void;
 }) {
   const t = useTranslations("Hr.peopleFile");
   const check = useFileCheck(file);
@@ -82,7 +81,7 @@ export function FilePreview({
           <Problems file={file} problems={problems} />
         </>
       )}
-      <ReadNotes file={file} />
+      <ReadNotes file={file} bareLineIds={check.bareLineIds} />
       {checking || denied ? null : (
         <div>
           <PeopleGroup label={t("newPeople")} people={added} />
@@ -101,7 +100,6 @@ export function FilePreview({
                   file.columns,
                   people.filter(({ action }) => action !== "SAME"),
                 ),
-                { created: added.length, updated: changed.length },
               )
             }
           >
@@ -286,6 +284,7 @@ const PLAIN_PROBLEMS = [
   "EMPLOYEE_CODE_ZEROS",
   "CSV_CODE_TWICE",
   "TOO_MANY_CELLS",
+  "LETTERS_LOST",
   "NUMBER_SHORTENED",
   "DATE_SHORT_YEAR",
   "DATE_MONTH_FIRST",
@@ -344,7 +343,13 @@ function useProblemText(file: PeopleFile) {
 }
 
 /** What was put right on the way in, and what was left out. */
-function ReadNotes({ file }: { readonly file: PeopleFile }) {
+function ReadNotes({
+  file,
+  bareLineIds,
+}: {
+  readonly file: PeopleFile;
+  readonly bareLineIds: readonly string[];
+}) {
   const t = useTranslations("Hr.peopleFile");
   const locale = useLocale();
   const note = (key: string, icon: LucideIcon, text: ReactNode) => {
@@ -378,6 +383,18 @@ function ReadNotes({ file }: { readonly file: PeopleFile }) {
             "codes",
             TriangleAlert,
             t("bareCodes", { codes: file.bareCodes.join(", ") }),
+          ),
+        ]
+      : []),
+    ...(bareLineIds.length > 0
+      ? [
+          note(
+            "line",
+            TriangleAlert,
+            t("bareLineIds", {
+              count: bareLineIds.length,
+              ids: bareLineIds.slice(0, 3).join(", "),
+            }),
           ),
         ]
       : []),

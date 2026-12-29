@@ -90,10 +90,8 @@ export function ImportPeople({ onDone }: { readonly onDone: () => void }) {
         name={chosen.name}
         file={chosen.file}
         onOther={() => step.back()}
-        onSave={(parts, expected) =>
-          step.complete(() =>
-            importing.start(chosen.name, chosen.file, parts, expected),
-          )
+        onSave={(parts) =>
+          step.complete(() => importing.start(chosen.name, chosen.file, parts))
         }
       />
     );
@@ -104,7 +102,10 @@ export function ImportPeople({ onDone }: { readonly onDone: () => void }) {
 function useFileProblem() {
   const t = useTranslations("Hr.peopleFile.file");
   const locale = useLocale() as FileLocale;
-  return (problem: FileProblem | { readonly code: "tooLarge" | "notText" }) =>
+  return (
+    problem:
+      FileProblem | { readonly code: "tooLarge" | "notText" | "unreadable" },
+  ) =>
     t(problem.code, {
       column: headerOf(
         problem.code === "TWO_COLUMNS" ? problem.column : "employee_code",
@@ -157,7 +158,10 @@ function ChooseFile({
     const turn = ++latest.current;
     setProblem(null);
     setReading(true);
-    const table = await readTable(chosen);
+    // Another program can hold it, or it is no longer where it was.
+    const table = await readTable(chosen).catch(
+      () => ({ problem: "unreadable" }) as const,
+    );
     // Another file was chosen meanwhile, or the page was left.
     if (turn !== latest.current) return;
     setReading(false);
@@ -291,14 +295,14 @@ function Saving({
   readonly onDone: () => void;
 }) {
   const t = useTranslations("Hr.peopleFile");
-  const { parts, done: saved, stopped, expected } = run;
+  const { parts, done: saved, stopped, created, updated } = run;
   const count = (list: ImportRun["parts"]) =>
     list.reduce((sum, { people }) => sum + people.length, 0);
   const total = count(parts);
   const done = count(parts.slice(0, saved));
   const finished = saved === parts.length;
   const text = finished
-    ? t("saved", { count: total })
+    ? t("saved", { count: created + updated })
     : t(stopped === null ? "saving" : "stopped", { done, total });
   return (
     <div className="max-w-xl space-y-4">
@@ -327,7 +331,7 @@ function Saving({
         </div>
         {finished ? (
           <p className="text-xs text-muted">
-            {t("savedFacts", { ...expected })}
+            {t("savedFacts", { created, updated })}
           </p>
         ) : null}
       </div>
@@ -335,13 +339,20 @@ function Saving({
         <Notice
           tone={stopped.kind === "UNCERTAIN" ? "warning" : "danger"}
           role="alert"
-          title={t(
-            stopped.kind === "UNCERTAIN"
-              ? "uncertain"
-              : stopped.kind === "DENIED"
-                ? "denied"
-                : "refused",
-          )}
+          title={
+            stopped.changed.length > 0
+              ? t("changedSince", {
+                  names: stopped.changed.slice(0, 3).join(", "),
+                  more: Math.max(0, stopped.changed.length - 3),
+                })
+              : t(
+                  stopped.kind === "UNCERTAIN"
+                    ? "uncertain"
+                    : stopped.kind === "DENIED"
+                      ? "denied"
+                      : "refused",
+                )
+          }
         />
       )}
       <div className="flex flex-wrap gap-2">

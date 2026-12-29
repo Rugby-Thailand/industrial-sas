@@ -15,6 +15,7 @@ import {
   resultIdentityDigest,
   verifiedResultIdentity,
   writeIdempotencyRecord,
+  type CommandAnswer,
 } from "../lib/idempotency";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import { HR_PERMISSION, HR_PERMISSION_CODES } from "../lib/permissions";
@@ -1483,6 +1484,11 @@ export async function hrCommand<Extra extends Record<string, unknown>>(
     readonly table: TenantTableName;
     readonly warehouseId?: Id<"warehouses"> | undefined;
     readonly run: () => Promise<Refusal | CommandSuccess<Extra>>;
+    /**
+     * Keep the numbers of the answer, so a repeated request says them too.
+     * Only for an `extra` that holds nothing private.
+     */
+    readonly keepAnswer?: boolean;
     /** Rebuild the saved answer; a refusal when current access forbids it. */
     readonly replay?: (documentId: string) => Promise<Extra | Refusal | null>;
   },
@@ -1534,6 +1540,7 @@ export async function hrCommand<Extra extends Record<string, unknown>>(
       written: true as const,
       documentId: id,
       replayed: true,
+      ...(input.keepAnswer ? decision.value.record.answer : {}),
       ...(extra ?? {}),
     } as {
       written: true;
@@ -1580,6 +1587,7 @@ export async function hrCommand<Extra extends Record<string, unknown>>(
     requestHash: hash.value,
     resultRef: result.documentId,
     resultHash: await resultIdentityDigest(input.table, result.documentId),
+    ...(input.keepAnswer ? { answer: result.extra as CommandAnswer } : {}),
     actorUserId,
     now,
   });

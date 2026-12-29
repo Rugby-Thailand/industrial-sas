@@ -149,7 +149,8 @@ function ChangeForm({
       : undefined;
   const finish = (result: HrWriteState<unknown>) => {
     if (result.kind === "SAVED") {
-      onCount(moved.length);
+      // The server's number: after a lost answer the list is new already.
+      onCount((result.value as { updated?: number }).updated ?? 0);
       guard.settle(onSaved, { foregroundOnly: true });
     }
   };
