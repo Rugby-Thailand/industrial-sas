@@ -732,11 +732,11 @@ describe("sidebar hierarchy", () => {
       target: { value: "exceptions" },
     });
     const option = await screen.findByRole("option", {
-      name: /Team's past days/,
+      name: /Team's month/,
     });
     fireEvent.click(option);
     await waitFor(() =>
-      expect(state.push).toHaveBeenCalledWith("/hr/team?view=days"),
+      expect(state.push).toHaveBeenCalledWith("/hr/team?view=month&show=fix"),
     );
     state.pathname = "/hr/team";
     view.rerender(shell());

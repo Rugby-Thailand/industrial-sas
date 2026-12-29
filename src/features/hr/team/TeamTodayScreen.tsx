@@ -1,19 +1,17 @@
 "use client";
 
-import { CalendarSearch, CircleCheck } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { IconButton } from "@/components/ui/IconButton";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Segmented } from "@/components/ui/Segmented";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Link } from "@/i18n/navigation";
-import { useQueryParams } from "@/lib/deepLink";
-import { HR_CODES, pastDaysPath, readPastDays } from "@/lib/navigation";
+import { HR_CODES, isTeamMonth } from "@/lib/navigation";
 
 import { TIME_GROUPS } from "../../../../convex/model/hr/timeStatus";
 import { useHrListCriteria } from "../HrListCriteria";
@@ -29,25 +27,24 @@ import {
   type CountedGroup,
 } from "../parts/StatusBar";
 import { TimeAxis } from "../parts/TimeBar";
-import { PastDays } from "./PastDays";
+import { MONTH_CRITERIA, TeamMonth } from "./TeamMonth";
 import { LINE_GRID, TeamRow } from "./TeamRow";
 import type { TeamPerson } from "./types";
 import { useTeamAnswers, type TeamLists } from "./useTeamAnswers";
 
-const CRITERIA = { group: "", site: "" } as const;
+const CRITERIA = { view: "", group: "", site: "", ...MONTH_CRITERIA } as const;
 const isCounted = (value: string): value is CountedGroup =>
   (COUNTED_GROUPS as readonly string[]).includes(value);
 const byGroup = (left: TeamPerson, right: TeamPerson) =>
   TIME_GROUPS.indexOf(left.group) - TIME_GROUPS.indexOf(right.group);
 
 /**
- * Where everybody is now, with what is still open on top; `?view=days` lists
- * the days gone by.
+ * Where everybody is now, with what is still open on top; `?view=month` shows
+ * their whole month.
  */
 export function TeamTodayScreen() {
   const t = useTranslations("Hr.team");
   const back = useHrBack();
-  const past = readPastDays(useQueryParams());
   const access = useHrAccess();
   const id = useId();
   const reviews = useReviewsTime() === true;
@@ -56,10 +53,11 @@ export function TeamTodayScreen() {
   // HR sees everybody at their sites, a lead sees who reports to them.
   const everybody = access.permissions.includes(HR_CODES.requests);
   const [criteria, setCriteria, entry] = useHrListCriteria(CRITERIA, "team");
+  const month = isTeamMonth(criteria.view);
   const site = criteria.site === "" ? {} : { warehouseId: criteria.site };
   const group = isCounted(criteria.group) ? criteria.group : "ALL";
   const { counts, lists, refresh } = useTeamAnswers({
-    allowed: allowed && !past,
+    allowed: allowed && !month,
     site,
     group,
     entry,
@@ -68,10 +66,10 @@ export function TeamTodayScreen() {
     <>
       <PageHeader
         compact
-        title={t(past ? "past.title" : everybody ? "titleEverybody" : "title")}
+        title={t(everybody ? "titleEverybody" : "title")}
         {...back}
       >
-        {allowed && (everybody || past) && access.sites.length > 1 ? (
+        {allowed && everybody && !month && access.sites.length > 1 ? (
           <div className="w-40">
             <Label htmlFor={`${id}-site`} className="sr-only">
               {t("site")}
@@ -92,17 +90,29 @@ export function TeamTodayScreen() {
             {t("people", { count: counts.total })}
           </span>
         ) : null}
-        {allowed && !past ? (
-          <IconButton label={t("past.title")} asChild>
-            <Link href={pastDaysPath}>
-              <CalendarSearch aria-hidden="true" />
-            </Link>
-          </IconButton>
+        {allowed ? (
+          <Segmented
+            label={t("view")}
+            value={month ? "month" : ""}
+            // Each view starts afresh; the workplace is the same for both.
+            onValueChange={(view) =>
+              setCriteria({ ...CRITERIA, site: criteria.site, view })
+            }
+            options={[
+              { value: "", label: t("today") },
+              { value: "month", label: t("month") },
+            ]}
+          />
         ) : null}
       </PageHeader>
       <ReviewGate>
-        {past ? (
-          <PastDays site={criteria.site} />
+        {month ? (
+          <TeamMonth
+            criteria={criteria}
+            setCriteria={setCriteria}
+            entry={entry}
+            today={access.today ?? ""}
+          />
         ) : (
           <TeamToday
             key={criteria.site}

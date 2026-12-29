@@ -2481,8 +2481,8 @@
       }
     },
     "team": {
-      "title": "Team today",
-      "titleEverybody": "Everyone today",
+      "title": "Team",
+      "titleEverybody": "Everyone",
       "people": "{count, plural, one {# person} other {# people}}",
       "site": "Site",
       "allSites": "All sites",
@@ -2524,17 +2524,9 @@
         }
       },
       "moreDays": "{count, plural, one {# more day} other {# more days}} to fix",
-      "past": {
-        "title": "Past days",
-        "view": "Days to show",
-        "open": "To check",
-        "certified": "Certified",
-        "range": "Dates",
-        "search": "Name or employee code",
-        "noneOpen": "No days to check",
-        "noneCertified": "No certified days",
-        "pages": "Pages of days"
-      }
+      "view": "Time to show",
+      "today": "Today",
+      "month": "Month"
     },
     "groups": {
       "label": "Status today",
@@ -3312,6 +3304,64 @@
       },
       "cancel": "Cancel",
       "save": "Give back {days, plural, one {# day} other {# days}}"
+    },
+    "timeSheet": {
+      "table": "Days of each person",
+      "name": "Name",
+      "pages": "Pages of people",
+      "loading": "Loading",
+      "show": "Who to show",
+      "earlier": "A month earlier",
+      "later": "A month later",
+      "range": "Dates",
+      "search": "Name or code",
+      "department": "Department",
+      "allDepartments": "All departments",
+      "site": "Site",
+      "allSites": "All sites",
+      "nobody": "Nobody in this team yet",
+      "none": "Nobody here",
+      "tooManyDepartment": "Choose a department or site to see the numbers",
+      "tooManySite": "Choose a site to see the numbers",
+      "tooMany": "Too many people to count at once",
+      "groups": {
+        "ALL": "All",
+        "FIX": "To fix",
+        "LATE": "Late",
+        "ABSENT": "Absent",
+        "LEAVE": "Leave"
+      },
+      "totals": {
+        "LATE": "Late",
+        "ABSENT": "Absent",
+        "LEAVE": "Leave",
+        "OVERTIME": "OT"
+      },
+      "days": "{name} {count, plural, one {# day} other {# days}}",
+      "close": "Close",
+      "addEnd": "Add clock-out",
+      "addTimes": "Add times",
+      "check": "Check",
+      "details": "Details",
+      "fixed": "Time fixed for {name}",
+      "download": {
+        "open": "Download",
+        "busy": "Making the file",
+        "title": "Download for Excel",
+        "close": "Close",
+        "get": "Download {name}",
+        "kind": {
+          "SUMMARY": "Summary per person",
+          "TIME": "Every day",
+          "OVERTIME": "Overtime",
+          "LEAVE": "Leave"
+        },
+        "rows": "{count, plural, one {# row} other {# rows}}",
+        "saved": "Saved · {count, plural, one {# row} other {# rows}}",
+        "empty": "Nothing in these days",
+        "failed": "No file was saved.",
+        "again": "Try again"
+      }
     }
   }
 }

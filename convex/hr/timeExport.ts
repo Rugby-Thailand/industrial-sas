@@ -17,7 +17,14 @@ import {
   type TimeCsvReport,
   type TimeUnit,
 } from "../model/hr/timeCsv";
-import { TIME_ISSUES, issueMinutes, rankIssues } from "../model/hr/timeStatus";
+import {
+  TIME_ISSUES,
+  inSheetGroup,
+  issueMinutes,
+  rankIssues,
+  timeTotals,
+  type SheetGroup,
+} from "../model/hr/timeStatus";
 import { leaveReader } from "./reach";
 import {
   fail,
@@ -225,7 +232,29 @@ async function pagedPart(
       clock,
       leaveReader(ctx, scope),
     );
-    cellsOf = async (employee, label) =>
+    const summaryOf = async (employee: Employee, label: Label) => {
+      const days = await reader.daysOf(employee);
+      const totals = timeTotals(days);
+      const count = (group: SheetGroup) =>
+        days.filter((day) => inSheetGroup(day, group)).length;
+      return [
+        [
+          ...who(label),
+          days.filter((day) => day.workedMinutes > 0).length,
+          time(totals.workedMinutes),
+          time(totals.overtimeMinutes),
+          count("LATE"),
+          time(totals.lateMinutes),
+          totals.chips.EARLY_LEAVE ?? 0,
+          time(totals.earlyLeaveMinutes),
+          count("ABSENT"),
+          count("LEAVE"),
+          count("FIX"),
+          totals.penaltyPoints,
+        ],
+      ];
+    };
+    const daysOf = async (employee: Employee, label: Label) =>
       (await reader.daysOf(employee)).map((day) => [
         ...who(label),
         day.date,
@@ -246,6 +275,7 @@ async function pagedPart(
         day.penaltyPoints,
         day.chips.join(" "),
       ]);
+    cellsOf = report === "SUMMARY" ? summaryOf : daysOf;
   }
   const [kind, value] =
     options.cursor === undefined
@@ -301,6 +331,7 @@ export const download = mutationWithOrg({
     requestId: v.string(),
     report: v.union(
       v.literal("TIME"),
+      v.literal("SUMMARY"),
       v.literal("DEPARTMENTS"),
       v.literal("PROBLEMS"),
       v.literal("PROBLEMS_BY_EMPLOYEE"),

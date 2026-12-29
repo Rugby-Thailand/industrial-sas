@@ -47,13 +47,13 @@ it.each<[string, Page, Query, string]>([
     "review",
     ReviewPage,
     { tab: "CERTIFIED", q: "สม", site: "w1" },
-    `/th/hr/team?${new URLSearchParams({ tab: "CERTIFIED", q: "สม", site: "w1", view: "days" })}`,
+    `/th/hr/team?${new URLSearchParams({ q: "สม", site: "w1", view: "month" })}`,
   ],
   [
     "review",
     ReviewPage,
     { from: "2026-10-01", to: "2026-10-09" },
-    "/th/hr/team?from=2026-10-01&to=2026-10-09&view=days",
+    "/th/hr/team?from=2026-10-01&to=2026-10-09&view=month&show=fix",
   ],
 ])(
   "sends the old %s list on with its query",

@@ -180,6 +180,36 @@ export function issueMinutes(day: IssueDay, issue: TimeIssue): number | null {
       : 0;
 }
 
+/**
+ * What somebody looks for in a month of a whole team. To fix is everything a
+ * reviewer still has to settle; who is not in yet today is on Team today.
+ */
+export const SHEET_GROUPS = Object.freeze({
+  FIX: [
+    "MISSING_END",
+    "MISSING_RECORD",
+    "UNPLANNED_WORK",
+    "PENDING_CORRECTION",
+    "NEEDS_REVIEW",
+  ],
+  LATE: ["LATE", "VERY_LATE"],
+  ABSENT: ["ABSENT"],
+  LEAVE: ["LEAVE"],
+} as const satisfies Readonly<Record<string, readonly TimeChip[]>>);
+export type SheetGroup = keyof typeof SHEET_GROUPS;
+export const SHEET_GROUP_KEYS = Object.freeze(
+  Object.keys(SHEET_GROUPS) as SheetGroup[],
+);
+
+/** Whether a day belongs to a group; it may belong to several. */
+export const inSheetGroup = (
+  day: Pick<TimeStatus, "chips">,
+  group: SheetGroup,
+): boolean =>
+  (SHEET_GROUPS[group] as readonly TimeChip[]).some((chip) =>
+    day.chips.includes(chip),
+  );
+
 export interface TimeTotals {
   readonly days: number;
   readonly workedMinutes: number;

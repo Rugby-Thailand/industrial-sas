@@ -284,7 +284,7 @@ const PAGES: Readonly<
   ],
   "settings/shifts": ["shifts", () => <HrShiftListScreen />],
   shifts: ["shifts", () => <HrShiftsScreen />],
-  team: ["team", () => <TeamTodayScreen />, () => "", () => "view=days"],
+  team: ["team", () => <TeamTodayScreen />, () => "", () => "view=month"],
   time: [
     "history",
     () => <HrHistoryScreen />,
@@ -841,7 +841,7 @@ const leaveTeamToReader = () =>
     });
   });
 
-it("a stand-in finds the team of whoever is away, its past days and one day, and nothing more", async () => {
+it("a stand-in finds the team of whoever is away, its month and one day, and nothing more", async () => {
   for (const reference of Object.values(hrRefs))
     registerTestMutation(reference, () => new Promise(() => undefined));
   await changeRole("HR_EMPLOYEE");
@@ -865,7 +865,7 @@ it("a stand-in finds the team of whoever is away, its past days and one day, and
   expect(screen.getAllByTestId("team-line")).not.toEqual([]);
   await openEveryPart();
   cleanup();
-  await team("view=days");
+  await team("view=month");
   expect(screen.queryByTestId("hr-denied")).toBeNull();
   expect(screen.queryByTestId("hr-error")).toBeNull();
   await openEveryPart();

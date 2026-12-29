@@ -3,17 +3,19 @@ import { v } from "convex/values";
 import { HR_PERMISSION } from "../lib/permissions";
 import { queryWithOrg } from "../lib/tenantFunctions";
 import {
+  SHEET_GROUP_KEYS,
   TIME_CHIPS,
+  inSheetGroup,
   rankIssues,
   timeTotals,
+  type SheetGroup,
   type TimeChip,
 } from "../model/hr/timeStatus";
 import { hrPageArgs, isHrPageSize } from "./pagination";
 import { leaveReader, timeReviewQuery } from "./reach";
-import { linkedEmployee, orgClock } from "./shared";
+import { linkedEmployee, orgClock, reviewAccess } from "./shared";
 import {
   employeeLabels,
-  punchReader,
   timeDayReader,
   timeFilterArgs,
   timePage,
@@ -30,7 +32,8 @@ const isChip = (value: string): value is TimeChip =>
 
 /**
  * One entry per employee with a row per date, in site and code order. A chip
- * filter keeps only matching dates and leaves out employees with none.
+ * filter leaves out employees without a matching date; the others keep all of
+ * their dates, so their totals stay those of the whole range.
  */
 export const board = timeReviewQuery({
   args: { ...timeFilterArgs, chips: chipArg, ...hrPageArgs },
@@ -55,7 +58,6 @@ export const board = timeReviewQuery({
       clock,
       leaveReader(ctx, scope),
     );
-    const punches = punchReader(ctx, range.from, range.to);
     const labelOf = employeeLabels(ctx);
     const page = await timePage(ctx, scope, filter, {
       surface: "time-board",
@@ -66,29 +68,21 @@ export const board = timeReviewQuery({
       cursor: args.cursor,
       scanCursor: args.scanCursor,
       rowOf: async (employee) => {
-        const all = await reader.daysOf(employee);
-        const days =
-          wanted.length === 0
-            ? all
-            : all.filter((day) =>
-                day.chips.some((chip) => wanted.includes(chip)),
-              );
-        if (days.length === 0) return null;
-        const events = await punches(employee._id);
+        const days = await reader.daysOf(employee);
+        if (
+          days.length === 0 ||
+          (wanted.length > 0 &&
+            !days.some((day) =>
+              day.chips.some((chip) => wanted.includes(chip)),
+            ))
+        )
+          return null;
         return {
           ...(await labelOf(employee)),
+          /** HR sees their own row, and decides nothing on it. */
+          own: (await reviewAccess(ctx, scope, employee)) === "SELF_REVIEW",
           totals: timeTotals(days),
-          days: days.map((day) => {
-            const own = events.filter((event) => event.date === day.date);
-            return {
-              ...day,
-              // The first way in and the last way out, where they happened.
-              clockIn: own.find((event) => event.kind === "CLOCK_IN") ?? null,
-              clockOut:
-                own.filter((event) => event.kind === "CLOCK_OUT").at(-1) ??
-                null,
-            };
-          }),
+          days,
         };
       },
     });
@@ -133,6 +127,15 @@ export const summary = timeReviewQuery({
       today: clock.today,
       employees: people.length,
       totals: timeTotals(people.flatMap(({ days }) => days)),
+      /** People with at least one such day: as many as the chip will list. */
+      groups: Object.fromEntries(
+        SHEET_GROUP_KEYS.map((group) => [
+          group,
+          people.filter(({ days }) =>
+            days.some((day) => inSheetGroup(day, group)),
+          ).length,
+        ]),
+      ) as Record<SheetGroup, number>,
       rankings: rankIssues(people).map(({ rows, ...ranking }) => ({
         ...ranking,
         rows: rows.slice(0, RANKING_ROWS).map(({ person, times, minutes }) => ({

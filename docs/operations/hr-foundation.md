@@ -39,6 +39,16 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   has no Undo. `/hr/roster` redirects here; the shift list is on
   `/hr/settings/shifts`.
 
+- **Month of a team.** `/hr/team?view=month` shows a page of people with one
+  mark a day (`timeResults.board`) and how many people are late, absent, on
+  leave or have something to fix (`timeResults.summary`). A chip chooses people;
+  their row keeps the whole month. The summary refuses more than 3,100 days or
+  200 people (`LIMIT_EXCEEDED`): the page then shows the list without numbers.
+  It covers a month, or up to 31 days such as a pay period, and never asks for a
+  day to come. It replaced the list of past days, whose links lead here.
+  `timeExport.download` writes one CSV a kind in parts of 20 people; the page
+  joins them and saves nothing when a part fails.
+
 ## Implemented without screens
 
 The modules below are complete commands and queries with tests. No screen calls
@@ -50,8 +60,8 @@ names each one until the HR screens add a caller.
   shift swap, expense and advance requests through one engine with delegation,
   resubmission and cancellation. `leaveFlow` gives leave the same steps.
 - **Time.** `clockPlaces` and `clockDevices` add places, QR codes, selfies and
-  imported device punches. `overtime`, `dayResults`, `timeResults`,
-  `timeReports` and `timeExport` turn closed and open days into results.
+  imported device punches. `overtime`, `dayResults` and `timeReports` turn
+  closed and open days into results; the month of a team shows them (below).
   `shiftPatterns`, `holidayCalendars` and `recalculate` plan and re-plan days.
 - **Payroll.** `payrollRuns` calculates, confirms and reopens a run in chunks;
   `payrollPayments` records results, `payrollFiles` writes CSV datasets and

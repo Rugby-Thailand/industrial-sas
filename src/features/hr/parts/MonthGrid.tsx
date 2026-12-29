@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 import { isoWeekday } from "../../../../convex/model/hr/calendar";
 import { addDays, narrowWeekday, weekdayName } from "../format";
+import { daysBetween } from "./dayLine";
 import { addMonths } from "./months";
 
 export interface MonthDay {
@@ -20,11 +21,13 @@ export interface MonthDay {
 export const monthEnd = (month: string): string =>
   addDays(`${addMonths(month, 1)}-01`, -1);
 
-/** Weeks of a month from Monday; null where another month has the day. */
-function weeksOf(month: string): readonly (readonly (string | null)[])[] {
-  const first = `${month}-01`;
+/** Weeks from Monday; null for the days before the first and after the last. */
+function weeksOf(
+  first: string,
+  last: string,
+): readonly (readonly (string | null)[])[] {
   const before = isoWeekday(first) - 1;
-  const days = Number(monthEnd(month).slice(8));
+  const days = daysBetween(first, last) + 1;
   return Array.from({ length: Math.ceil((before + days) / 7) }, (_, week) =>
     Array.from({ length: 7 }, (_day, index) => {
       const number = week * 7 + index - before;
@@ -40,12 +43,15 @@ const STEPS: Readonly<Record<string, number>> = {
   ArrowDown: 7,
 };
 
+/** A month, or the days of a period that does not follow the months. */
+type Shown =
+  { readonly month: string } | { readonly from: string; readonly to: string };
+
 /**
  * A month with one small picture a day. Days in `days` can be opened; the
  * others only keep their place. One day takes the Tab key, arrows move on.
  */
 export function MonthGrid({
-  month,
   today,
   locale,
   label,
@@ -53,8 +59,8 @@ export function MonthGrid({
   selected,
   onSelect,
   className,
-}: {
-  readonly month: string;
+  ...shown
+}: Shown & {
   readonly today: string;
   readonly locale: string;
   readonly label: string;
@@ -64,6 +70,10 @@ export function MonthGrid({
   readonly className?: string;
 }) {
   const grid = useRef<HTMLDivElement>(null);
+  const { from: first, to: last } =
+    "month" in shown
+      ? { from: `${shown.month}-01`, to: monthEnd(shown.month) }
+      : shown;
   const stop =
     selected !== null && days.has(selected)
       ? selected
@@ -74,7 +84,7 @@ export function MonthGrid({
     event.preventDefault();
     let next = addDays(from, step);
     // Over a day that cannot be opened, to the next one that can.
-    while (next.startsWith(month) && !days.has(next))
+    while (next >= first && next <= last && !days.has(next))
       next = addDays(next, step);
     if (!days.has(next)) return;
     onSelect(next);
@@ -99,7 +109,7 @@ export function MonthGrid({
           </span>
         ))}
       </div>
-      {weeksOf(month).map((week, index) => (
+      {weeksOf(first, last).map((week, index) => (
         <div key={index} role="row" className="grid grid-cols-7">
           {week.map((date, place) => {
             const day = date === null ? undefined : days.get(date);

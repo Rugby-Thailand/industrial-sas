@@ -4,6 +4,10 @@ import * as timeExport from "../../../convex/hr/timeExport";
 import * as timeReports from "../../../convex/hr/timeReports";
 import * as timeResults from "../../../convex/hr/timeResults";
 import * as workRules from "../../../convex/hr/workRules";
+import {
+  SHEET_GROUPS,
+  type SheetGroup,
+} from "../../../convex/model/hr/timeStatus";
 import { HR_USER, hrRequestId, ready, saved } from "../../fixtures/hr-backend";
 import { at, range, timeWorld } from "../../fixtures/hr-time";
 
@@ -173,6 +177,65 @@ describe("daily results", () => {
     expect((await board(["LATE"])).map((row) => row.code)).toEqual(["E001"]);
   });
 
+  it("lists who has a day of the kind asked for with their whole range, and counts them", async () => {
+    const hr = await fixture();
+    await hr.punch("E001", 21, [8, 5], [17, 0]);
+    await hr.punch("E002", 21, [7, 55], [17, 0]);
+    await hr.punch("E001", 22, [7, 55], [17, 0]);
+    await hr.punch("E002", 22, [8, 20], [17, 0]);
+    await hr.punch("E002", 23, [8, 20], [17, 0]);
+    await hr.punch("E003", 22, [7, 55], [17, 0]);
+    vi.setSystemTime(at(23, 18));
+    const ask = async (group: SheetGroup) => {
+      const rows = await hr.all<
+        Person & {
+          own: boolean;
+          totals: { days: number; chips: Record<string, number> };
+        }
+      >(timeResults.board, {
+        ...range(21, 23),
+        chips: [...SHEET_GROUPS[group]],
+      });
+      return rows.map(({ code, own, days, totals }) => [
+        code,
+        own,
+        days.map((day) => day.chips[0]),
+        totals.days,
+      ]);
+    };
+    expect(await ask("LATE")).toEqual([
+      ["E001", false, ["LATE", "ON_TIME", "MISSING_RECORD"], 3],
+      ["E002", false, ["ON_TIME", "VERY_LATE", "VERY_LATE"], 3],
+    ]);
+    expect((await ask("FIX")).map(([code]) => code)).toEqual(["E001", "E003"]);
+    expect(await ask("ABSENT")).toEqual([]);
+    const summary = ready(
+      await hr.call(HR_USER, timeResults.summary, range(21, 23)),
+    );
+    // Two late days of one person are one person.
+    expect(summary.groups).toEqual({ FIX: 2, LATE: 2, ABSENT: 0, LEAVE: 0 });
+  });
+
+  it("marks the row of the person who reads it", async () => {
+    const hr = await fixture();
+    await hr.world.t.run(async (ctx) => {
+      const reader = await ctx.db
+        .query("users")
+        .filter((q) => q.eq(q.field("clerkUserId"), HR_USER))
+        .first();
+      await ctx.db.patch(hr.person("E002").id, { userId: reader!._id });
+    });
+    const rows = await hr.all<{ code: string; own: boolean }>(
+      timeResults.board,
+      range(18),
+    );
+    expect(rows.map(({ code, own }) => [code, own])).toEqual([
+      ["E001", false],
+      ["E002", true],
+      ["E003", false],
+    ]);
+  });
+
   it("says only what is known when no rules were saved", async () => {
     const hr = await fixture(null);
     await hr.punch("E001", 21, [9, 0], [17, 0]);
@@ -317,6 +380,23 @@ describe("reports", () => {
     expect(first).toContain("'=2+2");
     expect(first).toContain("2026-12-21 08:10");
     expect(first).toContain(",7:50,0:10,");
+    const [columns, one, two] = (await download("SUMMARY", "HOURS")).csv
+      .slice(1)
+      .split("\r\n")
+      .map((row) => row.split(","));
+    const cell = (row: string[] | undefined, name: string) =>
+      row![columns!.indexOf(name)];
+    expect(
+      ["worked_days", "worked", "late_days", "late", "to_fix_days"].map(
+        (name) => [cell(one, name), cell(two, name)],
+      ),
+    ).toEqual([
+      ["1", "0"],
+      ["7:50", "0:00"],
+      ["1", "0"],
+      ["0:10", "0:00"],
+      ["0", "1"],
+    ]);
     for (const report of [
       "DEPARTMENTS",
       "PROBLEMS",

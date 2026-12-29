@@ -30,6 +30,21 @@ export const TIME_CSV_COLUMNS = Object.freeze({
     "points",
     "status",
   ],
+  /** One row a person, for whoever pays them. */
+  SUMMARY: [
+    ...person,
+    "worked_days",
+    "worked",
+    "overtime",
+    "late_days",
+    "late",
+    "early_leave_days",
+    "early_leave",
+    "absent_days",
+    "leave_days",
+    "to_fix_days",
+    "points",
+  ],
   DEPARTMENTS: [
     "department",
     "employees",
