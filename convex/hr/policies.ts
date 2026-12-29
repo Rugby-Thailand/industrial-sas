@@ -507,7 +507,7 @@ export const reconcileOpening = mutationWithOrg({
 });
 
 /** An imported opening may already include the adjacent year's unused days. */
-export async function pendingImportedCarryover(
+async function pendingImportedCarryover(
   ctx: TenantFunctionContext,
   employee: Employee,
   current: Doc<"hrLeaveAccounts">,

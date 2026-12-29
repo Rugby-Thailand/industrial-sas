@@ -127,6 +127,7 @@ beforeEach(() => {
     registerTestMutation(ref, state.write);
   answer(hrRefs.leaveChecks, {
     people: 3,
+    complete: true,
     holidays: [],
     week: NOTHING,
     approver: NOTHING,
@@ -185,6 +186,7 @@ describe("leave", () => {
     rules({ start: "2026-12-01", from: "2026-12-01", version: 1, open: false });
     answer(hrRefs.leaveChecks, {
       people: 3,
+      complete: true,
       holidays: ["Bang Na"],
       week: { count: 5, names: ["Nok", "Lek", "Dao", "Fah"] },
       approver: NOTHING,
@@ -203,7 +205,26 @@ describe("leave", () => {
       ["Holidays are missingBang Na", "/hr/settings?section=holidays"],
       ["No working days setNok, Lek, Dao and 2 more", "/hr/employees"],
     ]);
-    expect(button("Save")).toHaveAccessibleDescription("On since 1 Dec 2026");
+    expect(button("Save")).toHaveAccessibleDescription("On from 1 Dec 2026");
+    expect(document.body).not.toHaveTextContent("not everybody");
+  });
+
+  it("says that only some people were checked in a large company", () => {
+    rules({ start: "2027-02-01", from: "2027-02-01", version: 1, open: true });
+    answer(hrRefs.leaveChecks, {
+      people: 500,
+      complete: false,
+      holidays: [],
+      week: { count: 1, names: ["Nok"] },
+      approver: NOTHING,
+    });
+    open("leave");
+    expect(
+      screen.getByRole("link", { name: /No working days set/ }),
+    ).toBeVisible();
+    expect(screen.getByText("Checked 500 people, not everybody")).toBeVisible();
+    // A day to come is no day in the past.
+    expect(button("Save")).toHaveAccessibleDescription("On from 1 Feb 2027");
   });
 });
 
@@ -273,6 +294,28 @@ describe("days used before", () => {
           used: { ANNUAL: 0, PERSONAL: 0 },
         },
       ],
+    });
+  });
+
+  it("shows what HR typed long ago, and confirms it rather than wiping it", async () => {
+    people(
+      person("a", "Nok", {
+        ANNUAL: { value: null, typed: 1, most: 6 },
+        PERSONAL: cell(2, 3),
+      }),
+    );
+    open("leave-used");
+    const annual = screen.getByRole("spinbutton", {
+      name: "Nok, Annual, not counted",
+    });
+    expect(annual).toHaveValue(null);
+    expect(annual).toHaveAttribute("placeholder", "1+");
+    fireEvent.click(button("Put 0 in the empty fields"));
+    expect(annual).toHaveValue(1);
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(state.write).toHaveBeenCalledOnce());
+    expect(sent()[0]).toMatchObject({
+      rows: [{ employeeId: "a", used: { ANNUAL: 1, SICK: 0 } }],
     });
   });
 

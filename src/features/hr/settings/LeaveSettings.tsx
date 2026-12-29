@@ -256,23 +256,30 @@ function AfterStart({ start }: { readonly start: string }) {
             : []),
         ];
   return (
-    <RowList flush aria-label={t("after")}>
-      <ListRow
-        leading={icon(History)}
-        title={t("used.title")}
-        facts={t("used.facts", { date: date(start) })}
-        href={settingsPath("leave-used")}
-      />
-      {missing.map((item) => (
+    <>
+      <RowList flush aria-label={t("after")}>
         <ListRow
-          key={item.key}
-          leading={icon(item.icon, "text-warning")}
-          title={t(`missing.${item.key}`)}
-          facts={item.facts}
-          href={item.href}
+          leading={icon(History)}
+          title={t("used.title")}
+          facts={t("used.facts", { date: date(start) })}
+          href={settingsPath("leave-used")}
         />
-      ))}
-    </RowList>
+        {missing.map((item) => (
+          <ListRow
+            key={item.key}
+            leading={icon(item.icon, "text-warning")}
+            title={t(`missing.${item.key}`)}
+            facts={item.facts}
+            href={item.href}
+          />
+        ))}
+      </RowList>
+      {checks?.complete === false ? (
+        <p className="text-sm leading-6 text-muted">
+          {t("someChecked", { count: checks.people })}
+        </p>
+      ) : null}
+    </>
   );
 }
 

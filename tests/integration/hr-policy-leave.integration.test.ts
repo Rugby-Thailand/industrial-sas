@@ -2489,7 +2489,7 @@ it("can reserve an effective increase in advance without exposing the extra days
 });
 
 it.each([false, true])(
-  "preserves an imported annual opening until HR confirms whether its carryover was included (%s)",
+  "lets HR say whether an imported annual opening held its carryover, before the year is renewed (%s)",
   async (included) => {
     const { world, employeeId } = await fixture();
     await activate(world, employeeId);
@@ -2517,14 +2517,6 @@ it.each([false, true])(
       await call(world, leave.renewEntitlements, advanceRenewal, EMPLOYEE),
     );
     vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
-    written(
-      await call(
-        world,
-        leave.renewEntitlements,
-        { requestId: rid() },
-        EMPLOYEE,
-      ),
-    );
     const snapshot = result(
       await call(world, policies.carryoverReview, { employeeId }),
     );
@@ -2642,7 +2634,7 @@ it("activates the next policy using reconciled adjacent periods without creating
   ).toHaveLength(4);
 });
 
-it("keeps a signed opening intact through advance renewal and applies the dated increase after confirmation", async () => {
+it("settles a signed opening by itself and applies the dated increase, without counting its carryover twice", async () => {
   const { world, employeeId } = await fixture();
   await activate(world, employeeId);
   const entered = written(
@@ -2665,7 +2657,6 @@ it("keeps a signed opening intact through advance renewal and applies the dated 
     world.t.run((ctx) =>
       ctx.db.get(entered.documentId as Id<"hrLeaveAccounts">),
     );
-  const signed = await readOpening();
   await activateNextLeavePolicy(world, "2027-01-15");
   const renew = () =>
     call(
@@ -2674,22 +2665,11 @@ it("keeps a signed opening intact through advance renewal and applies the dated 
       { requestId: rid(), asOf: "2027-01-15" },
       EMPLOYEE,
     );
+  // The year before is not over, so its days stay where they are.
   written(await renew());
-  expect(await readOpening()).toEqual(signed);
+  expect(await readOpening()).toMatchObject({ granted: 14, baseGrant: 8 });
+  expect(await account(world)).toMatchObject({ granted: 6 });
   vi.setSystemTime(new Date("2027-01-15T03:00:00Z"));
-  written(await renew());
-  expect(await readOpening()).toEqual(signed);
-  const prior = (await account(world))!;
-  const args = {
-    requestId: rid(),
-    employeeId,
-    accountId: entered.documentId,
-    previousId: prior._id,
-    expectedVersion: signed!.version,
-    expectedPreviousVersion: prior.version,
-    included: true,
-  };
-  written(await call(world, policies.confirmCarryover, args));
   written(await renew());
   written(await renew());
   expect(await readOpening()).toMatchObject({ granted: 14, baseGrant: 8 });

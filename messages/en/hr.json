@@ -3639,9 +3639,10 @@
       "turnOn": "Turn leave on",
       "startsNow": "Everybody can ask for leave straight away.",
       "startsLater": "Everybody can ask for leave from {date}.",
-      "onFrom": "On since {date}",
+      "onFrom": "On from {date}",
       "from": "From",
       "after": "After leave is on",
+      "someChecked": "Checked {count, plural, other {# people}}, not everybody",
       "missing": {
         "holidays": "Holidays are missing",
         "week": "No working days set",

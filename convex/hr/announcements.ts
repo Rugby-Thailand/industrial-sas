@@ -12,8 +12,8 @@ import {
 import { announcementAudienceValidator } from "./schema/announcements";
 import { activePolicy } from "./policies";
 import { deliverNotification, completeRows500 } from "./notifications";
+import { eligibleEmployees } from "./eligiblePeople";
 import {
-  eligibleEmployees,
   fail,
   hrCommand,
   siteAllowed,

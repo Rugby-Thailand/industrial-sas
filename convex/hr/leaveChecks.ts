@@ -12,11 +12,12 @@ import {
 } from "../lib/tenantFunctions";
 import { validateSchedule } from "../model/hr/schedule";
 import { LEAST_HOLIDAYS } from "../model/hr/thaiHolidays";
+import { someEligibleEmployees } from "./eligiblePeople";
 import { HR_REVIEW, hrDeciders } from "./hrPeople";
-import { eligibleEmployees, orgClock, type Employee } from "./shared";
+import { orgClock, type Employee } from "./shared";
 import { siteKeepsLabourDay } from "./workWeek";
 
-/** People looked at; a larger company sees what is missing among them. */
+/** People looked at; a larger company is told that it is not everybody. */
 const MAX_PEOPLE = 500;
 /** Names in one answer; the count is of everybody. */
 const MAX_NAMES = 5;
@@ -142,8 +143,11 @@ export const current = queryWithOrg({
     if (!clock) return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
     if (ctx.tenant.membership.scopeMode !== "ORG_WIDE")
       return { ok: false as const, code: "POLICY_ORG_SCOPE_REQUIRED" };
-    const people = await eligibleEmployees(ctx, clock.today, MAX_PEOPLE);
-    if (people === null) return { ok: false as const, code: "LIMIT_EXCEEDED" };
+    const { people, complete } = await someEligibleEmployees(
+      ctx,
+      clock.today,
+      MAX_PEOPLE,
+    );
     const mayBeDecided = approverCheck(ctx);
     const decided = await Promise.all(people.map(mayBeDecided));
     const sites = await Promise.all(
@@ -162,6 +166,7 @@ export const current = queryWithOrg({
     return {
       ok: true as const,
       people: people.length,
+      complete,
       /** Workplaces without all the holidays of this year. */
       holidays: sites.flat().sort((a, b) => a.localeCompare(b)),
       /** Leave counts working days, so it needs somebody's week. */

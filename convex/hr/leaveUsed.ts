@@ -10,7 +10,6 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import type { IsoDate } from "../model/hr/calendar";
 import {
   COUNTED_TYPES,
   firstLeaveYear,
@@ -21,11 +20,14 @@ import {
 import {
   leaveFacts,
   leaveRules,
+  openAt,
   personDates,
+  typedYears,
   type LeaveFacts,
   type LeaveRuleRow,
   type LeaveStart,
 } from "./leaveOpening";
+import { left, moveDays, openingOf, passedOn } from "./leaveTyped";
 import {
   hrListInput,
   hrPageArgs,
@@ -46,57 +48,81 @@ type Account = Doc<"hrLeaveAccounts">;
 const MAX_ROWS = 50;
 const MOST_DAYS = 366;
 
-/** The first year of this leave in the ledger, and the newest one. */
+/**
+ * The year of the first day of the rules in the ledger, and the newest one.
+ * Null while that year has no row; `fixed` when HR has nothing to say about
+ * it, because it was typed later or the ledger begins after it.
+ */
 async function openedYears(
   ctx: TenantFunctionContext,
   employee: Employee,
   type: CountedType,
-  start: IsoDate,
+  { rules }: LeaveFacts,
 ) {
-  const rows = (order: "asc" | "desc") =>
-    ctx.tenantDb
-      .byIndex<Account>(
-        "hrLeaveAccounts",
-        "by_orgId_employeeId_type_periodStart",
-        [
-          { field: "employeeId", value: employee._id },
-          { field: "type", value: type },
-        ],
-      )
-      .take(1, order);
-  const [first] = await rows("asc");
-  if (first === undefined) return null;
-  // Years ahead whose carryover is still open settle it later by themselves.
-  const newest = (
-    await ctx.tenantDb
-      .byIndex<Account>(
-        "hrLeaveAccounts",
-        "by_orgId_employeeId_type_periodStart",
-        [
-          { field: "employeeId", value: employee._id },
-          { field: "type", value: type },
-        ],
-      )
-      .take(3, "desc")
-  ).find((row) => row.rolloverPending !== true);
+  const start = rules[0]!.effectiveDate;
   const from = firstLeaveYear(type, personDates(employee), start).start;
+  const rows = await ctx.tenantDb
+    .byIndex<Account>(
+      "hrLeaveAccounts",
+      "by_orgId_employeeId_type_periodStart",
+      [
+        { field: "employeeId", value: employee._id },
+        { field: "type", value: type },
+      ],
+      { field: "periodStart", lower: { value: from, inclusive: true } },
+    )
+    .all(100);
+  const [first] = rows;
+  if (first === undefined) return null;
   return {
     first,
-    newest: newest ?? first,
-    byRule: first.fromRule === true && first.periodStart === from,
+    // A year ahead whose carryover is still open settles it later by itself.
+    newest: rows.filter((row) => row.rolloverPending !== true).at(-1) ?? first,
+    opening: await openingOf(ctx, first),
+    /** Unused annual days that are in later years by now. */
+    passed: type === "ANNUAL" ? await passedOn(ctx, first) : 0,
+    typed: first.fromRule !== true,
+    fixed:
+      first.periodStart !== from ||
+      (first.fromRule !== true && first.asOf >= start),
   };
 }
+type Opened = NonNullable<Awaited<ReturnType<typeof openedYears>>>;
 
 interface Cell {
   /** Null while nobody has said. */
   value: number | null;
   most: number;
-  /** HR typed the whole balance earlier; it is not changed here. */
+  /** What HR typed before the first day; there may be more since. */
+  typed?: number;
+  /** HR typed the whole balance later; it is not changed here. */
   fixed?: true;
 }
 
-const free = (account: Account) =>
-  account.granted - account.used - account.reserved;
+/** Days gone when the year was opened, booked ones of the old system too. */
+const goneAt = ({ opening }: Opened) => opening.used + opening.reserved;
+
+/**
+ * Days of the first year that nobody used or asked for. Unused annual days
+ * went on, so as many of them count as the newest year still has.
+ */
+const roomIn = (type: CountedType, { first, newest, passed }: Opened) =>
+  type !== "ANNUAL" || first._id === newest._id
+    ? left(first)
+    : Math.min(left(newest), left(first) + passed);
+
+/** Annual days from earlier years, as HR said or as the ledger has them. */
+async function broughtOver(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  facts: LeaveFacts,
+  annual: Opened | null,
+) {
+  if (facts.counted?.brought !== undefined) return facts.counted.brought;
+  return annual === null
+    ? ((await typedYears(ctx, employee, facts.rules))?.left ?? 0)
+    : annual.opening.brought;
+}
 
 /** What HR may say about one leave of one person; null when nothing. */
 async function cellOf(
@@ -104,34 +130,36 @@ async function cellOf(
   employee: Employee,
   type: CountedType,
   facts: LeaveFacts,
+  opened: Opened | null,
 ): Promise<Cell | null> {
-  const from = facts.rules[0]!.effectiveDate;
+  const start = facts.rules[0]!.effectiveDate;
   const dates = personDates(employee);
   if (!mayHaveUsedBefore(type, dates, facts.rules)) return null;
-  const looked = facts.start?.before === from;
-  const value = (looked ? facts.start?.used[type] : undefined) ?? null;
-  const opened = await openedYears(ctx, employee, type, from);
-  if (opened !== null && !opened.byRule)
-    return { value: opened.first.used, most: opened.first.used, fixed: true };
-  if (type === "SICK") return { value, most: MOST_DAYS };
-  const counted = facts.start?.used[type] ?? 0;
-  if (opened !== null)
-    return { value, most: counted + Math.max(0, free(opened.newest)) };
-  const [first] =
-    leaveYears({
-      type,
-      dates,
-      rules: facts.rules,
-      before: null,
-      today: facts.today,
-      date: from,
-    }) ?? [];
-  return {
-    value,
-    most:
-      (first?.granted ?? 0) +
-      (type === "ANNUAL" ? (facts.start?.brought ?? 0) : 0),
-  };
+  const said = facts.counted?.used[type] ?? null;
+  if (opened === null) {
+    if (type === "SICK") return { value: said, most: MOST_DAYS };
+    const [first] =
+      leaveYears({
+        type,
+        dates,
+        rules: facts.rules,
+        before: facts.counted,
+        earlier:
+          type === "ANNUAL"
+            ? await typedYears(ctx, employee, facts.rules)
+            : null,
+        today: facts.today,
+        date: start,
+      }) ?? [];
+    return { value: said, most: first?.granted ?? 0 };
+  }
+  const gone = goneAt(opened);
+  if (opened.fixed) return { value: gone, most: gone, fixed: true };
+  const most = type === "SICK" ? MOST_DAYS : gone + roomIn(type, opened);
+  if (said !== null || !opened.typed) return { value: said, most };
+  return openAt(opened.first, start)
+    ? { value: null, typed: gone, most }
+    : { value: gone, most };
 }
 
 const factsOf = async (
@@ -180,8 +208,13 @@ export const people = queryWithOrg({
           employee.code.toLocaleLowerCase().includes(input.search)),
       hydrate: async (employee) => {
         const facts = await factsOf(ctx, employee, rules);
+        const opened = await Promise.all(
+          COUNTED_TYPES.map((type) => openedYears(ctx, employee, type, facts)),
+        );
         const cells = await Promise.all(
-          COUNTED_TYPES.map((type) => cellOf(ctx, employee, type, facts)),
+          COUNTED_TYPES.map((type, index) =>
+            cellOf(ctx, employee, type, facts, opened[index]!),
+          ),
         );
         return {
           id: employee._id,
@@ -190,7 +223,7 @@ export const people = queryWithOrg({
           ANNUAL: cells[0],
           SICK: cells[1],
           PERSONAL: cells[2],
-          brought: facts.start?.brought ?? 0,
+          brought: await broughtOver(ctx, employee, facts, opened[0]!),
         };
       },
     });
@@ -203,11 +236,17 @@ const usedValidator = v.object({
   SICK: v.optional(v.number()),
   PERSONAL: v.optional(v.number()),
 });
+const DELTAS = [
+  "granted",
+  "used",
+  "reserved",
+  "paidUsed",
+  "paidReserved",
+] as const;
 interface Posting {
   readonly account: Account;
-  readonly granted: number;
-  readonly used: number;
-  readonly paidUsed: number;
+  readonly deltas: Partial<Record<(typeof DELTAS)[number], number>>;
+  readonly on?: { readonly to: Account; readonly days: number };
 }
 type Row = {
   employeeId: Id<"hrEmployees">;
@@ -219,6 +258,46 @@ type Row = {
 const halfDays = (value: number) =>
   Number.isInteger(value * 2) && value >= 0 && value <= MOST_DAYS;
 
+/** Sick days are paid as far as the year has paid days; the others too. */
+function paidOf(type: CountedType, { first, opening }: Opened, used: number) {
+  if (type !== "SICK") return used;
+  const taken =
+    first.paidUsed -
+    opening.paidUsed +
+    (first.paidReserved - opening.paidReserved);
+  return Math.min(used, Math.max(0, first.granted - taken));
+}
+
+/** What changes when `used` days in all, or none said, were used before. */
+function postingFor(
+  type: CountedType,
+  opened: Opened,
+  used: number | undefined,
+  extra: number,
+): Posting {
+  const { first, newest, opening } = opened;
+  const change = used === undefined ? 0 : used - goneAt(opened);
+  return {
+    account: first,
+    deltas: {
+      granted: extra,
+      ...(used === undefined
+        ? {}
+        : {
+            used: used - opening.used,
+            reserved: -opening.reserved,
+            paidUsed: paidOf(type, opened, used) - opening.paidUsed,
+            paidReserved: -opening.paidReserved,
+          }),
+    },
+    // Unused annual days are in the newest year by now, so more or fewer of
+    // them move between the two.
+    ...(type === "ANNUAL" && first._id !== newest._id
+      ? { on: { to: newest, days: extra - change } }
+      : {}),
+  };
+}
+
 /** What one row changes, worked out before anything is written. */
 async function planRow(
   ctx: TenantFunctionContext,
@@ -227,73 +306,46 @@ async function planRow(
   rules: readonly LeaveRuleRow[],
 ) {
   const facts = await factsOf(ctx, employee, rules);
-  const from = rules[0]!.effectiveDate;
-  const { start } = facts;
+  const { start, counted } = facts;
   if ((start?.version ?? 0) !== row.expectedVersion)
     return fail("LEAVE_USED_STALE", undefined, employee.displayName);
-  const over = (field: string, most: number) =>
-    fail("LEAVE_USED_OVER", field, `${employee.displayName}: ${most}`);
   const postings: Posting[] = [];
-  const looked = start?.before === from ? start.used : {};
-  const used = { ...looked };
-  const brought = row.brought ?? start?.brought ?? 0;
-  const more = brought - (start?.brought ?? 0);
-  let sickPaid = start?.sickPaid;
+  const used = { ...counted?.used };
+  let { brought } = counted ?? {};
   for (const type of COUNTED_TYPES) {
     const value = row.used[type];
-    const extra = type === "ANNUAL" ? more : 0;
-    if (value === undefined && extra === 0) continue;
-    const cell = await cellOf(ctx, employee, type, facts);
+    const annual = type === "ANNUAL";
+    if (value === undefined && !(annual && row.brought !== undefined)) continue;
+    const opened = await openedYears(ctx, employee, type, facts);
+    const cell = await cellOf(ctx, employee, type, facts, opened);
     if (cell === null || cell.fixed) return fail("LEAVE_USED_FIXED", type);
-    const before = start?.used[type] ?? 0;
-    const next = value ?? before;
-    if (next > cell.most + extra) return over(type, cell.most + extra);
+    let extra = 0;
+    if (annual) {
+      const before = await broughtOver(ctx, employee, facts, opened);
+      brought = row.brought ?? before;
+      extra = brought - before;
+    }
+    const next =
+      value ?? (opened === null ? (counted?.used[type] ?? 0) : goneAt(opened));
+    const most = cell.most + extra;
+    if (next > most)
+      return fail("LEAVE_USED_OVER", type, `${employee.displayName}: ${most}`);
     if (value !== undefined) used[type] = value;
-    const opened = await openedYears(ctx, employee, type, from);
-    if (opened === null) continue;
-    const { first, newest } = opened;
-    const delta = next - before;
-    const paid =
-      type === "SICK"
-        ? (() => {
-            const was = sickPaid ?? Math.min(before, first.granted);
-            sickPaid = Math.min(
-              next,
-              was +
-                Math.max(
-                  0,
-                  first.granted - first.paidUsed - first.paidReserved,
-                ),
-            );
-            return sickPaid - was;
-          })()
-        : delta;
-    if (first._id === newest._id || type !== "ANNUAL")
-      postings.push({
-        account: first,
-        granted: extra,
-        used: delta,
-        paidUsed: paid,
-      });
-    // The year is over and its unused days went on, so they come from there.
-    else
-      postings.push(
-        { account: first, granted: delta, used: delta, paidUsed: paid },
-        { account: newest, granted: extra - delta, used: 0, paidUsed: 0 },
-      );
+    if (opened !== null) postings.push(postingFor(type, opened, value, extra));
   }
   return {
     employee,
     start,
     postings: postings.filter(
-      (row) => row.granted !== 0 || row.used !== 0 || row.paidUsed !== 0,
+      ({ deltas, on }) =>
+        Object.values(deltas).some((days) => days !== 0) ||
+        (on?.days ?? 0) !== 0,
     ),
     fields: {
       employeeId: employee._id,
-      before: from,
+      before: rules[0]!.effectiveDate,
       used,
-      ...(sickPaid === undefined ? {} : { sickPaid }),
-      ...(brought === 0 ? { brought: undefined } : { brought }),
+      brought,
       version: row.expectedVersion + 1,
     },
   };
@@ -303,26 +355,38 @@ type Plan = Exclude<Awaited<ReturnType<typeof planRow>>, { written: false }>;
 async function writeRow(ctx: TenantFunctionContext, plan: Plan) {
   const { employee, start, fields, postings } = plan;
   const by = { updatedAt: Date.now(), updatedByUserId: ctx.tenant.actor._id };
-  for (const { account, granted, used, paidUsed } of postings) {
+  const reason = `HR counted the days used before ${fields.before}`;
+  for (const { account, deltas, on } of postings) {
+    const of = (field: (typeof DELTAS)[number]) => deltas[field] ?? 0;
     await ctx.tenantDb.patch("hrLeaveAccounts", account._id, {
-      granted: account.granted + granted,
-      used: account.used + used,
-      paidUsed: account.paidUsed + paidUsed,
+      ...Object.fromEntries(
+        DELTAS.map((field) => [field, account[field] + of(field)]),
+      ),
       version: account.version + 1,
     });
     await ctx.tenantDb.insert("hrLeaveLedger", {
       accountId: account._id,
       employeeId: employee._id,
       kind: "OPENING",
-      grantedDelta: granted,
-      usedDelta: used,
-      reservedDelta: 0,
-      paidUsedDelta: paidUsed,
-      paidReservedDelta: 0,
+      grantedDelta: of("granted"),
+      usedDelta: of("used"),
+      reservedDelta: of("reserved"),
+      paidUsedDelta: of("paidUsed"),
+      paidReservedDelta: of("paidReserved"),
       at: by.updatedAt,
       actorUserId: by.updatedByUserId,
-      reason: `HR counted the days used before ${fields.before}`,
+      reason,
     });
+    if (on !== undefined)
+      await moveDays(
+        ctx,
+        employee,
+        [
+          { accountId: account._id, days: -on.days },
+          { accountId: on.to._id, days: on.days },
+        ],
+        reason,
+      );
   }
   if (start !== null) {
     await ctx.tenantDb.patch("hrLeaveStarts", start._id, { ...fields, ...by });

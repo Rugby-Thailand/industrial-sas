@@ -67,14 +67,31 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   uses the rules, HR may correct them freely down to the law's minimum;
   afterwards days can only go up (`LEAVE_RULE_LOWER`), so nobody loses a day they
   used or asked for. Missing holidays, working days or approvers are named on the
-  page (`leaveChecks`) and stop nobody else.
+  page (`leaveChecks`) and stop nobody else; it looks at 500 people at most and
+  says so when that is not everybody.
+- **Which leave years give days.** A leave year gives all its days when the person
+  worked here on any day of it, as for everybody who starts or leaves in the
+  middle of one. A year without any work, between leaving and coming back, gives
+  none and only passes on the annual days that were left. Annual leave counts
+  its years from the first hire date, also after a return. Days that rose during
+  a year belong to that year, also when nobody opened the app until later.
 - **Days used before.** `?section=leave-used` is one table with annual, sick and
   personal days per person (`leaveUsed`), saved up to 50 people at a time. It is
   optional and can be done later. An empty field is never read as 0: that balance
   says "not counted before (date)" to HR, to the approver and to the person. A
   number may not exceed what is still free, so taken and requested days stay.
-  Balances that were typed one by one before this page existed are shown and not
-  changed here.
+  When the first day moves, days counted for the old date no longer hold, and the
+  person is "not counted" again; days from earlier years stay.
+- **Balances typed one by one before leave was on** (`leaveTyped`). They stay in
+  the ledger. The year the first day falls in is opened from the rules when only
+  an earlier year was typed, with the unused annual days of that year. A balance
+  typed for the same year before the first day counts as unfinished: the table
+  shows it as "1+", one or more, until HR confirms or corrects it. One typed on the last
+  day before the start is complete but can be corrected. With two typed annual
+  years, the next renewal moves the unused days of the first into the second.
+  Only days typed beyond the second year's own days are taken as moved already;
+  otherwise they are added, so the person never loses them, and may get a few
+  days twice if HR had put them into the typed number without saying so.
 - **News switch.** `?section=notices` turns News on or off, for everybody or for
   chosen workplaces, with or without a confirmation of reading (`newsSwitch`).
 - **Start list.** Today lists what a company still needs, at most five lines:

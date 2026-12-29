@@ -84,8 +84,7 @@ export async function leaveLeft(
   if (!counted(row.type)) return { left: null, uncountedBefore: null };
   const account = await leaveAccount(ctx, employee, row.type, row.from);
   if (account === null) return { left: null, uncountedBefore: null };
-  const facts =
-    account.fromRule === true ? await leaveFacts(ctx, employee) : null;
+  const facts = await leaveFacts(ctx, employee);
   return {
     left: Math.max(
       0,

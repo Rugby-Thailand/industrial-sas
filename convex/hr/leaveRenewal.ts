@@ -2,70 +2,70 @@
 import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { addDays, type IsoDate } from "../model/hr/calendar";
-import { ACCOUNT_TYPES, accountPeriod, grantFor } from "../model/hr/policy";
-import { effectiveBase } from "./leaveLedger";
-import { openYears, personDates, yearsToOpen } from "./leaveOpening";
+import { workedIn } from "../model/hr/leaveStart";
 import {
-  activePolicy,
-  annualAccountsInPeriod,
-  leaveAccount,
-  pendingImportedCarryover,
-} from "./policies";
+  ACCOUNT_TYPES,
+  accountPeriod,
+  grantFor,
+  type AccountType,
+  type PolicyConfig,
+} from "../model/hr/policy";
+import { effectiveBase } from "./leaveLedger";
+import {
+  leaveRules,
+  newestRow,
+  openAt,
+  openYears,
+  personDates,
+  yearsToOpen,
+} from "./leaveOpening";
+import {
+  annualRows,
+  left,
+  moveDays,
+  settleTyped,
+  typedMoves,
+  undecided,
+} from "./leaveTyped";
+import { activePolicy, annualAccountsInPeriod, leaveAccount } from "./policies";
 import { fail, isRefusal, orgClock, type Employee } from "./shared";
 
 type Account = Doc<"hrLeaveAccounts">;
 
-/** Years nobody opened between the last one in the ledger and `asOf`. */
-async function skippedYears(
+/**
+ * The last day of every year in the ledger or skipped before the one with
+ * `asOf`. Days that rose during such a year, and days the year before still
+ * had to pass on, belong to it before it passes its own unused days on.
+ */
+async function yearsBehind(
   ctx: TenantFunctionContext,
   employee: Employee,
   asOf: IsoDate,
-): Promise<IsoDate[]> {
+): Promise<[IsoDate, AccountType[]][]> {
   const { service } = personDates(employee);
-  const found = await Promise.all(
-    ACCOUNT_TYPES.map(async (type) => {
-      const wanted = accountPeriod(type, service, asOf).start;
-      const [last] = await ctx.tenantDb
-        .byIndex<Account>(
-          "hrLeaveAccounts",
-          "by_orgId_employeeId_type_periodStart",
-          [
-            { field: "employeeId", value: employee._id },
-            { field: "type", value: type },
-          ],
-          { field: "periodStart", upper: { value: wanted, inclusive: true } },
-        )
-        .take(1, "desc");
-      const starts: IsoDate[] = [];
-      for (
-        let next = last && addDays(last.periodEnd, 1);
-        next !== undefined && next < wanted;
-        next = addDays(accountPeriod(type, service, next).end, 1)
-      )
-        starts.push(next);
-      return starts;
-    }),
-  );
-  return [...new Set(found.flat())].sort();
+  const [rule] = await leaveRules(ctx);
+  const behind = new Map<IsoDate, AccountType[]>();
+  for (const type of ACCOUNT_TYPES) {
+    const wanted = accountPeriod(type, service, asOf).start;
+    const last = await newestRow(ctx, employee, type, wanted);
+    // Years before the rules began are never opened, only read.
+    if (!last || !rule || last.periodEnd < rule.effectiveDate) continue;
+    for (
+      let end = last.periodEnd;
+      end < wanted;
+      end = accountPeriod(type, service, addDays(end, 1)).end
+    )
+      behind.set(end, [...(behind.get(end) ?? []), type]);
+  }
+  return [...behind].sort(([a], [b]) => a.localeCompare(b));
 }
 
 /**
  * Open the leave year with `asOf`. Years that went by without anybody asking
- * for leave are opened on the way, so that no unused day is lost.
+ * for leave are opened on the way, so that no unused day is lost. A year
+ * without any work gives no days and only passes on what was left.
  */
 export async function renewLeaveYears(
-  ctx: TenantFunctionContext,
-  employee: Employee,
-  asOf: IsoDate,
-) {
-  for (const date of await skippedYears(ctx, employee, asOf)) {
-    const opened = await renewOne(ctx, employee, date);
-    if (isRefusal(opened)) return opened;
-  }
-  return await renewOne(ctx, employee, asOf);
-}
-
-async function renewOne(
   ctx: TenantFunctionContext,
   employee: Employee,
   asOf: IsoDate,
@@ -74,37 +74,57 @@ async function renewOne(
   if (!clock) return fail("TIMEZONE_UNSUPPORTED");
   if (!(await activePolicy(ctx, "LEAVE", clock.today)))
     return fail("POLICY_NOT_ACTIVE");
+  const rows = await annualRows(ctx, employee, {
+    value: asOf < clock.today ? asOf : clock.today,
+    inclusive: true,
+  });
+  await settleTyped(ctx, employee, await typedMoves(ctx, rows));
+  for (const [end, types] of await yearsBehind(ctx, employee, asOf)) {
+    const opened = await renewOne(ctx, employee, end, clock, types);
+    if (isRefusal(opened)) return opened;
+  }
+  return await renewOne(ctx, employee, asOf, clock);
+}
+
+async function renewOne(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  asOf: IsoDate,
+  clock: NonNullable<ReturnType<typeof orgClock>>,
+  types: readonly AccountType[] = ACCOUNT_TYPES,
+) {
   const policy = await activePolicy(ctx, "LEAVE", asOf);
   if (!policy) return fail("POLICY_NOT_ACTIVE");
+  const start = (await leaveRules(ctx))[0]!.effectiveDate;
+  const dates = personDates(employee);
   const changes = [];
   let documentId: string | undefined;
   // Validate the entire renewal before mutation, including unresolved reservations.
   const plans = [];
   const openings = [];
-  let settle: { previous: Account; current: Account; days: number } | undefined;
+  let settle:
+    | { previous: Account; current: Account; days: number; unearned: number }
+    | undefined;
   const topups: {
     account: Doc<"hrLeaveAccounts">;
     delta: number;
     schedule: Account["benefitSchedule"];
     baseGrant: number;
   }[] = [];
-  for (const type of ACCOUNT_TYPES) {
-    const period = accountPeriod(
-      type,
-      employee.leaveServiceStartDate ?? employee.employmentStartDate,
-      asOf,
-    );
+  for (const type of types) {
+    const period = accountPeriod(type, dates.service, asOf);
+    const worked = workedIn(dates, period);
+    const given = (config: PolicyConfig) =>
+      worked ? grantFor(type, config, period.eligible) : 0;
     const current = await leaveAccount(ctx, employee, type, asOf);
     if (current) {
       documentId = current._id;
-      const baseGrant = grantFor(type, policy.config, period.eligible);
+      const baseGrant = given(policy.config);
       const delta = Math.max(
         0,
         baseGrant - (current.baseGrant ?? current.granted),
       );
       if (baseGrant > effectiveBase(current, asOf)) {
-        // HR must first establish how much of the signed opening is base grant.
-        if (await pendingImportedCarryover(ctx, employee, current)) continue;
         const dated =
           policy.effectiveDate > clock.today || current.benefitSchedule;
         const from =
@@ -137,12 +157,16 @@ async function renewOne(
           addDays(current.periodStart, -1),
         );
         if (!previous) return fail("OPENING_BALANCE_REQUIRED");
-        if (previous.reserved > 0)
+        if (await undecided(ctx, previous))
           return fail("ANNUAL_ROLLOVER_PENDING_RESERVATIONS");
         settle = {
           previous,
           current,
-          days: Math.max(0, previous.granted - previous.used),
+          days: left(previous),
+          // Opened ahead, and then the person left before it began.
+          unearned: worked
+            ? 0
+            : Math.min(current.baseGrant ?? current.granted, left(current)),
         };
       }
       continue;
@@ -173,28 +197,26 @@ async function renewOne(
       type === "ANNUAL" &&
       period.start <= clock.today &&
       previous &&
-      previous.reserved > 0
+      (await undecided(ctx, previous))
     )
       return fail("ANNUAL_ROLLOVER_PENDING_RESERVATIONS");
     const carryover =
       type === "ANNUAL" && previous && period.start <= clock.today
-        ? Math.max(0, previous.granted - previous.used - previous.reserved)
+        ? left(previous)
         : 0;
     // Preserve an imported higher annual contractual benefit conservatively.
-    const baseGrant = grantFor(type, policy.config, period.eligible);
-    const granted =
-      (type === "ANNUAL" && previous && period.eligible
-        ? Math.max(baseGrant, previous.baseGrant ?? previous.granted)
-        : baseGrant) + carryover;
+    const least =
+      type === "ANNUAL" && previous && period.eligible && worked
+        ? (previous.baseGrant ?? previous.granted)
+        : 0;
+    const granted = Math.max(least, given(policy.config)) + carryover;
     const initialPolicy =
       policy.effectiveDate > period.start
         ? await activePolicy(ctx, "LEAVE", period.start)
         : policy;
     const initialBase = Math.max(
-      type === "ANNUAL" && period.eligible && previous
-        ? (previous.baseGrant ?? previous.granted)
-        : 0,
-      grantFor(type, (initialPolicy ?? policy).config, period.eligible),
+      least,
+      given((initialPolicy ?? policy).config),
     );
     plans.push({
       schedule:
@@ -204,6 +226,8 @@ async function renewOne(
               { from: policy.effectiveDate, base: granted - carryover },
             ]
           : undefined,
+      // Days that nobody counted in the year before are not counted here.
+      fromRule: !previous || openAt(previous, start),
       pending: type === "ANNUAL" && !!previous && period.start > clock.today,
       type,
       period,
@@ -236,40 +260,45 @@ async function renewOne(
     changes.push({ field: topup.account.type, to: String(topup.delta) });
   }
   if (settle) {
-    const { previous, current, days } = settle;
+    const { previous, current, days, unearned } = settle;
     const latest = await ctx.tenantDb.getX<Account>(
       "hrLeaveAccounts",
       current._id,
     );
     await ctx.tenantDb.patch("hrLeaveAccounts", latest._id, {
-      granted: latest.granted + days,
+      granted: latest.granted - unearned,
+      ...(unearned > 0
+        ? {
+            baseGrant: (latest.baseGrant ?? latest.granted) - unearned,
+            benefitSchedule: undefined,
+          }
+        : {}),
       version: latest.version + 1,
       rolloverPending: false,
     });
-    if (days) {
-      await ctx.tenantDb.patch("hrLeaveAccounts", previous._id, {
-        granted: previous.granted - days,
-        version: previous.version + 1,
+    if (unearned > 0)
+      await ctx.tenantDb.insert("hrLeaveLedger", {
+        accountId: latest._id,
+        employeeId: employee._id,
+        kind: "POLICY_GRANT",
+        grantedDelta: -unearned,
+        usedDelta: 0,
+        reservedDelta: 0,
+        paidUsedDelta: 0,
+        paidReservedDelta: 0,
+        at: clock.now,
+        actorUserId: ctx.tenant.actor._id,
+        reason: `No work in the year from ${current.periodStart}`,
       });
-      for (const [accountId, grantedDelta] of [
-        [previous._id, -days],
-        [current._id, days],
-      ] as const) {
-        await ctx.tenantDb.insert("hrLeaveLedger", {
-          accountId,
-          employeeId: employee._id,
-          kind: "CARRYOVER",
-          grantedDelta,
-          usedDelta: 0,
-          reservedDelta: 0,
-          paidUsedDelta: 0,
-          paidReservedDelta: 0,
-          at: clock.now,
-          actorUserId: ctx.tenant.actor._id,
-          reason: `Carryover from ${previous.periodStart} to ${current.periodStart}`,
-        });
-      }
-    }
+    await moveDays(
+      ctx,
+      employee,
+      [
+        { accountId: previous._id, days: -days },
+        { accountId: current._id, days },
+      ],
+      `Carryover from ${previous.periodStart} to ${current.periodStart}`,
+    );
     changes.push({ field: "annualCarryover", to: String(days) });
   }
   for (const { type, open } of openings) {
@@ -287,6 +316,7 @@ async function renewOne(
       baseGrant: plan.baseGrant,
       benefitSchedule: plan.schedule,
       ...(plan.pending ? { rolloverPending: true } : {}),
+      ...(plan.fromRule ? { fromRule: true as const } : {}),
       used: 0,
       reserved: 0,
       paidUsed: 0,

@@ -263,7 +263,13 @@ export function LeaveUsed() {
                     setTyped((now) =>
                       blanks.reduce(
                         (next, { person, column }) =>
-                          type(next, person, column, "0"),
+                          type(
+                            next,
+                            person,
+                            column,
+                            // What HR typed long ago is confirmed as it is.
+                            String(person[column]?.typed ?? 0),
+                          ),
                         now,
                       ),
                     );
@@ -327,12 +333,14 @@ function Cell({
       </span>
     );
   const text = textOf(person, typed, column);
+  // Typed before leave had a first day: there may be more days since then.
+  const typedBefore = column === "brought" ? undefined : person[column]?.typed;
   return (
     <Input
       type="number"
       inputMode="decimal"
       aria-label={text === "" ? `${label}, ${empty}` : label}
-      placeholder="–"
+      placeholder={typedBefore === undefined ? "–" : `${typedBefore}+`}
       min={0}
       max={mostOf(person, typed, column)}
       step={0.5}

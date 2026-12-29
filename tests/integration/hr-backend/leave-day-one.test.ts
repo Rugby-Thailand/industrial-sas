@@ -8,39 +8,25 @@ import * as leaveUsed from "../../../convex/hr/leaveUsed";
 import * as newsSwitch from "../../../convex/hr/newsSwitch";
 import * as startList from "../../../convex/hr/startList";
 import * as timeReports from "../../../convex/hr/timeReports";
+import { HR_USER, hrRequestId, ready, saved } from "../../fixtures/hr-backend";
 import {
-  HR_USER,
-  hrRequestId,
-  hrWorld,
-  ready,
-  saved,
-} from "../../fixtures/hr-backend";
+  ledgerAddsUp,
+  LEAVE_LAW,
+  leaveWorld,
+  setLeaveDay,
+} from "../../fixtures/hr-leave";
 
 /** Tuesday; the fixture's people work Monday to Friday. */
 const START = "2026-12-22";
-const at = (date: string) => vi.setSystemTime(Date.parse(`${date}T03:00:00Z`));
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  at(START);
+  setLeaveDay(START);
 });
 afterEach(() => vi.useRealTimers());
 
-const LAW = {
-  annualDays: 6,
-  firstYearAnnualDays: 0,
-  sickPaidDays: 30,
-  personalDays: 3,
-  maternityDays: 120,
-  maternityPaidDays: 60,
-  spouseDays: 15,
-  newbornCareDays: 15,
-  newbornCarePayPercent: 50,
-  militaryPaidDays: 60,
-};
-
 async function fixture() {
-  const hr = await hrWorld({
+  return await leaveWorld({
     "hr/announcements": announcements,
     "hr/inbox": inbox,
     "hr/leave": leave,
@@ -50,103 +36,6 @@ async function fixture() {
     "hr/startList": startList,
     "hr/timeReports": timeReports,
   });
-  const staff = async (code: string, fields: object = {}) => {
-    const person = await hr.member(code.toLowerCase());
-    const id = await hr.employee(code, { userId: person.userId, ...fields });
-    return { ...person, id };
-  };
-  const rules = async () =>
-    ready(await hr.call(HR_USER, leaveRules.current, {}));
-  const turnOn = async (fields: object = {}, requestId = hrRequestId()) => {
-    const now = await rules();
-    return await hr.call(HR_USER, leaveRules.save, {
-      requestId,
-      expectedVersion: now.version,
-      from: START,
-      days: LAW,
-      ...fields,
-    });
-  };
-  const own = async (subject: string) =>
-    ready(await hr.call(subject, leave.self, {}));
-  const balance = async (subject: string, type = "ANNUAL") =>
-    (await own(subject)).accounts.find(
-      (account: { type: string }) => account.type === type,
-    )!;
-  const ask = async (subject: string, from: string, fields: object = {}) => {
-    const args = {
-      type: "ANNUAL" as const,
-      from,
-      to: from,
-      reason: "Family matter",
-      ...fields,
-    };
-    const shown = await hr.call(subject, leave.preview, args);
-    return await hr.call(subject, leave.submit, {
-      requestId: hrRequestId(),
-      ...args,
-      expectedPreviewHash: ("previewHash" in shown && shown.previewHash) || "x",
-    });
-  };
-  const approve = async (id: string) =>
-    saved(
-      await hr.call(HR_USER, leave.decide, {
-        requestId: hrRequestId(),
-        leaveRequestId: id as Id<"hrLeaveRequests">,
-        expectedVersion: 1,
-        decision: "APPROVE" as const,
-      }),
-    );
-  const people = async (args: object = {}) =>
-    ready(await hr.call(HR_USER, leaveUsed.people, { pageSize: 50, ...args }));
-  const count = async (
-    id: Id<"hrEmployees">,
-    used: object,
-    fields: object = {},
-  ) => {
-    const row = (await people()).page.find(
-      (person: { id: string }) => person.id === id,
-    );
-    return await hr.call(HR_USER, leaveUsed.save, {
-      requestId: hrRequestId(),
-      rows: [
-        { employeeId: id, expectedVersion: row?.version ?? 0, used, ...fields },
-      ],
-    });
-  };
-  const rows = <Name extends "hrLeaveAccounts" | "hrLeaveLedger">(
-    table: Name,
-  ) => hr.world.t.run((ctx) => ctx.db.query(table).collect());
-  return {
-    hr,
-    staff,
-    rules,
-    turnOn,
-    own,
-    balance,
-    ask,
-    approve,
-    people,
-    count,
-    rows,
-  };
-}
-/** The ledger must add up to every account, whatever wrote to it. */
-async function addsUp(f: Awaited<ReturnType<typeof fixture>>) {
-  const ledger = await f.rows("hrLeaveLedger");
-  for (const account of await f.rows("hrLeaveAccounts")) {
-    const own = ledger.filter((entry) => entry.accountId === account._id);
-    const sum = (field: "grantedDelta" | "usedDelta" | "reservedDelta") =>
-      own.reduce((total, entry) => total + entry[field], 0);
-    expect([
-      sum("grantedDelta"),
-      sum("usedDelta"),
-      sum("reservedDelta"),
-    ]).toEqual([account.granted, account.used, account.reserved]);
-    expect(account.granted - account.used - account.reserved).toBeGreaterThan(
-      -1,
-    );
-  }
 }
 
 describe("switching leave on", () => {
@@ -156,7 +45,7 @@ describe("switching leave on", () => {
     for (let index = 0; index < 160; index += 1)
       await f.hr.employee(`P${String(index).padStart(3, "0")}`);
     expect((await f.own(worker.subject)).gate).toBe("POLICY_NOT_ACTIVE");
-    expect(await f.rules()).toMatchObject({ start: null, days: LAW });
+    expect(await f.rules()).toMatchObject({ start: null, days: LEAVE_LAW });
     saved(await f.turnOn());
     // Nothing is written about people.
     expect(await f.rows("hrLeaveAccounts")).toEqual([]);
@@ -177,7 +66,7 @@ describe("switching leave on", () => {
       used: 1,
       available: 5,
     });
-    await addsUp(f);
+    await ledgerAddsUp(f);
     // The table reaches everybody, a page at a time.
     const seen = new Set<string>();
     let cursor: string | undefined;
@@ -212,24 +101,31 @@ describe("switching leave on", () => {
     ).toHaveLength(1);
     // Two people with different numbers: the second one sees the first.
     expect(
-      await f.turnOn({ expectedVersion: 0, days: { ...LAW, annualDays: 9 } }),
+      await f.turnOn({
+        expectedVersion: 0,
+        days: { ...LEAVE_LAW, annualDays: 9 },
+      }),
     ).toMatchObject({ written: false, error: { code: "POLICY_STALE" } });
   });
 
   it("lets a slip be put right until somebody used the rules, then only upwards", async () => {
     const f = await fixture();
     const worker = await f.staff("W001");
-    saved(await f.turnOn({ days: { ...LAW, annualDays: 60 } }));
+    saved(await f.turnOn({ days: { ...LEAVE_LAW, annualDays: 60 } }));
     expect(await f.balance(worker.subject)).toMatchObject({ available: 60 });
-    saved(await f.turnOn({ days: { ...LAW, annualDays: 6 } }));
+    saved(await f.turnOn({ days: { ...LEAVE_LAW, annualDays: 6 } }));
     expect(await f.balance(worker.subject)).toMatchObject({ available: 6 });
-    expect(await f.turnOn({ days: { ...LAW, annualDays: 5 } })).toMatchObject({
+    expect(
+      await f.turnOn({ days: { ...LEAVE_LAW, annualDays: 5 } }),
+    ).toMatchObject({
       error: { code: "POLICY_INVALID", field: "annualDays" },
     });
 
     saved(await f.ask(worker.subject, "2026-12-24"));
-    saved(await f.turnOn({ days: { ...LAW, annualDays: 10 } }));
-    expect(await f.turnOn({ days: { ...LAW, annualDays: 8 } })).toMatchObject({
+    saved(await f.turnOn({ days: { ...LEAVE_LAW, annualDays: 10 } }));
+    expect(
+      await f.turnOn({ days: { ...LEAVE_LAW, annualDays: 8 } }),
+    ).toMatchObject({
       error: { code: "LEAVE_RULE_LOWER" },
     });
     // The year is open already, so the person's form lifts it by itself.
@@ -243,7 +139,7 @@ describe("switching leave on", () => {
       available: 9,
       reserved: 1,
     });
-    await addsUp(f);
+    await ledgerAddsUp(f);
   });
 
   it("starts on a later day, and not before today", async () => {
@@ -254,7 +150,7 @@ describe("switching leave on", () => {
     });
     saved(await f.turnOn({ from: "2027-01-01" }));
     expect((await f.own(worker.subject)).gate).toBe("POLICY_NOT_ACTIVE");
-    at("2027-01-01");
+    setLeaveDay("2027-01-01");
     expect((await f.own(worker.subject)).gate).toBeNull();
   });
 
@@ -266,7 +162,7 @@ describe("switching leave on", () => {
       requestId: hrRequestId(),
       expectedVersion: version,
       from: START,
-      days: LAW,
+      days: LEAVE_LAW,
     };
     await expect(
       f.hr.call(lead.subject, leaveRules.save, args),
@@ -329,7 +225,7 @@ describe("balances from the start date", () => {
     expect(await f.ask(recent.subject, "2026-12-24")).toMatchObject({
       error: { code: "LEAVE_INSUFFICIENT_BALANCE" },
     });
-    at("2027-06-15");
+    setLeaveDay("2027-06-15");
     expect(await f.balance(recent.subject)).toMatchObject({
       periodStart: "2027-06-15",
       available: 6,
@@ -339,7 +235,7 @@ describe("balances from the start date", () => {
   it("covers somebody added later, with nothing left to count", async () => {
     const f = await fixture();
     saved(await f.turnOn());
-    at("2027-02-01");
+    setLeaveDay("2027-02-01");
     const later = await f.staff("LATE", { employmentStartDate: "2027-02-01" });
     const own = await f.own(later.subject);
     expect(own.gate).toBeNull();
@@ -356,21 +252,21 @@ describe("balances from the start date", () => {
     const f = await fixture();
     const worker = await f.staff("W001", { employmentStartDate: "2023-06-15" });
     saved(await f.turnOn());
-    at("2028-07-03");
+    setLeaveDay("2028-07-03");
     expect(await f.balance(worker.subject)).toMatchObject({ available: 18 });
     saved(await f.ask(worker.subject, "2028-07-05"));
     expect(await f.balance(worker.subject)).toMatchObject({
       available: 17,
       uncountedBefore: null,
     });
-    await addsUp(f);
+    await ledgerAddsUp(f);
 
     // Later years follow the ledger, also when some of them were skipped.
     const [request] = await f.hr.world.t.run((ctx) =>
       ctx.db.query("hrLeaveRequests").collect(),
     );
     await f.approve(request!._id);
-    at("2030-07-01");
+    setLeaveDay("2030-07-01");
     expect((await f.own(worker.subject)).gate).toBe("OPENING_BALANCE_REQUIRED");
     saved(
       await f.hr.call(worker.subject, leave.renewEntitlements, {
@@ -378,7 +274,7 @@ describe("balances from the start date", () => {
       }),
     );
     expect(await f.balance(worker.subject)).toMatchObject({ available: 29 });
-    await addsUp(f);
+    await ledgerAddsUp(f);
   });
 });
 
@@ -502,14 +398,14 @@ describe("days used before the app counted", () => {
       used: 3,
       available: 4,
     });
-    await addsUp(f);
+    await ledgerAddsUp(f);
   });
 
   it("follows the days into the next year when HR counts late", async () => {
     const f = await fixture();
     const worker = await f.staff("W001", { employmentStartDate: "2023-06-15" });
     saved(await f.turnOn());
-    at("2027-07-05");
+    setLeaveDay("2027-07-05");
     saved(await f.ask(worker.subject, "2027-07-07"));
     expect(await f.balance(worker.subject)).toMatchObject({
       granted: 12,
@@ -523,7 +419,7 @@ describe("days used before the app counted", () => {
       available: 7,
       uncountedBefore: null,
     });
-    await addsUp(f);
+    await ledgerAddsUp(f);
   });
 
   it("saves all of a page or nothing of it", async () => {

@@ -261,8 +261,6 @@ export const hrPolicyTables = {
         SICK: v.optional(v.number()),
         PERSONAL: v.optional(v.number()),
       }),
-      /** Sick days of those that were paid. */
-      sickPaid: v.optional(v.number()),
       /** Annual days still there from earlier years. */
       brought: v.optional(v.number()),
       version: v.number(),
