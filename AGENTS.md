@@ -42,6 +42,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Worktrees & parallel agents
 
 - Full test, build, Playwright and `pnpm check` commands queue automatically in `~/.cache/agent-heavy` (three slots, with `HEAVY_DIR` and `HEAVY_SLOTS` overrides). CI bypasses the queue.
+- `pnpm dev` waits for one of this Mac's dev slots (five on 32 GB, `DEV_SLOTS` overrides it). When another worktree is waiting, a stack that nobody has opened for 10 minutes stops. Run `pnpm dev` again to restart it; compiled pages are kept.
+- Use `pnpm typecheck`, not `tsc`. Both follow TypeScript 7, but `tsc` takes about 5 GB of memory here and `pnpm typecheck` about 1 GB. Two run at a time.
 - Run the app from your own worktree. Each worktree has its own Next, Convex cloud, Convex site, and capture ports, plus persistent local Convex data. All worktrees use the shared Clerk test user.
 - Vitest uses two workers locally by default (`VITEST_MAX_WORKERS` overrides the cap). The `guards` project runs one file at a time.
 - For Convex API/type conflicts in `convex/_generated`, take either side and let the Convex watcher in `pnpm dev` regenerate them against your local deployment. For `pnpm-lock.yaml`, resolve the manifest first, take either lockfile side and regenerate with `pnpm install --lockfile-only`. Avoid hand-merging either generated output.

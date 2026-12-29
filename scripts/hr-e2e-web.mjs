@@ -11,7 +11,6 @@ const child = spawn(
   [
     "node_modules/next/dist/bin/next",
     "dev",
-    "--webpack",
     "--hostname",
     "localhost",
     "--port",
