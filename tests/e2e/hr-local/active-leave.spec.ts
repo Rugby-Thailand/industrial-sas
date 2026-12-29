@@ -36,104 +36,15 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
     return out.value;
   };
   let self = await query("hr/leave:self");
-  let policy = await query("hr/policies:current", { capability: "LEAVE" });
   const today = self.today as string;
-  if (!policy.active) {
-    // Readiness covers all synthetic employees retained by preceding acceptance.
-    for (const row of policy.employees) {
-      const employee = (
-        await query("hr/setup:employee", { employeeId: row.id })
-      ).employee;
-      if (!employee.schedule || employee.schedule.workDays.length > 6) {
-        const fields: Record<string, unknown> = {
-          employeeId: employee.id,
-          expectedVersion: employee.version,
-          warehouseId: employee.siteId,
-          code: employee.code,
-          displayName: employee.displayName,
-          employmentStartDate: employee.employmentStartDate,
-          status: employee.status,
-          schedule: {
-            workDays: [1, 2, 3, 4, 5],
-            startTime: "08:30",
-            endTime: "17:30",
-            endsNextDay: false,
-            breakMinutes: 60,
-          },
-        };
-        for (const key of [
-          "supervisorUserId",
-          "employmentEndDate",
-          "departmentId",
-          "positionId",
-          "branchId",
-          "levelId",
-          "employmentType",
-          "probationEndDate",
-          "probationConfirmedDate",
-        ])
-          if (employee[key] !== undefined) fields[key] = employee[key];
-        if (employee.linkedUserId) fields.userId = employee.linkedUserId;
-        await write("hr/setup:saveEmployee", fields);
-      }
-      for (const [type, granted] of [
-        ["ANNUAL", 6],
-        ["SICK", 30],
-        ["PERSONAL", 3],
-        ["MILITARY", 60],
-      ] as const) {
-        const previous = row.accounts.find(
-          (a: { type: string }) => a.type === type,
-        );
-        if (!previous)
-          await write("hr/policies:reconcileOpening", {
-            employeeId: row.id,
-            type,
-            asOf: today,
-            granted,
-            used: 0,
-            reserved: 0,
-            paidUsed: 0,
-            paidReserved: 0,
-            sourceReference:
-              "ILLUSTRATIVE LOCAL TRAINING FIXTURE — no legal entitlement assertion",
-            expectedVersion: 0,
-          });
-      }
-    }
-    const sites = [
-      ...new Set(
-        policy.employees.map((e: { warehouseId: string }) => e.warehouseId),
-      ),
-    ];
-    for (const warehouseId of sites) {
-      const dates = Array.from(
-        { length: 12 },
-        (_, i) => `${today.slice(0, 4)}-01-${String(i + 1).padStart(2, "0")}`,
-      );
-      dates.push(`${today.slice(0, 4)}-05-01`);
-      for (const date of dates)
-        await write("hr/setup:saveHoliday", {
-          warehouseId,
-          date,
-          name: "ILLUSTRATIVE training holiday",
-        });
-    }
-    await write("hr/policies:saveDraft", {
-      capability: "LEAVE",
-      expectedVersion: policy.draft.version,
-      effectiveDate: today,
-      config: policy.draft.config,
+  const rules = await query("hr/leaveRules:current");
+  // One press switches leave on; balances follow from everybody's start date.
+  if (rules.start === null)
+    await write("hr/leaveRules:save", {
+      expectedVersion: rules.version,
+      from: today,
+      days: rules.days,
     });
-    policy = await query("hr/policies:current", { capability: "LEAVE" });
-    expect(policy.blockers).toEqual([]);
-    await write("hr/policies:activate", {
-      capability: "LEAVE",
-      expectedVersion: policy.draft.version,
-      coverageConfirmed: true,
-      existingBenefitsReviewed: true,
-    });
-  }
   self = await query("hr/leave:self");
   expect(self.gate).toBeNull();
   // The account has six days a year. Take back what earlier runs asked for, or

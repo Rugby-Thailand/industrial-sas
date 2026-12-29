@@ -156,6 +156,7 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "capability", "effectiveDate"],
     condition: ALWAYS,
   },
+  { table: "hrLeaveStarts", key: ["orgId", "employeeId"], condition: ALWAYS },
   {
     table: "hrLeaveAccounts",
     key: ["orgId", "employeeId", "type", "periodStart"],

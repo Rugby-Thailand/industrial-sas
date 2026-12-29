@@ -103,7 +103,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(167);
+    expect(coveredModules).toHaveLength(172);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -116,9 +116,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 200 representative functions, not every public export
+    // The inventory covers 205 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(200);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(205);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -540,6 +540,20 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/preferences:current": { ok: false, code: "HR_NOT_LINKED" },
       "hr/recovery:reconcileRequest": { resolved: true, status: "FENCED" },
       "hr/policies:current": { ok: false, code: "POLICY_ORG_SCOPE_REQUIRED" },
+      "hr/leaveRules:current": {
+        ok: false,
+        code: "POLICY_ORG_SCOPE_REQUIRED",
+      },
+      "hr/leaveChecks:current": {
+        ok: false,
+        code: "POLICY_ORG_SCOPE_REQUIRED",
+      },
+      "hr/leaveUsed:people": { ok: false, code: "POLICY_NOT_ACTIVE" },
+      "hr/newsSwitch:current": {
+        ok: false,
+        code: "POLICY_ORG_SCOPE_REQUIRED",
+      },
+      "hr/startList:current": { ok: true, people: true, leave: false },
       "hr/leave:homeBalance": { ok: false, code: "HR_NOT_LINKED" },
       "hr/leave:self": { ok: false, code: "HR_NOT_LINKED" },
       "hr/announcements:self": { ok: false, code: "HR_NOT_LINKED" },

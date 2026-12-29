@@ -32,6 +32,7 @@ function value<T = Record<string, unknown>>(outcome: unknown): T {
 }
 async function fixture(policy = true) {
   const world = await createConvexTenantWorld({
+    "../convex/hr/leaveChecks.ts": () => import("../../convex/hr/leaveChecks"),
     "../convex/hr/policies.ts": () => import("../../convex/hr/policies"),
     "../convex/hr/announcementSchedule.ts": () =>
       import("../../convex/hr/announcementSchedule"),
@@ -904,27 +905,21 @@ it("refuses scheduling a draft with a closed workplace", async () => {
   });
 });
 
-it("uses the reconciliation date for later hires and today's workforce for announcement publication", async () => {
+it("counts a later hire for leave from their first day and today's workforce for announcement publication", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(Date.UTC(2026, 9, 12, 1));
   const f = await fixture();
   await f.world.t.run(({ db }) =>
     db.patch(f.other, { employmentStartDate: "2026-11-02", userId: undefined }),
   );
-  const policy = ref("query", "hr/policies:current");
-  const read = async (date: string) =>
-    value<{ employees: { id: string }[] }>(
-      await f.admin.query(policy, {
-        capability: "LEAVE",
-        readinessAsOf: date,
-      }),
-    );
-  expect((await read("2026-10-12")).employees.map((e) => e.id)).toEqual([
-    f.own,
-  ]);
-  expect((await read("2026-11-02")).employees.map((e) => e.id)).toEqual(
-    expect.arrayContaining([f.own, f.other]),
-  );
+  const people = async () =>
+    value<{ people: number }>(
+      await f.admin.query(ref("query", "hr/leaveChecks:current"), {}),
+    ).people;
+  expect(await people()).toBe(1);
+  vi.setSystemTime(Date.UTC(2026, 10, 2, 1));
+  expect(await people()).toBe(2);
+  vi.setSystemTime(Date.UTC(2026, 9, 12, 1));
   const draft = await f.draft();
   expect(await f.publish(draft.documentId)).toMatchObject({
     written: true,

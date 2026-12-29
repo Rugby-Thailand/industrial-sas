@@ -9,6 +9,7 @@ import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { useLeavers } from "./useLeavers";
+import { useStartList } from "./useStartList";
 import {
   useApprovals,
   useLetters,
@@ -40,6 +41,8 @@ const row = ({ key, leading, title, facts, end, href }: WaitingItem) => (
  */
 export function Waiting() {
   const t = useTranslations("Hr.waiting");
+  const begin = useTranslations("Hr.start");
+  const start = useStartList();
   const letters = useLetters();
   const approvals = useApprovals();
   const standIns = useStandIns();
@@ -50,6 +53,7 @@ export function Waiting() {
   const notice = useUnconfirmedNotice();
   const [all, setAll] = useState(false);
   const sources = [
+    start,
     letters,
     approvals,
     standIns,
@@ -75,6 +79,14 @@ export function Waiting() {
   ].length;
   return (
     <section aria-label={t("title")} className="space-y-1">
+      {start.items.length > 0 ? (
+        <div className="pb-4" data-testid="hr-start-list">
+          <h2 className="pb-1 text-sm leading-6 font-semibold text-text">
+            {begin("title")}
+          </h2>
+          <RowList flush>{start.items.map(row)}</RowList>
+        </div>
+      ) : null}
       {rows > 0 ? (
         <RowList flush>
           {letters.items.map(row)}
@@ -100,7 +112,7 @@ export function Waiting() {
           {notice.items.map(row)}
         </RowList>
       ) : null}
-      {loading && rows === 0 ? (
+      {loading && rows === 0 && start.items.length === 0 ? (
         <div role="status" className="space-y-3 py-2">
           <span className="sr-only">{t("loading")}</span>
           <Skeleton aria-hidden="true" className="h-10" />
@@ -125,7 +137,11 @@ export function Waiting() {
           </Button>
         </p>
       ) : null}
-      {!loading && failed.length === 0 && !approvals.unsure && rows === 0 ? (
+      {!loading &&
+      failed.length === 0 &&
+      !approvals.unsure &&
+      rows === 0 &&
+      start.items.length === 0 ? (
         <p className="flex items-center gap-2 py-2 text-sm leading-6 text-success">
           <CircleCheck aria-hidden="true" className="size-5 shrink-0" />
           {t("nothing")}

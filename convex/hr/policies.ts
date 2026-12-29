@@ -1,7 +1,6 @@
-/** Immutable policy versions and explicit, audited opening-balance migration. */
+/** Policy versions, and opening balances brought from another system. */
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { roleGrants } from "../lib/navigationGrants";
 import { HR_PERMISSION } from "../lib/permissions";
 import {
   mutationWithOrg,
@@ -9,9 +8,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { addDays, isIsoDate } from "../model/hr/calendar";
-import { LEAST_HOLIDAYS } from "../model/hr/thaiHolidays";
 import {
-  ACCOUNT_TYPES,
   POLICY_PRESET,
   POLICY_SOURCES,
   accountPeriod,
@@ -19,14 +16,14 @@ import {
   thailandDefaults,
   validatePolicy,
   validatePolicyCapability,
+  type AccountType,
   type PolicyCapability,
 } from "../model/hr/policy";
 import { WORK_RULES_EXECUTION } from "../model/hr/workRules";
 import { capabilityValidator, policyConfigValidator } from "./schema/policy";
-import { isEmployedOn, validateSchedule } from "../model/hr/schedule";
+import { isEmployedOn } from "../model/hr/schedule";
 import {
   employmentOf,
-  eligibleEmployees,
   fail,
   hrCommand,
   siteAllowed,
@@ -34,64 +31,10 @@ import {
   siteScope,
   type Employee,
 } from "./shared";
-import { siteKeepsLabourDay } from "./workWeek";
-/**
- * Whether somebody lasting can review this employee, for the readiness check.
- * Leaves out stand-ins and department managers on purpose: a stand-in ends,
- * and neither counts for leave. Who may review today is `reach.ts`.
- */
-async function canReviewAs(
+export const policyDraft = (
   ctx: TenantFunctionContext,
-  userId: string,
-  employee: Employee,
-  requireAdmin = false,
-) {
-  if (employee.userId === userId) return false;
-  const member = await ctx.members.get(userId);
-  if (!member?.active) return false;
-  const membership = await ctx.tenantDb.get<Doc<"memberships">>(
-    "memberships",
-    member.membershipId,
-  );
-  if (!membership) return false;
-  if (
-    membership.scopeMode !== "ORG_WIDE" &&
-    !(await ctx.tenantDb
-      .byIndex<Doc<"membershipWarehouses">>(
-        "membershipWarehouses",
-        "by_orgId_membershipId_warehouseId",
-        [
-          { field: "membershipId", value: membership._id },
-          { field: "warehouseId", value: employee.warehouseId },
-        ],
-      )
-      .unique())
-  )
-    return false;
-  const grants = await ctx.tenantDb
-    .byIndex<Doc<"membershipRoles">>(
-      "membershipRoles",
-      "by_orgId_membershipId_roleId",
-      [{ field: "membershipId", value: membership._id }],
-    )
-    .take(32);
-  for (const permissionCode of [
-    HR_PERMISSION.teamReview,
-    ...(requireAdmin ? [HR_PERMISSION.requestsManage] : []),
-  ]) {
-    let held = false;
-    for (const grant of grants) {
-      const role = await ctx.tenantDb.get<Doc<"roles">>("roles", grant.roleId);
-      if (role && (await roleGrants(ctx.tenantDb, role, permissionCode))) {
-        held = true;
-        break;
-      }
-    }
-    if (!held) return false;
-  }
-  return true;
-}
-const draftOf = (ctx: TenantFunctionContext, capability: PolicyCapability) =>
+  capability: PolicyCapability,
+) =>
   ctx.tenantDb
     .byIndex<Doc<"hrPolicyDrafts">>("hrPolicyDrafts", "by_orgId_capability", [
       { field: "capability", value: capability },
@@ -116,11 +59,10 @@ export async function activePolicy(
   date: string,
 ) {
   const versions = await policyVersions(ctx, capability);
-  return (
-    versions
-      ?.filter((version) => version.effectiveDate <= date)
-      .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))[0] ?? null
-  );
+  const newest = versions
+    ?.filter((version) => version.effectiveDate <= date)
+    .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))[0];
+  return newest === undefined || newest.off === true ? null : newest;
 }
 /** Annual accounts span at most one service year, including leap years. */
 export async function annualAccountsInPeriod(
@@ -148,7 +90,7 @@ export async function annualAccountsInPeriod(
 export async function leaveAccount(
   ctx: TenantFunctionContext,
   employee: Employee,
-  type: (typeof ACCOUNT_TYPES)[number],
+  type: AccountType,
   date: string,
 ) {
   const period = accountPeriod(
@@ -176,12 +118,8 @@ export async function leaveAccount(
     )
     .unique();
 }
-async function readiness(
-  ctx: TenantFunctionContext,
-  capability: PolicyCapability,
-  config: Doc<"hrPolicyDrafts">["config"],
-  effectiveDate: string,
-) {
+/** What the server itself still lacks before a capability can be used. */
+function blockersOf(ctx: TenantFunctionContext, capability: PolicyCapability) {
   const blockers: string[] = [];
   if (ctx.tenant.membership.scopeMode !== "ORG_WIDE")
     blockers.push("POLICY_ORG_SCOPE_REQUIRED");
@@ -191,159 +129,10 @@ async function readiness(
     if (process.env.HR_PAYSLIP_PRIVATE_STORAGE_ENABLED !== "true")
       blockers.push("PAYSLIP_PRIVATE_STORAGE_UNAVAILABLE");
   }
-  const employees: {
-    id: string;
-    code: string;
-    displayName: string;
-    warehouseId: string;
-    employmentStartDate: string;
-    accounts: Doc<"hrLeaveAccounts">[];
-    annualConflicts: {
-      start: string;
-      end: string;
-      used: number;
-      reserved: number;
-    }[];
-  }[] = [];
-  if (capability !== "LEAVE") return { blockers, employees };
-  const rows = await eligibleEmployees(ctx, effectiveDate, 500);
-  if (!rows)
-    return { blockers: [...blockers, "EMPLOYEE_LIMIT_EXCEEDED"], employees };
-  const sites = new Set<string>();
-  const previousPolicy = await activePolicy(ctx, "LEAVE", effectiveDate);
-  const today = orgClock(ctx)?.today;
-  for (const employee of rows) {
-    sites.add(employee.warehouseId);
-    if (
-      !employee.schedule ||
-      !validateSchedule(employee.schedule).ok ||
-      employee.schedule.workDays.length > 6
-    )
-      blockers.push(`SCHEDULE_REQUIRED:${employee.code}`);
-    let reviewerReady = employee.supervisorUserId
-      ? await canReviewAs(ctx, employee.supervisorUserId, employee)
-      : false;
-    if (!reviewerReady)
-      reviewerReady = await canReviewAs(
-        ctx,
-        ctx.tenant.actor._id,
-        employee,
-        true,
-      );
-    if (!reviewerReady) {
-      const members = await ctx.members.listActive(500);
-      if (members)
-        for (const member of members) {
-          if (await canReviewAs(ctx, member.userId, employee, true)) {
-            reviewerReady = true;
-            break;
-          }
-        }
-    }
-    if (!reviewerReady) blockers.push(`REVIEWER_REQUIRED:${employee.code}`);
-    const accounts = [];
-    for (const type of ACCOUNT_TYPES) {
-      const account = await leaveAccount(ctx, employee, type, effectiveDate);
-      if (account) accounts.push(account);
-      const period = accountPeriod(
-        type,
-        employee.leaveServiceStartDate ?? employee.employmentStartDate,
-        effectiveDate,
-      );
-      // An established prior account supplies the next entitlement year.
-      // Activation itself never creates a grant or transfers unused days.
-      if (!account && previousPolicy && today && period.start > today) {
-        const prior = await leaveAccount(
-          ctx,
-          employee,
-          type,
-          addDays(period.start, -1),
-        );
-        if (
-          prior &&
-          prior.periodStart <= today &&
-          prior.periodEnd === addDays(period.start, -1)
-        )
-          continue;
-      }
-      if (
-        !account ||
-        (!previousPolicy && account.asOf !== effectiveDate) ||
-        account.asOf > effectiveDate
-      )
-        blockers.push(`OPENING_REQUIRED:${employee.code}:${type}`);
-      else if (
-        !previousPolicy &&
-        (account.baseGrant ?? account.granted) <
-          grantFor(type, config, period.eligible)
-      )
-        blockers.push(`OPENING_BELOW_BENEFIT:${employee.code}:${type}`);
-    }
-    const annual = accountPeriod(
-      "ANNUAL",
-      employee.leaveServiceStartDate ?? employee.employmentStartDate,
-      effectiveDate,
-    );
-    const annualRows = await annualAccountsInPeriod(ctx, employee._id, annual);
-    const annualConflicts =
-      annualRows.length > 1 ||
-      annualRows.some(
-        (row) =>
-          row.periodStart !== annual.start || row.periodEnd !== annual.end,
-      )
-        ? annualRows.map((row) => ({
-            start: row.periodStart,
-            end: row.periodEnd,
-            used: row.used,
-            reserved: row.reserved,
-          }))
-        : [];
-    if (annualConflicts.length)
-      blockers.push(`LEAVE_PERIOD_OVERLAP:${employee.code}`);
-    employees.push({
-      annualConflicts,
-      id: employee._id,
-      code: employee.code,
-      displayName: employee.displayName,
-      warehouseId: employee.warehouseId,
-      employmentStartDate: employee.employmentStartDate,
-      accounts,
-    });
-  }
-  for (const warehouseId of sites) {
-    const holidays = await ctx.tenantDb
-      .byIndex<Doc<"hrHolidays">>("hrHolidays", "by_orgId_warehouseId_date", [
-        { field: "warehouseId", value: warehouseId },
-      ])
-      .all(1001);
-    const year = effectiveDate.slice(0, 4);
-    const current = holidays.filter((holiday) =>
-      holiday.date.startsWith(`${year}-`),
-    );
-    if (holidays.length > 1000)
-      blockers.push(`HOLIDAY_LIMIT_EXCEEDED:${warehouseId}`);
-    else {
-      const dates = new Set(current.map((holiday) => holiday.date));
-      if (
-        dates.size < LEAST_HOLIDAYS ||
-        !(await siteKeepsLabourDay(
-          ctx,
-          warehouseId,
-          dates,
-          year,
-          today ?? effectiveDate,
-        ))
-      )
-        blockers.push(`HOLIDAYS_REQUIRED:${warehouseId}`);
-    }
-  }
-  return { blockers: [...new Set(blockers)], employees };
+  return blockers;
 }
 export const current = queryWithOrg({
-  args: {
-    capability: capabilityValidator,
-    readinessAsOf: v.optional(v.string()),
-  },
+  args: { capability: capabilityValidator },
   returns: v.any(),
   permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrPolicyDrafts" },
@@ -352,9 +141,7 @@ export const current = queryWithOrg({
     if (!clock) return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
     if (ctx.tenant.membership.scopeMode !== "ORG_WIDE")
       return { ok: false as const, code: "POLICY_ORG_SCOPE_REQUIRED" };
-    if (args.readinessAsOf !== undefined && !isIsoDate(args.readinessAsOf))
-      return { ok: false as const, code: "DATE_INVALID" };
-    const stored = await draftOf(ctx, args.capability);
+    const stored = await policyDraft(ctx, args.capability);
     const draft = stored ?? {
       config: thailandDefaults(),
       effectiveDate: clock.today,
@@ -370,12 +157,7 @@ export const current = queryWithOrg({
       ...(args.capability === "LEAVE"
         ? { workRulesExecution: WORK_RULES_EXECUTION }
         : {}),
-      ...(await readiness(
-        ctx,
-        args.capability,
-        draft.config,
-        args.readinessAsOf ?? draft.effectiveDate,
-      )),
+      blockers: blockersOf(ctx, args.capability),
     };
   },
 });
@@ -412,7 +194,7 @@ export const saveDraft = mutationWithOrg({
         if (!clock) return fail("TIMEZONE_UNSUPPORTED");
         if (!isIsoDate(args.effectiveDate) || args.effectiveDate < clock.today)
           return fail("POLICY_EFFECTIVE_DATE_INVALID", "effectiveDate");
-        const stored = await draftOf(ctx, args.capability);
+        const stored = await policyDraft(ctx, args.capability);
         if ((stored?.version ?? 0) !== args.expectedVersion)
           return fail("POLICY_STALE");
         const versions = await policyVersions(ctx, args.capability);
@@ -488,7 +270,7 @@ export const activate = mutationWithOrg({
           return fail("POLICY_CONFIRMATION_REQUIRED");
         const clock = orgClock(ctx);
         if (!clock) return fail("TIMEZONE_UNSUPPORTED");
-        const draft = await draftOf(ctx, args.capability);
+        const draft = await policyDraft(ctx, args.capability);
         if (!draft || draft.version !== args.expectedVersion)
           return fail("POLICY_STALE");
         if (draft.effectiveDate < clock.today)
@@ -511,14 +293,9 @@ export const activate = mutationWithOrg({
           const error = validatePolicy(draft.config, previous?.config);
           if (error) return fail("POLICY_INVALID", error);
         }
-        const ready = await readiness(
-          ctx,
-          args.capability,
-          draft.config,
-          draft.effectiveDate,
-        );
-        if (ready.blockers.length)
-          return fail("POLICY_NOT_READY", undefined, ready.blockers.join(", "));
+        const blockers = blockersOf(ctx, args.capability);
+        if (blockers.length)
+          return fail("POLICY_NOT_READY", undefined, blockers.join(", "));
         const version = versions.length + 1;
         const documentId = await ctx.tenantDb.insert("hrPolicyVersions", {
           capability: args.capability,
@@ -730,7 +507,7 @@ export const reconcileOpening = mutationWithOrg({
 });
 
 /** An imported opening may already include the adjacent year's unused days. */
-export async function pendingImportedCarryover(
+async function pendingImportedCarryover(
   ctx: TenantFunctionContext,
   employee: Employee,
   current: Doc<"hrLeaveAccounts">,

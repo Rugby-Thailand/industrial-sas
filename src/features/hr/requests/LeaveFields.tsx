@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 
 import type { LeaveType } from "../../../../convex/model/hr/policy";
 import { inclusiveDayCount } from "../../../../convex/model/hr/calendar";
+import { formatBusinessDate } from "../format";
 import { FIELD_LINE } from "./look";
 import type { Draft } from "./draft";
 import {
@@ -32,23 +33,27 @@ export type LeaveCount = Extract<
   { readonly ok: true }
 >;
 
-/**
- * The days left in the leave year of the chosen dates: for sick leave, those
- * that are paid. Null while that is not known, or when the type has no limit.
- */
-function leftOf(
+/** The balance of the leave year of the chosen dates, once it is known. */
+function yearOf(
   leave: SelfLeave,
   type: LeaveType,
   day: string,
   count?: LeaveCount,
-): number | null {
+) {
+  if (count?.type === type && count.left) return count.left;
   const now = leave.accounts.find((found) => found.type === type);
-  const year =
-    count?.type === type && count.left
-      ? count.left
-      : now === undefined || day > now.periodEnd || day < now.periodStart
-        ? undefined
-        : now;
+  return now === undefined || day > now.periodEnd || day < now.periodStart
+    ? undefined
+    : now;
+}
+/**
+ * The days left in that year: for sick leave, those that are paid. Null while
+ * that is not known, or when the type has no limit.
+ */
+function leftOf(
+  ...[leave, type, day, count]: Parameters<typeof yearOf>
+): number | null {
+  const year = yearOf(leave, type, day, count);
   if (year === undefined) return null;
   return Math.max(
     0,
@@ -77,14 +82,12 @@ export function LeaveFields({
 }) {
   const t = useTranslations("Hr.requestForm");
   const types = useTranslations("Hr.leave.types");
+  const locale = useLocale();
   const id = useId();
   const noDay = draft.from === "";
-  const left = leftOf(
-    leave,
-    draft.leaveType,
-    noDay ? leave.today : draft.from,
-    count,
-  );
+  const day = noDay ? leave.today : draft.from;
+  const left = leftOf(leave, draft.leaveType, day, count);
+  const uncounted = yearOf(leave, draft.leaveType, day, count)?.uncountedBefore;
   const days = count?.days ?? 0;
   const skipped =
     count === undefined
@@ -184,6 +187,15 @@ export function LeaveFields({
             .filter((word) => word !== null)
             .join(" · ")}
         </p>
+        {uncounted ? (
+          <p className="text-xs leading-5 text-muted">
+            {t("notCounted", {
+              date: formatBusinessDate(uncounted, locale, {
+                short: true,
+              }),
+            })}
+          </p>
+        ) : null}
         {allowance.kind === "LOST" ? (
           <p
             role="alert"

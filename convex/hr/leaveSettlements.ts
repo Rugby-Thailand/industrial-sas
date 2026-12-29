@@ -10,10 +10,10 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
-import { accountPeriod } from "../model/hr/policy";
 import { isSatang, mulDiv } from "../model/hr/money";
 import { advanceSalary } from "./advanceSalary";
 import { settleLeave } from "./leaveLedger";
+import { accountForRequest, leaveBalance } from "./leaveOpening";
 import { payCommand } from "./payAccess";
 import {
   isPayMonth,
@@ -29,29 +29,14 @@ import {
 import { fail, hrCommand, type Employee } from "./shared";
 
 type Settlement = Doc<"hrLeaveSettlements">;
-type Account = Doc<"hrLeaveAccounts">;
 /** Balances are exact in 1/1024 of a day. */
 const DAY_UNITS = 1024;
 
 async function finalBalance(ctx: TenantFunctionContext, employee: Employee) {
   const last = employee.separation?.lastWorkingDate;
   if (last === undefined) return fail("EMPLOYEE_NOT_SEPARATED", "employeeId");
-  const period = accountPeriod(
-    "ANNUAL",
-    employee.leaveServiceStartDate ?? employee.employmentStartDate,
-    last,
-  );
-  const account = await ctx.tenantDb
-    .byIndex<Account>(
-      "hrLeaveAccounts",
-      "by_orgId_employeeId_type_periodStart",
-      [
-        { field: "employeeId", value: employee._id },
-        { field: "type", value: "ANNUAL" },
-        { field: "periodStart", value: period.start },
-      ],
-    )
-    .unique();
+  // Who never asked for leave has no row yet, but has the days all the same.
+  const account = await leaveBalance(ctx, employee, "ANNUAL", last);
   if (account === null) return fail("LEAVE_ACCOUNT_MISSING", "employeeId");
   const carriedOver = account.granted - (account.baseGrant ?? account.granted);
   return {
@@ -172,13 +157,18 @@ export const propose = mutationWithOrg({
         const before = await settlementOf(ctx, employee._id, balance.last);
         if (before !== null && before.status !== "CANCELLED")
           return fail("SETTLEMENT_EXISTS");
+        const { accountId } = await accountForRequest(ctx, employee, {
+          type: "ANNUAL",
+          from: balance.last,
+          accountId: balance.account._id,
+        });
         const now = Date.now();
         const actor = ctx.tenant.actor._id;
         const fields = {
           employeeId: employee._id,
           warehouseId: employee.warehouseId,
           lastWorkingDate: balance.last,
-          accountId: balance.account._id,
+          accountId: accountId!,
           days: args.days,
           dailySatang,
           amountSatang,

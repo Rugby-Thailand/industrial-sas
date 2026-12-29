@@ -878,5 +878,13 @@
   "workspace/current:readCurrent": "public",
   "workspace/quickMenus:current": "public",
   "workspace/quickMenus:receiptStatus": "public",
-  "workspace/quickMenus:save": "public"
+  "workspace/quickMenus:save": "public",
+  "hr/leaveChecks:current": "public",
+  "hr/leaveRules:current": "public",
+  "hr/leaveRules:save": "public",
+  "hr/leaveUsed:people": "public",
+  "hr/leaveUsed:save": "public",
+  "hr/newsSwitch:current": "public",
+  "hr/newsSwitch:save": "public",
+  "hr/startList:current": "public"
 }

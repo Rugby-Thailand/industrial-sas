@@ -20,15 +20,18 @@ import { BranchesPanel } from "./HrBranches";
 import { CompanyProfilePanel } from "./HrCompanyProfile";
 import { navigationKey } from "./HrListCriteria";
 import { OrganizationPanel } from "./HrOrgMasters";
-import { HrPolicySettings } from "./HrPolicySettings";
+import { PayslipSettings } from "./settings/PayslipSettings";
 import { useHrBack } from "./HrShared";
 import { ApprovalSteps } from "./settings/ApprovalSteps";
 import { ClockDevices } from "./settings/ClockDevices";
 import { ClockPlaces } from "./settings/ClockPlaces";
 import { DocumentNumbers } from "./settings/DocumentNumbers";
 import { LateRules } from "./settings/LateRules";
+import { LeaveSettings } from "./settings/LeaveSettings";
+import { LeaveUsed } from "./settings/LeaveUsed";
 import { LeaverRules } from "./settings/LeaverRules";
 import { MoneySettings } from "./settings/MoneySettings";
+import { NewsSettings } from "./settings/NewsSettings";
 import { OvertimeRules } from "./settings/OvertimeRules";
 import { ReminderRules } from "./settings/ReminderRules";
 import { RequestTypes } from "./settings/RequestTypes";
@@ -91,14 +94,18 @@ function Settings({ section }: { readonly section: SettingsPageKey | null }) {
 function useSettingsHelp(section: SettingsPageKey | null): ReactNode {
   const t = useTranslations("Hr.settings");
   const policy = useTranslations("Hr.policy");
+  const leave = useTranslations("Hr.leaveSettings");
   switch (section) {
     case "organization":
       return t("organizationIntro");
     case "holidays":
       return t("holidaysIntro");
     case "leave":
-      return `${policy("legalHint")} ${policy("countingHint")}`;
+      return leave("help");
+    case "leave-used":
+      return leave("used.help");
     case "notices":
+      return leave("news.help");
     case "payslips":
       return policy("companyHint");
     default:
@@ -123,11 +130,13 @@ function SettingsPage({
     case "holidays":
       return <HolidayCalendar surface="settings" />;
     case "leave":
-      return <HrPolicySettings capability="LEAVE" />;
+      return <LeaveSettings />;
+    case "leave-used":
+      return <LeaveUsed />;
     case "notices":
-      return <HrPolicySettings capability="ANNOUNCEMENTS" />;
+      return <NewsSettings />;
     case "payslips":
-      return <HrPolicySettings capability="PAYSLIPS" />;
+      return <PayslipSettings />;
     case "late":
       return <LateRules />;
     case "approvals":

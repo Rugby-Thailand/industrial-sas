@@ -24,6 +24,7 @@ const WORKFLOWS = {
     hr: [
       "today",
       "waiting",
+      "start",
       "week",
       "myRequests",
       "groups",
@@ -173,6 +174,7 @@ const WORKFLOWS = {
       "form",
       "write",
       "policy",
+      "leaveSettings",
       "leave",
       "org",
       "shifts",

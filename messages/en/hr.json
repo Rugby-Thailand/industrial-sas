@@ -677,16 +677,16 @@
       "REPLAY_RESULT_UNAVAILABLE": "The saved result cannot be returned under your current access; nothing was sent",
       "CERTIFICATION_HISTORY_LIMIT": "This day has reached the supported number of re-certifications. Contact your administrator",
       "HR_DAY_ON_APPROVED_LEAVE": "This day has approved leave. Ask HR to adjust it before changing attendance.",
-      "POLICY_NOT_ACTIVE": "HR has not activated this company policy yet. Contact HR.",
+      "POLICY_NOT_ACTIVE": "HR has not turned this on yet.",
       "POLICY_NOT_READY": "Complete the setup items shown above before activation.",
       "POLICY_ORG_SCOPE_REQUIRED": "This action requires HR access for the whole company.",
       "POLICY_CONFIRMATION_REQUIRED": "Confirm the setup review and existing employee benefits.",
-      "POLICY_INVALID": "Review the policy values. They must meet the supported limits and preserve existing benefits.",
-      "POLICY_STALE": "Another person changed this draft. Reload before saving again.",
-      "POLICY_EFFECTIVE_DATE_CONFLICT": "A policy already starts on this date. Choose another effective date.",
-      "POLICY_EFFECTIVE_DATE_INVALID": "Choose a valid effective date within the supported range.",
+      "POLICY_INVALID": "Check the numbers. They cannot be below the law.",
+      "POLICY_STALE": "Somebody else just changed this. Look at it and save again.",
+      "POLICY_EFFECTIVE_DATE_CONFLICT": "Newer rules already start later. Choose that day or after it.",
+      "POLICY_EFFECTIVE_DATE_INVALID": "Choose today or a later day.",
       "POLICY_VERSION_LIMIT": "Policy history reached the supported limit. Contact the administrator.",
-      "OPENING_BALANCE_REQUIRED": "HR must reconcile your existing leave balance first.",
+      "OPENING_BALANCE_REQUIRED": "Your leave days for this date are not ready. Ask HR.",
       "OPENING_SOURCE_REQUIRED": "Enter a reference to the verified leave balance records.",
       "OPENING_INVALID": "Check the opening balance and used or reserved days.",
       "OPENING_STALE": "The balance changed. Reload the employee record before saving.",
@@ -1055,7 +1055,12 @@
       "INVITE_UNSURE": "We are not sure it worked. Look at how it stands now; trying again is safe",
       "INVITE_NOT_SENT": "Not sent yet",
       "INVITE_SENDER_ENDED": "Whoever invited them may not do so any more. Check the name, then link",
-      "INVITE_OWN_ACCOUNT": "This account belongs to whoever sent the invitation"
+      "INVITE_OWN_ACCOUNT": "This account belongs to whoever sent the invitation",
+      "LEAVE_RULE_LOWER": "People already have these days. They can go up, not down.",
+      "LEAVE_USED_OVER": "That is more days than somebody has. Check the numbers.",
+      "LEAVE_USED_STALE": "Somebody else just saved these days. Look at them and type again.",
+      "LEAVE_USED_FIXED": "These days were set before and cannot change here.",
+      "LEAVE_USED_INVALID": "Use whole or half days, 0 or more."
     },
     "selfService": {
       "title": "Your tasks",
@@ -1083,7 +1088,6 @@
       "active": "Active policy version {version}",
       "inactive": "Not activated — employees continue using the company’s existing HR process.",
       "effectiveDate": "Effective from",
-      "legalHint": "Thai minimums are prefilled. Keep any existing higher benefits. Sick leave duration is not capped at 30 days; only employer-paid days use that allowance.",
       "companyHint": "These are editable company recommendations, not statutory leave limits.",
       "save": "Save draft",
       "activate": "Activate saved draft",
@@ -1092,37 +1096,6 @@
       "coverageConfirmed": "I confirmed this policy applies to these employees and their work calendars.",
       "benefitsReviewed": "I reviewed existing benefits and reconciled opening leave usage.",
       "readiness": "Before activation",
-      "sources": "Legal sources",
-      "confirmCarryoverTitle": "Confirm prior-year carryover",
-      "confirmCarryoverDetails": "The year starting {previous} has {unused} unused days. The opening for {current} records {granted} days from {source}. Check the source before confirming.",
-      "carryIncluded": "Confirm the opening already includes {days} days",
-      "carryAdditional": "Confirm and add {days} days to the opening",
-      "opening": "Reconcile opening leave balances",
-      "employee": "Employee",
-      "type": "Leave type",
-      "asOf": "Reconciled through",
-      "granted": "Granted days",
-      "used": "Used days",
-      "reserved": "Pending reserved days",
-      "paidUsed": "Paid days already used",
-      "paidReserved": "Paid days reserved",
-      "sourceReference": "Source / HR record reference",
-      "reconcile": "Save reconciled balance",
-      "noEmployees": "No active employees for this date.",
-      "annualDays": "Annual leave days per service year",
-      "firstYearAnnualDays": "Optional first-year annual days",
-      "sickPaidDays": "Paid sick days per calendar year",
-      "personalDays": "Paid necessary personal days per year",
-      "maternityDays": "Maternity days per pregnancy",
-      "maternityPaidDays": "Employer-paid maternity days",
-      "spouseDays": "Spouse childbirth days per pregnancy",
-      "newbornCareDays": "Qualifying newborn care days",
-      "newbornCarePayPercent": "Newborn care wage percentage",
-      "militaryPaidDays": "Paid military call-up days per year",
-      "announcementAudience": "Default audience",
-      "ORGANIZATION": "Whole organization",
-      "SITE": "Selected workplace",
-      "announcementAcknowledgment": "Ask employees to acknowledge announcements",
       "verificationMinutes": "Fresh verification window (minutes)",
       "downloadSeconds": "Download authorization lifetime (seconds)",
       "requireFileHash": "Require imported file fingerprint (SHA-256)",
@@ -1132,20 +1105,8 @@
       "blockers": {
         "POLICY_ORG_SCOPE_REQUIRED": "Organization-wide HR permission is required.",
         "PAYSLIP_PROVIDER_UNAVAILABLE": "Fresh account verification integration is not available.",
-        "PAYSLIP_PRIVATE_STORAGE_UNAVAILABLE": "Private payslip storage is not available.",
-        "EMPLOYEE_LIMIT_EXCEEDED": "Employee list needs reconciliation in a larger migration.",
-        "SCHEDULE_REQUIRED": "Confirm the employee’s work calendar: {detail}",
-        "SELF_REVIEW_ROUTING": "Employee cannot review their own request: {detail}",
-        "SUPERVISOR_INACTIVE": "Activate or reassign the supervisor: {detail}",
-        "OPENING_REQUIRED": "Reconcile the employee’s opening usage: {detail}",
-        "OPENING_BELOW_BENEFIT": "Opening grant is below the policy benefit: {detail}",
-        "HOLIDAY_LIMIT_EXCEEDED": "Review the workplace holiday list: {detail}",
-        "HOLIDAYS_REQUIRED": "Set at least 13 holidays for this workplace, with 1 May. Another day may stand in for 1 May only if nobody works that day: {detail}"
-      },
-      "baseGrant": "Annual days granted for this service year (excluding carryover)",
-      "overlapAccount": "Existing annual account {start} to {end} · {used} used · {reserved} reserved",
-      "baseGrantHint": "Enter the verified annual benefit separately from carried-over days.",
-      "countingHint": "Spouse childbirth and qualifying newborn care default to 15 scheduled working days as a protective company benefit. Maternity counts calendar days."
+        "PAYSLIP_PRIVATE_STORAGE_UNAVAILABLE": "Private payslip storage is not available."
+      }
     },
     "leave": {
       "types": {
@@ -1942,7 +1903,8 @@
         "devices": "Fingerprint devices",
         "access": "Access",
         "policy": "System facts",
-        "money": "Expenses and advances"
+        "money": "Expenses and advances",
+        "leave-used": "Days already used"
       },
       "set": "Set",
       "todo": "To do",
@@ -2277,6 +2239,7 @@
         "GONE": "This no longer waits for you"
       },
       "left": "{days, plural, one {# day} other {# days}} left",
+      "notCounted": "days before {date} not counted",
       "strip": "Asks for {days, plural, one {# day} other {# days}}: {dates}",
       "days": "{days, plural, one {# day} other {# days}}",
       "hours": {
@@ -2810,7 +2773,8 @@
         "forgot": "Forgot",
         "broken": "Clock broken"
       },
-      "leaveOff": "Leave cannot be asked for in the app yet. Tell HR."
+      "leaveOff": "Leave cannot be asked for in the app yet. Tell HR.",
+      "notCounted": "Days used before {date} are not counted yet"
     },
     "month": {
       "title": "Time history",
@@ -3715,6 +3679,94 @@
       "unlinked": "In the app, but not linked yet",
       "link": "Link now",
       "leftOut": "{count, plural, one {# other person needs} other {# other people need}} no invitation: they have an account or do not work here now."
+    },
+    "leaveSettings": {
+      "help": "Filled in with the least Thai law gives; you may give more. Sick leave itself has no limit, the number is the days the company pays. Everybody's days follow from their start date.",
+      "list": "Leave days",
+      "less": "One less: {what}",
+      "more": "One more: {what}",
+      "days": {
+        "annualDays": "Annual leave",
+        "sickPaidDays": "Paid sick leave",
+        "personalDays": "Personal leave",
+        "firstYearAnnualDays": "Annual leave in the first year",
+        "maternityDays": "Maternity leave",
+        "maternityPaidDays": "Paid maternity days",
+        "spouseDays": "Leave when a partner gives birth",
+        "newbornCareDays": "Care of a sick newborn",
+        "newbornCarePayPercent": "Pay while caring for a newborn",
+        "militaryPaidDays": "Paid military service"
+      },
+      "per": {
+        "annualDays": "Days a year, after one year",
+        "sickPaidDays": "Days a year",
+        "personalDays": "Days a year",
+        "firstYearAnnualDays": "Days; the law asks for none",
+        "maternityDays": "Days for each birth",
+        "maternityPaidDays": "Days the company pays",
+        "spouseDays": "Days for each birth",
+        "newbornCareDays": "Days, after maternity leave",
+        "newbornCarePayPercent": "Percent of wages",
+        "militaryPaidDays": "Days a year"
+      },
+      "others": "Other leave and the law",
+      "range": "{what}: from {least} to {most}",
+      "turnOn": "Turn leave on",
+      "startsNow": "Everybody can ask for leave straight away.",
+      "startsLater": "Everybody can ask for leave from {date}.",
+      "onFrom": "On from {date}",
+      "from": "From",
+      "after": "After leave is on",
+      "someChecked": "Checked {count, plural, other {# people}}, not everybody",
+      "missing": {
+        "holidays": "Holidays are missing",
+        "week": "No working days set",
+        "approver": "Nobody can approve for"
+      },
+      "andMore": "{names} and {count, plural, other {# more}}",
+      "used": {
+        "title": "Days already used",
+        "facts": "Before {date} · optional, any time",
+        "help": "Only if people had used leave this year before the app counted. An empty field stays \"not counted\"; people see that as well.",
+        "search": "Find a person",
+        "broughtToggle": "Annual days left from earlier years",
+        "nobody": "Nobody worked here before {date} in a year that still counts.",
+        "noMatch": "Nobody found",
+        "table": "Days used before {date}",
+        "before": "Used before {date}",
+        "column": {
+          "ANNUAL": "Annual",
+          "SICK": "Sick",
+          "PERSONAL": "Personal",
+          "brought": "Earlier years"
+        },
+        "notCounted": "not counted",
+        "zeros": "Put 0 in the empty fields",
+        "pages": "People",
+        "over": "{name}, {what}: 0 to {most}, in half days",
+        "changed": "{count, plural, one {# person changed} other {# people changed}}"
+      },
+      "news": {
+        "help": "News goes to people's phones. Turning it off keeps what was sent.",
+        "title": "News",
+        "audience": "Who it can go to",
+        "audienceFacts": {
+          "ORGANIZATION": "The writer picks everybody or a workplace",
+          "SITE": "The writer picks one or more workplaces"
+        },
+        "ORGANIZATION": "Everybody",
+        "SITE": "A workplace",
+        "confirm": "People confirm that they read it"
+      }
+    },
+    "start": {
+      "title": "To get started",
+      "people": "Add the first people",
+      "clock": "Choose how people clock in",
+      "shifts": "Set the shift times",
+      "holidays": "Set the holidays",
+      "holidaysFacts": "{year} · {site}",
+      "leave": "Turn leave on"
     }
   }
 }

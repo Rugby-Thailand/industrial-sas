@@ -56,6 +56,48 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   `convex/model/hr/thaiHolidays.ts`. Add the dates of the moon holidays there
   each year from the Bank of Thailand's announcement; until then the page asks
   for them.
+- **Leave from day one.** `/hr/settings?section=leave` shows the leave days,
+  filled in with the [least the law gives](#leave-days-and-the-law), a start date
+  and one button (`leaveRules.save`). Nothing is written per person, so it takes
+  the same time for any number of people and may be sent twice. A balance follows
+  from the rules, the person's start date and the days HR counted
+  (`convex/model/hr/leaveStart.ts`); the first request writes it to the ledger
+  (`leaveOpening.openYears`), and unused annual days go on into the next year.
+  Somebody added later needs no extra step. Until a request or a stored balance
+  uses the rules, HR may correct them freely down to the law's minimum;
+  afterwards days can only go up (`LEAVE_RULE_LOWER`), so nobody loses a day they
+  used or asked for. Missing holidays, working days or approvers are named on the
+  page (`leaveChecks`) and stop nobody else; it looks at 500 people at most and
+  says so when that is not everybody.
+- **Which leave years give days.** A leave year gives all its days when the person
+  worked here on any day of it, as for everybody who starts or leaves in the
+  middle of one. A year without any work, between leaving and coming back, gives
+  none and only passes on the annual days that were left. Annual leave counts
+  its years from the first hire date, also after a return. Days that rose during
+  a year belong to that year, also when nobody opened the app until later.
+- **Days used before.** `?section=leave-used` is one table with annual, sick and
+  personal days per person (`leaveUsed`), saved up to 50 people at a time. It is
+  optional and can be done later. An empty field is never read as 0: that balance
+  says "not counted before (date)" to HR, to the approver and to the person. A
+  number may not exceed what is still free, so taken and requested days stay.
+  When the first day moves, days counted for the old date no longer hold, and the
+  person is "not counted" again; days from earlier years stay.
+- **Balances typed one by one before leave was on** (`leaveTyped`). They stay in
+  the ledger. The year the first day falls in is opened from the rules when only
+  an earlier year was typed, with the unused annual days of that year. A balance
+  typed for the same year before the first day counts as unfinished: the table
+  shows it as "1+", one or more, until HR confirms or corrects it. One typed on the last
+  day before the start is complete but can be corrected. With two typed annual
+  years, the next renewal moves the unused days of the first into the second.
+  Only days typed beyond the second year's own days are taken as moved already;
+  otherwise they are added, so the person never loses them, and may get a few
+  days twice if HR had put them into the typed number without saying so.
+- **News switch.** `?section=notices` turns News on or off, for everybody or for
+  chosen workplaces, with or without a confirmation of reading (`newsSwitch`).
+- **Start list.** Today lists what a company still needs, at most five lines:
+  people, clock-in, shifts, holidays (next year's from December) and leave.
+  `startList.current` answers only the steps the reader may do, and Today shows
+  nothing once all are done.
 - **Adding one person.** The form asks for the name, start date and code, the
   workplace when there are several and the shift when there are two or more.
   The rest is folded away. `employeeSave` takes `assignLater` for a new person
@@ -331,6 +373,32 @@ come from one query, `settingsOverview.current`.
   `geolocation=(self)` in the `Permissions-Policy` header.
 - **Fingerprint devices** are a register and the numbers people have on them.
   Punches still arrive through `clockDevices.importPunches`, which has no screen.
+
+### Leave days and the law
+
+The defaults (`thailandDefaults`) are the minimum of the Labour Protection Act,
+checked on 28 December 2026. A company may give more, never less.
+
+| Leave                  | Default                      | Law                                                                  |
+| ---------------------- | ---------------------------- | -------------------------------------------------------------------- |
+| Annual, after one year | 6 working days               | s. 30 [1]                                                            |
+| Annual, first year     | 0                            | s. 30 lets the employer give days in proportion; it does not have to |
+| Sick                   | as long as ill; 30 days paid | s. 32 and 57 [1]                                                     |
+| Personal               | 3 days paid                  | s. 34 and 57/1, Act No. 7 [2]                                        |
+| Maternity              | 120 days, 60 paid            | s. 41 and 59, Act No. 9 [3]                                          |
+| Partner gives birth    | 15 days paid                 | Act No. 9 [3]                                                        |
+| Care of a sick newborn | 15 days at 50% of wages      | Act No. 9 [3]                                                        |
+| Military service       | 60 days paid                 | s. 35 and 58 [1]                                                     |
+
+1. [Ministry of Labour: rights of employers and employees](https://www.mol.go.th/employee/สิทธิหน้าที่นายจ้าง-ลูกจ้าง)
+   and [Labour Protection Act](https://www.labour.go.th/index.php/hm7/56-2011-06-02-03-42-46)
+2. [Labour Protection Act No. 7](https://www.mol.go.th/wp-content/uploads/sites/2/2019/07/labour_2541_7.pdf)
+3. [Labour Protection Act No. 9](https://ratchakitcha.soc.go.th/documents/89818.pdf),
+   Royal Gazette 7 November 2025, in force from 7 December 2025
+
+A bill for ten annual days was still a draft on that date. When a law changes,
+update `thailandDefaults`, `floors` and `POLICY_SOURCES` in
+`convex/model/hr/policy.ts` together.
 
 ## Locks and integrity rules
 

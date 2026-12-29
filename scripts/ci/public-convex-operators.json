@@ -81,5 +81,8 @@
   "hr/preferences:current": "Today has no shortcuts to choose since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
   "hr/preferences:save": "Today has no shortcuts to choose since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
   "hr/setup:holidaysPage": "Superseded by hr/holidayCalendars:siteHolidays on 2026-12-29; kept for tabs opened before that deploy. Remove after one release.",
-  "hr/setup:listHolidays": "Superseded by hr/holidayCalendars:siteHolidays on 2026-12-29; kept for tabs opened before that deploy. Remove after one release."
+  "hr/setup:listHolidays": "Superseded by hr/holidayCalendars:siteHolidays on 2026-12-29; kept for tabs opened before that deploy. Remove after one release.",
+  "hr/policies:carryoverReview": "Balances brought from another system before leave starts. Leave works them out by itself since 2026-12-30 (hr/leaveRules, hr/leaveUsed), so the screen went; kept for balances typed earlier.",
+  "hr/policies:confirmCarryover": "Balances brought from another system before leave starts. Leave works them out by itself since 2026-12-30 (hr/leaveRules, hr/leaveUsed), so the screen went; kept for balances typed earlier.",
+  "hr/policies:reconcileOpening": "Balances brought from another system before leave starts. Leave works them out by itself since 2026-12-30 (hr/leaveRules, hr/leaveUsed), so the screen went; kept for balances typed earlier."
 }

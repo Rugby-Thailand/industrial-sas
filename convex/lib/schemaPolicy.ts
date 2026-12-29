@@ -128,6 +128,7 @@ export const TENANT_TABLES = [
   "homeQuickMenuPreferences",
   "hrPolicyDrafts",
   "hrPolicyVersions",
+  "hrLeaveStarts",
   "hrLeaveAccounts",
   "hrLeaveLedger",
   "hrLeaveRequests",

@@ -2,9 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import * as holidayCalendars from "../../../convex/hr/holidayCalendars";
 import * as holidayYear from "../../../convex/hr/holidayYear";
-import * as policies from "../../../convex/hr/policies";
+import * as leaveChecks from "../../../convex/hr/leaveChecks";
 import * as setup from "../../../convex/hr/setup";
-import { thailandDefaults } from "../../../convex/model/hr/policy";
 import { HR_USER, hrRequestId, ready, saved } from "../../fixtures/hr-backend";
 import { at, dec, timeWorld } from "../../fixtures/hr-time";
 
@@ -29,7 +28,7 @@ async function world() {
     {
       "hr/holidayCalendars": holidayCalendars,
       "hr/holidayYear": holidayYear,
-      "hr/policies": policies,
+      "hr/leaveChecks": leaveChecks,
       "hr/setup": setup,
     },
     { people: 1 },
@@ -395,32 +394,19 @@ it("counts a substitute for Labour Day only where nobody works on 1 May", async 
     await put(1, `Day ${month}`, {
       date: `2027-${String(month).padStart(2, "0")}-15`,
     });
-  saved(
-    await hr.call(HR_USER, policies.saveDraft, {
-      requestId: hrRequestId(),
-      capability: "LEAVE",
-      expectedVersion: 0,
-      effectiveDate: "2027-01-01",
-      config: thailandDefaults() as never,
-    }),
-  );
-  const blockers = async () =>
-    (
-      (await hr.call(HR_USER, policies.current, { capability: "LEAVE" })) as {
-        blockers: string[];
-      }
-    ).blockers;
-  const missing = `HOLIDAYS_REQUIRED:${hr.siteId}`;
-  expect(await blockers()).not.toContain(missing);
+  vi.setSystemTime(Date.UTC(2027, 0, 4, 3));
+  const missing = async () =>
+    ready(await hr.call(HR_USER, leaveChecks.current, {})).holidays;
+  expect(await missing()).toEqual([]);
   await hr.employee("SAT", {
     schedule: {
       ...{ startTime: "08:00", endTime: "17:00", endsNextDay: false },
       ...{ breakMinutes: 60, workDays: [1, 2, 3, 4, 5, 6] },
     },
   });
-  expect(await blockers()).toContain(missing);
+  expect(await missing()).toHaveLength(1);
   await put(1, "Labour Day", { date: "2027-05-01" });
-  expect(await blockers()).not.toContain(missing);
+  expect(await missing()).toEqual([]);
 });
 
 describe("one date", () => {

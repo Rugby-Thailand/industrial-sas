@@ -91,7 +91,6 @@ function Leave({ review }: { readonly review: Review }) {
             <EntityAvatar name={employee.displayName} size="sm" />
             <span className="min-w-0 wrap-anywhere">
               {employee.displayName}
-              <span className="text-muted"> · {employee.code}</span>
             </span>
           </p>
           <RequestFacts story={review} />
