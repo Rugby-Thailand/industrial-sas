@@ -36,7 +36,12 @@ import { FOCUS_TARGET_IDS, HR_CODES } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 import { inclusiveDayCount } from "../../../../convex/model/hr/calendar";
-import { LEAST_HOLIDAYS } from "../../../../convex/model/hr/thaiHolidays";
+import {
+  FIRST_HOLIDAY_YEAR,
+  holidayYearFits,
+  LAST_HOLIDAY_YEAR,
+  LEAST_HOLIDAYS,
+} from "../../../../convex/model/hr/thaiHolidays";
 import { formatBusinessDate } from "../format";
 import { useHrListCriteria } from "../HrListCriteria";
 import { HrGate, HrInlineError } from "../HrShared";
@@ -51,9 +56,6 @@ import { useHolidayWrite } from "./useHolidayWrite";
 import { nameIn, type Holiday } from "./yearList";
 import { YearPicture } from "./YearPicture";
 
-const FIRST_YEAR = 2000;
-const LAST_YEAR = 2200;
-
 type Answer =
   | undefined
   | { readonly ok: false; readonly requestId: string }
@@ -64,6 +66,8 @@ type Answer =
         | {
             readonly ok: true;
             readonly items?: readonly Holiday[];
+            /** Dates in a year no page can show; HR takes them away. */
+            readonly outside?: readonly Holiday[];
             readonly holidays?: readonly Holiday[];
             readonly employee?: {
               readonly site: { readonly name: string } | null;
@@ -88,6 +92,8 @@ const holidaysOf = (answer: Answer): readonly Holiday[] | undefined =>
     ? (answer.value.items ?? answer.value.holidays ?? [])
     : undefined;
 
+const yearOf = (date: string) => Number(date.slice(0, 4));
+
 /**
  * The holidays of a year. Everybody reads those of their own workplace; HR
  * chooses the workplace, sets single dates and makes a whole year.
@@ -107,10 +113,7 @@ export function HolidayCalendar({ surface }: { readonly surface: string }) {
   const today = access.today ?? fallback;
   const thisYear = Number(today.slice(0, 4));
   const asked = Number(criteria.hyear);
-  const year =
-    Number.isInteger(asked) && asked >= FIRST_YEAR && asked <= LAST_YEAR
-      ? asked
-      : thisYear;
+  const year = holidayYearFits(asked) ? asked : thisYear;
   const place = {
     today,
     year,
@@ -241,7 +244,8 @@ function Year({
   };
   const undo = async () => {
     if (note?.kind === "REMOVED" && siteId !== null) {
-      const { date, name, nameEn } = note.holiday;
+      const { date, name, nameEn, type } = note.holiday;
+      const { workBasisPoints, overtimeBasisPoints } = note.holiday;
       undone(
         await restoring.submit(t("undo"), (requestId) =>
           restore({
@@ -250,6 +254,11 @@ function Year({
             date,
             name,
             nameEn: nameEn ?? "",
+            restore: {
+              ...(type == null ? {} : { type }),
+              ...(workBasisPoints == null ? {} : { workBasisPoints }),
+              ...(overtimeBasisPoints == null ? {} : { overtimeBasisPoints }),
+            },
           }),
         ),
       );
@@ -263,7 +272,9 @@ function Year({
     }
   };
   const canUndo =
-    (note?.kind === "REMOVED" && canCreate) ||
+    (note?.kind === "REMOVED" &&
+      canCreate &&
+      holidayYearFits(yearOf(note.holiday.date))) ||
     (note?.kind === "YEAR" && note.undo !== null);
 
   const shownYear = locale === "th" ? year + 543 : year;
@@ -317,7 +328,7 @@ function Year({
           <IconButton
             label={t("previousYear")}
             className="-ml-2"
-            disabled={year <= FIRST_YEAR}
+            disabled={year <= FIRST_HOLIDAY_YEAR}
             onClick={() => leave(() => onYear(year - 1))}
           >
             <ChevronLeft aria-hidden="true" />
@@ -337,7 +348,7 @@ function Year({
           </div>
           <IconButton
             label={t("nextYear")}
-            disabled={year >= LAST_YEAR}
+            disabled={year >= LAST_HOLIDAY_YEAR}
             onClick={() => leave(() => onYear(year + 1))}
           >
             <ChevronRight aria-hidden="true" />
@@ -439,6 +450,17 @@ function Year({
           ) : (
             <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-12">
               <div className="min-w-0 space-y-5">
+                {value.outside === undefined ? null : (
+                  <WrongYears
+                    holidays={value.outside}
+                    onRemove={
+                      canDelete
+                        ? (holiday) => leave(() => void removeOne(holiday))
+                        : undefined
+                    }
+                    disabled={busy}
+                  />
+                )}
                 {next === undefined ? null : (
                   <NextHoliday holiday={next} today={today} locale={locale} />
                 )}
@@ -465,7 +487,7 @@ function Year({
                     year={year}
                     // A date of another year shows where it went.
                     onLeave={(date) =>
-                      form.complete(() => onYear(Number(date.slice(0, 4))))
+                      form.complete(() => onYear(yearOf(date)))
                     }
                     onClose={() => leave(() => setEditing(null))}
                   />
@@ -541,6 +563,51 @@ function Year({
         }
       </OutcomeGate>
     </section>
+  );
+}
+
+/** Dates saved with a year such as 2570: on no page of a year. */
+function WrongYears({
+  holidays,
+  onRemove,
+  disabled,
+}: {
+  readonly holidays: readonly Holiday[];
+  readonly onRemove: ((holiday: Holiday) => void) | undefined;
+  readonly disabled: boolean;
+}) {
+  const t = useTranslations("Hr.holidayYear");
+  const locale = useLocale();
+  return (
+    <Notice tone="warning" title={t("wrongYear")}>
+      <ul>
+        {holidays.map((holiday) => (
+          <li
+            key={holiday.id}
+            className="flex min-h-9 items-center gap-3 text-sm leading-5"
+          >
+            {/* The year as it was typed, not turned into another calendar. */}
+            <time dateTime={holiday.date} className="shrink-0 tabular-nums">
+              {Number(holiday.date.slice(8))}{" "}
+              {shortMonth(`2000-${holiday.date.slice(5, 7)}`, locale)}{" "}
+              {holiday.date.slice(0, 4)}
+            </time>
+            <span className="min-w-0 flex-1 wrap-anywhere">
+              {nameIn(locale, holiday)}
+            </span>
+            {onRemove === undefined ? null : (
+              <IconButton
+                label={t("remove", { name: nameIn(locale, holiday) })}
+                disabled={disabled}
+                onClick={() => onRemove(holiday)}
+              >
+                <Trash2 aria-hidden="true" />
+              </IconButton>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Notice>
   );
 }
 

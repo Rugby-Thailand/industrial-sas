@@ -295,6 +295,7 @@ import type * as hr_timeResults from "../hr/timeResults.js";
 import type * as hr_timeRows from "../hr/timeRows.js";
 import type * as hr_warnings from "../hr/warnings.js";
 import type * as hr_workRules from "../hr/workRules.js";
+import type * as hr_workWeek from "../hr/workWeek.js";
 import type * as hr_yearHolidays from "../hr/yearHolidays.js";
 import type * as http from "../http.js";
 import type * as lib_accessAdministrators from "../lib/accessAdministrators.js";
@@ -977,6 +978,7 @@ declare const fullApi: ApiFromModules<{
   "hr/timeRows": typeof hr_timeRows;
   "hr/warnings": typeof hr_warnings;
   "hr/workRules": typeof hr_workRules;
+  "hr/workWeek": typeof hr_workWeek;
   "hr/yearHolidays": typeof hr_yearHolidays;
   http: typeof http;
   "lib/accessAdministrators": typeof lib_accessAdministrators;

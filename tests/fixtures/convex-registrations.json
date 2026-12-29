@@ -309,6 +309,7 @@
   "hr/holidayCalendars:siteHolidays": "public",
   "hr/holidayYear:plan": "public",
   "hr/holidayYear:save": "public",
+  "hr/holidayYear:workdays": "public",
   "hr/inbox:count": "public",
   "hr/inbox:elsewhere": "public",
   "hr/inbox:outcome": "public",

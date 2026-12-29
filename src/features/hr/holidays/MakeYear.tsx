@@ -26,13 +26,18 @@ import { useCan } from "@/hooks/useCan";
 import { useKeptResult } from "@/hooks/useKeptResult";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useMutation, useQuery } from "@/lib/convex/react";
+import { dateFormat, intlLocale } from "@/lib/dateFormat";
 import { cn } from "@/lib/utils";
 
 import { isIsoDate } from "../../../../convex/model/hr/calendar";
 import {
+  commonEra,
   LEAST_HOLIDAYS,
-  onWeekend,
+  mayMove,
+  peopleOn,
   substituteDay,
+  UNKNOWN_WEEK,
+  type WorkWeek,
 } from "../../../../convex/model/hr/thaiHolidays";
 import { HrInlineError } from "../HrShared";
 import { HrSiteChecklist } from "../HrSiteSelect";
@@ -74,9 +79,12 @@ export interface SiteChange {
   readonly removed: readonly Named[];
   readonly kept: readonly (Named & {
     readonly why: "CLOSED" | "NOT_ALLOWED";
+    readonly stays?: string;
   })[];
   readonly before: readonly Named[];
+  readonly fingerprint: string;
 }
+type Seen = Readonly<Pick<SiteChange, "warehouseId" | "fingerprint">>;
 type Counts = Readonly<
   Record<"added" | "moved" | "renamed" | "removed", number>
 >;
@@ -88,7 +96,17 @@ export interface YearUndo {
     readonly days: readonly Named[];
   }[];
   readonly expected: Counts;
+  /** The lists as they were saved; anything done since then stays. */
+  readonly seen: readonly Seen[];
 }
+type WeekAnswer =
+  | undefined
+  | { readonly ok: false }
+  | {
+      readonly ok: true;
+      readonly value:
+        { readonly ok: false } | ({ readonly ok: true } & WorkWeek);
+    };
 type PlanAnswer =
   | undefined
   | { readonly ok: false; readonly requestId: string }
@@ -160,12 +178,30 @@ export function MakeYear({
     write.pending,
   );
 
-  const problem = problemOf(days, year);
-  const dates = placed(days);
-  const count = countDays(days);
-  const lists = [{ warehouseIds: sites, days: daysToSave(days) }];
-  const ready =
-    problem === null && sites.length > 0 && sites.length <= MOST_SITES;
+  const fits = sites.length > 0 && sites.length <= MOST_SITES;
+  const weekAnswer = useQuery(
+    hrRefs.holidayWorkdays,
+    fits ? ({ year, warehouseIds: sites } as never) : "skip",
+  ) as WeekAnswer;
+  const liveWeek =
+    weekAnswer === undefined
+      ? undefined
+      : weekAnswer.ok && weekAnswer.value.ok
+        ? weekAnswer.value
+        : UNKNOWN_WEEK;
+  // The days stay where they are while other workplaces are looked up.
+  const { data: keptWeek } = useKeptResult(
+    liveWeek,
+    "week",
+    JSON.stringify(sites),
+  );
+  const week = keptWeek ?? UNKNOWN_WEEK;
+
+  const problem = problemOf(days, year, week);
+  const dates = placed(days, week);
+  const count = countDays(days, week);
+  const lists = [{ warehouseIds: sites, days: daysToSave(days, week) }];
+  const ready = problem === null && fits && liveWeek !== undefined;
   const answer = useQuery(
     hrRefs.planHolidayYear,
     ready ? ({ year, lists } as never) : "skip",
@@ -189,7 +225,10 @@ export function MakeYear({
   const change = (key: string, patch: Partial<ListDay>) =>
     edit(days.map((day) => (day.key === key ? { ...day, ...patch } : day)));
 
-  const undoOf = (plans: readonly SiteChange[]): YearUndo | null => {
+  const undoOf = (
+    plans: readonly SiteChange[],
+    seen: readonly Seen[],
+  ): YearUndo | null => {
     const was = countsOf(plans);
     // Putting it back needs the rights for the opposite changes.
     if (
@@ -204,6 +243,7 @@ export function MakeYear({
         days: plan.before,
       })),
       expected: { ...was, added: was.removed, removed: was.added },
+      seen,
     };
   };
   const [sent, setSent] = useState<readonly SiteChange[]>([]);
@@ -212,7 +252,13 @@ export function MakeYear({
     plans: readonly SiteChange[] = sent,
   ) => {
     if (state.kind !== "SAVED") return;
-    guard.settle(() => onSaved(plans.length === 0 ? null : undoOf(plans)));
+    // An answer that had to be asked for again does not say what was saved.
+    const { after } = state.value as { readonly after?: readonly Seen[] };
+    guard.settle(() =>
+      onSaved(
+        plans.length === 0 || after === undefined ? null : undoOf(plans, after),
+      ),
+    );
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -225,6 +271,10 @@ export function MakeYear({
           year,
           lists,
           expected: countsOf(live),
+          seen: live.map(({ warehouseId, fingerprint }) => ({
+            warehouseId,
+            fingerprint,
+          })),
         } as never),
       ),
       live,
@@ -293,6 +343,7 @@ export function MakeYear({
                 key={day.key}
                 day={day}
                 year={year}
+                week={keptWeek}
                 date={dates.get(day.key) ?? ""}
                 open={open === day.key}
                 onOpen={(next) => setOpen(next ? day.key : null)}
@@ -444,9 +495,15 @@ export function MakeYear({
   );
 }
 
+const longWeekday = (date: string, locale: string) =>
+  dateFormat(intlLocale(locale), { weekday: "long", timeZone: "UTC" }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
+
 function DayRow({
   day,
   year,
+  week,
   date,
   open,
   onOpen,
@@ -455,6 +512,8 @@ function DayRow({
 }: {
   readonly day: ListDay;
   readonly year: number;
+  /** When people work; undefined while it is looked up. */
+  readonly week: WorkWeek | undefined;
   /** Where the day falls, with its substitute day counted in. */
   readonly date: string;
   readonly open: boolean;
@@ -468,12 +527,19 @@ function DayRow({
   const name = nameIn(locale, day) || t("newDay");
   // A date still being typed has another year, so its field stays open.
   const known = isIsoDate(day.base) && day.base.startsWith(`${year}-`);
-  const weekend = known && onWeekend(day.base);
-  const moved = weekend && date !== day.base;
+  const movable =
+    week !== undefined && known && mayMove(day.base, week) ? week : null;
+  const moved = movable !== null && date !== day.base;
   const long = (value: string) => shortDate(value, locale, { weekday: true });
   // Not moved yet: the first day that could stand in for it.
-  const other = moved ? day.base : weekend ? substituteDay(day.base) : null;
+  const other = moved
+    ? day.base
+    : movable === null
+      ? null
+      : substituteDay(day.base, movable);
+  const working = movable === null ? 0 : peopleOn(day.base, movable);
   const asksDate = !known && !open;
+  const setBase = (value: string) => onChange({ base: commonEra(value) });
   return (
     <li className={cn("py-0.5", !day.on && "text-muted")}>
       <div className="flex min-h-10 items-center gap-1">
@@ -504,18 +570,30 @@ function DayRow({
           </IconButton>
         )}
       </div>
-      {other === null || !day.on ? null : (
-        <button
-          type="button"
-          onClick={() => onChange({ move: !moved })}
-          className="mb-1 ml-7 inline-flex min-h-8 items-center gap-1.5 rounded-md text-xs text-link focus-ring hover:underline"
-        >
-          <ArrowRight
-            aria-hidden="true"
-            className={cn("size-3.5", moved && "rotate-180")}
-          />
-          {t(moved ? "keepDay" : "moveDay", { date: long(other) })}
-        </button>
+      {movable === null || !day.on ? null : (
+        <div className="mb-1 ml-7 flex flex-wrap items-center gap-x-3 text-xs">
+          {working > 0 || !movable.complete ? (
+            <span className="text-muted">
+              {t(working > 0 ? "working" : "workingUnknown", {
+                count: working,
+                day: longWeekday(day.base, locale),
+              })}
+            </span>
+          ) : null}
+          {other === null ? null : (
+            <button
+              type="button"
+              onClick={() => onChange({ move: !moved })}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-md text-link focus-ring hover:underline"
+            >
+              <ArrowRight
+                aria-hidden="true"
+                className={cn("size-3.5", moved && "rotate-180")}
+              />
+              {t(moved ? "keepDay" : "moveDay", { date: long(other) })}
+            </button>
+          )}
+        </div>
       )}
       {asksDate && day.on ? (
         <FormField
@@ -530,7 +608,7 @@ function DayRow({
               min={`${year}-01-01`}
               max={`${year}-12-31`}
               value={day.base}
-              onChange={(event) => onChange({ base: event.target.value })}
+              onChange={(event) => setBase(event.target.value)}
             />
           )}
         </FormField>
@@ -545,7 +623,7 @@ function DayRow({
                 min={`${year}-01-01`}
                 max={`${year}-12-31`}
                 value={day.base}
-                onChange={(event) => onChange({ base: event.target.value })}
+                onChange={(event) => setBase(event.target.value)}
               />
             )}
           </FormField>
@@ -657,10 +735,16 @@ function Changes({ sites }: { readonly sites: readonly SiteChange[] }) {
               line(
                 `kept ${one.date}`,
                 Lock,
-                t(`line.${one.why}`, {
-                  name: nameIn(locale, one),
-                  date: day(one.date),
-                }),
+                one.stays === undefined
+                  ? t(`line.${one.why}`, {
+                      name: nameIn(locale, one),
+                      date: day(one.date),
+                    })
+                  : t("line.STAYS", {
+                      name: nameIn(locale, one),
+                      from: day(one.stays),
+                      date: day(one.date),
+                    }),
               ),
             )}
             {key === "[[],[],[],[],[]]" ? (

@@ -44,8 +44,15 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   year with `holidayYear.save` for up to 20 workplaces at once, after
   `holidayYear.plan` showed what it adds, moves, renames and removes. Dates in a
   closed month, and changes the person has no right to, stay as they are and are
-  named. A list changed by somebody else in between is refused
-  (`HOLIDAYS_CHANGED`). The usual public holidays are in
+  named; a holiday that cannot leave a closed month stays, and its new date is
+  added next to it. Each list has a fingerprint, which saving and Undo send
+  back: a list changed by somebody else in between is refused
+  (`HOLIDAYS_CHANGED`). A holiday moves to a substitute day by itself only when
+  `holidayYear.workdays` knows that nobody at the chosen workplaces works on its
+  weekday; somebody without a weekly schedule makes that unknown, and then it
+  stays. For the leave policy a substitute counts as Labour Day only when nobody
+  at the workplace works on 1 May. Years outside 2000–2200 are refused; rows
+  saved with such a year before are listed on the page to be removed. The usual public holidays are in
   `convex/model/hr/thaiHolidays.ts`. Add the dates of the moon holidays there
   each year from the Bank of Thailand's announcement; until then the page asks
   for them.

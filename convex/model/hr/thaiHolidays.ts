@@ -117,26 +117,82 @@ export const publicDate = (
     ? `${year}-${holiday.day}`
     : (holiday.moon[year] ?? null);
 
-export const onWeekend = (date: IsoDate): boolean => isoWeekday(date) > 5;
+/** The years a workplace's holidays can be set for and shown. */
+export const FIRST_HOLIDAY_YEAR = 2000;
+export const LAST_HOLIDAY_YEAR = 2200;
+export const holidayYearFits = (year: number): boolean =>
+  Number.isInteger(year) &&
+  year >= FIRST_HOLIDAY_YEAR &&
+  year <= LAST_HOLIDAY_YEAR;
+
+/** A date typed with a Buddhist year (2570) is the one 543 years before it. */
+export function commonEra(date: string): string {
+  const year = Number(date.slice(0, 4)) - 543;
+  const same = `${year}${date.slice(4)}`;
+  return holidayYearFits(year) && isIsoDate(same) ? same : date;
+}
+
+/** On which weekdays the people of some workplaces work, Monday first. */
+export interface WorkWeek {
+  /** Everybody's days are known. */
+  readonly complete: boolean;
+  /** How many people are known to work on each weekday. */
+  readonly people: readonly number[];
+}
+/** Banks and offices, and workplaces with nobody in them yet. */
+export const OFFICE_WEEK: WorkWeek = {
+  complete: true,
+  people: [1, 1, 1, 1, 1, 0, 0],
+};
+export const UNKNOWN_WEEK: WorkWeek = {
+  complete: false,
+  people: [0, 0, 0, 0, 0, 0, 0],
+};
+export const peopleOn = (date: IsoDate, week: WorkWeek): number =>
+  week.people[isoWeekday(date) - 1] ?? 0;
+const known = (week: WorkWeek) =>
+  week.people.some((count) => count > 0) ? week : OFFICE_WEEK;
+
+/** Nobody works on this weekday; false while that is not known for sure. */
+export const isRestDay = (date: IsoDate, week: WorkWeek): boolean =>
+  week.complete && peopleOn(date, known(week)) === 0;
+
+/** A holiday here may be given on another day: a weekend, or nobody works. */
+export const mayMove = (date: IsoDate, week: WorkWeek): boolean =>
+  isoWeekday(date) > 5 || isRestDay(date, week);
+
+/** An ordinary working day: one guard on Sundays does not make Sunday one. */
+const isWorkDay = (date: IsoDate, week: WorkWeek) =>
+  peopleOn(date, known(week)) * 2 >= Math.max(...known(week).people);
 
 /**
  * The next working day that is no holiday yet, which stands in for a holiday
- * on a weekend. Null when that is in another year.
+ * on a day off. Null when that is in another year.
  */
 export function substituteDay(
   date: IsoDate,
+  week: WorkWeek,
   taken: ReadonlySet<IsoDate> = new Set(),
 ): IsoDate | null {
   let next = addDays(date, 1);
-  while (onWeekend(next) || taken.has(next)) next = addDays(next, 1);
+  while (!isWorkDay(next, week) || taken.has(next)) next = addDays(next, 1);
   return isIsoDate(next) && next.slice(0, 4) === date.slice(0, 4) ? next : null;
 }
 
-/** Labour Day is in the list, on its day or on the one standing in for it. */
+export const labourDay = (year: string): IsoDate => `${year}-05-01`;
+
+/**
+ * Labour Day is in the list: on its day, or on the one standing in for it
+ * where nobody works on 1 May.
+ */
 export function keepsLabourDay(
   dates: ReadonlySet<IsoDate>,
   year: string,
+  week: WorkWeek,
 ): boolean {
-  const day = `${year}-05-01`;
-  return dates.has(day) || (onWeekend(day) && dates.has(substituteDay(day)!));
+  const day = labourDay(year);
+  return (
+    dates.has(day) ||
+    (isRestDay(day, week) && dates.has(substituteDay(day, week)!))
+  );
 }

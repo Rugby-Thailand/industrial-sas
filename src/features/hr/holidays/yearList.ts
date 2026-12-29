@@ -1,10 +1,13 @@
 import { isIsoDate } from "../../../../convex/model/hr/calendar";
 import {
-  onWeekend,
+  isRestDay,
+  mayMove,
+  OFFICE_WEEK,
   PUBLIC_HOLIDAYS,
   publicDate,
   substituteDay,
   type PublicHoliday,
+  type WorkWeek,
 } from "../../../../convex/model/hr/thaiHolidays";
 
 /** A workplace's holiday as it is saved. */
@@ -14,6 +17,8 @@ export interface Holiday {
   readonly name: string;
   readonly nameEn?: string | null;
   readonly type?: "PUBLIC" | "COMPANY" | "SPECIAL" | null;
+  readonly workBasisPoints?: number | null;
+  readonly overtimeBasisPoints?: number | null;
 }
 
 /** One line of the list somebody is making. */
@@ -26,8 +31,11 @@ export interface ListDay {
   readonly on: boolean;
   /** The holiday's own day; empty while nobody has said when it is. */
   readonly base: string;
-  /** On a weekend, a working day stands in for it. */
-  readonly move: boolean;
+  /**
+   * A working day stands in for it. Null while nobody has said: then only when
+   * nobody works on the day itself.
+   */
+  readonly move: boolean | null;
   readonly name: string;
   readonly nameEn: string;
   readonly type: "PUBLIC" | "COMPANY" | "SPECIAL";
@@ -37,15 +45,20 @@ const STANDS_IN = /ชดเชย|substitut|in lieu/iu;
 const usual = (holiday: PublicHoliday) => holiday.unusual === undefined;
 
 /**
- * Where each line falls. Lines on a weekend that move take the next working
+ * Where each line falls. Lines on a day off that move take the next working
  * day no other line has, in the order of their dates; a line that is not
  * chosen shows where it would go.
  */
-export function placed(days: readonly ListDay[]): ReadonlyMap<string, string> {
+export function placed(
+  days: readonly ListDay[],
+  week: WorkWeek,
+): ReadonlyMap<string, string> {
   const dates = new Map<string, string>();
   const taken = new Set<string>();
   const moves = (day: ListDay) =>
-    day.move && isIsoDate(day.base) && onWeekend(day.base);
+    isIsoDate(day.base) &&
+    (day.move ?? isRestDay(day.base, week)) &&
+    mayMove(day.base, week);
   for (const day of days)
     if (!moves(day)) {
       dates.set(day.key, day.base);
@@ -56,7 +69,7 @@ export function placed(days: readonly ListDay[]): ReadonlyMap<string, string> {
     .sort(
       (a, b) => Number(b.on) - Number(a.on) || (a.base < b.base ? -1 : 1),
     )) {
-    const date = substituteDay(day.base, taken) ?? day.base;
+    const date = substituteDay(day.base, week, taken) ?? day.base;
     dates.set(day.key, date);
     if (day.on) taken.add(date);
   }
@@ -69,7 +82,7 @@ const publicDay = (holiday: PublicHoliday, year: number): ListDay => ({
   kind: holiday.key,
   on: false,
   base: publicDate(holiday, year) ?? "",
-  move: true,
+  move: null,
   name: holiday.th,
   nameEn: holiday.en,
   type: "PUBLIC",
@@ -104,6 +117,7 @@ function kindsOf(
       ...publicDay(one, year),
       on: true,
     })),
+    OFFICE_WEEK,
   );
   claim((item, kind) => usualDays.get(kind.key) === item.date);
   return kinds;
@@ -166,7 +180,7 @@ export function startList(
       on: false,
       // 29 February has no date in most years.
       base: isIsoDate(date) ? date : "",
-      move: true,
+      move: null,
       name: item.name,
       nameEn: item.nameEn ?? "",
       type: item.type ?? "COMPANY",
@@ -197,8 +211,8 @@ export const isStart = (days: readonly ListDay[], start: Start): boolean =>
   days.every((day) => day.on === startsWith(day, start));
 
 /** Different dates that are chosen: what the law counts. */
-export const countDays = (days: readonly ListDay[]): number => {
-  const dates = placed(days);
+export const countDays = (days: readonly ListDay[], week: WorkWeek): number => {
+  const dates = placed(days, week);
   return new Set(
     days.flatMap((day) => {
       const date = dates.get(day.key)!;
@@ -215,8 +229,9 @@ export type Problem =
 export function problemOf(
   days: readonly ListDay[],
   year: number,
+  week: WorkWeek,
 ): Problem | null {
-  const dates = placed(days);
+  const dates = placed(days, week);
   const seen = new Set<string>();
   for (const day of days) {
     if (!day.on) continue;
@@ -238,8 +253,8 @@ export const standInName = (name: string, nameEn: string) => ({
 });
 
 /** The chosen lines as they are saved. */
-export function daysToSave(days: readonly ListDay[]) {
-  const dates = placed(days);
+export function daysToSave(days: readonly ListDay[], week: WorkWeek) {
+  const dates = placed(days, week);
   return days
     .filter((day) => day.on)
     .map((day) => {

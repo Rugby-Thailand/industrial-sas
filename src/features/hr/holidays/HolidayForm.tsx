@@ -13,6 +13,13 @@ import { useCan } from "@/hooks/useCan";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useMutation } from "@/lib/convex/react";
 
+import { isIsoDate } from "../../../../convex/model/hr/calendar";
+import {
+  commonEra,
+  FIRST_HOLIDAY_YEAR,
+  holidayYearFits,
+  LAST_HOLIDAY_YEAR,
+} from "../../../../convex/model/hr/thaiHolidays";
 import { shortDate } from "../parts/shortDate";
 import type { HrWriteState } from "../useHrWrite";
 import { HolidayFeedback } from "./HolidayFeedback";
@@ -88,11 +95,21 @@ export function HolidayForm({
     if (holiday !== undefined || !date.startsWith(`${year}-`))
       guard.settle(() => onLeave(date));
   };
+  const era = locale === "th" ? 543 : 0;
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (write.locked || fixed || blocked) return;
     const next: typeof errors = {
-      ...(draft.date === "" ? { date: t("dateRequired") } : {}),
+      ...(!isIsoDate(draft.date)
+        ? { date: t("dateRequired") }
+        : holidayYearFits(Number(draft.date.slice(0, 4)))
+          ? {}
+          : {
+              date: t("yearOutside", {
+                first: FIRST_HOLIDAY_YEAR + era,
+                last: LAST_HOLIDAY_YEAR + era,
+              }),
+            }),
       ...(draft.name.trim() === "" ? { name: t("nameRequired") } : {}),
     };
     setErrors(next);
@@ -137,7 +154,7 @@ export function HolidayForm({
                 disabled={write.locked}
                 value={draft.date}
                 onChange={(event) => {
-                  const date = event.target.value;
+                  const date = commonEra(event.target.value);
                   const there = holidays.find((item) => item.date === date);
                   change({
                     date,

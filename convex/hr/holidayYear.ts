@@ -4,8 +4,9 @@
  * A workplace's own holidays (`hrHolidays`) are the one list: attendance
  * reads them, employees see them, and single dates are added to them in
  * `setup.ts`. `save` makes a year of them equal to a list, `plan` says
- * beforehand what that changes. Both use `planSite`, so what was shown is what
- * happens. Dates in a closed month stay as they are, and so does what the
+ * beforehand what that changes. Both use `planSite`, and `save` is given the
+ * fingerprint of every list that was shown, so what was shown is what happens.
+ * `workdays` says on which weekdays people work, for the substitute days. Dates in a closed month stay as they are, and so does what the
  * person may not change: adding, changing and removing are separate rights.
  */
 import { v } from "convex/values";
@@ -16,7 +17,9 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
+import { sha256Hex } from "../lib/idempotency";
 import { CODE } from "../model/authorization/featureRegistry";
+import { addDays, datesInRange } from "../model/hr/calendar";
 import {
   MAX_APPLY_SITES,
   validDays,
@@ -28,11 +31,13 @@ import {
   fail,
   hrCommand,
   isRefusal,
+  orgClock,
   periodLockReader,
   siteOf,
   siteScope,
   type Refusal,
 } from "./shared";
+import { workWeek } from "./workWeek";
 import { yearHolidays } from "./yearHolidays";
 
 type Holiday = Doc<"hrHolidays">;
@@ -77,22 +82,23 @@ const planReturns = v.union(
           v.object({
             ...named,
             why: v.union(v.literal("CLOSED"), v.literal("NOT_ALLOWED")),
+            /** The day it stays on, when it could not move to `date`. */
+            stays: v.optional(v.string()),
           }),
         ),
         /** The list as it is now, to go back to. */
         before: v.array(daySchema),
+        /** What that list is, to be told back when saving. */
+        fingerprint: v.string(),
       }),
     ),
   }),
 );
 
-interface Change {
-  readonly before: Holiday | null;
-  readonly day: Day | null;
-}
 interface SitePlan {
   readonly site: Site;
   readonly before: readonly Holiday[];
+  readonly fingerprint: string;
   readonly added: readonly Day[];
   readonly moved: readonly { readonly before: Holiday; readonly day: Day }[];
   readonly renamed: readonly { readonly before: Holiday; readonly day: Day }[];
@@ -102,11 +108,28 @@ interface SitePlan {
     readonly name: string;
     readonly nameEn?: string;
     readonly why: "CLOSED" | "NOT_ALLOWED";
+    readonly stays?: string;
   }[];
 }
 
 const byDate = <Row extends { readonly date: string }>(rows: Row[]) =>
   rows.sort((a, b) => (a.date < b.date ? -1 : 1));
+
+/** Everything a list says, so any change of it by anybody shows. */
+const fingerprintOf = async (rows: readonly Holiday[]) =>
+  await sha256Hex(
+    JSON.stringify(
+      rows.map((row) => [
+        row.date,
+        row.name,
+        row.nameEn ?? null,
+        row.type ?? null,
+        row.workBasisPoints ?? null,
+        row.overtimeBasisPoints ?? null,
+        row.calendarId ?? null,
+      ]),
+    ),
+  );
 
 async function planSite(
   ctx: TenantFunctionContext,
@@ -120,65 +143,65 @@ async function planSite(
   const there = new Set(before.map((row) => row.date));
   const gone = before.filter((row) => !wanted.has(row.date));
   const fresh = days.filter((day) => !there.has(day.date));
-  const renamed = before.flatMap((row) => {
+  const renames = before.flatMap((row) => {
     const day = wanted.get(row.date);
     return day !== undefined &&
       (day.name !== row.name || day.nameEn !== row.nameEn)
       ? [{ before: row, day }]
       : [];
   });
-  // The same holiday on another date moved: it is neither new nor gone.
-  const moved = gone.flatMap((row) => {
-    const at = fresh.findIndex((day) => day.name === row.name);
-    return at < 0 ? [] : [{ before: row, day: fresh.splice(at, 1)[0]! }];
-  });
-  const movedAway = new Set(moved.map((move) => move.before._id));
-  const removed = gone.filter((row) => !movedAway.has(row._id));
 
-  const lockOn = periodLockReader(ctx, site._id, [
-    ...fresh.map((day) => day.date),
-    ...removed.map((row) => row.date),
-    ...renamed.map(({ day }) => day.date),
-    ...moved.flatMap((move) => [move.before.date, move.day.date]),
-  ]);
+  const lockOn = periodLockReader(
+    ctx,
+    site._id,
+    [...gone, ...fresh, ...renames.map(({ day }) => day)].map(
+      ({ date }) => date,
+    ),
+  );
+  const locked = new Set<string>();
+  for (const { date } of [...gone, ...fresh, ...renames.map(({ day }) => day)])
+    if ((await lockOn(date)) !== null) locked.add(date);
+
   const kept: SitePlan["kept"][number][] = [];
-  const allowed = async <Item extends Change>(
-    items: readonly Item[],
-    cell: Cell,
-  ) => {
-    const open: Item[] = [];
-    for (const item of items) {
-      const dates = [item.before?.date, item.day?.date].filter(
-        (date) => date !== undefined,
-      );
-      let closed = false;
-      for (const date of dates) closed ||= (await lockOn(date)) !== null;
-      if (!closed && cells[cell]) open.push(item);
-      else
-        kept.push({
-          ...plain((item.before ?? item.day)!),
-          why: closed ? "CLOSED" : "NOT_ALLOWED",
-        });
-    }
-    return open;
+  /** Whether this may happen; if not, it is named as staying. */
+  const may = (one: Pick<Day, "date" | "name" | "nameEn">, cell: Cell) => {
+    const closed = locked.has(one.date);
+    if (!closed && cells[cell]) return true;
+    kept.push({ ...plain(one), why: closed ? "CLOSED" : "NOT_ALLOWED" });
+    return false;
   };
-  const adds = await allowed(
-    fresh.map((day) => ({ before: null, day })),
-    "create",
-  );
-  const moves = await allowed(moved, "update");
-  const renames = await allowed(renamed, "update");
-  const removes = await allowed(
-    removed.map((row) => ({ before: row, day: null })),
-    "delete",
-  );
+
+  // The same holiday on another date moved: it is neither new nor gone. One
+  // that cannot leave its day stays there, and the new date is one of its own.
+  const moved: { readonly before: Holiday; readonly day: Day }[] = [];
+  const left: Holiday[] = [];
+  for (const row of gone) {
+    const same = fresh.filter((day) => day.name === row.name);
+    const day = same.find(({ date }) => !locked.has(date)) ?? same[0];
+    if (day === undefined || locked.has(row.date) || !cells.update) {
+      left.push(row);
+      continue;
+    }
+    fresh.splice(fresh.indexOf(day), 1);
+    if (locked.has(day.date))
+      kept.push({ ...plain(day), why: "CLOSED", stays: row.date });
+    else moved.push({ before: row, day });
+  }
+  const removed = left.filter((row) => may(row, "delete"));
   return {
     site,
     before,
-    added: adds.map(({ day }) => day),
-    moved: moves,
-    renamed: renames,
-    removed: removes.map((item) => item.before),
+    fingerprint: await fingerprintOf(before),
+    added: fresh
+      .filter((day) => may(day, "create"))
+      // Without the right to move, a date is replaced: its rates come along.
+      .map((day) => {
+        const row = removed.find(({ name }) => name === day.name);
+        return row === undefined ? day : { ...ratesOf(row), ...day };
+      }),
+    moved,
+    renamed: renames.filter(({ before: row }) => may(row, "update")),
+    removed,
     kept: byDate(kept),
   };
 }
@@ -231,8 +254,7 @@ async function planLists(
   return plans;
 }
 
-const factsOf = (row: Holiday | Day) => ({
-  ...(row.nameEn === undefined ? {} : { nameEn: row.nameEn }),
+const ratesOf = (row: Holiday | Day) => ({
   ...(row.type === undefined ? {} : { type: row.type }),
   ...(row.workBasisPoints === undefined
     ? {}
@@ -250,6 +272,53 @@ const plain = ({
   date,
   name,
   ...(nameEn === undefined ? {} : { nameEn }),
+});
+
+/**
+ * On which weekdays people work at these workplaces, for the rest of the year:
+ * a holiday moves by itself only when nobody works on its day. The shifts of
+ * two weeks before and after today count too.
+ */
+export const workdays = queryWithOrg({
+  args: { year: v.number(), warehouseIds: v.array(v.id("warehouses")) },
+  returns: v.union(
+    v.object({ ok: v.literal(false), code: v.string() }),
+    v.object({
+      ok: v.literal(true),
+      complete: v.boolean(),
+      people: v.array(v.number()),
+    }),
+  ),
+  permissionCode: CODE.companyHolidays.read,
+  target: { table: "hrHolidays" },
+  handler: async (ctx, args) => {
+    if (!validYear(args.year))
+      return { ok: false as const, code: "YEAR_INVALID" };
+    const ids = new Set<string>(args.warehouseIds);
+    if (ids.size < 1 || ids.size > MAX_APPLY_SITES)
+      return { ok: false as const, code: "SITES_INVALID" };
+    const scope = await siteScope(ctx);
+    for (const id of ids)
+      if ((await siteOf(ctx, scope, id)) === null)
+        return { ok: false as const, code: "SITE_UNAVAILABLE" };
+    const today = orgClock(ctx)?.today;
+    if (today === undefined)
+      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+    const first = `${args.year}-01-01`;
+    const to = `${args.year}-12-31`;
+    const week = await workWeek(ctx, {
+      warehouseIds: [...ids],
+      from: today > first && today <= to ? today : first,
+      to,
+      today,
+      rosterDates: datesInRange(addDays(today, -14), addDays(today, 14)),
+    });
+    return {
+      ok: true as const,
+      complete: week.complete,
+      people: [...week.people],
+    };
+  },
 });
 
 /** What `save` would do with this list, workplace by workplace. */
@@ -284,7 +353,8 @@ export const plan = queryWithOrg({
         })),
         removed: one.removed.map(plain),
         kept: [...one.kept],
-        before: one.before.map((row) => ({ ...plain(row), ...factsOf(row) })),
+        before: one.before.map((row) => ({ ...plain(row), ...ratesOf(row) })),
+        fingerprint: one.fingerprint,
       })),
     };
   },
@@ -305,6 +375,10 @@ export const save = mutationWithOrg({
       renamed: v.number(),
       removed: v.number(),
     }),
+    /** The lists the person was shown, each workplace its fingerprint. */
+    seen: v.array(
+      v.object({ warehouseId: v.id("warehouses"), fingerprint: v.string() }),
+    ),
   },
   returns: v.any(),
   permissionCode: CODE.companyHolidays.create,
@@ -313,13 +387,23 @@ export const save = mutationWithOrg({
     hrCommand(ctx, {
       operation: "hr.holidayYear.save",
       requestId: args.requestId,
-      payload: { year: args.year, lists: args.lists, expected: args.expected },
+      payload: {
+        year: args.year,
+        lists: args.lists,
+        expected: args.expected,
+        seen: args.seen,
+      },
       table: "warehouses",
       run: async () => {
         const plans = await planLists(ctx, args);
         if (isRefusal(plans)) return plans;
-        // Somebody else changed a list between the preview and the tap.
+        // Somebody else changed a list between the preview and the tap, or
+        // closed a month.
+        const seen = new Map(
+          args.seen.map((one) => [one.warehouseId, one.fingerprint]),
+        );
         if (
+          plans.some((one) => seen.get(one.site._id) !== one.fingerprint) ||
           KINDS.some(
             (kind) =>
               plans.reduce((sum, one) => sum + one[kind].length, 0) !==
@@ -340,15 +424,25 @@ export const save = mutationWithOrg({
           for (const day of one.added)
             await ctx.tenantDb.insert("hrHolidays", {
               warehouseId: one.site._id,
-              date: day.date,
-              name: day.name,
-              ...factsOf(day),
+              ...plain(day),
+              ...ratesOf(day),
               createdAt: now,
               createdByUserId: ctx.tenant.actor._id,
             });
         }
+        // Undo tells these back: it may only take away what was saved here. A
+        // repeated request gets none, as the lists may be others by then.
+        const after = [];
+        for (const { site } of plans)
+          after.push({
+            warehouseId: site._id,
+            fingerprint: await fingerprintOf(
+              await yearHolidays(ctx, site._id, args.year),
+            ),
+          });
         return {
           documentId: plans[0]!.site._id,
+          extra: { after },
           changes: [
             { field: "year", to: String(args.year) },
             ...plans.flatMap((one) => [

@@ -34,6 +34,7 @@ const state = vi.hoisted(() => ({
   saved: {} as Record<string, readonly object[]>,
   kept: {} as Record<string, readonly object[]>,
   lists: [] as readonly unknown[],
+  week: undefined as object | undefined,
 }));
 
 vi.mock("next/navigation", async (original) => ({
@@ -71,6 +72,7 @@ vi.mock("convex/react", () => ({
       const { year } = args as { readonly year: number };
       return { ok: true, value: { ok: true, items: state.saved[year] ?? [] } };
     }
+    if (name === "hr/holidayYear:workdays") return state.week;
     if (name !== "hr/holidayYear:plan") return undefined;
     state.lists = (args as { readonly lists: readonly List[] }).lists;
     return {
@@ -87,6 +89,7 @@ vi.mock("convex/react", () => ({
             removed: [],
             kept: state.kept[id] ?? [],
             before: [],
+            fingerprint: `shown ${id}`,
           })),
         ),
       },
@@ -114,13 +117,26 @@ const dateOf = (name: string) =>
 const SAVED = {
   ok: true,
   requestId: "R-OK",
-  value: { written: true, documentId: "wh-1", replayed: false },
+  value: {
+    written: true,
+    documentId: "wh-1",
+    replayed: false,
+    after: [
+      { warehouseId: "wh-1", fingerprint: "saved wh-1" },
+      { warehouseId: "wh-2", fingerprint: "saved wh-2" },
+    ],
+  },
 };
+const workWeek = (people: readonly number[], complete = true) => ({
+  ok: true,
+  value: { ok: true, complete, people },
+});
 
 beforeEach(() => {
   state.saved = {};
   state.kept = {};
   state.lists = [];
+  state.week = workWeek([12, 12, 12, 12, 12, 0, 0]);
   sessionStorage.clear();
 });
 
@@ -142,6 +158,11 @@ it("makes a year for every workplace with one save, and takes it back", async ()
     year: 2027,
     lists: [{ warehouseIds: ["wh-1", "wh-2"] }],
     expected: { added: 36, moved: 0, renamed: 0, removed: 0 },
+    // What was on the screen, so a change by somebody else is noticed.
+    seen: [
+      { warehouseId: "wh-1", fingerprint: "shown wh-1" },
+      { warehouseId: "wh-2", fingerprint: "shown wh-2" },
+    ],
   });
 
   expect(await screen.findByText("Saved")).toBeVisible();
@@ -153,6 +174,7 @@ it("makes a year for every workplace with one save, and takes it back", async ()
       { warehouseIds: ["wh-2"], days: [] },
     ],
     expected: { added: 0, moved: 0, renamed: 0, removed: 36 },
+    seen: SAVED.value.after,
   });
 });
 
@@ -172,6 +194,58 @@ it("keeps a weekend holiday on its own day when asked to", () => {
   expect(dateOf("มาฆบูชา")).toBe("2027-02-21");
   fireEvent.click(screen.getByRole("button", { name: "Move to Mon 22 Feb" }));
   expect(dateOf("มาฆบูชา")).toBe("2027-02-22");
+});
+
+it("keeps a Saturday holiday where people work Saturdays, says so and offers the move", () => {
+  state.week = workWeek([12, 12, 12, 12, 12, 12, 0]);
+  openYear(2027);
+  expect(dateOf("แรงงาน")).toBe("2027-05-01");
+  // Sundays still move.
+  expect(dateOf("มาฆบูชา")).toBe("2027-02-22");
+  expect(screen.getAllByText("12 people work Saturdays")).not.toHaveLength(0);
+  const labour = within(
+    screen.getByRole("checkbox", { name: /Labour Day/ }).closest("li")!,
+  );
+  fireEvent.click(labour.getByRole("button", { name: "Move to Mon 3 May" }));
+  expect(dateOf("แรงงาน")).toBe("2027-05-03");
+  expect(labour.getByText("12 people work Saturdays")).toBeVisible();
+});
+
+it("moves nothing while it is not known who works, and waits for the answer", () => {
+  state.week = workWeek([12, 12, 12, 12, 12, 0, 0], false);
+  openYear(2027);
+  expect(dateOf("แรงงาน")).toBe("2027-05-01");
+  expect(
+    screen.getAllByText("Not known if anyone works Saturdays"),
+  ).not.toHaveLength(0);
+});
+
+it("cannot be saved before it is known when people work", () => {
+  state.week = undefined;
+  openYear(2027);
+  expect(state.lists).toHaveLength(0);
+  expect(screen.getByTestId("holiday-year-save")).toBeDisabled();
+});
+
+it("takes a Buddhist year typed for a day as this year", () => {
+  openYear(2028);
+  fireEvent.change(screen.getByLabelText("When is Makha Bucha Day?"), {
+    target: { value: "2571-02-10" },
+  });
+  expect(
+    screen.queryByLabelText("When is Makha Bucha Day?"),
+  ).not.toBeInTheDocument();
+});
+
+it("offers no Undo when the server did not say what was saved", async () => {
+  const { after: _after, ...value } = SAVED.value;
+  registerTestMutation(hrRefs.saveHolidayYear, () =>
+    Promise.resolve({ ...SAVED, value }),
+  );
+  openYear(2027);
+  fireEvent.click(screen.getByTestId("holiday-year-save"));
+  expect(await screen.findByText("Saved")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 });
 
 it("asks for a moon holiday nobody has announced yet, and stays open while its year is typed", () => {

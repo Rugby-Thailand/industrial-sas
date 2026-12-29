@@ -9,7 +9,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { addDays, isIsoDate } from "../model/hr/calendar";
-import { keepsLabourDay, LEAST_HOLIDAYS } from "../model/hr/thaiHolidays";
+import { LEAST_HOLIDAYS } from "../model/hr/thaiHolidays";
 import {
   ACCOUNT_TYPES,
   POLICY_PRESET,
@@ -34,6 +34,7 @@ import {
   siteScope,
   type Employee,
 } from "./shared";
+import { siteKeepsLabourDay } from "./workWeek";
 /**
  * Whether somebody lasting can review this employee, for the readiness check.
  * Leaves out stand-ins and department managers on purpose: a stand-in ends,
@@ -323,7 +324,16 @@ async function readiness(
       blockers.push(`HOLIDAY_LIMIT_EXCEEDED:${warehouseId}`);
     else {
       const dates = new Set(current.map((holiday) => holiday.date));
-      if (dates.size < LEAST_HOLIDAYS || !keepsLabourDay(dates, year))
+      if (
+        dates.size < LEAST_HOLIDAYS ||
+        !(await siteKeepsLabourDay(
+          ctx,
+          warehouseId,
+          dates,
+          year,
+          today ?? effectiveDate,
+        ))
+      )
         blockers.push(`HOLIDAYS_REQUIRED:${warehouseId}`);
     }
   }

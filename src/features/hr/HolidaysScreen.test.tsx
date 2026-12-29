@@ -48,7 +48,11 @@ const songkran = {
   id: "hol-songkran",
   date: "2026-04-13",
   name: "Songkran Day",
+  type: "COMPANY",
+  workBasisPoints: 30_000,
+  overtimeBasisPoints: null,
 };
+const outside = vi.hoisted(() => ({ rows: [] as readonly object[] }));
 vi.mock("convex/react", () => ({
   useMutation: getTestMutation,
   useQuery: (
@@ -58,7 +62,14 @@ vi.mock("convex/react", () => ({
     if (args === "skip") return undefined;
     const rows = args.year === 2026 ? [songkran] : [];
     if (getFunctionName(ref) === "hr/holidayCalendars:siteHolidays")
-      return { ok: true, value: { ok: true, items: rows } };
+      return {
+        ok: true,
+        value: {
+          ok: true,
+          items: rows,
+          ...(outside.rows.length === 0 ? {} : { outside: outside.rows }),
+        },
+      };
     if (getFunctionName(ref) === "hr/self:holidays")
       return {
         ok: true,
@@ -311,6 +322,55 @@ it("removes a date at once and puts it back on Undo", async () => {
       warehouseId: "wh-1",
       date: "2026-04-13",
       name: "Songkran Day",
+      // With the kind and the pay that were agreed for it.
+      restore: { type: "COMPANY", workBasisPoints: 30_000 },
     }),
   );
+});
+
+describe("a year in the wrong calendar", () => {
+  const save = vi.fn();
+  beforeEach(() => {
+    save.mockReset().mockResolvedValue(SAVED);
+    registerTestMutation(hrRefs.saveHoliday, save);
+  });
+  const add = (date: string) => {
+    fireEvent.change(screen.getByLabelText(/^Date/), {
+      target: { value: date },
+    });
+    fireEvent.change(screen.getByLabelText(NAME), {
+      target: { value: "Labour Day" },
+    });
+    fireEvent.click(screen.getByTestId("company-holiday-save"));
+  };
+
+  it("saves 2569 as 2026 and refuses a year no page shows", async () => {
+    renderHolidays([R, C]);
+    openForm();
+    add("1999-05-01");
+    expect(screen.getByText("Choose a year from 2000 to 2200")).toBeVisible();
+    expect(save).not.toHaveBeenCalled();
+    add("2569-05-01");
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({ date: "2026-05-01" }),
+      ),
+    );
+  });
+
+  it("shows a date that was saved so before, to be removed for good", async () => {
+    outside.rows = [{ id: "hol-2570", date: "2570-05-01", name: "Labour Day" }];
+    const remove = vi.fn().mockResolvedValue(SAVED);
+    registerTestMutation(hrRefs.deleteHoliday, remove);
+    renderHolidays([R, C, D]);
+    outside.rows = [];
+    expect(screen.getByText("Wrong year")).toBeVisible();
+    expect(screen.getByText(/1 May 2570/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Labour Day" }));
+    expect(await screen.findByText("Labour Day removed")).toBeVisible();
+    expect(remove).toHaveBeenCalledWith(
+      expect.objectContaining({ holidayId: "hol-2570" }),
+    );
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
 });

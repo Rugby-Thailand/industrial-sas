@@ -172,6 +172,7 @@ export const hrRefs = Object.freeze({
   acknowledgeWarning: clientRef(api.hr.warnings.acknowledge),
   openMyWarningFile: clientRef(api.hr.warnings.openOwnFile),
   siteHolidays: clientRef(api.hr.holidayCalendars.siteHolidays),
+  holidayWorkdays: clientRef(api.hr.holidayYear.workdays),
   planHolidayYear: clientRef(api.hr.holidayYear.plan),
   saveHolidayYear: clientRef(api.hr.holidayYear.save),
   saveHoliday: clientRef(api.hr.setup.saveHoliday),
