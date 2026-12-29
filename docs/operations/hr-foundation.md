@@ -316,7 +316,7 @@ pnpm exec vitest run --project integration tests/integration/hr-parity \
   tests/integration/hr-backend \
   tests/integration/hr-work-rules-policy.integration.test.ts
 pnpm exec vitest run --project unit --project a11y src/features/hr src/components/shell
-pnpm lint && pnpm typecheck:ts6
+pnpm lint && pnpm typecheck
 ```
 
 `pnpm test:e2e:hr:local` runs the opt-in real-browser suite against a local

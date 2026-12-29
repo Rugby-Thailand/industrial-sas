@@ -38,6 +38,30 @@ main checkout's app environment and its local Convex deployment before seeding.
 
 Use Ctrl+C in the worktree's dev terminal to stop its stack.
 
+### Several stacks on one Mac
+
+`pnpm dev` first waits for a dev slot, shared by all worktrees through
+`~/.cache/agent-dev`. The number of slots depends on the machine's memory: about
+4 GB for each stack after 12 GB for everything else, so five on 32 GB.
+`DEV_SLOTS` overrides the number and `DEV_SLOTS=0` turns the limit off. While a
+stack waits, one that no browser has been connected to for 10 minutes stops and
+passes its slot on.
+
+Next runs on Turbopack with `turbopackMemoryEviction: "full"`, which drops
+compiled pages from memory once they are saved in `.next/dev/cache`. Local dev
+also uses the native React Compiler instead of about ten Babel processes. Builds
+keep the Babel compiler. Measured on 2026-12-29 by opening the same 28 pages from
+a cold cache:
+
+| Dev server                    | Memory after  | Page loads in total |
+| ----------------------------- | ------------- | ------------------- |
+| webpack                       | 10.9 GB       | 714 s               |
+| Turbopack, default settings   | 3.0 to 4.1 GB | 100 to 110 s        |
+| Turbopack with these settings | 1.2 GB        | 143 s               |
+
+Other work on the Mac affects the times. The cache takes about 2 GB of disk for
+each worktree.
+
 ## Local development seed
 
 `pnpm dev:seed` bootstraps a local demo tenant, warehouse, and baseline building
@@ -68,7 +92,8 @@ Bun in `.bun-version` (1.4.3). It runs the binary directly from the ignored
 cache and fall back to their own checkout if Git cannot resolve the main
 checkout. On first use, `scripts/ci/install-bun-checker.mjs` installs Bun from
 the checksum-verified official release archive. `pnpm dev` and `pnpm dev:web`
-resolve the same cached pin automatically. `pnpm build` and `pnpm start` need
+resolve the same cached pin automatically. Two checks run at a time on one
+machine, through `~/.cache/agent-typecheck`. `pnpm build` and `pnpm start` need
 Bun first on `PATH`. The installer prints that entry, and CI runs the same
 installer. Bare `bun check` runs the aggregate `check` script.
 
