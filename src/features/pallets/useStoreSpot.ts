@@ -52,15 +52,22 @@ export function useStoreSpot({
   const [elsewhere, setElsewhere] = useState<string>();
 
   const named = page.spot ?? null;
+  // A tap on another spot of the row counts at once. What the server says about
+  // it comes later.
+  const tapped = stale
+    ? page.row?.spots.find(({ id }) => id === spot)
+    : undefined;
   const shown: Spot | null = kept
     ? (pallet.place ?? null)
     : waits && named?.id === spot
       ? named
       : // Still on the way: what was asked for, or what was on the screen.
         stale
-        ? named
+        ? named && (tapped ?? named)
         : null;
-  const refusal = waits && shown && named ? named.refused : null;
+  /** What the server says about the spot on the screen. */
+  const told = waits && shown && named?.id === shown.id ? named : null;
+  const refusal = told?.refused ?? null;
   const blocked = Boolean(refusal);
   const why = (at: Spot, { code, values }: NonNullable<typeof refusal>) =>
     code === "PLACE_FULL"
@@ -194,7 +201,7 @@ export function useStoreSpot({
     refusal,
     blocked,
     /** So many that leave sooner would stand behind it. */
-    blocks: (waits && shown && named?.blocks) || 0,
+    blocks: told?.blocks ?? 0,
     /** What is to be said about it, or about the one before. */
     notice:
       stuck && shown && refusal

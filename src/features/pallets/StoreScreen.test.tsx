@@ -528,6 +528,23 @@ it("shows the next spot at once when another phone was faster", async () => {
   expect(await screen.findByText("Stored")).toBeVisible();
 });
 
+it("never asks about the spot before the one that was just tapped", async () => {
+  await world.t.run(async (ctx) => {
+    for (const code of ["A01", "A02"] as const)
+      await ctx.db.patch(world.places[code].zoneId, { rowName: "A" });
+  });
+  show();
+  const to = (await open()) === "A01" ? "A02" : "A01";
+  const isShown = () => screen.queryByText(to, { selector: "p" }) !== null;
+  expect(isShown()).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: `Spot ${to}, free` }));
+  // The answer about it is still on its way.
+  expect(isShown()).toBe(true);
+  expect(screen.getByRole("button", { name: "Spot is taken" })).toBeDisabled();
+  await press("Spot is taken");
+  expect(await screen.findByText(`Something stands in ${to}?`)).toBeVisible();
+});
+
 it("says where it stands when it was stored on another screen", async () => {
   show();
   await open();

@@ -252,17 +252,12 @@ function Pallet({
     paused: height.asks,
   });
   const { shown, blocked, none, stuck, plan, choose, skipFrom } = place;
-  // A tap on another spot counts at once: its way is known before the answer.
-  const aimed = shown && {
-    ...shown,
-    ...(stale ? page.row?.spots.find(({ id }) => id === spot) : undefined),
-  };
   const onFloor =
     pallet?.state === "stored"
       ? pallet.place?.code
       : stuck
         ? undefined
-        : aimed?.code;
+        : shown?.code;
   const floor = useSpotOnFloor(
     onFloor === undefined ? undefined : suggestion.ways.get(onFloor),
     onFloor,
@@ -755,7 +750,7 @@ function Pallet({
             page={page}
             pallet={pallet}
             place={place}
-            shown={aimed ?? shown}
+            shown={shown}
             floor={floor}
             busy={busy}
             stale={stale}

@@ -113,7 +113,7 @@ export function SpotToGo({
           <Button
             variant="ghost"
             size="sm"
-            disabled={busy || noSignal}
+            disabled={busy || stale || noSignal}
             onClick={onTaken}
           >
             {t("taken")}
