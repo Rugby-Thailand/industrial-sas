@@ -262,6 +262,17 @@ function BigButton({
             className="stroke-data-1 forced-colors:stroke-[CanvasText]"
           />
         ) : null}
+        {clock.saved ? (
+          <circle
+            key={clock.saved.kind}
+            className="clock-sweep hidden stroke-success"
+            pathLength="1"
+            strokeLinecap="round"
+            cx="50"
+            cy="50"
+            r="46"
+          />
+        ) : null}
       </svg>
       {clock.action === undefined ? (
         <span
@@ -341,7 +352,11 @@ function State({
         <>
           <CircleCheck
             aria-hidden="true"
-            className="size-[18px] shrink-0 text-success"
+            key={saved?.kind}
+            className={cn(
+              "size-[18px] shrink-0 text-success",
+              saved && "clock-tick",
+            )}
           />
           {recorded}
         </>
@@ -367,8 +382,10 @@ function SmallClock({
   const marks = dayMarks(day, today.timezone, today.now);
   const shift = shiftOf(day);
   const waiting = today.clockInAt === undefined && clock.saved === null;
-  const round =
-    "grid size-14 shrink-0 place-items-center rounded-full transition-colors";
+  const round = cn(
+    "relative grid size-14 shrink-0 place-items-center rounded-full transition-colors",
+    clock.saved && "clock-small",
+  );
   return (
     <div className="flex items-center gap-3.5">
       {clock.action === undefined ? (

@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 import type { LeaveType } from "../../../../convex/model/hr/policy";
 import { inclusiveDayCount } from "../../../../convex/model/hr/calendar";
-import { formatBusinessDate } from "../format";
+import { addDays, formatBusinessDate } from "../format";
 import { FIELD_LINE } from "./look";
 import type { Draft } from "./draft";
 import {
@@ -138,6 +138,37 @@ export function LeaveFields({
         ) : null}
       </div>
       <div className={cn("space-y-1.5", stale && "opacity-60")}>
+        {count && !stale && days > 0 ? (
+          <div
+            aria-hidden="true"
+            className="flex flex-wrap items-center gap-1.5 py-1"
+          >
+            {Array.from(
+              { length: Math.min(14, inclusiveDayCount(count.from, count.to)) },
+              (_, i) => {
+                const date = addDays(count.from, i);
+                const charged = count.dates.includes(date);
+                return (
+                  <span
+                    key={date + String(charged)}
+                    className={cn(
+                      "grid min-w-8 place-items-center rounded-sm border px-1 text-xs leading-6 tabular-nums",
+                      charged
+                        ? "leave-ticket border-dashed border-link bg-selected text-link"
+                        : "border-transparent text-muted line-through",
+                    )}
+                    style={{ animationDelay: `${i * 14}ms` }}
+                  >
+                    {date.slice(-2)}
+                  </span>
+                );
+              },
+            )}
+            {inclusiveDayCount(count.from, count.to) > 14 ? (
+              <span className="text-muted">…</span>
+            ) : null}
+          </div>
+        ) : null}
         {left === null || left === 0 ? null : (
           <span
             aria-hidden="true"

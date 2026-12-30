@@ -169,3 +169,83 @@
     }
   }
 }
+@media screen {
+  .leave-ticket {
+    mask:
+      radial-gradient(circle at 0 50%, transparent 2px, black 2.5px) left/51%
+        100% no-repeat,
+      radial-gradient(circle at 100% 50%, transparent 2px, black 2.5px)
+        right/51% 100% no-repeat;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .clock-sweep {
+    display: block;
+    stroke-dasharray: 1;
+    animation:
+      trace-path 320ms ease-out,
+      hide-sweep 100ms 320ms forwards;
+  }
+  @keyframes hide-sweep {
+    to {
+      opacity: 0;
+    }
+  }
+  .clock-small::after {
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 3px solid var(--token-success);
+    content: "";
+    animation: small-punch 400ms ease-out forwards;
+  }
+  @keyframes small-punch {
+    from {
+      clip-path: inset(0 0 100%);
+    }
+    75% {
+      clip-path: inset(0);
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  .clock-tick {
+    animation: stamp 220ms 160ms backwards;
+  }
+  .decision-stamp {
+    animation: stamp 250ms ease-out;
+    rotate: -3deg;
+  }
+  @keyframes stamp {
+    from {
+      scale: 1.45;
+      opacity: 0;
+    }
+    70% {
+      scale: 0.92;
+    }
+  }
+  [data-decided] {
+    transform-origin: top;
+    animation: fold-row 200ms 2300ms ease-in forwards;
+  }
+  @keyframes fold-row {
+    to {
+      opacity: 0;
+      transform: rotateX(-82deg);
+    }
+  }
+  .week-bar {
+    transform-origin: bottom;
+    animation: grow-hours 275ms ease-out backwards;
+  }
+  @keyframes grow-hours {
+    from {
+      scale: 1 0;
+    }
+  }
+  .leave-ticket {
+    animation: turn-day 220ms ease-out backwards;
+  }
+}

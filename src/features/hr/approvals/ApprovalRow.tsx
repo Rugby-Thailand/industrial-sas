@@ -140,7 +140,11 @@ export function ApprovalRow({
   const line = words.line(item);
   const moves = canMove && canHandOver(item);
   return (
-    <li data-row={key} className="py-3 first:pt-1">
+    <li
+      data-row={key}
+      data-decided={phase.kind === "DONE" || undefined}
+      className="py-3 first:pt-1"
+    >
       <div className="relative grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 md:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_7rem] md:items-center">
         <EntityAvatar name={words.person(item)} size="sm" />
         <div className="min-w-0">

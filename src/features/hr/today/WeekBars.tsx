@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import { CircleAlert, TreePalm } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -21,6 +22,7 @@ const HEIGHT = 72;
 export function WeekBars({ today }: { readonly today: string }) {
   const t = useTranslations("Hr.week");
   const locale = useLocale();
+  const total = useRef<HTMLSpanElement>(null);
   const monday = addDays(today, 1 - isoWeekday(today));
   const answer = useHrQuery(
     hrRefs.myTime,
@@ -29,6 +31,35 @@ export function WeekBars({ today }: { readonly today: string }) {
     false,
   );
   const value = answer?.ok && answer.value.ok ? answer.value : undefined;
+  const worked = value?.totals.workedMinutes;
+  useLayoutEffect(() => {
+    const element = total.current;
+    if (
+      !element ||
+      !worked ||
+      !window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches
+    )
+      return;
+    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+    const end = t("hours", { hours: number.format(worked / 60) });
+    const start = performance.now();
+    let frame = 0;
+    function tick(now: number) {
+      const progress = Math.max(0, Math.min(1, (now - start) / 420));
+      if (element && worked) {
+        element.textContent =
+          progress === 1
+            ? end
+            : t("hours", { hours: number.format((worked * progress) / 60) });
+        if (progress < 1) frame = requestAnimationFrame(tick);
+      }
+    }
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      element.textContent = end;
+    };
+  }, [worked, locale, t]);
   if (answer !== undefined && value === undefined) return null;
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const hours = (minutes: number) => number.format(minutes / 60);
@@ -70,7 +101,11 @@ export function WeekBars({ today }: { readonly today: string }) {
       <div className="flex items-center justify-between gap-3 text-sm leading-6">
         <span className="text-muted">{t("title")}</span>
         {value ? (
-          <span className="font-semibold text-text tabular-nums">
+          <span
+            key={value.totals.workedMinutes}
+            ref={total}
+            className="font-semibold text-text tabular-nums"
+          >
             {t("hours", { hours: hours(value.totals.workedMinutes) })}
           </span>
         ) : (
@@ -82,7 +117,7 @@ export function WeekBars({ today }: { readonly today: string }) {
         aria-label={spoken === "" ? t("none") : spoken}
         className="flex items-end justify-between"
       >
-        {columns.map((column) => (
+        {columns.map((column, index) => (
           <span
             key={column.date}
             data-day={column.date}
@@ -98,6 +133,7 @@ export function WeekBars({ today }: { readonly today: string }) {
             <span
               className={cn(
                 "w-4 rounded-t-[4px]",
+                column.minutes > 0 && "week-bar",
                 column.minutes > 0
                   ? "bg-data-1 forced-colors:bg-[CanvasText]"
                   : column.planned > 0
@@ -105,6 +141,7 @@ export function WeekBars({ today }: { readonly today: string }) {
                     : "bg-border",
               )}
               style={{
+                animationDelay: `${index * 24}ms`,
                 height: Math.max(
                   2,
                   ((column.minutes || column.planned) / scale) * HEIGHT,
