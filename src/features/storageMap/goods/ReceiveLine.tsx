@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useRef, type PointerEvent } from "react";
+import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { FormSelect } from "@/components/ui/FormSelect";
@@ -13,11 +13,11 @@ import {
   TextLine,
   useStockTexts,
 } from "@/features/storageKit";
-import { PalletMini } from "@/features/pallets";
 import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { REFUSED_REASONS } from "../../../../convex/model/stock/reasons";
 import { useDesk } from "../desk/DeskContext";
 import { useWords } from "../parts/useWords";
+import { PalletSlider } from "./PalletSlider";
 import {
   piecesOf,
   refusedOf,
@@ -70,78 +70,7 @@ export function ReceiveLine({
   const amount = (pieces: number) => words.pieces(pieces, product.productId);
   const unit = board.products.get(product.productId)?.unit;
   const pieces = piecesOf(line, due);
-  const each = line.perPallet ?? 0;
-  // Group large deliveries so the control stays usable on a phone. The
-  // last group only fills up to the quantity actually due, even for a part load.
-  const pallets = each > 0 ? Math.ceil(due / each) : 0;
-  const group = Math.max(1, Math.ceil(pallets / 8));
-  const slots = Math.ceil(pallets / group);
-  const capacity = group * each;
   const whole = countsWhole(unit ?? "");
-  const drag = useRef<{
-    id: number;
-    startX: number;
-    startY: number;
-    mode: "pending" | "slide" | "scroll";
-  } | null>(null);
-  const valueAt = (clientX: number, rect: DOMRect) => {
-    if (rect.width <= 0) return pieces ?? 0;
-    const raw = (clientX - rect.left) / rect.width;
-    const ratio = raw <= 0.02 ? 0 : raw >= 0.98 ? 1 : raw;
-    const scaled = ratio * due;
-    return whole ? Math.round(scaled) : Math.round(scaled * 1000) / 1000;
-  };
-  const onTrackDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (busy || event.button !== 0) return;
-    if (event.pointerType === "mouse") {
-      drag.current = {
-        id: event.pointerId,
-        startX: event.clientX,
-        startY: event.clientY,
-        mode: "slide",
-      };
-      event.currentTarget.setPointerCapture?.(event.pointerId);
-      set({
-        pieces: valueAt(
-          event.clientX,
-          event.currentTarget.getBoundingClientRect(),
-        ),
-      });
-      return;
-    }
-    // Touch and pen wait for clear horizontal motion so scrolling never alters stock.
-    drag.current = {
-      id: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      mode: "pending",
-    };
-  };
-  const onTrackMove = (event: PointerEvent<HTMLDivElement>) => {
-    const active = drag.current;
-    if (busy || !active || active.id !== event.pointerId) return;
-    if (active.mode === "scroll") return;
-    if (active.mode === "pending") {
-      const dx = Math.abs(event.clientX - active.startX);
-      const dy = Math.abs(event.clientY - active.startY);
-      if (dy >= 8 && dy > dx) {
-        active.mode = "scroll";
-        return;
-      }
-      if (dx < 12 || dx <= dy * 1.5) return;
-      active.mode = "slide";
-      event.currentTarget.setPointerCapture?.(event.pointerId);
-    }
-    set({
-      pieces: valueAt(
-        event.clientX,
-        event.currentTarget.getBoundingClientRect(),
-      ),
-    });
-  };
-  const onTrackEnd = (event: PointerEvent<HTMLDivElement>) => {
-    if (drag.current?.id === event.pointerId) drag.current = null;
-  };
   const said = problem && errorText(problem.code, problem.values);
   const missing =
     problem?.code === "LOT_MISSING" || problem?.code === "DATE_MISSING";
@@ -190,64 +119,21 @@ export function ReceiveLine({
         <>
           {!more &&
           !line.refuse &&
-          slots > 0 &&
           pieces !== null &&
-          pieces <= due &&
           pieces >= 0 &&
+          pieces <= due &&
+          due > 0 &&
           due <= MOST ? (
-            <div
-              onPointerDown={onTrackDown}
-              onPointerMove={onTrackMove}
-              onPointerUp={onTrackEnd}
-              onPointerCancel={onTrackEnd}
-              className="relative flex min-h-11 cursor-ew-resize touch-pan-y items-end justify-between rounded-md pb-4 select-none focus-within:ring-2 focus-within:ring-link"
-            >
-              {Array.from({ length: slots }, (_, i) => {
-                const start = i * capacity;
-                const share =
-                  (pieces - start) / Math.min(capacity, due - start);
-                return (
-                  <span
-                    aria-hidden="true"
-                    key={i}
-                    className="grid min-w-0 flex-1 justify-items-center text-xs text-muted tabular-nums"
-                  >
-                    <PalletMini
-                      size={slots > 6 ? "tiny" : "small"}
-                      part={Math.min(1, Math.max(0, share))}
-                    />
-                    {group > 1
-                      ? `×${Math.min(group, pallets - i * group)}`
-                      : null}
-                  </span>
-                );
-              })}
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-1 bottom-1 h-1 rounded-full bg-data-track"
-              >
-                <span
-                  className="relative block h-full rounded-full bg-link"
-                  style={{ width: `${(100 * pieces) / due}%` }}
-                >
-                  <span className="absolute top-1/2 right-0 size-3 translate-x-1/2 -translate-y-1/2 rounded-full bg-link" />
-                </span>
-              </span>
-              <input
-                type="range"
-                min={0}
-                max={due}
-                step={whole ? 1 : 0.001}
-                value={pieces}
-                aria-label={`${t("pieces")} · ${product.name}`}
-                aria-valuetext={amount(pieces)}
-                disabled={busy}
-                onChange={(event) =>
-                  set({ pieces: event.currentTarget.valueAsNumber })
-                }
-                className="pointer-events-none absolute inset-0 size-full opacity-0"
-              />
-            </div>
+            <PalletSlider
+              pieces={pieces}
+              due={due}
+              perPallet={line.perPallet ?? 0}
+              whole={whole}
+              label={`${t("pieces")} · ${product.name}`}
+              valueText={amount(pieces)}
+              disabled={busy}
+              onChange={(next) => set({ pieces: next })}
+            />
           ) : null}
           <div
             className={
@@ -259,7 +145,7 @@ export function ReceiveLine({
             <NumberBox
               label={t("pieces")}
               value={pieces}
-              whole={countsWhole(unit ?? "")}
+              whole={whole}
               max={MOST}
               {...(unit ? { unit } : {})}
               {...(line.refuse ? { hint: t("withoutRefused") } : {})}
@@ -270,7 +156,7 @@ export function ReceiveLine({
             <NumberBox
               label={t("perPallet")}
               value={line.perPallet}
-              whole={countsWhole(unit ?? "")}
+              whole={whole}
               max={MOST}
               {...(unit ? { unit } : {})}
               onChange={(perPallet) => set({ perPallet })}
@@ -316,7 +202,7 @@ export function ReceiveLine({
               <NumberBox
                 label={t("refused")}
                 value={line.refused}
-                whole={countsWhole(unit ?? "")}
+                whole={whole}
                 max={MOST}
                 {...(unit ? { unit } : {})}
                 onChange={(refused) => set({ refused })}

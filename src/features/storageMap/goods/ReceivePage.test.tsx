@@ -381,7 +381,8 @@ describe("receiving a delivery", () => {
     });
     expect(film.getByLabelText("Pieces")).toHaveValue("100");
 
-    // A deliberate horizontal slide sets the quantity.
+    // A deliberate horizontal slide sets the quantity: half of the second of
+    // three pallets, which is where the finger is.
     fireEvent.pointerDown(track, {
       pointerId: 3,
       pointerType: "touch",
@@ -401,7 +402,7 @@ describe("receiving a delivery", () => {
       clientX: 100,
       clientY: 31,
     });
-    expect(film.getByLabelText("Pieces")).toHaveValue("50");
+    expect(film.getByLabelText("Pieces")).toHaveValue("60");
   });
 
   it("speaks Thai, and needs the right to handle goods", () => {
