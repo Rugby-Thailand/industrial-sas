@@ -3,7 +3,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useChangeMotion } from "@/components/ui/changeMotion";
 import { Notice } from "@/components/ui/Notice";
 import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
@@ -248,15 +247,11 @@ function OneCount({
 
   const closing = finish.busy || cancel.busy;
   const state = code === undefined ? undefined : byCode.get(code);
-  const spotFrame = useChangeMotion<HTMLDivElement>(
-    state?.place.id,
-    [
-      { transform: "translateX(1rem)", opacity: 0.4 },
-      { transform: "none", opacity: 1 },
-    ],
-    { duration: 230, easing: "ease-out" },
-    isOpen && state !== undefined && left.includes(code ?? ""),
-  );
+  // Going on to the next spot is seen. The first one is simply there.
+  const placeId = state?.place.id;
+  const [spot, setSpot] = useState({ id: placeId, follows: false });
+  if (placeId !== undefined && placeId !== spot.id)
+    setSpot({ id: placeId, follows: spot.id !== undefined });
   if (!isOpen && !closing) return <NotOpen count={count} />;
   if (!isOpen || left.length === 0)
     return (
@@ -301,27 +296,26 @@ function OneCount({
       </PanelPage>
     );
   return (
-    <div ref={spotFrame}>
-      <CountSpot
-        key={state.place.id}
-        count={count}
-        line={line}
-        state={state}
-        left={left.length}
-        facts={words.line(
-          places > 1 && t("spotOf", { spot: counted + 1, spots: places }),
-          number,
-          floorName(board.layout, state.place.floor, locale) ??
-            (board.layout.floors.length > 1 &&
-              t("floor", { n: state.place.floor })),
-        )}
-        side={skip}
-        goTo={goTo}
-        enter={enter}
-        mark={mark}
-        cancel={cancel}
-        onSend={() => onSend(state.place.id)}
-      />
-    </div>
+    <CountSpot
+      key={state.place.id}
+      count={count}
+      line={line}
+      state={state}
+      follows={spot.follows}
+      left={left.length}
+      facts={words.line(
+        places > 1 && t("spotOf", { spot: counted + 1, spots: places }),
+        number,
+        floorName(board.layout, state.place.floor, locale) ??
+          (board.layout.floors.length > 1 &&
+            t("floor", { n: state.place.floor })),
+      )}
+      side={skip}
+      goTo={goTo}
+      enter={enter}
+      mark={mark}
+      cancel={cancel}
+      onSend={() => onSend(state.place.id)}
+    />
   );
 }

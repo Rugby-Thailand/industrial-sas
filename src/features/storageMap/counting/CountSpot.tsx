@@ -9,9 +9,17 @@ import {
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
+import { play } from "@/lib/browser/motion";
 import { cn } from "@/lib/utils";
 import type { countRefs, CountPage } from "@/lib/convex/stockApi";
 import {
@@ -67,6 +75,7 @@ export function CountSpot({
   count,
   line,
   state,
+  follows,
   left,
   facts,
   side,
@@ -79,6 +88,8 @@ export function CountSpot({
   readonly count: CountPage;
   readonly line: CountPage["lines"][number] | undefined;
   readonly state: PlaceState;
+  /** Another spot was on the screen just before this one. */
+  readonly follows: boolean;
   /** Spots that are not counted yet, with this one. */
   readonly left: number;
   readonly facts: string;
@@ -188,6 +199,18 @@ export function CountSpot({
   }
 
   const body = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!follows) return;
+    const move = play(
+      body.current,
+      [
+        { transform: "translateX(1rem)", opacity: 0.4 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 230 },
+    );
+    return () => move?.cancel();
+  }, [follows]);
   useEffect(() => {
     // On a phone the keyboard would cover the page at every spot.
     if (window.matchMedia("(pointer: fine)").matches)

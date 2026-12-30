@@ -130,6 +130,16 @@ describe("counting spot by spot", () => {
     );
   });
 
+  it("stands in the panel itself, so its buttons stay on a small screen", () => {
+    // The panel gives its page a height. Anything in between lets it grow, and
+    // the last button is then below the end of the screen.
+    const frame = () =>
+      document.querySelector("[data-panel-body]")!.parentElement!;
+    const { container } = openPage("count/c1", { world: countServer().world });
+    expect(screen.getByRole("heading", { name: "Count A1" })).toBeVisible();
+    expect(frame().parentElement).toBe(container);
+  });
+
   it("asks for the pallets when the number differs", async () => {
     const server = countServer();
     server.finish("REVIEW");
