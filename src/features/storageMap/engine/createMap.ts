@@ -60,6 +60,8 @@ const NOTHING: ReadonlySet<string> = new Set();
 /** Below this tilt the picture is a plan. */
 const PLAN_TILT = 0.06;
 const TIME = { view: 620, fly: 480, floor: 420, turn: 360, step: 220 } as const;
+/** A found pallet comes up when the camera is nearly there. */
+const LIFT = { after: 260, takes: 340 } as const;
 /** Pointer keys and the way they go on the screen. */
 const ARROWS: Readonly<Record<string, MapPoint>> = {
   ArrowLeft: [-1, 0],
@@ -108,7 +110,7 @@ export function createStorageMap(
   let tool: MapTool | null = null;
   let selected: readonly string[] = [];
   let picked = NOTHING;
-  let revealStart = 0;
+  let lifted = 0;
   let highlight: string | null = null;
   let route: MapRoute | null = null;
   let arrows: readonly MapArrow[] = [];
@@ -404,19 +406,13 @@ export function createStorageMap(
     rowNames(names, needed, signed);
     if (selectBox) drawSelectBox(ink, selectBox);
     if (tool === "measure") drawTape(ink, lens, labels, tapePoints());
+    const risen = calm.matches
+      ? 1
+      : clamp((performance.now() - lifted - LIFT.after) / LIFT.takes, 0, 1);
     const sticker = highlight
-      ? drawHighlight(
-          ink,
-          from,
-          lens,
-          drawn,
-          highlight,
-          calm.matches
-            ? 1
-            : clamp((performance.now() - revealStart) / 440, 0, 1),
-          draw,
-        )
+      ? drawHighlight(ink, from, lens, drawn, highlight, risen)
       : undefined;
+    if (sticker && risen < 1) draw();
     const over = from.nodes[underPointer];
     // A card needs a pointer that rests on the place, and nothing else to say.
     if (over && pointer && !tool && !filter?.room)
@@ -936,7 +932,7 @@ export function createStorageMap(
     },
     setHighlight(next) {
       if (next === highlight) return;
-      revealStart = performance.now();
+      lifted = performance.now();
       highlight = next;
       draw();
     },
