@@ -1,0 +1,59 @@
+/* Visual feedback never delays the action, focus transfer or Back. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .walk-path {
+    stroke-dasharray: 1;
+    animation: trace-path 420ms ease-out;
+  }
+  @keyframes trace-path {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  .guide-caught {
+    animation: catch-frame 270ms ease-out;
+  }
+  @keyframes catch-frame {
+    35% {
+      scale: 0.86;
+    }
+    70% {
+      scale: 1.025;
+    }
+  }
+  .scan-catch {
+    animation: lift-label 460ms ease-out;
+  }
+  @keyframes lift-label {
+    0% {
+      opacity: 0;
+      scale: 0.7;
+    }
+    25%,
+    70% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(5rem) scale(0.9);
+    }
+  }
+  .scan-result,
+  .queue-line {
+    animation: settle-in 240ms ease-out;
+  }
+  @keyframes settle-in {
+    from {
+      opacity: 0.35;
+      transform: translateY(-0.45rem);
+    }
+  }
+  .queue-line[data-next] {
+    animation: advance-scan 320ms ease-out;
+  }
+  @keyframes advance-scan {
+    from {
+      transform: translateY(0.8rem);
+      opacity: 0.5;
+    }
+  }
+}

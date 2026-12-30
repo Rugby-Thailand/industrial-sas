@@ -378,7 +378,7 @@ function Pallet({
       title={pallet?.code ?? t("title")}
       meta={
         pallet ? (
-          <span>
+          <span key={pallet.id} className="scan-result inline-block">
             {pallet.job
               ? `${pallet.job.customer.name} · ${t("leaves", { day: short(pallet.job.deliveryOn) })}`
               : pallet.product.name}
@@ -716,6 +716,7 @@ function Pallet({
           </div>
         ) : shown ? (
           <SpotToGo
+            warehouseId={warehouseId}
             page={page}
             pallet={pallet}
             place={place}

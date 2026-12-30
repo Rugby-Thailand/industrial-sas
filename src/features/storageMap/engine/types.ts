@@ -2,6 +2,7 @@
  * What the outside tells the map, and what the map tells the outside.
  * Lengths of the layout are millimetres; everything on the map is metres.
  */
+import type { MapPoint, WalkingRoute } from "@/lib/storageLayouts/walk";
 import type {
   CompiledLayout,
   LayoutArea,
@@ -32,6 +33,7 @@ export type MapTone =
 export type LegendKey = "empty" | "closed" | Exclude<MapTone, "none">;
 
 export interface MapPallet {
+  readonly code?: string;
   readonly id: string;
   readonly seat: Seat;
   readonly state: SeatState;
@@ -107,18 +109,7 @@ export interface MapGhosts {
   readonly seats: readonly (Seat & { readonly heightMm: number | null })[];
 }
 
-export type MapPoint = readonly [x: number, y: number];
-
-export interface WalkingRoute {
-  /** Place codes in walking order. */
-  readonly stops: readonly string[];
-  /** Points in metres from the corner of the floor. */
-  readonly legs: readonly {
-    readonly floor: number;
-    readonly points: readonly MapPoint[];
-  }[];
-  readonly metres: number;
-}
+export type { MapPoint, WalkingRoute } from "@/lib/storageLayouts/walk";
 
 export interface MapRoute extends WalkingRoute {
   /** Stops that are finished turn grey. */

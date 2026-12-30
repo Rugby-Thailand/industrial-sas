@@ -81,6 +81,7 @@ export function BarcodeCameraBox({
 }) {
   const t = useBarcodeScannerText();
   const visibleTicketLabel = useRef<string | null>(null);
+  const [read, setRead] = useState({ turn: 0, label: "" });
   const continuousTickets = imageTarget === "TICKET" && !stopAfterScan;
 
   const fullscreen = presentation === "fullscreen";
@@ -111,6 +112,10 @@ export function BarcodeCameraBox({
       }
       visibleTicketLabel.current = code;
     }
+    setRead(({ turn }) => ({
+      turn: turn + 1,
+      label: /^[^\s:]{1,40}$/.test(code) ? code : "",
+    }));
     if (stopAfterScan) close();
     onCode(code);
   }
@@ -125,6 +130,7 @@ export function BarcodeCameraBox({
   }
   function open() {
     if (scanDisabled) return;
+    setRead({ turn: 0, label: "" });
     visibleTicketLabel.current = null;
     onStart?.();
     onImageReviewChange?.(undefined);
@@ -177,13 +183,22 @@ export function BarcodeCameraBox({
         />
         {state === "ACTIVE" &&
           (fullscreen ? (
-            <CameraGuide shape={guide} />
+            <CameraGuide key={read.turn} caught={read.turn > 0} shape={guide} />
           ) : (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-[10%] top-[37.5%] h-1/4 rounded-xl border-2 border-white/80"
             />
           ))}
+        {read.turn > 0 && camera && (
+          <span
+            key={read.turn}
+            aria-hidden="true"
+            className="scan-catch pointer-events-none absolute top-1/2 left-1/2 max-w-[85%] -translate-x-1/2 truncate rounded-md bg-surface px-3 py-1.5 font-semibold text-text opacity-0"
+          >
+            {read.label || feedback || videoLabel || t("cameraPreview")}
+          </span>
+        )}
       </CameraFrame>
       <div className={fullscreen ? fullscreenCameraDockClass : "space-y-3"}>
         {camera && error ? (

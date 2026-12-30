@@ -21,6 +21,7 @@ export function InFront({ count }: { readonly count: number }) {
 
 /** The spot a pallet goes to: where it is, its row, and the ways past it. */
 export function SpotToGo({
+  warehouseId,
   page,
   pallet,
   place: { plan, stuck, blocks, choose, skipFrom },
@@ -35,6 +36,7 @@ export function SpotToGo({
   onTaken,
   label,
 }: {
+  readonly warehouseId: string;
   readonly page: StorePage;
   readonly pallet: NonNullable<StorePage["pallet"]>;
   readonly place: ReturnType<typeof useStoreSpot>;
@@ -67,7 +69,21 @@ export function SpotToGo({
           {kept ? <p className="text-sm text-muted">{t("kept")}</p> : null}
           <InFront count={blocks} />
         </div>
-        {plan && page.row ? <FloorRows map={plan} row={page.row.name} /> : null}
+        {plan && page.row ? (
+          <FloorRows
+            map={plan}
+            row={page.row.name}
+            destination={
+              page.building && !stale && !noSignal && !stuck
+                ? {
+                    warehouseId,
+                    buildingId: page.building.id,
+                    code: shown.code,
+                  }
+                : null
+            }
+          />
+        ) : null}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {mayCount && waits && page.rules.count !== "off" && pallet.uncounted ? (

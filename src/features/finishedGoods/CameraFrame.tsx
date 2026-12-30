@@ -175,7 +175,9 @@ export function CameraFrame({
 /** Place the aiming guide inside the bounds of the displayed camera media. */
 export function CameraGuide({
   shape,
+  caught = false,
 }: {
+  caught?: boolean;
   shape: "barcode" | "label" | "photo";
 }) {
   return (
@@ -183,6 +185,7 @@ export function CameraGuide({
       aria-hidden="true"
       className={cn(
         "pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
+        caught && "guide-caught",
         shape === "barcode" && "h-[25%] w-[80%]",
         shape === "label" && "aspect-square w-[min(65cqw,55cqh)] max-w-[70%]",
         shape === "photo" && "h-[84%] w-[78%]",

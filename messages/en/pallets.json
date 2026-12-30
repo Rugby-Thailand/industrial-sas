@@ -368,6 +368,7 @@
       "spot": "Spot {spot}",
       "spotTaken": "Spot {spot}, taken",
       "spotFree": "Spot {spot}, free",
+      "walkTo": "Path from an entrance to the aisle by {spot}",
       "where": "Where row {row} is",
       "stored": "Stored",
       "standsIn": "{pallet} stands here",

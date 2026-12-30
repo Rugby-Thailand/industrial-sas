@@ -60,15 +60,42 @@ export function KeptLines({
       <h2 id={id} className="text-sm font-medium text-muted">
         {t("title")}
       </h2>
+      <div aria-hidden="true" className="flex gap-1 overflow-hidden">
+        {lines.slice(0, 16).map((scan) => (
+          <span
+            key={scan.id}
+            className={cn(
+              "h-1.5 max-w-6 flex-1 rounded-full",
+              scan.stopped || isOld(scan) ? "bg-warning" : "bg-link",
+            )}
+          />
+        ))}
+      </div>
       <ul className="divide-y divide-border">
-        {lines.map((scan) => {
+        {lines.map((scan, index) => {
           const old = isOld(scan);
           const why =
             scan.id === own || scan.id === told ? undefined : whyNot(scan);
           const code = scan.stopped ?? "";
           const known = scans.includes(scan);
           return (
-            <li key={scan.id} className="py-2">
+            <li
+              key={scan.id}
+              className="queue-line py-2"
+              data-next={
+                (!noSignal &&
+                  scans[0]?.id === scan.id &&
+                  !old &&
+                  !scan.stopped) ||
+                undefined
+              }
+            >
+              <span
+                aria-hidden="true"
+                className="float-left mr-2 text-sm font-semibold text-muted tabular-nums"
+              >
+                {index + 1}
+              </span>
               <div className="flex items-start gap-3">
                 <Kind
                   aria-hidden="true"
