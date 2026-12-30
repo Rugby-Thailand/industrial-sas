@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { compileLayout } from "../../../convex/model/storageMap/language";
 import { mainHall } from "../../../convex/model/storageMap/layouts/mainHall";
 import { wayInto } from "../../../convex/model/storageMap/palletWay";
-import { waysToRow } from "../../../convex/model/storageMap/walk";
+import { waysToRow } from "../../../convex/model/storageMap/rowWays";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { FloorPicture, type SpotOnFloor } from "./FloorPicture";
 
@@ -78,6 +78,36 @@ it("shows a pallet going there once it is stored, and only then", () => {
   const [moves] = animate.mock.calls[0]!;
   expect(moves[0]!.transform).not.toBe("translate(0px,0px)");
   expect(moves.at(-1)!.transform).toBe("translate(0px,0px)");
+});
+
+it("does not show it again when somebody else stores in the same row", () => {
+  const spot = spotOf("F1-L16-3");
+  const picture = (taken?: string) => (
+    <FloorPicture
+      map={{ w: floor.w, d: floor.d, rows: [] }}
+      row="F1-L16"
+      spot={{
+        ...spot,
+        way: wayInto(
+          waysToRow(hall, "F1-L16-3")!,
+          "F1-L16-3",
+          new Set(taken ? [taken] : []),
+        ),
+      }}
+      stands
+      arrives
+    />
+  );
+  const { rerender, container } = renderWithIntl(picture(), {
+    locale: "en",
+    preserveProviders: true,
+  });
+  const way = () => container.querySelector("polyline")?.getAttribute("points");
+  const [before, times] = [way(), animate.mock.calls.length];
+  expect(times).toBeGreaterThan(0);
+  rerender(picture("F1-L16-1"));
+  expect(way()).not.toBe(before);
+  expect(animate).toHaveBeenCalledTimes(times);
 });
 
 it("puts it there at once for who wants less motion", () => {

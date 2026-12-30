@@ -8,7 +8,7 @@ import { sampleRacks } from "./layouts/sampleRacks";
 import { sb } from "./layouts/sb";
 import { cornersOf, inRing, type Outlined } from "./shape";
 import { wayInto, type MapPoint } from "./palletWay";
-import { waysToRow } from "./walk";
+import { waysToRow } from "./rowWays";
 
 /** What the server sends of the row, and the phone on from there. */
 function wayForPallet(
@@ -148,6 +148,19 @@ describe("the way of a pallet to its spot", () => {
     // The aisle between two rows is 0.8 m wide.
     expect(wayForPallet(odd, "ODD-A-03", new Set(["ODD-A-04"]))).toBeNull();
     expect(wayForPallet(odd, "ODD-A-11")).not.toBeNull();
+  });
+
+  it("does not bring a pallet through a door for people", () => {
+    const doors = (width: number) => ({
+      ...hall,
+      areas: hall.areas.map((area) =>
+        area.kind === "door"
+          ? { ...area, w: Math.min(area.w, width), d: Math.min(area.d, width) }
+          : area,
+      ),
+    });
+    expect(wayForPallet(doors(1_200), "F1-L14-7")).not.toBeNull();
+    expect(wayForPallet(doors(900), "F1-L14-7")).toBeNull();
   });
 
   it("goes along the main aisle and into the row, not through the strip beside it", () => {

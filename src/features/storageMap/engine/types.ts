@@ -3,13 +3,10 @@
  * Lengths of the layout are millimetres; everything on the map is metres.
  */
 import type {
-  MapPoint,
-  WalkingRoute,
-} from "../../../../convex/model/storageMap/walk";
-import type {
   CompiledLayout,
   LayoutArea,
 } from "../../../../convex/model/storageMap/language";
+import type { MapPoint } from "../../../../convex/model/storageMap/palletWay";
 import type {
   PlaceSettings,
   Seat,
@@ -112,10 +109,18 @@ export interface MapGhosts {
   readonly seats: readonly (Seat & { readonly heightMm: number | null })[];
 }
 
-export type {
-  MapPoint,
-  WalkingRoute,
-} from "../../../../convex/model/storageMap/walk";
+export type { MapPoint };
+
+export interface WalkingRoute {
+  /** Place codes in walking order. */
+  readonly stops: readonly string[];
+  /** Points in metres from the corner of the floor. */
+  readonly legs: readonly {
+    readonly floor: number;
+    readonly points: readonly MapPoint[];
+  }[];
+  readonly metres: number;
+}
 
 export interface MapRoute extends WalkingRoute {
   /** Stops that are finished turn grey. */

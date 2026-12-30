@@ -532,6 +532,7 @@ import type * as model_storageMap_layouts_sb from "../model/storageMap/layouts/s
 import type * as model_storageMap_palletWay from "../model/storageMap/palletWay.js";
 import type * as model_storageMap_planChange from "../model/storageMap/planChange.js";
 import type * as model_storageMap_plans from "../model/storageMap/plans.js";
+import type * as model_storageMap_rowWays from "../model/storageMap/rowWays.js";
 import type * as model_storageMap_rows from "../model/storageMap/rows.js";
 import type * as model_storageMap_shape from "../model/storageMap/shape.js";
 import type * as model_storageMap_walk from "../model/storageMap/walk.js";
@@ -1236,6 +1237,7 @@ declare const fullApi: ApiFromModules<{
   "model/storageMap/palletWay": typeof model_storageMap_palletWay;
   "model/storageMap/planChange": typeof model_storageMap_planChange;
   "model/storageMap/plans": typeof model_storageMap_plans;
+  "model/storageMap/rowWays": typeof model_storageMap_rowWays;
   "model/storageMap/rows": typeof model_storageMap_rows;
   "model/storageMap/shape": typeof model_storageMap_shape;
   "model/storageMap/walk": typeof model_storageMap_walk;

@@ -20,7 +20,7 @@ import {
   floorsOfRows,
   placeOfRows,
 } from "../model/storageMap/rows";
-import { waysToRow } from "../model/storageMap/walk";
+import { waysToRow } from "../model/storageMap/rowWays";
 import { ALL_OF_ONE_PLACE, blocksSooner, rowOrder } from "./rowOrder";
 import { productReader } from "./rules";
 import { MAX_AREAS, type RefusalValues } from "./shared";

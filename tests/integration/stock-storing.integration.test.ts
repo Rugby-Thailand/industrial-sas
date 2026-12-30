@@ -7,7 +7,7 @@ import * as dayChecks from "../../convex/stock/dayChecks";
 import { ZONE_OCCUPANCY_VERSION } from "../../convex/lib/zoneOccupancy";
 import type { CompiledLayout } from "../../convex/model/storageMap/language";
 import { wayInto, type RowWays } from "../../convex/model/storageMap/palletWay";
-import { waysToRow } from "../../convex/model/storageMap/walk";
+import { waysToRow } from "../../convex/model/storageMap/rowWays";
 import * as board from "../../convex/stock/board";
 import * as handling from "../../convex/stock/handling";
 import * as loads from "../../convex/stock/loads";

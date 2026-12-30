@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   wayInto,
@@ -96,8 +96,12 @@ export function FloorPicture({
   const size = unit * 9;
 
   // It stands on the spot also where the way ends before it.
-  const goes =
+  const path =
     arrives && inMm && middle ? [...inMm, middle].join(" ") : undefined;
+  // Once: the way changes when somebody else stores something in this row.
+  const [goes, setGoes] = useState(path);
+  if (!arrives && goes) setGoes(undefined);
+  if (path && !goes) setGoes(path);
   useLayoutEffect(() => {
     if (!goes) return;
     const points = goes.split(" ").map((one) => one.split(",").map(Number));
