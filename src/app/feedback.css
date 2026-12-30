@@ -99,11 +99,13 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-27 -39 58 69'%3E%3Cg stroke='%23111820' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath fill='%238d6f4e' d='M0,-4 30,11 4,24 -26,9z'/%3E%3Cpath fill='%237c6245' d='M-26,13 4,28 4,24 -26,9z'/%3E%3Cpath fill='%2368523a' d='M30,15 4,28 4,24 30,11z'/%3E%3C/g%3E%3Cg stroke='%23c0ccda' stroke-width='1.5' stroke-linejoin='round' stroke-dasharray='3'%3E%3Cpath fill='%23111820' d='M0,-38 30,-23 4,-10 -26,-25z'/%3E%3Cpath fill='%230f151c' d='M-26,9 4,24 4,-10 -26,-25z'/%3E%3Cpath fill='%230d1218' d='M30,11 4,24 4,-10 30,-23z'/%3E%3C/g%3E%3C/svg%3E");
 }
 @media screen {
+  /* The sticker is round, so its shadow needs no filter: that gave each one of
+     a long list a layer of its own to draw while scrolling. */
   .cut-sticker {
     overflow: visible;
-    filter: drop-shadow(
-      0 1px 1px color-mix(in srgb, var(--scene-shade) 32%, transparent)
-    );
+    border-radius: 50%;
+    box-shadow: 0 1px 2px
+      color-mix(in srgb, var(--scene-shade) 32%, transparent);
   }
   .sticker-rim,
   .sticker-gloss {
