@@ -26,7 +26,7 @@ import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import type { CursorPagination } from "@/components/system/CursorPagination";
 import type { LocalPagination } from "@/components/system/LocalPagination";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonRows } from "@/components/ui/skeleton";
 import { SearchField } from "@/components/ui/SearchField";
 import {
   useCatalogueSync,
@@ -345,11 +345,7 @@ export function HrPagedState<Ref extends PageQuery>({
         <span className="text-sm font-semibold text-muted">
           {t(view.searching ? "searching" : "loading")}
         </span>
-        <div aria-hidden="true" className="space-y-2">
-          <Skeleton className="h-6 w-full" />
-          <Skeleton className="h-6 w-full" />
-          <Skeleton className="h-6 w-2/3" />
-        </div>
+        <SkeletonRows />
       </div>
     );
   return (

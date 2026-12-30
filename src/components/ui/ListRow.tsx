@@ -129,7 +129,10 @@ export function ListRow({
       {opens && arrow !== false ? (
         <Arrow
           aria-hidden="true"
-          className="-mr-1 size-4 shrink-0 text-muted"
+          className={cn(
+            "-mr-1 size-4 shrink-0 text-muted",
+            !expanded && "row-chevron",
+          )}
         />
       ) : null}
     </>
@@ -137,7 +140,7 @@ export function ListRow({
   const row = cn(
     "flex min-h-[var(--row-height,3.5rem)] w-full min-w-0 flex-1 items-center gap-3 px-[var(--row-inset,0.75rem)] py-[var(--row-pad,0.5rem)] text-left dense:min-h-11 dense:py-1.5",
     opens &&
-      "cursor-pointer transition-colors group-first/row:rounded-t-[7px] group-last/row:rounded-b-[7px] hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60",
+      "touch-row relative cursor-pointer transition-colors group-first/row:rounded-t-[7px] group-last/row:rounded-b-[7px] hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60",
     className,
   );
   const shared = {

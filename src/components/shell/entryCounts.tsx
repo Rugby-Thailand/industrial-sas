@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { createContext, useContext, type Ref } from "react";
 
 import { cn } from "@/lib/utils";
 import { unreadBadgeText } from "../../../convex/model/home/quickMenu";
@@ -26,14 +26,17 @@ export function useEntryCount(key: string): string | null {
 
 /** A waiting number. Its words belong to the control it sits in. */
 export function CountPill({
+  ref,
   text,
   className,
 }: {
+  readonly ref?: Ref<HTMLSpanElement>;
   readonly text: string;
   readonly className?: string;
 }) {
   return (
     <span
+      ref={ref}
       aria-hidden="true"
       className={cn(
         "inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums",

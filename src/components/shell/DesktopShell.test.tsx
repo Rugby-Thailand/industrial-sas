@@ -41,6 +41,7 @@ const QUEUE = "My requests (PR)";
 
 const state = vi.hoisted(() => ({
   mobile: false,
+  reducedMotion: false,
   pathname: "/master-data/storage-layouts",
   push: vi.fn(),
   replace: vi.fn(),
@@ -270,6 +271,7 @@ function HomeMenusButton() {
 const originalMatchMedia = window.matchMedia;
 beforeEach(() => {
   state.mobile = false;
+  state.reducedMotion = false;
   state.hrPermissions = [
     "hr.self.access",
     "hr.team.review",
@@ -293,9 +295,12 @@ beforeEach(() => {
   state.selectWarehouse.mockReset();
   state.push.mockReset();
   state.push.mockImplementation(() => arrival.notify());
-  // The shell's single breakpoint question: below the navigation rail?
+  // Phone width and the motion preference are independent.
   window.matchMedia = ((query: string) => ({
-    matches: state.mobile,
+    matches:
+      query === "(prefers-reduced-motion: reduce)"
+        ? state.reducedMotion
+        : state.mobile,
     media: query,
     onchange: null,
     addEventListener: () => undefined,
@@ -968,6 +973,41 @@ describe("phone menu, bottom bar and bell", () => {
     const bell = within(header).getByRole("link", { name });
     expect(bell).toHaveAttribute("href", "/hr/notifications");
     expect(bell).not.toHaveAttribute("aria-current");
+  });
+
+  it("rings once for an increase, never for a decrease or a new account", () => {
+    state.unread = 1;
+    const view = renderWithIntl(shell(), {
+      locale: "en",
+      preserveProviders: true,
+    });
+    const bell = screen.getByTestId("notification-bell");
+    const ring = vi.fn(() => ({ cancel: vi.fn() }));
+    const pop = vi.fn(() => ({ cancel: vi.fn() }));
+    Object.assign(bell.querySelector("svg")!, { animate: ring });
+    Object.assign(within(bell).getByText("1"), { animate: pop });
+    state.unread = 4;
+    view.rerender(shell());
+    expect(bell).toHaveAccessibleName("Notifications, 4 unread");
+    expect(ring).toHaveBeenCalledOnce();
+    expect(pop).toHaveBeenCalledOnce();
+    view.rerender(shell());
+    state.unread = 2;
+    view.rerender(shell());
+    state.reducedMotion = true;
+    state.unread = 6;
+    view.rerender(shell());
+    expect(bell).toHaveAccessibleName("Notifications, 6 unread");
+    state.reducedMotion = false;
+    expect(ring).toHaveBeenCalledOnce();
+    expect(pop).toHaveBeenCalledOnce();
+    state.actorKey = "org-a:user-b";
+    state.unread = 8;
+    view.rerender(shell());
+    expect(screen.getByTestId("notification-bell")).not.toBe(bell);
+    expect(screen.getByTestId("notification-bell")).toHaveAccessibleName(
+      "Notifications, 8 unread",
+    );
   });
 
   it("marks the bell on its own page", () => {

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { SearchField } from "./SearchField";
 import { Segmented } from "./Segmented";
 
@@ -49,6 +49,49 @@ describe("SearchField", () => {
 });
 
 describe("Segmented", () => {
+  it("slides only after the owner accepts a change, and skips motion when requested", () => {
+    const group = (value: string) => (
+      <Segmented
+        label="View"
+        value={value}
+        onValueChange={() => {}}
+        options={[
+          { value: "list", label: "List" },
+          { value: "discounts", label: "ส่วนลดทั้งหมด" },
+        ]}
+      />
+    );
+    const { rerender } = render(group("list"));
+    const marks = screen
+      .getByRole("radiogroup")
+      .querySelectorAll<HTMLElement>('label > [aria-hidden="true"]');
+    const cancel = vi.fn();
+    const animate = vi.fn(() => ({ cancel }));
+    marks.forEach((mark, i) => {
+      Object.assign(mark, {
+        animate,
+        getBoundingClientRect: () => ({ left: i * 60, width: i ? 120 : 60 }),
+      });
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "ส่วนลดทั้งหมด" }));
+    expect(animate).not.toHaveBeenCalled();
+    rerender(group("discounts"));
+    expect(animate).toHaveBeenCalledExactlyOnceWith(
+      [{ transform: "translateX(-90px) scaleX(0.5)" }, { transform: "none" }],
+      expect.objectContaining({ duration: 300 }),
+    );
+    const media = vi
+      .spyOn(window, "matchMedia")
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    onTestFinished(() => {
+      media.mockRestore();
+    });
+    rerender(group("list"));
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(animate).toHaveBeenCalledOnce();
+    expect(screen.getByRole("radio", { name: "List" })).toBeChecked();
+  });
+
   it("is a radio group that reports the chosen option", () => {
     const onValueChange = vi.fn();
     render(

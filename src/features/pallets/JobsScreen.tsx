@@ -26,7 +26,7 @@ import { BlocksLegend } from "./JobBlocks";
 import { jobDays } from "./jobDays";
 import { JobFormDialog } from "./JobForm";
 import { JobsByDay } from "./JobsByDay";
-import { JobRow } from "./JobRow";
+import { JobRow, LoadingJobs } from "./JobRow";
 import { OpenJob } from "./OpenJob";
 import { SaidBar } from "./SaidBar";
 import { ArrivalsRow, FillingTrucks, useTrucks } from "./TruckRows";
@@ -118,9 +118,7 @@ function Jobs({
       />
     );
   if (!answer || today === undefined)
-    return (
-      <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
-    );
+    return <LoadingJobs label={t("loading")} />;
   const { items: jobs, more } = answer.value;
   const show = (jobId: string) => {
     arriving.current = true;

@@ -153,7 +153,7 @@ export function QuickMenuTiles({
                   : undefined
               }
               data-unread={pill ? "" : undefined}
-              className={`${TILE} text-center text-[13px] leading-[1.45] font-medium text-text focus-ring transition-colors hover:bg-raised`}
+              className={`${TILE} touch-press relative text-center text-[13px] leading-[1.45] font-medium text-text focus-ring transition-colors hover:bg-raised`}
             >
               <span className="relative">
                 <Icon aria-hidden className="size-6 text-link" />

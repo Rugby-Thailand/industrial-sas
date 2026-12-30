@@ -1,7 +1,6 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useState } from "react";
 
 interface AnimatedToggleProps {
@@ -19,12 +18,6 @@ interface AnimatedToggleProps {
   onChange?: (checked: boolean) => void;
 }
 
-const SPRING = {
-  type: "spring" as const,
-  duration: 0.25,
-  bounce: 0.1,
-};
-
 const AnimatedToggle = ({
   checked: controlledChecked,
   defaultChecked = false,
@@ -33,8 +26,6 @@ const AnimatedToggle = ({
   label,
   className,
 }: AnimatedToggleProps) => {
-  const shouldReduceMotion = useReducedMotion();
-
   const [internalChecked, setInternalChecked] = useState(defaultChecked);
 
   const isControlled = controlledChecked !== undefined;
@@ -52,8 +43,6 @@ const AnimatedToggle = ({
     onChange?.(newValue);
   }, [checked, disabled, isControlled, onChange]);
 
-  const translateX = checked ? 20 : 0;
-
   return (
     <button
       aria-checked={checked}
@@ -63,7 +52,7 @@ const AnimatedToggle = ({
         "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
         checked ? "bg-primary" : "bg-muted-foreground/30",
         disabled && "cursor-not-allowed opacity-50",
-        "h-6 w-11",
+        "group/switch h-6 w-11",
         className,
       )}
       disabled={disabled}
@@ -71,15 +60,14 @@ const AnimatedToggle = ({
       role="switch"
       type="button"
     >
-      <motion.span
-        animate={{ x: translateX }}
+      <span
         className={cn(
           "pointer-events-none flex items-center justify-center rounded-full border border-border shadow-sm",
-          checked ? "bg-primary-foreground" : "bg-foreground",
-          "size-5",
+          "size-5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[cubic-bezier(.2,.9,.3,1.15)] motion-safe:group-enabled/switch:group-active/switch:scale-x-125",
+          checked
+            ? "origin-right translate-x-5 bg-primary-foreground"
+            : "origin-left bg-foreground",
         )}
-        initial={false}
-        transition={shouldReduceMotion ? { duration: 0 } : SPRING}
       />
     </button>
   );

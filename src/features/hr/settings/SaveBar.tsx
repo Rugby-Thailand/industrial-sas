@@ -77,6 +77,7 @@ export function SaveBar({
           aria-describedby={text === undefined ? undefined : `${id}-note`}
           disabled={problem !== undefined || locked}
           pending={state.kind === "PENDING"}
+          saved={state.kind === "SAVED"}
         >
           {label ?? t("save")}
         </Button>

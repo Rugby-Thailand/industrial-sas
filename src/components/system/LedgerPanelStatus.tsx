@@ -20,12 +20,15 @@ export function LedgerPanelStatus({
   state,
   action,
   label,
+  placeholder,
 }: {
   readonly state: LedgerFailureState;
 
   readonly action?: ReactNode;
   /** Names what is loading, e.g. "กำลังโหลดสินค้าสำเร็จรูป…". */
   readonly label?: string;
+  /** Decorative shapes for a known layout, hidden while the connection stalls. */
+  readonly placeholder?: ReactNode;
 }) {
   const t = useTranslations("Panel");
   const app = useTranslations("App");
@@ -60,10 +63,14 @@ export function LedgerPanelStatus({
           aria-hidden="true"
           className="flex flex-col gap-1.5"
         >
-          <Skeleton className="h-3.5 w-1/3" />
-          <Skeleton className="h-3.5 w-full" />
-          <Skeleton className="h-3.5 w-5/6" />
-          <Skeleton className="h-3.5 w-2/3" />
+          {placeholder ?? (
+            <>
+              <Skeleton className="h-3.5 w-1/3" />
+              <Skeleton className="h-3.5 w-full" />
+              <Skeleton className="h-3.5 w-5/6" />
+              <Skeleton className="h-3.5 w-2/3" />
+            </>
+          )}
         </div>
       </div>
     );

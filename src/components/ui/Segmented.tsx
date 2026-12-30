@@ -2,6 +2,7 @@
 
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useSlidingMark } from "./useSlidingMark";
 
 export interface SegmentedOption<Value extends string> {
   readonly value: Value;
@@ -40,13 +41,14 @@ export function Segmented<Value extends string>({
   readonly testId?: string;
 }) {
   const name = useId();
+  const mark = useSlidingMark(value);
   return (
     <div
       role="radiogroup"
       aria-label={label}
       aria-describedby={describedBy}
       className={cn(
-        "max-w-full items-stretch rounded-md border border-border-strong/40 bg-surface",
+        "isolate max-w-full items-stretch rounded-md border border-border-strong/40 bg-surface",
         fill ? "flex w-full" : "inline-flex",
         className,
       )}
@@ -58,11 +60,19 @@ export function Segmented<Value extends string>({
           <label
             key={option.value}
             className={cn(
-              "relative inline-flex min-h-[calc(var(--button-height,2.5rem)-2px)] min-w-0 cursor-pointer items-center justify-center gap-1.5 border-l border-border px-3 text-center text-sm leading-5 text-text transition-colors first:rounded-l-[5px] first:border-l-0 last:rounded-r-[5px] hover:bg-raised has-checked:bg-selected has-checked:font-semibold has-checked:text-link has-focus-visible:z-10 has-focus-visible:outline-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:text-muted/55 forced-colors:has-checked:outline-2",
+              "relative inline-flex min-h-[calc(var(--button-height,2.5rem)-2px)] min-w-0 cursor-pointer items-center justify-center gap-1.5 border-l border-border px-3 text-center text-sm leading-5 text-text transition-colors first:rounded-l-[5px] first:border-l-0 last:rounded-r-[5px] hover:not-has-checked:bg-raised has-checked:font-semibold has-checked:text-link has-focus-visible:outline-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:text-muted/55 forced-colors:has-checked:outline-2",
               "after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] dense:min-h-[1.875rem] dense:px-2.5 dense:text-[0.8125rem] dense:after:hidden [&_svg]:size-4 [&_svg]:shrink-0",
               fill && "flex-1",
             )}
           >
+            <span
+              ref={option.value === value ? mark : undefined}
+              aria-hidden="true"
+              className={cn(
+                "pointer-events-none absolute inset-0 -z-10 rounded-[5px] bg-selected inset-ring inset-ring-link transition-none",
+                option.value !== value && "invisible",
+              )}
+            />
             <input
               type="radio"
               className="sr-only"
