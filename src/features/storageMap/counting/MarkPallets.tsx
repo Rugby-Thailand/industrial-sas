@@ -240,9 +240,11 @@ function CountStacks({
     const nextTops = new Map<string, number>();
     const running: Animation[] = [];
     const nodes = root.querySelectorAll<HTMLElement>("[data-stack-pallet]");
+    // From the top of the stacks, or a scroll between two taps moves them all.
+    const base = root.getBoundingClientRect().top;
     for (const node of nodes) {
       const id = node.dataset.stackPallet!;
-      const top = node.getBoundingClientRect().top;
+      const top = node.getBoundingClientRect().top - base;
       nextTops.set(id, top);
       const oldTop = previousTops.current?.get(id);
       if (
