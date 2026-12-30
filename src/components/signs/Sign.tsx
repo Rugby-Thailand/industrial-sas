@@ -102,7 +102,9 @@ export function Sign(props: SignProps) {
   const { size = 24, black = false, decorative = false, className } = props;
   const t = useTranslations("Signs");
   const rainbow = useId();
+  const gloss = useId();
   const inside = size >= WORDS_INSIDE;
+  const cutSticker = props.kind === "customer" && !black;
 
   let drawing: Drawing;
   let spoken: string;
@@ -212,9 +214,7 @@ export function Sign(props: SignProps) {
         aria-hidden="true"
         focusable="false"
         data-sign={props.kind}
-        className={
-          props.kind === "customer" && !black ? "cut-sticker" : undefined
-        }
+        className={cutSticker ? "cut-sticker" : undefined}
       >
         {props.kind === "ready" && !black ? (
           <defs>
@@ -229,18 +229,52 @@ export function Sign(props: SignProps) {
             </linearGradient>
           </defs>
         ) : null}
+        {cutSticker ? (
+          <defs>
+            <linearGradient id={gloss} x1="0" y1="0" x2="0.7" y2="1">
+              <stop offset="0" stopColor="white" stopOpacity="0.52" />
+              <stop offset="0.42" stopColor="white" stopOpacity="0.06" />
+              <stop offset="0.44" stopColor="white" stopOpacity="0" />
+              <stop offset="1" stopColor="black" stopOpacity="0.1" />
+            </linearGradient>
+          </defs>
+        ) : null}
         {shape(drawing.shape, { fill, ...edge })}
         {drawing.shape === "flower" ? (
           <circle cx="12" cy="12" r="4" fill={black ? "black" : paint(1)} />
         ) : null}
-        {props.kind === "customer" && !black ? (
-          <path
-            className="sticker-gloss"
-            display="none"
-            d="M4 10 Q7 1 17 5 Q9 5 4 10"
-            fill="white"
-            opacity=".55"
-          />
+        {cutSticker ? (
+          <>
+            <circle
+              className="sticker-rim"
+              display="none"
+              cx="12"
+              cy="12"
+              r="10.8"
+              fill="none"
+              stroke="white"
+              strokeWidth={size < 20 ? 1.1 : 1.5}
+            />
+            <circle
+              className="sticker-rim"
+              display="none"
+              cx="12"
+              cy="12"
+              r="11.55"
+              fill="none"
+              stroke="var(--token-sign-edge)"
+              strokeOpacity="0.45"
+              strokeWidth="0.45"
+            />
+            <circle
+              className="sticker-gloss"
+              display="none"
+              cx="12"
+              cy="12"
+              r="10.05"
+              fill={`url(#${gloss})`}
+            />
+          </>
         ) : null}
         {words}
         {icon ? (

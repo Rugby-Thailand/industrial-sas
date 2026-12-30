@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId } from "react";
+import { useId, useRef, type PointerEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { FormSelect } from "@/components/ui/FormSelect";
@@ -77,6 +77,71 @@ export function ReceiveLine({
   const group = Math.max(1, Math.ceil(pallets / 8));
   const slots = Math.ceil(pallets / group);
   const capacity = group * each;
+  const whole = countsWhole(unit ?? "");
+  const drag = useRef<{
+    id: number;
+    startX: number;
+    startY: number;
+    mode: "pending" | "slide" | "scroll";
+  } | null>(null);
+  const valueAt = (clientX: number, rect: DOMRect) => {
+    if (rect.width <= 0) return pieces ?? 0;
+    const raw = (clientX - rect.left) / rect.width;
+    const ratio = raw <= 0.02 ? 0 : raw >= 0.98 ? 1 : raw;
+    const scaled = ratio * due;
+    return whole ? Math.round(scaled) : Math.round(scaled * 1000) / 1000;
+  };
+  const onTrackDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (busy || event.button !== 0) return;
+    if (event.pointerType === "mouse") {
+      drag.current = {
+        id: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        mode: "slide",
+      };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      set({
+        pieces: valueAt(
+          event.clientX,
+          event.currentTarget.getBoundingClientRect(),
+        ),
+      });
+      return;
+    }
+    // Touch and pen wait for clear horizontal motion so scrolling never alters stock.
+    drag.current = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      mode: "pending",
+    };
+  };
+  const onTrackMove = (event: PointerEvent<HTMLDivElement>) => {
+    const active = drag.current;
+    if (busy || !active || active.id !== event.pointerId) return;
+    if (active.mode === "scroll") return;
+    if (active.mode === "pending") {
+      const dx = Math.abs(event.clientX - active.startX);
+      const dy = Math.abs(event.clientY - active.startY);
+      if (dy >= 8 && dy > dx) {
+        active.mode = "scroll";
+        return;
+      }
+      if (dx < 12 || dx <= dy * 1.5) return;
+      active.mode = "slide";
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+    set({
+      pieces: valueAt(
+        event.clientX,
+        event.currentTarget.getBoundingClientRect(),
+      ),
+    });
+  };
+  const onTrackEnd = (event: PointerEvent<HTMLDivElement>) => {
+    if (drag.current?.id === event.pointerId) drag.current = null;
+  };
   const said = problem && errorText(problem.code, problem.values);
   const missing =
     problem?.code === "LOT_MISSING" || problem?.code === "DATE_MISSING";
@@ -130,7 +195,13 @@ export function ReceiveLine({
           pieces <= due &&
           pieces >= 0 &&
           due <= MOST ? (
-            <div className="relative flex min-h-11 items-end justify-between rounded-md pb-4 focus-within:ring-2 focus-within:ring-link">
+            <div
+              onPointerDown={onTrackDown}
+              onPointerMove={onTrackMove}
+              onPointerUp={onTrackEnd}
+              onPointerCancel={onTrackEnd}
+              className="relative flex min-h-11 cursor-ew-resize touch-pan-y items-end justify-between rounded-md pb-4 select-none focus-within:ring-2 focus-within:ring-link"
+            >
               {Array.from({ length: slots }, (_, i) => {
                 const start = i * capacity;
                 const share =
@@ -166,7 +237,7 @@ export function ReceiveLine({
                 type="range"
                 min={0}
                 max={due}
-                step={countsWhole(unit ?? "") ? 1 : 0.001}
+                step={whole ? 1 : 0.001}
                 value={pieces}
                 aria-label={`${t("pieces")} · ${product.name}`}
                 aria-valuetext={amount(pieces)}
@@ -174,7 +245,7 @@ export function ReceiveLine({
                 onChange={(event) =>
                   set({ pieces: event.currentTarget.valueAsNumber })
                 }
-                className="absolute inset-0 size-full cursor-ew-resize opacity-0"
+                className="pointer-events-none absolute inset-0 size-full opacity-0"
               />
             </div>
           ) : null}

@@ -179,6 +179,11 @@ function Jobs({
         <JobsByDay
           days={jobDays(jobs, today)}
           origin={origin ? { ...origin, late: origin.day < today } : undefined}
+          moved={
+            said?.moved
+              ? { ...said.moved, fromLate: said.moved.from < today }
+              : undefined
+          }
         >
           {row}
         </JobsByDay>
@@ -219,6 +224,15 @@ function Jobs({
                   ? t("changedAll", { numbers: all.numbers })
                   : t("changed", { number })) + oldStickers(was, deliveryOn)
               : t("added", { number }),
+            ...(was && was.deliveryOn !== deliveryOn
+              ? {
+                  moved: {
+                    from: was.deliveryOn,
+                    to: deliveryOn,
+                    rev: all?.undo?.rev ?? was.rev + 1,
+                  },
+                }
+              : {}),
             ...(all?.undo ? { undo: all.undo } : {}),
           });
         }}

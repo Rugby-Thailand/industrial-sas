@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Undo2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
@@ -38,9 +38,22 @@ export function useSaidBar({
     setUndone(said);
     undo.run(
       { warehouseId, jobId: back.jobId, rev: back.rev, ...back.set },
-      () =>
+      (done) =>
         say((now) =>
-          now === said ? { text: t("undone", { number: back.number }) } : now,
+          now === said
+            ? {
+                text: t("undone", { number: back.number }),
+                ...(back.set.deliveryOn && said.moved
+                  ? {
+                      moved: {
+                        from: said.moved.to,
+                        to: back.set.deliveryOn,
+                        rev: done.rev ?? back.rev + 1,
+                      },
+                    }
+                  : {}),
+              }
+            : now,
         ),
     );
   };
@@ -53,10 +66,11 @@ export function useSaidBar({
               key={back.rev}
               variant="ghost"
               size="sm"
-              className="calendar-tear my-1 text-muted"
+              className="my-1.5 w-full justify-start border border-dashed border-link text-link hover:bg-selected"
               pending={undo.busy}
               onClick={run}
             >
+              <Undo2 aria-hidden="true" className="size-4 shrink-0" />
               {back.number} · {t("undo")}
             </Button>
           ),

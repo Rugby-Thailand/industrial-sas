@@ -59,12 +59,12 @@
 }
 @media screen {
   .cut-sticker {
-    border-radius: 50%;
-    outline: 1px solid white;
+    overflow: visible;
     filter: drop-shadow(
       0 1px 1px color-mix(in srgb, var(--scene-shade) 32%, transparent)
     );
   }
+  .sticker-rim,
   .sticker-gloss {
     display: block;
   }
@@ -75,31 +75,9 @@
   }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
-  .pallet-drop {
-    animation: settle-in 240ms ease-out;
-  }
-  .number-roll {
-    display: inline-block;
-    animation: roll-in 200ms ease-out;
-  }
-  @keyframes roll-in {
-    from {
-      opacity: 0.25;
-      transform: translateY(0.42em);
-    }
-  }
-  .count-spot {
-    animation: spot-in 230ms ease-out;
-  }
-  @keyframes spot-in {
-    from {
-      translate: 1rem;
-      opacity: 0.4;
-    }
-  }
   .sent-label {
     transform-origin: top;
-    animation: feed-paper 400ms ease-out;
+    animation: feed-paper 400ms steps(6, end);
   }
   @keyframes feed-paper {
     from {
@@ -107,27 +85,22 @@
     }
   }
   .calendar-tear {
-    transform-origin: top left;
-    animation: turn-day 350ms ease-out;
+    display: block;
+    transform-origin: 12% 0;
+    animation: turn-day 440ms ease-out forwards;
   }
   @keyframes turn-day {
-    from {
-      transform: perspective(10rem) rotateX(-80deg) rotateZ(-6deg);
-      opacity: 0.25;
+    0% {
+      transform: none;
+      opacity: 1;
     }
-  }
-}
-@media screen and (prefers-reduced-motion: no-preference) {
-  .count-drop {
-    animation: drop-level 270ms ease-out;
-  }
-  @keyframes drop-level {
-    from {
-      translate: 0 -1.8rem;
-      opacity: 0.3;
+    38% {
+      transform: rotate(9deg) translateY(3px);
+      opacity: 1;
     }
-    75% {
-      translate: 0 2px;
+    100% {
+      transform: translate(1.5rem, 4.5rem) rotate(30deg);
+      opacity: 0;
     }
   }
 }
@@ -227,13 +200,17 @@
     }
   }
   [data-decided] {
-    transform-origin: top;
-    animation: fold-row 200ms 2300ms ease-in forwards;
+    animation: fold-row 260ms 2240ms ease-in forwards;
   }
   @keyframes fold-row {
+    60% {
+      opacity: 0;
+    }
     to {
       opacity: 0;
-      transform: rotateX(-82deg);
+      grid-template-rows: 0fr;
+      padding-block: 0;
+      border-color: transparent;
     }
   }
   .week-bar {
@@ -246,7 +223,14 @@
     }
   }
   .leave-ticket {
-    animation: turn-day 220ms ease-out backwards;
+    transform-origin: top left;
+    animation: ticket-in 220ms ease-out backwards;
+  }
+  @keyframes ticket-in {
+    from {
+      transform: perspective(10rem) rotateX(-80deg) rotateZ(-6deg);
+      opacity: 0.25;
+    }
   }
 }
 @media screen and (prefers-reduced-motion: no-preference) {

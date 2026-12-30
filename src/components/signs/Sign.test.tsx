@@ -41,4 +41,29 @@ describe("Sign", () => {
     renderWithIntl(<Sign kind="cut" decorative />, { locale: "en" });
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
+
+  it("gives only coloured customer stickers the cut-sticker layers, never black print or other shapes", () => {
+    const first = renderWithIntl(
+      <Sign kind="customer" colour={14} company={company} size={14} />,
+      { locale: "en" },
+    );
+    expect(first.container.querySelector("svg.cut-sticker")).not.toBeNull();
+    expect(first.container.querySelectorAll(".sticker-rim")).toHaveLength(2);
+    expect(first.container.querySelector(".sticker-gloss")).not.toBeNull();
+    first.unmount();
+
+    const printed = renderWithIntl(
+      <Sign kind="customer" colour={14} company={company} size={32} black />,
+      { locale: "en" },
+    );
+    expect(printed.container.querySelector("svg.cut-sticker")).toBeNull();
+    expect(printed.container.querySelector(".sticker-rim")).toBeNull();
+    printed.unmount();
+
+    const heart = renderWithIntl(
+      <Sign kind="goods" company={company} size={32} />,
+      { locale: "en" },
+    );
+    expect(heart.container.querySelector("svg.cut-sticker")).toBeNull();
+  });
 });

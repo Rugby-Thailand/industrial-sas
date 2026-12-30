@@ -319,6 +319,91 @@ describe("receiving a delivery", () => {
     expect(now.page()).toBe("receive/d1");
   });
 
+  it("ignores vertical touch scroll and stray taps on the pallets, and takes a horizontal slide", () => {
+    openPage("receive/d1");
+    const film = product("Stretch film");
+    const dial = film.getByRole("slider", { name: "Pieces · Stretch film" });
+    const track = dial.parentElement!;
+    track.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 0,
+        width: 200,
+        height: 60,
+        right: 200,
+        bottom: 60,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    // A bare tap on a touch screen does not change the received quantity.
+    fireEvent.pointerDown(track, {
+      pointerId: 1,
+      pointerType: "touch",
+      button: 0,
+      clientX: 40,
+      clientY: 30,
+    });
+    fireEvent.pointerUp(track, {
+      pointerId: 1,
+      pointerType: "touch",
+      clientX: 40,
+      clientY: 30,
+    });
+    expect(film.getByLabelText("Pieces")).toHaveValue("100");
+
+    // Vertical scrolling that starts on the pallets never changes the quantity.
+    fireEvent.pointerDown(track, {
+      pointerId: 2,
+      pointerType: "touch",
+      button: 0,
+      clientX: 40,
+      clientY: 30,
+    });
+    fireEvent.pointerMove(track, {
+      pointerId: 2,
+      pointerType: "touch",
+      clientX: 44,
+      clientY: 60,
+    });
+    fireEvent.pointerMove(track, {
+      pointerId: 2,
+      pointerType: "touch",
+      clientX: 120,
+      clientY: 90,
+    });
+    fireEvent.pointerUp(track, {
+      pointerId: 2,
+      pointerType: "touch",
+      clientX: 120,
+      clientY: 90,
+    });
+    expect(film.getByLabelText("Pieces")).toHaveValue("100");
+
+    // A deliberate horizontal slide sets the quantity.
+    fireEvent.pointerDown(track, {
+      pointerId: 3,
+      pointerType: "touch",
+      button: 0,
+      clientX: 160,
+      clientY: 30,
+    });
+    fireEvent.pointerMove(track, {
+      pointerId: 3,
+      pointerType: "touch",
+      clientX: 100,
+      clientY: 31,
+    });
+    fireEvent.pointerUp(track, {
+      pointerId: 3,
+      pointerType: "touch",
+      clientX: 100,
+      clientY: 31,
+    });
+    expect(film.getByLabelText("Pieces")).toHaveValue("50");
+  });
+
   it("speaks Thai, and needs the right to handle goods", () => {
     const { unmount } = openPage("receive/d1", {}, { locale: "th" });
     expect(button("รับของและหาช่อง")).toBeVisible();

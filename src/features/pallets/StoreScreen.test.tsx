@@ -46,6 +46,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { ConnectionStallContext } from "@/components/system/connectionStall";
 import { appHistoryIndex, trackAppHistory } from "@/lib/browser/appHistory";
 import {
   historyRefs,
@@ -608,13 +609,30 @@ it("works in the building this phone works in, and names the other one", async (
     truckId: null,
     buildingId: world.otherBuildingId,
   });
-  show();
+  const view = show();
   expect(await screen.findByText("Nothing waits")).toBeVisible();
+  expect(view.container.querySelector(".bay-check")).not.toBeNull();
   expect(
     screen.getByRole("button", { name: "Building B, change the building" }),
   ).toBeVisible();
+  // Offline never shows the all-clear bay illustration, even with a cached answer.
+  view.unmount();
+  const offline = renderWithIntl(
+    <ConnectionStallContext value="dropped">
+      <NavigationGuardProvider>
+        <StoreScreen />
+      </NavigationGuardProvider>
+    </ConnectionStallContext>,
+    { locale: "en", workspace: false },
+  );
+  expect(await screen.findByText("Nothing waits")).toBeVisible();
+  expect(offline.container.querySelector(".bay-check")).toBeNull();
+  offline.unmount();
+  const online = show();
+  expect(await screen.findByText("Nothing waits")).toBeVisible();
   await press("1 waits in A");
   expect(await screen.findByText("1 waits")).toBeVisible();
+  expect(online.container.querySelector(".bay-check")).toBeNull();
   expect(
     screen.getByRole("button", { name: "Building A, change the building" }),
   ).toBeVisible();

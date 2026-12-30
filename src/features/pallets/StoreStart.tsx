@@ -138,7 +138,11 @@ export function StoreStart({
                 <p className="text-center text-lg">{t("scanHint")}</p>
               )}
               {field}
-              {waiting.count === 0 && !waiting.more && !spot ? (
+              {waiting.count === 0 &&
+              !waiting.more &&
+              !spot &&
+              !noSignal &&
+              !storing.outbox.scans.some(({ kind }) => kind !== "put") ? (
                 <ClearBay />
               ) : null}
               <p className="text-center text-muted">

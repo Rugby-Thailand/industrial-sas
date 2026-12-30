@@ -309,14 +309,22 @@ it("moves a job to another day with one tap, and back with Undo", async () => {
     name: dayText(inDays(2)).full,
   });
   expect(within(there).getByText(/FO-1/)).toBeVisible();
+  expect(there.querySelector(".calendar-tear")).not.toBeNull();
   const previous = screen.getByRole("region", { name: dayText(today()).full });
-  fireEvent.click(
-    within(previous).getByRole("button", { name: "FO-1 · Undo" }),
-  );
+  const undoButton = within(previous).getByRole("button", {
+    name: "FO-1 · Undo",
+  });
+  expect(undoButton).not.toHaveClass("calendar-tear");
+  fireEvent.click(undoButton);
   expect(await screen.findByText("FO-1 is as it was.")).toBeVisible();
   expect(
     screen.getByRole("region", { name: dayText(today()).full }),
   ).toHaveTextContent("FO-1");
+  expect(
+    screen
+      .getByRole("region", { name: dayText(today()).full })
+      .querySelector(".calendar-tear"),
+  ).not.toBeNull();
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 });
 
