@@ -57,3 +57,77 @@
     }
   }
 }
+@media screen {
+  .cut-sticker {
+    border-radius: 50%;
+    outline: 1px solid white;
+    filter: drop-shadow(
+      0 1px 1px color-mix(in srgb, var(--scene-shade) 32%, transparent)
+    );
+  }
+  .sticker-gloss {
+    display: block;
+  }
+  .pallet-outline polygon {
+    stroke: var(--plan-muted);
+    stroke-dasharray: 3 3;
+    stroke-width: 1.5;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .pallet-drop {
+    animation: settle-in 240ms ease-out;
+  }
+  .number-roll {
+    display: inline-block;
+    animation: roll-in 200ms ease-out;
+  }
+  @keyframes roll-in {
+    from {
+      opacity: 0.25;
+      transform: translateY(0.42em);
+    }
+  }
+  .count-spot {
+    animation: spot-in 230ms ease-out;
+  }
+  @keyframes spot-in {
+    from {
+      translate: 1rem;
+      opacity: 0.4;
+    }
+  }
+  .sent-label {
+    transform-origin: top;
+    animation: feed-paper 400ms ease-out;
+  }
+  @keyframes feed-paper {
+    from {
+      scale: 1 0;
+    }
+  }
+  .calendar-tear {
+    transform-origin: top left;
+    animation: turn-day 350ms ease-out;
+  }
+  @keyframes turn-day {
+    from {
+      transform: perspective(10rem) rotateX(-80deg) rotateZ(-6deg);
+      opacity: 0.25;
+    }
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .count-drop {
+    animation: drop-level 270ms ease-out;
+  }
+  @keyframes drop-level {
+    from {
+      translate: 0 -1.8rem;
+      opacity: 0.3;
+    }
+    75% {
+      translate: 0 2px;
+    }
+  }
+}

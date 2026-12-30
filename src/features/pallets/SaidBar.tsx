@@ -11,7 +11,7 @@ import { packJobRefs } from "@/lib/convex/stockApi";
 import type { Said } from "./useJobActions";
 
 /** What was just done, at the foot of the page, with Undo. */
-export function SaidBar({
+export function useSaidBar({
   warehouseId,
   said,
   say,
@@ -32,7 +32,37 @@ export function SaidBar({
     why?.code === "JOB_SHARES_A_PALLET"
       ? t("sharesNow", { others: why.values?.others ?? "" })
       : why?.message;
-  return (
+  const run = () => {
+    bar.current?.focus();
+    if (!back || !said || undo.busy) return;
+    setUndone(said);
+    undo.run(
+      { warehouseId, jobId: back.jobId, rev: back.rev, ...back.set },
+      () =>
+        say((now) =>
+          now === said ? { text: t("undone", { number: back.number }) } : now,
+        ),
+    );
+  };
+  const origin =
+    back?.set.deliveryOn && !refusal
+      ? {
+          day: back.set.deliveryOn,
+          content: (
+            <Button
+              key={back.rev}
+              variant="ghost"
+              size="sm"
+              className="calendar-tear my-1 text-muted"
+              pending={undo.busy}
+              onClick={run}
+            >
+              {back.number} · {t("undo")}
+            </Button>
+          ),
+        }
+      : undefined;
+  const footer = (
     // Not a box of its own, or the bar could not stick to the screen.
     <div role="status" className="contents">
       {said ? (
@@ -45,30 +75,7 @@ export function SaidBar({
             {refusal ?? said.text}
           </p>
           {back && !refusal ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              pending={undo.busy}
-              onClick={() => {
-                // This button goes away; what comes next is said here.
-                bar.current?.focus();
-                setUndone(said);
-                undo.run(
-                  {
-                    warehouseId,
-                    jobId: back.jobId,
-                    rev: back.rev,
-                    ...back.set,
-                  },
-                  () =>
-                    say((now) =>
-                      now === said
-                        ? { text: t("undone", { number: back.number }) }
-                        : now,
-                    ),
-                );
-              }}
-            >
+            <Button variant="ghost" size="sm" pending={undo.busy} onClick={run}>
               {t("undo")}
             </Button>
           ) : null}
@@ -79,4 +86,5 @@ export function SaidBar({
       ) : null}
     </div>
   );
+  return { origin, footer };
 }

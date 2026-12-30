@@ -144,6 +144,11 @@ describe("counting spot by spot", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "2 pallets are not marked yet.",
     );
+    const picture = screen.getByRole("button", { name: "P-000001 · Missing" });
+    await userEvent.click(picture);
+    expect(picture).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(picture);
+    expect(picture).toHaveAttribute("aria-pressed", "false");
     const row = screen.getByRole("radiogroup", { name: "P-000001" });
     await userEvent.click(within(row).getByText("Here"));
     await userEvent.click(

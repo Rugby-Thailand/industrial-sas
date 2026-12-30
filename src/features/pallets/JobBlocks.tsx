@@ -1,6 +1,6 @@
 "use client";
 
-import { Truck } from "lucide-react";
+import { PalletMini } from "./PalletMini";
 import { useTranslations } from "next-intl";
 import { useList } from "@/features/storageKit";
 import { cn } from "@/lib/utils";
@@ -8,12 +8,7 @@ import { cn } from "@/lib/utils";
 /** One pallet each while they fit on a line; above that, a number each. */
 const ONE_EACH = 10;
 
-const LOOKS = {
-  left: "bg-success-surface text-success",
-  here: "bg-[var(--plan-wood)]",
-  make: "border border-dashed border-muted",
-} as const;
-type State = keyof typeof LOOKS;
+type State = "left" | "here" | "make";
 export type PalletCounts = Readonly<Record<State, number>>;
 const STATES: readonly State[] = ["left", "here", "make"];
 
@@ -21,12 +16,14 @@ export function Block({ state }: { readonly state: State }) {
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        "inline-grid h-5 w-6 shrink-0 place-items-center rounded-sm",
-        LOOKS[state],
-      )}
+      className="inline-grid shrink-0 place-items-center"
     >
-      {state === "left" ? <Truck className="size-3.5" /> : null}
+      <PalletMini
+        size="tiny"
+        part={state === "make" ? 0 : 1}
+        paint={state === "left" ? "var(--plan-stored)" : undefined}
+        mark={state === "left" ? "truck" : undefined}
+      />
     </span>
   );
 }
@@ -52,7 +49,9 @@ export function JobBlocks({
       {STATES.filter((state) => counts[state] > 0).map((state) =>
         all <= ONE_EACH ? (
           Array.from({ length: counts[state] }, (_, i) => (
-            <Block key={`${state}${i}`} state={state} />
+            <span key={`${state}${i}`} className="pallet-drop">
+              <Block state={state} />
+            </span>
           ))
         ) : (
           <span
@@ -60,7 +59,9 @@ export function JobBlocks({
             className="mr-1 inline-flex items-center gap-1 text-xs text-muted tabular-nums"
           >
             <Block state={state} />
-            {counts[state]}
+            <span key={counts[state]} className="number-roll">
+              {counts[state]}
+            </span>
           </span>
         ),
       )}

@@ -1,3 +1,4 @@
+export { PalletMini } from "./PalletMini";
 export { ArriveScreen } from "./ArriveScreen";
 export { CustomerSettingsScreen } from "./settings/CustomersPage";
 export { DayRowsHere } from "./DayRows";

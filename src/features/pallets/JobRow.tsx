@@ -109,7 +109,9 @@ export function JobRow({
         >
           <span className="sr-only">{t("packedOf", { packed, ordered })}</span>
           <span aria-hidden="true">
-            <b className="font-semibold">{packed}</b>
+            <b key={packed} className="number-roll font-semibold">
+              {packed}
+            </b>
             <span className="font-normal text-muted"> / {ordered}</span>
           </span>
         </span>

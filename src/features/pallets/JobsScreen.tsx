@@ -28,7 +28,7 @@ import { JobFormDialog } from "./JobForm";
 import { JobsByDay } from "./JobsByDay";
 import { JobRow, LoadingJobs } from "./JobRow";
 import { OpenJob } from "./OpenJob";
-import { SaidBar } from "./SaidBar";
+import { useSaidBar } from "./SaidBar";
 import { ArrivalsRow, FillingTrucks, useTrucks } from "./TruckRows";
 import { useJobActions, useOldStickers, type Said } from "./useJobActions";
 import { useJobInAddress } from "./useJobInAddress";
@@ -106,6 +106,7 @@ function Jobs({
   const [arrival, setArrival] = useState<number | undefined>(0);
   const arriving = useRef(false);
   const [said, setSaid] = useState<Said | null>(null);
+  const { origin, footer } = useSaidBar({ warehouseId, said, say: setSaid });
   const actions = useJobActions(warehouseId, setSaid, () => setOpenId(null));
   const oldStickers = useOldStickers();
   // The words stay in the form while it closes.
@@ -175,7 +176,12 @@ function Jobs({
         </LinkedJob>
       ) : null}
       {jobs.length ? (
-        <JobsByDay days={jobDays(jobs, today)}>{row}</JobsByDay>
+        <JobsByDay
+          days={jobDays(jobs, today)}
+          origin={origin ? { ...origin, late: origin.day < today } : undefined}
+        >
+          {row}
+        </JobsByDay>
       ) : (
         <EmptyState
           title={t("none")}
@@ -218,7 +224,7 @@ function Jobs({
         }}
         onOpenJob={show}
       />
-      <SaidBar warehouseId={warehouseId} said={said} say={setSaid} />
+      {footer}
     </>
   );
 }

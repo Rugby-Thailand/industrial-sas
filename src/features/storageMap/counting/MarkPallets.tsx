@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Segmented } from "@/components/ui/Segmented";
+import { PalletMini } from "@/features/pallets";
 import { expectedIn } from "../../../../convex/model/stock/counting";
 import type { PlaceState } from "../../../../convex/model/stock/board";
 import { useDesk, usePoint } from "../desk/DeskContext";
@@ -141,48 +142,57 @@ export function MarkPallets({
             }
           >
             {now.expected.length ? (
-              <RowList>
-                {expectedIn(state).map((pallet) => (
-                  <ListRow
-                    key={pallet.id}
-                    title={
-                      <span
-                        onPointerEnter={() => point(pallet.id)}
-                        onPointerLeave={() => point(null)}
-                      >
-                        {pallet.code}
-                      </span>
-                    }
-                    facts={factsOf(pallet, { product: true })}
-                    actions={
-                      <Segmented
-                        label={pallet.code}
-                        value={
-                          marks.missing.includes(pallet.id)
-                            ? "missing"
-                            : marks.seen.some(({ id }) => id === pallet.id)
-                              ? "here"
-                              : "open"
-                        }
-                        options={[
-                          { value: "here", label: t("here") },
-                          { value: "missing", label: t("missing") },
-                        ]}
-                        onValueChange={(value) =>
-                          onChange(
-                            value === "here"
-                              ? markHere(marks, {
-                                  id: pallet.id,
-                                  code: pallet.code,
-                                })
-                              : markMissing(marks, pallet.id),
-                          )
-                        }
-                      />
-                    }
+              <>
+                {now.expected.length <= 12 ? (
+                  <CountStacks
+                    state={state}
+                    marks={marks}
+                    onChange={onChange}
                   />
-                ))}
-              </RowList>
+                ) : null}
+                <RowList>
+                  {expectedIn(state).map((pallet) => (
+                    <ListRow
+                      key={pallet.id}
+                      title={
+                        <span
+                          onPointerEnter={() => point(pallet.id)}
+                          onPointerLeave={() => point(null)}
+                        >
+                          {pallet.code}
+                        </span>
+                      }
+                      facts={factsOf(pallet, { product: true })}
+                      actions={
+                        <Segmented
+                          label={pallet.code}
+                          value={
+                            marks.missing.includes(pallet.id)
+                              ? "missing"
+                              : marks.seen.some(({ id }) => id === pallet.id)
+                                ? "here"
+                                : "open"
+                          }
+                          options={[
+                            { value: "here", label: t("here") },
+                            { value: "missing", label: t("missing") },
+                          ]}
+                          onValueChange={(value) =>
+                            onChange(
+                              value === "here"
+                                ? markHere(marks, {
+                                    id: pallet.id,
+                                    code: pallet.code,
+                                  })
+                                : markMissing(marks, pallet.id),
+                            )
+                          }
+                        />
+                      }
+                    />
+                  ))}
+                </RowList>
+              </>
             ) : (
               <p className="text-sm text-muted">{t("shouldNone")}</p>
             )}
@@ -195,6 +205,82 @@ export function MarkPallets({
         </>
       )}
     </>
+  );
+}
+
+/** Keep the real columns and levels. Missing pallets move to the top of
+ * their column as outlines so the other pallets settle and every tap is reversible. */
+function CountStacks({
+  state,
+  marks,
+  onChange,
+}: {
+  readonly state: PlaceState;
+  readonly marks: Marks;
+  readonly onChange: (marks: Marks) => void;
+}) {
+  const t = useTranslations("StockCounting.count");
+  const seats = new Map(state.seats.map((seat) => [seat.pallet.id, seat]));
+  const columns = new Map<number, ReturnType<typeof expectedIn>>();
+  for (const pallet of expectedIn(state)) {
+    const column = seats.get(pallet.id)!.c;
+    const list = columns.get(column) ?? [];
+    list.push(pallet);
+    columns.set(column, list);
+  }
+  const gone = (id: string) => marks.missing.includes(id);
+  return (
+    <div className="flex flex-wrap items-end gap-3 py-1">
+      {[...columns]
+        .sort(([a], [b]) => a - b)
+        .map(([c, items]) => (
+          <div key={c} className="flex flex-col">
+            {[...items]
+              .sort((a, b) => Number(gone(b.id)) - Number(gone(a.id)))
+              .map(({ id, code }, index) => {
+                const absent = gone(id);
+                return (
+                  <button
+                    key={id}
+                    className="flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-1 text-xs tabular-nums focus-ring"
+                    type="button"
+                    aria-label={code + " · " + t("missing")}
+                    aria-pressed={absent}
+                    onClick={() =>
+                      onChange(
+                        absent
+                          ? markHere(marks, { id, code })
+                          : markMissing(marks, id),
+                      )
+                    }
+                  >
+                    <span
+                      key={index}
+                      className={absent ? undefined : "count-drop"}
+                    >
+                      <PalletMini
+                        pale={absent}
+                        part={absent ? 0 : 1}
+                        mark={
+                          marks.seen.some((p) => p.id === id)
+                            ? "scanned"
+                            : undefined
+                        }
+                      />
+                    </span>
+                    <span
+                      className={
+                        absent ? "text-danger line-through" : undefined
+                      }
+                    >
+                      {code}
+                    </span>
+                  </button>
+                );
+              })}
+          </div>
+        ))}
+    </div>
   );
 }
 

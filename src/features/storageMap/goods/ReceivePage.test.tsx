@@ -44,6 +44,10 @@ describe("receiving a delivery", () => {
     );
     openPage("receive/d1");
     const film = product("Stretch film");
+    const dial = film.getByRole("slider", { name: "Pieces · Stretch film" });
+    fireEvent.change(dial, { target: { value: "65" } });
+    expect(film.getByLabelText("Pieces")).toHaveValue("65");
+    fireEvent.change(dial, { target: { value: "100" } });
     expect(film.getByLabelText("Pieces")).toHaveValue("100");
     expect(film.getByText("3 pallets, the last with 20 rolls.")).toBeVisible();
     expect(film.queryByLabelText("Best before")).toBeNull();

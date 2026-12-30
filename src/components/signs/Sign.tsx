@@ -212,6 +212,9 @@ export function Sign(props: SignProps) {
         aria-hidden="true"
         focusable="false"
         data-sign={props.kind}
+        className={
+          props.kind === "customer" && !black ? "cut-sticker" : undefined
+        }
       >
         {props.kind === "ready" && !black ? (
           <defs>
@@ -229,6 +232,15 @@ export function Sign(props: SignProps) {
         {shape(drawing.shape, { fill, ...edge })}
         {drawing.shape === "flower" ? (
           <circle cx="12" cy="12" r="4" fill={black ? "black" : paint(1)} />
+        ) : null}
+        {props.kind === "customer" && !black ? (
+          <path
+            className="sticker-gloss"
+            display="none"
+            d="M4 10 Q7 1 17 5 Q9 5 4 10"
+            fill="white"
+            opacity=".55"
+          />
         ) : null}
         {words}
         {icon ? (

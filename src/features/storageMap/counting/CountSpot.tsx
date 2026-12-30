@@ -228,7 +228,7 @@ export function CountSpot({
         </>
       }
     >
-      <div ref={body} className="space-y-3">
+      <div ref={body} className="count-spot space-y-3">
         {way === "number" ? (
           <>
             {secret ? null : (

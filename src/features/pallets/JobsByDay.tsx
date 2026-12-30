@@ -11,12 +11,15 @@ import { useDayWords } from "./useDayWords";
 
 interface ByDay<Job extends DatedJob> {
   readonly days: readonly JobDay<Job>[];
+  readonly origin?:
+    { day: string; late: boolean; content: ReactNode } | undefined;
   readonly children: (job: Job) => ReactNode;
 }
 
 /** Jobs under the day they leave, late days first, and one tab per day. */
 export function JobsByDay<Job extends DatedJob>({
   days,
+  origin,
   children,
 }: ByDay<Job>) {
   const t = useTranslations("PalletsFloor.jobs");
@@ -28,6 +31,11 @@ export function JobsByDay<Job extends DatedJob>({
     counts.set(tabOf(day), (counts.get(tabOf(day)) ?? 0) + day.jobs.length);
   // The last job of the day that was chosen has left.
   const value = counts.has(chosen) ? chosen : ALL;
+  const shown = days.filter((day) => value === ALL || tabOf(day) === value);
+  if (origin && !days.some((day) => day.day === origin.day) && value === ALL) {
+    shown.push({ day: origin.day, late: origin.late, jobs: [] });
+    shown.sort((a, b) => a.day.localeCompare(b.day));
+  }
   return (
     <>
       <TabList
@@ -58,9 +66,7 @@ export function JobsByDay<Job extends DatedJob>({
         ]}
       />
       <div {...tabPanelProps(id, value, { shared: true })}>
-        <JobDays
-          days={days.filter((day) => value === ALL || tabOf(day) === value)}
-        >
+        <JobDays days={shown} origin={origin}>
           {children}
         </JobDays>
       </div>
@@ -69,7 +75,11 @@ export function JobsByDay<Job extends DatedJob>({
 }
 
 /** The same without tabs. */
-export function JobDays<Job extends DatedJob>({ days, children }: ByDay<Job>) {
+export function JobDays<Job extends DatedJob>({
+  days,
+  origin,
+  children,
+}: ByDay<Job>) {
   const id = useId();
   return days.map((day) => (
     <section
@@ -78,7 +88,12 @@ export function JobDays<Job extends DatedJob>({ days, children }: ByDay<Job>) {
       className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 border-t border-border first:border-t-0 sm:grid-cols-[3.5rem_minmax(0,1fr)]"
     >
       <DayHead id={`${id}-${day.day}`} day={day} />
-      <RowList flush>{day.jobs.map(children)}</RowList>
+      <div className="min-w-0">
+        {origin?.day === day.day ? origin.content : null}
+        {day.jobs.length ? (
+          <RowList flush>{day.jobs.map(children)}</RowList>
+        ) : null}
+      </div>
     </section>
   ));
 }

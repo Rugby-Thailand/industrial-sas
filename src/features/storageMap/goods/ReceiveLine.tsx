@@ -13,6 +13,7 @@ import {
   TextLine,
   useStockTexts,
 } from "@/features/storageKit";
+import { PalletMini } from "@/features/pallets";
 import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { REFUSED_REASONS } from "../../../../convex/model/stock/reasons";
 import { useDesk } from "../desk/DeskContext";
@@ -69,6 +70,13 @@ export function ReceiveLine({
   const amount = (pieces: number) => words.pieces(pieces, product.productId);
   const unit = board.products.get(product.productId)?.unit;
   const pieces = piecesOf(line, due);
+  const each = line.perPallet ?? 0;
+  // Group large deliveries so the control stays usable on a phone. The
+  // last group only fills up to the quantity actually due, even for a part load.
+  const pallets = each > 0 ? Math.ceil(due / each) : 0;
+  const group = Math.max(1, Math.ceil(pallets / 8));
+  const slots = Math.ceil(pallets / group);
+  const capacity = group * each;
   const said = problem && errorText(problem.code, problem.values);
   const missing =
     problem?.code === "LOT_MISSING" || problem?.code === "DATE_MISSING";
@@ -115,6 +123,61 @@ export function ReceiveLine({
       )}
       {line.on ? (
         <>
+          {!more &&
+          !line.refuse &&
+          slots > 0 &&
+          pieces !== null &&
+          pieces <= due &&
+          pieces >= 0 &&
+          due <= MOST ? (
+            <div className="relative flex min-h-11 items-end justify-between rounded-md pb-4 focus-within:ring-2 focus-within:ring-link">
+              {Array.from({ length: slots }, (_, i) => {
+                const start = i * capacity;
+                const share =
+                  (pieces - start) / Math.min(capacity, due - start);
+                return (
+                  <span
+                    aria-hidden="true"
+                    key={i}
+                    className="grid min-w-0 flex-1 justify-items-center text-xs text-muted tabular-nums"
+                  >
+                    <PalletMini
+                      size={slots > 6 ? "tiny" : "small"}
+                      part={Math.min(1, Math.max(0, share))}
+                    />
+                    {group > 1
+                      ? `×${Math.min(group, pallets - i * group)}`
+                      : null}
+                  </span>
+                );
+              })}
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-1 bottom-1 h-1 rounded-full bg-data-track"
+              >
+                <span
+                  className="relative block h-full rounded-full bg-link"
+                  style={{ width: `${(100 * pieces) / due}%` }}
+                >
+                  <span className="absolute top-1/2 right-0 size-3 translate-x-1/2 -translate-y-1/2 rounded-full bg-link" />
+                </span>
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={due}
+                step={countsWhole(unit ?? "") ? 1 : 0.001}
+                value={pieces}
+                aria-label={`${t("pieces")} · ${product.name}`}
+                aria-valuetext={amount(pieces)}
+                disabled={busy}
+                onChange={(event) =>
+                  set({ pieces: event.currentTarget.valueAsNumber })
+                }
+                className="absolute inset-0 size-full cursor-ew-resize opacity-0"
+              />
+            </div>
+          ) : null}
           <div
             className={
               asksDate
