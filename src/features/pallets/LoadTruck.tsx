@@ -40,6 +40,7 @@ import { DriverNotes } from "./door/DriverNotes";
 import { useDriverCodes } from "./door/useDriverCodes";
 import { KeptLines } from "./kept/KeptLines";
 import { learn } from "./kept/memory";
+import { nameOfLabel } from "./kept/useKeptTexts";
 import { useOutbox } from "./kept/useOutbox";
 import { LeftScreen } from "./LeftScreen";
 import { comingOf, countsOf, LoadRow } from "./LoadRows";
@@ -450,6 +451,7 @@ function Filling({
     <CodeCameraDialog
       label={t("camera")}
       hint={t("cameraHint")}
+      nameOf={nameOfLabel}
       keepOpen
       said={said?.text}
       completionRef={loading.camera}

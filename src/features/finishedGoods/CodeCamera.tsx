@@ -27,6 +27,8 @@ interface CodeCameraProps {
   /** Answers with what the code did, for `keepOpen`. */
   readonly onCode: (code: string) => string | void;
   readonly keepOpen?: boolean;
+  /** What people call the thing whose label only holds an ID. */
+  readonly nameOf?: (code: string) => string | undefined;
 }
 
 /**
@@ -79,6 +81,7 @@ export function CodeCameraDialog({
   label,
   hint,
   onCode,
+  nameOf,
   keepOpen = false,
   said: answer,
   completionRef,
@@ -138,6 +141,7 @@ export function CodeCameraDialog({
           closeControl={false}
           stopAfterScan={!keepOpen}
           onCode={read}
+          nameOf={nameOf}
           videoLabel={label}
           feedback={said ?? answer}
         />
