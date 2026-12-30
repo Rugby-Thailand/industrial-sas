@@ -211,9 +211,14 @@ function Pallet({
       : "skip",
   );
   const otherSpot = otherAnswer?.ok ? otherAnswer.value.spot : undefined;
-  const [asking, setAsking] = useState(false);
+  /** The spot that somebody says is taken. The page may go on meanwhile. */
+  const [taken, setTaken] = useState<{
+    readonly id: string;
+    readonly code: string;
+  }>();
+  const asking = taken !== undefined;
   const askStep = useWorkflowStep("taken", "store-taken", asking, () =>
-    setAsking(false),
+    setTaken(undefined),
   );
   const [said, setSaid] = useState<string>();
   const camera = useRef<DialogCompletionHandle>(null);
@@ -277,7 +282,8 @@ function Pallet({
     !goesOut && (waits || kept) && storing && !(mustCount && !mayCount);
   if (counting && !mayAsk) setCounting(false);
   if (other && !(mayAsk && shown && !mustCount)) setOther(undefined);
-  if (asking && !(mayAsk && shown && building && !mustCount)) setAsking(false);
+  if (asking && !(mayAsk && shown && building && !mustCount))
+    setTaken(undefined);
   /** Questions that a scan must not answer for somebody. */
   const ignores = other !== undefined || asking || counting || height.asks;
 
@@ -681,29 +687,32 @@ function Pallet({
       />
     );
 
-  if (asking && shown && building)
+  if (taken && shown && building)
     return (
       <TakenSpot
         header={header}
-        spot={shown.code}
+        spot={taken.code}
         problem={report.failure?.message ?? null}
         busy={report.busy}
-        onReport={() =>
+        onReport={() => {
+          // It was filled or closed since: that is known, and the page has
+          // another one already.
+          if (taken.id !== shown.id) return askStep.back();
           report.run(
             {
               warehouseId,
               buildingId: building.id,
-              locationId: shown.id,
+              locationId: taken.id,
               reason: "WRONG_SPOT",
             },
             () => {
               report.complete(() => {
                 askStep.back();
-                skipFrom(shown.id);
+                skipFrom(taken.id);
               });
             },
-          )
-        }
+          );
+        }}
       />
     );
 
@@ -770,7 +779,7 @@ function Pallet({
               ) : null
             }
             onTaken={() => {
-              setAsking(true);
+              setTaken(shown);
               askStep.enter();
             }}
             label={

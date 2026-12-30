@@ -545,6 +545,23 @@ it("never asks about the spot before the one that was just tapped", async () => 
   expect(await screen.findByText(`Something stands in ${to}?`)).toBeVisible();
 });
 
+it("does not report the next spot when the one in question filled up", async () => {
+  const others = [await packOne(), await packOne()];
+  show();
+  await screen.findByText("3 wait");
+  await scan("A02");
+  await screen.findByText("Spot A02. Now scan the pallet.");
+  await scan("P-000001");
+  await press("Spot is taken");
+  await screen.findByText("Something stands in A02?");
+  for (const other of others) await storeElsewhere(other, "A02");
+  await waitFor(() => expect(spotInAddress()).not.toBe(world.places.A02.id));
+  expect(screen.getByText("Something stands in A02?")).toBeVisible();
+  await press("Report it, give me another");
+  await screen.findByRole("button", { name: "It stands here" });
+  expect(await world.rows("stockProblems")).toEqual([]);
+});
+
 it("says where it stands when it was stored on another screen", async () => {
   show();
   await open();
