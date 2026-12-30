@@ -172,8 +172,8 @@ function SheetOverlay({
 
 /** A quick flick closes a sheet that was hardly pulled. In px, and px per ms. */
 const FLICK = { distance: 12, speed: 0.5, restMs: 100 };
-/** Its Close goes through the history, so it takes a moment to be refused. */
-const REFUSED_MS = 300;
+/** Its Close goes through the history, which a slow phone takes a moment for. */
+const REFUSED_MS = 600;
 
 /**
  * A bottom sheet follows the finger on its grip or its head. The scroll area
