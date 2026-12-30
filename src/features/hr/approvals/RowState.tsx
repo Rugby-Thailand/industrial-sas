@@ -134,7 +134,7 @@ function StateLine({
       className={cn(
         "flex items-start gap-1.5 text-text [&>svg]:mt-0.5 [&>svg]:shrink-0",
         stamp &&
-          "decision-stamp w-fit rounded-sm border-2 border-current px-1.5 font-semibold",
+          "decision-stamp -my-0.5 w-fit rounded-sm border-2 border-current px-1.5 font-semibold",
         stamp,
       )}
     >

@@ -143,182 +143,191 @@ export function ApprovalRow({
     <li
       data-row={key}
       data-decided={phase.kind === "DONE" || undefined}
-      className="py-3 first:pt-1"
+      className="grid grid-rows-[1fr] py-3 first:pt-1"
     >
-      <div className="relative grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 md:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_7rem] md:items-center">
-        <EntityAvatar name={words.person(item)} size="sm" />
-        <div className="min-w-0">
-          <button
-            ref={name}
-            type="button"
-            data-row-name
-            aria-label={`${words.person(item)} ${words.title(item)}`}
-            aria-expanded={open}
-            aria-controls={open ? `${id}-details` : undefined}
-            aria-describedby={line ? `${id}-line` : undefined}
-            onClick={() => setOpen(!open)}
-            className="block max-w-full rounded-sm text-left text-sm leading-6 font-semibold wrap-anywhere text-text focus-ring after:absolute after:inset-x-0 after:-inset-y-2"
-          >
-            {words.shortPerson(item)}
-          </button>
-          <div className="text-[0.8125rem] leading-5 text-muted">
-            {phase.kind === "OPEN" || direct ? (
-              <span className="flex items-start gap-1.5">
-                <KindIcon item={item} />
-                <span className="min-w-0">{keepDates(words.title(item))}</span>
+      <div
+        className={cn("min-h-0", phase.kind === "DONE" && "overflow-hidden")}
+      >
+        <div className="relative grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 md:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_7rem] md:items-center">
+          <EntityAvatar name={words.person(item)} size="sm" />
+          <div className="min-w-0">
+            <button
+              ref={name}
+              type="button"
+              data-row-name
+              aria-label={`${words.person(item)} ${words.title(item)}`}
+              aria-expanded={open}
+              aria-controls={open ? `${id}-details` : undefined}
+              aria-describedby={line ? `${id}-line` : undefined}
+              onClick={() => setOpen(!open)}
+              className="block max-w-full rounded-sm text-left text-sm leading-6 font-semibold wrap-anywhere text-text focus-ring after:absolute after:inset-x-0 after:-inset-y-2"
+            >
+              {words.shortPerson(item)}
+            </button>
+            <div className="text-[0.8125rem] leading-5 text-muted">
+              {phase.kind === "OPEN" || direct ? (
+                <span className="flex items-start gap-1.5">
+                  <KindIcon item={item} />
+                  <span className="min-w-0">
+                    {keepDates(words.title(item))}
+                  </span>
+                </span>
+              ) : (
+                <RowState
+                  item={item}
+                  phase={phase}
+                  words={words}
+                  onSay={onSay}
+                  onLeave={() => {
+                    onPassFocus(key);
+                    if (phase.kind !== "DONE") decision.reopen();
+                    onLeave(key, phase.kind === "DONE");
+                  }}
+                />
+              )}
+            </div>
+          </div>
+          <div className="col-start-3 row-start-1 flex items-center justify-end md:col-start-4">
+            {phase.kind === "HOLDING" ? (
+              <span className="relative z-1">
+                <UndoButton
+                  label={t("undoOf", words.names(item))}
+                  onUndo={undo}
+                />
               </span>
-            ) : (
-              <RowState
-                item={item}
-                phase={phase}
-                words={words}
-                onSay={onSay}
-                onLeave={() => {
-                  if (phase.kind !== "DONE") decision.reopen();
-                  onLeave(key, phase.kind === "DONE");
-                }}
+            ) : !asking || refusing || write.locked ? null : first ? (
+              <ChevronDown
+                aria-hidden="true"
+                className={cn(
+                  "m-2.5 size-5 text-link transition-transform motion-reduce:transition-none",
+                  open && "rotate-180",
+                )}
               />
+            ) : (
+              <span className="relative z-1 flex items-center">
+                {refusals.length > 0 ? (
+                  <IconButton label={label(verbs.no)} onClick={refuse}>
+                    <X />
+                  </IconButton>
+                ) : null}
+                <IconButton
+                  label={label(verbs.say("YES", "do"))}
+                  onClick={() => answer("YES")}
+                >
+                  <Check className="size-5 text-success" />
+                </IconButton>
+              </span>
             )}
           </div>
-        </div>
-        <div className="col-start-3 row-start-1 flex items-center justify-end md:col-start-4">
-          {phase.kind === "HOLDING" ? (
-            <span className="relative z-1">
-              <UndoButton
-                label={t("undoOf", words.names(item))}
-                onUndo={undo}
-              />
-            </span>
-          ) : !asking || refusing || write.locked ? null : first ? (
-            <ChevronDown
-              aria-hidden="true"
-              className={cn(
-                "m-2.5 size-5 text-link transition-transform motion-reduce:transition-none",
-                open && "rotate-180",
-              )}
-            />
-          ) : (
-            <span className="relative z-1 flex items-center">
-              {refusals.length > 0 ? (
-                <IconButton label={label(verbs.no)} onClick={refuse}>
-                  <X />
-                </IconButton>
-              ) : null}
-              <IconButton
-                label={label(verbs.say("YES", "do"))}
-                onClick={() => answer("YES")}
+          <div className="col-span-2 col-start-2 min-w-0 space-y-1 md:col-span-1 md:col-start-3 md:row-start-1">
+            <ItemPicture item={item} words={words} timezone={timezone} />
+            {line ? (
+              <p
+                id={`${id}-line`}
+                className="text-[0.8125rem] leading-5 wrap-anywhere text-muted tabular-nums"
               >
-                <Check className="size-5 text-success" />
-              </IconButton>
-            </span>
-          )}
-        </div>
-        <div className="col-span-2 col-start-2 min-w-0 space-y-1 md:col-span-1 md:col-start-3 md:row-start-1">
-          <ItemPicture item={item} words={words} timezone={timezone} />
-          {line ? (
-            <p
-              id={`${id}-line`}
-              className="text-[0.8125rem] leading-5 wrap-anywhere text-muted tabular-nums"
-            >
-              {keepDates(line)}
-            </p>
-          ) : null}
-        </div>
-      </div>
-      <div className="space-y-2 pl-11 not-empty:pt-2">
-        {open ? (
-          <div id={`${id}-details`} className="space-y-2">
-            <ItemDetails item={item} words={words} />
-            {blockedBy ? (
-              <p id={`${id}-blocked`} className="text-sm leading-6 text-text">
-                {blocked(blockedBy)}
+                {keepDates(line)}
               </p>
             ) : null}
-            {form === null && (asking || direct) && (first || moves) ? (
-              <div className="flex flex-wrap items-center gap-2">
-                {moves ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="-ml-3"
-                    aria-label={label(t("move.do"))}
-                    disabled={write.locked}
-                    onClick={() => setForm("MOVE")}
-                  >
-                    <UserRoundPen aria-hidden="true" />
-                    {t("move.do")}
-                  </Button>
-                ) : null}
-                {first ? (
-                  <div className="ml-auto flex flex-wrap justify-end gap-2">
-                    {refusals.length > 0 ? (
-                      <Button
-                        type="button"
-                        variant={isAccess ? "destructive" : "ghost"}
-                        aria-label={label(verbs.no)}
-                        aria-disabled={decision.locked || undefined}
-                        onClick={refuse}
-                      >
-                        {isAccess ? null : <X aria-hidden="true" />}
-                        {isAccess ? verbs.say("REJECT", "do") : verbs.no}
-                      </Button>
-                    ) : null}
+          </div>
+        </div>
+        <div className="space-y-2 pl-11 not-empty:pt-2">
+          {open ? (
+            <div id={`${id}-details`} className="space-y-2">
+              <ItemDetails item={item} words={words} />
+              {blockedBy ? (
+                <p id={`${id}-blocked`} className="text-sm leading-6 text-text">
+                  {blocked(blockedBy)}
+                </p>
+              ) : null}
+              {form === null && (asking || direct) && (first || moves) ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {moves ? (
                     <Button
                       type="button"
-                      aria-label={label(verbs.say("YES", "do"))}
-                      // Not disabled, which would drop the focus while it is sent.
-                      aria-disabled={
-                        decision.locked || blockedBy !== null || undefined
-                      }
-                      aria-describedby={blockedBy ? `${id}-blocked` : undefined}
-                      aria-busy={direct || undefined}
-                      onClick={() => {
-                        if (blockedBy === null) answer("YES");
-                      }}
+                      variant="ghost"
+                      size="sm"
+                      className="-ml-3"
+                      aria-label={label(t("move.do"))}
+                      disabled={write.locked}
+                      onClick={() => setForm("MOVE")}
                     >
-                      {direct ? <Spinner aria-hidden="true" /> : null}
-                      {verbs.say("YES", "do")}
+                      <UserRoundPen aria-hidden="true" />
+                      {t("move.do")}
                     </Button>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-        {refusing ? (
-          <SendBack
-            label={label(verbs.no)}
-            answers={refusals}
-            say={(value) => verbs.say(value, "do")}
-            reason={reason}
-            disabled={write.locked}
-            onReason={setReason}
-            onAnswer={answer}
-            onClose={closeForm}
-          />
-        ) : null}
-        {moving && item.source === "REQUEST" ? (
-          <MoveForm
-            item={item}
-            label={t("move.title", words.names(item))}
-            onClose={closeForm}
-            onMoved={(to) => {
-              onSay(t("move.done", { name: shortName(to) }));
-              onPassFocus(key);
-              onLeave(key, true);
-            }}
-          />
-        ) : null}
-        {asking && !moving && write.state.kind === "REFUSED" ? (
-          <HrInlineError code={write.state.code} />
-        ) : asking && !moving ? (
-          <WriteFeedback
-            state={write.state}
-            saved={null}
-            onRetry={decision.retry}
-          />
-        ) : null}
+                  ) : null}
+                  {first ? (
+                    <div className="ml-auto flex flex-wrap justify-end gap-2">
+                      {refusals.length > 0 ? (
+                        <Button
+                          type="button"
+                          variant={isAccess ? "destructive" : "ghost"}
+                          aria-label={label(verbs.no)}
+                          aria-disabled={decision.locked || undefined}
+                          onClick={refuse}
+                        >
+                          {isAccess ? null : <X aria-hidden="true" />}
+                          {isAccess ? verbs.say("REJECT", "do") : verbs.no}
+                        </Button>
+                      ) : null}
+                      <Button
+                        type="button"
+                        aria-label={label(verbs.say("YES", "do"))}
+                        // Not disabled, which would drop the focus while it is sent.
+                        aria-disabled={
+                          decision.locked || blockedBy !== null || undefined
+                        }
+                        aria-describedby={
+                          blockedBy ? `${id}-blocked` : undefined
+                        }
+                        aria-busy={direct || undefined}
+                        onClick={() => {
+                          if (blockedBy === null) answer("YES");
+                        }}
+                      >
+                        {direct ? <Spinner aria-hidden="true" /> : null}
+                        {verbs.say("YES", "do")}
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {refusing ? (
+            <SendBack
+              label={label(verbs.no)}
+              answers={refusals}
+              say={(value) => verbs.say(value, "do")}
+              reason={reason}
+              disabled={write.locked}
+              onReason={setReason}
+              onAnswer={answer}
+              onClose={closeForm}
+            />
+          ) : null}
+          {moving && item.source === "REQUEST" ? (
+            <MoveForm
+              item={item}
+              label={t("move.title", words.names(item))}
+              onClose={closeForm}
+              onMoved={(to) => {
+                onSay(t("move.done", { name: shortName(to) }));
+                onPassFocus(key);
+                onLeave(key, true);
+              }}
+            />
+          ) : null}
+          {asking && !moving && write.state.kind === "REFUSED" ? (
+            <HrInlineError code={write.state.code} />
+          ) : asking && !moving ? (
+            <WriteFeedback
+              state={write.state}
+              saved={null}
+              onRetry={decision.retry}
+            />
+          ) : null}
+        </div>
       </div>
     </li>
   );

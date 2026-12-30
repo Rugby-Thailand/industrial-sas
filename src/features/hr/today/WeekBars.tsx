@@ -46,11 +46,12 @@ export function WeekBars({ today }: { readonly today: string }) {
     let frame = 0;
     function tick(now: number) {
       const progress = Math.max(0, Math.min(1, (now - start) / 420));
+      const eased = 1 - (1 - progress) ** 3;
       if (element && worked) {
         element.textContent =
           progress === 1
             ? end
-            : t("hours", { hours: number.format((worked * progress) / 60) });
+            : t("hours", { hours: number.format((worked * eased) / 60) });
         if (progress < 1) frame = requestAnimationFrame(tick);
       }
     }

@@ -746,6 +746,32 @@ describe("clocking out before the day ends", () => {
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
     expect(screen.queryByTestId("hr-clock-early")).toBeNull();
   });
+
+  it("runs the clock ring and tick only for a punch just saved, not when opened later", async () => {
+    clockedIn({ now: at("17:02") });
+    const send = out();
+    const first = open();
+    // Already clocked in when opened: no sweep or tick animation.
+    expect(first.container.querySelector(".clock-sweep")).toBeNull();
+    expect(first.container.querySelector(".clock-tick")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clock out" }));
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    expect(first.container.querySelector(".clock-sweep")).not.toBeNull();
+    expect(first.container.querySelector(".clock-tick")).not.toBeNull();
+
+    // Opening the page again later stays still.
+    first.unmount();
+    clockedIn({
+      state: "CLOCKED_OUT",
+      nextAction: "NONE",
+      clockOutAt: at("17:02"),
+      now: at("17:10"),
+    });
+    const later = open();
+    expect(later.container.querySelector(".clock-sweep")).toBeNull();
+    expect(later.container.querySelector(".clock-tick")).toBeNull();
+  });
 });
 
 describe("what the clock says before the tap", () => {

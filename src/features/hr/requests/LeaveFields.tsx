@@ -138,7 +138,7 @@ export function LeaveFields({
         ) : null}
       </div>
       <div className={cn("space-y-1.5", stale && "opacity-60")}>
-        {count && !stale && days > 0 ? (
+        {count && days > 0 ? (
           <div
             aria-hidden="true"
             className="flex flex-wrap items-center gap-1.5 py-1"
