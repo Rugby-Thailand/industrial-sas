@@ -2,6 +2,7 @@
  * The way to walk past a number of places: round rows, walls and cut-outs,
  * never through them. Pure: the map only draws the result.
  */
+import { spotsInFront } from "../../../convex/model/stock/fetch";
 import type {
   CompiledLayout,
   LayoutArea,
@@ -82,20 +83,37 @@ function distanceTo(ring: readonly MapPoint[], x: number, y: number) {
   return best;
 }
 
+/** What stands on a floor, so that nobody walks through it. */
+const standingOn = (layout: WalkLayout, floor: number): Outlined[] => [
+  ...layout.places.filter((p) => p.floor === floor && onTheFloor(p)),
+  ...layout.areas.filter((a) => a.floor === floor && blocks(a)),
+];
+
 /** Which parts of a floor can be walked, on a coarse grid. */
 function makeWalkMap(layout: WalkLayout, floor: LayoutFloor): WalkMap {
   const width = floor.w / 1000;
   const depth = floor.d / 1000;
   const cell = Math.max(SMALLEST_CELL, Math.sqrt((width * depth) / CELLS));
+  const map = makeGrid(layout, floor, cell, Math.min(BODY, cell * 0.6));
+  openStrips(map, layout, floor, Math.min(BODY, cell * 0.6));
+  closeDeadCorners(map.shut, map.across, map.down);
+  return map;
+}
+
+/** The floor in cells. Shut: nearer than `body` to a wall or what stands. */
+function makeGrid(
+  layout: WalkLayout,
+  floor: LayoutFloor,
+  cell: number,
+  body: number,
+  standing = standingOn(layout, floor.n),
+): WalkMap {
+  const width = floor.w / 1000;
+  const depth = floor.d / 1000;
   const across = Math.ceil(width / cell);
   const down = Math.ceil(depth / cell);
   const shut = new Uint8Array(across * down);
-  const body = Math.min(BODY, cell * 0.6);
   const middle = (i: number) => (i + 0.5) * cell;
-  const standing: Outlined[] = [
-    ...layout.places.filter((p) => p.floor === floor.n && onTheFloor(p)),
-    ...layout.areas.filter((a) => a.floor === floor.n && blocks(a)),
-  ];
 
   const odd = floor.shape !== undefined || floor.holes !== undefined;
   const beside = [
@@ -145,10 +163,21 @@ function makeWalkMap(layout: WalkLayout, floor: LayoutFloor): WalkMap {
           shut[j * across + i] = 1;
   }
   standing.forEach(shutUnder);
+  return { cell, across, down, shut, snapped: new Map(), fields: new Map() };
+}
 
-  // Narrow strips between two rows: walk along their middle, also where the
-  // grid is too coarse to see them.
-  const snapped = new Map<number, MapPoint>();
+/**
+ * Narrow strips between two rows: a person walks along their middle, also
+ * where the grid is too coarse to see them.
+ */
+function openStrips(
+  { cell, across, down, shut, snapped }: WalkMap,
+  layout: WalkLayout,
+  floor: LayoutFloor,
+  body: number,
+) {
+  const middle = (i: number) => (i + 0.5) * cell;
+  const standing = standingOn(layout, floor.n);
   const taken = (x: number, y: number) =>
     !onFloorAt(floor, x * 1000, y * 1000) ||
     standing.some((o) => inRing(cornersOf(o), x * 1000, y * 1000));
@@ -186,8 +215,6 @@ function makeWalkMap(layout: WalkLayout, floor: LayoutFloor): WalkMap {
       snapped.set(at, [x, y]);
     }
   }
-  closeDeadCorners(shut, across, down);
-  return { cell, across, down, shut, snapped, fields: new Map() };
 }
 
 /** Every real walkway stays, also when no way leads from one to the other. */
@@ -295,16 +322,26 @@ class Heap {
   }
 }
 
-/** Walking distance from one cell to every other, in eight directions. */
+/** Walking distance from one cell to every other. */
 function fieldFrom(map: WalkMap, from: number): Field {
   const known = map.fields.get(from);
   if (known) return known;
+  const field = measureFrom(map, [from]);
+  if (map.fields.size > MOST_FIELDS) map.fields.clear();
+  map.fields.set(from, field);
+  return field;
+}
+
+/** Distance from the nearest of these cells to every other, in eight directions. */
+function measureFrom(map: WalkMap, starts: readonly number[]): Field {
   const { across, down, shut, cell } = map;
   const metres = new Float64Array(shut.length).fill(Infinity);
   const before = new Int32Array(shut.length).fill(-1);
   const heap = new Heap();
-  metres[from] = 0;
-  heap.push([0, from]);
+  for (const start of starts) {
+    metres[start] = 0;
+    heap.push([0, start]);
+  }
   for (let next = heap.pop(); next; next = heap.pop()) {
     const [walked, at] = next;
     if (walked > metres[at]!) continue;
@@ -332,10 +369,7 @@ function fieldFrom(map: WalkMap, from: number): Field {
         }
       }
   }
-  const field = { metres, before };
-  if (map.fields.size > MOST_FIELDS) map.fields.clear();
-  map.fields.set(from, field);
-  return field;
+  return { metres, before };
 }
 
 /** Drops the corners that are not needed. */
@@ -486,35 +520,202 @@ export function planRoute(
   return { stops, legs, metres };
 }
 
-/** From the closest reachable mapped entrance to the aisle beside this spot.
- * Do not substitute a straight line when there is no connected path. */
-export function fromEntrance(layout: WalkLayout, code: string) {
-  const place = layout.places.find((p) => p.code === code);
-  const floor = layout.floors.find((f) => f.n === place?.floor);
-  if (!place || !floor) return null;
-  const doors = layout.areas.filter(
-    (a) => a.floor === floor.n && a.kind === "door",
+/**
+ * Half of what a pallet needs beside it: one metre wide, with some air. The
+ * strips between two rows are for people, and no pallet goes through them.
+ */
+const PALLET = 0.6;
+const PALLET_CELL = 0.3;
+const PALLET_CELLS = 16_000;
+
+interface PalletMap {
+  readonly map: WalkMap;
+  readonly field: Field;
+  /** Where the way that begins in this cell comes through its door. */
+  readonly doors: ReadonlyMap<number, MapPoint>;
+}
+const palletMaps = new WeakMap<WalkLayout, Map<number, PalletMap | null>>();
+
+interface Beside {
+  readonly at: number;
+  /** In metres: to its side, and from there to its middle. */
+  readonly gap: number;
+  readonly aside: number;
+  readonly facing: MapPoint;
+  /** Its own nearest point. */
+  readonly edge: MapPoint;
+}
+
+/** The free cells straight before something, no further than `reach`. */
+function cellsBeside(map: WalkMap, of: Outlined, reach: number) {
+  const corners = cornersOf(of);
+  const { cell, across, down, shut } = map;
+  const span = (values: readonly number[], most: number) =>
+    [
+      Math.max(0, Math.floor((Math.min(...values) / 1000 - reach) / cell)),
+      Math.min(
+        most - 1,
+        Math.ceil((Math.max(...values) / 1000 + reach) / cell),
+      ),
+    ] as const;
+  const [i0, i1] = span(
+    corners.map(([x]) => x),
+    across,
   );
-  if (!doors.length) return null;
-  const map = walkMapOf(layout, floor.n);
-  const goal = doorOf(map, place);
-  if (goal < 0) return null;
-  const { metres, before } = fieldFrom(map, goal);
-  let entry = -1;
-  for (const door of doors) {
-    const at = doorOf(map, door);
-    if (at < 0 || !Number.isFinite(metres[at])) continue;
-    // A blocked door must not snap across a rack to a distant aisle.
-    const [x, y] = pointOf(map, at);
-    if (distanceTo(cornersOf(door), x * 1000, y * 1000) > 1500) continue;
-    if (entry < 0 || metres[at]! < metres[entry]!) entry = at;
+  const [j0, j1] = span(
+    corners.map(([, y]) => y),
+    down,
+  );
+  const found: Beside[] = [];
+  for (let j = j0; j <= j1; j++)
+    for (let i = i0; i <= i1; i++) {
+      const at = j * across + i;
+      if (shut[at]) continue;
+      const point = pointOf(map, at);
+      const [mx, my] = unturned(of.turn, point[0] * 1000, point[1] * 1000);
+      const dx = Math.max(of.x - mx, 0, mx - of.x - of.w) / 1000;
+      const dy = Math.max(of.y - my, 0, my - of.y - of.d) / 1000;
+      // Past a corner it is beside something else.
+      if (dx > 0 && dy > 0) continue;
+      const gap = Math.max(dx, dy);
+      if (gap > reach) continue;
+      const [x, y] = [of.x + of.w / 2, of.y + of.d / 2];
+      const aside = Math.abs(dx > 0 ? my - y : mx - x) / 1000;
+      const [ax, ay] = dx > 0 ? turned(of.turn, mx, y) : turned(of.turn, x, my);
+      // Straight before its middle, when that is no further than one cell.
+      const facing: MapPoint = aside <= cell ? [ax / 1000, ay / 1000] : point;
+      const [ex, ey] = turned(
+        of.turn,
+        clamp(mx, of.x, of.x + of.w),
+        clamp(my, of.y, of.y + of.d),
+      );
+      found.push({ at, gap, aside, facing, edge: [ex / 1000, ey / 1000] });
+    }
+  return found;
+}
+
+const middleOf = (of: Outlined): MapPoint => {
+  const [x, y] = turned(of.turn, of.x + of.w / 2, of.y + of.d / 2);
+  return [x / 1000, y / 1000];
+};
+
+/** Where a pallet can go on this floor from its doors. Null without a door. */
+function palletMapOf(layout: WalkLayout, floor: LayoutFloor) {
+  let maps = palletMaps.get(layout);
+  if (!maps) palletMaps.set(layout, (maps = new Map()));
+  const known = maps.get(floor.n);
+  if (known !== undefined) return known;
+  const cell = Math.max(
+    PALLET_CELL,
+    Math.sqrt((floor.w * floor.d) / 1e6 / PALLET_CELLS),
+  );
+  const map = makeGrid(layout, floor, cell, PALLET, [
+    ...standingOn(layout, floor.n),
+    // Nothing drives across these, also where people may cross them.
+    ...layout.areas.filter(
+      ({ floor: n, kind }) =>
+        n === floor.n &&
+        ["lift", "platform", "stairs", "closed"].includes(kind),
+    ),
+  ]);
+  const doors = new Map<number, MapPoint>();
+  for (const door of layout.areas) {
+    if (door.floor !== floor.n || door.kind !== "door") continue;
+    // A row right behind the door leaves no room: nothing comes in there.
+    const [first] = cellsBeside(map, door, PALLET + cell * 1.5).sort(
+      (a, b) => a.aside + a.gap - b.aside - b.gap,
+    );
+    if (first) doors.set(first.at, first.edge);
   }
-  if (entry < 0) return null;
-  const cells = [entry];
-  for (let at = entry; at !== goal;) {
-    at = before[at]!;
-    if (at < 0) return null;
-    cells.push(at);
+  const made = doors.size
+    ? { map, field: measureFrom(map, [...doors.keys()]), doors }
+    : null;
+  maps.set(floor.n, made);
+  return made;
+}
+
+/**
+ * The way of a pallet to its spot, from the nearest door that it fits through:
+ * along the aisles, and then into the row past the spots before it, as the
+ * rest of the app says that a row is filled. In front of a spot in `taken` the
+ * way ends. Null when no door is drawn on this floor or nothing leads there: a
+ * wrong way is worse than none.
+ */
+export function wayForPallet(
+  layout: WalkLayout,
+  code: string,
+  taken: ReadonlySet<string> = new Set(),
+): readonly MapPoint[] | null {
+  const place = layout.places.find((one) => one.code === code);
+  const floor = layout.floors.find(({ n }) => n === place?.floor);
+  const ways = place && floor && palletMapOf(layout, floor);
+  if (!ways) return null;
+  const { map, field, doors } = ways;
+  const nearest = (of: Outlined) => {
+    let best: { beside: Beside; metres: number } | undefined;
+    for (const beside of cellsBeside(map, of, PALLET + map.cell * 1.5)) {
+      const metres = field.metres[beside.at]! + beside.gap + beside.aside;
+      if (metres < (best?.metres ?? Infinity)) best = { beside, metres };
+    }
+    return best;
+  };
+  type Way = {
+    beside: Beside;
+    metres: number;
+    past: readonly (typeof place)[];
+  };
+  /** The shortest one past these, the first at the aisle, and whether it is free. */
+  const past = (row: readonly (typeof place)[]) => {
+    let free: Way | undefined;
+    let barred: Way | undefined;
+    for (let from = row.length; from >= 0; from--) {
+      const past = row.slice(from);
+      const here = nearest(past[0] ?? place);
+      if (!here) continue;
+      const metres =
+        here.metres +
+        past.reduce((sum, spot, i) => {
+          const [a, b] = [middleOf(spot), middleOf(past[i + 1] ?? place)];
+          return sum + Math.hypot(a[0] - b[0], a[1] - b[1]);
+        }, 0);
+      const way = { beside: here.beside, metres, past };
+      if (past.some((spot) => taken.has(spot.code))) {
+        if (metres < (barred?.metres ?? Infinity)) barred = way;
+      } else if (metres < (free?.metres ?? Infinity)) free = way;
+    }
+    return { free, barred };
+  };
+  // A shelf is reached from its aisle, never through the one beside it.
+  const row = place.level
+    ? []
+    : layout.places
+        .filter((one) => one.floor === place.floor && one.group === place.group)
+        .map((one, planOrder) => ({
+          ...{ id: one.code, planOrder, place: one },
+          ...{ xMm: one.x, yMm: one.y, widthMm: one.w, depthMm: one.d },
+        }));
+  const inFront = (of: string) =>
+    spotsInFront(row, of).map((spot) => spot.place);
+  const front = past(inFront(code));
+  // Its own aisle first. Else the other end of the row, if nothing is there.
+  const behind = () =>
+    past(
+      row
+        .map((spot) => spot.place)
+        .filter((one) => inFront(one.code).includes(place))
+        .reverse(),
+    ).free;
+  const way = front.free ?? behind() ?? front.barred;
+  if (!way) return null;
+  const cells: number[] = [];
+  for (let at = way.beside.at; at >= 0; at = field.before[at]!) cells.push(at);
+  cells.reverse();
+  const inside: MapPoint[] = [];
+  for (const spot of [...way.past, place]) {
+    if (taken.has(spot.code) && spot !== place) break;
+    inside.push(middleOf(spot));
   }
-  return { floor, place, points: straighten(map, cells) };
+  const aisles = straighten(map, cells);
+  aisles[aisles.length - 1] = way.beside.facing;
+  return [doors.get(cells[0]!)!, ...aisles, ...inside];
 }

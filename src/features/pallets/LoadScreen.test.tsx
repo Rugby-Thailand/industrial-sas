@@ -307,6 +307,25 @@ describe("a customer or a pallet", () => {
     );
   });
 
+  it("stays on the whole time while the first one opens a truck", async () => {
+    const { container } = show();
+    await isFree(s[0]!);
+    const said = new Set<string>();
+    const watch = new MutationObserver(() => {
+      const on = container.querySelectorAll('[data-on="' + s[0] + '"]').length;
+      said.add(`${on} on`);
+    });
+    watch.observe(container, {
+      ...{ attributes: true, childList: true, subtree: true },
+    });
+    fireEvent.click(await picture(s[0]!));
+    await waitFor(() => expect(url()).toContain("truck="));
+    await isOn(s[0]!);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    watch.disconnect();
+    expect([...said]).toEqual(["1 on"]);
+  });
+
   it("stays on when it is tapped twice, and leaves once", async () => {
     show();
     const siamRow = await button(/^Siam/);

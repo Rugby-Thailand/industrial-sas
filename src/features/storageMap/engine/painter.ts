@@ -3,6 +3,7 @@ import type { Turn } from "../../../../convex/model/storageMap/shape";
 import type { Lens } from "./camera";
 import type { Box } from "./geometry";
 import type { BoxRange, MapModel } from "./model";
+import type { Rgb } from "./palette";
 
 export interface GlassBox {
   readonly box: Box;
@@ -42,3 +43,12 @@ export const SHADE = {
   south: 0.82,
   north: 0.7,
 } as const;
+/** How much light a side gets that faces this way. */
+export const light = (nx: number, ny: number) =>
+  nx * nx * (nx > 0 ? SHADE.east : SHADE.west) +
+  ny * ny * (ny > 0 ? SHADE.south : SHADE.north);
+export const lit = (colour: Rgb, share: number): Rgb => [
+  colour[0] * share,
+  colour[1] * share,
+  colour[2] * share,
+];

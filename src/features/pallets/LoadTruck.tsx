@@ -2,7 +2,14 @@
 
 import { Forklift, Pencil, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useState, useRef, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -13,6 +20,7 @@ import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { CodeCameraDialog } from "@/features/finishedGoods";
 import { ScanField, useScannerKeys } from "@/features/storageKit";
 import { useCan } from "@/hooks/useCan";
+import { useWake } from "@/hooks/useWake";
 import { Link } from "@/i18n/navigation";
 import type { DriverCodes } from "@/lib/convex/driverApi";
 import { useQuery } from "@/lib/convex/react";
@@ -32,18 +40,20 @@ import { DriverNotes } from "./door/DriverNotes";
 import { useDriverCodes } from "./door/useDriverCodes";
 import { KeptLines } from "./kept/KeptLines";
 import { learn } from "./kept/memory";
+import { nameOfLabel } from "./kept/useKeptTexts";
 import { useOutbox } from "./kept/useOutbox";
-import { TruckPicture } from "./TruckPicture";
 import { LeftScreen } from "./LeftScreen";
 import { comingOf, countsOf, LoadRow } from "./LoadRows";
 import { takeHanded } from "./handOver";
 import { LoadQuestion } from "./LoadQuestion";
 import { OldSteps } from "./OldSteps";
 import { PackHeader } from "./PackHeader";
-import { PlanOnTruck, usePlanHead } from "./PlanOnTruck";
+import { drawPlan, PlanOnTruck, usePlanHead } from "./PlanOnTruck";
 import { PlanStop } from "./PlanStop";
 import { Stop } from "./Stop";
 import { TakePart } from "./TakePart";
+import { TruckPicture, type TruckDrawing } from "./TruckPicture";
+import { placesOf, type Places } from "./truckPlaces";
 import { useLoading, type Stage } from "./useLoading";
 
 interface LoadTruckProps {
@@ -87,6 +97,8 @@ export function LoadTruck(props: LoadTruckProps) {
   const [last, setLast] = useState<LoadPage>();
   const live = answer?.ok ? (answer.value ?? undefined) : undefined;
   const [departure, setDeparture] = useState<string>();
+  /** The truck as it was seen here last: it drives off as it stood. */
+  const [seen, setSeen] = useState<TruckDrawing>();
   if (live && live !== last) {
     setLast(live);
     if (live.load?.status === "LOADING") setDeparture(undefined);
@@ -97,7 +109,10 @@ export function LoadTruck(props: LoadTruckProps) {
     )
       setDeparture(live.load.id);
   }
-  const waits = live === undefined && opened?.truckId === truckId;
+  // The address follows a moment later, and then the truck itself.
+  if (opened && live && opened.truckId === truckId) setOpened(undefined);
+  const waits =
+    opened !== undefined && (truckId === null || opened.truckId === truckId);
   const page = live ?? (waits ? last : undefined);
 
   /** Its pallets go on a new one, and what is scanned next goes there too. */
@@ -142,7 +157,7 @@ export function LoadTruck(props: LoadTruckProps) {
       <>
         <OldSteps of="load" />
         <LeftScreen
-          leaving={departure === truckId}
+          leaving={departure === truckId ? seen : undefined}
           warehouseId={warehouseId}
           truckId={truckId}
           today={today}
@@ -185,6 +200,7 @@ export function LoadTruck(props: LoadTruckProps) {
       page={page}
       codes={codes}
       onNewTruck={toNewTruck}
+      onClosed={setSeen}
       opened={waits ? opened?.palletIds : undefined}
       onOpened={(id, palletIds) => {
         setOpened({ truckId: id, palletIds: new Set(palletIds) });
@@ -192,6 +208,33 @@ export function LoadTruck(props: LoadTruckProps) {
       }}
     />
   );
+}
+
+/** Trucks of so many pallets. It is only drawn anew when it is full. */
+const SIZES = [8, 14] as const;
+
+/** A truck without a plan: every pallet stands where it was put. */
+function drawLoose(
+  places: Places,
+  rows: readonly LoadCustomer[],
+): TruckDrawing {
+  const colours = new Map<string, number | null>(
+    rows.flatMap(({ customer, pallets }) =>
+      pallets.map(({ id }) => [id, customer?.colour ?? null] as const),
+    ),
+  );
+  return {
+    pallets: SIZES.find((size) => size >= places.length) ?? places.length,
+    numbered: false,
+    // The last stop stands at the cab.
+    stops: places
+      .map((id) => ({
+        customer: { colour: colours.get(id ?? "") ?? null },
+        pallets: 1,
+        ...(id === null ? { on: 0 } : { on: 1, ids: [id] }),
+      }))
+      .reverse(),
+  };
 }
 
 /**
@@ -247,11 +290,14 @@ function Filling({
   onOther,
   onShow,
   onNewTruck,
+  onClosed,
   where,
   above,
   below,
 }: Omit<LoadTruckProps, "onOpened"> & {
   readonly onNewTruck: (from: string | undefined) => void;
+  /** This page is over, such as when the truck left: how it looked. */
+  readonly onClosed: (truck: TruckDrawing) => void;
   readonly page: LoadPage;
   readonly codes: DriverCodes | undefined;
   /** Put on, but not in `page` yet. */
@@ -264,7 +310,6 @@ function Filling({
   const mayLoad = useCan("stock", "handleGoods");
   const mayPlan = useCan("stock", "planWork");
   const id = useId();
-  const origin = useRef<{ x: number; y: number; at: number } | null>(null);
   const { plan } = page;
   /** A code opens a planned truck, or the next one before anything is on it. */
   const planned = plan ? (page.load?.id ?? null) : null;
@@ -310,13 +355,20 @@ function Filling({
     if (mayLoad && scans && !stopped) scan(code);
   });
 
+  const [stood, setStood] = useState<Places>([]);
   // Shown at once; the server's answer puts it right.
   const rows = page.rows.map((row) => ({
     ...row,
     pallets: row.pallets.map((pallet) => {
-      const on = wanted.get(pallet.id) ?? (opened?.has(pallet.id) || undefined);
+      const isOpened = opened?.has(pallet.id) || undefined;
+      const on = wanted.get(pallet.id) ?? isOpened;
+      // The truck it opened is another one until the page is of that truck.
+      const stays =
+        on &&
+        pallet.state === "other" &&
+        (isOpened || stood.includes(pallet.id));
       return on === undefined ||
-        (pallet.state !== "on" && pallet.state !== "free")
+        (pallet.state !== "on" && pallet.state !== "free" && !stays)
         ? pallet
         : {
             ...pallet,
@@ -356,6 +408,24 @@ function Filling({
     .filter(({ state, scanned }) => state === "on" && !scanned).length;
   const going = onIt.length + kept.unseen;
   const filling = page.load?.status === "LOADING" || going > 0 || plan !== null;
+  const places = placesOf(stood, [
+    ...onIt.map((pallet) => pallet.id),
+    // Those of which this phone only knows the number.
+    ...Array.from({ length: kept.unseen }, (_, i) => `unseen ${i}`),
+  ]);
+  if (places !== stood) setStood(places);
+  const truck = plan ? drawPlan(plan, rows, places) : drawLoose(places, rows);
+  const drawn = useRef(truck);
+  useLayoutEffect(() => {
+    drawn.current = truck;
+  });
+  useLayoutEffect(() => () => onClosed(drawn.current), [onClosed]);
+  const mayLeave = going > 0 && !toScan && !kept.waits && !kept.noSignal;
+  const leaves = useWake(
+    mayLeave &&
+      (!plan ||
+        rows.every((row) => !countsOf(row).free.length && !comingOf(row))),
+  );
 
   const leave = (at: number) => {
     const half = rows.filter((row) => {
@@ -381,6 +451,7 @@ function Filling({
     <CodeCameraDialog
       label={t("camera")}
       hint={t("cameraHint")}
+      nameOf={nameOfLabel}
       keepOpen
       said={said?.text}
       completionRef={loading.camera}
@@ -486,19 +557,7 @@ function Filling({
       </>
     );
   const list = (some: readonly LoadCustomer[]) => (
-    <ul
-      className="divide-y divide-border"
-      onClickCapture={(event) => {
-        const control = (event.target as Element).closest("button");
-        if (!control) return;
-        const rect = control.getBoundingClientRect();
-        origin.current = {
-          x: rect.x + rect.width / 2,
-          y: rect.y + rect.height / 2,
-          at: performance.now(),
-        };
-      }}
-    >
+    <ul className="divide-y divide-border">
       {some.map((row) => (
         <LoadRow
           key={row.key}
@@ -595,29 +654,12 @@ function Filling({
       {filling ? null : where}
       {filling ? null : above}
       {plan ? (
-        <PlanOnTruck plan={plan} rows={rows} origin={origin} />
+        <PlanOnTruck plan={plan} rows={rows} truck={truck} />
       ) : (
         <TruckPicture
-          origin={origin}
+          {...truck}
           loading
-          numbered={false}
-          pallets={Math.max(4, going)}
           label={t("leaves", { count: going })}
-          stops={[
-            ...rows.map((row) => {
-              const on = countsOf(row).on;
-              return {
-                customer: row.customer ?? { colour: null },
-                pallets: on,
-                on,
-              };
-            }),
-            {
-              customer: { colour: null },
-              pallets: kept.unseen,
-              on: kept.unseen,
-            },
-          ]}
         />
       )}
       {due.length ? list(due) : null}
@@ -669,11 +711,10 @@ function Filling({
             ) : null}
             {mayLoad ? (
               <Button
+                ref={leaves}
                 className="h-14 text-lg"
                 pending={loading.leaving}
-                disabled={
-                  going === 0 || toScan > 0 || kept.waits || kept.noSignal
-                }
+                disabled={!mayLeave}
                 onClick={(event) => leave(event.timeStamp)}
               >
                 {toScan || !going ? null : (

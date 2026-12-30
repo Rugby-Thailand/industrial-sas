@@ -7,19 +7,17 @@ import { COLOUR_BYTE, BOX_BYTES, FIELDS, PAINT, type Plate } from "./boxes";
 import { project, type Lens } from "./camera";
 import { facesOf, mix } from "./geometry";
 import { DIM, type MapModel } from "./model";
-import { FLAT_TINT, SHADE, WOOD, type Painter, type Picture } from "./painter";
+import {
+  FLAT_TINT,
+  light,
+  lit,
+  WOOD,
+  type Painter,
+  type Picture,
+} from "./painter";
 import { blendRgb, cssOf, type Rgb } from "./palette";
 
 type Point3 = readonly [number, number, number];
-
-const light = (nx: number, ny: number) =>
-  nx * nx * (nx > 0 ? SHADE.east : SHADE.west) +
-  ny * ny * (ny > 0 ? SHADE.south : SHADE.north);
-const lit = (colour: Rgb, share: number): Rgb => [
-  colour[0] * share,
-  colour[1] * share,
-  colour[2] * share,
-];
 
 /** Floors first, then what lies flat on them, then what stands there. */
 const LAYER = { floor: 0, flat: 1, pad: 2, farWall: 2.5, standing: 3 } as const;

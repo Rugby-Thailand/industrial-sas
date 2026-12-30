@@ -94,7 +94,7 @@ export function JobPhoto({
       <div className="flex items-start justify-between gap-3">
         {photo.previewUrl ? (
           <JobScanPhotoPreview
-            region={field ? regions?.[field] : undefined}
+            region={(field && regions[field]) ?? null}
             src={photo.previewUrl}
             width={240}
             height={128}
@@ -102,37 +102,25 @@ export function JobPhoto({
             thumbnailClassName="h-32 w-60 rounded-md border border-border"
           />
         ) : null}
-        <IconButton
-          label={t("again")}
-          disabled={form.saving}
-          onClick={() => {
-            setField(undefined);
-            clear();
-          }}
-        >
-          <Camera aria-hidden="true" />
-        </IconButton>
+        {/* Beside the photo, so that the form stays where it is. */}
+        <div className="flex max-h-32 min-w-0 flex-1 flex-col items-end gap-1 overflow-hidden">
+          <IconButton
+            label={t("again")}
+            disabled={form.saving}
+            onClick={() => {
+              setField(undefined);
+              clear();
+            }}
+          >
+            <Camera aria-hidden="true" />
+          </IconButton>
+          {field && photo.status !== "reading" ? (
+            <p className="line-clamp-3 text-right text-sm wrap-anywhere text-muted">
+              {readAs(photo.values, field)}
+            </p>
+          ) : null}
+        </div>
       </div>
-      {field && photo.status !== "reading" ? (
-        <p className="text-sm wrap-anywhere text-muted">
-          {
-            {
-              number: photo.values.factoryOrder,
-              deliveryOn: photo.values.deliveryDate,
-              customerId: photo.values.customer,
-              productId: [
-                photo.values.partName,
-                photo.values.productBarcodeText,
-              ]
-                .filter(Boolean)
-                .join(" · "),
-              pieces: [photo.values.quantity, photo.values.factoryQuantity]
-                .filter(Boolean)
-                .join(" · "),
-            }[field]
-          }
-        </p>
-      ) : null}
       {notKept ? (
         <Notice tone="warning" title={t("notKept")}>
           {photo.uploadState === "failed" ? (
@@ -168,6 +156,21 @@ export function JobPhoto({
       )}
     </div>
   );
+}
+
+/** What the sheet says there, before the app made something of it. */
+function readAs(
+  values: Parameters<typeof sheetRead>[0],
+  field: "number" | "deliveryOn" | "productId" | "customerId" | "pieces",
+) {
+  const said = {
+    number: [values.factoryOrder],
+    deliveryOn: [values.deliveryDate],
+    customerId: [values.customer],
+    productId: [values.partName, values.productBarcodeText],
+    pieces: [values.quantity, values.factoryQuantity],
+  }[field];
+  return [...new Set(said.filter(Boolean))].join(" · ");
 }
 
 /** The app looks the read values up once, then the person has them. */

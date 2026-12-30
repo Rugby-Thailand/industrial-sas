@@ -1,11 +1,86 @@
 import { useLayoutEffect, useRef, type MouseEvent } from "react";
+import { mayMove, play } from "@/lib/browser/motion";
 
-// Keep geometry only, for one same-tab navigation. Never delay the link.
-let opening:
-  | { href: string; at: number; title: DOMRect; picture?: DOMRect | undefined }
-  | undefined;
+/** Where a name and its picture were on the screen when the page changed. */
+interface Stand {
+  /** The page that the row opens. */
+  readonly href: string;
+  readonly name: string;
+  readonly at: number;
+  readonly title: Drawn;
+  readonly picture: Drawn | undefined;
+}
+interface Drawn {
+  readonly rect: DOMRect;
+  /** The height of its letters: a long name can take two lines. */
+  readonly letters: number;
+}
+
+const PICTURE = '[data-sign],[data-slot="avatar"],img';
+/** A page that takes longer than this opens without it. */
+const LATE_MS = 850;
+
+// For one navigation in this tab. The functions below read and change these;
+// the React Compiler does not follow them through a hook.
+let tapped: Stand | undefined;
+let left: Stand | undefined;
+
+const drawn = (element: Element): Drawn => ({
+  rect: element.getBoundingClientRect(),
+  letters: parseFloat(getComputedStyle(element).fontSize) || 1,
+});
+const isSeen = ({ rect }: Drawn) =>
+  rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight;
+
+function standOf(href: string, title: Element, around: Element | null) {
+  const from = drawn(title);
+  if (!isSeen(from)) return undefined;
+  const picture = around?.querySelector(PICTURE);
+  return {
+    ...{ href, at: performance.now(), title: from },
+    name: title.textContent,
+    picture: picture ? drawn(picture) : undefined,
+  };
+}
+
+function travel(from: Stand, title: Element, around: Element | null) {
+  const move = (element: Element, before: Drawn) => {
+    const now = drawn(element);
+    if (!isSeen(now)) return;
+    const [x, y] = [before.rect.x - now.rect.x, before.rect.y - now.rect.y];
+    const scale =
+      element === title
+        ? before.letters / now.letters
+        : before.rect.height / now.rect.height;
+    play(
+      element,
+      [
+        {
+          transform: `translate(${x}px,${y}px) scale(${scale})`,
+          transformOrigin: "top left",
+        },
+        { transform: "none", transformOrigin: "top left" },
+      ],
+      { duration: 300 },
+    );
+  };
+  // The router takes a new page to its top after the effects of that page, but
+  // still before anything is painted.
+  queueMicrotask(() => {
+    if (!title.isConnected) return;
+    const picture = around?.querySelector(PICTURE);
+    if (picture && from.picture) move(picture, from.picture);
+    move(title, from.title);
+  });
+}
+
+const fits = (stand: Stand, title: Element) =>
+  // A page can say something else first, while its name is still loading.
+  stand.name === title.textContent && performance.now() - stand.at < LATE_MS;
+
+/** A row was tapped. The link is never held up. */
 export function startRowTravel(event: MouseEvent<HTMLAnchorElement>) {
-  opening = undefined;
+  tapped = undefined;
   const link = event.currentTarget;
   if (
     event.defaultPrevented ||
@@ -15,51 +90,45 @@ export function startRowTravel(event: MouseEvent<HTMLAnchorElement>) {
     event.altKey ||
     event.shiftKey ||
     link.target ||
-    !window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches
+    !mayMove()
   )
     return;
   const title = link.querySelector("[data-row-title]");
-  if (!title) return;
-  opening = {
-    href: link.href,
-    at: performance.now(),
-    title: title.getBoundingClientRect(),
-    picture: link
-      .querySelector('[data-sign],[data-slot="avatar"],img')
-      ?.getBoundingClientRect(),
-  };
+  if (title) tapped = standOf(link.href, title, link);
 }
+
+/** For the link of a row: the page behind it was left a moment ago. */
+export function rowIsShown(link: HTMLAnchorElement | null) {
+  if (!link || !left || left.href !== link.href) return;
+  const title = link.querySelector("[data-row-title]");
+  if (!title || !fits(left, title)) return;
+  const from = left;
+  left = undefined;
+  travel(from, title, link);
+}
+
+function pageIsShown(title: Element) {
+  if (!tapped || tapped.href !== location.href || !fits(tapped, title)) return;
+  const from = tapped;
+  tapped = undefined;
+  travel(from, title, title.parentElement);
+}
+function pageIsLeft(title: Element, href: string) {
+  left = mayMove() ? standOf(href, title, title.parentElement) : undefined;
+}
+
+/** For the heading of a page that a row can open. */
 export function useRowArrival(title: string) {
   const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
-    const target = heading.current;
-    const source = opening;
-    if (!target || !source || source.href !== location.href) return;
-    opening = undefined;
-    if (
-      performance.now() - source.at > 850 ||
-      !window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches
-    )
-      return;
-    function arrive(element: Element, from: DOMRect) {
-      const to = element.getBoundingClientRect();
-      if (!to.height || !from.height || !element.animate) return;
-      const x = from.x - to.x,
-        y = from.y - to.y;
-      const start = `translate(${x}px,${y}px) scale(${Math.max(0.65, Math.min(1, from.height / to.height))})`;
-      element.animate(
-        [
-          { transform: start, opacity: 0.55, transformOrigin: "top left" },
-          { transform: "none", opacity: 1, transformOrigin: "top left" },
-        ],
-        { duration: 290, easing: "cubic-bezier(.2,.72,.24,1)" },
-      );
-    }
-    arrive(target, source.title);
-    const picture = target.parentElement?.querySelector(
-      '[data-sign],[data-slot="avatar"],img',
-    );
-    if (picture && source.picture) arrive(picture, source.picture);
+    if (heading.current) pageIsShown(heading.current);
   }, [title]);
+  useLayoutEffect(() => {
+    const target = heading.current;
+    const { href } = location;
+    return () => {
+      if (target) pageIsLeft(target, href);
+    };
+  }, []);
   return heading;
 }

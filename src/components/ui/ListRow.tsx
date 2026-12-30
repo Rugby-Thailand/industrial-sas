@@ -1,5 +1,5 @@
 "use client";
-import { startRowTravel } from "./rowTravel";
+import { rowIsShown, startRowTravel } from "./rowTravel";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
@@ -166,6 +166,7 @@ export function ListRow({
       <div className="flex min-w-0 items-center">
         {href !== undefined ? (
           <Link
+            ref={rowIsShown}
             href={href}
             onClick={(event) => {
               onOpen?.();

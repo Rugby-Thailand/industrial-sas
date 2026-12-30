@@ -1,15 +1,17 @@
 "use client";
 
-import { MapPin, Truck } from "lucide-react";
+import { Check, MapPin, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { useIsOldScan } from "@/components/system/keptScans";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { Button } from "@/components/ui/button";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
+import { play } from "@/lib/browser/motion";
 import { newTruck, type KeptScan } from "@/lib/browser/scanOutbox";
 import { cn } from "@/lib/utils";
 import { useMoment } from "../useMoment";
+import { LEAVES_MS, useJustSent } from "./justSent";
 import { NO_ANSWER, NUMBER_LOST, numbers, SOME_STAYED } from "./memory";
 import { useKeptTexts } from "./useKeptTexts";
 import type { Outbox } from "./useOutbox";
@@ -49,11 +51,44 @@ export function KeptLines({
   const moment = useMoment(today ?? "");
   const { palletOf, spotOf, whyNot } = useKeptTexts();
   const { all, scans, noSignal } = outbox;
-  const lines = all.filter(({ kind }) => (kind === "put") === loading);
+  const isHere = ({ kind }: KeptScan) => (kind === "put") === loading;
+  const lines = all.filter(isHere);
+  const sent = useJustSent().filter(({ scan }) => isHere(scan));
+  const leaving = sent.filter(
+    ({ scan, leaves }) => leaves && !lines.some(({ id }) => id === scan.id),
+  );
+  const list = useRef<HTMLUListElement>(null);
+  // The ones behind it move up by one place while it leaves.
+  const left = leaving.at(-1)?.scan.id;
+  useLayoutEffect(() => {
+    const gone = left && list.current?.querySelector(".queue-sent");
+    if (!gone) return;
+    const { height } = gone.getBoundingClientRect();
+    for (const line of list.current!.querySelectorAll(".queue-line"))
+      play(
+        line,
+        [{ transform: `translateY(${height}px)` }, { transform: "none" }],
+        { duration: LEAVES_MS },
+      );
+  }, [left]);
   const others = outbox.others ? (
     <p className="text-sm text-muted">{t("others")}</p>
   ) : null;
-  if (!lines.length) return others;
+  if (!lines.length && !leaving.length)
+    return sent.length ? (
+      <>
+        <p
+          role="status"
+          className="scan-result flex items-center gap-2 text-sm font-semibold text-success"
+        >
+          <Check aria-hidden="true" className="size-4.5" strokeWidth={3} />
+          {t("allSent")}
+        </p>
+        {others}
+      </>
+    ) : (
+      others
+    );
   const Kind = loading ? Truck : MapPin;
   return (
     <section aria-labelledby={id} className="grid gap-1">
@@ -71,7 +106,25 @@ export function KeptLines({
           />
         ))}
       </div>
-      <ul className="divide-y divide-border">
+      <ul ref={list} className="relative divide-y divide-border">
+        {leaving.map(({ scan }) => (
+          <li
+            key={scan.id}
+            aria-hidden="true"
+            className={cn(
+              "queue-sent z-10 flex min-h-13 items-center gap-3 rounded-md border border-border bg-surface px-2",
+              // The others already stand where they go.
+              lines.length && "absolute inset-x-0 top-0",
+            )}
+          >
+            <Kind className="size-5 shrink-0 text-success" />
+            <span className="min-w-0 flex-1 font-semibold wrap-anywhere tabular-nums">
+              {palletOf(scan)}
+              {loading ? null : ` → ${spotOf(scan)}`}
+            </span>
+            <Check className="size-5 shrink-0 text-success" strokeWidth={3} />
+          </li>
+        ))}
         {lines.map((scan, index) => {
           const old = isOld(scan);
           const why =
@@ -79,17 +132,7 @@ export function KeptLines({
           const code = scan.stopped ?? "";
           const known = scans.includes(scan);
           return (
-            <li
-              key={scan.id}
-              className="queue-line py-2"
-              data-next={
-                (!noSignal &&
-                  scans[0]?.id === scan.id &&
-                  !old &&
-                  !scan.stopped) ||
-                undefined
-              }
-            >
+            <li key={scan.id} className="queue-line py-2">
               <span
                 aria-hidden="true"
                 className="float-left mr-2 text-sm font-semibold text-muted tabular-nums"
