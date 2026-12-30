@@ -45,7 +45,7 @@ interface Waits {
  * What waits for the reader, one line per module and only where something
  * does. The pallet counts are the ones the pages behind the lines show. A line
  * the reader may get keeps its room until its count is known, so the tiles
- * under it do not move while somebody taps them.
+ * under it only move up, once, when nothing waits there.
  */
 export function DashboardWaiting({
   available,
@@ -196,8 +196,13 @@ function useStockWaits(available: readonly QuickMenuKey[]): {
     },
     jobs: {
       href: ROUTES.palletJobs,
-      facts: jobs.today > 0 ? [t("leaveToday", counted(jobs.today))] : [],
-      late: jobs.late > 0 ? t("late", counted(jobs.late)) : undefined,
+      facts:
+        jobs.today > 0 ? [t("leaveToday", counted(jobs.today, jobs.more))] : [],
+      // Late jobs are read first: with one of today, all of them were.
+      late:
+        jobs.late > 0
+          ? t("late", counted(jobs.late, jobs.more && jobs.today === 0))
+          : undefined,
     },
   };
 }
@@ -235,6 +240,8 @@ function useCustomersWait(
   )
     return "PENDING";
   if (!asks) return null;
+  if (due.status === "error" || (links && names.status === "error"))
+    return { href: ROUTES.customers, facts: [t("unknown")] };
   const list = due.status === "success" && due.data.ok ? due.data.value : null;
   const review =
     names.status === "success" && names.data.ok && names.data.value.canReview

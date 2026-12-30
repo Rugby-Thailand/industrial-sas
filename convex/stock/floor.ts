@@ -81,7 +81,8 @@ async function ofJobs(
     jobs: {
       today: rows.filter(({ deliveryOn }) => deliveryOn === today).length,
       late: rows.filter((job) => isLate(job, today)).length,
-      more: truncated,
+      // The earliest day is read first, so only later days may be left out.
+      more: truncated && rows.at(-1)!.deliveryOn <= today,
     },
   };
 }

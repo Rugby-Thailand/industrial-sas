@@ -245,6 +245,28 @@ it("counts the jobs that leave today and the late ones, without those that are c
   expect((await today()).jobs).toEqual({ today: 0, late: 0, more: false });
 });
 
+it("says that jobs of today may be more only when the days after were not reached", async () => {
+  world = await createStockWorld();
+  const add = async (count: number, on: string) => {
+    for (let i = 0; i < count; i++)
+      await insertPackJob(world, `FO-${on}-${i}`, {
+        productId: world.products.film,
+        perPallet: 400,
+        ordered: 400,
+        deliveryOn: on,
+      });
+  };
+  await add(3, day());
+  await add(jobs.MAX_OPEN, day(1));
+  expect((await today()).jobs).toEqual({ today: 3, late: 0, more: false });
+  await add(jobs.MAX_OPEN - 1, day(-1));
+  expect((await today()).jobs).toEqual({
+    today: 1,
+    late: jobs.MAX_OPEN - 1,
+    more: true,
+  });
+});
+
 describe("one scan", () => {
   it("says what comes next for a pallet", async () => {
     const { late, due } = await floorOfTheDay();

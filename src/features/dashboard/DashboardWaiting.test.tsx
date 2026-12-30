@@ -173,6 +173,27 @@ it("marks a count that stopped early with a plus", () => {
   expect(screen.getByText(/100\+ with jobs due/)).toBeVisible();
 });
 
+it("marks the jobs that may be more, and never a late count that is whole", () => {
+  mocks.answers[FLOOR] = floor({ jobs: { today: 40, late: 460, more: true } });
+  const view = show();
+  expect(lines()[1]![1]).toBe("Pallet jobs40+ leave today 460 late");
+  mocks.answers[FLOOR] = floor({ jobs: { today: 0, late: 500, more: true } });
+  view.rerender(ui());
+  expect(lines()[1]![1]).toBe("Pallet jobs 500+ late");
+});
+
+it.each([DUE, NAMES])(
+  "says that the customers could not be counted when %s fails",
+  (failed) => {
+    mocks.answers = { [FLOOR]: NOTHING, [DUE]: due(0), [NAMES]: names(0) };
+    mocks.answers[failed] = { status: "error", error: new Error("offline") };
+    show();
+    expect(lines()).toEqual([
+      ["/master-data/customers", "CustomersCould not be counted"],
+    ]);
+  },
+);
+
 it("reads and shows only what the reader may open", () => {
   mocks.granted = [];
   const view = show([]);
