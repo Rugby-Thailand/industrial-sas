@@ -297,6 +297,22 @@
   [data-slot="sheet-content"][data-pulling] {
     transition: none;
   }
+  [data-slot="sheet-content"][data-side="bottom"]:has(
+      > [data-slot="sheet-grip"]
+    )
+    > [data-slot="sheet-header"] {
+    touch-action: none;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-slot="sheet-content"][data-pulled][data-state="closed"] {
+    animation: pull-away 200ms ease-in forwards;
+  }
+  @keyframes pull-away {
+    to {
+      translate: 0 100%;
+    }
+  }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
   .sheet-review [data-field] {
