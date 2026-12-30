@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import {
   pointsAttribute,
   projectIsometricPoint,
@@ -47,15 +48,83 @@ const signPaint = (colour: number | null) =>
 
 /** The last stop stands at the cab and the first at the doors. */
 function places(stops: readonly DrawnStop[]) {
-  return stops
-    .flatMap(({ customer, pallets, on }, i) =>
-      Array.from({ length: pallets }, (_, nth) => ({
-        ...{ stop: i + 1, colour: customer.colour },
-        on: nth < on,
-      })),
+  const load = [];
+  for (
+    let index = stops.length - 1;
+    index >= 0 && load.length < MOST_ALONG * 2;
+    index--
+  ) {
+    const stop = stops[index]!;
+    for (let n = 0; n < stop.pallets && load.length < MOST_ALONG * 2; n++) {
+      load.push({
+        stop: index + 1,
+        colour: stop.customer.colour,
+        on: n < stop.on,
+        n,
+      });
+    }
+  }
+  return load;
+}
+
+/** Only newly loaded pallets fly in. A fresh read of a truck is still. */
+export type LoadOrigin = RefObject<{ x: number; y: number; at: number } | null>;
+function useLoading(
+  stops: readonly DrawnStop[],
+  loading: boolean,
+  origin?: LoadOrigin,
+) {
+  const svg = useRef<SVGSVGElement>(null);
+  const previous = useRef<readonly number[] | null>(null);
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = stops.map((stop) => stop.on);
+    const truck = svg.current;
+    if (
+      !truck ||
+      !before ||
+      !loading ||
+      !truck.animate ||
+      !window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches
     )
-    .reverse()
-    .sort((a, b) => b.stop - a.stop || Number(b.on) - Number(a.on));
+      return;
+    const from = origin?.current;
+    const matrix =
+      from && performance.now() - from.at < 500 ? truck.getScreenCTM() : null;
+    const source =
+      from && matrix
+        ? new DOMPoint(from.x, from.y).matrixTransform(matrix.inverse())
+        : null;
+    let arriving = 0;
+    for (const box of truck.querySelectorAll<SVGGElement>("g[data-on]")) {
+      if (Number(box.dataset.n) < (before[Number(box.dataset.stop)] ?? 0))
+        continue;
+      const delay = Math.min(4, arriving++) * 35;
+      const target = source && box.getBBox();
+      const dx = target && source ? source.x - target.x - target.width / 2 : 64;
+      const dy =
+        target && source ? source.y - target.y - target.height / 2 : -18;
+
+      box.animate(
+        [
+          { transform: `translate(${dx}px,${dy}px)`, opacity: 0.35 },
+          {
+            transform: `translate(${dx * 0.35}px,${dy * 0.25 - 35}px)`,
+            opacity: 1,
+            offset: 0.5,
+          },
+          { transform: "translate(0,0)" },
+        ],
+        { duration: 340, delay, easing: "ease-out", fill: "backwards" },
+      );
+    }
+    if (arriving)
+      truck.animate(
+        [{ translate: "0 0" }, { translate: "0 3px" }, { translate: "0 0" }],
+        { duration: 175, delay: 300 },
+      );
+  }, [loading, stops, origin]);
+  return svg;
 }
 
 /**
@@ -67,6 +136,8 @@ export function TruckPicture({
   stops,
   label,
   loading = false,
+  numbered = true,
+  origin,
 }: {
   /** How many the truck takes. */
   readonly pallets: number;
@@ -74,7 +145,10 @@ export function TruckPicture({
   readonly label: string;
   /** At the truck: what is not on yet is only a mark on its floor. */
   readonly loading?: boolean;
+  readonly numbered?: boolean;
+  readonly origin?: LoadOrigin;
 }) {
+  const svg = useLoading(stops, loading, origin);
   const room = roomOf(pallets);
   const { length: L, width: W, across, along, long, wide } = room;
   const load = places(stops).slice(0, Math.min(pallets, along * across));
@@ -98,10 +172,11 @@ export function TruckPicture({
   const wheels = [-CAB * 0.6, L * 0.74, ...(L > 7 * M ? [L * 0.9] : [])];
   return (
     <svg
+      ref={svg}
       viewBox={`${left} ${top} ${right - left} ${bottom - top}`}
       role="img"
       aria-label={label}
-      className="mx-auto block max-h-56 w-full max-w-sm [@media(max-height:40rem)]:max-h-40"
+      className="pointer-events-none mx-auto block max-h-56 w-full max-w-sm overflow-visible [@media(max-height:40rem)]:max-h-40"
     >
       <Box
         at={[-CAB, 0.05 * M, -0.3 * M]}
@@ -132,7 +207,7 @@ export function TruckPicture({
         points={face([0, 0, 0], [0, W, 0], [0, W, HIGH], [0, 0, HIGH])}
         {...glass}
       />
-      {load.map(({ stop, colour, on }, i) => {
+      {load.map(({ stop, colour, on, n }, i) => {
         const x = 0.15 * M + Math.floor(i / across) * (long + GAP);
         const y = 0.08 * M + (i % across) * (wide + GAP);
         const [paint, ink] = signPaint(colour);
@@ -140,7 +215,12 @@ export function TruckPicture({
         const high = stands ? LOAD.wood + LOAD.high : 0;
         const word = at([x + long / 2, y + wide / 2, high]);
         return (
-          <g key={i} data-on={stands || undefined}>
+          <g
+            key={i}
+            data-stop={stop - 1}
+            data-n={n}
+            data-on={stands || undefined}
+          >
             {stands ? (
               <>
                 <Box at={[x, y, 0]} size={[long, wide, LOAD.wood]} />
@@ -172,7 +252,7 @@ export function TruckPicture({
               fontWeight="700"
               fill={stands || i === next ? ink : "var(--plan-text)"}
             >
-              {stop}
+              {numbered ? stop : null}
             </text>
           </g>
         );
@@ -189,6 +269,7 @@ export function TruckPicture({
       ].map(([y = 0, out = 0]) => (
         <polygon
           key={y}
+          className="truck-door"
           points={face(
             [L, y, 0],
             [L + DOOR, out, 0],
@@ -198,6 +279,13 @@ export function TruckPicture({
           {...glass}
         />
       ))}
+      <polygon
+        className="shut-door"
+        display="none"
+        points={face([L, 0, 0], [L, W, 0], [L, W, HIGH], [L, 0, HIGH])}
+        {...line}
+        fill="var(--plan-panel)"
+      />
       {wheels.map((x) => {
         const { x: cx, y: cy } = at([x, W, -0.28 * M]);
         return (

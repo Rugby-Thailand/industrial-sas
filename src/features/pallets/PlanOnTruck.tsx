@@ -10,7 +10,7 @@ import { CustomerSigns } from "./CustomerSigns";
 import { comingOf, countsOf } from "./LoadRows";
 import { StopMark } from "./StopMark";
 import { TruckMeters } from "./TruckMeters";
-import { TruckPicture } from "./TruckPicture";
+import { TruckPicture, type LoadOrigin } from "./TruckPicture";
 import { useDayWords } from "./useDayWords";
 import { useTruckWords } from "./useTruckWords";
 
@@ -34,10 +34,12 @@ export function usePlanHead(plan: Plan | null, today: string) {
 
 /** How the truck fills up: what is on, what is missing, and what goes in next. */
 export function PlanOnTruck({
+  origin,
   plan,
   rows,
 }: {
   readonly plan: Plan;
+  readonly origin: LoadOrigin;
   /** As they are shown, with what was tapped a moment ago. */
   readonly rows: LoadPage["rows"];
 }) {
@@ -55,6 +57,7 @@ export function PlanOnTruck({
   return (
     <section className="space-y-2">
       <TruckPicture
+        origin={origin}
         loading
         pallets={plan.size.pallets}
         stops={stops}

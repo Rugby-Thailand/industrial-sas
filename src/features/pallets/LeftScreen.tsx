@@ -13,23 +13,28 @@ import { Link } from "@/i18n/navigation";
 import { useQuery } from "@/lib/convex/react";
 import { loadRefs, type LeftPage } from "@/lib/convex/stockApi";
 import { mapPalletPath, palletArrivalPath } from "@/lib/storageMapPaths";
+import { useState } from "react";
+import { TruckPicture } from "./TruckPicture";
 import { CustomerMark } from "./CustomerSign";
 import { PackHeader } from "./PackHeader";
 import { useMoment } from "./useMoment";
 
 /** A truck that is gone: who got what, and what is still here for them. */
 export function LeftScreen({
+  leaving = false,
   warehouseId,
   truckId,
   today,
   onNext,
 }: {
+  readonly leaving?: boolean;
   readonly warehouseId: string;
   readonly truckId: string;
   readonly today: string;
   readonly onNext: () => void;
 }) {
   const t = useTranslations("PalletsFloor.left");
+  const [passed, setPassed] = useState(false);
   const moment = useMoment(today);
   const mayLoad = useCan("stock", "handleGoods");
   const takeBack = useStockCommand(loadRefs.takeBack);
@@ -75,6 +80,30 @@ export function LeftScreen({
             : undefined
         }
       />
+      {leaving && page && !passed ? (
+        <div
+          aria-hidden="true"
+          className="departing-truck hidden overflow-hidden"
+          onAnimationEnd={(event) => {
+            if (event.animationName === "clear-road") setPassed(true);
+          }}
+          onPointerDown={() => setPassed(true)}
+        >
+          <TruckPicture
+            numbered={false}
+            label={t("title")}
+            pallets={Math.max(
+              4,
+              page.sendings.reduce((n, s) => n + s.pallets, 0),
+            )}
+            stops={page.sendings.map(({ customer, pallets }) => ({
+              customer: customer ?? { colour: null },
+              pallets,
+              on: pallets,
+            }))}
+          />
+        </div>
+      ) : null}
       {page ? (
         <RowList flush>
           {page.sendings.map((sending) => (

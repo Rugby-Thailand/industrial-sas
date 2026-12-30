@@ -2,7 +2,7 @@
 
 import { Forklift, Pencil, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, useRef, type ReactNode } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -33,6 +33,7 @@ import { useDriverCodes } from "./door/useDriverCodes";
 import { KeptLines } from "./kept/KeptLines";
 import { learn } from "./kept/memory";
 import { useOutbox } from "./kept/useOutbox";
+import { TruckPicture } from "./TruckPicture";
 import { LeftScreen } from "./LeftScreen";
 import { comingOf, countsOf, LoadRow } from "./LoadRows";
 import { takeHanded } from "./handOver";
@@ -85,7 +86,17 @@ export function LoadTruck(props: LoadTruckProps) {
   }>();
   const [last, setLast] = useState<LoadPage>();
   const live = answer?.ok ? (answer.value ?? undefined) : undefined;
-  if (live && live !== last) setLast(live);
+  const [departure, setDeparture] = useState<string>();
+  if (live && live !== last) {
+    setLast(live);
+    if (live.load?.status === "LOADING") setDeparture(undefined);
+    else if (
+      live.load?.status === "SENT" &&
+      last?.load?.status === "LOADING" &&
+      last.load.id === live.load.id
+    )
+      setDeparture(live.load.id);
+  }
   const waits = live === undefined && opened?.truckId === truckId;
   const page = live ?? (waits ? last : undefined);
 
@@ -131,6 +142,7 @@ export function LoadTruck(props: LoadTruckProps) {
       <>
         <OldSteps of="load" />
         <LeftScreen
+          leaving={departure === truckId}
           warehouseId={warehouseId}
           truckId={truckId}
           today={today}
@@ -252,6 +264,7 @@ function Filling({
   const mayLoad = useCan("stock", "handleGoods");
   const mayPlan = useCan("stock", "planWork");
   const id = useId();
+  const origin = useRef<{ x: number; y: number; at: number } | null>(null);
   const { plan } = page;
   /** A code opens a planned truck, or the next one before anything is on it. */
   const planned = plan ? (page.load?.id ?? null) : null;
@@ -473,7 +486,19 @@ function Filling({
       </>
     );
   const list = (some: readonly LoadCustomer[]) => (
-    <ul className="divide-y divide-border">
+    <ul
+      className="divide-y divide-border"
+      onClickCapture={(event) => {
+        const control = (event.target as Element).closest("button");
+        if (!control) return;
+        const rect = control.getBoundingClientRect();
+        origin.current = {
+          x: rect.x + rect.width / 2,
+          y: rect.y + rect.height / 2,
+          at: performance.now(),
+        };
+      }}
+    >
       {some.map((row) => (
         <LoadRow
           key={row.key}
@@ -569,7 +594,32 @@ function Filling({
       />
       {filling ? null : where}
       {filling ? null : above}
-      {plan ? <PlanOnTruck plan={plan} rows={rows} /> : null}
+      {plan ? (
+        <PlanOnTruck plan={plan} rows={rows} origin={origin} />
+      ) : (
+        <TruckPicture
+          origin={origin}
+          loading
+          numbered={false}
+          pallets={Math.max(4, going)}
+          label={t("leaves", { count: going })}
+          stops={[
+            ...rows.map((row) => {
+              const on = countsOf(row).on;
+              return {
+                customer: row.customer ?? { colour: null },
+                pallets: on,
+                on,
+              };
+            }),
+            {
+              customer: { colour: null },
+              pallets: kept.unseen,
+              on: kept.unseen,
+            },
+          ]}
+        />
+      )}
       {due.length ? list(due) : null}
       {later.length ? (
         <section aria-labelledby={`${id}-later`}>

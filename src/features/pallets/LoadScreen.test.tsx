@@ -253,6 +253,9 @@ describe("a customer or a pallet", () => {
     expect(await button("Tap what goes on")).toBeDisabled();
     await press(/^Siam/);
     await isOn(...s);
+    await waitFor(() =>
+      expect(container.querySelectorAll("svg g[data-on]")).toHaveLength(2),
+    );
     await isFree(h);
     const [truck] = await trucks();
     expect(truck).toMatchObject({ status: "LOADING" });
