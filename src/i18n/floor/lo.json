@@ -356,6 +356,7 @@
       "spot": "ຊ່ອງ {spot}",
       "spotTaken": "ຊ່ອງ {spot} ມີຂອງ",
       "spotFree": "ຊ່ອງ {spot} ຫວ່າງ",
+      "wayTo": "ທາງຈາກປະຕູທີ່ໃກ້ທີ່ສຸດ ໄປຊ່ອງ {spot}",
       "where": "ແຖວ {row} ຢູ່ບ່ອນນີ້",
       "stored": "ເກັບແລ້ວ",
       "standsIn": "{pallet} ຢູ່ນີ້",

@@ -8,7 +8,6 @@ import { sampleRacks } from "../../../../convex/model/storageMap/layouts/sampleR
 import { sampleOdd } from "../../../../convex/model/storageMap/layouts/sampleOdd";
 import { loadTest } from "../../../../convex/model/storageMap/layouts/loadTest";
 import { inRing, cornersOf } from "../../../../convex/model/storageMap/shape";
-import { fromEntrance } from "@/lib/storageLayouts/walk";
 import { MOST_STOPS, planRoute } from "./route";
 
 const BUILDINGS = {
@@ -206,13 +205,4 @@ describe("planRoute", () => {
     expect(route.stops).toHaveLength(MOST_STOPS + 1);
     expect(route.legs).toEqual([]);
   });
-});
-
-it("routes from a real entrance on the same floor and omits unmapped walks", () => {
-  const layout = BUILDINGS.mainHall.layout;
-  const route = fromEntrance(layout, "F1-L16-3");
-  expect(route?.points.length).toBeGreaterThan(1);
-  expect(route?.place.code).toBe("F1-L16-3");
-  expect(fromEntrance({ ...layout, areas: [] }, "F1-L16-3")).toBeNull();
-  expect(fromEntrance(layout, "unknown")).toBeNull();
 });

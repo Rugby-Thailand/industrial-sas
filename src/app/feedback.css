@@ -9,6 +9,25 @@
       stroke-dashoffset: 1;
     }
   }
+  .spot-aim {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: take-aim 480ms ease-out;
+  }
+  @keyframes take-aim {
+    45% {
+      scale: 2.1;
+    }
+  }
+  .stored-tick {
+    animation: pop-tick 320ms 260ms cubic-bezier(0.34, 1.45, 0.64, 1) backwards;
+  }
+  @keyframes pop-tick {
+    from {
+      scale: 0.3;
+      opacity: 0;
+    }
+  }
   .guide-caught {
     animation: catch-frame 270ms ease-out;
   }

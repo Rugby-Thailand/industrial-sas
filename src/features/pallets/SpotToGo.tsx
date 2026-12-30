@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { StorePage } from "@/lib/convex/stockApi";
 import { Aim } from "./Aim";
-import { FloorRows, RowSpots } from "./StoreSpot";
+import { FloorPicture, type SpotOnFloor } from "./FloorPicture";
+import { RowSpots } from "./StoreSpot";
 import type { useStoreSpot } from "./useStoreSpot";
 
 /** It would stand in front of pallets that leave sooner. */
@@ -21,11 +22,11 @@ export function InFront({ count }: { readonly count: number }) {
 
 /** The spot a pallet goes to: where it is, its row, and the ways past it. */
 export function SpotToGo({
-  warehouseId,
   page,
   pallet,
   place: { plan, stuck, blocks, choose, skipFrom },
   shown,
+  floor,
   busy,
   stale,
   noSignal,
@@ -36,11 +37,11 @@ export function SpotToGo({
   onTaken,
   label,
 }: {
-  readonly warehouseId: string;
   readonly page: StorePage;
   readonly pallet: NonNullable<StorePage["pallet"]>;
   readonly place: ReturnType<typeof useStoreSpot>;
   readonly shown: { readonly id: string; readonly code: string };
+  readonly floor: SpotOnFloor | null;
   readonly busy: boolean;
   readonly stale: boolean;
   readonly noSignal: boolean;
@@ -63,28 +64,14 @@ export function SpotToGo({
   });
   return (
     <>
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <Aim code={shown.code} />
-          {kept ? <p className="text-sm text-muted">{t("kept")}</p> : null}
-          <InFront count={blocks} />
-        </div>
-        {plan && page.row ? (
-          <FloorRows
-            map={plan}
-            row={page.row.name}
-            destination={
-              page.building && !stale && !noSignal && !stuck
-                ? {
-                    warehouseId,
-                    buildingId: page.building.id,
-                    code: shown.code,
-                  }
-                : null
-            }
-          />
-        ) : null}
+      <div>
+        <Aim code={shown.code} />
+        {kept ? <p className="text-sm text-muted">{t("kept")}</p> : null}
+        <InFront count={blocks} />
       </div>
+      {plan && page.row ? (
+        <FloorPicture map={plan} row={page.row.name} spot={floor} />
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2">
         {mayCount && waits && page.rules.count !== "off" && pallet.uncounted ? (
           <Button
