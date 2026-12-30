@@ -66,13 +66,16 @@
       transform: translateY(-0.45rem);
     }
   }
-  .queue-line[data-next] {
-    animation: advance-scan 320ms ease-out;
+  .queue-sent {
+    animation: send-off 300ms ease-in forwards;
   }
-  @keyframes advance-scan {
-    from {
-      transform: translateY(0.8rem);
-      opacity: 0.5;
+  @keyframes send-off {
+    40% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-4rem) scale(0.7);
     }
   }
 }

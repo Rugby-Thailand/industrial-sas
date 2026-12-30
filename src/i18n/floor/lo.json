@@ -424,6 +424,7 @@
       "andMore": "{pallet} ແລະອີກ {count, number} ພາເລດ",
       "aSpot": "ຊ່ອງທີ່ສະແກນ",
       "keepOpen": "ເປີດໜ້ານີ້ໄວ້ ມີສັນຍານແລ້ວ​ຈະສົ່ງ {count, number} ອັນນີ້ເອງ",
+      "allSent": "ສົ່ງໝົດແລ້ວ",
       "isKept": "ເກັບ {pallet} ໄວ້ໃນມືຖືແລ້ວ",
       "already": "{pallet} ຢູ່ໃນມືຖືແລ້ວ",
       "onItsWay": "ກຳລັງສົ່ງ {pallet} ໄປ {spot} ສົ່ງແລ້ວ​ໃຫ້ສະແກນຊ່ອງໃໝ່​ອີກຄັ້ງ",

@@ -710,6 +710,7 @@
       "andMore": "{pallet} and {count, number} more",
       "aSpot": "Scanned spot",
       "keepOpen": "Keep this page open. {count, plural, one {It goes out by itself} other {They go out by themselves}} when the signal is back.",
+      "allSent": "All sent",
       "isKept": "Kept: {pallet}",
       "already": "{pallet} is kept already",
       "onItsWay": "{pallet} is on its way to {spot}. Once it is sent, scan the new spot again.",
