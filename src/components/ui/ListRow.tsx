@@ -1,3 +1,5 @@
+"use client";
+import { startRowTravel } from "./rowTravel";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
@@ -98,6 +100,7 @@ export function ListRow({
       {leading}
       <span className="min-w-0 flex-1">
         <span
+          data-row-title=""
           className={cn(
             "text-sm leading-5 font-semibold wrap-anywhere text-text",
             // A row that is open shows a long name to its end.
@@ -164,7 +167,10 @@ export function ListRow({
         {href !== undefined ? (
           <Link
             href={href}
-            onClick={onOpen}
+            onClick={(event) => {
+              onOpen?.();
+              startRowTravel(event);
+            }}
             {...shared}
             aria-current={selected ? "page" : undefined}
             {...(prefetch === undefined ? {} : { prefetch })}

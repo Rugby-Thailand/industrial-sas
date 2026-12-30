@@ -1,5 +1,6 @@
 "use client";
 
+import { EntityAvatar } from "@/components/ui/EntityAvatar";
 import { useAuth } from "@clerk/nextjs";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { useQuery } from "@/lib/convex/react";
@@ -387,6 +388,13 @@ function WorkspaceContent({
         <div className="rounded-lg border border-border bg-surface px-4 pt-4">
           <PageHeader
             title={customer.name}
+            leading={
+              <EntityAvatar
+                shape="company"
+                name={customer.name}
+                seed={customer.code}
+              />
+            }
             backFallbackHref={ROUTES.customers}
             meta={
               <>

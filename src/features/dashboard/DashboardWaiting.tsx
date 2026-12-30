@@ -86,11 +86,16 @@ export function DashboardWaiting({
         title={<span className="text-lg">{title}</span>}
         facts={
           <span className="text-sm">
-            {facts.join(" · ")}
+            <span key={facts.join()} className="number-roll">
+              {facts.join(" · ")}
+            </span>
             {late === undefined ? null : (
               <>
                 {" "}
-                <span className="ml-1 font-semibold whitespace-nowrap text-danger">
+                <span
+                  key={late}
+                  className="number-roll ml-1 font-semibold whitespace-nowrap text-danger"
+                >
                   {late}
                 </span>
               </>

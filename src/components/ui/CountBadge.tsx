@@ -36,7 +36,13 @@ export function CountBadge({
         className,
       )}
     >
-      <span aria-hidden={label === undefined ? undefined : true}>{text}</span>
+      <span
+        key={text}
+        className="number-roll"
+        aria-hidden={label === undefined ? undefined : true}
+      >
+        {text}
+      </span>
       {label === undefined ? null : <span className="sr-only">{label}</span>}
     </span>
   );

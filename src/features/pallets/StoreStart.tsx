@@ -9,6 +9,7 @@ import { ScanField, useScannerKeys } from "@/features/storageKit";
 import { useQuery } from "@/lib/convex/react";
 import { storingRefs } from "@/lib/convex/stockApi";
 import { DataGate } from "@/components/system/DataGate";
+import { ClearBay } from "./ClearBay";
 import { KeptAsk } from "./kept/KeptAsk";
 import { KeptLines } from "./kept/KeptLines";
 import { learn } from "./kept/memory";
@@ -137,6 +138,9 @@ export function StoreStart({
                 <p className="text-center text-lg">{t("scanHint")}</p>
               )}
               {field}
+              {waiting.count === 0 && !waiting.more && !spot ? (
+                <ClearBay />
+              ) : null}
               <p className="text-center text-muted">
                 {waiting.more
                   ? t("waitsMore", { count: waiting.count })
