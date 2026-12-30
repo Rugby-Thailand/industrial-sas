@@ -1,11 +1,11 @@
 "use client";
 
+import { Truck } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { allowsMotion, RollingText } from "@/components/ui/changeMotion";
 import { useList } from "@/features/storageKit";
 import { cn } from "@/lib/utils";
-import { PalletMini } from "./PalletMini";
 
 /** One pallet each while they fit on a line; above that, a number each. */
 const ONE_EACH = 10;
@@ -21,18 +21,29 @@ const DROP_FRAMES: Keyframe[] = [
   { transform: "none", opacity: 1 },
 ];
 
+/** One element, unless it left: a long list of jobs draws thousands. */
 export function Block({ state }: { readonly state: State }) {
+  if (state !== "left")
+    return (
+      <span
+        aria-hidden="true"
+        data-pallet={state}
+        className={cn(
+          "tiny-pallet shrink-0 origin-bottom",
+          state === "make" && "tiny-pallet-make",
+        )}
+      />
+    );
   return (
     <span
       aria-hidden="true"
-      className="inline-grid shrink-0 place-items-center"
+      data-pallet={state}
+      className="relative block shrink-0 origin-bottom"
     >
-      <PalletMini
-        size="tiny"
-        part={state === "make" ? 0 : 1}
-        pale={state === "left"}
-        mark={state === "left" ? "truck" : undefined}
-      />
+      <span className="tiny-pallet opacity-35" />
+      <span className="absolute right-0 bottom-0 grid size-3.5 place-items-center rounded-xs bg-background text-success">
+        <Truck className="size-3" />
+      </span>
     </span>
   );
 }
@@ -49,16 +60,19 @@ export function JobBlocks({
   const all = STATES.reduce((sum, state) => sum + counts[state], 0);
   const host = useRef<HTMLSpanElement>(null);
   const previous = useRef<PalletCounts>(counts);
+  const { left, here, make } = counts;
 
+  // By number: the row may render again while a pallet still drops.
   useLayoutEffect(() => {
     const before = previous.current;
-    previous.current = counts;
-    if (all === 0 || all > ONE_EACH || !allowsMotion()) return;
+    const now = { left, here, make };
+    previous.current = now;
+    const more = STATES.some((state) => now[state] > before[state]);
     const root = host.current;
-    if (!root) return;
+    if (!more || !root || all > ONE_EACH || !allowsMotion()) return;
     const running: Animation[] = [];
     for (const state of STATES) {
-      if (counts[state] <= before[state]) continue;
+      if (now[state] <= before[state]) continue;
       const items = root.querySelectorAll<HTMLElement>(
         `[data-pallet="${state}"]`,
       );
@@ -73,7 +87,7 @@ export function JobBlocks({
     return () => {
       for (const animation of running) animation.cancel();
     };
-  }, [all, counts]);
+  }, [all, left, here, make]);
 
   if (all === 0) return null;
   return (
@@ -87,13 +101,7 @@ export function JobBlocks({
       {STATES.filter((state) => counts[state] > 0).map((state) =>
         all <= ONE_EACH ? (
           Array.from({ length: counts[state] }, (_, i) => (
-            <span
-              key={`${state}${i}`}
-              data-pallet={state}
-              className="inline-flex origin-bottom"
-            >
-              <Block state={state} />
-            </span>
+            <Block key={`${state}${i}`} state={state} />
           ))
         ) : (
           <span
