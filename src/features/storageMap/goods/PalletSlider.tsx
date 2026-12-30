@@ -41,8 +41,7 @@ export function PalletSlider({
   const follow = (event: PointerEvent<HTMLDivElement>) => {
     const { left, width } = event.currentTarget.getBoundingClientRect();
     if (width <= 0) return;
-    const next = piecesAt(track, (event.clientX - left) / width, whole);
-    if (next !== pieces) onChange(next);
+    onChange(piecesAt(track, (event.clientX - left) / width, whole));
   };
   const start = (event: PointerEvent<HTMLDivElement>) => {
     if (disabled || event.button !== 0) return;
