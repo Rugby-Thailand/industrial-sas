@@ -12,7 +12,7 @@ import { axe } from "jest-axe";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { refresh, refused, signIn } from "@tests/fixtures/live-convex";
+import { asked, refresh, refused, signIn } from "@tests/fixtures/live-convex";
 
 const who = vi.hoisted(() => ({
   warehouseId: "",
@@ -229,6 +229,20 @@ it("stores with one scan and one tap, keeps the spot over a reload, and undoes",
   await screen.findByRole("button", { name: "It stands here" });
   expect((await pallet()).status).not.toBe("STORED");
   expect(container).toBeDefined();
+});
+
+it("shows the way to the spot without the whole layout", async () => {
+  await world.drawDoor();
+  show();
+  const spot = await open();
+  const name = `The way from the nearest door to ${spot}`;
+  expect(await screen.findByRole("img", { name })).toBeVisible();
+
+  // A reload asks for no new spot, only for the way to this one.
+  cleanup();
+  show();
+  expect(await screen.findByRole("img", { name })).toBeVisible();
+  expect([...asked].filter((one) => one.includes("layout"))).toEqual([]);
 });
 
 it("goes back to the list with Back", async () => {

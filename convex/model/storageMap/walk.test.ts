@@ -1,20 +1,24 @@
 import { describe, expect, it } from "vitest";
-import {
-  compileLayout,
-  type CompiledLayout,
-} from "../../../convex/model/storageMap/language";
-import { fg1 } from "../../../convex/model/storageMap/layouts/fg1";
-import { mainHall } from "../../../convex/model/storageMap/layouts/mainHall";
-import { pd } from "../../../convex/model/storageMap/layouts/pd";
-import { sampleOdd } from "../../../convex/model/storageMap/layouts/sampleOdd";
-import { sampleRacks } from "../../../convex/model/storageMap/layouts/sampleRacks";
-import { sb } from "../../../convex/model/storageMap/layouts/sb";
-import {
-  cornersOf,
-  inRing,
-  type Outlined,
-} from "../../../convex/model/storageMap/shape";
-import { wayForPallet, type MapPoint } from "./walk";
+import { compileLayout, type CompiledLayout } from "./language";
+import { fg1 } from "./layouts/fg1";
+import { mainHall } from "./layouts/mainHall";
+import { pd } from "./layouts/pd";
+import { sampleOdd } from "./layouts/sampleOdd";
+import { sampleRacks } from "./layouts/sampleRacks";
+import { sb } from "./layouts/sb";
+import { cornersOf, inRing, type Outlined } from "./shape";
+import { wayInto, type MapPoint } from "./palletWay";
+import { waysToRow } from "./walk";
+
+/** What the server sends of the row, and the phone on from there. */
+function wayForPallet(
+  layout: CompiledLayout,
+  code: string,
+  taken?: ReadonlySet<string>,
+) {
+  const ways = waysToRow(layout, code);
+  return ways && wayInto(ways, code, taken);
+}
 
 const hall = compileLayout(mainHall);
 const odd = compileLayout(sampleOdd);

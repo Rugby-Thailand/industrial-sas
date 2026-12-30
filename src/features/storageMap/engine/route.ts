@@ -1,1 +1,4 @@
-export { MOST_STOPS, planRoute } from "@/lib/storageLayouts/walk";
+export {
+  MOST_STOPS,
+  planRoute,
+} from "../../../../convex/model/storageMap/walk";

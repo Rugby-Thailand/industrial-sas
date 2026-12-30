@@ -142,17 +142,17 @@ export function useStoreSpot({
     } else wanting.current = undefined;
   });
 
-  // Where the rows are, for a spot that nobody suggested.
+  // Where the rows are and the way there, for a spot that nobody suggested.
   const floorId = page.row?.floorId;
   const plan = floorId === undefined ? undefined : suggestion.plans[floorId];
   const planned = useRef<string>(undefined);
-  const spotCode = (waits && page.spot?.id) || pallet?.place?.id;
+  const at = (waits && page.spot) || pallet?.place;
+  const known = plan && at && suggestion.ways.has(at.code);
   useEffect(() => {
     // The ranking brings the plan with it, so it is waited for.
-    if (stale || !floorId || !spotCode || plan || planned.current === floorId)
-      return;
-    planned.current = floorId;
-    suggestion.planFor(spotCode);
+    if (stale || !floorId || !at || known || planned.current === at.id) return;
+    planned.current = at.id;
+    suggestion.planFor(at.id);
   });
 
   // Back after a while: what was best may be taken, and a full hall emptied.

@@ -2,7 +2,10 @@
  * What the outside tells the map, and what the map tells the outside.
  * Lengths of the layout are millimetres; everything on the map is metres.
  */
-import type { MapPoint, WalkingRoute } from "@/lib/storageLayouts/walk";
+import type {
+  MapPoint,
+  WalkingRoute,
+} from "../../../../convex/model/storageMap/walk";
 import type {
   CompiledLayout,
   LayoutArea,
@@ -109,7 +112,10 @@ export interface MapGhosts {
   readonly seats: readonly (Seat & { readonly heightMm: number | null })[];
 }
 
-export type { MapPoint, WalkingRoute } from "@/lib/storageLayouts/walk";
+export type {
+  MapPoint,
+  WalkingRoute,
+} from "../../../../convex/model/storageMap/walk";
 
 export interface MapRoute extends WalkingRoute {
   /** Stops that are finished turn grey. */

@@ -3,17 +3,16 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import {
+  wayInto,
+  type MapPoint,
+  type RowWays,
+} from "../../../convex/model/storageMap/palletWay";
+import {
   cornersOf,
   type Outlined,
 } from "../../../convex/model/storageMap/shape";
 import { play } from "@/lib/browser/motion";
-import { useQuery } from "@/lib/convex/react";
-import {
-  stockBoardRefs,
-  type StorePage,
-  type StoreSuggestion,
-} from "@/lib/convex/stockApi";
-import { wayForPallet, type MapPoint } from "@/lib/storageLayouts/walk";
+import type { StorePage, StoreSuggestion } from "@/lib/convex/stockApi";
 
 type FloorMap = Omit<NonNullable<StoreSuggestion["plan"]>, "floorId">;
 type Row = NonNullable<StorePage["row"]>;
@@ -28,49 +27,32 @@ export interface SpotOnFloor {
   readonly way: readonly MapPoint[] | null;
 }
 
-/** Where a spot is on its floor and how a pallet gets there. */
-export function useSpotOnFloor({
-  warehouseId,
-  buildingId,
-  code,
-  row,
-}: {
-  readonly warehouseId: string;
-  /** Undefined: nothing is asked, such as without a signal. */
-  readonly buildingId: string | undefined;
-  readonly code: string | undefined;
-  readonly row: Row | null | undefined;
-}): SpotOnFloor | null {
-  const answer = useQuery(
-    stockBoardRefs.layout,
-    buildingId && code ? { warehouseId, buildingId } : "skip",
-  );
-  const layout = answer?.ok ? answer.value : null;
+/**
+ * Where a spot is on its floor and how a pallet gets there, past what stands
+ * in its row now. Null while the ways to its row are not known.
+ */
+export function useSpotOnFloor(
+  ways: RowWays | undefined,
+  code: string | undefined,
+  row: Row | null | undefined,
+): SpotOnFloor | null {
   return useMemo(() => {
-    if (!layout || layout.id !== buildingId || !code) return null;
-    const place = layout.places.find((one) => one.code === code);
-    if (!place) return null;
+    const place = ways?.places.find((one) => one.code === code);
+    if (!ways || !place) return null;
     const full = new Set(
       (row?.spots ?? [])
-        .filter((spot) => spot.free === 0 && spot.code !== code)
+        .filter((spot) => spot.free === 0 && spot.code !== place.code)
         .map((spot) => spot.code),
     );
     return {
       place,
-      row: layout.places
-        .filter(
-          (one) =>
-            one.floor === place.floor &&
-            one.group === place.group &&
-            one.level < 2,
-        )
+      row: ways.places
+        .filter(({ level }) => level < 2)
         .map((one) => ({ place: one, full: full.has(one.code) })),
-      doors: layout.areas.filter(
-        ({ floor, kind }) => floor === place.floor && kind === "door",
-      ),
-      way: wayForPallet(layout, code, full),
+      doors: ways.doors,
+      way: wayInto(ways, place.code, full),
     };
-  }, [layout, buildingId, code, row]);
+  }, [ways, code, row]);
 }
 
 /**

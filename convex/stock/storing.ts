@@ -47,7 +47,7 @@ import {
   rank,
 } from "./storingSpots";
 import { rowOrder } from "./rowOrder";
-import { type SpotVerdict, verdictOf, rowView, floorPlan } from "./storingView";
+import { type SpotVerdict, verdictOf, rowView, floorView } from "./storingView";
 
 /** As many as the screen counts; more reads "99+". */
 const MAX_WAITING = 100;
@@ -84,6 +84,7 @@ export interface StorePage {
   readonly row?: Awaited<ReturnType<typeof rowView>>;
 }
 
+type FloorView = Awaited<ReturnType<typeof floorView>>;
 export interface StoreSuggestion {
   /** The best spot, and the one after it. */
   readonly spot: StoreSpot | null;
@@ -96,7 +97,9 @@ export interface StoreSuggestion {
   /** The customer has rows here, and none of them has room for it. */
   readonly ownFull?: boolean;
   /** Where the rows of the floor of the spot are. */
-  readonly plan: Awaited<ReturnType<typeof floorPlan>> | null;
+  readonly plan: FloorView["plan"] | null;
+  /** How a pallet gets to the row of the spot, and of the next one. */
+  readonly ways?: FloorView["ways"];
 }
 
 const target = { table: "finishedGoodsPallets" } as const;
@@ -230,7 +233,7 @@ export const suggest = queryWithOrg({
       const zone = await zoneNamed(ctx, building, args.planOf);
       return {
         ...nothing,
-        plan: zone && (await floorPlan(ctx, building, zone.floorId)),
+        ...(zone ? await floorView(ctx, building, zone) : {}),
       };
     }
     const [settings, spots] = await Promise.all([
@@ -325,14 +328,9 @@ export const suggest = queryWithOrg({
           : ranked.blocks || before !== seen
             ? "BLOCKS"
             : "FULL",
-      plan: spot
-        ? await floorPlan(
-            ctx,
-            building,
-            spot.floorId,
-            spots.zones.filter(({ floorId }) => floorId === spot.floorId),
-          )
-        : null,
+      ...(spot
+        ? await floorView(ctx, building, spot, { known: spots.standing, next })
+        : { plan: null }),
     };
   },
 });

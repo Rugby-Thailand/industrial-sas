@@ -257,17 +257,17 @@ function Pallet({
     ...shown,
     ...(stale ? page.row?.spots.find(({ id }) => id === spot) : undefined),
   };
-  const floor = useSpotOnFloor({
-    warehouseId,
-    buildingId: building?.id,
-    code:
-      pallet?.state === "stored"
-        ? pallet.place?.code
-        : stuck
-          ? undefined
-          : aimed?.code,
-    row: page.row,
-  });
+  const onFloor =
+    pallet?.state === "stored"
+      ? pallet.place?.code
+      : stuck
+        ? undefined
+        : aimed?.code;
+  const floor = useSpotOnFloor(
+    onFloor === undefined ? undefined : suggestion.ways.get(onFloor),
+    onFloor,
+    page.row,
+  );
   /** The one that somebody stored while this page was open. */
   const [stored, setStored] = useState<string>();
   if (pallet && (waits || kept) && stored !== pallet.id) setStored(pallet.id);

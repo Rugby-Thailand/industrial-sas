@@ -5,6 +5,10 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { StepState } from "../../convex/model/stock/flow";
 import * as dayChecks from "../../convex/stock/dayChecks";
 import { ZONE_OCCUPANCY_VERSION } from "../../convex/lib/zoneOccupancy";
+import type { CompiledLayout } from "../../convex/model/storageMap/language";
+import { wayInto, type RowWays } from "../../convex/model/storageMap/palletWay";
+import { waysToRow } from "../../convex/model/storageMap/walk";
+import * as board from "../../convex/stock/board";
 import * as handling from "../../convex/stock/handling";
 import * as loads from "../../convex/stock/loads";
 import * as packing from "../../convex/stock/packing";
@@ -51,6 +55,7 @@ interface Suggested {
   readonly next: Spot | null;
   readonly none: string | null;
   readonly plan: { rows: { name: string }[] } | null;
+  readonly ways?: RowWays[];
 }
 
 let requests = 0;
@@ -129,6 +134,29 @@ describe("the spot that is offered", () => {
     expect(answer.row?.spots).toEqual([
       expect.objectContaining({ code: "A02", held: 1, free: 1 }),
     ]);
+  });
+
+  it("brings the way to its row, as the whole layout would give it", async () => {
+    const { world, suggest, packOne, places } = await storeWorld();
+    const { warehouseId, buildingId } = world;
+    await world.drawDoor();
+    await world.pallet({ at: ["A02", 0, 0] });
+    const palletId = await packOne();
+    const { spot, next, ways } = await suggest(palletId);
+    const layout = expectAllowed(
+      await call(world, board.layout, { warehouseId, buildingId }),
+    ) as unknown as CompiledLayout;
+    // Both rows, so that the next one is there at once too.
+    expect(ways).toEqual(
+      [spot!, next!].map(({ code }) => waysToRow(layout, code)),
+    );
+    const way = wayInto(ways![0]!, "A02")!;
+    expect(way[0]![1]).toBeGreaterThan(24);
+    expect(way.at(-1)).toEqual([5.65, 1.6]);
+    // For a spot that somebody chose, only that is asked.
+    const chosen = await suggest(palletId, { planOf: places.DRY.id });
+    expect(chosen).toMatchObject({ spot: null, next: null });
+    expect(chosen.ways).toEqual([waysToRow(layout, "DRY")]);
   });
 
   it("says when another phone took the chosen spot, and offers the next", async () => {

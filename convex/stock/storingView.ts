@@ -15,6 +15,12 @@ import {
   settingsOf,
 } from "./places";
 import type { StepState } from "../model/stock/flow";
+import {
+  drawingOfRow,
+  floorsOfRows,
+  placeOfRows,
+} from "../model/storageMap/rows";
+import { waysToRow } from "../model/storageMap/walk";
 import { ALL_OF_ONE_PLACE, blocksSooner, rowOrder } from "./rowOrder";
 import { productReader } from "./rules";
 import { MAX_AREAS, type RefusalValues } from "./shared";
@@ -122,17 +128,32 @@ export async function rowView(
   };
 }
 
-/** Where the rows of one floor are. */
-export async function floorPlan(
+/**
+ * The floor of a spot: where its rows are, and how a pallet gets to the row of
+ * the spot. That is worked out here, as the phone would need the whole layout.
+ */
+export async function floorView(
   ctx: TenantFunctionContext,
   building: Building,
-  floorId: Id<"storageFloors">,
-  /** The floor's spots, when they were read already. */
-  known?: readonly Zone[],
+  spot: Zone,
+  more: {
+    /** The active areas of the building, when they were read already. */
+    readonly known?: readonly Zone[];
+    /** Somebody may go to this one instead, so its row comes along. */
+    readonly next?: Zone | undefined;
+  } = {},
 ) {
-  const [floor, zones] = await Promise.all([
+  const { floorId } = spot;
+  const [floor, drawing, zones] = await Promise.all([
     ctx.tenantDb.get<Doc<"storageFloors">>("storageFloors", floorId),
-    known ??
+    ctx.tenantDb
+      .byIndex<Doc<"storageLayoutDrawings">>(
+        "storageLayoutDrawings",
+        "by_orgId_buildingId",
+        [{ field: "buildingId", value: building._id }],
+      )
+      .unique(),
+    more.known?.filter((zone) => zone.floorId === floorId) ??
       ctx.tenantDb
         .byIndex<Zone>("storageZones", "by_orgId_floorId_status_code", [
           { field: "floorId", value: floorId },
@@ -163,10 +184,25 @@ export async function floorPlan(
     w: right - x,
     d: bottom - y,
   }));
+  const layout = {
+    floors: floorsOfRows(building, floor ? [floor] : []),
+    areas: drawingOfRow(drawing).areas,
+    places: [...zones]
+      .sort((a, b) => (a.planOrder ?? 0) - (b.planOrder ?? 0))
+      .map((zone) => placeOfRows(zone, null, floor?.floorNumber ?? 1)),
+  };
+  const { next } = more;
+  const others =
+    next?.floorId === floorId && rowNameOf(next) !== rowNameOf(spot);
   return {
-    floorId,
-    w: floor?.widthMm ?? Math.max(1, ...boxes.map((b) => b.x + b.w)),
-    d: floor?.depthMm ?? Math.max(1, ...boxes.map((b) => b.y + b.d)),
-    rows: boxes,
+    plan: {
+      floorId,
+      w: floor?.widthMm ?? Math.max(1, ...boxes.map((b) => b.x + b.w)),
+      d: floor?.depthMm ?? Math.max(1, ...boxes.map((b) => b.y + b.d)),
+      rows: boxes,
+    },
+    ways: [spot, ...(others ? [next] : [])].flatMap(
+      ({ code }) => waysToRow(layout, code) ?? [],
+    ),
   };
 }

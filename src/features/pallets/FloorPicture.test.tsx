@@ -3,7 +3,8 @@ import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { compileLayout } from "../../../convex/model/storageMap/language";
 import { mainHall } from "../../../convex/model/storageMap/layouts/mainHall";
-import { wayForPallet } from "@/lib/storageLayouts/walk";
+import { wayInto } from "../../../convex/model/storageMap/palletWay";
+import { waysToRow } from "../../../convex/model/storageMap/walk";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { FloorPicture, type SpotOnFloor } from "./FloorPicture";
 
@@ -19,7 +20,7 @@ const spotOf = (code: string): SpotOnFloor => {
     doors: hall.areas.filter(
       ({ floor, kind }) => floor === place.floor && kind === "door",
     ),
-    way: wayForPallet(hall, code),
+    way: wayInto(waysToRow(hall, code)!, code),
   };
 };
 const show = (props: Partial<Parameters<typeof FloorPicture>[0]>) =>
