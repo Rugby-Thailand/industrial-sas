@@ -981,10 +981,14 @@ describe("CustomerLineGroup", () => {
     const queueReplySpy = vi.fn().mockResolvedValue({ ok: true, value: null });
     registerTestMutation(customerLineRefs.queueReply, queueReplySpy);
 
-    renderScreen(<CustomerLineGroup groupId="grp-dispatch" />);
+    const view = renderScreen(<CustomerLineGroup groupId="grp-dispatch" />);
     fireEvent.click(screen.getByTestId("line-question-select-q-1"));
     const textarea = screen.getByLabelText(/Reply message/i);
     expect(screen.queryByTestId("line-reply-audience-checkbox")).toBeNull();
+    // Only an outline, or it looks as if something was sent already.
+    expect(screen.getByTestId("line-reply-bubble")).toHaveClass(
+      "border-dashed",
+    );
 
     // An empty reply asks for text instead of opening the review.
     fireEvent.click(screen.getByTestId("line-reply-submit"));
@@ -1040,6 +1044,45 @@ describe("CustomerLineGroup", () => {
       }),
     );
     expect(queueReplySpy).toHaveBeenCalledTimes(1);
+
+    // The answer stands under its question, which comes into view for it.
+    const into = vi.spyOn(Element.prototype, "scrollIntoView");
+    const answered = (state: "queued" | "accepted") => {
+      setQuery(customerLineRefs.listQuestions, {
+        ok: true,
+        value: {
+          page: [
+            {
+              ...TWO_SENDER_QUESTIONS[0]!,
+              state,
+              replyText: "Pickup tomorrow at 10:30 is confirmed.",
+            },
+            {
+              ...TWO_SENDER_QUESTIONS[1]!,
+              state: "accepted",
+              replyText: "Sent an hour ago.",
+            },
+          ],
+          continueCursor: null,
+        },
+      });
+      view.rerender(
+        <NavigationGuardProvider>
+          <CustomerLineGroup groupId="grp-dispatch" />
+        </NavigationGuardProvider>,
+      );
+    };
+    answered("queued");
+    const list = screen.getByTestId("line-questions-list");
+    await waitFor(() =>
+      expect(list.querySelectorAll(".reply-lands")).toHaveLength(1),
+    );
+    expect(into.mock.contexts).toContain(list.firstElementChild);
+    expect(into.mock.contexts).not.toContain(list.lastElementChild);
+    expect(list.querySelector(".sent-tick")).toBeNull();
+    answered("accepted");
+    expect(list.querySelectorAll(".sent-tick")).toHaveLength(1);
+    into.mockRestore();
   });
 
   it("returns to question choice when the picked question is answered elsewhere and keeps the other draft", async () => {
