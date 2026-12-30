@@ -109,8 +109,17 @@ export function LoadTruck(props: LoadTruckProps) {
     )
       setDeparture(live.load.id);
   }
-  // The address follows a moment later, and then the truck itself.
-  if (opened && live && opened.truckId === truckId) setOpened(undefined);
+  // The address follows a moment later, and then the truck itself. Somebody
+  // can go on to a new truck before that: nothing is on that one yet.
+  const [address, setAddress] = useState(truckId);
+  if (address !== truckId) setAddress(truckId);
+  if (
+    opened &&
+    (truckId === opened.truckId
+      ? live !== undefined
+      : address === opened.truckId)
+  )
+    setOpened(undefined);
   const waits =
     opened !== undefined && (truckId === null || opened.truckId === truckId);
   const page = live ?? (waits ? last : undefined);

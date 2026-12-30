@@ -12,7 +12,12 @@ import { axe } from "jest-axe";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { refresh, refused, signIn } from "@tests/fixtures/live-convex";
+import {
+  refresh,
+  refused,
+  setSignal,
+  signIn,
+} from "@tests/fixtures/live-convex";
 
 const who = vi.hoisted(() => ({
   warehouseId: "",
@@ -112,6 +117,8 @@ let h: PalletId;
 let stopHistory = () => {};
 /** Holds the answer of the next writes until the test lets them through. */
 let hold: Promise<void> | undefined;
+/** What happens between a write and what the screen asks after it. */
+let written = () => {};
 let requests = 0;
 
 /** Somebody else does something, on another phone or on the storage map. */
@@ -155,6 +162,7 @@ beforeEach(async () => {
   who.warehouseId = world.warehouseId;
   who.rights = new Set(["stock.handleGoods", "stock.planWork"]);
   hold = undefined;
+  written = () => {};
   // One building, as most sites have. A test of two opens the other again.
   await world.t.run((ctx) =>
     ctx.db.patch(world.otherBuildingId, { status: "ARCHIVED" }),
@@ -178,6 +186,7 @@ beforeEach(async () => {
         .withIdentity(identity)
         .mutation(makeFunctionReference<"mutation">(`stock/${name}`), args);
       await refresh();
+      written();
       return answer;
     });
   window.history.replaceState({ appNavigationIndex: 0, __NA: true }, "", JOBS);
@@ -1006,6 +1015,23 @@ describe("two trucks", () => {
     await isOn(...s);
     await leaves(3);
     await hasLeft();
+    expect(await trucks()).toHaveLength(1);
+  });
+
+  it("starts empty when somebody goes on before the first one was read", async () => {
+    show();
+    await isFree(s[0]!);
+    // The truck has its number, and its page is long on its way.
+    written = () => setSignal(false);
+    fireEvent.click(await picture(s[0]!));
+    await waitFor(() => expect(url()).toContain("truck="));
+    await press("Other trucks");
+    await waitFor(() => expect(url()).toBe(PAGE));
+    await act(async () => setSignal(true));
+    await waitFor(async () =>
+      expect(await picture(s[0]!)).toHaveAccessibleName(/on the other truck/),
+    );
+    expect(await button("Tap what goes on")).toBeDisabled();
     expect(await trucks()).toHaveLength(1);
   });
 
