@@ -48,6 +48,11 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
+const passes = (ms: number) => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
 const leaving = () =>
   [...document.querySelectorAll(".queue-sent")].map((line) => line.textContent);
 
@@ -60,16 +65,16 @@ it("sees each one go in its turn, and then that all are sent", () => {
   rerender(view([two]));
   expect(leaving()).toEqual(["P-000001"]);
   expect(screen.getByText("P-000002")).toBeVisible();
-  act(() => vi.advanceTimersByTime(300));
+  passes(300);
   expect(leaving()).toEqual([]);
   expect(screen.queryByText("All sent")).toBeNull();
 
   act(() => tellSent(two));
   rerender(view([]));
   expect(leaving()).toEqual(["P-000002"]);
-  act(() => vi.advanceTimersByTime(300));
+  passes(300);
   expect(screen.getByRole("status")).toHaveTextContent("All sent");
-  act(() => vi.advanceTimersByTime(5000));
+  passes(5000);
   expect(screen.queryByText("All sent")).toBeNull();
 });
 
