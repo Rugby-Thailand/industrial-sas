@@ -2,26 +2,28 @@
 
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { cornersOf } from "../../../convex/model/storageMap/shape";
+import {
+  cornersOf,
+  type Outlined,
+} from "../../../convex/model/storageMap/shape";
 import { play } from "@/lib/browser/motion";
 import { useQuery } from "@/lib/convex/react";
 import {
   stockBoardRefs,
-  type StockLayout,
   type StorePage,
   type StoreSuggestion,
 } from "@/lib/convex/stockApi";
 import { wayForPallet, type MapPoint } from "@/lib/storageLayouts/walk";
 
-type FloorMap = NonNullable<StoreSuggestion["plan"]>;
+type FloorMap = Omit<NonNullable<StoreSuggestion["plan"]>, "floorId">;
 type Row = NonNullable<StorePage["row"]>;
-type Place = StockLayout["places"][number];
+type Place = Outlined & { readonly code: string };
 
 export interface SpotOnFloor {
   readonly place: Place;
   /** The other spots of its row, and whether something stands on them. */
   readonly row: readonly { readonly place: Place; readonly full: boolean }[];
-  readonly doors: readonly StockLayout["areas"][number][];
+  readonly doors: readonly Outlined[];
   /** In metres, from a door. Null: the layout knows no way for a pallet. */
   readonly way: readonly MapPoint[] | null;
 }

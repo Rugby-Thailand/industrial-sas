@@ -10,7 +10,8 @@ import { CustomerSigns } from "./CustomerSigns";
 import { comingOf, countsOf } from "./LoadRows";
 import { StopMark } from "./StopMark";
 import { TruckMeters } from "./TruckMeters";
-import { TruckPicture, type LoadOrigin } from "./TruckPicture";
+import { TruckPicture, type TruckDrawing } from "./TruckPicture";
+import type { Places } from "./truckPlaces";
 import { useDayWords } from "./useDayWords";
 import { useTruckWords } from "./useTruckWords";
 
@@ -32,14 +33,32 @@ export function usePlanHead(plan: Plan | null, today: string) {
   };
 }
 
+/** The planned truck, with room for every stop in its place. */
+export const drawPlan = (
+  plan: Plan,
+  rows: LoadPage["rows"],
+  places: Places,
+): TruckDrawing => ({
+  pallets: plan.size.pallets,
+  numbered: true,
+  stops: plan.stops.map((stop, i) => {
+    const row = rows.find((one) => one.stop === i + 1);
+    if (!row) return stop;
+    const ids = row.pallets
+      .flatMap(({ id, state }) => (state === "on" ? [id] : []))
+      .sort((a, b) => places.indexOf(a) - places.indexOf(b));
+    return { ...stop, on: ids.length, ids };
+  }),
+});
+
 /** How the truck fills up: what is on, what is missing, and what goes in next. */
 export function PlanOnTruck({
-  origin,
+  truck,
   plan,
   rows,
 }: {
   readonly plan: Plan;
-  readonly origin: LoadOrigin;
+  readonly truck: TruckDrawing;
   /** As they are shown, with what was tapped a moment ago. */
   readonly rows: LoadPage["rows"];
 }) {
@@ -57,10 +76,8 @@ export function PlanOnTruck({
   return (
     <section className="space-y-2">
       <TruckPicture
-        origin={origin}
+        {...truck}
         loading
-        pallets={plan.size.pallets}
-        stops={stops}
         label={t("on", { on, all: on + left })}
       />
       <TruckMeters size={plan.size} pallets={on} weight={null} />
