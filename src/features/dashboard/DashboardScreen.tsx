@@ -7,7 +7,6 @@ import { SetupChecklist } from "@/components/system/SetupChecklist";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 
-import { DashboardAttendanceStatus } from "./DashboardAttendanceStatus";
 import {
   DashboardLiveContent,
   type QuickMenuSnapshot,
@@ -22,20 +21,13 @@ export function DashboardScreen({
   const t = useTranslations("Home");
   const { backendConfigured, identityConfigured } = useAppEnvironment();
 
-  const configured = backendConfigured && identityConfigured;
-  return (
+  return backendConfigured && identityConfigured ? (
+    <DashboardLiveContent initialQuickMenu={initialQuickMenu} />
+  ) : (
     <>
-      <PageHeader title={t("title")} backFallbackHref={null} compact>
-        {configured ? <DashboardAttendanceStatus /> : null}
-      </PageHeader>
-      {configured ? (
-        <DashboardLiveContent initialQuickMenu={initialQuickMenu} />
-      ) : (
-        <>
-          <Notice title={t("setupRequired")} />
-          <SetupChecklist />
-        </>
-      )}
+      <PageHeader title={t("title")} backFallbackHref={null} compact />
+      <Notice title={t("setupRequired")} />
+      <SetupChecklist />
     </>
   );
 }

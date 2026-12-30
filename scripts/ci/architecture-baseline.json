@@ -1,7 +1,7 @@
 {
   "longFiles": {
     "convex/customers/linking.ts": 1149,
-    "convex/finishedGoods/catalogue.ts": 1047,
+    "convex/finishedGoods/catalogue.ts": 1018,
     "convex/finishedGoods/jobScans.ts": 1450,
     "convex/hr/periods.ts": 1168,
     "convex/hr/review.ts": 1044,
@@ -42,7 +42,6 @@
     "src/features/customerLine/CustomerLineGroup.tsx → src/features/customers/customerAccess.tsx",
     "src/features/customerLine/CustomerLineInbox.tsx → src/features/customers/customerAccess.tsx",
     "src/features/customerLine/CustomerLineSettings.tsx → src/features/customers/customerAccess.tsx",
-    "src/features/dashboard/DashboardWorkQueue.tsx → src/features/finishedGoods/catalogueFilters.ts",
     "src/features/storageLayouts/StorageLocationCatalogue.tsx → src/features/finishedGoods/jobScan/WarehouseLocationLookup.tsx"
   ]
 }

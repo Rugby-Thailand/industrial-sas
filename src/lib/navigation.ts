@@ -17,6 +17,7 @@ import {
   isRecordId,
   type ParamReader,
 } from "./navigationHr";
+import { PLANNER_DESTINATIONS, PLANNER_ROUTES } from "./navigationPlanner";
 import {
   PURCHASING_QUEUES,
   PURCHASING_SETTINGS_PERMISSIONS,
@@ -24,6 +25,7 @@ import {
   type PurchasingView,
 } from "../../convex/model/procurement/queues";
 
+export { SHEETS_OFF } from "./navigationPlanner";
 export type { PurchasingView } from "../../convex/model/procurement/queues";
 export {
   HR_CODES,
@@ -83,49 +85,13 @@ export const ROUTES = Object.freeze({
   staffLine: "/staff-line",
   myLine: "/my-line",
   lineLink: "/line/link",
-  storageMap: "/storage-map",
-  palletJobs: "/storage-map/jobs",
-  palletJobImport: "/storage-map/jobs/import",
-  palletPacking: "/storage-map/pack",
-  palletLoading: "/storage-map/load",
-  palletPlan: "/storage-map/plan",
-  palletFetch: "/storage-map/fetch",
-  palletFloor: "/storage-map/floor",
-  palletSettings: "/storage-map/settings",
-  palletStepSettings: "/storage-map/settings/steps",
-  palletEvening: "/storage-map/evening",
-  palletArrival: "/storage-map/arrive",
-  palletStore: "/storage-map/store",
-  palletMachine: "/storage-map/machine",
-  palletSheets: "/storage-map/sheets",
-  palletTruckSettings: "/storage-map/settings/trucks",
-  palletSignSettings: "/storage-map/settings/signs",
-  palletPlaceSettings: "/storage-map/settings/places",
-  palletStickerSettings: "/storage-map/settings/sticker",
-  palletCustomerSettings: "/storage-map/settings/customers",
-  palletPrintStation: "/storage-map/print",
-  storageLocations: "/master-data/storage-layouts/locations",
-  customers: "/master-data/customers",
-  customerReview: "/master-data/customers/review",
-  customerLine: "/master-data/customers/line",
-  finishedGoods: "/finished-goods",
-  jobScan: "/finished-goods/scan",
-  jobScanRecords: "/finished-goods/scan/records",
-  inventoryDashboard: "/finished-goods/dashboard",
-  setup: "/setup",
+  ...PLANNER_ROUTES,
   signIn: "/sign-in",
   ...HR_ROUTES,
   purchasing: "/purchasing",
   purchasingNewRequest: "/purchasing/requests/new",
   purchasingSettings: "/purchasing/settings",
 });
-
-/**
- * Travels with the grants while the chosen warehouse takes no new paper
- * sheets, so every menu and search that asks what may be opened leaves
- * scanning out. It is not a permission: the server refuses the save itself.
- */
-export const SHEETS_OFF = "warehouse.sheets.off";
 
 /**
  * Organization-record pages whose own queries authorize them. They need a
@@ -203,6 +169,7 @@ export type StaticDestinationKey =
   | "planner.customerReview"
   | "planner.customerLine"
   | "planner.palletFloor"
+  | "planner.palletJobs"
   | HrPageKey
   | PageKey
   | `hr.settings.${SettingsSection}`
@@ -235,260 +202,8 @@ export interface StaticDestination {
   readonly needs?: "DATE" | "EMPLOYEE_DATE" | "EMPLOYEE" | "DATE_RANGE";
 }
 
-const STORAGE_READ = [NAVIGATION_PERMISSION.storageLayouts];
-const CUSTOMER_READ = [NAVIGATION_PERMISSION.customers];
-// The create form also reads customers (code suggestion, duplicate check).
-const CUSTOMER_MANAGE = [
-  NAVIGATION_PERMISSION.customers,
-  NAVIGATION_PERMISSION.customerManage,
-];
-
 export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
-  {
-    key: "planner.storageMap",
-    kind: "PAGE",
-    module: "planner",
-    href: ROUTES.storageMap,
-    labelKey: "storageMap",
-    aliases: [
-      "แผนผังคลัง",
-      "แผนที่คลัง",
-      "ผังคลัง",
-      "อาคาร",
-      "ชั้น",
-      "ย้ายพาเลท",
-      "ตรวจนับ",
-      "ส่งสินค้า",
-      "รับสินค้าเข้า",
-      "storage map",
-      "3d map",
-      "warehouse map",
-      "building",
-      "floor",
-      "layout",
-      "stock",
-      "move pallets",
-      "shipments",
-      "deliveries",
-      "stock count",
-    ],
-    permissionCodes: STORAGE_READ,
-    menu: true,
-  },
-  {
-    key: "planner.palletFloor",
-    kind: "PAGE",
-    module: "planner",
-    href: ROUTES.palletFloor,
-    labelKey: "palletFloor",
-    // All pages about pallets and their jobs, so it is the current place there.
-    covers: [
-      ROUTES.palletJobs,
-      ROUTES.palletPacking,
-      ROUTES.palletStore,
-      ROUTES.palletLoading,
-      ROUTES.palletFetch,
-      ROUTES.palletMachine,
-      ROUTES.palletEvening,
-      ROUTES.palletArrival,
-      ROUTES.palletPlan,
-      ROUTES.palletSheets,
-      ROUTES.palletPrintStation,
-      ROUTES.palletSettings,
-    ],
-    aliases: [
-      "พาเลท",
-      "หน้างาน",
-      "สแกนพาเลท",
-      "แพ็กของ",
-      "ขึ้นรถ",
-      "pallet floor",
-      "scan pallet",
-      "floor",
-    ],
-    permissionCodes: STORAGE_READ,
-    menu: true,
-  },
-  {
-    key: "planner.finishedGoods",
-    kind: "PAGE",
-    module: "planner",
-    href: ROUTES.finishedGoods,
-    labelKey: "finishedGoods",
-    aliases: [
-      "สินค้าสำเร็จรูป",
-      "สินค้า",
-      "พาเลท",
-      "ล็อต",
-      "finished goods",
-      "products",
-      "pallets",
-      "batches",
-      "fg",
-    ],
-    permissionCodes: STORAGE_READ,
-    menu: true,
-  },
-  {
-    key: "planner.newProduct",
-    kind: "TASK",
-    module: "planner",
-    href: `${ROUTES.finishedGoods}/new`,
-    labelKey: "newProduct",
-    parent: "planner.finishedGoods",
-    aliases: [
-      "เพิ่มสินค้า",
-      "สร้างสินค้า",
-      "สินค้าใหม่",
-      "new product",
-      "add product",
-      "create finished good",
-    ],
-    permissionCodes: [NAVIGATION_PERMISSION.finishedGoodsOperations],
-  },
-  {
-    key: "planner.jobScan",
-    kind: "PAGE",
-    module: "planner",
-    href: ROUTES.jobScan,
-    labelKey: "jobScan",
-    unless: SHEETS_OFF,
-    aliases: [
-      "สแกน",
-      "สแกนใบงาน",
-      "ใบสั่งงาน",
-      "ถ่ายรูปใบงาน",
-      "scan",
-      "job ticket",
-      "ocr",
-    ],
-    permissionCodes: STORAGE_READ,
-    menu: true,
-  },
-  {
-    key: "planner.jobScanRecords",
-    kind: "PAGE",
-    module: "planner",
-    href: ROUTES.jobScanRecords,
-    labelKey: "jobScanRecords",
-    aliases: [
-      "รายการสแกน",
-      "ประวัติสแกน",
-      "บันทึกสแกน",
-      "scan records",
-      "scanned tickets",
-      "scan history",
-    ],
-    // Its own Read (E1.2), not Buildings Read.
-    permissionCodes: [CODE.scanRecords.read],
-    menu: true,
-  },
-  {
-    key: "planner.inventoryDashboard",
-    kind: "PAGE",
-    module: "planner",
-    href: ROUTES.inventoryDashboard,
-    labelKey: "inventoryDashboard",
-    aliases: [
-      "แดชบอร์ด",
-      "แดชบอร์ดสินค้าคงคลัง",
-      "งานเลยกำหนด",
-      "สินค้าค้างนาน",
-      "พื้นที่ว่าง",
-      "inventory dashboard",
-      "late jobs",
-      "old stock",
-      "space used",
-      "warehouse stats",
-    ],
-    permissionCodes: [CODE.inventoryDashboard.read],
-    menu: true,
-  },
-  {
-    key: "planner.storageLocations",
-    kind: "PAGE",
-    module: "planner",
-    href: ROUTES.storageLocations,
-    labelKey: "storageLocations",
-    aliases: ["จุดจัดเก็บ", "locations", "location list", "storage spots"],
-    permissionCodes: STORAGE_READ,
-    menu: true,
-  },
-  {
-    key: "planner.customers",
-    kind: "PAGE",
-    module: "planner",
-    href: ROUTES.customers,
-    labelKey: "customers",
-    aliases: [
-      "ลูกค้า",
-      "รายชื่อลูกค้า",
-      "ผู้ซื้อ",
-      "customers",
-      "customer list",
-      "clients",
-    ],
-    permissionCodes: CUSTOMER_READ,
-    menu: true,
-  },
-  {
-    key: "planner.customerReview",
-    kind: "PAGE",
-    module: "planner",
-    href: ROUTES.customerReview,
-    labelKey: "customerReview",
-    parent: "planner.customers",
-    aliases: [
-      "ลูกค้าที่ต้องตรวจ",
-      "จับคู่ลูกค้า",
-      "customers to check",
-      "unmatched customers",
-    ],
-    permissionCodes: CUSTOMER_READ,
-    menu: true,
-  },
-  {
-    key: "planner.customerLine",
-    kind: "PAGE",
-    module: "planner",
-    href: ROUTES.customerLine,
-    labelKey: "customerLine",
-    parent: "planner.customers",
-    aliases: ["LINE ลูกค้า", "ไลน์ลูกค้า", "customer LINE", "LINE groups"],
-    permissionCodes: [CODE.customerLine.read, ...CUSTOMER_READ],
-    menu: true,
-  },
-  {
-    key: "planner.newCustomer",
-    kind: "TASK",
-    module: "planner",
-    href: `${ROUTES.customers}/new`,
-    labelKey: "newCustomer",
-    parent: "planner.customers",
-    aliases: [
-      "เพิ่มลูกค้า",
-      "สร้างลูกค้า",
-      "ลูกค้าใหม่",
-      "new customer",
-      "add customer",
-    ],
-    permissionCodes: CUSTOMER_MANAGE,
-  },
-  {
-    key: "planner.setup",
-    kind: "PAGE",
-    module: "planner",
-    href: ROUTES.setup,
-    labelKey: "setupChecklist",
-    aliases: [
-      "ตั้งค่าระบบ",
-      "การตั้งค่าเริ่มต้น",
-      "setup",
-      "configuration",
-      "checklist",
-    ],
-    permissionCodes: STORAGE_READ,
-  },
+  ...PLANNER_DESTINATIONS,
   ...HR_DESTINATIONS,
   {
     key: "admin.access",
@@ -856,6 +571,12 @@ export const PURCHASING_NEW_REQUEST_ITEM = {
 
 export const customerEditPath = (customerId: string): string =>
   `${customerPath(customerId)}/edit`;
+
+/** The customer list on its Due tab, as the list keeps it in its address. */
+export const customersDuePath = (): string =>
+  `${ROUTES.customers}?${new URLSearchParams({
+    customers: JSON.stringify({ mode: "DUE", search: "", status: "ACTIVE" }),
+  })}`;
 
 export {
   readCustomerWorkspaceUrl,

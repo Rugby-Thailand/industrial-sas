@@ -21,6 +21,8 @@ import {
 const PAGE_HELP: Readonly<Record<(typeof PAGE_KEYS)[number], string>> = {
   "planner.palletFloor":
     "floor work on pallets: scan a pallet, pack, store, load a truck",
+  "planner.palletJobs":
+    "customer jobs on pallets by the day they leave: late, leaving today, add a job, plan trucks",
   "planner.storageMap":
     "warehouse map: buildings, floors, spots, moving pallets, shipments, deliveries and stock counts",
   "planner.finishedGoods": "finished-goods products, batches and pallets",

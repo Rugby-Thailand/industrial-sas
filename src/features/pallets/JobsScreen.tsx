@@ -45,7 +45,7 @@ export function JobsScreen() {
   const [form, setForm] = useState<Form>(null);
   return (
     <PageContainer size="wide">
-      <PageHeader title={t("title")} backFallbackHref={ROUTES.storageMap}>
+      <PageHeader title={t("title")} backFallbackHref={null}>
         {mayLoad ? (
           <IconButton asChild label={t("load")}>
             <Link href={ROUTES.palletLoading}>

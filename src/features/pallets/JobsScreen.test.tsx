@@ -721,17 +721,15 @@ it("Back closes the form first, then leaves for where the person came from", asy
   await waitFor(() => expect(url()).toBe(ORIGIN));
 });
 
-it("the page's own Back goes to the map from a direct link", async () => {
+it("has no Back of its own from a direct link, like every place of the menu", async () => {
   window.history.replaceState(
     { appNavigationIndex: 0, __NA: true },
     "",
     "/th/storage-map/jobs?job=none",
   );
   show();
-  const back = await screen.findByRole("button", { name: "Back" });
-  await waitFor(() => expect(back).toBeEnabled());
-  fireEvent.click(back);
-  await waitFor(() => expect(url()).toBe("/th/storage-map"));
+  await screen.findByRole("heading", { name: "Pallet jobs" });
+  expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
 });
 
 it("asks before a half-filled form is lost", async () => {

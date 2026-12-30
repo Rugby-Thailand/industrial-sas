@@ -36,6 +36,7 @@ type IntentKind = (typeof INTENT_KINDS)[number];
 export const PAGE_KEYS = [
   "planner.storageMap",
   "planner.palletFloor",
+  "planner.palletJobs",
   "planner.finishedGoods",
   "planner.newProduct",
   "planner.jobScan",

@@ -80,7 +80,7 @@ export function DashboardAttendanceStatus() {
     <Link
       href={ROUTES.hrToday}
       className={cn(
-        "inline-flex min-h-touch max-w-full items-center focus-ring",
+        "-my-1.5 inline-flex min-h-touch max-w-full items-center focus-ring",
         clockedIn ? "text-success" : "text-muted",
       )}
     >

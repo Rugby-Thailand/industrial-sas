@@ -139,11 +139,25 @@ const HR_BARS: readonly {
   },
 ];
 
+/**
+ * The warehouse's bar leads with pallets, which most of the work is about.
+ * The dashboard is the sixth: it moves up where no sheets are scanned.
+ */
+const WAREHOUSE_BAR: readonly string[] = [
+  "planner.palletFloor",
+  "planner.palletJobs",
+  "planner.storageMap",
+  "planner.finishedGoods",
+  "planner.jobScan",
+  "planner.inventoryDashboard",
+];
+
 /** The other modules offer their first permitted entries, in menu order. */
 function preferredKeys(
   module: AppModule,
   permitted: ReadonlySet<string>,
 ): readonly string[] {
+  if (module === "warehouse") return WAREHOUSE_BAR;
   return module === "hr"
     ? HR_BARS.find(({ when }) => when.every((key) => permitted.has(key)))!
         .places

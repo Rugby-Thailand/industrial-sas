@@ -2,25 +2,32 @@ import { describe, expect, it } from "vitest";
 
 import { activeNavigationItem, DESKTOP_NAVIGATION, ROUTES } from "./navigation";
 
-describe("the pages of the pallet floor", () => {
+describe("the pages about pallets", () => {
   const items = DESKTOP_NAVIGATION.flatMap((section) => section.items);
   for (const path of [
     ROUTES.palletStore,
     ROUTES.palletMachine,
-    ROUTES.palletEvening,
-    ROUTES.palletArrival,
     ROUTES.palletPacking,
     ROUTES.palletLoading,
     ROUTES.palletFetch,
-    ROUTES.palletJobs,
-    ROUTES.palletPlan,
     ROUTES.palletSheets,
     ROUTES.palletPrintStation,
+  ])
+    it(`marks Pallets on ${path}`, () => {
+      expect(activeNavigationItem(path, items)?.href).toBe(ROUTES.palletFloor);
+    });
+
+  for (const path of [
+    ROUTES.palletJobs,
+    ROUTES.palletJobImport,
+    ROUTES.palletPlan,
+    ROUTES.palletEvening,
+    ROUTES.palletArrival,
     ROUTES.palletSettings,
     ROUTES.palletStepSettings,
   ])
-    it(`marks Pallet floor on ${path}`, () => {
-      expect(activeNavigationItem(path, items)?.href).toBe(ROUTES.palletFloor);
+    it(`marks Pallet jobs on ${path}`, () => {
+      expect(activeNavigationItem(path, items)?.href).toBe(ROUTES.palletJobs);
     });
 
   it("leaves the map itself to Storage map", () => {

@@ -20,15 +20,13 @@ import {
 } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
-import { useConnectionStall } from "@/components/system/connectionStall";
 import { HR_CODES } from "@/lib/navigation";
 import { useEntryLabel } from "@/components/shell/useEntryLabel";
 import { useShownTiles } from "./useShownTiles";
 import { useOpenAllMenus } from "@/components/shell/useOpenAllMenus";
-import { Notice } from "@/components/ui/Notice";
+import { IconButton } from "@/components/ui/IconButton";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import {
   Sheet,
   SheetTrigger,
@@ -38,8 +36,6 @@ import {
   operationErrorCode,
   useAsyncOperation,
 } from "@/hooks/useAsyncOperation";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { Link } from "@/i18n/navigation";
 
 import { clientRef, type RefValue } from "@/lib/convex/clientRef";
 import { quickMenuTile } from "@/lib/quickMenuCatalog";
@@ -50,13 +46,18 @@ import {
   MAX_READ_RETRY_ATTEMPT,
   quickMenuReadArgs,
   sameClerkScope,
-  unreadBadgeText,
   type QuickMenuKey as MenuKey,
 } from "../../../convex/model/home/quickMenu";
 
 import type { QuickMenuEditorProps } from "./QuickMenuCustomizeSheet";
+import { DashboardAttendanceStatus } from "./DashboardAttendanceStatus";
 import { DashboardRecent } from "./DashboardRecent";
-import { DashboardWorkQueue } from "./DashboardWorkQueue";
+import { DashboardWaiting } from "./DashboardWaiting";
+import {
+  QuickMenuLoadingCue,
+  QuickMenuTiles,
+  UnreadBadgeStatus,
+} from "./QuickMenuTiles";
 import {
   inspectQuickMenuCommand,
   removeInvalidQuickMenuCommand,
@@ -686,37 +687,33 @@ export function DashboardLiveContent({
       backRevocationEpoch={revocationEpoch}
       completionRef={sheetCompletion}
     >
+      <PageHeader title={t("title")} backFallbackHref={null} compact>
+        <DashboardAttendanceStatus />
+        <SheetTrigger asChild>
+          <IconButton
+            label={t("customize")}
+            disabled={!snapshot}
+            onPointerEnter={() => void loadCustomizeSheet()}
+            onFocus={() => void loadCustomizeSheet()}
+          >
+            <SlidersHorizontal aria-hidden />
+          </IconButton>
+        </SheetTrigger>
+      </PageHeader>
       <div className="@container">
-        <div className="grid items-start gap-x-6 gap-y-4 @min-[46rem]:has-[>[data-home-work-queue]]:grid-cols-[minmax(0,1fr)_minmax(16rem,19rem)] @min-[46rem]:[&>[data-home-recent]]:col-start-1 @min-[46rem]:[&>[data-home-work-queue]]:col-start-2 @min-[46rem]:[&>[data-home-work-queue]]:row-span-2 @min-[46rem]:[&>[data-home-work-queue]]:row-start-1">
-          <section aria-labelledby="quick-menu-heading" className="space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <h2
-                  id="quick-menu-heading"
-                  className="min-w-0 text-[0.9375rem] font-semibold tracking-tight text-text"
-                >
-                  {t("quickMenus")}
-                </h2>
-                {!shown && !denied && !readFailed ? (
-                  <QuickMenuLoadingCue />
-                ) : null}
-              </div>
-              <SheetTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="-me-3 text-link hover:bg-accent-surface hover:text-link dense:-me-2.5"
-                  disabled={!snapshot}
-                  onPointerEnter={() => void loadCustomizeSheet()}
-                  onFocus={() => void loadCustomizeSheet()}
-                >
-                  <SlidersHorizontal aria-hidden />
-                  {t("customize")}
-                </Button>
-              </SheetTrigger>
-            </div>
-            <QuickMenuOverview
+        <div className="grid items-start gap-x-10 gap-y-4 @min-[46rem]:has-[>[data-home-waiting]]:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
+          <DashboardWaiting
+            available={available}
+            ready={snapshot !== null || (readScope !== null && readFailed)}
+          />
+          <section
+            aria-labelledby="quick-menu-heading"
+            className="@container min-w-0 space-y-2"
+          >
+            <h2 id="quick-menu-heading" className="sr-only">
+              {t("quickMenus")}
+            </h2>
+            <QuickMenuTiles
               denied={denied}
               readFailed={readFailed}
               loading={!shown}
@@ -730,23 +727,22 @@ export function DashboardLiveContent({
               label={(key) => label(quickMenuTile(key))}
             />
             <UnreadBadgeStatus state={badgeStatus} onRetry={retryRead} />
-            <div className="flex items-center justify-start">
+            <div className="flex items-center justify-between gap-2">
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="-ms-3 text-muted hover:bg-raised hover:text-text dense:-ms-2.5"
+                className="-ms-2 text-muted hover:bg-raised hover:text-text"
                 onClick={openAllMenus}
               >
                 {t("allMenus")}
                 <ChevronRight aria-hidden />
               </Button>
+              {!shown && !denied && !readFailed ? (
+                <QuickMenuLoadingCue />
+              ) : null}
             </div>
           </section>
-          <DashboardWorkQueue
-            clerkScope={readScope}
-            unreadSummary={unreadSummary}
-          />
           {shown ? (
             <DashboardRecent
               availableKeys={available.filter(
@@ -788,206 +784,5 @@ export function DashboardLiveContent({
         ) : null}
       </Suspense>
     </Sheet>
-  );
-}
-
-const LOADING_CUE_DELAY_MS = 250;
-
-/** A visible cue beside the heading once loading outlasts a blink. */
-function QuickMenuLoadingCue() {
-  const t = useTranslations("Home");
-  const stalled = useConnectionStall() !== null;
-  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const [delayed, setDelayed] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setDelayed(true), LOADING_CUE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, []);
-  if (stalled || !(delayed || reducedMotion)) return null;
-  return (
-    <span
-      aria-hidden
-      data-home-loading-cue=""
-      className="flex min-w-0 items-center gap-1.5 text-xs text-muted"
-    >
-      <Spinner role={undefined} aria-label={undefined} className="size-3.5" />
-      <span className="truncate">{t("loading")}</span>
-    </span>
-  );
-}
-
-function UnreadBadgeStatus({
-  state,
-  onRetry,
-}: {
-  readonly state: "pending" | "error" | null;
-  readonly onRetry: () => void;
-}) {
-  const t = useTranslations("Home");
-  if (state === null) return null;
-  return (
-    <div className="flex items-center justify-between gap-2 text-sm text-muted">
-      <p role="status">
-        {t(state === "error" ? "badgesUnavailable" : "badgesLoading")}
-      </p>
-      {state === "error" && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="text-link hover:bg-accent-surface hover:text-link"
-          onClick={onRetry}
-        >
-          {t("retryBadges")}
-        </Button>
-      )}
-    </div>
-  );
-}
-
-function QuickMenuOverview({
-  denied,
-  readFailed,
-  loading,
-  onRetry,
-  pinned,
-  count,
-  label,
-}: {
-  readonly denied: boolean;
-  readonly readFailed: boolean;
-  readonly loading: boolean;
-  readonly onRetry: () => void;
-  readonly pinned: readonly MenuKey[];
-  readonly count: (key: MenuKey) => number;
-  readonly label: (key: MenuKey) => string;
-}) {
-  const t = useTranslations("Home");
-  if (denied) return <Notice title={t("denied")} />;
-  if (readFailed)
-    return (
-      <Notice
-        tone="warning"
-        title={t("readError")}
-        action={
-          <Button type="button" variant="outline" onClick={onRetry}>
-            {t("retry")}
-          </Button>
-        }
-      />
-    );
-  if (loading)
-    return (
-      <div role="status" className="grid grid-cols-2 gap-2 sm:gap-2.5">
-        <span className="sr-only">{t("loading")}</span>
-        {Array.from({ length: 6 }, (_, index) => (
-          <div
-            key={index}
-            aria-hidden
-            data-quick-menu-skeleton=""
-            className={
-              index === 0
-                ? "grid min-h-22 content-start gap-2 rounded-lg border border-primary-border/30 bg-accent-surface/65 px-3 py-2.5 sm:flex sm:min-h-15 sm:items-center sm:gap-3"
-                : "grid min-h-22 content-start gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 sm:flex sm:min-h-15 sm:items-center sm:gap-3"
-            }
-          >
-            <Skeleton
-              className={
-                index === 0
-                  ? "size-8 rounded-md bg-primary/20 sm:size-9"
-                  : "size-8 rounded-md sm:size-9"
-              }
-            />
-            <Skeleton
-              className={
-                index === 0
-                  ? "h-4 w-24 rounded-sm bg-primary/15"
-                  : "h-4 w-24 rounded-sm"
-              }
-            />
-          </div>
-        ))}
-      </div>
-    );
-  if (pinned.length === 0)
-    return (
-      <p className="rounded-lg border border-dashed border-border bg-surface px-4 py-5 text-sm leading-relaxed text-muted">
-        {t("empty")}
-      </p>
-    );
-  return (
-    <ul className="grid grid-cols-2 gap-2 sm:gap-2.5">
-      {pinned.map((key, index) => {
-        const { href, Icon } = quickMenuTile(key);
-        const title = label(key);
-        const unread = count(key);
-        const pill = unreadBadgeText(unread);
-        const lead = index === 0;
-        return (
-          <li key={key} className="min-w-0">
-            <Link
-              href={href}
-              aria-label={
-                pill
-                  ? [
-                      title,
-                      pill === "99+"
-                        ? t("unreadOverflow")
-                        : t("unread", { count: unread }),
-                    ].join(", ")
-                  : undefined
-              }
-              data-lead={lead ? "" : undefined}
-              data-unread={pill ? "" : undefined}
-              className={
-                lead
-                  ? "group/tile grid h-full min-h-22 min-w-0 grid-cols-[2rem_minmax(0,1fr)] content-start items-center gap-x-2 gap-y-2 rounded-lg border border-primary-border/30 bg-accent-surface/65 px-3 py-2.5 text-sm text-text focus-ring transition-colors hover:border-primary-border hover:bg-accent-surface sm:flex sm:min-h-15 sm:items-center sm:gap-3 sm:px-3 sm:py-2.5"
-                  : "group/tile grid h-full min-h-22 min-w-0 grid-cols-[2rem_minmax(0,1fr)] content-start items-center gap-x-2 gap-y-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-text focus-ring transition-colors hover:border-border-strong/55 hover:bg-raised sm:flex sm:min-h-15 sm:items-center sm:gap-3 sm:px-3 sm:py-2.5"
-              }
-            >
-              <span
-                aria-hidden
-                className={
-                  lead
-                    ? "col-start-1 row-start-1 grid size-8 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground sm:size-9"
-                    : "col-start-1 row-start-1 grid size-8 shrink-0 place-items-center rounded-md bg-raised text-link sm:size-9"
-                }
-              >
-                <Icon aria-hidden className="size-4" />
-              </span>
-              <span
-                className={
-                  lead
-                    ? "col-span-2 row-start-2 min-w-0 text-sm leading-[1.45] font-semibold [overflow-wrap:anywhere] whitespace-normal text-text sm:flex-1 sm:leading-[1.35]"
-                    : "col-span-2 row-start-2 min-w-0 text-sm leading-[1.45] font-medium [overflow-wrap:anywhere] whitespace-normal text-text sm:flex-1 sm:leading-[1.35]"
-                }
-              >
-                {title}
-              </span>
-              {pill && (
-                <span
-                  aria-hidden
-                  className={
-                    lead
-                      ? "col-start-2 row-start-1 inline-flex h-5.5 min-w-6 shrink-0 items-center justify-center justify-self-end rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums sm:ms-auto"
-                      : "col-start-2 row-start-1 inline-flex h-5.5 min-w-6 shrink-0 items-center justify-center justify-self-end rounded-full bg-accent-surface px-1.5 text-xs font-semibold text-link tabular-nums sm:ms-auto"
-                  }
-                >
-                  {pill}
-                </span>
-              )}
-              <ChevronRight
-                aria-hidden
-                className={
-                  lead && !pill
-                    ? "col-start-2 row-start-1 size-4 shrink-0 justify-self-end text-link transition-transform group-hover/tile:translate-x-0.5 sm:ms-auto"
-                    : "hidden"
-                }
-              />
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
   );
 }

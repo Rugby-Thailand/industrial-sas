@@ -17,6 +17,7 @@ import {
   PURCHASING_NAVIGATION,
   PURCHASING_SETTINGS_ITEM,
   ROUTES,
+  SHEETS_OFF,
   visibleDesktopNavigation,
   type NavigationItem,
 } from "./navigation";
@@ -237,29 +238,42 @@ describe("HR's bar follows the job", () => {
 });
 
 describe("the other modules' bars", () => {
-  it("offers the first five warehouse entries, each only with its permission", () => {
+  it("leads the warehouse with pallets and their jobs, each only with its permission", () => {
+    const everything = [
+      WAREHOUSE,
+      STORAGE,
+      CODE.scanRecords.read,
+      CODE.inventoryDashboard.read,
+    ];
+    const first = [
+      "planner.palletFloor",
+      "planner.palletJobs",
+      "planner.storageMap",
+      "planner.finishedGoods",
+    ];
+    expect(bar("warehouse", everything)).toEqual([...first, "planner.jobScan"]);
+    expect(bar("warehouse", [WAREHOUSE, STORAGE])).toEqual([
+      ...first,
+      "planner.jobScan",
+    ]);
+    // Where no sheets are scanned, the dashboard takes the place of Scan.
+    expect(bar("warehouse", [...everything, SHEETS_OFF])).toEqual([
+      ...first,
+      "planner.inventoryDashboard",
+    ]);
+    // Without the dashboard, the next entry of the menu does.
+    expect(bar("warehouse", [WAREHOUSE, STORAGE, SHEETS_OFF])).toEqual([
+      ...first,
+      "planner.storageLocations",
+    ]);
+    // Somebody with only one part of the warehouse gets what they may open.
     expect(
       bar("warehouse", [
         WAREHOUSE,
-        STORAGE,
         CODE.scanRecords.read,
         CODE.inventoryDashboard.read,
       ]),
-    ).toEqual([
-      "planner.storageMap",
-      "planner.palletFloor",
-      "planner.finishedGoods",
-      "planner.jobScan",
-      "planner.jobScanRecords",
-    ]);
-    // Without the records and the dashboard, the next entry moves up.
-    expect(bar("warehouse", [WAREHOUSE, STORAGE])).toEqual([
-      "planner.storageMap",
-      "planner.palletFloor",
-      "planner.finishedGoods",
-      "planner.jobScan",
-      "planner.storageLocations",
-    ]);
+    ).toEqual(["planner.inventoryDashboard", "planner.jobScanRecords"]);
   });
 
   it("offers customer LINE only with its own permission", () => {

@@ -3,6 +3,7 @@ import {
   Bell,
   Boxes,
   CalendarCheck,
+  CalendarClock,
   CalendarDays,
   CalendarOff,
   CalendarRange,
@@ -46,6 +47,7 @@ import { ScanIcon } from "@/components/ui/ScanIcon";
  */
 const ICONS = {
   "planner.palletFloor": Forklift,
+  "planner.palletJobs": CalendarClock,
   "planner.storageMap": MapIcon,
   "planner.finishedGoods": Boxes,
   "planner.jobScan": ScanIcon,
