@@ -13,6 +13,53 @@ import { cn } from "@/lib/utils";
 import type { BarcodeCrop } from "../barcodeDecoder";
 import { useThumbhashBackground } from "./thumbhashPlaceholder";
 
+const percent = (share: number) => `${share * 100}%`;
+
+/**
+ * The photo as it fills the box, and moved up to one part of it: close enough
+ * to read, with what is around it still in the picture.
+ */
+function closeUp(
+  region: BarcodeCrop | null,
+  box: { width: number; height: number; aspect: number },
+) {
+  const width = Math.max(box.width, box.height * box.aspect);
+  const height = width / box.aspect;
+  const scale = region
+    ? Math.min(
+        4,
+        Math.max(
+          1,
+          Math.min(
+            (box.width * 0.45) / (region.width * width),
+            (box.height * 0.4) / (region.height * height),
+          ),
+        ),
+      )
+    : 1;
+  // The middle of the part in the middle of the box, but never past an edge.
+  const shift = (room: number, size: number, middle: number) =>
+    Math.min(0, Math.max(room - size, room / 2 - middle * size));
+  const x = region ? region.x + region.width / 2 : 0.5;
+  const y = region ? region.y + region.height / 2 : 0.5;
+  return {
+    paper: {
+      width,
+      height,
+      transform: `translate(${shift(box.width, width * scale, x)}px, ${shift(box.height, height * scale, y)}px) scale(${scale})`,
+    },
+    // Only when it is known where: a mark round half the sheet says nothing.
+    mark: region &&
+      scale > 1 && {
+        left: percent(region.x),
+        top: percent(region.y),
+        width: percent(region.width),
+        height: percent(region.height),
+        boxShadow: `0 0 0 ${2 / scale}px var(--token-accent)`,
+      },
+  };
+}
+
 export function JobScanPhotoPreview({
   src,
   thumbSrc,
@@ -36,7 +83,12 @@ export function JobScanPhotoPreview({
   /** Size, corners and border of the thumbnail box. */
   readonly thumbnailClassName: string;
   readonly triggerClassName?: string;
-  readonly region?: BarcodeCrop | undefined;
+  /**
+   * The part of the photo to go up to, in shares of its size. Null shows the
+   * whole width and can go up to a part later. The box must have exactly the
+   * `width` and `height` below.
+   */
+  readonly region?: BarcodeCrop | null | undefined;
   /** The thumbnail's rendered size in CSS pixels at phone width. */
   readonly width: number;
   readonly height: number;
@@ -56,6 +108,43 @@ export function JobScanPhotoPreview({
   const placeholder = useThumbhashBackground(thumbhash);
 
   const [aspect, setAspect] = useState<number>();
+  const close =
+    region !== undefined && loaded && aspect
+      ? closeUp(region, { width, height, aspect })
+      : null;
+  const photo = (
+    // oxlint-disable-next-line nextjs/no-img-element -- local blob or remote upload preview
+    <img
+      ref={(img) => {
+        // A cached image can finish before React attaches onLoad.
+        if (img?.complete && img.naturalWidth > 0) {
+          setLoadedSrc(shown);
+          setAspect(img.naturalWidth / img.naturalHeight);
+        }
+      }}
+      src={shown}
+      alt=""
+      width={width}
+      height={height}
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
+      fetchPriority={priority ? "high" : undefined}
+      className={cn(
+        "size-full object-cover transition-opacity duration-200 motion-reduce:transition-none",
+        loaded ? "opacity-100" : "opacity-0",
+      )}
+      onLoad={(event) => {
+        const { naturalWidth, naturalHeight } = event.currentTarget;
+        setLoadedSrc(shown);
+        setAspect(naturalWidth / naturalHeight);
+      }}
+      onError={() => {
+        if (shown !== src) return setFailedThumb(shown);
+        setFailedSrc(src);
+        onError?.();
+      }}
+    />
+  );
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -76,52 +165,28 @@ export function JobScanPhotoPreview({
             )}
             style={failed ? undefined : placeholder}
           >
-            {/* oxlint-disable-next-line nextjs/no-img-element -- local blob or remote upload preview */}
-            <img
-              ref={(img) => {
-                // A cached image can finish before React attaches onLoad.
-                if (img?.complete && img.naturalWidth > 0) {
-                  setLoadedSrc(shown);
-                  setAspect(img.naturalWidth / img.naturalHeight);
-                }
-              }}
-              src={shown}
-              alt=""
-              width={width}
-              height={height}
-              loading={priority ? "eager" : "lazy"}
-              decoding="async"
-              fetchPriority={priority ? "high" : undefined}
-              className={cn(
-                "size-full transition-opacity duration-200 motion-reduce:transition-none",
-                region ? "object-contain" : "object-cover",
-                loaded ? "opacity-100" : "opacity-0",
-              )}
-              onLoad={(event) => {
-                setLoadedSrc(shown);
-                setAspect(
-                  event.currentTarget.naturalWidth /
-                    event.currentTarget.naturalHeight,
-                );
-              }}
-              onError={() => {
-                if (shown !== src) return setFailedThumb(shown);
-                setFailedSrc(src);
-                onError?.();
-              }}
-            />
-            {region && loaded && aspect ? (
+            {region === undefined ? (
+              photo
+            ) : (
               <span
-                data-slot="photo-region"
-                className="pointer-events-none absolute border-2 border-link bg-selected/25"
-                style={{
-                  left: `calc(50% + ${(region.x - 0.5) * Math.min(width, height * aspect)}px)`,
-                  top: `calc(50% + ${(region.y - 0.5) * Math.min(height, width / aspect)}px)`,
-                  width: region.width * Math.min(width, height * aspect),
-                  height: region.height * Math.min(height, width / aspect),
-                }}
-              />
-            ) : null}
+                data-slot="photo-close-up"
+                className={
+                  close
+                    ? "absolute top-0 left-0 block origin-top-left transition-transform duration-300 ease-out"
+                    : "contents"
+                }
+                style={close?.paper}
+              >
+                {photo}
+                {close?.mark ? (
+                  <span
+                    data-slot="photo-region"
+                    className="pointer-events-none absolute"
+                    style={close.mark}
+                  />
+                ) : null}
+              </span>
+            )}
             {failed && (
               <ImageOff
                 data-slot="photo-failed"
