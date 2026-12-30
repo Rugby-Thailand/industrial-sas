@@ -211,6 +211,12 @@ export type PreparedTicketPhoto = {
   readonly thumbhash?: string;
 };
 
+export type TicketRegions = Partial<
+  Record<
+    "number" | "productId" | "deliveryOn" | "customerId" | "pieces",
+    BarcodeCrop
+  >
+>;
 export type JobTicketPhotoEvidence = {
   readonly codes: readonly string[];
   readonly detailImage?: File;
@@ -229,8 +235,10 @@ export async function prepareJobTicketPhoto(
   file: File,
   {
     onAiReady,
+    onRegions,
     signal,
   }: {
+    onRegions?: (areas: TicketRegions) => void;
     onAiReady: (
       image: File,
       evidence?: JobTicketPhotoEvidence,
@@ -256,6 +264,22 @@ export async function prepareJobTicketPhoto(
   > = {};
   try {
     const evidence = await inspection;
+    if (!signal.aborted && evidence) {
+      const { orderCrop, productCrop, detailCrop, deliveryCrop } = evidence;
+      onRegions?.({
+        ...(detailCrop
+          ? {
+              pieces: detailCrop,
+              customerId: detailCrop,
+              productId: detailCrop,
+              deliveryOn: detailCrop,
+            }
+          : {}),
+        ...(orderCrop ? { number: orderCrop } : {}),
+        ...(productCrop ? { productId: productCrop } : {}),
+        ...(deliveryCrop ? { deliveryOn: deliveryCrop } : {}),
+      });
+    }
     try {
       signal.throwIfAborted();
       if (bitmap.width <= 0 || bitmap.height <= 0) throw new Error("imageSize");

@@ -255,3 +255,34 @@
     animation: trace-path 350ms ease-out;
   }
 }
+@media screen {
+  [data-slot="sheet-content"][data-side="bottom"] {
+    translate: 0 var(--sheet-pull, 0);
+  }
+  [data-slot="sheet-content"][data-pulling] {
+    transition: none;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .sheet-review [data-field] {
+    animation: read-line 260ms ease-out backwards;
+  }
+  .sheet-review [data-field="deliveryOn"] {
+    animation-delay: 40ms;
+  }
+  .sheet-review [data-field="productId"] {
+    animation-delay: 80ms;
+  }
+  .sheet-review [data-field="customerId"] {
+    animation-delay: 120ms;
+  }
+  .sheet-review [data-field="pieces"] {
+    animation-delay: 160ms;
+  }
+  @keyframes read-line {
+    from {
+      opacity: 0.25;
+      translate: 0 -1.4rem;
+    }
+  }
+}

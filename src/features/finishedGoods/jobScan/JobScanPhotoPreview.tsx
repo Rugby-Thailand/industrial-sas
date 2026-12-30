@@ -10,6 +10,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import type { BarcodeCrop } from "../barcodeDecoder";
 import { useThumbhashBackground } from "./thumbhashPlaceholder";
 
 export function JobScanPhotoPreview({
@@ -19,6 +20,7 @@ export function JobScanPhotoPreview({
   onError,
   thumbnailClassName,
   triggerClassName,
+  region,
   width,
   height,
   priority = false,
@@ -34,6 +36,7 @@ export function JobScanPhotoPreview({
   /** Size, corners and border of the thumbnail box. */
   readonly thumbnailClassName: string;
   readonly triggerClassName?: string;
+  readonly region?: BarcodeCrop | undefined;
   /** The thumbnail's rendered size in CSS pixels at phone width. */
   readonly width: number;
   readonly height: number;
@@ -52,6 +55,7 @@ export function JobScanPhotoPreview({
   const failed = failedSrc === shown;
   const placeholder = useThumbhashBackground(thumbhash);
 
+  const [aspect, setAspect] = useState<number>();
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -76,7 +80,10 @@ export function JobScanPhotoPreview({
             <img
               ref={(img) => {
                 // A cached image can finish before React attaches onLoad.
-                if (img?.complete && img.naturalWidth > 0) setLoadedSrc(shown);
+                if (img?.complete && img.naturalWidth > 0) {
+                  setLoadedSrc(shown);
+                  setAspect(img.naturalWidth / img.naturalHeight);
+                }
               }}
               src={shown}
               alt=""
@@ -86,16 +93,35 @@ export function JobScanPhotoPreview({
               decoding="async"
               fetchPriority={priority ? "high" : undefined}
               className={cn(
-                "size-full object-cover transition-opacity duration-200 motion-reduce:transition-none",
+                "size-full transition-opacity duration-200 motion-reduce:transition-none",
+                region ? "object-contain" : "object-cover",
                 loaded ? "opacity-100" : "opacity-0",
               )}
-              onLoad={() => setLoadedSrc(shown)}
+              onLoad={(event) => {
+                setLoadedSrc(shown);
+                setAspect(
+                  event.currentTarget.naturalWidth /
+                    event.currentTarget.naturalHeight,
+                );
+              }}
               onError={() => {
                 if (shown !== src) return setFailedThumb(shown);
                 setFailedSrc(src);
                 onError?.();
               }}
             />
+            {region && loaded && aspect ? (
+              <span
+                data-slot="photo-region"
+                className="pointer-events-none absolute border-2 border-link bg-selected/25"
+                style={{
+                  left: `calc(50% + ${(region.x - 0.5) * Math.min(width, height * aspect)}px)`,
+                  top: `calc(50% + ${(region.y - 0.5) * Math.min(height, width / aspect)}px)`,
+                  width: region.width * Math.min(width, height * aspect),
+                  height: region.height * Math.min(height, width / aspect),
+                }}
+              />
+            ) : null}
             {failed && (
               <ImageOff
                 data-slot="photo-failed"

@@ -62,3 +62,73 @@ it("browser Back dismisses the controlled Sheet before leaving its caller", asyn
   );
   expect(window.location.pathname).toBe("/en/finished-goods/scan");
 });
+
+it("returns a short or cancelled pull and consumes exactly one Back entry on a long pull", async () => {
+  renderWithIntl(
+    <Sheet defaultOpen>
+      <SheetContent side="bottom" aria-describedby={undefined}>
+        <SheetTitle>List</SheetTitle>
+      </SheetContent>
+    </Sheet>,
+    { locale: "en" },
+  );
+  const sheet = screen.getByRole("dialog");
+  const grip = sheet.querySelector<HTMLElement>('[data-slot="sheet-grip"]')!;
+  grip.setPointerCapture = vi.fn();
+  const pull = (distance: number, cancel = false) => {
+    for (const [type, y] of [
+      ["pointerdown", 0],
+      ["pointermove", distance],
+      [cancel ? "pointercancel" : "pointerup", distance],
+    ] as const) {
+      fireEvent(
+        grip,
+        Object.assign(
+          new MouseEvent(type, { bubbles: true, button: 0, clientY: y }),
+          { pointerId: 1, isPrimary: true },
+        ),
+      );
+      if (type === "pointermove")
+        expect(sheet.style.getPropertyValue("--sheet-pull")).toBe(
+          distance + "px",
+        );
+    }
+  };
+  pull(20);
+  expect(sheet).toBeVisible();
+  pull(130, true);
+  expect(sheet).not.toHaveAttribute("data-pulling");
+  pull(130);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(location.hash).toBe("#question"));
+  act(() => window.history.back());
+  await waitFor(() => expect(location.pathname).toBe("/en/hr/profile"));
+});
+
+it("keeps a sheet with a pending write open on a long pull", () => {
+  renderWithIntl(
+    <Sheet defaultOpen backPending>
+      <SheetContent side="bottom" aria-describedby={undefined}>
+        <SheetTitle>Saving</SheetTitle>
+      </SheetContent>
+    </Sheet>,
+    { locale: "en" },
+  );
+  const sheet = screen.getByRole("dialog");
+  const grip = sheet.querySelector<HTMLElement>('[data-slot="sheet-grip"]')!;
+  grip.setPointerCapture = vi.fn();
+  for (const [type, clientY] of [
+    ["pointerdown", 0],
+    ["pointermove", 150],
+    ["pointerup", 150],
+  ] as const)
+    fireEvent(
+      grip,
+      Object.assign(
+        new MouseEvent(type, { bubbles: true, button: 0, clientY }),
+        { pointerId: 1, isPrimary: true },
+      ),
+    );
+  expect(sheet).toBeVisible();
+  expect(sheet).not.toHaveAttribute("data-pulling");
+});

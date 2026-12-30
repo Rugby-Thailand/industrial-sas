@@ -29,7 +29,15 @@ it("prefers the unique linear job barcode and pairs it with a lower product code
       barcode("BOX-O1", 370),
     ],
     600,
+    400,
   );
+  expect(result.orderCrop).toEqual({
+    x: 20 / 400,
+    y: 100 / 600,
+    width: 100 / 400,
+    height: 12 / 600,
+  });
+  expect(result.productCrop?.y).toBe(370 / 600);
   expect(result.codes).toEqual(["FO00123", "BOX-O1"]);
   expect(result.detailCrop).toEqual({
     x: 0,

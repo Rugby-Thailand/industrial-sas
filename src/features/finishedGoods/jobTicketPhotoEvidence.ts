@@ -70,7 +70,11 @@ function detailCrop(
 export function ticketPhotoEvidence(
   reads: readonly TicketBarcode[],
   height: number,
-): Pick<BarcodeImageResult, "codes" | "detailCrop" | "deliveryCrop"> {
+  width?: number,
+): Pick<
+  BarcodeImageResult,
+  "codes" | "detailCrop" | "deliveryCrop" | "orderCrop" | "productCrop"
+> {
   const valid = usableReads(reads);
   const jobs = valid.filter(
     (read) => classifyTicketBarcode(read.text) === "factoryOrder",
@@ -107,6 +111,15 @@ export function ticketPhotoEvidence(
       horizontalGap <= span * (anchor.format === "QRCode" ? 1 : 0.45)
     );
   });
+  const region = (read: TicketBarcode, w: number) => {
+    const box = bounds(read);
+    return {
+      x: box.left / w,
+      y: box.top / height,
+      width: box.width / w,
+      height: (box.bottom - box.top) / height,
+    };
+  };
   const crop = detailCrop(anchor, product, height);
   const deliveryTop = Math.max(0, Math.round(header.bottom + span * 0.046));
   const deliveryBottom = Math.min(
@@ -127,6 +140,12 @@ export function ticketPhotoEvidence(
       : undefined;
   return {
     codes: [anchor.text.trim(), ...(product ? [product.text.trim()] : [])],
+    ...(width
+      ? {
+          orderCrop: region(anchor, width),
+          ...(product ? { productCrop: region(product, width) } : {}),
+        }
+      : {}),
     ...(crop ? { detailCrop: crop } : {}),
     ...(deliveryCrop ? { deliveryCrop } : {}),
   };
@@ -150,7 +169,7 @@ export async function inspectJobTicketPhoto(
       maxNumberOfSymbols: 8,
     });
     return {
-      ...ticketPhotoEvidence(rows, height),
+      ...ticketPhotoEvidence(rows, height, width),
       reviewRequired: false,
       attempts: 1,
       elapsedMs: performance.now() - started,

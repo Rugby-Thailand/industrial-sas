@@ -62,7 +62,9 @@ export function JobPhoto({
 }: JobPhotoProps) {
   const t = useTranslations("PalletsFloor.photo");
   const router = useRouter();
-  const { photo, take, clear, retryUpload } = useSheetPhoto(warehouseId);
+  const { photo, regions, take, clear, retryUpload } =
+    useSheetPhoto(warehouseId);
+  const [field, setField] = useState<keyof typeof regions>();
   if (!photo) return <TakePhoto onPhoto={take} onType={onType} />;
   if (photo.notice === "photoProcessingFailed")
     return (
@@ -74,10 +76,25 @@ export function JobPhoto({
   const notKept =
     photo.uploadState === "failed" || photo.uploadState === "unavailable";
   return (
-    <div className="space-y-3">
+    <div
+      className="sheet-review space-y-3"
+      onFocusCapture={(event) => {
+        const name =
+          event.target.closest<HTMLElement>("[data-field]")?.dataset.field;
+        if (
+          name === "number" ||
+          name === "deliveryOn" ||
+          name === "productId" ||
+          name === "customerId" ||
+          name === "pieces"
+        )
+          setField(name);
+      }}
+    >
       <div className="flex items-start justify-between gap-3">
         {photo.previewUrl ? (
           <JobScanPhotoPreview
+            region={field ? regions?.[field] : undefined}
             src={photo.previewUrl}
             width={240}
             height={128}
@@ -85,10 +102,37 @@ export function JobPhoto({
             thumbnailClassName="h-32 w-60 rounded-md border border-border"
           />
         ) : null}
-        <IconButton label={t("again")} disabled={form.saving} onClick={clear}>
+        <IconButton
+          label={t("again")}
+          disabled={form.saving}
+          onClick={() => {
+            setField(undefined);
+            clear();
+          }}
+        >
           <Camera aria-hidden="true" />
         </IconButton>
       </div>
+      {field && photo.status !== "reading" ? (
+        <p className="text-sm wrap-anywhere text-muted">
+          {
+            {
+              number: photo.values.factoryOrder,
+              deliveryOn: photo.values.deliveryDate,
+              customerId: photo.values.customer,
+              productId: [
+                photo.values.partName,
+                photo.values.productBarcodeText,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+              pieces: [photo.values.quantity, photo.values.factoryQuantity]
+                .filter(Boolean)
+                .join(" · "),
+            }[field]
+          }
+        </p>
+      ) : null}
       {notKept ? (
         <Notice tone="warning" title={t("notKept")}>
           {photo.uploadState === "failed" ? (

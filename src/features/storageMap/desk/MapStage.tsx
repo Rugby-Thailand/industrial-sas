@@ -240,7 +240,10 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
           tool={tool}
           selected={selected}
           picked={desk.picked}
-          highlight={layer.highlight}
+          highlight={
+            layer.highlight ??
+            (desk.page.at === "pallet" ? desk.page.id : undefined)
+          }
           route={layer.route}
           arrows={layer.arrows}
           ghosts={layer.ghosts}

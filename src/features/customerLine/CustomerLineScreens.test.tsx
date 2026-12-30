@@ -925,6 +925,10 @@ describe("CustomerLineGroup", () => {
     fireEvent.click(screen.getByTestId("line-question-select-q-1"));
     expect(textarea).toHaveValue("JO-2511-0423 is in finishing today.");
 
+    expect(screen.getByTestId("line-reply-bubble")).toHaveTextContent(
+      "JO-2511-0423 is in finishing today.",
+    );
+    expect(queueReplySpy).not.toHaveBeenCalled();
     // Send reviews the exact reply for the whole group before anything is queued.
     fireEvent.click(screen.getByTestId("line-question-select-q-2"));
     fireEvent.click(screen.getByTestId("line-reply-submit"));

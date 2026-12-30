@@ -267,6 +267,7 @@ export function drawPin(
   node: PlaceNode,
   fill: string,
   glass: readonly GlassBox[],
+  sticker?: string,
 ) {
   if (!node.visible) return;
   const flat = lens.depth < 0.5;
@@ -275,7 +276,12 @@ export function drawPin(
   const [x, y] = project(lens, middle[0], middle[1], flat ? box[2] : top);
   const { phone } = ink;
   ink.pill(
-    model.shortName(place.floor, flat && place.bay ? place.bay : look.name),
+    [
+      model.shortName(place.floor, flat && place.bay ? place.bay : look.name),
+      sticker,
+    ]
+      .filter(Boolean)
+      .join(" · "),
     x,
     y - (flat ? 0 : 18),
     {
@@ -285,6 +291,77 @@ export function drawPin(
       fill,
     },
   );
+}
+
+/** Hovering another row outlines it without moving the camera or its selection. */
+export function drawHighlight(
+  ink: Ink,
+  model: MapModel,
+  lens: Lens,
+  node: PlaceNode | undefined,
+  id: string,
+  progress: number,
+  redraw: () => void,
+) {
+  const target = node?.visible
+    ? node.standing.find((one) => one.pallet.id === id)
+    : undefined;
+  if (!target || !node) {
+    const pointed = standingBox(model, id);
+    if (pointed) drawOutline(ink, lens, pointed);
+    return;
+  }
+  revealPallet(
+    ink,
+    lens,
+    { box: target.box, turn: node.turn },
+    Math.sin(progress * Math.PI) * 12,
+  );
+  if (progress < 1) redraw();
+  return target.pallet.code;
+}
+
+/** Peel back only the part of the foreground hiding this pallet. Draw its
+ * actual projected faces on the overlay, leaving picking and stock untouched. */
+function revealPallet(
+  ink: Ink,
+  lens: Lens,
+  { box, turn }: GlassBox,
+  lift: number,
+) {
+  const g = ink.g;
+  const corners = cornersOn(box, turn);
+  const ring = (z: number) => corners.map(([x, y]) => project(lens, x, y, z));
+  const low = ring(box[2]),
+    high = ring(box[5]);
+  const xs = high.map((p) => p[0]),
+    ys = [...high, ...low].map((p) => p[1]);
+  const x = (Math.min(...xs) + Math.max(...xs)) / 2,
+    y = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const r = Math.max(
+    28,
+    Math.max(...xs) - Math.min(...xs),
+    Math.max(...ys) - Math.min(...ys),
+  );
+  g.save();
+  const haze = g.createRadialGradient(x, y, 0, x, y, r);
+  haze.addColorStop(0, ink.palette.css.halo);
+  haze.addColorStop(1, "transparent");
+  g.fillStyle = haze;
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+  g.translate(0, -lift);
+  g.fillStyle = ink.palette.css.wood;
+  if (lens.depth > 0.1)
+    for (const [i, p] of low.entries()) {
+      const j = (i + 1) % low.length;
+      ink.path([p, low[j]!, high[j]!, high[i]!]);
+      g.fill();
+    }
+  ink.path(high);
+  g.fillStyle = ink.palette.css.desk;
+  g.fill();
+  drawOutline(ink, lens, { box, turn });
+  g.restore();
 }
 
 /** The pallet that a row in a list points at. */

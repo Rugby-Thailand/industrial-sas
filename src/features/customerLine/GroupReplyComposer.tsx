@@ -48,7 +48,7 @@ export function GroupReplyComposer({
           {t("replyingTo", { sender: question.senderLabel })}
         </p>
         <blockquote
-          className="line-clamp-2 border-l-2 border-border pl-3 text-sm wrap-anywhere text-text"
+          className="mr-auto line-clamp-2 max-w-[90%] rounded-2xl rounded-tl-sm bg-raised px-3 py-2 text-sm wrap-anywhere text-text"
           data-testid="line-replying-to-quote"
         >
           {question.text}
@@ -60,7 +60,15 @@ export function GroupReplyComposer({
         body={t("replyAudienceBody")}
         testId="line-reply-audience-warning"
       />
-      {/* No shared textarea primitive yet; this matches the other form callers. */}
+      <div
+        aria-hidden="true"
+        data-testid="line-reply-bubble"
+        className="ml-auto max-h-44 w-fit max-w-[90%] overflow-auto rounded-2xl rounded-tr-sm border border-border bg-success-surface px-3 py-2 text-sm wrap-anywhere whitespace-pre-wrap text-text"
+      >
+        {draft.trim() || (
+          <span className="text-muted">{t("replyPlaceholder")}</span>
+        )}
+      </div>
       <FormField id={replyFieldId} label={t("replyLabel")} required>
         {(props) => (
           <Textarea
@@ -131,7 +139,7 @@ export function ReplySendDialog({
       testId="line-reply-send-dialog"
     >
       <blockquote
-        className="max-h-48 overflow-y-auto rounded-md border border-border bg-raised px-3 py-2 text-sm wrap-anywhere whitespace-pre-line text-text"
+        className="ml-auto max-h-48 w-fit max-w-[90%] overflow-y-auto rounded-2xl rounded-tr-sm border border-border bg-success-surface px-3 py-2 text-sm wrap-anywhere whitespace-pre-wrap text-text"
         data-testid="line-reply-send-preview"
       >
         {review?.text}

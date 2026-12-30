@@ -34,6 +34,29 @@ describe("JobScanPhotoPreview", () => {
     },
   );
 
+  it("places a measured barcode on the contained image, including the side margins", () => {
+    const { container } = renderWithIntl(
+      <JobScanPhotoPreview
+        src="blob:local"
+        width={240}
+        height={128}
+        thumbnailClassName="w-60 h-32"
+        region={{ x: 0.25, y: 0.5, width: 0.5, height: 0.25 }}
+      />,
+      { locale: "en", workspace: false },
+    );
+    const image = thumbnail();
+    Object.defineProperties(image, {
+      naturalWidth: { value: 300 },
+      naturalHeight: { value: 600 },
+    });
+    fireEvent.load(image);
+    expect(container.querySelector('[data-slot="photo-region"]')).toHaveStyle({
+      width: "32px",
+      height: "32px",
+    });
+  });
+
   function thumbnail() {
     return screen
       .getByRole("button", { name: "Open photo" })

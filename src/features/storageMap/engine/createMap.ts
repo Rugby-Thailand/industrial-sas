@@ -23,13 +23,12 @@ import { Ink } from "./ink";
 import { listen, type InputActions } from "./input";
 import {
   drawArrows,
-  drawOutline,
+  drawHighlight,
   drawPin,
   drawRoute,
   drawSelectBox,
   drawTape,
   glassBoxes,
-  standingBox,
   tapeLength,
   type ScreenBox,
 } from "./marks";
@@ -109,6 +108,7 @@ export function createStorageMap(
   let tool: MapTool | null = null;
   let selected: readonly string[] = [];
   let picked = NOTHING;
+  let revealStart = 0;
   let highlight: string | null = null;
   let route: MapRoute | null = null;
   let arrows: readonly MapArrow[] = [];
@@ -404,8 +404,19 @@ export function createStorageMap(
     rowNames(names, needed, signed);
     if (selectBox) drawSelectBox(ink, selectBox);
     if (tool === "measure") drawTape(ink, lens, labels, tapePoints());
-    const pointed = highlight && standingBox(from, highlight);
-    if (pointed) drawOutline(ink, lens, pointed);
+    const sticker = highlight
+      ? drawHighlight(
+          ink,
+          from,
+          lens,
+          drawn,
+          highlight,
+          calm.matches
+            ? 1
+            : clamp((performance.now() - revealStart) / 440, 0, 1),
+          draw,
+        )
+      : undefined;
     const over = from.nodes[underPointer];
     // A card needs a pointer that rests on the place, and nothing else to say.
     if (over && pointer && !tool && !filter?.room)
@@ -420,8 +431,10 @@ export function createStorageMap(
         palette.css.ink,
       );
     else if (over) drawPin(ink, from, lens, over, palette.css.ink, []);
-    if (drawn)
-      drawPin(ink, from, lens, drawn, palette.css.pick, ghosts ? glass : []);
+    if (drawn) {
+      const pins = ghosts ? glass : [];
+      drawPin(ink, from, lens, drawn, palette.css.pick, pins, sticker);
+    }
     if (drag) {
       const { text, refused } = labels.drag(drag.palletId, drag.to);
       ink.tag(
@@ -923,6 +936,7 @@ export function createStorageMap(
     },
     setHighlight(next) {
       if (next === highlight) return;
+      revealStart = performance.now();
       highlight = next;
       draw();
     },

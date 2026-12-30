@@ -170,6 +170,63 @@ function SheetOverlay({
   );
 }
 
+/** Only the grip drags. The scroll area keeps its native touch behaviour.
+ * Route dismissal through the existing Close, including draft and write guards. */
+function SheetGrip() {
+  const drag = React.useRef<{
+    id: number;
+    start: number;
+    panel: HTMLElement;
+    distance: number;
+  } | null>(null);
+  function finish(event: React.PointerEvent, commit: boolean) {
+    const active = drag.current;
+    if (!active || active.id !== event.pointerId) return;
+    drag.current = null;
+    const { panel, distance } = active;
+    panel.style.removeProperty("--sheet-pull");
+    panel.removeAttribute("data-pulling");
+    if (
+      commit &&
+      distance >= Math.max(48, Math.min(104, panel.offsetHeight * 0.3))
+    ) {
+      panel
+        .querySelector<HTMLButtonElement>(':scope > [data-slot="sheet-close"]')
+        ?.click();
+    }
+  }
+  return (
+    <div
+      aria-hidden="true"
+      data-slot="sheet-grip"
+      className="absolute inset-x-1/4 top-0 z-10 flex h-7 cursor-grab touch-none justify-center pt-1.5 active:cursor-grabbing"
+      onPointerDown={(e) => {
+        const panel = e.currentTarget.parentElement;
+        if (!panel || !e.isPrimary || e.button !== 0 || drag.current) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = {
+          id: e.pointerId,
+          start: e.clientY,
+          panel,
+          distance: 0,
+        };
+        panel.dataset.pulling = "";
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d || d.id !== e.pointerId) return;
+        d.distance = Math.max(0, e.clientY - d.start);
+        d.panel.style.setProperty("--sheet-pull", d.distance + "px");
+      }}
+      onPointerUp={(e) => finish(e, true)}
+      onPointerCancel={(e) => finish(e, false)}
+      onLostPointerCapture={(e) => finish(e, false)}
+    >
+      <span className="h-1 w-10 rounded-full bg-muted/50" />
+    </div>
+  );
+}
+
 function SheetContent({
   className,
   children,
@@ -196,6 +253,7 @@ function SheetContent({
         )}
         {...props}
       >
+        {side === "bottom" && showCloseButton ? <SheetGrip /> : null}
         {children}
         {showCloseButton && (
           <SheetPrimitive.Close data-slot="sheet-close" asChild>
