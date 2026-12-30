@@ -1275,13 +1275,7 @@ function PackingForm({
               </strong>{" "}
               {product.unit}
             </p>
-            <p
-              className={
-                remaining !== null && remaining < 0
-                  ? "text-danger"
-                  : "text-muted"
-              }
-            >
+            <p className={(remaining ?? 0) < 0 ? "text-danger" : "text-muted"}>
               {t("copy.remaining")}: {remaining === null ? "—" : remaining}{" "}
               {product.unit}
             </p>
