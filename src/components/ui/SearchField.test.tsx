@@ -61,6 +61,16 @@ describe("Segmented", () => {
         ]}
       />
     );
+    let still = false;
+    const media = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query.includes("no-preference") !== still,
+        }) as MediaQueryList,
+    );
+    onTestFinished(() => {
+      media.mockRestore();
+    });
     const { rerender } = render(group("list"));
     const marks = screen
       .getByRole("radiogroup")
@@ -80,12 +90,7 @@ describe("Segmented", () => {
       [{ transform: "translateX(-90px) scaleX(0.5)" }, { transform: "none" }],
       expect.objectContaining({ duration: 300 }),
     );
-    const media = vi
-      .spyOn(window, "matchMedia")
-      .mockReturnValue({ matches: true } as MediaQueryList);
-    onTestFinished(() => {
-      media.mockRestore();
-    });
+    still = true;
     rerender(group("list"));
     expect(cancel).toHaveBeenCalledOnce();
     expect(animate).toHaveBeenCalledOnce();

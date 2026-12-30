@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ListRow } from "@/components/ui/ListRow";
-import { RollingText } from "@/components/ui/changeMotion";
+import { RollingText } from "@/components/ui/RollingText";
 import { Tag } from "@/components/ui/Tag";
 import type { PackJob } from "@/lib/convex/stockApi";
 import { packedOf, palletsToMake } from "../../../convex/model/stock/packJobs";

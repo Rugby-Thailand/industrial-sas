@@ -10,6 +10,7 @@ import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { CountPill } from "@/components/shell/entryCounts";
 import { Button } from "@/components/ui/button";
 import { Link, usePathname } from "@/i18n/navigation";
+import { play } from "@/lib/browser/motion";
 import { clientRef } from "@/lib/convex/clientRef";
 import { HR_CODES, ROUTES, isActivePath } from "@/lib/navigation";
 import { api } from "../../../convex/_generated/api";
@@ -62,20 +63,16 @@ function UnreadBell({ scope }: { readonly scope: QuickMenuClerkScope | null }) {
     const before = previous.current;
     previous.current = total;
     // A first answer, including after a reconnect, is a baseline.
-    if (
-      before === null ||
-      total === null ||
-      total <= before ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    const ring = bell.current?.animate?.(
+    if (before === null || total === null || total <= before) return;
+    const ring = play(
+      bell.current,
       [0, 18, -14, 9, -5, 0].map((angle) => ({
         transform: `rotate(${angle}deg)`,
       })),
       { duration: 460, easing: "ease-out" },
     );
-    const pop = badge.current?.animate?.(
+    const pop = play(
+      badge.current,
       [
         { transform: "scale(.65)" },
         { transform: "scale(1.12)" },

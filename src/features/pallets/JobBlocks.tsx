@@ -3,8 +3,9 @@
 import { Truck } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { allowsMotion, RollingText } from "@/components/ui/changeMotion";
+import { RollingText } from "@/components/ui/RollingText";
 import { useList } from "@/features/storageKit";
+import { play } from "@/lib/browser/motion";
 import { cn } from "@/lib/utils";
 
 /** One pallet each while they fit on a line; above that, a number each. */
@@ -69,24 +70,19 @@ export function JobBlocks({
     previous.current = now;
     const more = STATES.some((state) => now[state] > before[state]);
     const root = host.current;
-    if (!more || !root || all > ONE_EACH || !allowsMotion()) return;
-    const running: Animation[] = [];
+    if (!more || !root || all > ONE_EACH) return;
+    const drops: (Animation | undefined)[] = [];
     for (const state of STATES) {
       if (now[state] <= before[state]) continue;
       const items = root.querySelectorAll<HTMLElement>(
         `[data-pallet="${state}"]`,
       );
-      for (let i = before[state]; i < items.length; i++) {
-        const animation = items[i]?.animate?.(DROP_FRAMES, {
-          duration: 340,
-          easing: "ease-out",
-        });
-        if (animation) running.push(animation);
-      }
+      for (let i = before[state]; i < items.length; i++)
+        drops.push(
+          play(items[i], DROP_FRAMES, { duration: 340, easing: "ease-out" }),
+        );
     }
-    return () => {
-      for (const animation of running) animation.cancel();
-    };
+    return () => drops.forEach((drop) => drop?.cancel());
   }, [all, left, here, make]);
 
   if (all === 0) return null;

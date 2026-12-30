@@ -298,8 +298,8 @@ beforeEach(() => {
   // Phone width and the motion preference are independent.
   window.matchMedia = ((query: string) => ({
     matches:
-      query === "(prefers-reduced-motion: reduce)"
-        ? state.reducedMotion
+      query === "(prefers-reduced-motion: no-preference)"
+        ? !state.reducedMotion
         : state.mobile,
     media: query,
     onchange: null,

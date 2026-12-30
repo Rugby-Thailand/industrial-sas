@@ -3,11 +3,11 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { allowsMotion } from "@/components/ui/changeMotion";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Segmented } from "@/components/ui/Segmented";
 import { PalletMini } from "@/features/pallets";
+import { play } from "@/lib/browser/motion";
 import { expectedIn } from "../../../../convex/model/stock/counting";
 import type { PlaceState } from "../../../../convex/model/stock/board";
 import { useDesk, usePoint } from "../desk/DeskContext";
@@ -238,7 +238,7 @@ function CountStacks({
     const root = host.current;
     if (!root) return;
     const nextTops = new Map<string, number>();
-    const running: Animation[] = [];
+    const moves: (Animation | undefined)[] = [];
     const nodes = root.querySelectorAll<HTMLElement>("[data-stack-pallet]");
     // From the top of the stacks, or a scroll between two taps moves them all.
     const base = root.getBoundingClientRect().top;
@@ -247,36 +247,24 @@ function CountStacks({
       const top = node.getBoundingClientRect().top - base;
       nextTops.set(id, top);
       const oldTop = previousTops.current?.get(id);
-      if (
-        previousTops.current === null ||
-        oldTop === undefined ||
-        node.dataset.absent === "true" ||
-        !allowsMotion()
-      )
-        continue;
+      if (oldTop === undefined || node.dataset.absent === "true") continue;
       const delta = oldTop - top;
-      if (delta < -2) {
-        const animation = node.animate?.(
+      if (Math.abs(delta) <= 2) continue;
+      const falls = delta < 0;
+      moves.push(
+        play(
+          node,
           [
             { transform: `translateY(${delta}px)` },
-            { transform: "translateY(2px)", offset: 0.75 },
+            ...(falls ? [{ transform: "translateY(2px)", offset: 0.75 }] : []),
             { transform: "none" },
           ],
-          { duration: 270, easing: "ease-out" },
-        );
-        if (animation) running.push(animation);
-      } else if (delta > 2) {
-        const animation = node.animate?.(
-          [{ transform: `translateY(${delta}px)` }, { transform: "none" }],
-          { duration: 220, easing: "ease-out" },
-        );
-        if (animation) running.push(animation);
-      }
+          { duration: falls ? 270 : 220, easing: "ease-out" },
+        ),
+      );
     }
     previousTops.current = nextTops;
-    return () => {
-      for (const animation of running) animation.cancel();
-    };
+    return () => moves.forEach((move) => move?.cancel());
   }, [missingKey]);
 
   return (

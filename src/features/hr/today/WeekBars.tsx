@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHrQuery } from "@/hooks/useHrQuery";
+import { mayMove } from "@/lib/browser/motion";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { cn } from "@/lib/utils";
 
@@ -34,12 +35,7 @@ export function WeekBars({ today }: { readonly today: string }) {
   const worked = value?.totals.workedMinutes;
   useLayoutEffect(() => {
     const element = total.current;
-    if (
-      !element ||
-      !worked ||
-      !window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches
-    )
-      return;
+    if (!element || !worked || !mayMove()) return;
     const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
     const end = t("hours", { hours: number.format(worked / 60) });
     const start = performance.now();

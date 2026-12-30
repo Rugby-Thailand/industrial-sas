@@ -122,6 +122,10 @@ describe("the phone's bottom bar", () => {
   });
 
   it("slides the mark on arrival and clears it when the keyboard opens", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({ matches: query.includes("no-preference") }) as MediaQueryList,
+    );
     const view = renderWithIntl(<ModulePhoneBar />, {
       locale: "en",
       workspace: false,

@@ -1,6 +1,6 @@
 "use client";
 
-import { RollingText } from "@/components/ui/changeMotion";
+import { RollingText } from "@/components/ui/RollingText";
 import { cn } from "@/lib/utils";
 
 const TONES = {

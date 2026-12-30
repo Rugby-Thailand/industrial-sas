@@ -12,7 +12,7 @@ import {
 } from "@/components/shell/entryCounts";
 import { useGrantedPermissions } from "@/components/shell/search/useGrantedPermissions";
 import { ListRow, RowList } from "@/components/ui/ListRow";
-import { RollingText } from "@/components/ui/changeMotion";
+import { RollingText } from "@/components/ui/RollingText";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { clientRef } from "@/lib/convex/clientRef";

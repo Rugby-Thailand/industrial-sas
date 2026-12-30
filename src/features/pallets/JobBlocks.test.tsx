@@ -71,6 +71,10 @@ describe("JobBlocks", () => {
     const cancel = vi.fn();
     const animate = vi.fn(() => ({ cancel }));
     Element.prototype.animate = animate as unknown as Element["animate"];
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({ matches: query.includes("no-preference") }) as MediaQueryList,
+    );
     const at = (here: number) => (
       <JobBlocks counts={{ left: 0, here, make: 3 - here }} />
     );

@@ -2,9 +2,9 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CountBadge } from "./CountBadge";
-import { RollingText } from "./changeMotion";
+import { RollingText } from "./RollingText";
 
-describe("changeMotion", () => {
+describe("RollingText", () => {
   let animate: ReturnType<typeof vi.fn>;
   let reduced = false;
 
@@ -15,7 +15,7 @@ describe("changeMotion", () => {
     vi.spyOn(window, "matchMedia").mockImplementation(
       (query) =>
         ({
-          matches: reduced && query.includes("reduce"),
+          matches: query.includes("no-preference") ? !reduced : reduced,
           media: query,
           addEventListener: vi.fn(),
           removeEventListener: vi.fn(),
