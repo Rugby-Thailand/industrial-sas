@@ -149,7 +149,16 @@ describe("counting spot by spot", () => {
     expect(picture).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(picture);
     expect(picture).toHaveAttribute("aria-pressed", "false");
+    // Un-tapping a missing pallet leaves it unmarked rather than silently "Here".
     const row = screen.getByRole("radiogroup", { name: "P-000001" });
+    expect(within(row).getByRole("radio", { name: "Here" })).not.toBeChecked();
+    expect(
+      within(row).getByRole("radio", { name: "Missing" }),
+    ).not.toBeChecked();
+    await press("Save and next");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "2 pallets are not marked yet.",
+    );
     await userEvent.click(within(row).getByText("Here"));
     await userEvent.click(
       within(screen.getByRole("radiogroup", { name: "P-000002" })).getByText(

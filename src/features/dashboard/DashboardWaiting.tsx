@@ -12,6 +12,7 @@ import {
 } from "@/components/shell/entryCounts";
 import { useGrantedPermissions } from "@/components/shell/search/useGrantedPermissions";
 import { ListRow, RowList } from "@/components/ui/ListRow";
+import { RollingText } from "@/components/ui/changeMotion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { clientRef } from "@/lib/convex/clientRef";
@@ -86,18 +87,16 @@ export function DashboardWaiting({
         title={<span className="text-lg">{title}</span>}
         facts={
           <span className="text-sm">
-            <span key={facts.join()} className="number-roll">
-              {facts.join(" · ")}
-            </span>
+            <RollingText value={facts.join()}>{facts.join(" · ")}</RollingText>
             {late === undefined ? null : (
               <>
                 {" "}
-                <span
-                  key={late}
-                  className="number-roll ml-1 font-semibold whitespace-nowrap text-danger"
+                <RollingText
+                  value={late}
+                  className="ml-1 font-semibold whitespace-nowrap text-danger"
                 >
                   {late}
-                </span>
+                </RollingText>
               </>
             )}
           </span>

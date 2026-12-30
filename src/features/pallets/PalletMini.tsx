@@ -56,13 +56,19 @@ export function PalletMini({
         <span
           aria-hidden="true"
           className={cn(
-            "absolute -top-0.5 right-0 grid size-4 place-items-center rounded-full",
+            "absolute grid place-items-center",
+            mark === "truck"
+              ? "right-0 bottom-0 size-3.5 rounded-xs bg-background text-success"
+              : "-top-0.5 right-0 size-4 rounded-full",
             mark === "scanned" && "bg-success text-background",
             mark === "hold" && "bg-danger text-background",
-            mark === "truck" && "text-muted",
           )}
         >
-          <Icon className={mark === "scanned" ? "size-3" : "size-3.5"} />
+          <Icon
+            className={
+              mark === "scanned" || mark === "truck" ? "size-3" : "size-3.5"
+            }
+          />
         </span>
       ) : null}
     </span>

@@ -1,8 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { allowsMotion } from "@/components/ui/changeMotion";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Segmented } from "@/components/ui/Segmented";
@@ -220,6 +221,8 @@ function CountStacks({
   readonly onChange: (marks: Marks) => void;
 }) {
   const t = useTranslations("StockCounting.count");
+  const host = useRef<HTMLDivElement>(null);
+  const previousTops = useRef<Map<string, number> | null>(null);
   const seats = new Map(state.seats.map((seat) => [seat.pallet.id, seat]));
   const columns = new Map<number, ReturnType<typeof expectedIn>>();
   for (const pallet of expectedIn(state)) {
@@ -229,35 +232,77 @@ function CountStacks({
     columns.set(column, list);
   }
   const gone = (id: string) => marks.missing.includes(id);
+  const missingKey = marks.missing.join(",");
+
+  useLayoutEffect(() => {
+    const root = host.current;
+    if (!root) return;
+    const nextTops = new Map<string, number>();
+    const running: Animation[] = [];
+    const nodes = root.querySelectorAll<HTMLElement>("[data-stack-pallet]");
+    for (const node of nodes) {
+      const id = node.dataset.stackPallet!;
+      const top = node.getBoundingClientRect().top;
+      nextTops.set(id, top);
+      const oldTop = previousTops.current?.get(id);
+      if (
+        previousTops.current === null ||
+        oldTop === undefined ||
+        node.dataset.absent === "true" ||
+        !allowsMotion()
+      )
+        continue;
+      const delta = oldTop - top;
+      if (delta < -2) {
+        const animation = node.animate?.(
+          [
+            { transform: `translateY(${delta}px)` },
+            { transform: "translateY(2px)", offset: 0.75 },
+            { transform: "none" },
+          ],
+          { duration: 270, easing: "ease-out" },
+        );
+        if (animation) running.push(animation);
+      } else if (delta > 2) {
+        const animation = node.animate?.(
+          [{ transform: `translateY(${delta}px)` }, { transform: "none" }],
+          { duration: 220, easing: "ease-out" },
+        );
+        if (animation) running.push(animation);
+      }
+    }
+    previousTops.current = nextTops;
+    return () => {
+      for (const animation of running) animation.cancel();
+    };
+  }, [missingKey]);
+
   return (
-    <div className="flex flex-wrap items-end gap-3 py-1">
+    <div ref={host} className="flex flex-wrap items-end gap-3 py-1">
       {[...columns]
         .sort(([a], [b]) => a - b)
         .map(([c, items]) => (
           <div key={c} className="flex flex-col">
             {[...items]
               .sort((a, b) => Number(gone(b.id)) - Number(gone(a.id)))
-              .map(({ id, code }, index) => {
+              .map(({ id, code }) => {
                 const absent = gone(id);
                 return (
                   <button
                     key={id}
+                    data-stack-pallet={id}
+                    data-absent={absent ? "true" : "false"}
                     className="flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-1 text-xs tabular-nums focus-ring"
                     type="button"
                     aria-label={code + " · " + t("missing")}
                     aria-pressed={absent}
                     onClick={() =>
                       onChange(
-                        absent
-                          ? markHere(marks, { id, code })
-                          : markMissing(marks, id),
+                        absent ? unmark(marks, id) : markMissing(marks, id),
                       )
                     }
                   >
-                    <span
-                      key={index}
-                      className={absent ? undefined : "count-drop"}
-                    >
+                    <span>
                       <PalletMini
                         pale={absent}
                         part={absent ? 0 : 1}
