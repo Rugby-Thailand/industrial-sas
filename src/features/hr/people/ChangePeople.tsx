@@ -12,7 +12,7 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useMutation, useQuery } from "@/lib/convex/react";
 
-import { MemberPickerField } from "../EmployeeForm";
+import { MemberPickerField } from "../employeeForm/MemberPickerField";
 import { orgItems, type MasterRow } from "../HrOrgShared";
 import {
   FormActions,
@@ -20,6 +20,7 @@ import {
   useDialogForm,
   type DialogForm,
 } from "../person/PersonDialog";
+import { InvitePeople } from "../invite/InvitePeople";
 import type { HrWriteState } from "../useHrWrite";
 import type { EmployeeRow } from "./types";
 import { MOST_SELECTED, type PeopleSelection } from "./usePeopleSelection";
@@ -39,7 +40,7 @@ const NAME_OF = {
   supervisor: "supervisorName",
 } as const;
 
-/** How many are ticked, and the one thing to do with them. */
+/** How many are ticked, and what to do with them. */
 export function ChangePeople({
   selection,
   page,
@@ -76,6 +77,7 @@ export function ChangePeople({
       >
         <ListPlus aria-hidden="true" />
       </IconButton>
+      <InvitePeople employeeIds={[...selection.chosen.keys()]} />
       <Button
         type="button"
         size="sm"

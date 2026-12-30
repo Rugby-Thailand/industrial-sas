@@ -27,6 +27,10 @@ vi.mock("convex/react", async () => {
     useMutation: () => state.save,
   };
 });
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/hr/employees/new",
+}));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
     timezone: "Asia/Bangkok",
@@ -35,8 +39,10 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrCan: () => true,
 }));
 
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { hrRefs } from "@/lib/convex/hrApi";
-import { EmployeeForm, type EmployeeRecord } from "./EmployeeForm";
+import { EmployeeForm } from "./EmployeeForm";
+import type { EmployeeRecord } from "./employeeForm/employeeDraft";
 
 const SITES = [{ id: "w1", code: "HQ", name: "Head office" }];
 const items = (rows: readonly Record<string, unknown>[]) => ({
@@ -102,16 +108,65 @@ beforeEach(() => {
     getFunctionName(hrRefs.branchOptions),
     items([{ id: "b1", name: "HQ", status: "ACTIVE" }]),
   );
+  shifts([]);
 });
 
-function render(employee?: EmployeeRecord, onDone = vi.fn()) {
+const DAY = {
+  id: "s-day",
+  name: "Day",
+  startTime: "08:00",
+  endTime: "17:00",
+  endsNextDay: false,
+  breakMinutes: 60,
+};
+const NIGHT = {
+  id: "s-night",
+  name: "Night",
+  startTime: "20:00",
+  endTime: "05:00",
+  endsNextDay: true,
+  breakMinutes: 45,
+};
+function shifts(rows: readonly Record<string, unknown>[]) {
+  state.queries.set(getFunctionName(hrRefs.shifts), {
+    ok: true,
+    requestId: "q",
+    value: { ok: true, items: rows },
+  });
+}
+const suggest = () =>
+  state.queries.set(getFunctionName(hrRefs.suggestEmployeeCode), {
+    ok: true,
+    requestId: "q",
+    value: { ok: true, code: "6900012" },
+  });
+const save = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Save employee" }));
+const more = () =>
+  fireEvent.click(screen.getByRole("button", { name: "More details" }));
+const typeName = () =>
+  fireEvent.change(screen.getByLabelText(/^Display name/), {
+    target: { value: "Malee" },
+  });
+const SAVED = {
+  ok: true,
+  value: { written: true, documentId: "e9", replayed: false },
+};
+
+function render(
+  employee?: EmployeeRecord,
+  onDone = vi.fn(),
+  sites: readonly { id: string; code: string; name: string }[] = SITES,
+) {
   renderWithIntl(
-    <EmployeeForm
-      {...(employee === undefined ? {} : { employee })}
-      sites={SITES}
-      today="2026-10-20"
-      onDone={onDone}
-    />,
+    <NavigationGuardProvider>
+      <EmployeeForm
+        {...(employee === undefined ? {} : { employee })}
+        sites={sites}
+        today="2026-10-20"
+        onDone={onDone}
+      />
+    </NavigationGuardProvider>,
     { locale: "en" },
   );
   return onDone;
@@ -162,47 +217,150 @@ describe("employee Employment group (S01-13..18)", () => {
     ]);
   });
 
-  it("requires a department and position while active ones exist, then sends the employment fields", async () => {
-    state.save.mockResolvedValue({
-      ok: true,
-      value: { written: true, documentId: "e9", replayed: false },
-    });
-    state.queries.set(getFunctionName(hrRefs.suggestEmployeeCode), {
-      ok: true,
-      requestId: "q",
-      value: { ok: true, code: "6900012" },
-    });
+  it("asks a new person's name only; the rest is filled in, folded away or sent as is", async () => {
+    state.save.mockResolvedValue(SAVED);
+    suggest();
+    shifts([DAY]);
     const onDone = render();
     expect(screen.getByLabelText(/^Employee code/)).toHaveValue("6900012");
     expect(
       screen.getByText("Suggested next code. You can change it."),
     ).toBeVisible();
-    fireEvent.change(screen.getByLabelText(/^Display name/), {
-      target: { value: "Malee" },
+    expect(screen.getByLabelText(/^Employment start/)).toHaveValue(
+      "2026-10-20",
+    );
+    // One workplace and one shift leave nothing to choose.
+    for (const label of ["Workplace", "Shift", "Department", "Position"])
+      expect(screen.queryByLabelText(new RegExp(`^${label}`))).toBeNull();
+    typeName();
+    save();
+    await waitFor(() => expect(state.save).toHaveBeenCalledOnce());
+    const sent = state.save.mock.calls[0]![0];
+    expect(sent).toMatchObject({
+      assignLater: true,
+      code: "6900012",
+      displayName: "Malee",
+      warehouseId: "w1",
+      employmentStartDate: "2026-10-20",
+      schedule: { startTime: "08:00", endTime: "17:00", breakMinutes: 60 },
     });
+    expect(sent).not.toHaveProperty("departmentId");
+    await waitFor(() =>
+      expect(onDone).toHaveBeenCalledWith({ employeeId: "e9" }),
+    );
+  });
+
+  it("asks which shift when there are several and takes its hours", async () => {
+    state.save.mockResolvedValue(SAVED);
+    suggest();
+    shifts([DAY, NIGHT]);
+    render();
+    typeName();
+    save();
+    expect(
+      screen.getByText("Choose a shift", { selector: "p[role=alert]" }),
+    ).toBeVisible();
+    expect(state.save).not.toHaveBeenCalled();
+    chooseOption("Shift *", "Night · 20:00–05:00");
+    save();
+    await waitFor(() => expect(state.save).toHaveBeenCalledOnce());
+    expect(state.save.mock.calls[0]![0].schedule).toEqual({
+      workDays: [1, 2, 3, 4, 5],
+      startTime: "20:00",
+      endTime: "05:00",
+      endsNextDay: true,
+      breakMinutes: 45,
+    });
+  });
+
+  it("leaves a shift for later without giving the person wrong hours", async () => {
+    state.save.mockResolvedValue(SAVED);
+    suggest();
+    shifts([DAY, NIGHT]);
+    render();
+    typeName();
+    chooseOption("Shift *", "Set later");
+    save();
+    await waitFor(() => expect(state.save).toHaveBeenCalledOnce());
+    expect(state.save.mock.calls[0]![0]).not.toHaveProperty("schedule");
+  });
+
+  it("keeps nothing of the first workplace's shift after moving to one without shifts", async () => {
+    state.save.mockResolvedValue(SAVED);
+    suggest();
+    shifts([NIGHT]);
+    render(undefined, vi.fn(), [
+      ...SITES,
+      { id: "w2", code: "B2", name: "Second" },
+    ]);
+    chooseOption("Workplace", "HQ · Head office");
+    shifts([]);
+    chooseOption("Workplace", "B2 · Second");
+    typeName();
+    save();
+    await waitFor(() => expect(state.save).toHaveBeenCalledOnce());
+    expect(state.save.mock.calls[0]![0]).toMatchObject({
+      warehouseId: "w2",
+      schedule: {
+        workDays: [1, 2, 3, 4, 5],
+        startTime: "08:30",
+        endTime: "17:30",
+        endsNextDay: false,
+        breakMinutes: 60,
+      },
+    });
+  });
+
+  it("counts a form nobody touched as unchanged, with a code and a shift filled in", () => {
+    suggest();
+    shifts([NIGHT]);
+    render();
+    expect(screen.getByLabelText(/^Employee code/)).toHaveValue("6900012");
+    // An unsaved draft would make the browser ask before it leaves.
+    const leaving = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(false);
+    typeName();
+    const changed = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(changed);
+    expect(changed.defaultPrevented).toBe(true);
+  });
+
+  it("does not save before the shifts of the workplace are known", () => {
+    suggest();
+    state.queries.delete(getFunctionName(hrRefs.shifts));
+    render();
+    typeName();
+    fireEvent.submit(screen.getByTestId("hr-employee-form"));
+    expect(state.save).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "Save employee" }),
+    ).toBeDisabled();
+  });
+
+  it("opens the folded part for a mistake in it, and sends what was filled in there", async () => {
+    state.save.mockResolvedValue(SAVED);
+    suggest();
+    render();
+    typeName();
+    more();
     expect(screen.getByRole("radio", { name: "Permanent" })).toBeChecked();
     fireEvent.click(screen.getByLabelText("On probation"));
-    fireEvent.click(screen.getByRole("button", { name: "Save employee" }));
-    const alert = { selector: "p[role=alert]" };
-    expect(await screen.findByText("Choose a department", alert)).toBeVisible();
-    expect(screen.getByText("Choose a position", alert)).toBeVisible();
+    more();
+    expect(screen.queryByLabelText(/^Probation end date/)).toBeNull();
+    save();
     expect(screen.getByText("Enter the probation end date")).toBeVisible();
     expect(state.save).not.toHaveBeenCalled();
-
-    chooseOption("Department *", "Sales");
-    chooseOption("Position *", "General staff");
+    chooseOption("Department", "Sales");
+    chooseOption("Position", "General staff");
     chooseOption("Level", "CEO");
     chooseOption("Branch", "HQ");
     fireEvent.change(screen.getByLabelText(/^Probation end date/), {
       target: { value: "2027-01-31" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save employee" }));
+    save();
     await waitFor(() => expect(state.save).toHaveBeenCalledOnce());
     expect(state.save.mock.calls[0]![0]).toMatchObject({
-      replaceOrgFields: true,
-      code: "6900012",
-      displayName: "Malee",
-      warehouseId: "w1",
       departmentId: "d1",
       positionId: "p3",
       levelId: "l1",
@@ -210,9 +368,6 @@ describe("employee Employment group (S01-13..18)", () => {
       employmentType: "PERMANENT",
       probationEndDate: "2027-01-31",
     });
-    await waitFor(() =>
-      expect(onDone).toHaveBeenCalledWith({ employeeId: "e9" }),
-    );
   });
 
   it("does not require masters the organization has not set up, and keeps a typed code", () => {
@@ -227,6 +382,7 @@ describe("employee Employment group (S01-13..18)", () => {
     const code = screen.getByLabelText(/^Employee code/);
     fireEvent.change(code, { target: { value: "EMP-1" } });
     expect(code).toHaveValue("EMP-1");
+    more();
     expect(screen.getByLabelText("Department")).toBeInTheDocument();
     expect(screen.getByLabelText("Position")).toBeInTheDocument();
   });

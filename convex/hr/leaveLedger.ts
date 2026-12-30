@@ -6,8 +6,13 @@ import { orgClock } from "./shared";
 export type LeaveRequest = Doc<"hrLeaveRequests">;
 type Request = LeaveRequest;
 type Account = Doc<"hrLeaveAccounts">;
+/** A leave year with or without a row of its own yet; see `leaveOpening`. */
+export type LeaveAccount = Omit<Account, "_id" | "_creationTime" | "orgId"> & {
+  readonly _id?: Account["_id"];
+};
+type Granted = Pick<Account, "granted" | "baseGrant" | "benefitSchedule">;
 
-export function effectiveBase(account: Account, date: string) {
+export function effectiveBase(account: Granted, date: string) {
   return account.benefitSchedule
     ? Math.max(
         0,
@@ -17,7 +22,7 @@ export function effectiveBase(account: Account, date: string) {
       )
     : (account.baseGrant ?? account.granted);
 }
-export function grantedOn(account: Account, date: string) {
+export function grantedOn(account: Granted, date: string) {
   return (
     account.granted -
     (account.baseGrant ?? account.granted) +

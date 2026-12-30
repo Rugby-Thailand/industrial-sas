@@ -28,9 +28,11 @@ import {
   cleanReason,
   effectiveBase,
   grantedOn,
+  type LeaveAccount,
   type LeaveRequest as Request,
 } from "./leaveLedger";
-import { activePolicy, leaveAccount } from "./policies";
+import { leaveBalance, leaveFacts, uncountedBefore } from "./leaveOpening";
+import { activePolicy } from "./policies";
 import { requestSetting, settingsRefusal } from "./requestSettings";
 import { leaveTypeValidator } from "./schema/policy";
 import {
@@ -286,7 +288,8 @@ export async function planLeaveRequest(
     partial = { ...args.partial, minutes: part.minutes };
     days = part.days;
   }
-  let account: Doc<"hrLeaveAccounts"> | null = null;
+  let account: LeaveAccount | null = null;
+  let uncounted: string | null = null;
   let paidDays = days;
   let payPercent = 100;
   if (ACCOUNT_TYPES.some((type) => type === args.type)) {
@@ -297,7 +300,10 @@ export async function planLeaveRequest(
       args.from,
     );
     if (args.to > period.end) return fail("LEAVE_SPLIT_PERIOD_REQUIRED");
-    account = await leaveAccount(ctx, employee, type, args.from);
+    const facts = await leaveFacts(ctx, employee);
+    account = await leaveBalance(ctx, employee, type, args.from, facts);
+    if (account !== null && facts !== null)
+      uncounted = uncountedBefore(account, employee, facts);
     if (
       !account ||
       effectiveBase(account, args.from) <
@@ -391,7 +397,7 @@ export async function planLeaveRequest(
       : {}),
     policyVersionId: policy._id,
     policyConfig: policy.config,
-    ...(account ? { accountId: account._id } : {}),
+    ...(account?._id ? { accountId: account._id } : {}),
     daySnapshots: snapshots,
   };
   const previewHash = await sha256Hex(
@@ -433,6 +439,7 @@ export async function planLeaveRequest(
               account.paidUsed -
               account.paidReserved,
           ),
+          uncountedBefore: uncounted,
         }
       : null,
   };

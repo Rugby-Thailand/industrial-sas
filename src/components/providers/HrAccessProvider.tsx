@@ -32,6 +32,8 @@ export interface HrAccessValue {
     readonly code: string;
     readonly displayName: string;
   };
+  /** Which payslip pages have something for the member. */
+  readonly payslips?: { readonly own: boolean; readonly files: boolean };
   readonly sites: readonly HrSite[];
   /** False when the member's site scope exceeds the pilot listing bound. */
   readonly sitesComplete?: boolean;
@@ -94,6 +96,7 @@ export function HrAccessProvider({
       timezoneSupported: access.timezoneSupported,
       ...(today === undefined ? {} : { today }),
       ...(access.employee === undefined ? {} : { employee: access.employee }),
+      ...(access.payslips === undefined ? {} : { payslips: access.payslips }),
       sites: access.sites,
       sitesComplete: access.sitesComplete,
       identityKey: `${access.organizationId}:${access.actorUserId}:${access.employee?.id ?? "not-linked"}`,

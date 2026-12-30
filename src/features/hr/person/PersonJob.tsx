@@ -26,29 +26,51 @@ import { formatBusinessDate } from "../format";
 import { HrInlineError, HrQueryState } from "../HrShared";
 import { keepWords } from "../parts/keepWords";
 import { FactRows, type Fact } from "./FactRows";
+import { LeavingNotice } from "./LeavingNotice";
 import { answer, type PersonRecord } from "./personData";
-import { PersonLifecycle, type Lifecycle } from "./PersonLifecycle";
+import {
+  PersonLifecycle,
+  useLifecycleDialog,
+  type Lifecycle,
+} from "./PersonLifecycle";
 import { useSteady } from "./useSteady";
 
 /** Where somebody works, for whom and since when, and what may change it. */
-export function PersonJob({ person }: { readonly person: PersonRecord }) {
+export function PersonJob({
+  person,
+  onAccess,
+}: {
+  readonly person: PersonRecord;
+  readonly onAccess?: () => void;
+}) {
   const outcome = useSteady(
     useQuery(hrRefs.employeeLifecycle, { employeeId: person.id }),
     person.id,
   );
   const lifecycle = answer<Lifecycle>(outcome);
+  const { open, dialog } = useLifecycleDialog(person, lifecycle);
   return (
     <div className="space-y-4">
+      <LeavingNotice
+        person={person}
+        onLastDay={() => open("OFFBOARD")}
+        {...(onAccess === undefined ? {} : { onAccess })}
+      />
       <FactRows items={useJobFacts(person, lifecycle)} testId="hr-person-job" />
       <HrQueryState outcome={outcome}>
         {() =>
           lifecycle === undefined ? (
             <HrInlineError code="NOT_FOUND" />
           ) : (
-            <PersonLifecycle employeeId={person.id} lifecycle={lifecycle} />
+            <PersonLifecycle
+              lifecycle={lifecycle}
+              leaving={person.leaving !== undefined}
+              onOpen={open}
+            />
           )
         }
       </HrQueryState>
+      {dialog}
     </div>
   );
 }

@@ -339,7 +339,7 @@ async function leaveRanges(
     /** The working days it takes; the range may hold days off too. */
     dates: row.dates,
     days: row.days,
-    left: await leaveLeft(ctx, employee, row),
+    ...(await leaveLeft(ctx, employee, row)),
     partial: row.partial ?? null,
     purpose:
       row.status === "PENDING"

@@ -38,6 +38,8 @@ export const hrAnnouncementTables = {
       publishedVersion: v.optional(v.number()),
       policyVersionId: v.optional(v.id("hrPolicyVersions")),
       recipientCount: v.optional(v.number()),
+      /** Of those, who could open the app when it was sent. */
+      readerCount: v.optional(v.number()),
       archivedAt: v.optional(v.number()),
     }),
   ).index("by_orgId_createdAt", byOrg("createdAt")),

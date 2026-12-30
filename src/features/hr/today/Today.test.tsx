@@ -136,6 +136,14 @@ const PAY_TO_CHECK = {
     },
   ],
 };
+const NOTHING_MISSING = {
+  ok: true,
+  people: false,
+  clock: null,
+  shifts: null,
+  holidays: null,
+  leave: false,
+};
 const SELF = "hr.self.access";
 const LEAD = "hr.team.review";
 
@@ -171,6 +179,7 @@ beforeEach(() => {
   answer(hrRefs.standIns, { ok: true, today: "2026-12-26", items: [] });
   answer(hrRefs.inboxCount, { ok: true, waiting: 0 });
   answer(hrRefs.myWarnings, { ok: true, items: [] });
+  answer(hrRefs.startList, NOTHING_MISSING);
   answer(hrRefs.clockRequirements, {
     ok: true,
     placeRequired: false,
@@ -513,6 +522,49 @@ describe("what waits", () => {
       "hr/announcements:progress",
       {},
     );
+  });
+
+  describe("the start list", () => {
+    const list = () => screen.queryByTestId("hr-start-list");
+
+    it("names what is missing, each on the page that does it", async () => {
+      state.permissions = [SELF, "area.rules", "area.peopleManage"];
+      answer(hrRefs.startList, {
+        ok: true,
+        people: true,
+        clock: { warehouseId: "w1", name: "บางนา" },
+        shifts: { warehouseId: "w1", name: "บางนา" },
+        holidays: { warehouseId: "w1", name: "บางนา", year: "2027" },
+        leave: true,
+      });
+      open("th");
+      const links = within(list()!).getAllByRole("link");
+      expect(
+        links.map((link) => [link.textContent, link.getAttribute("href")]),
+      ).toEqual([
+        ["เพิ่มพนักงานคนแรก", "/hr/employees?mode=new"],
+        ["เลือกวิธีลงเวลาบางนา", "/hr/settings?section=places"],
+        ["ตั้งเวลากะบางนา", "/hr/settings/shifts"],
+        [
+          "ตั้งวันหยุดปี 2570 · บางนา",
+          "/hr/settings?section=holidays&hsite=w1&hyear=2027",
+        ],
+        ["เปิดใช้การลา", "/hr/settings?section=leave"],
+      ]);
+    });
+
+    it("is gone once everything is there, and is never read for staff", async () => {
+      state.permissions = [SELF, "area.rules"];
+      open();
+      await settled();
+      expect(list()).toBeNull();
+      expect(waiting()).toHaveTextContent("Nothing is waiting for you");
+      cleanup();
+      state.asked = [];
+      state.permissions = [SELF, LEAD];
+      open();
+      expect(state.asked).not.toContain(getFunctionName(hrRefs.startList));
+    });
   });
 
   describe("people who left with a role still open", () => {

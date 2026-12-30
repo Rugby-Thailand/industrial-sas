@@ -10,6 +10,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { useQuery } from "@/lib/convex/react";
 import { HR_CODES, hrPersonPath } from "@/lib/navigation";
 
+import { useMayInvite } from "./invite/invitations";
 import type { PersonRecord } from "./person/personData";
 
 /**
@@ -25,6 +26,8 @@ export function EmployeeSavedReceipt({
   readonly onDismiss: () => void;
 }) {
   const t = useTranslations("Hr.employees");
+  const invite = useTranslations("Hr.invite");
+  const canInvite = useMayInvite();
   const canGrant = useHrCan(HR_CODES.basicRoles);
   const outcome = useQuery(hrRefs.employee, { employeeId });
   const saved =
@@ -36,6 +39,7 @@ export function EmployeeSavedReceipt({
     key: string;
     name: string;
     text: string;
+    action?: string;
     /** Whose page has the switch, when the reader may open it. */
     personId: string | undefined;
   }[] = [];
@@ -51,7 +55,8 @@ export function EmployeeSavedReceipt({
       key: "account",
       name: saved.displayName,
       text: t("noAccountYet", { name: saved.displayName }),
-      personId: undefined,
+      personId: canInvite ? saved.id : undefined,
+      action: invite("invite"),
     });
   if (saved?.supervisorReviewAccess === false && saved.supervisorName)
     missing.push({
@@ -69,9 +74,17 @@ export function EmployeeSavedReceipt({
           ? {}
           : { body: `${saved.displayName} · ${saved.code}` })}
         action={
-          <Button type="button" variant="outline" onClick={onDismiss}>
-            {t("dismiss")}
-          </Button>
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {saved === null ? null : (
+              // What the short form left out is added there.
+              <TextLink href={hrPersonPath(saved.id)}>
+                {t("openPerson", { name: saved.displayName })}
+              </TextLink>
+            )}
+            <Button type="button" variant="outline" onClick={onDismiss}>
+              {t("dismiss")}
+            </Button>
+          </span>
         }
       />
       {missing.length === 0 ? null : (
@@ -87,7 +100,7 @@ export function EmployeeSavedReceipt({
                 <p className="text-text">{entry.text}</p>
                 {canGrant && entry.personId !== undefined ? (
                   <TextLink href={hrPersonPath(entry.personId, "access")}>
-                    {t("grantAccess", { name: entry.name })}
+                    {entry.action ?? t("grantAccess", { name: entry.name })}
                   </TextLink>
                 ) : null}
               </li>

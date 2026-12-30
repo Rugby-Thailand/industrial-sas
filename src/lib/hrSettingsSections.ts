@@ -24,6 +24,7 @@ const REST_SECTIONS = [
   "branches",
   "organization",
   "leave",
+  "leave-used",
   "notices",
   "payslips",
   "reminders",
@@ -63,8 +64,12 @@ export function readSettingsSection(
 /** The list a settings page belongs to, as its `section`; null is the first. */
 export const settingsParent = (
   section: HrSettingsSection,
-): typeof SETTINGS_REST | null =>
-  (REST_SECTIONS as readonly string[]).includes(section) ? SETTINGS_REST : null;
+): typeof SETTINGS_REST | "leave" | null =>
+  section === "leave-used"
+    ? "leave"
+    : (REST_SECTIONS as readonly string[]).includes(section)
+      ? SETTINGS_REST
+      : null;
 
 /** What a settings page keeps in its address besides its section. */
 export const SETTINGS_LIST_DEFAULTS = {

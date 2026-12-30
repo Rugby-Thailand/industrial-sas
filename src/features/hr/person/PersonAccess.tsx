@@ -12,6 +12,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import { ROUTES } from "@/lib/navigation";
 
+import { InviteToApp } from "../invite/InviteToApp";
 import { HrInlineError, HrQueryState, WriteFeedback } from "../HrShared";
 import { useHrWrite } from "../useHrWrite";
 import { answer, type PersonRecord } from "./personData";
@@ -49,31 +50,37 @@ export function PersonAccess({ person }: { readonly person: PersonRecord }) {
               : account.isSelf
                 ? t("self")
                 : null;
+          const note =
+            why === null ? null : (
+              <p className="pt-2 text-sm leading-6 text-muted">{why}</p>
+            );
           return (
             <>
-              <ul className="divide-y divide-border">
-                <RoleSwitch
-                  grants="HR_EMPLOYEE"
-                  icon={UserRound}
-                  about={t("about.HR_EMPLOYEE")}
-                  account={account}
-                  locked={why !== null}
-                />
-                <RoleSwitch
-                  grants="HR_SUPERVISOR"
-                  icon={UsersRound}
-                  about={
-                    reports === undefined || reports.count === 0
-                      ? t("noTeam")
-                      : t("about.HR_SUPERVISOR", { count: reports.count })
-                  }
-                  account={account}
-                  locked={why !== null}
-                />
-              </ul>
-              {why === null ? null : (
-                <p className="pt-2 text-sm leading-6 text-muted">{why}</p>
+              {provisioned && account === null ? (
+                <InviteToApp employeeId={person.id}>{note}</InviteToApp>
+              ) : (
+                <ul className="divide-y divide-border">
+                  <RoleSwitch
+                    grants="HR_EMPLOYEE"
+                    icon={UserRound}
+                    about={t("about.HR_EMPLOYEE")}
+                    account={account}
+                    locked={why !== null}
+                  />
+                  <RoleSwitch
+                    grants="HR_SUPERVISOR"
+                    icon={UsersRound}
+                    about={
+                      reports === undefined || reports.count === 0
+                        ? t("noTeam")
+                        : t("about.HR_SUPERVISOR", { count: reports.count })
+                    }
+                    account={account}
+                    locked={why !== null}
+                  />
+                </ul>
               )}
+              {account === null && provisioned ? null : note}
             </>
           );
         }}

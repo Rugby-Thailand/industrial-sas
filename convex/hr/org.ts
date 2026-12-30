@@ -624,6 +624,8 @@ export async function validateEmployeeOrgReferences(
     levelId?: string | undefined;
   },
   before: Employee | null,
+  /** The department and position may stay open for now. */
+  later = false,
 ) {
   for (const [field, table, requiredCode] of [
     ["branchId", "hrBranches", null],
@@ -635,6 +637,7 @@ export async function validateEmployeeOrgReferences(
     if (id === undefined) {
       if (
         requiredCode &&
+        !later &&
         args.status === "ACTIVE" &&
         requiresAssignment(before, field) &&
         (await ctx.tenantDb

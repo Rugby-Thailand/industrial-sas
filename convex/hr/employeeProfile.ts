@@ -19,7 +19,9 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { isIsoDate } from "../model/hr/calendar";
 import { employmentState } from "../model/hr/lifecycle";
+import { dropLeavings, scheduleChange } from "./plannedChanges";
 import {
   paymentFields,
   profileFields,
@@ -493,8 +495,43 @@ export const recordEmploymentEvent = mutationWithOrg({
         if (employee === null) return fail("NOT_FOUND", "employeeId");
         if (employee.version !== args.expectedVersion)
           return fail("EMPLOYEE_STALE");
+        const clock = orgClock(ctx);
+        if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
+        // Today is still a working day: the daily job records the leaving once
+        // it is over. A new last day takes the place of the planned one.
+        if (
+          args.kind === "OFFBOARD" &&
+          isIsoDate(args.effectiveDate) &&
+          args.effectiveDate >= clock.today
+        ) {
+          if (args.separationType === undefined)
+            return fail("LIFECYCLE_TYPE_REQUIRED", "separationType");
+          const bounds = await employmentDateBounds(ctx, employee);
+          if (bounds.last !== undefined && args.effectiveDate < bounds.last)
+            return fail("LIFECYCLE_DATE_BEFORE_EVENT", "effectiveDate");
+          const planned = await scheduleChange(
+            ctx,
+            employee,
+            {
+              kind: args.kind,
+              separationType: args.separationType,
+              reason: args.reason ?? "",
+            },
+            args.effectiveDate,
+            clock,
+            { replace: true },
+          );
+          return "id" in planned
+            ? {
+                documentId: employee._id,
+                warehouseId: employee.warehouseId,
+                changes: [{ field: "lastDay", to: args.effectiveDate }],
+              }
+            : planned;
+        }
         const plan = await planLifecycleChange(ctx, employee, args);
         if (!("write" in plan)) return plan;
+        if (args.kind === "OFFBOARD") await dropLeavings(ctx, employee._id);
         return {
           documentId: employee._id,
           warehouseId: employee.warehouseId,

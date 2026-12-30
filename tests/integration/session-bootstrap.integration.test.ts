@@ -1,6 +1,7 @@
 import { makeFunctionReference } from "convex/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { thailandDefaults } from "../../convex/model/hr/policy";
 import {
   createConvexTenantWorld,
   recordEntitlement,
@@ -41,6 +42,10 @@ async function fixture(roleA: string, roleB = "ORG_ADMIN") {
       { key: "HR_ONLY", permissionCodes: ["hr.self.access"] },
       { key: "AI_ONLY", permissionCodes: ["aiUsage.read"] },
       { key: "PURCHASING_ONLY", permissionCodes: ["procurement.request.own"] },
+      {
+        key: "PAYSLIP_FILES",
+        permissionCodes: ["hr.self.access", "hr.payslips.manage"],
+      },
       { key: "NOTHING", permissionCodes: [] },
     ],
   });
@@ -71,6 +76,8 @@ async function compare(world: ConvexTenantWorld, identity = ACTOR_A) {
   ) as Record<Section, { ok: boolean }>;
   return { bootstrap, standalone };
 }
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("session/bootstrap:current", () => {
   it.each(["SUPERVISOR", "ORG_ADMIN", "HR_EMPLOYEE", "HR_ONLY", "AI_ONLY"])(
@@ -167,5 +174,105 @@ describe("session/bootstrap:current", () => {
       (b.hrAccess as { value?: { organizationId: string } }).value
         ?.organizationId ?? world.orgB,
     ).toBe(world.orgB);
+  });
+
+  it("says which payslip pages have nothing for the member", async () => {
+    const world = await fixture("PAYSLIP_FILES");
+    const payslips = async () =>
+      (
+        (await compare(world)).bootstrap.value!.hrAccess as {
+          value: { payslips: unknown };
+        }
+      ).value.payslips;
+    // Nobody is linked yet, and this deployment keeps no files.
+    expect(await payslips()).toEqual({ own: false, files: false });
+    const stamps = {
+      orgId: world.orgA,
+      createdAt: 1,
+      createdByUserId: world.userA,
+    };
+    const employeeId = await world.t.run((ctx) =>
+      ctx.db.insert("hrEmployees", {
+        ...stamps,
+        updatedAt: 1,
+        updatedByUserId: world.userA,
+        version: 1,
+        warehouseId: world.warehouses.alphaA,
+        code: "E1",
+        displayName: "Staff",
+        employmentStartDate: "2020-01-01",
+        status: "ACTIVE",
+        userId: world.userA,
+      }),
+    );
+    expect(await payslips()).toEqual({ own: false, files: false });
+    // The rules alone are not enough, nor is a deployment without rules.
+    vi.stubEnv("HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED", "true");
+    vi.stubEnv("HR_PAYSLIP_PRIVATE_STORAGE_ENABLED", "true");
+    expect(await payslips()).toMatchObject({ files: false });
+    const policyVersionId = await world.t.run((ctx) =>
+      ctx.db.insert("hrPolicyVersions", {
+        orgId: world.orgA,
+        capability: "PAYSLIPS",
+        config: thailandDefaults(),
+        effectiveDate: "2020-01-01",
+        version: 1,
+        draftVersion: 1,
+        preset: "TH_TEST",
+        coverageConfirmed: true,
+        existingBenefitsReviewed: true,
+        activatedAt: 1,
+        activatedByUserId: world.userA,
+      }),
+    );
+    const reach = (scopeMode: "ORG_WIDE" | "WAREHOUSE_SCOPED") =>
+      world.t.run(async (ctx) => {
+        for (const row of await ctx.db.query("memberships").collect())
+          if (row.orgId === world.orgA && row.userId === world.userA)
+            await ctx.db.patch(row._id, { scopeMode });
+      });
+    await reach("WAREHOUSE_SCOPED");
+    expect(await payslips()).toEqual({ own: false, files: false });
+    await reach("ORG_WIDE");
+    expect(await payslips()).toEqual({ own: false, files: true });
+
+    const importId = await world.t.run((ctx) =>
+      ctx.db.insert("hrPayslipImports", {
+        orgId: world.orgA,
+        from: "2026-10-01",
+        to: "2026-10-31",
+        sourceName: "slips.csv",
+        sourceCsv: "",
+        sourceHash: "fixture",
+        policyVersionId,
+        status: "PUBLISHED",
+        rowCount: 1,
+        createdAt: 1,
+        createdByUserId: world.userA,
+      }),
+    );
+    const slip = await world.t.run((ctx) =>
+      ctx.db.insert("hrPayslipRows", {
+        orgId: world.orgA,
+        importId,
+        employeeId,
+        warehouseId: world.warehouses.alphaA,
+        employeeCode: "E1",
+        employeeName: "Staff",
+        from: "2026-10-01",
+        to: "2026-10-31",
+        paymentDate: "2026-10-30",
+        gross: 100,
+        deductions: 0,
+        net: 100,
+        sourceHash: "fixture",
+        version: 1,
+      }),
+    );
+    // Brought in, not sent yet; then sent. The files stay when the switch goes.
+    expect(await payslips()).toEqual({ own: false, files: true });
+    vi.unstubAllEnvs();
+    await world.t.run((ctx) => ctx.db.patch(slip, { publishedAt: 5 }));
+    expect(await payslips()).toEqual({ own: true, files: true });
   });
 });

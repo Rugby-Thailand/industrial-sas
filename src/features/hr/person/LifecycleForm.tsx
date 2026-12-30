@@ -10,7 +10,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { useMutation } from "@/lib/convex/react";
 
 import { addDays, formatBusinessDate } from "../format";
-import { RadioFieldset, useRefusalFields } from "../HrOrgShared";
+import { useRefusalFields } from "../HrOrgShared";
 import type { HrWriteState } from "../useHrWrite";
 import {
   FormActions,
@@ -20,7 +20,7 @@ import {
 } from "./PersonDialog";
 import type { Lifecycle, LifecycleKind } from "./PersonLifecycle";
 
-/** Confirming probation, leaving, or coming back. */
+/** Confirming probation or coming back; `LastDayForm` is for leaving. */
 export function LifecycleForm({
   kind,
   employeeId,
@@ -28,7 +28,7 @@ export function LifecycleForm({
   onPending,
   onSaved,
 }: DialogForm & {
-  readonly kind: LifecycleKind;
+  readonly kind: Exclude<LifecycleKind, "OFFBOARD">;
   readonly employeeId: string;
   readonly opened: Lifecycle;
 }) {
@@ -39,9 +39,8 @@ export function LifecycleForm({
   const record = useMutation(hrRefs.recordEmploymentEvent);
   const [subject] = useState(opened);
   const today = subject.today ?? "";
-  // Scheduled changes are not supported: dates are bounded by today, and a
-  // last working day must already have passed.
-  const max = kind === "OFFBOARD" ? addDays(today, -1) : today;
+  // Recorded as it happens: never a date ahead.
+  const max = today;
   const min = [
     kind === "REINSTATE" && subject.separation
       ? addDays(subject.separation.lastWorkingDate, 1)
@@ -54,11 +53,7 @@ export function LifecycleForm({
     // One unknown lifecycle command blocks every lifecycle action for this
     // employee until it is checked, whichever action the new state offers.
     `employee-lifecycle:${employeeId}`,
-    {
-      date: kind === "OFFBOARD" ? "" : today,
-      separationType: "RESIGNATION" as "RESIGNATION" | "TERMINATION",
-      reason: "",
-    },
+    { date: today, reason: "" },
     onPending,
     subject.version,
   );
@@ -79,8 +74,7 @@ export function LifecycleForm({
     event.preventDefault();
     const next: Record<string, string> = {};
     if (draft.date === "") next.date = t("required");
-    else if (draft.date > max)
-      next.date = t(kind === "OFFBOARD" ? "lastDayNotPast" : "dateFuture");
+    else if (draft.date > max) next.date = t("dateFuture");
     else if (draft.date < min)
       next.date = t("dateTooEarly", { date: formatBusinessDate(min, locale) });
     if (kind !== "CONFIRM_PROBATION" && draft.reason.trim().length < 3)
@@ -95,9 +89,6 @@ export function LifecycleForm({
           expectedVersion: subject.version,
           kind,
           effectiveDate: draft.date,
-          ...(kind === "OFFBOARD"
-            ? { separationType: draft.separationType }
-            : {}),
           ...(kind === "CONFIRM_PROBATION"
             ? {}
             : { reason: draft.reason.trim() }),
@@ -107,28 +98,10 @@ export function LifecycleForm({
   };
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-5">
-      {kind === "OFFBOARD" ? (
-        <Notice tone="warning" title={t("offboardNotice")} />
-      ) : null}
       {kind === "REINSTATE" ? (
         <Notice tone="neutral" title={t("reinstateAssignments")} />
       ) : null}
       <fieldset disabled={write.locked} className="grid gap-5">
-        {kind === "OFFBOARD" ? (
-          <RadioFieldset
-            id={`${id}-type`}
-            legend={t("separationType")}
-            value={draft.separationType}
-            options={(["RESIGNATION", "TERMINATION"] as const).map((value) => ({
-              value,
-              label: t(`separation.${value}`),
-            }))}
-            onChange={(value) =>
-              setDraft((current) => ({ ...current, separationType: value }))
-            }
-            error={errors.separationType}
-          />
-        ) : null}
         <TextField
           id={id}
           name="date"

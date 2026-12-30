@@ -5,62 +5,19 @@
  */
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import {
-  deleteMemberRole,
-  recheckMemberChat,
-  roleCodes,
-} from "../authorization";
-import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
-import { kickMenuSync } from "../lib/staffLineBindings";
-import {
-  mutationWithOrg,
-  queryWithOrg,
-  type TenantFunctionContext,
-} from "../lib/tenantFunctions";
-import { sensitiveCodesAmong } from "../model/authorization/featureRegistry";
+import { deleteMemberRole } from "../authorization";
+import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
 import { ACCESS_PERMISSION } from "../model/authorization/navigationPermissions";
-import { scopedEmployee } from "./employeeProfile";
 import {
-  fail,
-  hrCommand,
-  siteAllowed,
-  siteScope,
-  type Employee,
-} from "./shared";
+  GRANTABLE_ROLES,
+  grantOf,
+  hrRoles,
+  planBasicRole,
+  worksWhereActorLooks,
+} from "./basicRoles";
+import { scopedEmployee } from "./employeeProfile";
+import { fail, hrCommand, isRefusal } from "./shared";
 
-/**
- * Both are seeded with basic HR codes only. `setMemberAccess` checks what is
- * stored, so this never gives a sensitive code.
- */
-export const GRANTABLE_ROLES = ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const;
-
-/** Given on the Access page; the old lists in `setup.ts` name them too. */
-const SHOWN_ROLES = [
-  "HR_OFFICER",
-  "HR_ADMIN",
-  "PAYROLL_OFFICER",
-  "PAYROLL_APPROVER",
-  "ORG_ADMIN",
-] as const;
-
-export async function hrRoles(ctx: TenantFunctionContext) {
-  const roles = new Map<string, Doc<"roles">>();
-  for (const key of [...GRANTABLE_ROLES, ...SHOWN_ROLES]) {
-    const role = await ctx.tenantDb
-      .byIndex<Doc<"roles">>("roles", "by_orgId_key", [
-        { field: "key", value: key },
-      ])
-      .unique();
-    if (role !== null) roles.set(key, role);
-  }
-  return roles;
-}
-
-/**
- * The two basic roles of one employee's account, for the switches on their
- * page. Nothing here follows from the employee record: a role is there
- * because somebody gave it.
- */
 export const employeeAccess = queryWithOrg({
   args: { employeeId: v.string() },
   returns: v.any(),
@@ -109,31 +66,6 @@ export const employeeAccess = queryWithOrg({
   },
 });
 
-/** More records of one account than a company makes; past it, refused. */
-const MAX_RECORDS = 10;
-
-/**
- * Whoever looks after some workplaces only gives these roles to the people
- * employed there. An account without an employee record is of no workplace,
- * and one with a record elsewhere is not only theirs.
- */
-async function worksWhereActorLooks(
-  ctx: TenantFunctionContext,
-  userId: string,
-): Promise<boolean> {
-  const scope = await siteScope(ctx);
-  if (scope.all) return true;
-  const records = await ctx.tenantDb
-    .byIndex<Employee>("hrEmployees", "by_orgId_userId", [
-      { field: "userId", value: userId },
-    ])
-    .take(MAX_RECORDS + 1);
-  if (records.length === 0 || records.length > MAX_RECORDS) return false;
-  for (const { warehouseId } of records)
-    if (!(await siteAllowed(ctx, scope, warehouseId))) return false;
-  return true;
-}
-
 export const setMemberAccess = mutationWithOrg({
   args: {
     requestId: v.string(),
@@ -161,42 +93,18 @@ export const setMemberAccess = mutationWithOrg({
         const role = (await hrRoles(ctx)).get(args.role);
         if (role === undefined || role.status !== "ACTIVE")
           return fail("HR_ROLES_NOT_PROVISIONED");
-        const existing = await ctx.tenantDb
-          .byIndex<Doc<"membershipRoles">>(
-            "membershipRoles",
-            "by_orgId_membershipId_roleId",
-            [
-              { field: "membershipId", value: member.membershipId },
-              { field: "roleId", value: role._id },
-            ],
-          )
-          .unique();
+        const existing = await grantOf(ctx, member.membershipId, role._id);
         const changes = (from: string, to: string) => [
           { field: "targetMembershipId", to: member.membershipId },
           { field: args.role, from, to },
         ];
         if (args.granted && existing === null) {
-          const codes = await roleCodes(ctx.tenantDb, role);
-          if (sensitiveCodesAmong(codes).length > 0)
-            return fail("ROLE_HOLDS_SENSITIVE_ACCESS", "role");
-          const grants = await ctx.tenantDb
-            .byIndex<Doc<"membershipRoles">>(
-              "membershipRoles",
-              "by_orgId_membershipId_roleId",
-              [{ field: "membershipId", value: member.membershipId }],
-            )
-            .take(MEMBERSHIP_ROLE_LIMIT);
-          if (grants.length >= MEMBERSHIP_ROLE_LIMIT)
-            return fail("ROLE_LIMIT_REACHED");
-          const id = await ctx.tenantDb.insert("membershipRoles", {
-            membershipId: member.membershipId,
-            roleId: role._id,
-            grantedAt: Date.now(),
-            grantedByUserId: ctx.tenant.actor._id,
-          });
-          await recheckMemberChat(ctx.tenantDb, member.membershipId);
-          await kickMenuSync(ctx.scheduler, ctx.tenantDb);
-          return { documentId: id, changes: changes("false", "true") };
+          const plan = await planBasicRole(ctx, member.membershipId, args.role);
+          if (isRefusal(plan)) return plan;
+          return {
+            documentId: await plan.write(),
+            changes: changes("false", "true"),
+          };
         }
         if (!args.granted && existing !== null) {
           await deleteMemberRole(ctx.tenantDb, existing, ctx.scheduler);

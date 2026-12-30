@@ -604,6 +604,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/memberAccess:employeeAccess", "query", () => ({
     employeeId: "nobody",
   })),
+  example("hr/invitations:people", "query", () => ({
+    employeeIds: ["nobody"],
+  })),
   example("hr/preferences:current", "query", () => ({})),
   example("hr/recovery:reconcileRequest", "mutation", () => ({
     operation: "hr.preferences.save",
@@ -612,6 +615,11 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/policies:current", "query", () => ({
     capability: "ANNOUNCEMENTS",
   })),
+  example("hr/leaveRules:current", "query", () => ({})),
+  example("hr/leaveChecks:current", "query", () => ({})),
+  example("hr/leaveUsed:people", "query", () => ({})),
+  example("hr/newsSwitch:current", "query", () => ({})),
+  example("hr/startList:current", "query", () => ({ today: "2099-06-15" })),
   example("hr/leave:homeBalance", "query", () => ({})),
   example("hr/leave:self", "query", () => ({})),
   example("hr/announcements:self", "query", () => ({})),
@@ -625,6 +633,10 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   })),
   example("hr/employeeProfile:employeeLifecycle", "query", () => ({
     employeeId: "missing",
+  })),
+  example("hr/leaving:preview", "query", () => ({
+    employeeId: "missing",
+    lastDay: "2000-01-01",
   })),
   example("hr/requestReads:mine", "query", () => ({})),
   example("hr/inbox:page", "query", () => ({ today: "2000-01-01" })),

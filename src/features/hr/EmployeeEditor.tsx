@@ -9,7 +9,8 @@ import { Notice } from "@/components/ui/Notice";
 import { useDeepLinkFocus } from "@/lib/deepLink";
 import { FOCUS_TARGET_IDS } from "@/lib/navigation";
 
-import type { EmployeeForm, EmployeeRecord } from "./EmployeeForm";
+import type { EmployeeForm } from "./EmployeeForm";
+import type { EmployeeRecord } from "./employeeForm/employeeDraft";
 import { loadEmployeeEditingContent } from "./loadEmployeeEditingContent";
 
 /**

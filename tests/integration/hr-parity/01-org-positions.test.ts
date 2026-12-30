@@ -560,6 +560,39 @@ it("[guess] S01-12 an inactive branch is hidden from new assignment but kept for
   }
 });
 
+it("a new person's department and position may follow later, but never go again", async () => {
+  const world = await fixture();
+  const assignments = await masters(world);
+  // The short form for a new person leaves both for later, and says so.
+  const later = saved(
+    await call(world, setup.saveEmployee, {
+      ...employee(world, "LATER"),
+      assignLater: true,
+      requestId: requestId(),
+    }),
+  ).documentId as Id<"hrEmployees">;
+  // It never takes them from somebody who has them.
+  saved(
+    await call(world, setup.saveEmployee, {
+      ...employee(world, "LATER"),
+      ...assignments,
+      employeeId: later,
+      expectedVersion: 1,
+      requestId: requestId(),
+    }),
+  );
+  expect(
+    await call(world, setup.saveEmployee, {
+      ...employee(world, "LATER"),
+      assignLater: true,
+      replaceOrgFields: true,
+      employeeId: later,
+      expectedVersion: 2,
+      requestId: requestId(),
+    }),
+  ).toMatchObject({ written: false, error: { code: "DEPARTMENT_REQUIRED" } });
+});
+
 /*
 Given an ACTIVE employee save on a tenant that has departments and positions. When
 departmentId or positionId is missing, then reject with a required-field error

@@ -24,7 +24,7 @@ import * as lifecycleSchedules from "../../convex/hr/lifecycleSchedules";
 import * as overtime from "../../convex/hr/overtime";
 import * as peoplePolicy from "../../convex/hr/peoplePolicy";
 import * as peopleReports from "../../convex/hr/peopleReports";
-import * as policies from "../../convex/hr/policies";
+import * as leaveChecks from "../../convex/hr/leaveChecks";
 import * as recovery from "../../convex/hr/recovery";
 import * as requestReads from "../../convex/hr/requestReads";
 import * as requests from "../../convex/hr/requests";
@@ -179,6 +179,13 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/holidayYear:plan": ["hr.holidays.read"],
   "hr/holidayYear:save": ["hr.holidays.create"],
   "hr/holidayYear:workdays": ["hr.holidays.read"],
+  "hr/leaving:preview": ["hr.people.manage"],
+  // Each also asks for the right to give the basic roles.
+  "hr/invitations:begin": ["hr.people.manage"],
+  "hr/invitations:link": ["hr.people.manage"],
+  "hr/invitations:open": ["hr.people.manage"],
+  "hr/invitations:people": ["hr.people.manage"],
+  "hr/invitations:settle": ["hr.people.manage"],
   "hr/timeExport:covers": ["hr.period.export"],
   "hr/inbox:count": ["hr.self.access"],
   "hr/inbox:elsewhere": ["hr.requests.manage"],
@@ -197,6 +204,19 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/requestForm:swapChoices": ["hr.self.access"],
   "hr/ownStandIns:choices": ["hr.team.review", "hr.requests.manage"],
   "hr/ownStandIns:list": ["hr.self.access"],
+  "hr/leaveChecks:current": ["hr.rules.manage"],
+  "hr/leaveRules:current": ["hr.rules.manage"],
+  "hr/leaveRules:save": ["hr.rules.manage"],
+  "hr/leaveUsed:people": ["hr.rules.manage"],
+  "hr/leaveUsed:save": ["hr.rules.manage"],
+  "hr/newsSwitch:current": ["hr.rules.manage"],
+  "hr/newsSwitch:save": ["hr.rules.manage"],
+  "hr/startList:current": [
+    "hr.people.manage",
+    "hr.rules.manage",
+    "hr.schedule.manage",
+    "hr.holidays.create",
+  ],
   "hr/settingsOverview:current": ["hr.rules.manage", "hr.schedule.manage"],
   "hr/settingsOverview:money": ["hr.rules.manage"],
   "hr/settingsOverview:requestTypes": ["hr.rules.manage"],
@@ -1032,6 +1052,7 @@ const COMMANDS: Readonly<Record<string, string>> = {
   "hr.employee.profile.save": "hr/employeeProfile:saveEmployeeProfile",
   "hr.employee.payment.save": "hr/employeeProfile:saveEmployeePayment",
   "hr.employee.lifecycle": "hr/employeeProfile:recordEmploymentEvent",
+  "hr.lifecycleSchedule.cancel": "hr/lifecycleSchedules:cancel",
   "hr.employeeDocument.save": "hr/employeeDocuments:save",
   "hr.employeeDocument.remove": "hr/employeeDocuments:remove",
   "hr.warning.issue": "hr/warnings:issue",
@@ -1046,6 +1067,9 @@ const COMMANDS: Readonly<Record<string, string>> = {
   "hr.roster.assign": "hr/roster:assignRoster",
   "hr.access.set": "hr/memberAccess:setMemberAccess",
   "hr.leave.adjust": "hr/leave:adjust",
+  "hr.leave.saveRules": "hr/leaveRules:save",
+  "hr.leave.saveUsed": "hr/leaveUsed:save",
+  "hr.news.saveSwitch": "hr/newsSwitch:save",
   "hr.leave.confirmCarryover": "hr/policies:confirmCarryover",
   "hr.leave.reconcileOpening": "hr/policies:reconcileOpening",
   "hr.payslip.stage": "hr/payslips:stage",
@@ -1083,18 +1107,16 @@ async function settles(codes: readonly string[]) {
   };
 }
 
-/** Whether a leave policy written by somebody else finds an HR reviewer. */
+/** Whether the checks of leave find somebody from HR who may decide it. */
 async function countsAsHrReviewer(codes: readonly string[]) {
   const f = await peopleWorld("SUPERVISOR");
   await f.withCodes("person", codes);
   const writer = await f.withCodes("writer", ["hr.admin.manage"]);
-  const policy = await f.call(writer.subject, policies.current, {
-    capability: "LEAVE",
-  });
-  if (!policy.ok) throw new Error(policy.code);
+  const checks = await f.call(writer.subject, leaveChecks.current, {});
+  if (!checks.ok) throw new Error(checks.code);
   // E001 has a team lead; E002 needs somebody from HR.
-  expect(policy.blockers).not.toContain("REVIEWER_REQUIRED:E001");
-  return !policy.blockers.includes("REVIEWER_REQUIRED:E002");
+  expect(checks.approver.names).not.toContain("Employee E001");
+  return !checks.approver.names.includes("Employee E002");
 }
 
 /** Whether work planned by this person still runs when its day comes. */

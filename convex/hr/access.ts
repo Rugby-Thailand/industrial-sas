@@ -32,6 +32,7 @@ import {
   hrPageArgs,
   hrScanPage,
 } from "./pagination";
+import { hasOwnPayslip, hasPayslipFiles } from "./payslipReach";
 import {
   heldHrPermissions,
   linkedEmployee,
@@ -66,7 +67,13 @@ export async function accessFacts(ctx: TenantFunctionContext) {
     ? await scopedSites(ctx, await siteScope(ctx))
     : { sites: [], complete: true };
   const employee = await linkedEmployee(ctx);
+  const [ownPayslips, payslipFiles] = await Promise.all([
+    hasOwnPayslip(ctx, employee),
+    permissions.includes(HR_PERMISSION.payslipsManage) && hasPayslipFiles(ctx),
+  ]);
   return {
+    /** Which payslip pages have something for them; the menus leave out others. */
+    payslips: { own: ownPayslips, files: payslipFiles },
     permissions: [
       ...withRetiredHrAdmin(permissions),
       // These open pages of their own, but nobody's workplace list.

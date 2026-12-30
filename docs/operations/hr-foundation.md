@@ -56,6 +56,53 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   `convex/model/hr/thaiHolidays.ts`. Add the dates of the moon holidays there
   each year from the Bank of Thailand's announcement; until then the page asks
   for them.
+- **Leave from day one.** `/hr/settings?section=leave` shows the leave days,
+  filled in with the [least the law gives](#leave-days-and-the-law), a start date
+  and one button (`leaveRules.save`). Nothing is written per person, so it takes
+  the same time for any number of people and may be sent twice. A balance follows
+  from the rules, the person's start date and the days HR counted
+  (`convex/model/hr/leaveStart.ts`); the first request writes it to the ledger
+  (`leaveOpening.openYears`), and unused annual days go on into the next year.
+  Somebody added later needs no extra step. Until a request or a stored balance
+  uses the rules, HR may correct them freely down to the law's minimum;
+  afterwards days can only go up (`LEAVE_RULE_LOWER`), so nobody loses a day they
+  used or asked for. Missing holidays, working days or approvers are named on the
+  page (`leaveChecks`) and stop nobody else; it looks at 500 people at most and
+  says so when that is not everybody.
+- **Which leave years give days.** A leave year gives all its days when the person
+  worked here on any day of it, as for everybody who starts or leaves in the
+  middle of one. A year without any work, between leaving and coming back, gives
+  none and only passes on the annual days that were left. Annual leave counts
+  its years from the first hire date, also after a return. Days that rose during
+  a year belong to that year, also when nobody opened the app until later.
+- **Days used before.** `?section=leave-used` is one table with annual, sick and
+  personal days per person (`leaveUsed`), saved up to 50 people at a time. It is
+  optional and can be done later. An empty field is never read as 0: that balance
+  says "not counted before (date)" to HR, to the approver and to the person. A
+  number may not exceed what is still free, so taken and requested days stay.
+  When the first day moves, days counted for the old date no longer hold, and the
+  person is "not counted" again; days from earlier years stay.
+- **Balances typed one by one before leave was on** (`leaveTyped`). They stay in
+  the ledger. The year the first day falls in is opened from the rules when only
+  an earlier year was typed, with the unused annual days of that year. A balance
+  typed for the same year before the first day counts as unfinished: the table
+  shows it as "1+", one or more, until HR confirms or corrects it. One typed on the last
+  day before the start is complete but can be corrected. With two typed annual
+  years, the next renewal moves the unused days of the first into the second.
+  Only days typed beyond the second year's own days are taken as moved already;
+  otherwise they are added, so the person never loses them, and may get a few
+  days twice if HR had put them into the typed number without saying so.
+- **News switch.** `?section=notices` turns News on or off, for everybody or for
+  chosen workplaces, with or without a confirmation of reading (`newsSwitch`).
+- **Start list.** Today lists what a company still needs, at most five lines:
+  people, clock-in, shifts, holidays (next year's from December) and leave.
+  `startList.current` answers only the steps the reader may do, and Today shows
+  nothing once all are done.
+- **Adding one person.** The form asks for the name, start date and code, the
+  workplace when there are several and the shift when there are two or more.
+  The rest is folded away. `employeeSave` takes `assignLater` for a new person
+  only, so a department or position the company requires may follow on their
+  page, where every later save asks for it.
 - **People from a file.** `/hr/employees?mode=file` reads a CSV in the browser
   ([peopleFile.ts](../../src/features/hr/people/peopleFile.ts)): UTF-8 or the
   older Thai encoding, comma, semicolon or tab, Buddhist years, Thai or English
@@ -207,6 +254,10 @@ commands, from clocking to an opened payslip. Start there.
   (`payrollSlips.self`, `open`) and the imported files (`payslips`), one row a
   month. Neither list holds an amount. Import stays, for old months and as the
   way back.
+- `hr/access:display` answers `payslips: { own, files }`, whether each payslip
+  page has something for the member (`payslipReach.ts`). Menus, the phone's bar,
+  Home and search leave an empty one out (`payslipsOff` in `navigationHr.ts`);
+  its address still opens.
 - Without `hr.payroll.read`, a member with `hr.payslips.manage` finds the same
   address as "Payslip files" (`payslipOverview.overview`, counts only): the
   people sent theirs and those still waiting, over every file of a month.
@@ -245,13 +296,56 @@ commands, from clocking to an opened payslip. Start there.
 - Leave without approval steps tells approvers nothing new until HR saves a
   switch for the event (`requestEvents.saveSwitch`).
 - Two crons run: `peopleJobs.dispatch` daily at 00:30 Bangkok and
-  `clockReminders.dispatch` every 15 minutes. Both do nothing for a tenant
+  `clockReminders.dispatch` every 15 minutes. Reminders do nothing for a tenant
   until it saves the matching settings.
-- The daily job ends a leaver's HR access only once HR turns on "When people
-  leave" in settings, which saves `leaverAccessFrom` in `peoplePolicy`. It then removes the HR employee and
-  supervisor roles of people offboarded with a last working day on or after
-  that date, after `leaverAccessDays`. It never removes HR officer, HR manager,
-  the two payroll roles or custom roles: remove those on the Access page.
+- **Inviting.** The Access tab of somebody without an account, and the bar for
+  ticked people in the list, invite them by email. It takes both `peopleManage`
+  and the right to give the basic roles. The browser asks our own route
+  `/api/hr/invitations` (`src/lib/invitations`), since only the Next server
+  holds the Clerk key: `invitations.begin` opens an `hrInvitations` row, Clerk
+  mails the invitation, `invitations.settle` keeps what Clerk said.
+- The invitation carries one thing, the ID of that row, in Clerk's
+  `publicMetadata`. Clerk copies it to the membership, and the
+  `organizationMembership` webhook brings it back. `invitationJoin.joined` then
+  links the account to the employee of that row and gives `HR_EMPLOYEE` and that
+  person's workplace, acting as whoever invited. A row works once, so a repeated
+  or late message changes nothing. If something stands in the way, the row says
+  why (`UNLINKED`) and HR links them with one press once it is solved.
+- The address is kept only while the invitation is open, and never in history.
+  One that ran out or failed keeps it for seven days, so HR can send it again;
+  then the daily job clears it (`peopleJobs`, step `INVITATIONS`).
+- Only an active member counts as an account. Somebody hired again whose
+  account was removed can be invited again, and the new account takes the place
+  of the old one. A link to an active account is never replaced.
+- Whoever has a last day that has passed cannot be invited or come in, also
+  while that leaving is not saved yet.
+- Clerk decides who can be invited. Today that takes an email address. People
+  without one need Username or Phone sign-in switched on in Clerk first, and the
+  invitation would have to be built for it. Clerk's limit of members for each
+  organization counts open invitations too. The email itself is Clerk's own
+  template, changed in its dashboard.
+- **Leaving.** "Last day" on a person's Job tab sends one command,
+  `employeeProfile.recordEmploymentEvent`. A day before today is saved at once.
+  Today or later becomes an `hrLifecycleSchedules` row that the daily job
+  carries out the day after, and that HR can change or take back
+  (`plannedChanges`). `leaving.preview` counts what it brings about.
+- HR access ends by itself after every leaving saved this way
+  (`separation.endsAccess`), `leaverAccessDays` after the last day. That takes
+  the HR employee and supervisor roles. HR officer, HR manager, the two payroll
+  roles and custom roles stay: the person's page and the Access page say so.
+  Older leavings end only if HR once chose a `leaverAccessFrom` date.
+- A last day is refused while approved leave or recorded work lies after it.
+  Leave approved later shows on the person's page at once, before the day comes.
+- A planned leaving that cannot be saved is shown as failed, or tried again each
+  night while a pay period is closing or a shift is still open. Access ends on
+  its normal day all the same (`peopleJobs.endUnsavedAccess`), once. Only a last
+  night shift that is still open gets one more night, to clock out.
+- The roles that go this way are kept with the leaving (`endedRoles`). Taking it
+  back, or entering a new day that is still ahead, gives exactly those back if
+  whoever does it may give the basic roles; else the page says that access has
+  ended and opens the Access tab. New requests skip an approver who has left.
+- An end date on the job form only stops clocking in and attendance. It takes no
+  access; the person's page says so once it has passed.
 - An organization from before the built-in roles HR officer, Payroll officer and
   Pay approver gets them with its next identity sync, or at once from
   `authorization/builtinRoles:seed`, run after `authorization/hrSplit:backfill`
@@ -279,6 +373,32 @@ come from one query, `settingsOverview.current`.
   `geolocation=(self)` in the `Permissions-Policy` header.
 - **Fingerprint devices** are a register and the numbers people have on them.
   Punches still arrive through `clockDevices.importPunches`, which has no screen.
+
+### Leave days and the law
+
+The defaults (`thailandDefaults`) are the minimum of the Labour Protection Act,
+checked on 28 December 2026. A company may give more, never less.
+
+| Leave                  | Default                      | Law                                                                  |
+| ---------------------- | ---------------------------- | -------------------------------------------------------------------- |
+| Annual, after one year | 6 working days               | s. 30 [1]                                                            |
+| Annual, first year     | 0                            | s. 30 lets the employer give days in proportion; it does not have to |
+| Sick                   | as long as ill; 30 days paid | s. 32 and 57 [1]                                                     |
+| Personal               | 3 days paid                  | s. 34 and 57/1, Act No. 7 [2]                                        |
+| Maternity              | 120 days, 60 paid            | s. 41 and 59, Act No. 9 [3]                                          |
+| Partner gives birth    | 15 days paid                 | Act No. 9 [3]                                                        |
+| Care of a sick newborn | 15 days at 50% of wages      | Act No. 9 [3]                                                        |
+| Military service       | 60 days paid                 | s. 35 and 58 [1]                                                     |
+
+1. [Ministry of Labour: rights of employers and employees](https://www.mol.go.th/employee/สิทธิหน้าที่นายจ้าง-ลูกจ้าง)
+   and [Labour Protection Act](https://www.labour.go.th/index.php/hm7/56-2011-06-02-03-42-46)
+2. [Labour Protection Act No. 7](https://www.mol.go.th/wp-content/uploads/sites/2/2019/07/labour_2541_7.pdf)
+3. [Labour Protection Act No. 9](https://ratchakitcha.soc.go.th/documents/89818.pdf),
+   Royal Gazette 7 November 2025, in force from 7 December 2025
+
+A bill for ten annual days was still a draft on that date. When a law changes,
+update `thailandDefaults`, `floors` and `POLICY_SOURCES` in
+`convex/model/hr/policy.ts` together.
 
 ## Locks and integrity rules
 

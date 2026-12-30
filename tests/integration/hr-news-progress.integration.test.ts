@@ -122,6 +122,8 @@ async function world(scopeMode: "ORG_WIDE" | "WAREHOUSE_SCOPED" = "ORG_WIDE") {
     built,
     alphaA,
     bravoA,
+    /** Accounts that may open HR: the second one is an ordinary employee's. */
+    accounts: { admin: built.userA, staff: second.userId },
     person,
     notice,
     receipts,
@@ -142,6 +144,7 @@ describe("who has confirmed a notice", () => {
       notice: { id: announcementId, title: "Fire drill" },
       acknowledgmentRequired: true,
       total: 0,
+      noAccount: 0,
       read: 0,
       confirmed: 0,
       waiting: [],
@@ -150,7 +153,9 @@ describe("who has confirmed a notice", () => {
 
   it("counts all 500 recipients, names the first 50 left, and refuses more than 500", async () => {
     const w = await world();
-    const person = await w.person("A", w.alphaA);
+    const person = await w.person("A", w.alphaA, {
+      userId: w.accounts.staff,
+    });
     const announcementId = await w.notice();
     // 300 confirmed, 100 only read, 100 did neither.
     await w.receipts(announcementId, person, 500, (index) =>
@@ -172,6 +177,48 @@ describe("who has confirmed a notice", () => {
     expect(await w.ask({ announcementId })).toEqual({
       ok: false,
       code: "ANNOUNCEMENT_AUDIENCE_LIMIT",
+    });
+  });
+
+  it("counts only who can open the app, and says how many cannot yet", async () => {
+    const w = await world();
+    const reader = await w.person("A", w.alphaA, {
+      userId: w.accounts.staff,
+    });
+    const without = await w.person("B", w.alphaA);
+    const left = await w.person("C", w.alphaA, {
+      employmentEndDate: "2021-01-01",
+    });
+    const leftConfirmed = await w.person("D", w.alphaA, {
+      status: "INACTIVE",
+    });
+    const announcementId = await w.notice();
+    await w.receipts(announcementId, reader, 1, () => ({}));
+    await w.receipts(announcementId, without, 2, () => ({}));
+    await w.receipts(announcementId, left, 1, () => ({}));
+    await w.receipts(announcementId, leftConfirmed, 1, () => ({
+      readAt: 6,
+      acknowledgedAt: 7,
+    }));
+    expect(await w.ask({ announcementId })).toMatchObject({
+      total: 2,
+      noAccount: 2,
+      read: 1,
+      confirmed: 1,
+      waiting: [{ name: "Person 000" }],
+    });
+    // An account whose role was taken away opens nothing either.
+    await w.built.t.run(async (ctx) => {
+      for (const row of await ctx.db.query("membershipRoles").collect()) {
+        const membership = await ctx.db.get(row.membershipId);
+        if (membership?.userId === w.accounts.staff)
+          await ctx.db.delete(row._id);
+      }
+    });
+    expect(await w.ask({ announcementId })).toMatchObject({
+      total: 1,
+      noAccount: 3,
+      waiting: [],
     });
   });
 
@@ -199,7 +246,9 @@ describe("who has confirmed a notice", () => {
 
   it("names nobody for a notice that asks for no confirmation", async () => {
     const w = await world();
-    const person = await w.person("A", w.alphaA);
+    const person = await w.person("A", w.alphaA, {
+      userId: w.accounts.staff,
+    });
     const announcementId = await w.notice({ acknowledgmentRequired: false });
     await w.receipts(announcementId, person, 2, (index) =>
       index ? { readAt: 6 } : {},
@@ -217,7 +266,9 @@ describe("who has confirmed a notice", () => {
 
   it("without an ID answers for the newest pinned notice of the newest 50", async () => {
     const w = await world();
-    const person = await w.person("A", w.alphaA);
+    const person = await w.person("A", w.alphaA, {
+      userId: w.accounts.staff,
+    });
     const old = await w.notice({ title: "Older", createdAt: 10 });
     await w.receipts(old, person, 2, () => ({}));
     await w.notice({ title: "Not pinned", pinned: false, createdAt: 30 });
@@ -251,11 +302,11 @@ describe("how many people a new notice reaches", () => {
   it("counts today's workforce per workplace, and everybody when the rules allow it", async () => {
     const w = await world();
     await w.policy({ announcementAudience: "ORGANIZATION" });
-    await w.person("A1", w.alphaA);
+    await w.person("A1", w.alphaA, { userId: w.accounts.staff });
     await w.person("A2", w.alphaA);
     await w.person("A3", w.alphaA, { status: "INACTIVE" });
     await w.person("A4", w.alphaA, { employmentStartDate: "2090-01-01" });
-    await w.person("B1", w.bravoA);
+    await w.person("B1", w.bravoA, { userId: w.accounts.admin });
     const ask = async () =>
       value(
         await w.admin.query(refs.audience, {
@@ -265,10 +316,10 @@ describe("how many people a new notice reaches", () => {
     expect(await ask()).toEqual({
       ok: true,
       policy: { confirmation: false },
-      everyone: { people: 3 },
+      everyone: { people: 2, noAccount: 1 },
       sites: [
-        { id: w.alphaA, people: 2 },
-        { id: w.bravoA, people: 1 },
+        { id: w.alphaA, people: 1, noAccount: 1 },
+        { id: w.bravoA, people: 1, noAccount: 0 },
       ],
     });
   });

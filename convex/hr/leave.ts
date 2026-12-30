@@ -10,7 +10,7 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { addDays, isIsoDate } from "../model/hr/calendar";
+import { isIsoDate } from "../model/hr/calendar";
 import { isEmployedOn } from "../model/hr/schedule";
 import {
   ACCOUNT_TYPES,
@@ -37,14 +37,17 @@ import {
   effectiveBase,
   grantedOn,
   releaseClaims,
+  type LeaveAccount,
 } from "./leaveLedger";
 import { leaveDraftArgs, pendingConflict, planLeaveRequest } from "./leavePlan";
 import {
-  activePolicy,
-  annualAccountsInPeriod,
-  leaveAccount,
-  pendingImportedCarryover,
-} from "./policies";
+  accountForRequest,
+  leaveBalance,
+  leaveFacts,
+  uncountedBefore,
+} from "./leaveOpening";
+import { renewLeaveYears } from "./leaveRenewal";
+import { activePolicy } from "./policies";
 import { deliverNotification } from "./notifications";
 import { hrListInput, hrPageArgs, hrScanPage } from "./pagination";
 import { REVIEW_GATE, leaveScope } from "./reach";
@@ -66,7 +69,6 @@ import {
 const SELF = HR_PERMISSION.selfAccess,
   REVIEW = HR_PERMISSION.teamReview;
 type Request = Doc<"hrLeaveRequests">;
-type Account = Doc<"hrLeaveAccounts">;
 /** Both entry points must page the same index range for their cursors to match. */
 function employeeLeavePage(
   ctx: TenantFunctionContext,
@@ -91,18 +93,22 @@ async function selfLeaveContext(ctx: TenantFunctionContext) {
   return { ok: true as const, employee, today: clock.today, active };
 }
 
-function selfLeaveAccounts(
+async function selfLeaveAccounts(
   ctx: TenantFunctionContext,
   employee: Employee,
   today: string,
 ) {
-  return Promise.all(
-    ACCOUNT_TYPES.map((type) => leaveAccount(ctx, employee, type, today)),
+  const facts = await leaveFacts(ctx, employee);
+  const accounts = await Promise.all(
+    ACCOUNT_TYPES.map((type) =>
+      leaveBalance(ctx, employee, type, today, facts),
+    ),
   );
+  return { facts, accounts };
 }
 
 function openingBalanceRequired(
-  accounts: readonly (Account | null)[],
+  accounts: readonly (LeaveAccount | null)[],
   active: Doc<"hrPolicyVersions">,
   employee: Employee,
   today: string,
@@ -123,7 +129,7 @@ function openingBalanceRequired(
   );
 }
 
-function availableOn(account: Account, date: string) {
+function availableOn(account: LeaveAccount, date: string) {
   return Math.max(
     0,
     grantedOn(account, date) - account.used - account.reserved,
@@ -139,7 +145,7 @@ export const self = queryWithOrg({
     const context = await selfLeaveContext(ctx);
     if (!context.ok) return context;
     const { employee, today, active } = context;
-    const accounts = await selfLeaveAccounts(ctx, employee, today);
+    const { facts, accounts } = await selfLeaveAccounts(ctx, employee, today);
     const requests = await employeeLeavePage(ctx, employee._id, 50);
     return {
       ok: true as const,
@@ -151,6 +157,9 @@ export const self = queryWithOrg({
         .map((account) => ({
           ...account,
           available: availableOn(account, today),
+          /** Nobody has said yet how much was used before this day. */
+          uncountedBefore:
+            facts === null ? null : uncountedBefore(account, employee, facts),
           paidAvailable: Math.max(
             0,
             grantedOn(account, today) - account.paidUsed - account.paidReserved,
@@ -209,7 +218,7 @@ export const homeBalance = queryWithOrg({
       } as const;
 
     // Every account type contributes to the opening-balance gate.
-    const accounts = await selfLeaveAccounts(ctx, employee, today);
+    const { accounts } = await selfLeaveAccounts(ctx, employee, today);
     if (openingBalanceRequired(accounts, active, employee, today))
       return {
         ok: true,
@@ -451,6 +460,7 @@ export const submit = mutationWithOrg({
         if ("written" in routing) return routing;
         const id = await ctx.tenantDb.insert("hrLeaveRequests", {
           ...plan.fields,
+          ...(await accountForRequest(ctx, employee, plan.fields)),
           ...routing,
           status: "PENDING",
           version: 1,
@@ -551,6 +561,7 @@ export const resubmit = mutationWithOrg({
         const version = retained.row.version + 1;
         await ctx.tenantDb.replace("hrLeaveRequests", retained.row._id, {
           ...plan.fields,
+          ...(await accountForRequest(ctx, employee, plan.fields)),
           ...routing,
           status: "PENDING",
           version,
@@ -715,273 +726,7 @@ export const renewEntitlements = mutationWithOrg({
           return fail("DATE_INVALID", "asOf");
         if (!isEmployedOn(employmentOf(employee), asOf))
           return fail("HR_OUTSIDE_EMPLOYMENT");
-        if (!(await activePolicy(ctx, "LEAVE", clock.today)))
-          return fail("POLICY_NOT_ACTIVE");
-        const policy = await activePolicy(ctx, "LEAVE", asOf);
-        if (!policy) return fail("POLICY_NOT_ACTIVE");
-        const changes = [];
-        let documentId: string | undefined;
-        // Validate the entire renewal before mutation, including unresolved reservations.
-        const plans = [];
-        let settle:
-          { previous: Account; current: Account; days: number } | undefined;
-        const topups: {
-          account: Doc<"hrLeaveAccounts">;
-          delta: number;
-          schedule: Account["benefitSchedule"];
-          baseGrant: number;
-        }[] = [];
-        for (const type of ACCOUNT_TYPES) {
-          const period = accountPeriod(
-            type,
-            employee.leaveServiceStartDate ?? employee.employmentStartDate,
-            asOf,
-          );
-          const current = await leaveAccount(ctx, employee, type, asOf);
-          if (current) {
-            documentId = current._id;
-            const baseGrant = grantFor(type, policy.config, period.eligible);
-            const delta = Math.max(
-              0,
-              baseGrant - (current.baseGrant ?? current.granted),
-            );
-            if (baseGrant > effectiveBase(current, asOf)) {
-              // HR must first establish how much of the signed opening is base grant.
-              if (await pendingImportedCarryover(ctx, employee, current))
-                continue;
-              const dated =
-                policy.effectiveDate > clock.today || current.benefitSchedule;
-              const from =
-                policy.effectiveDate > period.start
-                  ? policy.effectiveDate
-                  : period.start;
-              const schedule = dated
-                ? [
-                    ...(current.benefitSchedule ?? [
-                      {
-                        from: period.start,
-                        base: current.baseGrant ?? current.granted,
-                      },
-                    ]),
-                    { from, base: baseGrant },
-                  ]
-                : undefined;
-              topups.push({
-                account: current,
-                delta,
-                baseGrant: Math.max(
-                  current.baseGrant ?? current.granted,
-                  baseGrant,
-                ),
-                schedule,
-              });
-            }
-            if (current.rolloverPending && current.periodStart <= clock.today) {
-              const previous = await leaveAccount(
-                ctx,
-                employee,
-                "ANNUAL",
-                addDays(current.periodStart, -1),
-              );
-              if (!previous) return fail("OPENING_BALANCE_REQUIRED");
-              if (previous.reserved > 0)
-                return fail("ANNUAL_ROLLOVER_PENDING_RESERVATIONS");
-              settle = {
-                previous,
-                current,
-                days: Math.max(0, previous.granted - previous.used),
-              };
-            }
-            continue;
-          }
-          if (
-            type === "ANNUAL" &&
-            (await annualAccountsInPeriod(ctx, employee._id, period)).length
-          )
-            return fail("LEAVE_PERIOD_OVERLAP");
-          if (!(await activePolicy(ctx, "LEAVE", period.start)))
-            return fail("OPENING_BALANCE_REQUIRED");
-          const previous = await leaveAccount(
-            ctx,
-            employee,
-            type,
-            addDays(period.start, -1),
-          );
-          if (previous && previous.periodStart > clock.today)
-            return fail("OPENING_BALANCE_REQUIRED");
-          if (!previous && employee.employmentStartDate < period.start)
-            return fail("OPENING_BALANCE_REQUIRED");
-          if (
-            type === "ANNUAL" &&
-            period.start <= clock.today &&
-            previous &&
-            previous.reserved > 0
-          )
-            return fail("ANNUAL_ROLLOVER_PENDING_RESERVATIONS");
-          const carryover =
-            type === "ANNUAL" && previous && period.start <= clock.today
-              ? Math.max(
-                  0,
-                  previous.granted - previous.used - previous.reserved,
-                )
-              : 0;
-          // Preserve an imported higher annual contractual benefit conservatively.
-          const baseGrant = grantFor(type, policy.config, period.eligible);
-          const granted =
-            (type === "ANNUAL" && previous && period.eligible
-              ? Math.max(baseGrant, previous.baseGrant ?? previous.granted)
-              : baseGrant) + carryover;
-          const initialPolicy =
-            policy.effectiveDate > period.start
-              ? await activePolicy(ctx, "LEAVE", period.start)
-              : policy;
-          const initialBase = Math.max(
-            type === "ANNUAL" && period.eligible && previous
-              ? (previous.baseGrant ?? previous.granted)
-              : 0,
-            grantFor(type, (initialPolicy ?? policy).config, period.eligible),
-          );
-          plans.push({
-            schedule:
-              initialBase < granted - carryover &&
-              policy.effectiveDate > period.start
-                ? [
-                    { from: period.start, base: initialBase },
-                    { from: policy.effectiveDate, base: granted - carryover },
-                  ]
-                : undefined,
-            pending:
-              type === "ANNUAL" && !!previous && period.start > clock.today,
-            type,
-            period,
-            previous,
-            carryover,
-            granted,
-            baseGrant: granted - carryover,
-          });
-        }
-        for (const topup of topups) {
-          await ctx.tenantDb.patch("hrLeaveAccounts", topup.account._id, {
-            granted: topup.account.granted + topup.delta,
-            baseGrant: topup.baseGrant,
-            benefitSchedule: topup.schedule,
-            version: topup.account.version + 1,
-          });
-          await ctx.tenantDb.insert("hrLeaveLedger", {
-            accountId: topup.account._id,
-            employeeId: employee._id,
-            kind: "POLICY_GRANT",
-            grantedDelta: topup.delta,
-            usedDelta: 0,
-            reservedDelta: 0,
-            paidUsedDelta: 0,
-            paidReservedDelta: 0,
-            at: clock.now,
-            actorUserId: ctx.tenant.actor._id,
-            reason: `Effective policy ${policy._id} benefit increase`,
-          });
-          changes.push({ field: topup.account.type, to: String(topup.delta) });
-        }
-        if (settle) {
-          const { previous, current, days } = settle;
-          const latest = await ctx.tenantDb.getX<Account>(
-            "hrLeaveAccounts",
-            current._id,
-          );
-          await ctx.tenantDb.patch("hrLeaveAccounts", latest._id, {
-            granted: latest.granted + days,
-            version: latest.version + 1,
-            rolloverPending: false,
-          });
-          if (days) {
-            await ctx.tenantDb.patch("hrLeaveAccounts", previous._id, {
-              granted: previous.granted - days,
-              version: previous.version + 1,
-            });
-            for (const [accountId, grantedDelta] of [
-              [previous._id, -days],
-              [current._id, days],
-            ] as const) {
-              await ctx.tenantDb.insert("hrLeaveLedger", {
-                accountId,
-                employeeId: employee._id,
-                kind: "CARRYOVER",
-                grantedDelta,
-                usedDelta: 0,
-                reservedDelta: 0,
-                paidUsedDelta: 0,
-                paidReservedDelta: 0,
-                at: clock.now,
-                actorUserId: ctx.tenant.actor._id,
-                reason: `Carryover from ${previous.periodStart} to ${current.periodStart}`,
-              });
-            }
-          }
-          changes.push({ field: "annualCarryover", to: String(days) });
-        }
-        for (const plan of plans) {
-          const id = await ctx.tenantDb.insert("hrLeaveAccounts", {
-            employeeId: employee._id,
-            warehouseId: employee.warehouseId,
-            type: plan.type,
-            periodStart: plan.period.start,
-            periodEnd: plan.period.end,
-            granted: plan.granted,
-            baseGrant: plan.baseGrant,
-            benefitSchedule: plan.schedule,
-            ...(plan.pending ? { rolloverPending: true } : {}),
-            used: 0,
-            reserved: 0,
-            paidUsed: 0,
-            paidReserved: 0,
-            asOf: plan.period.start,
-            sourceReference: `Policy ${policy._id}; preserved annual carryover ${plan.carryover}`,
-            version: 1,
-            reconciledByUserId: ctx.tenant.actor._id,
-            reconciledAt: clock.now,
-          });
-          documentId = id;
-          await ctx.tenantDb.insert("hrLeaveLedger", {
-            accountId: id,
-            employeeId: employee._id,
-            kind: "OPENING",
-            grantedDelta: plan.granted,
-            usedDelta: 0,
-            reservedDelta: 0,
-            paidUsedDelta: 0,
-            paidReservedDelta: 0,
-            at: clock.now,
-            actorUserId: ctx.tenant.actor._id,
-            reason: `Policy ${policy._id} period grant including preserved carryover ${plan.carryover}`,
-          });
-          if (plan.carryover && plan.previous) {
-            await ctx.tenantDb.patch("hrLeaveAccounts", plan.previous._id, {
-              granted: plan.previous.granted - plan.carryover,
-              version: plan.previous.version + 1,
-            });
-            await ctx.tenantDb.insert("hrLeaveLedger", {
-              accountId: plan.previous._id,
-              employeeId: employee._id,
-              kind: "CARRYOVER",
-              grantedDelta: -plan.carryover,
-              usedDelta: 0,
-              reservedDelta: 0,
-              paidUsedDelta: 0,
-              paidReservedDelta: 0,
-              at: clock.now,
-              actorUserId: ctx.tenant.actor._id,
-              reason: `Unused annual days transferred to ${id}`,
-            });
-          }
-          changes.push({ field: plan.type, to: plan.period.start });
-        }
-        if (!documentId) return fail("OPENING_BALANCE_REQUIRED");
-        return {
-          documentId,
-          warehouseId: employee.warehouseId,
-          extra: { renewed: plans.length + topups.length },
-          changes,
-        };
+        return await renewLeaveYears(ctx, employee, asOf);
       },
     });
   },
