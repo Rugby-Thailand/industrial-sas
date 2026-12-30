@@ -19,6 +19,33 @@ import type { Outbox } from "./useOutbox";
 /** This truck takes no more, so its pallets can only go on another one. */
 const NEEDS_TRUCK = ["TRUCK_HAS_LEFT", "LOAD_NOT_FOUND", "TRUCK_IS_FULL"];
 
+const isOf = (loading: boolean) => (scan: KeptScan) =>
+  (scan.kind === "put") === loading;
+
+/** Says for a moment that nothing of this page waits on the phone any more. */
+export function AllSent({
+  outbox,
+  loading,
+}: Pick<Parameters<typeof KeptLines>[0], "outbox" | "loading">) {
+  const t = useTranslations("PalletsFloor.kept");
+  const sent = useJustSent().filter(({ scan }) => isOf(loading)(scan));
+  if (
+    !sent.length ||
+    sent.some(({ leaves }) => leaves) ||
+    outbox.all.some(isOf(loading))
+  )
+    return null;
+  return (
+    <p
+      role="status"
+      className="scan-result flex items-center gap-2 text-sm font-semibold text-success"
+    >
+      <Check aria-hidden="true" className="size-4.5" strokeWidth={3} />
+      {t("allSent")}
+    </p>
+  );
+}
+
 /**
  * The scans of a page that wait on this phone, each with its time. One that
  * did not go says why, and what can be done with it.
@@ -30,6 +57,7 @@ export function KeptLines({
   onNewTruck,
   here: own,
   told,
+  saysAllSent = true,
 }: {
   readonly outbox: Outbox;
   /** Of the loading page. The other ones are of the storing page. */
@@ -42,6 +70,8 @@ export function KeptLines({
   readonly here?: string | undefined;
   /** The one that the page asks about right now, with all that can be done. */
   readonly told?: string | undefined;
+  /** Not where the page says it itself, nearer to the thumb. */
+  readonly saysAllSent?: boolean;
 }) {
   const t = useTranslations("PalletsFloor.kept");
   const id = useId();
@@ -51,11 +81,11 @@ export function KeptLines({
   const moment = useMoment(today ?? "");
   const { palletOf, spotOf, whyNot } = useKeptTexts();
   const { all, scans, noSignal } = outbox;
-  const isHere = ({ kind }: KeptScan) => (kind === "put") === loading;
+  const isHere = isOf(loading);
   const lines = all.filter(isHere);
-  const sent = useJustSent().filter(({ scan }) => isHere(scan));
-  const leaving = sent.filter(
-    ({ scan, leaves }) => leaves && !lines.some(({ id }) => id === scan.id),
+  const leaving = useJustSent().filter(
+    ({ scan, leaves }) =>
+      leaves && isHere(scan) && !lines.some(({ id }) => id === scan.id),
   );
   const list = useRef<HTMLUListElement>(null);
   // The ones behind it move up by one place while it leaves.
@@ -75,19 +105,11 @@ export function KeptLines({
     <p className="text-sm text-muted">{t("others")}</p>
   ) : null;
   if (!lines.length && !leaving.length)
-    return sent.length ? (
+    return (
       <>
-        <p
-          role="status"
-          className="scan-result flex items-center gap-2 text-sm font-semibold text-success"
-        >
-          <Check aria-hidden="true" className="size-4.5" strokeWidth={3} />
-          {t("allSent")}
-        </p>
+        {saysAllSent ? <AllSent outbox={outbox} loading={loading} /> : null}
         {others}
       </>
-    ) : (
-      others
     );
   const Kind = loading ? Truck : MapPin;
   return (

@@ -23,13 +23,7 @@ import { useCan } from "@/hooks/useCan";
 import { useWake } from "@/hooks/useWake";
 import { Link } from "@/i18n/navigation";
 import type { DriverCodes } from "@/lib/convex/driverApi";
-import { useQuery } from "@/lib/convex/react";
-import {
-  loadRefs,
-  type LoadCustomer,
-  type LoadPage,
-  type LoadPallet,
-} from "@/lib/convex/stockApi";
+import type { LoadCustomer, LoadPage, LoadPallet } from "@/lib/convex/stockApi";
 import {
   palletFetchPath,
   palletMachinePath,
@@ -38,7 +32,7 @@ import {
 import { DriverCodeButton } from "./door/DriverCodeButton";
 import { DriverNotes } from "./door/DriverNotes";
 import { useDriverCodes } from "./door/useDriverCodes";
-import { KeptLines } from "./kept/KeptLines";
+import { AllSent, KeptLines } from "./kept/KeptLines";
 import { learn } from "./kept/memory";
 import { nameOfLabel } from "./kept/useKeptTexts";
 import { useOutbox } from "./kept/useOutbox";
@@ -53,8 +47,9 @@ import { PlanStop } from "./PlanStop";
 import { Stop } from "./Stop";
 import { TakePart } from "./TakePart";
 import { TruckPicture, type TruckDrawing } from "./TruckPicture";
-import { placesOf, type Places } from "./truckPlaces";
+import { drawLoose, placesOf, type Places } from "./truckPlaces";
 import { useLoading, type Stage } from "./useLoading";
+import { useTruckPage } from "./useTruckPage";
 
 interface LoadTruckProps {
   readonly warehouseId: string;
@@ -82,47 +77,12 @@ export function LoadTruck(props: LoadTruckProps) {
   const { warehouseId, buildingId, truckId, today, onNext, onStatus } = props;
   const t = useTranslations("PalletsFloor.load");
   const tPlan = useTranslations("PalletsFloor.plan");
-  const answer = useQuery(loadRefs.screen, {
+  const { answer, live, page, opened, open, leaving, setSeen } = useTruckPage({
     warehouseId,
     buildingId,
+    truckId,
     today,
-    ...(truckId === null ? {} : { shipmentId: truckId }),
   });
-  // The first pallet gives the truck its number. Until that truck is read,
-  // the page stays as it was, with that pallet on it.
-  const [opened, setOpened] = useState<{
-    readonly truckId: string;
-    readonly palletIds: ReadonlySet<string>;
-  }>();
-  const [last, setLast] = useState<LoadPage>();
-  const live = answer?.ok ? (answer.value ?? undefined) : undefined;
-  const [departure, setDeparture] = useState<string>();
-  /** The truck as it was seen here last: it drives off as it stood. */
-  const [seen, setSeen] = useState<TruckDrawing>();
-  if (live && live !== last) {
-    setLast(live);
-    if (live.load?.status === "LOADING") setDeparture(undefined);
-    else if (
-      live.load?.status === "SENT" &&
-      last?.load?.status === "LOADING" &&
-      last.load.id === live.load.id
-    )
-      setDeparture(live.load.id);
-  }
-  // The address follows a moment later, and then the truck itself. Somebody
-  // can go on to a new truck before that: nothing is on that one yet.
-  const [address, setAddress] = useState(truckId);
-  if (address !== truckId) setAddress(truckId);
-  if (
-    opened &&
-    (truckId === opened.truckId
-      ? live !== undefined
-      : address === opened.truckId)
-  )
-    setOpened(undefined);
-  const waits =
-    opened !== undefined && (truckId === null || opened.truckId === truckId);
-  const page = live ?? (waits ? last : undefined);
 
   /** Its pallets go on a new one, and what is scanned next goes there too. */
   const toNewTruck = (from: string | undefined) => {
@@ -166,7 +126,7 @@ export function LoadTruck(props: LoadTruckProps) {
       <>
         <OldSteps of="load" />
         <LeftScreen
-          leaving={departure === truckId ? seen : undefined}
+          leaving={leaving}
           warehouseId={warehouseId}
           truckId={truckId}
           today={today}
@@ -210,40 +170,13 @@ export function LoadTruck(props: LoadTruckProps) {
       codes={codes}
       onNewTruck={toNewTruck}
       onClosed={setSeen}
-      opened={waits ? opened?.palletIds : undefined}
+      opened={opened}
       onOpened={(id, palletIds) => {
-        setOpened({ truckId: id, palletIds: new Set(palletIds) });
+        open(id, palletIds);
         props.onOpened(id);
       }}
     />
   );
-}
-
-/** Trucks of so many pallets. It is only drawn anew when it is full. */
-const SIZES = [8, 14] as const;
-
-/** A truck without a plan: every pallet stands where it was put. */
-function drawLoose(
-  places: Places,
-  rows: readonly LoadCustomer[],
-): TruckDrawing {
-  const colours = new Map<string, number | null>(
-    rows.flatMap(({ customer, pallets }) =>
-      pallets.map(({ id }) => [id, customer?.colour ?? null] as const),
-    ),
-  );
-  return {
-    pallets: SIZES.find((size) => size >= places.length) ?? places.length,
-    numbered: false,
-    // The last stop stands at the cab.
-    stops: places
-      .map((id) => ({
-        customer: { colour: colours.get(id ?? "") ?? null },
-        pallets: 1,
-        ...(id === null ? { on: 0 } : { on: 1, ids: [id] }),
-      }))
-      .reverse(),
-  };
 }
 
 /**
@@ -668,7 +601,7 @@ function Filling({
         <TruckPicture
           {...truck}
           loading
-          label={t("leaves", { count: going })}
+          label={going ? t("leaves", { count: going }) : undefined}
         />
       )}
       {due.length ? list(due) : null}
@@ -698,6 +631,7 @@ function Filling({
         onAnswer={loading.askKept}
         onNewTruck={onNewTruck}
         told={keptId}
+        saysAllSent={false}
       />
       <StickyActionBar placement="responsive">
         {stage && stage.ask !== "part" && stage.ask !== "stop" ? (
@@ -713,6 +647,7 @@ function Filling({
             <p role="status" className="text-sm text-success empty:hidden">
               {said && !said.bad ? said.text : null}
             </p>
+            <AllSent outbox={kept.outbox} loading />
             {mayLoad && filling && (kept.waits || kept.noSignal) ? (
               <p id={`${id}-waits`} className="text-sm text-muted">
                 {keptText(kept.waits ? "leave" : "leaveSignal")}

@@ -92,9 +92,9 @@ function pictureOf(id: string) {
 /**
  * A pallet that was put on flies from its picture in the list to its place, or
  * comes in at the doors if it is not on the screen. A fresh read of a truck is
- * still.
+ * still. `on` is what stands on it, so that nothing is measured without need.
  */
-function useLoading(loading: boolean) {
+function usePutOn(loading: boolean, on: string) {
   const svg = useRef<SVGSVGElement>(null);
   const body = useRef<SVGGElement>(null);
   const before = useRef<ReadonlySet<string> | null>(null);
@@ -147,7 +147,7 @@ function useLoading(loading: boolean) {
       ],
       { duration: 160, delay: 300 },
     );
-  });
+  }, [loading, on]);
   return { svg, body };
 }
 
@@ -166,18 +166,22 @@ export function TruckPicture({
   /** How many the truck takes. */
   readonly pallets: number;
   readonly stops: readonly DrawnStop[];
-  readonly label: string;
+  /** Left out: the page says it already. */
+  readonly label?: string | undefined;
   /** At the truck: what is not on yet is only a mark on its floor. */
   readonly loading?: boolean;
   /** It drives off with what is on it. */
   readonly leaves?: boolean;
   readonly numbered?: boolean;
 }) {
-  const { svg, body } = useLoading(loading);
   const room = roomOf(pallets);
   const { length: L, width: W, across, along, long, wide } = room;
   const load = places(stops).slice(0, Math.min(pallets, along * across));
   const next = loading ? load.findIndex(({ on }) => !on) : -1;
+  const { svg, body } = usePutOn(
+    loading,
+    load.flatMap(({ on, id }) => (on ? [id] : [])).join(),
+  );
   const left = at([-CAB, W, 0]).x - 4;
   const top = at([-CAB, 0, HIGH]).y - 4;
   const right = at([L + DOOR, 0, 0]).x + 4;
@@ -199,11 +203,15 @@ export function TruckPicture({
     <svg
       ref={svg}
       viewBox={`${left} ${top} ${right - left} ${bottom - top}`}
-      role="img"
-      aria-label={label}
+      {...(label ? { role: "img", "aria-label": label } : {})}
+      aria-hidden={label ? undefined : true}
       className={cn(
         // Above the list, from where the pallets come.
-        "pointer-events-none relative z-10 mx-auto block max-h-56 w-full max-w-sm overflow-visible [@media(max-height:40rem)]:max-h-40",
+        "pointer-events-none relative z-10 mx-auto block max-h-56 w-full max-w-sm overflow-visible",
+        // On a small phone the list has to begin on the screen too.
+        loading && !numbered
+          ? "[@media(max-height:40rem)]:max-h-28"
+          : "[@media(max-height:40rem)]:max-h-40",
         leaves && "departing-truck",
       )}
     >
