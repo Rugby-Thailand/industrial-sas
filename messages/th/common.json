@@ -78,6 +78,8 @@
     "loadingNavigation": "กำลังโหลดเมนู…",
     "waitingNavigation": "ยังโหลดเมนูไม่ได้",
     "loadingPage": "กำลังโหลดหน้า…",
+    "sectionSales": "ขาย",
+    "quotations": "ใบเสนอราคา",
     "sectionPurchasing": "จัดซื้อ",
     "quickMenus": "เมนูด่วน",
     "purchasingMine": "คำขอของฉัน (PR)",
@@ -153,6 +155,9 @@
       "settings": "ตั้งค่า"
     },
     "bar": {
+      "sales": {
+        "quotations": "เสนอราคา"
+      },
       "hr": {
         "today": "วันนี้",
         "requests": "คำขอ",

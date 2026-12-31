@@ -69,6 +69,11 @@ against an anonymous/local Convex backend (requires `ALLOW_LOCAL_TEST_SEED=true`
 and a loopback `NEXT_PUBLIC_CONVEX_URL`). Pass `--hr` to also seed local HR
 fixtures.
 
+`pnpm dev:quotations` gives the test user the four roles for quotations and
+makes four quotations when there are none. Name roles to see the pages as
+somebody else, such as `pnpm dev:quotations SALES_COST`, or `none` for
+somebody without a right. Other roles stay. Run it after `pnpm dev:seed`.
+
 ## Before a release
 
 Run `pnpm check`, `pnpm build`, and `pnpm audit:prod` before releasing.

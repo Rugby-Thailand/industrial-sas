@@ -1,0 +1,265 @@
+/* Drawn at 680 px, about 85% of A4; PaperView and PaperPrint fit it. */
+.paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 680px;
+  min-height: 962px;
+  padding: 34px 36px 28px;
+  background: var(--token-paper);
+  color: var(--token-paper-ink);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.printed {
+  /* The printer's page has the margin, on every page of a long one. */
+  width: 608px;
+  min-height: 888px;
+  padding: 0;
+  zoom: 1.168;
+}
+.paper small {
+  color: var(--token-paper-muted);
+  font-size: 10px;
+}
+.paper b {
+  font-weight: 600;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 3px solid var(--token-paper-head);
+  padding-bottom: 12px;
+}
+.company {
+  display: flex;
+  gap: 12px;
+}
+.company b {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+}
+.logo {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  object-fit: contain;
+}
+.title {
+  flex: none;
+  text-align: right;
+}
+.title h2 {
+  color: var(--token-paper-head);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 32px;
+}
+.title span {
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.who {
+  display: grid;
+  grid-template-columns: 1fr 216px;
+  gap: 22px;
+  padding: 12px 0;
+}
+.customer {
+  font-size: 12.5px;
+  line-height: 19px;
+}
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.facts span {
+  color: var(--token-paper-muted);
+  white-space: nowrap;
+}
+.facts b {
+  text-align: right;
+}
+.blank {
+  display: inline-block;
+  width: 150px;
+  border-bottom: 1px dotted var(--token-paper-muted);
+}
+
+/* Stronger than what a printed table of the app has otherwise. */
+.paper .lines {
+  width: 100%;
+  table-layout: auto;
+  border-collapse: collapse;
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.lines tr {
+  border: 0;
+  background: none;
+}
+.lines thead th {
+  position: static;
+  width: 1%;
+  height: auto;
+  border: 0;
+  background: var(--token-paper-head);
+  color: var(--token-paper-head-ink);
+  padding: 5px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  text-align: right;
+  white-space: nowrap;
+}
+.lines thead th:nth-child(2) {
+  width: auto;
+}
+.paper .lines tbody td {
+  height: auto;
+  border: 0;
+  border-bottom: 1px solid var(--token-paper-line);
+  padding: 9px 7px;
+  color: inherit;
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.lines thead th:nth-child(2),
+.lines tbody td:nth-child(2) {
+  text-align: left;
+  white-space: normal;
+}
+.lines tbody td b {
+  font-size: 12px;
+}
+.more {
+  white-space: pre-line;
+}
+
+.middle {
+  display: grid;
+  grid-template-columns: 1fr 246px;
+  gap: 22px;
+  padding-top: 12px;
+  font-variant-numeric: tabular-nums;
+  break-inside: avoid;
+}
+.steps {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin-top: 4px;
+  border: 1px solid var(--token-paper-line);
+  border-radius: 4px;
+  text-align: center;
+}
+.steps > div {
+  padding: 4px;
+}
+.steps > div + div {
+  border-left: 1px solid var(--token-paper-line);
+}
+.steps b {
+  display: block;
+  font-size: 12.5px;
+}
+.sums > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 7px;
+}
+.sums .total {
+  background: var(--token-paper-total);
+  color: var(--token-paper-total-ink);
+  padding: 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.sums .total b {
+  font-weight: 700;
+}
+.words {
+  margin-top: 10px;
+  background: var(--token-paper-soft);
+  padding: 5px;
+  font-weight: 600;
+  text-align: center;
+}
+.terms {
+  padding-top: 12px;
+  break-inside: avoid;
+}
+.terms ol {
+  margin-top: 3px;
+  padding-left: 16px;
+  list-style: decimal;
+  white-space: pre-line;
+}
+
+.end {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: end;
+  gap: 14px;
+  margin-top: auto;
+  padding-top: 20px;
+  break-inside: avoid;
+}
+.signature {
+  text-align: center;
+}
+.line {
+  display: grid;
+  min-height: 40px;
+  place-content: center;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--token-paper-muted);
+  font-size: 10.5px;
+  line-height: 13px;
+}
+.stamp {
+  margin-bottom: 5px;
+  border: 2px solid var(--token-paper-yes);
+  border-radius: 5px;
+  color: var(--token-paper-yes);
+  font-weight: 700;
+}
+.corner {
+  width: 124px;
+  text-align: center;
+}
+
+.draft {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--token-paper-draft);
+  font-size: 92px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.13;
+  pointer-events: none;
+  rotate: -28deg;
+}
+
+/* Around it on a screen: a desk the paper lies on. */
+.desk {
+  background: var(--token-raised);
+  overflow: auto;
+}
+.sheet {
+  width: fit-content;
+  margin-inline: auto;
+  box-shadow: var(--shadow-lg);
+}
