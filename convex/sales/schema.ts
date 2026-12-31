@@ -228,6 +228,8 @@ export const salesTables = {
     tenantFields({
       /** A quotation with less profit than this needs a yes. */
       lowPriceBps: v.number(),
+      /** Days that kept boxes wait before Customer contact asks about them. */
+      remindDays: v.optional(v.number()),
       version: v.number(),
       updatedAt: v.number(),
       updatedByUserId: v.id("users"),

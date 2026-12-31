@@ -14,6 +14,7 @@ import { undoRecord } from "../model/stock/undo";
 import { followCodes } from "./driverEnding";
 import { followJobs, ordersOf } from "./followJobs";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
+import { tellOrders } from "./ordersTold";
 import { followPlans, type PlanFollowed } from "./plansFollowing";
 import { readOnce } from "./readOnce";
 import { changesOf, recordWrites, type RecordedChange } from "./recorder";
@@ -149,6 +150,15 @@ export async function recordedChange(
     kind: event?.kind,
     orders: ordersOf(event),
   });
+  const byHand = await Promise.all(
+    [...recorder.jobIds()].map((id) =>
+      own.tenantDb.getX<Doc<"stockPackJobs">>("stockPackJobs", id),
+    ),
+  );
+  await tellOrders(
+    own,
+    byHand.flatMap(({ orderId }) => orderId ?? []),
+  );
   const plans = await followPlans(own, warehouseId, {
     jobIds: [...recorder.jobIds(), ...turned],
   });

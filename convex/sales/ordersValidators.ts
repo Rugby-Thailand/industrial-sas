@@ -13,6 +13,7 @@ import {
   QUESTION_KINDS,
   QUESTION_STATES,
 } from "../model/sales/orders";
+import { DELIVERY_STATES, PAYS } from "../model/sales/deliveries";
 import { lineDiscount, quantityFields, wholeDiscount } from "./validators";
 
 const literals = <const T extends string>(values: readonly T[]) =>
@@ -28,6 +29,8 @@ export const questionKind = literals(QUESTION_KINDS);
 export const questionState = literals(QUESTION_STATES);
 export const choice = literals(CHOICES);
 export const makeReason = literals(MAKE_REASONS);
+export const pays = literals(PAYS);
+export const deliveryState = literals(DELIVERY_STATES);
 
 /** How the order came in. */
 export const orderCameBy = literals([
@@ -78,6 +81,15 @@ export const questionFacts = {
   discount: v.optional(wholeDiscount),
   day: v.optional(v.object({ theirs: v.string(), ours: v.string() })),
   reason: v.optional(makeReason),
+  /** Some of what waits, and the day somebody asks for. */
+  send: v.optional(
+    v.object({
+      no: v.number(),
+      quantity: v.object(quantityFields),
+      on: v.string(),
+      place: v.optional(v.string()),
+    }),
+  ),
 };
 /** How an item is made: one job for each day, with so many on a pallet. */
 export const make = v.object({

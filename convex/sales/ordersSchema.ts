@@ -12,6 +12,7 @@ import {
   orderGroup,
   orderStatus,
   orderStep,
+  pays,
   priceFields,
   questionFacts,
   questionKind,
@@ -76,6 +77,15 @@ export const salesOrderTables = {
       /** The last number a line and a delivery got. No number is given twice. */
       lastLine: v.number(),
       lastDelivery: v.number(),
+      /** The same for what was sent of the rest (`salesOrderSends`). */
+      lastSend: v.optional(v.number()),
+      /** Only when it goes in more than one part. */
+      pays: v.optional(pays),
+      /**
+       * All that has a day left, and the rest is made or not to be made yet:
+       * it only waits until the customer needs it.
+       */
+      onlyWaits: v.optional(v.literal(true)),
       items: v.array(summaryItem),
       moreItems: v.number(),
       /** The open questions, by who has them, for the list. */
@@ -92,6 +102,10 @@ export const salesOrderTables = {
     .index("by_orgId_number", byOrg("number"))
     .index("by_orgId_poKey", byOrg("poKey"))
     .index("by_orgId_group_updatedAt", byOrg("group", "updatedAt"))
+    .index(
+      "by_orgId_group_onlyWaits_updatedAt",
+      byOrg("group", "onlyWaits", "updatedAt"),
+    )
     .index("by_orgId_customerId_updatedAt", byOrg("customerId", "updatedAt")),
 
   /**
@@ -104,6 +118,8 @@ export const salesOrderTables = {
       no: v.number(),
       confirmed: v.optional(v.object({ way: sentWay, ...by })),
       paper: v.optional(v.object(paperFields)),
+      /** When they pay, as the paper says it. */
+      pays: v.optional(pays),
       createdAt: v.number(),
     }),
   ).index("by_orgId_orderId_no", byOrg("orderId", "no")),
@@ -117,6 +133,8 @@ export const salesOrderTables = {
       quantity: v.object(quantityFields),
       /** Missing: it is a text line, not known yet, or needs no job. */
       make: v.optional(make),
+      /** What waits is only made when the customer needs it. */
+      whenNeeded: v.optional(v.literal(true)),
     }),
   ).index("by_orgId_versionId_position", byOrg("versionId", "position")),
 
@@ -135,6 +153,10 @@ export const salesOrderTables = {
       /** The day it has now, after the answers. */
       on: v.optional(v.string()),
       place: v.optional(v.string()),
+      /** One of the customer's places. `place` is how it was called then. */
+      siteId: v.optional(v.id("customerSites")),
+      /** So many come from stock that is here; the rest is made. */
+      fromStock: v.optional(v.object(quantityFields)),
     }),
   ).index("by_orgId_versionId_no", byOrg("versionId", "no")),
 
@@ -202,12 +224,17 @@ export const salesOrderTables = {
     .index("by_orgId_step_since", byOrg("step", "since"))
     .index("by_orgId_orderId", byOrg("orderId")),
 
-  /** The jobs an order made, one for each item with its own day. */
+  /**
+   * The jobs an order made, one for each item with its own day. Those of a
+   * line without `deliveryOn` and `send` keep what waits.
+   */
   salesOrderJobs: defineTable(
     tenantFields({
       ...order,
       line: v.number(),
       deliveryOn: v.optional(v.string()),
+      /** It is of this one of `salesOrderSends`. */
+      send: v.optional(v.number()),
       jobId: v.id("stockPackJobs"),
       warehouseId: v.id("warehouses"),
       at: v.number(),
@@ -215,6 +242,65 @@ export const salesOrderTables = {
   )
     .index("by_orgId_orderId", byOrg("orderId"))
     .index("by_orgId_jobId", byOrg("jobId")),
+
+  /** What an order gets from stock: planned shipments with their pallets. */
+  salesOrderShipments: defineTable(
+    tenantFields({
+      ...order,
+      line: v.number(),
+      /** The delivery it is for, or the one of `salesOrderSends`. */
+      delivery: v.optional(v.number()),
+      send: v.optional(v.number()),
+      productId: v.id("finishedGoodsProducts"),
+      /** Pieces that were booked. Fewer in it now are missing. */
+      pieces: v.number(),
+      shipmentId: v.id("stockShipments"),
+      warehouseId: v.id("warehouses"),
+      at: v.number(),
+    }),
+  )
+    .index("by_orgId_orderId", byOrg("orderId"))
+    .index("by_orgId_shipmentId", byOrg("shipmentId")),
+
+  /** Some of what waited, on a day that came later. No new version. */
+  salesOrderSends: defineTable(
+    tenantFields({
+      ...order,
+      no: v.number(),
+      line: v.number(),
+      quantity: v.object(quantityFields),
+      /** The day that was asked for, and the day it has. */
+      wantedOn: v.string(),
+      on: v.string(),
+      place: v.optional(v.string()),
+      siteId: v.optional(v.id("customerSites")),
+      state: v.union(
+        /** With the Planner. */
+        v.literal("ASKED"),
+        v.literal("GOES"),
+        /** It waits again. */
+        v.literal("TAKEN_BACK"),
+      ),
+      ...by,
+    }),
+  ).index("by_orgId_orderId_no", byOrg("orderId", "no")),
+
+  /**
+   * Boxes of a line that are ready here and wait. The row is there as long as
+   * they are, and says when Customer contact is told to ask.
+   */
+  salesOrderKept: defineTable(
+    tenantFields({
+      ...order,
+      line: v.number(),
+      since: v.number(),
+      remindAt: v.number(),
+      /** Somebody chose this day. */
+      until: v.optional(v.string()),
+      /** The time came, and nobody has answered it yet. */
+      due: v.boolean(),
+    }),
+  ).index("by_orgId_orderId_line", byOrg("orderId", "line")),
 
   /** Their order as a photo or file. It shows prices. Not for the Planner. */
   salesOrderFiles: defineTable(
@@ -236,6 +322,9 @@ export const salesOrderTables = {
       answer: v.optional(v.object(answerValues)),
       ...questionFacts,
       jobs: v.optional(v.array(v.string())),
+      /** From stock, or kept until this day. */
+      pieces: v.optional(v.number()),
+      until: v.optional(v.string()),
       way: v.optional(sentWay),
       text: v.optional(v.string()),
       ...by,
