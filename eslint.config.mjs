@@ -226,6 +226,65 @@ export const allowlistOverride = (files, selectors) =>
       ]
     : [];
 
+// Convex keeps a query's answer until the rows it read change, but only for a
+// moment once the handler has read the clock. A constructor is any call with
+// "query" in its name and a handler in its definition (queryWithOrg,
+// internalQuery, timeReviewQuery…); convex-registrations.integration.test.ts
+// fails when a registered query is built by anything else.
+const clockReads = [
+  'CallExpression[callee.object.name="Date"][callee.property.name="now"]',
+  'CallExpression[callee.name="Date"]',
+  'NewExpression[callee.name="Date"][arguments.length=0]',
+  'CallExpression[callee.object.name="Math"][callee.property.name="random"]',
+  'CallExpression[callee.object.name="crypto"][callee.property.name=/^(?:randomUUID|getRandomValues)$/]',
+  'CallExpression[callee.object.name="performance"][callee.property.name="now"]',
+].join(", ");
+const noClockInQuery = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      read: "A query that reads the clock or a random value is hardly cached and can show an old answer. Return the stored time, or take a rounded one as an optional argument. When the server must decide, add `eslint-disable-next-line {{rule}} -- reason`.",
+      reason: "Say why this query may read the clock: `{{rule}} -- reason`.",
+    },
+  },
+  create(context) {
+    const { sourceCode } = context;
+    const data = { rule: context.id };
+    const handlers = new Set();
+    const reads = [];
+    return {
+      'CallExpression[callee.name=/query/i] > ObjectExpression > Property[key.name="handler"]'({
+        value,
+      }) {
+        handlers.add(value);
+        // `handler: readAll` names a function, which may be further down.
+        const named = sourceCode
+          .getScope(value)
+          .references.find(({ identifier }) => identifier === value);
+        for (const { node } of named?.resolved?.defs ?? []) handlers.add(node);
+      },
+      [clockReads](node) {
+        reads.push(node);
+      },
+      "Program:exit"() {
+        for (const node of reads)
+          if (
+            sourceCode.getAncestors(node).some((parent) => handlers.has(parent))
+          )
+            context.report({ node, messageId: "read", data });
+        for (const { value, loc } of sourceCode.getAllComments())
+          if (
+            /^\s*eslint-disable/.test(value) &&
+            value.includes(context.id) &&
+            !/\s--\s+\S/.test(value)
+          )
+            context.report({ loc, messageId: "reason", data });
+      },
+    };
+  },
+};
+
 /**
  * Slim flat ESLint configuration for project-specific custom rules.
  *
@@ -351,6 +410,14 @@ export default tseslint.config(
   {
     files: ["convex/**/*.ts"],
     rules: { "@typescript-eslint/no-restricted-imports": rawBuilders() },
+  },
+  {
+    files: ["convex/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    // An exception goes once its read does, so exceptions can only shrink.
+    linterOptions: { reportUnusedDisableDirectives: "error" },
+    plugins: { convex: { rules: { "no-clock-in-query": noClockInQuery } } },
+    rules: { "convex/no-clock-in-query": "error" },
   },
   {
     files: ["convex/lib/tenantFunctions.ts"],

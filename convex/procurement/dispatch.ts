@@ -692,7 +692,7 @@ export async function releaserAuthorized(
   );
 }
 
-async function loadRow(raw: MutationCtx, dispatchId: string) {
+async function loadRow(raw: Pick<QueryCtx, "db">, dispatchId: string) {
   const id = raw.db.normalizeId("procurementDispatches", dispatchId);
   return id === null ? null : await raw.db.get(id);
 }
@@ -1029,13 +1029,13 @@ export const readCheck = internalQuery({
     v.object({ idempotencyKey: v.string(), attemptId: v.string() }),
   ),
   handler: async (ctx, { dispatchId, checkId }) => {
-    const id = ctx.db.normalizeId("procurementDispatches", dispatchId);
-    const row = id === null ? null : await ctx.db.get(id);
+    const row = await loadRow(ctx, dispatchId);
     const attempt = row?.attempts.at(-1);
     const order = row === null ? null : await ctx.db.get(row.orderId);
     return row === null ||
       attempt === undefined ||
       row.check?.checkId !== checkId ||
+      // eslint-disable-next-line convex/no-clock-in-query -- An expired check must not reach the provider.
       row.check.expiresAt <= Date.now() ||
       order?.orgId !== row.orgId ||
       !(await releaserAuthorized(

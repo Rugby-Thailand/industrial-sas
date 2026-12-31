@@ -13,6 +13,7 @@ const guardTests = [
   "ci-codegen-isolation",
   "ci-test-discovery",
   "ci-workflows",
+  "convex-query-clock-lint",
   "convex-registrations",
   "dependency-graph",
   "external-typecheck",

@@ -107,6 +107,7 @@ export const listAssigned = queryWithOrg({
   returns: v.object({ items: v.array(requestSummary), isDone: v.boolean() }),
   handler: async (ctx) => {
     const actor = ctx.tenant.actor._id;
+    // eslint-disable-next-line convex/no-clock-in-query -- Delegations start and end, and they decide who may approve.
     const delegators = await activeDelegators(ctx, Date.now());
     const perPrincipal = await Promise.all(
       [actor, ...delegators].map((id) => assignmentsOf(ctx, id)),
@@ -170,6 +171,7 @@ export const getAssigned = queryWithOrg({
     const row = await loadRequest(ctx.tenantDb, purchaseRequestId);
     if (row === null || row.status === "DRAFT") return null;
     const actor = ctx.tenant.actor._id;
+    // eslint-disable-next-line convex/no-clock-in-query -- Delegations start and end, and they decide who may approve.
     const delegators = await activeDelegators(ctx, Date.now());
     const routed = await currentAssignments(ctx, row);
     if (!routedToActor(ctx, routed, delegators)) return null;

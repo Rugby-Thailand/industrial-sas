@@ -192,6 +192,7 @@ export const context = queryWithOrg({
   ...selfGate,
   target: { table: "staffLineBindings" },
   handler: async (ctx, args) => {
+    // eslint-disable-next-line convex/no-clock-in-query -- Link attempts expire, and chat topics follow roles that start and end.
     const now = Date.now();
     const tdb = ctx.tenantDb;
     const actor = ctx.tenant.actor._id;

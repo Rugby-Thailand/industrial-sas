@@ -53,6 +53,7 @@ export const agents = queryWithOrg({
     ),
   }),
   handler: async (ctx) => {
+    // eslint-disable-next-line convex/no-clock-in-query -- Only picks this month's spend. The exchange rate below reads the clock too, so the answer would not be cached anyway.
     const month = spendMonth(Date.now());
     const configs = await agentConfigs(ctx.tenantDb);
     const rows = await Promise.all(

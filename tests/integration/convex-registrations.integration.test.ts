@@ -91,6 +91,20 @@ describe("registered Convex functions", () => {
     expect(untyped).toEqual([]);
   });
 
+  it("builds every query with a constructor that convex/no-clock-in-query knows", () => {
+    const unknown = Object.entries(current)
+      .filter(([, contract]) => contract.kind === "query")
+      .map(([name]) => name)
+      .filter((name) => {
+        const [module, exported] = name.split(":");
+        return !new RegExp(
+          `export const ${exported} = \\w*query\\w*[(<]`,
+          "i",
+        ).test(readFileSync(`convex/${module}.ts`, "utf8"));
+      });
+    expect(unknown).toEqual([]);
+  });
+
   it("requires a caller or operator reason for every live public registration", () => {
     const callers = scanPublicCallers(
       maintainedSources(),
