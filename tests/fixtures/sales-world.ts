@@ -1,6 +1,9 @@
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import { SALES_PERMISSION } from "../../convex/model/authorization/navigationPermissions";
+import {
+  ORDER_PERMISSION,
+  SALES_PERMISSION,
+} from "../../convex/model/authorization/navigationPermissions";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -128,14 +131,21 @@ export const lineGroup = (
  * prices and approves in one, and an administrator who has none of them. In B
  * the fixture member has every one. The customer has one LINE group.
  */
-export async function salesWorld() {
-  const world = await createConvexTenantWorld(MODULES);
+export async function salesWorld(
+  more: Readonly<Record<string, () => Promise<unknown>>> = {},
+) {
+  const world = await createConvexTenantWorld({ ...MODULES, ...more });
   const { rolesA, rolesB, identities } = await seedConvexAuthorization(world, {
     roleA: "ORG_ADMIN",
     extraRoles: [
       {
         key: "EVERYTHING_SALES",
-        permissionCodes: Object.values(SALES_PERMISSION),
+        permissionCodes: [
+          ...new Set([
+            ...Object.values(SALES_PERMISSION),
+            ...Object.values(ORDER_PERMISSION),
+          ]),
+        ],
       },
     ],
   });

@@ -6,10 +6,6 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
-import {
-  permissionHolders,
-  tenantAccessAdministratorReader,
-} from "../lib/accessAdministrators";
 import { companyLogo } from "../hr";
 import { memoizeLookup } from "../lib/tenantContextLookups";
 import {
@@ -31,6 +27,7 @@ import { readCosts, readLines, readProfit } from "./content";
 import { readDocuments } from "./fileRows";
 import { newestAsk } from "./lowPrice";
 import { buildPaper } from "./paper";
+import { stepHolders } from "./people";
 import {
   customerName,
   defined,
@@ -75,7 +72,6 @@ const MAX_COUNTED = 100;
 const MAX_FOUND = 20;
 const MAX_FOUND_CUSTOMERS = 5;
 const MAX_VERSIONS = 50;
-const MAX_NAMES = 20;
 
 const customer = v.object({
   customerId: v.id("customers"),
@@ -362,6 +358,8 @@ const detail = v.object({
   question: v.optional(
     v.object({ from: step, text: v.string(), by: v.string(), at: v.number() }),
   ),
+  /** The customer's order that was made from it. Not for the Cost maker. */
+  orderId: v.optional(v.id("salesOrders")),
   /** The quotation whose cost was used again. */
   costFrom: v.optional(v.string()),
   /** Who does each step here, once somebody did. */
@@ -542,6 +540,7 @@ export const get = queryWithOrg({
       },
       request: quotation.request,
       question: asked,
+      orderId: sees.price ? quotation.orderId : undefined,
       costFrom: quotation.costFrom,
       people: defined({
         contact,
@@ -731,34 +730,12 @@ export const people = queryWithOrg({
   returns: v.array(
     v.object({ step, names: v.array(v.string()), more: v.boolean() }),
   ),
-  handler: async (ctx, { at }) => {
-    const reader = tenantAccessAdministratorReader(ctx.tenantDb);
-    // The steps share roles and people, so each is read once.
-    const shared = {
-      rolesGranting: memoizeLookup(reader.rolesGranting),
-      role: memoizeLookup(reader.role),
-      holdersOf: memoizeLookup(reader.holdersOf),
-      membership: memoizeLookup(reader.membership),
-    };
-    return await Promise.all(
-      STEPS.map(async (one) => {
-        const holders = [
-          ...(await permissionHolders(shared, STEP_PERMISSION[one], at)).keys(),
-        ];
-        const names = await Promise.all(
-          holders.slice(0, MAX_NAMES).map(async (id) => {
-            const membership = await shared.membership(id);
-            return membership && (await ctx.members.nameOf(membership));
-          }),
-        );
-        return {
-          step: one,
-          names: names.filter((name) => name !== null),
-          more: holders.length > MAX_NAMES,
-        };
-      }),
-    );
-  },
+  handler: async (ctx, { at }) =>
+    await stepHolders(
+      ctx,
+      STEPS.map((one) => [one, STEP_PERMISSION[one]] as const),
+      at,
+    ),
 });
 
 /** The company's logo for the paper. Apart, because of its size. */

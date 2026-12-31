@@ -1,0 +1,244 @@
+import { defineTable } from "convex/server";
+import { v } from "convex/values";
+
+import { byOrg, tenantFields } from "../lib/tenantTable";
+import {
+  agreement,
+  answerValues,
+  knownPrice,
+  make,
+  orderCameBy,
+  orderEventKind,
+  orderGroup,
+  orderStatus,
+  orderStep,
+  priceFields,
+  questionFacts,
+  questionKind,
+  questionState,
+  summaryItem,
+} from "./ordersValidators";
+import {
+  costFields,
+  lineFields,
+  moneyFields,
+  paperFields,
+  quantityFields,
+  sentWay,
+  termsFields,
+  wholeDiscount,
+} from "./validators";
+
+const order = { orderId: v.id("salesOrders") };
+const version = { ...order, versionId: v.id("salesOrderVersions") };
+const by = { byUserId: v.id("users"), at: v.number() };
+
+/**
+ * The customer's orders. No price is on a row the Planner's reads open: they
+ * are in `salesOrderPrices` and `salesOrderSums`, costs in `salesOrderCosts`,
+ * and in the questions about money. Lines and deliveries have a number of
+ * their own (`no`) that stays the same in every version; jobs, questions and
+ * answers go by it.
+ */
+export const salesOrderTables = {
+  salesOrders: defineTable(
+    tenantFields({
+      number: v.string(),
+      customerId: v.id("customers"),
+      status: orderStatus,
+      /** From the status, for the parts of the list. */
+      group: orderGroup,
+      /** Counts every save of the order itself: a save names its start. */
+      revision: v.number(),
+      /**
+       * Counts the answers. They have no part in `revision`, so nobody's
+       * answer is in the way of somebody else's or of an open page. Only
+       * confirming names both.
+       */
+      answers: v.number(),
+      versionId: v.optional(v.id("salesOrderVersions")),
+      versionNo: v.number(),
+      /** The accepted quotation it was made from, and the day that promised. */
+      quotation: v.optional(
+        v.object({
+          quotationId: v.id("salesQuotations"),
+          versionId: v.id("salesQuotationVersions"),
+          number: v.string(),
+          deliveryOn: v.optional(v.string()),
+        }),
+      ),
+      /** Their own number of the order, and as it is looked up. */
+      poNumber: v.optional(v.string()),
+      poKey: v.optional(v.string()),
+      cameBy: v.optional(orderCameBy),
+      /** Customer contact asked the Planner about all days. */
+      asksDays: v.boolean(),
+      /** The last number a line and a delivery got. No number is given twice. */
+      lastLine: v.number(),
+      lastDelivery: v.number(),
+      items: v.array(summaryItem),
+      moreItems: v.number(),
+      /** The open questions, by who has them, for the list. */
+      open: v.array(v.object({ step: orderStep, count: v.number() })),
+      agreement: v.optional(agreement),
+      agreedBy: v.optional(v.string()),
+      contactUserId: v.id("users"),
+      createdAt: v.number(),
+      createdByUserId: v.id("users"),
+      updatedAt: v.number(),
+      updatedByUserId: v.id("users"),
+    }),
+  )
+    .index("by_orgId_number", byOrg("number"))
+    .index("by_orgId_poKey", byOrg("poKey"))
+    .index("by_orgId_group_updatedAt", byOrg("group", "updatedAt"))
+    .index("by_orgId_customerId_updatedAt", byOrg("customerId", "updatedAt")),
+
+  /**
+   * What both sides agree. Once it is confirmed no function writes the row,
+   * its lines, deliveries, prices or sums again: a change copies them.
+   */
+  salesOrderVersions: defineTable(
+    tenantFields({
+      ...order,
+      no: v.number(),
+      confirmed: v.optional(v.object({ way: sentWay, ...by })),
+      paper: v.optional(v.object(paperFields)),
+      createdAt: v.number(),
+    }),
+  ).index("by_orgId_orderId_no", byOrg("orderId", "no")),
+
+  salesOrderLines: defineTable(
+    tenantFields({
+      ...version,
+      no: v.number(),
+      position: v.number(),
+      ...lineFields,
+      quantity: v.object(quantityFields),
+      /** Missing: it is a text line, not known yet, or needs no job. */
+      make: v.optional(make),
+    }),
+  ).index("by_orgId_versionId_position", byOrg("versionId", "position")),
+
+  /**
+   * Pieces that go together. What no delivery has, and one without a day,
+   * waits until the customer needs it.
+   */
+  salesOrderDeliveries: defineTable(
+    tenantFields({
+      ...version,
+      line: v.number(),
+      no: v.number(),
+      quantity: v.object(quantityFields),
+      /** The day the customer wrote. */
+      wantedOn: v.optional(v.string()),
+      /** The day it has now, after the answers. */
+      on: v.optional(v.string()),
+      place: v.optional(v.string()),
+    }),
+  ).index("by_orgId_versionId_no", byOrg("versionId", "no")),
+
+  /** Not for the Planner. */
+  salesOrderPrices: defineTable(
+    tenantFields({
+      ...version,
+      line: v.number(),
+      /** What the customer wrote. */
+      theirSatang: v.optional(v.number()),
+      known: v.optional(knownPrice),
+      asksPrice: v.boolean(),
+      /** The price now, after the answers; missing until somebody says one. */
+      price: v.optional(v.object(priceFields)),
+    }),
+  ).index("by_orgId_versionId", byOrg("versionId")),
+
+  /** The sums of a version, its conditions and their words. Not for the Planner. */
+  salesOrderSums: defineTable(
+    tenantFields({
+      ...version,
+      /** What they wrote or said, in their own words. */
+      said: v.optional(v.string()),
+      /** Off the whole quotation, with the numbers it was given for. */
+      quoted: v.optional(
+        v.object({ discount: wholeDiscount, amounts: v.array(v.number()) }),
+      ),
+      discount: v.optional(wholeDiscount),
+      terms: v.object(termsFields),
+      money: v.object(moneyFields),
+    }),
+  ).index("by_orgId_versionId", byOrg("versionId")),
+
+  /** What a line costs, taken with its price. Only for who sees profit. */
+  salesOrderCosts: defineTable(
+    tenantFields({
+      ...version,
+      line: v.number(),
+      eachE4: v.union(v.number(), v.null()),
+      extras: costFields.extras,
+    }),
+  ).index("by_orgId_versionId", byOrg("versionId")),
+
+  /** One row for each thing that differs. Each has a revision of its own. */
+  salesOrderQuestions: defineTable(
+    tenantFields({
+      ...order,
+      key: v.string(),
+      kind: questionKind,
+      line: v.optional(v.number()),
+      basis: v.string(),
+      ...questionFacts,
+      state: questionState,
+      asked: v.optional(v.object(by)),
+      answer: v.optional(v.object({ ...answerValues, ...by })),
+      revision: v.number(),
+      updatedByUserId: v.id("users"),
+    }),
+  ).index("by_orgId_orderId_key", byOrg("orderId", "key")),
+
+  /** The steps an order waits for now: more than one at the same time. */
+  salesOrderWaits: defineTable(
+    tenantFields({ ...order, step: orderStep, since: v.number() }),
+  )
+    .index("by_orgId_step_since", byOrg("step", "since"))
+    .index("by_orgId_orderId", byOrg("orderId")),
+
+  /** The jobs an order made, one for each item with its own day. */
+  salesOrderJobs: defineTable(
+    tenantFields({
+      ...order,
+      line: v.number(),
+      deliveryOn: v.optional(v.string()),
+      jobId: v.id("stockPackJobs"),
+      warehouseId: v.id("warehouses"),
+      at: v.number(),
+    }),
+  )
+    .index("by_orgId_orderId", byOrg("orderId"))
+    .index("by_orgId_jobId", byOrg("jobId")),
+
+  /** Their order as a photo or file. It shows prices. Not for the Planner. */
+  salesOrderFiles: defineTable(
+    tenantFields({ ...order, documentId: v.id("customerDocuments"), ...by }),
+  )
+    .index("by_orgId_orderId", byOrg("orderId"))
+    .index("by_orgId_documentId", byOrg("documentId")),
+
+  /** The history. Who reads a line follows from its kind and its question. */
+  salesOrderEvents: defineTable(
+    tenantFields({
+      ...order,
+      versionNo: v.number(),
+      kind: orderEventKind,
+      question: v.optional(questionKind),
+      /** The item it was about, or the step that was asked. */
+      item: v.optional(v.string()),
+      step: v.optional(orderStep),
+      answer: v.optional(v.object(answerValues)),
+      ...questionFacts,
+      jobs: v.optional(v.array(v.string())),
+      way: v.optional(sentWay),
+      text: v.optional(v.string()),
+      ...by,
+    }),
+  ).index("by_orgId_orderId_at", byOrg("orderId", "at")),
+};

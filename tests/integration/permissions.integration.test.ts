@@ -124,6 +124,7 @@ const SHIPPING_ROLES: Record<string, readonly string[]> = {
   SALES_COST: ["sales.quotation.cost"],
   SALES_PRICE: ["sales.quotation.price"],
   SALES_APPROVER: ["sales.quotation.approve"],
+  SALES_PLANNER: ["sales.order.plan"],
 };
 
 const base = (
@@ -180,6 +181,7 @@ describe("code-owned permission policy", () => {
           "sales.quotation.cost ORG",
           "sales.quotation.price ORG",
           "sales.quotation.approve ORG",
+          "sales.order.plan ORG",
           "hr.self.access ORG",
           "hr.team.review ORG",
           "hr.people.read ORG",

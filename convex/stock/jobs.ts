@@ -45,6 +45,7 @@ import {
   pageOf,
   tooLong,
 } from "./productsShared";
+import { boardProduct, stockProductRow } from "./rules";
 import {
   dayOf,
   ofWarehouse,
@@ -255,14 +256,40 @@ export async function addJob(
   warehouseId: Id<"warehouses">,
   {
     deliveryOn,
+    orderId,
     ...fields
-  }: Omit<JobFields, "deliveryOn"> & { readonly deliveryOn: string | null },
+  }: Omit<JobFields, "deliveryOn"> & {
+    readonly deliveryOn: string | null;
+    readonly orderId?: Id<"salesOrders"> | undefined;
+  },
 ): Promise<StockRefusal | { readonly jobId: Id<"stockPackJobs"> }> {
   const job = { ...fields, deliveryOn: deliveryOn ?? undefined };
   const problem = await jobProblem(ctx, warehouseId, job);
   if (problem) return problem;
-  const jobId = await insertJob(ctx, warehouseId, job, { source: "MANUAL" });
+  const jobId = await insertJob(
+    ctx,
+    warehouseId,
+    job,
+    orderId ? { source: "ORDER", orderId } : { source: "MANUAL" },
+  );
   return { jobId: jobId as Id<"stockPackJobs"> };
+}
+
+/** What an order has to know of a product before a job can be made of it. */
+export async function productForJob(
+  ctx: TenantFunctionContext,
+  productId: Id<"finishedGoodsProducts">,
+) {
+  const product = await ctx.tenantDb.get<Doc<"finishedGoodsProducts">>(
+    "finishedGoodsProducts",
+    productId,
+  );
+  if (product === null) return null;
+  const { perPallet = null } = boardProduct(
+    product,
+    await stockProductRow(ctx, productId),
+  );
+  return { product, perPallet };
 }
 
 export const create = mutationWithOrg({
@@ -298,6 +325,7 @@ export async function insertJob(
         | "photoAssetId"
         | "madeOn"
         | "productBarcode"
+        | "orderId"
       >
     >,
 ) {

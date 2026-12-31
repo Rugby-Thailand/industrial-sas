@@ -73,7 +73,8 @@
       "contactCustomer": "Request and send",
       "workOutCost": "Work out costs",
       "setPrice": "Set prices",
-      "approvePrice": "Approve low prices"
+      "approvePrice": "Approve low prices",
+      "planDeliveries": "Plan deliveries"
     },
     "features": {
       "warehouses": "Warehouses",
@@ -110,7 +111,7 @@
       "buildingLayouts": "Building layouts",
       "finishedGoodsOperations": "Finished Goods operations",
       "stock": "Storage map and stock",
-      "quotations": "Quotations"
+      "quotations": "Quotations and orders"
     },
     "notes": {
       "customers": {
@@ -232,6 +233,7 @@
       "SALES_COST": "Cost maker",
       "SALES_PRICE": "Price setter",
       "SALES_APPROVER": "Price approver",
+      "SALES_PLANNER": "Planner",
       "PROCUREMENT_REQUESTER": "Purchasing requester",
       "PROCUREMENT_APPROVER": "Purchasing approver",
       "PROCUREMENT_BUYER": "Purchasing buyer",
@@ -360,6 +362,7 @@
       "SALES_COST": "Works out the cost of a request. No price or profit.",
       "SALES_PRICE": "Sets prices and discounts. Sees cost and profit.",
       "SALES_APPROVER": "Says yes to low prices and sets the limit. Sees cost and profit.",
+      "SALES_PLANNER": "Says which delivery days are possible. No price, cost or profit.",
       "PROCUREMENT_REQUESTER": "Asks for purchases and follows their own.",
       "PROCUREMENT_APPROVER": "Decides the purchase requests sent to them.",
       "PROCUREMENT_BUYER": "Finds suppliers and sends purchase orders.",

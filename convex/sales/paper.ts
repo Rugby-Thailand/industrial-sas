@@ -15,20 +15,18 @@ const address = (company: Doc<"hrCompanyProfiles">, line: string) =>
     .concat(` ${company.postcode}`)
     .trim();
 
-/** As it stands now; sending keeps it with the version. */
-export async function buildPaper(
+/** Our name and the customer's, as every paper of Sales prints them. */
+export async function paperParties(
   ctx: TenantFunctionContext,
-  quotation: Quotation,
-): Promise<Paper> {
-  const [company, customer, preparedBy, files] = await Promise.all([
+  customerId: Quotation["customerId"],
+): Promise<Pick<Paper, "company" | "customer">> {
+  const [company, customer] = await Promise.all([
     companyProfile(ctx),
-    ctx.tenantDb.get<Doc<"customers">>("customers", quotation.customerId),
-    quotation.priceUserId && ctx.members.displayName(quotation.priceUserId),
-    readDocuments(ctx, quotation._id),
+    ctx.tenantDb.get<Doc<"customers">>("customers", customerId),
   ]);
-  if (customer === null) throw new Error("A quotation has no customer");
+  if (customer === null) throw new Error("A paper has no customer");
   const place = customer.deliveryAddress;
-  return defined({
+  return {
     company:
       company &&
       defined({
@@ -54,6 +52,21 @@ export async function buildPaper(
       addressName: place?.label,
       contact: customer.contact?.name,
     }),
+  };
+}
+
+/** As it stands now; sending keeps it with the version. */
+export async function buildPaper(
+  ctx: TenantFunctionContext,
+  quotation: Quotation,
+): Promise<Paper> {
+  const [parties, preparedBy, files] = await Promise.all([
+    paperParties(ctx, quotation.customerId),
+    quotation.priceUserId && ctx.members.displayName(quotation.priceUserId),
+    readDocuments(ctx, quotation._id),
+  ]);
+  return defined({
+    ...parties,
     preparedBy: preparedBy || undefined,
     files: files
       .filter(({ link }) => link.toCustomer)

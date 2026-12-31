@@ -58,7 +58,7 @@ const FINISHED_GOODS_OPERATIONS_GATES = [
   customers("workspace"),
 ];
 
-/** The quotations, from the request to the customer's answer. */
+/** The quotations and the customer's orders, up to the jobs they make. */
 const SALES_MODULES = [
   sales("requests"),
   sales("costs"),
@@ -70,6 +70,11 @@ const SALES_MODULES = [
   sales("files"),
   sales("reads"),
   sales("settings"),
+  sales("orders"),
+  sales("ordersConfirm"),
+  sales("ordersFiles"),
+  sales("ordersQuestions"),
+  sales("ordersReads"),
 ];
 
 /** The storage map and the stock work on it. Its pages need Buildings Read. */
@@ -273,11 +278,11 @@ export const FEATURE_REGISTRY = {
     },
   },
   /**
-   * Quotations: one cell for each person who does a step. No role from before
+   * Quotations and orders: one cell for each person who does a step. No role from before
    * holds any of them, so Sales is off until an administrator gives one of the
    * ready-made roles. Reading follows from the step: the server leaves out what
-   * that step may not see (`docs/architecture/quotations.md`). The Planner of
-   * the customer's orders gets a cell of their own here, without money.
+   * that step may not see (`docs/architecture/quotations.md`, `orders.md`).
+   * `planDeliveries` is the Planner's, who gets orders without any money.
    */
   quotations: {
     route: "/sales/quotations",
@@ -289,6 +294,7 @@ export const FEATURE_REGISTRY = {
       workOutCost: "sales.quotation.cost",
       setPrice: "sales.quotation.price",
       approvePrice: "sales.quotation.approve",
+      planDeliveries: "sales.order.plan",
     },
   },
   hrSelfService: {

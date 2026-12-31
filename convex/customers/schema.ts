@@ -159,6 +159,11 @@ export const customerTables = {
         v.literal("CURRENT"),
         v.literal("SUPERSEDED"),
         v.literal("ARCHIVED"),
+        /**
+         * Belongs to a customer's order. It may show prices, so it is not on
+         * the customer's page: only `convex/sales` opens it, for who sees them.
+         */
+        v.literal("SALES"),
       ),
       /** A pending upload that never finished is removed after this. */
       expiresAt: v.optional(v.number()),

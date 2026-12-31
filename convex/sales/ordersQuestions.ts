@@ -1,0 +1,395 @@
+/**
+ * What differs, asked and answered. A question goes by its own `revision`, not
+ * by the order's: everybody can answer at the same time, and only two answers
+ * to the same question meet.
+ */
+import { v } from "convex/values";
+
+import type { Doc, Id } from "../_generated/dataModel";
+import {
+  mutationWithOrg,
+  type TenantFunctionContext,
+} from "../lib/tenantFunctions";
+import { CODE } from "../model/authorization/featureRegistry";
+import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
+import { isIsoDate } from "../model/hr/calendar";
+import { ok, type Result } from "../model/result";
+import { WHOLE_BPS } from "../model/sales/money";
+import {
+  choicesFor,
+  lineKey,
+  ORDER_LIMITS as LIMITS,
+  orderSeen,
+  QUESTIONS,
+  type Answer,
+  type OrderRights,
+} from "../model/sales/orders";
+import {
+  judgeOrder,
+  orderProduct,
+  readOrderContent,
+  readQuestions,
+  shortText,
+  writeOrder,
+  type OrderContent,
+  type QuestionRow,
+} from "./ordersContent";
+import {
+  loadOrder,
+  loadOrderVersion,
+  onOrder,
+  orderCommandArgs,
+  orderOutcome,
+  runOrderCommand,
+  saveOrder,
+  withChangedBy,
+  type Order,
+  type OrderChange,
+  type OrderDone,
+  type OrderRefusal,
+} from "./ordersShared";
+import { answerValues } from "./ordersValidators";
+import { defined, refuse, wholeNumber } from "./shared";
+
+const ofOrder = { ...orderCommandArgs, orderId: v.id("salesOrders") };
+const ofQuestion = {
+  ...ofOrder,
+  key: v.string(),
+  /** The `revision` of the question the person was looking at. */
+  expectedRevision: v.number(),
+};
+
+type Step = OrderChange & {
+  readonly order: Order;
+  readonly content: OrderContent;
+};
+/** A step on an order that is checked, by whoever has a part in it. */
+const whileChecked = (
+  ctx: TenantFunctionContext,
+  operation: string,
+  args: {
+    readonly requestId: string;
+    readonly orderId: Id<"salesOrders">;
+    readonly key?: string;
+  },
+  run: (step: Step) => Promise<Result<OrderDone, OrderRefusal>>,
+) =>
+  runOrderCommand(
+    ctx,
+    { operation, args, fields: ["questions"] },
+    async (change) => {
+      const order = await loadOrder(ctx, args.orderId);
+      if (order === null) return refuse("NOT_FOUND");
+      if (order.status !== "CHECK") return refuse("STEP_IS_OVER");
+      const { _id } = await loadOrderVersion(ctx, order);
+      return run({
+        ...change,
+        order,
+        content: await readOrderContent(ctx, _id),
+      });
+    },
+  );
+
+/** Work the order out again after a question changed, and save it. */
+async function settle(
+  ctx: TenantFunctionContext,
+  { order, content, ...change }: Step,
+  {
+    drafts = content.drafts,
+    asksDays = order.asksDays,
+    given,
+    about,
+    ...how
+  }: {
+    readonly drafts?: OrderContent["drafts"];
+    readonly asksDays?: boolean;
+    readonly given?: ReadonlyMap<string, Answer | null>;
+    /** The question that is answered, as the person saw it. */
+    readonly about?: QuestionRow;
+    readonly askNow?: ReadonlySet<string>;
+    readonly reopenTo?: "NEW" | "ASKED";
+  },
+): Promise<Result<OrderDone, OrderRefusal>> {
+  const judged = await judgeOrder(ctx, order, {
+    drafts,
+    sums: content.sums,
+    asksDays,
+    ...(given ? { given } : {}),
+  });
+  if (!judged.ok) return judged;
+  const { row, waitsFor } = await writeOrder(ctx, {
+    orderId: order._id,
+    versionId: content.versionId,
+    before: content,
+    judged: judged.value,
+    change,
+    ...how,
+  });
+  const done = await saveOrder(ctx, order, change, row, {
+    counts: "answers",
+    waitsFor,
+  });
+  // What it was about changed outside of the order, such as the product. The
+  // page has to show that, so it is saved although the answer is refused.
+  return about &&
+    !judged.value.compared.questions.some(
+      ({ key, basis }) => key === about.key && basis === about.basis,
+    )
+    ? refuse("VERSION_CONFLICT")
+    : ok(done);
+}
+
+/** What an answer has to say, checked; nothing else of it is kept. */
+async function checkAnswer(
+  ctx: TenantFunctionContext,
+  { order, content }: Step,
+  question: QuestionRow,
+  given: Answer,
+): Promise<Result<Answer, OrderRefusal>> {
+  const { choice } = given;
+  if (choice !== "OTHER") return ok({ choice });
+  switch (question.kind) {
+    case "PRICE_DIFFERS":
+    case "PRICE_NEEDED":
+    case "NEW_ITEM": {
+      const { eachSatang } = given;
+      return eachSatang !== undefined &&
+        wholeNumber(eachSatang, 1, LIMITS.eachSatang)
+        ? ok({ choice, eachSatang })
+        : refuse("FIELD_INVALID", "eachSatang");
+    }
+    case "DISCOUNT": {
+      const { discount } = given;
+      return discount &&
+        wholeNumber(
+          discount.value,
+          0,
+          discount.kind === "PERCENT" ? WHOLE_BPS : Number.MAX_SAFE_INTEGER,
+        )
+        ? ok({ choice, discount })
+        : refuse("FIELD_INVALID", "discount");
+    }
+    case "DAY":
+      return given.on !== undefined && isIsoDate(given.on)
+        ? ok({ choice, on: given.on })
+        : refuse("FIELD_INVALID", "on");
+    case "DAYS": {
+      const days = given.days ?? [];
+      const own = new Set(
+        content.deliveries.flatMap(({ no, on }) => (on ? [no] : [])),
+      );
+      return days.length > 0 &&
+        new Set(days.map(({ delivery }) => delivery)).size === days.length &&
+        days.every(({ delivery, on }) => own.has(delivery) && isIsoDate(on))
+        ? ok({ choice, days })
+        : refuse("FIELD_INVALID", "days");
+    }
+    case "MAKE": {
+      const productId =
+        question.reason === "NO_PRODUCT"
+          ? (given.productId as Id<"finishedGoodsProducts"> | undefined)
+          : content.lines.find(({ no }) => no === question.line)?.productId;
+      const found = productId && (await orderProduct(ctx, order, productId));
+      if (!found) return refuse("FIELD_INVALID", "productId");
+      const perPallet = given.perPallet ?? found.perPallet;
+      return perPallet !== null && wholeNumber(perPallet, 1, LIMITS.perPallet)
+        ? ok({ choice, productId, perPallet })
+        : refuse("FIELD_INVALID", "perPallet");
+    }
+  }
+}
+
+/** The question as this person saw it. */
+async function questionOf(
+  ctx: TenantFunctionContext,
+  args: {
+    readonly orderId: Id<"salesOrders">;
+    readonly key: string;
+    readonly expectedRevision: number;
+  },
+  rights: OrderRights,
+): Promise<Result<QuestionRow, OrderRefusal>> {
+  const question = await loadQuestion(ctx, args);
+  // One about a price is not there for the Planner, in a refusal either.
+  if (
+    question === null ||
+    (QUESTIONS[question.kind].money && !orderSeen(rights)?.money)
+  )
+    return refuse("QUESTION_IS_GONE");
+  return question.revision === args.expectedRevision
+    ? ok(question)
+    : refuse("VERSION_CONFLICT");
+}
+const loadQuestion = (
+  ctx: TenantFunctionContext,
+  { orderId, key }: { readonly orderId: string; readonly key: string },
+) =>
+  ctx.tenantDb
+    .byIndex<QuestionRow>("salesOrderQuestions", "by_orgId_orderId_key", [
+      { field: "orderId", value: orderId },
+      { field: "key", value: key },
+    ])
+    .unique();
+
+/** What the history says of a question. Its kind decides who reads it. */
+const told = (
+  question: QuestionRow,
+  lines: readonly Doc<"salesOrderLines">[],
+) => {
+  const line = lines.find(({ no }) => no === question.line);
+  return {
+    question: question.kind,
+    item: line && shortText(line.text),
+    price: question.price,
+    discount: question.discount,
+    day: question.day,
+    reason: question.reason,
+  };
+};
+
+/** Also to change an answer that was given. */
+export const answer = mutationWithOrg({
+  anyPermissionCodes: ORDER_PERMISSION_CODES,
+  target: onOrder,
+  args: { ...ofQuestion, ...answerValues },
+  returns: orderOutcome,
+  handler: async (ctx, args) =>
+    withChangedBy(
+      ctx,
+      await whileChecked(ctx, "answer", args, async (step) => {
+        const question = await questionOf(ctx, args, step.rights);
+        if (!question.ok) return question;
+        const about = question.value;
+        if (!choicesFor(about, step.rights).includes(args.choice))
+          return refuse("CHOICE_NOT_YOURS", "choice");
+        const checked = await checkAnswer(ctx, step, about, args);
+        if (!checked.ok) return checked;
+        const done = await settle(ctx, step, {
+          given: new Map([[args.key, checked.value]]),
+          about,
+        });
+        if (done.ok)
+          await step.log(step.order, "ANSWERED", {
+            ...told(about, step.content.lines),
+            answer: defined(checked.value) as Doc<"salesOrderEvents">["answer"],
+          });
+        return done;
+      }),
+      async () => (await loadQuestion(ctx, args))?.updatedByUserId,
+    ),
+});
+
+/** Take an answer back, to ask or answer again. */
+export const reopen = mutationWithOrg({
+  anyPermissionCodes: ORDER_PERMISSION_CODES,
+  target: onOrder,
+  args: ofQuestion,
+  returns: orderOutcome,
+  handler: async (ctx, args) =>
+    withChangedBy(
+      ctx,
+      await whileChecked(ctx, "reopen", args, async (step) => {
+        const question = await questionOf(ctx, args, step.rights);
+        if (!question.ok) return question;
+        const about = question.value;
+        const { rights } = step;
+        if (!rights.has("CONTACT") && !rights.has(QUESTIONS[about.kind].step))
+          return refuse("CHOICE_NOT_YOURS");
+        if (about.state !== "ANSWERED") return refuse("STEP_IS_OVER");
+        const done = await settle(ctx, step, {
+          given: new Map([[args.key, null]]),
+          about,
+          reopenTo: rights.has("CONTACT") ? "NEW" : "ASKED",
+        });
+        if (done.ok)
+          await step.log(
+            step.order,
+            "REOPENED",
+            told(about, step.content.lines),
+          );
+        return done;
+      }),
+      async () => (await loadQuestion(ctx, args))?.updatedByUserId,
+    ),
+});
+
+/**
+ * Give questions to their roles. Without `keys`: all that this person cannot
+ * decide. One that was given or answered already stays as it is.
+ */
+export const ask = mutationWithOrg({
+  permissionCode: CODE.quotations.contactCustomer,
+  target: onOrder,
+  args: { ...ofOrder, keys: v.optional(v.array(v.string())) },
+  returns: orderOutcome,
+  handler: (ctx, args) =>
+    whileChecked(ctx, "ask", args, async (step) => {
+      const asked = (await readQuestions(ctx, args.orderId)).filter(
+        ({ key, kind, state }) => {
+          const role = QUESTIONS[kind].step;
+          return (
+            state === "NEW" &&
+            role !== "CONTACT" &&
+            (args.keys ? args.keys.includes(key) : !step.rights.has(role))
+          );
+        },
+      );
+      await logAsked(
+        step,
+        asked.map(({ kind }) => kind),
+      );
+      return settle(ctx, step, {
+        askNow: new Set(asked.map(({ key }) => key)),
+      });
+    }),
+});
+
+/** One line for each kind, so nobody reads of a kind that is not theirs. */
+async function logAsked(
+  { order, log }: Step,
+  kinds: readonly QuestionRow["kind"][],
+) {
+  for (const question of new Set(kinds))
+    await log(order, "ASKED", { question, step: QUESTIONS[question].step });
+}
+
+/** An item has a price, and Customer contact wants the Price setter's word. */
+export const askNewPrice = mutationWithOrg({
+  permissionCode: CODE.quotations.contactCustomer,
+  target: onOrder,
+  args: { ...ofOrder, line: v.number() },
+  returns: orderOutcome,
+  handler: (ctx, args) =>
+    whileChecked(ctx, "askNewPrice", args, async (step) => {
+      const { drafts } = step.content;
+      if (!drafts.some(({ no }) => no === args.line))
+        return refuse("FIELD_INVALID", "line");
+      const mine = step.rights.has("PRICE");
+      if (!mine) await logAsked(step, ["PRICE_NEEDED"]);
+      return settle(ctx, step, {
+        drafts: drafts.map((draft) =>
+          draft.no === args.line ? { ...draft, asksPrice: true } : draft,
+        ),
+        askNow: new Set(mine ? [] : [lineKey("price", args.line)]),
+      });
+    }),
+});
+
+/** Are the days possible? Asked again by itself when one changes. */
+export const askDays = mutationWithOrg({
+  permissionCode: CODE.quotations.contactCustomer,
+  target: onOrder,
+  args: ofOrder,
+  returns: orderOutcome,
+  handler: (ctx, args) =>
+    whileChecked(ctx, "askDays", args, async (step) => {
+      if (!step.content.deliveries.some(({ on }) => on !== undefined))
+        return refuse("NO_DAYS");
+      const mine = step.rights.has("PLAN");
+      if (!mine) await logAsked(step, ["DAYS"]);
+      return settle(ctx, step, {
+        asksDays: true,
+        askNow: new Set(mine ? [] : ["days"]),
+      });
+    }),
+});
