@@ -1,6 +1,16 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { lstatSync } from "node:fs";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import {
+  copyFileSync,
+  lstatSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
@@ -11,6 +21,14 @@ import {
 
 const scriptFile = /\.[cm]?[jt]sx?$/;
 const relatedInput = /\.(?:[cm]?[jt]sx?|css|json)$/;
+// A change to one of these can change the result for files nobody edited.
+const sharedInputs = [
+  /^(?:package\.json|pnpm-lock\.yaml|scripts\/check-fast\.mjs)$/,
+  /^vitest\.(?:config\.[^/]+|setup\.ts)$/,
+  /^(?:eslint\.config\.[^/]+|\.oxlintrc\.json)$/,
+  /^(?:\.prettierrc[^/]*|prettier\.config\.[^/]+|\.prettierignore|\.gitignore)$/,
+  /(?:^|\/)tsconfig[^/]*\.json$/,
+];
 const graphInputs = [
   ...graphEntryPoints,
   ...frontendSeamRoots,
@@ -27,6 +45,8 @@ const graphInputs = [
 
 export function parseArguments(args) {
   let base = "origin/main";
+  let customBase = false;
+  let full = false;
   const files = [];
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
@@ -38,6 +58,9 @@ export function parseArguments(args) {
       base = arg === "--base" ? args[++index] : arg.slice("--base=".length);
       if (!base || base.startsWith("-"))
         throw new Error("--base requires a Git ref");
+      customBase = true;
+    } else if (arg === "--full") {
+      full = true;
     } else if (arg.startsWith("-")) {
       throw new Error(
         `Unknown argument ${arg}. Use -- before filenames that start with a dash.`,
@@ -46,18 +69,29 @@ export function parseArguments(args) {
       files.push(arg);
     }
   }
-  return { base, files };
+  // Only a default run reads or saves the last green state.
+  return { base, files, full, isDefault: !customBase && !files.length };
 }
 
-export function selectFiles(cwd, { base, files }) {
-  const git = (...args) =>
+function gitIn(cwd, env) {
+  return (...args) =>
     execFileSync("git", args, {
       cwd,
       encoding: "utf8",
+      env: { ...process.env, ...env },
       maxBuffer: 16 * 1024 * 1024,
+      stdio: "pipe",
     });
-  const diff = (...range) =>
-    git("diff", "--name-only", "--no-renames", "-z", ...range, "--");
+}
+
+const names = (output) => output.split("\0").filter(Boolean);
+const diffNames = (git, ...range) =>
+  names(git("diff", "--name-only", "--no-renames", "-z", ...range, "--"));
+const untracked = (git) =>
+  names(git("ls-files", "--others", "--exclude-standard", "-z"));
+
+export function selectFiles(cwd, { base, files }) {
+  const git = gitIn(cwd);
   const paths = files.length
     ? files.map((file) => {
         const path = relative(cwd, resolve(cwd, file));
@@ -72,12 +106,15 @@ export function selectFiles(cwd, { base, files }) {
         return path.split(sep).join("/");
       })
     : [
-        diff(git("merge-base", "HEAD", base).trim(), "HEAD"),
-        diff("--cached"),
-        diff(),
-        git("ls-files", "--others", "--exclude-standard", "-z"),
-      ].flatMap((output) => output.split("\0").filter(Boolean));
+        diffNames(git, git("merge-base", "HEAD", base).trim(), "HEAD"),
+        diffNames(git, "--cached"),
+        diffNames(git),
+        untracked(git),
+      ].flat();
+  return splitExisting(cwd, paths);
+}
 
+function splitExisting(cwd, paths) {
   // Keep removed paths for gate selection. File-based tools read the worktree.
   const changed = [...new Set(paths)].sort();
   const existing = changed.filter((file) => {
@@ -90,6 +127,96 @@ export function selectFiles(cwd, { base, files }) {
     }
   });
   return { changed, existing };
+}
+
+// Records the working tree as a Git tree without touching the real index.
+function snapshot(cwd, gitDirectory) {
+  const directory = mkdtempSync(join(tmpdir(), "check-fast-index-"));
+  try {
+    const index = join(directory, "index");
+    const source = join(gitDirectory, "index");
+    const { atime, mtime } = statSync(source);
+    copyFileSync(source, index);
+    // Git compares this time with file times to catch an edit made right after
+    // staging. A newer copy would hide it.
+    utimesSync(index, atime, mtime);
+    const git = gitIn(cwd, { GIT_INDEX_FILE: index });
+    git("add", "--update");
+    const added = untracked(git).filter((file) => relatedInput.test(file));
+    git("update-index", "--add", "--remove", "--replace", "--", ...added);
+    return git("write-tree").trim();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+export function affectsEveryFile(path) {
+  return sharedInputs.some((pattern) => pattern.test(path));
+}
+
+// Returns the paths changed since the last green run, or why it can't be used.
+function changedSinceGreen(git, stateFile, current) {
+  let tree, mergeBase;
+  try {
+    ({ tree, mergeBase } = JSON.parse(readFileSync(stateFile, "utf8")));
+  } catch (error) {
+    return {
+      reason:
+        error.code === "ENOENT"
+          ? "no green run saved yet"
+          : "the saved green run is unreadable",
+    };
+  }
+  if (mergeBase !== current.mergeBase)
+    return { reason: "the merge base moved since the last green run" };
+  let paths;
+  try {
+    paths = diffNames(git, tree, current.tree);
+  } catch {
+    return { reason: "Git no longer has the last green tree" };
+  }
+  const shared = paths.find(affectsEveryFile);
+  return shared
+    ? { reason: `${shared} changed since the last green run` }
+    : { paths };
+}
+
+export async function checkFast(cwd, argv, runChecks) {
+  const args = parseArguments(argv);
+  const mergeBaseSource = `merge base with ${args.base} plus working tree`;
+
+  if (!args.isDefault) {
+    const selection = selectFiles(cwd, args);
+    console.log(
+      `check:fast — ${selection.changed.length} changed paths (${args.files.length ? "explicit selection" : mergeBaseSource})`,
+    );
+    return runChecks(selection);
+  }
+
+  const git = gitIn(cwd);
+  const gitDirectory = resolve(cwd, git("rev-parse", "--git-dir").trim());
+  const stateFile = join(gitDirectory, "check-fast.json");
+  // Taken before the checks, so an edit made while they run stays selected.
+  const current = {
+    tree: snapshot(cwd, gitDirectory),
+    mergeBase: git("merge-base", "HEAD", args.base).trim(),
+  };
+  const { paths, reason } = args.full
+    ? { reason: "--full" }
+    : changedSinceGreen(git, stateFile, current);
+  if (paths?.length === 0) {
+    console.log(
+      "check:fast — unchanged since the last green run (--full checks the whole branch again)",
+    );
+    return true;
+  }
+  const selection = paths ? splitExisting(cwd, paths) : selectFiles(cwd, args);
+  console.log(
+    `check:fast — ${selection.changed.length} changed paths (${paths ? "since the last green run" : `${mergeBaseSource}; ${reason}`})`,
+  );
+  const passed = await runChecks(selection);
+  if (passed) writeFileSync(stateFile, JSON.stringify(current));
+  return passed;
 }
 
 export function selectGates(paths) {
@@ -175,16 +302,10 @@ async function runRelated(root, files) {
   }
 }
 
-async function main() {
-  const cwd = fileURLToPath(new URL("../", import.meta.url));
-  const args = parseArguments(process.argv.slice(2));
-  const { changed, existing } = selectFiles(cwd, args);
+async function runSteps(cwd, { changed, existing }) {
   const { graph } = selectGates(changed);
   const scripts = existing.filter((file) => scriptFile.test(file));
   const related = existing.filter((file) => relatedInput.test(file));
-  console.log(
-    `check:fast — ${changed.length} changed paths (${args.files.length ? "explicit selection" : `merge base with ${args.base} plus working tree`})`,
-  );
 
   let failed = false;
   async function step(name, check) {
@@ -282,7 +403,15 @@ async function main() {
     return { covers: coverage(graph) };
   });
   console.log("The pre-push hook runs pnpm typecheck.");
-  if (failed) process.exitCode = 1;
+  return !failed;
+}
+
+async function main() {
+  const cwd = fileURLToPath(new URL("../", import.meta.url));
+  const passed = await checkFast(cwd, process.argv.slice(2), (selection) =>
+    runSteps(cwd, selection),
+  );
+  if (!passed) process.exitCode = 1;
 }
 
 if (

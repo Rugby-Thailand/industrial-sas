@@ -30,7 +30,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Checks
 
-- For each edit, run `pnpm check:fast` for changed-file lint and formatting, related tests, and graph checks when their inputs change. Use `--base <ref>` to change the comparison or pass explicit file paths.
+- For each edit, run `pnpm check:fast` for changed-file lint and formatting, related tests, and graph checks when their inputs change. It compares with this worktree's last green run, or with the merge base when there is none, main was merged in, or a shared config changed. `--full` checks the whole branch again. `--base <ref>` and explicit file paths ignore the last green run. Tests that read files from disk can be missed; CI runs everything.
 - `pnpm install` installs Lefthook. Pre-commit runs staged ESLint, Prettier and Gitleaks (about 1 s on the shared Mac). Install the optional scanner with `brew install gitleaks`.
 - Pre-push runs typecheck, import cycles and promise lint (about 14 s on the shared Mac). Fix failures and keep hooks enabled. Avoid `--no-verify`.
 - `pnpm arch:score` enforces ceilings for production JS/TS files over 1,000 lines, Convex feature seam bypasses, runtime import cycles, and floating promises. `pnpm arch:score --update` lowers ceilings and prunes resolved exceptions. A ceiling increase needs a reviewed hand edit with a reason.
