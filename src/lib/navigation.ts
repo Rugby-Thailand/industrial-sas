@@ -27,7 +27,7 @@ import {
 } from "../../convex/model/procurement/queues";
 
 export { SHEETS_OFF } from "./navigationPlanner";
-export { quotationPath } from "./navigationSales";
+export { orderPath, quotationPath } from "./navigationSales";
 export type { PurchasingView } from "../../convex/model/procurement/queues";
 export {
   HR_CODES,
@@ -171,6 +171,7 @@ export type StaticDestinationKey =
   | "admin.staffLine"
   | "planner.inventoryDashboard"
   | "sales.quotations"
+  | "sales.orders"
   | "planner.customerReview"
   | "planner.customerLine"
   | "planner.palletFloor"

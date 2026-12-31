@@ -155,3 +155,14 @@ A part somebody may not have is **not in the answer at all**, and is not read fr
 | Deposit before the work (O4)      | Before `startWork`, in `confirm` and `begin` (`ordersConfirm.ts`), with a status between `SENT` and `RUNNING`. `depositSatang` is already worked out                                |
 | Change a running order (O4)       | The copy to a new version in `refuseOrder`, then compare the new jobs of `planWork` with `readJobs` and use `changeJob`                                                             |
 | Closed orders (O4)                | A status with `GROUP` `DONE`                                                                                                                                                        |
+
+## Screens
+
+`src/features/sales/orders` has the list, a new order and one order, on `/sales/orders`. What an order shares with a quotation is one folder up: choosing the customer (`ChooseCustomer`), files (`SalesFiles`), the bar at the bottom (`DeskBar`), the groups of a list (`listParts`), the paper (`paper/`) and one write at a time (`useSalesCommand`).
+
+- `useOrderDesk` holds one open order: the tab, what is typed, and which questions are for the reader. A tab is a value of `OrderTab`; splitting and moving deliveries gets its own between Check and Confirm.
+- `QuestionCard` shows only the `choices` of the server. A new kind of question needs its words in `SalesOrders.question`, its facts and labels in `QuestionCard`, and its answer in `useAnswerWords`.
+- Nothing may stand for a part that was not sent. The Planner gets no `offer`, so there is no Confirm tab, no sum and no word about a paper.
+- `orderPaperOf` makes the confirmation from `ordersReads.get`. A version that is not confirmed has the draft mark on it, and cannot be printed.
+- The app does not send the confirmation. `confirm` only keeps how somebody gives it, and the page says so.
+- Every code above has its own sentence in `SalesOrders.errors`, or the general one in `Sales.errors`. An unknown one gets a plain sentence.

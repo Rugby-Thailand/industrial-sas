@@ -1,26 +1,15 @@
 "use client";
 
-import {
-  FileText,
-  Mail,
-  MessageCircle,
-  Pencil,
-  Phone,
-  Plus,
-  type LucideIcon,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
-import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { EntityAvatar } from "@/components/ui/EntityAvatar";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SearchField } from "@/components/ui/SearchField";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tag } from "@/components/ui/Tag";
 import { useDebouncedSearch } from "@/hooks/useScanContinuation";
 import { Link } from "@/i18n/navigation";
@@ -28,6 +17,14 @@ import { useQuery_experimental } from "@/lib/convex/react";
 import { quotationPath, ROUTES } from "@/lib/navigation";
 import type { Rights } from "../../../convex/model/sales/quotations";
 import { LimitSetting } from "./LimitSetting";
+import {
+  CameAvatar,
+  Group,
+  NotRead,
+  Pages,
+  Rooms,
+  type ListPage,
+} from "./listParts";
 import { satangText } from "./numbers";
 import { LOW } from "./parts";
 import { SalesGate, usePeople } from "./salesAccess";
@@ -121,36 +118,6 @@ function Lists({ rights }: { readonly rights: Rights }) {
   );
 }
 
-function Group({
-  title,
-  children,
-}: {
-  readonly title: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <section aria-label={title} className="min-w-0">
-      <h2 className="mb-1 text-sm font-semibold text-muted">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-const Rooms = () => (
-  <div role="status" className="grid gap-3 py-2">
-    {[0, 1, 2].map((one) => (
-      <div key={one} className="flex items-center gap-3">
-        <Skeleton className="size-9 rounded-lg" />
-        <Skeleton className="h-8 flex-1 rounded-sm" />
-      </div>
-    ))}
-  </div>
-);
-
-function NotRead() {
-  return <LedgerPanelStatus state={{ kind: "ERROR", code: "UNKNOWN" }} />;
-}
-
 function Found({
   text,
   settled,
@@ -179,38 +146,18 @@ function Found({
   );
 }
 
-/** A group in pages: each further page is its own live read. */
-function Rest({
-  title,
-  group,
-  rights,
-}: {
+interface RestProps {
   readonly title: string;
   readonly group: "OPEN" | "DONE";
   readonly rights: Rights;
-}) {
-  const [pages, setPages] = useState<readonly (string | undefined)[]>([
-    undefined,
-  ]);
-  return (
-    <>
-      {pages.map((cursor, index) => (
-        <RestPage
-          key={cursor ?? ""}
-          title={index === 0 ? title : null}
-          group={group}
-          cursor={cursor}
-          rights={rights}
-          onMore={
-            index === pages.length - 1
-              ? (next) => setPages((now) => [...now, next])
-              : null
-          }
-        />
-      ))}
-    </>
-  );
 }
+const Rest = ({ title, ...rest }: RestProps) => (
+  <Pages>
+    {({ first, ...page }) => (
+      <RestPage title={first ? title : null} {...rest} {...page} />
+    )}
+  </Pages>
+);
 
 function RestPage({
   title,
@@ -218,13 +165,8 @@ function RestPage({
   cursor,
   rights,
   onMore,
-}: {
-  readonly title: string | null;
-  readonly group: "OPEN" | "DONE";
-  readonly cursor: string | undefined;
-  readonly rights: Rights;
-  readonly onMore: ((cursor: string) => void) | null;
-}) {
+}: Omit<RestProps, "title"> &
+  Omit<ListPage, "first"> & { readonly title: string | null }) {
   const t = useTranslations("Sales.list");
   const page = useQuery_experimental({
     query: salesRefs.list,
@@ -260,13 +202,6 @@ function RestPage({
   return title === null ? body : <Group title={title}>{body}</Group>;
 }
 
-const CAME_BY: Readonly<Record<string, LucideIcon>> = {
-  LINE: MessageCircle,
-  EMAIL: Mail,
-  PHONE: Phone,
-  PAPER: FileText,
-};
-
 function Rows({
   rows,
   rights,
@@ -283,7 +218,6 @@ function Rows({
     <RowList flush>
       {rows.map((row) => {
         const tag = quotationTag(row, rights);
-        const Came = CAME_BY[row.request.cameBy ?? ""] ?? Pencil;
         const validUntil = row.offer?.validUntil;
         const what =
           row.status === "SENT" && validUntil
@@ -294,16 +228,7 @@ function Rows({
             key={row.quotationId}
             href={quotationPath(row.quotationId)}
             leading={
-              <span className="relative mr-1">
-                <EntityAvatar
-                  name={row.customer.name}
-                  seed={row.customer.customerId}
-                  shape="company"
-                />
-                <span className="absolute -right-1.5 -bottom-1.5 grid size-5 place-items-center rounded-full border border-border bg-surface text-link">
-                  <Came aria-hidden="true" className="size-3" />
-                </span>
-              </span>
+              <CameAvatar customer={row.customer} cameBy={row.request.cameBy} />
             }
             title={row.customer.name}
             facts={

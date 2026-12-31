@@ -1,0 +1,112 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Timeline } from "@/components/ui/Timeline";
+import { useQuery_experimental } from "@/lib/convex/react";
+import { Pages, type ListPage } from "../listParts";
+import { Lead, LOW } from "../parts";
+import { orderRefs, type OrderEvent } from "./orderApi";
+import { useAnswerWords } from "./useAnswerWords";
+import type { OrderDesk } from "./useOrderDesk";
+
+/** Everything that happened to an order, the newest first. */
+export function OrderHistory({ desk }: { readonly desk: OrderDesk }) {
+  const t = useTranslations("SalesOrders.history");
+  return (
+    <section className="grid gap-2">
+      <Lead>{t("title")}</Lead>
+      <Pages>
+        {({ cursor, onMore }) => (
+          <Part desk={desk} cursor={cursor} onMore={onMore} />
+        )}
+      </Pages>
+    </section>
+  );
+}
+
+function Part({
+  desk,
+  cursor,
+  onMore,
+}: Omit<ListPage, "first"> & { readonly desk: OrderDesk }) {
+  const t = useTranslations("SalesOrders.history");
+  const { order, format, who } = desk;
+  const words = useAnswerWords(format, order.lines);
+  const answer = useQuery_experimental({
+    query: orderRefs.history,
+    args: {
+      orderId: order.orderId,
+      ...(cursor === undefined ? {} : { cursor }),
+    },
+  });
+  if (answer.status === "pending")
+    return (
+      <div role="status" className="grid gap-2">
+        <Skeleton className="h-5 rounded-sm" />
+        <Skeleton className="h-5 rounded-sm" />
+      </div>
+    );
+  if (answer.status === "error" || !answer.data.ok)
+    return <p className="text-sm text-muted">{t("notRead")}</p>;
+  const { events, cursor: next } = answer.data.value;
+
+  function title(event: OrderEvent) {
+    const { kind, by, versionNo, way, step, question, item, jobs } = event;
+    const key = kind === "CONFIRMED" && way ? `CONFIRMED_${way}` : kind;
+    const values = {
+      by,
+      versionNo,
+      name: step ? who(step).name : "",
+      what: question
+        ? words.title(
+            { kind: question, ...(event.reason && { reason: event.reason }) },
+            item ?? "",
+          )
+        : "",
+      count: jobs?.length ?? 0,
+    };
+    // A newer server may know a kind that this page does not.
+    return t.has(key as never)
+      ? t(key as "ANSWERED", values)
+      : t("OTHER", values);
+  }
+  function detail(event: OrderEvent) {
+    const { question, answer: given, jobs, text } = event;
+    return (
+      [
+        ...(question && given
+          ? [words.answer({ ...event, kind: question }, given)]
+          : []),
+        ...(jobs ? [jobs.join(", ")] : []),
+        ...(text ? [text] : []),
+      ].join("\n") || undefined
+    );
+  }
+  return (
+    <>
+      <Timeline
+        label={t("title")}
+        items={events.map((event, index) => ({
+          id: `${event.at}:${index}`,
+          title: title(event),
+          time: format.when(event.at),
+          at: event.at,
+          detail: detail(event),
+        }))}
+      />
+      {next && onMore ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className={LOW}
+          onClick={() => onMore(next)}
+        >
+          {t("more")}
+        </Button>
+      ) : null}
+    </>
+  );
+}

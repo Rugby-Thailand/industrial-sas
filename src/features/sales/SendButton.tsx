@@ -11,8 +11,7 @@ import { useTranslations } from "next-intl";
 
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { LOW } from "./parts";
+import { LOW, SplitButton } from "./parts";
 import type { SendWay } from "./salesApi";
 import type { Desk } from "./useQuotationDesk";
 import { openGroups, type Sending } from "./useSending";
@@ -58,56 +57,36 @@ export function SendButton({
   const emailed = quotation.offer?.sentWays.includes("EMAIL") ?? false;
   const done = { LINE: lineDone, EMAIL: emailed, PRINT: false };
   const others = WAYS.filter((way) => (again ? !done[way] : way !== first));
-  const menu = (
-    <ActionMenu
-      actions={others.map((way) => ({
-        id: way,
-        label: t(`send.${way}`),
-        icon: WAY_ICON[way],
-        onSelect: () => choose(way),
-      }))}
-    >
-      {again ? (
-        <Button
-          type="button"
-          variant="outline"
-          className={LOW}
-          disabled={off}
-          pending={command.doing("send")}
-        >
-          {t("send.again")}
-          <ChevronDown aria-hidden="true" />
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          className={cn(
-            LOW,
-            "rounded-l-none border-l border-l-surface/40 px-2",
-          )}
-          aria-label={t("send.other")}
-          disabled={off}
-        >
-          <ChevronDown aria-hidden="true" />
-        </Button>
-      )}
-    </ActionMenu>
-  );
-  if (again) return menu;
-  return (
-    <span className="inline-flex">
+  const actions = others.map((way) => ({
+    id: way,
+    label: t(`send.${way}`),
+    icon: WAY_ICON[way],
+    onSelect: () => choose(way),
+  }));
+  return again ? (
+    <ActionMenu actions={actions}>
       <Button
         type="button"
-        className={cn(LOW, "rounded-r-none")}
+        variant="outline"
+        className={LOW}
         disabled={off}
         pending={command.doing("send")}
-        pendingLabel={t("saving")}
-        onClick={() => choose(first)}
       >
-        <Icon aria-hidden="true" />
-        {t(`send.${first}`)}
+        {t("send.again")}
+        <ChevronDown aria-hidden="true" />
       </Button>
-      {menu}
-    </span>
+    </ActionMenu>
+  ) : (
+    <SplitButton
+      others={actions}
+      othersLabel={t("send.other")}
+      disabled={off}
+      pending={command.doing("send")}
+      pendingLabel={t("saving")}
+      onClick={() => choose(first)}
+    >
+      <Icon aria-hidden="true" />
+      {t(`send.${first}`)}
+    </SplitButton>
   );
 }

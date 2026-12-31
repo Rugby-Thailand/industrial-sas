@@ -8,7 +8,20 @@ import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { Textarea } from "@/components/ui/textarea";
 import { LOW, LOW_FIELD } from "./parts";
-import type { Desk } from "./useQuotationDesk";
+import type { SalesCommand } from "./useSalesCommand";
+
+/** What the bar needs of the desk it is under. */
+export interface BarDesk {
+  readonly command: Pick<SalesCommand, "busy" | "doing" | "failure">;
+  readonly typing: { readonly problem: unknown };
+  /** Somebody saved since the typing started. */
+  readonly conflict: {
+    readonly keep: (() => void) | null;
+    readonly show: () => void;
+    /** Who that was, when it is known. */
+    readonly by?: string | undefined;
+  } | null;
+}
 
 /**
  * The bottom of every tab: a figure, the next step, and right above them
@@ -21,7 +34,7 @@ export function DeskBar({
   above,
   children,
 }: {
-  readonly desk: Desk;
+  readonly desk: BarDesk;
   readonly figure?: ReactNode;
   /** Why the usual next step is another one now. */
   readonly note?: string | null | undefined;
@@ -43,7 +56,9 @@ export function DeskBar({
           title={
             command.failure?.code === "VERSION_CONFLICT"
               ? command.failure.message
-              : t("behind")
+              : conflict.by
+                ? t("behindBy", { name: conflict.by })
+                : t("behind")
           }
           body={t("kept")}
           testId="sales-conflict"
@@ -94,7 +109,7 @@ export function StepButton({
   children,
   onClick,
 }: {
-  readonly desk: Desk;
+  readonly desk: BarDesk;
   readonly name: string;
   readonly main?: boolean;
   readonly children: ReactNode;
@@ -132,6 +147,7 @@ export function AskBox({
   disabled,
   onCancel,
   cancel,
+  optional = false,
 }: {
   readonly id: string;
   readonly label: string;
@@ -143,6 +159,8 @@ export function AskBox({
   readonly disabled: boolean;
   readonly onCancel: () => void;
   readonly cancel: string;
+  /** It may also go without words. */
+  readonly optional?: boolean;
 }) {
   const t = useTranslations("Sales");
   return (
@@ -164,7 +182,7 @@ export function AskBox({
           className={LOW}
           pending={pending}
           pendingLabel={t("saving")}
-          disabled={disabled || value.trim() === ""}
+          disabled={disabled || (!optional && value.trim() === "")}
           onClick={onSend}
         >
           {send}
