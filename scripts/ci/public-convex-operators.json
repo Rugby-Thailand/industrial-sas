@@ -116,5 +116,11 @@
   "hr/setup:listHolidays": "Superseded by hr/holidayCalendars:siteHolidays on 2026-12-29; kept for tabs opened before that deploy. Remove after one release.",
   "hr/policies:carryoverReview": "Balances brought from another system before leave starts. Leave works them out by itself since 2026-12-30 (hr/leaveRules, hr/leaveUsed), so the screen went; kept for balances typed earlier.",
   "hr/policies:confirmCarryover": "Balances brought from another system before leave starts. Leave works them out by itself since 2026-12-30 (hr/leaveRules, hr/leaveUsed), so the screen went; kept for balances typed earlier.",
-  "hr/policies:reconcileOpening": "Balances brought from another system before leave starts. Leave works them out by itself since 2026-12-30 (hr/leaveRules, hr/leaveUsed), so the screen went; kept for balances typed earlier."
+  "hr/policies:reconcileOpening": "Balances brought from another system before leave starts. Leave works them out by itself since 2026-12-30 (hr/leaveRules, hr/leaveUsed), so the screen went; kept for balances typed earlier.",
+  "sales/approvals:answer": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller.",
+  "sales/links:make": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller.",
+  "sales/links:close": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller.",
+  "sales/links:get": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller.",
+  "sales/customerPage:open": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller.",
+  "sales/customerPage:answer": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller."
 }

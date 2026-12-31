@@ -14,6 +14,7 @@ import {
   quantityFields,
   quotationStatus,
   requestFields,
+  saidBy,
   sentWay,
   step,
   termsFields,
@@ -24,6 +25,7 @@ import {
 const quotation = { quotationId: v.id("salesQuotations") };
 const version = { ...quotation, versionId: v.id("salesQuotationVersions") };
 const by = { byUserId: v.id("users"), at: v.number() };
+const tries = v.object({ windowStart: v.number(), count: v.number() });
 
 /**
  * Quotations. A cost and a profit are never on a row that also has a price or
@@ -40,6 +42,11 @@ export const salesTables = {
       /** From the status (`model/sales/quotations.ts`), for the list. */
       waitsFor,
       waitsSince: v.number(),
+      /**
+       * `waitsSince` for people who are not told of a low price, while the two
+       * differ (`shownStatus`).
+       */
+      shownSince: v.optional(v.number()),
       open: v.boolean(),
       /** Counts every save: a save names the one it started from. */
       revision: v.number(),
@@ -60,12 +67,15 @@ export const salesTables = {
       sentWays: v.array(sentWay),
       /** The last answer, kept while a change is worked on. */
       answer: v.optional(
-        v.object({ ...answerFields, versionNo: v.number(), ...by }),
+        v.object({ ...answerFields, versionNo: v.number(), ...saidBy }),
       ),
       createdAt: v.number(),
       createdByUserId: v.id("users"),
       updatedAt: v.number(),
-      updatedByUserId: v.id("users"),
+      /** Missing: the customer, by the link. */
+      updatedByUserId: v.optional(v.id("users")),
+      /** Whom others are told instead, when the last save was a yes or a no. */
+      shownByUserId: v.optional(v.id("users")),
     }),
   )
     .index("by_orgId_number", byOrg("number"))
@@ -133,6 +143,47 @@ export const salesTables = {
     }),
   ).index("by_orgId_versionId", byOrg("versionId")),
 
+  /**
+   * A price under the limit that a Price approver was asked about. Only read
+   * for who may see profit: the words may name it. Without `answer` it waits,
+   * or the Price setter or the Cost maker took it back.
+   */
+  salesLowPriceAsks: defineTable(
+    tenantFields({
+      ...version,
+      /** Hash of every price, cost and discount: the yes is for these. */
+      priceKey: v.string(),
+      reason: v.string(),
+      ...by,
+      answer: v.optional(
+        v.object({ yes: v.boolean(), words: v.optional(v.string()), ...by }),
+      ),
+    }),
+  )
+    .index("by_orgId_versionId_at", byOrg("versionId", "at"))
+    .index(
+      "by_orgId_versionId_priceKey_at",
+      byOrg("versionId", "priceKey", "at"),
+    ),
+
+  /**
+   * The customer's links to a quotation, at most one of them open. The code is
+   * nowhere: `salesLinkRoutes` finds the row by its hash.
+   */
+  salesQuotationLinks: defineTable(
+    tenantFields({
+      ...quotation,
+      no: v.number(),
+      open: v.boolean(),
+      ...by,
+      /** The newest version somebody opened by it, and when they first did. */
+      opened: v.optional(v.object({ versionNo: v.number(), at: v.number() })),
+      /** Uses in the last window (`usedInWindow`). */
+      looks: v.optional(tries),
+      answers: v.optional(tries),
+    }),
+  ).index("by_orgId_quotationId_no", byOrg("quotationId", "no")),
+
   /** Files of the request and of the cost. The file is a customer document. */
   salesQuotationFiles: defineTable(
     tenantFields({
@@ -157,7 +208,7 @@ export const salesTables = {
       kind: eventKind,
       text: v.optional(v.string()),
       way: v.optional(sentWay),
-      ...by,
+      ...saidBy,
     }),
   ).index("by_orgId_quotationId_at", byOrg("quotationId", "at")),
 
@@ -171,4 +222,20 @@ export const salesTables = {
       updatedByUserId: v.id("users"),
     }),
   ).index("by_orgId", byOrg()),
+};
+
+/** Without a login nothing says whose quotation it is. */
+export const salesGlobalTables = {
+  /** Finds a link by the hash of its code, and nothing else. */
+  salesLinkRoutes: defineTable({
+    codeHash: v.string(),
+    ownerOrganizationId: v.id("organizations"),
+    linkId: v.id("salesQuotationLinks"),
+  }).index("by_codeHash", ["codeHash"]),
+
+  /** Who tried codes that open nothing. Gone when the window ends. */
+  salesLinkCallers: defineTable({
+    callerHash: v.string(),
+    ...tries.fields,
+  }).index("by_callerHash", ["callerHash"]),
 };

@@ -85,10 +85,12 @@ async function connectionDenied(operation: Promise<unknown>) {
   expect(transport).not.toHaveBeenCalled();
 }
 
-/** What a phone without a session gets for a code that opens nothing. */
+/** What somebody without a session gets for a code that opens nothing. */
 const NO_CODE: Readonly<Record<string, Value>> = {
   "stock/driver:look": null,
   "stock/driver:say": { said: false, why: "OVER" },
+  "sales/customerPage:open": { ok: false, code: "NOT_FOUND" },
+  "sales/customerPage:answer": { ok: false, code: "NOT_FOUND" },
 };
 
 describe("representative registered coverage of every shipping public module", () => {
@@ -103,7 +105,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(179);
+    expect(coveredModules).toHaveLength(182);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -116,15 +118,15 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 212 representative functions, not every public export
+    // The inventory covers 217 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(212);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(217);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
   for (const example of PUBLIC_API_EXAMPLES) {
     describe(example.name, () => {
-      // The driver at the door has no session. Who asks makes no difference:
+      // The driver at the door and a customer have no session. Who asks makes no difference:
       // without a code that is open, everybody gets the one same answer.
       if (Object.hasOwn(NO_CODE, example.name)) {
         it.each([
@@ -708,6 +710,8 @@ describe("representative registered payloads and safe HR capability gates", () =
       "sales/prices:newVersion": { ok: false, code: "NOT_FOUND" },
       "sales/sending:send": { ok: false, code: "NOT_FOUND" },
       "sales/files:sign": [],
+      "sales/approvals:answer": { ok: false, code: "NOT_FOUND" },
+      "sales/links:get": null,
       "sales/settings:get": { lowPriceBps: 1200, version: 0 },
       "sales/reads:waitingCount": { count: 0, more: false },
       "finishedGoods/batches:getBatch": {
