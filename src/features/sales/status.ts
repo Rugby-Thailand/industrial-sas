@@ -19,6 +19,7 @@ export interface QuotationTag {
     | "sent"
     | "changeAsked"
     | "accepted"
+    | "ordered"
     | "lost"
     | "dropped"
     | "lineFailed"
@@ -42,6 +43,7 @@ const EVERYBODY: Readonly<Partial<Record<QuotationStatus, QuotationTag>>> = {
   SENT: { tone: "accent", key: "sent" },
   CHANGE_ASKED: { tone: "warning", key: "changeAsked" },
   ACCEPTED: { tone: "success", key: "accepted" },
+  ORDERED: { tone: "success", key: "ordered" },
   LOST: { tone: "neutral", key: "lost" },
   DROPPED: { tone: "neutral", key: "dropped" },
 };

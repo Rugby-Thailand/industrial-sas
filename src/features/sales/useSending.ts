@@ -13,8 +13,12 @@ import {
 import { useCustomerLink } from "./useCustomerLink";
 import type { Desk } from "./useQuotationDesk";
 
+/** `OTHER`: this page could not find out why. */
+export type Line = Omit<LineSending, "problem"> & {
+  readonly problem?: LineSending["problem"] | "OTHER";
+};
 /** LINE's state could not be read: say so, and offer the other ways. */
-const UNKNOWN: LineSending = {
+const UNKNOWN: Line = {
   groups: [],
   problem: "OTHER",
   hasLink: false,
@@ -26,7 +30,7 @@ export const isThere = ({ state }: LineMessage) =>
   state === "SENT" || state === "WAITING";
 
 /** The groups that can be used and do not have this version yet. */
-export const openGroups = ({ groups, messages }: LineSending) =>
+export const openGroups = ({ groups, messages }: Line) =>
   groups.filter(
     ({ groupId, problem }) =>
       !problem &&
@@ -50,7 +54,8 @@ export function useSending(desk: Desk) {
   });
   const found =
     answer.status === "success" && answer.data.ok ? answer.data.value : null;
-  const line = found ?? (asked && answer.status !== "pending" ? UNKNOWN : null);
+  const line: Line | null =
+    found ?? (asked && answer.status !== "pending" ? UNKNOWN : null);
   const [lineOpen, setLineOpen] = useState(false);
   const sheet = useRef<DialogCompletionHandle>(null);
   const [paper, setPaper] = useState<{ readonly address: string | null }>();

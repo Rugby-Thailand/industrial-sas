@@ -501,17 +501,17 @@ describe("on paper", () => {
 
 describe("the customer's answer", () => {
   const change = {
-    kind: "CHANGE",
+    kind: "CHANGE" as const,
     name: "Anan",
     by: "Rayong",
-    byLink: true,
+    byLink: true as const,
     versionNo: 1,
     at: 1,
     message: "We need it sooner",
     wishes: [
       { position: 0, quantity: { units: 8000, scale: 0 }, eachSatang: 395 },
     ],
-  } as const;
+  };
 
   it("has their numbers next to ours, and starts the next version", async () => {
     mocks.answers[GET] = sent({
@@ -534,17 +534,13 @@ describe("the customer's answer", () => {
   });
 
   it("names who said yes and their PO number, without a next step for others", () => {
+    const { wishes: _, ...yes } = change;
     mocks.answers[GET] = sent({
       status: "ACCEPTED",
       waitsFor: "CONTACT",
       actions: [],
-      answer: {
-        ...change,
-        kind: "YES",
-        poNumber: "RW-2291",
-        wishes: undefined,
-      },
-    } as never);
+      answer: { ...yes, kind: "YES", poNumber: "RW-2291" },
+    });
     showQuotation("CONTACT");
     const answer = screen.getByTestId("sales-answer");
     expect(answer).toHaveTextContent("Anan said yes");

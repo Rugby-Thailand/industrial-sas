@@ -77,7 +77,9 @@ export function CustomerTab({
           />
         ) : null}
         {desk.rights.has("CONTACT") &&
-        !["ACCEPTED", "LOST", "DROPPED"].includes(quotation.status) ? (
+        !["ACCEPTED", "ORDERED", "LOST", "DROPPED"].includes(
+          quotation.status,
+        ) ? (
           <FilesForCustomer quotation={quotation} />
         ) : null}
         <QuotationHistory quotationId={quotation.quotationId} />

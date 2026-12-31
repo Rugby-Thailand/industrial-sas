@@ -193,7 +193,7 @@ function isDone(tab: Tab, { status, costs, offer }: QuotationDetail) {
     case "paper":
       return offer?.readyAt !== undefined;
     case "customer":
-      return status === "ACCEPTED";
+      return status === "ACCEPTED" || status === "ORDERED";
   }
 }
 

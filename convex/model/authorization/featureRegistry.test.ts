@@ -146,6 +146,7 @@ describe("every permission has exactly one cell (E1.1)", () => {
         "quotations": {
           "approvePrice": "sales.quotation.approve",
           "contactCustomer": "sales.quotation.contact",
+          "planDeliveries": "sales.order.plan",
           "setPrice": "sales.quotation.price",
           "workOutCost": "sales.quotation.cost",
         },
@@ -452,6 +453,7 @@ const PERMISSION_OBJECTS: Readonly<Record<string, Record<string, string>>> = {
   CUSTOMER_LINE_PERMISSION: codes.CUSTOMER_LINE_PERMISSION,
   PROCUREMENT_PERMISSION: codes.PROCUREMENT_PERMISSION,
   SALES_PERMISSION: codes.SALES_PERMISSION,
+  ORDER_PERMISSION: codes.ORDER_PERMISSION,
 };
 const CELL_CODES = CODE as unknown as Readonly<
   Record<string, Readonly<Record<string, string>>>
@@ -480,6 +482,7 @@ const SHARED_GATES: Readonly<Record<string, readonly string[]>> = {
   FILE_EDITORS,
   PRICE_READERS,
   SALES_PERMISSION_CODES: codes.SALES_PERMISSION_CODES,
+  ORDER_PERMISSION_CODES: codes.ORDER_PERMISSION_CODES,
 };
 const GATED_FACTORIES: Readonly<Record<string, readonly string[]>> = {
   timeReviewQuery: REVIEW_GATE,

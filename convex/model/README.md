@@ -67,6 +67,7 @@ That is not stylistic. Three things depend on it:
 | `procurement/dispatch.ts`                | Supplier send intents: claims, lease settlement, reconciliation and the owner's action  |
 | `sales/money.ts`                         | Quotation sums in satang: discounts, VAT, deposit, cost and profit, the low-price limit |
 | `sales/quotations.ts`                    | Quotation steps, statuses, who may do what, and what each role sees                     |
+| `sales/orders.ts`                        | Customer orders: the questions a difference asks, answers, what each role sees          |
 | `search/text.ts`                         | Search text normalization shared by menu matching, HR resolvers, and AI grounding       |
 | `search/dates.ts`                        | Deterministic Thai/English date expressions and ranges against a supplied business date |
 | `search/references.ts`                   | Employee-code, date, version, and selected-record references in the user's own words    |

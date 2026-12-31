@@ -1,7 +1,10 @@
 /** Quotations are offered to the four people of a quotation, and nobody else. */
 import { expect, it } from "vitest";
 
-import { SALES_PERMISSION } from "../../convex/model/authorization/navigationPermissions";
+import {
+  ORDER_PERMISSION,
+  SALES_PERMISSION,
+} from "../../convex/model/authorization/navigationPermissions";
 import { canOpenTarget, visibleDesktopNavigation } from "./navigation";
 import { STATIC_DESTINATIONS } from "./navigation";
 import { matchDestinations } from "./search/matchDestinations";
@@ -17,6 +20,7 @@ const everythingElse = [
   ...new Set(STATIC_DESTINATIONS.flatMap((entry) => entry.permissionCodes)),
 ].filter((code) => !(FOUR as readonly string[]).includes(code));
 
+const NOWHERE = { menu: false, search: false, opens: false };
 const offered = (granted: readonly string[]) => ({
   menu: visibleDesktopNavigation(granted).some(({ items }) =>
     items.some((item) => item.key === KEY),
@@ -32,9 +36,9 @@ it.each(FOUR)("offers them with only %s", (code) => {
 });
 
 it("offers them to nobody else, whatever else they may do", () => {
-  expect(offered(everythingElse)).toEqual({
-    menu: false,
-    search: false,
-    opens: false,
-  });
+  expect(offered(everythingElse)).toEqual(NOWHERE);
+});
+
+it("does not offer them to the Planner, who gets orders without a price", () => {
+  expect(offered([ORDER_PERMISSION.plan])).toEqual(NOWHERE);
 });

@@ -5,9 +5,9 @@ import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 
 import { StepButton } from "./DeskBar";
-import type { LineMessage, LineSending } from "./salesApi";
+import type { LineMessage } from "./salesApi";
 import type { Desk } from "./useQuotationDesk";
-import type { Sending } from "./useSending";
+import type { Line, Sending } from "./useSending";
 
 /**
  * Where the message is, for each group. The server says what can still be
@@ -20,7 +20,7 @@ export function LineState({
 }: {
   readonly desk: Desk;
   readonly sending: Sending;
-  readonly line: LineSending;
+  readonly line: Line;
 }) {
   const t = useTranslations("Sales.line");
   // One that was taken back says so by not being there.

@@ -3,6 +3,7 @@ import {
   CUSTOMER_LINE_PERMISSION,
   HR_PERMISSION,
   HR_PERMISSION_CODES,
+  ORDER_PERMISSION,
   SALES_PERMISSION,
   type HrPermissionCode,
 } from "../model/authorization/navigationPermissions";
@@ -215,8 +216,7 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = Object.freeze([
     ],
   },
   // Quotations, one role for each step. Every organization gets the roles and
-  // nobody gets them: an administrator gives them on the Access page. The
-  // Planner of the customer's orders joins these, without a money right.
+  // nobody gets them: an administrator gives them on the Access page.
   {
     key: "SALES_CONTACT",
     name: "Customer contact",
@@ -247,6 +247,13 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = Object.freeze([
     description:
       "Says yes to a low price and sets the limit. Sees cost and profit.",
     permissionCodes: [SALES_PERMISSION.approve],
+  },
+  {
+    key: "SALES_PLANNER",
+    name: "Planner",
+    description:
+      "Says which delivery days are possible and how orders are made. Never sees a price, cost or profit.",
+    permissionCodes: [ORDER_PERMISSION.plan],
   },
 ]);
 

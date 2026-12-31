@@ -1,0 +1,577 @@
+/**
+ * What is on one version of an order, and what follows from it: the open
+ * questions, the prices and days after the answers, and the sums. Everything
+ * that changes an order ends in `judgeOrder` and `writeOrder`, so a question
+ * can never be forgotten.
+ */
+import type { Doc, Id } from "../_generated/dataModel";
+import { canAccessWarehouse } from "../customers";
+import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { ok, type Result } from "../model/result";
+import { quotationMoney, type QuantityCost } from "../model/sales/money";
+import {
+  amountOf,
+  compareOrder,
+  differsOf,
+  ORDER_LIMITS as LIMITS,
+  orderWaitsFor,
+  QUESTIONS,
+  type Answer,
+  type Compared,
+  type OrderStep,
+  type Question,
+} from "../model/sales/orders";
+import { productForJob } from "../stock";
+import type { Order, OrderChange } from "./ordersShared";
+import { defined, refuse, type Refusal } from "./shared";
+
+type Line = Doc<"salesOrderLines">;
+type Delivery = Doc<"salesOrderDeliveries">;
+type PriceRow = Doc<"salesOrderPrices">;
+type CostRow = Doc<"salesOrderCosts">;
+export type QuestionRow = Doc<"salesOrderQuestions">;
+export type OrderSums = Doc<"salesOrderSums">;
+type VersionId = Id<"salesOrderVersions">;
+
+/** An item as it is agreed on, before what follows from the answers. */
+export interface OrderDraft extends Pick<
+  Line,
+  "no" | "kind" | "text" | "unit" | "quantity"
+> {
+  readonly productId?: Line["productId"] | undefined;
+  readonly deliveries: readonly (Pick<Delivery, "no" | "quantity"> & {
+    readonly wantedOn?: string | undefined;
+    readonly place?: string | undefined;
+  })[];
+  readonly theirSatang?: number | undefined;
+  readonly known?: PriceRow["known"] | undefined;
+  readonly asksPrice: boolean;
+  readonly cost: QuantityCost | null;
+}
+export type SumsDraft = Pick<OrderSums, "terms"> & {
+  readonly said?: string | undefined;
+  readonly quoted?: OrderSums["quoted"] | undefined;
+};
+
+/* ---------- reading ---------- */
+
+const ofVersion = (versionId: VersionId) => [
+  { field: "versionId", value: versionId },
+];
+/** Items and deliveries: nothing in them is about money. */
+export async function readGoods(
+  ctx: TenantFunctionContext,
+  versionId: VersionId,
+) {
+  const [lines, deliveries] = await Promise.all([
+    ctx.tenantDb
+      .byIndex<Line>(
+        "salesOrderLines",
+        "by_orgId_versionId_position",
+        ofVersion(versionId),
+      )
+      .all(LIMITS.lines),
+    ctx.tenantDb
+      .byIndex<Delivery>(
+        "salesOrderDeliveries",
+        "by_orgId_versionId_no",
+        ofVersion(versionId),
+      )
+      .all(LIMITS.deliveries),
+  ]);
+  return { lines, deliveries };
+}
+/** Only for somebody who may see a price, or for the sums. */
+export async function readMoney(
+  ctx: TenantFunctionContext,
+  versionId: VersionId,
+) {
+  const [prices, sums] = await Promise.all([
+    ctx.tenantDb
+      .byIndex<PriceRow>(
+        "salesOrderPrices",
+        "by_orgId_versionId",
+        ofVersion(versionId),
+      )
+      .all(LIMITS.lines),
+    ctx.tenantDb
+      .byIndex<OrderSums>(
+        "salesOrderSums",
+        "by_orgId_versionId",
+        ofVersion(versionId),
+      )
+      .unique(),
+  ]);
+  if (sums === null) throw new Error("A version of an order has no sums");
+  return { prices, sums };
+}
+/** Only for somebody who may see a cost. */
+export const readOrderCosts = (
+  ctx: TenantFunctionContext,
+  versionId: VersionId,
+) =>
+  ctx.tenantDb
+    .byIndex<CostRow>(
+      "salesOrderCosts",
+      "by_orgId_versionId",
+      ofVersion(versionId),
+    )
+    .all(LIMITS.lines);
+
+/** More than an order can have: every line with two, every delivery one. */
+const MAX_QUESTIONS = 2 * LIMITS.lines + LIMITS.deliveries + 2;
+export const readQuestions = (
+  ctx: TenantFunctionContext,
+  orderId: Id<"salesOrders">,
+) =>
+  ctx.tenantDb
+    .byIndex<QuestionRow>("salesOrderQuestions", "by_orgId_orderId_key", [
+      { field: "orderId", value: orderId },
+    ])
+    .all(MAX_QUESTIONS);
+
+export interface OrderContent {
+  readonly versionId: VersionId;
+  readonly lines: readonly Line[];
+  readonly deliveries: readonly Delivery[];
+  readonly prices: readonly PriceRow[];
+  readonly costs: readonly CostRow[];
+  readonly sums: OrderSums;
+  readonly drafts: readonly OrderDraft[];
+}
+export async function readOrderContent(
+  ctx: TenantFunctionContext,
+  versionId: VersionId,
+): Promise<OrderContent> {
+  const [{ lines, deliveries }, { prices, sums }, costs] = await Promise.all([
+    readGoods(ctx, versionId),
+    readMoney(ctx, versionId),
+    readOrderCosts(ctx, versionId),
+  ]);
+  return {
+    versionId,
+    lines,
+    deliveries,
+    prices,
+    costs,
+    sums,
+    drafts: lines.map((line): OrderDraft => {
+      const price = prices.find((row) => row.line === line.no);
+      const cost = costs.find((row) => row.line === line.no);
+      return {
+        no: line.no,
+        kind: line.kind,
+        productId: line.productId,
+        text: line.text,
+        unit: line.unit,
+        quantity: line.quantity,
+        deliveries: deliveries
+          .filter((row) => row.line === line.no)
+          .map(({ no, quantity, wantedOn, place }) => ({
+            no,
+            quantity,
+            wantedOn,
+            place,
+          })),
+        theirSatang: price?.theirSatang,
+        known: price?.known,
+        asksPrice: price?.asksPrice ?? false,
+        cost: cost ? { eachE4: cost.eachE4, extras: cost.extras } : null,
+      };
+    }),
+  };
+}
+
+/**
+ * A product of this customer that is in use, in a warehouse this person may
+ * work with. It needs no right to see buildings: the job is made there.
+ */
+export async function orderProduct(
+  ctx: TenantFunctionContext,
+  order: Pick<Order, "customerId">,
+  productId: Id<"finishedGoodsProducts">,
+) {
+  const found = await productForJob(ctx, productId);
+  return found?.product.customerId === order.customerId &&
+    found.product.status === "ACTIVE" &&
+    (await canAccessWarehouse(ctx, found.product.warehouseId))
+    ? found
+    : null;
+}
+
+/* ---------- what follows from it ---------- */
+
+export interface Judged {
+  readonly drafts: readonly OrderDraft[];
+  readonly sums: SumsDraft;
+  readonly asksDays: boolean;
+  readonly compared: Compared;
+  readonly money: OrderSums["money"];
+  readonly rows: readonly QuestionRow[];
+  readonly given: ReadonlyMap<string, Answer | null>;
+}
+
+/**
+ * Compare the order as it would be with what we quoted. Writes nothing.
+ * `given` are answers that come with this change; `null` takes one back.
+ */
+export async function judgeOrder(
+  ctx: TenantFunctionContext,
+  order: Pick<Order, "quotation"> & { readonly _id?: Id<"salesOrders"> },
+  {
+    drafts,
+    sums,
+    asksDays,
+    given = new Map(),
+  }: Pick<Judged, "drafts" | "sums" | "asksDays"> &
+    Partial<Pick<Judged, "given">>,
+): Promise<Result<Judged, Refusal>> {
+  const [rows, products] = await Promise.all([
+    order._id ? readQuestions(ctx, order._id) : [],
+    Promise.all(
+      drafts.map(async ({ kind, productId }) => {
+        const found =
+          kind === "PRODUCT" && productId
+            ? await productForJob(ctx, productId)
+            : null;
+        return found?.product.status === "ACTIVE"
+          ? { id: found.product._id, perPallet: found.perPallet }
+          : undefined;
+      }),
+    ),
+  ]);
+  const compared = compareOrder(
+    {
+      fromQuotation: order.quotation !== undefined,
+      quotedOn: order.quotation?.deliveryOn,
+      discount: sums.quoted && {
+        value: sums.quoted.discount,
+        lines: sums.quoted.amounts.map((amount) => ({ amount })),
+      },
+      asksDays,
+      lines: drafts.map((draft, index) => ({
+        ...draft,
+        amount: amountOf(draft.quantity),
+        product: products[index],
+        deliveries: draft.deliveries.map(({ no, quantity, wantedOn }) => ({
+          no,
+          amount: amountOf(quantity),
+          wantedOn,
+        })),
+      })),
+    },
+    new Map(
+      rows.map(({ key, basis, answer }) => [
+        key,
+        {
+          basis,
+          answer: given.has(key) ? (given.get(key) ?? undefined) : answer,
+        },
+      ]),
+    ),
+  );
+  const worked = quotationMoney(
+    drafts.map(({ no, quantity }) => {
+      const price = compared.prices.get(no);
+      return {
+        quantity,
+        eachSatang: price?.eachSatang ?? 0,
+        discount: price?.discount,
+        costSatang: null,
+      };
+    }),
+    {
+      discount: compared.discount,
+      depositBps: sums.terms.depositBps,
+      limitBps: 0,
+    },
+  );
+  if (worked === null) return refuse("TOO_LARGE");
+  const { lines: _lines, ...money } = worked.money;
+  return ok({ drafts, sums, asksDays, compared, money, rows, given });
+}
+
+/** What they have to agree to when it is confirmed like this. */
+export const judgedDiffers = ({ drafts, compared }: Judged) =>
+  differsOf(
+    drafts.map((draft) => ({
+      ...draft,
+      amount: amountOf(draft.quantity),
+      price: compared.prices.get(draft.no) ?? undefined,
+      deliveries: draft.deliveries.map(({ no, wantedOn }) => ({
+        no,
+        wantedOn,
+        on: compared.days.get(no),
+      })),
+    })),
+  );
+
+/* ---------- writing ---------- */
+
+type Fields = Readonly<Record<string, unknown>>;
+const sorted = (value: unknown): string =>
+  JSON.stringify(value, (_key, part: unknown) =>
+    part !== null && typeof part === "object" && !Array.isArray(part)
+      ? Object.fromEntries(
+          Object.entries(part).sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : part,
+  );
+
+/** Make the rows of a table these ones, and leave alone what is the same. */
+async function syncRows(
+  ctx: TenantFunctionContext,
+  table:
+    | "salesOrderLines"
+    | "salesOrderDeliveries"
+    | "salesOrderPrices"
+    | "salesOrderCosts"
+    | "salesOrderSums",
+  before: ReadonlyMap<number, { readonly _id: string }>,
+  next: ReadonlyMap<number, Fields>,
+) {
+  for (const [key, { _id }] of before)
+    if (!next.has(key)) await ctx.tenantDb.delete(table, _id);
+  for (const [key, fields] of next) {
+    const row = before.get(key) as (Fields & { _id: string }) | undefined;
+    if (row === undefined) await ctx.tenantDb.insert(table, defined(fields));
+    else if (
+      Object.entries(fields).some(
+        ([name, value]) => sorted(row[name]) !== sorted(value),
+      )
+    )
+      await ctx.tenantDb.patch(table, row._id, fields);
+  }
+}
+const byLine = <Row extends { readonly line: number }>(rows: readonly Row[]) =>
+  new Map(rows.map((row) => [row.line, row]));
+const byNo = <Row extends { readonly no: number }>(rows: readonly Row[]) =>
+  new Map(rows.map((row) => [row.no, row]));
+
+const MAX_ITEMS = 3;
+const MAX_ITEM_TEXT = 80;
+/** The first line of what an item is. */
+export const shortText = (text: string) =>
+  text.split("\n")[0]!.trim().slice(0, MAX_ITEM_TEXT);
+
+/** Questions that come up, change or go away, and the answers given now. */
+async function writeQuestions(
+  ctx: TenantFunctionContext,
+  orderId: Id<"salesOrders">,
+  { compared, rows, given }: Judged,
+  { now, actor }: Pick<OrderChange, "now" | "actor">,
+  /** These go to their role at once. */
+  askNow: ReadonlySet<string>,
+  /** Taken back by somebody who answers it anew themselves. */
+  reopenTo: "NEW" | "ASKED",
+) {
+  const by = { byUserId: actor, at: now };
+  const stands: Pick<QuestionRow, "kind" | "state">[] = [];
+  const known = new Map(rows.map((row) => [row.key, row]));
+  for (const row of rows)
+    if (!compared.questions.some(({ key }) => key === row.key))
+      await ctx.tenantDb.delete("salesOrderQuestions", row._id);
+  for (const question of compared.questions) {
+    const row = known.get(question.key);
+    const facts = questionFields(question);
+    const same = row?.basis === question.basis;
+    const answer = given.get(question.key);
+    if (row && same && answer === undefined && !askNow.has(question.key)) {
+      stands.push(row);
+      continue;
+    }
+    // Who was asked is still asked when only the numbers changed.
+    const waits = row?.state === "ASKED" && row.kind === question.kind;
+    const state =
+      same && answer
+        ? ("ANSWERED" as const)
+        : same && answer === null
+          ? reopenTo
+          : same && row.state === "ANSWERED"
+            ? row.state
+            : waits || askNow.has(question.key)
+              ? ("ASKED" as const)
+              : ("NEW" as const);
+    const fields = {
+      ...facts,
+      state,
+      asked: state === "ASKED" ? (waits ? row.asked : by) : row?.asked,
+      answer:
+        state !== "ANSWERED"
+          ? undefined
+          : answer
+            ? ({ ...defined(answer), ...by } as QuestionRow["answer"])
+            : row?.answer,
+      // Asking alone is not in the way of an answer.
+      revision: (row?.revision ?? 0) + Number(!same || answer !== undefined),
+      updatedByUserId: actor,
+    };
+    if (row) await ctx.tenantDb.patch("salesOrderQuestions", row._id, fields);
+    else
+      await ctx.tenantDb.insert("salesOrderQuestions", {
+        orderId,
+        ...defined(fields),
+      });
+    stands.push({ kind: question.kind, state });
+  }
+  return stands;
+}
+const questionFields = (question: Question) => ({
+  key: question.key,
+  kind: question.kind,
+  line: question.line,
+  basis: question.basis,
+  price: question.price && defined(question.price),
+  discount: question.discount,
+  day: question.day,
+  reason: question.reason,
+});
+
+/**
+ * Save an order as it was judged, on `before` or as a new version. Answers the
+ * parts of the order's own row that follow from it.
+ */
+export async function writeOrder(
+  ctx: TenantFunctionContext,
+  {
+    orderId,
+    versionId,
+    before,
+    judged,
+    change,
+    askNow = new Set(),
+    reopenTo = "NEW",
+  }: {
+    readonly orderId: Id<"salesOrders">;
+    readonly versionId: VersionId;
+    readonly before: OrderContent | null;
+    readonly judged: Judged;
+    readonly change: Pick<OrderChange, "now" | "actor">;
+    readonly askNow?: ReadonlySet<string>;
+    readonly reopenTo?: "NEW" | "ASKED";
+  },
+) {
+  const { drafts, compared, sums, money, asksDays } = judged;
+  const owner = { orderId, versionId };
+  await syncRows(
+    ctx,
+    "salesOrderLines",
+    byNo(before?.lines ?? []),
+    new Map(
+      drafts.map((draft, position) => {
+        const make = compared.makes.get(draft.no);
+        return [
+          draft.no,
+          {
+            ...owner,
+            no: draft.no,
+            position,
+            kind: draft.kind,
+            productId: draft.productId,
+            text: draft.text,
+            unit: draft.unit,
+            quantity: draft.quantity,
+            make: make ? defined(make) : undefined,
+          },
+        ];
+      }),
+    ),
+  );
+  await syncRows(
+    ctx,
+    "salesOrderDeliveries",
+    byNo(before?.deliveries ?? []),
+    new Map(
+      drafts.flatMap(({ no: line, deliveries }) =>
+        deliveries.map((delivery) => [
+          delivery.no,
+          {
+            ...owner,
+            line,
+            no: delivery.no,
+            quantity: delivery.quantity,
+            wantedOn: delivery.wantedOn,
+            on: compared.days.get(delivery.no),
+            place: delivery.place,
+          },
+        ]),
+      ),
+    ),
+  );
+  await syncRows(
+    ctx,
+    "salesOrderPrices",
+    byLine(before?.prices ?? []),
+    new Map(
+      drafts.map(({ no: line, theirSatang, known, asksPrice }) => {
+        const price = compared.prices.get(line);
+        return [
+          line,
+          {
+            ...owner,
+            line,
+            theirSatang,
+            known,
+            asksPrice,
+            price: price ? defined(price) : undefined,
+          },
+        ];
+      }),
+    ),
+  );
+  await syncRows(
+    ctx,
+    "salesOrderCosts",
+    byLine(before?.costs ?? []),
+    new Map(
+      drafts.flatMap(({ no: line, cost }) =>
+        cost ? [[line, { ...owner, line, ...cost }] as const] : [],
+      ),
+    ),
+  );
+  await syncRows(
+    ctx,
+    "salesOrderSums",
+    new Map(before ? [[0, before.sums]] : []),
+    new Map([
+      [
+        0,
+        {
+          ...owner,
+          said: sums.said,
+          quoted: sums.quoted,
+          discount: compared.discount,
+          terms: sums.terms,
+          money,
+        },
+      ],
+    ]),
+  );
+  const questions = await writeQuestions(
+    ctx,
+    orderId,
+    judged,
+    change,
+    askNow,
+    reopenTo,
+  );
+  const counts = new Map<OrderStep, number>();
+  for (const { kind, state } of questions) {
+    if (state === "ANSWERED") continue;
+    const step = state === "NEW" ? "CONTACT" : QUESTIONS[kind].step;
+    counts.set(step, (counts.get(step) ?? 0) + 1);
+  }
+  return {
+    waitsFor: orderWaitsFor(questions),
+    row: {
+      asksDays,
+      items: drafts.slice(0, MAX_ITEMS).map(({ text, unit, quantity }) => ({
+        text: shortText(text),
+        unit,
+        quantity,
+      })),
+      moreItems: Math.max(0, drafts.length - MAX_ITEMS),
+      open: [...counts].map(([step, count]) => ({ step, count })),
+    },
+  };
+}

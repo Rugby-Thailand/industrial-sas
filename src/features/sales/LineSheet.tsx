@@ -10,15 +10,10 @@ import { SELECTED } from "@/components/ui/optionClasses";
 import { useAction } from "@/lib/convex/react";
 import { cn } from "@/lib/utils";
 import { Lead, LOW } from "./parts";
-import {
-  salesActions,
-  type LineMessage,
-  type LineSending,
-  type SendWay,
-} from "./salesApi";
+import { salesActions, type LineMessage, type SendWay } from "./salesApi";
 import { WAY_ICON } from "./SendButton";
 import type { Desk } from "./useQuotationDesk";
-import { isThere, openGroups, type Sending } from "./useSending";
+import { isThere, openGroups, type Line, type Sending } from "./useSending";
 
 type GroupId = LineMessage["groupId"];
 interface Room {
@@ -48,7 +43,7 @@ function OpenLineSheet({
 }: {
   readonly desk: Desk;
   readonly sending: Sending;
-  readonly line: LineSending;
+  readonly line: Line;
 }) {
   const t = useTranslations("Sales.line");
   const app = useTranslations("Sales");
@@ -154,7 +149,7 @@ function Groups({
   value,
   onChange,
 }: {
-  readonly line: LineSending;
+  readonly line: Line;
   readonly value: GroupId | undefined;
   readonly onChange: (groupId: GroupId) => void;
 }) {

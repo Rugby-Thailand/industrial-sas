@@ -20,9 +20,14 @@ import {
 
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
 import {
+  EVENT_KINDS,
   STEP_PERMISSION,
   type Step,
 } from "../../../convex/model/sales/quotations";
+import { ORDER_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import en from "../../../messages/en/sales.json";
+import th from "../../../messages/th/sales.json";
+import { NewQuotation } from "./NewQuotation";
 import { QuotationList } from "./QuotationList";
 import { QuotationScreen } from "./QuotationScreen";
 import { salesActions, salesWrites } from "./salesApi";
@@ -117,6 +122,27 @@ describe("the list", () => {
   it("asks nothing for somebody without one of the four rights", () => {
     show("list");
     expect(screen.getByTestId("sales-no-access")).toBeVisible();
+    expect([...mocks.asked]).toEqual([]);
+  });
+
+  it("asks nothing for the Planner, whose orders have no price", () => {
+    const pages = [
+      <QuotationList key="list" />,
+      <QuotationScreen key="one" quotationId={QUOTATION_ID} />,
+      <NewQuotation key="new" />,
+    ];
+    for (const one of pages) {
+      renderWithIntl(
+        <EffectiveGrantsProvider
+          value={{ ready: true, grantedCodes: [ORDER_PERMISSION.plan] }}
+        >
+          {one}
+        </EffectiveGrantsProvider>,
+        { locale: "en", preserveProviders: true },
+      );
+      expect(screen.getByTestId("sales-no-access")).toBeVisible();
+      cleanup();
+    }
     expect([...mocks.asked]).toEqual([]);
   });
 
@@ -340,6 +366,60 @@ describe("one quotation", () => {
     expect(
       await screen.findByLabelText("Why so low? Boss reads this"),
     ).toBeVisible();
+  });
+
+  it("stays as it is when an order was made from it", () => {
+    mocks.answers[GET] = quotation({
+      status: "ORDERED",
+      waitsFor: "NOBODY",
+      actions: [],
+      offer: { ...pricedOffer, sentAt: 1, sentWays: ["LINE"] },
+      answer: { kind: "YES", at: 2, versionNo: 1, by: "Nok", poNumber: "7781" },
+    });
+    mocks.answers["sales/reads:history"] = {
+      events: [
+        { versionNo: 1, by: "Nok", kind: "ORDERED", at: 4 },
+        { versionNo: 1, by: "Nok", kind: "ORDER_DROPPED", at: 3 },
+      ],
+    };
+    for (const steps of [["CONTACT"], ["PRICE"]] as const) {
+      show("one", ...steps);
+      expect(screen.getByText("Order made")).toBeVisible();
+      const band = screen.getByTestId("sales-band");
+      expect(band).toHaveTextContent(/An order was made from this quotation/);
+      expect(band).toHaveTextContent(/53,928.00 baht, PO 7781/);
+      expect(within(band).queryByRole("button")).toBeNull();
+      expect(within(band).queryByRole("link")).toBeNull();
+      expect(screen.getByRole("tab", { name: /Customer/ })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      expect(screen.getByText("Nok made an order from it")).toBeVisible();
+      expect(
+        screen.getByText("Nok dropped the order made from it"),
+      ).toBeVisible();
+      cleanup();
+    }
+    // The Cost maker is done, and is not told what became of it.
+    mocks.answers[GET] = quotation({
+      status: "ORDERED",
+      waitsFor: "NOBODY",
+      actions: [],
+      offer: undefined,
+    });
+    show("one", "COST");
+    expect(screen.getByText("Cost sent")).toBeVisible();
+    expect(screen.queryByText(/order/i)).toBeNull();
+  });
+
+  it.each([
+    ["Thai", th],
+    ["English", en],
+  ])("has %s words for everything that happens to it", (_, { Sales }) => {
+    const known = Object.keys(Sales.history);
+    expect(
+      EVENT_KINDS.filter((kind) => kind !== "SENT" && !known.includes(kind)),
+    ).toEqual([]);
   });
 
   it("shows a history with kinds it does not know", () => {

@@ -166,17 +166,17 @@ export function Band({
             .join(". "),
         };
       case "ACCEPTED":
+      case "ORDERED":
         if (onlyCost) return { tone: "success", title: t("costSent") };
         return {
           tone: "success",
-          title: t("saidYes", { name: said }),
+          title:
+            status === "ORDERED" ? t("ordered") : t("saidYes", { name: said }),
           body: [
             ...(offer
               ? [t("baht", { baht: satangText(offer.money.totalSatang) })]
               : []),
-            ...(answer?.poNumber && !inFull
-              ? [t("po", { number: answer.poNumber })]
-              : []),
+            ...(answer?.poNumber ? [t("po", { number: answer.poNumber })] : []),
           ].join(", "),
         };
       case "LOST":
