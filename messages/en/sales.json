@@ -236,7 +236,8 @@
       "early": "Off if paid early, %",
       "earlyDays": "Early means, days",
       "tolerance": "Quantity may differ, %",
-      "note": "Note on the paper"
+      "note": "Note on the paper",
+      "noteHint": "The customer reads this."
     },
     "paper": {
       "notReady": "The price is not ready yet",

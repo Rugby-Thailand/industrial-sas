@@ -7,7 +7,7 @@ import { ok } from "../model/result";
 import { checkAnswer, takeAnswer } from "./answers";
 import { readLinks } from "./fileRows";
 import { chooseLineGroup, sendByLine } from "./lineSending";
-import { buildPaper } from "./paper";
+import { buildPaper, nameOnPaper } from "./paper";
 import {
   changeQuotation,
   onQuotation,
@@ -73,7 +73,7 @@ export const send = mutationWithOrg({
         }
         const [paper, sentBy, links] = await Promise.all([
           buildPaper(ctx, quotation),
-          ctx.members.displayName(actor),
+          nameOnPaper(ctx, actor),
           readLinks(ctx, quotation._id),
         ]);
         const queued = await queue(paper);

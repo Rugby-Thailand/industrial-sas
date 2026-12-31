@@ -28,13 +28,20 @@ afterEach(() => {
 });
 
 it("reports from the pages of the app", async () => {
-  await visit("/th/storage-map");
+  await visit("/th/sales/quotations");
   expect(sentry.init).toHaveBeenCalledOnce();
   expect(sentry.trace).toHaveBeenCalledOnce();
 });
 
-it("reports nothing from the page that strangers open", async () => {
-  for (const path of ["/driver/th", "/driver/en#code"]) await visit(path);
+it("reports nothing from the pages that strangers open", async () => {
+  for (const path of [
+    "/driver/th",
+    "/driver/en#code",
+    "/quotation",
+    "/quotation#code",
+    "/quotation/en",
+  ])
+    await visit(path);
   expect(sentry.init).not.toHaveBeenCalled();
   expect(sentry.trace).not.toHaveBeenCalled();
 });

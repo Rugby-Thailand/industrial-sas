@@ -103,13 +103,11 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 
 ## Reading
 
-<<<<<<< HEAD
-
 | Function                                        | Who                     | Answer                                                                                                                                              |
 | ----------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `reads.waiting {}`                              | any                     | For each of my steps `{step, quotations: row[], more}`, the longest wait first, at most 50                                                          |
 | `reads.waitingCount {}`                         | any                     | `{count, more}` for Home                                                                                                                            |
-| `reads.list {group, pageSize, cursor?}`         | any                     | `{quotations: row[], cursor?}`. `OPEN` leaves out what waits for me; `DONE` is lost and dropped                                                     |
+| `reads.list {group, pageSize, cursor?}`         | any                     | `{quotations: row[], cursor?}`. `OPEN` leaves out what waits for me; `DONE` is ordered, lost and dropped                                            |
 | `reads.find {text}`                             | any                     | `row[]`, at most 20, by the start of the number or the customer's name                                                                              |
 | `reads.get {quotationId, versionNo?}`           | any                     | One quotation in full, or `null`. An older version has no `actions`                                                                                 |
 | `reads.history {quotationId, cursor?}`          | any                     | `{events: [{kind, versionNo, by, at, way?, text?}], cursor?}`, the newest first                                                                     |
@@ -121,25 +119,6 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 | `links.get {quotationId}`                       | CONTACT, PRICE, APPROVE | `{linkNo, open, mayChange, madeBy?, madeAt?, opened?: {versionNo, at}}`, or `null` before a version was sent                                        |
 | `settings.get {}`                               | PRICE, APPROVE          | `{lowPriceBps, version}`; 1,200 before anybody saved                                                                                                |
 | `files.sign {quotationId, documentIds}`         | any                     | `[{documentId, url, expiresAt}]` (a mutation, so an old link never comes from a cache)                                                              |
-| =======                                         |
-| Function                                        | Who                     | Answer                                                                                                                                              |
-| ----------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------                                        |
-| `reads.waiting {}`                              | any                     | For each of my steps `{step, quotations: row[], more}`, the longest wait first, at most 50                                                          |
-| `reads.waitingCount {}`                         | any                     | `{count, more}` for Home                                                                                                                            |
-| `reads.list {group, pageSize, cursor?}`         | any                     | `{quotations: row[], cursor?}`. `OPEN` leaves out what waits for me; `DONE` is ordered, lost and dropped                                            |
-| `reads.find {text}`                             | any                     | `row[]`, at most 20, by the start of the number or the customer's name                                                                              |
-| `reads.get {quotationId, versionNo?}`           | any                     | One quotation in full, or `null`. An older version has no `actions`                                                                                 |
-| `reads.history {quotationId, cursor?}`          | any                     | `{events: [{kind, versionNo, by, at, way?, text?}], cursor?}`, the newest first                                                                     |
-| `reads.people {at}`                             | any                     | `[{step, names, more}]`: who has each role. `at` is the page's time, rounded                                                                        |
-| `reads.logo {}`                                 | any                     | `{mimeType, base64}` or `null`, for the paper                                                                                                       |
-| `reads.earlier {quotationId}`                   | CONTACT                 | Earlier quotations of this customer that have a cost, never what it is                                                                              |
-| `lineSending.get {quotationId}`                 | CONTACT                 | `{groups, problem?, text?, hasLink, messages}`: where it can go in LINE and what happened, or `null`                                                |
-| `lineSending.checkLimit {quotationId, groupId}` | CONTACT                 | `{room: ENOUGH, NOT_ENOUGH or NOT_KNOWN, left?, needs?}` (an action, as it asks LINE)                                                               |
-| `links.get {quotationId}`                       | CONTACT, PRICE, APPROVE | `{linkNo, open, mayChange, madeBy?, madeAt?, opened?: {versionNo, at}}`, or `null` before a version was sent                                        |
-| `settings.get {}`                               | PRICE, APPROVE          | `{lowPriceBps, version}`; 1,200 before anybody saved                                                                                                |
-| `files.sign {quotationId, documentIds}`         | any                     | `[{documentId, url, expiresAt}]` (a mutation, so an old link never comes from a cache)                                                              |
-
-> > > > > > > origin/feat/sales
 
 A row is `{quotationId, number, status, waitsFor, waitsSince, updatedAt, versionNo, customer, request, offer?: {totalSatang, validUntil?}}`.
 
@@ -227,7 +206,7 @@ Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 | `customerPage.answer {code, versionNo, kind, name?, poNumber?, message?, wishes?}`                  | `{ok: true, state}`                                   |
 | `POST` to `QUOTATION_FILE_PATH` on the Convex site address, with `{code, versionNo, place}` as text | the file, or the refusal as JSON with 404, 409 or 429 |
 
-- `paper` is what the paper says: `number, versionNo, date, company, customer, preparedBy, sentBy, lines[{text, unit, quantities, chosen, discount?, netSatang}], discount?, terms, money, files[{place, title, mimeType}]`. The `note` of a version is not in it.
+- `paper` is what the paper says: `number, versionNo, date, company, customer, preparedBy, sentBy, lines[{text, unit, quantities, chosen, discount?, netSatang}], discount?, terms, note?, money, files[{place, title, mimeType}]`. `note` is the "Note on the paper", which our own paper prints too. `preparedBy` and `sentBy` are real names or missing: `nameOnPaper` (`convex/sales/paper.ts`) leaves out an email address, an id and a deleted user.
 - `state` is `{can, ended, answer?}`. Show buttons by `can`. It is empty after a yes or a no and while another price is worked on. After the last day (`ended`) it has no `YES`, and `CHANGE` needs no words: "ask for a new price". `answer` has words only when they were typed on this page.
 - A `YES` needs a `name`. The same answer again answers the same and does nothing.
 
@@ -244,9 +223,19 @@ Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 - Opening never answers. The first time each version is opened is `opened` in `links.get` and `LINK_OPENED` in the history; programs that open links by themselves do not count (`isProgram`).
 - A file is on the page when it was on the paper, is still marked for the customer and is not archived.
 - `convex/sales/answers.ts` has the rules of an answer, for `sending.answer` and for the page.
-- The page has to send `noindex` and `no-referrer`, as `/driver` does.
+- The page sends `noindex` and `no-referrer`, as `/driver` does.
 
 `tests/integration/sales-customer-link.integration.test.ts` compares the whole answer. A field more is a decision.
+
+### The page itself
+
+`src/features/customerQuotation`, at `/quotation` in Thai and `/quotation/en` in English (`src/app/quotation/[[...locale]]`, a root layout of its own). Links name no language.
+
+- `pageScript.ts` runs before the page: it takes the code out of the address and keeps it in the tab, so a reload and the other language work. What is typed is kept there too, as text. A new version keeps the words and drops the numbers.
+- It calls Convex with single requests (`server.ts`, no open line): `open` once for each opening, and again only after "Try again" or when an answer was refused because the quotation changed. An answer always names the version on the screen, so a new price is shown and never taken.
+- `paper.ts` turns the answer of `open` into the `PaperData` of our own paper. It takes the sums the server sent. `PaperForPrinter` keeps the A4 page ready, so the button and the browser's own menu print the same.
+- The browser inside LINE cannot print or save a file. There the page offers a link with `openExternalBrowser=1`, which LINE opens in the phone's own browser, with the code after `#`. Other apps get "Copy the link".
+- Nothing internal may be in what the page loads. `no-internals-on-the-customers-quotation` checks the imports, and `tests/e2e/smoke/headers.spec.ts` reads the built files. Its words are the namespace `QuotationPage` and three of `App` (`quotationMessages`). Nothing about the page is reported to Sentry.
 
 ## Rules to keep
 
@@ -264,7 +253,7 @@ Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 - `QuotationList`, `NewQuotation` and `QuotationScreen` are the three pages. `useQuotationDesk` holds one open quotation: a draft for the request, the cost and the price, one write at a time, the tab, and what to do when somebody else saved first.
 - Buttons follow `actions` from the server (`desk.may`), and the tabs follow the rights. A step that is over opens the tab of the next one this person has.
 - `priceLine.ts` and `priceDraft.ts` turn what is typed into `quotationMoney`, so the figures on the page are the server's.
-- `paper/QuotationPaper.tsx` draws the paper from `PaperData` alone: no cost, no profit, no user. `paperOf` makes that from `reads.get`. The page of the customer and the order confirmation give their own `PaperData`, with `title` for another kind of paper, `accepted` for the customer's yes and `corner` for a QR code. `PaperView` fits it to the screen; `PaperPrint` prints it through `PrintSheet`.
+- `paper/QuotationPaper.tsx` draws the paper from `PaperData` alone: no cost, no profit, no user. `paperOf` makes that from `reads.get`, sums included (`money`). The page of the customer and the order confirmation give their own `PaperData`, with `title` for another kind of paper, `accepted` for the customer's yes and `corner` for a QR code. `PaperView` fits it to the screen; `PaperPrint` prints it through `PrintSheet`. `paper/index.ts` is for whoever is not our own people, so nothing it exports may import how a price is made.
 - **Low price.** `PriceTab.tsx` asks for the reason in the bar, right above "Ask …" (`desk.savePrice(true, true)`). It also asks when the server refuses with `LOW_PRICE_NEEDS_YES`, as a yes or the limit may have changed. `Decide.tsx` is the whole price for whoever may answer, by `actions`. `Band.tsx` has who asks and why, and the words of a no.
 - **Sending.** `useSending.ts` holds every way out. The first way is `lastWay` of `lineSending.get`, then how the request came. `LineSheet.tsx` shows the words before a LINE message, and `LineState.tsx` says for each group where it is, with Undo from `canTakeBack`. When LINE cannot be used, paper comes first and the reason stands next to it.
 - **Link.** `useCustomerLink.ts` makes a code only on a tap: copy, QR code or print. `LinkCard.tsx` shows it, and `paper/ScanCorner.tsx` is the QR code on the printed paper. A print marks the version as sent first, as there is no link before that, and prints without a code when none can be made.

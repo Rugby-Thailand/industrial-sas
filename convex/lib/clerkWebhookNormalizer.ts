@@ -5,6 +5,7 @@ import {
   MAX_IDENTITY_DISPLAY_NAME_LENGTH,
   MAX_IDENTITY_REFERENCE_LENGTH,
   isValidIdentityText,
+  noNameOf,
   type IdentityWebhookEvent,
 } from "./identityWebhook";
 
@@ -63,7 +64,7 @@ function displayName(
   ) {
     throw new InvalidClerkWebhookPayloadError();
   }
-  return name || `Clerk user ${clerkUserId}`;
+  return name || noNameOf(clerkUserId);
 }
 
 /**

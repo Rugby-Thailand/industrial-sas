@@ -42,6 +42,7 @@
     "src/features/customerLine/CustomerLineGroup.tsx → src/features/customers/customerAccess.tsx",
     "src/features/customerLine/CustomerLineInbox.tsx → src/features/customers/customerAccess.tsx",
     "src/features/customerLine/CustomerLineSettings.tsx → src/features/customers/customerAccess.tsx",
+    "src/features/customerQuotation/paper.ts → src/features/sales/paper/index.ts",
     "src/features/storageLayouts/StorageLocationCatalogue.tsx → src/features/finishedGoods/jobScan/WarehouseLocationLookup.tsx"
   ]
 }

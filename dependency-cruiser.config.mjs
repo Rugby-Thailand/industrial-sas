@@ -18,6 +18,7 @@ export const graphEntryPoints = [
   "src/components/shell",
   "src/app/[locale]/(desktop)/finished-goods/new/page.tsx",
   "src/app/[locale]/(desktop)/hr/employees/page.tsx",
+  "src/features/customerQuotation",
 ];
 
 // Root files are entry points for the deployment. Subfolders own a feature
@@ -99,6 +100,23 @@ const config = {
       },
       to: {
         path: "^src/features/hr/(EmployeeEditingContent|EmployeeForm|person/Person[A-Z]\\w*)\\.tsx$",
+        reachable: true,
+      },
+    },
+    {
+      name: "no-internals-on-the-customers-quotation",
+      comment:
+        "Strangers can read everything the customer's page of a quotation loads: nothing about costs, profits, rights or the steps of our people, no session, no reports.",
+      severity: "error",
+      from: { path: "^src/features/customerQuotation/" },
+      to: {
+        path: [
+          "^convex/model/(?!sales/links\\.ts$|procurement/money\\.ts$)",
+          "^src/features/sales/(?!paper/)",
+          "^src/features/(?!sales/|customerQuotation/)",
+          "^src/lib/(auth|observability|clerkConfiguration)",
+          "node_modules/@(clerk|sentry)/",
+        ],
         reachable: true,
       },
     },
