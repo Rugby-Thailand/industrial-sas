@@ -206,7 +206,7 @@ Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 | `customerPage.answer {code, versionNo, kind, name?, poNumber?, message?, wishes?}`                  | `{ok: true, state}`                                   |
 | `POST` to `QUOTATION_FILE_PATH` on the Convex site address, with `{code, versionNo, place}` as text | the file, or the refusal as JSON with 404, 409 or 429 |
 
-- `paper` is what the paper says: `number, versionNo, date, company, customer, preparedBy, sentBy, lines[{text, unit, quantities, chosen, discount?, netSatang}], discount?, terms, money, files[{place, title, mimeType}]`. The `note` of a version is not in it.
+- `paper` is what the paper says: `number, versionNo, date, company, customer, preparedBy, sentBy, lines[{text, unit, quantities, chosen, discount?, netSatang}], discount?, terms, note?, money, files[{place, title, mimeType}]`. `note` is the "Note on the paper", which our own paper prints too. `preparedBy` and `sentBy` are real names or missing: `nameOnPaper` (`convex/sales/paper.ts`) leaves out an email address, an id and a deleted user.
 - `state` is `{can, ended, answer?}`. Show buttons by `can`. It is empty after a yes or a no and while another price is worked on. After the last day (`ended`) it has no `YES`, and `CHANGE` needs no words: "ask for a new price". `answer` has words only when they were typed on this page.
 - A `YES` needs a `name`. The same answer again answers the same and does nothing.
 

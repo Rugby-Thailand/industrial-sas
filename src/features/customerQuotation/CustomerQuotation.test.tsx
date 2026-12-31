@@ -238,6 +238,22 @@ describe("the page", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it("has the note of the paper, and no line for a seller without a name", async () => {
+    await w.world.t.run(async (ctx) => {
+      const version = (await ctx.db.query("salesQuotationVersions").first())!;
+      const { preparedBy: _by, sentBy: _sentBy, ...paper } = version.paper!;
+      await ctx.db.patch(version._id, { note: "Without pallets", paper });
+    });
+    follow(code);
+    show();
+    await button("Accept");
+    for (const paper of screen.getAllByTestId("quotation-paper")) {
+      expect(paper).toHaveTextContent("Without pallets");
+      expect(paper).not.toHaveTextContent("พนักงานขาย");
+      expect(paper).toHaveTextContent("Prepared by");
+    }
+  });
+
   it("prints with one tap, and in LINE opens in the phone's browser", async () => {
     follow(code);
     show();

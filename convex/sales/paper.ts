@@ -1,6 +1,7 @@
 /** The names on the paper: ours, the customer's, and who worked on it. */
 import type { Doc } from "../_generated/dataModel";
 import { companyProfile } from "../hr";
+import { realName } from "../lib/identityWebhook";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { addressLines } from "../model/customers/places";
 import { readDocuments } from "./fileRows";
@@ -55,6 +56,10 @@ export async function paperParties(
   };
 }
 
+/** Who of us is on a paper: a name, or nobody. Never an email address. */
+export const nameOnPaper = async (ctx: TenantFunctionContext, userId: string) =>
+  realName(await ctx.members.displayName(userId));
+
 /** As it stands now; sending keeps it with the version. */
 export async function buildPaper(
   ctx: TenantFunctionContext,
@@ -62,12 +67,12 @@ export async function buildPaper(
 ): Promise<Paper> {
   const [parties, preparedBy, files] = await Promise.all([
     paperParties(ctx, quotation.customerId),
-    quotation.priceUserId && ctx.members.displayName(quotation.priceUserId),
+    quotation.priceUserId && nameOnPaper(ctx, quotation.priceUserId),
     readDocuments(ctx, quotation._id),
   ]);
   return defined({
     ...parties,
-    preparedBy: preparedBy || undefined,
+    preparedBy,
     files: files
       .filter(({ link }) => link.toCustomer)
       .map(({ document }) => ({

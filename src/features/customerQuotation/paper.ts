@@ -43,6 +43,7 @@ export function paperOf({ paper, state: { answer } }: OpenedPage): PaperData {
     lines,
     discount,
     terms,
+    note,
     money,
     files: _files,
     ...names
@@ -53,6 +54,7 @@ export function paperOf({ paper, state: { answer } }: OpenedPage): PaperData {
     lines,
     discount,
     terms,
+    note,
     names,
     money: {
       ...money,

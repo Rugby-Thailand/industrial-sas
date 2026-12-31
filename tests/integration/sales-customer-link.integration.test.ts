@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Doc, Id } from "../../convex/_generated/dataModel";
+import { DELETED_USER, noNameOf } from "../../convex/lib/identityWebhook";
 import {
   LINK_LIMITS,
   QUOTATION_FILE_PATH,
@@ -153,7 +154,7 @@ describe("what a stranger with the link gets", () => {
       await w.fileRow(ctx, quotationId, "Drawing", { toCustomer: true });
       await w.fileRow(ctx, quotationId, "Price of the board");
       const version = (await ctx.db.query("salesQuotationVersions").first())!;
-      await ctx.db.patch(version._id, { note: "They always pay late" });
+      await ctx.db.patch(version._id, { note: "Without pallets" });
       await ctx.db.insert("hrCompanyLogos", {
         orgId: w.world.orgA,
         mimeType: "image/png",
@@ -196,6 +197,7 @@ describe("what a stranger with the link gets", () => {
           },
         ],
         terms: TERMS,
+        note: "Without pallets",
         money: {
           goodsSatang: 5_040_000,
           subtotalSatang: 5_040_000,
@@ -234,6 +236,27 @@ describe("what a stranger with the link gets", () => {
     const all = JSON.stringify([page, await say(w, code, YES)]);
     expect(ids.length).toBeGreaterThan(10);
     expect(ids.filter((id) => all.includes(id))).toEqual([]);
+  });
+
+  it.each([
+    ["an email address", "nok@example.com"],
+    ["an id", noNameOf("user_sales_1")],
+    ["a deleted user", DELETED_USER],
+  ])("never has %s in place of a name of ours", async (_what, displayName) => {
+    const w = await salesWorld();
+    await w.world.t.run(async (ctx) => {
+      for (const { userId } of [w.nok, w.fah])
+        await ctx.db.patch(userId, { displayName });
+    });
+    const { quotationId, code } = await linked(w);
+    const { paper } = await opened(w, code);
+    expect(Object.keys(paper)).not.toContain("sentBy");
+    expect(Object.keys(paper)).not.toContain("preparedBy");
+    expect(JSON.stringify(paper)).not.toContain(displayName);
+    // Our own paper is the same one.
+    expect(
+      JSON.stringify((await see(w.fah.as, quotationId)).offer!.paper),
+    ).not.toContain(displayName);
   });
 
   it("is the last sent version, while another price is worked on", async () => {
