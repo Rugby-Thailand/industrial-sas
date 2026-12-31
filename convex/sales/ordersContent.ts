@@ -6,7 +6,6 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
-import type { TenantTableName } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { ok, type Result } from "../model/result";
 import { quotationMoney, type QuantityCost } from "../model/sales/money";
@@ -322,7 +321,12 @@ const sorted = (value: unknown): string =>
 /** Make the rows of a table these ones, and leave alone what is the same. */
 async function syncRows(
   ctx: TenantFunctionContext,
-  table: TenantTableName,
+  table:
+    | "salesOrderLines"
+    | "salesOrderDeliveries"
+    | "salesOrderPrices"
+    | "salesOrderCosts"
+    | "salesOrderSums",
   before: ReadonlyMap<number, { readonly _id: string }>,
   next: ReadonlyMap<number, Fields>,
 ) {
