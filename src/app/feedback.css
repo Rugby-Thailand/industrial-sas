@@ -14,8 +14,7 @@
       color-mix(in srgb, var(--scene-shade) 24%, transparent)
     );
   }
-  .sticker-rim,
-  .sticker-gloss {
+  .sticker-look {
     display: block;
   }
   .pallet-outline polygon {
@@ -354,6 +353,94 @@
     from {
       opacity: 0.25;
       translate: 0 -1.4rem;
+    }
+  }
+}
+
+/* Leave popup anchors still so their measured position never depends on a press. */
+@media (prefers-reduced-motion: no-preference) {
+  .touch-press,
+  .touch-row {
+    transition-property: color, background-color, border-color, scale;
+    transition-duration: 120ms;
+    transition-timing-function: ease-out;
+  }
+
+  .touch-press:active:not(
+      :disabled,
+      [aria-disabled="true"],
+      [aria-busy="true"],
+      [aria-haspopup]
+    ) {
+    scale: 0.95;
+    transition-duration: 50ms;
+
+    /* Keep the original edges clickable while the painted button shrinks. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: calc(-2.64% - 1px);
+    }
+  }
+
+  .touch-row:active:not(:disabled, [aria-disabled="true"]) {
+    scale: 0.985;
+    background-color: var(--token-raised);
+    transition-duration: 60ms;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -0.8%;
+    }
+  }
+
+  /* Keep the action's name and width. The form announces the actual receipt. */
+  .save-receipt > span {
+    animation: save-label 1.3s ease-out;
+  }
+
+  .save-receipt > svg {
+    animation: save-check 1.3s ease-out;
+  }
+
+  @keyframes save-label {
+    0%,
+    85% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes save-check {
+    0% {
+      opacity: 0;
+      scale: 0.65;
+    }
+    15% {
+      opacity: 1;
+      scale: 1.15;
+    }
+    25%,
+    80% {
+      opacity: 1;
+      scale: 1;
+    }
+    90%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @media (hover: hover) {
+    .row-chevron {
+      transition: translate 180ms ease-out;
+    }
+
+    .touch-row:hover:not(:disabled, [aria-disabled="true"]) > .row-chevron {
+      translate: 3px 0;
     }
   }
 }

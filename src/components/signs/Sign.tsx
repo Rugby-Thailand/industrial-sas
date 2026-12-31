@@ -40,6 +40,19 @@ export type SignProps = {
   | { readonly kind: "print" | "cut" | "mix" | "ready" | "cancelled" }
 );
 
+/**
+ * The white edge of a cut sticker and the light on it, as one picture that all
+ * of them share: a list of jobs has hundreds. The colour of the outer line is
+ * `--token-sign-edge`, which a picture cannot read.
+ */
+const stickerLook = (rim: number) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><linearGradient id="a" x2=".7" y2="1"><stop stop-color="white" stop-opacity=".52"/><stop offset=".42" stop-color="white" stop-opacity=".06"/><stop offset=".44" stop-color="white" stop-opacity="0"/><stop offset="1" stop-opacity=".1"/></linearGradient><circle cx="12" cy="12" r="10.8" stroke="white" stroke-width="${rim}"/><circle cx="12" cy="12" r="11.55" stroke="rgb(100 116 139)" stroke-opacity=".45" stroke-width=".45"/><circle cx="12" cy="12" r="10.05" fill="url(#a)"/></svg>`,
+  )}`;
+const STICKER = stickerLook(1.5);
+/** Thinner, or a list would show more edge than colour. */
+const SMALL_STICKER = stickerLook(1.1);
+
 /** Where the words of a sign fit inside it; smaller signs put them beside. */
 const WORDS_INSIDE = 28;
 
@@ -102,7 +115,6 @@ export function Sign(props: SignProps) {
   const { size = 24, black = false, decorative = false, className } = props;
   const t = useTranslations("Signs");
   const rainbow = useId();
-  const gloss = useId();
   const inside = size >= WORDS_INSIDE;
   const cutSticker = props.kind === "customer" && !black;
 
@@ -229,52 +241,18 @@ export function Sign(props: SignProps) {
             </linearGradient>
           </defs>
         ) : null}
-        {cutSticker ? (
-          <defs>
-            <linearGradient id={gloss} x1="0" y1="0" x2="0.7" y2="1">
-              <stop offset="0" stopColor="white" stopOpacity="0.52" />
-              <stop offset="0.42" stopColor="white" stopOpacity="0.06" />
-              <stop offset="0.44" stopColor="white" stopOpacity="0" />
-              <stop offset="1" stopColor="black" stopOpacity="0.1" />
-            </linearGradient>
-          </defs>
-        ) : null}
         {shape(drawing.shape, { fill, ...edge })}
         {drawing.shape === "flower" ? (
           <circle cx="12" cy="12" r="4" fill={black ? "black" : paint(1)} />
         ) : null}
         {cutSticker ? (
-          <>
-            <circle
-              className="sticker-rim"
-              display="none"
-              cx="12"
-              cy="12"
-              r="10.8"
-              fill="none"
-              stroke="white"
-              strokeWidth={size < 20 ? 1.1 : 1.5}
-            />
-            <circle
-              className="sticker-rim"
-              display="none"
-              cx="12"
-              cy="12"
-              r="11.55"
-              fill="none"
-              stroke="var(--token-sign-edge)"
-              strokeOpacity="0.45"
-              strokeWidth="0.45"
-            />
-            <circle
-              className="sticker-gloss"
-              display="none"
-              cx="12"
-              cy="12"
-              r="10.05"
-              fill={`url(#${gloss})`}
-            />
-          </>
+          <image
+            className="sticker-look"
+            display="none"
+            width="24"
+            height="24"
+            href={size < 20 ? SMALL_STICKER : STICKER}
+          />
         ) : null}
         {words}
         {icon ? (

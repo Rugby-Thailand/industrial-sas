@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -48,8 +50,11 @@ describe("Sign", () => {
       { locale: "en" },
     );
     expect(first.container.querySelector("svg.cut-sticker")).not.toBeNull();
-    expect(first.container.querySelectorAll(".sticker-rim")).toHaveLength(2);
-    expect(first.container.querySelector(".sticker-gloss")).not.toBeNull();
+    // One picture and the coloured circle: a list of jobs has hundreds.
+    expect(first.container.querySelectorAll("svg.cut-sticker *")).toHaveLength(
+      2,
+    );
+    expect(first.container.querySelector(".sticker-look")).not.toBeNull();
     first.unmount();
 
     const printed = renderWithIntl(
@@ -57,7 +62,7 @@ describe("Sign", () => {
       { locale: "en" },
     );
     expect(printed.container.querySelector("svg.cut-sticker")).toBeNull();
-    expect(printed.container.querySelector(".sticker-rim")).toBeNull();
+    expect(printed.container.querySelector(".sticker-look")).toBeNull();
     printed.unmount();
 
     const heart = renderWithIntl(
@@ -65,5 +70,20 @@ describe("Sign", () => {
       { locale: "en" },
     );
     expect(heart.container.querySelector("svg.cut-sticker")).toBeNull();
+  });
+
+  it("draws the edge of a sticker in the colour of the other signs", () => {
+    const { container } = renderWithIntl(
+      <Sign kind="customer" colour={8} company={company} />,
+      { locale: "en" },
+    );
+    const picture = decodeURIComponent(
+      container.querySelector(".sticker-look")!.getAttribute("href")!,
+    );
+    const edge = /--token-sign-edge: #(\w{6});/.exec(
+      readFileSync("src/app/globals.css", "utf8"),
+    )![1]!;
+    const parts = edge.match(/../g)!.map((part) => parseInt(part, 16));
+    expect(picture).toContain(`stroke="rgb(${parts.join(" ")})"`);
   });
 });
