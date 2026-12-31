@@ -156,6 +156,11 @@ const hr = (
 export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
   (
     [
+      {
+        key: "sales.quotations",
+        module: "sales",
+        permissionCodes: SALES_PERMISSION_CODES,
+      },
       planner("planner.storageMap"),
       planner("planner.palletFloor"),
       planner("planner.palletJobs"),
@@ -188,11 +193,6 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
       hr("hr.leave", undefined, "LEAVE_DECIDED"),
       hr("hr.holidays"),
       hr("hr.notifications", undefined, "AGGREGATE"),
-      {
-        key: "sales.quotations",
-        module: "sales",
-        permissionCodes: SALES_PERMISSION_CODES,
-      },
       {
         key: "admin.access",
         module: "admin",

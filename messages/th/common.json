@@ -155,6 +155,9 @@
       "settings": "ตั้งค่า"
     },
     "bar": {
+      "sales": {
+        "quotations": "เสนอราคา"
+      },
       "hr": {
         "today": "วันนี้",
         "requests": "คำขอ",

@@ -155,6 +155,9 @@
       "settings": "Settings"
     },
     "bar": {
+      "sales": {
+        "quotations": "Quotes"
+      },
       "hr": {
         "today": "Today",
         "requests": "Requests",
