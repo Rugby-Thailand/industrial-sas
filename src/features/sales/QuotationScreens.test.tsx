@@ -270,6 +270,55 @@ describe("one quotation", () => {
     expect(button("Another way")).toBeEnabled();
   });
 
+  it("says that a low price waits for a yes, and lets it be taken back", async () => {
+    const low = {
+      status: "TO_APPROVE",
+      waitsFor: "APPROVE",
+      lowPrice: { reason: "First order", by: "Ann Dee", at: 1 },
+    } as const;
+    mocks.answers[GET] = quotation({ ...low, actions: ["takePriceBack"] });
+    const back = vi.fn(async (_: unknown) => saved());
+    registerTestMutation(salesWrites.takePriceBack, back);
+    show("one", "PRICE");
+    expect(screen.getByTestId("sales-band")).toHaveTextContent(
+      "This low price waits for a yes from Boss.First order",
+    );
+    expect(screen.getByText("Waits for a yes")).toBeVisible();
+    fireEvent.click(button("Change the price"));
+    await waitFor(() => expect(back).toHaveBeenCalledOnce());
+    cleanup();
+    mocks.answers[GET] = quotation({ ...low, actions: ["answerLowPrice"] });
+    show("one", "APPROVE");
+    expect(
+      screen.getByText("This low price waits for your yes."),
+    ).toBeVisible();
+  });
+
+  it("explains a low price whose earlier yes no longer counts", async () => {
+    mocks.answers[GET] = quotation({
+      lowPrice: {
+        reason: "First order",
+        by: "Ann Dee",
+        at: 1,
+        answer: { yes: true, by: "Boss Dee", at: 2 },
+      },
+    });
+    registerTestMutation(salesWrites.savePrice, async () => ({
+      ok: true,
+      requestId: "r",
+      value: { ok: false, code: "LOW_PRICE_NEEDS_YES" },
+    }));
+    show("one", "PRICE");
+    fireEvent.change(screen.getByLabelText("Customer pays"), {
+      target: { value: "3.60" },
+    });
+    expect(screen.getByText(/Boss said yes to it before/)).toBeVisible();
+    fireEvent.click(button("Give to Nok"));
+    expect(
+      await screen.findByText(/needs a yes from a Price approver/),
+    ).toBeVisible();
+  });
+
   it("shows a history with kinds it does not know", () => {
     const event = { versionNo: 1, by: "Nok" };
     mocks.answers[GET] = quotation({
@@ -283,6 +332,7 @@ describe("one quotation", () => {
         { ...event, kind: "SOMETHING_NEW", at: 3 },
         { ...event, kind: "LINE_NOT_SENT", at: 2, text: "LINE_LIMIT_REACHED" },
         { ...event, kind: "SENDING_TAKEN_BACK", at: 1 },
+        { ...event, kind: "ANSWERED_YES", byLink: true, by: undefined, at: 0 },
       ],
     };
     show("one", "CONTACT");
@@ -290,6 +340,7 @@ describe("one quotation", () => {
     expect(screen.getByText("LINE did not deliver version 1")).toBeVisible();
     expect(screen.getByText(/limit for this month/)).toBeVisible();
     expect(screen.getByText("Nok took the LINE message back")).toBeVisible();
+    expect(screen.getByText("The customer said yes by the link")).toBeVisible();
   });
 
   it("says so when the quotation is not theirs", () => {

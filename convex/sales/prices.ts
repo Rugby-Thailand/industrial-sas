@@ -23,7 +23,7 @@ import {
   type LineCost,
   type LineDraft,
 } from "./content";
-import { judgeLowPrice } from "./lowPrice";
+import { askApprover, judgeLowPrice, priceKeyOf } from "./lowPrice";
 import {
   changeQuotation,
   defined,
@@ -92,9 +92,10 @@ function checkReady(
 }
 
 /**
- * Save the whole price, and with `ready` finish it. A line that is not in
- * `lines` goes. Only somebody who may set a cost changes the cost of a line
- * the Cost maker wrote, and with it that line's quantities.
+ * Save the whole price, and with `ready` finish it. Under the limit, `reason`
+ * asks a Price approver first, for exactly these prices and costs. A line that
+ * is not in `lines` goes. Only somebody who may set a cost changes the cost of
+ * a line the Cost maker wrote, and with it that line's quantities.
  */
 export const save = mutationWithOrg({
   permissionCode: CODE.quotations.setPrice,
@@ -119,6 +120,8 @@ export const save = mutationWithOrg({
     terms: v.object(termsFields),
     note: v.optional(v.string()),
     ready: v.boolean(),
+    /** Why the price is this low, for the Price approver. */
+    reason: v.optional(v.string()),
   },
   returns: outcome,
   handler: (ctx, args) =>
@@ -207,18 +210,30 @@ export const save = mutationWithOrg({
         if (!sums.ok) return sums;
 
         let allowed;
+        let asked;
+        let own = false;
         if (args.ready) {
-          const ready = checkReady(drafts, args.terms, todayOf(ctx, now));
-          if (!ready.ok) return ready;
+          const whole = checkReady(drafts, args.terms, todayOf(ctx, now));
+          if (!whole.ok) return whole;
+          const priceKey = await priceKeyOf(drafts, args.discount);
           const verdict = await judgeLowPrice(ctx, {
+            versionId: version._id,
             profit: sums.value.profit,
+            priceKey,
             rights,
             now,
           });
-          if (verdict === "NEEDS_YES") return refuse("LOW_PRICE_NEEDS_YES");
-          if (verdict === "ONLY_APPROVER")
-            allowed = { byUserId: actor, at: now };
+          if (verdict.kind === "NEEDS_YES") {
+            const reason = words(args.reason, LIMITS.text);
+            if (reason === null) return refuse("FIELD_INVALID", "reason");
+            if (reason === undefined) return refuse("LOW_PRICE_NEEDS_YES");
+            asked = { priceKey, reason };
+          } else if (verdict.kind !== "NOT_LOW") {
+            allowed = verdict.allowed;
+            own = verdict.kind === "ONLY_APPROVER";
+          }
         }
+        const ready = args.ready && !asked;
         await ctx.tenantDb.patch("salesQuotationVersions", version._id, {
           money: await writeContent(ctx, {
             quotationId: quotation._id,
@@ -232,13 +247,18 @@ export const save = mutationWithOrg({
           discount: args.discount,
           terms: args.terms,
           note,
-          ...(args.ready ? { readyAt: now } : {}),
+          ...(ready ? { readyAt: now } : {}),
         });
-        if (allowed) await log(quotation, "LOW_PRICE_ALLOWED");
-        if (args.ready) await log(quotation, "PRICE_READY");
+        if (asked) {
+          await askApprover(ctx, change, asked);
+          return ok({ priceUserId: actor, status: "TO_APPROVE" as const });
+        }
+        // An earlier yes is in the history already.
+        if (own) await log(quotation, "LOW_PRICE_ALLOWED");
+        if (ready) await log(quotation, "PRICE_READY");
         return ok({
           priceUserId: actor,
-          ...(args.ready ? { status: "READY" as const } : {}),
+          ...(ready ? { status: "READY" as const } : {}),
         });
       },
     ),
@@ -289,7 +309,7 @@ export const askCostMaker = mutationWithOrg({
     ),
 });
 
-/** Change a finished price that was not sent yet. */
+/** Change a finished price that was not sent yet, or do not ask after all. */
 export const takeBack = mutationWithOrg({
   permissionCode: CODE.quotations.setPrice,
   target: onQuotation,
@@ -303,7 +323,12 @@ export const takeBack = mutationWithOrg({
         await ctx.tenantDb.patch("salesQuotationVersions", version._id, {
           readyAt: undefined,
         });
-        await log(quotation, "PRICE_TAKEN_BACK");
+        await log(
+          quotation,
+          quotation.status === "TO_APPROVE"
+            ? "LOW_PRICE_NOT_ASKED"
+            : "PRICE_TAKEN_BACK",
+        );
         return ok({ status: "PRICING" as const, priceUserId: actor });
       },
     ),

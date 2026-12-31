@@ -113,6 +113,15 @@ export function Band({
           tone: "accent",
           title: t("forPrice", { name: who("PRICE").name }),
         };
+      case "TO_APPROVE":
+        return {
+          tone: "warning",
+          title:
+            rights.has("APPROVE") && may("answerLowPrice")
+              ? t("lowForYou")
+              : t("lowWaits", { name: who("APPROVE").name }),
+          body: quotation.lowPrice?.reason,
+        };
       case "READY":
         if (onlyCost) return { tone: "success", title: t("costSent") };
         return mine
@@ -201,7 +210,8 @@ export function Band({
         )
       : status === "LOST" && may("newVersion")
         ? step("newVersion", t("changePrice"))
-        : status === "READY" && may("takePriceBack")
+        : (status === "READY" || status === "TO_APPROVE") &&
+            may("takePriceBack")
           ? step("takePriceBack", t("changePrice"))
           : status === "PRICING" && onlyCost && may("takeCostBack")
             ? step("takeCostBack", t("changeCost"))

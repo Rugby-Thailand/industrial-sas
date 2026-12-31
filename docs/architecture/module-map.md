@@ -43,12 +43,13 @@ allowed. The sessionless ingress exceptions are:
 - `convex/customerLine/transportWebhook.ts#lineWebhook`: resolves the OA from its opaque route key, then verifies the raw-body signature and destination before applying events.
 - `convex/staffLine/webhook.ts#staffLineWebhook`: the same checks for the Staff LINE OA (`/webhooks/staff-line/<key>`), with the `staffLine` entitlement required.
 - `convex/stock/driver.ts#look` and `#say`: the phone of a truck driver. The hash of the code at the door is the only way in, both read through a storage that refuses writes, and `#say` patches one row of its own ([The driver's own phone](#the-drivers-own-phone)).
+- `convex/sales/customerPage.ts#open`, `#answer` and `#file`: the customer's page of a quotation. The hash of the code in the link is the only way in, every try counts, and each answer names its parts one by one ([The customer's link](quotations.md#the-customers-link)).
 
 `convex/customerLine/transport.ts#connectPrimary` and `#testConnection` use the raw action context to call internal authorization and persistence across LINE API requests. Both require the active tenant actor and the LINE settings grant. The final mutation rechecks the actor and connection before recording setup. The exact registration owner test covers these actions. The authenticated internal `connectAdditional` action registers a separate account with its own webhook and credentials without changing the primary account shown in v1.
 
 `convex/staffLine/transport.ts#connect` and `#remove` follow the same pattern for the Staff LINE OA: they require the active tenant actor, `staffLine.manage` and the `staffLine` entitlement, and the final mutation rechecks the actor before writing the global route claim.
 
-`convex/stock/driverCodes.ts#make` uses the raw action context because only an action has random numbers that nobody can work out. It draws the code and hands its hash to an internal mutation, which asks for the right to load like every other command.
+`convex/stock/driverCodes.ts#make` uses the raw action context because only an action has random numbers that nobody can work out. It draws the code and hands its hash to an internal mutation, which asks for the right to load like every other command. `convex/sales/links.ts#make` does the same for the customer's link, with the right to contact the customer, and `convex/sales/lineSending.ts#deliver` for the link in a LINE message, where the right of its sender is asked.
 
 `convex/sales/lineSending.ts#checkLimit` uses the raw action context to ask LINE how many messages are left this month. An internal query checks Customer contact's right and the group before it hands over the sealed token, and nothing is sent.
 

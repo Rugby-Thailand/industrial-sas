@@ -97,6 +97,17 @@ export const readProfit = (
     ])
     .unique();
 
+/** The yes of a Price approver for a version that waited for it. */
+export async function allowProfit(
+  ctx: TenantFunctionContext,
+  versionId: Id<"salesQuotationVersions">,
+  allowed: NonNullable<Profit["allowed"]>,
+) {
+  const profit = await readProfit(ctx, versionId);
+  if (profit === null) throw new Error("A priced version has no profit");
+  await ctx.tenantDb.patch("salesQuotationProfits", profit._id, { allowed });
+}
+
 export const readSettings = (ctx: TenantFunctionContext) =>
   ctx.tenantDb
     .byIndex<Doc<"salesSettings">>("salesSettings", "by_orgId")

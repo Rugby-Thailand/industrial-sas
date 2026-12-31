@@ -33,6 +33,7 @@ import {
   takeBackMessage,
   type LineMessage,
 } from "../customerLine";
+import { randomCode } from "../lib/randomCode";
 import { mintRequestId } from "../lib/requestId";
 import { toPublicDenial } from "../lib/tenantContext";
 import {
@@ -49,8 +50,10 @@ import { tenantHandler } from "../lib/tenantRegistry";
 import { createMutationTenantStorage } from "../lib/tenantStorage";
 import { CODE } from "../model/authorization/featureRegistry";
 import { ok, type Result } from "../model/result";
-import { quotationLineMessage } from "../model/sales/lineMessage";
+import { quotationLineMessage, withLink } from "../model/sales/lineMessage";
+import { CODE_BYTES } from "../model/sales/links";
 import { readLinks } from "./fileRows";
+import { linkForMessage, messageHasLink } from "./links";
 import { buildPaper } from "./paper";
 import {
   changeQuotation,
@@ -70,31 +73,13 @@ const MAY_SEND = CODE.quotations.contactCustomer;
 type Paper = NonNullable<Version["paper"]>;
 type GroupId = Id<"customerLineGroups">;
 
-/**
- * The customer's own page, for the message. Part S3b returns the address of
- * the link here, made on the server by `links.ts`. Without one the message
- * goes without it.
- */
-async function customerLink(
-  _ctx: TenantFunctionContext,
-  _quotation: Quotation,
-): Promise<string | undefined> {
-  return undefined;
-}
-
-const wordsOf = (
-  quotation: Quotation,
-  version: Version,
-  paper: Paper,
-  link?: string,
-) =>
+const wordsOf = (quotation: Quotation, version: Version, paper: Paper) =>
   quotationLineMessage({
     number: quotation.number,
     versionNo: version.no,
     customerName: paper.customer.legalNameTh ?? paper.customer.name,
     totalSatang: version.money.totalSatang,
     validUntil: version.terms.validUntil!,
-    link,
   });
 
 /** The group it goes to: the chosen one, or the only one that can be used. */
@@ -133,12 +118,7 @@ export async function sendByLine(
     versionNo: version.no,
     groupId,
     customerId: quotation.customerId,
-    text: wordsOf(
-      quotation,
-      version,
-      paper,
-      await customerLink(ctx, quotation),
-    ),
+    text: wordsOf(quotation, version, paper),
     permissionCode: MAY_SEND,
     now,
     worker: internal.sales.lineSending.deliver,
@@ -257,6 +237,8 @@ export const get = queryWithOrg({
       ),
       /** The words, once the price is finished. Without the link. */
       text: v.optional(v.string()),
+      /** Whether the customer's link is added to them when they leave. */
+      hasLink: v.boolean(),
       /** Of the version people work on now; one for each group. */
       messages: v.array(
         v.object({
@@ -279,13 +261,14 @@ export const get = queryWithOrg({
     const quotation = await loadQuotation(ctx, args.quotationId);
     if (quotation === null) return null;
     const version = await loadVersion(ctx, quotation);
-    const [{ groups, problem }, messages, paper] = await Promise.all([
+    const [{ groups, problem }, messages, paper, hasLink] = await Promise.all([
       customerGroups(ctx, quotation.customerId),
       messagesOf(ctx.tenantDb, {
         sourceId: quotation._id,
         versionNo: version.no,
       }),
       version.paper ?? buildPaper(ctx, quotation),
+      messageHasLink(ctx, quotation),
     ]);
     return defined({
       groups: groups.map((group) =>
@@ -296,6 +279,7 @@ export const get = queryWithOrg({
         version.readyAt === undefined
           ? undefined
           : wordsOf(quotation, version, paper),
+      hasLink,
       messages: await Promise.all(
         messages.map(async (message) =>
           defined({
@@ -414,16 +398,20 @@ const wantedBy = (ctx: QueryCtx) => async (message: LineMessage) => {
   );
 };
 
+function tenantDbOf(ctx: MutationCtx, { orgId }: LineMessage) {
+  const requestId = mintRequestId();
+  return createTenantDocumentAccess(
+    { orgId, requestId },
+    createMutationTenantStorage(ctx, requestId),
+  );
+}
+
 /**
  * It did not go, or nobody knows: the history says why, and the quotation
  * waits for Customer contact again until the next step.
  */
 async function noteFailure(ctx: MutationCtx, message: LineMessage) {
-  const requestId = mintRequestId();
-  const db = createTenantDocumentAccess(
-    { orgId: message.orgId, requestId },
-    createMutationTenantStorage(ctx, requestId),
-  );
+  const db = tenantDbOf(ctx, message);
   const now = message.finishedAt ?? Date.now();
   await db.insert("salesQuotationEvents", {
     quotationId: message.sourceId,
@@ -447,8 +435,14 @@ async function noteFailure(ctx: MutationCtx, message: LineMessage) {
   });
 }
 
+/**
+ * Takes the message for one try, and adds the customer's link. Each try has a
+ * code of its own, as nothing keeps one; LINE goes by the retry key and shows
+ * the first that arrives. When the try fails, the link it opened stays: nobody
+ * has the code, so nobody can open it, and the next message uses that link.
+ */
 export const claim = internalMutation({
-  args: { messageId: work.messageId },
+  args: { messageId: work.messageId, linkCode: v.string() },
   returns: v.union(
     v.null(),
     v.object({
@@ -459,7 +453,7 @@ export const claim = internalMutation({
       leaseId: v.string(),
     }),
   ),
-  handler: async (ctx, { messageId }) => {
+  handler: async (ctx, { messageId, linkCode }) => {
     const claimed = await claimMessage(
       ctx,
       messageId,
@@ -467,7 +461,17 @@ export const claim = internalMutation({
       internal.sales.lineSending.deliver,
     );
     if (claimed?.failed) await noteFailure(ctx, claimed.failed);
-    return claimed?.send ?? null;
+    if (!claimed?.send) return null;
+    const message = (await ctx.db.get("customerLineMessages", messageId))!;
+    const db = tenantDbOf(ctx, message);
+    const link = await linkForMessage(
+      ctx,
+      db,
+      await db.getX<Quotation>("salesQuotations", message.sourceId),
+      { linkCode, byUserId: message.queuedByUserId },
+    );
+    const { send } = claimed;
+    return link === null ? send : { ...send, text: withLink(send.text, link) };
   },
 });
 
@@ -519,6 +523,7 @@ export const deliver = internalAction({
   handler: async (ctx, { messageId }): Promise<null> => {
     const send = await ctx.runMutation(internal.sales.lineSending.claim, {
       messageId,
+      linkCode: randomCode(CODE_BYTES),
     });
     if (send === null) return null;
     const mine = { messageId, leaseId: send.leaseId };

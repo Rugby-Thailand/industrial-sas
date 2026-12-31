@@ -37,6 +37,7 @@ import {
   rightsOf,
   runSalesCommand,
   seenBy,
+  unchanged,
   type Change,
   type Quotation,
   type Refusal,
@@ -92,14 +93,6 @@ export const start = mutationWithOrg({
   },
 });
 
-/** Files have no part in `revision`, so nobody's open page goes stale. */
-const unchanged = (quotation: Quotation) => ({
-  quotationId: quotation._id,
-  revision: quotation.revision,
-  status: quotation.status,
-  versionNo: quotation.versionNo,
-});
-
 const fileCommand = (
   ctx: TenantFunctionContext,
   operation: string,
@@ -124,10 +117,10 @@ const fileCommand = (
   );
 
 /** Whose step the file came with: the one that is on now, when it is theirs. */
-const stepOf = (quotation: Quotation, rights: Rights): Step =>
-  [...rights].find((step) => step === quotation.waitsFor) ??
-  [...rights].find((step) => step !== "APPROVE") ??
-  "CONTACT";
+function stepOf(quotation: Quotation, rights: Rights): Step {
+  const own = [...rights].filter((step) => step !== "APPROVE");
+  return own.find((step) => step === quotation.waitsFor) ?? own[0] ?? "CONTACT";
+}
 
 /** After the upload. The customer does not get it until somebody says so. */
 export const finish = mutationWithOrg({

@@ -30,6 +30,8 @@ function thaiDay(date: string) {
   return `${day} ${MONTHS[month! - 1]} ${year! + 543}`;
 }
 
+const THANKS = "ขอบคุณที่ให้เราเสนอราคา";
+
 export function quotationLineMessage(paper: {
   readonly number: string;
   readonly versionNo: number;
@@ -37,8 +39,6 @@ export function quotationLineMessage(paper: {
   /** With VAT, as on the paper. */
   readonly totalSatang: number;
   readonly validUntil: string;
-  /** The customer's own page, when there is one. */
-  readonly link?: string | undefined;
 }): string {
   const version =
     paper.versionNo > 1 ? ` (ฉบับแก้ไขครั้งที่ ${paper.versionNo - 1})` : "";
@@ -47,7 +47,11 @@ export function quotationLineMessage(paper: {
     `ใบเสนอราคา ${paper.number}${version}`,
     `ยอดรวม ${baht(paper.totalSatang)} บาท (รวมภาษีมูลค่าเพิ่มแล้ว)`,
     `ราคานี้ใช้ได้ถึงวันที่ ${thaiDay(paper.validUntil)}`,
-    ...(paper.link ? [`เปิดดูและตอบรับได้ที่ลิงก์นี้\n${paper.link}`] : []),
-    "ขอบคุณที่ให้เราเสนอราคา",
+    THANKS,
   ].join("\n");
 }
+
+/** The same words with the customer's own page, before the last line. */
+export const withLink = (text: string, link: string) =>
+  text.slice(0, -THANKS.length) +
+  ["เปิดดูและตอบรับได้ที่ลิงก์นี้", link, THANKS].join("\n");

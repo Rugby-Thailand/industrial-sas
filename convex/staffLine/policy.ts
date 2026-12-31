@@ -51,23 +51,6 @@ export async function sha256(value: string): Promise<string> {
     .join("");
 }
 
-/** The configured web origin, or null: https only, no path, query or hash. */
-export function appOrigin(
-  value = process.env.STAFF_LINE_APP_ORIGIN,
-): string | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    const local = url.protocol === "http:" && url.hostname === "localhost";
-    if ((url.protocol !== "https:" && !local) || url.username || url.password)
-      return null;
-    if (url.pathname !== "/" || url.search || url.hash) return null;
-    return url.origin;
-  } catch {
-    return null;
-  }
-}
-
 export function linkUrl(origin: string, ref: string, external = false) {
   const url = new URL("/line/link", origin);
   url.searchParams.set("ref", ref);

@@ -722,5 +722,12 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "documentId"],
     condition: ALWAYS,
   },
+  {
+    table: "salesQuotationLinks",
+    key: ["orgId", "quotationId", "no"],
+    condition: ALWAYS,
+  },
+  { table: "salesLinkRoutes", key: ["codeHash"], condition: ALWAYS },
+  { table: "salesLinkCallers", key: ["callerHash"], condition: ALWAYS },
   { table: "salesSettings", key: ["orgId"], condition: ALWAYS },
 ] as const;

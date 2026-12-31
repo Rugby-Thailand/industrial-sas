@@ -55,6 +55,7 @@ const WORK: Readonly<Record<QuotationStatus, readonly Tab[]>> = {
   COSTING: ["cost", "request"],
   QUESTION: ["request"],
   PRICING: ["price", "cost", "request"],
+  TO_APPROVE: ["price", "cost", "request"],
   READY: ["paper", "cost"],
   SENT: ["customer", "cost"],
   CHANGE_ASKED: ["customer", "cost"],

@@ -455,6 +455,23 @@ export default tseslint.config(
     },
   },
   {
+    // The same for the customer's link to a quotation.
+    files: ["convex/sales/links.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": rawBuilders(["action"]),
+    },
+  },
+  {
+    // The customer's page, without a login.
+    files: ["convex/sales/customerPage.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": rawBuilders([
+        "mutation",
+        "httpAction",
+      ]),
+    },
+  },
+  {
     // The phone of a driver, who has no login.
     files: ["convex/stock/driver.ts"],
     rules: {

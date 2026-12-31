@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { internal } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { encryptLineCredential } from "../../convex/customerLine/transportCrypto";
+import { LINK_LIMITS } from "../../convex/model/sales/links";
 import {
   allowed,
   lineGroup,
@@ -202,7 +203,7 @@ describe("what arrives in the customer's group", () => {
         canTakeBack: false,
       }),
     ]);
-    // The words can hold the customer's link, so they are not kept.
+    // What went is in the group; nothing here needs the words any more.
     expect((await w.messages())[0]!.text).toBeUndefined();
     expect(await w.page(ready.quotationId)).toMatchObject({
       status: "SENT",
@@ -258,6 +259,7 @@ describe("one message for each version and group", () => {
     // The first worker sends it and stops before it can write that down.
     const claim = (await w.t.mutation(internal.sales.lineSending.claim, {
       messageId: message!._id,
+      linkCode: "a".repeat(43),
     }))!;
     line.arrived.push({ to: claim.to, text: claim.text, key: claim.retryKey });
     await w.settle();
@@ -412,6 +414,7 @@ describe("five seconds to take it back", () => {
     vi.setSystemTime(START + HOLD);
     await w.t.mutation(internal.sales.lineSending.claim, {
       messageId: message!._id,
+      linkCode: "a".repeat(43),
     });
     expect(await w.takeBack(sent)).toEqual({
       ok: false,
@@ -537,6 +540,253 @@ describe("a message that did not go", () => {
   });
 });
 
+describe("the customer's link in the message", () => {
+  const ORIGIN = "https://app.example.com";
+  const HEAD = `\nเปิดดูและตอบรับได้ที่ลิงก์นี้\n${ORIGIN}/quotation#`;
+  beforeEach(() => {
+    vi.stubEnv("STAFF_LINE_APP_ORIGIN", ORIGIN);
+  });
+  async function linkWorld() {
+    const w = await lineWorld();
+    const { t } = w;
+    return {
+      ...w,
+      open: (code: string) => t.mutation(sales.customerPage.open, { code }),
+      links: () =>
+        t.run((ctx) => ctx.db.query("salesQuotationLinks").collect()),
+      made: async (quotationId: Id<"salesQuotations">) =>
+        allowed(
+          await w.nok.as.query(sales.reads.history, { quotationId }),
+        ).events.filter(({ kind }) => kind === "LINK_MADE"),
+      /** One more code, as for the paper that is printed. */
+      print: async (quotationId: Id<"salesQuotations">) =>
+        (
+          (await w.nok.as.action(sales.links.make, {
+            requestId: w.requestId(),
+            quotationId,
+            linkNo: 1,
+          })) as { value: { linkCode: string } }
+        ).value.linkCode,
+      close: async (quotationId: Id<"salesQuotations">, linkNo: number) =>
+        saved(
+          await w.nok.as.mutation(sales.links.close, {
+            requestId: w.requestId(),
+            quotationId,
+            linkNo,
+          }),
+        ),
+    };
+  }
+  const codeIn = ({ text }: Push) => {
+    const [, rest] = text.split(HEAD);
+    return rest!.split("\n")[0]!;
+  };
+
+  it("opens the page, and its code is only in the group", async () => {
+    const w = await linkWorld();
+    const ready = await w.ready();
+    const { quotationId } = ready;
+    const { text, hasLink } = await w.look(quotationId);
+    expect(hasLink).toBe(true);
+    await w.sendLine(ready);
+    // Nothing is made before the five seconds are over.
+    expect(await w.links()).toEqual([]);
+    await w.settle();
+    const [push] = line.arrived;
+    const code = codeIn(push!);
+    expect(code).toMatch(/^[\w-]{43}$/);
+    expect(push!.text.replace(`${HEAD}${code}`, "")).toBe(text);
+    expect(text).not.toContain(ORIGIN);
+    expect(await w.open(code)).toMatchObject({
+      ok: true,
+      paper: { number: "QT-0001", versionNo: 1 },
+    });
+    expect(await w.made(quotationId)).toEqual([
+      expect.objectContaining({ by: "Nok", versionNo: 1 }),
+    ]);
+    const { everything, quotas } = await w.t.run(async (ctx) => ({
+      everything: JSON.stringify(
+        await Promise.all(
+          (
+            [
+              "customerLineMessages",
+              "salesQuotationLinks",
+              "salesLinkRoutes",
+              "salesQuotationEvents",
+              "auditEvents",
+              "_scheduled_functions",
+            ] as const
+          ).map((table) =>
+            table === "_scheduled_functions"
+              ? ctx.db.system.query(table).collect()
+              : ctx.db.query(table).collect(),
+          ),
+        ),
+      ),
+      quotas: await ctx.db.query("actionQuotas").collect(),
+    }));
+    expect(everything).toContain("codeHash");
+    expect(everything).not.toContain(code);
+    // It does not use up what Nok may make by hand.
+    expect(quotas).toEqual([]);
+  });
+
+  it("is the link they have, so the printed paper and version 1 stay good", async () => {
+    const w = await linkWorld();
+    const printed = saved(
+      await w.nok.as.mutation(sales.sending.send, {
+        ...w.at(await w.ready()),
+        way: "PRINT",
+      }),
+    );
+    const { quotationId } = printed;
+    const paper = await w.print(quotationId);
+    const sent = await w.sendLine(printed);
+    if (!sent.ok) throw new Error("Expected it to be queued");
+    await w.settle();
+    const next = saved(
+      await w.fah.as.mutation(sales.prices.newVersion, w.at(sent)),
+    );
+    await w.sendLine(
+      saved(
+        await w.fah.as.mutation(sales.prices.save, await w.priceArgs(next)),
+      ),
+    );
+    await w.settle();
+    const codes = [paper, ...line.arrived.map(codeIn)];
+    expect(new Set(codes).size).toBe(3);
+    for (const code of codes)
+      expect(await w.open(code)).toMatchObject({ paper: { versionNo: 2 } });
+    expect(await w.links()).toMatchObject([{ no: 1, open: true, codes: 3 }]);
+    expect(await w.made(quotationId)).toHaveLength(1);
+  });
+
+  it("is good in the message that arrived, when its answer was lost", async () => {
+    const w = await linkWorld();
+    line.answers.push(line.lost, status(503));
+    await w.sendLine(await w.ready());
+    await w.settle();
+    // Three tries with three codes, and one key: LINE shows the first.
+    expect(new Set(line.calls.map(({ key }) => key)).size).toBe(1);
+    expect(new Set(line.calls.map(codeIn)).size).toBe(3);
+    expect(line.arrived).toHaveLength(1);
+    expect((await w.messages())[0]).toMatchObject({ state: "SENT" });
+    for (const call of line.calls)
+      expect((await w.open(codeIn(call))).ok).toBe(true);
+    expect(await w.links()).toHaveLength(1);
+  });
+
+  it("is with nobody after a failure, and the next message uses it", async () => {
+    const w = await linkWorld();
+    line.answers.push(status(400, "Failed to send messages"));
+    const sent = await w.sendLine(await w.ready());
+    if (!sent.ok) throw new Error("Expected it to be queued");
+    await w.settle();
+    // Open, but its one code went nowhere and nobody can show it again.
+    expect(line.arrived).toEqual([]);
+    expect(await w.links()).toMatchObject([{ no: 1, open: true, codes: 1 }]);
+    expect((await w.links())[0]).not.toHaveProperty("opened");
+    await w.sendLine({ ...sent, ...(await w.page(sent.quotationId)) });
+    await w.settle();
+    expect((await w.open(codeIn(line.arrived[0]!))).ok).toBe(true);
+    expect(await w.links()).toMatchObject([{ no: 1, open: true, codes: 2 }]);
+    expect(await w.made(sent.quotationId)).toHaveLength(1);
+  });
+
+  it("is not made for a message that is stopped before it leaves", async () => {
+    const w = await linkWorld();
+    const sent = await w.sendLine(await w.ready());
+    if (!sent.ok) throw new Error("Expected it to be queued");
+    await w.change({ state: "paused" });
+    await w.settle();
+    expect(line.calls).toEqual([]);
+    expect(await w.links()).toEqual([]);
+  });
+
+  it("is a new one after somebody closed it, and closing stops that too", async () => {
+    const w = await linkWorld();
+    const printed = saved(
+      await w.nok.as.mutation(sales.sending.send, {
+        ...w.at(await w.ready()),
+        way: "PRINT",
+      }),
+    );
+    const { quotationId } = printed;
+    const paper = await w.print(quotationId);
+    await w.sendLine(printed);
+    await w.close(quotationId, 1);
+    await w.settle();
+    const code = codeIn(line.arrived[0]!);
+    expect((await w.open(paper)).ok).toBe(false);
+    expect((await w.open(code)).ok).toBe(true);
+    await w.close(quotationId, 2);
+    expect(await w.open(code)).toEqual({ ok: false, code: "NOT_FOUND" });
+  });
+
+  it("is left out without an address of the app, or with too many codes", async () => {
+    const w = await linkWorld();
+    const printed = saved(
+      await w.nok.as.mutation(sales.sending.send, {
+        ...w.at(await w.ready()),
+        way: "PRINT",
+      }),
+    );
+    const { quotationId } = printed;
+    await w.print(quotationId);
+    vi.stubEnv("STAFF_LINE_APP_ORIGIN", "");
+    expect((await w.look(quotationId)).hasLink).toBe(false);
+    vi.stubEnv("STAFF_LINE_APP_ORIGIN", ORIGIN);
+    expect((await w.look(quotationId)).hasLink).toBe(true);
+    const [link] = await w.links();
+    await w.t.run((ctx) =>
+      ctx.db.patch(link!._id, { codes: LINK_LIMITS.codes }),
+    );
+    const { text, hasLink } = await w.look(quotationId);
+    expect(hasLink).toBe(false);
+    await w.sendLine(printed);
+    await w.settle();
+    expect(line.arrived.map((push) => push.text)).toEqual([text]);
+  });
+
+  it("keeps the answer by the link when a new version is taken back", async () => {
+    const w = await linkWorld();
+    const sent = await w.sendLine(await w.ready());
+    if (!sent.ok) throw new Error("Expected it to be queued");
+    await w.settle();
+    const { quotationId } = sent;
+    const said = await w.t.mutation(sales.customerPage.answer, {
+      code: codeIn(line.arrived[0]!),
+      versionNo: 1,
+      kind: "CHANGE",
+      message: "Can it be cheaper?",
+    });
+    expect(said.ok).toBe(true);
+    const { revision } = await w.page(quotationId);
+    const next = saved(
+      await w.fah.as.mutation(
+        sales.prices.newVersion,
+        w.at({ quotationId, revision }),
+      ),
+    );
+    const second = await w.sendLine(
+      saved(
+        await w.fah.as.mutation(sales.prices.save, await w.priceArgs(next)),
+      ),
+    );
+    if (!second.ok) throw new Error("Expected it to be queued");
+    expect((await w.takeBack(second)).ok).toBe(true);
+    expect((await w.page(quotationId)).answer).toMatchObject({
+      kind: "CHANGE",
+      byLink: true,
+    });
+    // The page is at version 1 again, where nothing can be answered now.
+    expect(await w.open(codeIn(line.arrived[0]!))).toMatchObject({
+      paper: { versionNo: 1 },
+      state: { can: [] },
+    });
+  });
+});
+
 describe("where it can go", () => {
   it("answers before sending when there is no way, and saves nothing", async () => {
     const w = await lineWorld();
@@ -627,6 +877,7 @@ describe("where it can go", () => {
     vi.setSystemTime(START + HOLD);
     const { leaseId } = (await w.t.mutation(internal.sales.lineSending.claim, {
       messageId: message!._id,
+      linkCode: "a".repeat(43),
     }))!;
     const mine = { messageId: message!._id, leaseId };
     const may = () => w.t.query(internal.sales.lineSending.authorize, mine);

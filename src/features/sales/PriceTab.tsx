@@ -20,7 +20,7 @@ import { BarFigure, Chip, Lead, LOW, LOW_FIELD, Named } from "./parts";
 import { newPriceLine, priceSums, type PriceDraft } from "./priceDraft";
 import type { PriceLine } from "./priceLine";
 import { PriceLineEditor, UnitSwitch, useLineFacts } from "./PriceLineEditor";
-import type { Person } from "./salesAccess";
+import { firstName, type Person } from "./salesAccess";
 import type { QuotationTerms } from "./salesApi";
 import { SendButton } from "./SendButton";
 import type { Desk } from "./useQuotationDesk";
@@ -72,6 +72,9 @@ export function PriceTab({
   const approver = who("APPROVE");
   // The only one who may say yes says it by saving.
   const allows = rights.has("APPROVE") && approver.one;
+  // An earlier yes counts while the numbers stay: the server knows if they did.
+  const { lowPrice } = quotation;
+  const allowedBy = lowPrice?.answer?.yes ? lowPrice.answer.by : undefined;
   const known = profit !== undefined && profit.costSatang > 0;
   const figure = sums ? (
     <BarFigure
@@ -189,13 +192,14 @@ export function PriceTab({
           limitBps={limitBps}
           approver={approver}
           allows={allows}
+          allowedBy={allowedBy}
         />
         <Split sums={sums} />
         <Terms desk={desk} idBase={id} />
       </div>
       <DeskBar desk={desk} figure={figure}>
         {/* Who may not let it pass cannot go on: the server refuses too. */}
-        {under && !allows ? null : (
+        {under && !allows && !allowedBy ? null : (
           <StepButton
             desk={desk}
             name="ready"
@@ -222,11 +226,14 @@ function LowPrice({
   limitBps,
   approver,
   allows,
+  allowedBy,
 }: {
   readonly under: boolean;
   readonly limitBps: number;
   readonly approver: Person;
   readonly allows: boolean;
+  /** Who said yes to the price as it was. */
+  readonly allowedBy: string | undefined;
 }) {
   const t = useTranslations("Sales.price");
   if (!under) return null;
@@ -234,7 +241,13 @@ function LowPrice({
     <Notice
       tone="warning"
       title={t("lowTitle", { percent: bpsText(limitBps) })}
-      body={allows ? t("lowYours") : t("lowBody", { name: approver.name })}
+      body={
+        allows
+          ? t("lowYours")
+          : allowedBy
+            ? t("lowAgain", { name: firstName(allowedBy) })
+            : t("lowBody", { name: approver.name })
+      }
       testId="sales-low-price"
     />
   );

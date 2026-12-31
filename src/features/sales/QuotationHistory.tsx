@@ -92,8 +92,13 @@ function HistoryPart({
     </>
   );
 
-  function title({ kind, by, versionNo, way }: HistoryEvent) {
-    const key = kind === "SENT" ? `SENT_${way ?? "PRINT"}` : kind;
+  function title({ kind, by, byLink, versionNo, way }: HistoryEvent) {
+    const key =
+      kind === "SENT"
+        ? `SENT_${way ?? "PRINT"}`
+        : byLink && kind.startsWith("ANSWERED_")
+          ? `${kind}_LINK`
+          : kind;
     // A newer server may know a kind that this page does not.
     return t.has(key as never)
       ? t(key as "CREATED", { by, versionNo })
