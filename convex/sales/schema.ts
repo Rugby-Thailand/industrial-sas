@@ -171,14 +171,17 @@ export const salesTables = {
     ),
 
   /**
-   * The customer's links to a quotation, at most one of them open. The code is
-   * nowhere: `salesLinkRoutes` finds the row by its hash.
+   * The customer's links to a quotation, at most one of them open. One link has
+   * many codes. They are nowhere: `salesLinkRoutes` finds the row by their hash.
    */
   salesQuotationLinks: defineTable(
     tenantFields({
       ...quotation,
       no: v.number(),
       open: v.boolean(),
+      /** How many codes were made for it (`LINK_LIMITS.codes`). */
+      codes: v.number(),
+      /** Who made the first one. */
       ...by,
       /** The newest version somebody opened by it, and when they first did. */
       opened: v.optional(v.object({ versionNo: v.number(), at: v.number() })),
@@ -230,7 +233,7 @@ export const salesTables = {
 
 /** Without a login nothing says whose quotation it is. */
 export const salesGlobalTables = {
-  /** Finds a link by the hash of its code, and nothing else. */
+  /** Finds a link by the hash of one of its codes, and nothing else. */
   salesLinkRoutes: defineTable({
     codeHash: v.string(),
     ownerOrganizationId: v.id("organizations"),

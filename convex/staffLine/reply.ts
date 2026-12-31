@@ -1,11 +1,11 @@
 import { isLineUserId, providerRequest as lineRequest } from "../customerLine";
+import { appOrigin } from "../lib/appOrigin";
 import {
   ALT_TEXT,
   buildMessage,
   type MessageInput,
   type MessageLanguage,
 } from "../model/chat/messages";
-import { appOrigin } from "./policy";
 
 /**
  * Reply helper. Every message goes out as a reply with the work row's reply

@@ -319,6 +319,7 @@ import type * as http from "../http.js";
 import type * as lib_accessAdministrators from "../lib/accessAdministrators.js";
 import type * as lib_actionQuota from "../lib/actionQuota.js";
 import type * as lib_aiUsage from "../lib/aiUsage.js";
+import type * as lib_appOrigin from "../lib/appOrigin.js";
 import type * as lib_authorization from "../lib/authorization.js";
 import type * as lib_authorizationLookupsConvex from "../lib/authorizationLookupsConvex.js";
 import type * as lib_authorizationSeedConvex from "../lib/authorizationSeedConvex.js";
@@ -1050,6 +1051,7 @@ declare const fullApi: ApiFromModules<{
   "lib/accessAdministrators": typeof lib_accessAdministrators;
   "lib/actionQuota": typeof lib_actionQuota;
   "lib/aiUsage": typeof lib_aiUsage;
+  "lib/appOrigin": typeof lib_appOrigin;
   "lib/authorization": typeof lib_authorization;
   "lib/authorizationLookupsConvex": typeof lib_authorizationLookupsConvex;
   "lib/authorizationSeedConvex": typeof lib_authorizationSeedConvex;

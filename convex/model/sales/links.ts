@@ -19,8 +19,10 @@ export const QUOTATION_FILE_PATH = "/quotation/file";
 
 const TEN_MINUTES = 10 * 60_000;
 export const LINK_LIMITS = {
-  /** Links one person makes. */
+  /** Codes one person makes. */
   make: { key: "sales.quotationLink", limit: 30, windowMs: TEN_MINUTES },
+  /** Codes of one open link: on paper, in LINE and in a mail each has its own. */
+  codes: 100,
   /** How often one link is opened, its files included: many may share it. */
   looks: { limit: 120, windowMs: TEN_MINUTES },
   answers: { limit: 10, windowMs: TEN_MINUTES },
@@ -61,7 +63,7 @@ export const isProgram = (userAgent: string | null) =>
 
 /** What the customer's page may be told when something does not go. */
 export const LINK_REFUSALS = [
-  /** Closed, replaced or never a code: always this one, and never why. */
+  /** Closed or never a code: always this one, and never why. */
   "NOT_FOUND",
   "TOO_OFTEN",
   /** Another version was sent since the page was opened. */

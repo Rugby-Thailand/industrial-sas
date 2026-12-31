@@ -371,7 +371,7 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("sales/links:make", "action", () => ({
     requestId: "public-quotation-link",
     quotationId: MISSING_QUOTATION,
-    linkNo: 0,
+    linkNo: 1,
   })),
   example("sales/customerPage:open", "mutation", () => ({
     code: "a".repeat(43),

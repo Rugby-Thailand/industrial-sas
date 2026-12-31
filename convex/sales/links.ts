@@ -1,17 +1,27 @@
 /**
- * The customer's link, for our own people: make one, close it, and see whether
- * it was opened. What the customer gets by it is in `customerPage.ts`.
+ * The customer's link, for our own people: make a code for it, close it, and
+ * see whether it was opened. What the customer gets is in `customerPage.ts`.
+ *
+ * One link has many codes. A code is shown once and never again, so the QR
+ * code on the paper and the message in LINE each have their own, and a new one
+ * leaves the others good. Closing the link stops all of them.
  */
 import { ConvexError, v } from "convex/values";
 
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { action, internalMutation } from "../_generated/server";
+import {
+  action,
+  internalMutation,
+  type MutationCtx,
+} from "../_generated/server";
 import { consumeActionQuota } from "../lib/actionQuota";
+import { appOrigin } from "../lib/appOrigin";
 import { sha256Hex } from "../lib/idempotency";
 import { randomCode } from "../lib/randomCode";
 import { mintRequestId } from "../lib/requestId";
 import { toPublicDenial } from "../lib/tenantContext";
+import type { TenantDocumentAccess } from "../lib/tenantDb";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -21,10 +31,11 @@ import {
 import { tenantHandler } from "../lib/tenantRegistry";
 import { CODE } from "../model/authorization/featureRegistry";
 import { ok } from "../model/result";
-import { CODE_BYTES, LINK_LIMITS } from "../model/sales/links";
+import { CODE_BYTES, LINK_LIMITS, QUOTATION_PATH } from "../model/sales/links";
 import {
   commandArgs,
   defined,
+  historyOf,
   loadQuotation,
   loadVersion,
   onQuotation,
@@ -34,6 +45,8 @@ import {
   runSalesCommand,
   seenBy,
   unchanged,
+  type Change,
+  type Quotation,
   type Version,
 } from "./shared";
 
@@ -43,7 +56,7 @@ export type Link = Doc<typeof LINKS>;
 const linkArgs = {
   ...commandArgs,
   quotationId: v.id("salesQuotations"),
-  /** The `no` that `get` said, or 0 before the first link. */
+  /** The one `get` said. */
   linkNo: v.number(),
 };
 
@@ -54,8 +67,10 @@ export const LINK_READERS = [
   CODE.quotations.approvePrice,
 ] as const;
 
+type Db = Pick<TenantFunctionContext, "tenantDb">;
+
 async function newestLink(
-  ctx: TenantFunctionContext,
+  ctx: Db,
   quotationId: Id<"salesQuotations">,
 ): Promise<Link | undefined> {
   const [link] = await ctx.tenantDb
@@ -64,6 +79,35 @@ async function newestLink(
     ])
     .take(1, "desc");
   return link;
+}
+
+/** The number of the open link, or the one that the next link gets. */
+const linkNoOf = (link: Link | undefined) =>
+  link?.open ? link.no : (link?.no ?? 0) + 1;
+const takesCode = (link: Link | undefined) =>
+  !link?.open || link.codes < LINK_LIMITS.codes;
+
+/** One more code for the open link. Without one, the next link is opened. */
+async function addCode(
+  { tenantDb }: Db,
+  quotation: Pick<Quotation, "_id" | "versionNo">,
+  link: Link | undefined,
+  { byUserId, at }: Pick<Link, "byUserId" | "at">,
+  log: Change["log"],
+): Promise<Link["_id"]> {
+  if (link?.open) {
+    await tenantDb.patch(LINKS, link._id, { codes: link.codes + 1 });
+    return link._id;
+  }
+  await log(quotation, "LINK_MADE");
+  return (await tenantDb.insert(LINKS, {
+    quotationId: quotation._id,
+    no: linkNoOf(link),
+    open: true,
+    codes: 1,
+    byUserId,
+    at,
+  })) as Link["_id"];
 }
 
 /** What the customer has: a version is only made after the one before went. */
@@ -99,9 +143,10 @@ const makeLink = mutationWithOrg({
         ]);
         if (sent === undefined) return refuse("NOT_SENT");
         if (customer?.status !== "ACTIVE") return refuse("CUSTOMER_ARCHIVED");
-        // A second tap, or somebody else: the link they have stays good.
-        if ((before?.no ?? 0) !== args.linkNo)
+        // Closed since they looked: only who knows that opens the next one.
+        if (linkNoOf(before) !== args.linkNo)
           return refuse("VERSION_CONFLICT", "linkNo");
+        if (!takesCode(before)) return refuse("TOO_MANY_CODES");
         const quota = await consumeActionQuota(
           ctx.tenantDb,
           actor,
@@ -109,16 +154,13 @@ const makeLink = mutationWithOrg({
           now,
         );
         if (!quota.allowed) return refuse("TOO_OFTEN");
-        if (before?.open)
-          await ctx.tenantDb.patch(LINKS, before._id, { open: false });
-        await ctx.tenantDb.insert(LINKS, {
-          quotationId: quotation._id,
-          no: args.linkNo + 1,
-          open: true,
-          byUserId: actor,
-          at: now,
-        });
-        await log(quotation, "LINK_MADE");
+        await addCode(
+          ctx,
+          quotation,
+          before,
+          { byUserId: actor, at: now },
+          log,
+        );
         return ok(unchanged(quotation));
       },
     ),
@@ -142,7 +184,7 @@ export const keep = internalMutation({
       args,
     )) as TenantFunctionOutcome<Made>;
     if (!answer.ok || !answer.value.ok) return answer;
-    const linkNo = args.linkNo + 1;
+    const { linkNo } = args;
     const { replayed } = answer.value;
     if (!replayed) {
       const { orgId } = (await ctx.db.get(
@@ -169,9 +211,41 @@ export const keep = internalMutation({
 });
 
 /**
- * Makes a link and gives its code this one time: only the hash is kept, so
- * nobody can show it again. The link before it is closed. The same request
- * again has no code any more. An action, as only there the random numbers are
+ * A code for a message that is leaving (`lineSending.ts`), and the address with
+ * it. Whether its sender may still make one was asked just before. `null`: the
+ * message goes without a link.
+ */
+export async function linkForMessage(
+  ctx: MutationCtx,
+  tenantDb: TenantDocumentAccess,
+  quotation: Quotation,
+  { linkCode, byUserId }: { linkCode: string; byUserId: Id<"users"> },
+): Promise<string | null> {
+  const origin = appOrigin();
+  const link = await newestLink({ tenantDb }, quotation._id);
+  if (origin === null || !takesCode(link)) return null;
+  const at = Date.now();
+  await ctx.db.insert("salesLinkRoutes", {
+    codeHash: await sha256Hex(linkCode),
+    ownerOrganizationId: quotation.orgId,
+    linkId: await addCode(
+      { tenantDb },
+      quotation,
+      link,
+      { byUserId, at },
+      historyOf({ tenantDb }, at, { byUserId }),
+    ),
+  });
+  return `${origin}${QUOTATION_PATH}#${linkCode}`;
+}
+/** Whether a message that leaves now has one, for the screen. */
+export const messageHasLink = async (ctx: Db, quotation: Quotation) =>
+  appOrigin() !== null && takesCode(await newestLink(ctx, quotation._id));
+
+/**
+ * Makes a code and gives it this one time: only the hash is kept, so nobody
+ * can show it again. The codes before it stay good. The same request again has
+ * no code any more. An action, as only there the random numbers are
  * ones nobody can work out.
  */
 export const make = action({
@@ -200,7 +274,10 @@ export const make = action({
   },
 });
 
-/** From now on its code is like one that never was. */
+/**
+ * From now on all its codes are like ones that never were. Their hashes stay:
+ * they only lead to a closed link.
+ */
 export const close = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
   target: onQuotation,
@@ -233,11 +310,12 @@ export const get = queryWithOrg({
   returns: v.union(
     v.null(),
     v.object({
-      /** Counts the links that were made. Send it with `make` and `close`. */
+      /** Send it with `make` and `close`. After closing it is the next one. */
       linkNo: v.number(),
       open: v.boolean(),
-      /** Whether this person may make and close one. */
+      /** Whether this person may make a code and close it. */
       mayChange: v.boolean(),
+      /** Of the open link, or the last one. */
       madeBy: v.optional(v.string()),
       madeAt: v.optional(v.number()),
       /** The newest version somebody opened by it, and the first time. */
@@ -253,7 +331,7 @@ export const get = queryWithOrg({
     if ((await lastSentVersion(ctx, quotation._id)) === undefined) return null;
     const link = await newestLink(ctx, quotation._id);
     return defined({
-      linkNo: link?.no ?? 0,
+      linkNo: linkNoOf(link),
       open: link?.open ?? false,
       mayChange: rights.has("CONTACT"),
       madeBy:

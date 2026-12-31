@@ -145,7 +145,7 @@ export interface Change {
 /** Writes the history in the name of one person, or of the customer. */
 export const historyOf =
   (
-    ctx: TenantFunctionContext,
+    ctx: Pick<TenantFunctionContext, "tenantDb">,
     at: number,
     who: { readonly byUserId: Id<"users"> } | { readonly byLink: true },
   ): Change["log"] =>

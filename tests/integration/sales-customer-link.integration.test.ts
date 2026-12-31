@@ -65,15 +65,32 @@ const making = async (
   (await as.action(sales.links.make, { requestId, quotationId, linkNo })) as
     { ok: true; value: Made | { ok: false; code: string } } | { ok: false };
 
+/** One more code, for a link that takes it. */
+async function codeOf(...asked: Parameters<typeof making>) {
+  const made = await making(...asked);
+  if (!made.ok || !made.value.ok) throw new Error(JSON.stringify(made));
+  return made.value.linkCode!;
+}
+const closing = async (
+  w: World,
+  quotationId: Id<"salesQuotations">,
+  linkNo = 1,
+) =>
+  saved(
+    await w.nok.as.mutation(sales.links.close, {
+      requestId: w.requestId(),
+      quotationId,
+      linkNo,
+    }),
+  );
+
 /** A quotation that was sent, and the code of its link. */
 async function linked(
   w: World,
   start?: { quotationId: Id<"salesQuotations"> },
 ) {
   const { quotationId } = start ?? (await w.sent());
-  const made = await making(w, quotationId, 0);
-  if (!made.ok || !made.value.ok) throw new Error(JSON.stringify(made));
-  return { quotationId, code: made.value.linkCode! };
+  return { quotationId, code: await codeOf(w, quotationId, 1) };
 }
 // Without `withIdentity`: a phone that nobody signed in on.
 const open = (w: World, code: string) =>
@@ -456,13 +473,13 @@ describe("a code that opens nothing", () => {
   it("gets one and the same answer, whatever is wrong with it", async () => {
     const w = await salesWorld();
     const { quotationId, code } = await linked(w);
-    const again = await making(w, quotationId, 1);
-    const newest = (again as { value: Made }).value.linkCode!;
+    await closing(w, quotationId);
+    const newest = await codeOf(w, quotationId, 2);
     const wrong = async (text: string) => {
       expect(await open(w, text)).toEqual(NOT_FOUND);
       expect(await say(w, text, YES)).toEqual(NOT_FOUND);
     };
-    await wrong(code); // Replaced.
+    await wrong(code); // Closed, and another link is open.
     await wrong("a".repeat(43));
     await wrong("");
     await wrong("x".repeat(100_000));
@@ -479,13 +496,7 @@ describe("a code that opens nothing", () => {
     await back("customers", w.customerId);
     await back("organizations", w.world.orgA);
 
-    saved(
-      await w.nok.as.mutation(sales.links.close, {
-        requestId: w.requestId(),
-        quotationId,
-        linkNo: 2,
-      }),
-    );
+    await closing(w, quotationId, 2);
     await wrong(newest);
     expect((await see(w.nok.as, quotationId)).status).toBe("SENT");
   });
@@ -605,7 +616,7 @@ describe("our people and the link", () => {
     const ready = await w.ready();
     const { quotationId } = ready;
     expect(await linkOf(w.nok.as, quotationId)).toBeNull();
-    expect(await making(w, quotationId, 0)).toMatchObject({
+    expect(await making(w, quotationId, 1)).toMatchObject({
       value: { ok: false, code: "NOT_SENT" },
     });
     saved(
@@ -615,28 +626,25 @@ describe("our people and the link", () => {
       }),
     );
     expect(await linkOf(w.nok.as, quotationId)).toEqual({
-      linkNo: 0,
+      linkNo: 1,
       open: false,
       mayChange: true,
     });
     const requestId = w.requestId();
     const taps = await Promise.all([
-      making(w, quotationId, 0, { requestId }),
-      making(w, quotationId, 0, { requestId }),
+      making(w, quotationId, 1, { requestId }),
+      making(w, quotationId, 1, { requestId }),
     ]);
     // Either tap may arrive first.
     const [value, twice] = taps
       .map((tap) => (tap as { value: Made }).value)
       .sort((a, b) => Number(a.replayed) - Number(b.replayed)) as [Made, Made];
     expect(value).toMatchObject({ ok: true, linkNo: 1, replayed: false });
-    // Only the first has a code, and it is the one that works.
+    // Only the first has a code: a second tap makes none.
     expect(twice).toEqual({
       ok: true,
       linkNo: 1,
       replayed: true,
-    });
-    expect(await making(w, quotationId, 0)).toMatchObject({
-      value: { ok: false, code: "VERSION_CONFLICT" },
     });
     expect((await opened(w, value.linkCode!)).ok).toBe(true);
     expect(await linkOf(w.fah.as, quotationId)).toMatchObject({
@@ -662,7 +670,7 @@ describe("our people and the link", () => {
           linkNo,
         }),
       );
-    expect(await close(0)).toMatchObject({ code: "VERSION_CONFLICT" });
+    expect(await close(2)).toMatchObject({ code: "VERSION_CONFLICT" });
     expect((await opened(w, code)).ok).toBe(true);
     const requestId = w.requestId();
     expect(await close(1, requestId)).toMatchObject({ ok: true });
@@ -673,8 +681,80 @@ describe("our people and the link", () => {
         ({ kind }) => kind === "LINK_CLOSED",
       ),
     ).toHaveLength(1);
+    // Who still sees the old link does not open another without knowing it.
     expect(await making(w, quotationId, 1)).toMatchObject({
+      value: { ok: false, code: "VERSION_CONFLICT" },
+    });
+    expect(await linkOf(w.nok.as, quotationId)).toMatchObject({
+      linkNo: 2,
+      open: false,
+    });
+    expect(await making(w, quotationId, 2)).toMatchObject({
       value: { ok: true, linkNo: 2 },
+    });
+    expect(await close(1)).toMatchObject({ code: "VERSION_CONFLICT" });
+  });
+
+  it("have many codes for one link, and closing it stops them all", async () => {
+    const w = await salesWorld();
+    const { quotationId } = await w.sent();
+    const mint = await w.member("Mint", "SALES_CONTACT");
+    // Two people at the same time, before there is any.
+    const codes = await Promise.all([
+      codeOf(w, quotationId, 1),
+      codeOf(w, quotationId, 1, { as: mint.as }),
+    ]);
+    codes.push(await codeOf(w, quotationId, 1));
+    expect(new Set(codes).size).toBe(3);
+    const [first] = await Promise.all(codes.map((code) => opened(w, code)));
+    for (const code of codes) expect(await opened(w, code)).toEqual(first);
+    await (await nextVersion(w, quotationId)).send();
+    for (const code of codes)
+      expect((await opened(w, code)).paper.versionNo).toBe(2);
+    // One customer, whatever code they have: one yes, and one limit.
+    expect(await say(w, codes[0]!, YES, 2)).toMatchObject({ ok: true });
+    expect((await opened(w, codes[1]!)).state.answer).toMatchObject(YES);
+    const links = await w.world.t.run((ctx) =>
+      ctx.db.query("salesQuotationLinks").collect(),
+    );
+    expect(links).toEqual([
+      expect.objectContaining({
+        no: 1,
+        codes: 3,
+        looks: expect.objectContaining({ count: 10 }),
+      }),
+    ]);
+    const made = async () =>
+      (await events(w.nok.as, quotationId)).filter(
+        ({ kind }) => kind === "LINK_MADE",
+      ).length;
+    expect(await made()).toBe(1);
+    await closing(w, quotationId);
+    for (const code of codes) expect(await open(w, code)).toEqual(NOT_FOUND);
+    await codeOf(w, quotationId, 2);
+    for (const code of codes) expect(await open(w, code)).toEqual(NOT_FOUND);
+    expect(await made()).toBe(2);
+  });
+
+  it("make only so many codes: for one link, and for one person", async () => {
+    const w = await salesWorld();
+    const { quotationId } = await linked(w);
+    const set = (codes: number) =>
+      w.world.t.run(async (ctx) => {
+        const link = (await ctx.db.query("salesQuotationLinks").first())!;
+        await ctx.db.patch(link._id, { codes });
+      });
+    await set(LINK_LIMITS.codes - 1);
+    await codeOf(w, quotationId, 1);
+    expect(await making(w, quotationId, 1)).toMatchObject({
+      value: { ok: false, code: "TOO_MANY_CODES" },
+    });
+    // Closing it is the way on.
+    await closing(w, quotationId);
+    for (let n = 2; n < LINK_LIMITS.make.limit; n += 1)
+      await codeOf(w, quotationId, 2);
+    expect(await making(w, quotationId, 2)).toMatchObject({
+      value: { ok: false, code: "TOO_OFTEN" },
     });
   });
 
@@ -709,7 +789,7 @@ describe("our people and the link", () => {
     await w.world.t.run((ctx) =>
       ctx.db.patch(w.customerId, { status: "ARCHIVED" }),
     );
-    expect(await making(w, quotationId, 0)).toMatchObject({
+    expect(await making(w, quotationId, 1)).toMatchObject({
       value: { ok: false, code: "CUSTOMER_ARCHIVED" },
     });
   });

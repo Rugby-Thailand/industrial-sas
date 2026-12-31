@@ -49,7 +49,7 @@ allowed. The sessionless ingress exceptions are:
 
 `convex/staffLine/transport.ts#connect` and `#remove` follow the same pattern for the Staff LINE OA: they require the active tenant actor, `staffLine.manage` and the `staffLine` entitlement, and the final mutation rechecks the actor before writing the global route claim.
 
-`convex/stock/driverCodes.ts#make` uses the raw action context because only an action has random numbers that nobody can work out. It draws the code and hands its hash to an internal mutation, which asks for the right to load like every other command. `convex/sales/links.ts#make` does the same for the customer's link, with the right to contact the customer.
+`convex/stock/driverCodes.ts#make` uses the raw action context because only an action has random numbers that nobody can work out. It draws the code and hands its hash to an internal mutation, which asks for the right to load like every other command. `convex/sales/links.ts#make` does the same for the customer's link, with the right to contact the customer, and `convex/sales/lineSending.ts#deliver` for the link in a LINE message, where the right of its sender is asked.
 
 `convex/sales/lineSending.ts#checkLimit` uses the raw action context to ask LINE how many messages are left this month. An internal query checks Customer contact's right and the group before it hands over the sealed token, and nothing is sent.
 

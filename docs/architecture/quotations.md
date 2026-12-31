@@ -96,7 +96,7 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 | `LOW_PRICE_NEEDS_YES`                                 | Under the limit: save again with a `reason`                                     |
 | `LINE_…`                                              | See [LINE](#line)                                                               |
 | `OWN_LOW_PRICE`                                       | They asked for this yes themselves, and somebody else can give it               |
-| `NOT_SENT`, `TOO_OFTEN`                               | No link before a version was sent; 30 links in ten minutes for one person       |
+| `NOT_SENT`, `TOO_OFTEN`, `TOO_MANY_CODES`             | See [The customer's link](#the-customers-link)                                  |
 | `TOO_MANY_LINES`, `TOO_LARGE`                         | More than 20 lines; a sum that is too large                                     |
 | `TOO_MANY_FILES`, `UPLOAD_EXPIRED`, `FILE_WAS_SENT`   | More than 20 files; upload again; a file the customer has stays                 |
 
@@ -113,7 +113,7 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 | `reads.people {at}`                             | any                     | `[{step, names, more}]`: who has each role. `at` is the page's time, rounded                                 |
 | `reads.logo {}`                                 | any                     | `{mimeType, base64}` or `null`, for the paper                                                                |
 | `reads.earlier {quotationId}`                   | CONTACT                 | Earlier quotations of this customer that have a cost, never what it is                                       |
-| `lineSending.get {quotationId}`                 | CONTACT                 | `{groups, problem?, text?, messages}`: where it can go in LINE and what happened, or `null`                  |
+| `lineSending.get {quotationId}`                 | CONTACT                 | `{groups, problem?, text?, hasLink, messages}`: where it can go in LINE and what happened, or `null`         |
 | `lineSending.checkLimit {quotationId, groupId}` | CONTACT                 | `{room: ENOUGH, NOT_ENOUGH or NOT_KNOWN, left?, needs?}` (an action, as it asks LINE)                        |
 | `links.get {quotationId}`                       | CONTACT, PRICE, APPROVE | `{linkNo, open, mayChange, madeBy?, madeAt?, opened?: {versionNo, at}}`, or `null` before a version was sent |
 | `settings.get {}`                               | PRICE, APPROVE          | `{lowPriceBps, version}`; 1,200 before anybody saved                                                         |
@@ -149,7 +149,11 @@ A message is `{messageId, groupId, groupName, state, reason?, by, queuedAt, fini
 | `LINE_BUSY`, `LINE_REFUSED`              | `reason`          | LINE was busy each time; LINE said no                                                                      |
 | `LINE_NOT_SURE`                          | `reason`, `send`  | LINE never confirmed: look in the group. Sending again is safe until `sendAgainUntil` and refused after it |
 
-- **The link** joins in `customerLink` in `lineSending.ts`: it returns the address, or nothing. The stored words are removed once a message is sent, refused or taken back, because they can hold it.
+- **The link** is added when the message leaves, as a mutation has no random numbers that nobody can work out. `deliver` draws a code, and `claim` keeps its hash on the open link, or opens the first one, and gives the words back with `<app>/quotation#<code>`. So no row holds a code, and `customerLineMessages.text` has the words without it.
+  - It needs only the sender's right, asked at that moment, and does not count for the 30 of a person.
+  - Each try has its own code and all of them open the link. LINE goes by the retry key alone, so the group gets one message, with the code of the try that arrived.
+  - After a failure a link it opened stays open. That is harmless: the code was only in the memory of that try, so nobody has it, and the next message or `make` uses the same link. A message that is stopped before a try makes none.
+  - `lineSending.get` has the words without the address in `text`, and `hasLink` says whether one is added. It is not when `STAFF_LINE_APP_ORIGIN` is missing (`convex/lib/appOrigin.ts`, shared with the staff bot) or the link has 100 codes.
 - **An order confirmation** adds its id to `sourceId` in `customerLine/schema.ts`, its words, and its own test of "still wanted" in `wantedBy`. Nothing in `messages.ts` changes.
 
 ## Who gets what
@@ -185,7 +189,12 @@ A part somebody may not have is **not in the answer at all**, and is not read fr
 
 ## The customer's link
 
-`links.make` answers `{ok: true, linkNo, replayed, linkCode?}`. **`linkCode` is given this one time**: only its hash is kept. The page is `QUOTATION_PATH#<code>` (`convex/model/sales/links.ts`); after `#` no server, log or link preview gets it. A quotation has one open link; a new one closes the one before. `linkNo` is the one the page saw (0 for none), so a second tap makes no other. The link stays with the quotation and always shows the last version that was sent.
+`links.make` answers `{ok: true, linkNo, replayed, linkCode?}`. **`linkCode` is given this one time**: only its hash is kept. The page is `QUOTATION_PATH#<code>` (`convex/model/sales/links.ts`); after `#` no server, log or link preview gets it. The link stays with the quotation and always shows the last version that was sent.
+
+- **One open link, many codes.** `make` while the link is open adds a code to it, and all codes stay good: the QR code on the printed paper, the message in LINE and a later version by mail each have their own. The limits for looks and answers are for the link, whatever the code. The history has `LINK_MADE` for the first code only.
+- **`links.close` stops all of them at once**, and is the only way. After it, `make` opens the next link.
+- **`linkNo`** comes from `links.get`: the open link, or the number the next one gets (1 at first). After somebody closed the link, a page that still shows it is refused with `VERSION_CONFLICT` and opens none by accident. Two people at the same time both get a code that works.
+- **100 codes** for one link (`TOO_MANY_CODES`; close it to go on), and 30 in ten minutes for one person.
 
 Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 
@@ -199,14 +208,14 @@ Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 - `state` is `{can, ended, answer?}`. Show buttons by `can`. It is empty after a yes or a no and while another price is worked on. After the last day (`ended`) it has no `YES`, and `CHANGE` needs no words: "ask for a new price". `answer` has words only when they were typed on this page.
 - A `YES` needs a `name`. The same answer again answers the same and does nothing.
 
-| `code` of a refusal | What the page does                                                                                             |
-| ------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `NOT_FOUND`         | "This link is closed." Closed, replaced, never a code, customer archived, business not active: always the same |
-| `TOO_OFTEN`         | Try again in ten minutes                                                                                       |
-| `VERSION_CONFLICT`  | There is another price: `open` again                                                                           |
-| `STEP_IS_OVER`      | Answered already, or another price is worked on: `open` again                                                  |
-| `PRICE_ENDED`       | Offer to ask for a new price                                                                                   |
-| `FIELD_INVALID`     | `field` says which                                                                                             |
+| `code` of a refusal | What the page does                                                                                   |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| `NOT_FOUND`         | "This link is closed." Closed, never a code, customer archived, business not active: always the same |
+| `TOO_OFTEN`         | Try again in ten minutes                                                                             |
+| `VERSION_CONFLICT`  | There is another price: `open` again                                                                 |
+| `STEP_IS_OVER`      | Answered already, or another price is worked on: `open` again                                        |
+| `PRICE_ENDED`       | Offer to ask for a new price                                                                         |
+| `FIELD_INVALID`     | `field` says which                                                                                   |
 
 - In ten minutes: 30 wrong codes from one address (an IPv6 /64 is one), then nothing is looked up for it; 120 looks and 10 answers for one link (`LINK_LIMITS`). The browser has to call Convex itself: through a server of ours all customers would be one address.
 - Opening never answers. The first time each version is opened is `opened` in `links.get` and `LINK_OPENED` in the history; programs that open links by themselves do not count (`isProgram`).
