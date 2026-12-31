@@ -175,7 +175,8 @@ export const overview = queryWithOrg({
     const day =
       current === undefined
         ? null
-        : releaseDay(Date.now(), current.timeZone ?? DEFAULT_RELEASE_TIME_ZONE);
+        : // eslint-disable-next-line convex/no-clock-in-query -- Only picks today's usage, and the answer names its day. For the policy owner the approver check reads the clock too.
+          releaseDay(Date.now(), current.timeZone ?? DEFAULT_RELEASE_TIME_ZONE);
     const ledger =
       current !== undefined && day?.ok
         ? ledgerTotals(await loadLedger(ctx, day.value, current.currency))

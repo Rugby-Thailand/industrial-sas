@@ -718,6 +718,7 @@ export const suggestEmployeeCode = queryWithOrg({
   permissionCode: HR_PERMISSION.peopleManage,
   target: { table: "hrEmployees" },
   handler: async (ctx) => {
+    // eslint-disable-next-line convex/no-clock-in-query -- Only the year of a suggested, editable code. Each new employee ends the cached answer anyway.
     const now = Date.now();
     const prefix = employeeCodePrefix(now);
     // Read backwards to the highest matching code. Valid sequences need only

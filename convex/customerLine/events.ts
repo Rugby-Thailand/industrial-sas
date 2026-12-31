@@ -886,6 +886,7 @@ export const authorizeReply = internalQuery({
   handler: async (ctx, { questionId, leaseId }) => {
     const id = ctx.db.normalizeId("customerLineQuestions", questionId);
     const question = id === null ? null : await ctx.db.get(id);
+    // eslint-disable-next-line convex/no-clock-in-query -- The lease and the retry window decide whether the reply may be sent.
     const now = Date.now();
     if (
       question === null ||

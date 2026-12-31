@@ -344,6 +344,7 @@ export const waiting = queryWithOrg({
   handler: async (ctx, { warehouseId, bay }) => {
     const found = (await baysOf(ctx, warehouseId)).find(({ id }) => id === bay);
     if (!found) return null;
+    // eslint-disable-next-line convex/no-clock-in-query -- Only hides stickers a day old. `claim` decides what prints, and a station keeps one subscription open all day.
     const now = Date.now();
     const row = async (job: Job) => ({
       id: job._id,

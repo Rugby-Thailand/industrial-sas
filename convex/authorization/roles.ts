@@ -160,6 +160,7 @@ export const listRoles = queryWithOrg({
   },
   target: { table: "roles" },
   handler: async (ctx) => {
+    // eslint-disable-next-line convex/no-clock-in-query -- Role requests expire, and administrators' roles start and end.
     const now = Date.now();
     const [staffLineEnabled, rows, pending, admins] = await Promise.all([
       entitlementEnabled(ctx.tenantDb, STAFF_LINE_ENTITLEMENT),
@@ -279,6 +280,7 @@ export const listPendingApprovals = queryWithOrg({
   },
   target: { table: "roleChangeApprovals" },
   handler: async (ctx) => {
+    // eslint-disable-next-line convex/no-clock-in-query -- An expired role request must not be offered for approval.
     const pending = await pendingApprovals(ctx.tenantDb, Date.now());
     const [canManage] = await grantedPermissionsAmong(ctx, [ROLES_MANAGE]);
     const approvals = await Promise.all(

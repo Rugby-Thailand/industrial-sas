@@ -97,6 +97,7 @@ export const sensitiveHolders = queryWithOrg({
   },
   target: { table: "roles" },
   handler: async (ctx) => {
+    // eslint-disable-next-line convex/no-clock-in-query -- Who holds a sensitive role depends on when roles and memberships start and end.
     const now = Date.now();
     const reader = tenantAccessAdministratorReader(ctx.tenantDb);
     // The areas share roles and people, so each is read once.
@@ -215,6 +216,7 @@ export const leaversWithRoles = queryWithOrg({
   },
   target: { table: "memberships" },
   handler: async (ctx) => {
+    // eslint-disable-next-line convex/no-clock-in-query -- Who has left is decided by today and by when memberships end.
     const now = Date.now();
     const offset = timezoneOffsetMinutes(
       ctx.tenant.organization.settings.timezone,
