@@ -1,5 +1,11 @@
 /** What each of the four people meets, and what their buttons send. */
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,13 +25,14 @@ import {
 } from "../../../convex/model/sales/quotations";
 import { QuotationList } from "./QuotationList";
 import { QuotationScreen } from "./QuotationScreen";
-import { salesWrites } from "./salesApi";
+import { salesActions, salesWrites } from "./salesApi";
 
 const mocks = vi.hoisted(() => ({
   answers: {} as Record<string, unknown>,
   asked: new Set<string>(),
 }));
-vi.mock("@/lib/convex/react", () => ({
+vi.mock("@/lib/convex/react", async () => ({
+  useAction: (await import("@tests/fixtures/convex-mutation")).getTestMutation,
   useQuery_experimental: ({
     query,
     args,
@@ -85,6 +92,12 @@ beforeEach(() => {
     "sales/reads:history": { events: [], more: false },
     "sales/reads:logo": null,
     "sales/reads:earlier": [],
+    "sales/links:get": null,
+    "sales/lineSending:get": {
+      groups: [{ groupId: "group-1", name: "Rayong" }],
+      hasLink: true,
+      messages: [],
+    },
   };
 });
 afterEach(cleanup);
@@ -177,7 +190,7 @@ describe("one quotation", () => {
     show("one", "PRICE");
     const pays = screen.getByLabelText("Customer pays");
     fireEvent.change(pays, { target: { value: "3.60" } });
-    expect(screen.getByText(/This price needs a yes from Boss/)).toBeVisible();
+    expect(button("Ask Boss")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Give to Nok" })).toBeNull();
     fireEvent.change(pays, { target: { value: "4.40" } });
     expect(screen.queryByText(/needs a yes from/)).toBeNull();
@@ -204,13 +217,16 @@ describe("one quotation", () => {
       costs: undefined,
       offer: { ...pricedOffer, readyAt: 1 },
     });
+    Object.assign(mocks.answers["sales/lineSending:get"]!, {
+      lastWay: "EMAIL",
+    });
     const send = vi.fn(async (_: unknown) => saved());
     registerTestMutation(salesWrites.send, send);
     show("one", "CONTACT");
     expect(tabs()).toEqual(["Requestdone", "Paper", "Customer"]);
-    fireEvent.click(button("Print and hand over"));
+    fireEvent.click(button("I sent it by email"));
     await waitFor(() => expect(send).toHaveBeenCalledOnce());
-    expect(send.mock.calls[0]![0]).toMatchObject({ way: "PRINT" });
+    expect(send.mock.calls[0]![0]).toMatchObject({ way: "EMAIL" });
   });
 
   it("takes the customer's yes in one tap", async () => {
@@ -256,18 +272,25 @@ describe("one quotation", () => {
       request: { what: "Mailer box", cameBy: "LINE" },
       actions: ["send"],
       costs: undefined,
+      offer: { ...pricedOffer, readyAt: 1 },
     });
     registerTestMutation(salesWrites.send, async () => ({
       ok: true,
       requestId: "r",
       value: { ok: false, code, field: "groupId" },
     }));
+    registerTestMutation(salesActions.checkLineLimit, async () => ({
+      ok: true,
+      requestId: "r",
+      value: { room: "NOT_KNOWN" },
+    }));
     show("one", "CONTACT");
     fireEvent.click(button("Send on LINE"));
-    expect(await screen.findByText(words)).toBeVisible();
+    fireEvent.click(await screen.findByRole("button", { name: "Send now" }));
+    const sheet = screen.getByTestId("sales-line-sheet");
+    expect(await within(sheet).findByText(words)).toBeVisible();
     expect(document.body).not.toHaveTextContent(code);
-    expect(button("Send on LINE")).toBeEnabled();
-    expect(button("Another way")).toBeEnabled();
+    expect(button("Send now")).toBeEnabled();
   });
 
   it("says that a low price waits for a yes, and lets it be taken back", async () => {
@@ -290,7 +313,7 @@ describe("one quotation", () => {
     mocks.answers[GET] = quotation({ ...low, actions: ["answerLowPrice"] });
     show("one", "APPROVE");
     expect(
-      screen.getByText("This low price waits for your yes."),
+      screen.getByText("Ann asks for your yes to a low price:"),
     ).toBeVisible();
   });
 
@@ -315,7 +338,7 @@ describe("one quotation", () => {
     expect(screen.getByText(/Boss said yes to it before/)).toBeVisible();
     fireEvent.click(button("Give to Nok"));
     expect(
-      await screen.findByText(/needs a yes from a Price approver/),
+      await screen.findByLabelText("Why so low? Boss reads this"),
     ).toBeVisible();
   });
 
@@ -338,7 +361,9 @@ describe("one quotation", () => {
     show("one", "CONTACT");
     expect(screen.getByText("Nok changed something")).toBeVisible();
     expect(screen.getByText("LINE did not deliver version 1")).toBeVisible();
-    expect(screen.getByText(/limit for this month/)).toBeVisible();
+    expect(
+      screen.getByText(/messages for this month are used up/),
+    ).toBeVisible();
     expect(screen.getByText("Nok took the LINE message back")).toBeVisible();
     expect(screen.getByText("The customer said yes by the link")).toBeVisible();
   });

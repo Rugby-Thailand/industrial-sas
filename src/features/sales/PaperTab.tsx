@@ -12,8 +12,10 @@ import { BarFigure, Chip } from "./parts";
 import { PaperPrint, PaperView } from "./paper/PaperView";
 import { paperOf, paperOfDraft, type PaperData } from "./paper/paperData";
 import { salesRefs } from "./salesApi";
-import { SendButton } from "./SendButton";
+import { ScanCorner } from "./paper/ScanCorner";
+import { SendButton, useSendNote } from "./SendButton";
 import type { Desk } from "./useQuotationDesk";
+import type { Sending } from "./useSending";
 
 /** The paper of what is on the page now, typed or saved, with the logo. */
 export function usePaper(desk: Desk): {
@@ -93,7 +95,11 @@ export function PaperDesk({
           {t(fullSize ? "fit" : "fullSize")}
         </Chip>
         {draft ? null : (
-          <Chip onClick={onPrint}>
+          <Chip
+            disabled={desk.command.busy}
+            pending={desk.command.doing("link:print")}
+            onClick={onPrint}
+          >
             <Printer aria-hidden="true" />
             {t("print")}
           </Chip>
@@ -113,32 +119,48 @@ export function PaperDesk({
 /** Only while the print window is wanted. */
 export function PrintPaper({
   desk,
+  address = null,
   onDone,
 }: {
   readonly desk: Desk;
+  /** The customer's page, as a QR code beside the signatures. */
+  readonly address?: string | null;
   readonly onDone: () => void;
 }) {
   const { paper, logo } = usePaper(desk);
+  const [drawn, setDrawn] = useState(false);
   return paper ? (
-    <PaperPrint paper={paper} logo={logo} onDone={onDone} />
+    <PaperPrint
+      paper={paper}
+      logo={logo}
+      onDone={onDone}
+      ready={address === null || drawn}
+      corner={
+        address === null ? undefined : (
+          <ScanCorner address={address} onDrawn={() => setDrawn(true)} />
+        )
+      }
+    />
   ) : null;
 }
 
 export function PaperTab({
   desk,
-  onPrint,
+  sending,
 }: {
   readonly desk: Desk;
-  readonly onPrint: () => void;
+  readonly sending: Sending;
 }) {
   const t = useTranslations("Sales");
+  const note = useSendNote(desk, sending);
   const { quotation, may } = desk;
   const { offer } = quotation;
   return (
     <>
-      <PaperDesk desk={desk} onPrint={onPrint} />
+      <PaperDesk desk={desk} onPrint={sending.print} />
       <DeskBar
         desk={desk}
+        note={note}
         figure={
           offer && offer.money.totalSatang > 0 ? (
             <BarFigure
@@ -148,7 +170,7 @@ export function PaperTab({
           ) : undefined
         }
       >
-        {may("send") ? <SendButton desk={desk} onPrint={onPrint} /> : null}
+        {may("send") ? <SendButton desk={desk} sending={sending} /> : null}
       </DeskBar>
     </>
   );

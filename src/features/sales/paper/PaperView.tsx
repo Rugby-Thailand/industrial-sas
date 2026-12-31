@@ -52,10 +52,20 @@ export function PaperView({
 /** Opens the print window with the paper on A4. Take it away on `onDone`. */
 export function PaperPrint({
   onDone,
+  ready = true,
   ...paper
-}: PaperProps & { readonly onDone: () => void }) {
+}: PaperProps & {
+  readonly onDone: () => void;
+  /** `false` while its QR code is still being drawn. */
+  readonly ready?: boolean;
+}) {
   return (
-    <PrintSheet onDone={onDone} page="210mm 297mm" margin="10mm 11mm">
+    <PrintSheet
+      onDone={onDone}
+      ready={ready}
+      page="210mm 297mm"
+      margin="10mm 11mm"
+    >
       <QuotationPaper {...paper} printed />
     </PrintSheet>
   );

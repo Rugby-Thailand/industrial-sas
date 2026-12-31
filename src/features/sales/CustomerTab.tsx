@@ -9,7 +9,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { QUOTATION_LIMITS as LIMITS } from "../../../convex/model/sales/quotations";
 import type { Decimal } from "../../../convex/model/procurement/money";
 import { FieldProblem } from "./CostTab";
+import { CustomerAnswer } from "./CustomerAnswer";
 import { DeskBar, StepButton } from "./DeskBar";
+import { LineState } from "./LineState";
+import { LinkCard } from "./LinkCard";
 import { quantityText, readQuantity, readSatang, satangText } from "./numbers";
 import { Lead, LOW_FIELD, Named } from "./parts";
 import { sameQuantity } from "./priceLine";
@@ -17,22 +20,26 @@ import { FilesForCustomer } from "./QuotationFiles";
 import { QuotationHistory } from "./QuotationHistory";
 import { SendButton } from "./SendButton";
 import type { Desk } from "./useQuotationDesk";
+import type { Sending } from "./useSending";
 
-/**
- * What the customer has, and what they say. The link and its QR code belong
- * at the top here once a quotation has one.
- */
+/** What the customer has and by which way, their link, and what they say. */
 export function CustomerTab({
   desk,
-  onPrint,
+  sending,
 }: {
   readonly desk: Desk;
-  readonly onPrint: () => void;
+  readonly sending: Sending;
 }) {
   const t = useTranslations("Sales.customer");
   const { quotation, may, format } = desk;
   const { offer, versionNo } = quotation;
   const sent = offer?.sentAt;
+  const { line, link } = sending;
+  // The LINE messages say for themselves how far they are.
+  const ways = (offer?.sentWays ?? []).filter(
+    (way) => way !== "LINE" || !line?.messages.length,
+  );
+  const nowhere = offer?.sentWays.length === 0;
   return (
     <>
       <div className="grid max-w-2xl gap-5">
@@ -40,11 +47,15 @@ export function CustomerTab({
           <p className="text-sm text-muted">{t("notSent")}</p>
         ) : (
           <p className="text-sm">
-            {t("got", {
-              versionNo,
-              ways: offer!.sentWays.map((way) => t(`ways.${way}`)).join(", "),
-              day: format.when(sent),
-            })}
+            {nowhere
+              ? t("notThere", { versionNo })
+              : ways.length > 0
+                ? t("got", {
+                    versionNo,
+                    ways: ways.map((way) => t(`ways.${way}`)).join(", "),
+                    day: format.when(sent),
+                  })
+                : null}
             {offer!.terms.validUntil ? (
               <span className="block text-muted">
                 {t("holds", { day: format.day(offer!.terms.validUntil) })}
@@ -52,7 +63,19 @@ export function CustomerTab({
             ) : null}
           </p>
         )}
-        {may("answer") ? <Answer key={quotation.status} desk={desk} /> : null}
+        {line && sent !== undefined ? (
+          <LineState desk={desk} sending={sending} line={line} />
+        ) : null}
+        <CustomerAnswer desk={desk} />
+        <LinkCard desk={desk} link={link} />
+        {may("answer") ? (
+          <Answer
+            key={quotation.status}
+            desk={desk}
+            // With a change to work on, or nothing there yet, it is no hurry.
+            main={quotation.status === "SENT" && !nowhere}
+          />
+        ) : null}
         {desk.rights.has("CONTACT") &&
         !["ACCEPTED", "LOST", "DROPPED"].includes(quotation.status) ? (
           <FilesForCustomer quotation={quotation} />
@@ -61,7 +84,7 @@ export function CustomerTab({
       </div>
       <DeskBar desk={desk}>
         {may("send") && quotation.status === "SENT" ? (
-          <SendButton desk={desk} onPrint={onPrint} />
+          <SendButton desk={desk} sending={sending} />
         ) : null}
       </DeskBar>
     </>
@@ -74,7 +97,13 @@ interface Wish {
 }
 
 /** By phone or on the paper: one tap, with who said it when that is known. */
-function Answer({ desk }: { readonly desk: Desk }) {
+function Answer({
+  desk,
+  main,
+}: {
+  readonly desk: Desk;
+  readonly main: boolean;
+}) {
   const t = useTranslations("Sales.customer");
   const id = useId();
   const { quotation, typing } = desk;
@@ -159,7 +188,7 @@ function Answer({ desk }: { readonly desk: Desk }) {
         <StepButton
           desk={desk}
           name="answer:YES"
-          main={!changes}
+          main={main && !changes}
           onClick={() => say("YES")}
         >
           {t("saidYes")}

@@ -1,8 +1,8 @@
 "use client";
 
-import { CalendarDays, Check, Plus } from "lucide-react";
+import { CalendarDays, Check, Plus, UserRoundCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/Disclosure";
@@ -14,16 +14,18 @@ import { cn } from "@/lib/utils";
 import { WHOLE_BPS } from "../../../convex/model/sales/money";
 import { QUOTATION_LIMITS as LIMITS } from "../../../convex/model/sales/quotations";
 import { FieldProblem } from "./CostTab";
+import { Decide } from "./Decide";
 import { AskBox, DeskBar, StepButton } from "./DeskBar";
 import { bahtText, bpsText, readBps, readSatang, satangText } from "./numbers";
 import { BarFigure, Chip, Lead, LOW, LOW_FIELD, Named } from "./parts";
 import { newPriceLine, priceSums, type PriceDraft } from "./priceDraft";
 import type { PriceLine } from "./priceLine";
 import { PriceLineEditor, UnitSwitch, useLineFacts } from "./PriceLineEditor";
-import { firstName, type Person } from "./salesAccess";
+import { firstName } from "./salesAccess";
 import type { QuotationTerms } from "./salesApi";
-import { SendButton } from "./SendButton";
+import { SendButton, useSendNote } from "./SendButton";
 import type { Desk } from "./useQuotationDesk";
+import type { Sending } from "./useSending";
 
 /** What the paper calls the usual extras; the customer reads both languages. */
 const PRESETS = [
@@ -35,10 +37,11 @@ const PRESETS = [
 
 export function PriceTab({
   desk,
-  onPrint,
+  sending,
 }: {
   readonly desk: Desk;
-  readonly onPrint: () => void;
+  /** Missing for an older version, which nobody sends. */
+  readonly sending?: Sending;
 }) {
   const t = useTranslations("Sales.price");
   const id = useId();
@@ -47,7 +50,16 @@ export function PriceTab({
   const draft = price.value;
   const [open, setOpen] = useState<number | null>(0);
   const [asks, setAsks] = useState<string | null>(null);
-  if (!may("savePrice")) return <PriceRead desk={desk} onPrint={onPrint} />;
+  // The price the server did not let pass, by a yes that no longer counts or
+  // a limit that changed: from then on it says more than this page knows.
+  const reasonField = useRef<HTMLTextAreaElement>(null);
+  const [refused, setRefused] = useState<PriceDraft>();
+  if (command.failure?.code === "LOW_PRICE_NEEDS_YES" && refused !== draft)
+    setRefused(draft);
+  if (may("answerLowPrice") && quotation.profit)
+    return <Decide desk={desk} profit={quotation.profit} />;
+  if (!may("savePrice"))
+    return <PriceRead desk={desk} {...(sending ? { sending } : {})} />;
 
   const sums = priceSums(draft, limitBps);
   const cost = who("COST");
@@ -75,6 +87,11 @@ export function PriceTab({
   // An earlier yes counts while the numbers stay: the server knows if they did.
   const { lowPrice } = quotation;
   const allowedBy = lowPrice?.answer?.yes ? lowPrice.answer.by : undefined;
+  const asksYes =
+    refused === draft ||
+    (under && (refused !== undefined || (!allows && !allowedBy)));
+  // Nobody says yes to their own price, so it goes to another one.
+  const whom = rights.has("APPROVE") ? t("otherApprover") : approver.any;
   const known = profit !== undefined && profit.costSatang > 0;
   const figure = sums ? (
     <BarFigure
@@ -85,7 +102,7 @@ export function PriceTab({
             ? t("underYours", { percent: bpsText(limitBps) })
             : t("underNeedsYes", {
                 percent: bpsText(limitBps),
-                name: approver.name,
+                name: whom,
               })
           : loses
             ? t("withTaxLoses", { baht: bahtText(-profit!.profitSatang) })
@@ -187,19 +204,55 @@ export function PriceTab({
           </div>
         ) : null}
         <WholeDiscount desk={desk} id={`${id}-whole`} />
-        <LowPrice
-          under={under}
-          limitBps={limitBps}
-          approver={approver}
-          allows={allows}
-          allowedBy={allowedBy}
-        />
+        {under && !asksYes ? (
+          <Notice
+            tone="warning"
+            title={t("lowTitle", { percent: bpsText(limitBps) })}
+            body={
+              allowedBy
+                ? t("lowAgain", { name: firstName(allowedBy) })
+                : t("lowYours")
+            }
+            testId="sales-low-price"
+          />
+        ) : null}
         <Split sums={sums} />
         <Terms desk={desk} idBase={id} />
       </div>
-      <DeskBar desk={desk} figure={figure}>
-        {/* Who may not let it pass cannot go on: the server refuses too. */}
-        {under && !allows && !allowedBy ? null : (
+      <DeskBar
+        desk={desk}
+        figure={figure}
+        above={
+          asksYes ? (
+            <Named id={`${id}-reason`} label={t("why", { name: whom })}>
+              <Textarea
+                ref={reasonField}
+                id={`${id}-reason`}
+                rows={1}
+                maxLength={LIMITS.text}
+                className={LOW_FIELD}
+                aria-invalid={command.failure?.field === "reason" || undefined}
+                value={desk.reason}
+                onChange={(event) => desk.setReason(event.target.value)}
+              />
+            </Named>
+          ) : null
+        }
+      >
+        {asksYes ? (
+          <StepButton
+            desk={desk}
+            name="ready"
+            main
+            onClick={() => {
+              if (desk.reason.trim() === "") reasonField.current?.focus();
+              void desk.savePrice(true, true);
+            }}
+          >
+            <UserRoundCheck aria-hidden="true" />
+            {t("askYes", { name: whom })}
+          </StepButton>
+        ) : (
           <StepButton
             desk={desk}
             name="ready"
@@ -214,42 +267,6 @@ export function PriceTab({
         )}
       </DeskBar>
     </>
-  );
-}
-
-/**
- * A price under the limit, in plain words. Asking for the yes goes in here
- * as a button, once the app can ask.
- */
-function LowPrice({
-  under,
-  limitBps,
-  approver,
-  allows,
-  allowedBy,
-}: {
-  readonly under: boolean;
-  readonly limitBps: number;
-  readonly approver: Person;
-  readonly allows: boolean;
-  /** Who said yes to the price as it was. */
-  readonly allowedBy: string | undefined;
-}) {
-  const t = useTranslations("Sales.price");
-  if (!under) return null;
-  return (
-    <Notice
-      tone="warning"
-      title={t("lowTitle", { percent: bpsText(limitBps) })}
-      body={
-        allows
-          ? t("lowYours")
-          : allowedBy
-            ? t("lowAgain", { name: firstName(allowedBy) })
-            : t("lowBody", { name: approver.name })
-      }
-      testId="sales-low-price"
-    />
   );
 }
 
@@ -525,14 +542,15 @@ function Terms({
 /** The price to look at: before its time, handed over, or of a version. */
 function PriceRead({
   desk,
-  onPrint,
+  sending,
 }: {
   readonly desk: Desk;
-  readonly onPrint: () => void;
+  readonly sending?: Sending;
 }) {
   const t = useTranslations("Sales.price");
   const { quotation, may, command, who, limitBps } = desk;
   const facts = useLineFacts(limitBps);
+  const note = useSendNote(desk, sending);
   const termsText = useTermsText();
   const draft = desk.price.value;
   const priced = draft.lines.some(({ quantities }) =>
@@ -633,6 +651,7 @@ function PriceRead({
       )}
       <DeskBar
         desk={desk}
+        note={note}
         figure={
           priced && sums ? (
             <BarFigure
@@ -644,8 +663,8 @@ function PriceRead({
       >
         {may("newVersion") ? step("newVersion", t("newVersion")) : null}
         {/* With the paper beside it, this is where one sends it. */}
-        {may("send") && quotation.status === "READY" ? (
-          <SendButton desk={desk} onPrint={onPrint} />
+        {sending && may("send") && quotation.status === "READY" ? (
+          <SendButton desk={desk} sending={sending} />
         ) : null}
       </DeskBar>
     </>
