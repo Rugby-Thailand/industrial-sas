@@ -70,6 +70,7 @@ For cross-file feature graphs, `pnpm check:graph` runs a scoped `dependency-crui
 - `no-purchasing-circular` forbids runtime circular dependencies within `src/features/purchasing/**`. Pure quantity parsing such as `quantityUnitsAt` lives in `convex/model/procurement/money.ts`.
 - `no-new-product-detail-imports` keeps the Finished Goods creation route from reaching `ProductScreen`, `ProductBatches` or `BatchManager` synchronously. Creation and editing share `ProductForm`.
 - `no-sync-employee-editors-in-directory` keeps the employee directory and its route from reaching `EmployeeEditingContent`, `EmployeeForm` or the parts of one person's page (`person/Person*.tsx`) synchronously. The directory loads the form when it opens; a person has a page of their own at `/hr/employees/[employeeId]`.
+- `no-internals-on-the-customers-quotation` keeps the customer's page of a quotation from reaching anything about costs, profits, rights or our own steps, a session, or error reports. Strangers can read all that the page loads.
 - `no-shell-dashboard-hr-internals` keeps `src/components/shell/**` from importing Dashboard or HR feature modules. Shared quick-menu tile metadata lives in `src/lib/quickMenuCatalog.ts`, Clerk identity scope matching (`sameClerkScope`) lives in `convex/model/home/quickMenu.ts`, and calendar and clock formatting lives in `src/lib/dateFormat.ts`.
 - `no-sync-search-results-in-shell` keeps `DesktopShell.tsx`, `GlobalSearchProvider.tsx` and `SearchDialog.tsx` from reaching `SearchResults`, `results` or `useAiSearch` synchronously.
 - `no-convex-feature-internals` allows a Convex feature to import or re-export another feature only through its root `index.ts`. The backend pass also checks type-only and resolvable dynamic imports. Shared modules such as `convex/lib`, `convex/model`, and the generated function references are outside this rule. The [scorecard baseline](../../scripts/ci/architecture-baseline.json) records exact legacy source and target pairs, including the staging seed dependencies.
@@ -195,6 +196,8 @@ At `/storage-map/arrive` somebody says what each customer of a truck got. It is 
 - A new code for the same truck ends the one before it, and midnight in the business's time zone ends them all.
 - A yes always asks about goods of a later day than today (`said` in `putOn`), also on a planned truck: nobody here has read that day. The note shows the day of every pallet that is not for today.
 - The code comes after `#`, which no server sees, and the page takes it out of the address and out of its own history as soon as it runs. That keeps it off a picture of the screen, and is no secret on the phone itself: the browser may have written the whole address down before, and scripts that load on their own may run first. It is the driver's own phone, and the code is worth nothing once the truck has left. The page has a root layout of its own (`src/app/driver/[locale]`), without Clerk, the shell or the menus, and `src/instrumentation-client.ts` never starts Sentry there: an error on that page is not reported. `src/proxy.ts` leaves it alone and `next.config.ts` sends `no-referrer` and `noindex` with it.
+
+The customer's page of a quotation works the same way ([The page itself](quotations.md#the-page-itself)). `src/lib/publicPages.ts` names both pages for the error reports.
 
 ### Steps of the floor
 

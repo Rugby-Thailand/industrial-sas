@@ -232,9 +232,8 @@ function Desk({
   }
   useEffect(() => {
     if (!returned) return;
-    const button = document.getElementById(buttonOf(returned));
-    const shown = button !== null && button.offsetParent !== null;
-    (shown ? button : main.current)?.focus();
+    const opener = document.getElementById(buttonOf(returned));
+    (opener ?? main.current)?.focus();
   }, [returned]);
 
   // The name of the PDF, and of the page in the list of open ones.

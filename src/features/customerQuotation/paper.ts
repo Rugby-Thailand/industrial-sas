@@ -37,15 +37,23 @@ export function paysEachSatang(line: Line) {
 export const dayOf = (at: number) => businessDateIn(at, DEFAULT_TIME_ZONE);
 
 export function paperOf({ paper, state: { answer } }: OpenedPage): PaperData {
-  const { number, versionNo, lines, discount, terms, money } = paper;
-  const { date, company, customer, preparedBy, sentBy } = paper;
+  const {
+    number,
+    versionNo,
+    lines,
+    discount,
+    terms,
+    money,
+    files: _files,
+    ...names
+  } = paper;
   return {
     number,
     versionNo,
     lines,
     discount,
     terms,
-    names: { date, company, customer, preparedBy, sentBy },
+    names,
     money: {
       ...money,
       lines: lines.map((line) => ({
