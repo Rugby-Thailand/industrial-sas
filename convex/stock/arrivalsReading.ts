@@ -216,7 +216,7 @@ function palletReader(ctx: TenantFunctionContext, warehouseId: Warehouse) {
                 return {
                   id: part.jobId,
                   number: job.number,
-                  deliveryOn: job.deliveryOn,
+                  deliveryOn: job.deliveryOn ?? null,
                   no: lines.find(({ jobId }) => jobId === part.jobId)?.no ?? 0,
                   pieces: part.pieces,
                 };

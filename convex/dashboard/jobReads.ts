@@ -14,6 +14,7 @@ import {
   isInStock,
   palletJobsByDay,
   startedPalletJobs,
+  undatedPalletJobs,
   type PalletJob,
 } from "../lib/palletJobs";
 import type {
@@ -130,6 +131,23 @@ export function filteredPalletJobs(
     : [palletJobsDue(db, warehouseId)];
 }
 
+/**
+ * Open jobs on pallets that have no day yet, for the filters. They are never
+ * due, so `filteredPalletJobs` leaves them out; those packed are in stock.
+ */
+export function filteredUndatedPalletJobs(
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  filters: DashboardFilters,
+) {
+  if (leavesPalletJobsOut(filters) || filters.lateOnly) return [];
+  return filters.customerIds?.length
+    ? [...new Set(filters.customerIds)].map((customerId) =>
+        undatedPalletJobs(db, warehouseId, customerId),
+      )
+    : [undatedPalletJobs(db, warehouseId)];
+}
+
 const STEP_DAYS: Record<DueStep, (today: string, soonDays: number) => Days> = {
   late: LATE,
   soon: DUE_SOON,
@@ -237,9 +255,11 @@ export const palletJobFacts = ({ customerId, deliveryOn }: PalletJob) => ({
 });
 
 export function matchesFilters(
-  scan: Partial<
-    Pick<Scan, "customerId" | "buildingId" | "storageFormat" | "deliveryOn">
-  >,
+  scan: {
+    readonly [
+      Field in "customerId" | "buildingId" | "storageFormat" | "deliveryOn"
+    ]?: Scan[Field] | undefined;
+  },
   filters: DashboardFilters,
   today: string,
 ) {
@@ -368,8 +388,9 @@ function palletJobRow(
     customerName: customerNames.get(job.customerId) ?? null,
     partName: productName,
     quantity: job.ordered,
-    deliveryOn: job.deliveryOn,
-    daysLate: daysAfter(job.deliveryOn, today),
+    deliveryOn: job.deliveryOn ?? null,
+    daysLate:
+      job.deliveryOn === undefined ? 0 : daysAfter(job.deliveryOn, today),
     pallets: palletsOf(job),
   };
 }

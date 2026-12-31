@@ -20,7 +20,7 @@ import type { StockChange } from "./command";
 import { trucksOf } from "./dayChecksRules";
 import { dayOk } from "./jobs";
 import { loadOf, type Load } from "./loadsShared";
-import type { JobId } from "./palletJobs";
+import { hasNoDay, type JobId } from "./palletJobs";
 import { nextNo, nextRev, numbersOn } from "./plansFollowing";
 import {
   buildingsOf,
@@ -295,6 +295,8 @@ async function stopsSaved(
         const { due } = palletsOf(job);
         if (job.status !== "OPEN" || due <= 0)
           return refused("JOB_CLOSED_FOR_PLAN", { job: job.number });
+        // It is kept until the customer needs it: no truck is for it yet.
+        if (job.deliveryOn === undefined) return hasNoDay(ctx, job, "stops");
       }
       if (job.customerId !== customerId)
         return refused("CHANGED_MEANWHILE", { pallet: job.number });
@@ -310,7 +312,7 @@ async function stopsSaved(
       planned.push({
         jobId,
         ...(pallets === undefined ? {} : { pallets }),
-        day: before?.day ?? job.deliveryOn,
+        day: before?.day ?? job.deliveryOn!,
       });
     }
     saved.push({ customerId, jobs: planned });
@@ -356,7 +358,9 @@ async function onItsNewDay(
   const stops = plan.stops.map((stop) => ({
     ...stop,
     jobs: stop.jobs.map((job) =>
-      job.off ? job : { ...job, day: jobs.get(job.jobId)!.deliveryOn },
+      job.off
+        ? job
+        : { ...job, day: jobs.get(job.jobId)!.deliveryOn ?? job.day },
     ),
   }));
   return (

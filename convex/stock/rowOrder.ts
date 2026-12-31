@@ -17,6 +17,11 @@ type Pallet = Doc<"finishedGoodsPallets">;
 
 /** Pallets that a search looks up. Each takes three reads at most. */
 const MAX_LOOKED_UP = 300;
+/**
+ * Goods of a job without a day stand here after all others are gone, so they
+ * go behind them. Sorts after every day; nobody ever reads it.
+ */
+const AFTER_ALL = "~";
 /** For a question about one place: more than a place holds. */
 export const ALL_OF_ONE_PLACE = 1_000;
 
@@ -42,10 +47,15 @@ export function rowOrder(
 ) {
   const owner = ownerReader(ctx);
   const days = new Map<string, Promise<string | undefined>>();
-  /** The first day one of its open jobs leaves. Without a job: no day. */
+  /**
+   * The first day one of its open jobs leaves, `AFTER_ALL` while none of them
+   * has one. Without a job: no day.
+   */
   const firstDay = async (pallet: Pallet) =>
     ((await owner(pallet))?.all ?? [])
-      .flatMap(({ job }) => (job.status === "OPEN" ? [job.deliveryOn] : []))
+      .flatMap(({ job }) =>
+        job.status === "OPEN" ? [job.deliveryOn ?? AFTER_ALL] : [],
+      )
       .sort()[0];
   /** Kept, as the next one may stand in front of it. */
   const dayOf = (pallet: Pallet) => {

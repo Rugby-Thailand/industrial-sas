@@ -336,8 +336,8 @@ export async function planShown(
         loadingOrder(now.map((stop, i) => ({ ...stop, i }))).map(
           async ({ customerId, pallets, i }) => {
             const own = items.filter(({ owner }) => ofPlan(owner) === i);
-            const days = stops[i]!.jobs.map(
-              ({ jobId }) => jobs.get(jobId)!.job.deliveryOn,
+            const days = stops[i]!.jobs.flatMap(
+              ({ jobId }) => jobs.get(jobId)!.job.deliveryOn ?? [],
             ).sort();
             const [day = null] = days;
             return {

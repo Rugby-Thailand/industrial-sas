@@ -74,6 +74,7 @@ export function WhoseJob({
   readonly onChoose: (share: LoadPallet["shares"][number]) => void;
 }) {
   const t = useTranslations("PalletsFloor.shared");
+  const tJobs = useTranslations("PalletsFloor.jobs");
   const format = useFormatter();
   const { short } = useDayWords();
   const name = useId();
@@ -97,7 +98,11 @@ export function WhoseJob({
           <Swatch index={index} />
           <span className="min-w-0 flex-1 wrap-anywhere">
             <span className="font-medium tabular-nums">{share.number}</span>{" "}
-            <span className="text-muted">{short(share.deliveryOn)}</span>
+            <span className="text-muted">
+              {share.deliveryOn === null
+                ? tJobs("noDay")
+                : short(share.deliveryOn)}
+            </span>
           </span>
           <span className="shrink-0 tabular-nums">
             {format.number(share.pieces)} {unit}
@@ -314,6 +319,7 @@ export function WhichJob({
   readonly onChoose: (match: Match) => void;
 }) {
   const t = useTranslations("PalletsFloor.shared");
+  const tJobs = useTranslations("PalletsFloor.jobs");
   const format = useFormatter();
   const { full } = useDayWords();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -339,7 +345,11 @@ export function WhichJob({
           <ListRow
             key={match.id}
             title={<span className="tabular-nums">{match.number}</span>}
-            facts={full(match.deliveryOn)}
+            facts={
+              match.deliveryOn === null
+                ? tJobs("noDay")
+                : full(match.deliveryOn)
+            }
             value={t("toMake", {
               pieces: `${format.number(match.toMake)} ${unit}`.trim(),
             })}

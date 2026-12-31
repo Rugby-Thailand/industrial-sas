@@ -13,8 +13,9 @@ export interface Said {
   readonly text: string;
   /** The day a job just left and the day it moved to, for the calendar leaf. */
   readonly moved?: {
-    readonly from: string;
-    readonly to: string;
+    /** Null: no day yet. */
+    readonly from: string | null;
+    readonly to: string | null;
     readonly rev: number;
   };
   readonly undo?: {
@@ -22,7 +23,7 @@ export interface Said {
     readonly number: string;
     /** The job as this change left it. Somebody may have changed it since. */
     readonly rev: number;
-    readonly set: Partial<FilledJob> & {
+    readonly set: Partial<FilledJob<string | null>> & {
       /** The other jobs that changed with it. */
       readonly together?: string[];
     };
@@ -38,9 +39,9 @@ const undoOf = (
 /** Said after a new day: the stickers on pallets here still show the old one. */
 export function useOldStickers() {
   const t = useTranslations("PalletsOffice");
-  return (job: PackJob, day: string) =>
+  return (job: PackJob, day: string | null) =>
     job.palletsHere && day !== job.deliveryOn
-      ? ` ${t("oldStickers", { count: job.palletsHere })}`
+      ? ` ${t(job.deliveryOn === null ? "oldStickersNoDay" : "oldStickers", { count: job.palletsHere })}`
       : "";
 }
 
@@ -71,12 +72,17 @@ export function useJobActions(
     /** Why the last change of this job was refused. */
     failureOf: (job: PackJob) =>
       jobId === job.id ? failure?.message : undefined,
-    move(job: PackJob, day: string) {
+    /** Null takes its day off: it is kept until the customer needs it. */
+    move(job: PackJob, day: string | null) {
       change.run({ ...start(job), deliveryOn: day }, (done) =>
         say({
           text:
-            t("moved", { number: job.number, day: full(day) }) +
-            oldStickers(job, day),
+            (day === null
+              ? t("dayOff", { number: job.number, name: job.customer.name })
+              : t(job.deliveryOn === null ? "dayGiven" : "moved", {
+                  number: job.number,
+                  day: full(day),
+                })) + oldStickers(job, day),
           moved: { from: job.deliveryOn, to: day, rev: done.rev ?? job.rev },
           ...undoOf(job, done, { deliveryOn: job.deliveryOn }),
         }),

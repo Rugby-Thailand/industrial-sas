@@ -7,6 +7,7 @@ import { palletRefs } from "@/lib/convex/stockApi";
 import { NumberBox, useStockTexts } from "@/features/storageKit";
 import { countsWhole } from "../../../../convex/model/stock/amounts";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
+import { byLeaving } from "../../../../convex/model/stock/packJobs";
 import { CORRECT_REASONS } from "../../../../convex/model/stock/reasons";
 import type { PlacedPallet } from "../data/boardStock";
 import { useDesk } from "../desk/DeskContext";
@@ -61,7 +62,7 @@ function Correct({
   // As the server does it: of the job that leaves last, the last of them first.
   const [lastJob] = [...useShares(live)]
     .reverse()
-    .sort((a, b) => b.deliveryOn.localeCompare(a.deliveryOn));
+    .sort((a, b) => byLeaving(b.deliveryOn, a.deliveryOn));
   const [pallet, setPallet] = useState(live);
   const [input, setInput] = useState(() => inputOf(live));
   const [tried, setTried] = useState(false);

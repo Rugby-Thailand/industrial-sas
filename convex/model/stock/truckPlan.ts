@@ -75,7 +75,8 @@ export interface JobFacts {
   readonly status: "OPEN" | "CLOSED";
   readonly closedBecause?: "ALL_LEFT" | "CANCELLED" | undefined;
   readonly customerId: string;
-  readonly deliveryOn: IsoDate;
+  /** Missing: no day yet, so it is of no truck. */
+  readonly deliveryOn?: IsoDate | undefined;
 }
 
 /**

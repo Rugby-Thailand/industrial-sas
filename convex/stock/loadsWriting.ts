@@ -33,7 +33,7 @@ import {
   sinceText,
   type Load,
 } from "./loadsShared";
-import { jobTaken, ownerReader, type JobId } from "./palletJobs";
+import { jobTaken, keptHere, ownerReader, type JobId } from "./palletJobs";
 import { byStop, offThePlan, planRules } from "./plansLoading";
 import { productReader, stockRules, unitOf } from "./rules";
 import { seating } from "./seating";
@@ -285,7 +285,9 @@ async function staysHere(
   if (pallet.holdReason !== undefined) return onHold(pallet);
   if (pallet.shipmentId && !booked)
     return bookedElsewhere(ctx, pallet, pallet.shipmentId);
-  const problem = await mayNotLeave(ctx, pallet);
+  const problem =
+    (await mayNotLeave(ctx, pallet)) ??
+    (booked ? null : await keptHere(ctx, await ownerReader(ctx)(pallet)));
   if (problem) return problem;
   const unstored =
     !booked && (await mustStandSomewhere(ctx, pallet.warehouseId, pallet));
@@ -357,7 +359,9 @@ async function asksFirst(
   const customer = signedCustomerReader(ctx);
   const read = async (pallet: Pallet) => {
     const own = await owner(pallet);
-    return own ? [{ pallet, job: { ...own.job, deliveryOn: own.day } }] : [];
+    return own
+      ? [{ pallet, job: { ...own.job, deliveryOn: own.day ?? "" } }]
+      : [];
   };
   const added = (await Promise.all(pallets.added.map(read))).flat();
   if (!added.length) return null;
@@ -450,7 +454,10 @@ export async function truckStays(
   const today = dayOf(ctx);
   for (const item of leaving) {
     const { pallet } = item;
-    const problem = await mayNotLeave(ctx, pallet, today);
+    const problem =
+      (await mayNotLeave(ctx, pallet, today)) ??
+      // Its day can be taken off while it is on the truck.
+      (toldLater ? null : await keptHere(ctx, await ownerReader(ctx)(pallet)));
     if (problem) return problem;
     const at = await standing(ctx, places, pallet);
     // What stands on it does not matter any more: it comes down by itself.

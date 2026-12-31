@@ -52,7 +52,7 @@ import {
   CustomerWarehouseSection,
   type Workspace,
 } from "./CustomerWarehouseSection";
-import { DueCard, ShippedOnTimeCard } from "./CustomerWorkCards";
+import { DueCard, KeptCard, ShippedOnTimeCard } from "./CustomerWorkCards";
 import { answered } from "./customerRecords";
 import type { CustomerDetailRow } from "./customerTypes";
 import {
@@ -562,6 +562,7 @@ function WorkspaceContent({
                     today={today}
                   />
                 ) : null}
+                {work?.stock ? <KeptCard kept={work.stock.kept} /> : null}
                 {warehouseSection}
                 {activity ? (
                   <ActivityCard

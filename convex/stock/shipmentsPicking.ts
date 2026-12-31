@@ -3,6 +3,7 @@
  * leave first for every line. Only reads; the commands write the result.
  */
 import type { Doc, Id } from "../_generated/dataModel";
+import { MAX_OPEN_PALLET_JOBS, undatedPalletJobs } from "../lib/palletJobs";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { IsoDate } from "../model/hr/calendar";
 import { nextSignOf, type NextSign } from "../model/stock/nextSigns";
@@ -24,7 +25,7 @@ import {
   type ShipmentLine,
 } from "./shipmentsBooking";
 import { stockRules } from "./rules";
-import { goesWhole, wholeOnly } from "./palletJobs";
+import { goesWhole, keptHere, ownerReader, wholeOnly } from "./palletJobs";
 import { activeMove, placeIdOf, type OpenPlace, type Places } from "./places";
 import {
   dayOf,
@@ -34,6 +35,7 @@ import {
   type StockRefusal,
 } from "./shared";
 
+type Job = Doc<"stockPackJobs">;
 type Pallet = Doc<"finishedGoodsPallets">;
 type Placement = Doc<"finishedGoodsPlacements">;
 
@@ -123,6 +125,40 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
       ? Promise.resolve([])
       : stockRules(ctx, warehouseId).then(({ nextSigns }) => nextSigns));
 
+  /** Pallets kept for a job without a day: none of them is picked by itself. */
+  const kept = new Set<string>();
+  let undated: Promise<readonly Job[]> | undefined;
+  const markKept = async (productId: string, rows: readonly Pallet[]) => {
+    if (toBuilding || !rows.length) return;
+    undated ??= undatedPalletJobs(ctx.tenantDb, warehouseId)
+      .upTo(MAX_OPEN_PALLET_JOBS)
+      .then((jobs) => jobs.rows);
+    const jobs = (await undated).filter(
+      (job) => job.productId === productId && job.palletsHere > 0,
+    );
+    const lines = await Promise.all(
+      jobs.map(({ _id }) =>
+        ctx.tenantDb
+          .byIndex<Doc<"stockPalletLines">>(
+            "stockPalletLines",
+            "by_orgId_jobId_here_no",
+            [
+              { field: "jobId", value: _id },
+              { field: "here", value: true },
+            ],
+          )
+          .upTo(MAX_OF_PRODUCT),
+      ),
+    );
+    for (const { palletId } of lines.flatMap((some) => some.rows))
+      kept.add(palletId);
+    // One that it shares with a job that has a day leaves with that one.
+    const owner = ownerReader(ctx);
+    for (const pallet of rows)
+      if (pallet.jobs && kept.has(pallet._id))
+        if ((await owner(pallet))?.day) kept.delete(pallet._id);
+  };
+
   const known = new Map<string, ReturnType<typeof readCandidates>>();
   const candidates = (productId: string) => {
     const list = known.get(productId) ?? readCandidates(productId);
@@ -139,9 +175,11 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
     read += rows.length;
     cut ||= truncated;
     const unfinished = await holding();
+    await markKept(productId, rows);
     return rows
       .filter(
         (pallet) =>
+          !kept.has(pallet._id) &&
           pallet.warehouseId === warehouseId &&
           pallet.retiredAt === undefined &&
           pallet.placementId !== undefined &&
@@ -219,7 +257,7 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
           shipmentId,
           today,
           dayOf: day,
-          taken,
+          taken: kept.size ? new Set([...taken, ...kept]) : taken,
           unfinished: await holding(),
         });
         const next = list[from + BATCH];
@@ -305,6 +343,11 @@ async function handPick(
     !own && !scope.toBuilding && (await notFinished(ctx, pallet));
   if (unfinished)
     return refused(unfinished.error.code, unfinished.error.values, "byHand");
+  const waits =
+    !own &&
+    !scope.toBuilding &&
+    (await keptHere(ctx, await ownerReader(ctx)(pallet), "byHand"));
+  if (waits) return waits;
   return {
     palletId: pallet._id,
     code: pallet.code,

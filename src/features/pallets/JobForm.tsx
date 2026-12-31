@@ -14,6 +14,7 @@ import {
   type DialogCompletionHandle,
 } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/IconButton";
+import { Segmented } from "@/components/ui/Segmented";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { TextLink } from "@/components/ui/TextLink";
 import { CustomerPicker } from "@/features/customers";
@@ -45,6 +46,7 @@ import {
   sameDraft,
   type FilledJob,
   type JobDraft,
+  type OfficeDraft,
 } from "./jobDraft";
 import { JobPhoto, useMayPhotograph } from "./JobPhoto";
 import { SheetMark } from "./SheetMark";
@@ -65,7 +67,7 @@ export interface JobFormProps {
   readonly job: PackJob | undefined;
   readonly onDone: (
     jobId: string,
-    saved: FilledJob,
+    saved: FilledJob<string | null>,
     all?: ChangedTogether,
   ) => void;
   /** The number is taken: goes to the job that has it. */
@@ -184,7 +186,9 @@ function JobForm({
   const t = useTranslations("PalletsOffice");
   const { products, loading } = useProducts(warehouseId);
   const mayReadCustomers = useCan("customers", "read");
-  const [first] = useState(() => (job ? draftOf(job) : EMPTY_JOB));
+  const [first] = useState<OfficeDraft>(() => (job ? draftOf(job) : EMPTY_JOB));
+  /** The day that was there before "later", for whoever changes their mind. */
+  const [lastDay, setLastDay] = useState(first.deliveryOn ?? "");
   const [draft, setDraft] = useState(first);
   const [missing, setMissing] = useState<keyof JobDraft>();
   const create = useStockCommand(packJobRefs.create);
@@ -207,7 +211,7 @@ function JobForm({
       then.current();
     }),
   );
-  const set = (part: Partial<JobDraft>) => {
+  const set = (part: Partial<OfficeDraft>) => {
     setDraft((before) => ({ ...before, ...part }));
     setMissing(undefined);
     command.clear();
@@ -429,12 +433,32 @@ function JobForm({
           }),
         }}
       />
-      <DayField
-        label={t("leaves")}
-        value={draft.deliveryOn}
-        error={errorOf("deliveryOn")}
-        onValueChange={(deliveryOn) => set({ deliveryOn })}
-      />
+      <div className="space-y-2">
+        <Segmented
+          fill
+          label={t("when")}
+          value={draft.deliveryOn === null ? "later" : "onDay"}
+          disabled={busy}
+          options={[
+            { value: "onDay", label: t("onDay") },
+            { value: "later", label: t("later") },
+          ]}
+          onValueChange={(when) => {
+            if (when === "later") setLastDay(draft.deliveryOn ?? "");
+            set({ deliveryOn: when === "later" ? null : lastDay });
+          }}
+        />
+        {draft.deliveryOn === null ? (
+          <ErrorNotice message={errorOf("deliveryOn") ?? null} />
+        ) : (
+          <DayField
+            label={t("leaves")}
+            value={draft.deliveryOn}
+            error={errorOf("deliveryOn")}
+            onValueChange={(deliveryOn) => set({ deliveryOn })}
+          />
+        )}
+      </div>
       <ErrorNotice
         message={
           failure &&

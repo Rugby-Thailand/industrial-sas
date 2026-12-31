@@ -43,7 +43,7 @@ export function useSaidBar({
           now === said
             ? {
                 text: t("undone", { number: back.number }),
-                ...(back.set.deliveryOn && said.moved
+                ...(back.set.deliveryOn !== undefined && said.moved
                   ? {
                       moved: {
                         from: said.moved.to,
@@ -58,7 +58,7 @@ export function useSaidBar({
     );
   };
   const origin =
-    back?.set.deliveryOn && !refusal
+    back?.set.deliveryOn !== undefined && !refusal
       ? {
           day: back.set.deliveryOn,
           content: (

@@ -164,13 +164,16 @@ function OneJob({
   readonly onRemove: () => void;
 }) {
   const t = useTranslations("PalletsOffice.plan");
+  const tJobs = useTranslations("PalletsFloor.jobs");
   const { short } = useDayWords();
   const { number, product, pallets, most, coming, held, elsewhere, late } = job;
   const facts = [
     number,
     ...(job.day === day
       ? []
-      : [late ? t("late", { day: short(job.day) }) : short(job.day)]),
+      : job.day === null
+        ? [tJobs("noDay")]
+        : [late ? t("late", { day: short(job.day) }) : short(job.day)]),
     ...(pallets < most ? [t("some", { pallets, most })] : []),
     ...(coming ? [t("toPack", { count: coming })] : []),
     ...(held ? [t("held", { count: held })] : []),

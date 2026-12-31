@@ -329,11 +329,12 @@ export function jobPlanner(
       const now = job[field];
       if (next === undefined || next === now) continue;
       // A value that nobody changed by hand follows. A job without a product
-      // takes the first one. The product on packed pallets stays.
+      // takes the first one. The product on packed pallets stays. That a job
+      // has no day is what the office chose, so a file gives it none.
       const follows =
         field === "productId"
           ? now === undefined || (now === before?.[field] && !job.lastNo)
-          : now === before?.[field];
+          : now !== undefined && now === before?.[field];
       if (follows) patch[field] = next;
     }
     if (

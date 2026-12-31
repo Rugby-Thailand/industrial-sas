@@ -21,6 +21,8 @@ export const STICKER_PAGE = "100mm 150mm";
 const WORDS = {
   pieces: "จำนวน",
   leaves: "ส่ง",
+  /** There is no day yet: it stays here for them. */
+  kept: "เก็บไว้ให้",
   customer: "ลูกค้า",
   product: "สินค้า",
   job: "งาน",
@@ -103,7 +105,20 @@ export function Sticker({
             {product.unit ? ` (${product.unit})` : ""}
           </p>
           <Fit text={NUMBER.format(pieces)} width={WIDE - QR - 3} size={17} />
-          {job ? (
+          {job && job.deliveryOn === null ? (
+            // Whose it is stands here also when the customer is switched off.
+            <div data-kept="">
+              <p className="mt-[1.5mm] text-[3.5mm]">{WORDS.kept}</p>
+              <p
+                className="line-clamp-2 leading-[1.15] font-bold"
+                style={{
+                  fontSize: fitting(job.customer.name, 5, [30, 4], [60, 3.4]),
+                }}
+              >
+                <Words text={job.customer.name} />
+              </p>
+            </div>
+          ) : job?.deliveryOn ? (
             <>
               <p className="mt-[1.5mm] text-[3.5mm]">{WORDS.leaves}</p>
               <Fit

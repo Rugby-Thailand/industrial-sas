@@ -59,7 +59,7 @@ async function setup() {
       productId: productId!,
       ordered: 2310,
       perPallet: 1000,
-      deliveryOn,
+      deliveryOn: deliveryOn!,
     });
     return expectAllowed(answer);
   };

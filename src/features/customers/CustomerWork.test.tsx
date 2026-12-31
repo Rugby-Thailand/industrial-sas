@@ -400,6 +400,40 @@ describe("customer page", () => {
     },
   );
 
+  it("shows what is kept for them without a day, also when nothing is due", () => {
+    answer(customers.due.getCustomerWork, {
+      complete: true,
+      stock: {
+        ...stock,
+        due: { late: 0, today: 0, soon: 0, later: 0, undated: 0 },
+        ready: [],
+        kept: {
+          ...{ count: 6, more: false, pallets: 3 },
+          first: [
+            {
+              ...{ jobId: "job-1", warehouseId: "warehouse-a" },
+              ...{ number: "PJ-1", here: 3 },
+              since: Date.parse("2026-12-20T03:00:00Z"),
+              pallets: { left: 0, due: 5, all: 5 },
+            },
+          ],
+        },
+      },
+      shipped: null,
+    });
+    openPage();
+    expect(screen.queryByTestId("customer-due")).toBeNull();
+    const kept = card("Kept for them");
+    expect(kept).toHaveTextContent("3 pallets are here");
+    const link = within(kept).getByRole("link");
+    expect(link).toHaveAttribute(
+      "href",
+      "/storage-map/jobs?warehouseId=warehouse-a&job=job-1",
+    );
+    expect(link).toHaveTextContent("3 pallets here · since Dec 20");
+    expect(kept).toHaveTextContent("5 more pallet jobs");
+  });
+
   it("works with a server from before jobs on pallets, which leaves the new fields out", () => {
     const { palletJobs: _palletJobs, ...before } = stock;
     answer(customers.due.getCustomerWork, {

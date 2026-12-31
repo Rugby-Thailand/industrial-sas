@@ -328,6 +328,94 @@ it("moves a job to another day with one tap, and back with Undo", async () => {
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 });
 
+const NO_DAY = "No day yet";
+it("keeps jobs without a day in their own place, after all days", async () => {
+  await job("FO-LATE", -2);
+  await job("FO-NEXT", 1);
+  await job("FO-NONE", 0, { deliveryOn: undefined });
+  const { container } = show();
+  await row("FO-NONE");
+  const regions = screen
+    .getAllByRole("region")
+    .filter(({ textContent }) => /FO-/.test(textContent ?? ""));
+  expect(regions).toHaveLength(3);
+  expect(regions[2]).toHaveAccessibleName(NO_DAY);
+  expect(regions[2]).toHaveTextContent("FO-NONE");
+  expect(regions[2]).not.toHaveTextContent("Late");
+  // They have a tab of their own, and are not under Late.
+  const tabs = screen.getAllByRole("tab");
+  expect(tabs.at(-1)).toHaveTextContent(NO_DAY);
+  fireEvent.click(tabs.at(-1)!);
+  expect(screen.queryByRole("button", { name: /FO-LATE/ })).toBeNull();
+  expect(await row("FO-NONE")).toBeVisible();
+  fireEvent.click(screen.getByRole("tab", { name: /^Late/ }));
+  expect(screen.queryByRole("button", { name: /FO-NONE/ })).toBeNull();
+  expect(await axe(container)).toHaveNoViolations();
+});
+
+it("takes the day off a job and gives it one, each with Undo", async () => {
+  await job("FO-1", 0);
+  show();
+  fireEvent.click(await row("FO-1"));
+  press("Move the day");
+  press(NO_DAY);
+  expect(
+    await screen.findByText(
+      "FO-1 has no day now. It is kept for Siam Print until they need it.",
+    ),
+  ).toBeVisible();
+  expect(screen.getByRole("region", { name: NO_DAY })).toHaveTextContent(
+    "FO-1",
+  );
+  press("Undo");
+  expect(await screen.findByText("FO-1 is as it was.")).toBeVisible();
+  expect(
+    screen.getByRole("region", { name: dayText(today()).full }),
+  ).toHaveTextContent("FO-1");
+
+  press("Move the day");
+  press(NO_DAY);
+  await screen.findByText(/^FO-1 has no day now/);
+  press("Choose the day");
+  press(dayText(inDays(2)).full);
+  expect(
+    await screen.findByText(`FO-1 leaves ${dayText(inDays(2)).full}.`),
+  ).toBeVisible();
+  // Undo puts "no day" back, not some day.
+  fireEvent.click(
+    within(screen.getByRole("region", { name: NO_DAY })).getByRole("button", {
+      name: "FO-1 · Undo",
+    }),
+  );
+  expect(await screen.findByText("FO-1 is as it was.")).toBeVisible();
+  const [saved] = await world.t.run((ctx) =>
+    ctx.db.query("stockPackJobs").collect(),
+  );
+  expect(saved).not.toHaveProperty("deliveryOn");
+});
+
+it("adds a job for later without a day, and keeps the day that was typed", async () => {
+  await job("FO-1", 1);
+  show();
+  await row("FO-1");
+  const form = await fillForm();
+  type("Job number", "FO-2");
+  const later = within(form).getByRole("radio", {
+    name: "Later, when they need it",
+  });
+  fireEvent.click(later);
+  expect(within(form).queryByLabelText("Leaves on")).toBeNull();
+  fireEvent.click(within(form).getByRole("radio", { name: "On a day" }));
+  expect(within(form).getByLabelText("Leaves on")).toHaveValue(inDays(3));
+  fireEvent.click(later);
+  press("Add a job", form);
+  await waitFor(() => expect(form).not.toBeInTheDocument());
+  await row("FO-2");
+  expect(screen.getByRole("region", { name: NO_DAY })).toHaveTextContent(
+    "FO-2",
+  );
+});
+
 it("cancels a job without pallets, shows it under closed jobs and opens it again", async () => {
   await job("FO-1", 0);
   show();
