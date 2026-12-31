@@ -499,6 +499,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     condition: ALWAYS,
   },
   {
+    table: "customerLineMessages",
+    key: ["orgId", "sourceId", "versionNo", "lineGroupId"],
+    condition: ALWAYS,
+  },
+  {
     table: "customerLineEvents",
     key: ["orgId", "connectionId", "eventId"],
     condition: ALWAYS,

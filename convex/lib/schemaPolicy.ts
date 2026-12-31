@@ -52,6 +52,7 @@ export const TENANT_TABLES = [
   "customerLineGroups",
   "customerLineContacts",
   "customerLineQuestions",
+  "customerLineMessages",
   "customerLineEvents",
   "memberships",
   "membershipRoles",

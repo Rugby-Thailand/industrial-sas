@@ -41,29 +41,30 @@ The server of the quotations is in `convex/sales`, the pure rules in `convex/mod
 
 Every function is under `api.sales`. All take `requestId`. Those marked • also take `quotationId` and `expectedRevision`, the `revision` the page was opened with.
 
-| Function                    | Who                | From                               | Arguments besides                                                                                                                                   | Then                               |
-| --------------------------- | ------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `requests.create`           | CONTACT            |                                    | `customerId, request, askForCost?`                                                                                                                  | `REQUEST` or `COSTING`             |
-| `requests.saveRequest` •    | CONTACT            | REQUEST, QUESTION                  | `request, customerId?`                                                                                                                              | same                               |
-| `requests.askForCost` •     | CONTACT            | REQUEST, QUESTION                  | `request?, answer?`                                                                                                                                 | `COSTING`                          |
-| `requests.useEarlierCost` • | CONTACT            | REQUEST, QUESTION                  | `request?, earlierId`                                                                                                                               | `PRICING`                          |
-| `requests.drop` •           | CONTACT            | REQUEST, QUESTION                  |                                                                                                                                                     | `DROPPED`                          |
-| `requests.bringBack` •      | CONTACT            | DROPPED                            |                                                                                                                                                     | `REQUEST`                          |
-| `costs.save` •              | COST               | COSTING; PRICING with PRICE too    | `lines[{lineId?, kind, productId?, text, unit, quantities, eachE4, extras}], finish`                                                                | same, `PRICING` on `finish`        |
-| `costs.askContact` •        | COST               | COSTING                            | `question`                                                                                                                                          | `QUESTION`                         |
-| `costs.takeBack` •          | COST               | PRICING                            |                                                                                                                                                     | `COSTING`                          |
-| `prices.save` •             | PRICE              | PRICING                            | `lines[{lineId?, kind, productId?, text, unit, quantities[{units, scale, eachSatang?}], chosen, discount?, cost?}], discount?, terms, note?, ready` | same, `READY` on `ready`           |
-| `prices.startWithoutCost` • | PRICE              | REQUEST, QUESTION, COSTING         |                                                                                                                                                     | `PRICING`                          |
-| `prices.askCostMaker` •     | PRICE              | PRICING                            | `question`                                                                                                                                          | `COSTING`                          |
-| `prices.takeBack` •         | PRICE              | READY                              |                                                                                                                                                     | `PRICING`                          |
-| `prices.newVersion` •       | PRICE              | SENT, CHANGE_ASKED, ACCEPTED, LOST |                                                                                                                                                     | `PRICING`, `versionNo` + 1         |
-| `sending.send` •            | CONTACT            | READY, SENT                        | `way: LINE, EMAIL or PRINT`                                                                                                                         | `SENT`                             |
-| `sending.answer` •          | CONTACT            | SENT, CHANGE_ASKED                 | `versionNo, kind: YES, NO or CHANGE, name?, poNumber?, message?, wishes?[{position, quantity?, eachSatang?}]`                                       | `ACCEPTED`, `LOST`, `CHANGE_ASKED` |
-| `files.start`               | CONTACT/COST/PRICE | any open one                       | `quotationId, title, kind: DRAWING or OTHER, contentType, size` (no `requestId`)                                                                    | `uploadUrl`, then `finish`         |
-| `files.finish`              | CONTACT/COST/PRICE | any open one                       | `quotationId, documentId`                                                                                                                           | same                               |
-| `files.setForCustomer`      | CONTACT            | any open one                       | `quotationId, documentId, toCustomer`                                                                                                               | same                               |
-| `files.remove`              | CONTACT/COST/PRICE | any open one                       | `quotationId, documentId`                                                                                                                           | same                               |
-| `settings.save`             | APPROVE            |                                    | `lowPriceBps, expectedVersion`                                                                                                                      |                                    |
+| Function                    | Who                | From                               | Arguments besides                                                                                                                                   | Then                                          |
+| --------------------------- | ------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `requests.create`           | CONTACT            |                                    | `customerId, request, askForCost?`                                                                                                                  | `REQUEST` or `COSTING`                        |
+| `requests.saveRequest` •    | CONTACT            | REQUEST, QUESTION                  | `request, customerId?`                                                                                                                              | same                                          |
+| `requests.askForCost` •     | CONTACT            | REQUEST, QUESTION                  | `request?, answer?`                                                                                                                                 | `COSTING`                                     |
+| `requests.useEarlierCost` • | CONTACT            | REQUEST, QUESTION                  | `request?, earlierId`                                                                                                                               | `PRICING`                                     |
+| `requests.drop` •           | CONTACT            | REQUEST, QUESTION                  |                                                                                                                                                     | `DROPPED`                                     |
+| `requests.bringBack` •      | CONTACT            | DROPPED                            |                                                                                                                                                     | `REQUEST`                                     |
+| `costs.save` •              | COST               | COSTING; PRICING with PRICE too    | `lines[{lineId?, kind, productId?, text, unit, quantities, eachE4, extras}], finish`                                                                | same, `PRICING` on `finish`                   |
+| `costs.askContact` •        | COST               | COSTING                            | `question`                                                                                                                                          | `QUESTION`                                    |
+| `costs.takeBack` •          | COST               | PRICING                            |                                                                                                                                                     | `COSTING`                                     |
+| `prices.save` •             | PRICE              | PRICING                            | `lines[{lineId?, kind, productId?, text, unit, quantities[{units, scale, eachSatang?}], chosen, discount?, cost?}], discount?, terms, note?, ready` | same, `READY` on `ready`                      |
+| `prices.startWithoutCost` • | PRICE              | REQUEST, QUESTION, COSTING         |                                                                                                                                                     | `PRICING`                                     |
+| `prices.askCostMaker` •     | PRICE              | PRICING                            | `question`                                                                                                                                          | `COSTING`                                     |
+| `prices.takeBack` •         | PRICE              | READY                              |                                                                                                                                                     | `PRICING`                                     |
+| `prices.newVersion` •       | PRICE              | SENT, CHANGE_ASKED, ACCEPTED, LOST |                                                                                                                                                     | `PRICING`, `versionNo` + 1                    |
+| `sending.send` •            | CONTACT            | READY, SENT                        | `way: LINE, EMAIL or PRINT, groupId?`; see [LINE](#line)                                                                                            | `SENT`                                        |
+| `sending.answer` •          | CONTACT            | SENT, CHANGE_ASKED                 | `versionNo, kind: YES, NO or CHANGE, name?, poNumber?, message?, wishes?[{position, quantity?, eachSatang?}]`                                       | `ACCEPTED`, `LOST`, `CHANGE_ASKED`            |
+| `lineSending.takeBack` •    | CONTACT            | SENT, before the message left      | `messageId`                                                                                                                                         | `READY`, or same when it went another way too |
+| `files.start`               | CONTACT/COST/PRICE | any open one                       | `quotationId, title, kind: DRAWING or OTHER, contentType, size` (no `requestId`)                                                                    | `uploadUrl`, then `finish`                    |
+| `files.finish`              | CONTACT/COST/PRICE | any open one                       | `quotationId, documentId`                                                                                                                           | same                                          |
+| `files.setForCustomer`      | CONTACT            | any open one                       | `quotationId, documentId, toCustomer`                                                                                                               | same                                          |
+| `files.remove`              | CONTACT/COST/PRICE | any open one                       | `quotationId, documentId`                                                                                                                           | same                                          |
+| `settings.save`             | APPROVE            |                                    | `lowPriceBps, expectedVersion`                                                                                                                      |                                               |
 
 - `request` is `{what, quantities?, hopedSatang?, neededOn?, conditions?, cameBy?}`; `cameBy` is `LINE`, `EMAIL`, `PHONE`, `PAPER` or `OTHER`.
 - A line is `PRODUCT` or `TEXT`. `eachE4` has one cost, or `null`, for each quantity in the same order. An extra is `{name, amountE4, per: ONCE or EACH}`.
@@ -89,26 +90,60 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 | `COST_MAKER_NEEDED`                                   | A quantity or cost of the Cost maker's line changed; use `prices.askCostMaker`  |
 | `LINE_MISSING`, `PRICE_MISSING`, `VALID_UNTIL_NEEDED` | Not ready: no line, a quantity without a price, no last day or one that is past |
 | `LOW_PRICE_NEEDS_YES`                                 | Under the limit; asking for the yes is part S3                                  |
+| `LINE_…`                                              | See [LINE](#line)                                                               |
 | `TOO_MANY_LINES`, `TOO_LARGE`                         | More than 20 lines; a sum that is too large                                     |
 | `TOO_MANY_FILES`, `UPLOAD_EXPIRED`, `FILE_WAS_SENT`   | More than 20 files; upload again; a file the customer has stays                 |
 
 ## Reading
 
-| Function                                | Who            | Answer                                                                                          |
-| --------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------- |
-| `reads.waiting {}`                      | any            | For each of my steps `{step, quotations: row[], more}`, the longest wait first, at most 50      |
-| `reads.waitingCount {}`                 | any            | `{count, more}` for Home                                                                        |
-| `reads.list {group, pageSize, cursor?}` | any            | `{quotations: row[], cursor?}`. `OPEN` leaves out what waits for me; `DONE` is lost and dropped |
-| `reads.find {text}`                     | any            | `row[]`, at most 20, by the start of the number or the customer's name                          |
-| `reads.get {quotationId, versionNo?}`   | any            | One quotation in full, or `null`. An older version has no `actions`                             |
-| `reads.history {quotationId, cursor?}`  | any            | `{events: [{kind, versionNo, by, at, way?, text?}], cursor?}`, the newest first                 |
-| `reads.people {at}`                     | any            | `[{step, names, more}]`: who has each role. `at` is the page's time, rounded                    |
-| `reads.logo {}`                         | any            | `{mimeType, base64}` or `null`, for the paper                                                   |
-| `reads.earlier {quotationId}`           | CONTACT        | Earlier quotations of this customer that have a cost, never what it is                          |
-| `settings.get {}`                       | PRICE, APPROVE | `{lowPriceBps, version}`; 1,200 before anybody saved                                            |
-| `files.sign {quotationId, documentIds}` | any            | `[{documentId, url, expiresAt}]` (a mutation, so an old link never comes from a cache)          |
+| Function                                        | Who            | Answer                                                                                          |
+| ----------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------- |
+| `reads.waiting {}`                              | any            | For each of my steps `{step, quotations: row[], more}`, the longest wait first, at most 50      |
+| `reads.waitingCount {}`                         | any            | `{count, more}` for Home                                                                        |
+| `reads.list {group, pageSize, cursor?}`         | any            | `{quotations: row[], cursor?}`. `OPEN` leaves out what waits for me; `DONE` is lost and dropped |
+| `reads.find {text}`                             | any            | `row[]`, at most 20, by the start of the number or the customer's name                          |
+| `reads.get {quotationId, versionNo?}`           | any            | One quotation in full, or `null`. An older version has no `actions`                             |
+| `reads.history {quotationId, cursor?}`          | any            | `{events: [{kind, versionNo, by, at, way?, text?}], cursor?}`, the newest first                 |
+| `reads.people {at}`                             | any            | `[{step, names, more}]`: who has each role. `at` is the page's time, rounded                    |
+| `reads.logo {}`                                 | any            | `{mimeType, base64}` or `null`, for the paper                                                   |
+| `reads.earlier {quotationId}`                   | CONTACT        | Earlier quotations of this customer that have a cost, never what it is                          |
+| `lineSending.get {quotationId}`                 | CONTACT        | `{groups, problem?, text?, messages}`: where it can go in LINE and what happened, or `null`     |
+| `lineSending.checkLimit {quotationId, groupId}` | CONTACT        | `{room: ENOUGH, NOT_ENOUGH or NOT_KNOWN, left?, needs?}` (an action, as it asks LINE)           |
+| `settings.get {}`                               | PRICE, APPROVE | `{lowPriceBps, version}`; 1,200 before anybody saved                                            |
+| `files.sign {quotationId, documentIds}`         | any            | `[{documentId, url, expiresAt}]` (a mutation, so an old link never comes from a cache)          |
 
 A row is `{quotationId, number, status, waitsFor, waitsSince, updatedAt, versionNo, customer, request, offer?: {totalSatang, validUntil?}}`.
+
+## LINE
+
+`sending.send` with `way: LINE` puts one message in the customer's LINE group. `convex/customerLine/messages.ts` sends, `convex/sales/lineSending.ts` decides what and when, and all the words are in `convex/model/sales/lineMessage.ts`.
+
+- **Where.** The groups somebody connected with this customer on the organization's primary LINE account. With one usable group, `groupId` can be left out. With more, it is needed, and each group gets its own message.
+- **When.** Nothing leaves for five seconds. While `canTakeBack` is true, `lineSending.takeBack` stops it; when nothing else of the version went out, the quotation is `READY` again with its earlier answer. The server decides, so the button follows `canTakeBack` and needs no clock.
+- **Once.** One row in `customerLineMessages` for each version and LINE group. A try that may have reached LINE is only repeated with the same retry key, for 23 hours; LINE forgets a key after 24.
+- **By itself.** When LINE is busy or silent it tries four times in about 11 minutes. Each time it asks again whether the group, the connection, the customer and the sender's right are still good, and whether this version is still the one that is `SENT`.
+- **After a failure.** The quotation stays `SENT` but waits for `CONTACT`, `LINE` leaves `sentWays`, and the history gets `LINE_NOT_SENT` with the code as its text. `sending.send` again sends it again. With `LINE_NOT_SURE`, `LINE` stays in `sentWays`.
+- **The right.** `sales.quotation.contact` is enough. It sends only these fixed words, to a group that somebody with the LINE right connected with this customer. Reading questions and writing replies keep their own LINE rights, and Customer contact gets neither.
+
+A message is `{messageId, groupId, groupName, state, reason?, by, queuedAt, finishedAt?, canTakeBack, sendAgainUntil?}`; `state` is `WAITING`, `SENT`, `FAILED` or `TAKEN_BACK`.
+
+| Code                                     | Where             | Meaning                                                                                                    |
+| ---------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| `LINE_NOT_CONNECTED`                     | `problem`, `send` | The organization has no LINE account                                                                       |
+| `LINE_CONNECTION_CLOSED`                 | everywhere        | The account was disconnected, or LINE does not take its key                                                |
+| `LINE_NO_GROUP`                          | `problem`, `send` | No group is connected with this customer                                                                   |
+| `LINE_CHOOSE_GROUP`                      | `send`            | More than one can be used                                                                                  |
+| `LINE_GROUP_PAUSED`, `LINE_GROUP_CLOSED` | everywhere        | Paused; disconnected, left, or not a group of this customer                                                |
+| `LINE_CUSTOMER_CHANGED`                  | everywhere        | The customer is archived, or the group is another customer's now                                           |
+| `LINE_ALREADY_LEFT`                      | `takeBack`        | Too late                                                                                                   |
+| `LINE_NOT_NEEDED`                        | `reason`          | A new version or an answer came before it left                                                             |
+| `LINE_NOT_ALLOWED`                       | `reason`          | The sender lost the right before it left                                                                   |
+| `LINE_LIMIT_REACHED`                     | `reason`          | LINE's monthly limit; a group message counts once for each member                                          |
+| `LINE_BUSY`, `LINE_REFUSED`              | `reason`          | LINE was busy each time; LINE said no                                                                      |
+| `LINE_NOT_SURE`                          | `reason`, `send`  | LINE never confirmed: look in the group. Sending again is safe until `sendAgainUntil` and refused after it |
+
+- **The link** joins in `customerLink` in `lineSending.ts`: it returns the address, or nothing. The stored words are removed once a message is sent, refused or taken back, because they can hold it.
+- **An order confirmation** adds its id to `sourceId` in `customerLine/schema.ts`, its words, and its own test of "still wanted" in `wantedBy`. Nothing in `messages.ts` changes.
 
 ## Who gets what
 

@@ -4,12 +4,15 @@ import { SALES_PERMISSION } from "../../convex/model/authorization/navigationPer
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
+  type ConvexTenantWorld,
 } from "./convex-tenant-world";
 import { dashboardRows } from "./dashboard-world";
 
 const MODULES = {
   "../convex/sales/costs.ts": () => import("../../convex/sales/costs"),
   "../convex/sales/files.ts": () => import("../../convex/sales/files"),
+  "../convex/sales/lineSending.ts": () =>
+    import("../../convex/sales/lineSending"),
   "../convex/sales/prices.ts": () => import("../../convex/sales/prices"),
   "../convex/sales/reads.ts": () => import("../../convex/sales/reads"),
   "../convex/sales/requests.ts": () => import("../../convex/sales/requests"),
@@ -63,10 +66,62 @@ export const REQUEST = {
   cameBy: "LINE" as const,
 };
 
+const lineId = (prefix: "U" | "C", seed: number) =>
+  `${prefix}${seed.toString(16).padStart(32, "0")}`;
+type LineRow<T extends "customerLineConnections" | "customerLineGroups"> =
+  Partial<Omit<Doc<T>, "_id" | "_creationTime">>;
+
+/** The organization's LINE account. Its token opens nothing by default. */
+export const lineConnection = (
+  world: ConvexTenantWorld,
+  fields: LineRow<"customerLineConnections"> = {},
+) =>
+  world.t.run((ctx) =>
+    ctx.db.insert("customerLineConnections", {
+      orgId: world.orgA,
+      botUserId: lineId("U", 1),
+      basicId: "@fixture",
+      name: "Fixture OA",
+      state: "active",
+      primary: true,
+      webhookKey: "00000000-0000-4000-8000-000000000001",
+      revision: 1,
+      sealedVerifier: "sealed-verifier",
+      sealedSender: "sealed-sender",
+      identityVerifiedAt: 0,
+      updatedAt: 0,
+      updatedByUserId: world.userA,
+      ...fields,
+    }),
+  );
+/** A LINE group somebody connected with a customer. */
+export const lineGroup = (
+  world: ConvexTenantWorld,
+  seed: number,
+  fields: LineRow<"customerLineGroups"> &
+    Pick<Doc<"customerLineGroups">, "connectionId">,
+) =>
+  world.t.run((ctx) =>
+    ctx.db.insert("customerLineGroups", {
+      orgId: world.orgA,
+      lineGroupId: lineId("C", seed),
+      current: true,
+      name: `Group ${seed}`,
+      state: "active",
+      version: 1,
+      joinedAt: 0,
+      lifecycleAt: 0,
+      lastActivityAt: seed,
+      contactCount: 0,
+      updatedAt: 0,
+      ...fields,
+    }),
+  );
+
 /**
  * Two organizations. In A, one person for each quotation role, Fah who sets
  * prices and approves in one, and an administrator who has none of them. In B
- * the fixture member has every one.
+ * the fixture member has every one. The customer has one LINE group.
  */
 export async function salesWorld() {
   const world = await createConvexTenantWorld(MODULES);
@@ -82,6 +137,8 @@ export async function salesWorld() {
   const customerId = await world.t.run((ctx) =>
     dashboardRows(ctx, world).customer("RWS", "Rayong Wiring Systems"),
   );
+  const connectionId = await lineConnection(world);
+  const groupId = await lineGroup(world, 1, { connectionId, customerId });
   await world.t.run(async (ctx) => {
     await ctx.db.insert("membershipRoles", {
       orgId: world.orgB,
@@ -202,6 +259,8 @@ export async function salesWorld() {
   return {
     world,
     customerId,
+    connectionId,
+    groupId,
     rolesA,
     member,
     nok,
