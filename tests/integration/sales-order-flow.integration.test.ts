@@ -392,7 +392,7 @@ describe("what a quotation gives to its order", () => {
     const made = (await w.nok.as.action(sales.links.make, {
       requestId: w.requestId(),
       quotationId,
-      linkNo: 0,
+      linkNo: 1,
     })) as { value: { linkCode: string } };
     expect(
       await w.world.t.mutation(sales.customerPage.answer, {
