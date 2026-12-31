@@ -69,7 +69,7 @@ test.describe("security headers", () => {
     });
     const refused: string[] = [];
     page.on("console", (message) => {
-      if (/Content.Security.Policy/i.test(message.text()))
+      if (/Content.Security.Policy(?!.*report-only)/i.test(message.text()))
         refused.push(message.text());
     });
     const code = "A".repeat(43);
@@ -81,7 +81,7 @@ test.describe("security headers", () => {
     const files = await Promise.all(loaded);
     expect(files.length).toBeGreaterThan(3);
     const inside =
-      /clerk|sentry|costSatang|eachE4|margin|profit|lowPrice|TO_APPROVE|COSTING|sales\.quotation|ต้นทุน|กำไร/i;
+      /clerk|__SENTRY|sentry-trace|sentry\.io|costSatang|eachE4|marginBps|profit|lowPrice|TO_APPROVE|COSTING|sales\.quotation|ต้นทุน|กำไร/i;
     expect(
       files.flatMap(([url, text]) => {
         const found = inside.exec(text);

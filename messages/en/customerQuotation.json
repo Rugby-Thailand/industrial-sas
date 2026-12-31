@@ -64,7 +64,6 @@
       "CHANGE": "You asked for a change",
       "newPrice": "You asked for a new price",
       "NO": "You said no",
-      "on": "{day}",
       "po": "PO {number}",
       "both": "{item}: {price} each for {quantity}",
       "quantity": "{item}: {quantity} of them",
