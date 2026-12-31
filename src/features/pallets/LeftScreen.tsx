@@ -14,16 +14,21 @@ import { useQuery } from "@/lib/convex/react";
 import { loadRefs, type LeftPage } from "@/lib/convex/stockApi";
 import { mapPalletPath, palletArrivalPath } from "@/lib/storageMapPaths";
 import { CustomerMark } from "./CustomerSign";
+import { DepartingTruck } from "./DepartingTruck";
 import { PackHeader } from "./PackHeader";
+import type { TruckDrawing } from "./TruckPicture";
 import { useMoment } from "./useMoment";
 
 /** A truck that is gone: who got what, and what is still here for them. */
 export function LeftScreen({
+  leaving,
   warehouseId,
   truckId,
   today,
   onNext,
 }: {
+  /** It left just now, and looked like this on this phone. */
+  readonly leaving?: TruckDrawing | undefined;
   readonly warehouseId: string;
   readonly truckId: string;
   readonly today: string;
@@ -41,7 +46,17 @@ export function LeftScreen({
   if (!answer)
     return (
       <>
-        <PackHeader title={t("title")} />
+        <PackHeader
+          title={t("title")}
+          {...(leaving
+            ? {
+                meta: t("pallets", {
+                  count: leaving.stops.reduce((sum, { on }) => sum + on, 0),
+                }),
+              }
+            : {})}
+        />
+        {leaving ? <DepartingTruck truck={leaving} /> : null}
         <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
       </>
     );
@@ -75,6 +90,7 @@ export function LeftScreen({
             : undefined
         }
       />
+      {leaving && page ? <DepartingTruck truck={leaving} /> : null}
       {page ? (
         <RowList flush>
           {page.sendings.map((sending) => (

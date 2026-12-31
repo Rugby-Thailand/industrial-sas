@@ -50,6 +50,20 @@ export interface JobPhotoProps {
   readonly bar: "sticky" | "responsive";
 }
 
+type SheetValues = Parameters<typeof sheetRead>[0];
+/** What the sheet says for a field, before the app made something of it. */
+const READ_AS = {
+  number: (values) => [values.factoryOrder],
+  deliveryOn: (values) => [values.deliveryDate],
+  customerId: (values) => [values.customer],
+  productId: (values) => [values.partName, values.productBarcodeText],
+  pieces: (values) => [values.quantity, values.factoryQuantity],
+} satisfies Record<
+  string,
+  (values: SheetValues) => readonly (string | null | undefined)[]
+>;
+type SheetField = keyof typeof READ_AS;
+
 /**
  * A new job from one photo of its old sheet: photograph, look, add. When the
  * sheets of the job are in stock already, they become pallets instead.
@@ -62,7 +76,9 @@ export function JobPhoto({
 }: JobPhotoProps) {
   const t = useTranslations("PalletsFloor.photo");
   const router = useRouter();
-  const { photo, take, clear, retryUpload } = useSheetPhoto(warehouseId);
+  const { photo, regions, take, clear, retryUpload } =
+    useSheetPhoto(warehouseId);
+  const [field, setField] = useState<SheetField>();
   if (!photo) return <TakePhoto onPhoto={take} onType={onType} />;
   if (photo.notice === "photoProcessingFailed")
     return (
@@ -74,10 +90,18 @@ export function JobPhoto({
   const notKept =
     photo.uploadState === "failed" || photo.uploadState === "unavailable";
   return (
-    <div className="space-y-3">
+    <div
+      className="sheet-review space-y-3"
+      onFocusCapture={(event) => {
+        const name =
+          event.target.closest<HTMLElement>("[data-field]")?.dataset.field;
+        if (name && name in READ_AS) setField(name as SheetField);
+      }}
+    >
       <div className="flex items-start justify-between gap-3">
         {photo.previewUrl ? (
           <JobScanPhotoPreview
+            region={(field && regions[field]) ?? null}
             src={photo.previewUrl}
             width={240}
             height={128}
@@ -85,9 +109,26 @@ export function JobPhoto({
             thumbnailClassName="h-32 w-60 rounded-md border border-border"
           />
         ) : null}
-        <IconButton label={t("again")} disabled={form.saving} onClick={clear}>
-          <Camera aria-hidden="true" />
-        </IconButton>
+        {/* Beside the photo, so that the form stays where it is. */}
+        <div className="flex max-h-32 min-w-0 flex-1 flex-col items-end gap-1 overflow-hidden">
+          <IconButton
+            label={t("again")}
+            disabled={form.saving}
+            onClick={() => {
+              setField(undefined);
+              clear();
+            }}
+          >
+            <Camera aria-hidden="true" />
+          </IconButton>
+          {field && photo.status !== "reading" ? (
+            <p className="line-clamp-3 text-right text-sm wrap-anywhere text-muted">
+              {[...new Set(READ_AS[field](photo.values).filter(Boolean))].join(
+                " · ",
+              )}
+            </p>
+          ) : null}
+        </div>
       </div>
       {notKept ? (
         <Notice tone="warning" title={t("notKept")}>
@@ -134,7 +175,7 @@ function Matched({
   onOpenJob,
   ...form
 }: Omit<Parameters<typeof SheetForm>[0], "read" | "products" | "today"> & {
-  readonly values: Parameters<typeof sheetRead>[0];
+  readonly values: SheetValues;
   /** How the reading went. */
   readonly notice: string | undefined;
 }) {

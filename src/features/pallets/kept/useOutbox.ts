@@ -17,6 +17,7 @@ import {
   type NewScan,
   type ScanContent,
 } from "@/lib/browser/scanOutbox";
+import { forgetSent } from "./justSent";
 import { nameOf, numbers, pending, refusals } from "./memory";
 
 /** A page waits no longer than this for an answer, also with a connection. */
@@ -206,6 +207,7 @@ export function useOutbox(warehouseId: string) {
       if (!owner) return;
       numbers.delete(scan.id);
       pending.delete(scan.requestId);
+      forgetSent();
       removeScan(owner, scan);
     },
   };

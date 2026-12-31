@@ -55,6 +55,7 @@ export function RowState({
   const done = phase.kind === "DONE";
   return (
     <StateLine
+      {...(done ? { stamp: ink } : {})}
       icon={<Icon aria-hidden="true" className={cn("size-4", ink)} />}
       text={verbs.say(phase.answer, done ? "done" : "doing")}
       said={`${verbs.say(phase.answer, done ? "done" : "doing")} ${words.person(item)}`}
@@ -105,12 +106,14 @@ function Taken({
 }
 
 function StateLine({
+  stamp,
   icon,
   text,
   said,
   onSay,
   leaves,
 }: {
+  readonly stamp?: string;
   readonly icon: ReactNode;
   readonly text: string;
   readonly said: string;
@@ -127,7 +130,14 @@ function StateLine({
     return () => window.clearTimeout(timer);
   }, [after]);
   return (
-    <span className="flex items-start gap-1.5 text-text [&>svg]:mt-0.5 [&>svg]:shrink-0">
+    <span
+      className={cn(
+        "flex items-start gap-1.5 text-text [&>svg]:mt-0.5 [&>svg]:shrink-0",
+        stamp &&
+          "decision-stamp -my-0.5 w-fit rounded-sm border-2 border-current px-1.5 font-semibold",
+        stamp,
+      )}
+    >
       {icon}
       <span className="min-w-0">{text}</span>
     </span>

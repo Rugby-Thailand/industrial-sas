@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
-import { Camera, Flashlight } from "lucide-react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { Camera, Check, Flashlight } from "lucide-react";
 import { useBarcodeScannerText } from "./scopedText";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
@@ -24,10 +24,27 @@ import {
 import type { BarcodeImageTarget } from "./barcodeImage";
 import type { BarcodeCrop } from "./barcodeDecoder";
 
+/** Longer than the wait between two reads of one label, also the slow ones. */
+const STILL_HELD_MS = 2_500;
+
+/**
+ * A label held in front of the camera is read about once a second. It is caught
+ * once, or it looks as if it counted again and again.
+ */
+function stillHeld(
+  last: RefObject<{ code: string; at: number }>,
+  code: string,
+) {
+  const { code: before, at } = last.current;
+  last.current = { code, at: Date.now() };
+  return code === before && last.current.at - at < STILL_HELD_MS;
+}
+
 /** Shared acquisition and controls for continuous intake and single-code verification. */
 export function BarcodeCameraBox({
   mode,
   onCode,
+  nameOf,
   onClose,
   onStart,
   feedback,
@@ -51,6 +68,8 @@ export function BarcodeCameraBox({
 }: {
   mode: "PACKAGES" | "LOCATION";
   onCode: (code: string) => void;
+  /** What people call the thing whose label only holds an ID or an address. */
+  nameOf?: ((code: string) => string | undefined) | undefined;
   onClose?: () => void;
   /** An explicit Start or Retry attempt, after disabled/startup gates pass. */
   onStart?: () => void;
@@ -81,6 +100,8 @@ export function BarcodeCameraBox({
 }) {
   const t = useBarcodeScannerText();
   const visibleTicketLabel = useRef<string | null>(null);
+  const [read, setRead] = useState({ turn: 0, label: "" });
+  const inView = useRef({ code: "", at: 0 });
   const continuousTickets = imageTarget === "TICKET" && !stopAfterScan;
 
   const fullscreen = presentation === "fullscreen";
@@ -111,6 +132,13 @@ export function BarcodeCameraBox({
       }
       visibleTicketLabel.current = code;
     }
+    if (!stillHeld(inView, code))
+      setRead(({ turn }) => ({
+        turn: turn + 1,
+        // A number that is printed for people as well. An address or an ID says
+        // nothing to them, so then there is only the tick.
+        label: nameOf?.(code) ?? (/^[^\s:/]{1,24}$/.test(code) ? code : ""),
+      }));
     if (stopAfterScan) close();
     onCode(code);
   }
@@ -125,6 +153,8 @@ export function BarcodeCameraBox({
   }
   function open() {
     if (scanDisabled) return;
+    setRead({ turn: 0, label: "" });
+    inView.current = { code: "", at: 0 };
     visibleTicketLabel.current = null;
     onStart?.();
     onImageReviewChange?.(undefined);
@@ -177,13 +207,29 @@ export function BarcodeCameraBox({
         />
         {state === "ACTIVE" &&
           (fullscreen ? (
-            <CameraGuide shape={guide} />
+            <CameraGuide
+              key={`guide-${read.turn}`}
+              caught={read.turn > 0}
+              shape={guide}
+            />
           ) : (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-[10%] top-[37.5%] h-1/4 rounded-xl border-2 border-white/80"
             />
           ))}
+        {read.turn > 0 && camera && (
+          <span
+            key={`read-${read.turn}`}
+            aria-hidden="true"
+            className="scan-catch pointer-events-none absolute top-1/2 left-1/2 flex max-w-[85%] -translate-x-1/2 items-center gap-2 rounded-md bg-surface px-3 py-1.5 font-semibold text-text opacity-0"
+          >
+            <Check className="size-5 shrink-0 text-success" strokeWidth={3} />
+            {read.label ? (
+              <span className="truncate tabular-nums">{read.label}</span>
+            ) : null}
+          </span>
+        )}
       </CameraFrame>
       <div className={fullscreen ? fullscreenCameraDockClass : "space-y-3"}>
         {camera && error ? (

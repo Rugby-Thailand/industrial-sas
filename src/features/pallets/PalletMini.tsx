@@ -22,12 +22,17 @@ export function PalletMini({
   readonly mark?: "scanned" | "hold" | "truck" | undefined;
   readonly pale?: boolean;
   /** Big where a few of them are the whole screen. */
-  readonly size?: "small" | "big";
+  readonly size?: "small" | "big" | "tiny";
 }) {
   const high = Math.max(6, LOAD * part);
   const Icon = mark && { scanned: Check, hold: OctagonX, truck: Truck }[mark];
   return (
-    <span className={cn("relative block", size === "big" ? "w-16" : "w-9")}>
+    <span
+      className={cn(
+        "relative block",
+        size === "big" ? "w-16" : size === "tiny" ? "w-5" : "w-9",
+      )}
+    >
       <svg
         viewBox="-27 -39 58 69"
         aria-hidden="true"
@@ -35,25 +40,35 @@ export function PalletMini({
       >
         <Box at={[0, 0, 0]} size={[W, D, WOOD]} />
         {part < 1 ? (
-          <Box
-            at={[0, 0, WOOD]}
-            size={[W, D, LOAD]}
-            paint="var(--plan-background)"
-          />
+          <g className="pallet-outline">
+            <Box
+              at={[0, 0, WOOD]}
+              size={[W, D, LOAD]}
+              paint="var(--plan-background)"
+            />
+          </g>
         ) : null}
-        <Box at={[0, 0, WOOD]} size={[W, D, high]} paint={paint} />
+        {part > 0 ? (
+          <Box at={[0, 0, WOOD]} size={[W, D, high]} paint={paint} />
+        ) : null}
       </svg>
       {Icon ? (
         <span
           aria-hidden="true"
           className={cn(
-            "absolute -top-0.5 right-0 grid size-4 place-items-center rounded-full",
+            "absolute grid place-items-center",
+            mark === "truck"
+              ? "right-0 bottom-0 size-3.5 rounded-xs bg-background text-success"
+              : "-top-0.5 right-0 size-4 rounded-full",
             mark === "scanned" && "bg-success text-background",
             mark === "hold" && "bg-danger text-background",
-            mark === "truck" && "text-muted",
           )}
         >
-          <Icon className={mark === "scanned" ? "size-3" : "size-3.5"} />
+          <Icon
+            className={
+              mark === "scanned" || mark === "truck" ? "size-3" : "size-3.5"
+            }
+          />
         </span>
       ) : null}
     </span>

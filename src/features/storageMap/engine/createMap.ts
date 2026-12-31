@@ -21,15 +21,15 @@ import {
 import { clamp } from "./geometry";
 import { Ink } from "./ink";
 import { listen, type InputActions } from "./input";
+import { createLift } from "./lift";
 import {
   drawArrows,
-  drawOutline,
+  drawHighlight,
   drawPin,
   drawRoute,
   drawSelectBox,
   drawTape,
   glassBoxes,
-  standingBox,
   tapeLength,
   type ScreenBox,
 } from "./marks";
@@ -148,6 +148,8 @@ export function createStorageMap(
   let heading = 0;
 
   let queued = 0;
+  /** The next frame draws the stock too, not only the marks over it. */
+  let whole = true;
   let lastFrame = 0;
   let frameMs = 0;
   let paintedCamera: Camera | null = null;
@@ -334,6 +336,10 @@ export function createStorageMap(
     events.onView?.({ view, floor: floor === null ? null : String(floor) });
 
   function draw() {
+    whole = true;
+    drawMarks();
+  }
+  function drawMarks() {
     if (!queued && !disposed) queued = requestAnimationFrame(frame);
   }
 
@@ -347,6 +353,7 @@ export function createStorageMap(
     return scale;
   }
 
+  const lift = createLift(calm, drawMarks);
   const quality = createQuality({
     busy: () => queued > 0 || flight !== null || input.active,
     sharpen: draw,
@@ -355,6 +362,8 @@ export function createStorageMap(
   function frame(now: number) {
     queued = 0;
     if (!model || !stage.width || lost) return;
+    if (!whole) return paint(model, false);
+    whole = false;
     const started = performance.now();
     if (flight && !flight(now)) flight = null;
     if (model.view.plan !== planNow()) rebuild();
@@ -367,7 +376,7 @@ export function createStorageMap(
     paintedCamera = camera;
     setPixels(canvas, quality.level);
     sendModel(model);
-    paint(model);
+    paint(model, true);
     const spent = performance.now() - started;
     frameMs = frameMs ? frameMs * 0.8 + spent * 0.2 : spent;
     if (!ready) {
@@ -377,21 +386,22 @@ export function createStorageMap(
     if (flight) draw();
   }
 
-  function paint(from: MapModel) {
+  function paint(from: MapModel, stock: boolean) {
     const lens = lensNow();
     const main = selected.length === 1 ? from.nodeOf(selected[0]) : undefined;
     const drawn = drawnNode(main);
     const pinned = drawn?.index ?? -1;
     const glass = glassBoxes(from, lens, drawn, ghosts);
     const underPointer = drag || hovered === pinned ? -1 : hovered;
-    painter.paint({
-      model: from,
-      lens,
-      selected: pinned,
-      hovered: underPointer,
-      glass,
-      rough: quality.rough,
-    });
+    if (stock)
+      painter.paint({
+        model: from,
+        lens,
+        selected: pinned,
+        hovered: underPointer,
+        glass,
+        rough: quality.rough,
+      });
 
     ink.begin(palette);
     const names = { ink, model: from, lens, labels, show, filter, pinned };
@@ -404,8 +414,10 @@ export function createStorageMap(
     rowNames(names, needed, signed);
     if (selectBox) drawSelectBox(ink, selectBox);
     if (tool === "measure") drawTape(ink, lens, labels, tapePoints());
-    const pointed = highlight && standingBox(from, highlight);
-    if (pointed) drawOutline(ink, lens, pointed);
+    const sticker = highlight
+      ? drawHighlight(ink, from, lens, drawn, highlight, lift.progress())
+      : undefined;
+    if (sticker) lift.goOn();
     const over = from.nodes[underPointer];
     // A card needs a pointer that rests on the place, and nothing else to say.
     if (over && pointer && !tool && !filter?.room)
@@ -420,8 +432,10 @@ export function createStorageMap(
         palette.css.ink,
       );
     else if (over) drawPin(ink, from, lens, over, palette.css.ink, []);
-    if (drawn)
-      drawPin(ink, from, lens, drawn, palette.css.pick, ghosts ? glass : []);
+    if (drawn) {
+      const pins = ghosts ? glass : [];
+      drawPin(ink, from, lens, drawn, palette.css.pick, pins, sticker);
+    }
     if (drag) {
       const { text, refused } = labels.drag(drag.palletId, drag.to);
       ink.tag(
@@ -923,6 +937,7 @@ export function createStorageMap(
     },
     setHighlight(next) {
       if (next === highlight) return;
+      lift.start();
       highlight = next;
       draw();
     },
@@ -951,6 +966,7 @@ export function createStorageMap(
       if (first && early.length) flyTo(early);
       // At once: a canvas is empty after its size changed.
       if (queued) cancelAnimationFrame(queued);
+      whole = true;
       frame(performance.now());
     },
     inspect: () => ({

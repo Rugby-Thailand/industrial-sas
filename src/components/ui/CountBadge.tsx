@@ -1,3 +1,6 @@
+"use client";
+
+import { RollingText } from "@/components/ui/RollingText";
 import { cn } from "@/lib/utils";
 
 const TONES = {
@@ -36,7 +39,12 @@ export function CountBadge({
         className,
       )}
     >
-      <span aria-hidden={label === undefined ? undefined : true}>{text}</span>
+      <RollingText
+        value={text}
+        ariaHidden={label === undefined ? undefined : true}
+      >
+        {text}
+      </RollingText>
       {label === undefined ? null : <span className="sr-only">{label}</span>}
     </span>
   );

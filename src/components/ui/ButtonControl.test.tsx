@@ -59,3 +59,26 @@ describe("Button pending", () => {
     expect(navigate).toHaveBeenCalledTimes(1);
   });
 });
+
+it("shows a tick only for a confirmed save and keeps the action name", () => {
+  const view = (saved: boolean, pending = false) => (
+    <Button saved={saved} pending={pending} pendingLabel="Saving…">
+      Save
+    </Button>
+  );
+  const { rerender } = render(view(false));
+  const button = screen.getByRole("button", { name: "Save" });
+  const receipt = () => button.querySelector(".save-receipt");
+  expect(receipt()).toBeNull();
+  rerender(view(true, true));
+  expect(button).toHaveAccessibleName("Saving…");
+  expect(receipt()).toBeNull();
+  rerender(view(true));
+  expect(button).toHaveAccessibleName("Save");
+  expect(receipt()?.querySelector("svg")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  rerender(view(false));
+  expect(receipt()).toBeNull();
+});

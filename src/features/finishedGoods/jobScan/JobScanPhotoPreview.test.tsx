@@ -34,6 +34,59 @@ describe("JobScanPhotoPreview", () => {
     },
   );
 
+  it("goes up to the part that was read and marks it, but not half a sheet", () => {
+    const photo = (
+      region: Parameters<typeof JobScanPhotoPreview>[0]["region"],
+    ) => (
+      <JobScanPhotoPreview
+        src="blob:local"
+        width={240}
+        height={128}
+        thumbnailClassName="w-60 h-32"
+        region={region}
+      />
+    );
+    const { container, rerender } = renderWithIntl(photo(null), {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    const image = thumbnail();
+    Object.defineProperties(image, {
+      naturalWidth: { value: 300 },
+      naturalHeight: { value: 600 },
+    });
+    fireEvent.load(image);
+    const paper = container.querySelector<HTMLElement>(
+      '[data-slot="photo-close-up"]',
+    )!;
+    const mark = () => container.querySelector('[data-slot="photo-region"]');
+    // As wide as the box, with the middle of the sheet in it.
+    expect(paper).toHaveStyle({
+      width: "240px",
+      height: "480px",
+      transform: "translate(0px, -176px) scale(1)",
+    });
+    expect(mark()).toBeNull();
+
+    // A barcode of 48 by 12: 2.25 times as large, in the middle of the box.
+    rerender(photo({ x: 0.4, y: 0.5, width: 0.2, height: 0.025 }));
+    expect(paper).toHaveStyle({
+      transform: "translate(-150px, -489.5px) scale(2.25)",
+    });
+    expect(mark()).toHaveStyle({ left: "40%", top: "50%", width: "20%" });
+
+    // At the edge of the sheet nothing beyond it shows.
+    rerender(photo({ x: 0, y: 0, width: 0.2, height: 0.025 }));
+    expect(paper).toHaveStyle({
+      transform: "translate(0px, 0px) scale(2.25)",
+    });
+
+    rerender(photo({ x: 0, y: 0.2, width: 1, height: 0.5 }));
+    expect(paper.style.transform).toContain("scale(1)");
+    expect(mark()).toBeNull();
+  });
+
   function thumbnail() {
     return screen
       .getByRole("button", { name: "Open photo" })

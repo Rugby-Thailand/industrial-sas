@@ -81,6 +81,7 @@ export function GroupQuestionsSection({
         <GroupQuestionList
           questions={questions}
           selectedQuestionId={reply.activeQuestion?._id ?? null}
+          sentQuestionId={reply.sentQuestionId}
           selectable={writable}
           onSelect={selectQuestion}
         />

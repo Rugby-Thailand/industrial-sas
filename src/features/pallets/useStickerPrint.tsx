@@ -1,5 +1,6 @@
 "use client";
 
+import { Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 
@@ -78,6 +79,16 @@ export function StickerSaid({
         className,
       )}
     >
+      {asked?.state === "sent" ? (
+        <span
+          key={asked.turn}
+          aria-hidden="true"
+          className="relative mr-1 inline-block align-middle print:hidden"
+        >
+          <Printer className="size-5" />
+          <span className="sent-label absolute inset-x-1 bottom-0 h-2 rounded-xs border border-current bg-background" />
+        </span>
+      ) : null}
       {asked ? [code, t(asked.state)].filter(Boolean).join(": ") : null}
     </p>
   );

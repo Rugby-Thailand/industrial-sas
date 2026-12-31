@@ -1,13 +1,7 @@
 /**
- * The way to walk past a number of places: round rows, walls and cut-outs,
- * never through them. Pure: the map only draws the result.
+ * The way to walk past a number of places. Pure: the map only draws the result.
  */
-import type {
-  CompiledLayout,
-  LayoutArea,
-  LayoutFloor,
-  LayoutPlace,
-} from "../../../../convex/model/storageMap/language";
+import type { LayoutFloor } from "../../../../convex/model/storageMap/language";
 import {
   cornersOf,
   inRing,
@@ -16,7 +10,16 @@ import {
   unturned,
   type Outlined,
 } from "../../../../convex/model/storageMap/shape";
-import { clamp, mix } from "./geometry";
+import {
+  makeGrid,
+  measureFrom,
+  pointOf,
+  standingOn,
+  straighten,
+  type Field,
+  type WalkLayout,
+  type WalkMap,
+} from "../../../../convex/model/storageMap/walk";
 import type { MapPoint, WalkingRoute } from "./types";
 
 /** With more stops the order is the one of the list, and no way is drawn. */
@@ -32,109 +35,29 @@ const NARROW = { from: 200, to: 1000 } as const;
 const DEAD_CORNER = 0.08;
 const MOST_FIELDS = 120;
 
-interface Field {
-  /** Metres to walk from one cell to every other. */
-  readonly metres: Float64Array;
-  readonly before: Int32Array;
-}
-
-interface WalkMap {
-  readonly cell: number;
-  readonly across: number;
-  readonly down: number;
-  readonly shut: Uint8Array;
-  /** Cells whose walking point is not their middle. */
-  readonly snapped: Map<number, MapPoint>;
-  readonly fields: Map<number, Field>;
-}
-
-/** Things nobody can walk through. */
-const blocks = (area: LayoutArea) =>
-  ["shelf", "desk", "water", "board", "post"].includes(area.kind) ||
-  (area.kind === "closed" && area.h > 0) ||
-  (area.kind === "stairs" && area.up !== undefined);
-const onTheFloor = (place: LayoutPlace) => place.level < 2;
-
-/** Distance from a point to a shape, or 0 inside it. */
-function distanceTo(ring: readonly MapPoint[], x: number, y: number) {
-  if (inRing(ring, x, y)) return 0;
-  let best = Infinity;
-  ring.forEach(([a, b], i) => {
-    const [u, v] = ring[(i + 1) % ring.length]!;
-    const length = (u - a) ** 2 + (v - b) ** 2 || 1;
-    const t = clamp(((x - a) * (u - a) + (y - b) * (v - b)) / length, 0, 1);
-    best = Math.min(best, Math.hypot(x - a - t * (u - a), y - b - t * (v - b)));
-  });
-  return best;
-}
-
 /** Which parts of a floor can be walked, on a coarse grid. */
-function makeWalkMap(layout: CompiledLayout, floor: LayoutFloor): WalkMap {
+function makeWalkMap(layout: WalkLayout, floor: LayoutFloor): WalkMap {
   const width = floor.w / 1000;
   const depth = floor.d / 1000;
   const cell = Math.max(SMALLEST_CELL, Math.sqrt((width * depth) / CELLS));
-  const across = Math.ceil(width / cell);
-  const down = Math.ceil(depth / cell);
-  const shut = new Uint8Array(across * down);
-  const body = Math.min(BODY, cell * 0.6);
+  const map = makeGrid(layout, floor, cell, Math.min(BODY, cell * 0.6));
+  openStrips(map, layout, floor, Math.min(BODY, cell * 0.6));
+  closeDeadCorners(map.shut, map.across, map.down);
+  return map;
+}
+
+/**
+ * Narrow strips between two rows: a person walks along their middle, also
+ * where the grid is too coarse to see them.
+ */
+function openStrips(
+  { cell, across, down, shut, snapped }: WalkMap,
+  layout: WalkLayout,
+  floor: LayoutFloor,
+  body: number,
+) {
   const middle = (i: number) => (i + 0.5) * cell;
-  const standing: Outlined[] = [
-    ...layout.places.filter((p) => p.floor === floor.n && onTheFloor(p)),
-    ...layout.areas.filter((a) => a.floor === floor.n && blocks(a)),
-  ];
-
-  const odd = floor.shape !== undefined || floor.holes !== undefined;
-  const beside = [
-    [0, 0],
-    [body, 0],
-    [-body, 0],
-    [0, body],
-    [0, -body],
-  ] as const;
-  for (let j = 0; j < down; j++)
-    for (let i = 0; i < across; i++) {
-      const x = middle(i);
-      const y = middle(j);
-      const inside =
-        x >= body &&
-        y >= body &&
-        x <= width - body &&
-        y <= depth - body &&
-        (!odd ||
-          beside.every(([dx, dy]) =>
-            onFloorAt(floor, (x + dx) * 1000, (y + dy) * 1000),
-          ));
-      if (!inside) shut[j * across + i] = 1;
-    }
-
-  function shutUnder(o: Outlined) {
-    if (!o.turn && !o.shape) {
-      const x1 = (o.x + o.w) / 1000 + body;
-      const y1 = (o.y + o.d) / 1000 + body;
-      const first = (from: number) =>
-        Math.max(0, Math.ceil((from / 1000 - body) / cell - 0.5));
-      for (let j = first(o.y); j < down && middle(j) < y1; j++)
-        for (let i = first(o.x); i < across && middle(i) < x1; i++)
-          shut[j * across + i] = 1;
-      return;
-    }
-    const ring = cornersOf(o).map(([x, y]): MapPoint => [x / 1000, y / 1000]);
-    const xs = ring.map(([x]) => x);
-    const ys = ring.map(([, y]) => y);
-    const x1 = Math.max(...xs) + body;
-    const y1 = Math.max(...ys) + body;
-    const first = (from: number) =>
-      Math.max(0, Math.floor((from - body) / cell));
-    for (let j = first(Math.min(...ys)); j < down && j * cell < y1; j++)
-      for (let i = first(Math.min(...xs)); i < across && i * cell < x1; i++)
-        if (distanceTo(ring, middle(i), middle(j)) < body + 1e-9)
-          shut[j * across + i] = 1;
-  }
-  standing.forEach(shutUnder);
-
-  // Narrow strips between two rows: walk along their middle, also where the
-  // grid is too coarse to see them.
-  const snapped = new Map<number, MapPoint>();
+  const standing = standingOn(layout, floor.n);
   const taken = (x: number, y: number) =>
     !onFloorAt(floor, x * 1000, y * 1000) ||
     standing.some((o) => inRing(cornersOf(o), x * 1000, y * 1000));
@@ -172,8 +95,6 @@ function makeWalkMap(layout: CompiledLayout, floor: LayoutFloor): WalkMap {
       snapped.set(at, [x, y]);
     }
   }
-  closeDeadCorners(shut, across, down);
-  return { cell, across, down, shut, snapped, fields: new Map() };
 }
 
 /** Every real walkway stays, also when no way leads from one to the other. */
@@ -211,14 +132,8 @@ function closeDeadCorners(shut: Uint8Array, across: number, down: number) {
   });
 }
 
-const pointOf = (map: WalkMap, at: number): MapPoint =>
-  map.snapped.get(at) ?? [
-    ((at % map.across) + 0.5) * map.cell,
-    (Math.floor(at / map.across) + 0.5) * map.cell,
-  ];
-
 /** The walkable cell nearest to a place. */
-function doorOf(map: WalkMap, place: LayoutPlace) {
+function doorOf(map: WalkMap, place: Outlined) {
   const x0 = place.x / 1000;
   const y0 = place.y / 1000;
   const x1 = x0 + place.w / 1000;
@@ -246,116 +161,14 @@ function doorOf(map: WalkMap, place: LayoutPlace) {
   return door;
 }
 
-/** Smallest first. */
-class Heap {
-  private readonly items: (readonly [metres: number, cell: number])[] = [];
-
-  push(item: readonly [number, number]) {
-    const { items } = this;
-    let i = items.push(item) - 1;
-    while (i) {
-      const parent = (i - 1) >> 1;
-      if (items[parent]![0] <= item[0]) break;
-      items[i] = items[parent]!;
-      i = parent;
-    }
-    items[i] = item;
-  }
-  pop() {
-    const { items } = this;
-    const top = items[0];
-    const last = items.pop();
-    if (!items.length || !last) return top;
-    let i = 0;
-    for (;;) {
-      let child = i * 2 + 1;
-      if (child >= items.length) break;
-      if (child + 1 < items.length && items[child + 1]![0] < items[child]![0])
-        child++;
-      if (items[child]![0] >= last[0]) break;
-      items[i] = items[child]!;
-      i = child;
-    }
-    items[i] = last;
-    return top;
-  }
-}
-
-/** Walking distance from one cell to every other, in eight directions. */
+/** Walking distance from one cell to every other. */
 function fieldFrom(map: WalkMap, from: number): Field {
   const known = map.fields.get(from);
   if (known) return known;
-  const { across, down, shut, cell } = map;
-  const metres = new Float64Array(shut.length).fill(Infinity);
-  const before = new Int32Array(shut.length).fill(-1);
-  const heap = new Heap();
-  metres[from] = 0;
-  heap.push([0, from]);
-  for (let next = heap.pop(); next; next = heap.pop()) {
-    const [walked, at] = next;
-    if (walked > metres[at]!) continue;
-    const i = at % across;
-    const j = Math.floor(at / across);
-    for (let dy = -1; dy < 2; dy++)
-      for (let dx = -1; dx < 2; dx++) {
-        const x = i + dx;
-        const y = j + dy;
-        if ((!dx && !dy) || x < 0 || y < 0 || x >= across || y >= down)
-          continue;
-        const to = y * across + x;
-        const slanted = dx !== 0 && dy !== 0;
-        // Never across the corner of a row.
-        if (
-          shut[to] ||
-          (slanted && (shut[j * across + x] || shut[y * across + i]))
-        )
-          continue;
-        const length = walked + (slanted ? 1.4142 : 1) * cell;
-        if (length < metres[to]! - 1e-4) {
-          metres[to] = length;
-          before[to] = at;
-          heap.push([length, to]);
-        }
-      }
-  }
-  const field = { metres, before };
+  const field = measureFrom(map, [from]);
   if (map.fields.size > MOST_FIELDS) map.fields.clear();
   map.fields.set(from, field);
   return field;
-}
-
-/** Drops the corners that are not needed. */
-function straighten(map: WalkMap, cells: readonly number[]): MapPoint[] {
-  const points = cells.map((at) => pointOf(map, at));
-  const { cell, across, shut, snapped } = map;
-  const clear = (a: MapPoint, b: MapPoint) => {
-    const steps = Math.ceil(
-      Math.hypot(b[0] - a[0], b[1] - a[1]) / (cell * 0.25),
-    );
-    for (let i = 1; i < steps; i++) {
-      const x = mix(a[0], b[0], i / steps);
-      const y = mix(a[1], b[1], i / steps);
-      const at = Math.floor(y / cell) * across + Math.floor(x / cell);
-      const strip = snapped.get(at);
-      // In a narrow strip only its middle is free.
-      if (
-        shut[at] ||
-        (strip &&
-          Math.min(Math.abs(x - strip[0]), Math.abs(y - strip[1])) > 0.1)
-      )
-        return false;
-    }
-    return true;
-  };
-  if (points.length < 3) return points;
-  const out = [points[0]!];
-  for (let i = 0; i < points.length - 1;) {
-    let to = points.length - 1;
-    while (to > i + 1 && !clear(points[i]!, points[to]!)) to--;
-    out.push(points[to]!);
-    i = to;
-  }
-  return out;
 }
 
 /** The shortest order: the nearest next from every start, then swaps. */
@@ -404,8 +217,9 @@ function shortestOrder(far: readonly (readonly number[])[]) {
   return { order: best, metres: shortest };
 }
 
-const walkMaps = new WeakMap<CompiledLayout, Map<number, WalkMap>>();
-function walkMapOf(layout: CompiledLayout, floor: number) {
+const walkMaps = new WeakMap<WalkLayout, Map<number, WalkMap>>();
+
+function walkMapOf(layout: WalkLayout, floor: number) {
   let maps = walkMaps.get(layout);
   if (!maps) walkMaps.set(layout, (maps = new Map()));
   let map = maps.get(floor);
@@ -422,7 +236,7 @@ function walkMapOf(layout: CompiledLayout, floor: number) {
 
 /** The shortest way past these places, floor by floor, without the stairs. */
 export function planRoute(
-  layout: CompiledLayout,
+  layout: WalkLayout,
   codes: Iterable<string>,
 ): WalkingRoute {
   const wanted = new Set(codes);

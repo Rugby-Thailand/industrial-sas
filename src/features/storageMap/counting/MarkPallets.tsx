@@ -11,6 +11,7 @@ import type { PlaceState } from "../../../../convex/model/stock/board";
 import { useDesk, usePoint } from "../desk/DeskContext";
 import { ScanField, type ScanAnswer } from "@/features/storageKit";
 import { usePalletWords } from "../parts/usePalletWords";
+import { CountStacks } from "./CountStacks";
 import {
   compare,
   markHere,
@@ -141,48 +142,57 @@ export function MarkPallets({
             }
           >
             {now.expected.length ? (
-              <RowList>
-                {expectedIn(state).map((pallet) => (
-                  <ListRow
-                    key={pallet.id}
-                    title={
-                      <span
-                        onPointerEnter={() => point(pallet.id)}
-                        onPointerLeave={() => point(null)}
-                      >
-                        {pallet.code}
-                      </span>
-                    }
-                    facts={factsOf(pallet, { product: true })}
-                    actions={
-                      <Segmented
-                        label={pallet.code}
-                        value={
-                          marks.missing.includes(pallet.id)
-                            ? "missing"
-                            : marks.seen.some(({ id }) => id === pallet.id)
-                              ? "here"
-                              : "open"
-                        }
-                        options={[
-                          { value: "here", label: t("here") },
-                          { value: "missing", label: t("missing") },
-                        ]}
-                        onValueChange={(value) =>
-                          onChange(
-                            value === "here"
-                              ? markHere(marks, {
-                                  id: pallet.id,
-                                  code: pallet.code,
-                                })
-                              : markMissing(marks, pallet.id),
-                          )
-                        }
-                      />
-                    }
+              <>
+                {now.expected.length <= 12 ? (
+                  <CountStacks
+                    state={state}
+                    marks={marks}
+                    onChange={onChange}
                   />
-                ))}
-              </RowList>
+                ) : null}
+                <RowList>
+                  {expectedIn(state).map((pallet) => (
+                    <ListRow
+                      key={pallet.id}
+                      title={
+                        <span
+                          onPointerEnter={() => point(pallet.id)}
+                          onPointerLeave={() => point(null)}
+                        >
+                          {pallet.code}
+                        </span>
+                      }
+                      facts={factsOf(pallet, { product: true })}
+                      actions={
+                        <Segmented
+                          label={pallet.code}
+                          value={
+                            marks.missing.includes(pallet.id)
+                              ? "missing"
+                              : marks.seen.some(({ id }) => id === pallet.id)
+                                ? "here"
+                                : "open"
+                          }
+                          options={[
+                            { value: "here", label: t("here") },
+                            { value: "missing", label: t("missing") },
+                          ]}
+                          onValueChange={(value) =>
+                            onChange(
+                              value === "here"
+                                ? markHere(marks, {
+                                    id: pallet.id,
+                                    code: pallet.code,
+                                  })
+                                : markMissing(marks, pallet.id),
+                            )
+                          }
+                        />
+                      }
+                    />
+                  ))}
+                </RowList>
+              </>
             ) : (
               <p className="text-sm text-muted">{t("shouldNone")}</p>
             )}

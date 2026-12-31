@@ -13,7 +13,7 @@ import { useQuery } from "@/lib/convex/react";
 import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
 import { toMakeOf } from "../../../convex/model/stock/packJobs";
 import { jobDays } from "./jobDays";
-import { JobRow } from "./JobRow";
+import { JobRow, LoadingJobs } from "./JobRow";
 import { useMayPhotograph } from "./JobPhoto";
 import { JobDays, JobsByDay } from "./JobsByDay";
 import { PackHeader } from "./PackHeader";
@@ -75,9 +75,7 @@ function Jobs({
       />
     );
   if (!answer || today === undefined)
-    return (
-      <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
-    );
+    return <LoadingJobs label={t("loading")} />;
   const jobs = answer.value.items.filter((job) => toMakeOf(job) > 0);
   // Nothing to make, but its last number or one more pallet may be asked for.
   const packed = answer.value.items.filter(

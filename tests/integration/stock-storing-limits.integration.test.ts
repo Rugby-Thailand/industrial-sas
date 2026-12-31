@@ -6,6 +6,7 @@ import { expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
 import { ZONE_OCCUPANCY_VERSION } from "../../convex/lib/zoneOccupancy";
+import type { RowWays } from "../../convex/model/storageMap/palletWay";
 import * as handling from "../../convex/stock/handling";
 import * as settings from "../../convex/stock/settings";
 import * as storing from "../../convex/stock/storing";
@@ -186,6 +187,7 @@ async function largeBuilding(dense?: number) {
 it("reads one row while it is open, and ranks the building only when asked", async () => {
   const { world, spots, waiting } = await largeBuilding();
   const { warehouseId, buildingId } = world;
+  await world.drawDoor();
   const mine = waiting[0]!._id;
   const spot = spots[0]!.locationId;
   const live = { warehouseId, palletId: mine, spot };
@@ -203,6 +205,21 @@ it("reads one row while it is open, and ranks the building only when asked", asy
     `spotFor ${before.total} ${JSON.stringify([...before.reads])}\n` +
       `suggest ${ranked.total} ${JSON.stringify([...ranked.reads])}\n`,
   );
+  // The way to the spot comes along, and never the layout it follows from.
+  for (const args of [
+    { skip: Object.values(world.places).map(({ id }) => id) },
+    { planOf: spot },
+  ]) {
+    const found = expectAllowed(
+      await call(world, storing.suggest, {
+        ...{ warehouseId, palletId: mine, ...args },
+      }),
+    );
+    const { ways } = found as unknown as { ways: RowWays[] };
+    expect(ways[0]!.places).toHaveLength(IN_ROW);
+    expect(ways[0]!.places[0]!.beside).not.toBeNull();
+    expect(JSON.stringify(found).length).toBeLessThan(10_000);
+  }
   // Its own row only, and of the pallets the first that wait.
   expect(before.reads.get("storageZones")).toBeLessThanOrEqual(IN_ROW + 2);
   expect(before.reads.get("storageZoneOccupancy")).toBe(IN_ROW);

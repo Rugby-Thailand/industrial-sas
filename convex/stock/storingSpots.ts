@@ -108,6 +108,9 @@ export async function spotsOf(ctx: TenantFunctionContext, building: Building) {
     activeLinesIn(ctx, building._id),
   ]);
   const number = new Map(floors.map((floor) => [floor._id, floor.floorNumber]));
+  const standing = zones
+    .filter(({ status }) => status === "ACTIVE")
+    .sort((a, b) => (a.planOrder ?? 0) - (b.planOrder ?? 0));
   return {
     floorOf: (zone: Zone) => number.get(zone.floorId) ?? 1,
     settingsBy: new Map(
@@ -118,9 +121,9 @@ export async function spotsOf(ctx: TenantFunctionContext, building: Building) {
     counted: new Set<string>(
       lines.filter(keptStill).map(({ locationId }) => locationId),
     ),
-    zones: zones
-      .filter(isSpot)
-      .sort((a, b) => (a.planOrder ?? 0) - (b.planOrder ?? 0)),
+    zones: standing.filter(isSpot),
+    /** With the areas from before the layouts, which stand in the way too. */
+    standing,
   };
 }
 type Spots = Awaited<ReturnType<typeof spotsOf>>;

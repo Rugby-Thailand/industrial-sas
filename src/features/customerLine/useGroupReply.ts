@@ -55,6 +55,7 @@ export function useGroupReply({
   const [draftError, setDraftError] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
+  const [sentQuestionId, setSentQuestionId] = useState<string | null>(null);
 
   const activeQuestion =
     replyableQuestions.find((item) => item._id === selectedQuestionId) ?? null;
@@ -131,6 +132,7 @@ export function useGroupReply({
           return next;
         });
         setStatus(t("replyQueuedStatus"));
+        setSentQuestionId(questionId);
         closeReviewAfterSend.current = true;
       },
     );
@@ -146,6 +148,7 @@ export function useGroupReply({
     sendError: sendError ?? (operation.error || null),
     busy: operation.busy,
     status,
+    sentQuestionId,
     select,
     editDraft,
     requestSend,

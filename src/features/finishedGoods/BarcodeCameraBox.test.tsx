@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   stop: vi.fn(),
   start: vi.fn(),
   state: "UNAVAILABLE",
+  error: "UNAVAILABLE" as string | null,
+  read: (_code: string) => {},
 }));
 vi.mock("./barcodeImage", async (original) => ({
   ...(await original<typeof BarcodeImage>()),
@@ -24,21 +26,25 @@ vi.mock("./barcodeImage", async (original) => ({
 }));
 
 vi.mock("./useBarcodeCamera", () => ({
-  useBarcodeCamera: () => ({
-    videoRef: { current: null },
-    state: mocks.state,
-    error: "UNAVAILABLE",
-    torchAvailable: false,
-    torchOn: false,
-    toggleTorch: vi.fn(),
-    start: mocks.start,
-    stop: mocks.stop,
-  }),
+  useBarcodeCamera: ({ onCode }: { onCode: (code: string) => void }) => {
+    mocks.read = onCode;
+    return {
+      videoRef: { current: null },
+      state: mocks.state,
+      error: mocks.error,
+      torchAvailable: false,
+      torchOn: false,
+      toggleTorch: vi.fn(),
+      start: mocks.start,
+      stop: mocks.stop,
+    };
+  },
 }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.state = "UNAVAILABLE";
+  mocks.error = "UNAVAILABLE";
   mocks.decode.mockReset().mockResolvedValue(["F2-L28-1"]);
   URL.createObjectURL = vi.fn(() => "blob:barcode-fixture");
   URL.revokeObjectURL = vi.fn();
@@ -263,4 +269,56 @@ it("allows selecting the same file again and preserves single-result shutdown", 
   );
   await waitFor(() => expect(onCode).toHaveBeenCalledTimes(2));
   expect(onClose).toHaveBeenCalledTimes(2);
+});
+
+it("shows the number that was read, and only a tick for what says nothing to people", () => {
+  mocks.state = "ACTIVE";
+  mocks.error = null;
+  const complain = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { container, onCode } = setup({
+    presentation: "fullscreen",
+    videoLabel: "Scan with the camera",
+    // What the code before this one did.
+    feedback: "P-000417 is on",
+    nameOf: (code) => (code.endsWith(":known") ? "P-000418" : undefined),
+  });
+  const caught = (code: string) => {
+    act(() => mocks.read(code));
+    expect(onCode).toHaveBeenLastCalledWith(code);
+    const label = container.querySelector(".scan-catch")!;
+    expect(label.querySelector("svg")).not.toBeNull();
+    return label.textContent;
+  };
+  expect(container.querySelector(".scan-catch")).toBeNull();
+  expect(caught("F2-L28-1")).toBe("F2-L28-1");
+  expect(caught("ISAS:PALLET:1:known")).toBe("P-000418");
+  expect(caught("ISAS:PALLET:1:rh7eq99arthz4f047xp4q4wjz58n27f4")).toBe("");
+  expect(caught("https://example.com/t/8c1f")).toBe("");
+  expect(caught("example.com/t/8c1f")).toBe("");
+  expect(container.querySelectorAll(".scan-catch")).toHaveLength(1);
+  expect(complain).not.toHaveBeenCalled();
+  complain.mockRestore();
+});
+
+it("catches a label once while it is held in front of the camera", () => {
+  vi.useFakeTimers();
+  try {
+    mocks.state = "ACTIVE";
+    mocks.error = null;
+    const { container, onCode } = setup({ presentation: "fullscreen" });
+    const caught = (code: string) => {
+      act(() => mocks.read(code));
+      return container.querySelector(".scan-catch");
+    };
+    const first = caught("F2-L28-1");
+    vi.advanceTimersByTime(1_600);
+    expect(caught("F2-L28-1")).toBe(first);
+    expect(onCode).toHaveBeenCalledTimes(2);
+    const other = caught("F2-L28-2");
+    expect(other).not.toBe(first);
+    vi.advanceTimersByTime(3_000);
+    expect(caught("F2-L28-2")).not.toBe(other);
+  } finally {
+    vi.useRealTimers();
+  }
 });

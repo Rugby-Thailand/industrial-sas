@@ -121,6 +121,38 @@ describe("the phone's bottom bar", () => {
     expect(current()).toEqual(["Requests"]);
   });
 
+  it("slides the mark on arrival and clears it when the keyboard opens", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({ matches: query.includes("no-preference") }) as MediaQueryList,
+    );
+    const view = renderWithIntl(<ModulePhoneBar />, {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    const cancel = vi.fn();
+    const animate = vi.fn(() => ({ cancel }));
+    const links = within(bar()!).getAllByRole("link");
+    links.forEach((link, index) => {
+      Object.assign(link.firstElementChild!, {
+        animate,
+        getBoundingClientRect: () => ({ left: index * 78, width: 28 }),
+      });
+    });
+    state.pathname = "/hr/leave/request-1";
+    view.rerender(<ModulePhoneBar />);
+    expect(current()).toEqual(["Requests"]);
+    expect(animate).toHaveBeenCalledExactlyOnceWith(
+      [{ transform: "translateX(-234px) scaleX(1)" }, { transform: "none" }],
+      expect.any(Object),
+    );
+    state.keyboard = true;
+    view.rerender(<ModulePhoneBar />);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(bar()).toBeNull();
+  });
+
   it("marks the place the page belongs to, by its queue or the entry that covers it", () => {
     state.pathname = "/hr/leave/request-1";
     const first = show();

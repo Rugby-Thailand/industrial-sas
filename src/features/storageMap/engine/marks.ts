@@ -6,10 +6,11 @@ import {
   type Fit,
 } from "../../../../convex/model/stock/fit";
 import { project, type Lens } from "./camera";
-import { clamp } from "./geometry";
+import { clamp, facesOf } from "./geometry";
 import type { Ink } from "./ink";
 import type { MapModel } from "./model";
-import type { GlassBox } from "./painter";
+import { light, lit, WOOD, type GlassBox } from "./painter";
+import { blendRgb, cssOf, type Rgb } from "./palette";
 import { cornersOn, type FloorPoint } from "./picking";
 import { drawnHeight, seatOnMap, type PlaceNode } from "./placeBoxes";
 import type {
@@ -267,6 +268,7 @@ export function drawPin(
   node: PlaceNode,
   fill: string,
   glass: readonly GlassBox[],
+  sticker?: string,
 ) {
   if (!node.visible) return;
   const flat = lens.depth < 0.5;
@@ -275,7 +277,12 @@ export function drawPin(
   const [x, y] = project(lens, middle[0], middle[1], flat ? box[2] : top);
   const { phone } = ink;
   ink.pill(
-    model.shortName(place.floor, flat && place.bay ? place.bay : look.name),
+    [
+      model.shortName(place.floor, flat && place.bay ? place.bay : look.name),
+      sticker,
+    ]
+      .filter(Boolean)
+      .join(" · "),
     x,
     y - (flat ? 0 : 18),
     {
@@ -285,6 +292,81 @@ export function drawPin(
       fill,
     },
   );
+}
+
+/**
+ * The pallet that is open, or that a row of the open place points at: whole,
+ * and with its number. One in another place only gets an outline.
+ */
+export function drawHighlight(
+  ink: Ink,
+  model: MapModel,
+  lens: Lens,
+  node: PlaceNode | undefined,
+  id: string,
+  /** From 0 to 1 while it comes up out of its stack and goes back. */
+  progress: number,
+): string | undefined {
+  const found = node?.visible
+    ? node.standing.find(({ pallet }) => pallet.id === id)
+    : undefined;
+  if (found && node) {
+    const lift = Math.sin(progress * Math.PI) * 14;
+    drawWhole(ink, lens, { box: found.box, turn: node.turn }, found, lift);
+    return found.pallet.code;
+  }
+  const pointed = standingBox(model, id);
+  if (pointed) drawOutline(ink, lens, pointed);
+  return undefined;
+}
+
+/** A pallet as the map draws it, but over everything that stands in front. */
+function drawWhole(
+  ink: Ink,
+  lens: Lens,
+  { box, turn }: GlassBox,
+  { pallet: { tone } }: PlaceNode["standing"][number],
+  lift: number,
+) {
+  const { surface, tone: tones, css } = ink.palette;
+  const corners = cornersOn(box, turn);
+  const at = ([x, y]: MapPoint, z: number): MapPoint => {
+    const [across, down] = project(lens, x, y, z);
+    return [across, down - lift];
+  };
+  const goods = tone === "none" ? surface.pad : tones[tone];
+  const colour = tone === "hold" ? blendRgb(goods, surface.hold, 0.55) : goods;
+  const boards = Math.min(box[2] + WOOD, box[5]);
+  const fill = (points: readonly MapPoint[], paint: Rgb, share: number) => {
+    ink.path(points);
+    ink.g.fillStyle = cssOf(lit(paint, share));
+    ink.g.fill();
+  };
+  const seen: MapPoint[][] = [];
+  if (lens.depth > 0.05)
+    for (const { from, to, nx, ny } of facesOf(corners)) {
+      const [x, y] = lens.eye;
+      if ((x - from[0]) * nx + (y - from[1]) * ny <= 0) continue;
+      const side = (low: number, high: number) => [
+        at(from, low),
+        at(to, low),
+        at(to, high),
+        at(from, high),
+      ];
+      fill(side(boards, box[5]), colour, light(nx, ny));
+      fill(side(box[2], boards), surface.wood, light(nx, ny));
+      seen.push(side(box[2], box[5]));
+    }
+  const top = corners.map((corner) => at(corner, box[5]));
+  fill(top, colour, 1);
+  seen.push(top);
+  ink.line(2.5, css.pick, (g) => {
+    for (const face of seen) {
+      ink.path(face);
+      g.closePath();
+      g.stroke();
+    }
+  });
 }
 
 /** The pallet that a row in a list points at. */

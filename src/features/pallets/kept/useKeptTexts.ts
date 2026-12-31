@@ -24,15 +24,20 @@ const RIGHTS =
 
 const parts = (codes: string) => codes.split(", ");
 
+/** A label holds an ID. This tab may have seen the number that belongs to it. */
+export function nameOfLabel(text: string) {
+  const read = readCode(text);
+  return "id" in read ? nameOf(read.id) : undefined;
+}
+
 /** What a kept scan is about, and why it did not go. */
 export function useKeptTexts() {
   const t = useTranslations("PalletsFloor.kept");
   const { errorText } = useStockTexts();
-  /** What was read. A label holds an ID, which may be known by its number. */
+  /** What was read, by its number if it is a label. */
   const plain = (text: string | undefined) => {
     if (!text) return undefined;
-    const read = readCode(text);
-    return "id" in read ? nameOf(read.id) : text;
+    return "id" in readCode(text) ? nameOfLabel(text) : text;
   };
   /** The numbers of some pallets, short enough for one line. */
   const listOf = (codes: readonly string[]) => {

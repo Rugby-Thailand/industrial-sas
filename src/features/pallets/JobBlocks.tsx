@@ -1,32 +1,50 @@
 "use client";
 
 import { Truck } from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
+import { RollingText } from "@/components/ui/RollingText";
 import { useList } from "@/features/storageKit";
+import { play } from "@/lib/browser/motion";
 import { cn } from "@/lib/utils";
 
 /** One pallet each while they fit on a line; above that, a number each. */
 const ONE_EACH = 10;
 
-const LOOKS = {
-  left: "bg-success-surface text-success",
-  here: "bg-[var(--plan-wood)]",
-  make: "border border-dashed border-muted",
-} as const;
-type State = keyof typeof LOOKS;
+type State = "left" | "here" | "make";
 export type PalletCounts = Readonly<Record<State, number>>;
 const STATES: readonly State[] = ["left", "here", "make"];
 
+const DROP_FRAMES: Keyframe[] = [
+  { transform: "translateY(-1.5rem) scale(1.12)", opacity: 0 },
+  { transform: "none", opacity: 1, offset: 0.6 },
+  { transform: "scale(1.08, 0.9)", offset: 0.78 },
+  { transform: "none", opacity: 1 },
+];
+
+/** One element, unless it left: a long list of jobs draws thousands. */
 export function Block({ state }: { readonly state: State }) {
+  if (state !== "left")
+    return (
+      <span
+        aria-hidden="true"
+        data-pallet={state}
+        className={cn(
+          "tiny-pallet shrink-0 origin-bottom",
+          state === "make" && "tiny-pallet-make",
+        )}
+      />
+    );
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        "inline-grid h-5 w-6 shrink-0 place-items-center rounded-sm",
-        LOOKS[state],
-      )}
+      data-pallet={state}
+      className="relative block shrink-0 origin-bottom"
     >
-      {state === "left" ? <Truck className="size-3.5" /> : null}
+      <span className="tiny-pallet opacity-35" />
+      <span className="absolute right-0 bottom-0 grid size-3.5 place-items-center rounded-xs bg-background text-success">
+        <Truck className="size-3" />
+      </span>
     </span>
   );
 }
@@ -41,9 +59,36 @@ export function JobBlocks({
 }) {
   const said = useBlockWords()(counts);
   const all = STATES.reduce((sum, state) => sum + counts[state], 0);
+  const host = useRef<HTMLSpanElement>(null);
+  const previous = useRef<PalletCounts>(counts);
+  const { left, here, make } = counts;
+
+  // By number: the row may render again while a pallet still drops.
+  useLayoutEffect(() => {
+    const before = previous.current;
+    const now = { left, here, make };
+    previous.current = now;
+    const more = STATES.some((state) => now[state] > before[state]);
+    const root = host.current;
+    if (!more || !root || all > ONE_EACH) return;
+    const drops: (Animation | undefined)[] = [];
+    for (const state of STATES) {
+      if (now[state] <= before[state]) continue;
+      const items = root.querySelectorAll<HTMLElement>(
+        `[data-pallet="${state}"]`,
+      );
+      for (let i = before[state]; i < items.length; i++)
+        drops.push(
+          play(items[i], DROP_FRAMES, { duration: 340, easing: "ease-out" }),
+        );
+    }
+    return () => drops.forEach((drop) => drop?.cancel());
+  }, [all, left, here, make]);
+
   if (all === 0) return null;
   return (
     <span
+      ref={host}
       role="img"
       aria-label={said}
       title={said}
@@ -60,7 +105,7 @@ export function JobBlocks({
             className="mr-1 inline-flex items-center gap-1 text-xs text-muted tabular-nums"
           >
             <Block state={state} />
-            {counts[state]}
+            <RollingText value={counts[state]}>{counts[state]}</RollingText>
           </span>
         ),
       )}

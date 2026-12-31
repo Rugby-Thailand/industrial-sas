@@ -25,6 +25,7 @@ import {
   type StockFound,
 } from "@/lib/convex/stockApi";
 import { loadMemory } from "../loadMemory";
+import { tellSent } from "./justSent";
 import {
   learn,
   NO_ANSWER,
@@ -320,7 +321,10 @@ async function sendOne(
     return false;
   }
   // One that was changed meanwhile stays, with its quantity.
-  if (stillWaits(owner, known)) numbers.delete(id);
+  if (stillWaits(owner, known)) {
+    numbers.delete(id);
+    tellSent(known);
+  }
   removeScan(owner, known);
   return true;
 }

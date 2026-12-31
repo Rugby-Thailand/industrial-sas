@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { countRefs, stockBoardRefs } from "@/lib/convex/stockApi";
 import {
   answerCount,
@@ -130,6 +130,16 @@ describe("counting spot by spot", () => {
     );
   });
 
+  it("stands in the panel itself, so its buttons stay on a small screen", () => {
+    // The panel gives its page a height. Anything in between lets it grow, and
+    // the last button is then below the end of the screen.
+    const frame = () =>
+      document.querySelector("[data-panel-body]")!.parentElement!;
+    const { container } = openPage("count/c1", { world: countServer().world });
+    expect(screen.getByRole("heading", { name: "Count A1" })).toBeVisible();
+    expect(frame().parentElement).toBe(container);
+  });
+
   it("asks for the pallets when the number differs", async () => {
     const server = countServer();
     server.finish("REVIEW");
@@ -144,7 +154,21 @@ describe("counting spot by spot", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "2 pallets are not marked yet.",
     );
+    const picture = screen.getByRole("button", { name: "P-000001 · Missing" });
+    await userEvent.click(picture);
+    expect(picture).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(picture);
+    expect(picture).toHaveAttribute("aria-pressed", "false");
+    // Un-tapping a missing pallet leaves it unmarked rather than silently "Here".
     const row = screen.getByRole("radiogroup", { name: "P-000001" });
+    expect(within(row).getByRole("radio", { name: "Here" })).not.toBeChecked();
+    expect(
+      within(row).getByRole("radio", { name: "Missing" }),
+    ).not.toBeChecked();
+    await press("Save and next");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "2 pallets are not marked yet.",
+    );
     await userEvent.click(within(row).getByText("Here"));
     await userEvent.click(
       within(screen.getByRole("radiogroup", { name: "P-000002" })).getByText(
@@ -160,6 +184,42 @@ describe("counting spot by spot", () => {
       missing: ["2"],
       found: [],
     });
+  });
+
+  it("keeps the pallets still when the page scrolled between two taps", async () => {
+    const animate = vi.fn(() => ({ cancel: vi.fn() }));
+    const before = Object.getOwnPropertyDescriptor(
+      Element.prototype,
+      "animate",
+    );
+    Object.defineProperty(Element.prototype, "animate", {
+      configurable: true,
+      value: animate,
+    });
+    let scrolled = 0;
+    const measured = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(() => new DOMRect(0, -scrolled, 40, 40));
+    try {
+      const server = countServer();
+      openPage("count/c1/id-A1", { world: server.world });
+      await press("1");
+      await press("Next");
+      const picture = screen.getByRole("button", {
+        name: "P-000001 · Missing",
+      });
+      await userEvent.click(picture);
+      animate.mockClear();
+      scrolled = 300;
+      // Back to not marked: both pallets stand again, where they stood.
+      await userEvent.click(picture);
+      expect(picture).toHaveAttribute("aria-pressed", "false");
+      expect(animate).not.toHaveBeenCalled();
+    } finally {
+      measured.mockRestore();
+      if (before) Object.defineProperty(Element.prototype, "animate", before);
+      else Reflect.deleteProperty(Element.prototype, "animate");
+    }
   });
 
   it("notes a pallet of another spot and says where it is listed", async () => {

@@ -17,6 +17,7 @@ import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { REFUSED_REASONS } from "../../../../convex/model/stock/reasons";
 import { useDesk } from "../desk/DeskContext";
 import { useWords } from "../parts/useWords";
+import { PalletSlider } from "./PalletSlider";
 import {
   piecesOf,
   refusedOf,
@@ -69,6 +70,7 @@ export function ReceiveLine({
   const amount = (pieces: number) => words.pieces(pieces, product.productId);
   const unit = board.products.get(product.productId)?.unit;
   const pieces = piecesOf(line, due);
+  const whole = countsWhole(unit ?? "");
   const said = problem && errorText(problem.code, problem.values);
   const missing =
     problem?.code === "LOT_MISSING" || problem?.code === "DATE_MISSING";
@@ -115,6 +117,28 @@ export function ReceiveLine({
       )}
       {line.on ? (
         <>
+          {!more &&
+          !line.refuse &&
+          pieces !== null &&
+          pieces >= 0 &&
+          pieces <= due &&
+          due > 0 &&
+          due <= MOST ? (
+            <PalletSlider
+              pieces={pieces}
+              due={due}
+              perPallet={line.perPallet ?? 0}
+              whole={whole}
+              label={`${t("pieces")} · ${product.name}`}
+              valueText={amount(pieces)}
+              disabled={busy}
+              // Everything that is due is no number of its own: what is refused
+              // later still comes off.
+              onChange={(next) =>
+                set({ pieces: next === due ? undefined : next })
+              }
+            />
+          ) : null}
           <div
             className={
               asksDate
@@ -125,7 +149,7 @@ export function ReceiveLine({
             <NumberBox
               label={t("pieces")}
               value={pieces}
-              whole={countsWhole(unit ?? "")}
+              whole={whole}
               max={MOST}
               {...(unit ? { unit } : {})}
               {...(line.refuse ? { hint: t("withoutRefused") } : {})}
@@ -136,7 +160,7 @@ export function ReceiveLine({
             <NumberBox
               label={t("perPallet")}
               value={line.perPallet}
-              whole={countsWhole(unit ?? "")}
+              whole={whole}
               max={MOST}
               {...(unit ? { unit } : {})}
               onChange={(perPallet) => set({ perPallet })}
@@ -182,7 +206,7 @@ export function ReceiveLine({
               <NumberBox
                 label={t("refused")}
                 value={line.refused}
-                whole={countsWhole(unit ?? "")}
+                whole={whole}
                 max={MOST}
                 {...(unit ? { unit } : {})}
                 onChange={(refused) => set({ refused })}

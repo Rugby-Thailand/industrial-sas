@@ -1,5 +1,6 @@
 "use client";
 
+import type { RefObject } from "react";
 import type { LucideIcon } from "lucide-react";
 import { useLinkStatus } from "next/link";
 import { useTranslations } from "next-intl";
@@ -7,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { CountPill, useEntryCount } from "@/components/shell/entryCounts";
 import { activeMenuItem } from "@/components/shell/sidebarEntries";
 import { useVisibleNavigation } from "@/components/shell/useVisibleNavigation";
+import { useSlidingMark } from "@/components/ui/useSlidingMark";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useKeyboardOpen } from "@/hooks/useKeyboardOpen";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -41,6 +43,11 @@ export function ModulePhoneBar() {
   const { sections, settled } = useVisibleNavigation();
   const keyboard = useKeyboardOpen();
   const appModule = moduleOf(pathname);
+  const active =
+    appModule && isMobile && settled && !keyboard
+      ? activeMenuItem(pathname, params.get("view"), sections)
+      : null;
+  const mark = useSlidingMark(active?.key);
   if (appModule === null || keyboard) return null;
   // The places depend on every grant, so the row keeps its height until all
   // are known and the page above it never jumps.
@@ -51,7 +58,6 @@ export function ModulePhoneBar() {
     sections.flatMap((section) => section.items),
   );
   if (places.length === 0) return null;
-  const active = activeMenuItem(pathname, params.get("view"), sections);
   return (
     <nav
       aria-label={t("moduleMenu", { module: t(MODULE_LABEL_KEYS[appModule]) })}
@@ -64,7 +70,7 @@ export function ModulePhoneBar() {
             <Place
               item={item}
               Icon={navigationIcon(item.key)}
-              active={item.key === active?.key}
+              mark={item.key === active?.key ? mark : undefined}
             />
           </li>
         ))}
@@ -76,25 +82,26 @@ export function ModulePhoneBar() {
 function Place({
   item,
   Icon,
-  active,
+  mark,
 }: {
   readonly item: NavigationItem;
   readonly Icon: LucideIcon;
-  readonly active: boolean;
+  readonly mark: RefObject<HTMLSpanElement | null> | undefined;
 }) {
   const t = useTranslations("Navigation");
+  const active = mark !== undefined;
   const count = useEntryCount(item.key);
   return (
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex h-full flex-col items-center justify-center gap-px rounded-md text-[11px] leading-[1.5] -outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
+        "group/place relative flex h-full flex-col items-center justify-center gap-px rounded-md text-[11px] leading-[1.5] -outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
         active ? "font-semibold text-link" : "font-medium text-muted",
       )}
     >
-      <PlaceLine active={active} />
-      <span className="relative">
+      <PlaceLine mark={mark} />
+      <span className="relative motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-active/place:-translate-y-1 motion-safe:group-active/place:duration-75">
         <Icon aria-hidden="true" className="size-5" />
         {count === null ? null : (
           <CountPill text={count} className="absolute top-0 left-full ml-0.5" />
@@ -116,15 +123,20 @@ function Place({
 }
 
 /** The mark of the current place; a tapped one shows it at once, paler. */
-function PlaceLine({ active }: { readonly active: boolean }) {
+function PlaceLine({
+  mark,
+}: {
+  readonly mark: RefObject<HTMLSpanElement | null> | undefined;
+}) {
   const { pending } = useLinkStatus();
-  return active || pending ? (
+  return (
     <span
+      ref={mark}
       aria-hidden="true"
       className={cn(
-        "absolute top-0 h-0.5 w-7 rounded-b-full bg-link",
-        !active && "opacity-50",
+        "absolute top-0 h-0.5 w-7 rounded-b-full bg-link transition-none",
+        !mark && (pending ? "opacity-50" : "invisible"),
       )}
     />
-  ) : null;
+  );
 }

@@ -126,14 +126,18 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
     [layout, looks, floor, mode],
   );
   const searched = hits?.codes;
+  // Its own page is about one pallet, so whatever stands before it goes pale.
+  const opened = desk.page.at === "pallet" ? desk.page.id : undefined;
+  const standing = opened !== undefined && board.stock.pallets.has(opened);
   const filter = useMemo<MapFilter | null>(() => {
     if (layer.filter !== undefined) return layer.filter;
+    if (standing && !searched) return { pallets: new Set([opened!]) };
     if (!searched && !only) return null;
     return {
       ...(searched ? { places: searched } : {}),
       ...(only ? { legend: only } : {}),
     };
-  }, [layer.filter, searched, only]);
+  }, [layer.filter, searched, only, standing, opened]);
 
   const found = selectedCodes(desk, layer);
   const key = found.join("\n");
@@ -240,7 +244,7 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
           tool={tool}
           selected={selected}
           picked={desk.picked}
-          highlight={layer.highlight}
+          highlight={layer.highlight ?? opened}
           route={layer.route}
           arrows={layer.arrows}
           ghosts={layer.ghosts}

@@ -86,6 +86,25 @@ describe("a decision", () => {
     expect(server.calls).toHaveLength(1);
   });
 
+  it("hands focus to the next row if keyboard focus returned to a decided row before it leaves", async () => {
+    openApprovals();
+    press(`Approve: ${OT}`);
+    await pass(HOLD_MS);
+    const decided = rowOf("Somchai");
+    expect(decided).toHaveAttribute("data-decided", "true");
+    within(decided)
+      .getByRole("button", { name: /^Somchai/u })
+      .focus();
+    expect(
+      within(decided).getByRole("button", { name: /^Somchai/u }),
+    ).toHaveFocus();
+    await pass(3_000);
+    expect(rows()).toHaveLength(2);
+    expect(document.activeElement).toHaveAccessibleName(
+      "Mali Suk Annual leave 28 – 30 Dec",
+    );
+  });
+
   it("Undo sends nothing and gives the row back", async () => {
     openApprovals();
     press(`Approve: ${OT}`);

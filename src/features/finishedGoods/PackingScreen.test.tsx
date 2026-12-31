@@ -367,6 +367,13 @@ describe("batch packing", () => {
         packageValue,
       ],
     });
+    await waitFor(() =>
+      expect(
+        getButton("Save draft").querySelector(".save-receipt"),
+      ).not.toBeNull(),
+    );
+    input("Unit quantity", "41");
+    expect(getButton("Save draft").querySelector(".save-receipt")).toBeNull();
   });
   it("shows quantities and dimensions in a confirmation dialog before one atomic create", async () => {
     show();

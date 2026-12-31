@@ -441,6 +441,36 @@ describe("StorageMapCanvas", () => {
       expect(data).toBeInstanceOf(Uint8Array);
   });
 
+  it("lifts a pallet that was looked for without drawing the stock again", async () => {
+    letItMove();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    const look = lookWith([palletAtSeat("one", 0, 0, { code: "P-000412" })]);
+    const props = {
+      scene: sceneOf(layout, [["FG1-R05", look]]),
+      selected: ["FG1-R05"],
+      view: "3d" as const,
+    };
+    const { update } = setUp(props);
+    await nextFrame();
+    const stock = gl.calls.drawArraysInstanced!;
+    const later = async (ms: number) => {
+      const before = [stock.mock.calls.length, words.length] as const;
+      act(() => void vi.advanceTimersByTime(ms));
+      await nextFrame();
+      return {
+        stock: stock.mock.calls.length > before[0],
+        marks: words.length > before[1],
+      };
+    };
+    update({ ...props, highlight: "one" });
+    expect(await later(0)).toEqual({ stock: true, marks: true });
+    // The camera is on its way: nothing is new.
+    expect(await later(200)).toEqual({ stock: false, marks: false });
+    for (let ms = 300; ms <= 600; ms += 100)
+      expect(await later(100)).toEqual({ stock: false, marks: true });
+    expect(await later(1_000)).toEqual({ stock: false, marks: false });
+  });
+
   it("comes back when the graphics card does", () => {
     const onLost = vi.fn();
     const onReady = vi.fn();

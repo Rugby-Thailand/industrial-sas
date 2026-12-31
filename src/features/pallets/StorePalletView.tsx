@@ -34,6 +34,7 @@ import { ROUTES } from "@/lib/navigation";
 import { mapPalletPath } from "@/lib/storageMapPaths";
 import { Aim } from "./Aim";
 import { CustomerSign } from "./CustomerSign";
+import { FloorPicture, useSpotOnFloor } from "./FloorPicture";
 import { KeptAsk } from "./kept/KeptAsk";
 import { KeptLines } from "./kept/KeptLines";
 import { learn } from "./kept/memory";
@@ -42,11 +43,11 @@ import { isSame, useKeptStoring, type Known } from "./kept/useKeptStoring";
 import { useKeptTexts } from "./kept/useKeptTexts";
 import { OtherLabel } from "./OtherLabel";
 import { PackHeader } from "./PackHeader";
+import { paintOf } from "./paintOf";
 import { PrintStickerButton } from "./PrintStickerButton";
 import { usePoleHeight } from "./PoleHeight";
 import { StoreBuilding, WaitsElsewhere } from "./StoreBuilding";
 import { StoreCount } from "./StoreCount";
-import { FloorRows } from "./StoreSpot";
 import { useDayWords } from "./useDayWords";
 import type { Corrections } from "./useCorrections";
 import { useStoreScan } from "./useStoreScan";
@@ -210,9 +211,14 @@ function Pallet({
       : "skip",
   );
   const otherSpot = otherAnswer?.ok ? otherAnswer.value.spot : undefined;
-  const [asking, setAsking] = useState(false);
+  /** The spot that somebody says is taken. The page may go on meanwhile. */
+  const [taken, setTaken] = useState<{
+    readonly id: string;
+    readonly code: string;
+  }>();
+  const asking = taken !== undefined;
   const askStep = useWorkflowStep("taken", "store-taken", asking, () =>
-    setAsking(false),
+    setTaken(undefined),
   );
   const [said, setSaid] = useState<string>();
   const camera = useRef<DialogCompletionHandle>(null);
@@ -251,6 +257,20 @@ function Pallet({
     paused: height.asks,
   });
   const { shown, blocked, none, stuck, plan, choose, skipFrom } = place;
+  const onFloor =
+    pallet?.state === "stored"
+      ? pallet.place?.code
+      : stuck
+        ? undefined
+        : shown?.code;
+  const floor = useSpotOnFloor(
+    onFloor === undefined ? undefined : suggestion.ways.get(onFloor),
+    onFloor,
+    page.row,
+  );
+  /** The one that somebody stored while this page was open. */
+  const [stored, setStored] = useState<string>();
+  if (pallet && (waits || kept) && stored !== pallet.id) setStored(pallet.id);
   const busy =
     sending || undo.busy || goesTo !== undefined || report.busy || height.busy;
 
@@ -262,7 +282,8 @@ function Pallet({
     !goesOut && (waits || kept) && storing && !(mustCount && !mayCount);
   if (counting && !mayAsk) setCounting(false);
   if (other && !(mayAsk && shown && !mustCount)) setOther(undefined);
-  if (asking && !(mayAsk && shown && building && !mustCount)) setAsking(false);
+  if (asking && !(mayAsk && shown && building && !mustCount))
+    setTaken(undefined);
   /** Questions that a scan must not answer for somebody. */
   const ignores = other !== undefined || asking || counting || height.asks;
 
@@ -335,8 +356,12 @@ function Pallet({
       return noSignal || at.id === undefined
         ? store(at, "SCAN")
         : choose(at.id);
-    if (isSame({ ...at, code: at.code?.toUpperCase() }, shown))
+    if (isSame({ ...at, code: at.code?.toUpperCase() }, shown)) {
+      // Only just tapped: whether it stands in front of others is still asked.
+      const unknown = stale && !noSignal && shown.id !== page.spot?.id;
+      if (unknown && rules.deep !== "off") return setSaid(t("notAsked"));
       return store(shown, "SCAN");
+    }
     // Nobody could be asked whether the last spot would do.
     if (noSignal && held) return store(at, "SCAN");
     setOther(at);
@@ -378,7 +403,7 @@ function Pallet({
       title={pallet?.code ?? t("title")}
       meta={
         pallet ? (
-          <span>
+          <span key={pallet.id} className="scan-result inline-block">
             {pallet.job
               ? `${pallet.job.customer.name} · ${t("leaves", { day: short(pallet.job.deliveryOn) })}`
               : pallet.product.name}
@@ -479,11 +504,11 @@ function Pallet({
     null;
 
   /** Nothing to store: what is so, and the next pallet that waits. */
-  const done = (title: string, more?: ReactNode) => (
+  const done = (title: string | undefined, more?: ReactNode) => (
     <>
       {header}
       <div className="grid justify-items-center gap-3 text-center">
-        <p className="text-xl font-semibold">{title}</p>
+        {title ? <p className="text-xl font-semibold">{title}</p> : null}
         {more}
         {left}
       </div>
@@ -522,14 +547,30 @@ function Pallet({
     );
   if (pallet.state === "stored") {
     const undoId = pallet.stored?.historyId;
+    // The spot and the floor stay where they were, and the pallet goes there.
     return done(
-      undoId ? t("stored") : t("standsIn", { pallet: pallet.code }),
+      undoId ? undefined : t("standsIn", { pallet: pallet.code }),
       <>
-        {undoId ? (
-          <CircleCheck aria-hidden="true" className="size-16 text-success" />
+        <div className="flex w-full items-center justify-between gap-3 text-left">
+          <Aim code={pallet.place?.code ?? "?"} />
+          {undoId ? (
+            <CircleCheck
+              aria-hidden="true"
+              className="stored-tick size-11 shrink-0 text-success"
+            />
+          ) : null}
+        </div>
+        {plan && page.row ? (
+          <FloorPicture
+            map={plan}
+            row={page.row.name}
+            spot={floor}
+            stands
+            arrives={stored === pallet.id}
+            paint={paintOf(pallet.job?.customer ?? null)}
+          />
         ) : null}
-        <Aim code={pallet.place?.code ?? "?"} />
-        {plan && page.row ? <FloorRows map={plan} row={page.row.name} /> : null}
+        {undoId ? <p className="text-xl font-semibold">{t("stored")}</p> : null}
         {changed ? (
           <>
             <p className="text-sm">{t("newSticker")}</p>
@@ -650,29 +691,32 @@ function Pallet({
       />
     );
 
-  if (asking && shown && building)
+  if (taken && shown && building)
     return (
       <TakenSpot
         header={header}
-        spot={shown.code}
+        spot={taken.code}
         problem={report.failure?.message ?? null}
         busy={report.busy}
-        onReport={() =>
+        onReport={() => {
+          // It was filled or closed since: that is known, and the page has
+          // another one already.
+          if (taken.id !== shown.id) return askStep.back();
           report.run(
             {
               warehouseId,
               buildingId: building.id,
-              locationId: shown.id,
+              locationId: taken.id,
               reason: "WRONG_SPOT",
             },
             () => {
               report.complete(() => {
                 askStep.back();
-                skipFrom(shown.id);
+                skipFrom(taken.id);
               });
             },
-          )
-        }
+          );
+        }}
       />
     );
 
@@ -720,6 +764,7 @@ function Pallet({
             pallet={pallet}
             place={place}
             shown={shown}
+            floor={floor}
             busy={busy}
             stale={stale}
             noSignal={noSignal}
@@ -738,7 +783,7 @@ function Pallet({
               ) : null
             }
             onTaken={() => {
-              setAsking(true);
+              setTaken(shown);
               askStep.enter();
             }}
             label={

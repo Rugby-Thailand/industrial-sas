@@ -9,7 +9,10 @@ import { useState } from "react";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { useAction, useMutation } from "@/lib/convex/react";
 import { toDataUrl } from "./imageDataUrl";
-import { prepareJobTicketPhoto } from "./prepareJobTicketPhoto";
+import {
+  prepareJobTicketPhoto,
+  type TicketRegions,
+} from "./prepareJobTicketPhoto";
 import { storeTicketPhoto } from "./storeTicketPhoto";
 import type { TicketDraft } from "./ticketDraft";
 import { useJobScanAcquisition } from "./useJobScanAcquisition";
@@ -22,8 +25,10 @@ export function useSheetPhoto(warehouseId: string) {
   const finishUpload = useMutation(fgRefs.finishTicketUpload);
   const extract = useAction(fgRefs.extractJobTicket);
   const [photo, setPhoto] = useState<TicketDraft>();
+  const [regions, setRegions] = useState<TicketRegions>({});
   const acquisition = useJobScanAcquisition({
-    prepare: prepareJobTicketPhoto,
+    prepare: (file, options) =>
+      prepareJobTicketPhoto(file, { ...options, onRegions: setRegions }),
     toDataUrl,
     extract: (imageUrl, images) =>
       extract({ warehouseId, imageUrl, ...images }),
@@ -42,10 +47,12 @@ export function useSheetPhoto(warehouseId: string) {
   const clear = () => {
     if (photo) acquisition.release(photo.key);
     setPhoto(undefined);
+    setRegions({});
   };
   return {
     /** Its `values` are what was read, its `status` says whether that is done. */
     photo,
+    regions,
     take: (file: File) => {
       clear();
       void acquisition.acquire(file);

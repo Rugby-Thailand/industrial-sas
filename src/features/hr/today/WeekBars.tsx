@@ -1,10 +1,12 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import { CircleAlert, TreePalm } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHrQuery } from "@/hooks/useHrQuery";
+import { mayMove } from "@/lib/browser/motion";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +18,46 @@ import { shiftOf } from "../parts/dayLine";
 const FULL_DAY = 480;
 const TALLEST = 720;
 const HEIGHT = 72;
+
+const COUNTS_MS = 420;
+
+const hoursIn = (locale: string) => {
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  return (minutes: number) => number.format(minutes / 60);
+};
+
+/**
+ * Counts up to the hours of this week. It writes them past React, so another
+ * total needs another `key`.
+ */
+function WeekTotal({ minutes }: { readonly minutes: number }) {
+  const t = useTranslations("Hr.week");
+  const locale = useLocale();
+  const total = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const element = total.current;
+    if (!element || !minutes || !mayMove()) return;
+    const hours = hoursIn(locale);
+    const show = (share: number) => {
+      element.textContent = t("hours", { hours: hours(minutes * share) });
+    };
+    const start = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      const gone = Math.min(1, Math.max(0, (now - start) / COUNTS_MS));
+      show(1 - (1 - gone) ** 3);
+      if (gone < 1) frame = requestAnimationFrame(tick);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      show(1);
+    };
+  }, [minutes, locale, t]);
+  return (
+    <span ref={total} className="font-semibold text-text tabular-nums">
+      {t("hours", { hours: hoursIn(locale)(minutes) })}
+    </span>
+  );
+}
 
 /** The hours of this week: a bar a day with its hours, and the total. */
 export function WeekBars({ today }: { readonly today: string }) {
@@ -30,8 +72,7 @@ export function WeekBars({ today }: { readonly today: string }) {
   );
   const value = answer?.ok && answer.value.ok ? answer.value : undefined;
   if (answer !== undefined && value === undefined) return null;
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-  const hours = (minutes: number) => number.format(minutes / 60);
+  const hours = hoursIn(locale);
   const byDate = new Map(value?.days.map((day) => [day.date, day]));
   const scale = Math.max(
     TALLEST,
@@ -70,9 +111,10 @@ export function WeekBars({ today }: { readonly today: string }) {
       <div className="flex items-center justify-between gap-3 text-sm leading-6">
         <span className="text-muted">{t("title")}</span>
         {value ? (
-          <span className="font-semibold text-text tabular-nums">
-            {t("hours", { hours: hours(value.totals.workedMinutes) })}
-          </span>
+          <WeekTotal
+            key={value.totals.workedMinutes}
+            minutes={value.totals.workedMinutes}
+          />
         ) : (
           <Skeleton aria-hidden="true" className="h-4 w-14" />
         )}
@@ -82,7 +124,7 @@ export function WeekBars({ today }: { readonly today: string }) {
         aria-label={spoken === "" ? t("none") : spoken}
         className="flex items-end justify-between"
       >
-        {columns.map((column) => (
+        {columns.map((column, index) => (
           <span
             key={column.date}
             data-day={column.date}
@@ -98,6 +140,7 @@ export function WeekBars({ today }: { readonly today: string }) {
             <span
               className={cn(
                 "w-4 rounded-t-[4px]",
+                column.minutes > 0 && "week-bar",
                 column.minutes > 0
                   ? "bg-data-1 forced-colors:bg-[CanvasText]"
                   : column.planned > 0
@@ -105,6 +148,7 @@ export function WeekBars({ today }: { readonly today: string }) {
                     : "bg-border",
               )}
               style={{
+                animationDelay: `${index * 24}ms`,
                 height: Math.max(
                   2,
                   ((column.minutes || column.planned) / scale) * HEIGHT,

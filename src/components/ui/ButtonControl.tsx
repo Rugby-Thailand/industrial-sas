@@ -4,6 +4,7 @@ import { Spinner } from "@/components/ui/spinner";
 
 import * as React from "react";
 import type { VariantProps } from "class-variance-authority";
+import { Check } from "lucide-react";
 import { Slot } from "radix-ui";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "./buttonVariants";
@@ -23,6 +24,8 @@ type ButtonProps = React.ComponentProps<"button"> &
      * `null` shows the spinner alone (icon actions). Not used with `asChild`.
      */
     pendingLabel?: React.ReactNode;
+    /** A confirmed save. The caller owns the success message and clears this on edit. */
+    saved?: boolean;
   };
 
 function Button({
@@ -32,6 +35,7 @@ function Button({
   asChild = false,
   pending = false,
   pendingLabel,
+  saved = false,
   disabled,
   children,
   onClickCapture,
@@ -124,6 +128,14 @@ function Button({
           <Spinner aria-hidden="true" />
           {pendingLabel === undefined ? children : pendingLabel}
         </>
+      ) : saved ? (
+        <span className="save-receipt inline-grid place-items-center">
+          <span className="col-start-1 row-start-1">{children}</span>
+          <Check
+            aria-hidden="true"
+            className="col-start-1 row-start-1 opacity-0"
+          />
+        </span>
       ) : (
         children
       )}

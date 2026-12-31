@@ -246,6 +246,12 @@ function OneCount({
   }, [finished, isOpen]);
 
   const closing = finish.busy || cancel.busy;
+  const state = code === undefined ? undefined : byCode.get(code);
+  // Going on to the next spot is seen. The first one is simply there.
+  const placeId = state?.place.id;
+  const [spot, setSpot] = useState({ id: placeId, follows: false });
+  if (placeId !== undefined && placeId !== spot.id)
+    setSpot({ id: placeId, follows: spot.id !== undefined });
   if (!isOpen && !closing) return <NotOpen count={count} />;
   if (!isOpen || left.length === 0)
     return (
@@ -262,7 +268,6 @@ function OneCount({
         <TaskFailure task={finish} />
       </PanelPage>
     );
-  const state = code === undefined ? undefined : byCode.get(code);
   if (code === undefined || !state) return null;
   const skip = next !== null && (
     <Button type="button" variant="ghost" size="sm" onClick={() => goTo(next)}>
@@ -296,6 +301,7 @@ function OneCount({
       count={count}
       line={line}
       state={state}
+      follows={spot.follows}
       left={left.length}
       facts={words.line(
         places > 1 && t("spotOf", { spot: counted + 1, spots: places }),

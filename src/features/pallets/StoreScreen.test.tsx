@@ -12,7 +12,13 @@ import { axe } from "jest-axe";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { refresh, refused, signIn } from "@tests/fixtures/live-convex";
+import {
+  asked,
+  late,
+  refresh,
+  refused,
+  signIn,
+} from "@tests/fixtures/live-convex";
 
 const who = vi.hoisted(() => ({
   warehouseId: "",
@@ -46,6 +52,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { ConnectionStallContext } from "@/components/system/connectionStall";
 import { appHistoryIndex, trackAppHistory } from "@/lib/browser/appHistory";
 import {
   historyRefs,
@@ -228,6 +235,20 @@ it("stores with one scan and one tap, keeps the spot over a reload, and undoes",
   await screen.findByRole("button", { name: "It stands here" });
   expect((await pallet()).status).not.toBe("STORED");
   expect(container).toBeDefined();
+});
+
+it("shows the way to the spot without the whole layout", async () => {
+  await world.drawDoor();
+  show();
+  const spot = await open();
+  const name = `The way from the nearest door to ${spot}`;
+  expect(await screen.findByRole("img", { name })).toBeVisible();
+
+  // A reload asks for no new spot, only for the way to this one.
+  cleanup();
+  show();
+  expect(await screen.findByRole("img", { name })).toBeVisible();
+  expect([...asked].filter((one) => one.includes("layout"))).toEqual([]);
 });
 
 it("goes back to the list with Back", async () => {
@@ -513,6 +534,70 @@ it("shows the next spot at once when another phone was faster", async () => {
   expect(await screen.findByText("Stored")).toBeVisible();
 });
 
+it("never asks about the spot before the one that was just tapped", async () => {
+  await world.t.run(async (ctx) => {
+    for (const code of ["A01", "A02"] as const)
+      await ctx.db.patch(world.places[code].zoneId, { rowName: "A" });
+  });
+  show();
+  const to = (await open()) === "A01" ? "A02" : "A01";
+  const isShown = () => screen.queryByText(to, { selector: "p" }) !== null;
+  expect(isShown()).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: `Spot ${to}, free` }));
+  // The answer about it is still on its way.
+  expect(isShown()).toBe(true);
+  expect(screen.getByRole("button", { name: "Spot is taken" })).toBeDisabled();
+  await press("Spot is taken");
+  expect(await screen.findByText(`Something stands in ${to}?`)).toBeVisible();
+});
+
+it("does not store on a spot that was just tapped before it says what stands behind", async () => {
+  await rule({ deep: "skip" });
+  await soonerOnA02();
+  await world.t.run(async (ctx) => {
+    for (const code of ["A01", "A02"] as const)
+      await ctx.db.patch(world.places[code].zoneId, { rowName: "A" });
+  });
+  show();
+  await screen.findByRole("button", { name: "Next: P-000001" });
+  await scan("A01");
+  await screen.findByText("Spot A01. Now scan the pallet.");
+  await scan("P-000001");
+  let answer = () => {};
+  const waits = new Promise<void>((resolve) => (answer = resolve));
+  late.set("stock/storing:spotFor", waits);
+  fireEvent.click(await screen.findByRole("button", { name: /^Spot A02/ }));
+  await scan("A02");
+  expect(
+    await screen.findByText("That did not work. Scan it again."),
+  ).toBeVisible();
+  expect((await pallet()).status).not.toBe("STORED");
+  late.clear();
+  await act(async () => answer());
+  expect(
+    await screen.findByText("In front of 1 that leaves sooner"),
+  ).toBeVisible();
+  await scan("A02");
+  expect(await screen.findByText("Stored")).toBeVisible();
+});
+
+it("does not report the next spot when the one in question filled up", async () => {
+  const others = [await packOne(), await packOne()];
+  show();
+  await screen.findByText("3 wait");
+  await scan("A02");
+  await screen.findByText("Spot A02. Now scan the pallet.");
+  await scan("P-000001");
+  await press("Spot is taken");
+  await screen.findByText("Something stands in A02?");
+  for (const other of others) await storeElsewhere(other, "A02");
+  await waitFor(() => expect(spotInAddress()).not.toBe(world.places.A02.id));
+  expect(screen.getByText("Something stands in A02?")).toBeVisible();
+  await press("Report it, give me another");
+  await screen.findByRole("button", { name: "It stands here" });
+  expect(await world.rows("stockProblems")).toEqual([]);
+});
+
 it("says where it stands when it was stored on another screen", async () => {
   show();
   await open();
@@ -608,13 +693,30 @@ it("works in the building this phone works in, and names the other one", async (
     truckId: null,
     buildingId: world.otherBuildingId,
   });
-  show();
+  const view = show();
   expect(await screen.findByText("Nothing waits")).toBeVisible();
+  expect(view.container.querySelector(".bay-check")).not.toBeNull();
   expect(
     screen.getByRole("button", { name: "Building B, change the building" }),
   ).toBeVisible();
+  // Offline never shows the all-clear bay illustration, even with a cached answer.
+  view.unmount();
+  const offline = renderWithIntl(
+    <ConnectionStallContext value="dropped">
+      <NavigationGuardProvider>
+        <StoreScreen />
+      </NavigationGuardProvider>
+    </ConnectionStallContext>,
+    { locale: "en", workspace: false },
+  );
+  expect(await screen.findByText("Nothing waits")).toBeVisible();
+  expect(offline.container.querySelector(".bay-check")).toBeNull();
+  offline.unmount();
+  const online = show();
+  expect(await screen.findByText("Nothing waits")).toBeVisible();
   await press("1 waits in A");
   expect(await screen.findByText("1 waits")).toBeVisible();
+  expect(online.container.querySelector(".bay-check")).toBeNull();
   expect(
     screen.getByRole("button", { name: "Building A, change the building" }),
   ).toBeVisible();

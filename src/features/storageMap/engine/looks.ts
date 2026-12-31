@@ -124,6 +124,7 @@ export function lookOf(
     const { pallet, state: standing, c, l } = seat;
     return {
       id: pallet.id,
+      code: pallet.code,
       seat: { c, l },
       state: standing,
       sizeMm: { w: pallet.w, d: pallet.d, h: pallet.h },

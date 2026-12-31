@@ -11,6 +11,12 @@ import { useDayWords } from "./useDayWords";
 /** What was just done to a job, and what puts it back. */
 export interface Said {
   readonly text: string;
+  /** The day a job just left and the day it moved to, for the calendar leaf. */
+  readonly moved?: {
+    readonly from: string;
+    readonly to: string;
+    readonly rev: number;
+  };
   readonly undo?: {
     readonly jobId: string;
     readonly number: string;
@@ -71,6 +77,7 @@ export function useJobActions(
           text:
             t("moved", { number: job.number, day: full(day) }) +
             oldStickers(job, day),
+          moved: { from: job.deliveryOn, to: day, rev: done.rev ?? job.rev },
           ...undoOf(job, done, { deliveryOn: job.deliveryOn }),
         }),
       );

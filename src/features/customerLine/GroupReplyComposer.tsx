@@ -10,6 +10,7 @@ import { FormField } from "@/components/ui/FormField";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/textarea";
 import type { LineQuestion } from "./lineApi";
+import { ReplyBubble } from "./ReplyBubble";
 import type { ReplyReview } from "./useGroupReply";
 
 export function GroupReplyComposer({
@@ -40,27 +41,34 @@ export function GroupReplyComposer({
       className="space-y-3 border-t border-border pt-4"
       data-testid="line-reply-composer"
     >
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold text-text">
-          {t("composerTitle")}
-        </h3>
-        <p className="text-xs text-muted" data-testid="line-replying-to">
-          {t("replyingTo", { sender: question.senderLabel })}
-        </p>
-        <blockquote
-          className="line-clamp-2 border-l-2 border-border pl-3 text-sm wrap-anywhere text-text"
-          data-testid="line-replying-to-quote"
-        >
-          {question.text}
-        </blockquote>
-      </div>
+      <h3 className="text-sm font-semibold text-text">{t("composerTitle")}</h3>
       <Notice
         tone="warning"
         title={t("replyAudienceTitle")}
         body={t("replyAudienceBody")}
         testId="line-reply-audience-warning"
       />
-      {/* No shared textarea primitive yet; this matches the other form callers. */}
+      <div className="space-y-1">
+        <p className="text-xs text-muted" data-testid="line-replying-to">
+          {t("replyingTo", { sender: question.senderLabel })}
+        </p>
+        <blockquote
+          className="mr-auto line-clamp-2 w-fit max-w-[90%] rounded-2xl rounded-tl-sm bg-raised px-3 py-2 text-sm wrap-anywhere text-text"
+          data-testid="line-replying-to-quote"
+        >
+          {question.text}
+        </blockquote>
+        {/* The field below says the same to a screen reader. */}
+        <div aria-hidden="true">
+          <ReplyBubble
+            empty={!draft.trim()}
+            className="max-h-44 overflow-auto whitespace-pre-wrap"
+            testId="line-reply-bubble"
+          >
+            {draft.trim() || t("replyLabel")}
+          </ReplyBubble>
+        </div>
+      </div>
       <FormField id={replyFieldId} label={t("replyLabel")} required>
         {(props) => (
           <Textarea
@@ -130,12 +138,12 @@ export function ReplySendDialog({
       completionRef={completionRef}
       testId="line-reply-send-dialog"
     >
-      <blockquote
-        className="max-h-48 overflow-y-auto rounded-md border border-border bg-raised px-3 py-2 text-sm wrap-anywhere whitespace-pre-line text-text"
-        data-testid="line-reply-send-preview"
+      <ReplyBubble
+        className="max-h-48 overflow-y-auto whitespace-pre-wrap"
+        testId="line-reply-send-preview"
       >
         {review?.text}
-      </blockquote>
+      </ReplyBubble>
     </ConfirmDialog>
   );
 }

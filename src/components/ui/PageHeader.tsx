@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { useRowArrival } from "./rowTravel";
 import { hasHeaderContent } from "./hasHeaderContent";
 import { InfoDialog } from "./InfoDialog";
 import { PageBackButton } from "./PageBackButton";
@@ -42,6 +43,7 @@ export function PageHeader({
   /** The fallback is still being resolved (e.g. access loading). */
   readonly backPending?: boolean;
 }) {
+  const heading = useRowArrival(title);
   const hasHelp = hasHeaderContent(helpText);
   const hasMeta = hasHeaderContent(meta);
   return (
@@ -80,6 +82,7 @@ export function PageHeader({
             ) : null}
             {leading}
             <h1
+              ref={heading}
               className={cn(
                 "min-w-0 font-semibold tracking-tight break-words text-text sm:text-2xl",
                 compact ? "text-xl leading-7" : "text-[22px] leading-8",

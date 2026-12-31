@@ -188,7 +188,7 @@ export function LoadRow({
       ) : null}
       <ul className="flex flex-wrap pl-10">
         {pallets.map((pallet) => (
-          <li key={pallet.id}>
+          <li key={pallet.id} data-pallet={pallet.id}>
             <OnePallet
               pallet={pallet}
               colour={customer?.company ? customer.colour : null}

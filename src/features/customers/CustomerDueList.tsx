@@ -1,6 +1,7 @@
 "use client";
 
 import type { FunctionReturnType } from "convex/server";
+import { EntityAvatar } from "@/components/ui/EntityAvatar";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -121,6 +122,13 @@ export function CustomerDueList({ outcome }: { readonly outcome: DueOutcome }) {
                     key={customer.customerId}
                     href={customerPath(customer.customerId)}
                     title={customer.name}
+                    leading={
+                      <EntityAvatar
+                        shape="company"
+                        name={customer.name}
+                        seed={customer.code}
+                      />
+                    }
                     facts={[
                       customer.code,
                       customer.late && t("lateJobs", { count: customer.late }),

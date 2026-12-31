@@ -6,6 +6,7 @@ import type {
   CompiledLayout,
   LayoutArea,
 } from "../../../../convex/model/storageMap/language";
+import type { MapPoint } from "../../../../convex/model/storageMap/palletWay";
 import type {
   PlaceSettings,
   Seat,
@@ -32,6 +33,7 @@ export type MapTone =
 export type LegendKey = "empty" | "closed" | Exclude<MapTone, "none">;
 
 export interface MapPallet {
+  readonly code?: string;
   readonly id: string;
   readonly seat: Seat;
   readonly state: SeatState;
@@ -107,7 +109,7 @@ export interface MapGhosts {
   readonly seats: readonly (Seat & { readonly heightMm: number | null })[];
 }
 
-export type MapPoint = readonly [x: number, y: number];
+export type { MapPoint };
 
 export interface WalkingRoute {
   /** Place codes in walking order. */

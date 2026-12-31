@@ -283,6 +283,11 @@ describe("without a signal", () => {
       expect(window.location.search).toContain(`truck=${truck._id}`),
     );
     expect(strip()).toBeUndefined();
+    // Once, and beside the button that was waiting for it.
+    const leaves = screen.getByRole("button", { name: /^Truck leaves with 2/ });
+    expect(leaves.parentElement).toContainElement(
+      await screen.findByText("All sent"),
+    );
     await press(/^Truck leaves with 2/);
   });
 

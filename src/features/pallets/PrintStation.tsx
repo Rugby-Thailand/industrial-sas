@@ -173,6 +173,7 @@ function AtBay({
   const done = useMutation(printRefs.done);
   const ask = useMutation(printRefs.ask);
   const [job, setJob] = useState<Taken | null>(null);
+  const [sent, setSent] = useState(0);
   /** Said until the next sticker: this one may now be out twice. */
   const [again, setAgain] = useState<string | null>(null);
   /** Jobs whose sticker could not be read: they never came out of here. */
@@ -237,7 +238,15 @@ function AtBay({
   return (
     <div className="space-y-4">
       <div className="grid justify-items-center gap-2 py-4 text-center">
-        <Printer aria-hidden="true" className="size-12 text-success" />
+        <span className="relative text-success" aria-hidden="true">
+          <Printer className="size-12" />
+          {sent > 0 && !job ? (
+            <span
+              key={sent}
+              className="sent-label absolute inset-x-2 bottom-0 h-5 rounded-sm border-2 border-current bg-background print:hidden"
+            />
+          ) : null}
+        </span>
         <p role="status" className="text-2xl font-semibold">
           {job ? t("printing", { pallets: codesOf(job.id) ?? "" }) : t("ready")}
         </p>
@@ -266,10 +275,13 @@ function AtBay({
           }}
           // It stays in the list, and is taken again when its claim is over.
           onUnread={() => {
+            setSent(0);
             setUnread((ids) => [...new Set([...ids, job.id])]);
             setJob(null);
           }}
-          onDone={() => {
+          onDone={(printed) => {
+            if (printed) setSent((turn) => turn + 1);
+            else setSent(0);
             // Not waited for: the next claim is sent after it.
             done({ warehouseId, printId: job.id }).then(
               (result) => setFailed(!result.ok),
@@ -342,7 +354,7 @@ function PrintJob({
   readonly onStart: (codes: string) => void;
   /** Refused, or the read failed: nothing came out. */
   readonly onUnread: () => void;
-  readonly onDone: () => void;
+  readonly onDone: (printed: boolean) => void;
 }) {
   // An error is an answer here: thrown, it would take the whole station down.
   const read = useQuery_experimental({
@@ -360,10 +372,14 @@ function PrintJob({
     if (said.current || read.status === "pending") return;
     said.current = true;
     if (unreadable) onUnread();
-    else if (!pallets?.length) onDone();
+    else if (!pallets?.length) onDone(false);
     else onStart(codes!);
   });
   return pallets?.length && page ? (
-    <StickerPrint pallets={pallets} style={page.sticker} onDone={onDone} />
+    <StickerPrint
+      pallets={pallets}
+      style={page.sticker}
+      onDone={() => onDone(true)}
+    />
   ) : null;
 }

@@ -52,15 +52,22 @@ export function useStoreSpot({
   const [elsewhere, setElsewhere] = useState<string>();
 
   const named = page.spot ?? null;
+  // A tap on another spot of the row counts at once. What the server says about
+  // it comes later.
+  const tapped = stale
+    ? page.row?.spots.find(({ id }) => id === spot)
+    : undefined;
   const shown: Spot | null = kept
     ? (pallet.place ?? null)
     : waits && named?.id === spot
       ? named
       : // Still on the way: what was asked for, or what was on the screen.
         stale
-        ? named
+        ? named && (tapped ?? named)
         : null;
-  const refusal = waits && shown && named ? named.refused : null;
+  /** What the server says about the spot on the screen. */
+  const told = waits && shown && named?.id === shown.id ? named : null;
+  const refusal = told?.refused ?? null;
   const blocked = Boolean(refusal);
   const why = (at: Spot, { code, values }: NonNullable<typeof refusal>) =>
     code === "PLACE_FULL"
@@ -142,17 +149,17 @@ export function useStoreSpot({
     } else wanting.current = undefined;
   });
 
-  // Where the rows are, for a spot that nobody suggested.
+  // Where the rows are and the way there, for a spot that nobody suggested.
   const floorId = page.row?.floorId;
   const plan = floorId === undefined ? undefined : suggestion.plans[floorId];
   const planned = useRef<string>(undefined);
-  const spotCode = (waits && page.spot?.id) || pallet?.place?.id;
+  const at = (waits && page.spot) || pallet?.place;
+  const known = plan && at && suggestion.ways.has(at.code);
   useEffect(() => {
     // The ranking brings the plan with it, so it is waited for.
-    if (stale || !floorId || !spotCode || plan || planned.current === floorId)
-      return;
-    planned.current = floorId;
-    suggestion.planFor(spotCode);
+    if (stale || !floorId || !at || known || planned.current === at.id) return;
+    planned.current = at.id;
+    suggestion.planFor(at.id);
   });
 
   // Back after a while: what was best may be taken, and a full hall emptied.
@@ -194,7 +201,7 @@ export function useStoreSpot({
     refusal,
     blocked,
     /** So many that leave sooner would stand behind it. */
-    blocks: (waits && shown && named?.blocks) || 0,
+    blocks: told?.blocks ?? 0,
     /** What is to be said about it, or about the one before. */
     notice:
       stuck && shown && refusal

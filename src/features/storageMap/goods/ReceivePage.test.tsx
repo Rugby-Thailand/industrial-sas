@@ -44,6 +44,10 @@ describe("receiving a delivery", () => {
     );
     openPage("receive/d1");
     const film = product("Stretch film");
+    const dial = film.getByRole("slider", { name: "Pieces · Stretch film" });
+    fireEvent.change(dial, { target: { value: "65" } });
+    expect(film.getByLabelText("Pieces")).toHaveValue("65");
+    fireEvent.change(dial, { target: { value: "100" } });
     expect(film.getByLabelText("Pieces")).toHaveValue("100");
     expect(film.getByText("3 pallets, the last with 20 rolls.")).toBeVisible();
     expect(film.queryByLabelText("Best before")).toBeNull();
@@ -97,6 +101,25 @@ describe("receiving a delivery", () => {
         refused: 30,
         refusedReason: "WET",
       },
+    ]);
+  });
+
+  it("takes refused pieces off after the slider went away and back", async () => {
+    const receive = command(deliveryRefs.receive);
+    openPage("receive/d1");
+    const film = product("Stretch film");
+    const dial = film.getByRole("slider", { name: "Pieces · Stretch film" });
+    fireEvent.change(dial, { target: { value: "90" } });
+    fireEvent.change(dial, { target: { value: "100" } });
+    press("Refuse some of Stretch film");
+    type(film, "Refused", "30");
+    expect(film.getByLabelText("Pieces")).toHaveValue("70");
+    chooseOption("Why", "Wet");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Green tea/ }));
+    press("Receive");
+    await waitFor(() => expect(receive).toHaveBeenCalled());
+    expect(receive.mock.calls[0]![0].lines).toEqual([
+      expect.objectContaining({ pieces: 70, refused: 30 }),
     ]);
   });
 
@@ -313,6 +336,92 @@ describe("receiving a delivery", () => {
     press("Back");
     expect(await screen.findByRole("dialog")).toBeVisible();
     expect(now.page()).toBe("receive/d1");
+  });
+
+  it("ignores vertical touch scroll and stray taps on the pallets, and takes a horizontal slide", () => {
+    openPage("receive/d1");
+    const film = product("Stretch film");
+    const dial = film.getByRole("slider", { name: "Pieces · Stretch film" });
+    const track = dial.parentElement!;
+    track.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 0,
+        width: 200,
+        height: 60,
+        right: 200,
+        bottom: 60,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    // A bare tap on a touch screen does not change the received quantity.
+    fireEvent.pointerDown(track, {
+      pointerId: 1,
+      pointerType: "touch",
+      button: 0,
+      clientX: 40,
+      clientY: 30,
+    });
+    fireEvent.pointerUp(track, {
+      pointerId: 1,
+      pointerType: "touch",
+      clientX: 40,
+      clientY: 30,
+    });
+    expect(film.getByLabelText("Pieces")).toHaveValue("100");
+
+    // Vertical scrolling that starts on the pallets never changes the quantity.
+    fireEvent.pointerDown(track, {
+      pointerId: 2,
+      pointerType: "touch",
+      button: 0,
+      clientX: 40,
+      clientY: 30,
+    });
+    fireEvent.pointerMove(track, {
+      pointerId: 2,
+      pointerType: "touch",
+      clientX: 44,
+      clientY: 60,
+    });
+    fireEvent.pointerMove(track, {
+      pointerId: 2,
+      pointerType: "touch",
+      clientX: 120,
+      clientY: 90,
+    });
+    fireEvent.pointerUp(track, {
+      pointerId: 2,
+      pointerType: "touch",
+      clientX: 120,
+      clientY: 90,
+    });
+    expect(film.getByLabelText("Pieces")).toHaveValue("100");
+
+    // A deliberate horizontal slide sets the quantity: half of the second of
+    // three pallets, which is where the finger is.
+    fireEvent.pointerDown(track, {
+      pointerId: 3,
+      pointerType: "touch",
+      button: 0,
+      clientX: 160,
+      clientY: 30,
+    });
+    fireEvent.pointerMove(track, {
+      pointerId: 3,
+      pointerType: "touch",
+      clientX: 100,
+      clientY: 31,
+    });
+    fireEvent.pointerUp(track, {
+      pointerId: 3,
+      pointerType: "touch",
+      clientX: 100,
+      clientY: 31,
+    });
+    expect(film.getByLabelText("Pieces")).toHaveValue("60");
   });
 
   it("speaks Thai, and needs the right to handle goods", () => {

@@ -10,6 +10,7 @@ import {
   palletsToMake,
   toMakeOf,
 } from "../../../convex/model/stock/packJobs";
+import { ClearBay } from "./ClearBay";
 import { JobBlocks } from "./JobBlocks";
 
 /** The pallets of the job as blocks, and how much of it is packed. */
@@ -44,7 +45,7 @@ export function JobProgress({ job }: { readonly job: PackBay["job"] }) {
 }
 
 /**
- * A job with nothing left to make. No picture and no number of pieces: they
+ * A job with nothing left to make. No open pallet or number of pieces: they
  * would ask for another pallet. Its last number is what people look for.
  */
 export function AllPacked({
@@ -59,6 +60,7 @@ export function AllPacked({
   const t = useTranslations("PalletsFloor.pack");
   return (
     <div className="grid justify-items-center gap-2 py-6">
+      <ClearBay />
       <JobProgress job={job} />
       {last ? (
         <Button

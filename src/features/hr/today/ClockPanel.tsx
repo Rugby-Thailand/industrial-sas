@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Notice } from "@/components/ui/Notice";
@@ -67,6 +67,26 @@ const runsFromBefore = (today: LiveToday): boolean =>
   today.plan.kind !== "SCHEDULED" &&
   today.businessDate < today.today;
 
+/** As long as the ring and the tick of a new punch move. */
+const FRESH_MS = 550;
+
+/** A name for the punch that was saved on this page a moment ago, else null. */
+function useFreshPunch(saved: Clock["saved"]) {
+  const key = saved ? `${saved.kind ?? ""}:${saved.occurredAt ?? ""}` : null;
+  const [seen, setSeen] = useState(key);
+  const [fresh, setFresh] = useState<string | null>(null);
+  if (seen !== key) {
+    setSeen(key);
+    setFresh(key);
+  }
+  useEffect(() => {
+    if (fresh === null) return;
+    const timer = window.setTimeout(() => setFresh(null), FRESH_MS);
+    return () => window.clearTimeout(timer);
+  }, [fresh]);
+  return fresh;
+}
+
 /**
  * The clock and what it knows about today. `big` is the page of somebody who
  * only has their own time: one large button, with the shift as the ring
@@ -87,6 +107,7 @@ export function ClockPanel({
   const clock = useClock(today);
   const proof = useProof(today, clock);
   const words = useDayWords(today.timezone);
+  const freshPunch = useFreshPunch(clock.saved);
   /** The tap that waits for an answer, and whether it goes on with a code. */
   const [asking, setAsking] = useState<{ readonly scan: boolean } | null>(null);
   const end = today.expectedClockOutAt;
@@ -135,9 +156,10 @@ export function ClockPanel({
               today={today}
               clock={clock}
               proof={proof}
+              freshPunch={freshPunch}
               onTap={() => tap()}
             />
-            <State today={today} clock={clock} />
+            <State today={today} clock={clock} freshPunch={freshPunch} />
             {after}
           </div>
           {beside}
@@ -148,6 +170,7 @@ export function ClockPanel({
             today={today}
             clock={clock}
             proof={proof}
+            freshPunch={freshPunch}
             onTap={() => tap()}
           />
           {after}
@@ -231,11 +254,13 @@ function BigButton({
   today,
   clock,
   proof,
+  freshPunch,
   onTap,
 }: {
   readonly today: LiveToday;
   readonly clock: Clock;
   readonly proof: Proof;
+  readonly freshPunch: string | null;
   readonly onTap: () => void;
 }) {
   const t = useTranslations("Hr.today");
@@ -260,6 +285,17 @@ function BigButton({
             pathLength="100"
             strokeDasharray={share >= 100 ? undefined : `${share} 100`}
             className="stroke-data-1 forced-colors:stroke-[CanvasText]"
+          />
+        ) : null}
+        {freshPunch ? (
+          <circle
+            key={freshPunch}
+            className="clock-sweep hidden stroke-success"
+            pathLength="1"
+            strokeLinecap="round"
+            cx="50"
+            cy="50"
+            r="46"
           />
         ) : null}
       </svg>
@@ -305,9 +341,11 @@ const stateKey = ({ state, onLeave }: LiveToday) =>
 function State({
   today,
   clock,
+  freshPunch,
 }: {
   readonly today: LiveToday;
   readonly clock: Clock;
+  readonly freshPunch: string | null;
 }) {
   const t = useTranslations("Hr.today");
   const words = useDayWords(today.timezone);
@@ -341,7 +379,11 @@ function State({
         <>
           <CircleCheck
             aria-hidden="true"
-            className="size-[18px] shrink-0 text-success"
+            key={freshPunch ?? "still"}
+            className={cn(
+              "size-[18px] shrink-0 text-success",
+              freshPunch && "clock-tick",
+            )}
           />
           {recorded}
         </>
@@ -354,11 +396,13 @@ function SmallClock({
   today,
   clock,
   proof,
+  freshPunch,
   onTap,
 }: {
   readonly today: LiveToday;
   readonly clock: Clock;
   readonly proof: Proof;
+  readonly freshPunch: string | null;
   readonly onTap: () => void;
 }) {
   const t = useTranslations("Hr.today");
@@ -367,8 +411,10 @@ function SmallClock({
   const marks = dayMarks(day, today.timezone, today.now);
   const shift = shiftOf(day);
   const waiting = today.clockInAt === undefined && clock.saved === null;
-  const round =
-    "grid size-14 shrink-0 place-items-center rounded-full transition-colors";
+  const round = cn(
+    "relative grid size-14 shrink-0 place-items-center rounded-full transition-colors",
+    freshPunch && "clock-small",
+  );
   return (
     <div className="flex items-center gap-3.5">
       {clock.action === undefined ? (
@@ -421,7 +467,7 @@ function SmallClock({
               {t(`state.${stateKey(today)}`)}
             </p>
           ) : (
-            <State today={today} clock={clock} />
+            <State today={today} clock={clock} freshPunch={freshPunch} />
           )}
           {shift ? (
             <span className="text-sm leading-6 text-muted tabular-nums">

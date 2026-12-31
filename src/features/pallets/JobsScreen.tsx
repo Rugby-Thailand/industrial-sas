@@ -26,9 +26,9 @@ import { BlocksLegend } from "./JobBlocks";
 import { jobDays } from "./jobDays";
 import { JobFormDialog } from "./JobForm";
 import { JobsByDay } from "./JobsByDay";
-import { JobRow } from "./JobRow";
+import { JobRow, LoadingJobs } from "./JobRow";
 import { OpenJob } from "./OpenJob";
-import { SaidBar } from "./SaidBar";
+import { useSaidBar } from "./SaidBar";
 import { ArrivalsRow, FillingTrucks, useTrucks } from "./TruckRows";
 import { useJobActions, useOldStickers, type Said } from "./useJobActions";
 import { useJobInAddress } from "./useJobInAddress";
@@ -106,6 +106,7 @@ function Jobs({
   const [arrival, setArrival] = useState<number | undefined>(0);
   const arriving = useRef(false);
   const [said, setSaid] = useState<Said | null>(null);
+  const { origin, footer } = useSaidBar({ warehouseId, said, say: setSaid });
   const actions = useJobActions(warehouseId, setSaid, () => setOpenId(null));
   const oldStickers = useOldStickers();
   // The words stay in the form while it closes.
@@ -118,9 +119,7 @@ function Jobs({
       />
     );
   if (!answer || today === undefined)
-    return (
-      <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
-    );
+    return <LoadingJobs label={t("loading")} />;
   const { items: jobs, more } = answer.value;
   const show = (jobId: string) => {
     arriving.current = true;
@@ -177,7 +176,17 @@ function Jobs({
         </LinkedJob>
       ) : null}
       {jobs.length ? (
-        <JobsByDay days={jobDays(jobs, today)}>{row}</JobsByDay>
+        <JobsByDay
+          days={jobDays(jobs, today)}
+          origin={origin ? { ...origin, late: origin.day < today } : undefined}
+          moved={
+            said?.moved
+              ? { ...said.moved, fromLate: said.moved.from < today }
+              : undefined
+          }
+        >
+          {row}
+        </JobsByDay>
       ) : (
         <EmptyState
           title={t("none")}
@@ -215,12 +224,21 @@ function Jobs({
                   ? t("changedAll", { numbers: all.numbers })
                   : t("changed", { number })) + oldStickers(was, deliveryOn)
               : t("added", { number }),
+            ...(was && was.deliveryOn !== deliveryOn
+              ? {
+                  moved: {
+                    from: was.deliveryOn,
+                    to: deliveryOn,
+                    rev: all?.undo?.rev ?? was.rev + 1,
+                  },
+                }
+              : {}),
             ...(all?.undo ? { undo: all.undo } : {}),
           });
         }}
         onOpenJob={show}
       />
-      <SaidBar warehouseId={warehouseId} said={said} say={setSaid} />
+      {footer}
     </>
   );
 }

@@ -254,6 +254,24 @@ export async function createStockWorld(options: StockWorldOptions = {}) {
     });
   };
 
+  /** Building A gets a door across from its places, as a layout draws it. */
+  const drawDoor = () =>
+    world.t.run((ctx) =>
+      ctx.db.insert("storageLayoutDrawings", {
+        orgId,
+        warehouseId,
+        buildingId: seeded.buildings.A.buildingId,
+        revision: "door",
+        areas: [
+          {
+            ...{ kind: "door", floor: 1, h: 3_000 },
+            ...{ x: 18_000, y: 24_800, w: 3_000, d: 200 },
+          },
+        ],
+        ...{ racks: [], signs: [], measures: [], updatedAt: 1 },
+      }),
+    );
+
   return {
     ...world,
     warehouseId,
@@ -262,6 +280,7 @@ export async function createStockWorld(options: StockWorldOptions = {}) {
     places: seeded.places,
     products: seeded.products,
     pallet,
+    drawDoor,
     /** Every row of a table, for checking what a command left behind. */
     rows: <T extends TableNames>(table: T) =>
       world.t.run((ctx) => ctx.db.query(table).collect()) as Promise<Doc<T>[]>,

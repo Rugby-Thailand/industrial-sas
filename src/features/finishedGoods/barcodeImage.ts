@@ -13,6 +13,8 @@ export type BarcodeImageResult = {
   reviewRequired: boolean;
   attempts: number;
   elapsedMs: number;
+  orderCrop?: BarcodeCrop;
+  productCrop?: BarcodeCrop;
   detailCrop?: BarcodeCrop;
   deliveryCrop?: BarcodeCrop;
 };

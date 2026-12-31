@@ -1,3 +1,5 @@
+"use client";
+import { rowIsShown, startRowTravel } from "./rowTravel";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
@@ -98,6 +100,7 @@ export function ListRow({
       {leading}
       <span className="min-w-0 flex-1">
         <span
+          data-row-title=""
           className={cn(
             "text-sm leading-5 font-semibold wrap-anywhere text-text",
             // A row that is open shows a long name to its end.
@@ -129,7 +132,10 @@ export function ListRow({
       {opens && arrow !== false ? (
         <Arrow
           aria-hidden="true"
-          className="-mr-1 size-4 shrink-0 text-muted"
+          className={cn(
+            "-mr-1 size-4 shrink-0 text-muted",
+            !expanded && "row-chevron",
+          )}
         />
       ) : null}
     </>
@@ -137,7 +143,7 @@ export function ListRow({
   const row = cn(
     "flex min-h-[var(--row-height,3.5rem)] w-full min-w-0 flex-1 items-center gap-3 px-[var(--row-inset,0.75rem)] py-[var(--row-pad,0.5rem)] text-left dense:min-h-11 dense:py-1.5",
     opens &&
-      "cursor-pointer transition-colors group-first/row:rounded-t-[7px] group-last/row:rounded-b-[7px] hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60",
+      "touch-row relative cursor-pointer transition-colors group-first/row:rounded-t-[7px] group-last/row:rounded-b-[7px] hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60",
     className,
   );
   const shared = {
@@ -160,8 +166,12 @@ export function ListRow({
       <div className="flex min-w-0 items-center">
         {href !== undefined ? (
           <Link
+            ref={rowIsShown}
             href={href}
-            onClick={onOpen}
+            onClick={(event) => {
+              onOpen?.();
+              startRowTravel(event);
+            }}
             {...shared}
             aria-current={selected ? "page" : undefined}
             {...(prefetch === undefined ? {} : { prefetch })}
