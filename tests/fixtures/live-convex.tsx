@@ -55,12 +55,16 @@ live.offline = () => line !== undefined;
 /** For the writes of a test: they too wait for the signal. */
 export const signal = async (): Promise<void> => line;
 
+/** Queries, by name, that are answered only once their promise is. */
+export const late = new Map<string, Promise<void>>();
+
 const isRefusal = (value: unknown) =>
   typeof value === "object" && value !== null && "denial" in value;
 
 async function answer(name: string, args: Args): Promise<unknown> {
   asked.add(name);
   await line;
+  await late.get(name);
   try {
     const value = await ask(name, args);
     if (!isRefusal(value) || shownRefusals.has(name)) return value;
@@ -204,6 +208,7 @@ export function signIn(
   asked.clear();
   refused.length = 0;
   shownRefusals.clear();
+  late.clear();
   ask = async (name, args) =>
     (await client.query(
       makeFunctionReference<"query">(name) as FunctionReference<"query">,

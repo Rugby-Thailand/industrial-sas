@@ -12,7 +12,13 @@ import { axe } from "jest-axe";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { asked, refresh, refused, signIn } from "@tests/fixtures/live-convex";
+import {
+  asked,
+  late,
+  refresh,
+  refused,
+  signIn,
+} from "@tests/fixtures/live-convex";
 
 const who = vi.hoisted(() => ({
   warehouseId: "",
@@ -543,6 +549,36 @@ it("never asks about the spot before the one that was just tapped", async () => 
   expect(screen.getByRole("button", { name: "Spot is taken" })).toBeDisabled();
   await press("Spot is taken");
   expect(await screen.findByText(`Something stands in ${to}?`)).toBeVisible();
+});
+
+it("does not store on a spot that was just tapped before it says what stands behind", async () => {
+  await rule({ deep: "skip" });
+  await soonerOnA02();
+  await world.t.run(async (ctx) => {
+    for (const code of ["A01", "A02"] as const)
+      await ctx.db.patch(world.places[code].zoneId, { rowName: "A" });
+  });
+  show();
+  await screen.findByRole("button", { name: "Next: P-000001" });
+  await scan("A01");
+  await screen.findByText("Spot A01. Now scan the pallet.");
+  await scan("P-000001");
+  let answer = () => {};
+  const waits = new Promise<void>((resolve) => (answer = resolve));
+  late.set("stock/storing:spotFor", waits);
+  fireEvent.click(await screen.findByRole("button", { name: /^Spot A02/ }));
+  await scan("A02");
+  expect(
+    await screen.findByText("That did not work. Scan it again."),
+  ).toBeVisible();
+  expect((await pallet()).status).not.toBe("STORED");
+  late.clear();
+  await act(async () => answer());
+  expect(
+    await screen.findByText("In front of 1 that leaves sooner"),
+  ).toBeVisible();
+  await scan("A02");
+  expect(await screen.findByText("Stored")).toBeVisible();
 });
 
 it("does not report the next spot when the one in question filled up", async () => {

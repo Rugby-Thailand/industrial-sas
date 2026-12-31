@@ -356,8 +356,12 @@ function Pallet({
       return noSignal || at.id === undefined
         ? store(at, "SCAN")
         : choose(at.id);
-    if (isSame({ ...at, code: at.code?.toUpperCase() }, shown))
+    if (isSame({ ...at, code: at.code?.toUpperCase() }, shown)) {
+      // Only just tapped: whether it stands in front of others is still asked.
+      const unknown = stale && !noSignal && shown.id !== page.spot?.id;
+      if (unknown && rules.deep !== "off") return setSaid(t("notAsked"));
       return store(shown, "SCAN");
+    }
     // Nobody could be asked whether the last spot would do.
     if (noSignal && held) return store(at, "SCAN");
     setOther(at);
