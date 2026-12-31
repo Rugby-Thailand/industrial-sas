@@ -67,6 +67,26 @@ const runsFromBefore = (today: LiveToday): boolean =>
   today.plan.kind !== "SCHEDULED" &&
   today.businessDate < today.today;
 
+/** As long as the ring and the tick of a new punch move. */
+const FRESH_MS = 550;
+
+/** A name for the punch that was saved on this page a moment ago, else null. */
+function useFreshPunch(saved: Clock["saved"]) {
+  const key = saved ? `${saved.kind ?? ""}:${saved.occurredAt ?? ""}` : null;
+  const [seen, setSeen] = useState(key);
+  const [fresh, setFresh] = useState<string | null>(null);
+  if (seen !== key) {
+    setSeen(key);
+    setFresh(key);
+  }
+  useEffect(() => {
+    if (fresh === null) return;
+    const timer = window.setTimeout(() => setFresh(null), FRESH_MS);
+    return () => window.clearTimeout(timer);
+  }, [fresh]);
+  return fresh;
+}
+
 /**
  * The clock and what it knows about today. `big` is the page of somebody who
  * only has their own time: one large button, with the shift as the ring
@@ -87,22 +107,7 @@ export function ClockPanel({
   const clock = useClock(today);
   const proof = useProof(today, clock);
   const words = useDayWords(today.timezone);
-  const savedKey = clock.saved
-    ? `${clock.saved.kind ?? ""}:${clock.saved.occurredAt ?? ""}`
-    : null;
-  const [seenSaved, setSeenSaved] = useState(savedKey);
-  const [freshPunch, setFreshPunch] = useState<string | null>(null);
-  if (seenSaved !== savedKey) {
-    setSeenSaved(savedKey);
-    setFreshPunch(savedKey);
-  }
-  useEffect(() => {
-    if (freshPunch === null) return;
-    const timer = window.setTimeout(() => {
-      setFreshPunch((current) => (current === freshPunch ? null : current));
-    }, 550);
-    return () => window.clearTimeout(timer);
-  }, [freshPunch]);
+  const freshPunch = useFreshPunch(clock.saved);
   /** The tap that waits for an answer, and whether it goes on with a code. */
   const [asking, setAsking] = useState<{ readonly scan: boolean } | null>(null);
   const end = today.expectedClockOutAt;

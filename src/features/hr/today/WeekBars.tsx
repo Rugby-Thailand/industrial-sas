@@ -19,11 +19,50 @@ const FULL_DAY = 480;
 const TALLEST = 720;
 const HEIGHT = 72;
 
+const COUNTS_MS = 420;
+
+const hoursIn = (locale: string) => {
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  return (minutes: number) => number.format(minutes / 60);
+};
+
+/**
+ * Counts up to the hours of this week. It writes them past React, so another
+ * total needs another `key`.
+ */
+function WeekTotal({ minutes }: { readonly minutes: number }) {
+  const t = useTranslations("Hr.week");
+  const locale = useLocale();
+  const total = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const element = total.current;
+    if (!element || !minutes || !mayMove()) return;
+    const hours = hoursIn(locale);
+    const show = (share: number) => {
+      element.textContent = t("hours", { hours: hours(minutes * share) });
+    };
+    const start = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      const gone = Math.min(1, Math.max(0, (now - start) / COUNTS_MS));
+      show(1 - (1 - gone) ** 3);
+      if (gone < 1) frame = requestAnimationFrame(tick);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      show(1);
+    };
+  }, [minutes, locale, t]);
+  return (
+    <span ref={total} className="font-semibold text-text tabular-nums">
+      {t("hours", { hours: hoursIn(locale)(minutes) })}
+    </span>
+  );
+}
+
 /** The hours of this week: a bar a day with its hours, and the total. */
 export function WeekBars({ today }: { readonly today: string }) {
   const t = useTranslations("Hr.week");
   const locale = useLocale();
-  const total = useRef<HTMLSpanElement>(null);
   const monday = addDays(today, 1 - isoWeekday(today));
   const answer = useHrQuery(
     hrRefs.myTime,
@@ -32,34 +71,8 @@ export function WeekBars({ today }: { readonly today: string }) {
     false,
   );
   const value = answer?.ok && answer.value.ok ? answer.value : undefined;
-  const worked = value?.totals.workedMinutes;
-  useLayoutEffect(() => {
-    const element = total.current;
-    if (!element || !worked || !mayMove()) return;
-    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-    const end = t("hours", { hours: number.format(worked / 60) });
-    const start = performance.now();
-    let frame = 0;
-    function tick(now: number) {
-      const progress = Math.max(0, Math.min(1, (now - start) / 420));
-      const eased = 1 - (1 - progress) ** 3;
-      if (element && worked) {
-        element.textContent =
-          progress === 1
-            ? end
-            : t("hours", { hours: number.format((worked * eased) / 60) });
-        if (progress < 1) frame = requestAnimationFrame(tick);
-      }
-    }
-    frame = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(frame);
-      element.textContent = end;
-    };
-  }, [worked, locale, t]);
   if (answer !== undefined && value === undefined) return null;
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-  const hours = (minutes: number) => number.format(minutes / 60);
+  const hours = hoursIn(locale);
   const byDate = new Map(value?.days.map((day) => [day.date, day]));
   const scale = Math.max(
     TALLEST,
@@ -98,13 +111,10 @@ export function WeekBars({ today }: { readonly today: string }) {
       <div className="flex items-center justify-between gap-3 text-sm leading-6">
         <span className="text-muted">{t("title")}</span>
         {value ? (
-          <span
+          <WeekTotal
             key={value.totals.workedMinutes}
-            ref={total}
-            className="font-semibold text-text tabular-nums"
-          >
-            {t("hours", { hours: hours(value.totals.workedMinutes) })}
-          </span>
+            minutes={value.totals.workedMinutes}
+          />
         ) : (
           <Skeleton aria-hidden="true" className="h-4 w-14" />
         )}

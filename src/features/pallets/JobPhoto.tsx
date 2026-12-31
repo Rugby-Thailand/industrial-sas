@@ -50,6 +50,20 @@ export interface JobPhotoProps {
   readonly bar: "sticky" | "responsive";
 }
 
+type SheetValues = Parameters<typeof sheetRead>[0];
+/** What the sheet says for a field, before the app made something of it. */
+const READ_AS = {
+  number: (values) => [values.factoryOrder],
+  deliveryOn: (values) => [values.deliveryDate],
+  customerId: (values) => [values.customer],
+  productId: (values) => [values.partName, values.productBarcodeText],
+  pieces: (values) => [values.quantity, values.factoryQuantity],
+} satisfies Record<
+  string,
+  (values: SheetValues) => readonly (string | null | undefined)[]
+>;
+type SheetField = keyof typeof READ_AS;
+
 /**
  * A new job from one photo of its old sheet: photograph, look, add. When the
  * sheets of the job are in stock already, they become pallets instead.
@@ -64,7 +78,7 @@ export function JobPhoto({
   const router = useRouter();
   const { photo, regions, take, clear, retryUpload } =
     useSheetPhoto(warehouseId);
-  const [field, setField] = useState<keyof typeof regions>();
+  const [field, setField] = useState<SheetField>();
   if (!photo) return <TakePhoto onPhoto={take} onType={onType} />;
   if (photo.notice === "photoProcessingFailed")
     return (
@@ -81,14 +95,7 @@ export function JobPhoto({
       onFocusCapture={(event) => {
         const name =
           event.target.closest<HTMLElement>("[data-field]")?.dataset.field;
-        if (
-          name === "number" ||
-          name === "deliveryOn" ||
-          name === "productId" ||
-          name === "customerId" ||
-          name === "pieces"
-        )
-          setField(name);
+        if (name && name in READ_AS) setField(name as SheetField);
       }}
     >
       <div className="flex items-start justify-between gap-3">
@@ -116,7 +123,9 @@ export function JobPhoto({
           </IconButton>
           {field && photo.status !== "reading" ? (
             <p className="line-clamp-3 text-right text-sm wrap-anywhere text-muted">
-              {readAs(photo.values, field)}
+              {[...new Set(READ_AS[field](photo.values).filter(Boolean))].join(
+                " · ",
+              )}
             </p>
           ) : null}
         </div>
@@ -158,21 +167,6 @@ export function JobPhoto({
   );
 }
 
-/** What the sheet says there, before the app made something of it. */
-function readAs(
-  values: Parameters<typeof sheetRead>[0],
-  field: "number" | "deliveryOn" | "productId" | "customerId" | "pieces",
-) {
-  const said = {
-    number: [values.factoryOrder],
-    deliveryOn: [values.deliveryDate],
-    customerId: [values.customer],
-    productId: [values.partName, values.productBarcodeText],
-    pieces: [values.quantity, values.factoryQuantity],
-  }[field];
-  return [...new Set(said.filter(Boolean))].join(" · ");
-}
-
 /** The app looks the read values up once, then the person has them. */
 function Matched({
   warehouseId,
@@ -181,7 +175,7 @@ function Matched({
   onOpenJob,
   ...form
 }: Omit<Parameters<typeof SheetForm>[0], "read" | "products" | "today"> & {
-  readonly values: Parameters<typeof sheetRead>[0];
+  readonly values: SheetValues;
   /** How the reading went. */
   readonly notice: string | undefined;
 }) {
