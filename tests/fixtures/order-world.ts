@@ -160,7 +160,7 @@ export async function orderWorld() {
     return saved(
       await office.as.mutation(sales.sending.send, {
         ...w.at(ready),
-        way: "LINE",
+        way: "PRINT",
       }),
     );
   };

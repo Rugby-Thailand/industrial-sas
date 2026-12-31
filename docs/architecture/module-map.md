@@ -43,12 +43,15 @@ allowed. The sessionless ingress exceptions are:
 - `convex/customerLine/transportWebhook.ts#lineWebhook`: resolves the OA from its opaque route key, then verifies the raw-body signature and destination before applying events.
 - `convex/staffLine/webhook.ts#staffLineWebhook`: the same checks for the Staff LINE OA (`/webhooks/staff-line/<key>`), with the `staffLine` entitlement required.
 - `convex/stock/driver.ts#look` and `#say`: the phone of a truck driver. The hash of the code at the door is the only way in, both read through a storage that refuses writes, and `#say` patches one row of its own ([The driver's own phone](#the-drivers-own-phone)).
+- `convex/sales/customerPage.ts#open`, `#answer` and `#file`: the customer's page of a quotation. The hash of the code in the link is the only way in, every try counts, and each answer names its parts one by one ([The customer's link](quotations.md#the-customers-link)).
 
 `convex/customerLine/transport.ts#connectPrimary` and `#testConnection` use the raw action context to call internal authorization and persistence across LINE API requests. Both require the active tenant actor and the LINE settings grant. The final mutation rechecks the actor and connection before recording setup. The exact registration owner test covers these actions. The authenticated internal `connectAdditional` action registers a separate account with its own webhook and credentials without changing the primary account shown in v1.
 
 `convex/staffLine/transport.ts#connect` and `#remove` follow the same pattern for the Staff LINE OA: they require the active tenant actor, `staffLine.manage` and the `staffLine` entitlement, and the final mutation rechecks the actor before writing the global route claim.
 
-`convex/stock/driverCodes.ts#make` uses the raw action context because only an action has random numbers that nobody can work out. It draws the code and hands its hash to an internal mutation, which asks for the right to load like every other command.
+`convex/stock/driverCodes.ts#make` uses the raw action context because only an action has random numbers that nobody can work out. It draws the code and hands its hash to an internal mutation, which asks for the right to load like every other command. `convex/sales/links.ts#make` does the same for the customer's link, with the right to contact the customer, and `convex/sales/lineSending.ts#deliver` for the link in a LINE message, where the right of its sender is asked.
+
+`convex/sales/lineSending.ts#checkLimit` uses the raw action context to ask LINE how many messages are left this month. An internal query checks Customer contact's right and the group before it hands over the sealed token, and nothing is sent.
 
 `convex/staffLine/menus.ts` is internal only. It keeps per-user rich menus on the organization's Staff LINE bot in step with each linked member's chat topics: bindings carry the pending flag, `sync` drains them under a lease, and a nightly cron re-checks LINE's menu and alias lists. Rich menus are bot-wide and dev shares production's bot, so every LINE menu write needs the Convex variable `STAFF_LINE_MENU_WRITES=on` (see `.env.example`); without it sync logs and does nothing.
 
@@ -318,7 +321,7 @@ To deploy these records, follow [customer records](../operations/customer-record
 
 ## Quotations and orders
 
-`convex/sales` keeps the quotations and `convex/model/sales` their steps and sums. [Quotations](quotations.md) has the functions, what each role gets back, and the rules to keep. [Orders](orders.md) has the same for the customer's orders (`convex/sales/orders*.ts`), which make their pallet jobs with `addJob` from `convex/stock`. Other features have nothing to import from `convex/sales` yet.
+`convex/sales` keeps the quotations and `convex/model/sales` their steps and sums. [Quotations](quotations.md) has the functions, what each role gets back, and the rules to keep. [Orders](orders.md) has the same for the customer's orders (`convex/sales/orders*.ts`), which make their pallet jobs with `addJob` from `convex/stock`. Other features have nothing to import from `convex/sales` yet. A quotation goes to the customer's LINE group through `convex/customerLine/messages.ts`, which knows how a message goes out once and nothing of what it says.
 
 ## Supported HR sizes
 

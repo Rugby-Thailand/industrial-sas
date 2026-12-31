@@ -29,7 +29,11 @@ type BotInfo = {
  */
 type LineSendResult =
   | { state: "accepted"; acceptedRequestId?: string }
-  | { state: "failed" | "unknown" | "rate_limited" };
+  /** `unauthorized`: LINE does not take our access token (any more). */
+  | { state: "failed"; unauthorized?: true }
+  /** `monthlyLimit`: no message is left this month, so waiting is no help. */
+  | { state: "rate_limited"; monthlyLimit?: true }
+  | { state: "unknown" };
 
 type GroupMessage = {
   to: string;
@@ -104,6 +108,43 @@ export async function getLineGroupName(
   );
 }
 
+/** LINE's words for a used-up month, on the same 429 as "too fast". */
+async function monthlyLimitReached(response: Response): Promise<boolean> {
+  try {
+    const body = await readBoundedBody(response, maxProviderJsonBytes);
+    const said = body && jsonRecord(parseJson(body))?.message;
+    return typeof said === "string" && /monthly limit/i.test(said);
+  } catch {
+    // Nothing was sent either way; only the reason stays unknown.
+    return false;
+  }
+}
+
+/**
+ * What one message to this group needs of the month, and what is left.
+ * LINE counts a group message once for each member. `left` is null without a
+ * limit; the whole answer is null when LINE did not tell.
+ */
+export async function lineGroupRoom(
+  token: string,
+  groupId: string,
+): Promise<{ left: number | null; needs: number } | null> {
+  if (!isLineGroupId(groupId)) return null;
+  const read = (path: string) =>
+    providerRequest(path, token, {}, readProviderJson);
+  const [quota, used, members] = await Promise.all([
+    read("/v2/bot/message/quota"),
+    read("/v2/bot/message/quota/consumption"),
+    read(`/v2/bot/group/${groupId}/members/count`),
+  ]).catch(() => [null, null, null]);
+  const needs = members?.count;
+  if (typeof needs !== "number") return null;
+  if (quota?.type === "none") return { left: null, needs };
+  if (typeof quota?.value !== "number" || typeof used?.totalUsage !== "number")
+    return null;
+  return { left: Math.max(0, quota.value - used.totalUsage), needs };
+}
+
 export async function pushLineGroupMessage(
   token: string,
   { to, text, retryKey }: GroupMessage,
@@ -127,7 +168,7 @@ export async function pushLineGroupMessage(
         },
         body: JSON.stringify({ to, messages: [{ type: "text", text }] }),
       },
-      (response) => {
+      async (response) => {
         if (response.ok || response.status === 409) {
           const acceptedRequestId = boundedProviderId(
             response.headers.get(
@@ -139,7 +180,12 @@ export async function pushLineGroupMessage(
           if (response.ok) return { state: "accepted" };
           return { state: "unknown" };
         }
-        if (response.status === 429) return { state: "rate_limited" };
+        if (response.status === 429)
+          return (await monthlyLimitReached(response))
+            ? { state: "rate_limited", monthlyLimit: true }
+            : { state: "rate_limited" };
+        if (response.status === 401)
+          return { state: "failed", unauthorized: true };
         if (
           response.status >= 400 &&
           response.status < 500 &&

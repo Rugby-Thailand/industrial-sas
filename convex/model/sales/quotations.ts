@@ -22,6 +22,8 @@ export const QUOTATION_STATUSES = [
   /** The Cost maker asked Customer contact something. */
   "QUESTION",
   "PRICING",
+  /** Under the limit: a Price approver is asked. See `shownStatus`. */
+  "TO_APPROVE",
   /** Finished paper, not sent. */
   "READY",
   "SENT",
@@ -39,12 +41,13 @@ export type QuotationStatus = (typeof QUOTATION_STATUSES)[number];
 export const WAITS_FOR = [...STEPS, "CUSTOMER", "NOBODY"] as const;
 export type WaitsFor = (typeof WAITS_FOR)[number];
 
-/** Who has the next step. Part S3 adds a status that waits for `APPROVE`. */
+/** Who has the next step. */
 export const NEXT: Readonly<Record<QuotationStatus, WaitsFor>> = {
   REQUEST: "CONTACT",
   COSTING: "COST",
   QUESTION: "CONTACT",
   PRICING: "PRICE",
+  TO_APPROVE: "APPROVE",
   READY: "CONTACT",
   SENT: "CUSTOMER",
   CHANGE_ASKED: "PRICE",
@@ -68,14 +71,17 @@ export const ACTIONS = {
   bringBack: { step: "CONTACT", from: ["DROPPED"] },
   saveCost: { step: "COST", from: ["COSTING"] },
   askContact: { step: "COST", from: ["COSTING"] },
-  takeCostBack: { step: "COST", from: ["PRICING"] },
+  /** From TO_APPROVE too: the Cost maker is not told that it is not PRICING. */
+  takeCostBack: { step: "COST", from: ["PRICING", "TO_APPROVE"] },
   priceWithoutCost: {
     step: "PRICE",
     from: ["REQUEST", "QUESTION", "COSTING"],
   },
   savePrice: { step: "PRICE", from: ["PRICING"] },
   askCostMaker: { step: "PRICE", from: ["PRICING"] },
-  takePriceBack: { step: "PRICE", from: ["READY"] },
+  /** From TO_APPROVE it takes the question back. */
+  takePriceBack: { step: "PRICE", from: ["READY", "TO_APPROVE"] },
+  answerLowPrice: { step: "APPROVE", from: ["TO_APPROVE"] },
   newVersion: {
     step: "PRICE",
     from: ["SENT", "CHANGE_ASKED", "ACCEPTED", "LOST"],
@@ -100,6 +106,20 @@ export function mayDo(
   return rule.from.includes(status);
 }
 
+/** Who may know what is earned, and with it that a price is under the limit. */
+export const seesProfit = (rights: Rights) =>
+  rights.has("PRICE") || rights.has("APPROVE");
+
+/**
+ * The status in the words of who reads it. For everybody else a low price that
+ * waits for a yes is a price that is being set, and so is one after a no.
+ */
+export const shownStatus = (
+  status: QuotationStatus,
+  rights: Rights,
+): QuotationStatus =>
+  status === "TO_APPROVE" && !seesProfit(rights) ? "PRICING" : status;
+
 /** What one person gets of one quotation. */
 export interface Sees {
   /** Prices, discounts, totals, conditions, the paper and the answer. */
@@ -118,7 +138,7 @@ export function whatIsSeen(
   rights: Rights,
   quotation: { readonly costAsked: boolean; readonly priceFinished: boolean },
 ): Sees | null {
-  const all = rights.has("PRICE") || rights.has("APPROVE");
+  const all = seesProfit(rights);
   if (!all && !rights.has("CONTACT")) {
     if (!rights.has("COST") || !quotation.costAsked) return null;
   }
@@ -139,17 +159,29 @@ export const EVENT_KINDS = [
   "COST_MAKER_ASKED",
   "PRICED_WITHOUT_COST",
   "PRICE_READY",
-  /** Ready under the limit, by the only person who may say yes. */
+  /** Under the limit: asked, taken back before an answer, and answered. */
+  "LOW_PRICE_ASKED",
+  "LOW_PRICE_NOT_ASKED",
   "LOW_PRICE_ALLOWED",
+  "LOW_PRICE_REFUSED",
   "PRICE_TAKEN_BACK",
   "NEW_VERSION",
   "SENT",
+  /** By LINE, and back before it left. */
+  "SENDING_TAKEN_BACK",
+  /** The words are the reason, as a code (`customerLine/schema.ts`). */
+  "LINE_NOT_SENT",
   "ANSWERED_YES",
   "ANSWERED_NO",
   "ANSWERED_CHANGE",
   /** An order was made of it, or that order was dropped again. */
   "ORDERED",
   "ORDER_DROPPED",
+  /** The customer's link. */
+  "LINK_MADE",
+  "LINK_CLOSED",
+  /** The first time this version was opened by it. */
+  "LINK_OPENED",
   "DROPPED",
   "BROUGHT_BACK",
   "FILE_ADDED",
@@ -160,10 +192,14 @@ export type EventKind = (typeof EVENT_KINDS)[number];
 /** Seen as a line of the history, and with the words somebody wrote. */
 type Audience = { readonly line: keyof Sees | "all"; readonly words: Step[] };
 const EVERYBODY: Step[] = [...STEPS];
+const LOW_PRICE: Audience = { line: "profit", words: ["PRICE", "APPROVE"] };
 /** Words may name a cost or a price, so each kind says who reads them. */
 const RESTRICTED: Partial<Record<EventKind, Audience>> = {
   COST_MAKER_ASKED: { line: "all", words: ["COST", "PRICE", "APPROVE"] },
-  LOW_PRICE_ALLOWED: { line: "profit", words: ["PRICE", "APPROVE"] },
+  LOW_PRICE_ASKED: LOW_PRICE,
+  LOW_PRICE_NOT_ASKED: LOW_PRICE,
+  LOW_PRICE_ALLOWED: LOW_PRICE,
+  LOW_PRICE_REFUSED: LOW_PRICE,
   ANSWERED_YES: { line: "all", words: ["CONTACT", "PRICE", "APPROVE"] },
   ANSWERED_NO: { line: "all", words: ["CONTACT", "PRICE", "APPROVE"] },
   ANSWERED_CHANGE: { line: "all", words: ["CONTACT", "PRICE", "APPROVE"] },

@@ -22,6 +22,8 @@ import {
   isOpen,
   mayDo,
   NEXT,
+  seesProfit,
+  shownStatus,
   STEP_PERMISSION,
   STEPS,
   whatIsSeen,
@@ -132,9 +134,35 @@ export interface Change {
   readonly log: (
     quotation: Pick<Quotation, "_id" | "versionNo">,
     kind: EventKind,
-    more?: { readonly text?: string | undefined; readonly way?: SentWay },
+    more?: {
+      readonly text?: string | undefined;
+      readonly way?: SentWay;
+      /** Whose step it was, when somebody else finished it. */
+      readonly of?: Id<"users">;
+    },
   ) => Promise<void>;
 }
+/** Writes the history in the name of one person, or of the customer. */
+export const historyOf =
+  (
+    ctx: Pick<TenantFunctionContext, "tenantDb">,
+    at: number,
+    who: { readonly byUserId: Id<"users"> } | { readonly byLink: true },
+  ): Change["log"] =>
+  async (quotation, kind, { text, way, of } = {}) => {
+    await ctx.tenantDb.insert(
+      "salesQuotationEvents",
+      defined({
+        quotationId: quotation._id,
+        versionNo: quotation.versionNo,
+        kind,
+        text,
+        way,
+        ...(of ? { byUserId: of } : who),
+        at,
+      }),
+    );
+  };
 interface Done {
   readonly quotationId: Id<"salesQuotations">;
   readonly revision: number;
@@ -196,27 +224,17 @@ export async function runSalesCommand(
     operation,
     requestId,
   });
+  const rights = await rightsOf(ctx);
   const result = await run({
-    rights: await rightsOf(ctx),
+    rights,
     now: context.now,
     actor,
-    log: async (quotation, kind, more = {}) => {
-      await ctx.tenantDb.insert(
-        "salesQuotationEvents",
-        defined({
-          quotationId: quotation._id,
-          versionNo: quotation.versionNo,
-          kind,
-          text: more.text,
-          way: more.way,
-          byUserId: actor,
-          at: context.now,
-        }),
-      );
-    },
+    log: historyOf(ctx, context.now, { byUserId: actor }),
   });
   if (!result.ok) return refused(result.error);
-  const { quotationId, revision, status, versionNo } = result.value;
+  const { quotationId, revision, versionNo } = result.value;
+  // Also kept with the request, so the same one again says no more.
+  const status = shownStatus(result.value.status, rights);
   await appendDomainAudit(context, {
     entityTable: "salesQuotations",
     entityId: quotationId,
@@ -243,6 +261,14 @@ export async function runSalesCommand(
   };
 }
 
+/** What the customer is called here, for what they did by their link. */
+export const customerName = async (
+  ctx: TenantFunctionContext,
+  { customerId }: Pick<Quotation, "customerId">,
+) =>
+  (await ctx.tenantDb.get<Doc<"customers">>("customers", customerId))?.name ??
+  "—";
+
 /** `undefined` takes a field away. */
 type Patch<T> = { [Key in keyof T]?: T[Key] | undefined };
 type HeadPatch = Patch<
@@ -253,6 +279,7 @@ type HeadPatch = Patch<
     | "orgId"
     | "waitsFor"
     | "waitsSince"
+    | "shownSince"
     | "open"
     | "revision"
     | "updatedAt"
@@ -260,20 +287,54 @@ type HeadPatch = Patch<
   >
 >;
 
+/** Nothing of the quotation itself changed, so nobody's open page goes stale. */
+export const unchanged = (quotation: Quotation): Done => ({
+  quotationId: quotation._id,
+  revision: quotation.revision,
+  status: quotation.status,
+  versionNo: quotation.versionNo,
+});
+
+const NOBODY: Rights = new Set();
+/** Since when it waits, for people who are not told of a low price. */
+const shownSinceOf = (quotation: Quotation) =>
+  quotation.shownSince ?? quotation.waitsSince;
+
+/** Whose turn it is, in the words of who reads it (`shownStatus`). */
+export function turnOf(quotation: Quotation, rights: Rights) {
+  const status = shownStatus(quotation.status, rights);
+  return {
+    status,
+    // A message that did not go turns it by hand (`noteFailure`).
+    waitsFor: status === quotation.status ? quotation.waitsFor : NEXT[status],
+    waitsSince: seesProfit(rights)
+      ? quotation.waitsSince
+      : shownSinceOf(quotation),
+  };
+}
+
 /** Save the row of a quotation: its turn follows from its status. */
 export async function saveQuotation(
   ctx: TenantFunctionContext,
   quotation: Quotation,
-  { now, actor }: Pick<Change, "now" | "actor">,
+  /** Without an actor it is the customer, by the link. */
+  { now, actor }: { readonly now: number; readonly actor?: Id<"users"> },
   patch: HeadPatch,
 ): Promise<Done> {
   const status = patch.status ?? quotation.status;
+  const waitsSince = status === quotation.status ? quotation.waitsSince : now;
+  const shownSince =
+    shownStatus(status, NOBODY) === shownStatus(quotation.status, NOBODY)
+      ? shownSinceOf(quotation)
+      : now;
   const revision = quotation.revision + 1;
   await ctx.tenantDb.patch("salesQuotations", quotation._id, {
+    shownByUserId: undefined,
     ...patch,
     waitsFor: NEXT[status],
     open: isOpen(status),
-    ...(status === quotation.status ? {} : { waitsSince: now }),
+    waitsSince,
+    shownSince: shownSince === waitsSince ? undefined : shownSince,
     revision,
     updatedAt: now,
     updatedByUserId: actor,
@@ -294,6 +355,8 @@ export async function changeQuotation(
   ctx: TenantFunctionContext,
   input: {
     readonly action: QuotationAction;
+    /** For the audit, when it undoes a part of the step. */
+    readonly name?: string;
     readonly args: {
       readonly requestId: string;
       readonly quotationId: Id<"salesQuotations">;
@@ -312,7 +375,7 @@ export async function changeQuotation(
   const answer = await runSalesCommand(
     ctx,
     {
-      operation: `sales.quotation.${action}`,
+      operation: `sales.quotation.${input.name ?? action}`,
       args,
       fields: ["status", ...fields],
     },
@@ -334,8 +397,13 @@ export async function changeQuotation(
   );
   if (answer.ok || answer.code !== "VERSION_CONFLICT") return answer;
   const saved = await loadQuotation(ctx, args.quotationId);
-  const changedBy =
-    saved && (await ctx.members.displayName(saved.updatedByUserId));
+  if (!saved) return answer;
+  const by =
+    (seesProfit(await rightsOf(ctx)) ? undefined : saved.shownByUserId) ??
+    saved.updatedByUserId;
+  const changedBy = by
+    ? await ctx.members.displayName(by)
+    : await customerName(ctx, saved);
   return { ...answer, ...(changedBy ? { changedBy } : {}) };
 }
 

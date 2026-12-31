@@ -41,6 +41,7 @@ import {
 import { orderCameBy } from "./ordersValidators";
 import {
   defined,
+  historyOf,
   loadQuotation,
   loadVersion,
   refuse,
@@ -271,6 +272,11 @@ function priceReader(
   };
 }
 
+const quotationLog = (
+  ctx: TenantFunctionContext,
+  { now, actor }: OrderChange,
+) => historyOf(ctx, now, { byUserId: actor });
+
 /** A new order with its first version. Everything was checked before. */
 async function insertOrder(
   ctx: TenantFunctionContext,
@@ -459,7 +465,7 @@ export const fromQuotation = mutationWithOrg({
           head: {
             poNumber,
             poKey: poNumber && poKeyOf(poNumber),
-            cameBy: args.cameBy,
+            cameBy: args.cameBy ?? (from.answer?.byLink ? "LINK" : undefined),
             lastLine: drafts.length,
             lastDelivery: deliveryOn ? drafts.length : 0,
           },
@@ -469,25 +475,11 @@ export const fromQuotation = mutationWithOrg({
           status: "ORDERED",
           orderId: done.orderId,
         });
-        await logQuotation(ctx, change, from, "ORDERED");
+        await quotationLog(ctx, change)(from, "ORDERED");
         return ok(done);
       },
     ),
 });
-
-const logQuotation = (
-  ctx: TenantFunctionContext,
-  { now, actor }: OrderChange,
-  { _id, versionNo }: Pick<Doc<"salesQuotations">, "_id" | "versionNo">,
-  kind: "ORDERED" | "ORDER_DROPPED",
-) =>
-  ctx.tenantDb.insert("salesQuotationEvents", {
-    quotationId: _id,
-    versionNo,
-    kind,
-    byUserId: actor,
-    at: now,
-  });
 
 /**
  * What the customer orders, all of it. An answer that was given in between
@@ -560,7 +552,7 @@ export const drop = mutationWithOrg({
             status: "ACCEPTED",
             orderId: undefined,
           });
-          await logQuotation(ctx, change, quotation, "ORDER_DROPPED");
+          await quotationLog(ctx, change)(quotation, "ORDER_DROPPED");
         }
         await change.log(order, "DROPPED");
         return ok(

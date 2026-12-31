@@ -9,6 +9,7 @@ import {
   NEXT,
   QUOTATION_ACTIONS,
   QUOTATION_STATUSES,
+  shownStatus,
   STEPS,
   whatIsSeen,
   type Step,
@@ -42,6 +43,21 @@ describe("the steps of a quotation", () => {
         const others = STEPS.filter((step) => step !== ACTIONS[action].step);
         expect(mayDo(action, status, has(...others))).toBe(false);
       }
+  });
+
+  it("calls a low price that waits a price that is being set", () => {
+    for (const status of QUOTATION_STATUSES) {
+      const other = status === "TO_APPROVE" ? "PRICING" : status;
+      expect(shownStatus(status, has("CONTACT", "COST"))).toBe(other);
+      expect(shownStatus(status, has("PRICE"))).toBe(status);
+      expect(shownStatus(status, has("CONTACT", "APPROVE"))).toBe(status);
+    }
+    // And what they may do is the same, so no refusal gives it away.
+    for (const action of QUOTATION_ACTIONS)
+      for (const who of [has("CONTACT"), has("COST"), has("CONTACT", "COST")])
+        expect(mayDo(action, "TO_APPROVE", who), action).toBe(
+          mayDo(action, "PRICING", who),
+        );
   });
 
   it("lets one person with both steps correct a cost while pricing", () => {
@@ -79,9 +95,11 @@ describe("what each person sees", () => {
         return !seen.line || !seen.words;
       });
     };
-    expect(reads("CONTACT")).toEqual(["COST_MAKER_ASKED", "LOW_PRICE_ALLOWED"]);
+    const lowPrice = EVENT_KINDS.filter((kind) => kind.startsWith("LOW_"));
+    expect(lowPrice).toHaveLength(4);
+    expect(reads("CONTACT")).toEqual(["COST_MAKER_ASKED", ...lowPrice]);
     expect(reads("COST")).toEqual([
-      "LOW_PRICE_ALLOWED",
+      ...lowPrice,
       "ANSWERED_YES",
       "ANSWERED_NO",
       "ANSWERED_CHANGE",

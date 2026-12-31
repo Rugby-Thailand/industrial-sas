@@ -11,12 +11,13 @@ import {
   chatAgentProvider,
 } from "../chat";
 
+import { appOrigin } from "../lib/appOrigin";
 import { tenantWriter } from "../lib/staffLineBindings";
 import { spendUsdThbRate } from "../lib/usdThbRate";
 import { chatTopic } from "../lib/validators";
 import { businessDate } from "../model/finishedGoods/dailyHistory";
 import { authorized, leaseForAgent } from "./dispatch";
-import { appOrigin, type Binding } from "./policy";
+import type { Binding } from "./policy";
 
 /**
  * The database side of an agent run (convex/chat/agentRun.ts). Each step

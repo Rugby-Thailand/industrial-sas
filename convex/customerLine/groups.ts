@@ -84,7 +84,7 @@ async function holds(
   return codes.every((code) => granted.includes(code));
 }
 
-async function primaryConnection(
+export async function primaryConnection(
   ctx: TenantFunctionContext,
 ): Promise<Connection | null> {
   const rows = await ctx.tenantDb

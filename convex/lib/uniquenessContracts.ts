@@ -499,6 +499,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     condition: ALWAYS,
   },
   {
+    table: "customerLineMessages",
+    key: ["orgId", "sourceId", "versionNo", "lineGroupId"],
+    condition: ALWAYS,
+  },
+  {
     table: "customerLineEvents",
     key: ["orgId", "connectionId", "eventId"],
     condition: ALWAYS,
@@ -717,6 +722,13 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "documentId"],
     condition: ALWAYS,
   },
+  {
+    table: "salesQuotationLinks",
+    key: ["orgId", "quotationId", "no"],
+    condition: ALWAYS,
+  },
+  { table: "salesLinkRoutes", key: ["codeHash"], condition: ALWAYS },
+  { table: "salesLinkCallers", key: ["callerHash"], condition: ALWAYS },
   { table: "salesSettings", key: ["orgId"], condition: ALWAYS },
   { table: "salesOrders", key: ["orgId", "number"], condition: ALWAYS },
   {

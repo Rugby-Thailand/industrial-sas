@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
+import { appOrigin } from "../lib/appOrigin";
 import {
   latestForLine,
   reachability,
@@ -20,7 +21,6 @@ import {
   staffEnabled,
 } from "../authorization";
 import {
-  appOrigin,
   base64url,
   connectionLive,
   LIMITS,

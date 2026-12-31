@@ -360,9 +360,35 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     expectedRevision: 1,
     way: "LINE",
   })),
+  example("sales/lineSending:get", "query", () => ({
+    quotationId: MISSING_QUOTATION,
+  })),
   example("sales/files:sign", "mutation", () => ({
     quotationId: MISSING_QUOTATION,
     documentIds: [],
+  })),
+  example("sales/approvals:answer", "mutation", () => ({
+    requestId: "public-quotation-low-price",
+    quotationId: MISSING_QUOTATION,
+    expectedRevision: 1,
+    yes: true,
+  })),
+  example("sales/links:get", "query", () => ({
+    quotationId: MISSING_QUOTATION,
+  })),
+  example("sales/links:make", "action", () => ({
+    requestId: "public-quotation-link",
+    quotationId: MISSING_QUOTATION,
+    linkNo: 1,
+  })),
+  example("sales/customerPage:open", "mutation", () => ({
+    code: "a".repeat(43),
+  })),
+  example("sales/customerPage:answer", "mutation", () => ({
+    code: "a".repeat(43),
+    versionNo: 1,
+    kind: "YES",
+    name: "Somebody",
   })),
   example("sales/settings:get", "query", () => ({})),
   example("sales/reads:waitingCount", "query", () => ({})),

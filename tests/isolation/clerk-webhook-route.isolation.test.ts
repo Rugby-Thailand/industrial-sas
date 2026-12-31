@@ -7,8 +7,11 @@ import http from "../../convex/http";
 import { clerkWebhook } from "../../convex/lib/clerkWebhook";
 
 describe("public Convex HTTP surface", () => {
-  it("exposes only the reviewed Clerk and LINE webhook routes", () => {
-    expect([...http.exactRoutes.keys()]).toEqual(["/webhooks/clerk"]);
+  it("exposes only the reviewed webhooks and the file of a quotation", () => {
+    expect([...http.exactRoutes.keys()]).toEqual([
+      "/webhooks/clerk",
+      "/quotation/file",
+    ]);
     expect([...http.prefixRoutes.entries()]).toEqual([
       [
         "POST",

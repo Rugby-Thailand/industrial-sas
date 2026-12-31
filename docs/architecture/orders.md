@@ -72,7 +72,7 @@ Everything is under `api.sales`, and all take `requestId`. Those marked • take
 
 - A line is `{no?, kind: PRODUCT or TEXT, productId?, text, unit, quantity, theirSatang?, deliveries: [{no?, quantity, wantedOn?, place?}]}`. Send back the `no` of a line and of a delivery that were there; leave it out for a new one. Numbers are never used twice.
 - `theirSatang` is the price each on their paper, `wantedOn` the day they wrote. **Leave them out when they did not say.** Nothing fills in a day. Pieces that no delivery has come back as `later`.
-- `fromQuotation` gives a day only when the quotation promises one.
+- `fromQuotation` gives a day only when the quotation promises one. An accepted answer that came by the customer's link gives `cameBy: LINK`.
 - `confirm` does not send anything: it records how it went out. LINE comes with part S4.
 
 - `actions` has `save`, `ask` (also for `askNewPrice` and `askDays`), `confirm`, `drop`, `agree`, `refuse` (`refuseOrder`) and `startAnyway`.

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   day,
@@ -8,6 +8,10 @@ import {
   type OrderWorld,
 } from "../fixtures/order-world";
 import { allowed, sales, saved } from "../fixtures/sales-world";
+
+vi.mock("../../convex/lib/requestCaller", () => ({
+  requestCaller: async () => ({ ip: "203.0.113.7", userAgent: "Safari" }),
+}));
 
 const kinds = (order: Awaited<ReturnType<OrderWorld["read"]>>) =>
   order.questions.map(({ kind }) => kind);
@@ -376,6 +380,53 @@ describe("what a quotation gives to its order", () => {
         ),
       ).orderId,
     ).not.toBe(first.orderId);
+  });
+
+  it("needs no person of ours behind an answer that came by the link", async () => {
+    const w = await orderWorld();
+    const { customerId, item } = await bangPu(w);
+    const { quotationId } = await w.quoted(
+      [{ ...item, amount: 3_000, costE4: 150_000 }],
+      { customerId },
+    );
+    const made = (await w.nok.as.action(sales.links.make, {
+      requestId: w.requestId(),
+      quotationId,
+      linkNo: 0,
+    })) as { value: { linkCode: string } };
+    expect(
+      await w.world.t.mutation(sales.customerPage.answer, {
+        code: made.value.linkCode,
+        versionNo: 1,
+        kind: "YES",
+        name: "Khun Anan",
+        poNumber: "BP-19",
+        message: "Before noon please",
+      }),
+    ).toMatchObject({ ok: true });
+    const { revision } = allowed(
+      await w.nok.as.query(sales.reads.get, { quotationId }),
+    )!;
+    const { orderId } = ordered(
+      await w.nok.as.mutation(
+        sales.orders.fromQuotation,
+        w.at({ quotationId, revision }),
+      ),
+    );
+    expect(await w.read(orderId)).toMatchObject({
+      poNumber: "BP-19",
+      cameBy: "LINK",
+      contact: "Nok",
+      offer: { said: "Before noon please" },
+    });
+    // The page still shows the paper, and takes no other answer.
+    expect(
+      await w.world.t.mutation(sales.customerPage.answer, {
+        code: made.value.linkCode,
+        versionNo: 1,
+        kind: "NO",
+      }),
+    ).toMatchObject({ ok: false, code: "STEP_IS_OVER" });
   });
 
   it("asks about a discount on the whole when the order is another", async () => {
