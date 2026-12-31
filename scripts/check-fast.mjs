@@ -21,6 +21,8 @@ import {
 
 const scriptFile = /\.[cm]?[jt]sx?$/;
 const relatedInput = /\.(?:[cm]?[jt]sx?|css|json)$/;
+// New files worth recording: large untracked captures stay out of Git's objects.
+const recordedInput = /\.(?:[cm]?[jt]sx?|css|json|md|ya?ml)$/;
 // A change to one of these can change the result for files nobody edited.
 const sharedInputs = [
   /^(?:package\.json|pnpm-lock\.yaml|scripts\/check-fast\.mjs)$/,
@@ -142,7 +144,7 @@ function snapshot(cwd, gitDirectory) {
     utimesSync(index, atime, mtime);
     const git = gitIn(cwd, { GIT_INDEX_FILE: index });
     git("add", "--update");
-    const added = untracked(git).filter((file) => relatedInput.test(file));
+    const added = untracked(git).filter((file) => recordedInput.test(file));
     git("update-index", "--add", "--remove", "--replace", "--", ...added);
     return git("write-tree").trim();
   } finally {

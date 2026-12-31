@@ -222,6 +222,7 @@ describe("check:fast last green run", () => {
     write("[locale]/page.ts");
     await check();
     write("[locale]/new page.ts");
+    write("notes.md");
     write("notes.txt");
     rmSync(join(cwd, "[locale]/page.ts"));
     git("mv", "kept.ts", "renamed.ts");
@@ -230,6 +231,7 @@ describe("check:fast last green run", () => {
       "[locale]/new page.ts",
       "[locale]/page.ts",
       "kept.ts",
+      "notes.md",
       "other.ts",
       "renamed.ts",
     ]);
