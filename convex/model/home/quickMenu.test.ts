@@ -90,6 +90,10 @@ describe("home quick-menu catalog", () => {
       "masterData.customer.read",
       "access.roles.read",
       ...PROCUREMENT_ENTRY_PERMISSION_CODES,
+      "sales.quotation.contact",
+      "sales.quotation.cost",
+      "sales.quotation.price",
+      "sales.quotation.approve",
     ]);
   });
 

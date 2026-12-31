@@ -1,0 +1,179 @@
+/** Step 2, the Cost maker: the lines of the paper and what each one costs. */
+import { v } from "convex/values";
+
+import { readableProducts } from "../customers";
+import { mutationWithOrg } from "../lib/tenantFunctions";
+import { CODE } from "../model/authorization/featureRegistry";
+import { ok } from "../model/result";
+import { QUOTATION_LIMITS as LIMITS } from "../model/sales/quotations";
+import {
+  anyCost,
+  checkCost,
+  checkLine,
+  draftOf,
+  limitOf,
+  readContent,
+  readSettings,
+  sameQuantity,
+  workOut,
+  writeContent,
+  type LineDraft,
+} from "./content";
+import {
+  changeQuotation,
+  defined,
+  onQuotation,
+  outcome,
+  quotationArgs,
+  refuse,
+  words,
+} from "./shared";
+import { costFields, lineFields, quantityFields } from "./validators";
+
+/**
+ * Save the whole cost. A line of the Cost maker that is not in `lines` goes;
+ * a line the Price setter added stays when it is left out. A price stays with
+ * its quantity: a new quantity has none until the Price setter gives it one.
+ * No answer, and no refusal, says what a price is.
+ */
+export const save = mutationWithOrg({
+  permissionCode: CODE.quotations.workOutCost,
+  target: onQuotation,
+  args: {
+    ...quotationArgs,
+    lines: v.array(
+      v.object({
+        /** Missing for a new line. */
+        lineId: v.optional(v.id("salesQuotationLines")),
+        ...lineFields,
+        quantities: v.array(v.object(quantityFields)),
+        ...costFields,
+      }),
+    ),
+    /** The cost is ready: the Price setter has it now. */
+    finish: v.boolean(),
+  },
+  returns: outcome,
+  handler: (ctx, args) =>
+    changeQuotation(
+      ctx,
+      { action: "saveCost", args, fields: ["lines", "costs"] },
+      async (change) => {
+        const { quotation, version, log } = change;
+        const [before, settings] = await Promise.all([
+          readContent(ctx, version._id),
+          readSettings(ctx),
+        ]);
+        const old = new Map(before.lines.map((line) => [line._id, line]));
+        const readProduct = readableProducts(ctx);
+        const drafts: LineDraft[] = [];
+        for (const [index, input] of args.lines.entries()) {
+          const at = `lines.${index}`;
+          const { lineId } = input;
+          const line = lineId === undefined ? undefined : old.get(lineId);
+          // Gone, or named twice.
+          if (lineId !== undefined && !line) return refuse("NOT_FOUND", at);
+          if (line) old.delete(line._id);
+          const text = await checkLine(readProduct, quotation, input, line, at);
+          if (!text.ok) return text;
+          const cost = checkCost(input, input.quantities.length, at);
+          if (!cost.ok) return cost;
+          const counted = line?.quantities[line.chosen];
+          drafts.push({
+            lineId,
+            kind: input.kind,
+            productId: input.productId,
+            ...text.value,
+            quantities: input.quantities.map((quantity) => {
+              const eachSatang = line?.quantities.find((other) =>
+                sameQuantity(other, quantity),
+              )?.eachSatang;
+              return defined({ ...quantity, eachSatang });
+            }),
+            chosen: counted
+              ? Math.max(
+                  0,
+                  input.quantities.findIndex((quantity) =>
+                    sameQuantity(quantity, counted),
+                  ),
+                )
+              : 0,
+            discount: line?.discount,
+            addedBy: line?.addedBy ?? "COST",
+            cost: cost.value,
+          });
+        }
+        for (const line of old.values())
+          if (line.addedBy === "PRICE")
+            drafts.push(draftOf(line, before.costs.get(line._id)));
+        if (drafts.length > LIMITS.lines)
+          return refuse("TOO_MANY_LINES", "lines");
+        if (args.finish && !anyCost(drafts))
+          return refuse("COST_MISSING", "lines");
+        const sums = workOut(drafts, {
+          discount: version.discount,
+          depositBps: version.terms.depositBps,
+          limitBps: limitOf(settings),
+        });
+        if (!sums.ok) return sums;
+        await ctx.tenantDb.patch("salesQuotationVersions", version._id, {
+          money: await writeContent(ctx, {
+            quotationId: quotation._id,
+            version,
+            before,
+            drafts,
+            sums: sums.value,
+            change,
+          }),
+        });
+        const finished = args.finish && quotation.status === "COSTING";
+        if (finished) await log(quotation, "COST_DONE");
+        return ok({
+          costUserId: change.actor,
+          ...(finished
+            ? { status: "PRICING" as const, question: undefined }
+            : {}),
+        });
+      },
+    ),
+});
+
+/** Something is missing: back to Customer contact, with the question. */
+export const askContact = mutationWithOrg({
+  permissionCode: CODE.quotations.workOutCost,
+  target: onQuotation,
+  args: { ...quotationArgs, question: v.string() },
+  returns: outcome,
+  handler: (ctx, args) =>
+    changeQuotation(
+      ctx,
+      { action: "askContact", args, fields: ["question"] },
+      async ({ quotation, now, actor, log }) => {
+        const text = words(args.question, LIMITS.text);
+        if (!text) return refuse("FIELD_INVALID", "question");
+        await log(quotation, "CONTACT_ASKED", { text });
+        return ok({
+          status: "QUESTION" as const,
+          question: { from: "COST" as const, text, byUserId: actor, at: now },
+          costUserId: actor,
+        });
+      },
+    ),
+});
+
+/** The cost was not right after all. Possible until the price is ready. */
+export const takeBack = mutationWithOrg({
+  permissionCode: CODE.quotations.workOutCost,
+  target: onQuotation,
+  args: quotationArgs,
+  returns: outcome,
+  handler: (ctx, args) =>
+    changeQuotation(
+      ctx,
+      { action: "takeCostBack", args },
+      async ({ quotation, actor, log }) => {
+        await log(quotation, "COST_TAKEN_BACK");
+        return ok({ status: "COSTING" as const, costUserId: actor });
+      },
+    ),
+});

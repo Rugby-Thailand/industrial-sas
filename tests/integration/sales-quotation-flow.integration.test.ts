@@ -1,0 +1,797 @@
+import { describe, expect, it } from "vitest";
+
+import type { Doc } from "../../convex/_generated/dataModel";
+import {
+  allowed,
+  BOX,
+  BOX_COST,
+  REQUEST,
+  sales,
+  salesWorld,
+  saved,
+  TERMS,
+} from "../fixtures/sales-world";
+
+type World = Awaited<ReturnType<typeof salesWorld>>;
+const versions = (w: World) =>
+  w.world.t.run((ctx) => ctx.db.query("salesQuotationVersions").collect());
+/** Every stored row of one version, to see that nothing touched it. */
+const stored = (w: World, no: number) =>
+  w.world.t.run(async (ctx) => {
+    const version = (
+      await ctx.db.query("salesQuotationVersions").collect()
+    ).find((row) => row.no === no)!;
+    const own = <T extends { versionId: string }>(rows: T[]) =>
+      rows.filter((row) => row.versionId === version._id);
+    return {
+      version,
+      lines: own(await ctx.db.query("salesQuotationLines").collect()),
+      costs: own(await ctx.db.query("salesLineCosts").collect()),
+      profits: own(await ctx.db.query("salesQuotationProfits").collect()),
+    };
+  });
+
+describe("one request through four people", () => {
+  it("goes from the request to the customer's yes with the drawing's numbers", async () => {
+    const w = await salesWorld();
+    const first = await w.requested();
+    expect(first).toMatchObject({ status: "COSTING", revision: 1 });
+
+    const cost = saved(
+      await w.beam.as.mutation(sales.costs.save, {
+        ...w.at(first),
+        lines: [{ ...BOX, ...BOX_COST }],
+        finish: true,
+      }),
+    );
+    expect(cost).toMatchObject({ status: "PRICING", revision: 2 });
+
+    const price = saved(
+      await w.fah.as.mutation(sales.prices.save, await w.priceArgs(cost)),
+    );
+    expect(price).toMatchObject({ status: "READY", revision: 3 });
+    const { quotationId } = price;
+    const seen = allowed(
+      await w.fah.as.query(sales.reads.get, { quotationId }),
+    )!;
+    expect(seen.number).toBe("QT-0001");
+    expect(seen.offer?.money).toEqual({
+      goodsSatang: 5_040_000,
+      subtotalSatang: 5_040_000,
+      offSatang: 0,
+      netSatang: 5_040_000,
+      vatSatang: 352_800,
+      totalSatang: 5_392_800,
+      depositSatang: 0,
+    });
+    expect(seen.profit).toMatchObject({
+      costSatang: 4_132_800,
+      profitSatang: 907_200,
+      marginBps: 1_800,
+      under: false,
+      limitBps: 1_200,
+    });
+
+    const sent = saved(
+      await w.nok.as.mutation(sales.sending.send, {
+        ...w.at(price),
+        way: "LINE",
+      }),
+    );
+    expect(sent.status).toBe("SENT");
+    const yes = saved(
+      await w.nok.as.mutation(sales.sending.answer, {
+        ...w.at(sent),
+        versionNo: 1,
+        kind: "YES",
+        name: "Khun Anan",
+        poNumber: "PO-77",
+      }),
+    );
+    expect(yes.status).toBe("ACCEPTED");
+    expect(
+      allowed(await w.nok.as.query(sales.reads.get, { quotationId })),
+    ).toMatchObject({
+      waitsFor: "CONTACT",
+      answer: { kind: "YES", poNumber: "PO-77", by: "Nok", versionNo: 1 },
+      offer: {
+        sentWays: ["LINE"],
+        paper: {
+          customer: { name: "Rayong Wiring Systems" },
+          preparedBy: "Fah",
+          sentBy: "Nok",
+        },
+      },
+    });
+    const history = allowed(
+      await w.nok.as.query(sales.reads.history, { quotationId }),
+    );
+    expect(history.events.map(({ kind }) => kind).sort()).toEqual([
+      "ANSWERED_YES",
+      "COST_ASKED",
+      "COST_DONE",
+      "CREATED",
+      "PRICE_READY",
+      "SENT",
+    ]);
+  });
+
+  it("numbers quotations one after the other, for each organization", async () => {
+    const w = await salesWorld();
+    await w.requested();
+    const second = await w.requested();
+    expect(
+      allowed(
+        await w.nok.as.query(sales.reads.get, {
+          quotationId: second.quotationId,
+        }),
+      )?.number,
+    ).toBe("QT-0002");
+  });
+
+  it("asks back, answers, and the other way round", async () => {
+    const w = await salesWorld();
+    const asked = saved(
+      await w.beam.as.mutation(sales.costs.askContact, {
+        ...w.at(await w.requested()),
+        question: "Is the height 50 or 60?",
+      }),
+    );
+    expect(asked.status).toBe("QUESTION");
+    const { quotationId } = asked;
+    expect(
+      allowed(await w.nok.as.query(sales.reads.get, { quotationId }))?.question,
+    ).toMatchObject({
+      from: "COST",
+      text: "Is the height 50 or 60?",
+      by: "Beam",
+    });
+    const answered = saved(
+      await w.nok.as.mutation(sales.requests.askForCost, {
+        ...w.at(asked),
+        request: { ...REQUEST, what: "Mailer box, height 60" },
+        answer: "60",
+      }),
+    );
+    expect(answered.status).toBe("COSTING");
+    const cost = saved(
+      await w.beam.as.mutation(sales.costs.save, {
+        ...w.at(answered),
+        lines: [{ ...BOX, ...BOX_COST }],
+        finish: true,
+      }),
+    );
+    const back = saved(
+      await w.fah.as.mutation(sales.prices.askCostMaker, {
+        ...w.at(cost),
+        question: "What with a cheaper board?",
+      }),
+    );
+    expect(back.status).toBe("COSTING");
+    expect(
+      allowed(await w.beam.as.query(sales.reads.get, { quotationId }))
+        ?.question,
+    ).toMatchObject({ from: "PRICE", text: "What with a cheaper board?" });
+  });
+
+  it("lets the Cost maker take the cost back until the price is ready", async () => {
+    const w = await salesWorld();
+    const cost = await w.costed();
+    const back = saved(
+      await w.beam.as.mutation(sales.costs.takeBack, w.at(cost)),
+    );
+    expect(back.status).toBe("COSTING");
+    const ready = await w.ready();
+    expect(
+      allowed(await w.beam.as.mutation(sales.costs.takeBack, w.at(ready))),
+    ).toEqual({ ok: false, code: "STEP_IS_OVER" });
+  });
+
+  it("drops what is no price request, and brings it back", async () => {
+    const w = await salesWorld();
+    const made = saved(
+      await w.nok.as.mutation(sales.requests.create, {
+        requestId: w.requestId(),
+        customerId: w.customerId,
+        request: { what: "When do you open?" },
+      }),
+    );
+    expect(made.status).toBe("REQUEST");
+    const dropped = saved(
+      await w.nok.as.mutation(sales.requests.drop, w.at(made)),
+    );
+    const done = allowed(
+      await w.nok.as.query(sales.reads.list, { group: "DONE", pageSize: 10 }),
+    );
+    expect(done.quotations).toMatchObject([{ status: "DROPPED" }]);
+    expect(
+      saved(await w.nok.as.mutation(sales.requests.bringBack, w.at(dropped)))
+        .status,
+    ).toBe("REQUEST");
+  });
+
+  it("uses the cost of an earlier quotation of the same customer", async () => {
+    const w = await salesWorld();
+    const old = await w.sent();
+    const made = saved(
+      await w.nok.as.mutation(sales.requests.create, {
+        requestId: w.requestId(),
+        customerId: w.customerId,
+        request: { what: "Same box again" },
+      }),
+    );
+    const earlier = allowed(
+      await w.nok.as.query(sales.reads.earlier, {
+        quotationId: made.quotationId,
+      }),
+    );
+    expect(earlier).toMatchObject([
+      { quotationId: old.quotationId, number: "QT-0001" },
+    ]);
+    const used = saved(
+      await w.nok.as.mutation(sales.requests.useEarlierCost, {
+        ...w.at(made),
+        earlierId: old.quotationId,
+      }),
+    );
+    expect(used.status).toBe("PRICING");
+    const seen = allowed(
+      await w.fah.as.query(sales.reads.get, { quotationId: made.quotationId }),
+    )!;
+    expect(seen).toMatchObject({
+      costFrom: "QT-0001",
+      costs: [BOX_COST],
+      // The old price is not taken with it.
+      offer: { lines: [{ eachSatang: [null, null] }] },
+    });
+  });
+});
+
+describe("what a price may do", () => {
+  it("takes discounts and lines without a cost into the total", async () => {
+    const w = await salesWorld();
+    const args = await w.priceArgs(await w.costed());
+    const { quotationId } = saved(
+      await w.fah.as.mutation(sales.prices.save, {
+        ...args,
+        lines: [
+          ...args.lines,
+          {
+            kind: "TEXT",
+            text: "Foam insert, black\n20 mm thick",
+            unit: "ชิ้น",
+            quantities: [{ units: 12_000, scale: 0, eachSatang: 150 }],
+            chosen: 0,
+            discount: { kind: "PERCENT", value: 1_000 },
+          },
+        ],
+        discount: { kind: "PERCENT", value: 200 },
+        terms: { ...TERMS, depositBps: 3_000 },
+      }),
+    );
+    const seen = allowed(
+      await w.fah.as.query(sales.reads.get, { quotationId }),
+    )!;
+    expect(seen.offer?.money).toMatchObject({
+      subtotalSatang: 6_660_000,
+      offSatang: 133_200,
+      totalSatang: 6_983_676,
+      depositSatang: 2_095_103,
+    });
+    expect(seen.profit).toMatchObject({
+      linesWithoutCost: 1,
+      profitSatang: 806_400,
+    });
+  });
+
+  it("refuses a price under the limit, and saves nothing", async () => {
+    const w = await salesWorld();
+    const cost = await w.costed();
+    const low = await w.priceArgs(cost, [430, 391]);
+    expect(allowed(await w.fah.as.mutation(sales.prices.save, low))).toEqual({
+      ok: false,
+      code: "LOW_PRICE_NEEDS_YES",
+    });
+    const { quotationId } = cost;
+    const now = allowed(
+      await w.fah.as.query(sales.reads.get, { quotationId }),
+    )!;
+    expect(now).toMatchObject({ status: "PRICING", revision: cost.revision });
+    // It may be kept while nobody said yes, and 3.92 needs no yes.
+    const kept = saved(
+      await w.fah.as.mutation(sales.prices.save, {
+        ...low,
+        requestId: w.requestId(),
+        ready: false,
+      }),
+    );
+    expect(kept.status).toBe("PRICING");
+    expect(
+      saved(
+        await w.fah.as.mutation(
+          sales.prices.save,
+          await w.priceArgs(kept, [430, 392]),
+        ),
+      ).status,
+    ).toBe("READY");
+  });
+
+  it("lets only the one approver say yes to their own low price", async () => {
+    const w = await salesWorld();
+    const both = await w.member("Dao", "SALES_PRICE", "SALES_APPROVER");
+    const cost = await w.costed();
+    const low = await w.priceArgs(cost, [430, 391]);
+    // Korn may say yes too, so Dao may not say it alone.
+    expect(
+      allowed(await both.as.mutation(sales.prices.save, low)),
+    ).toMatchObject({ code: "LOW_PRICE_NEEDS_YES" });
+    await w.world.t.run((ctx) =>
+      ctx.db.patch(w.korn.membershipId, { status: "SUSPENDED" }),
+    );
+    const { quotationId, status } = saved(
+      await both.as.mutation(sales.prices.save, {
+        ...low,
+        requestId: w.requestId(),
+      }),
+    );
+    expect(status).toBe("READY");
+    expect(
+      allowed(await both.as.query(sales.reads.get, { quotationId }))?.profit,
+    ).toMatchObject({ under: true, allowed: { by: "Dao" } });
+  });
+
+  it("follows the organization's own limit", async () => {
+    const w = await salesWorld();
+    expect(allowed(await w.fah.as.query(sales.settings.get, {}))).toEqual({
+      lowPriceBps: 1_200,
+      version: 0,
+    });
+    const args = {
+      requestId: w.requestId(),
+      lowPriceBps: 2_000,
+      expectedVersion: 0,
+    };
+    expect(
+      allowed(await w.korn.as.mutation(sales.settings.save, args)),
+    ).toMatchObject({ written: true, replayed: false });
+    expect(
+      allowed(await w.korn.as.mutation(sales.settings.save, args)),
+    ).toMatchObject({ written: true, replayed: true });
+    expect(
+      allowed(
+        await w.korn.as.mutation(sales.settings.save, {
+          ...args,
+          requestId: w.requestId(),
+        }),
+      ),
+    ).toMatchObject({ written: false, error: { code: "VERSION_CONFLICT" } });
+    // 18% was fine before.
+    expect(
+      allowed(
+        await w.fah.as.mutation(
+          sales.prices.save,
+          await w.priceArgs(await w.costed()),
+        ),
+      ),
+    ).toMatchObject({ code: "LOW_PRICE_NEEDS_YES" });
+  });
+
+  it("does not finish without a price for each quantity or an end day", async () => {
+    const w = await salesWorld();
+    const args = await w.priceArgs(await w.costed());
+    const save = async (more: object) =>
+      allowed(
+        await w.fah.as.mutation(sales.prices.save, {
+          ...args,
+          ...more,
+          requestId: w.requestId(),
+        }),
+      );
+    expect(
+      await save({
+        lines: args.lines.map((line) => ({
+          ...line,
+          quantities: line.quantities.map(({ units, scale }, index) => ({
+            units,
+            scale,
+            ...(index === 1 ? { eachSatang: 420 } : {}),
+          })),
+        })),
+      }),
+    ).toMatchObject({ code: "PRICE_MISSING", field: "lines.0.quantities.0" });
+    expect(await save({ terms: { paymentDays: 30 } })).toMatchObject({
+      code: "VALID_UNTIL_NEEDED",
+    });
+    expect(
+      await save({ terms: { ...TERMS, validUntil: "2020-01-01" } }),
+    ).toMatchObject({ code: "VALID_UNTIL_NEEDED" });
+    expect(await save({ lines: [] })).toMatchObject({ code: "LINE_MISSING" });
+    expect(
+      await save({ terms: { ...TERMS, validUntil: "2099-02-31" } }),
+    ).toMatchObject({ code: "FIELD_INVALID", field: "terms.validUntil" });
+  });
+
+  it("leaves the cost of a line to the Cost maker", async () => {
+    const w = await salesWorld();
+    const args = await w.priceArgs(await w.costed());
+    const [line] = args.lines;
+    const save = async (lines: typeof args.lines) =>
+      allowed(
+        await w.fah.as.mutation(sales.prices.save, {
+          ...args,
+          requestId: w.requestId(),
+          lines,
+        }),
+      );
+    // Another quantity would have an unknown cost, and pass the limit.
+    expect(
+      await save([
+        {
+          ...line!,
+          quantities: [{ units: 9_000, scale: 0, eachSatang: 100 }],
+          chosen: 0,
+        },
+      ]),
+    ).toMatchObject({ code: "COST_MAKER_NEEDED", field: "lines.0.quantities" });
+    expect(
+      allowed(
+        await w.fah.as.mutation(sales.prices.save, {
+          ...args,
+          requestId: w.requestId(),
+          lines: [{ ...line!, cost: null }],
+        }),
+      ),
+    ).toMatchObject({ code: "COST_MAKER_NEEDED", field: "lines.0.cost" });
+    // On a line of their own the Price setter may.
+    const { quotationId } = saved(
+      await w.fah.as.mutation(sales.prices.save, {
+        ...args,
+        requestId: w.requestId(),
+        lines: [
+          line!,
+          {
+            kind: "TEXT",
+            text: "Cutting die",
+            unit: "ชุด",
+            quantities: [{ units: 1, scale: 0, eachSatang: 630_000 }],
+            chosen: 0,
+            cost: {
+              eachE4: [null],
+              extras: [{ name: "Die", amountE4: 45_000_000, per: "ONCE" }],
+            },
+          },
+        ],
+      }),
+    );
+    expect(
+      allowed(await w.fah.as.query(sales.reads.get, { quotationId }))?.profit,
+    ).toMatchObject({
+      linesWithoutCost: 0,
+      costSatang: 4_132_800 + 450_000,
+    });
+  });
+
+  it("keeps prices with their quantity when the cost is done again", async () => {
+    const w = await salesWorld();
+    const cost = await w.costed();
+    const priced = saved(
+      await w.fah.as.mutation(sales.prices.save, {
+        ...(await w.priceArgs(cost)),
+        ready: false,
+      }),
+    );
+    const back = saved(
+      await w.beam.as.mutation(sales.costs.takeBack, w.at(priced)),
+    );
+    const { quotationId } = back;
+    const mine = allowed(
+      await w.beam.as.query(sales.reads.get, { quotationId }),
+    )!;
+    saved(
+      await w.beam.as.mutation(sales.costs.save, {
+        ...w.at(back),
+        lines: [
+          {
+            ...BOX,
+            lineId: mine.lines[0]!.lineId,
+            quantities: [
+              { units: 12_000, scale: 0 },
+              { units: 20_000, scale: 0 },
+            ],
+            eachE4: [35_000, 33_000],
+            extras: [],
+          },
+        ],
+        finish: true,
+      }),
+    );
+    expect(
+      allowed(await w.fah.as.query(sales.reads.get, { quotationId })),
+    ).toMatchObject({
+      status: "PRICING",
+      offer: { lines: [{ chosen: 0, eachSatang: [420, null] }] },
+      profit: { costSatang: 4_200_000 },
+    });
+  });
+
+  it("starts without a cost, and says so instead of making up a profit", async () => {
+    const w = await salesWorld();
+    const free = saved(
+      await w.fah.as.mutation(
+        sales.prices.startWithoutCost,
+        w.at(await w.requested()),
+      ),
+    );
+    expect(free.status).toBe("PRICING");
+    const { quotationId } = saved(
+      await w.fah.as.mutation(sales.prices.save, {
+        ...w.at(free),
+        lines: [
+          {
+            kind: "TEXT",
+            text: "Delivery",
+            unit: "เที่ยว",
+            quantities: [{ units: 15, scale: 1, eachSatang: 333_333 }],
+            chosen: 0,
+          },
+        ],
+        terms: TERMS,
+        ready: true,
+      }),
+    );
+    expect(
+      allowed(await w.fah.as.query(sales.reads.get, { quotationId })),
+    ).toMatchObject({
+      // 1.5 × 3,333.33 is 4,999.995, and half a satang goes up.
+      offer: { money: { netSatang: 500_000, vatSatang: 35_000 } },
+      profit: { linesWithoutCost: 1, marginBps: null, under: false },
+    });
+  });
+});
+
+describe("a sent version never changes", () => {
+  it("copies it to the next version and leaves every row of it alone", async () => {
+    const w = await salesWorld();
+    const sent = await w.sent();
+    const before = await stored(w, 1);
+    const asked = saved(
+      await w.nok.as.mutation(sales.sending.answer, {
+        ...w.at(sent),
+        versionNo: 1,
+        kind: "CHANGE",
+        wishes: [{ position: 0, eachSatang: 400 }],
+      }),
+    );
+    expect(asked.status).toBe("CHANGE_ASKED");
+    // Nobody can write to it, whatever they call.
+    for (const refused of [
+      await w.fah.as.mutation(sales.prices.save, await w.priceArgs(asked)),
+      await w.fah.as.mutation(sales.prices.takeBack, w.at(asked)),
+      await w.beam.as.mutation(sales.costs.takeBack, w.at(asked)),
+    ])
+      expect(allowed(refused)).toMatchObject({ code: "STEP_IS_OVER" });
+
+    const next = saved(
+      await w.fah.as.mutation(sales.prices.newVersion, w.at(asked)),
+    );
+    expect(next).toMatchObject({ status: "PRICING", versionNo: 2 });
+    const args = await w.priceArgs(next);
+    const ready = saved(
+      await w.fah.as.mutation(sales.prices.save, {
+        ...args,
+        lines: args.lines.map((line) => ({
+          ...line,
+          discount: { kind: "EACH" as const, value: 400 },
+        })),
+      }),
+    );
+    expect(await stored(w, 1)).toEqual(before);
+
+    const { quotationId } = ready;
+    const total = async (versionNo?: number) =>
+      allowed(
+        await w.nok.as.query(sales.reads.get, {
+          quotationId,
+          ...(versionNo === undefined ? {} : { versionNo }),
+        }),
+      )?.offer?.money.totalSatang;
+    expect(await total()).toBe(5_136_000);
+    expect(await total(1)).toBe(5_392_800);
+
+    // The answer names the version: an old page cannot accept the new price.
+    const again = saved(
+      await w.nok.as.mutation(sales.sending.send, {
+        ...w.at(ready),
+        way: "EMAIL",
+      }),
+    );
+    expect(
+      allowed(
+        await w.nok.as.mutation(sales.sending.answer, {
+          ...w.at(again),
+          versionNo: 1,
+          kind: "YES",
+        }),
+      ),
+    ).toMatchObject({ code: "VERSION_CONFLICT", field: "versionNo" });
+    expect(await stored(w, 1)).toEqual(before);
+  });
+
+  it("keeps the names on the paper as they were", async () => {
+    const w = await salesWorld();
+    const { quotationId } = await w.sent();
+    await w.world.t.run((ctx) =>
+      ctx.db.patch(w.customerId, { name: "Another name" }),
+    );
+    expect(
+      allowed(await w.nok.as.query(sales.reads.get, { quotationId })),
+    ).toMatchObject({
+      customer: { name: "Another name" },
+      offer: { paper: { customer: { name: "Rayong Wiring Systems" } } },
+    });
+  });
+
+  it("sends the same version by another way, once for each way", async () => {
+    const w = await salesWorld();
+    let now = await w.sent();
+    for (const way of ["PRINT", "PRINT", "LINE"] as const)
+      now = saved(
+        await w.nok.as.mutation(sales.sending.send, { ...w.at(now), way }),
+      );
+    const { quotationId } = now;
+    expect(
+      allowed(await w.nok.as.query(sales.reads.get, { quotationId }))?.offer
+        ?.sentWays,
+    ).toEqual(["LINE", "PRINT"]);
+    const { events } = allowed(
+      await w.nok.as.query(sales.reads.history, { quotationId }),
+    );
+    expect(events.filter(({ kind }) => kind === "SENT")).toHaveLength(2);
+  });
+});
+
+describe("two people, and two taps", () => {
+  it("refuses the second save and says who was first", async () => {
+    const w = await salesWorld();
+    const cost = await w.costed();
+    const mint = await w.member("Mint", "SALES_PRICE");
+    const args = await w.priceArgs(cost);
+    saved(
+      await w.fah.as.mutation(sales.prices.save, { ...args, ready: false }),
+    );
+    expect(
+      allowed(
+        await mint.as.mutation(sales.prices.save, {
+          ...args,
+          requestId: w.requestId(),
+        }),
+      ),
+    ).toEqual({ ok: false, code: "VERSION_CONFLICT", changedBy: "Fah" });
+  });
+
+  it("does every step once, however often it is sent", async () => {
+    const w = await salesWorld();
+    const twice = async <T extends object>(
+      as: World["nok"]["as"],
+      fn: Parameters<typeof as.mutation>[0],
+      args: T,
+    ) => {
+      const one = saved((await as.mutation(fn, args)) as never);
+      const two = saved((await as.mutation(fn, args)) as never);
+      expect(two).toEqual({ ...one, replayed: true });
+      return one;
+    };
+    const made = await twice(w.nok.as, sales.requests.create, {
+      requestId: w.requestId(),
+      customerId: w.customerId,
+      request: REQUEST,
+      askForCost: true,
+    });
+    const cost = await twice(w.beam.as, sales.costs.save, {
+      ...w.at(made),
+      lines: [{ ...BOX, ...BOX_COST }],
+      finish: true,
+    });
+    const price = await twice(
+      w.fah.as,
+      sales.prices.save,
+      await w.priceArgs(cost),
+    );
+    const sent = await twice(w.nok.as, sales.sending.send, {
+      ...w.at(price),
+      way: "LINE",
+    });
+    await twice(w.fah.as, sales.prices.newVersion, w.at(sent));
+    expect(await versions(w)).toHaveLength(2);
+    const rows = await w.world.t.run(async (ctx) => ({
+      quotations: await ctx.db.query("salesQuotations").collect(),
+      events: await ctx.db.query("salesQuotationEvents").collect(),
+      // Beside the wrapper's own row for each call.
+      audits: (await ctx.db.query("auditEvents").collect()).filter(
+        ({ entityTable, changes }) =>
+          entityTable === "salesQuotations" && changes !== undefined,
+      ),
+    }));
+    expect(rows.quotations).toHaveLength(1);
+    expect(rows.events).toHaveLength(6);
+    expect(rows.audits).toHaveLength(5);
+    // The audit names what was changed and never its value.
+    for (const { changes } of rows.audits)
+      for (const change of changes ?? [])
+        expect(Object.keys(change)).toEqual(["field"]);
+  });
+
+  it("refuses the same request with other words, and from somebody else", async () => {
+    const w = await salesWorld();
+    const args = {
+      requestId: w.requestId(),
+      customerId: w.customerId,
+      request: REQUEST,
+    };
+    saved(await w.nok.as.mutation(sales.requests.create, args));
+    const mai = await w.member("Mai", "SALES_CONTACT");
+    for (const answer of [
+      await w.nok.as.mutation(sales.requests.create, {
+        ...args,
+        request: { what: "Something else" },
+      }),
+      await mai.as.mutation(sales.requests.create, args),
+    ])
+      expect(allowed(answer)).toMatchObject({
+        code: "REQUEST_ARGUMENT_CONFLICT",
+      });
+  });
+
+  it("refuses words, numbers and customers that cannot be", async () => {
+    const w = await salesWorld();
+    const create = async (request: Doc<"salesQuotations">["request"]) =>
+      allowed(
+        await w.nok.as.mutation(sales.requests.create, {
+          requestId: w.requestId(),
+          customerId: w.customerId,
+          request,
+        }),
+      );
+    expect(await create({ what: "  " })).toMatchObject({
+      field: "request.what",
+    });
+    expect(await create({ what: "A", hopedSatang: 4.5 })).toMatchObject({
+      field: "request.hopedSatang",
+    });
+    expect(await create({ what: "A", neededOn: "2027-13-01" })).toMatchObject({
+      field: "request.neededOn",
+    });
+    const made = await w.requested();
+    const save = async (line: object, finish = true) =>
+      allowed(
+        await w.beam.as.mutation(sales.costs.save, {
+          ...w.at(made),
+          lines: [{ ...BOX, ...BOX_COST, ...line }],
+          finish,
+        }),
+      );
+    expect(await save({ eachE4: [34_440.5, 1] })).toMatchObject({
+      field: "lines.0.eachE4.0",
+    });
+    expect(await save({ eachE4: [null, 34_440] })).toMatchObject({
+      code: "COST_MISSING",
+    });
+    expect(await save({ eachE4: [null, null] })).toMatchObject({
+      code: "COST_MISSING",
+    });
+    expect(
+      await save({
+        quantities: [
+          { units: 1, scale: 0 },
+          { units: 10, scale: 1 },
+        ],
+      }),
+    ).toMatchObject({ field: "lines.0.quantities.1" });
+    await w.world.t.run((ctx) =>
+      ctx.db.patch(w.customerId, { status: "ARCHIVED" }),
+    );
+    expect(await create({ what: "A" })).toMatchObject({
+      code: "CUSTOMER_ARCHIVED",
+    });
+  });
+});

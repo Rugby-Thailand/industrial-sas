@@ -3,6 +3,7 @@ import { makeFunctionReference, type FunctionReference } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { PAYROLL_PERMISSION_CODES } from "../../convex/lib/permissions";
+import { SALES_PERMISSION_CODES } from "../../convex/model/authorization/navigationPermissions";
 import { enableProcurement } from "../../convex/procurement/provision";
 import { createStorageBuilding, writeLayout } from "./layout-writer";
 import {
@@ -75,7 +76,9 @@ export async function createPublicApiWorld(
   const world = await createConvexTenantWorld(modules);
   const authorization = await seedConvexAuthorization(world, {
     roleA: "ORG_ADMIN",
-    extraGrants: { HR_ADMIN: PAYROLL_PERMISSION_CODES },
+    extraGrants: {
+      HR_ADMIN: [...PAYROLL_PERMISSION_CODES, ...SALES_PERMISSION_CODES],
+    },
   });
   // Purchasing is opt-in; tenant A uses the operator's enable path.
   await world.t.run((ctx) => enableProcurement(ctx, { orgId: world.orgA }));
@@ -232,6 +235,9 @@ function example<K extends Kind>(
 // Each shipping public module has an explicit example. The coverage suite
 // compares this inventory with runtime registered exports, so new modules
 // cannot silently be omitted. This is representative coverage, not every API.
+/** An id of the right table that belongs to no row. */
+const MISSING_QUOTATION = `${"9".repeat(17)}salesQuotations`;
+
 export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("aiUsage/reports:summary", "query", () => ({})),
   example("aiUsage/dimensions:warehouseOptions", "query", () => ({})),
@@ -324,6 +330,34 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     target: "CONTACT",
     text: " ",
   })),
+  example("sales/requests:drop", "mutation", () => ({
+    requestId: "public-quotation-drop",
+    quotationId: MISSING_QUOTATION,
+    expectedRevision: 1,
+  })),
+  example("sales/costs:askContact", "mutation", () => ({
+    requestId: "public-quotation-question",
+    quotationId: MISSING_QUOTATION,
+    expectedRevision: 1,
+    question: "Which paper?",
+  })),
+  example("sales/prices:newVersion", "mutation", () => ({
+    requestId: "public-quotation-version",
+    quotationId: MISSING_QUOTATION,
+    expectedRevision: 1,
+  })),
+  example("sales/sending:send", "mutation", () => ({
+    requestId: "public-quotation-send",
+    quotationId: MISSING_QUOTATION,
+    expectedRevision: 1,
+    way: "LINE",
+  })),
+  example("sales/files:sign", "mutation", () => ({
+    quotationId: MISSING_QUOTATION,
+    documentIds: [],
+  })),
+  example("sales/settings:get", "query", () => ({})),
+  example("sales/reads:waitingCount", "query", () => ({})),
   example("finishedGoods/jobRequirements:forJobs", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     jobScanIds: [],

@@ -69,7 +69,11 @@
       "planWork": "Plan shipments",
       "approveStock": "Approve and write off",
       "changePlaces": "Change settings",
-      "seeCosts": "See costs"
+      "seeCosts": "See costs",
+      "contactCustomer": "Request and send",
+      "workOutCost": "Work out costs",
+      "setPrice": "Set prices",
+      "approvePrice": "Approve low prices"
     },
     "features": {
       "warehouses": "Warehouses",
@@ -105,7 +109,8 @@
       "accessAdministration": "Access administration",
       "buildingLayouts": "Building layouts",
       "finishedGoodsOperations": "Finished Goods operations",
-      "stock": "Storage map and stock"
+      "stock": "Storage map and stock",
+      "quotations": "Quotations"
     },
     "notes": {
       "customers": {
@@ -223,6 +228,10 @@
       "HR_ADMIN": "HR manager",
       "PAYROLL_OFFICER": "Payroll officer",
       "PAYROLL_APPROVER": "Pay approver",
+      "SALES_CONTACT": "Customer contact",
+      "SALES_COST": "Cost maker",
+      "SALES_PRICE": "Price setter",
+      "SALES_APPROVER": "Price approver",
       "PROCUREMENT_REQUESTER": "Purchasing requester",
       "PROCUREMENT_APPROVER": "Purchasing approver",
       "PROCUREMENT_BUYER": "Purchasing buyer",
@@ -347,6 +356,10 @@
       "HR_ADMIN": "All of HR, with warnings and payslip files.",
       "PAYROLL_OFFICER": "Prepares and pays salaries. Cannot approve them.",
       "PAYROLL_APPROVER": "Sees and approves salaries. No bank accounts or IDs.",
+      "SALES_CONTACT": "Takes requests and sends quotations. No cost or profit.",
+      "SALES_COST": "Works out the cost of a request. No price or profit.",
+      "SALES_PRICE": "Sets prices and discounts. Sees cost and profit.",
+      "SALES_APPROVER": "Says yes to low prices and sets the limit. Sees cost and profit.",
       "PROCUREMENT_REQUESTER": "Asks for purchases and follows their own.",
       "PROCUREMENT_APPROVER": "Decides the purchase requests sent to them.",
       "PROCUREMENT_BUYER": "Finds suppliers and sends purchase orders.",

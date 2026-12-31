@@ -22,6 +22,20 @@ export const NAVIGATION_PERMISSION_CODES: readonly NavigationPermissionCode[] =
   Object.freeze(Object.values(NAVIGATION_PERMISSION));
 
 /**
+ * Quotation grants, one for each step. Absent from every role that existed
+ * before them, Organization administrator included.
+ */
+export const SALES_PERMISSION = Object.freeze({
+  contact: CODE.quotations.contactCustomer,
+  cost: CODE.quotations.workOutCost,
+  price: CODE.quotations.setPrice,
+  approve: CODE.quotations.approvePrice,
+} as const);
+export const SALES_PERMISSION_CODES: readonly string[] = Object.freeze(
+  Object.values(SALES_PERMISSION),
+);
+
+/**
  * Customer LINE group grants. Each also requires the customer read grant.
  * Deliberately absent from DEFAULT_ROLES: an organization opts in through
  * `customerLine/provision:grantOrgAdminLineAccess`, so no existing role is
