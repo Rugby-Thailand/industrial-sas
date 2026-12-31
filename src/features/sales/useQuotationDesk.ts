@@ -1,0 +1,281 @@
+"use client";
+
+import { useMutation } from "convex/react";
+import { useMemo, useState } from "react";
+
+import { useNavigationDraft } from "@/components/navigation/navigationDraft";
+import type { Id } from "../../../convex/_generated/dataModel";
+import type {
+  QuotationAction,
+  QuotationStatus,
+  Rights,
+} from "../../../convex/model/sales/quotations";
+import {
+  costArgs,
+  costDraftOf,
+  missingInCost,
+  type CostDraft,
+} from "./costDraft";
+import {
+  missingInPrice,
+  priceArgs,
+  priceDraftOf,
+  type PriceDraft,
+} from "./priceDraft";
+import type { Problem } from "./priceLine";
+import { requestArgs, requestDraftOf } from "./requestDraft";
+import { usePeople } from "./salesAccess";
+import { salesWrites, type QuotationDetail } from "./salesApi";
+import {
+  useSalesCommand,
+  type Saved,
+  type SalesAnswer,
+} from "./useSalesCommand";
+import { useSalesFormat } from "./useSalesFormat";
+import { useSavedDraft } from "./useSavedDraft";
+import { useTyping } from "./useTyping";
+
+export type Tab = "request" | "cost" | "price" | "paper" | "customer";
+
+/** The tabs somebody has, by what the server gives them. */
+export function tabsOf(rights: Rights): readonly Tab[] {
+  const price = rights.has("PRICE") || rights.has("APPROVE");
+  const cost = price || rights.has("COST");
+  const paper = price || rights.has("CONTACT");
+  return [
+    "request",
+    ...(cost ? (["cost"] as const) : []),
+    ...(price ? (["price"] as const) : []),
+    ...(paper ? (["paper", "customer"] as const) : []),
+  ];
+}
+
+const WORK: Readonly<Record<QuotationStatus, readonly Tab[]>> = {
+  REQUEST: ["request"],
+  COSTING: ["cost", "request"],
+  QUESTION: ["request"],
+  PRICING: ["price", "cost", "request"],
+  TO_APPROVE: ["price", "cost", "request"],
+  READY: ["paper", "cost"],
+  SENT: ["customer", "cost"],
+  CHANGE_ASKED: ["customer", "cost"],
+  ACCEPTED: ["customer", "cost"],
+  LOST: ["customer", "cost"],
+  DROPPED: ["request"],
+};
+/** The tab with the next step, as far as this person has it. */
+export function tabFor(status: QuotationStatus, rights: Rights): Tab {
+  const tabs = tabsOf(rights);
+  return WORK[status].find((tab) => tabs.includes(tab)) ?? "request";
+}
+
+interface Ids {
+  readonly requestId: string;
+  readonly quotationId: Id<"salesQuotations">;
+  readonly expectedRevision: number;
+}
+
+/**
+ * One quotation at work: the three drafts, one write at a time, and the tab.
+ * Each tab saves its own part, and going from the cost to the price or back
+ * saves first, because one is worked out from the other.
+ */
+export function useQuotationDesk(
+  quotation: QuotationDetail,
+  rights: Rights,
+  limitBps: number,
+) {
+  const who = usePeople();
+  const format = useSalesFormat();
+  const { today } = format;
+  const { quotationId, revision, status } = quotation;
+  const command = useSalesCommand(quotationId);
+  const typing = useTyping<Problem>();
+  const [tab, setTab] = useState<Tab>(() => tabFor(status, rights));
+
+  const savedRequest = useMemo(
+    () => requestDraftOf(quotation.request),
+    [quotation],
+  );
+  const savedCost = useMemo(() => costDraftOf(quotation), [quotation]);
+  const savedPrice = useMemo(
+    () => priceDraftOf(quotation, { today, limitBps }),
+    [quotation, today, limitBps],
+  );
+  const request = useSavedDraft(savedRequest, revision);
+  const cost = useSavedDraft(savedCost, revision);
+  const price = useSavedDraft(savedPrice, revision);
+
+  const writes = {
+    saveRequest: useMutation(salesWrites.saveRequest),
+    askForCost: useMutation(salesWrites.askForCost),
+    useEarlierCost: useMutation(salesWrites.useEarlierCost),
+    drop: useMutation(salesWrites.drop),
+    bringBack: useMutation(salesWrites.bringBack),
+    saveCost: useMutation(salesWrites.saveCost),
+    askContact: useMutation(salesWrites.askContact),
+    takeCostBack: useMutation(salesWrites.takeCostBack),
+    savePrice: useMutation(salesWrites.savePrice),
+    priceWithoutCost: useMutation(salesWrites.priceWithoutCost),
+    askCostMaker: useMutation(salesWrites.askCostMaker),
+    takePriceBack: useMutation(salesWrites.takePriceBack),
+    newVersion: useMutation(salesWrites.newVersion),
+    send: useMutation(salesWrites.send),
+    answer: useMutation(salesWrites.answer),
+  };
+
+  const may = (action: QuotationAction) => quotation.actions.includes(action);
+  /** One write on this quotation. `content` is what makes it another one. */
+  const run = (
+    name: string,
+    content: unknown,
+    expectedRevision: number,
+    dispatch: (ids: Ids) => Promise<SalesAnswer>,
+    onDone?: (saved: Saved) => void,
+  ) =>
+    command.run(
+      name,
+      [expectedRevision, content],
+      (requestId) => dispatch({ requestId, quotationId, expectedRevision }),
+      onDone,
+    );
+  const open = (next: Tab) => {
+    typing.forget();
+    command.clear();
+    setTab(next);
+  };
+  /** After my own step the page shows what comes next for me. */
+  const follow = (saved: Saved) => open(tabFor(saved.status, rights));
+
+  async function saveRequest(): Promise<boolean> {
+    const sent = request.value;
+    if (sent.what.trim() === "") {
+      command.fail("WHAT_MISSING", "request.what");
+      return false;
+    }
+    const args = { request: requestArgs(sent) };
+    return run(
+      "save",
+      args,
+      request.revision,
+      (ids) => writes.saveRequest({ ...ids, ...args }),
+      (saved) => request.saved(sent, saved.revision),
+    );
+  }
+
+  async function saveCost(finish: boolean): Promise<boolean> {
+    const sent: CostDraft = cost.value;
+    const missing = missingInCost(sent, finish);
+    if (missing) {
+      command.fail(missing.code, `lines.${missing.line}`);
+      return false;
+    }
+    const args = { ...costArgs(sent), finish };
+    return run(
+      finish ? "finish" : "save",
+      args,
+      cost.revision,
+      (ids) => writes.saveCost({ ...ids, ...args }),
+      (saved) => {
+        cost.saved(sent, saved.revision);
+        if (finish) follow(saved);
+      },
+    );
+  }
+
+  async function savePrice(ready: boolean): Promise<boolean> {
+    const sent: PriceDraft = price.value;
+    if (ready) {
+      const missing = missingInPrice(sent, today);
+      if (missing) {
+        command.fail(
+          missing.code,
+          "line" in missing ? `lines.${missing.line}` : "terms.validUntil",
+        );
+        return false;
+      }
+    }
+    const args = { ...priceArgs(sent, rights.has("COST")), ready };
+    return run(
+      ready ? "ready" : "save",
+      args,
+      price.revision,
+      (ids) => writes.savePrice({ ...ids, ...args }),
+      (saved) => {
+        price.saved(sent, saved.revision);
+        if (ready) follow(saved);
+      },
+    );
+  }
+
+  const dirty = request.dirty || cost.dirty || price.dirty;
+  /** Saves what is typed, as it is. */
+  const save = () => {
+    if (typing.problem) return Promise.resolve(false);
+    if (request.dirty) return saveRequest();
+    if (cost.dirty) return saveCost(false);
+    if (price.dirty) return savePrice(false);
+    return Promise.resolve(true);
+  };
+  const discard = () => {
+    request.discard();
+    cost.discard();
+    price.discard();
+    typing.forget();
+    command.clear();
+  };
+  useNavigationDraft({ dirty, pending: false, discard, save });
+
+  async function go(next: Tab) {
+    if (command.busy || next === tab) return;
+    const other =
+      (tab === "cost" && cost.dirty && next === "price") ||
+      (tab === "price" && price.dirty && next === "cost");
+    if (other && !(await save())) return;
+    open(next);
+  }
+
+  const drafts = [
+    { draft: request, mayKeep: may("saveRequest") },
+    { draft: cost, mayKeep: may("saveCost") },
+    { draft: price, mayKeep: may("savePrice") },
+  ];
+  const behind = drafts.find(({ draft }) => draft.behind);
+  return {
+    quotation,
+    rights,
+    limitBps,
+    who,
+    format,
+    tab,
+    go,
+    open,
+    follow,
+    may,
+    run,
+    writes,
+    command,
+    typing,
+    request,
+    cost,
+    price,
+    dirty,
+    save,
+    saveRequest,
+    saveCost,
+    savePrice,
+    /** Somebody saved since I started to type. */
+    conflict: behind
+      ? {
+          keep: behind.mayKeep
+            ? () => {
+                command.clear();
+                behind.draft.keepMine();
+              }
+            : null,
+          show: discard,
+        }
+      : null,
+  };
+}
+export type Desk = ReturnType<typeof useQuotationDesk>;

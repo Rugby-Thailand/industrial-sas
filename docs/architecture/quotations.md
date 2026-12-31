@@ -1,6 +1,6 @@
 # Quotations
 
-The server of the quotations is in `convex/sales`, the pure rules in `convex/model/sales`. A quotation goes Customer contact → Cost maker → Price setter → Customer contact → customer. A price under the limit goes to a Price approver before it is finished.
+The server of the quotations is in `convex/sales`, the pure rules in `convex/model/sales`, the [screens](#screens) in `src/features/sales`. A quotation goes Customer contact → Cost maker → Price setter → Customer contact → customer. A price under the limit goes to a Price approver before it is finished.
 
 ## Roles and the switch
 
@@ -235,3 +235,14 @@ Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 - A price under the limit needs a yes; `convex/sales/lowPrice.ts` decides. `profit.allowed` and the history keep who gave it. The limit is compared before rounding.
 - A new limit counts from the next save of a price.
 - Numbers are `QT-0001` and up, from `convex/lib/documentNumbers.ts`, without gaps for one organization.
+
+## Screens
+
+`src/features/sales`, at `/sales/quotations`. The menu, search, Home and the pages show them only to somebody with one of the four rights (`SalesGate`).
+
+- `QuotationList`, `NewQuotation` and `QuotationScreen` are the three pages. `useQuotationDesk` holds one open quotation: a draft for the request, the cost and the price, one write at a time, the tab, and what to do when somebody else saved first.
+- Buttons follow `actions` from the server (`desk.may`), and the tabs follow the rights. A step that is over opens the tab of the next one this person has.
+- `priceLine.ts` and `priceDraft.ts` turn what is typed into `quotationMoney`, so the figures on the page are the server's.
+- `paper/QuotationPaper.tsx` draws the paper from `PaperData` alone: no cost, no profit, no user. `paperOf` makes that from `reads.get`. The page of the customer and the order confirmation give their own `PaperData`, with `title` for another kind of paper, `accepted` for the customer's yes and `corner` for a QR code. `PaperView` fits it to the screen; `PaperPrint` prints it through `PrintSheet`.
+- Places for what comes later: the reason for a low price in `LowPrice` (`PriceTab.tsx`), the yes or no to it in `Band.tsx` (`TO_APPROVE`), the choice of a LINE group in `SendButton.tsx`, and the link at the top of `CustomerTab.tsx`.
+- A refusal code or history kind without words of its own gets a plain sentence. Add words in `Sales.errors` and `Sales.history`.

@@ -321,7 +321,7 @@ To deploy these records, follow [customer records](../operations/customer-record
 
 ## Quotations and orders
 
-`convex/sales` keeps the quotations and `convex/model/sales` their steps and sums. [Quotations](quotations.md) has the functions, what each role gets back, and the rules to keep. [Orders](orders.md) has the same for the customer's orders (`convex/sales/orders*.ts`), which make their pallet jobs with `addJob` from `convex/stock`. Other features have nothing to import from `convex/sales` yet. A quotation goes to the customer's LINE group through `convex/customerLine/messages.ts`, which knows how a message goes out once and nothing of what it says.
+`convex/sales` keeps the quotations and `convex/model/sales` their steps and sums. [Quotations](quotations.md) has the functions, what each role gets back, and the rules to keep. [Orders](orders.md) has the same for the customer's orders (`convex/sales/orders*.ts`), which make their pallet jobs with `addJob` from `convex/stock`. The screens are in `src/features/sales`; its `index.ts` gives other features the paper (`QuotationPaper`, `PaperView`, `PaperPrint`, `PaperData`). A quotation goes to the customer's LINE group through `convex/customerLine/messages.ts`, which knows how a message goes out once and nothing of what it says.
 
 ## Supported HR sizes
 
