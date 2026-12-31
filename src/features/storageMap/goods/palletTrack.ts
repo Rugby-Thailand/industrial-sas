@@ -1,3 +1,5 @@
+import { palletCount } from "../../../../convex/model/stock/receiving";
+
 /**
  * How a delivery lies along the slider: its pallets side by side, each as wide
  * as the others, also a last one with only a few pieces.
@@ -14,7 +16,7 @@ export interface PalletTrack {
 const MOST_SLOTS = 8;
 
 export function palletTrack(due: number, perPallet: number): PalletTrack {
-  const pallets = perPallet > 0 ? Math.ceil(due / perPallet) : 0;
+  const pallets = palletCount(due, perPallet);
   const group = Math.max(1, Math.ceil(pallets / MOST_SLOTS));
   return { due, perPallet, pallets, group, slots: Math.ceil(pallets / group) };
 }

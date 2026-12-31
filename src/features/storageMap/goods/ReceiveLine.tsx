@@ -132,7 +132,11 @@ export function ReceiveLine({
               label={`${t("pieces")} · ${product.name}`}
               valueText={amount(pieces)}
               disabled={busy}
-              onChange={(next) => set({ pieces: next })}
+              // Everything that is due is no number of its own: what is refused
+              // later still comes off.
+              onChange={(next) =>
+                set({ pieces: next === due ? undefined : next })
+              }
             />
           ) : null}
           <div

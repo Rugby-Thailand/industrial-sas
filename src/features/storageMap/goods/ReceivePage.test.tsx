@@ -104,6 +104,25 @@ describe("receiving a delivery", () => {
     ]);
   });
 
+  it("takes refused pieces off after the slider went away and back", async () => {
+    const receive = command(deliveryRefs.receive);
+    openPage("receive/d1");
+    const film = product("Stretch film");
+    const dial = film.getByRole("slider", { name: "Pieces · Stretch film" });
+    fireEvent.change(dial, { target: { value: "90" } });
+    fireEvent.change(dial, { target: { value: "100" } });
+    press("Refuse some of Stretch film");
+    type(film, "Refused", "30");
+    expect(film.getByLabelText("Pieces")).toHaveValue("70");
+    chooseOption("Why", "Wet");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Green tea/ }));
+    press("Receive");
+    await waitFor(() => expect(receive).toHaveBeenCalled());
+    expect(receive.mock.calls[0]![0].lines).toEqual([
+      expect.objectContaining({ pieces: 70, refused: 30 }),
+    ]);
+  });
+
   it("says what is kept apart and what stays due", () => {
     openPage("receive/d1", { rules: { overReceivePercent: 0 } });
     const film = product("Stretch film");

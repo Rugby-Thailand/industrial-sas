@@ -48,6 +48,17 @@ describe("the slider of a delivery", () => {
     expect(piecesAt(palletTrack(12.345, 12.345), 1, false)).toBe(12.345);
   });
 
+  it("counts as many pallets as the line below it", () => {
+    // 148.4 / 21.2 is a little over 7 for a computer.
+    const track = palletTrack(148.4, 21.2);
+    expect(track).toMatchObject({ pallets: 7, slots: 7 });
+    expect(shareOf(track, 148.4)).toBe(1);
+    expect(piecesAt(track, 1, false)).toBe(148.4);
+    const small = palletTrack(2.1, 0.3);
+    expect(small.pallets).toBe(7);
+    expect(shareOf(small, 2.1)).toBe(1);
+  });
+
   it("never leaves the delivery", () => {
     const track = palletTrack(900, 400);
     expect(piecesAt(track, -3, true)).toBe(0);
