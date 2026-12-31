@@ -101,7 +101,7 @@ function HistoryPart({
   }
   /** Why LINE did not deliver comes as a code. */
   function detail({ kind, text }: HistoryEvent) {
-    if ((kind as string) !== "LINE_NOT_SENT") return text;
+    if (kind !== "LINE_NOT_SENT") return text;
     return errors(
       text && errors.has(text as never) ? (text as "LINE_OTHER") : "LINE_OTHER",
     );

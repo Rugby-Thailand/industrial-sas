@@ -136,7 +136,7 @@ if (known.quotations.length === 0 && waits.count === 0) {
     },
     ready: true,
   });
-  write("sales/sending:send", { ...on(ready), way: "LINE" });
+  write("sales/sending:send", { ...on(ready), way: "EMAIL" });
   console.log("Made four quotations.");
 }
 const roles = none || asked.length > 0 ? asked : ROLES;

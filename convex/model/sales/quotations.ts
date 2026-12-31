@@ -144,6 +144,10 @@ export const EVENT_KINDS = [
   "PRICE_TAKEN_BACK",
   "NEW_VERSION",
   "SENT",
+  /** By LINE, and back before it left. */
+  "SENDING_TAKEN_BACK",
+  /** The words are the reason, as a code (`customerLine/schema.ts`). */
+  "LINE_NOT_SENT",
   "ANSWERED_YES",
   "ANSWERED_NO",
   "ANSWERED_CHANGE",

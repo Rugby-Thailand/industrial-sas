@@ -45,6 +45,30 @@ export const questionState = v.union(
   v.literal("canceled"),
 );
 
+export const messageState = v.union(
+  v.literal("WAITING"),
+  v.literal("SENT"),
+  v.literal("FAILED"),
+  v.literal("TAKEN_BACK"),
+);
+/** Why a message did not go. The words are the screen's. */
+export const messageReason = v.union(
+  v.literal("LINE_GROUP_CLOSED"),
+  v.literal("LINE_GROUP_PAUSED"),
+  v.literal("LINE_CONNECTION_CLOSED"),
+  /** The group is another customer's now, or the customer is archived. */
+  v.literal("LINE_CUSTOMER_CHANGED"),
+  /** What it is about moved on before the message left. */
+  v.literal("LINE_NOT_NEEDED"),
+  /** Whoever sent it lost the right before it left. */
+  v.literal("LINE_NOT_ALLOWED"),
+  v.literal("LINE_LIMIT_REACHED"),
+  v.literal("LINE_BUSY"),
+  v.literal("LINE_REFUSED"),
+  /** LINE never confirmed: it may be in the group or not. */
+  v.literal("LINE_NOT_SURE"),
+);
+
 export const customerLineTables = {
   customerLineConnections: defineTable(
     tenantFields({
@@ -159,6 +183,44 @@ export const customerLineTables = {
     .index("by_orgId_groupId_createdAt", byOrg("groupId", "createdAt"))
     .index("by_orgId_groupId_state", byOrg("groupId", "state"))
     .index("by_orgId_groupId_messageId", byOrg("groupId", "messageId")),
+  /**
+   * Messages the app writes itself, such as a quotation (`messages.ts`). One
+   * row for each version of a paper and LINE group, whatever is tried.
+   */
+  customerLineMessages: defineTable(
+    tenantFields({
+      /** The paper it is about. An order adds its own id here. */
+      sourceId: v.id("salesQuotations"),
+      versionNo: v.number(),
+      /** The group in LINE; it stays the same when the bot joins again. */
+      lineGroupId: v.string(),
+      groupId: v.id("customerLineGroups"),
+      customerId: v.id("customers"),
+      state: messageState,
+      reason: v.optional(messageReason),
+      /** Only while it may still be sent: it can hold the customer's link. */
+      text: v.optional(v.string()),
+      /** The right its sender must still have when it leaves. */
+      permissionCode: v.string(),
+      queuedAt: v.number(),
+      queuedByUserId: v.id("users"),
+      /** Nothing leaves before this. */
+      leavesAt: v.number(),
+      retryKey: v.string(),
+      /** LINE forgets a key after a day. */
+      keyMadeAt: v.number(),
+      attempts: v.number(),
+      /** An attempt may have reached LINE: only the same key may follow. */
+      uncertain: v.boolean(),
+      leaseId: v.optional(v.string()),
+      leaseExpiresAt: v.optional(v.number()),
+      acceptedRequestId: v.optional(v.string()),
+      finishedAt: v.optional(v.number()),
+    }),
+  ).index(
+    "by_orgId_sourceId_versionNo_lineGroupId",
+    byOrg("sourceId", "versionNo", "lineGroupId"),
+  ),
   /** Signed-event idempotency and unsend tombstones, per connection. */
   customerLineEvents: defineTable(
     tenantFields({

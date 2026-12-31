@@ -236,6 +236,7 @@ const RAW_PUBLIC_OWNERS: Readonly<Record<string, string>> = {
   "convex/stock/driverCodes.ts#make": "action",
   "convex/customerLine/transport.ts#connectPrimary": "action",
   "convex/customerLine/transport.ts#testConnection": "action",
+  "convex/sales/lineSending.ts#checkLimit": "action",
 };
 
 const RAW_BUILDER = /^(query|mutation|action|httpAction)(Generic)?$/;

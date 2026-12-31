@@ -50,6 +50,8 @@ allowed. The sessionless ingress exceptions are:
 
 `convex/stock/driverCodes.ts#make` uses the raw action context because only an action has random numbers that nobody can work out. It draws the code and hands its hash to an internal mutation, which asks for the right to load like every other command.
 
+`convex/sales/lineSending.ts#checkLimit` uses the raw action context to ask LINE how many messages are left this month. An internal query checks Customer contact's right and the group before it hands over the sealed token, and nothing is sent.
+
 `convex/staffLine/menus.ts` is internal only. It keeps per-user rich menus on the organization's Staff LINE bot in step with each linked member's chat topics: bindings carry the pending flag, `sync` drains them under a lease, and a nightly cron re-checks LINE's menu and alias lists. Rich menus are bot-wide and dev shares production's bot, so every LINE menu write needs the Convex variable `STAFF_LINE_MENU_WRITES=on` (see `.env.example`); without it sync logs and does nothing.
 
 Staff LINE chat text lives in the tenant table `chatMessages`. Only `convex/lib/chatMessages.ts` writes and reads it (`recordChatMessage`, `recentChatMessages` for internal context) and no public function returns its text; `tests/integration/chat-messages-privacy.integration.test.ts` keeps the table name and the reader confined. Every unlink (`revokeBinding`) flags the binding and `kickMenuSync` starts the bounded purge; the daily `convex/chat/retention.ts` job deletes text, `staffLineEvents` and `staffLineWork` older than 30 days, finishes purges, and unlinks memberships that ended by date. `staffLineReplyCounts` counts replies LINE accepted per connection and Bangkok month for the Connection tab.
@@ -318,7 +320,7 @@ To deploy these records, follow [customer records](../operations/customer-record
 
 ## Quotations
 
-`convex/sales` keeps the quotations and `convex/model/sales` their steps and sums. [Quotations](quotations.md) has the functions, what each role gets back, and the rules to keep. The screens are in `src/features/sales`; its `index.ts` gives other features the paper (`QuotationPaper`, `PaperView`, `PaperPrint`, `PaperData`).
+`convex/sales` keeps the quotations and `convex/model/sales` their steps and sums. [Quotations](quotations.md) has the functions, what each role gets back, and the rules to keep. The screens are in `src/features/sales`; its `index.ts` gives other features the paper (`QuotationPaper`, `PaperView`, `PaperPrint`, `PaperData`). A quotation goes to the customer's LINE group through `convex/customerLine/messages.ts`, which knows how a message goes out once and nothing of what it says.
 
 ## Supported HR sizes
 

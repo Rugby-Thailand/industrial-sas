@@ -62,6 +62,10 @@ export const salesTables = {
       answer: v.optional(
         v.object({ ...answerFields, versionNo: v.number(), ...by }),
       ),
+      /** What sending took out of `answer`, for taking that sending back. */
+      answerBefore: v.optional(
+        v.object({ ...answerFields, versionNo: v.number(), ...by }),
+      ),
       createdAt: v.number(),
       createdByUserId: v.id("users"),
       updatedAt: v.number(),
