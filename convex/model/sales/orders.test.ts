@@ -10,7 +10,9 @@ import {
   ORDER_EVENT_KINDS,
   ORDER_STEPS,
   orderEventSeen,
+  openSeen,
   orderSeen,
+  questionSeen,
   orderWaitsFor,
   paysEach,
   QUESTION_KINDS,
@@ -275,6 +277,7 @@ describe("who", () => {
 
   it("answers: the role of the question, and Customer contact only keeps", () => {
     for (const kind of QUESTION_KINDS) {
+      if (QUESTIONS[kind].step === "APPROVE") continue;
       const question = { kind, price: { theirSatang: 1, ourSatang: 2 } };
       const { step } = QUESTIONS[kind];
       expect(choicesFor(question, only(step)).length).toBeGreaterThan(0);
@@ -285,6 +288,45 @@ describe("who", () => {
       if (QUESTIONS[kind].money)
         expect(choicesFor(question, only("PLAN"))).toEqual([]);
     }
+  });
+
+  it("lets it go: only the Price approver; a deposit first also contact", () => {
+    for (const steps of [only("PRICE"), only("PLAN"), only("PRICE", "PLAN")])
+      for (const kind of ["LOW_PRICE", "CREDIT"] as const)
+        expect(choicesFor({ kind }, steps)).toEqual([]);
+    expect(choicesFor({ kind: "LOW_PRICE" }, only("CONTACT"))).toEqual([]);
+    expect(choicesFor({ kind: "CREDIT" }, only("CONTACT"))).toEqual([
+      "DEPOSIT",
+    ]);
+    expect(choicesFor({ kind: "LOW_PRICE" }, only("APPROVE"))).toEqual([
+      "ALLOW",
+      "REFUSE",
+    ]);
+    expect(choicesFor({ kind: "CREDIT" }, only("APPROVE"))).toEqual([
+      "ALLOW",
+      "DEPOSIT",
+    ]);
+  });
+
+  it("hears of a low price: only who sees the profit", () => {
+    const order = {
+      open: [
+        { step: "PRICE" as const, count: 1 },
+        { step: "APPROVE" as const, count: 2 },
+      ],
+      asksLowPrice: true,
+    };
+    for (const steps of [only("PRICE"), only("APPROVE", "CONTACT")])
+      expect(openSeen(order, orderSeen(steps))).toEqual(order.open);
+    for (const steps of [only("CONTACT"), only("PLAN")]) {
+      expect(openSeen(order, orderSeen(steps))).toEqual([
+        { step: "PRICE", count: 2 },
+        { step: "APPROVE", count: 1 },
+      ]);
+      expect(questionSeen("LOW_PRICE", orderSeen(steps))).toBe(false);
+    }
+    expect(questionSeen("CREDIT", orderSeen(only("CONTACT")))).toBe(true);
+    expect(questionSeen("CREDIT", orderSeen(only("PLAN")))).toBe(false);
   });
 
   it("does the steps of the whole order: only Customer contact", () => {
@@ -318,7 +360,9 @@ describe("who", () => {
     const planner = orderSeen(only("PLAN"))!;
     for (const kind of ORDER_EVENT_KINDS)
       expect(orderEventSeen({ kind }, planner)).toEqual({
-        line: !kind.startsWith("FILE_"),
+        line: !["FILE_", "DEPOSIT_", "LESS_"].some((start) =>
+          kind.startsWith(start),
+        ),
         words: false,
       });
     for (const question of QUESTION_KINDS)

@@ -8,21 +8,29 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { ok, type Result } from "../model/result";
-import { quotationMoney, type QuantityCost } from "../model/sales/money";
+import {
+  costOfQuantity,
+  quotationMoney,
+  type QuantityCost,
+} from "../model/sales/money";
 import {
   amountOf,
+  asksItself,
   compareOrder,
   differsOf,
   ORDER_LIMITS as LIMITS,
   orderWaitsFor,
   QUESTIONS,
   type Answer,
+  type Answers,
   type Compared,
   type OrderStep,
   type Question,
 } from "../model/sales/orders";
+import { LOW_PRICE_KEY, withSums } from "../model/sales/orderSums";
 import { productForJob } from "../stock";
 import type { Order, OrderChange } from "./ordersShared";
+import { creditFacts, lowPriceFacts, lowPriceLimit } from "./ordersSums";
 import { defined, refuse, type Refusal } from "./shared";
 
 type Line = Doc<"salesOrderLines">;
@@ -119,7 +127,7 @@ export const readOrderCosts = (
     .all(LIMITS.lines);
 
 /** More than an order can have: every line with two, every delivery one. */
-const MAX_QUESTIONS = 2 * LIMITS.lines + LIMITS.deliveries + 2;
+const MAX_QUESTIONS = 2 * LIMITS.lines + LIMITS.deliveries + 4;
 export const readQuestions = (
   ctx: TenantFunctionContext,
   orderId: Id<"salesOrders">,
@@ -217,7 +225,9 @@ export interface Judged {
  */
 export async function judgeOrder(
   ctx: TenantFunctionContext,
-  order: Pick<Order, "quotation"> & { readonly _id?: Id<"salesOrders"> },
+  order: Pick<Order, "customerId" | "quotation"> & {
+    readonly _id?: Id<"salesOrders">;
+  },
   {
     drafts,
     sums,
@@ -240,7 +250,18 @@ export async function judgeOrder(
       }),
     ),
   ]);
-  const compared = compareOrder(
+  const answers: Answers = new Map(
+    rows.map(({ key, basis, answer, credit }) => [
+      key,
+      {
+        basis,
+        answer: given.has(key) ? (given.get(key) ?? undefined) : answer,
+        credit,
+        isNew: given.has(key),
+      },
+    ]),
+  );
+  const alone = compareOrder(
     {
       fromQuotation: order.quotation !== undefined,
       quotedOn: order.quotation?.deliveryOn,
@@ -260,33 +281,35 @@ export async function judgeOrder(
         })),
       })),
     },
-    new Map(
-      rows.map(({ key, basis, answer }) => [
-        key,
-        {
-          basis,
-          answer: given.has(key) ? (given.get(key) ?? undefined) : answer,
-        },
-      ]),
-    ),
+    answers,
   );
-  const worked = quotationMoney(
-    drafts.map(({ no, quantity }) => {
-      const price = compared.prices.get(no);
-      return {
-        quantity,
-        eachSatang: price?.eachSatang ?? 0,
-        discount: price?.discount,
-        costSatang: null,
-      };
-    }),
-    {
-      discount: compared.discount,
-      depositBps: sums.terms.depositBps,
-      limitBps: 0,
-    },
+  const limitBps = await lowPriceLimit(ctx);
+  const workOut = (depositBps: number | undefined) =>
+    quotationMoney(
+      drafts.map(({ no, quantity, cost }) => {
+        const price = alone.prices.get(no);
+        return {
+          quantity,
+          eachSatang: price?.eachSatang ?? 0,
+          discount: price?.discount,
+          costSatang: cost && costOfQuantity(quantity, cost),
+        };
+      }),
+      { discount: alone.discount, depositBps, limitBps },
+    );
+  const before = workOut(sums.terms.depositBps);
+  if (before === null) return refuse("TOO_LARGE");
+  const [credit, low] = await Promise.all([
+    creditFacts(ctx, order),
+    lowPriceFacts(ctx, order, drafts, alone, before.profit),
+  ]);
+  const compared = withSums(
+    alone,
+    { totalSatang: before.money.totalSatang, credit, low },
+    answers,
   );
-  if (worked === null) return refuse("TOO_LARGE");
+  const worked =
+    compared.depositBps === undefined ? before : workOut(compared.depositBps)!;
   const { lines: _lines, ...money } = worked.money;
   return ok({ drafts, sums, asksDays, compared, money, rows, given });
 }
@@ -380,16 +403,19 @@ async function writeQuestions(
       stands.push(row);
       continue;
     }
-    // Who was asked is still asked when only the numbers changed.
-    const waits = row?.state === "ASKED" && row.kind === question.kind;
+    const itself = asksItself(question.kind);
+    // Who was asked is still asked when only the numbers changed. One that
+    // asks itself is asked anew, by who changed them.
+    const waits =
+      row?.state === "ASKED" && row.kind === question.kind && !itself;
     const state =
       same && answer
         ? ("ANSWERED" as const)
-        : same && answer === null
+        : same && answer === null && !itself
           ? reopenTo
-          : same && row.state === "ANSWERED"
+          : same && row.state === "ANSWERED" && answer !== null
             ? row.state
-            : waits || askNow.has(question.key)
+            : waits || itself || askNow.has(question.key)
               ? ("ASKED" as const)
               : ("NEW" as const);
     const fields = {
@@ -425,6 +451,7 @@ const questionFields = (question: Question) => ({
   discount: question.discount,
   day: question.day,
   reason: question.reason,
+  credit: question.credit,
 });
 
 /**
@@ -542,6 +569,7 @@ export async function writeOrder(
           quoted: sums.quoted,
           discount: compared.discount,
           terms: sums.terms,
+          depositBps: compared.depositBps,
           money,
         },
       ],
@@ -572,6 +600,8 @@ export async function writeOrder(
       })),
       moreItems: Math.max(0, drafts.length - MAX_ITEMS),
       open: [...counts].map(([step, count]) => ({ step, count })),
+      asksLowPrice:
+        compared.open.some(({ key }) => key === LOW_PRICE_KEY) || undefined,
     },
   };
 }

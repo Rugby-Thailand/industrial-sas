@@ -25,6 +25,7 @@ import {
   type OrderDraft,
   type SumsDraft,
 } from "./ordersContent";
+import { depositCame } from "./ordersDepositRows";
 import { quotedItems, sameItem, soldBefore, type Sold } from "./ordersPrices";
 import {
   changeOrder,
@@ -371,7 +372,7 @@ export const create = mutationWithOrg({
         const { drafts, head, said } = typed.value;
         const judged = await judgeOrder(
           ctx,
-          {},
+          { customerId },
           { drafts, sums: { terms: TYPED_TERMS, said }, asksDays: false },
         );
         if (!judged.ok) return judged;
@@ -454,7 +455,7 @@ export const fromQuotation = mutationWithOrg({
         };
         const judged = await judgeOrder(
           ctx,
-          { quotation },
+          { customerId, quotation },
           { drafts, sums, asksDays: false },
         );
         if (!judged.ok) return judged;
@@ -544,6 +545,9 @@ export const drop = mutationWithOrg({
       ctx,
       { action: "drop", args },
       async ({ order, version: _version, ...change }) => {
+        // Money that came has to go somewhere first.
+        if ((await depositCame(ctx, order._id)) > 0)
+          return refuse("DEPOSIT_CAME");
         const quotation =
           order.quotation &&
           (await loadQuotation(ctx, order.quotation.quotationId));

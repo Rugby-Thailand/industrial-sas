@@ -247,6 +247,174 @@ describe.each(NAMES)("an order that is %s", (name) => {
   });
 });
 
+/** Bang Na Bakery over its credit limit, then with a deposit. */
+const overCredit = async (w: OrderWorld) => {
+  const order = await w.bakery();
+  ordered(
+    await w.answer(order, w.fah.as, "price:1", {
+      choice: "OTHER",
+      eachSatang: 290,
+    }),
+  );
+  ordered(await w.nok.as.mutation(sales.ordersQuestions.ask, w.on(order)));
+  return order.orderId;
+};
+const onDeposit = async (w: OrderWorld) => {
+  const orderId = await overCredit(w);
+  ordered(
+    await w.answer({ orderId }, w.nok.as, "credit", { choice: "DEPOSIT" }),
+  );
+  ordered(await w.confirm({ orderId }));
+  return orderId;
+};
+const came = async (
+  w: OrderWorld,
+  orderId: Id<"salesOrders">,
+  amountSatang: number,
+) =>
+  ordered(
+    await w.nok.as.mutation(sales.ordersDeposit.came, {
+      ...w.atOrder(await w.read(orderId)),
+      amountSatang,
+      on: day(0),
+      way: "TRANSFER",
+      note: "KBank 4.00",
+    }),
+  );
+const SUMS_STEPS = {
+  "over the credit limit": overCredit,
+  "waiting for a deposit": onDeposit,
+  "waiting for a yes for less": async (w: OrderWorld) => {
+    const orderId = await onDeposit(w);
+    await came(w, orderId, 4_000_000);
+    ordered(
+      await w.nok.as.mutation(sales.ordersDeposit.askLess, {
+        ...w.atOrder(await w.read(orderId)),
+        reason: "Please, 40,000 came",
+      }),
+    );
+    return orderId;
+  },
+  "running with its deposit": async (w: OrderWorld) => {
+    const orderId = await onDeposit(w);
+    await came(w, orderId, 5_585_400);
+    return orderId;
+  },
+};
+const CREDIT_KEYS = [
+  "credit",
+  "limitSatang",
+  "owedSatang",
+  "overSatang",
+  "deposit",
+  "dueSatang",
+  "cameSatang",
+  "amountSatang",
+  "depositBps",
+];
+const CREDIT_NUMBERS = [
+  20_000_000, 4_500_000, 18_618_000, 3_118_000, 5_585_400, 4_000_000, 3_000,
+  290, 310, 17_400_000,
+];
+
+describe.each(Object.entries(SUMS_STEPS))("an order %s", (_name, step) => {
+  it("tells the Planner that it waits, and no number", async () => {
+    const w = await orderWorld();
+    const orderId = await step(w);
+    const all = await readAll(w, w.krit.as, orderId);
+    const { text } = expectWithout(
+      all,
+      [...PRICE_KEYS, ...PROFIT_KEYS, ...CREDIT_KEYS],
+      [...CREDIT_NUMBERS, 24_500],
+    );
+    for (const word of ["CREDIT", "KBank", "Please", "LESS_DEPOSIT"])
+      expect(text).not.toContain(word);
+    expect(all.get?.status).toBe((await w.read(orderId)).status);
+  });
+
+  it("tells Customer contact the credit, and no cost or profit", async () => {
+    const w = await orderWorld();
+    const orderId = await step(w);
+    const all = await readAll(w, w.nok.as, orderId);
+    expectWithout(all, PROFIT_KEYS, [24_500, 1_200]);
+    expect(all.get).toMatchObject({
+      offer: { money: { totalSatang: 18_618_000 } },
+      questions: [{ kind: "CREDIT", credit: { overSatang: 3_118_000 } }, {}],
+    });
+  });
+
+  it("is not there for another organization", async () => {
+    const w = await orderWorld();
+    const orderId = await step(w);
+    const all = await readAll(w, w.other, orderId);
+    expect(all).toMatchObject({ get: null, history: { events: [] } });
+    const at = w.atOrder(await w.read(orderId));
+    const { came: write, askLess } = sales.ordersDeposit;
+    for (const refused of [
+      await w.other.mutation(askLess, at),
+      await w.other.mutation(write, {
+        ...at,
+        requestId: w.requestId(),
+        amountSatang: 1,
+        on: day(0),
+        way: "CASH",
+      }),
+    ])
+      expect(allowed(refused).ok).toBe(false);
+  });
+});
+
+describe("a price under the limit", () => {
+  it("is told to nobody who does not see profit, in no answer", async () => {
+    const w = await orderWorld();
+    const { orderId, lines } = await w.rayong();
+    ordered(
+      await w.nok.as.mutation(sales.orders.save, {
+        ...w.atOrder(await w.read(orderId)),
+        lines: [lines[0]!],
+      }),
+    );
+    await w.answer({ orderId }, w.nok.as, `day:${day(13)}`, {
+      choice: "KEEP",
+    });
+    ordered(
+      await w.answer({ orderId }, w.fah.as, "price:1", {
+        choice: "OTHER",
+        eachSatang: 390,
+      }),
+    );
+    const without = async () => {
+      for (const as of [w.nok.as, w.krit.as]) {
+        const all = await readAll(w, as, orderId);
+        const { text } = expectWithout(
+          all,
+          [...PROFIT_KEYS, "asksLowPrice", "own"],
+          PROFIT_NUMBERS,
+        );
+        // The people of each role are named, whatever the order waits for.
+        const { people: _, ...rest } = all;
+        for (const word of ["LOW_PRICE", "lowPrice", "LowPrice"])
+          expect(text).not.toContain(word);
+        expect(JSON.stringify(rest)).not.toContain("Korn");
+      }
+    };
+    await without();
+    expect(await readAll(w, w.fah.as, orderId)).toMatchObject({
+      get: {
+        questions: [{}, { kind: "LOW_PRICE", state: "ASKED" }, {}],
+        profit: { under: true },
+      },
+    });
+    ordered(
+      await w.answer({ orderId }, w.korn.as, "lowPrice", {
+        choice: "REFUSE",
+        words: "Not under 4.00",
+      }),
+    );
+    await without();
+  });
+});
+
 describe("the Planner", () => {
   it("cannot do a step of Customer contact, and learns no price from a refusal", async () => {
     const w = await orderWorld();

@@ -20,10 +20,12 @@ import {
   lineKey,
   ORDER_LIMITS as LIMITS,
   orderSeen,
+  questionSeen,
   QUESTIONS,
   type Answer,
   type OrderRights,
 } from "../model/sales/orders";
+import { firstDeposit } from "../model/sales/orderSums";
 import {
   judgeOrder,
   orderProduct,
@@ -34,6 +36,7 @@ import {
   type OrderContent,
   type QuestionRow,
 } from "./ordersContent";
+import { isOwnLowPrice, refusedLowPrice } from "./ordersLowPrice";
 import {
   loadOrder,
   loadOrderVersion,
@@ -49,7 +52,7 @@ import {
   type OrderRefusal,
 } from "./ordersShared";
 import { answerValues } from "./ordersValidators";
-import { defined, refuse, wholeNumber } from "./shared";
+import { defined, refuse, wholeNumber, words } from "./shared";
 
 const ofOrder = { ...orderCommandArgs, orderId: v.id("salesOrders") };
 const ofQuestion = {
@@ -99,6 +102,7 @@ async function settle(
     asksDays = order.asksDays,
     given,
     about,
+    savedBy = change.actor,
     ...how
   }: {
     readonly drafts?: OrderContent["drafts"];
@@ -106,6 +110,8 @@ async function settle(
     readonly given?: ReadonlyMap<string, Answer | null>;
     /** The question that is answered, as the person saw it. */
     readonly about?: QuestionRow;
+    /** Whose change others read it as. */
+    readonly savedBy?: Id<"users"> | undefined;
     readonly askNow?: ReadonlySet<string>;
     readonly reopenTo?: "NEW" | "ASKED";
   },
@@ -125,7 +131,7 @@ async function settle(
     change,
     ...how,
   });
-  const done = await saveOrder(ctx, order, change, row, {
+  const done = await saveOrder(ctx, order, { ...change, actor: savedBy }, row, {
     counts: "answers",
     waitsFor,
   });
@@ -142,11 +148,22 @@ async function settle(
 /** What an answer has to say, checked; nothing else of it is kept. */
 async function checkAnswer(
   ctx: TenantFunctionContext,
-  { order, content }: Step,
+  { order, content, rights }: Step,
   question: QuestionRow,
   given: Answer,
 ): Promise<Result<Answer, OrderRefusal>> {
   const { choice } = given;
+  if (choice === "DEPOSIT") {
+    const agreed = content.sums.terms.depositBps;
+    const first = firstDeposit(agreed);
+    const depositBps = given.depositBps ?? first;
+    // Another percent is the Price approver's, and never under the agreed one.
+    if (depositBps !== first && !rights.has("APPROVE"))
+      return refuse("CHOICE_NOT_YOURS", "depositBps");
+    return wholeNumber(depositBps, Math.max(1, agreed ?? 0), WHOLE_BPS)
+      ? ok({ choice, depositBps })
+      : refuse("FIELD_INVALID", "depositBps");
+  }
   if (choice !== "OTHER") return ok({ choice });
   switch (question.kind) {
     case "PRICE_DIFFERS":
@@ -196,6 +213,9 @@ async function checkAnswer(
         ? ok({ choice, productId, perPallet })
         : refuse("FIELD_INVALID", "perPallet");
     }
+    case "LOW_PRICE":
+    case "CREDIT":
+      return refuse("CHOICE_NOT_YOURS", "choice");
   }
 }
 
@@ -210,11 +230,8 @@ async function questionOf(
   rights: OrderRights,
 ): Promise<Result<QuestionRow, OrderRefusal>> {
   const question = await loadQuestion(ctx, args);
-  // One about a price is not there for the Planner, in a refusal either.
-  if (
-    question === null ||
-    (QUESTIONS[question.kind].money && !orderSeen(rights)?.money)
-  )
+  // One somebody may not know of is not there for them, in a refusal either.
+  if (question === null || !questionSeen(question.kind, orderSeen(rights)))
     return refuse("QUESTION_IS_GONE");
   return question.revision === args.expectedRevision
     ? ok(question)
@@ -244,6 +261,7 @@ const told = (
     discount: question.discount,
     day: question.day,
     reason: question.reason,
+    credit: question.credit,
   };
 };
 
@@ -251,7 +269,12 @@ const told = (
 export const answer = mutationWithOrg({
   anyPermissionCodes: ORDER_PERMISSION_CODES,
   target: onOrder,
-  args: { ...ofQuestion, ...answerValues },
+  args: {
+    ...ofQuestion,
+    ...answerValues,
+    /** The Price approver's, for the history. A `REFUSE` needs them. */
+    words: v.optional(v.string()),
+  },
   returns: orderOutcome,
   handler: async (ctx, args) =>
     withChangedBy(
@@ -264,14 +287,40 @@ export const answer = mutationWithOrg({
           return refuse("CHOICE_NOT_YOURS", "choice");
         const checked = await checkAnswer(ctx, step, about, args);
         if (!checked.ok) return checked;
-        const done = await settle(ctx, step, {
-          given: new Map([[args.key, checked.value]]),
-          about,
-        });
+        const said = words(args.words, LIMITS.text);
+        if (
+          said === null ||
+          (said === undefined
+            ? args.choice === "REFUSE"
+            : QUESTIONS[about.kind].step !== "APPROVE")
+        )
+          return refuse("FIELD_INVALID", "words");
+        const isLow = about.kind === "LOW_PRICE";
+        if (
+          isLow &&
+          args.choice === "ALLOW" &&
+          (await isOwnLowPrice(ctx, step, about))
+        )
+          return refuse("OWN_LOW_PRICE");
+        // An approver's name would say that the price was low.
+        const savedBy = isLow ? about.asked?.byUserId : undefined;
+        const done =
+          args.choice === "REFUSE"
+            ? await settle(
+                ctx,
+                { ...step, actor: savedBy ?? step.actor },
+                await refusedLowPrice(ctx, step.content),
+              )
+            : await settle(ctx, step, {
+                given: new Map([[args.key, checked.value]]),
+                about,
+                savedBy,
+              });
         if (done.ok)
           await step.log(step.order, "ANSWERED", {
             ...told(about, step.content.lines),
             answer: defined(checked.value) as Doc<"salesOrderEvents">["answer"],
+            text: said,
           });
         return done;
       }),
@@ -299,6 +348,8 @@ export const reopen = mutationWithOrg({
         const done = await settle(ctx, step, {
           given: new Map([[args.key, null]]),
           about,
+          savedBy:
+            about.kind === "LOW_PRICE" ? about.asked?.byUserId : undefined,
           reopenTo: rights.has("CONTACT") ? "NEW" : "ASKED",
         });
         if (done.ok)

@@ -4,6 +4,10 @@ import { dashboardRows } from "./dashboard-world";
 import { allowed, sales, saved, salesWorld, TERMS } from "./sales-world";
 
 const MODULES = {
+  "../convex/sales/creditLimits.ts": () =>
+    import("../../convex/sales/creditLimits"),
+  "../convex/sales/ordersDeposit.ts": () =>
+    import("../../convex/sales/ordersDeposit"),
   "../convex/sales/orders.ts": () => import("../../convex/sales/orders"),
   "../convex/sales/ordersConfirm.ts": () =>
     import("../../convex/sales/ordersConfirm"),
@@ -203,9 +207,10 @@ export async function orderWorld() {
       "requestId" | "orderId" | "key" | "expectedRevision"
     >,
   ) => {
-    const question = (await read(orderId)).questions.find(
-      (one) => one.key === key,
-    );
+    // Who answers may see more than Customer contact, or less.
+    const question = [await read(orderId, as), await read(orderId)]
+      .flatMap(({ questions }) => questions)
+      .find((one) => one.key === key);
     if (!question) throw new Error(`No question ${key}`);
     return await as.mutation(sales.ordersQuestions.answer, {
       ...on({ orderId }),
@@ -224,6 +229,112 @@ export async function orderWorld() {
   };
   const jobs = () =>
     w.world.t.run((ctx) => ctx.db.query("stockPackJobs").collect());
+
+  /** A customer's running order that was made elsewhere, for so much. */
+  const owes = (customerId: Id<"customers">, totalSatang: number) =>
+    w.world.t.run(async (ctx) => {
+      const by = { byUserId: w.nok.userId, at: 1 };
+      const orderId = await ctx.db.insert("salesOrders", {
+        orgId: w.world.orgA,
+        number: `SO-9${totalSatang}`,
+        customerId,
+        status: "RUNNING",
+        group: "RUNNING",
+        revision: 1,
+        answers: 0,
+        versionNo: 1,
+        asksDays: false,
+        lastLine: 1,
+        lastDelivery: 0,
+        items: [],
+        moreItems: 0,
+        open: [],
+        contactUserId: w.nok.userId,
+        createdAt: 1,
+        createdByUserId: w.nok.userId,
+        updatedAt: 1,
+        updatedByUserId: w.nok.userId,
+      });
+      const versionId = await ctx.db.insert("salesOrderVersions", {
+        orgId: w.world.orgA,
+        orderId,
+        no: 1,
+        confirmed: { way: "PRINT", ...by },
+        createdAt: 1,
+      });
+      await ctx.db.patch(orderId, { versionId });
+      const zero = {
+        goodsSatang: 0,
+        subtotalSatang: 0,
+        offSatang: 0,
+        netSatang: 0,
+        vatSatang: 0,
+        depositSatang: 0,
+      };
+      await ctx.db.insert("salesOrderSums", {
+        orgId: w.world.orgA,
+        orderId,
+        versionId,
+        terms: { paymentDays: 30 },
+        money: { ...zero, totalSatang },
+      });
+      return orderId;
+    });
+  const limit = async (
+    customerId: Id<"customers">,
+    limitSatang: number | null,
+    expectedVersion = 0,
+  ) =>
+    allowed(
+      await w.korn.as.mutation(sales.creditLimits.set, {
+        requestId: w.requestId(),
+        customerId,
+        limitSatang,
+        expectedVersion,
+      }),
+    );
+
+  /**
+   * Bang Na Bakery called: 60,000 cake boxes, of which 10,000 for day 15. They
+   * paid 3.10 for 20,000 before, owe 45,000.00 and may owe 200,000.00.
+   */
+  const bakery = async () => {
+    const customerId = await customer("BNB", "Bang Na Bakery");
+    const cake = await product("BNB-CAKE", "Cake box", { customerId });
+    await quoted(
+      [
+        {
+          productId: cake,
+          text: "Cake box",
+          amount: 20_000,
+          eachSatang: 310,
+          costE4: 24_500,
+        },
+      ],
+      { customerId },
+    );
+    await owes(customerId, 4_500_000);
+    await limit(customerId, 20_000_000);
+    const lines = [
+      {
+        kind: "PRODUCT" as const,
+        productId: cake,
+        text: "Cake box",
+        unit: "ใบ",
+        quantity: pieces(60_000),
+        deliveries: [{ quantity: pieces(10_000), wantedOn: day(15) }],
+      },
+    ];
+    const order = ordered(
+      await w.nok.as.mutation(sales.orders.create, {
+        requestId: w.requestId(),
+        customerId,
+        cameBy: "PHONE",
+        lines,
+      }),
+    );
+    return { ...order, customerId, cake, lines };
+  };
 
   /**
    * Rayong: 12,000 boxes were quoted at 4.20 for day 15. They wrote 4.00 and
@@ -302,6 +413,9 @@ export async function orderWorld() {
     answer,
     confirm,
     jobs,
+    owes,
+    limit,
+    bakery,
     rayong,
   };
 }

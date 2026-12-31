@@ -15,10 +15,12 @@ import {
   ORDER_LIMITS as LIMITS,
   questionsBehind,
 } from "../model/sales/orders";
+import { CREDIT_KEY } from "../model/sales/orderSums";
 import {
   judgedDiffers,
   judgeOrder,
   readGoods,
+  readMoney,
   readOrderContent,
   writeOrder,
 } from "./ordersContent";
@@ -32,6 +34,7 @@ import {
   type OrderChange,
   type OrderVersion,
 } from "./ordersShared";
+import { depositOpen, readDeposit } from "./ordersDepositRows";
 import { planWork, startWork, type AgreedLine } from "./ordersWork";
 import { nameOnPaper, paperParties } from "./paper";
 import { refuse, todayOf, words } from "./shared";
@@ -40,7 +43,7 @@ import { sentWay } from "./validators";
 /**
  * Only when no question is open. The version never changes after this. When
  * we kept something the customer wrote otherwise, the order waits for their
- * yes; else the work starts at once.
+ * yes, and then for a deposit when one was agreed; else the work starts.
  */
 export const confirm = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
@@ -123,7 +126,12 @@ export const confirm = mutationWithOrg({
         await change.log(order, "CONFIRMED", { way: args.way });
         const { prices, days } = judgedDiffers(judged.value);
         const waits = prices.length + days.length > 0;
-        if (!waits) await startWork(ctx, order, work.value, change);
+        const { mayBegin } = await depositNow(ctx, order, {
+          money: judged.value.money,
+          depositBps: compared.depositBps,
+        });
+        const starts = !waits && mayBegin;
+        if (starts) await startWork(ctx, order, work.value, change);
         return ok(
           await saveOrder(
             ctx,
@@ -131,7 +139,7 @@ export const confirm = mutationWithOrg({
             change,
             {
               ...row,
-              status: waits ? "SENT" : "RUNNING",
+              status: starts ? "RUNNING" : waits ? "SENT" : "DEPOSIT",
               agreement: waits ? "WAITING" : "NOT_NEEDED",
               agreedBy: undefined,
               contactUserId: change.actor,
@@ -157,8 +165,18 @@ async function agreedLines(
   }));
 }
 
+/** The deposit of an order, and whether the work can begin without a word. */
+const depositNow = async (
+  ctx: TenantFunctionContext,
+  order: Pick<Order, "_id">,
+  sums: Parameters<typeof readDeposit>[2],
+) => {
+  const deposit = await readDeposit(ctx, order._id, sums);
+  return { deposit, mayBegin: deposit.complete };
+};
+
 /** Start what was confirmed before. */
-async function begin(
+export async function begin(
   ctx: TenantFunctionContext,
   {
     order,
@@ -168,15 +186,48 @@ async function begin(
     readonly order: Order;
     readonly version: OrderVersion;
   },
-  why: "AGREED" | "STARTED_BEFORE_AGREED",
-  patch: Pick<Order, "agreement"> & { readonly agreedBy?: string | undefined },
+  /** Left out when nothing has to be said: the deposit came. */
+  why?: "AGREED" | "STARTED_BEFORE_AGREED" | "STARTED_BEFORE_DEPOSIT",
+  patch: Pick<Partial<Order>, "agreement"> & {
+    readonly agreedBy?: string | undefined;
+  } = {},
 ) {
   const work = await planWork(ctx, order, await agreedLines(ctx, version));
   if (!work.ok) return work;
-  await change.log(order, why, { text: patch.agreedBy });
+  if (why) await change.log(order, why, { text: patch.agreedBy });
   await startWork(ctx, order, work.value, change);
   return ok(
-    await saveOrder(ctx, order, change, { ...patch, status: "RUNNING" }),
+    await saveOrder(
+      ctx,
+      order,
+      change,
+      { ...patch, status: "RUNNING", open: [] },
+      { waitsFor: [] },
+    ),
+  );
+}
+
+/** They agreed, or we go on without it: the deposit comes next, if any. */
+async function goOn(
+  ctx: TenantFunctionContext,
+  change: Parameters<typeof begin>[1],
+  why: "AGREED" | "STARTED_BEFORE_AGREED",
+  patch: NonNullable<Parameters<typeof begin>[3]>,
+) {
+  const { order, version } = change;
+  const { sums } = await readMoney(ctx, version._id);
+  const { deposit, mayBegin } = await depositNow(ctx, order, sums);
+  if (mayBegin) return begin(ctx, change, why, patch);
+  await change.log(order, why, { text: patch.agreedBy });
+  const open = depositOpen(deposit);
+  return ok(
+    await saveOrder(
+      ctx,
+      order,
+      change,
+      { ...patch, status: "DEPOSIT", open },
+      { waitsFor: open.map(({ step }) => step) },
+    ),
   );
 }
 
@@ -203,15 +254,18 @@ export const agree = mutationWithOrg({
       const name = words(args.name, LIMITS.short);
       if (name === null) return refuse("FIELD_INVALID", "name");
       const agreed = { agreement: "AGREED" as const, agreedBy: name };
-      if (order.status === "RUNNING") {
+      if (order.status !== "SENT") {
         await log(order, "AGREED", { text: name });
         return ok(await saveOrder(ctx, order, change, agreed));
       }
-      return begin(ctx, change, "AGREED", agreed);
+      return goOn(ctx, change, "AGREED", agreed);
     }),
 });
 
-/** Start before they agreed. The history keeps who did. */
+/**
+ * Start before they agreed, or before the deposit came. The history keeps who
+ * did. With both missing it is said twice, once for each.
+ */
 export const startAnyway = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
   target: onOrder,
@@ -219,16 +273,27 @@ export const startAnyway = mutationWithOrg({
   returns: orderOutcome,
   writer: inventoryWriter,
   handler: (ctx, args) =>
-    changeOrder(ctx, { action: "startAnyway", args }, (change) =>
-      begin(ctx, change, "STARTED_BEFORE_AGREED", {
-        agreement: "STARTED_ANYWAY",
-      }),
-    ),
+    changeOrder(ctx, { action: "startAnyway", args }, async (change) => {
+      const { order, version } = change;
+      if (order.status === "SENT")
+        return goOn(ctx, change, "STARTED_BEFORE_AGREED", {
+          agreement: "STARTED_ANYWAY",
+        });
+      const { sums } = await readMoney(ctx, version._id);
+      const { complete, mayStart } = await readDeposit(ctx, order._id, sums);
+      if (!mayStart) return refuse("DEPOSIT_NEEDS_YES");
+      return begin(
+        ctx,
+        change,
+        complete ? undefined : "STARTED_BEFORE_DEPOSIT",
+      );
+    }),
 });
 
 /**
  * They said no. What we kept is asked again, on a new version: the one they
- * have stays as it was sent.
+ * have stays as it was sent. A no to the deposit asks about the credit limit
+ * again when that was the reason for it.
  */
 export const refuseOrder = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
@@ -263,7 +328,12 @@ export const refuseOrder = mutationWithOrg({
           drafts: sent.drafts,
           sums: sent.sums,
           asksDays: order.asksDays,
-          given: new Map([...behind].map((key) => [key, null])),
+          given: new Map(
+            [
+              ...behind,
+              ...(order.status === "DEPOSIT" ? [CREDIT_KEY] : []),
+            ].map((key) => [key, null]),
+          ),
         });
         if (!judged.ok) return judged;
         const no = version.no + 1;

@@ -744,4 +744,9 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   },
   { table: "salesOrderJobs", key: ["orgId", "jobId"], condition: ALWAYS },
   { table: "salesOrderFiles", key: ["orgId", "documentId"], condition: ALWAYS },
+  {
+    table: "salesCreditLimits",
+    key: ["orgId", "customerId", "no"],
+    condition: ALWAYS,
+  },
 ] as const;

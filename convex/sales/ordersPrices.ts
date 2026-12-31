@@ -197,7 +197,10 @@ export async function soldBefore(
     );
   });
   const ordered = orders
-    .filter(({ _id, status }) => status === "RUNNING" && _id !== except)
+    .filter(
+      ({ _id, status }) =>
+        (status === "RUNNING" || status === "CLOSED") && _id !== except,
+    )
     .map((order) => orderedItems(ctx, order));
   const all = (await Promise.all([...offered, ...ordered]))
     .flat()

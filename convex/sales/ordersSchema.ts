@@ -5,6 +5,7 @@ import { byOrg, tenantFields } from "../lib/tenantTable";
 import {
   agreement,
   answerValues,
+  depositFields,
   knownPrice,
   make,
   orderCameBy,
@@ -80,6 +81,11 @@ export const salesOrderTables = {
       moreItems: v.number(),
       /** The open questions, by who has them, for the list. */
       open: v.array(v.object({ step: orderStep, count: v.number() })),
+      /**
+       * One of the open ones is the yes for a low price. Never given out: who
+       * may not see profit reads it as the Price setter's (`openSeen`).
+       */
+      asksLowPrice: v.optional(v.boolean()),
       agreement: v.optional(agreement),
       agreedBy: v.optional(v.string()),
       contactUserId: v.id("users"),
@@ -92,7 +98,8 @@ export const salesOrderTables = {
     .index("by_orgId_number", byOrg("number"))
     .index("by_orgId_poKey", byOrg("poKey"))
     .index("by_orgId_group_updatedAt", byOrg("group", "updatedAt"))
-    .index("by_orgId_customerId_updatedAt", byOrg("customerId", "updatedAt")),
+    .index("by_orgId_customerId_updatedAt", byOrg("customerId", "updatedAt"))
+    .index("by_orgId_customerId_status", byOrg("customerId", "status")),
 
   /**
    * What both sides agree. Once it is confirmed no function writes the row,
@@ -164,6 +171,8 @@ export const salesOrderTables = {
       ),
       discount: v.optional(wholeDiscount),
       terms: v.object(termsFields),
+      /** Asked over the credit limit. It counts instead of the one in `terms`. */
+      depositBps: v.optional(v.number()),
       money: v.object(moneyFields),
     }),
   ).index("by_orgId_versionId", byOrg("versionId")),
@@ -223,6 +232,48 @@ export const salesOrderTables = {
     .index("by_orgId_orderId", byOrg("orderId"))
     .index("by_orgId_documentId", byOrg("documentId")),
 
+  /** What came of the deposit. Not for the Planner. */
+  salesOrderDeposits: defineTable(
+    tenantFields({
+      ...order,
+      ...depositFields,
+      ...by,
+      /** Written down by mistake: it does not count. */
+      takenBack: v.optional(v.object(by)),
+    }),
+  ).index("by_orgId_orderId_at", byOrg("orderId", "at")),
+
+  /**
+   * Somebody asked if the work may start with less than the deposit. It is for
+   * these two sums only. Not for the Planner.
+   */
+  salesOrderDepositAsks: defineTable(
+    tenantFields({
+      ...order,
+      dueSatang: v.number(),
+      cameSatang: v.number(),
+      reason: v.optional(v.string()),
+      ...by,
+      answer: v.optional(
+        v.object({ yes: v.boolean(), words: v.optional(v.string()), ...by }),
+      ),
+    }),
+  ).index("by_orgId_orderId_at", byOrg("orderId", "at")),
+
+  /**
+   * How much a customer may owe. The newest row counts and the others are its
+   * history; without `limitSatang` there is none any more. Not for the Planner.
+   */
+  salesCreditLimits: defineTable(
+    tenantFields({
+      customerId: v.id("customers"),
+      /** 1 for the first, one more for each change. */
+      no: v.number(),
+      limitSatang: v.optional(v.number()),
+      ...by,
+    }),
+  ).index("by_orgId_customerId_no", byOrg("customerId", "no")),
+
   /** The history. Who reads a line follows from its kind and its question. */
   salesOrderEvents: defineTable(
     tenantFields({
@@ -237,6 +288,7 @@ export const salesOrderTables = {
       ...questionFacts,
       jobs: v.optional(v.array(v.string())),
       way: v.optional(sentWay),
+      deposit: v.optional(v.object(depositFields)),
       text: v.optional(v.string()),
       ...by,
     }),

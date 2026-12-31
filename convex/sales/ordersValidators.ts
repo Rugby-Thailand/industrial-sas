@@ -13,6 +13,7 @@ import {
   QUESTION_KINDS,
   QUESTION_STATES,
 } from "../model/sales/orders";
+import { DEPOSIT_WAYS } from "../model/sales/orderSums";
 import { lineDiscount, quantityFields, wholeDiscount } from "./validators";
 
 const literals = <const T extends string>(values: readonly T[]) =>
@@ -65,7 +66,17 @@ export const answerValues = {
   days: v.optional(v.array(v.object({ delivery: v.number(), on: v.string() }))),
   productId: v.optional(v.id("finishedGoodsProducts")),
   perPallet: v.optional(v.number()),
+  depositBps: v.optional(v.number()),
 };
+/** What they would owe with this order, all with VAT. */
+export const creditFields = {
+  limitSatang: v.number(),
+  /** Their other orders that were confirmed and are not closed. */
+  owedSatang: v.number(),
+  totalSatang: v.number(),
+  overSatang: v.number(),
+};
+export const depositWay = literals(DEPOSIT_WAYS);
 /** What a question is about. A price is only in one that is about money. */
 export const questionFacts = {
   price: v.optional(
@@ -78,6 +89,15 @@ export const questionFacts = {
   discount: v.optional(wholeDiscount),
   day: v.optional(v.object({ theirs: v.string(), ours: v.string() })),
   reason: v.optional(makeReason),
+  credit: v.optional(v.object(creditFields)),
+};
+/** Money that came for the deposit, as somebody wrote it down. */
+export const depositFields = {
+  amountSatang: v.number(),
+  /** The day it came. */
+  on: v.string(),
+  way: depositWay,
+  note: v.optional(v.string()),
 };
 /** How an item is made: one job for each day, with so many on a pallet. */
 export const make = v.object({

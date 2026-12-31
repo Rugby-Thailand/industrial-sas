@@ -26,9 +26,11 @@ import {
   ORDER_LIMITS as LIMITS,
   ORDER_STEP_PERMISSION,
   ORDER_STEPS,
+  openSeen,
   orderEventSeen,
   orderSeen,
   paysEach,
+  questionSeen,
   QUESTIONS,
   quantityOf,
   type OrderRights,
@@ -42,7 +44,9 @@ import {
   readOrderCosts,
   readQuestions,
 } from "./ordersContent";
+import { readDeposit } from "./ordersDepositRows";
 import { readOrderFiles } from "./ordersFiles";
+import { madeLowPrice } from "./ordersLowPrice";
 import { poKeyOf } from "./orders";
 import { stepHolders } from "./people";
 import { soldBefore } from "./ordersPrices";
@@ -56,6 +60,7 @@ import {
   agreement,
   answerValues,
   choice,
+  depositFields,
   knownPrice,
   make,
   orderAction,
@@ -138,7 +143,7 @@ function rowReader(ctx: TenantFunctionContext, rights: OrderRights) {
   const customerOf = memoizeLookup((id: Id<"customers">) =>
     ctx.tenantDb.get<Doc<"customers">>("customers", id),
   );
-  const money = orderSeen(rights)?.money;
+  const sees = orderSeen(rights);
   return async (order: Order) =>
     defined({
       orderId: order._id,
@@ -154,10 +159,10 @@ function rowReader(ctx: TenantFunctionContext, rights: OrderRights) {
       quotation: order.quotation?.number,
       items: order.items,
       moreItems: order.moreItems,
-      open: order.open,
+      open: openSeen(order, sees),
       agreement: order.agreement,
       totalSatang:
-        money && order.versionId
+        sees?.money && order.versionId
           ? (
               await ctx.tenantDb
                 .byIndex<Doc<"salesOrderSums">>(
@@ -173,11 +178,9 @@ function rowReader(ctx: TenantFunctionContext, rights: OrderRights) {
 
 /** Who has something to do on it; the same as its `salesOrderWaits`. */
 const stepsOf = ({ status, open }: Order): OrderStep[] =>
-  status !== "CHECK"
-    ? []
-    : open.length === 0
-      ? ["CONTACT"]
-      : open.map(({ step }) => step);
+  status === "CHECK" && open.length === 0
+    ? ["CONTACT"]
+    : open.map(({ step }) => step);
 
 const waitingFor = (ctx: TenantFunctionContext, step: OrderStep) =>
   ctx.tenantDb.byIndex<Doc<"salesOrderWaits">>(
@@ -378,6 +381,8 @@ const detail = v.object({
   contact: v.string(),
   /** What this person may do with the order now. */
   actions: v.array(orderAction),
+  /** Who has something open, as in a row of the list. */
+  open: waits,
   /** The newest first. */
   versions: v.array(
     v.object({
@@ -425,6 +430,11 @@ const detail = v.object({
       /** What this person may answer now. */
       choices: v.array(choice),
       mayReopen: v.boolean(),
+      /**
+       * Their own low price: `ALLOW` is refused, unless nobody else may say
+       * yes. Only with `LOW_PRICE`.
+       */
+      own: v.optional(v.literal(true)),
     }),
   ),
   /** What we send and they wrote otherwise. They have to agree to it. */
@@ -493,6 +503,40 @@ const detail = v.object({
       ),
     }),
   ),
+  /** Only when one was agreed, and not for the Planner. */
+  deposit: v.optional(
+    v.object({
+      dueSatang: v.number(),
+      cameSatang: v.number(),
+      complete: v.boolean(),
+      /** Without all of it the work starts only after an approver's yes. */
+      needsYes: v.boolean(),
+      /** Somebody asked for that yes, for these two sums. */
+      ask: v.optional(
+        v.object({
+          reason: v.optional(v.string()),
+          ...stamp,
+          answer: v.optional(
+            v.object({
+              yes: v.boolean(),
+              words: v.optional(v.string()),
+              ...stamp,
+            }),
+          ),
+        }),
+      ),
+      /** What came, as it was written down. */
+      came: v.array(
+        v.object({
+          depositId: v.id("salesOrderDeposits"),
+          ...depositFields,
+          ...stamp,
+          /** By mistake: it does not count. */
+          takenBack: v.optional(v.object(stamp)),
+        }),
+      ),
+    }),
+  ),
   /** For the Price setter and the Price approver. */
   costs: v.optional(
     v.array(
@@ -547,6 +591,7 @@ async function offerOf(
   );
   return {
     prices,
+    sums,
     offer: defined({
       lines: lines.map(({ no, quantity }, index) => {
         const {
@@ -567,7 +612,12 @@ async function offerOf(
       }),
       said: sums.said,
       discount: sums.discount,
-      terms: sums.terms,
+      terms: {
+        ...sums.terms,
+        ...(sums.depositBps === undefined
+          ? {}
+          : { depositBps: sums.depositBps }),
+      },
       money: sums.money,
       paper,
       files: await Promise.all(
@@ -637,6 +687,16 @@ export const get = queryWithOrg({
       }),
     );
     const checking = isNewest && order.status === "CHECK";
+    const deposit =
+      money && isNewest ? await readDeposit(ctx, order._id, money.sums) : null;
+    // What `mayDoOrder` cannot know: how the deposit stands.
+    const waitsForYes = deposit?.ask && !deposit.ask.answer;
+    const depositLets = {
+      startAnyway: order.status !== "DEPOSIT" || deposit?.mayStart,
+      deposit: deposit && deposit.dueSatang > 0,
+      askLess: deposit?.needsYes && !waitsForYes && !deposit.mayStart,
+      answerLess: waitsForYes,
+    } as Partial<Record<(typeof ORDER_ACTION_NAMES)[number], unknown>>;
 
     return defined({
       orderId: order._id,
@@ -661,10 +721,13 @@ export const get = queryWithOrg({
       contact,
       // An older version is only to look at.
       actions: isNewest
-        ? ORDER_ACTION_NAMES.filter((action) =>
-            mayDoOrder(action, order, rights),
+        ? ORDER_ACTION_NAMES.filter(
+            (action) =>
+              mayDoOrder(action, order, rights) &&
+              (!(action in depositLets) || depositLets[action]),
           )
         : [],
+      open: isNewest ? openSeen(order, sees) : [],
       versions: await Promise.all(
         versions.map(async ({ no, confirmed }) =>
           defined({
@@ -699,7 +762,7 @@ export const get = queryWithOrg({
       }),
       questions: await Promise.all(
         rows
-          .filter(({ kind }) => sees.money || !QUESTIONS[kind].money)
+          .filter(({ kind }) => questionSeen(kind, sees))
           .map(async (question) => {
             const { step } = QUESTIONS[question.kind];
             const { asked, answer } = question;
@@ -713,6 +776,7 @@ export const get = queryWithOrg({
               discount: question.discount,
               day: question.day,
               reason: question.reason,
+              credit: question.credit,
               state: question.state,
               asked: asked && (await by(asked)),
               answer: answer && {
@@ -724,6 +788,11 @@ export const get = queryWithOrg({
                 checking &&
                 question.state === "ANSWERED" &&
                 (rights.has("CONTACT") || rights.has(step)),
+              own:
+                question.kind === "LOW_PRICE" &&
+                madeLowPrice(rows, question, ctx.tenant.actor._id)
+                  ? (true as const)
+                  : undefined,
             });
           }),
       ),
@@ -751,6 +820,41 @@ export const get = queryWithOrg({
         )
       ).filter(present),
       offer: money?.offer,
+      deposit:
+        deposit && (deposit.dueSatang > 0 || deposit.rows.length > 0)
+          ? defined({
+              dueSatang: deposit.dueSatang,
+              cameSatang: deposit.cameSatang,
+              complete: deposit.complete,
+              needsYes: deposit.needsYes,
+              ask:
+                deposit.ask &&
+                defined({
+                  reason: deposit.ask.reason,
+                  ...(await by(deposit.ask)),
+                  answer:
+                    deposit.ask.answer &&
+                    defined({
+                      yes: deposit.ask.answer.yes,
+                      words: deposit.ask.answer.words,
+                      ...(await by(deposit.ask.answer)),
+                    }),
+                }),
+              came: await Promise.all(
+                deposit.rows.map(async (row) =>
+                  defined({
+                    depositId: row._id,
+                    amountSatang: row.amountSatang,
+                    on: row.on,
+                    way: row.way,
+                    note: row.note,
+                    ...(await by(row)),
+                    takenBack: row.takenBack && (await by(row.takenBack)),
+                  }),
+                ),
+              ),
+            })
+          : undefined,
       costs: money?.costs,
       profit: money?.profit,
     });
@@ -781,6 +885,8 @@ export const history = queryWithOrg({
         ...questionFacts,
         jobs: v.optional(v.array(v.string())),
         way: v.optional(sentWay),
+        /** What came, or was taken back again. */
+        deposit: v.optional(v.object(depositFields)),
         /** Only for who may see a price: somebody's own words may name one. */
         text: v.optional(v.string()),
       }),
@@ -820,8 +926,10 @@ export const history = queryWithOrg({
           discount: event.discount,
           day: event.day,
           reason: event.reason,
+          credit: event.credit,
           jobs: event.jobs,
           way: event.way,
+          deposit: event.deposit,
           text: seen.words ? event.text : undefined,
         });
       }),
