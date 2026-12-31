@@ -569,7 +569,6 @@ import type * as sales_paper from "../sales/paper.js";
 import type * as sales_prices from "../sales/prices.js";
 import type * as sales_reads from "../sales/reads.js";
 import type * as sales_requests from "../sales/requests.js";
-import type * as sales_schema from "../sales/schema.js";
 import type * as sales_sending from "../sales/sending.js";
 import type * as sales_settings from "../sales/settings.js";
 import type * as sales_shared from "../sales/shared.js";
@@ -1291,7 +1290,6 @@ declare const fullApi: ApiFromModules<{
   "sales/prices": typeof sales_prices;
   "sales/reads": typeof sales_reads;
   "sales/requests": typeof sales_requests;
-  "sales/schema": typeof sales_schema;
   "sales/sending": typeof sales_sending;
   "sales/settings": typeof sales_settings;
   "sales/shared": typeof sales_shared;
