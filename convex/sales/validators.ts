@@ -125,6 +125,14 @@ export const answerFields = {
   wishes: v.optional(v.array(wish)),
 };
 
+/** Who said it: one of us, or the customer by their link. */
+export const saidBy = {
+  /** Missing when it came by the link: the customer has no login. */
+  byUserId: v.optional(v.id("users")),
+  byLink: v.optional(v.literal(true)),
+  at: v.number(),
+};
+
 /** Names and addresses as they stood when the version was sent. */
 export const paperFields = {
   /** The day it was sent, in the organization's time zone. */

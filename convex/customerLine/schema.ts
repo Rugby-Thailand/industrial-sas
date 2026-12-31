@@ -198,7 +198,7 @@ export const customerLineTables = {
       customerId: v.id("customers"),
       state: messageState,
       reason: v.optional(messageReason),
-      /** Only while it may still be sent: it can hold the customer's link. */
+      /** Only while it may still be sent. A link is added when it leaves. */
       text: v.optional(v.string()),
       /** The right its sender must still have when it leaves. */
       permissionCode: v.string(),

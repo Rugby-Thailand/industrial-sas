@@ -9,10 +9,15 @@ import {
 import { dashboardRows } from "./dashboard-world";
 
 const MODULES = {
+  "../convex/http.ts": () => import("../../convex/http"),
+  "../convex/sales/approvals.ts": () => import("../../convex/sales/approvals"),
   "../convex/sales/costs.ts": () => import("../../convex/sales/costs"),
+  "../convex/sales/customerPage.ts": () =>
+    import("../../convex/sales/customerPage"),
   "../convex/sales/files.ts": () => import("../../convex/sales/files"),
   "../convex/sales/lineSending.ts": () =>
     import("../../convex/sales/lineSending"),
+  "../convex/sales/links.ts": () => import("../../convex/sales/links"),
   "../convex/sales/prices.ts": () => import("../../convex/sales/prices"),
   "../convex/sales/reads.ts": () => import("../../convex/sales/reads"),
   "../convex/sales/requests.ts": () => import("../../convex/sales/requests"),
@@ -256,11 +261,47 @@ export async function salesWorld() {
       }),
     );
 
+  /** A file of a quotation, saved without an upload. */
+  const fileRow = async (
+    ctx: Parameters<Parameters<typeof world.t.run>[0]>[0],
+    quotationId: Id<"salesQuotations">,
+    title: string,
+    { toCustomer = false, mimeType = "application/pdf" } = {},
+  ) => {
+    const by = { byUserId: nok.userId, at: 1 };
+    const documentId = await ctx.db.insert("customerDocuments", {
+      orgId: world.orgA,
+      customerId,
+      kind: "DRAWING",
+      title,
+      r2Key: `org/${world.orgA}/customer-documents/${crypto.randomUUID()}`,
+      mimeType,
+      size: 2_048,
+      state: "CURRENT",
+      version: 1,
+      createdAt: 1,
+      createdByUserId: nok.userId,
+      updatedAt: 1,
+      updatedByUserId: nok.userId,
+    });
+    await ctx.db.insert("salesQuotationFiles", {
+      orgId: world.orgA,
+      quotationId,
+      documentId,
+      addedBy: "CONTACT",
+      toCustomer,
+      sent: false,
+      ...by,
+    });
+    return documentId;
+  };
+
   return {
     world,
     customerId,
     connectionId,
     groupId,
+    fileRow,
     rolesA,
     member,
     nok,

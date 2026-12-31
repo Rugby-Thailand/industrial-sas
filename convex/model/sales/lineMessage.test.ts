@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { quotationLineMessage } from "./lineMessage";
+import { quotationLineMessage, withLink } from "./lineMessage";
 
 const PAPER = {
   number: "QT-0412",
@@ -24,14 +24,22 @@ describe("the words for the customer's LINE group", () => {
   });
 
   it("adds the link when there is one, and names a later version", () => {
-    const text = quotationLineMessage({
+    const link = "https://app.example.com/quotation#7KX4M2PD";
+    const plain = quotationLineMessage({
       ...PAPER,
       versionNo: 3,
       totalSatang: 123_456_789_00,
-      link: "https://quote.example.com/q/7KX4M2PD",
     });
+    const text = withLink(plain, link);
     expect(text).toContain("ใบเสนอราคา QT-0412 (ฉบับแก้ไขครั้งที่ 2)");
     expect(text).toContain("ยอดรวม 123,456,789.00 บาท");
-    expect(text).toContain("\nhttps://quote.example.com/q/7KX4M2PD\n");
+    expect(text.split("\n").slice(-3)).toEqual([
+      "เปิดดูและตอบรับได้ที่ลิงก์นี้",
+      link,
+      "ขอบคุณที่ให้เราเสนอราคา",
+    ]);
+    expect(text.replace(`เปิดดูและตอบรับได้ที่ลิงก์นี้\n${link}\n`, "")).toBe(
+      plain,
+    );
   });
 });

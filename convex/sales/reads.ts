@@ -29,13 +29,16 @@ import {
 } from "../model/sales/quotations";
 import { readCosts, readLines, readProfit } from "./content";
 import { readDocuments } from "./fileRows";
+import { newestAsk } from "./lowPrice";
 import { buildPaper } from "./paper";
 import {
+  customerName,
   defined,
   loadQuotation,
   loadVersion,
   rightsOf,
   seenBy,
+  turnOf,
   type Quotation,
   type Version,
 } from "./shared";
@@ -109,9 +112,7 @@ function rowReader(ctx: TenantFunctionContext, rights: Rights) {
     return defined({
       quotationId: quotation._id,
       number: quotation.number,
-      status: quotation.status,
-      waitsFor: quotation.waitsFor,
-      waitsSince: quotation.waitsSince,
+      ...turnOf(quotation, rights),
       updatedAt: quotation.updatedAt,
       versionNo: quotation.versionNo,
       customer: {
@@ -137,6 +138,11 @@ const waitingFor = (ctx: TenantFunctionContext, who: Quotation["waitsFor"]) =>
     [{ field: "waitsFor", value: who }],
   );
 
+/** A Price approver has no yes for what they asked themselves. */
+const isOwnAsk = (ctx: TenantFunctionContext, quotation: Quotation) =>
+  quotation.status === "TO_APPROVE" &&
+  quotation.priceUserId === ctx.tenant.actor._id;
+
 /** What waits for this person, the longest wait first, for each step. */
 export const waiting = queryWithOrg({
   ...anySales,
@@ -154,7 +160,11 @@ export const waiting = queryWithOrg({
         );
         return {
           step: mine,
-          quotations: (await Promise.all(rows.map(read))).filter(present),
+          quotations: (
+            await Promise.all(
+              rows.filter((one) => !isOwnAsk(ctx, one)).map(read),
+            )
+          ).filter(present),
           more: truncated,
         };
       }),
@@ -174,7 +184,9 @@ export const waitingCount = queryWithOrg({
       ),
     );
     return {
-      count: found.reduce((total, { rows }) => total + rows.length, 0),
+      count: found
+        .flatMap(({ rows }) => rows)
+        .filter((one) => !isOwnAsk(ctx, one)).length,
       more: found.some(({ truncated }) => truncated),
     };
   },
@@ -211,7 +223,7 @@ export const list = queryWithOrg({
     const mine: ReadonlySet<string> = rights;
     const rows = await Promise.all(
       found.page
-        .filter(({ waitsFor: who }) => !mine.has(who))
+        .filter((one) => !mine.has(one.waitsFor) || isOwnAsk(ctx, one))
         .map(rowReader(ctx, rights)),
     );
     return {
@@ -415,7 +427,9 @@ const detail = v.object({
     v.object({
       ...answerFields,
       versionNo: v.number(),
+      /** Who wrote it down, or the customer when it came by their link. */
       by: v.string(),
+      byLink: v.optional(v.literal(true)),
       at: v.number(),
     }),
   ),
@@ -423,11 +437,28 @@ const detail = v.object({
   costs: v.optional(
     v.array(v.object({ lineId: v.id("salesQuotationLines"), ...costFields })),
   ),
+  /** The same two: the last time a yes was asked for this version. */
+  lowPrice: v.optional(
+    v.object({
+      reason: v.string(),
+      by: v.string(),
+      at: v.number(),
+      /** Missing while it waits, or when it was taken back before one. */
+      answer: v.optional(
+        v.object({
+          yes: v.boolean(),
+          words: v.optional(v.string()),
+          by: v.string(),
+          at: v.number(),
+        }),
+      ),
+    }),
+  ),
   /** For the Price setter and the Price approver. */
   profit: v.optional(
     v.object({
       ...profitFields,
-      /** The only approver let it pass under the limit. */
+      /** Who let it pass under the limit. */
       allowed: v.optional(v.object({ by: v.string(), at: v.number() })),
     }),
   ),
@@ -462,11 +493,12 @@ export const get = queryWithOrg({
     const nameOf = memoizeLookup(
       async (userId: string) => (await ctx.members.displayName(userId)) ?? "—",
     );
-    const [lines, costs, profit, files, who, contact, cost, price] =
+    const [lines, costs, profit, ask, files, who, contact, cost, price] =
       await Promise.all([
         readLines(ctx, version._id),
         sees.cost ? readCosts(ctx, version._id) : null,
         sees.profit ? readProfit(ctx, version._id) : null,
+        sees.profit ? newestAsk(ctx, version._id) : undefined,
         readDocuments(ctx, quotation._id),
         tenantDb.get<Doc<"customers">>("customers", quotation.customerId),
         nameOf(quotation.contactUserId),
@@ -493,17 +525,16 @@ export const get = queryWithOrg({
     // contact keeps it while the next version is worked on.
     const answered =
       answer && eventSeen("ANSWERED_CHANGE", rights, sees).words
-        ? (({ byUserId, ...said }) => ({ ...said, by: nameOf(byUserId) }))(
-            answer,
-          )
+        ? (({ byUserId, ...said }) => ({
+            ...said,
+            by: byUserId ? nameOf(byUserId) : (who?.name ?? "—"),
+          }))(answer)
         : undefined;
 
     return defined({
       quotationId: quotation._id,
       number: quotation.number,
-      status: quotation.status,
-      waitsFor: quotation.waitsFor,
-      waitsSince: quotation.waitsSince,
+      ...turnOf(quotation, rights),
       revision: quotation.revision,
       customer: {
         customerId: quotation.customerId,
@@ -520,8 +551,10 @@ export const get = queryWithOrg({
       // An older version is only to look at.
       actions:
         version._id === newest._id
-          ? QUOTATION_ACTIONS.filter((action) =>
-              mayDo(action, quotation.status, rights),
+          ? QUOTATION_ACTIONS.filter(
+              (action) =>
+                mayDo(action, quotation.status, rights) &&
+                !(action === "answerLowPrice" && isOwnAsk(ctx, quotation)),
             )
           : [],
       versions: versions.map(({ no, sentAt }) =>
@@ -588,6 +621,21 @@ export const get = queryWithOrg({
                 ? [{ lineId: _id, eachE4: found.eachE4, extras: found.extras }]
                 : [];
             }),
+      lowPrice:
+        ask &&
+        defined({
+          reason: ask.reason,
+          by: await nameOf(ask.byUserId),
+          at: ask.at,
+          answer:
+            ask.answer &&
+            defined({
+              yes: ask.answer.yes,
+              words: ask.answer.words,
+              by: await nameOf(ask.answer.byUserId),
+              at: ask.answer.at,
+            }),
+        }),
       profit: profit
         ? defined({
             costSatang: profit.costSatang,
@@ -616,7 +664,9 @@ export const history = queryWithOrg({
       v.object({
         kind: eventKind,
         versionNo: v.number(),
+        /** The customer's name when they did it themselves, by the link. */
         by: v.string(),
+        byLink: v.optional(v.literal(true)),
         at: v.number(),
         way: v.optional(sentWay),
         /** Only for who may read them: they may name a cost or a price. */
@@ -645,6 +695,7 @@ export const history = queryWithOrg({
     const nameOf = memoizeLookup(
       async (userId: string) => (await ctx.members.displayName(userId)) ?? "—",
     );
+    const customerOf = memoizeLookup(() => customerName(ctx, quotation));
     const events = await Promise.all(
       found.page.map(async (event) => {
         const seen = eventSeen(event.kind, rights, sees);
@@ -652,7 +703,10 @@ export const history = queryWithOrg({
         return defined({
           kind: event.kind,
           versionNo: event.versionNo,
-          by: await nameOf(event.byUserId),
+          by: event.byUserId
+            ? await nameOf(event.byUserId)
+            : await customerOf("customer"),
+          byLink: event.byLink,
           at: event.at,
           way: event.way,
           text: seen.words ? event.text : undefined,

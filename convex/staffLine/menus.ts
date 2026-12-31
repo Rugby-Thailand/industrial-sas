@@ -10,6 +10,7 @@ import {
 } from "../_generated/server";
 import { memberChat, staffEnabled } from "../authorization";
 import { decryptLineCredential, readBoundedBody } from "../customerLine";
+import { appOrigin } from "../lib/appOrigin";
 import {
   connectionOf,
   kickMenuSync,
@@ -29,7 +30,7 @@ import {
   richMenuName,
   richMenuNamePrefix,
 } from "../model/chat/menus";
-import { appOrigin, type Binding, type Connection } from "./policy";
+import type { Binding, Connection } from "./policy";
 import * as line from "./provider";
 
 /**

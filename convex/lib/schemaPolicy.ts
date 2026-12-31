@@ -19,6 +19,8 @@ export const GLOBAL_TABLES = [
   "customerLineRoutes",
   "staffLineRoutes",
   "stockDriverRoutes",
+  "salesLinkRoutes",
+  "salesLinkCallers",
   "usdThbRates",
 ] as const;
 
@@ -227,6 +229,8 @@ export const TENANT_TABLES = [
   "salesQuotationLines",
   "salesLineCosts",
   "salesQuotationProfits",
+  "salesLowPriceAsks",
+  "salesQuotationLinks",
   "salesQuotationFiles",
   "salesQuotationEvents",
   "salesSettings",

@@ -425,6 +425,9 @@ it("keeps the runner unregistered and limits production imports to chat tools", 
     // `limitTarget` finds the LINE group with the caller's own sign-in and
     // rights. It is internal, as its answer holds the sealed LINE key.
     "../../convex/sales/lineSending.ts",
+    // `keep` makes a customer's link with the caller's own sign-in and rights,
+    // and writes its hash to a table that belongs to no business.
+    "../../convex/sales/links.ts",
     // The demo stock of a local seed goes through the real stock commands.
     "../../convex/staging/stockDemo.ts",
     // `keep` makes a driver's code with the caller's own sign-in and rights,
