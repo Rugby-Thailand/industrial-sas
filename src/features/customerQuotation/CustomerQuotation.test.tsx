@@ -29,7 +29,7 @@ vi.mock("convex/browser", () => ({
 
 import type { Id } from "../../../convex/_generated/dataModel";
 import { allowed, sales, salesWorld, saved } from "@tests/fixtures/sales-world";
-import { pickMessages, QUOTATION_PAGE_NAMESPACES } from "@/i18n/clientMessages";
+import { quotationMessages } from "@/i18n/clientMessages";
 import { messagesFor } from "@/i18n/messages";
 import type { AppLocale } from "@/i18n/routing";
 import { CustomerQuotation, PAGE_SCRIPT } from ".";
@@ -62,7 +62,7 @@ function show(locale: AppLocale = "en") {
       locale={locale}
       timeZone="Asia/Bangkok"
       // Only what the page gets: a word that is missing fails the test.
-      messages={pickMessages(messagesFor(locale), QUOTATION_PAGE_NAMESPACES)}
+      messages={quotationMessages(messagesFor(locale))}
       onError={(error) => {
         throw error;
       }}

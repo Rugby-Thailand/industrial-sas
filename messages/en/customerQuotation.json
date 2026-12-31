@@ -30,8 +30,7 @@
       "OTHER": "This app cannot save or print this page.",
       "open": "Open in the phone's browser",
       "copy": "Copy the link",
-      "paste": "Copy the link and open it in the phone's browser.",
-      "copied": "Copied. Now open it in the phone's browser."
+      "paste": "Copy the link and open it in the phone's browser."
     },
     "accept": {
       "open": "Accept",

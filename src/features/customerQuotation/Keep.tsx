@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { insideApp, outsideHref } from "./kept";
 import { LOW, Wide } from "./parts";
@@ -28,34 +29,25 @@ export function PrintButton({ onInside }: { readonly onInside: () => void }) {
 export function Outside({ code }: { readonly code: string }) {
   const t = useTranslations("QuotationPage.outside");
   const locale = useLocale();
-  const [copied, setCopied] = useState(false);
   const app = insideApp() ?? "OTHER";
   const href = outsideHref(locale, code);
-  const copy = () =>
-    void navigator.clipboard
-      ?.writeText(new URL(href, window.location.origin).href)
-      .then(() => setCopied(true))
-      .catch(() => {});
   return (
     <Notice
       tone="warning"
       title={t(app)}
-      {...(app === "LINE" ? {} : { body: t(copied ? "copied" : "paste") })}
+      {...(app === "LINE" ? {} : { body: t("paste") })}
       action={
         app === "LINE" ? (
           <Button asChild size="sm" variant="outline" className={LOW}>
             <a href={href}>{t("open")}</a>
           </Button>
         ) : (
-          <Button
-            type="button"
-            size="sm"
+          <CopyButton
+            text={new URL(href, window.location.origin).href}
+            label={t("copy")}
             variant="outline"
             className={LOW}
-            onClick={copy}
-          >
-            {t("copy")}
-          </Button>
+          />
         )
       }
     />

@@ -233,7 +233,7 @@ Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 - It calls Convex with single requests (`server.ts`, no open line): `open` once for each opening, and again only after "Try again" or when an answer was refused because the quotation changed. An answer always names the version on the screen, so a new price is shown and never taken.
 - `paper.ts` turns the answer of `open` into the `PaperData` of our own paper. It takes the sums the server sent. `PaperForPrinter` keeps the A4 page ready, so the button and the browser's own menu print the same.
 - The browser inside LINE cannot print or save a file. There the page offers a link with `openExternalBrowser=1`, which LINE opens in the phone's own browser, with the code after `#`. Other apps get "Copy the link".
-- Nothing internal may be in what the page loads. `no-internals-on-the-customers-quotation` checks the imports, and `tests/e2e/smoke/headers.spec.ts` reads the built files. Its words are the namespace `QuotationPage`. Nothing about the page is reported to Sentry.
+- Nothing internal may be in what the page loads. `no-internals-on-the-customers-quotation` checks the imports, and `tests/e2e/smoke/headers.spec.ts` reads the built files. Its words are the namespace `QuotationPage` and three of `App` (`quotationMessages`). Nothing about the page is reported to Sentry.
 
 ## Rules to keep
 

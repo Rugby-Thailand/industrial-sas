@@ -3,6 +3,7 @@
 import { CircleCheck, CircleX, MessageCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { DescriptionList } from "@/components/ui/DescriptionList";
 import { formatBusinessDate } from "@/lib/dateFormat";
 import { cn } from "@/lib/utils";
 import {
@@ -29,66 +30,64 @@ export function Summary({ paper }: Pick<OpenedPage, "paper">) {
         </span>{" "}
         {t("baht")}
       </p>
-      <dl className="grid gap-2.5 border-t border-border pt-3 text-sm">
-        {lines.map((line, index) => {
-          const { eachSatang, ...quantity } = chosenOf(line);
-          const off = lineOffSatang(line);
-          return (
-            <Fact
-              key={index}
-              name={line.text.split("\n")[0]!}
-              more={t(off > 0 ? "lineLess" : "line", {
-                quantity: quantityText(quantity),
-                unit: line.unit,
-                price: satangText(eachSatang ?? 0),
-                off: satangText(off),
-              })}
-              value={satangText(line.netSatang)}
-            />
-          );
-        })}
-        {money.offSatang > 0 ? (
-          <Fact
-            name={`${t("discount")}${discount?.kind === "PERCENT" ? ` ${bpsText(discount.value)}%` : ""}`}
-            value={`−${satangText(money.offSatang)}`}
-          />
-        ) : null}
-        {terms.depositBps ? (
-          <Fact
-            name={`${t("deposit")} ${bpsText(terms.depositBps)}%`}
-            value={satangText(money.depositSatang)}
-          />
-        ) : null}
-        {terms.validUntil ? (
-          <Fact
-            name={t("holds")}
-            value={formatBusinessDate(terms.validUntil, locale)}
-          />
-        ) : null}
-      </dl>
+      <DescriptionList
+        layout="lines"
+        className={LINES}
+        items={[
+          ...lines.map((line, index) => {
+            const { eachSatang, ...quantity } = chosenOf(line);
+            const off = lineOffSatang(line);
+            return {
+              id: `line-${index}`,
+              label: (
+                <>
+                  {line.text.split("\n")[0]}
+                  <span className="block text-xs text-muted">
+                    {t(off > 0 ? "lineLess" : "line", {
+                      quantity: quantityText(quantity),
+                      unit: line.unit,
+                      price: satangText(eachSatang ?? 0),
+                      off: satangText(off),
+                    })}
+                  </span>
+                </>
+              ),
+              value: satangText(line.netSatang),
+            };
+          }),
+          ...(money.offSatang > 0
+            ? [
+                {
+                  label: `${t("discount")}${discount?.kind === "PERCENT" ? ` ${bpsText(discount.value)}%` : ""}`,
+                  value: `−${satangText(money.offSatang)}`,
+                },
+              ]
+            : []),
+          ...(terms.depositBps
+            ? [
+                {
+                  label: `${t("deposit")} ${bpsText(terms.depositBps)}%`,
+                  value: satangText(money.depositSatang),
+                },
+              ]
+            : []),
+          ...(terms.validUntil
+            ? [
+                {
+                  label: t("holds"),
+                  value: formatBusinessDate(terms.validUntil, locale),
+                },
+              ]
+            : []),
+        ]}
+      />
     </>
   );
 }
 
-function Fact({
-  name,
-  more,
-  value,
-}: {
-  readonly name: string;
-  readonly more?: string;
-  readonly value: string;
-}) {
-  return (
-    <div className="flex justify-between gap-4">
-      <dt className="min-w-0 wrap-anywhere">
-        {name}
-        {more ? <span className="block text-xs text-muted">{more}</span> : null}
-      </dt>
-      <dd className="shrink-0 font-medium tabular-nums">{value}</dd>
-    </div>
-  );
-}
+/** Closer than a page of facts, and a long name of a product wraps. */
+const LINES =
+  "border-t border-border pt-3 [&_dl]:grid [&_dl]:gap-2.5 [&_dl]:divide-y-0 [&_dl>div]:min-h-0 [&_dl>div]:items-start [&_dl>div]:py-0 [&_dl>div]:leading-5 [&_dt]:min-w-0 [&_dt]:shrink [&_dt]:wrap-anywhere [&_dt]:text-text [&_dd]:shrink-0 [&_dd]:font-medium [&_dd]:tabular-nums";
 
 const TONES = {
   YES: [CircleCheck, "text-success"],

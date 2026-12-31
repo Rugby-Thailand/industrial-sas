@@ -159,10 +159,17 @@ export function pickMessages<K extends MessageNamespace>(
   return picked as Pick<MessageCatalogue, K>;
 }
 
-/** All words of the customer's page of a quotation, which strangers open. */
-export const QUOTATION_PAGE_NAMESPACES = [
-  "QuotationPage",
-] as const satisfies readonly MessageNamespace[];
+/**
+ * All words of the customer's page of a quotation, which strangers open: its
+ * own, and what a copy button answers. The rest of `App` stays on the server.
+ */
+export function quotationMessages(messages: Readonly<Record<string, unknown>>) {
+  const {
+    QuotationPage,
+    App: { copied, copySelected, copyFailed },
+  } = pickMessages(messages, ["QuotationPage", "App"]);
+  return { QuotationPage, App: { copied, copySelected, copyFailed } };
+}
 
 /**
  * All words of the driver's page, which strangers open: its own, and the names

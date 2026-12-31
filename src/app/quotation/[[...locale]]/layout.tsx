@@ -10,7 +10,7 @@ import { preconnect } from "react-dom";
 import type { ReactNode } from "react";
 
 import { PAGE_SCRIPT } from "@/features/customerQuotation";
-import { pickMessages, QUOTATION_PAGE_NAMESPACES } from "@/i18n/clientMessages";
+import { quotationMessages } from "@/i18n/clientMessages";
 import { resolveHttpOrigin } from "@/lib/clerkConfiguration";
 import { currentAppEnvironment } from "@/lib/environment";
 import { localeOf, quotationPages, type QuotationParams } from "./locale";
@@ -79,10 +79,7 @@ export default async function QuotationLayout({
       </head>
       <body className="bg-surface text-text antialiased lg:bg-canvas print:bg-white">
         <NextIntlClientProvider
-          messages={pickMessages(
-            await getMessages(),
-            QUOTATION_PAGE_NAMESPACES,
-          )}
+          messages={quotationMessages(await getMessages())}
         >
           {children}
         </NextIntlClientProvider>
