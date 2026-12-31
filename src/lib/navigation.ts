@@ -208,9 +208,9 @@ export interface StaticDestination {
 }
 
 export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
+  ...SALES_DESTINATIONS,
   ...PLANNER_DESTINATIONS,
   ...HR_DESTINATIONS,
-  ...SALES_DESTINATIONS,
   {
     key: "admin.access",
     kind: "PAGE",
