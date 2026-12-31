@@ -94,6 +94,7 @@ describe("home quick-menu catalog", () => {
       "sales.quotation.cost",
       "sales.quotation.price",
       "sales.quotation.approve",
+      "sales.order.plan",
     ]);
   });
 

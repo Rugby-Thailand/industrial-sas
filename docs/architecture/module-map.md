@@ -316,9 +316,9 @@ One customer has rows in several tables (`convex/customers/schema.ts`). Pure rul
 
 To deploy these records, follow [customer records](../operations/customer-records.md).
 
-## Quotations
+## Quotations and orders
 
-`convex/sales` keeps the quotations and `convex/model/sales` their steps and sums. [Quotations](quotations.md) has the functions, what each role gets back, and the rules to keep. Other features have nothing to import from it yet.
+`convex/sales` keeps the quotations and `convex/model/sales` their steps and sums. [Quotations](quotations.md) has the functions, what each role gets back, and the rules to keep. [Orders](orders.md) has the same for the customer's orders (`convex/sales/orders*.ts`), which make their pallet jobs with `addJob` from `convex/stock`. Other features have nothing to import from `convex/sales` yet.
 
 ## Supported HR sizes
 

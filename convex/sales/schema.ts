@@ -2,6 +2,7 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
 import { byOrg, tenantFields } from "../lib/tenantTable";
+import { salesOrderTables } from "./ordersSchema";
 import {
   answerFields,
   costFields,
@@ -31,6 +32,7 @@ const by = { byUserId: v.id("users"), at: v.number() };
  * `salesQuotationProfits`, and only `convex/sales/content.ts` opens those.
  */
 export const salesTables = {
+  ...salesOrderTables,
   /** One quotation: the request, whose turn it is, and the customer's answer. */
   salesQuotations: defineTable(
     tenantFields({
@@ -62,6 +64,8 @@ export const salesTables = {
       answer: v.optional(
         v.object({ ...answerFields, versionNo: v.number(), ...by }),
       ),
+      /** The customer's order that was made from it. */
+      orderId: v.optional(v.id("salesOrders")),
       createdAt: v.number(),
       createdByUserId: v.id("users"),
       updatedAt: v.number(),

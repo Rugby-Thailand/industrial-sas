@@ -18,6 +18,7 @@ export const BUILTIN_ROLE_NAMES = {
   SALES_COST: { en: "Cost maker", th: "ผู้คิดต้นทุน" },
   SALES_PRICE: { en: "Price setter", th: "ผู้ตั้งราคา" },
   SALES_APPROVER: { en: "Price approver", th: "ผู้อนุมัติราคา" },
+  SALES_PLANNER: { en: "Planner", th: "ผู้วางแผน" },
   PROCUREMENT_REQUESTER: { en: "Purchasing requester", th: "ผู้ขอซื้อ" },
   PROCUREMENT_APPROVER: { en: "Purchasing approver", th: "ผู้อนุมัติจัดซื้อ" },
   PROCUREMENT_BUYER: { en: "Purchasing buyer", th: "เจ้าหน้าที่จัดซื้อ" },

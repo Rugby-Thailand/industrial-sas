@@ -13,7 +13,7 @@ The server of the quotations is in `convex/sales`, the pure rules in `convex/mod
 
 - Nobody has these roles after a deploy, not even an Organization administrator. An administrator turns quotations on by giving people the roles in Access. Without a right every function below denies the call, so a screen or a menu shows only with one of the four.
 - One person may have several roles and then gets all their parts together.
-- The Planner joins with the orders: a right in `featureRegistry.ts`, a role in `permissions.ts` and a step in `model/sales/quotations.ts`.
+- The Planner has no part in a quotation and cannot open one. They get the [customer's orders](orders.md), without any money.
 
 ## Units
 
@@ -24,18 +24,19 @@ The server of the quotations is in `convex/sales`, the pure rules in `convex/mod
 
 ## Statuses
 
-| Status         | Waits for  | Meaning                                                |
-| -------------- | ---------- | ------------------------------------------------------ |
-| `REQUEST`      | `CONTACT`  | Written down, no cost asked yet                        |
-| `COSTING`      | `COST`     | The cost is being worked out                           |
-| `QUESTION`     | `CONTACT`  | The Cost maker asked something                         |
-| `PRICING`      | `PRICE`    | The price is being set                                 |
-| `READY`        | `CONTACT`  | Finished, not sent                                     |
-| `SENT`         | `CUSTOMER` |                                                        |
-| `CHANGE_ASKED` | `PRICE`    | The customer wants something else                      |
-| `ACCEPTED`     | `CONTACT`  | The customer said yes; the order comes with the orders |
-| `LOST`         | `NOBODY`   |                                                        |
-| `DROPPED`      | `NOBODY`   | Not a price request after all                          |
+| Status         | Waits for  | Meaning                                                        |
+| -------------- | ---------- | -------------------------------------------------------------- |
+| `REQUEST`      | `CONTACT`  | Written down, no cost asked yet                                |
+| `COSTING`      | `COST`     | The cost is being worked out                                   |
+| `QUESTION`     | `CONTACT`  | The Cost maker asked something                                 |
+| `PRICING`      | `PRICE`    | The price is being set                                         |
+| `READY`        | `CONTACT`  | Finished, not sent                                             |
+| `SENT`         | `CUSTOMER` |                                                                |
+| `CHANGE_ASKED` | `PRICE`    | The customer wants something else                              |
+| `ACCEPTED`     | `CONTACT`  | The customer said yes; `orders.fromQuotation` makes the order  |
+| `ORDERED`      | `NOBODY`   | The [order](orders.md) was made; nothing changes here any more |
+| `LOST`         | `NOBODY`   |                                                                |
+| `DROPPED`      | `NOBODY`   | Not a price request after all                                  |
 
 ## Changing something
 
@@ -50,7 +51,8 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 | `requests.drop` •           | CONTACT            | REQUEST, QUESTION                  |                                                                                                                                                     | `DROPPED`                          |
 | `requests.bringBack` •      | CONTACT            | DROPPED                            |                                                                                                                                                     | `REQUEST`                          |
 | `costs.save` •              | COST               | COSTING; PRICING with PRICE too    | `lines[{lineId?, kind, productId?, text, unit, quantities, eachE4, extras}], finish`                                                                | same, `PRICING` on `finish`        |
-| `costs.askContact` •        | COST               | COSTING                            | `question`                                                                                                                                          | `QUESTION`                         |
+| `costs.askContact` •        | COST               | COSTING                            | `orderId`: the order made from it                                                                                                                   | yes                                | never | yes | yes |
+| `question`                  | `QUESTION`         |
 | `costs.takeBack` •          | COST               | PRICING                            |                                                                                                                                                     | `COSTING`                          |
 | `prices.save` •             | PRICE              | PRICING                            | `lines[{lineId?, kind, productId?, text, unit, quantities[{units, scale, eachSatang?}], chosen, discount?, cost?}], discount?, terms, note?, ready` | same, `READY` on `ready`           |
 | `prices.startWithoutCost` • | PRICE              | REQUEST, QUESTION, COSTING         |                                                                                                                                                     | `PRICING`                          |
@@ -94,19 +96,19 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 
 ## Reading
 
-| Function                                | Who            | Answer                                                                                          |
-| --------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------- |
-| `reads.waiting {}`                      | any            | For each of my steps `{step, quotations: row[], more}`, the longest wait first, at most 50      |
-| `reads.waitingCount {}`                 | any            | `{count, more}` for Home                                                                        |
-| `reads.list {group, pageSize, cursor?}` | any            | `{quotations: row[], cursor?}`. `OPEN` leaves out what waits for me; `DONE` is lost and dropped |
-| `reads.find {text}`                     | any            | `row[]`, at most 20, by the start of the number or the customer's name                          |
-| `reads.get {quotationId, versionNo?}`   | any            | One quotation in full, or `null`. An older version has no `actions`                             |
-| `reads.history {quotationId, cursor?}`  | any            | `{events: [{kind, versionNo, by, at, way?, text?}], cursor?}`, the newest first                 |
-| `reads.people {at}`                     | any            | `[{step, names, more}]`: who has each role. `at` is the page's time, rounded                    |
-| `reads.logo {}`                         | any            | `{mimeType, base64}` or `null`, for the paper                                                   |
-| `reads.earlier {quotationId}`           | CONTACT        | Earlier quotations of this customer that have a cost, never what it is                          |
-| `settings.get {}`                       | PRICE, APPROVE | `{lowPriceBps, version}`; 1,200 before anybody saved                                            |
-| `files.sign {quotationId, documentIds}` | any            | `[{documentId, url, expiresAt}]` (a mutation, so an old link never comes from a cache)          |
+| Function                                | Who            | Answer                                                                                                   |
+| --------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------- |
+| `reads.waiting {}`                      | any            | For each of my steps `{step, quotations: row[], more}`, the longest wait first, at most 50               |
+| `reads.waitingCount {}`                 | any            | `{count, more}` for Home                                                                                 |
+| `reads.list {group, pageSize, cursor?}` | any            | `{quotations: row[], cursor?}`. `OPEN` leaves out what waits for me; `DONE` is ordered, lost and dropped |
+| `reads.find {text}`                     | any            | `row[]`, at most 20, by the start of the number or the customer's name                                   |
+| `reads.get {quotationId, versionNo?}`   | any            | One quotation in full, or `null`. An older version has no `actions`                                      |
+| `reads.history {quotationId, cursor?}`  | any            | `{events: [{kind, versionNo, by, at, way?, text?}], cursor?}`, the newest first                          |
+| `reads.people {at}`                     | any            | `[{step, names, more}]`: who has each role. `at` is the page's time, rounded                             |
+| `reads.logo {}`                         | any            | `{mimeType, base64}` or `null`, for the paper                                                            |
+| `reads.earlier {quotationId}`           | CONTACT        | Earlier quotations of this customer that have a cost, never what it is                                   |
+| `settings.get {}`                       | PRICE, APPROVE | `{lowPriceBps, version}`; 1,200 before anybody saved                                                     |
+| `files.sign {quotationId, documentIds}` | any            | `[{documentId, url, expiresAt}]` (a mutation, so an old link never comes from a cache)                   |
 
 A row is `{quotationId, number, status, waitsFor, waitsSince, updatedAt, versionNo, customer, request, offer?: {totalSatang, validUntil?}}`.
 

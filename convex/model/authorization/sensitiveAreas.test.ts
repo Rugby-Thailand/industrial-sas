@@ -51,6 +51,7 @@ describe("what the Access page answers for", () => {
       SALES_COST: {},
       SALES_PRICE: {},
       SALES_APPROVER: {},
+      SALES_PLANNER: {},
     });
   });
 

@@ -10,6 +10,7 @@ import {
   NAVIGATION_PERMISSION,
   PROCUREMENT_ENTITLEMENT,
   PROCUREMENT_ENTRY_PERMISSION_CODES,
+  ORDER_PERMISSION,
   SALES_PERMISSION_CODES,
   PROCUREMENT_PERMISSION,
 } from "../authorization/navigationPermissions";
@@ -39,6 +40,7 @@ export const HOME_ELIGIBILITY_PERMISSIONS: readonly string[] = Object.freeze([
   ...PROCUREMENT_ENTRY_PERMISSION_CODES,
   // Somebody may have a quotation role and nothing else.
   ...SALES_PERMISSION_CODES,
+  ORDER_PERMISSION.plan,
 ]);
 export const HOME_ENTITLEMENTS_BY_PERMISSION = Object.freeze(
   Object.fromEntries(

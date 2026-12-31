@@ -212,6 +212,8 @@ export async function startUpload(
     readonly replacesId?: Id<typeof TABLE> | undefined;
     readonly contentType: string;
     readonly size: number;
+    /** See `SALES` in the schema: not on the customer's page, nor counted. */
+    readonly onlySales?: boolean;
   },
 ) {
   const refused = ({ code, field }: FieldFailure) => ({
@@ -235,7 +237,11 @@ export async function startUpload(
     if (old?.customerId !== args.customerId || old.state !== "CURRENT")
       return refused({ code: "FIELD_INVALID", field: "replacesId" });
   }
-  if (!args.replacesId && (await atDocumentLimit(ctx, args.customerId)))
+  if (
+    !args.replacesId &&
+    !args.onlySales &&
+    (await atDocumentLimit(ctx, args.customerId))
+  )
     return refused({ code: "TOO_MANY_DOCUMENTS" });
   if (!ctx.customerFiles) throw new Error("File storage unavailable");
   const now = Date.now();
@@ -300,6 +306,7 @@ export function finishUpload(
     readonly customerId: Id<"customers">;
     readonly requestId: string;
     readonly documentId: Id<typeof TABLE>;
+    readonly onlySales?: boolean;
   },
 ) {
   let replaces: Row | null = null;
@@ -317,6 +324,7 @@ export function finishUpload(
           (before.expiresAt ?? 0) <= now
         )
           return fail({ code: "UPLOAD_EXPIRED" });
+        if (args.onlySales) return ok({ state: "SALES", expiresAt: undefined });
         if (before.replacesId) {
           replaces = await ctx.tenantDb.get<Row>(TABLE, before.replacesId);
           // Someone else replaced it while this file was uploading.
@@ -362,7 +370,10 @@ export const updateCustomerDocument = mutationWithOrg({
       operation: "customer.document.update",
       documentId: args.documentId,
       fields: async (before) =>
-        !before || before.state === "PENDING" || before.state === "ARCHIVED"
+        !before ||
+        before.state === "PENDING" ||
+        before.state === "ARCHIVED" ||
+        before.state === "SALES"
           ? fail({ code: "NOT_FOUND" })
           : documentDetails(ctx, args, before.mimeType, before),
     }),
@@ -376,6 +387,7 @@ export function removeDocument(
     readonly requestId: string;
     readonly expectedVersion: number;
     readonly documentId: Id<typeof TABLE>;
+    readonly onlySales?: boolean;
   },
 ) {
   let restores: Row | null = null;
@@ -384,7 +396,12 @@ export function removeDocument(
     operation: "customer.document.remove",
     documentId: args.documentId,
     fields: async (before) => {
-      if (!before || before.state === "PENDING" || before.state === "ARCHIVED")
+      if (
+        !before ||
+        before.state === "PENDING" ||
+        before.state === "ARCHIVED" ||
+        (before.state === "SALES") !== (args.onlySales === true)
+      )
         return fail({ code: "NOT_FOUND" });
       if (before.state === "CURRENT" && before.replacesId)
         restores = await ctx.tenantDb.get<Row>(TABLE, before.replacesId);
@@ -451,7 +468,11 @@ export const signCustomerDocuments = mutationWithOrg({
   args: { ...customerArgs, documentIds: v.array(v.id(TABLE)) },
   returns: v.array(signedDocument),
   handler: (ctx, { customerId, documentIds }) =>
-    signDocuments(ctx, documentIds, (row) => row.customerId === customerId),
+    signDocuments(
+      ctx,
+      documentIds,
+      (row) => row.customerId === customerId && row.state !== "SALES",
+    ),
 });
 
 /** One organization's uploads whose time to finish has passed. */

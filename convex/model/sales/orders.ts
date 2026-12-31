@@ -1,0 +1,654 @@
+/**
+ * The customer's order: who does what, what is asked, and who may see what.
+ * Pure. An order is what both sides agreed, and only what does not match needs
+ * a person: each difference is one question to one role. No open question
+ * means the order can be confirmed. A new rule is only a new question: add its
+ * kind to `QUESTIONS` and `choicesFor`, and the rule to `compareOrder`.
+ */
+import { ORDER_PERMISSION } from "../authorization/navigationPermissions";
+import type { Decimal } from "../procurement/money";
+import { WHOLE_BPS, type LineDiscount, type WholeDiscount } from "./money";
+import { QUOTATION_LIMITS } from "./quotations";
+
+/** The people of an order. The Cost maker has no part in it. */
+export const ORDER_STEPS = ["CONTACT", "PRICE", "PLAN", "APPROVE"] as const;
+export type OrderStep = (typeof ORDER_STEPS)[number];
+export const ORDER_STEP_PERMISSION: Readonly<Record<OrderStep, string>> = {
+  CONTACT: ORDER_PERMISSION.contact,
+  PRICE: ORDER_PERMISSION.price,
+  PLAN: ORDER_PERMISSION.plan,
+  APPROVE: ORDER_PERMISSION.approve,
+};
+export type OrderRights = ReadonlySet<OrderStep>;
+
+export const ORDER_STATUSES = [
+  /** Being compared, asked and answered. */
+  "CHECK",
+  /** Confirmed; the customer has to agree to what we kept differently. */
+  "SENT",
+  /** The jobs are made. */
+  "RUNNING",
+  "DROPPED",
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+/** The parts of the list. */
+export const ORDER_GROUPS = ["OPEN", "RUNNING", "DONE"] as const;
+export type OrderGroup = (typeof ORDER_GROUPS)[number];
+export const GROUP: Readonly<Record<OrderStatus, OrderGroup>> = {
+  CHECK: "OPEN",
+  SENT: "OPEN",
+  RUNNING: "RUNNING",
+  DROPPED: "DONE",
+};
+
+/** What Customer contact does with the order as a whole. */
+export const ORDER_ACTIONS = {
+  save: ["CHECK"],
+  ask: ["CHECK"],
+  confirm: ["CHECK"],
+  drop: ["CHECK"],
+  /** Also later, when it was started before they agreed. */
+  agree: ["SENT", "RUNNING"],
+  refuse: ["SENT"],
+  startAnyway: ["SENT"],
+} as const satisfies Readonly<Record<string, readonly OrderStatus[]>>;
+export type OrderAction = keyof typeof ORDER_ACTIONS;
+export const ORDER_ACTION_NAMES = Object.keys(ORDER_ACTIONS) as OrderAction[];
+
+/** How the customer's agreement stands, once an order was confirmed. */
+export const AGREEMENTS = [
+  /** We took all as they wrote it. */
+  "NOT_NEEDED",
+  "WAITING",
+  "AGREED",
+  "STARTED_ANYWAY",
+] as const;
+export type Agreement = (typeof AGREEMENTS)[number];
+
+export function mayDoOrder(
+  action: OrderAction,
+  order: {
+    readonly status: OrderStatus;
+    readonly agreement?: Agreement | undefined;
+  },
+  rights: OrderRights,
+): boolean {
+  const from: readonly OrderStatus[] = ORDER_ACTIONS[action];
+  return (
+    rights.has("CONTACT") &&
+    from.includes(order.status) &&
+    (action !== "agree" ||
+      order.status === "SENT" ||
+      order.agreement === "STARTED_ANYWAY")
+  );
+}
+
+/** What one person gets of an order. `null`: it is not theirs to open. */
+export interface SeesOrder {
+  /** Prices, sums, the customer's own words and files, and the paper. */
+  readonly money: boolean;
+  /** Costs and profit. */
+  readonly profit: boolean;
+}
+export function orderSeen(rights: OrderRights): SeesOrder | null {
+  if (rights.size === 0) return null;
+  const profit = rights.has("PRICE") || rights.has("APPROVE");
+  return { money: profit || rights.has("CONTACT"), profit };
+}
+
+export const ORDER_LIMITS = {
+  ...QUOTATION_LIMITS,
+  /** In one order, over all its items. Each may become a job. */
+  deliveries: 60,
+  place: 200,
+  /** Of one item, on one pallet. */
+  perPallet: 999_999,
+} as const;
+/**
+ * So many times the pieces a price was made for are "many more": then the
+ * Price setter says the price again.
+ */
+export const MANY_MORE = 2;
+
+/* ---------- amounts ---------- */
+
+/** A quantity in thousandths, so that two can be compared and added. */
+export const amountOf = ({ units, scale }: Decimal) =>
+  units * 10 ** (ORDER_LIMITS.quantityScale - scale);
+/** The shortest way to write an amount again. */
+export function quantityOf(amount: number): Decimal {
+  let [units, scale] = [amount, ORDER_LIMITS.quantityScale as number];
+  while (scale > 0 && units % 10 === 0)
+    [units, scale] = [units / 10, scale - 1];
+  return { units, scale };
+}
+export const piecesOf = (amount: number) =>
+  amount / 10 ** ORDER_LIMITS.quantityScale;
+
+/** A price for one, and what goes off it. */
+export interface Price {
+  readonly eachSatang: number;
+  readonly discount?: LineDiscount | undefined;
+}
+/** What they pay for one, in whole satang: what their paper would say. */
+export function paysEach({ eachSatang, discount }: Price, amount: number) {
+  if (discount === undefined) return eachSatang;
+  if (discount.kind === "EACH") return Math.min(eachSatang, discount.value);
+  const pays =
+    discount.kind === "PERCENT"
+      ? (eachSatang * (WHOLE_BPS - discount.value)) / WHOLE_BPS
+      : eachSatang - discount.value / piecesOf(amount);
+  return Math.max(0, Math.round(pays));
+}
+
+/* ---------- what differs ---------- */
+
+/** A price this customer had before, or has in the quotation of the order. */
+export interface KnownPrice extends Price {
+  /** It was made for so many. */
+  readonly quantity: Decimal;
+  readonly from: {
+    readonly kind: "QUOTATION" | "ORDER";
+    readonly number: string;
+  };
+  /** In the quotation this order was made from. */
+  readonly quoted: boolean;
+  /** It ran out, or its discount was for another number: ask again. */
+  readonly ask: boolean;
+}
+/** Why no job can be made of an item yet. */
+export const MAKE_REASONS = ["NO_PRODUCT", "NO_PIECES_PER_PALLET"] as const;
+export type MakeReason = (typeof MAKE_REASONS)[number];
+
+export interface DeliveryFacts {
+  /** Stays the same in every version of the order. */
+  readonly no: number;
+  readonly amount: number;
+  /** The day the customer wrote; none is an answer too. */
+  readonly wantedOn?: string | undefined;
+}
+export interface LineFacts {
+  readonly no: number;
+  readonly amount: number;
+  /** Text lines are not made: delivery, a sample, a repair. */
+  readonly kind: "PRODUCT" | "TEXT";
+  readonly product?:
+    { readonly id: string; readonly perPallet: number | null } | undefined;
+  readonly theirSatang?: number | undefined;
+  readonly known?: KnownPrice | undefined;
+  /** Customer contact asked for a new price. */
+  readonly asksPrice: boolean;
+  readonly deliveries: readonly DeliveryFacts[];
+}
+export interface OrderFacts {
+  readonly fromQuotation: boolean;
+  /** The day the quotation promised. */
+  readonly quotedOn?: string | undefined;
+  /** What went off the whole quotation, and for which items and numbers. */
+  readonly discount?:
+    | {
+        readonly value: WholeDiscount;
+        readonly lines: readonly { readonly amount: number }[];
+      }
+    | undefined;
+  /** Customer contact asked if the days are possible. */
+  readonly asksDays: boolean;
+  readonly lines: readonly LineFacts[];
+}
+
+interface QuestionRule {
+  readonly step: OrderStep;
+  /** It names a price, so the Planner is not told of it. */
+  readonly money: boolean;
+}
+export const QUESTIONS = {
+  /** They wrote another price than we quoted. */
+  PRICE_DIFFERS: { step: "PRICE", money: true },
+  /** No price yet, one that ran out, or many more pieces. */
+  PRICE_NEEDED: { step: "PRICE", money: true },
+  /** Not in the quotation, but sold to them before. */
+  NEW_ITEM: { step: "CONTACT", money: true },
+  /** The quotation had a discount on the whole, and the order is another. */
+  DISCOUNT: { step: "PRICE", money: true },
+  /** They wrote another day than we quoted. */
+  DAY: { step: "PLAN", money: false },
+  /** Are all these days possible? */
+  DAYS: { step: "PLAN", money: false },
+  /** Which product is it, how many go on a pallet, or is there no job? */
+  MAKE: { step: "PLAN", money: false },
+} as const satisfies Readonly<Record<string, QuestionRule>>;
+export type QuestionKind = keyof typeof QUESTIONS;
+export const QUESTION_KINDS = Object.keys(QUESTIONS) as QuestionKind[];
+
+export const CHOICES = [
+  /** As they wrote it. */
+  "TAKE",
+  /** As we quoted it, the last price, or "yes, possible". */
+  "KEEP",
+  "OTHER",
+  /** Nothing to make on pallets. */
+  "NO_JOB",
+] as const;
+export type Choice = (typeof CHOICES)[number];
+
+export interface Answer {
+  readonly choice: Choice;
+  readonly eachSatang?: number | undefined;
+  readonly discount?: WholeDiscount | undefined;
+  readonly on?: string | undefined;
+  /** For `DAYS`: another day for some deliveries. */
+  readonly days?:
+    readonly { readonly delivery: number; readonly on: string }[] | undefined;
+  readonly productId?: string | undefined;
+  readonly perPallet?: number | undefined;
+}
+
+export interface Question {
+  /** Names it for as long as it is the same question. */
+  readonly key: string;
+  readonly kind: QuestionKind;
+  readonly line?: number | undefined;
+  /** What it was asked about. When this changes, the answer does not count. */
+  readonly basis: string;
+  readonly price?:
+    | {
+        readonly theirSatang?: number | undefined;
+        /** What they pay for one with the price we know. */
+        readonly ourSatang?: number | undefined;
+        readonly from?: KnownPrice["from"] | undefined;
+      }
+    | undefined;
+  readonly discount?: WholeDiscount | undefined;
+  readonly day?: { readonly theirs: string; readonly ours: string } | undefined;
+  readonly reason?: MakeReason | undefined;
+}
+export type Answers = ReadonlyMap<
+  string,
+  { readonly basis: string; readonly answer?: Answer | undefined }
+>;
+
+/** The same text for the same values, in whatever order a row keeps them. */
+const textOf = (value: unknown) =>
+  JSON.stringify(value, (_key, part: unknown) =>
+    part !== null && typeof part === "object" && !Array.isArray(part)
+      ? Object.fromEntries(
+          Object.entries(part).sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : part,
+  );
+const basisOf = (...parts: readonly unknown[]) => textOf(parts);
+/** An answer counts for the question it was given to, and for no other. */
+const answerTo = (answers: Answers, { key, basis }: Question) => {
+  const saved = answers.get(key);
+  return saved?.basis === basis ? saved.answer : undefined;
+};
+export const lineKey = (kind: "price" | "make", line: number) =>
+  `${kind}:${line}`;
+
+function priceQuestion(
+  { fromQuotation }: OrderFacts,
+  line: LineFacts,
+): Question | null {
+  const { no, amount, known, theirSatang } = line;
+  const ourSatang = known && paysEach(known, amount);
+  const of = (kind: QuestionKind, ...more: unknown[]): Question => ({
+    key: lineKey("price", no),
+    kind,
+    line: no,
+    basis: basisOf(kind, theirSatang ?? null, ourSatang ?? null, ...more),
+    price: { theirSatang, ourSatang, from: known?.from },
+  });
+  const many = known && amount >= MANY_MORE * amountOf(known.quantity);
+  // A price is said for a number of pieces, so another number asks again.
+  if (!known || known.ask || many || line.asksPrice)
+    return of("PRICE_NEEDED", amount);
+  if (theirSatang !== undefined && theirSatang !== ourSatang)
+    return of("PRICE_DIFFERS", amount);
+  return fromQuotation && !known.quoted ? of("NEW_ITEM") : null;
+}
+
+/** The price an order has for a line now; `null` until somebody says one. */
+function priceOf(
+  line: LineFacts,
+  question: Question | null,
+  answers: Answers,
+): Price | null {
+  const { known, theirSatang } = line;
+  const ours = known
+    ? { eachSatang: known.eachSatang, discount: known.discount }
+    : null;
+  if (question === null) return ours;
+  const answer = answerTo(answers, question);
+  if (answer?.choice === "TAKE" && theirSatang !== undefined)
+    return { eachSatang: theirSatang };
+  if (answer?.choice === "OTHER" && answer.eachSatang !== undefined)
+    return { eachSatang: answer.eachSatang };
+  return answer || question.kind !== "PRICE_NEEDED" ? ours : null;
+}
+
+const samePrice = (one: Price | null, other: Price | undefined) =>
+  one !== null &&
+  other !== undefined &&
+  one.eachSatang === other.eachSatang &&
+  textOf(one.discount) === textOf(other.discount);
+
+/** A discount on the whole was given for the whole, as it was quoted. */
+function discountQuestion(
+  { discount, lines }: OrderFacts,
+  prices: ReadonlyMap<number, Price | null>,
+): Question | null {
+  if (discount === undefined) return null;
+  const same =
+    lines.length === discount.lines.length &&
+    lines.every(
+      ({ no, amount, known }, index) =>
+        known?.quoted &&
+        amount === discount.lines[index]!.amount &&
+        samePrice(prices.get(no) ?? null, known),
+    );
+  if (same) return null;
+  return {
+    key: "discount",
+    kind: "DISCOUNT",
+    basis: basisOf(
+      discount.value,
+      lines.map(({ no, amount }) => [no, amount, prices.get(no) ?? null]),
+    ),
+    discount: discount.value,
+  };
+}
+
+/**
+ * The quotation promises one day. A delivery before it is asked, and so is a
+ * first delivery on another day; later ones after a first one in time are not.
+ */
+function dayQuestions({ quotedOn, lines }: OrderFacts): Question[] {
+  if (quotedOn === undefined) return [];
+  const days = [
+    ...new Set(
+      lines.flatMap(({ deliveries }) =>
+        deliveries.flatMap(({ wantedOn }) => wantedOn ?? []),
+      ),
+    ),
+  ].sort();
+  return days
+    .filter((day, index) => day < quotedOn || (index === 0 && day > quotedOn))
+    .map((theirs) => ({
+      key: `day:${theirs}`,
+      kind: "DAY",
+      basis: basisOf(theirs, quotedOn),
+      day: { theirs, ours: quotedOn },
+    }));
+}
+
+/** The day a delivery has now, before all days are asked at once. */
+function dayOf(
+  { wantedOn }: DeliveryFacts,
+  questions: readonly Question[],
+  answers: Answers,
+): string | undefined {
+  const question = questions.find(({ day }) => day?.theirs === wantedOn);
+  if (wantedOn === undefined || question === undefined) return wantedOn;
+  const answer = answerTo(answers, question);
+  if (answer?.choice === "TAKE") return wantedOn;
+  return (answer?.choice === "OTHER" && answer.on) || question.day!.ours;
+}
+
+function makeQuestion({ no, kind, product }: LineFacts): Question | null {
+  if (kind === "TEXT" || (product && product.perPallet !== null)) return null;
+  const reason = product ? "NO_PIECES_PER_PALLET" : "NO_PRODUCT";
+  return {
+    key: lineKey("make", no),
+    kind: "MAKE",
+    line: no,
+    basis: basisOf(reason, product?.id ?? null),
+    reason,
+  };
+}
+
+/** How an item is made; `null` when there is no job for it. */
+export interface Make {
+  readonly productId: string;
+  readonly perPallet?: number | undefined;
+}
+
+export interface Compared {
+  readonly questions: readonly Question[];
+  readonly open: readonly Question[];
+  /** By the number of the line. */
+  readonly prices: ReadonlyMap<number, Price | null>;
+  readonly makes: ReadonlyMap<number, Make | null>;
+  /** By the number of the delivery. */
+  readonly days: ReadonlyMap<number, string | undefined>;
+  readonly discount: WholeDiscount | undefined;
+}
+
+/**
+ * Compare an order with what we quoted or sold before. `answers` are the ones
+ * that were given so far, by the key of their question.
+ */
+export function compareOrder(order: OrderFacts, answers: Answers): Compared {
+  const { lines } = order;
+  const asked = lines.map((line) => priceQuestion(order, line));
+  const prices = new Map(
+    lines.map((line, index) => [
+      line.no,
+      priceOf(line, asked[index]!, answers),
+    ]),
+  );
+  const discount = discountQuestion(order, prices);
+  const discountAnswer = discount && answerTo(answers, discount);
+
+  const day = dayQuestions(order);
+  const deliveries = lines.flatMap(({ deliveries: own }) => own);
+  const days = new Map(
+    deliveries.map((delivery) => [delivery.no, dayOf(delivery, day, answers)]),
+  );
+  const dated = deliveries.filter(({ no }) => days.get(no) !== undefined);
+  const allDays: Question | null =
+    order.asksDays && dated.length > 0
+      ? {
+          key: "days",
+          kind: "DAYS",
+          basis: basisOf(
+            dated.map(({ no, amount }) => [no, amount, days.get(no)]),
+          ),
+        }
+      : null;
+  for (const { delivery, on } of (allDays &&
+    answerTo(answers, allDays)?.days) ??
+    [])
+    days.set(delivery, on);
+
+  const making = lines.map(makeQuestion);
+  const makes = new Map(
+    lines.map(({ no, kind, product }, index) => {
+      const question = making[index]!;
+      const answer = question && answerTo(answers, question);
+      const productId = answer?.productId ?? product?.id;
+      return [
+        no,
+        kind === "TEXT" || answer?.choice === "NO_JOB" || !productId
+          ? null
+          : {
+              productId,
+              perPallet: answer?.perPallet ?? product?.perPallet ?? undefined,
+            },
+      ];
+    }),
+  );
+
+  const questions = [...asked, discount, ...day, allDays, ...making].filter(
+    (question) => question !== null,
+  );
+  return {
+    questions,
+    open: questions.filter((question) => !answerTo(answers, question)),
+    prices,
+    makes,
+    days,
+    discount:
+      discountAnswer?.choice === "OTHER"
+        ? discountAnswer.discount
+        : order.discount?.value,
+  };
+}
+
+/** What we send and the customer wrote otherwise: they have to agree. */
+export interface Differs {
+  readonly prices: {
+    readonly line: number;
+    readonly theirSatang: number;
+    readonly ourSatang: number;
+  }[];
+  readonly days: {
+    readonly line: number;
+    readonly delivery: number;
+    readonly theirs: string;
+    readonly ours: string;
+  }[];
+}
+export const differsOf = (
+  lines: readonly {
+    readonly no: number;
+    readonly amount: number;
+    readonly theirSatang?: number | undefined;
+    readonly price?: Price | undefined;
+    readonly deliveries: readonly {
+      readonly no: number;
+      readonly wantedOn?: string | undefined;
+      readonly on?: string | undefined;
+    }[];
+  }[],
+): Differs => ({
+  prices: lines.flatMap(({ no, amount, theirSatang, price }) => {
+    const ourSatang = price && paysEach(price, amount);
+    return theirSatang === undefined ||
+      ourSatang === undefined ||
+      ourSatang === theirSatang
+      ? []
+      : [{ line: no, theirSatang, ourSatang }];
+  }),
+  days: lines.flatMap(({ no: line, deliveries }) =>
+    deliveries.flatMap(({ no: delivery, wantedOn, on }) =>
+      wantedOn === undefined || on === undefined || on === wantedOn
+        ? []
+        : [{ line, delivery, theirs: wantedOn, ours: on }],
+    ),
+  ),
+});
+/** The questions behind them, which open again when the customer says no. */
+export const questionsBehind = ({ prices, days }: Differs) =>
+  new Set([
+    ...prices.map(({ line }) => lineKey("price", line)),
+    ...days.map(({ theirs }) => `day:${theirs}`),
+    ...(days.length > 0 ? ["days"] : []),
+  ]);
+
+/* ---------- who may answer ---------- */
+
+/**
+ * What this person may answer. Customer contact can always keep what was
+ * quoted; only the role of a question can go away from it.
+ */
+export function choicesFor(
+  question: Pick<Question, "kind" | "price">,
+  rights: OrderRights,
+): Choice[] {
+  const { kind, price } = question;
+  const ours = price?.ourSatang !== undefined;
+  const theirs = price?.theirSatang !== undefined;
+  const contact = rights.has("CONTACT");
+  switch (kind) {
+    case "PRICE_DIFFERS":
+      return rights.has("PRICE")
+        ? ["TAKE", "KEEP", "OTHER"]
+        : contact
+          ? ["KEEP"]
+          : [];
+    case "PRICE_NEEDED":
+      return rights.has("PRICE")
+        ? [
+            ...(theirs ? (["TAKE"] as const) : []),
+            ...(ours ? (["KEEP"] as const) : []),
+            "OTHER",
+          ]
+        : [];
+    case "NEW_ITEM":
+      return rights.has("PRICE") ? ["KEEP", "OTHER"] : contact ? ["KEEP"] : [];
+    case "DISCOUNT":
+      return rights.has("PRICE") ? ["KEEP", "OTHER"] : [];
+    case "DAY":
+      return rights.has("PLAN")
+        ? ["TAKE", "KEEP", "OTHER"]
+        : contact
+          ? ["KEEP"]
+          : [];
+    case "DAYS":
+      return rights.has("PLAN") ? ["KEEP", "OTHER"] : [];
+    case "MAKE":
+      return rights.has("PLAN") ? ["OTHER", "NO_JOB"] : [];
+  }
+}
+
+export const QUESTION_STATES = [
+  /** With Customer contact, who answers it or asks its role. */
+  "NEW",
+  "ASKED",
+  "ANSWERED",
+] as const;
+export type QuestionState = (typeof QUESTION_STATES)[number];
+
+/** The steps an order waits for while it is checked. */
+export function orderWaitsFor(
+  questions: readonly {
+    readonly kind: QuestionKind;
+    readonly state: QuestionState;
+  }[],
+): OrderStep[] {
+  const open = questions.filter(({ state }) => state !== "ANSWERED");
+  // Nothing open: Customer contact confirms it.
+  if (open.length === 0) return ["CONTACT"];
+  const steps = new Set(
+    open.map(({ kind, state }): OrderStep =>
+      state === "NEW" ? "CONTACT" : QUESTIONS[kind].step,
+    ),
+  );
+  return ORDER_STEPS.filter((step) => steps.has(step));
+}
+
+/* ---------- the history ---------- */
+
+export const ORDER_EVENT_KINDS = [
+  "CREATED",
+  "CHANGED",
+  "ASKED",
+  "ANSWERED",
+  "REOPENED",
+  "CONFIRMED",
+  "AGREED",
+  "REFUSED",
+  "STARTED_BEFORE_AGREED",
+  "JOBS_MADE",
+  "NEW_VERSION",
+  "DROPPED",
+  "FILE_ADDED",
+  "FILE_REMOVED",
+] as const;
+export type OrderEventKind = (typeof ORDER_EVENT_KINDS)[number];
+
+/** Seen as a line of the history, and with the words somebody wrote. */
+export function orderEventSeen(
+  event: {
+    readonly kind: OrderEventKind;
+    readonly question?: QuestionKind | undefined;
+  },
+  sees: SeesOrder,
+) {
+  // A file of theirs shows prices, and its name may say one.
+  const secret =
+    event.kind === "FILE_ADDED" ||
+    event.kind === "FILE_REMOVED" ||
+    (event.question !== undefined && QUESTIONS[event.question].money);
+  return { line: sees.money || !secret, words: sees.money };
+}
