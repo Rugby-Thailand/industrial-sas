@@ -4,7 +4,7 @@
  */
 import { SALES_PERMISSION } from "../authorization/navigationPermissions";
 
-/** The four people of a quotation. The Planner of an order joins later. */
+/** The four people of a quotation. Those of an order are in `orders.ts`. */
 export const STEPS = ["CONTACT", "COST", "PRICE", "APPROVE"] as const;
 export type Step = (typeof STEPS)[number];
 export const STEP_PERMISSION: Readonly<Record<Step, string>> = {
@@ -30,6 +30,8 @@ export const QUOTATION_STATUSES = [
   /** The customer wants something else. */
   "CHANGE_ASKED",
   "ACCEPTED",
+  /** The customer's order was made from it, so it stays as it is. */
+  "ORDERED",
   "LOST",
   /** Not a price request after all. */
   "DROPPED",
@@ -39,10 +41,7 @@ export type QuotationStatus = (typeof QUOTATION_STATUSES)[number];
 export const WAITS_FOR = [...STEPS, "CUSTOMER", "NOBODY"] as const;
 export type WaitsFor = (typeof WAITS_FOR)[number];
 
-/**
- * Who has the next step. The customer's order adds a status that locks the
- * quotation.
- */
+/** Who has the next step. */
 export const NEXT: Readonly<Record<QuotationStatus, WaitsFor>> = {
   REQUEST: "CONTACT",
   COSTING: "COST",
@@ -54,6 +53,7 @@ export const NEXT: Readonly<Record<QuotationStatus, WaitsFor>> = {
   CHANGE_ASKED: "PRICE",
   /** Makes the order. */
   ACCEPTED: "CONTACT",
+  ORDERED: "NOBODY",
   LOST: "NOBODY",
   DROPPED: "NOBODY",
 };
@@ -174,6 +174,9 @@ export const EVENT_KINDS = [
   "ANSWERED_YES",
   "ANSWERED_NO",
   "ANSWERED_CHANGE",
+  /** An order was made of it, or that order was dropped again. */
+  "ORDERED",
+  "ORDER_DROPPED",
   /** The customer's link. */
   "LINK_MADE",
   "LINK_CLOSED",

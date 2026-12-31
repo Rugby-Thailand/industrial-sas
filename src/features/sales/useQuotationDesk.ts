@@ -60,6 +60,7 @@ const WORK: Readonly<Record<QuotationStatus, readonly Tab[]>> = {
   SENT: ["customer", "cost"],
   CHANGE_ASKED: ["customer", "cost"],
   ACCEPTED: ["customer", "cost"],
+  ORDERED: ["customer", "cost"],
   LOST: ["customer", "cost"],
   DROPPED: ["request"],
 };

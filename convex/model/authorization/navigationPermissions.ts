@@ -34,6 +34,19 @@ export const SALES_PERMISSION = Object.freeze({
 export const SALES_PERMISSION_CODES: readonly string[] = Object.freeze(
   Object.values(SALES_PERMISSION),
 );
+/**
+ * The grants of the customer's orders. The Planner has no part in quotations:
+ * their code opens no function that knows a price.
+ */
+export const ORDER_PERMISSION = Object.freeze({
+  contact: CODE.quotations.contactCustomer,
+  price: CODE.quotations.setPrice,
+  approve: CODE.quotations.approvePrice,
+  plan: CODE.quotations.planDeliveries,
+} as const);
+export const ORDER_PERMISSION_CODES: readonly string[] = Object.freeze(
+  Object.values(ORDER_PERMISSION),
+);
 
 /**
  * Customer LINE group grants. Each also requires the customer read grant.

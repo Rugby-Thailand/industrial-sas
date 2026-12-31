@@ -30,6 +30,7 @@ describe("the steps of a quotation", () => {
       expect(can, status).not.toEqual([]);
     }
     expect(QUOTATION_STATUSES.filter((status) => !isOpen(status))).toEqual([
+      "ORDERED",
       "LOST",
       "DROPPED",
     ]);

@@ -94,6 +94,14 @@ describe("home quick-menu catalog", () => {
       "sales.quotation.cost",
       "sales.quotation.price",
       "sales.quotation.approve",
+      "sales.order.plan",
+    ]);
+  });
+
+  it("has no Quotations tile for the Planner of the orders", () => {
+    expect(availableQuickMenuKeys(["sales.order.plan"])).toEqual([]);
+    expect(availableQuickMenuKeys(["sales.quotation.contact"])).toEqual([
+      "sales.quotations",
     ]);
   });
 

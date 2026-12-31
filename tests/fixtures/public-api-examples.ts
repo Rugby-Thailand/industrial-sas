@@ -3,7 +3,10 @@ import { makeFunctionReference, type FunctionReference } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { PAYROLL_PERMISSION_CODES } from "../../convex/lib/permissions";
-import { SALES_PERMISSION_CODES } from "../../convex/model/authorization/navigationPermissions";
+import {
+  ORDER_PERMISSION,
+  SALES_PERMISSION_CODES,
+} from "../../convex/model/authorization/navigationPermissions";
 import { enableProcurement } from "../../convex/procurement/provision";
 import { createStorageBuilding, writeLayout } from "./layout-writer";
 import {
@@ -77,7 +80,11 @@ export async function createPublicApiWorld(
   const authorization = await seedConvexAuthorization(world, {
     roleA: "ORG_ADMIN",
     extraGrants: {
-      HR_ADMIN: [...PAYROLL_PERMISSION_CODES, ...SALES_PERMISSION_CODES],
+      HR_ADMIN: [
+        ...PAYROLL_PERMISSION_CODES,
+        ...SALES_PERMISSION_CODES,
+        ORDER_PERMISSION.plan,
+      ],
     },
   });
   // Purchasing is opt-in; tenant A uses the operator's enable path.
@@ -237,6 +244,7 @@ function example<K extends Kind>(
 // cannot silently be omitted. This is representative coverage, not every API.
 /** An id of the right table that belongs to no row. */
 const MISSING_QUOTATION = `${"9".repeat(17)}salesQuotations`;
+const MISSING_ORDER = `${"9".repeat(17)}salesOrders`;
 
 export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("aiUsage/reports:summary", "query", () => ({})),
@@ -384,6 +392,25 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   })),
   example("sales/settings:get", "query", () => ({})),
   example("sales/reads:waitingCount", "query", () => ({})),
+  example("sales/orders:drop", "mutation", () => ({
+    requestId: "public-order-drop",
+    orderId: MISSING_ORDER,
+    expectedRevision: 1,
+  })),
+  example("sales/ordersQuestions:askDays", "mutation", () => ({
+    requestId: "public-order-days",
+    orderId: MISSING_ORDER,
+  })),
+  example("sales/ordersConfirm:startAnyway", "mutation", () => ({
+    requestId: "public-order-start",
+    orderId: MISSING_ORDER,
+    expectedRevision: 1,
+  })),
+  example("sales/ordersFiles:sign", "mutation", () => ({
+    orderId: MISSING_ORDER,
+    documentIds: [],
+  })),
+  example("sales/ordersReads:waitingCount", "query", () => ({})),
   example("finishedGoods/jobRequirements:forJobs", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     jobScanIds: [],

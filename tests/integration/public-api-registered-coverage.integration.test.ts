@@ -105,7 +105,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(183);
+    expect(coveredModules).toHaveLength(188);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -118,9 +118,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 218 representative functions, not every public export
+    // The inventory covers 223 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(218);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(223);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -715,6 +715,11 @@ describe("representative registered payloads and safe HR capability gates", () =
       "sales/links:get": null,
       "sales/settings:get": { lowPriceBps: 1200, version: 0 },
       "sales/reads:waitingCount": { count: 0, more: false },
+      "sales/orders:drop": { ok: false, code: "NOT_FOUND" },
+      "sales/ordersQuestions:askDays": { ok: false, code: "NOT_FOUND" },
+      "sales/ordersConfirm:startAnyway": { ok: false, code: "NOT_FOUND" },
+      "sales/ordersFiles:sign": [],
+      "sales/ordersReads:waitingCount": { count: 0, more: false },
       "finishedGoods/batches:getBatch": {
         batch: { _id: world.batchId, status: "DRAFT", revision: 1 },
         product: { _id: world.productId, sku: "PUBLIC-1" },

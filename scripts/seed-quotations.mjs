@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Quotations to open in the local app: the test user gets the roles named on
- * the command line, all four without one, and there is a quotation in most
- * states. Run it again with other roles to see the pages as somebody else.
+ * Quotations and orders to open in the local app: the test user gets the
+ * roles named on the command line, all five without one, and there is a
+ * quotation in most states and two orders with open questions. Run it again
+ * with other roles to see the pages as somebody else.
  *
  *   pnpm dev:quotations
  *   pnpm dev:quotations SALES_COST
@@ -10,7 +11,13 @@
  */
 import { connectLocalSeed } from "./lib/local-seed.mjs";
 
-const ROLES = ["SALES_CONTACT", "SALES_COST", "SALES_PRICE", "SALES_APPROVER"];
+const ROLES = [
+  "SALES_CONTACT",
+  "SALES_COST",
+  "SALES_PRICE",
+  "SALES_APPROVER",
+  "SALES_PLANNER",
+];
 const named = process.argv.slice(2);
 const none = named.length === 1 && named[0] === "none";
 const asked = none ? [] : named;
@@ -87,29 +94,10 @@ const mailerLine = {
   eachE4: [37_720, 34_440, 31_900],
 };
 
-setRoles(ROLES);
-const known = call("sales/reads:list", { group: "OPEN", pageSize: 1 });
-const waits = call("sales/reads:waitingCount", {});
-if (known.quotations.length === 0 && waits.count === 0) {
-  request("Chonburi Auto Parts", {
-    what: "Same shipping box as August, 300 × 200 × 200 mm",
-    quantities: "5,000",
-    cameBy: "EMAIL",
-  });
-  request(
-    "Bang Na Bakery",
-    {
-      what: "Cake box 220 × 160 × 90 mm, 1 colour",
-      quantities: "3,000",
-      neededOn: day(21),
-      cameBy: "PAPER",
-    },
-    true,
-  );
-  cost(request("Rayong Wiring Systems", mailer, true), mailerLine);
-
+/** Mailer boxes at 4.20, sent and not answered. */
+function sentTo(name) {
   const costed = cost(
-    request("สยามที แพ็กเกจจิ้ง", { ...mailer, cameBy: "PHONE" }, true),
+    request(name, { ...mailer, cameBy: "PHONE" }, true),
     mailerLine,
   );
   const { lines } = call("sales/reads:get", {
@@ -136,13 +124,101 @@ if (known.quotations.length === 0 && waits.count === 0) {
     },
     ready: true,
   });
-  write("sales/sending:send", { ...on(ready), way: "EMAIL" });
+  return write("sales/sending:send", { ...on(ready), way: "EMAIL" });
+}
+
+setRoles(ROLES);
+const known = call("sales/reads:list", { group: "OPEN", pageSize: 1 });
+const waits = call("sales/reads:waitingCount", {});
+if (known.quotations.length === 0 && waits.count === 0) {
+  request("Chonburi Auto Parts", {
+    what: "Same shipping box as August, 300 × 200 × 200 mm",
+    quantities: "5,000",
+    cameBy: "EMAIL",
+  });
+  request(
+    "Bang Na Bakery",
+    {
+      what: "Cake box 220 × 160 × 90 mm, 1 colour",
+      quantities: "3,000",
+      neededOn: day(21),
+      cameBy: "PAPER",
+    },
+    true,
+  );
+  cost(request("Rayong Wiring Systems", mailer, true), mailerLine);
+
+  sentTo("สยามที แพ็กเกจจิ้ง");
   console.log("Made four quotations.");
+}
+
+const hasOrders = ["OPEN", "RUNNING", "DONE"].some(
+  (group) =>
+    call("sales/ordersReads:list", { group, pageSize: 1 }).orders.length > 0,
+);
+if (!hasOrders && call("sales/ordersReads:waitingCount", {}).count === 0) {
+  // They said yes to 4.20 on day 15. Their paper says 4.00 and day 13.
+  const accepted = write("sales/sending:answer", {
+    ...on(sentTo("Laem Chabang Spare Parts")),
+    versionNo: 1,
+    kind: "YES",
+    name: "Khun Malee",
+  });
+  const order = write("sales/orders:fromQuotation", {
+    ...on(accepted),
+    cameBy: "EMAIL",
+  });
+  const { orderId } = write("sales/orders:save", {
+    orderId: order.orderId,
+    expectedRevision: order.revision,
+    poNumber: "PO-7781",
+    cameBy: "EMAIL",
+    lines: [
+      {
+        no: 1,
+        kind: "PRODUCT",
+        text: mailerLine.text,
+        unit: "ใบ",
+        quantity: { units: 12_000, scale: 0 },
+        theirSatang: 400,
+        deliveries: [
+          { quantity: { units: 8000, scale: 0 }, wantedOn: day(13) },
+          { quantity: { units: 4000, scale: 0 }, wantedOn: day(20) },
+        ],
+      },
+    ],
+  });
+  // Now it waits for the Price setter and the Planner.
+  write("sales/ordersQuestions:ask", {
+    orderId,
+    keys: ["price:1", `day:${day(13)}`, "make:1"],
+  });
+  // By phone, without a quotation: no price is known, and nobody is asked yet.
+  write("sales/orders:create", {
+    customerId: customer("Samut Prakan Foods"),
+    cameBy: "PHONE",
+    said: "Same tray as last year, please.",
+    lines: [
+      {
+        kind: "PRODUCT",
+        text: "Food tray 200 × 140 × 45 mm",
+        unit: "ใบ",
+        quantity: { units: 6000, scale: 0 },
+        deliveries: [
+          { quantity: { units: 6000, scale: 0 }, wantedOn: day(10) },
+        ],
+      },
+    ],
+  });
+  console.log("Made two orders.");
 }
 const roles = none || asked.length > 0 ? asked : ROLES;
 setRoles(roles);
 console.log(
   roles.length > 0
-    ? `The test user has ${roles.join(", ")}. Open /sales/quotations.`
-    : "The test user has no role for quotations.",
+    ? `The test user has ${roles.join(", ")}.`
+    : "The test user has no role for quotations and orders.",
 );
+// The Planner has orders only, and those have no page yet.
+if (roles.some((role) => role !== "SALES_PLANNER"))
+  console.log("Open /sales/quotations.");

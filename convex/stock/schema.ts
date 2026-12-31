@@ -552,7 +552,10 @@ export const stockTables = {
         v.literal("PHOTO"),
         v.literal("SHEET"),
         v.literal("IMPORT"),
+        v.literal("ORDER"),
       ),
+      /** The customer's order that made it (`salesOrderJobs` is the way back). */
+      orderId: v.optional(v.id("salesOrders")),
       status: v.union(v.literal("OPEN"), v.literal("CLOSED")),
       closedAt: v.optional(v.number()),
       closedBecause: v.optional(
