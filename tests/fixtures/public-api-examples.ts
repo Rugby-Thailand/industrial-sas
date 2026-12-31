@@ -352,6 +352,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     expectedRevision: 1,
     way: "LINE",
   })),
+  example("sales/lineSending:get", "query", () => ({
+    quotationId: MISSING_QUOTATION,
+  })),
   example("sales/files:sign", "mutation", () => ({
     quotationId: MISSING_QUOTATION,
     documentIds: [],

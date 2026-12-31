@@ -305,7 +305,8 @@ export function turnOf(quotation: Quotation, rights: Rights) {
   const status = shownStatus(quotation.status, rights);
   return {
     status,
-    waitsFor: NEXT[status],
+    // A message that did not go turns it by hand (`noteFailure`).
+    waitsFor: status === quotation.status ? quotation.waitsFor : NEXT[status],
     waitsSince: seesProfit(rights)
       ? quotation.waitsSince
       : shownSinceOf(quotation),
@@ -354,6 +355,8 @@ export async function changeQuotation(
   ctx: TenantFunctionContext,
   input: {
     readonly action: QuotationAction;
+    /** For the audit, when it undoes a part of the step. */
+    readonly name?: string;
     readonly args: {
       readonly requestId: string;
       readonly quotationId: Id<"salesQuotations">;
@@ -372,7 +375,7 @@ export async function changeQuotation(
   const answer = await runSalesCommand(
     ctx,
     {
-      operation: `sales.quotation.${action}`,
+      operation: `sales.quotation.${input.name ?? action}`,
       args,
       fields: ["status", ...fields],
     },

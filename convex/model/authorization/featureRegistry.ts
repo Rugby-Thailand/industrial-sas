@@ -65,6 +65,7 @@ const SALES_MODULES = [
   sales("prices"),
   sales("approvals"),
   sales("sending"),
+  sales("lineSending"),
   sales("links"),
   sales("files"),
   sales("reads"),

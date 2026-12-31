@@ -440,6 +440,7 @@ export default tseslint.config(
   {
     files: [
       "convex/customerLine/transport.ts",
+      "convex/sales/lineSending.ts",
       "convex/staffLine/transport.ts",
     ],
     rules: {
