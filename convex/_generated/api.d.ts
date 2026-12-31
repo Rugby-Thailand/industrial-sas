@@ -584,6 +584,7 @@ import type * as sales_ordersContent from "../sales/ordersContent.js";
 import type * as sales_ordersFiles from "../sales/ordersFiles.js";
 import type * as sales_ordersFollow from "../sales/ordersFollow.js";
 import type * as sales_ordersKept from "../sales/ordersKept.js";
+import type * as sales_ordersOffer from "../sales/ordersOffer.js";
 import type * as sales_ordersPays from "../sales/ordersPays.js";
 import type * as sales_ordersPlaces from "../sales/ordersPlaces.js";
 import type * as sales_ordersPrices from "../sales/ordersPrices.js";
@@ -1339,6 +1340,7 @@ declare const fullApi: ApiFromModules<{
   "sales/ordersFiles": typeof sales_ordersFiles;
   "sales/ordersFollow": typeof sales_ordersFollow;
   "sales/ordersKept": typeof sales_ordersKept;
+  "sales/ordersOffer": typeof sales_ordersOffer;
   "sales/ordersPays": typeof sales_ordersPays;
   "sales/ordersPlaces": typeof sales_ordersPlaces;
   "sales/ordersPrices": typeof sales_ordersPrices;
