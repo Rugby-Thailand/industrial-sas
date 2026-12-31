@@ -101,6 +101,7 @@ const STANDARD_QUICK_MENU_KEYS = [
   "admin.access",
   "admin.aiUsage",
   "admin.staffLine",
+  "sales.quotations",
 ] as const;
 type StandardQuickMenuKey = (typeof STANDARD_QUICK_MENU_KEYS)[number];
 
@@ -118,7 +119,7 @@ export type QuickMenuKey = (typeof QUICK_MENU_KEYS)[number];
 
 interface StandardQuickMenuEntry {
   readonly key: StandardQuickMenuKey;
-  readonly module: QuickMenuModule;
+  readonly module: QuickMenuModule | "sales";
   /** Any one of these, beside the module entry permission. */
   readonly permissionCodes: readonly string[];
   readonly badge?: QuickMenuBadge;
@@ -188,6 +189,11 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
       hr("hr.holidays"),
       hr("hr.notifications", undefined, "AGGREGATE"),
       {
+        key: "sales.quotations",
+        module: "sales",
+        permissionCodes: SALES_PERMISSION_CODES,
+      },
+      {
         key: "admin.access",
         module: "admin",
         permissionCodes: [CODE.accessAdministration.read],
@@ -231,7 +237,8 @@ const STANDALONE_QUICK_MENU_KEYS: ReadonlySet<QuickMenuKey> = new Set([
 
 /** Permissions to examine for a tile, deduplicated. */
 export function quickMenuPermissions(entry: QuickMenuEntry): readonly string[] {
-  if (entry.module === "purchasing") return entry.permissionCodes;
+  if (entry.module === "purchasing" || entry.module === "sales")
+    return entry.permissionCodes;
   return STANDALONE_QUICK_MENU_KEYS.has(entry.key)
     ? entry.permissionCodes
     : [
@@ -351,7 +358,8 @@ export function availableQuickMenuKeys(
     (entry) =>
       (entry.module === "purchasing"
         ? purchasingEnabled
-        : STANDALONE_QUICK_MENU_KEYS.has(entry.key) ||
+        : entry.module === "sales" ||
+          STANDALONE_QUICK_MENU_KEYS.has(entry.key) ||
           held.has(MODULE_ENTRY_PERMISSION[entry.module])) &&
       entry.permissionCodes.some((code) => held.has(code)),
   ).map((entry) => entry.key);

@@ -78,6 +78,8 @@
     "loadingNavigation": "Loading the menu…",
     "waitingNavigation": "Menu not loaded",
     "loadingPage": "Loading page…",
+    "sectionSales": "Sales",
+    "quotations": "Quotations",
     "sectionPurchasing": "Purchasing",
     "quickMenus": "Quick menu",
     "purchasingMine": "My requests (PR)",

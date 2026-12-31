@@ -10,6 +10,7 @@ import enInventoryDashboard from "../../messages/en/inventoryDashboard.json";
 import enJobScan from "../../messages/en/jobScan.json";
 import enPallets from "../../messages/en/pallets.json";
 import enPurchasing from "../../messages/en/purchasing.json";
+import enSales from "../../messages/en/sales.json";
 import enStaffLine from "../../messages/en/staffLine.json";
 import enStockCounts from "../../messages/en/stockCounts.json";
 import enStockCountingUi from "../../messages/en/stockCountingUi.json";
@@ -34,6 +35,7 @@ import thInventoryDashboard from "../../messages/th/inventoryDashboard.json";
 import thJobScan from "../../messages/th/jobScan.json";
 import thPallets from "../../messages/th/pallets.json";
 import thPurchasing from "../../messages/th/purchasing.json";
+import thSales from "../../messages/th/sales.json";
 import thStaffLine from "../../messages/th/staffLine.json";
 import thStockCounts from "../../messages/th/stockCounts.json";
 import thStockCountingUi from "../../messages/th/stockCountingUi.json";
@@ -63,6 +65,7 @@ const th = {
   ...thAccess,
   ...thPallets,
   ...thPurchasing,
+  ...thSales,
   ...thStaffLine,
   ...thStockPallets,
   ...thStockFlows,
@@ -90,6 +93,7 @@ const en = {
   ...enAccess,
   ...enPallets,
   ...enPurchasing,
+  ...enSales,
   ...enStaffLine,
   ...enStockPallets,
   ...enStockFlows,

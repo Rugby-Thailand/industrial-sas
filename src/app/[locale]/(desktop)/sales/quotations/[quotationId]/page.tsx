@@ -1,0 +1,13 @@
+import { setRequestLocale } from "next-intl/server";
+
+import { QuotationScreen } from "@/features/sales";
+
+export default async function Page({
+  params,
+}: {
+  readonly params: Promise<{ locale: string; quotationId: string }>;
+}) {
+  const { locale, quotationId } = await params;
+  setRequestLocale(locale);
+  return <QuotationScreen quotationId={quotationId} />;
+}

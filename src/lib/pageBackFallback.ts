@@ -47,6 +47,7 @@ function moduleFor(pathname: string): string | null {
       ROUTES.finishedGoods,
       ROUTES.purchasing,
       ROUTES.storageMap,
+      ROUTES.sales,
       "/hr",
     ].find((root) => pathname === root || pathname.startsWith(`${root}/`)) ??
     null
@@ -143,6 +144,7 @@ export function moduleBackFallback(currentHref: string): string | null {
   // Every Purchasing child (new request, request and order detail, settings) returns to the hub.
   if (path.startsWith(`${ROUTES.purchasing}/`)) return ROUTES.purchasing;
   if (path.startsWith(`${ROUTES.storageMap}/`)) return ROUTES.storageMap;
+  if (path.startsWith(`${ROUTES.quotations}/`)) return ROUTES.quotations;
   if (path.startsWith(`${ROUTES.finishedGoods}/`)) {
     const suffix = path.slice(ROUTES.finishedGoods.length + 1).split("/");
     if (suffix[0] === "products" && suffix.length > 2)
