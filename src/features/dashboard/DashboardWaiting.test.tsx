@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 import { EntryCounts, StandsInForTime } from "@/components/shell/entryCounts";
+import { SALES_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import type { QuickMenuKey } from "../../../convex/model/home/quickMenu";
 import { DashboardRecent } from "./DashboardRecent";
 import { DashboardWaiting } from "./DashboardWaiting";
@@ -67,6 +68,7 @@ const ok = (value: unknown) => ({
 const FLOOR = "stock/floor:today";
 const DUE = "customers/due:listDueCustomers";
 const NAMES = "customers/linking:reviewSummary";
+const QUOTATIONS = "sales/reads:waitingCount";
 const floor = (over: object = {}) =>
   ok({
     pack: { jobs: 11, more: false },
@@ -201,6 +203,7 @@ it("reads and shows only what the reader may open", () => {
     [FLOOR]: "skip",
     [DUE]: "skip",
     [NAMES]: "skip",
+    [QUOTATIONS]: "skip",
   });
   expect(screen.queryByRole("region")).toBeNull();
   // Somebody named on a flow has no permission of their own.
@@ -250,6 +253,19 @@ it("shows nothing of the warehouse without a chosen one", () => {
   mocks.granted = PLANNER;
   show(["planner.palletFloor", "planner.palletJobs"]);
   expect(mocks.calls[FLOOR]).toBe("skip");
+  expect(screen.queryByRole("region")).toBeNull();
+});
+
+it("counts quotations only for somebody with a step in them", () => {
+  mocks.answers[QUOTATIONS] = ok({ count: 2, more: false });
+  mocks.granted = [];
+  const view = show([]);
+  expect(mocks.calls[QUOTATIONS]).toBe("skip");
+  mocks.granted = [SALES_PERMISSION.cost];
+  view.rerender(ui(["sales.quotations"]));
+  expect(lines()).toEqual([["/sales/quotations", "Quotations2 wait for you"]]);
+  mocks.answers[QUOTATIONS] = ok({ count: 0, more: false });
+  view.rerender(ui(["sales.quotations"]));
   expect(screen.queryByRole("region")).toBeNull();
 });
 

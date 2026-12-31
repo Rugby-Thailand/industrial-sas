@@ -588,6 +588,11 @@ const LOCAL_TEST_ROLE_KEYS = [
   "PAYROLL_APPROVER",
   "HR_SUPERVISOR",
   "HR_EMPLOYEE",
+  // The people of a quotation, for `pnpm dev:quotations`.
+  "SALES_CONTACT",
+  "SALES_COST",
+  "SALES_PRICE",
+  "SALES_APPROVER",
 ] as const;
 const localTestRoleKey = v.union(
   ...LOCAL_TEST_ROLE_KEYS.map((key) => v.literal(key)),

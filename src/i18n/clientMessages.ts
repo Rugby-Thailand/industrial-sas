@@ -95,6 +95,14 @@ export const ROUTE_NAMESPACES = {
     "Panel",
     "Table",
   ],
+  "(desktop)/sales": [
+    "App",
+    "AuthorizationRefusal",
+    "Workspace",
+    "Sales",
+    "Pagination",
+    "Panel",
+  ],
   "(desktop)/setup": ["App", "Setup"],
   "(desktop)/storage-map": [
     "App",

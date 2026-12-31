@@ -18,6 +18,7 @@ import {
   type ParamReader,
 } from "./navigationHr";
 import { PLANNER_DESTINATIONS, PLANNER_ROUTES } from "./navigationPlanner";
+import { SALES_DESTINATIONS, SALES_ROUTES } from "./navigationSales";
 import {
   PURCHASING_QUEUES,
   PURCHASING_SETTINGS_PERMISSIONS,
@@ -26,6 +27,7 @@ import {
 } from "../../convex/model/procurement/queues";
 
 export { SHEETS_OFF } from "./navigationPlanner";
+export { quotationPath } from "./navigationSales";
 export type { PurchasingView } from "../../convex/model/procurement/queues";
 export {
   HR_CODES,
@@ -86,6 +88,7 @@ export const ROUTES = Object.freeze({
   myLine: "/my-line",
   lineLink: "/line/link",
   ...PLANNER_ROUTES,
+  ...SALES_ROUTES,
   signIn: "/sign-in",
   ...HR_ROUTES,
   purchasing: "/purchasing",
@@ -100,6 +103,7 @@ export const ROUTES = Object.freeze({
  */
 const ORGANIZATION_RECORD_PATHS: readonly string[] = Object.freeze([
   ROUTES.customers,
+  ROUTES.sales,
   ROUTES.access,
   ROUTES.staffLine,
   ROUTES.myLine,
@@ -166,6 +170,7 @@ export type StaticDestinationKey =
   | "admin.aiUsage"
   | "admin.staffLine"
   | "planner.inventoryDashboard"
+  | "sales.quotations"
   | "planner.customerReview"
   | "planner.customerLine"
   | "planner.palletFloor"
@@ -183,7 +188,7 @@ export interface StaticDestination {
   readonly key: StaticDestinationKey;
   /** PAGE: menu-level page; SECTION: part of a page; TASK: a job to do there. */
   readonly kind: "PAGE" | "SECTION" | "TASK";
-  readonly module: "planner" | "hr" | "admin";
+  readonly module: "planner" | "hr" | "admin" | "sales";
   readonly href: string;
   readonly labelKey: string;
   /** See `NavigationItem`. */
@@ -205,6 +210,7 @@ export interface StaticDestination {
 export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
   ...PLANNER_DESTINATIONS,
   ...HR_DESTINATIONS,
+  ...SALES_DESTINATIONS,
   {
     key: "admin.access",
     kind: "PAGE",
@@ -271,6 +277,7 @@ export function destinationTrail(key: StaticDestinationKey): readonly string[] {
       hr: "sectionHr",
       planner: "sectionPlanner",
       admin: "sectionAdmin",
+      sales: "sectionSales",
     } as const
   )[staticDestination(key).module];
   return [section, ...trail];
@@ -281,7 +288,7 @@ export function destinationTrail(key: StaticDestinationKey): readonly string[] {
  * own. Organization records are gated by their own grants alone.
  */
 const entryCodeOf = (entry: StaticDestination): string | undefined =>
-  isOrganizationRecordPath(entry.href)
+  entry.module === "sales" || isOrganizationRecordPath(entry.href)
     ? undefined
     : MODULE_ENTRY_PERMISSION[entry.module];
 
@@ -308,6 +315,7 @@ const menuItems = (module: StaticDestination["module"]): NavigationItem[] =>
   });
 
 export const DESKTOP_NAVIGATION: readonly NavigationSection[] = Object.freeze([
+  { labelKey: "sectionSales", items: menuItems("sales") },
   { labelKey: "sectionPlanner", items: menuItems("planner") },
   { labelKey: "sectionHr", items: menuItems("hr") },
   { labelKey: "sectionAdmin", items: menuItems("admin") },

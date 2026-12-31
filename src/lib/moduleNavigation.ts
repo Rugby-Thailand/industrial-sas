@@ -10,12 +10,13 @@ import {
  * the entries the person may open. The full menu on the left has the rest.
  */
 export type AppModule =
-  "hr" | "warehouse" | "customers" | "purchasing" | "admin";
+  "hr" | "warehouse" | "customers" | "purchasing" | "sales" | "admin";
 
 /** Pages by module; Home and "My LINE" belong to none. */
 const MODULE_PATHS: readonly (readonly [AppModule, readonly string[]])[] = [
   ["customers", [ROUTES.customers]],
   ["purchasing", [ROUTES.purchasing]],
+  ["sales", [ROUTES.sales]],
   [
     "warehouse",
     [
@@ -44,6 +45,7 @@ export const MODULE_LABEL_KEYS: Readonly<Record<AppModule, string>> = {
   warehouse: "sectionPlanner",
   customers: "customers",
   purchasing: "sectionPurchasing",
+  sales: "sectionSales",
   admin: "sectionAdmin",
 };
 
