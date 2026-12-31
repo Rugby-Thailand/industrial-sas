@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
+import { createPortal } from "react-dom";
 
 import { PrintSheet } from "@/components/system/PrintSheet";
 import { cn } from "@/lib/utils";
@@ -49,14 +50,31 @@ export function PaperView({
   );
 }
 
+const A4 = { page: "210mm 297mm", margin: "10mm 11mm" };
+
 /** Opens the print window with the paper on A4. Take it away on `onDone`. */
 export function PaperPrint({
   onDone,
   ...paper
 }: PaperProps & { readonly onDone: () => void }) {
   return (
-    <PrintSheet onDone={onDone} page="210mm 297mm" margin="10mm 11mm">
+    <PrintSheet onDone={onDone} {...A4}>
       <QuotationPaper {...paper} printed />
     </PrintSheet>
+  );
+}
+
+/**
+ * The paper on A4 for as long as this is up, for every way to print: a button
+ * that calls `window.print()`, and the browser's own menu. An iPhone goes on
+ * drawing its pages after `print()` came back, so nothing may take it away.
+ */
+export function PaperForPrinter(paper: PaperProps) {
+  return createPortal(
+    <div data-print-root="" className="hidden print:block">
+      <style>{`@page { size: ${A4.page}; margin: ${A4.margin} }`}</style>
+      <QuotationPaper {...paper} printed />
+    </div>,
+    document.body,
   );
 }

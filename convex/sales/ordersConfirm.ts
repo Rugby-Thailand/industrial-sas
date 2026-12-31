@@ -42,7 +42,7 @@ import {
   type AgreedLine,
   type PlannedWork,
 } from "./ordersWork";
-import { paperParties } from "./paper";
+import { nameOnPaper, paperParties } from "./paper";
 import { refuse, todayOf, words } from "./shared";
 import { sentWay } from "./validators";
 
@@ -149,7 +149,7 @@ export const confirm = mutationWithOrg({
         const { row } = await write();
         const [parties, sentBy] = await Promise.all([
           paperParties(ctx, order.customerId),
-          ctx.members.displayName(change.actor),
+          nameOnPaper(ctx, change.actor),
         ]);
         await ctx.tenantDb.patch("salesOrderVersions", version._id, {
           confirmed: { way: args.way, byUserId: change.actor, at: change.now },

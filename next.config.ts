@@ -4,8 +4,10 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 
 import { BARCODE_WASM_PATH } from "./src/features/finishedGoods/barcodeWasm";
 import { LOCALES } from "./src/i18n/routing";
+import { convexSiteOrigin } from "./src/lib/convex/siteOrigin";
 import {
   driverPageHeaders,
+  quotationPageHeaders,
   releaseProvenanceHeaders,
   sameOriginReferenceFrameHeaders,
   securityHeaders,
@@ -74,6 +76,16 @@ const nextConfig: NextConfig = {
       {
         source: "/driver/:path*",
         headers: [...driverPageHeaders(process.env.NEXT_PUBLIC_CONVEX_URL)],
+      },
+      {
+        source: "/quotation/:path*",
+        headers: [
+          ...quotationPageHeaders(
+            process.env.NEXT_PUBLIC_CONVEX_URL,
+            convexSiteOrigin(),
+            process.env.NODE_ENV === "production",
+          ),
+        ],
       },
       ...staticAssetCacheHeaders(),
     ];

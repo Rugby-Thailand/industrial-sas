@@ -258,6 +258,25 @@ describe("Chonburi: the order is as it was quoted", () => {
   });
 });
 
+it.each([
+  ["Nok", "Nok"],
+  ["nok@example.com", undefined],
+])("confirms as %s with %s on the paper", async (displayName, sentBy) => {
+  const w = await orderWorld();
+  await w.world.t.run((ctx) => ctx.db.patch(w.nok.userId, { displayName }));
+  const { customerId, item } = await bangPu(w);
+  const order = await w.fromQuotation(
+    await w.accepted([{ ...item, amount: 3_000, costE4: 150_000 }], {
+      customerId,
+      terms: { deliveryOn: day(15) },
+    }),
+  );
+  ordered(await w.confirm(order));
+  const { paper } = (await w.read(order.orderId)).offer!;
+  expect(paper.date).toBeDefined();
+  expect(paper.sentBy).toBe(sentBy);
+});
+
 describe("Bang Pu: typed, with a part that has no day", () => {
   it("fills in no day, and keeps the second job without one", async () => {
     const w = await orderWorld();
