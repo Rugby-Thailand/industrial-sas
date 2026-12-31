@@ -14,6 +14,7 @@ export interface QuotationTag {
     | "toCost"
     | "question"
     | "toPrice"
+    | "toApprove"
     | "toSend"
     | "sent"
     | "changeAsked"
@@ -36,6 +37,8 @@ const MINE: Readonly<Partial<Record<QuotationStatus, QuotationTag>>> = {
   READY: { tone: "success", key: "toSend" },
 };
 const EVERYBODY: Readonly<Partial<Record<QuotationStatus, QuotationTag>>> = {
+  /** Only who may see profit gets this one; others read PRICING. */
+  TO_APPROVE: { tone: "warning", key: "toApprove" },
   SENT: { tone: "accent", key: "sent" },
   CHANGE_ASKED: { tone: "warning", key: "changeAsked" },
   ACCEPTED: { tone: "success", key: "accepted" },

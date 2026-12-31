@@ -35,7 +35,8 @@
       "youAsked": "You asked",
       "costSent": "Cost sent",
       "with": "With {name}",
-      "lineFailed": "LINE failed"
+      "lineFailed": "LINE failed",
+      "toApprove": "Waits for a yes"
     },
     "list": {
       "title": "Quotations",
@@ -217,7 +218,8 @@
       "none": "No price yet",
       "noneBody": "Nobody set a price here.",
       "with": "It is with {name}.",
-      "priceIt": "Price it without a cost"
+      "priceIt": "Price it without a cost",
+      "lowAgain": "{name} said yes to it before. That counts while the numbers stay the same."
     },
     "terms": {
       "payNow": "Pay at once",
@@ -317,7 +319,9 @@
       "tryIt": "Try it",
       "changePrice": "Change the price",
       "dropped": "This was not a price request.",
-      "bringBack": "Bring it back"
+      "bringBack": "Bring it back",
+      "lowForYou": "This low price waits for your yes.",
+      "lowWaits": "This low price waits for a yes from {name}."
     },
     "history": {
       "title": "What happened",
@@ -347,7 +351,16 @@
       "FILE_REMOVED": "{by} removed a file",
       "SENDING_TAKEN_BACK": "{by} took the LINE message back",
       "LINE_NOT_SENT": "LINE did not deliver version {versionNo}",
-      "OTHER": "{by} changed something"
+      "OTHER": "{by} changed something",
+      "LOW_PRICE_ASKED": "{by} asked for a yes to a low price",
+      "LOW_PRICE_NOT_ASKED": "{by} took the question about the low price back",
+      "LOW_PRICE_REFUSED": "{by} said no to the low price",
+      "LINK_MADE": "{by} made the customer's link",
+      "LINK_CLOSED": "{by} closed the customer's link",
+      "LINK_OPENED": "The customer opened version {versionNo}",
+      "ANSWERED_YES_LINK": "The customer said yes by the link",
+      "ANSWERED_NO_LINK": "The customer said no by the link",
+      "ANSWERED_CHANGE_LINK": "The customer asked for a change by the link"
     },
     "problems": {
       "ABOVE_ZERO": "Type more than 0.",
@@ -404,7 +417,11 @@
       "LINE_NOT_SURE": "LINE never said whether it arrived. Look in the group before you send it another way.",
       "LINE_LIMIT_REACHED": "LINE's limit for this month is used up.",
       "LINE_NOT_NEEDED": "A new version or an answer came first.",
-      "LINE_OTHER": "This was not sent by LINE. Send it another way, or try again later."
+      "LINE_OTHER": "This was not sent by LINE. Send it another way, or try again later.",
+      "OWN_LOW_PRICE": "You asked for this yes yourself. Somebody else gives it.",
+      "NOT_SENT": "Nothing was sent yet.",
+      "TOO_OFTEN": "That was too often. Try again in ten minutes.",
+      "TOO_MANY_CODES": "This link was made too many times. Close it first."
     }
   }
 }
