@@ -3,10 +3,10 @@
  * SALES THAT STRANGERS CAN CALL.
  *
  * - Whatever is wrong with a code, the answer is the same `NOT_FOUND`.
- * - They get what is on the paper of the last version that was sent, and what
- *   they said about it. Each part is named here and has an exact validator: no
- *   id, cost, profit, note, other version or word of our own people. A test
- *   compares the whole of it.
+ * - They get what is on the paper of the last version that was sent, its note
+ *   included, and what they said about it. Each part is named here and has an
+ *   exact validator: no id, cost, profit, other version, email address of our
+ *   people or word they wrote for themselves. A test compares the whole of it.
  * - Opening never answers anything. An answer names its version.
  */
 import { v } from "convex/values";
@@ -209,6 +209,8 @@ const paper = v.object({
   ),
   discount: v.optional(wholeDiscount),
   terms: v.object(termsFields),
+  /** Written for the customer: "Note on the paper". */
+  note: v.optional(v.string()),
   money: v.object(moneyFields),
   /** `place` asks for the file (`QUOTATION_FILE_PATH`). */
   files: v.array(
@@ -281,6 +283,7 @@ async function paperOf(open: Opened): Promise<typeof paper.type> {
     ),
     discount: version.discount,
     terms: version.terms,
+    note: version.note,
     money: version.money,
     files: files.map(({ place, title, document: { mimeType } }) => ({
       place,

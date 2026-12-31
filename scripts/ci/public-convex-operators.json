@@ -85,8 +85,6 @@
   "procurement/policy:createDelegation": "no caller on 2026-12-05; review",
   "procurement/policy:revokeDelegation": "no caller on 2026-12-05; review",
   "sales/approvals:answer": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller.",
-  "sales/customerPage:answer": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller.",
-  "sales/customerPage:open": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller.",
   "sales/lineSending:checkLimit": "Sending by LINE built before its screens (part S4a, 2027-01-01); part S3b on feat/sales adds the caller.",
   "sales/lineSending:get": "Sending by LINE built before its screens (part S4a, 2027-01-01); part S3b on feat/sales adds the caller.",
   "sales/lineSending:takeBack": "Sending by LINE built before its screens (part S4a, 2027-01-01); part S3b on feat/sales adds the caller.",

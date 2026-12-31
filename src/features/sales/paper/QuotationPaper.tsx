@@ -9,8 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { quotationMoney } from "../../../../convex/model/sales/money";
-import { bpsText, quantityText, satangText } from "../numbers";
+import { bpsText, quantityText, satangText } from "./amounts";
 import styles from "./QuotationPaper.module.css";
 import type { PaperData } from "./paperData";
 import { thaiBaht } from "./thaiBaht";
@@ -109,9 +108,8 @@ function Fact({
 
 /**
  * One quotation as the customer gets it: A4, Thai first with English. It
- * knows only `paper`, works out its sums with the server's own function, and
- * looks the same on the screen and out of the printer. `PaperView` fits it to
- * a screen and `PaperPrint` prints it.
+ * knows only `paper`, sums included, and looks the same on the screen and out
+ * of the printer. `PaperView` fits it to a screen and `PaperPrint` prints it.
  */
 export function QuotationPaper({
   paper,
@@ -133,22 +131,8 @@ export function QuotationPaper({
   /** On a printer's page, which has its own margin. */
   readonly printed?: boolean;
 }) {
-  const { lines, terms, names, accepted } = paper;
+  const { lines, terms, names, accepted, money } = paper;
   const { company, customer } = names;
-  const sums = quotationMoney(
-    lines.map((line) => ({
-      quantity: line.quantities[line.chosen]!,
-      eachSatang: line.quantities[line.chosen]!.eachSatang ?? 0,
-      discount: line.discount,
-      costSatang: null,
-    })),
-    {
-      discount: paper.discount,
-      depositBps: terms.depositBps,
-      limitBps: 0,
-    },
-  );
-  const money = sums?.money;
   const discounted = money?.lines.some(({ offSatang }) => offSatang > 0);
   const byQuantity = lines
     .map((line, index) => ({ line, index }))

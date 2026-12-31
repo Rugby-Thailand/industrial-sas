@@ -2,6 +2,7 @@ import enAccess from "../../messages/en/access.json";
 import enAiUsage from "../../messages/en/aiUsage.json";
 import enCommon from "../../messages/en/common.json";
 import enCustomerLine from "../../messages/en/customerLine.json";
+import enCustomerQuotation from "../../messages/en/customerQuotation.json";
 import enCustomers from "../../messages/en/customers.json";
 import enDashboard from "../../messages/en/dashboard.json";
 import enFinishedGoods from "../../messages/en/finishedGoods.json";
@@ -27,6 +28,7 @@ import thAccess from "../../messages/th/access.json";
 import thAiUsage from "../../messages/th/aiUsage.json";
 import thCommon from "../../messages/th/common.json";
 import thCustomerLine from "../../messages/th/customerLine.json";
+import thCustomerQuotation from "../../messages/th/customerQuotation.json";
 import thCustomers from "../../messages/th/customers.json";
 import thDashboard from "../../messages/th/dashboard.json";
 import thFinishedGoods from "../../messages/th/finishedGoods.json";
@@ -57,6 +59,7 @@ const th = {
   ...thStorageLayouts,
   ...thCustomers,
   ...thCustomerLine,
+  ...thCustomerQuotation,
   ...thFinishedGoods,
   ...thInventoryDashboard,
   ...thJobScan,
@@ -85,6 +88,7 @@ const en = {
   ...enStorageLayouts,
   ...enCustomers,
   ...enCustomerLine,
+  ...enCustomerQuotation,
   ...enFinishedGoods,
   ...enInventoryDashboard,
   ...enJobScan,

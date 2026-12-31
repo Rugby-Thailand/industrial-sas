@@ -27,7 +27,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Domain layout
 
 - **Convex schema**: [convex/schema.ts](convex/schema.ts) composes domain table modules — `convex/lib/coreSchema.ts`, `convex/hr/schema/`, `convex/finishedGoods/schema.ts` (with `dailyHistorySchema.ts`), `convex/storageLayouts/schema.ts`, `convex/stock/schema.ts` (with `jobsImportSchema.ts`), `convex/customers/schema.ts`, `convex/customerLine/schema.ts`, `convex/procurement/schema.ts`, `convex/aiUsage/schema.ts`, `convex/sales/schema.ts`, and `convex/dashboard/schema.ts`. Edit only the relevant domain schema file and register new tables in [schemaPolicy.ts](convex/lib/schemaPolicy.ts).
-- **Translations**: `messages/th/*.json` and `messages/en/*.json` are split by domain namespace (`common`, `dashboard`, `finishedGoods`, `jobScan`, `storageLayouts`, `customers`, `customerLine`, `purchasing`, `aiUsage`, `sales`, `hr`) and composed in [src/i18n/messages.ts](src/i18n/messages.ts). Keep both locales in sync and verify with [src/i18n/messages.test.ts](src/i18n/messages.test.ts).
+- **Translations**: `messages/th/*.json` and `messages/en/*.json` are split by domain namespace (`common`, `dashboard`, `finishedGoods`, `jobScan`, `storageLayouts`, `customers`, `customerLine`, `customerQuotation`, `purchasing`, `aiUsage`, `sales`, `hr`) and composed in [src/i18n/messages.ts](src/i18n/messages.ts). Keep both locales in sync and verify with [src/i18n/messages.test.ts](src/i18n/messages.test.ts).
 - **Convex client refs**: derive client references and types directly from `convex/_generated/api` via `clientRef` / `typedClientRef` in [src/lib/convex/clientRef.ts](src/lib/convex/clientRef.ts) instead of hand-written `makeFunctionReference` wrappers.
 
 ## Checks

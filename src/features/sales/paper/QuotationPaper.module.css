@@ -20,6 +20,13 @@
   padding: 0;
   zoom: 1.168;
 }
+/* An iPhone and an iPad keep wider margins of their own, with the date and the
+   address in them: at the full height the signatures fall on a second page. */
+@supports (-webkit-touch-callout: none) {
+  .printed {
+    min-height: 800px;
+  }
+}
 .paper small {
   color: var(--token-paper-muted);
   font-size: 10px;

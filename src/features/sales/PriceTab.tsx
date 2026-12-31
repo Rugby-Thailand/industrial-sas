@@ -510,11 +510,15 @@ function Terms({
             rows={1}
             maxLength={LIMITS.text}
             className={LOW_FIELD}
+            aria-describedby={id("note-hint")}
             value={note}
             onChange={(event) =>
               price.set((now) => ({ ...now, note: event.target.value }))
             }
           />
+          <p id={id("note-hint")} className="mt-1 text-xs text-muted">
+            {t("noteHint")}
+          </p>
         </Named>
         <FieldProblem desk={desk} idBase={`${idBase}-terms`} />
       </div>
