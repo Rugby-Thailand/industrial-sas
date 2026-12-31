@@ -47,6 +47,10 @@ describe("what the Access page answers for", () => {
       PAYROLL_OFFICER: { salaries: "all", private: "all" },
       PAYROLL_APPROVER: { salaries: "all" },
       SUPERVISOR: {},
+      SALES_CONTACT: {},
+      SALES_COST: {},
+      SALES_PRICE: {},
+      SALES_APPROVER: {},
     });
   });
 

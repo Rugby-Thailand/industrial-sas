@@ -184,9 +184,9 @@ interface AnyAuthorizationDeclaration {
 
 /**
  * Most alternatives an OR gate may name; each costs one grant evaluation.
- * Home eligibility names 13 since the Access page joined it (Q1).
+ * Home eligibility names 17 since the four quotation rights joined it.
  */
-const MAX_ANY_PERMISSION_CODES = 16;
+const MAX_ANY_PERMISSION_CODES = 20;
 
 /**
  * An OR gate ("any of these codes") is restricted to plain organization

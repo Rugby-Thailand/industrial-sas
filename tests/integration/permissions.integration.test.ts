@@ -116,6 +116,14 @@ const SHIPPING_ROLES: Record<string, readonly string[]> = {
     "finishedGoods.scanRecords.read",
     "finishedGoods.dashboard.read",
   ],
+  SALES_CONTACT: [
+    "sales.quotation.contact",
+    "masterData.customer.read",
+    "masterData.customer.create",
+  ],
+  SALES_COST: ["sales.quotation.cost"],
+  SALES_PRICE: ["sales.quotation.price"],
+  SALES_APPROVER: ["sales.quotation.approve"],
 };
 
 const base = (
@@ -168,6 +176,10 @@ describe("code-owned permission policy", () => {
           "customerLine.groups.manage ORG",
           "customerLine.reply.send ORG",
           "customerLine.connection.manage ORG",
+          "sales.quotation.contact ORG",
+          "sales.quotation.cost ORG",
+          "sales.quotation.price ORG",
+          "sales.quotation.approve ORG",
           "hr.self.access ORG",
           "hr.team.review ORG",
           "hr.people.read ORG",

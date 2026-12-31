@@ -10,6 +10,7 @@ import {
   NAVIGATION_PERMISSION,
   PROCUREMENT_ENTITLEMENT,
   PROCUREMENT_ENTRY_PERMISSION_CODES,
+  SALES_PERMISSION_CODES,
   PROCUREMENT_PERMISSION,
 } from "../authorization/navigationPermissions";
 import { CODE } from "../authorization/featureRegistry";
@@ -36,6 +37,8 @@ export const HOME_ELIGIBILITY_PERMISSIONS: readonly string[] = Object.freeze([
   // The Access page needs no AI usage grant and no warehouse (Q1).
   CODE.accessAdministration.read,
   ...PROCUREMENT_ENTRY_PERMISSION_CODES,
+  // Somebody may have a quotation role and nothing else.
+  ...SALES_PERMISSION_CODES,
 ]);
 export const HOME_ENTITLEMENTS_BY_PERMISSION = Object.freeze(
   Object.fromEntries(

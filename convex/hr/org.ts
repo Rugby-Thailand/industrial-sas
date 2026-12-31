@@ -121,7 +121,7 @@ export const getCompanyProfile = queryWithOrg({
   },
 });
 
-async function companyLogo(ctx: TenantFunctionContext) {
+export async function companyLogo(ctx: TenantFunctionContext) {
   return await ctx.tenantDb
     .byIndex<Doc<"hrCompanyLogos">>("hrCompanyLogos", "by_orgId", [])
     .unique();

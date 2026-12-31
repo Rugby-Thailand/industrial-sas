@@ -1,17 +1,14 @@
 /** Configurable running numbers for HR documents. */
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
+import { nextNumber } from "../lib/documentNumbers";
 import { HR_PERMISSION } from "../lib/permissions";
 import {
   mutationWithOrg,
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import {
-  documentNumber,
-  documentPeriodKey,
-  REQUEST_KINDS,
-} from "../model/hr/requests";
+import { REQUEST_KINDS } from "../model/hr/requests";
 import { fail, hrCommand } from "./shared";
 
 type Format = Pick<Doc<"hrDocumentFormats">, "prefix" | "period" | "digits">;
@@ -60,30 +57,11 @@ export async function nextDocumentNumber(
   docType: HrDocumentType,
   date: string,
 ): Promise<string> {
-  const format = await documentFormat(ctx, docType);
-  const series = `${format.prefix}:${documentPeriodKey(format.period, date)}`;
-  const row = await ctx.tenantDb
-    .byIndex<Doc<"hrDocumentSequences">>(
-      "hrDocumentSequences",
-      "by_orgId_docType_series",
-      [
-        { field: "docType", value: docType },
-        { field: "series", value: series },
-      ],
-    )
-    .unique();
-  const next = row?.next ?? 1;
-  if (row === null)
-    await ctx.tenantDb.insert("hrDocumentSequences", {
-      docType,
-      series,
-      next: next + 1,
-    });
-  else
-    await ctx.tenantDb.patch("hrDocumentSequences", row._id, {
-      next: next + 1,
-    });
-  return documentNumber(format, date, next);
+  return await nextNumber(ctx.tenantDb, {
+    docType,
+    format: await documentFormat(ctx, docType),
+    date,
+  });
 }
 
 export const formats = queryWithOrg({

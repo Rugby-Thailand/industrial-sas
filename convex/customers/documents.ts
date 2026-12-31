@@ -186,6 +186,99 @@ export const listCustomerDocuments = queryWithOrg({
   },
 });
 
+export const uploadStarted = v.union(
+  v.object({
+    status: v.literal("pending"),
+    documentId: v.id(TABLE),
+    uploadUrl: v.string(),
+    /** Send as the PUT's Content-Type; R2 refuses any other. */
+    contentType: v.string(),
+  }),
+  v.object({ status: v.literal("limited"), retryAt: v.number() }),
+  v.object({
+    status: v.literal("refused"),
+    code: v.string(),
+    field: v.optional(v.string()),
+  }),
+);
+
+/**
+ * Start one file of a customer: a signed PUT, then `finishUpload`. A feature
+ * that keeps files with its own records calls both behind its own right.
+ */
+export async function startUpload(
+  ctx: TenantFunctionContext,
+  args: Details & {
+    readonly replacesId?: Id<typeof TABLE> | undefined;
+    readonly contentType: string;
+    readonly size: number;
+  },
+) {
+  const refused = ({ code, field }: FieldFailure) => ({
+    status: "refused" as const,
+    code,
+    ...(field === undefined ? {} : { field }),
+  });
+  const customer = await ctx.tenantDb.get<Doc<"customers">>(
+    "customers",
+    args.customerId,
+  );
+  if (!customer) return refused({ code: "NOT_FOUND" });
+  if (customer.status === "ARCHIVED")
+    return refused({ code: "CUSTOMER_ARCHIVED" });
+  if (!isDocumentFile(args.contentType, args.size))
+    return refused({ code: "FIELD_INVALID", field: "file" });
+  const details = await documentDetails(ctx, args, args.contentType);
+  if (!details.ok) return refused(details.error);
+  if (args.replacesId) {
+    const old = await ctx.tenantDb.get<Row>(TABLE, args.replacesId);
+    if (old?.customerId !== args.customerId || old.state !== "CURRENT")
+      return refused({ code: "FIELD_INVALID", field: "replacesId" });
+  }
+  if (!args.replacesId && (await atDocumentLimit(ctx, args.customerId)))
+    return refused({ code: "TOO_MANY_DOCUMENTS" });
+  if (!ctx.customerFiles) throw new Error("File storage unavailable");
+  const now = Date.now();
+  const quota = await consumeActionQuota(
+    ctx.tenantDb,
+    ctx.tenant.actor._id,
+    { key: "customers.documentUpload", limit: 100, windowMs: 86_400_000 },
+    now,
+  );
+  if (!quota.allowed)
+    return { status: "limited" as const, retryAt: now + quota.retryAfterMs };
+  const r2Key = ctx.customerFiles.newKey();
+  const uploadUrl = await ctx.customerFiles.signUpload(
+    r2Key,
+    args.contentType,
+    args.size,
+  );
+  const actor = ctx.tenant.actor._id;
+  const documentId = (await ctx.tenantDb.insert(TABLE, {
+    customerId: args.customerId,
+    ...Object.fromEntries(
+      Object.entries(details.value).filter(([, value]) => value !== undefined),
+    ),
+    ...(args.replacesId ? { replacesId: args.replacesId } : {}),
+    r2Key,
+    mimeType: args.contentType,
+    size: args.size,
+    state: "PENDING",
+    expiresAt: now + UPLOAD_GRACE_MS,
+    version: 0,
+    createdAt: now,
+    createdByUserId: actor,
+    updatedAt: now,
+    updatedByUserId: actor,
+  })) as Id<typeof TABLE>;
+  return {
+    status: "pending" as const,
+    documentId,
+    uploadUrl,
+    contentType: args.contentType,
+  };
+}
+
 export const startCustomerDocument = mutationWithOrg({
   ...editCustomerRecords,
   args: {
@@ -196,91 +289,58 @@ export const startCustomerDocument = mutationWithOrg({
     contentType: v.string(),
     size: v.number(),
   },
-  returns: v.union(
-    v.object({
-      status: v.literal("pending"),
-      documentId: v.id(TABLE),
-      uploadUrl: v.string(),
-      /** Send as the PUT's Content-Type; R2 refuses any other. */
-      contentType: v.string(),
-    }),
-    v.object({ status: v.literal("limited"), retryAt: v.number() }),
-    v.object({
-      status: v.literal("refused"),
-      code: v.string(),
-      field: v.optional(v.string()),
-    }),
-  ),
-  handler: async (ctx, args) => {
-    const refused = ({ code, field }: FieldFailure) => ({
-      status: "refused" as const,
-      code,
-      ...(field === undefined ? {} : { field }),
-    });
-    const customer = await ctx.tenantDb.get<Doc<"customers">>(
-      "customers",
-      args.customerId,
-    );
-    if (!customer) return refused({ code: "NOT_FOUND" });
-    if (customer.status === "ARCHIVED")
-      return refused({ code: "CUSTOMER_ARCHIVED" });
-    if (!isDocumentFile(args.contentType, args.size))
-      return refused({ code: "FIELD_INVALID", field: "file" });
-    const details = await documentDetails(ctx, args, args.contentType);
-    if (!details.ok) return refused(details.error);
-    if (args.replacesId) {
-      const old = await ctx.tenantDb.get<Row>(TABLE, args.replacesId);
-      if (old?.customerId !== args.customerId || old.state !== "CURRENT")
-        return refused({ code: "FIELD_INVALID", field: "replacesId" });
-    }
-    if (!args.replacesId && (await atDocumentLimit(ctx, args.customerId)))
-      return refused({ code: "TOO_MANY_DOCUMENTS" });
-    if (!ctx.customerFiles) throw new Error("File storage unavailable");
-    const now = Date.now();
-    const quota = await consumeActionQuota(
-      ctx.tenantDb,
-      ctx.tenant.actor._id,
-      { key: "customers.documentUpload", limit: 100, windowMs: 86_400_000 },
-      now,
-    );
-    if (!quota.allowed)
-      return { status: "limited" as const, retryAt: now + quota.retryAfterMs };
-    const r2Key = ctx.customerFiles.newKey();
-    const uploadUrl = await ctx.customerFiles.signUpload(
-      r2Key,
-      args.contentType,
-      args.size,
-    );
-    const actor = ctx.tenant.actor._id;
-    const documentId = (await ctx.tenantDb.insert(TABLE, {
-      customerId: args.customerId,
-      ...Object.fromEntries(
-        Object.entries(details.value).filter(
-          ([, value]) => value !== undefined,
-        ),
-      ),
-      ...(args.replacesId ? { replacesId: args.replacesId } : {}),
-      r2Key,
-      mimeType: args.contentType,
-      size: args.size,
-      state: "PENDING",
-      expiresAt: now + UPLOAD_GRACE_MS,
-      version: 0,
-      createdAt: now,
-      createdByUserId: actor,
-      updatedAt: now,
-      updatedByUserId: actor,
-    })) as Id<typeof TABLE>;
-    return {
-      status: "pending" as const,
-      documentId,
-      uploadUrl,
-      contentType: args.contentType,
-    };
-  },
+  returns: uploadStarted,
+  handler: startUpload,
 });
 
 /** Call after a successful PUT. The version it replaces becomes superseded. */
+export function finishUpload(
+  ctx: TenantFunctionContext,
+  args: {
+    readonly customerId: Id<"customers">;
+    readonly requestId: string;
+    readonly documentId: Id<typeof TABLE>;
+  },
+) {
+  let replaces: Row | null = null;
+  return writeCustomerChild<Row>(
+    ctx,
+    { ...args, expectedVersion: 0 },
+    {
+      table: TABLE,
+      operation: "customer.document.add",
+      documentId: args.documentId,
+      fields: async (before, now) => {
+        if (
+          before?.state !== "PENDING" ||
+          before.createdByUserId !== ctx.tenant.actor._id ||
+          (before.expiresAt ?? 0) <= now
+        )
+          return fail({ code: "UPLOAD_EXPIRED" });
+        if (before.replacesId) {
+          replaces = await ctx.tenantDb.get<Row>(TABLE, before.replacesId);
+          // Someone else replaced it while this file was uploading.
+          if (replaces?.state !== "CURRENT")
+            return fail({ code: "VERSION_CONFLICT" });
+        } else if (await atDocumentLimit(ctx, args.customerId))
+          // Several uploads may have started below the limit.
+          return fail({ code: "TOO_MANY_DOCUMENTS" });
+        return ok({ state: "CURRENT", expiresAt: undefined });
+      },
+      after: async (documentId, now) => {
+        if (replaces)
+          await ctx.tenantDb.patch(TABLE, replaces._id, {
+            state: "SUPERSEDED",
+            supersededById: documentId as Id<typeof TABLE>,
+            version: replaces.version + 1,
+            updatedAt: now,
+            updatedByUserId: ctx.tenant.actor._id,
+          });
+      },
+    },
+  );
+}
+
 export const finishCustomerDocument = mutationWithOrg({
   ...editCustomerRecords,
   args: {
@@ -289,45 +349,7 @@ export const finishCustomerDocument = mutationWithOrg({
     documentId: v.id(TABLE),
   },
   returns: childOutcome,
-  handler: (ctx, args) => {
-    let replaces: Row | null = null;
-    return writeCustomerChild<Row>(
-      ctx,
-      { ...args, expectedVersion: 0 },
-      {
-        table: TABLE,
-        operation: "customer.document.add",
-        documentId: args.documentId,
-        fields: async (before, now) => {
-          if (
-            before?.state !== "PENDING" ||
-            before.createdByUserId !== ctx.tenant.actor._id ||
-            (before.expiresAt ?? 0) <= now
-          )
-            return fail({ code: "UPLOAD_EXPIRED" });
-          if (before.replacesId) {
-            replaces = await ctx.tenantDb.get<Row>(TABLE, before.replacesId);
-            // Someone else replaced it while this file was uploading.
-            if (replaces?.state !== "CURRENT")
-              return fail({ code: "VERSION_CONFLICT" });
-          } else if (await atDocumentLimit(ctx, args.customerId))
-            // Several uploads may have started below the limit.
-            return fail({ code: "TOO_MANY_DOCUMENTS" });
-          return ok({ state: "CURRENT", expiresAt: undefined });
-        },
-        after: async (documentId, now) => {
-          if (replaces)
-            await ctx.tenantDb.patch(TABLE, replaces._id, {
-              state: "SUPERSEDED",
-              supersededById: documentId as Id<typeof TABLE>,
-              version: replaces.version + 1,
-              updatedAt: now,
-              updatedByUserId: ctx.tenant.actor._id,
-            });
-        },
-      },
-    );
-  },
+  handler: finishUpload,
 });
 
 export const updateCustomerDocument = mutationWithOrg({
@@ -347,42 +369,48 @@ export const updateCustomerDocument = mutationWithOrg({
 });
 
 /** Removing the newest version brings back the one it replaced. */
+export function removeDocument(
+  ctx: TenantFunctionContext,
+  args: {
+    readonly customerId: Id<"customers">;
+    readonly requestId: string;
+    readonly expectedVersion: number;
+    readonly documentId: Id<typeof TABLE>;
+  },
+) {
+  let restores: Row | null = null;
+  return writeCustomerChild<Row>(ctx, args, {
+    table: TABLE,
+    operation: "customer.document.remove",
+    documentId: args.documentId,
+    fields: async (before) => {
+      if (!before || before.state === "PENDING" || before.state === "ARCHIVED")
+        return fail({ code: "NOT_FOUND" });
+      if (before.state === "CURRENT" && before.replacesId)
+        restores = await ctx.tenantDb.get<Row>(TABLE, before.replacesId);
+      return ok({ state: "ARCHIVED" });
+    },
+    after: async (_documentId, now) => {
+      if (
+        restores?.state === "SUPERSEDED" &&
+        restores.supersededById === args.documentId
+      )
+        await ctx.tenantDb.patch(TABLE, restores._id, {
+          state: "CURRENT",
+          supersededById: undefined,
+          version: restores.version + 1,
+          updatedAt: now,
+          updatedByUserId: ctx.tenant.actor._id,
+        });
+    },
+  });
+}
+
 export const removeCustomerDocument = mutationWithOrg({
   ...editCustomerRecords,
   args: { ...childWriteArgs, documentId: v.id(TABLE) },
   returns: childOutcome,
-  handler: (ctx, args) => {
-    let restores: Row | null = null;
-    return writeCustomerChild<Row>(ctx, args, {
-      table: TABLE,
-      operation: "customer.document.remove",
-      documentId: args.documentId,
-      fields: async (before) => {
-        if (
-          !before ||
-          before.state === "PENDING" ||
-          before.state === "ARCHIVED"
-        )
-          return fail({ code: "NOT_FOUND" });
-        if (before.state === "CURRENT" && before.replacesId)
-          restores = await ctx.tenantDb.get<Row>(TABLE, before.replacesId);
-        return ok({ state: "ARCHIVED" });
-      },
-      after: async (_documentId, now) => {
-        if (
-          restores?.state === "SUPERSEDED" &&
-          restores.supersededById === args.documentId
-        )
-          await ctx.tenantDb.patch(TABLE, restores._id, {
-            state: "CURRENT",
-            supersededById: undefined,
-            version: restores.version + 1,
-            updatedAt: now,
-            updatedByUserId: ctx.tenant.actor._id,
-          });
-      },
-    });
-  },
+  handler: removeDocument,
 });
 
 export const signedDocument = v.object({
