@@ -8,7 +8,7 @@ import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
-  action,
+  action as publicAction,
   internalAction,
   internalMutation,
   internalQuery,
@@ -363,7 +363,7 @@ interface Room {
  * Whether LINE's monthly limit leaves room for one message to this group.
  * An action, as it asks LINE; it sends nothing.
  */
-export const checkLimit = action({
+export const checkLimit = publicAction({
   args: limitArgs,
   returns: v.any(),
   handler: async (ctx, args): Promise<TenantFunctionOutcome<Room>> => {
