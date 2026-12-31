@@ -98,6 +98,13 @@ describe("home quick-menu catalog", () => {
     ]);
   });
 
+  it("has no Quotations tile for the Planner of the orders", () => {
+    expect(availableQuickMenuKeys(["sales.order.plan"])).toEqual([]);
+    expect(availableQuickMenuKeys(["sales.quotation.contact"])).toEqual([
+      "sales.quotations",
+    ]);
+  });
+
   it("opens the Staff LINE tile on staffLine.read alone", () => {
     expect(availableQuickMenuKeys(["staffLine.read"])).toEqual([
       "admin.staffLine",
