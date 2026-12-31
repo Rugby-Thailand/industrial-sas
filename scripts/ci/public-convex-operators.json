@@ -91,7 +91,5 @@
   "sales/approvals:answer": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller.",
   "sales/links:make": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller.",
   "sales/links:close": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller.",
-  "sales/links:get": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller.",
-  "sales/customerPage:open": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller.",
-  "sales/customerPage:answer": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller."
+  "sales/links:get": "Server of the low price and the customer's link built before its screens (part S3a, 2027-01-01); part S3b on feat/sales adds the caller."
 }

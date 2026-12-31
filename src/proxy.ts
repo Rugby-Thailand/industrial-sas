@@ -74,8 +74,9 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
 export const config = {
   matcher: [
     // The Speed Insights relay needs no session, so its beacons skip Clerk. The
-    // driver's page has no session either, and a language in its own place.
-    "/((?!_next|_vercel|api/observability/|driver/(?:th|en)/?$|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|lottie|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|wasm)).*)",
+    // driver's page and the customer's quotation have no session either, and
+    // their language in a place of its own.
+    "/((?!_next|_vercel|api/observability/|driver/(?:th|en)/?$|quotation(?:/en)?/?$|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|lottie|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|wasm)).*)",
     "/(api(?!/observability/)|trpc)(.*)",
     "/__clerk/(.*)",
   ],

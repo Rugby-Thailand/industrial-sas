@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { useObservability } from "@/components/providers/ObservabilityProvider";
 import { Button } from "@/components/ui/button";
 import { applicationRenderErrorEvent } from "@/lib/observability/applicationError";
-import { DRIVER_PATH } from "../../convex/model/stock/driver";
+import { isPublicPage } from "@/lib/publicPages";
 
 export default function GlobalError({
   error,
@@ -18,9 +18,7 @@ export default function GlobalError({
 
   useEffect(() => {
     void error;
-    // Nothing about the phone of a driver is reported: see
-    // instrumentation-client.
-    if (window.location.pathname.startsWith(`${DRIVER_PATH}/`)) return;
+    if (isPublicPage(window.location.pathname)) return;
     observability.record(applicationRenderErrorEvent("global", Date.now()));
   }, [error, observability]);
 

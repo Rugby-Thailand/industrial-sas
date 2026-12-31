@@ -1,10 +1,22 @@
 import type { Decimal } from "../../../../convex/model/procurement/money";
-import type {
-  LineDiscount,
-  WholeDiscount,
+import {
+  quotationMoney,
+  type LineDiscount,
+  type QuotationMoney,
+  type WholeDiscount,
 } from "../../../../convex/model/sales/money";
 import { priceArgs, type PriceDraft } from "../priceDraft";
 import type { QuotationDetail, QuotationOffer } from "../salesApi";
+
+export interface PaperMoney extends Omit<
+  QuotationMoney,
+  "goodsSatang" | "lines"
+> {
+  readonly lines: readonly {
+    readonly offSatang: number;
+    readonly netSatang: number;
+  }[];
+}
 
 /**
  * Everything on a paper, and nothing else: no cost, no profit, and nothing
@@ -27,7 +39,9 @@ export interface PaperData {
   readonly discount?: WholeDiscount | undefined;
   readonly terms: QuotationOffer["terms"];
   readonly note?: string | undefined;
-  readonly names: QuotationOffer["paper"];
+  readonly names: Omit<QuotationOffer["paper"], "files">;
+  /** The sums under the lines; `null` when an amount is too large. */
+  readonly money: PaperMoney | null;
   /** The customer said yes to this version. */
   readonly accepted?:
     | {
@@ -41,6 +55,24 @@ export interface PaperData {
 
 type Accepted = PaperData["accepted"];
 
+/** The sums of a paper, with the server's own function. */
+function withMoney(paper: Omit<PaperData, "money">): PaperData {
+  const sums = quotationMoney(
+    paper.lines.map(({ quantities, chosen, discount }) => ({
+      quantity: quantities[chosen]!,
+      eachSatang: quantities[chosen]!.eachSatang ?? 0,
+      discount,
+      costSatang: null,
+    })),
+    {
+      discount: paper.discount,
+      depositBps: paper.terms.depositBps,
+      limitBps: 0,
+    },
+  );
+  return { ...paper, money: sums?.money ?? null };
+}
+
 /** The paper as it is saved; `null` when this person may not see a price. */
 export function paperOf(
   quotation: QuotationDetail,
@@ -49,7 +81,7 @@ export function paperOf(
   const { offer } = quotation;
   if (offer === undefined) return null;
   const priced = new Map(offer.lines.map((line) => [line.lineId, line]));
-  return {
+  return withMoney({
     number: quotation.number,
     versionNo: quotation.versionNo,
     lines: quotation.lines.map(({ lineId, text, unit, quantities }) => {
@@ -70,7 +102,7 @@ export function paperOf(
     note: offer.note,
     names: offer.paper,
     accepted,
-  };
+  });
 }
 
 /** The paper with what is typed and not saved yet. */
@@ -82,12 +114,12 @@ export function paperOfDraft(
   const saved = paperOf(quotation);
   if (saved === null) return null;
   const { discount, terms, note } = priceArgs(draft, false);
-  return {
+  return withMoney({
     ...saved,
     lines: draft.lines,
     discount,
     terms,
     note,
     names: { ...saved.names, ...(today === undefined ? {} : { date: today }) },
-  };
+  });
 }

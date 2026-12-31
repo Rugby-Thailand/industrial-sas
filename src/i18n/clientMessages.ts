@@ -159,6 +159,11 @@ export function pickMessages<K extends MessageNamespace>(
   return picked as Pick<MessageCatalogue, K>;
 }
 
+/** All words of the customer's page of a quotation, which strangers open. */
+export const QUOTATION_PAGE_NAMESPACES = [
+  "QuotationPage",
+] as const satisfies readonly MessageNamespace[];
+
 /**
  * All words of the driver's page, which strangers open: its own, and the names
  * of the round stickers. The rest of these namespaces stays on the server.

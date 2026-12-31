@@ -7,6 +7,9 @@ import {
   type Decimal,
 } from "../../../convex/model/procurement/money";
 import { QUOTATION_LIMITS } from "../../../convex/model/sales/quotations";
+import { grouped } from "./paper/amounts";
+
+export { bpsText, quantityText, satangText } from "./paper/amounts";
 
 const at = (text: string, decimals: number): number | null => {
   const parsed = parseDecimal(text.replace(/[,\s]/gu, ""), decimals);
@@ -62,20 +65,7 @@ export function quantitiesIn(text: string | undefined): Decimal[] {
     .slice(0, QUOTATION_LIMITS.quantities);
 }
 
-/** Thousands apart, with `least` to `most` decimals. */
-function grouped(value: number, most: number, least = most) {
-  return value.toLocaleString("en-US", {
-    minimumFractionDigits: least,
-    maximumFractionDigits: most,
-  });
-}
-/** "53,928.00" */
-export const satangText = (satang: number) => grouped(satang / 100, 2);
 /** "9,072", for a profit, where satang only distract. */
 export const bahtText = (satang: number) => grouped(satang / 100, 0);
 /** "3.444": a cost keeps the decimals it has. */
 export const e4Text = (e4: number) => grouped(e4 / 10_000, 4, 2);
-/** "18" or "4.76" */
-export const bpsText = (bps: number, most = 2) => grouped(bps / 100, most, 0);
-export const quantityText = ({ units, scale }: Decimal) =>
-  grouped(units / 10 ** scale, scale, 0);

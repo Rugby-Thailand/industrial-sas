@@ -1,0 +1,102 @@
+{
+  "QuotationPage": {
+    "title": "Quotation",
+    "which": "Quotation {number}, version {versionNo}",
+    "loading": "Opening the quotation",
+    "language": "Language",
+    "back": "Back",
+    "total": "Total with tax",
+    "baht": "baht",
+    "line": "{quantity} {unit} × {price}",
+    "lineLess": "{quantity} {unit} × {price}, less {off}",
+    "discount": "Discount",
+    "deposit": "Deposit first",
+    "holds": "Price holds until",
+    "paper": {
+      "see": "See the paper",
+      "title": "The paper",
+      "larger": "Larger",
+      "smaller": "Smaller",
+      "print": "Save as PDF or print"
+    },
+    "files": {
+      "title": "Files",
+      "save": "Save {file}",
+      "saving": "Getting the file",
+      "gone": "This file is not here any more."
+    },
+    "outside": {
+      "LINE": "LINE cannot save or print this page.",
+      "OTHER": "This app cannot save or print this page.",
+      "open": "Open in the phone's browser",
+      "copy": "Copy the link",
+      "paste": "Copy the link and open it in the phone's browser.",
+      "copied": "Copied. Now open it in the phone's browser."
+    },
+    "accept": {
+      "open": "Accept",
+      "title": "Accept this quotation",
+      "what": "{number}, version {versionNo}, {total} baht with tax",
+      "name": "Your name",
+      "poNumber": "Your PO number, if you have it",
+      "send": "Accept {total} baht"
+    },
+    "ask": {
+      "open": "Ask for a change",
+      "title": "Ask for a change",
+      "openNew": "Ask for a new price",
+      "titleNew": "Ask for a new price",
+      "quantity": "How many",
+      "each": "Price each",
+      "message": "Message, if you want",
+      "send": "Send"
+    },
+    "no": {
+      "open": "No, thank you",
+      "title": "Say no to this quotation",
+      "message": "Why, if you want to say",
+      "send": "Say no"
+    },
+    "sending": "Sending",
+    "said": {
+      "YES": "Accepted",
+      "yesBy": "Accepted by {name}",
+      "CHANGE": "You asked for a change",
+      "newPrice": "You asked for a new price",
+      "NO": "You said no",
+      "on": "{day}",
+      "po": "PO {number}",
+      "both": "{item}: {price} each for {quantity}",
+      "quantity": "{item}: {quantity} of them",
+      "each": "{item}: {price} each",
+      "answerHere": "The answer comes on this page.",
+      "noAfter": "Changed your mind? Tell the person who sent this."
+    },
+    "working": "Another price is being worked on. It comes on this page.",
+    "ended": "This price ended on {day}.",
+    "news": {
+      "VERSION_CONFLICT": "There is a new version. Look at it before you answer.",
+      "STEP_IS_OVER": "Nothing was sent. This is how the quotation stands now.",
+      "PRICE_ENDED": "Nothing was sent. The price has ended."
+    },
+    "closed": {
+      "title": "This link does not work any more",
+      "body": "Ask the person who sent it for a new one.",
+      "incomplete": "This page needs the whole link",
+      "incompleteBody": "Open the link you were sent again, or scan the code again."
+    },
+    "tooOften": "Too many tries. Try again in ten minutes.",
+    "failed": "No answer came. Check your connection and try again.",
+    "kept": "Nothing you typed is lost.",
+    "broken": "Something went wrong on this page.",
+    "again": "Try again",
+    "fields": {
+      "name": "Write your name first.",
+      "tooLong": "This is too long.",
+      "quantity": "Type how many, such as 5,000.",
+      "each": "Type a price, such as 4.50.",
+      "numbers": "These numbers cannot be sent.",
+      "nothing": "Change a number or write a message."
+    }
+  }
+}
