@@ -3,11 +3,12 @@
  * now, and what became of one that left. Registers no functions.
  */
 import type { Doc, Id } from "../_generated/dataModel";
+import { palletJobsByDay } from "../lib/palletJobs";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { businessDayStart } from "../model/finishedGoods/dailyHistory";
 import type { IsoDate } from "../model/hr/calendar";
 import { nextSignOf, type NextSign } from "../model/stock/nextSigns";
-import { toMakeOf } from "../model/stock/packJobs";
+import { byLeaving, dueBy, toMakeOf } from "../model/stock/packJobs";
 import { roundPieces } from "../model/stock/shipping";
 import { goingStops, isTruck } from "../model/stock/truckPlan";
 import { arrivalView } from "./arrivalsReading";
@@ -52,17 +53,18 @@ const MAX_TRUCKS = 30;
 /** One read takes at most a hundred, and one more is read than is listed. */
 const MAX_LEFT = 99;
 
-/** Open jobs that have pallets here, the first to leave first. */
+/**
+ * Open jobs that have pallets here, the first to leave first. Those without a
+ * day are kept here, so they are not among what can go.
+ */
 export async function jobsHere(
   ctx: TenantFunctionContext,
   warehouseId: Warehouse,
 ) {
-  const { rows, truncated } = await ctx.tenantDb
-    .byIndex<Job>("stockPackJobs", "by_orgId_warehouseId_status_deliveryOn", [
-      { field: "warehouseId", value: warehouseId },
-      { field: "status", value: "OPEN" },
-    ])
-    .upTo(MAX_JOBS);
+  const { rows, truncated } = await palletJobsByDay(
+    ctx.tenantDb,
+    warehouseId,
+  ).upTo(MAX_JOBS);
   return { jobs: rows.filter(({ palletsHere }) => palletsHere > 0), truncated };
 }
 
@@ -110,7 +112,7 @@ async function palletsOf(
         // Only one that jobs share has to be asked whose it is.
         owner: pallet.jobs
           ? await owner(pallet)
-          : { ...share, all: [share], day: job.deliveryOn },
+          : { ...share, all: [share], day: job.deliveryOn ?? null },
       });
     }),
   );
@@ -421,7 +423,9 @@ async function rowsOf(
   const groups = new Map<string, ReadPallet[]>();
   for (const item of items) {
     const { owner } = item;
-    const day = owner && owner.day > today ? owner.day : "";
+    // Due up to today is one row. A job can lose its day on the truck.
+    const due = !owner || dueBy(owner.day, today);
+    const day = due ? "" : (owner.day ?? "none");
     const key = owner ? `${owner.job.customerId}|${day}` : "";
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
@@ -444,11 +448,12 @@ async function rowsOf(
       };
     }),
   );
-  // Pallets without a job come last. A tap never moves a row.
+  // Those without a day come after all days, and pallets without a job last.
+  // A tap never moves a row.
   return rows.sort(
     (a, b) =>
       Number(!a.customer) - Number(!b.customer) ||
-      (a.day ?? "").localeCompare(b.day ?? "") ||
+      byLeaving(a.day, b.day) ||
       (a.customer?.name ?? "").localeCompare(b.customer?.name ?? "") ||
       a.key.localeCompare(b.key),
   );
@@ -629,7 +634,8 @@ export async function loadLeft(
         const own = await jobsSent(ctx, row);
         const id = customerOf(row);
         const until = own.reduce(
-          (day, { deliveryOn }) => (deliveryOn > day ? deliveryOn : day),
+          (day, { deliveryOn }) =>
+            deliveryOn && deliveryOn > day ? deliveryOn : day,
           today,
         );
         return {
@@ -642,7 +648,7 @@ export async function loadLeft(
           here: await palletsOn(
             ctx,
             jobs.filter(
-              (job) => job.customerId === id && job.deliveryOn <= until,
+              (job) => job.customerId === id && dueBy(job.deliveryOn, until),
             ),
           ),
           /** Pieces of these jobs that nobody packed yet. */

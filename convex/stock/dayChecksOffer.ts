@@ -4,6 +4,7 @@
  * Registers no functions.
  */
 import type { Doc, Id } from "../_generated/dataModel";
+import { ANY_DAY, palletJobsByDay } from "../lib/palletJobs";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { IsoDate } from "../model/hr/calendar";
 import { palletState } from "./handlingPages";
@@ -19,7 +20,6 @@ import { bookingsOf } from "./shipmentsBooking";
 import { mayNotLeave } from "./shipmentsLoading";
 
 type Pallet = Doc<"finishedGoodsPallets">;
-type Job = Doc<"stockPackJobs">;
 type Warehouse = Id<"warehouses">;
 type Building = Id<"storageBuildings">;
 
@@ -42,17 +42,15 @@ export async function duePallets(
   today: IsoDate,
   buildingIds: readonly Building[],
 ) {
-  const { rows, truncated } = await ctx.tenantDb
-    .byIndex<Job>(
-      "stockPackJobs",
-      "by_orgId_warehouseId_status_deliveryOn",
-      [
-        { field: "warehouseId", value: warehouseId },
-        { field: "status", value: "OPEN" },
-      ],
-      { field: "deliveryOn", upper: { value: today, inclusive: true } },
-    )
-    .upTo(MAX_DUE);
+  const { rows, truncated } = await palletJobsByDay(
+    ctx.tenantDb,
+    warehouseId,
+    [],
+    {
+      ...ANY_DAY,
+      upper: { value: today, inclusive: true },
+    },
+  ).upTo(MAX_DUE);
   const listed = await palletsOfJobs(
     ctx,
     rows.filter(({ palletsHere }) => palletsHere > 0),

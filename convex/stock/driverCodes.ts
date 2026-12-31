@@ -346,6 +346,8 @@ function codeReader(ctx: TenantFunctionContext) {
             place: await spot(pallet),
             /** The day it is for. Null: today, as nearly all are. */
             day: !own || own.day === today ? null : own.day,
+            /** It lost its day meanwhile: it stays until it has one again. */
+            noDay: own !== null && own.day === null,
           },
         };
       }),

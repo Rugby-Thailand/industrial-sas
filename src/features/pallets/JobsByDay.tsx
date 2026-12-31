@@ -6,12 +6,22 @@ import { CountBadge } from "@/components/ui/CountBadge";
 import { RowList } from "@/components/ui/ListRow";
 import { TabList, tabPanelProps } from "@/components/ui/Tabs";
 import { cn } from "@/lib/utils";
-import { ALL, LATE, tabOf, type DatedJob, type JobDay } from "./jobDays";
+import {
+  ALL,
+  inOrder,
+  LATE,
+  NO_DAY,
+  tabOf,
+  type DatedJob,
+  type JobDay,
+} from "./jobDays";
 import { useDayWords } from "./useDayWords";
 
 interface MovedDay {
-  readonly from: string;
-  readonly to: string;
+  /** Null: it had no day. */
+  readonly from: string | null;
+  /** Null: its day was taken off. */
+  readonly to: string | null;
   readonly rev: number;
   readonly fromLate: boolean;
 }
@@ -19,12 +29,15 @@ interface MovedDay {
 interface ByDay<Job extends DatedJob> {
   readonly days: readonly JobDay<Job>[];
   readonly origin?:
-    { day: string; late: boolean; content: ReactNode } | undefined;
+    { day: string | null; late: boolean; content: ReactNode } | undefined;
   readonly moved?: MovedDay | undefined;
   readonly children: (job: Job) => ReactNode;
 }
 
-/** Jobs under the day they leave, late days first, and one tab per day. */
+/**
+ * Jobs under the day they leave, late days first, and one tab per day. Jobs
+ * without a day have the last tab.
+ */
 export function JobsByDay<Job extends DatedJob>({
   days,
   origin,
@@ -43,7 +56,7 @@ export function JobsByDay<Job extends DatedJob>({
   const shown = days.filter((day) => value === ALL || tabOf(day) === value);
   if (origin && !days.some((day) => day.day === origin.day) && value === ALL) {
     shown.push({ day: origin.day, late: origin.late, jobs: [] });
-    shown.sort((a, b) => a.day.localeCompare(b.day));
+    shown.sort(inOrder);
   }
   return (
     <>
@@ -61,6 +74,8 @@ export function JobsByDay<Job extends DatedJob>({
             label:
               tab === LATE ? (
                 <span className="text-danger">{t("late")}</span>
+              ) : tab === NO_DAY ? (
+                t("noDay")
               ) : (
                 short(tab)
               ),
@@ -94,11 +109,11 @@ export function JobDays<Job extends DatedJob>({
   return days.map((day) => (
     <section
       key={day.day}
-      aria-labelledby={`${id}-${day.day}`}
+      aria-labelledby={`${id}-${day.day ?? NO_DAY}`}
       className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 border-t border-border first:border-t-0 sm:grid-cols-[3.5rem_minmax(0,1fr)]"
     >
       <DayHead
-        id={`${id}-${day.day}`}
+        id={`${id}-${day.day ?? NO_DAY}`}
         day={day}
         torn={moved?.to === day.day ? moved : undefined}
       />
@@ -123,27 +138,40 @@ function DayHead({
 }) {
   const t = useTranslations("PalletsFloor.jobs");
   const words = useDayWords();
+  const from = torn?.from;
   return (
     <h2
       id={id}
       aria-label={
-        late ? t("lateSince", { day: words.full(day) }) : words.full(day)
+        day === null
+          ? t("noDay")
+          : late
+            ? t("lateSince", { day: words.full(day) })
+            : words.full(day)
       }
       className={cn(
         "sticky top-0 self-start pt-2 text-center",
         late ? "text-danger" : "text-text",
       )}
     >
-      <span className="block text-xs leading-4 font-medium">
-        {late ? t("late") : words.weekday(day)}
-      </span>
-      <span className="block text-xl leading-6 font-semibold tabular-nums">
-        {words.date(day)}
-      </span>
-      <span className="block text-xs leading-4 font-normal text-muted">
-        {words.month(day)}
-      </span>
-      {torn ? (
+      {day === null ? (
+        <span className="block text-xs leading-4 font-medium">
+          {t("noDay")}
+        </span>
+      ) : (
+        <>
+          <span className="block text-xs leading-4 font-medium">
+            {late ? t("late") : words.weekday(day)}
+          </span>
+          <span className="block text-xl leading-6 font-semibold tabular-nums">
+            {words.date(day)}
+          </span>
+          <span className="block text-xs leading-4 font-normal text-muted">
+            {words.month(day)}
+          </span>
+        </>
+      )}
+      {torn && from ? (
         <span
           key={torn.rev}
           aria-hidden="true"
@@ -153,13 +181,13 @@ function DayHead({
           )}
         >
           <span className="block text-xs leading-4 font-medium">
-            {torn.fromLate ? t("late") : words.weekday(torn.from)}
+            {torn.fromLate ? t("late") : words.weekday(from)}
           </span>
           <span className="block text-xl leading-6 font-semibold tabular-nums">
-            {words.date(torn.from)}
+            {words.date(from)}
           </span>
           <span className="block text-xs leading-4 font-normal text-muted">
-            {words.month(torn.from)}
+            {words.month(from)}
           </span>
         </span>
       ) : null}

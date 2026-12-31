@@ -85,7 +85,7 @@ export function OldSheet({
         </Pair>
         <Pair>
           <Box label={WORDS.leaves}>
-            <Day text={onPaper(job.deliveryOn)} />
+            <Day text={job.deliveryOn ? onPaper(job.deliveryOn) : NO_DAY} />
           </Box>
           <Box label={WORDS.made}>
             <Day
@@ -141,6 +141,8 @@ const Name = ({ text }: { readonly text: string }) => (
   </p>
 );
 
+/** Thai like the rest of the sheet. */
+const NO_DAY = "ยังไม่มีวัน";
 const Day = ({ text }: { readonly text: string }) => (
   <p className="text-[5.5mm] font-bold whitespace-nowrap">{text}</p>
 );

@@ -6,7 +6,12 @@ import { resolveExactCustomerMatch } from "../customers";
 import { validateSaveJobAttachments } from "../finishedGoods";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
-import { palletJobByNumber, sheetsInStock } from "../lib/palletJobs";
+import {
+  MAX_OPEN_PALLET_JOBS,
+  openPalletJobs,
+  palletJobByNumber,
+  sheetsInStock,
+} from "../lib/palletJobs";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -27,7 +32,7 @@ import {
   stateOf,
 } from "../model/stock/packJobs";
 import { palletCount } from "../model/stock/receiving";
-import { stockCommand, type StockChange } from "./command";
+import { recordedChange, stockCommand, type StockChange } from "./command";
 import { piecesOk } from "./handlingPallets";
 import { jobOf, jobReader, signedCustomerReader } from "./jobsReading";
 import { goWithJob } from "./jobsTogether";
@@ -52,8 +57,6 @@ import {
 
 type Job = Doc<"stockPackJobs">;
 
-/** The office sees all open jobs at once. More than this is not one list. */
-export const MAX_OPEN = 500;
 /** More pallets than this for one job is a typing mistake. */
 const MAX_JOB_PALLETS = 500;
 /** A day outside of this is a typing mistake, such as a Buddhist year. */
@@ -66,16 +69,25 @@ const jobFields = {
   productId: v.id("finishedGoodsProducts"),
   ordered: v.number(),
   perPallet: v.number(),
-  deliveryOn: v.string(),
 };
-export type JobFields = Pick<Job, keyof typeof jobFields>;
+/** The office sees so many open jobs at once. More than this is not one list. */
+export const MAX_OPEN = MAX_OPEN_PALLET_JOBS;
+
+/** Null: no day yet. It has to be said, so nobody forgets the day by accident. */
+const dayOrNone = v.union(v.string(), v.null());
+export type JobFields = Pick<Job, keyof typeof jobFields> & {
+  readonly deliveryOn?: string | undefined;
+};
 /** An undefined field is taken off the row. */
 type JobPatch = {
   [Field in keyof Omit<Job, "_id" | "_creationTime" | "orgId">]?:
     Job[Field] | undefined;
 };
 
-/** Open jobs, the oldest day first; or closed ones in pages, newest day first. */
+/**
+ * Open jobs, the oldest day first and those without a day at the end; or
+ * closed ones in pages, newest day first.
+ */
 export const list = queryWithOrg({
   args: {
     ...warehouseArgs,
@@ -87,24 +99,24 @@ export const list = queryWithOrg({
   target: { table: "stockPackJobs" },
   warehouseId: ofWarehouse,
   handler: async (ctx, args) => {
-    const jobs = ctx.tenantDb.byIndex<Job>(
-      "stockPackJobs",
-      "by_orgId_warehouseId_status_deliveryOn",
-      [
-        { field: "warehouseId", value: args.warehouseId },
-        { field: "status", value: args.status },
-      ],
-    );
     const read = jobReader(ctx, args.warehouseId);
     if (args.status === "OPEN") {
-      const { rows, truncated } = await jobs.upTo(MAX_OPEN);
+      const { rows, truncated } = await openPalletJobs(
+        ctx.tenantDb,
+        args.warehouseId,
+      );
       return {
         items: await Promise.all(rows.map(read)),
         more: truncated,
         cursor: null,
       };
     }
-    const page = await jobs.page({ ...pageOf(args), order: "desc" });
+    const page = await ctx.tenantDb
+      .byIndex<Job>("stockPackJobs", "by_orgId_warehouseId_status_deliveryOn", [
+        { field: "warehouseId", value: args.warehouseId },
+        { field: "status", value: args.status },
+      ])
+      .page({ ...pageOf(args), order: "desc" });
     return {
       items: await Promise.all(page.page.map(read)),
       more: false,
@@ -206,7 +218,10 @@ export async function jobProblem(
       { pallets, most: MAX_JOB_PALLETS },
       "perPallet",
     );
-  return job.deliveryOn === was?.deliveryOn || dayOk(ctx, job.deliveryOn)
+  // No day is an answer too: the customer has not said when they need it.
+  return job.deliveryOn === undefined ||
+    job.deliveryOn === was?.deliveryOn ||
+    dayOk(ctx, job.deliveryOn)
     ? null
     : refused("DATE_INVALID", undefined, "deliveryOn");
 }
@@ -227,11 +242,31 @@ export const pick = (job: JobFields): JobFields => ({
   ...(job.productId ? { productId: job.productId } : {}),
   ordered: job.ordered,
   perPallet: job.perPallet,
-  deliveryOn: job.deliveryOn,
+  ...(job.deliveryOn === undefined ? {} : { deliveryOn: job.deliveryOn }),
 });
 
+/**
+ * Adds a job. For a change that makes jobs itself, such as a customer's order:
+ * it checks the rights, runs with `inventoryWriter`, and gives up as a whole
+ * when a job is refused. `deliveryOn` null: no day yet, it is kept for them.
+ */
+export async function addJob(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  {
+    deliveryOn,
+    ...fields
+  }: Omit<JobFields, "deliveryOn"> & { readonly deliveryOn: string | null },
+): Promise<StockRefusal | { readonly jobId: Id<"stockPackJobs"> }> {
+  const job = { ...fields, deliveryOn: deliveryOn ?? undefined };
+  const problem = await jobProblem(ctx, warehouseId, job);
+  if (problem) return problem;
+  const jobId = await insertJob(ctx, warehouseId, job, { source: "MANUAL" });
+  return { jobId: jobId as Id<"stockPackJobs"> };
+}
+
 export const create = mutationWithOrg({
-  args: { ...writeArgs, ...jobFields },
+  args: { ...writeArgs, ...jobFields, deliveryOn: dayOrNone },
   returns: v.any(),
   permissionCode: CODE.stock.planWork,
   target: { table: "stockPackJobs" },
@@ -244,13 +279,8 @@ export const create = mutationWithOrg({
       "stock.jobs.create",
       "stockPackJobs",
       async (inner) => {
-        const { warehouseId } = args;
-        const problem = await jobProblem(inner, warehouseId, args);
-        if (problem) return problem;
-        const documentId = await insertJob(inner, warehouseId, args, {
-          source: "MANUAL",
-        });
-        return { documentId };
+        const added = await addJob(inner, args.warehouseId, args);
+        return "written" in added ? added : { documentId: added.jobId };
       },
     ),
 });
@@ -346,6 +376,8 @@ export const addFromPhoto = mutationWithOrg({
   args: {
     ...writeArgs,
     ...jobFields,
+    // The sheet has a day on it, so whoever photographs it says which.
+    deliveryOn: v.string(),
     /** Left out when the product on the sheet is not one of the app's. */
     productId: v.optional(jobFields.productId),
     productText: v.optional(v.string()),
@@ -474,10 +506,80 @@ const FIXED_ONCE_PACKED = ["number", "productId"] as const;
 const productOfChange = (productId: Job["productId"]) =>
   productId ? { productId } : {};
 
+interface ChangeOfJob {
+  readonly warehouseId: Id<"warehouses">;
+  readonly jobId: Id<"stockPackJobs">;
+  readonly rev: number;
+  readonly number?: string | undefined;
+  readonly customerId?: Id<"customers"> | undefined;
+  readonly productId?: Id<"finishedGoodsProducts"> | undefined;
+  readonly ordered?: number | undefined;
+  readonly perPallet?: number | undefined;
+  /** Null takes the day off: it is kept until the customer needs it. */
+  readonly deliveryOn?: string | null | undefined;
+  readonly together?: readonly Id<"stockPackJobs">[] | undefined;
+}
+
 /**
  * Sets what is given. A job that was cancelled comes back with it, if nobody
  * used its number since.
  */
+const changed = (ctx: TenantFunctionContext, args: ChangeOfJob) =>
+  onJob(ctx, args, async (was, now) => {
+    const job = pick({
+      number: args.number ?? was.number,
+      customerId: args.customerId ?? was.customerId,
+      ...productOfChange(args.productId ?? was.productId),
+      ordered: args.ordered ?? was.ordered,
+      perPallet: args.perPallet ?? was.perPallet,
+      deliveryOn:
+        args.deliveryOn === undefined
+          ? was.deliveryOn
+          : (args.deliveryOn ?? undefined),
+    });
+    const fixed =
+      was.lastNo > 0 &&
+      FIXED_ONCE_PACKED.find((field) => job[field] !== was[field]);
+    if (fixed) return refused("JOB_IS_PACKED", { number: was.number }, fixed);
+    const problem = await jobProblem(ctx, args.warehouseId, job, was);
+    if (problem) return problem;
+    const { customerId } = job;
+    const others =
+      customerId === was.customerId
+        ? []
+        : await goWithJob(ctx, was, args.together);
+    if ("written" in others) return others;
+    for (const other of others)
+      await ctx.tenantDb.patch("stockPackJobs", other._id, {
+        customerId,
+        updatedAt: Math.max(now, other.updatedAt + 1),
+        updatedByUserId: ctx.tenant.actor._id,
+      });
+    const fewer = job.ordered < (was.orderedFirst ?? 0);
+    const { status, closedAt, closedBecause } = stateOf(
+      { ...was, ordered: job.ordered },
+      was.closedAt ?? now,
+    );
+    return {
+      ...job,
+      // Left out of `job` when there is none: then it is taken off the row.
+      deliveryOn: job.deliveryOn,
+      numberKey: numberKey(job.number),
+      orderedFirst: fewer ? was.orderedFirst : undefined,
+      status,
+      closedAt,
+      closedBecause,
+    };
+  });
+
+/**
+ * The same for a change that does more than this, such as one of a customer's
+ * order: also gives a job its day, moves it or takes it off again. The trucks
+ * follow. See `addJob` for what the caller does.
+ */
+export const changeJob = (ctx: TenantFunctionContext, args: ChangeOfJob) =>
+  recordedChange(ctx, args.warehouseId, (inner) => changed(inner, args));
+
 export const change = mutationWithOrg({
   args: {
     ...changeArgs,
@@ -486,7 +588,7 @@ export const change = mutationWithOrg({
     productId: v.optional(jobFields.productId),
     ordered: v.optional(jobFields.ordered),
     perPallet: v.optional(jobFields.perPallet),
-    deliveryOn: v.optional(jobFields.deliveryOn),
+    deliveryOn: v.optional(dayOrNone),
     /**
      * Jobs that get the new customer too, because they share a pallet: those
      * that `JOB_SHARES_A_PALLET` named. Undo names them again.
@@ -500,48 +602,7 @@ export const change = mutationWithOrg({
   writer: inventoryWriter,
   handler: async (ctx, args) =>
     stockCommand(ctx, args, "stock.jobs.change", "stockPackJobs", (inner) =>
-      onJob(inner, args, async (was, now) => {
-        const job = pick({
-          number: args.number ?? was.number,
-          customerId: args.customerId ?? was.customerId,
-          ...productOfChange(args.productId ?? was.productId),
-          ordered: args.ordered ?? was.ordered,
-          perPallet: args.perPallet ?? was.perPallet,
-          deliveryOn: args.deliveryOn ?? was.deliveryOn,
-        });
-        const fixed =
-          was.lastNo > 0 &&
-          FIXED_ONCE_PACKED.find((field) => job[field] !== was[field]);
-        if (fixed)
-          return refused("JOB_IS_PACKED", { number: was.number }, fixed);
-        const problem = await jobProblem(inner, args.warehouseId, job, was);
-        if (problem) return problem;
-        const { customerId } = job;
-        const others =
-          customerId === was.customerId
-            ? []
-            : await goWithJob(inner, was, args.together);
-        if ("written" in others) return others;
-        for (const other of others)
-          await inner.tenantDb.patch("stockPackJobs", other._id, {
-            customerId,
-            updatedAt: Math.max(now, other.updatedAt + 1),
-            updatedByUserId: inner.tenant.actor._id,
-          });
-        const fewer = job.ordered < (was.orderedFirst ?? 0);
-        const { status, closedAt, closedBecause } = stateOf(
-          { ...was, ordered: job.ordered },
-          was.closedAt ?? now,
-        );
-        return {
-          ...job,
-          numberKey: numberKey(job.number),
-          orderedFirst: fewer ? was.orderedFirst : undefined,
-          status,
-          closedAt,
-          closedBecause,
-        };
-      }),
+      changed(inner, args),
     ),
 });
 

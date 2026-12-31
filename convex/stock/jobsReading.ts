@@ -66,7 +66,8 @@ export function jobReader(ctx: TenantFunctionContext, warehouseId: string) {
     ordered: job.ordered,
     orderedFirst: job.orderedFirst ?? null,
     perPallet: job.perPallet,
-    deliveryOn: job.deliveryOn,
+    /** Null: no day yet. It is kept for the customer until they need it. */
+    deliveryOn: job.deliveryOn ?? null,
     status: job.status,
     // Its number is on the pallets, so that and the product stay as they are.
     started: job.lastNo > 0,

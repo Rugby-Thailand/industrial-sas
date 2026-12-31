@@ -380,10 +380,10 @@ export function PlanTruck({
     customer,
     day: now,
   }: PlannedTruck["moved"][number]) {
-    return t(`moved.${why}`, {
-      job: `${number}, ${customer}`,
-      day: full(now),
-    });
+    const job = `${number}, ${customer}`;
+    return now === null
+      ? t(why === "DAY" ? "moved.NO_DAY" : `moved.${why}`, { job, day: "" })
+      : t(`moved.${why}`, { job, day: full(now) });
   }
 }
 type PlannedArgs = Parameters<

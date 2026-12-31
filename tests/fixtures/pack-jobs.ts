@@ -3,7 +3,12 @@ import { numberKey } from "../../convex/model/stock/packJobs";
 import type { ConvexTenantWorld } from "./convex-tenant-world";
 import { dashboardRows } from "./dashboard-world";
 
-type Fields = Partial<Omit<Doc<"stockPackJobs">, "_id" | "_creationTime">>;
+type Fields = Partial<
+  Omit<Doc<"stockPackJobs">, "_id" | "_creationTime" | "deliveryOn">
+> & {
+  /** Undefined: it has no day yet. Left out: some day. */
+  readonly deliveryOn?: string | undefined;
+};
 
 /** An open job on pallets with nothing packed, with its customer and product. */
 export function insertPackJob(
@@ -53,7 +58,7 @@ export function insertPackJob(
       palletsHere: 0,
       palletsLeft: 0,
       ...stamps,
-      ...fields,
+      ...(fields as Partial<Doc<"stockPackJobs">>),
       customerId,
       productId,
     });

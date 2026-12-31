@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  byLeaving,
+  dueBy,
   finished,
   isLate,
   numberKey,
@@ -113,6 +115,22 @@ describe("a late job", () => {
     expect(on("2026-12-27")).toBe(true);
     expect(on("2026-12-28")).toBe(false);
     expect(on("2026-12-27", "CLOSED")).toBe(false);
+  });
+
+  it("is never one without a day, which is due by no day either", () => {
+    for (const deliveryOn of [undefined, null]) {
+      expect(isLate({ status: "OPEN", deliveryOn }, today)).toBe(false);
+      expect(dueBy(deliveryOn, "9999-12-31")).toBe(false);
+    }
+    expect(dueBy("2026-12-27", today)).toBe(true);
+    expect(dueBy(today, today)).toBe(true);
+    expect(dueBy("2026-12-29", today)).toBe(false);
+  });
+
+  it("comes before one of today, and one without a day after all", () => {
+    expect(
+      [undefined, today, null, "2026-12-27", "2027-01-01"].sort(byLeaving),
+    ).toEqual(["2026-12-27", today, "2027-01-01", null, undefined]);
   });
 });
 

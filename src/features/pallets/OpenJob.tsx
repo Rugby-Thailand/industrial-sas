@@ -152,7 +152,7 @@ function Changes({
       {open ? (
         <Action
           icon={CalendarClock}
-          label={t("moveDay")}
+          label={t(job.deliveryOn === null ? "giveDay" : "moveDay")}
           disabled={actions.busy}
           onClick={onMove}
         />
@@ -228,10 +228,11 @@ function MoveDay({
   readonly job: PackJob;
   readonly today: string;
   readonly busy: boolean;
-  readonly onMove: (day: string) => void;
+  readonly onMove: (day: string | null) => void;
   readonly onCancel: () => void;
 }) {
   const t = useTranslations("PalletsOffice");
+  const tJobs = useTranslations("PalletsFloor.jobs");
   const { short, full } = useDayWords();
   const [other, setOther] = useState("");
   return (
@@ -263,6 +264,16 @@ function MoveDay({
             </Button>
           ),
         )}
+        <Button
+          type="button"
+          size="sm"
+          variant={job.deliveryOn === null ? "active" : "ghost"}
+          aria-pressed={job.deliveryOn === null}
+          disabled={busy}
+          onClick={() => onMove(null)}
+        >
+          {tJobs("noDay")}
+        </Button>
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <DayField

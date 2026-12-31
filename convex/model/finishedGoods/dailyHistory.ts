@@ -198,7 +198,8 @@ export function jobFacts(
 /** What the daily stats need to know of a job on pallets. */
 export interface PalletJobInput<Customer extends string = string> {
   readonly customerId: Customer;
-  readonly deliveryOn: string;
+  /** None: nobody said yet when it has to leave. */
+  readonly deliveryOn?: string | undefined;
   readonly closedBecause?: "ALL_LEFT" | "CANCELLED" | undefined;
   readonly firstPackedAt?: number | undefined;
   readonly lastLeftAt?: number | undefined;
@@ -207,8 +208,8 @@ export interface PalletJobInput<Customer extends string = string> {
 
 /** A truck with some of a job, and the delivery date it is judged by. */
 export interface JudgedTruck {
-  /** The date the job had when it left. */
-  readonly dueOn: string;
+  /** The date the job had when it left. None: it is neither on time nor late. */
+  readonly dueOn?: string | undefined;
   readonly leftAt: number;
 }
 
@@ -256,11 +257,11 @@ export const countsChange = (
 const judgedTrucks = (
   was: readonly JudgedTruck[],
   leftAt: number,
-  deliveryOn: string,
+  deliveryOn: string | undefined,
 ): JudgedTruck[] => [
   ...was.filter((truck) => truck.leftAt !== leftAt),
   was.find((truck) => truck.leftAt === leftAt) ?? {
-    dueOn: deliveryOn,
+    ...(deliveryOn === undefined ? {} : { dueOn: deliveryOn }),
     leftAt,
   },
 ];

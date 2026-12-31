@@ -535,8 +535,12 @@ export const stockTables = {
       /** What was ordered first, when the job was closed with fewer. */
       orderedFirst: v.optional(v.number()),
       perPallet: v.number(),
-      /** ISO day it leaves, the same name as on the tickets. */
-      deliveryOn: v.string(),
+      /**
+       * ISO day it leaves, the same name as on the tickets. Missing: the
+       * customer has not said when they need it, so it is kept for them. It
+       * sorts before every day: read by day with `palletJobsByDay`.
+       */
+      deliveryOn: v.optional(v.string()),
       madeOn: v.optional(v.string()),
       productBarcode: v.optional(v.string()),
       /** What the last import said, to tell a change made by hand. */
@@ -578,7 +582,13 @@ export const stockTables = {
           shippedOn: v.optional(v.string()),
           daysInStock: v.optional(v.number()),
           judged: v.optional(
-            v.array(v.object({ dueOn: v.string(), leftAt: v.number() })),
+            v.array(
+              v.object({
+                /** Missing: the job had no day when it left. */
+                dueOn: v.optional(v.string()),
+                leftAt: v.number(),
+              }),
+            ),
           ),
           /**
            * `finishedGoods/palletJobHistory:fill` counted it, and no change

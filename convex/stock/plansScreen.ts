@@ -1,8 +1,9 @@
 /** What the page "Plan the trucks" shows. Registers no functions. */
 import type { Doc, Id } from "../_generated/dataModel";
+import { palletJobsByDay } from "../lib/palletJobs";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { IsoDate } from "../model/hr/calendar";
-import { palletsOf } from "../model/stock/packJobs";
+import { isLate, palletsOf } from "../model/stock/packJobs";
 import {
   biggerTruck,
   goingStops,
@@ -159,8 +160,8 @@ async function planned(
               product: job.productId
                 ? await label(job.productId)
                 : { sku: "", name: job.productText ?? "—" },
-              day: job.deliveryOn,
-              late: job.deliveryOn < today,
+              day: job.deliveryOn ?? null,
+              late: isLate(job, today),
               pallets: tally.pallets,
               most: tally.most,
               on: tally.on.length,
@@ -189,7 +190,7 @@ async function planned(
           number: job.number,
           customer: (await customer(customerId)).name,
           why,
-          day: job.deliveryOn,
+          day: job.deliveryOn ?? null,
         };
       }),
     ),
@@ -207,7 +208,7 @@ const asSaved = ({ customerId, jobs }: OpenPlan["stops"][number]) => ({
 
 /**
  * Open jobs that can go on this truck, the first to leave first. One that is
- * all on another truck says so.
+ * all on another truck says so. One without a day is for no truck yet.
  */
 export async function jobsToPlan(
   ctx: TenantFunctionContext,
@@ -215,12 +216,7 @@ export async function jobsToPlan(
   today: IsoDate,
 ) {
   const [{ rows, truncated }, plans] = await Promise.all([
-    ctx.tenantDb
-      .byIndex<Job>("stockPackJobs", "by_orgId_warehouseId_status_deliveryOn", [
-        { field: "warehouseId", value: warehouseId },
-        { field: "status", value: "OPEN" },
-      ])
-      .upTo(MAX_JOBS),
+    palletJobsByDay(ctx.tenantDb, warehouseId).upTo(MAX_JOBS),
     openPlans(ctx, warehouseId),
   ]);
   const own = plans.filter(({ _id }) => _id === shipmentId);
@@ -244,8 +240,9 @@ export async function jobsToPlan(
           product: job.productId
             ? await label(job.productId)
             : { sku: "", name: job.productText ?? "—" },
-          day: job.deliveryOn,
-          late: job.deliveryOn < today,
+          // Read by day, so each has one.
+          day: job.deliveryOn!,
+          late: isLate(job, today),
           pallets: Math.max(0, free),
           /** Packed and here, of all of them. */
           here: job.palletsHere,

@@ -187,6 +187,7 @@
       "TOO_MANY_PLAN_JOBS": "รถหนึ่งคันมีได้ไม่เกิน {most, number} งาน",
       "TOO_MANY_PLANS": "มีรถที่วางแผนไว้ {most, number} คันแล้ว ยกเลิกคันเก่าก่อน",
       "JOB_CLOSED_FOR_PLAN": "งาน {job} ไม่มีของเหลือให้ส่งแล้ว",
+      "JOB_HAS_NO_DAY": "งาน {job} ของ {customer} ยังไม่มีวันส่ง เลือกวันส่งก่อน",
       "JOB_ON_OTHER_TRUCK": "{job} อยู่ใน{no, plural, =0 {รถอีกคัน} other {รถ #}} วันที่ {day} ลดจำนวนที่คันนั้นก่อน",
       "TRUCK_HAS_PALLETS": "บนรถ {number} มีพาเลทอยู่ เอาลงก่อน",
       "NOT_THIS_TRUCK": "{pallet} ไม่ใช่ของรถคันนี้",

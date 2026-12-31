@@ -194,6 +194,16 @@ async function jobView(ctx: TenantFunctionContext, pallet: Pallet) {
       id: owner.job._id,
       number: owner.job.number,
       deliveryOn: owner.day,
+      /** Whose it is, while it has no day: it is kept until they need it. */
+      keptFor:
+        owner.day === null
+          ? ((
+              await ctx.tenantDb.get<Doc<"customers">>(
+                "customers",
+                owner.job.customerId,
+              )
+            )?.name ?? "—")
+          : null,
       no: owner.no,
       shares: sharesOf(owner),
     }

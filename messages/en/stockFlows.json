@@ -187,6 +187,7 @@
       "TOO_MANY_PLAN_JOBS": "A truck can have at most {most, number} jobs",
       "TOO_MANY_PLANS": "There are {most, number} planned trucks. Cancel old ones first",
       "JOB_CLOSED_FOR_PLAN": "Nothing of job {job} is left to send",
+      "JOB_HAS_NO_DAY": "Job {job} for {customer} has no delivery day yet. Choose the day first.",
       "JOB_ON_OTHER_TRUCK": "{job} is on {no, plural, =0 {another truck} other {Truck #}}, {day}. Plan fewer there first",
       "TRUCK_HAS_PALLETS": "There are pallets on {number}. Take them off first",
       "NOT_THIS_TRUCK": "{pallet} is not for this truck",

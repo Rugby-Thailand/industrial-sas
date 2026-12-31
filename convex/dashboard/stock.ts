@@ -11,7 +11,8 @@ import {
   MAX_OPEN_PALLET_JOBS,
   customerPalletJobsByDay,
   isInStock,
-  palletJobsByDay,
+  openPalletJobs,
+  undatedPalletJobs,
 } from "../lib/palletJobs";
 import {
   queryWithOrg,
@@ -25,6 +26,7 @@ import {
 import {
   MAX_JOB_ROWS,
   filteredPalletJobs,
+  filteredUndatedPalletJobs,
   listedStock,
   matchesFilters,
   palletJobsByUrgency,
@@ -138,7 +140,7 @@ export const byCustomer = queryWithOrg({
     const input = await dashboardInput(ctx, args);
     if (!input.ok) return input;
     const { warehouseId, filters, settings, today } = input;
-    const [sheets, pallets] = await Promise.all([
+    const [sheets, pallets, undated] = await Promise.all([
       sheetsInStock(ctx, input),
       palletJobsByUrgency(
         filteredPalletJobs(ctx.tenantDb, warehouseId, filters).map((due) => ({
@@ -148,11 +150,15 @@ export const byCustomer = queryWithOrg({
         today,
         filters.lateOnly ? ["late"] : undefined,
       ),
+      rowsOfAll(
+        filteredUndatedPalletJobs(ctx.tenantDb, warehouseId, filters),
+        MAX_OPEN_PALLET_JOBS,
+      ),
     ]);
     // With every open job read, those in stock are among them.
     const palletJobs =
-      pallets.cut === null
-        ? pallets.jobs.filter(isInStock)
+      pallets.cut === null && undated !== null
+        ? [...pallets.jobs, ...undated].filter(isInStock)
         : await palletJobsInStock(ctx.tenantDb, input);
     if (sheets === null || palletJobs === null) return refused("TOO_MANY_ROWS");
     const aged = stockByAge(sheets, palletJobs, input);
@@ -275,9 +281,7 @@ export const customers = queryWithOrg({
     );
     const [linked, pallets] = await Promise.all([
       linkedReader.upTo(CUSTOMERS_LINKED_READ),
-      palletJobsByDay(ctx.tenantDb, args.warehouseId).upTo(
-        MAX_OPEN_PALLET_JOBS,
-      ),
+      openPalletJobs(ctx.tenantDb, args.warehouseId),
     ]);
     const onPallets = new Set(pallets.rows.map((job) => job.customerId));
     const needle = normalizeCustomerName(args.search ?? "").slice(0, 100);
@@ -311,8 +315,14 @@ export const customers = queryWithOrg({
             _id,
           ])[0]!.first()) !== null ||
           // Only past the limit is a job on pallets not among those read.
-          (pallets.truncated &&
+          (pallets.dated.truncated &&
             (await customerPalletJobsByDay(
+              ctx.tenantDb,
+              args.warehouseId,
+              _id,
+            ).first()) !== null) ||
+          (pallets.undated.truncated &&
+            (await undatedPalletJobs(
               ctx.tenantDb,
               args.warehouseId,
               _id,

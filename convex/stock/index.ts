@@ -53,6 +53,8 @@ export const stockFunctions = {
   shipments,
 };
 
+/** Jobs on pallets that a customer's order makes and changes. */
+export { addJob, changeJob } from "./jobs";
 export { zoneStockReader } from "./places";
 export { openPlaces } from "./places";
 export { MAX_RESEATED, reseatPlace } from "./seating";

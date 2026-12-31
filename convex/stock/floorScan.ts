@@ -4,7 +4,7 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
-import { sheetsHere } from "../lib/palletJobs";
+import { openPalletJobs, sheetsHere } from "../lib/palletJobs";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { nextSignOf } from "../model/stock/nextSigns";
 import { CAME_BACK_HOLD } from "../model/stock/reasons";
@@ -12,7 +12,6 @@ import { numberKey } from "../model/stock/packJobs";
 import { palletByCode, placeByCode } from "./board";
 import { palletState, placeOf } from "./handlingPages";
 import { pageAbout } from "./historyEntries";
-import { MAX_OPEN } from "./jobs";
 import { signedCustomerReader } from "./jobsReading";
 import { palletsEndingIn } from "./packingFind";
 import { ownerReader } from "./palletJobs";
@@ -323,12 +322,7 @@ async function seenProduct(
     .take(1);
   if (product) return { kind: "product" as const, name: product.name };
   // The customer's own code, as it is written on a job.
-  const { rows } = await ctx.tenantDb
-    .byIndex<Job>("stockPackJobs", "by_orgId_warehouseId_status_deliveryOn", [
-      { field: "warehouseId", value: warehouseId },
-      { field: "status", value: "OPEN" },
-    ])
-    .upTo(MAX_OPEN);
+  const { rows } = await openPalletJobs(ctx.tenantDb, warehouseId);
   const job = rows.find(
     ({ productBarcode }) =>
       productBarcode?.trim().toUpperCase() === code.toUpperCase(),

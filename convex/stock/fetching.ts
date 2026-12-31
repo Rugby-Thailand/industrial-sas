@@ -36,7 +36,7 @@ import { isRefusal, palletsHere } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
 import { sinceText, type Load } from "./loadsShared";
 import { bookedElsewhere, putOn } from "./loadsWriting";
-import { heldParts, ownerReader } from "./palletJobs";
+import { heldParts, keptHere, ownerReader } from "./palletJobs";
 import { peopleReader } from "./people";
 import { todayArg, todayOf } from "./productsShared";
 import { stockRules } from "./rules";
@@ -326,13 +326,15 @@ async function notWanted(
   const due = new Set<string>(
     (await dueJobs(ctx, pallet.warehouseId, day)).map(({ _id }) => _id),
   );
-  return parts.some(({ jobId }) => due.has(jobId))
-    ? null
-    : refused("NOT_DUE", {
-        pallet: pallet.code,
-        day: own?.day ?? "",
-        customer: customer?.name ?? "",
-      });
+  if (parts.some(({ jobId }) => due.has(jobId))) return null;
+  return (
+    (await keptHere(ctx, own)) ??
+    refused("NOT_DUE", {
+      pallet: pallet.code,
+      day: own?.day ?? "",
+      customer: customer?.name ?? "",
+    })
+  );
 }
 
 /** The truck without a plan that is being filled here now, if any. */

@@ -23,7 +23,7 @@ import { ROUTES } from "@/lib/navigation";
 import { DayRows } from "./DayRows";
 import { ClosedJobs } from "./ClosedJobs";
 import { BlocksLegend } from "./JobBlocks";
-import { jobDays } from "./jobDays";
+import { isPast, jobDays } from "./jobDays";
 import { JobFormDialog } from "./JobForm";
 import { JobsByDay } from "./JobsByDay";
 import { JobRow, LoadingJobs } from "./JobRow";
@@ -178,10 +178,12 @@ function Jobs({
       {jobs.length ? (
         <JobsByDay
           days={jobDays(jobs, today)}
-          origin={origin ? { ...origin, late: origin.day < today } : undefined}
+          origin={
+            origin ? { ...origin, late: isPast(origin.day, today) } : undefined
+          }
           moved={
             said?.moved
-              ? { ...said.moved, fromLate: said.moved.from < today }
+              ? { ...said.moved, fromLate: isPast(said.moved.from, today) }
               : undefined
           }
         >
