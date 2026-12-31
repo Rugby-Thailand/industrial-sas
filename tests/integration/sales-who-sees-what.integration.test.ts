@@ -110,13 +110,18 @@ describe.each(STEPS)("a quotation that is %s", (step) => {
   it("has no cost and no profit for Customer contact", async () => {
     const w = await salesWorld();
     const { quotationId } = await w[step]();
-    const all = await readAll(w.nok.as, quotationId);
+    const line = allowed(
+      await w.nok.as.query(sales.lineSending.get, { quotationId }),
+    );
+    const all = { ...(await readAll(w.nok.as, quotationId)), line };
     expectWithout(
       all,
       [...COST_KEYS, ...PROFIT_KEYS],
       [...COST_NUMBERS, ...PROFIT_NUMBERS],
     );
     const priced = step === "ready" || step === "sent";
+    // The words for the LINE group have the total, and only when it is ready.
+    expect(line?.text?.includes("53,928.00") ?? false).toBe(priced);
     expect(all.get?.offer?.money.totalSatang).toBe(
       priced ? 5_392_800 : undefined,
     );

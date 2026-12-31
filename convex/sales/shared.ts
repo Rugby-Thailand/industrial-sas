@@ -294,6 +294,8 @@ export async function changeQuotation(
   ctx: TenantFunctionContext,
   input: {
     readonly action: QuotationAction;
+    /** For the audit, when it undoes a part of the step. */
+    readonly name?: string;
     readonly args: {
       readonly requestId: string;
       readonly quotationId: Id<"salesQuotations">;
@@ -312,7 +314,7 @@ export async function changeQuotation(
   const answer = await runSalesCommand(
     ctx,
     {
-      operation: `sales.quotation.${action}`,
+      operation: `sales.quotation.${input.name ?? action}`,
       args,
       fields: ["status", ...fields],
     },
