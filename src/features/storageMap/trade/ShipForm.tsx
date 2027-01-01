@@ -96,6 +96,7 @@ export function ShipForm({
     byHand,
     shipmentId,
     toBuilding: form.to?.kind === "BUILDING",
+    customerId: form.to?.kind === "CUSTOMER" ? form.to.customerId : undefined,
   });
   const pick = useHeld(live, task.busy);
   const { pallets, short } = pick;
