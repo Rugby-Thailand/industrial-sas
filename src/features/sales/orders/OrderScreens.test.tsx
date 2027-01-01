@@ -598,6 +598,14 @@ describe("Customer contact", () => {
     ],
     [{ code: "QUESTIONS_OPEN" }, /A question is still open/],
     [{ code: "CUSTOMER_ARCHIVED" }, /This customer is archived/],
+    [
+      {
+        code: "BOXES_NOT_FREE",
+        reason: "TOO_MANY_PALLETS",
+        numbers: { wanted: 60, left: 40 },
+      },
+      /60 pallets would be freed, and at most 40 can go at once/,
+    ],
   ])("says in words why it was not confirmed: %o", async (refusal, words) => {
     const { code, ...rest } = refusal;
     writes("confirm", () => refused(code, rest));
@@ -827,5 +835,143 @@ describe("the list", () => {
   it("says so when an order is not there", () => {
     show(null, "CONTACT");
     expect(screen.getByText("This order is not here")).toBeVisible();
+  });
+});
+
+describe("why something is asked", () => {
+  it("names the amount for the number the price was made for", () => {
+    const [asked] = priceOrder.questions.filter(
+      ({ kind }) => kind === "PRICE_DIFFERS",
+    );
+    show(
+      {
+        ...priceOrder,
+        questions: [
+          {
+            ...asked!,
+            kind: "PRICE_NEEDED",
+            price: {
+              ourSatang: 0,
+              madeFor: { units: 10_000, scale: 0 },
+            },
+          },
+        ],
+        offer: {
+          ...priceOrder.offer!,
+          lines: priceOrder.offer!.lines.map((one) => ({
+            ...one,
+            known: undefined,
+          })),
+        },
+      },
+      "PRICE",
+    );
+    expect(
+      question("PRICE_NEEDED").getByText(
+        "For 10,000 pcs it was 0.00. Now they order 12,000 pcs.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("says a low price is asked for an item that came in another's place", () => {
+    const [low, ...rest] = approverOrder.questions;
+    show(
+      { ...approverOrder, questions: [{ ...low!, replaced: true }, ...rest] },
+      "APPROVE",
+    );
+    expect(
+      question("LOW_PRICE").getByText(/another came in its place/),
+    ).toBeVisible();
+  });
+
+  it.each([
+    [true, /You lowered the limit to 5%.*12% still counts/],
+    [false, /Korn lowered the limit to 5%.*12% still counts/],
+  ])("says that the limit was lowered, by them: %s", (mine, words) => {
+    mocks.answers["sales/settings:get"] = {
+      lowPriceBps: 500,
+      lowered: { fromBps: 1200, by: "Korn Dee", mine, at: 1 },
+    };
+    show(approverOrder, "APPROVE");
+    expect(question("LOW_PRICE").getByText(words)).toBeVisible();
+  });
+});
+
+describe("what happened, in words", () => {
+  it("has words for a question of no item, a smaller send and another product", () => {
+    const event = { versionNo: 1, by: "Nok Dee", at: 9 };
+    mocks.answers["sales/ordersReads:history"] = {
+      events: [
+        { ...event, kind: "ASKED", step: "PRICE", question: "PRICE_DIFFERS" },
+        {
+          ...event,
+          kind: "SEND_LESS",
+          item: "Mailer box",
+          send: { no: 4, quantity: { units: 900, scale: 0 }, on: "2027-01-15" },
+        },
+        { ...event, kind: "JOBS_CHANGED", item: "Lid", jobs: ["SO-0004-1"] },
+      ],
+    };
+    show({ ...sendingOrder, questions: [] }, "CONTACT");
+    for (const words of [
+      "Nok Dee asked Fah: a price",
+      "A truck took more of Mailer box, so 900 are asked for Fri 15 Jan",
+      "The job makes Lid now",
+    ])
+      expect(screen.getByText(words)).toBeVisible();
+  });
+});
+
+describe("the page itself", () => {
+  it("heads every question at the level under the page's name", () => {
+    show(priceOrder, "PRICE");
+    expect(
+      question("PRICE_DIFFERS").getByRole("heading", { level: 2 }),
+    ).toBeVisible();
+  });
+
+  it("brings the buttons of a box for words above the bar", () => {
+    const scroll = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scroll;
+    show(sentOrder, "CONTACT");
+    fireEvent.click(button("They said no"));
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  });
+
+  it("adds up what has no day to one number", () => {
+    const [line] = contactOrder.lines;
+    const undated = (no: number, units: number) => ({
+      no,
+      quantity: { units, scale: 0 },
+    });
+    show(
+      {
+        ...contactOrder,
+        lines: [
+          {
+            ...line!,
+            deliveries: [
+              line!.deliveries[0]!,
+              undated(3, 3000),
+              undated(4, 1000),
+            ],
+          },
+        ],
+      },
+      "CONTACT",
+    );
+    expect(screen.getByText(/4,000 with no day yet/)).toBeVisible();
+    expect(
+      screen.queryByText(/3,000 with no day|1,000 with no day/),
+    ).toBeNull();
+    expect(screen.getByText("4,000 pcs, no day said")).toBeVisible();
+  });
+
+  it("has one button to print after confirming", () => {
+    show(sentOrder, "CONTACT");
+    expect(
+      screen.getAllByRole("button", { name: /Print or save as PDF/ }),
+    ).toHaveLength(1);
   });
 });
