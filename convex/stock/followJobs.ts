@@ -43,7 +43,13 @@ import {
   type JobId,
   type PalletLine,
 } from "./palletJobs";
-import { ordersArrived, ordersSent, tellOrders } from "./ordersTold";
+import {
+  arrivalsNotAsked,
+  isArrivalLifted,
+  ordersArrived,
+  ordersSent,
+  tellOrders,
+} from "./ordersTold";
 import { changesOf, type RecordedChange } from "./recorder";
 import { refused, rollBack, type StockRefusal } from "./shared";
 
@@ -193,6 +199,7 @@ export async function followJobs(
     if (orderId) orders.add(orderId);
   }
   await tellOrders(ctx, orders);
+  if (isArrivalLifted(changes)) await arrivalsNotAsked(ctx);
   return turned;
 }
 

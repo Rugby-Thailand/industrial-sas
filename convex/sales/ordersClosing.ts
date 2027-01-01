@@ -8,6 +8,7 @@
  */
 import { v } from "convex/values";
 
+import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation } from "../_generated/server";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
@@ -131,7 +132,12 @@ export async function closeIfDone(
   }
   if (order.status !== "CLOSED") return false;
   const work = await workNow(ctx, orderId);
-  if (!isMore(work) && !(await isOut(ctx, order, work))) return true;
+  // Who closed the rest by hand knew what was missing then.
+  const stays =
+    order.closed?.because === "REST_CLOSED"
+      ? !isMore(work) && !(await isOut(ctx, order, work))
+      : await allArrived(ctx, order, order.versionId);
+  if (stays) return true;
   await save("RUNNING", "OPENED_AGAIN");
   return false;
 }
@@ -196,6 +202,40 @@ export const follow = internalMutation({
     if (otherProduct) await sayProduct(ctx, orderId, change, otherProduct);
     if (!(await closeIfDone(ctx, orderId, change)))
       await lookAgain(ctx, orderId, byUserId);
+    return null;
+  },
+});
+
+/** Orders of one page. */
+const RECHECKED = 50;
+/**
+ * Nobody is asked any more whether some trucks arrived. Running orders that
+ * only waited for that are over now.
+ */
+export const recheckArrivals = internalMutation({
+  args: {
+    orgId: v.id("organizations"),
+    byUserId: v.id("users"),
+    cursor: v.optional(v.string()),
+  },
+  returns: v.null(),
+  handler: async (raw, { orgId, byUserId, cursor }) => {
+    const { tenantDb } = tenantOf(raw, orgId);
+    const found = await tenantDb
+      .byIndex<Order>("salesOrders", "by_orgId_group_updatedAt", [
+        { field: "group", value: "RUNNING" },
+      ])
+      .page({ limit: RECHECKED, cursor, order: "desc" });
+    const { follow: look, recheckArrivals: next } =
+      internal.sales.ordersClosing;
+    for (const { _id: orderId } of found.page)
+      await raw.scheduler.runAfter(0, look, { orgId, orderId, byUserId });
+    if (!found.isDone)
+      await raw.scheduler.runAfter(0, next, {
+        orgId,
+        byUserId,
+        cursor: found.continueCursor,
+      });
     return null;
   },
 });
