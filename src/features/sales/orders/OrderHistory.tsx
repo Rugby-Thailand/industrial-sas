@@ -9,7 +9,13 @@ import { useQuery_experimental } from "@/lib/convex/react";
 import { Pages, type ListPage } from "../listParts";
 import { Lead, LOW } from "../parts";
 import { quantityText, satangText } from "../numbers";
-import { orderRefs, type OrderEvent } from "./orderApi";
+import {
+  orderRefs,
+  queryFailed,
+  queryValue,
+  type OrderEvent,
+} from "./orderApi";
+import { piecesText } from "./orderModel";
 import { useAnswerWords } from "./useAnswerWords";
 import { itemName } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
@@ -51,9 +57,10 @@ function Part({
         <Skeleton className="h-5 rounded-sm" />
       </div>
     );
-  if (answer.status === "error" || !answer.data.ok)
+  const page = queryValue(answer);
+  if (queryFailed(answer) || !page)
     return <p className="text-sm text-muted">{t("notRead")}</p>;
-  const { events, cursor: next } = answer.data.value;
+  const { events, cursor: next } = page;
 
   function title(event: OrderEvent) {
     const { kind, by, versionNo, way, step, question, item, jobs, send } =
@@ -79,7 +86,7 @@ function Part({
         : "",
       count: jobs?.length ?? 0,
       item: itemName(item),
-      pieces: (event.pieces ?? 0).toLocaleString("en-US"),
+      pieces: piecesText(event.pieces ?? 0),
       quantity: send ? quantityText(send.quantity) : "",
       day: send ? format.weekday(send.on) : "",
       until: event.until ? format.weekday(event.until) : "",
@@ -107,10 +114,10 @@ function Part({
           ? [words.answer({ ...event, kind: question }, given)]
           : []),
         ...(kind === "SENDS" && pieces
-          ? [t("fromStock", { pieces: pieces.toLocaleString("en-US") })]
+          ? [t("fromStock", { pieces: piecesText(pieces) })]
           : []),
         ...(kind === "REST_CLOSED" && pieces
-          ? [t("freed", { pieces: pieces.toLocaleString("en-US") })]
+          ? [t("freed", { pieces: piecesText(pieces) })]
           : []),
         ...(deposit
           ? [

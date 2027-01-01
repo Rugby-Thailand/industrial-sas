@@ -67,7 +67,7 @@ function Answered({
   readonly questions: readonly OrderQuestion[];
 }) {
   const t = useTranslations("SalesOrders.check");
-  const { order, format, item, run, command } = desk;
+  const { order, format, item, command } = desk;
   const words = useAnswerWords(format, order.lines);
   const reopen = useMutation(orderWrites.reopen);
   const [changes, setChanges] = useState<string>();
@@ -122,12 +122,14 @@ function Answered({
                   onClick={() =>
                     other
                       ? setChanges(key)
-                      : void run(`reopen:${key}`, question.revision, (ids) =>
-                          reopen({
-                            ...ids,
-                            key,
-                            expectedRevision: question.revision,
-                          }),
+                      : void command.write(
+                          {
+                            orderId: order.orderId,
+                            revision: question.revision,
+                          },
+                          `reopen:${key}`,
+                          { key },
+                          reopen,
                         )
                   }
                 >
@@ -150,7 +152,8 @@ function Matches({ desk }: { readonly desk: OrderDesk }) {
     questions.some(({ line, kind }) => line === no && kinds.includes(kind));
   const quotedOn = order.quotation?.deliveryOn;
   const same = order.lines.flatMap((line) => {
-    const known = order.offer?.lines.find((one) => one.line === line.no)?.known;
+    const offerLine = order.offer?.lines.find((one) => one.line === line.no);
+    const known = offerLine?.known;
     const name = item(line.no);
     return [
       ...(known &&
@@ -158,10 +161,7 @@ function Matches({ desk }: { readonly desk: OrderDesk }) {
         ? [
             t("samePrice", {
               item: name,
-              price: satangText(
-                order.offer?.lines.find((one) => one.line === line.no)
-                  ?.paysSatang ?? 0,
-              ),
+              price: satangText(offerLine?.paysSatang ?? 0),
               number: known.from.number,
             }),
             ...(quantityText(known.quantity) === quantityText(line.quantity)
@@ -204,7 +204,7 @@ function Matches({ desk }: { readonly desk: OrderDesk }) {
 function Extras({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.check");
   const app = useTranslations("SalesOrders");
-  const { order, may, run, command } = desk;
+  const { order, may, write, command } = desk;
   const drop = useMutation(orderWrites.drop);
   const [drops, setDrops] = useState(false);
   if (!may("ask") && !may("drop")) return null;
@@ -218,7 +218,10 @@ function Extras({ desk }: { readonly desk: OrderDesk }) {
           size="sm"
           className={cn(LOW, "text-muted")}
           disabled={command.busy}
-          onClick={() => setDrops(true)}
+          onClick={() => {
+            command.clear();
+            setDrops(true);
+          }}
         >
           {t("drop")}
         </Button>
@@ -235,11 +238,8 @@ function Extras({ desk }: { readonly desk: OrderDesk }) {
         error={drops ? command.failure?.message : null}
         tone="destructive"
         onConfirm={() =>
-          void run(
-            "drop",
-            order.revision,
-            (ids) => drop({ ...ids, expectedRevision: order.revision }),
-            () => command.complete(() => setDrops(false)),
+          void write("drop", {}, drop, () =>
+            command.complete(() => setDrops(false)),
           )
         }
       />

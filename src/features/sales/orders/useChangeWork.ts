@@ -1,7 +1,13 @@
 "use client";
 
 import { useQuery_experimental } from "@/lib/convex/react";
-import { orderRefs, type ChangeWorkPlan, type OrderDetail } from "./orderApi";
+import {
+  orderRefs,
+  queryFailed,
+  queryValue,
+  type ChangeWorkPlan,
+  type OrderDetail,
+} from "./orderApi";
 
 export interface ChangeWork {
   /** `null` while it loads, or when it could not be read. */
@@ -42,8 +48,7 @@ export function useChangeWork(
           }
         : "skip",
   });
-  const plan =
-    answer.status === "success" && answer.data.ok ? answer.data.value : null;
+  const plan = queryValue(answer) ?? null;
   const jobsSeen = (plan?.jobs ?? []).flatMap(({ jobId, byHand }) =>
     jobId && byHand ? [{ jobId, rev: byHand.rev }] : [],
   );
@@ -52,9 +57,7 @@ export function useChangeWork(
   );
   return {
     plan,
-    failed:
-      answer.status === "error" ||
-      (answer.status === "success" && !answer.data.ok),
+    failed: queryFailed(answer),
     seen: {
       ...(jobsSeen.length > 0 ? { jobsSeen } : {}),
       ...(shipmentsSeen.length > 0 ? { shipmentsSeen } : {}),

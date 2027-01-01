@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 import {
   amountOf,
   ORDER_LIMITS as LIMITS,
-  quantityOf,
 } from "../../../../convex/model/sales/orders";
 import {
   quantityText,
@@ -31,6 +30,7 @@ import {
   type DayDraft,
   type LineDraft,
 } from "./orderDraft";
+import { amountText } from "./orderModel";
 import { itemName } from "./useOrderCommand";
 
 /** One item as they ordered it: how many, their price, and their days. */
@@ -177,7 +177,7 @@ export function LineEditor({
           const quantity =
             day.quantity === "REST"
               ? rest > 0
-                ? quantityText(quantityOf(rest))
+                ? amountText(rest)
                 : ""
               : day.quantity
                 ? quantityText(day.quantity)
@@ -262,7 +262,7 @@ export function LineEditor({
         })}
         {rest < 0 ? (
           <p role="alert" className="text-xs text-danger">
-            {t("tooMany", { quantity: quantityText(quantityOf(-rest)) })}
+            {t("tooMany", { quantity: amountText(-rest) })}
           </p>
         ) : unsaid ? (
           <p className="text-xs text-muted">

@@ -41,19 +41,7 @@ export function KeepDialog({
       ready={until !== ""}
       onClose={onClose}
       onSend={(done) =>
-        void command.run(
-          "keep",
-          [order.revision, until],
-          (requestId) =>
-            keep({
-              requestId,
-              orderId: order.orderId,
-              expectedRevision: order.revision,
-              line,
-              until,
-            }),
-          done,
-        )
+        void command.write(order, "keep", { line, until }, keep, done)
       }
     >
       <Named id={id} label={t("until")}>

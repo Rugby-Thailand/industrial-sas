@@ -12,7 +12,7 @@ import { NotRead, Rooms } from "../listParts";
 import { LOW } from "../parts";
 import { DepositPanel } from "./Deposit";
 import { FollowLines } from "./FollowLines";
-import { orderRefs } from "./orderApi";
+import { orderRefs, queryValue } from "./orderApi";
 import { OrderHistory } from "./OrderHistory";
 import { QuestionCard } from "./QuestionCard";
 import { SendDialog } from "./SendDialog";
@@ -39,8 +39,7 @@ export function FollowTab({
     query: orderRefs.follow,
     args: running ? { orderId: order.orderId } : "skip",
   });
-  const follow =
-    answer.status === "success" && answer.data.ok ? answer.data.value : null;
+  const follow = queryValue(answer) ?? null;
   /** The item the dialog of sending opens with. */
   const [sends, setSends] = useState<number>();
   const waiting = follow?.lines.filter(({ waits }) => waits) ?? [];

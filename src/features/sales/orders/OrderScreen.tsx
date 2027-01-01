@@ -34,19 +34,19 @@ import { ChangeLine } from "./ChangeLine";
 import { ChangeOrder } from "./ChangeOrder";
 import { CheckTab } from "./CheckTab";
 import { CloseRest } from "./CloseRest";
-import {
-  ConfirmTab,
-  confirmedOf,
-  OrderPaperDesk,
-  PrintOrderPaper,
-  SentByHand,
-} from "./ConfirmTab";
+import { ConfirmTab } from "./ConfirmTab";
 import { DeliveriesTab } from "./DeliveriesTab";
 import { DepositDialog } from "./Deposit";
 import { FollowTab } from "./FollowTab";
 import { OrderGate } from "./orderAccess";
-import { orderRefs, type OrderDetail } from "./orderApi";
+import { orderRefs, queryValue, type OrderDetail } from "./orderApi";
 import { OrderBand } from "./OrderBand";
+import {
+  confirmedOf,
+  OrderPaperDesk,
+  PrintOrderPaper,
+  SentByHand,
+} from "./OrderPaperDesk";
 import { orderTag } from "./orderStatus";
 import {
   asksToSend,
@@ -85,10 +85,7 @@ function OneOrder({
     args: versionNo === undefined ? "skip" : { orderId, versionNo },
   });
   // A running order that is changed: the change is a version of its own.
-  const changeNo =
-    answer.status === "success" && answer.data.ok
-      ? answer.data.value?.change?.versionNo
-      : undefined;
+  const changeNo = queryValue(answer)?.change?.versionNo;
   const change = useQuery_experimental({
     query: orderRefs.get,
     args: changeNo === undefined ? "skip" : { orderId, versionNo: changeNo },
@@ -142,17 +139,11 @@ function OneOrder({
       </>
     );
   const old =
-    versionNo !== undefined &&
-    versionNo !== order.versionNo &&
-    older.status === "success" &&
-    older.data.ok
-      ? older.data.value
+    versionNo !== undefined && versionNo !== order.versionNo
+      ? (queryValue(older) ?? null)
       : null;
   if (!opened) setOpened(true);
-  const changed =
-    changeNo !== undefined && change.status === "success" && change.data.ok
-      ? change.data.value
-      : null;
+  const changed = changeNo !== undefined ? (queryValue(change) ?? null) : null;
   return (
     <>
       {old ? (

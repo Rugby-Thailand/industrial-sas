@@ -58,17 +58,11 @@ export function ChangeOrder({
       return;
     }
     const args = orderArgs(draft.value);
-    const expectedRevision = draft.revision;
-    void command.run(
+    void command.write(
+      { orderId: order.orderId, revision: draft.revision },
       "change",
-      [expectedRevision, args],
-      (requestId) =>
-        start({
-          requestId,
-          orderId: order.orderId,
-          expectedRevision,
-          ...args,
-        }),
+      args,
+      start,
       () => {
         draft.discard();
         onStarted(command.complete);

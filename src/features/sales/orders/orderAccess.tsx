@@ -14,7 +14,7 @@ import {
   useRoundedNow,
   useStepRights,
 } from "../salesAccess";
-import { orderRefs } from "./orderApi";
+import { orderRefs, queryValue } from "./orderApi";
 
 export const useOrderRights = (): OrderRights | null =>
   useStepRights(ORDER_STEP_PERMISSION);
@@ -46,9 +46,5 @@ export function useOrderPeople() {
     query: orderRefs.people,
     args: { at },
   });
-  return usePersonOf(
-    answer.status === "success" && answer.data.ok ? answer.data.value : [],
-    t,
-  );
+  return usePersonOf(queryValue(answer) ?? [], t);
 }
-export type OrderPeople = ReturnType<typeof useOrderPeople>;

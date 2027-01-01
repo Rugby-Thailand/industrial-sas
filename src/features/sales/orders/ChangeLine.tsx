@@ -15,10 +15,10 @@ import type { OrderDesk } from "./useOrderDesk";
 export function ChangeLine({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.change");
   const app = useTranslations("SalesOrders");
-  const { order, running, changing, run, command, may } = desk;
+  const { order, running, changing, write, command, may } = desk;
   const [gives, setGives] = useState(false);
   const giveUp = useMutation(orderWrites.giveUpChange);
-  const { versionNo, revision } = order;
+  const { versionNo } = order;
   if (!changing && !gives) return null;
   return (
     <>
@@ -58,15 +58,11 @@ export function ChangeLine({ desk }: { readonly desk: OrderDesk }) {
         error={gives ? command.failure?.message : null}
         tone="destructive"
         onConfirm={() =>
-          void run(
-            "giveUp",
-            revision,
-            (ids) => giveUp({ ...ids, expectedRevision: revision }),
-            () =>
-              command.complete(() => {
-                setGives(false);
-                desk.open("follow");
-              }),
+          void write("giveUp", {}, giveUp, () =>
+            command.complete(() => {
+              setGives(false);
+              desk.open("follow");
+            }),
           )
         }
       />

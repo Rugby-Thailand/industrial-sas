@@ -6,7 +6,7 @@ import { Notice } from "@/components/ui/Notice";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { satangText } from "../numbers";
 import { firstName } from "../salesAccess";
-import { orderRefs } from "./orderApi";
+import { orderRefs, queryValue } from "./orderApi";
 import type { OrderDesk } from "./useOrderDesk";
 
 type Tone = "accent" | "warning" | "success" | "muted";
@@ -177,10 +177,7 @@ function useRefusal({ order, sees }: OrderDesk): string | null {
     args: wanted ? { orderId: order.orderId } : "skip",
   });
   if (!wanted) return null;
-  const events =
-    answer.status === "success" && answer.data.ok
-      ? answer.data.value.events
-      : [];
+  const events = queryValue(answer)?.events ?? [];
   // Only the version before this one: a change is a new version of its own.
   const no = events.find(
     (event) =>

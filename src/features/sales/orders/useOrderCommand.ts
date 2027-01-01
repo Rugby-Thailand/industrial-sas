@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import type { Id } from "../../../../convex/_generated/dataModel";
 import type { Decimal } from "../../../../convex/model/procurement/money";
 import {
   amountOf,
@@ -9,7 +10,8 @@ import {
   piecesOf,
 } from "../../../../convex/model/sales/orders";
 import { useSalesCommand, type SalesRefusal } from "../useSalesCommand";
-import type { OrderSaved } from "./orderApi";
+import type { OrderAnswer, OrderSaved } from "./orderApi";
+import { piecesText } from "./orderModel";
 
 /** The first line of what an item is. */
 export const itemName = (text: string | undefined) =>
@@ -69,8 +71,8 @@ export function useOrderRefusal(
       // So many pallets at once is too much: the numbers are pallets.
       if (reason === "TOO_MANY_PALLETS" && numbers && numbers.left > 0)
         return t("BOXES_TOO_MANY", {
-          wanted: numbers.wanted.toLocaleString("en-US"),
-          left: numbers.left.toLocaleString("en-US"),
+          wanted: piecesText(numbers.wanted),
+          left: piecesText(numbers.left),
         });
       const known = `boxes.${reason}`;
       return t("BOXES_NOT_FREE", {
@@ -99,14 +101,20 @@ export function useOrderRefusal(
     return t.has(code as never)
       ? t(code as "STOCK_IS_LESS", {
           item,
-          packed: (packed ?? 0).toLocaleString("en-US"),
-          wanted: (numbers?.wanted ?? 0).toLocaleString("en-US"),
-          left: (numbers?.left ?? 0).toLocaleString("en-US"),
-          lowest: (lowest ?? 0).toLocaleString("en-US"),
+          packed: piecesText(packed ?? 0),
+          wanted: piecesText(numbers?.wanted ?? 0),
+          left: piecesText(numbers?.left ?? 0),
+          lowest: piecesText(lowest ?? 0),
           lines: ORDER_LIMITS.lines,
         })
       : null;
   };
+}
+
+export interface OrderRevIds {
+  readonly requestId: string;
+  readonly orderId: Id<"salesOrders">;
+  readonly expectedRevision: number;
 }
 
 /** One write at a time on an order. */
@@ -117,6 +125,32 @@ export function useOrderCommand(
 ) {
   const describe = useOrderRefusal(lines, about);
   const feature = useTranslations("SalesOrders")("title");
-  return useSalesCommand<OrderSaved>(`order:${scope}`, { describe, feature });
+  const command = useSalesCommand<OrderSaved>(`order:${scope}`, {
+    describe,
+    feature,
+  });
+  return {
+    ...command,
+    /** Runs a revision-checked write on an order, sharing one request ID per content. */
+    write: <Args extends object>(
+      order: { readonly orderId: Id<"salesOrders">; readonly revision: number },
+      name: string,
+      args: Args,
+      mutate: (full: OrderRevIds & Args) => Promise<OrderAnswer>,
+      onDone?: (saved: OrderSaved) => void,
+    ) =>
+      command.run(
+        name,
+        [order.orderId, order.revision, args],
+        (requestId) =>
+          mutate({
+            requestId,
+            orderId: order.orderId,
+            expectedRevision: order.revision,
+            ...args,
+          }),
+        onDone,
+      ),
+  };
 }
 export type OrderCommand = ReturnType<typeof useOrderCommand>;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation } from "convex/react";
-import { Mail, MessageCircle, Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -23,26 +22,22 @@ import type { SendWay } from "../salesApi";
 import {
   orderRefs,
   orderWrites,
+  queryFailed,
+  queryValue,
   type OrderDetail,
   type OrderOffer,
   type OrderSaved,
-  type RestLine,
 } from "./orderApi";
+import {
+  canCloseRest,
+  closeRestPlan,
+  defaultSendWay,
+  piecesText,
+  restOff,
+  type CloseMade,
+} from "./orderModel";
+import { SEND_WAY_ICON, SEND_WAYS } from "./OrderPaperDesk";
 import { itemName, useOrderCommand } from "./useOrderCommand";
-
-type Made = "KEEP" | "FREE";
-const WAYS: readonly (readonly [SendWay, typeof Printer])[] = [
-  ["PRINT", Printer],
-  ["LINE", MessageCircle],
-  ["EMAIL", Mail],
-];
-
-/** Pieces of an item that will not come any more. */
-const offOf = ({ toMake, here }: RestLine, made: Made) =>
-  toMake + (made === "FREE" ? here : 0);
-/** Something can be said about it: pieces to make, or boxes that are here. */
-const canClose = ({ toMake, here, noJob }: RestLine) =>
-  !noJob && toMake + here > 0;
 
 /** Where a step over the order starts, for a keyboard and a screen reader. */
 const focusOnOpen = (node: HTMLElement | null) =>
@@ -105,45 +100,24 @@ export function CloseRest({
 }) {
   const t = useTranslations("SalesOrders.close");
   const app = useTranslations("SalesOrders");
-  const { orderId, revision } = order;
+  const { orderId } = order;
   const answer = useQuery_experimental({
     query: orderRefs.rest,
     args: { orderId },
   });
-  const rows =
-    answer.status === "success" && answer.data.ok ? answer.data.value : null;
+  const rows = queryValue(answer) ?? null;
   const closeRest = useMutation(orderWrites.closeRest);
   /** Everything that can be closed is, until somebody says not this one. */
   const [left, setLeft] = useState<ReadonlySet<number>>(new Set());
-  const [made, setMade] = useState<Readonly<Record<number, Made>>>({});
+  const [made, setMade] = useState<Readonly<Record<number, CloseMade>>>({});
   const [chosenWay, setWay] = useState<SendWay>();
-  const way =
-    chosenWay ??
-    (order.cameBy === "LINE" || order.cameBy === "EMAIL"
-      ? order.cameBy
-      : "PRINT");
+  const way = chosenWay ?? defaultSendWay(order.cameBy);
 
-  // An order with only items without a job is closed as a whole.
-  const allNoJob = rows !== null && rows.every(({ noJob }) => noJob);
-  const madeOf = (line: number): Made => made[line] ?? "KEEP";
-  const chosen = (rows ?? []).filter((row) =>
-    allNoJob ? true : canClose(row) && !left.has(row.line),
+  const { allNoJob, madeOf, chosen, lines, closes, ends } = closeRestPlan(
+    rows,
+    left,
+    made,
   );
-  const takesOff =
-    allNoJob || chosen.some((row) => offOf(row, madeOf(row.line)) > 0);
-  const lines = chosen.map(({ line, here }) => ({
-    line,
-    here,
-    ...(here > 0 ? { made: madeOf(line) } : {}),
-  }));
-  const closes = lines.length > 0 && takesOff;
-  // Nothing was sent and nothing stays: no order is left to have a total.
-  const ends =
-    chosen.length === (rows?.length ?? 0) &&
-    chosen.every(
-      ({ line, here, sent }) =>
-        sent === 0 && (here === 0 || madeOf(line) === "FREE"),
-    );
   // What the order comes to then. The server works it out, as it will save it.
   const after = useQuery_experimental({
     query: orderRefs.moneyAfter,
@@ -168,22 +142,10 @@ export function CloseRest({
   });
 
   function close() {
-    void command.run(
-      "close",
-      [revision, lines, way],
-      (requestId) =>
-        closeRest({
-          requestId,
-          orderId,
-          expectedRevision: revision,
-          lines,
-          way,
-        }),
-      (saved) => {
-        discard();
-        onClosed(saved, command.complete);
-      },
-    );
+    void command.write(order, "close", { lines, way }, closeRest, (saved) => {
+      discard();
+      onClosed(saved, command.complete);
+    });
   }
 
   const header = (
@@ -206,19 +168,13 @@ export function CloseRest({
       <>
         {header}
         <Notice
-          tone={answer.status === "success" ? "muted" : "danger"}
-          title={t(
-            answer.status === "success" && answer.data.ok
-              ? "notRunning"
-              : "notRead",
-          )}
+          tone={queryFailed(answer) ? "danger" : "muted"}
+          title={t(queryFailed(answer) ? "notRead" : "notRunning")}
         />
       </>
     );
 
-  const sums =
-    after.status === "success" && after.data.ok ? after.data.value : undefined;
-  const number = (pieces: number) => pieces.toLocaleString("en-US");
+  const sums = queryValue(after);
   return (
     <>
       {header}
@@ -232,8 +188,8 @@ export function CloseRest({
         {rows.map((row) => {
           const { line, unit, ordered, sent, here, toMake, noJob } = row;
           const name = itemName(row.text);
-          const picked = canClose(row) && !left.has(line);
-          const off = offOf(row, madeOf(line));
+          const picked = canCloseRest(row) && !left.has(line);
+          const off = restOff(row, madeOf(line));
           return (
             <section
               key={line}
@@ -244,7 +200,7 @@ export function CloseRest({
                 <h2 className="min-w-0 text-sm font-semibold wrap-anywhere">
                   {name}
                 </h2>
-                {canClose(row) ? (
+                {canCloseRest(row) ? (
                   <AnimatedToggle
                     label={t("pick", { item: name })}
                     checked={picked}
@@ -272,24 +228,26 @@ export function CloseRest({
                 ).map(([key, pieces]) => ({
                   id: key,
                   label: t(key),
-                  value: noJob && key !== "ordered" ? "–" : number(pieces),
+                  value: noJob && key !== "ordered" ? "–" : piecesText(pieces),
                 }))}
               />
               {noJob ? (
                 <p className="text-xs text-muted">{t("noJob")}</p>
-              ) : !canClose(row) ? (
+              ) : !canCloseRest(row) ? (
                 <p className="text-xs text-muted">{t("nothing")}</p>
               ) : !picked ? null : (
                 <>
                   {here > 0 ? (
                     <div className="grid gap-1">
                       <p className="text-sm">
-                        {t("madeHere", { pieces: `${number(here)} ${unit}` })}
+                        {t("madeHere", {
+                          pieces: `${piecesText(here)} ${unit}`,
+                        })}
                       </p>
                       <Segmented
                         fill
                         label={t("madeHere", {
-                          pieces: `${number(here)} ${unit}`,
+                          pieces: `${piecesText(here)} ${unit}`,
                         })}
                         value={madeOf(line)}
                         onValueChange={(value) => {
@@ -308,7 +266,7 @@ export function CloseRest({
                     data-testid={`order-close-off-${line}`}
                   >
                     {off > 0
-                      ? t("comeOff", { pieces: `${number(off)} ${unit}` })
+                      ? t("comeOff", { pieces: `${piecesText(off)} ${unit}` })
                       : t("nothingOff")}
                   </p>
                 </>
@@ -326,15 +284,18 @@ export function CloseRest({
               command.clear();
               setWay(value);
             }}
-            options={WAYS.map(([value, Icon]) => ({
-              value,
-              label: (
-                <>
-                  <Icon aria-hidden="true" />
-                  {t(`ways.${value}`)}
-                </>
-              ),
-            }))}
+            options={SEND_WAYS.map((value) => {
+              const Icon = SEND_WAY_ICON[value];
+              return {
+                value,
+                label: (
+                  <>
+                    <Icon aria-hidden="true" />
+                    {t(`ways.${value}`)}
+                  </>
+                ),
+              };
+            })}
           />
           <p className="text-xs text-muted">{t("notByApp")}</p>
         </div>

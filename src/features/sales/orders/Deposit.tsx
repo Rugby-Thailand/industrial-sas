@@ -37,7 +37,7 @@ type Way = (typeof DEPOSIT_WAYS)[number];
 type Came = OrderDeposit["came"][number];
 
 /** The order has a deposit that is more than a line on the paper. */
-export const showsDeposit = ({ order }: Pick<OrderDesk, "order">) =>
+const showsDeposit = ({ order }: Pick<OrderDesk, "order">) =>
   order.deposit !== undefined &&
   (order.status === "DEPOSIT" ||
     order.status === "RUNNING" ||
@@ -47,8 +47,8 @@ export const showsDeposit = ({ order }: Pick<OrderDesk, "order">) =>
 export function DepositPanel({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.deposit");
   const app = useTranslations("SalesOrders");
-  const { order, may, run, command, format, who } = desk;
-  const { deposit, revision } = order;
+  const { order, may, write, command, format, who } = desk;
+  const { deposit } = order;
   const takeBack = useMutation(orderWrites.takeBackDeposit);
   const [takes, setTakes] = useState<Came>();
   if (!deposit || !showsDeposit(desk)) return null;
@@ -156,18 +156,13 @@ export function DepositPanel({ desk }: { readonly desk: OrderDesk }) {
         onConfirm={() => {
           const depositId = takes?.depositId;
           if (!depositId) return;
-          void run(
-            "takeBack",
-            [revision, depositId],
-            (ids) =>
-              takeBack({ ...ids, expectedRevision: revision, depositId }),
+          void write("takeBack", { depositId }, takeBack, () =>
             // A dialog that closes while its write holds the page asks
             // whether to discard.
-            () =>
-              command.complete(() => {
-                setTakes(undefined);
-                desk.land();
-              }),
+            command.complete(() => {
+              setTakes(undefined);
+              desk.land();
+            }),
           );
         }}
       />
@@ -180,8 +175,8 @@ function LessDeposit({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.deposit");
   const app = useTranslations("SalesOrders");
   const id = useId();
-  const { order, may, run, command, format, who } = desk;
-  const { deposit, revision } = order;
+  const { order, may, write, command, format, who } = desk;
+  const { deposit } = order;
   const askLess = useMutation(orderWrites.askLess);
   const answerLess = useMutation(orderWrites.answerLess);
   /** Words are being typed: why to ask, or why not. */
@@ -203,16 +198,10 @@ function LessDeposit({ desk }: { readonly desk: OrderDesk }) {
     came: satangText(deposit.cameSatang),
   };
   const answer = (yes: boolean, said = "") =>
-    void run(
+    void write(
       yes ? "yes" : "no",
-      [revision, yes, said],
-      (ids) =>
-        answerLess({
-          ...ids,
-          expectedRevision: revision,
-          yes,
-          ...(said.trim() ? { words: said } : {}),
-        }),
+      { yes, ...(said.trim() ? { words: said } : {}) },
+      answerLess,
       () => {
         close();
         desk.land();
@@ -309,15 +298,10 @@ function LessDeposit({ desk }: { readonly desk: OrderDesk }) {
             cancel={app("cancel")}
             onCancel={close}
             onSend={() =>
-              void run(
+              void write(
                 "askLess",
-                [revision, words],
-                (ids) =>
-                  askLess({
-                    ...ids,
-                    expectedRevision: revision,
-                    ...(words.trim() ? { reason: words } : {}),
-                  }),
+                words.trim() ? { reason: words } : {},
+                askLess,
                 () => {
                   close();
                   desk.land();
@@ -360,7 +344,7 @@ function CameForm({ desk }: { readonly desk: OrderDesk }) {
   const app = useTranslations("SalesOrders");
   const id = useId();
   const { order, format } = desk;
-  const { orderId, revision, deposit, status } = order;
+  const { orderId, deposit, status } = order;
   const came = useMutation(orderWrites.came);
   const command = useOrderCommand(`${orderId}:deposit`, order.lines);
   const [typed, setTyped] = useState<{
@@ -410,27 +394,16 @@ function CameForm({ desk }: { readonly desk: OrderDesk }) {
           way,
           ...(note.trim() ? { note } : {}),
         };
-        void command.run(
-          "came",
-          [revision, args],
-          (requestId) =>
-            came({
-              requestId,
-              orderId,
-              expectedRevision: revision,
-              ...args,
-            }),
-          (saved) => {
-            finish();
-            // With all of it the work that waited started in the same step.
-            if (
-              status === "DEPOSIT" &&
-              saved.status === "RUNNING" &&
-              saved.changing === undefined
-            )
-              desk.open("follow", desk.changing ? "CHANGED" : "DEPOSIT");
-          },
-        );
+        void command.write(order, "came", args, came, (saved) => {
+          finish();
+          // With all of it the work that waited started in the same step.
+          if (
+            status === "DEPOSIT" &&
+            saved.status === "RUNNING" &&
+            saved.changing === undefined
+          )
+            desk.open("follow", desk.changing ? "CHANGED" : "DEPOSIT");
+        });
       }}
     >
       <DialogHeader>

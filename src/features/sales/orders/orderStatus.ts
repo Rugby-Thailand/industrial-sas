@@ -29,7 +29,7 @@ export interface OrderTag {
 }
 
 /** Everything open that this person may answer or pass on. */
-export const mineOf = (open: OrderRow["open"], rights: OrderRights) =>
+const mineOf = (open: OrderRow["open"], rights: OrderRights) =>
   open.reduce(
     (sum, { step, count }) => sum + (rights.has(step) ? count : 0),
     0,

@@ -24,7 +24,7 @@ import { Group, NotRead, Pages, Rooms, type ListPage } from "../listParts";
 import { quantityText, satangText } from "../numbers";
 import { LOW } from "../parts";
 import { OrderGate, useOrderPeople } from "./orderAccess";
-import { orderRefs, type OrderRow } from "./orderApi";
+import { orderRefs, queryFailed, queryValue, type OrderRow } from "./orderApi";
 import { orderTag } from "./orderStatus";
 import { useOrderFormat } from "./useOrderFormat";
 
@@ -42,8 +42,7 @@ function Lists({ rights }: { readonly rights: OrderRights }) {
   });
   const [text, setText] = useState("");
   const settled = useDebouncedSearch(text.trim());
-  const mine =
-    waiting.status === "success" && waiting.data.ok ? waiting.data.value : null;
+  const mine = queryValue(waiting) ?? null;
   const rows = mine?.orders ?? [];
   const shown = mine?.more
     ? new Set<string>(rows.map(({ orderId }) => orderId))
@@ -142,17 +141,13 @@ function Found({
     query: orderRefs.find,
     args: text === "" ? "skip" : { text },
   });
-  if (
-    found.status === "error" ||
-    (found.status === "success" && !found.data.ok)
-  )
-    return <NotRead />;
-  if (!settled || found.status !== "success" || !found.data.ok)
-    return <Rooms />;
-  return found.data.value.length === 0 ? (
+  if (queryFailed(found)) return <NotRead />;
+  const matches = queryValue(found);
+  if (!settled || matches === undefined) return <Rooms />;
+  return matches.length === 0 ? (
     <EmptyState title={t("nothingFound")} body={t("nothingFoundBody")} />
   ) : (
-    <Rows rows={found.data.value} rights={rights} />
+    <Rows rows={matches} rights={rights} />
   );
 }
 
@@ -198,12 +193,11 @@ function RestPage({
     },
   });
   if (page.status === "pending") return title === null ? <Rooms /> : null;
-  if (page.status === "error" || !page.data.ok)
+  const value = queryValue(page);
+  if (queryFailed(page) || !value)
     return <Notice tone="warning" title={t("notRead")} />;
-  const { cursor: next } = page.data.value;
-  const orders = page.data.value.orders.filter(
-    ({ orderId }) => !shown?.has(orderId),
-  );
+  const { cursor: next } = value;
+  const orders = value.orders.filter(({ orderId }) => !shown?.has(orderId));
   // A page of only what waits for me has nothing to add but may have more.
   if (orders.length === 0 && !next) return null;
   const body = (

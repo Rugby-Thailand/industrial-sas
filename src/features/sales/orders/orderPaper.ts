@@ -1,6 +1,7 @@
 import { withMoney, type PaperData } from "../paper/paperData";
-import { quantityOf, amountOf } from "../../../../convex/model/sales/orders";
+import { quantityOf } from "../../../../convex/model/sales/orders";
 import type { OrderDetail } from "./orderApi";
+import { undatedAmount } from "./orderModel";
 import { itemName } from "./useOrderCommand";
 
 /**
@@ -78,12 +79,10 @@ export function orderPaperOf(
       deliveries: lines.flatMap(({ no, kind, unit, deliveries, later }, at) => {
         const item = { no: at + 1, item: name(no), unit };
         // What has neither a day nor a place is one row: when they ask.
-        const open = deliveries
-          .filter(({ on, place }) => on === undefined && !place)
-          .reduce(
-            (sum, { quantity }) => sum + amountOf(quantity),
-            later ? amountOf(later) : 0,
-          );
+        const open = undatedAmount(
+          deliveries.filter(({ on, place }) => on === undefined && !place),
+          later,
+        );
         const said = deliveries.filter(({ on, place }) => on ?? place);
         return [
           ...said.map(({ quantity, on, place }) => ({

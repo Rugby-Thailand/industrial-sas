@@ -6,6 +6,7 @@ import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Notice } from "@/components/ui/Notice";
 import { Lead } from "../parts";
 import type { ChangeWorkPlan } from "./orderApi";
+import { piecesText } from "./orderModel";
 import { useOrderRefusal } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
 
@@ -35,12 +36,11 @@ export function ChangeWork({ desk }: { readonly desk: OrderDesk }) {
     return (
       <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
     );
-  const number = (pieces: number) => pieces.toLocaleString("en-US");
   const dayOf = (on: string | null) => (on ? format.weekday(on) : t("noDay"));
   const unitOf = (line: number) =>
     order.lines.find(({ no }) => no === line)?.unit ?? "";
   const said = (pieces: number, on: string | null) =>
-    t("told", { pieces: number(pieces), day: dayOf(on) });
+    t("told", { pieces: piecesText(pieces), day: dayOf(on) });
   const jobs = plan.jobs.filter((job) => !sameJob(job));
   const stock = plan.stock.filter((one) => !sameStock(one));
 
@@ -48,13 +48,13 @@ export function ChangeWork({ desk }: { readonly desk: OrderDesk }) {
     const unit = unitOf(line);
     if (kind === "CLOSE")
       return t("closed", {
-        pieces: `${number(now?.pieces ?? 0)} ${unit}`,
+        pieces: `${piecesText(now?.pieces ?? 0)} ${unit}`,
         day: dayOf(now?.deliveryOn ?? null),
       });
     if (kind === "ADD")
       return [
         t("pieces", {
-          pieces: `${number(will?.pieces ?? 0)} ${unit}`,
+          pieces: `${piecesText(will?.pieces ?? 0)} ${unit}`,
           day: dayOf(will?.deliveryOn ?? null),
         }),
         ...(from ? [t("from", { number: from })] : []),
@@ -62,10 +62,10 @@ export function ChangeWork({ desk }: { readonly desk: OrderDesk }) {
     const count =
       now && will && now.pieces !== will.pieces
         ? t("countTo", {
-            from: number(now.pieces),
-            to: `${number(will.pieces)} ${unit}`,
+            from: piecesText(now.pieces),
+            to: `${piecesText(will.pieces)} ${unit}`,
           })
-        : `${number(will?.pieces ?? now?.pieces ?? 0)} ${unit}`;
+        : `${piecesText(will?.pieces ?? now?.pieces ?? 0)} ${unit}`;
     const day =
       now && will && now.deliveryOn !== will.deliveryOn
         ? t("dayTo", {
@@ -79,24 +79,24 @@ export function ChangeWork({ desk }: { readonly desk: OrderDesk }) {
     const unit = unitOf(line);
     if (!shipmentId)
       return delivery === undefined || !will?.on
-        ? t("stockKeep", { pieces: `${number(will?.pieces ?? 0)} ${unit}` })
+        ? t("stockKeep", { pieces: `${piecesText(will?.pieces ?? 0)} ${unit}` })
         : t("stockNew", {
-            pieces: `${number(will.pieces)} ${unit}`,
+            pieces: `${piecesText(will.pieces)} ${unit}`,
             day: dayOf(will.on),
           });
     if (!will)
       return t("stockFree", {
-        pieces: `${number(now?.pieces ?? 0)} ${unit}`,
+        pieces: `${piecesText(now?.pieces ?? 0)} ${unit}`,
         day: dayOf(now?.on ?? null),
       });
     return t("stockChange", {
       pieces:
         now && now.pieces !== will.pieces
           ? t("countTo", {
-              from: number(now.pieces),
-              to: `${number(will.pieces)} ${unit}`,
+              from: piecesText(now.pieces),
+              to: `${piecesText(will.pieces)} ${unit}`,
             })
-          : `${number(will.pieces)} ${unit}`,
+          : `${piecesText(will.pieces)} ${unit}`,
       day:
         now && now.on !== will.on
           ? t("dayTo", { from: dayOf(now.on), to: dayOf(will.on) })

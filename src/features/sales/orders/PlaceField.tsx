@@ -9,14 +9,14 @@ import { useQuery_experimental } from "@/lib/convex/react";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { ORDER_LIMITS as LIMITS } from "../../../../convex/model/sales/orders";
 import { LOW_FIELD } from "../parts";
-import { orderRefs, type OrderPlace } from "./orderApi";
+import { orderRefs, queryValue, type OrderPlace } from "./orderApi";
 
 export function usePlaces(customerId: Id<"customers">): readonly OrderPlace[] {
   const answer = useQuery_experimental({
     query: orderRefs.places,
     args: { customerId },
   });
-  return answer.status === "success" && answer.data.ok ? answer.data.value : [];
+  return queryValue(answer) ?? [];
 }
 
 export interface Where {

@@ -2,15 +2,15 @@
 
 import { useTranslations } from "next-intl";
 
-import { amountOf, quantityOf } from "../../../../convex/model/sales/orders";
 import { quantityText, satangText } from "../numbers";
 import { Lead } from "../parts";
 import type { OrderLine } from "./orderApi";
+import { amountText, undatedAmount } from "./orderModel";
 import { itemName } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
 
 /** The days of an item as we have them now, in words. */
-export function useDayWords({ format }: Pick<OrderDesk, "format">) {
+function useDayWords({ format }: Pick<OrderDesk, "format">) {
   const t = useTranslations("SalesOrders.agreed");
   return ({ deliveries, later }: OrderLine): string => {
     // Two deliveries on one day are read as one.
@@ -22,12 +22,10 @@ export function useDayWords({ format }: Pick<OrderDesk, "format">) {
     const dated = deliveries.filter(({ on }) => on !== undefined);
     if (dated.length === 0) return t("noDay");
     // What has no day is one number, however many parts it came in.
-    const waits = deliveries
-      .filter(({ on }) => on === undefined)
-      .reduce(
-        (sum, { quantity }) => sum + amountOf(quantity),
-        later ? amountOf(later) : 0,
-      );
+    const waits = undatedAmount(
+      deliveries.filter(({ on }) => on === undefined),
+      later,
+    );
     return [
       ...dated.map(({ quantity, on }) =>
         t("some", {
@@ -35,9 +33,7 @@ export function useDayWords({ format }: Pick<OrderDesk, "format">) {
           day: format.weekday(on!),
         }),
       ),
-      ...(waits > 0
-        ? [t("someNoDay", { quantity: quantityText(quantityOf(waits)) })]
-        : []),
+      ...(waits > 0 ? [t("someNoDay", { quantity: amountText(waits) })] : []),
     ].join(", ");
   };
 }

@@ -12,7 +12,7 @@ import { useQuery_experimental } from "@/lib/convex/react";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { quantityText, satangText } from "../numbers";
 import { Lead } from "../parts";
-import { orderRefs } from "./orderApi";
+import { orderRefs, queryValue } from "./orderApi";
 import {
   lineOfKnown,
   lineOfProduct,
@@ -54,14 +54,10 @@ export function AddItem({
   const waiting =
     customerId !== undefined &&
     (known.status === "pending" || products.status === "pending");
-  const had =
-    known.status === "success" && known.data.ok ? known.data.value : [];
-  const kept =
-    products.status === "success" && products.data.ok
-      ? products.data.value.products.filter(
-          ({ productId }) => !had.some((one) => one.productId === productId),
-        )
-      : [];
+  const had = queryValue(known) ?? [];
+  const kept = (queryValue(products)?.products ?? []).filter(
+    ({ productId }) => !had.some((one) => one.productId === productId),
+  );
   const has = (name: string) =>
     name.toLowerCase().includes(typed.toLowerCase());
   const before = had.filter((one) => has(one.text));

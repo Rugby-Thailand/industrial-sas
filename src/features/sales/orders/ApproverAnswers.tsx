@@ -11,22 +11,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { cn } from "@/lib/utils";
-import {
-  costOfQuantity,
-  shareBps,
-  WHOLE_BPS,
-} from "../../../../convex/model/sales/money";
+import { WHOLE_BPS } from "../../../../convex/model/sales/money";
 import {
   amountOf,
   paysEach,
   piecesOf,
 } from "../../../../convex/model/sales/orders";
-import { linesUnder } from "../../../../convex/model/sales/orderSums";
 import { bpsText, readBps, satangText } from "../numbers";
 import { LOW, LOW_FIELD } from "../parts";
 import { firstName, useRoundedNow } from "../salesAccess";
 import { salesRefs } from "../salesApi";
-import type { OrderQuestion } from "./orderApi";
+import { queryValue, type OrderQuestion } from "./orderApi";
+import { lowPriceBreakdown } from "./orderModel";
 import { itemName, type OrderCommand } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
 
@@ -95,8 +91,9 @@ function LoweredLimit({ shown }: { readonly shown: number }) {
     query: salesRefs.limit,
     args: { at },
   });
-  if (answer.status !== "success" || !answer.data.ok) return null;
-  const { lowPriceBps, lowered } = answer.data.value;
+  const settings = queryValue(answer);
+  if (!settings) return null;
+  const { lowPriceBps, lowered } = settings;
   if (!lowered || shown <= lowPriceBps) return null;
   const values = {
     now: bpsText(lowPriceBps),
@@ -121,54 +118,8 @@ export function LowPriceFacts({
 }) {
   const t = useTranslations("SalesOrders.question");
   const { order } = desk;
-  const { lines, offer, profit, costs } = order;
-  const ofLine = lines.map((line) => {
-    const cost = costs?.find((one) => one.line === line.no);
-    return cost ? costOfQuantity(line.quantity, cost) : null;
-  });
-  const priced = lines.map((line) =>
-    offer?.lines.find((one) => one.line === line.no),
-  );
-  const money = offer?.money;
-  // Only the question counts the discount for paying early, not the profit.
-  const earlyBps = offer?.terms.earlyBps ?? 0;
-  const under =
-    money && profit
-      ? linesUnder(
-          {
-            subtotalSatang: money.subtotalSatang,
-            netSatang: money.netSatang,
-            // Only what an item comes to is looked at.
-            lines: priced.map((one) => ({
-              goodsSatang: 0,
-              offSatang: 0,
-              netSatang: one?.netSatang ?? 0,
-            })),
-          },
-          ofLine,
-          profit.limitBps,
-          earlyBps,
-        )
-      : [];
-  // The discount on the whole is taken from every item alike.
-  const part =
-    money && money.subtotalSatang > 0
-      ? money.netSatang / money.subtotalSatang
-      : 1;
-  const rows = under.map((index) => {
-    const pays = (priced[index]?.netSatang ?? 0) * part;
-    return {
-      index,
-      bps: shareBps(Math.round(pays - (ofLine[index] ?? 0)), Math.round(pays)),
-    };
-  });
-  // A profit that reads as enough is low once the early discount is off.
-  const looksEnough = (bps: number | null) =>
-    bps !== null && profit !== undefined && bps >= profit.limitBps;
-  const byEarly =
-    earlyBps > 0 &&
-    (looksEnough(profit?.marginBps ?? null) ||
-      rows.some(({ bps }) => looksEnough(bps)));
+  const { lines, profit } = order;
+  const { priced, rows, part, byEarly, looksEnough } = lowPriceBreakdown(order);
 
   return (
     <div className="grid gap-1.5 text-sm">
@@ -183,10 +134,9 @@ export function LowPriceFacts({
         </p>
       ) : null}
       <ul className="grid gap-1.5">
-        {rows.map(({ index, bps }) => {
+        {rows.map(({ index, costSatang, bps }) => {
           const line = lines[index]!;
           const one = priced[index];
-          const cost = ofLine[index];
           const pieces = piecesOf(amountOf(line.quantity));
           const known = one?.known;
           const before = known && paysEach(known, amountOf(line.quantity));
@@ -202,7 +152,7 @@ export function LowPriceFacts({
               <p className="tabular-nums">
                 {t("lowEach", {
                   price: satangText(one?.paysSatang ?? 0),
-                  cost: satangText(Math.round((cost ?? 0) / pieces)),
+                  cost: satangText(Math.round(costSatang / pieces)),
                 })}
                 {bps === null ? null : (
                   <span

@@ -382,6 +382,7 @@ describe("following a running order", () => {
   it.each([
     [{ state: "WAITING" }, "Not ready"],
     [{ state: "PACKED", here: 2400 }, "2,400 packed"],
+    [{ state: "PACKED", here: 0, left: 2000 }, "2,000 left"],
     [{ state: "HERE", here: 8000 }, "Ready here"],
     [{ state: "HERE", here: 5000, left: 3000 }, "3,000 left"],
     [{ state: "LEFT", left: 8000 }, "On the way"],
@@ -393,6 +394,20 @@ describe("following a running order", () => {
       lines: [followLine({ deliveries: [followDelivery(delivery)] })],
     });
     expect(line().getByText(words)).toBeVisible();
+  });
+
+  it("never tags a partly sent delivery with nothing waiting as 0 packed", () => {
+    follow({
+      lines: [
+        followLine({
+          deliveries: [
+            followDelivery({ state: "PACKED", here: 0, left: 2000 }),
+          ],
+        }),
+      ],
+    });
+    expect(line().getByText("2,000 left")).toBeVisible();
+    expect(line().queryByText("0 packed")).toBeNull();
   });
 
   it("tells what is short, moved, from stock, and not of this order", () => {
