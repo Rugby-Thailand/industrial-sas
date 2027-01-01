@@ -143,7 +143,7 @@ export async function allowProfit(
   await ctx.tenantDb.patch("salesQuotationProfits", profit._id, { allowed });
 }
 
-export const readSettings = (ctx: TenantFunctionContext) =>
+export const readSettings = (ctx: Pick<TenantFunctionContext, "tenantDb">) =>
   ctx.tenantDb
     .byIndex<Doc<"salesSettings">>("salesSettings", "by_orgId")
     .unique();

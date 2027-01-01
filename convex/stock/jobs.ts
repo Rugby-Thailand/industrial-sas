@@ -653,16 +653,38 @@ export const finish = mutationWithOrg({
   handler: async (ctx, args) =>
     stockCommand(ctx, args, "stock.jobs.finish", "stockPackJobs", (inner) =>
       onJob(inner, args, async (was, now) => {
-        const job = finished(was, was.closedAt ?? now);
+        const job = await ended(inner, was, now);
         const cancelled = job.closedBecause === "CANCELLED";
-        if (args.cancel !== undefined && args.cancel !== cancelled)
-          return refused("CHANGED_MEANWHILE", { pallet: was.number });
-        return cancelled && !(await palletMayComeBack(inner, was))
-          ? { ...job, numberKey: undefined }
+        return args.cancel !== undefined && args.cancel !== cancelled
+          ? refused("CHANGED_MEANWHILE", { pallet: was.number })
           : job;
       }),
     ),
 });
+
+/** Without a number once it is cancelled, unless a pallet of it can turn up. */
+async function ended(
+  ctx: TenantFunctionContext,
+  was: Job,
+  now: number,
+): Promise<JobPatch> {
+  const job = finished(was, was.closedAt ?? now);
+  return job.closedBecause === "CANCELLED" &&
+    !(await palletMayComeBack(ctx, was))
+    ? { ...job, numberKey: undefined }
+    : job;
+}
+
+/** The same for a change of a customer's order. See `addJob`. */
+export const finishJob = (
+  ctx: TenantFunctionContext,
+  { _id: jobId, warehouseId, updatedAt: rev }: Job,
+) =>
+  recordedChange(ctx, warehouseId, (inner) =>
+    onJob(inner, { warehouseId, jobId, rev }, (was, now) =>
+      ended(inner, was, now),
+    ),
+  );
 
 /** More pallets than this that all came to nothing: then it keeps its number. */
 const MAX_ENDED = 100;

@@ -3,7 +3,11 @@
  * leave first for every line. Only reads; the commands write the result.
  */
 import type { Doc, Id } from "../_generated/dataModel";
-import { MAX_OPEN_PALLET_JOBS, undatedPalletJobs } from "../lib/palletJobs";
+import {
+  MAX_OPEN_PALLET_JOBS,
+  openPalletJobs,
+  undatedPalletJobs,
+} from "../lib/palletJobs";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { IsoDate } from "../model/hr/calendar";
 import { nextSignOf, type NextSign } from "../model/stock/nextSigns";
@@ -25,7 +29,13 @@ import {
   type ShipmentLine,
 } from "./shipmentsBooking";
 import { stockRules } from "./rules";
-import { goesWhole, keptHere, ownerReader, wholeOnly } from "./palletJobs";
+import {
+  goesWhole,
+  keptHere,
+  mayHaveJob,
+  ownerReader,
+  wholeOnly,
+} from "./palletJobs";
 import { activeMove, placeIdOf, type OpenPlace, type Places } from "./places";
 import {
   dayOf,
@@ -81,10 +91,16 @@ export interface PickPlan {
 
 interface Scope {
   readonly warehouseId: Id<"warehouses">;
-  readonly buildingId: Id<"storageBuildings">;
+  /** Null: wherever it stands in the warehouse. */
+  readonly buildingId: Id<"storageBuildings"> | null;
   readonly shipmentId?: Id<"stockShipments"> | undefined;
   readonly today: IsoDate;
   readonly places: Places;
+  /**
+   * For a customer's order: only what is promised to nobody. A pallet that was
+   * packed for a job is that job's, also when the job has a day.
+   */
+  readonly onlyFree?: boolean | undefined;
   /**
    * It goes to one of our own buildings, where the pieces get a new pallet. No
    * part of a job's pallet may: see `wholeOnly`.
@@ -98,8 +114,15 @@ interface Scope {
  * not seen could leave earlier.
  */
 export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
-  const { buildingId, shipmentId, today, places, warehouseId, toBuilding } =
-    scope;
+  const {
+    buildingId,
+    shipmentId,
+    today,
+    places,
+    warehouseId,
+    toBuilding,
+    onlyFree = false,
+  } = scope;
   /** What the products that come first may have read. */
   let read = 0;
   let cut = false;
@@ -113,7 +136,8 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
       "finishedGoodsPlacements",
       placementId,
     );
-    return placement?.buildingId === buildingId
+    return placement &&
+      (buildingId === null || placement.buildingId === buildingId)
       ? placeIdOf(ctx, placement)
       : null;
   };
@@ -128,11 +152,20 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
   /** Pallets kept for a job without a day: none of them is picked by itself. */
   const kept = new Set<string>();
   let undated: Promise<readonly Job[]> | undefined;
+  /** There are more jobs than one read holds, so not all are known. */
+  let otherJobs = false;
+  const keeping = async () => {
+    const jobs = onlyFree
+      ? await openPalletJobs(ctx.tenantDb, warehouseId)
+      : await undatedPalletJobs(ctx.tenantDb, warehouseId).upTo(
+          MAX_OPEN_PALLET_JOBS,
+        );
+    otherJobs = jobs.truncated;
+    return jobs.rows;
+  };
   const markKept = async (productId: string, rows: readonly Pallet[]) => {
     if (toBuilding || !rows.length) return;
-    undated ??= undatedPalletJobs(ctx.tenantDb, warehouseId)
-      .upTo(MAX_OPEN_PALLET_JOBS)
-      .then((jobs) => jobs.rows);
+    undated ??= keeping();
     const jobs = (await undated).filter(
       (job) => job.productId === productId && job.palletsHere > 0,
     );
@@ -152,6 +185,12 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
     );
     for (const { palletId } of lines.flatMap((some) => some.rows))
       kept.add(palletId);
+    if (onlyFree) {
+      // Then every packed pallet may be somebody's, and none is promised.
+      if (otherJobs)
+        for (const pallet of rows) if (mayHaveJob(pallet)) kept.add(pallet._id);
+      return;
+    }
     // One that it shares with a job that has a day leaves with that one.
     const owner = ownerReader(ctx);
     for (const pallet of rows)
@@ -241,10 +280,11 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
 
   return {
     pick,
-    /** Pallets for one line, after `taken` left. */
+    /** Pallets for one line, after `taken` left. `all`: not only enough. */
     async order(
       line: ShipmentLine,
       taken: ReadonlySet<string>,
+      { all = false }: { readonly all?: boolean } = {},
     ): Promise<Leaving[]> {
       const list = await candidates(line.productId);
       for (let from = 0; ; from += BATCH) {
@@ -257,11 +297,13 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
           shipmentId,
           today,
           dayOf: day,
-          taken: kept.size ? new Set([...taken, ...kept]) : taken,
+          taken: kept.size && !onlyFree ? new Set([...taken, ...kept]) : taken,
+          stays: onlyFree ? kept : undefined,
           unfinished: await holding(),
         });
         const next = list[from + BATCH];
         if (!next || full) return order;
+        if (all) continue;
         // Something not looked at yet could leave before the rest of these.
         const later = order.findIndex(({ rank }) => rank > next.rank);
         const sure = later < 0 ? order : order.slice(0, later);
@@ -406,7 +448,10 @@ export async function planPicks(
     if ("written" in pick) return pick;
     picks.push(pick);
   }
-  const reader = leavingReader(ctx, scope);
+  const reader = leavingReader(ctx, {
+    ...scope,
+    onlyFree: was?.orderId !== undefined,
+  });
   const found = await pickLines(
     reader,
     lines,
@@ -485,7 +530,11 @@ export async function planFill(
         : [other],
     );
   }
-  const reader = leavingReader(ctx, { ...scope, shipmentId: shipment._id });
+  const reader = leavingReader(ctx, {
+    ...scope,
+    shipmentId: shipment._id,
+    onlyFree: shipment.orderId !== undefined,
+  });
   const taken = new Set<string>(booked.map(({ pallet }) => pallet._id));
   const { picks, problem } = await pickLines(
     reader,
