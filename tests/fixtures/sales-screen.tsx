@@ -19,7 +19,7 @@ export const screenAnswers = (): Record<string, unknown> => ({
     { step: "PRICE", names: ["Ann Dee"], more: false },
     { step: "APPROVE", names: ["Boss Dee"], more: false },
   ],
-  "sales/settings:get": { lowPriceBps: 1200, version: 0 },
+  "sales/settings:get": { lowPriceBps: 1200, mineBps: 1200, version: 0 },
   "sales/reads:history": { events: [] },
   "sales/reads:logo": null,
   "sales/reads:earlier": [],

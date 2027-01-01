@@ -259,7 +259,7 @@ export function workOut(
   drafts: readonly LineDraft[],
   options: {
     readonly discount: WholeDiscount | undefined;
-    readonly depositBps: number | undefined;
+    readonly terms: Pick<Version["terms"], "depositBps" | "earlyBps">;
     readonly limitBps: number;
   },
 ): Result<Sums, Refusal> {
@@ -279,7 +279,12 @@ export function workOut(
               }),
       };
     }),
-    options,
+    {
+      discount: options.discount,
+      depositBps: options.terms.depositBps,
+      earlyBps: options.terms.earlyBps,
+      limitBps: options.limitBps,
+    },
   );
   return sums === null
     ? refuse("TOO_LARGE")
@@ -289,6 +294,7 @@ export function workOut(
       });
 }
 
+/** As it is set. Whoever makes a price goes by `limitFor`. */
 export const limitOf = (settings: Doc<"salesSettings"> | null) =>
   settings?.lowPriceBps ?? DEFAULT_LOW_PRICE_BPS;
 

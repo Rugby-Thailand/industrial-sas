@@ -12,14 +12,22 @@ import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { WHOLE_BPS } from "../../../convex/model/sales/money";
-import { QUOTATION_LIMITS as LIMITS } from "../../../convex/model/sales/quotations";
+import {
+  QUOTATION_LIMITS as LIMITS,
+  replacesCost,
+} from "../../../convex/model/sales/quotations";
 import { CostNote, noteToRead } from "./CostNote";
 import { FieldProblem } from "./CostTab";
 import { Decide } from "./Decide";
 import { AskBox, DeskBar, StepButton } from "./DeskBar";
 import { bahtText, bpsText, readBps, readSatang, satangText } from "./numbers";
 import { BarFigure, Chip, Lead, LOW, LOW_FIELD, Named } from "./parts";
-import { newPriceLine, priceSums, type PriceDraft } from "./priceDraft";
+import {
+  newPriceLine,
+  priceSums,
+  underByEarly,
+  type PriceDraft,
+} from "./priceDraft";
 import type { PriceLine } from "./priceLine";
 import { PriceLineEditor, UnitSwitch, useLineFacts } from "./PriceLineEditor";
 import { firstName } from "./salesAccess";
@@ -83,6 +91,21 @@ export function PriceTab({
     line.quantities.every(({ eachSatang }) => eachSatang !== null),
   );
   const under = complete && (profit?.under ?? false);
+  // The server keeps this from the first save without the line.
+  const costLineTaken =
+    quotation.profit?.costLineTaken === true ||
+    (!rights.has("COST") &&
+      quotation.lines.some(
+        ({ lineId, addedBy }) =>
+          addedBy === "COST" &&
+          !draft.lines.some((line) => line.lineId === lineId),
+      ));
+  const replaced = complete && replacesCost(costLineTaken, draft.lines);
+  const needsYes = under || replaced;
+  const reasons = [
+    ...(replaced ? [t("replaced")] : []),
+    ...(under && underByEarly(draft, limitBps) ? [t("withEarly")] : []),
+  ];
   const loses = complete && profit !== undefined && profit.profitSatang < 0;
   const approver = who("APPROVE");
   // The only one who may say yes says it by saving.
@@ -92,7 +115,7 @@ export function PriceTab({
   const allowedBy = lowPrice?.answer?.yes ? lowPrice.answer.by : undefined;
   const asksYes =
     refused === draft ||
-    (under && (refused !== undefined || (!allows && !allowedBy)));
+    (needsYes && (refused !== undefined || (!allows && !allowedBy)));
   // Nobody says yes to their own price, so it goes to another one.
   const whom = rights.has("APPROVE") ? t("otherApprover") : approver.any;
   const known = profit !== undefined && profit.costSatang > 0;
@@ -107,13 +130,17 @@ export function PriceTab({
                 percent: bpsText(limitBps),
                 name: whom,
               })
-          : loses
-            ? t("withTaxLoses", { baht: bahtText(-profit!.profitSatang) })
-            : known
-              ? t("withTaxProfit", { baht: bahtText(profit.profitSatang) })
-              : t("withTax")
+          : replaced
+            ? allows
+              ? t("yours")
+              : t("needsYes", { name: whom })
+            : loses
+              ? t("withTaxLoses", { baht: bahtText(-profit!.profitSatang) })
+              : known
+                ? t("withTaxProfit", { baht: bahtText(profit.profitSatang) })
+                : t("withTax")
       }
-      bad={under || loses}
+      bad={needsYes || loses}
     />
   ) : undefined;
 
@@ -223,15 +250,20 @@ export function PriceTab({
           </div>
         ) : null}
         <WholeDiscount desk={desk} id={`${id}-whole`} />
-        {under && !asksYes ? (
+        {needsYes && !asksYes ? (
           <Notice
             tone="warning"
-            title={t("lowTitle", { percent: bpsText(limitBps) })}
-            body={
+            title={
+              under
+                ? t("lowTitle", { percent: bpsText(limitBps) })
+                : t("replacedTitle")
+            }
+            body={[
+              ...(under ? reasons : []),
               allowedBy
                 ? t("lowAgain", { name: firstName(allowedBy) })
-                : t("lowYours")
-            }
+                : t("lowYours"),
+            ].join(" ")}
             testId="sales-low-price"
           />
         ) : null}
@@ -243,7 +275,15 @@ export function PriceTab({
         figure={figure}
         above={
           asksYes ? (
-            <Named id={`${id}-reason`} label={t("why", { name: whom })}>
+            <Named
+              id={`${id}-reason`}
+              label={t(replaced && !under ? "whyReplaced" : "why", {
+                name: whom,
+              })}
+            >
+              {reasons.length > 0 ? (
+                <p className="mb-1 text-xs text-warning">{reasons.join(" ")}</p>
+              ) : null}
               <Textarea
                 ref={reasonField}
                 id={`${id}-reason`}
@@ -572,7 +612,7 @@ function PriceRead({
 }) {
   const t = useTranslations("Sales.price");
   const { quotation, may, command, who, limitBps } = desk;
-  const facts = useLineFacts(limitBps);
+  const facts = useLineFacts(limitBps, desk.price.value.terms.earlyBps);
   const note = useSendNote(desk, sending);
   const termsText = useTermsText();
   const draft = desk.price.value;
@@ -632,7 +672,9 @@ function PriceRead({
           <Split sums={sums} />
           {allowed ? (
             <p className="text-sm text-warning">
-              {t("allowed", { name: allowed.by })}
+              {t(quotation.profit?.under ? "allowed" : "allowedThis", {
+                name: allowed.by,
+              })}
             </p>
           ) : null}
           <p className="text-sm text-muted">

@@ -135,6 +135,10 @@ describe("a low price", () => {
     // 12%: 88 of 100 is the limit itself.
     expect(linesUnder(sums([100, 100], 200), [89, 88], 1_200)).toEqual([0]);
     expect(linesUnder(sums([100, 100], 180), [89, 88], 1_200)).toEqual([0, 1]);
+    // Less 2% for paying early, 88 is under it too.
+    expect(linesUnder(sums([100, 100], 200), [89, 88], 1_200, 200)).toEqual([
+      0, 1,
+    ]);
     // Without a cost it is neither.
     expect(linesUnder(sums([100, 100], 200), [null, 95], 1_200)).toEqual([1]);
   });

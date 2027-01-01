@@ -420,7 +420,12 @@ export const create = mutationWithOrg({
         const judged = await judgeOrder(
           ctx,
           { customerId },
-          { drafts, sums: { terms: TYPED_TERMS, said }, asksDays: false },
+          {
+            drafts,
+            sums: { terms: TYPED_TERMS, said },
+            asksDays: false,
+            by: change.actor,
+          },
         );
         if (!judged.ok) return judged;
         return ok(
@@ -566,6 +571,7 @@ export const save = mutationWithOrg({
           drafts,
           sums: { terms, quoted, said },
           asksDays: order.asksDays,
+          by: change.actor,
         });
         if (!judged.ok) return judged;
         const { row, waitsFor } = await writeOrder(ctx, {

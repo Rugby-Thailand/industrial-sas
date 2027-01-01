@@ -3,10 +3,10 @@ import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { costOfQuantity, quotationMoney } from "../model/sales/money";
 import { amountOf, paysEach } from "../model/sales/orders";
-import { readMoney, readOrderCosts } from "./ordersContent";
+import { readMoney, readOrderCosts, readQuestions } from "./ordersContent";
 import { readOrderFiles } from "./ordersFiles";
 import type { Order, OrderVersion } from "./ordersShared";
-import { lowPriceLimit } from "./ordersSums";
+import { shownLowPriceLimit } from "./ordersSums";
 import { paperParties } from "./paper";
 import { defined } from "./shared";
 
@@ -28,7 +28,11 @@ export async function offerOf(
         files: [],
       })),
     profit ? readOrderCosts(ctx, version._id) : null,
-    profit ? lowPriceLimit(ctx) : 0,
+    profit
+      ? readQuestions(ctx, order._id).then((questions) =>
+          shownLowPriceLimit(ctx, questions),
+        )
+      : 0,
   ]);
   const priceOf = (no: number) => prices.find(({ line }) => line === no);
   const worked = quotationMoney(
@@ -45,6 +49,7 @@ export async function offerOf(
     {
       discount: sums.discount,
       depositBps: sums.terms.depositBps,
+      earlyBps: sums.terms.earlyBps,
       limitBps,
     },
   );

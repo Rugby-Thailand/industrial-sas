@@ -7,15 +7,30 @@ import { useQuery_experimental } from "@/lib/convex/react";
 import { WHOLE_BPS } from "../../../convex/model/sales/money";
 import { bpsText, readBps } from "./numbers";
 import { NumberSetting } from "./NumberSetting";
+import { firstName, useRoundedNow } from "./salesAccess";
 import { salesRefs, salesWrites } from "./salesApi";
 
 /** Under how much profit a price needs a yes: only the approver sets it. */
 export function LimitSetting() {
   const t = useTranslations("Sales.limit");
-  const answer = useQuery_experimental({ query: salesRefs.limit, args: {} });
+  const at = useRoundedNow();
+  const answer = useQuery_experimental({
+    query: salesRefs.limit,
+    args: { at },
+  });
   const save = useMutation(salesWrites.saveLimit);
   if (answer.status !== "success" || !answer.data.ok) return null;
-  const { lowPriceBps, version } = answer.data.value;
+  const { lowPriceBps, mineBps, lowered, version } = answer.data.value;
+  // Somebody else's yes to a lower limit is saving it, as it is or changed.
+  const waitsForMe = lowered !== undefined && !lowered.mine;
+  const note = waitsForMe
+    ? t("theirs", {
+        name: firstName(lowered.by),
+        percent: bpsText(lowered.fromBps),
+      })
+    : mineBps === lowPriceBps
+      ? undefined
+      : t("yours", { percent: bpsText(mineBps) });
   return (
     <NumberSetting
       scope="sales-limit"
@@ -31,6 +46,8 @@ export function LimitSetting() {
         save: t("save"),
         saving: t("saving"),
       }}
+      note={note}
+      maySaveSame={waitsForMe}
       value={bpsText(lowPriceBps)}
       version={version}
       parse={(text) => {

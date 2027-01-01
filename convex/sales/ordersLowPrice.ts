@@ -6,7 +6,7 @@
  */
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { costOfQuantity, quotationMoney } from "../model/sales/money";
-import { lineKey, QUESTIONS, type Answer } from "../model/sales/orders";
+import { lineKey, type Answer } from "../model/sales/orders";
 import { linesUnder } from "../model/sales/orderSums";
 import { isOnlyApprover } from "./lowPrice";
 import {
@@ -15,7 +15,7 @@ import {
   type QuestionRow,
 } from "./ordersContent";
 import type { Order, OrderChange } from "./ordersShared";
-import { lowPriceLimit } from "./ordersSums";
+import { lowPriceLimit, priceMakers } from "./ordersSums";
 
 /** Whoever made it low, or answered a question about its prices. */
 export const madeLowPrice = (
@@ -24,12 +24,7 @@ export const madeLowPrice = (
   userId: string,
 ) =>
   about.asked?.byUserId === userId ||
-  questions.some(
-    ({ kind, answer }) =>
-      QUESTIONS[kind].money &&
-      QUESTIONS[kind].step !== "APPROVE" &&
-      answer?.byUserId === userId,
-  );
+  priceMakers(questions).some((maker) => maker === userId);
 
 export async function isOwnLowPrice(
   ctx: TenantFunctionContext,
@@ -51,9 +46,21 @@ export async function isOwnLowPrice(
 /** After a no the Price setter says the price of the low items again. */
 export async function refusedLowPrice(
   ctx: TenantFunctionContext,
-  { drafts, prices, sums }: OrderContent,
+  {
+    order,
+    content: { drafts, prices, sums },
+    now,
+  }: Pick<OrderChange, "now"> & {
+    readonly order: Order;
+    readonly content: OrderContent;
+  },
 ) {
-  const limitBps = await lowPriceLimit(ctx);
+  const limitBps = await lowPriceLimit(
+    ctx,
+    priceMakers(await readQuestions(ctx, order._id)),
+    now,
+  );
+  const { earlyBps } = sums.terms;
   const lines = drafts.map(({ no, quantity, cost }) => {
     const price = prices.find(({ line }) => line === no)?.price;
     return {
@@ -70,6 +77,7 @@ export async function refusedLowPrice(
           worked.money,
           lines.map(({ costSatang }) => costSatang),
           limitBps,
+          earlyBps,
         ).map((index) => drafts[index]!.no)
       : [],
   );

@@ -259,7 +259,7 @@ describe("one message for each version and group", () => {
     // The first worker sends it and stops before it can write that down.
     const claim = (await w.t.mutation(internal.sales.lineSending.claim, {
       messageId: message!._id,
-      linkCode: "a".repeat(43),
+      codeHash: "a".repeat(64),
     }))!;
     line.arrived.push({ to: claim.to, text: claim.text, key: claim.retryKey });
     await w.settle();
@@ -414,7 +414,7 @@ describe("five seconds to take it back", () => {
     vi.setSystemTime(START + HOLD);
     await w.t.mutation(internal.sales.lineSending.claim, {
       messageId: message!._id,
-      linkCode: "a".repeat(43),
+      codeHash: "a".repeat(64),
     });
     expect(await w.takeBack(sent)).toEqual({
       ok: false,
@@ -748,6 +748,100 @@ describe("the customer's link in the message", () => {
     expect(line.arrived.map((push) => push.text)).toEqual([text]);
   });
 
+  it("keeps the code out of what a log may hold", async () => {
+    const w = await linkWorld();
+    await w.sendLine(await w.ready());
+    const [message] = await w.messages();
+    vi.setSystemTime(START + HOLD);
+    const codeHash = "a".repeat(64);
+    const claim = await w.t.mutation(internal.sales.lineSending.claim, {
+      messageId: message!._id,
+      codeHash,
+    });
+    expect(claim).toMatchObject({ hasLink: true, text: message!.text });
+    expect(claim!.text).not.toContain("#");
+    const links = await w.t.run((ctx) =>
+      ctx.db.query("salesLinkRoutes").collect(),
+    );
+    expect(links.map((code) => code.codeHash)).toEqual([codeHash]);
+  });
+
+  it("shows the version before while the new one can be taken back", async () => {
+    const w = await linkWorld();
+    const sent = await w.sendLine(await w.ready());
+    if (!sent.ok) throw new Error("Expected it to be queued");
+    await w.settle();
+    const code = codeIn(line.arrived[0]!);
+    const { quotationId } = sent;
+    const say = (versionNo: number) =>
+      w.t.mutation(sales.customerPage.answer, {
+        code,
+        versionNo,
+        kind: "YES",
+        name: "Khun Anan",
+      });
+    const { revision } = await w.page(quotationId);
+    const next = saved(
+      await w.fah.as.mutation(
+        sales.prices.newVersion,
+        w.at({ quotationId, revision }),
+      ),
+    );
+    const second = await w.sendLine(
+      saved(
+        await w.fah.as.mutation(sales.prices.save, await w.priceArgs(next)),
+      ),
+    );
+    if (!second.ok) throw new Error("Expected it to be queued");
+    const at = Date.now();
+    vi.setSystemTime(at + HOLD - 1);
+    expect(await w.open(code)).toMatchObject({
+      paper: { versionNo: 1 },
+      state: { can: [] },
+    });
+    for (const versionNo of [1, 2])
+      expect(await say(versionNo)).toEqual({
+        ok: false,
+        code: "VERSION_CONFLICT",
+      });
+    vi.setSystemTime(at + HOLD);
+    expect(await w.open(code)).toMatchObject({
+      paper: { versionNo: 2 },
+      state: { can: ["YES", "CHANGE", "NO"] },
+    });
+    expect(await say(2)).toMatchObject({ ok: true });
+  });
+
+  it("shows the new version at once when it went on paper too", async () => {
+    const w = await linkWorld();
+    const sent = await w.sendLine(await w.ready());
+    if (!sent.ok) throw new Error("Expected it to be queued");
+    await w.settle();
+    const { quotationId } = sent;
+    const { revision } = await w.page(quotationId);
+    const next = saved(
+      await w.fah.as.mutation(
+        sales.prices.newVersion,
+        w.at({ quotationId, revision }),
+      ),
+    );
+    const second = await w.sendLine(
+      saved(
+        await w.fah.as.mutation(sales.prices.save, await w.priceArgs(next)),
+      ),
+    );
+    if (!second.ok) throw new Error("Expected it to be queued");
+    saved(
+      await w.nok.as.mutation(sales.sending.send, {
+        ...w.at(second),
+        way: "PRINT",
+      }),
+    );
+    expect(await w.open(codeIn(line.arrived[0]!))).toMatchObject({
+      paper: { versionNo: 2 },
+    });
+  });
+
   it("keeps the answer by the link when a new version is taken back", async () => {
     const w = await linkWorld();
     const sent = await w.sendLine(await w.ready());
@@ -877,7 +971,7 @@ describe("where it can go", () => {
     vi.setSystemTime(START + HOLD);
     const { leaseId } = (await w.t.mutation(internal.sales.lineSending.claim, {
       messageId: message!._id,
-      linkCode: "a".repeat(43),
+      codeHash: "a".repeat(64),
     }))!;
     const mine = { messageId: message!._id, leaseId };
     const may = () => w.t.query(internal.sales.lineSending.authorize, mine);

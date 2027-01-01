@@ -10,13 +10,14 @@ import type { QuotationProfit } from "../model/sales/money";
 import {
   amountOf,
   quantityOf,
+  QUESTIONS,
   type Compared,
   type OrderStatus,
 } from "../model/sales/orders";
 import type { SumsFacts } from "../model/sales/orderSums";
-import { limitOf, readCosts, readLines, readSettings } from "./content";
-import { priceKeyOf } from "./lowPrice";
-import type { OrderContent, OrderDraft } from "./ordersContent";
+import { readCosts, readLines, readSettings } from "./content";
+import { limitFor, priceKeyOf } from "./lowPrice";
+import type { OrderContent, OrderDraft, QuestionRow } from "./ordersContent";
 import type { Order } from "./ordersShared";
 
 type LimitRow = Doc<"salesCreditLimits">;
@@ -110,9 +111,40 @@ export async function creditFacts(
 
 /* ---------- a low price ---------- */
 
-/** What the profit of an order is held against now. */
-export const lowPriceLimit = async (ctx: TenantFunctionContext) =>
-  limitOf(await readSettings(ctx));
+/** Who made the prices of an order: who answered about them, or changed it. */
+export const priceMakers = (
+  questions: readonly Pick<QuestionRow, "kind" | "answer" | "asked">[],
+): Id<"users">[] =>
+  questions.flatMap(({ kind, answer, asked }) => {
+    if (kind === "LOW_PRICE") return asked ? [asked.byUserId] : [];
+    const { money, step } = QUESTIONS[kind];
+    return money && step !== "APPROVE" && answer ? [answer.byUserId] : [];
+  });
+
+/**
+ * What the profit of an order is held against now. Nobody gains by a limit
+ * they lowered themselves, so it depends on who made the prices (`limitFor`).
+ */
+export const lowPriceLimit = async (
+  ctx: TenantFunctionContext,
+  makers: readonly Id<"users">[],
+  now: number | undefined,
+) => limitFor(ctx, await readSettings(ctx), makers, now);
+/**
+ * The same to read it. A query has no clock to say who is the only Price
+ * approver, but without an asked question no other limit counted.
+ */
+export const shownLowPriceLimit = (
+  ctx: TenantFunctionContext,
+  questions: readonly QuestionRow[],
+) =>
+  lowPriceLimit(
+    ctx,
+    questions.some(({ kind }) => kind === "LOW_PRICE")
+      ? priceMakers(questions)
+      : [],
+    undefined,
+  );
 
 type Priced = Parameters<typeof priceKeyOf>[0][number];
 /** An item as `priceKeyOf` compares them, however its number was typed. */
@@ -127,9 +159,13 @@ const priced = (
   cost: cost && { eachE4: [cost.eachE4], extras: [...cost.extras] },
 });
 
+interface OrderPrices extends Pick<Compared, "prices" | "discount"> {
+  /** Off for paying early, from the quotation. */
+  readonly earlyBps: number | undefined;
+}
 export const orderPriceKey = (
   drafts: readonly Pick<OrderDraft, "no" | "quantity" | "cost">[],
-  { prices, discount }: Pick<Compared, "prices" | "discount">,
+  { prices, discount, earlyBps }: OrderPrices,
 ) =>
   priceKeyOf(
     drafts.map(({ no, quantity, cost }) =>
@@ -142,6 +178,7 @@ export const orderPriceKey = (
       ),
     ),
     discount as Parameters<typeof priceKeyOf>[1],
+    { earlyBps },
   );
 
 /**
@@ -176,6 +213,7 @@ async function quotedPriceKey(
       );
     }),
     version.discount,
+    { earlyBps: version.terms.earlyBps },
   );
 }
 
@@ -188,13 +226,13 @@ export async function lowPriceFacts(
   ctx: TenantFunctionContext,
   order: Pick<Order, "quotation">,
   drafts: readonly OrderDraft[],
-  compared: Compared,
+  prices: OrderPrices,
   profit: Pick<QuotationProfit, "under">,
   /** The version that is agreed: its price was allowed, or was not low. */
   agreed: OrderContent | null = null,
 ): Promise<SumsFacts["low"]> {
   if (!profit.under) return undefined;
-  const priceKey = await orderPriceKey(drafts, compared);
+  const priceKey = await orderPriceKey(drafts, prices);
   if (
     agreed &&
     priceKey ===
@@ -203,6 +241,7 @@ export async function lowPriceFacts(
           agreed.prices.map(({ line, price }) => [line, price ?? null]),
         ),
         discount: agreed.sums.discount,
+        earlyBps: agreed.sums.terms.earlyBps,
       }))
   )
     return undefined;

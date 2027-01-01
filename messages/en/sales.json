@@ -68,7 +68,9 @@
       "notSaved": "The limit was not saved. Try again.",
       "cancel": "Cancel",
       "save": "Save",
-      "saving": "Saving"
+      "saving": "Saving",
+      "yours": "For your own prices {percent}% counts until another Price approver saves this one too.",
+      "theirs": "{name} lowered it. For their own prices {percent}% counts until you save this one too."
     },
     "reminder": {
       "now": "{days, plural, one {Kept boxes come back to you after # day} other {Kept boxes come back to you after # days}}",
@@ -236,7 +238,14 @@
       "lowAgain": "{name} said yes to it before. That counts while the numbers stay the same.",
       "otherApprover": "another Price approver",
       "why": "Why so low? {name} reads this",
-      "askYes": "Ask {name}"
+      "askYes": "Ask {name}",
+      "replaced": "A line of the Cost maker was replaced.",
+      "replacedTitle": "A line of the Cost maker was replaced, so this price needs a yes.",
+      "withEarly": "Counted with the discount for paying early.",
+      "needsYes": "with tax, needs a yes from {name}",
+      "yours": "with tax, yours to allow",
+      "whyReplaced": "Why did you replace it? {name} reads this",
+      "allowedThis": "{name} said yes to this price."
     },
     "terms": {
       "payNow": "Pay at once",
@@ -347,7 +356,9 @@
       "lowForYou": "{name} asks for your yes to a low price:",
       "lowWaits": "This low price waits for a yes from {name}.",
       "lowRefused": "{name} said no to this price:",
-      "otherApprover": "another Price approver"
+      "otherApprover": "another Price approver",
+      "priceForYou": "{name} asks for your yes to this price:",
+      "priceWaits": "This price waits for a yes from {name}."
     },
     "history": {
       "title": "What happened",
@@ -362,7 +373,7 @@
       "COST_MAKER_ASKED": "{by} asked about the cost",
       "PRICED_WITHOUT_COST": "{by} prices it without a cost",
       "PRICE_READY": "{by} set the price of version {versionNo}",
-      "LOW_PRICE_ALLOWED": "{by} said yes to a low price",
+      "LOW_PRICE_ALLOWED": "{by} said yes to the price",
       "PRICE_TAKEN_BACK": "{by} took the price back",
       "NEW_VERSION": "{by} started version {versionNo}",
       "SENT_LINE": "{by} sent version {versionNo} on LINE",
@@ -380,15 +391,16 @@
       "SENDING_TAKEN_BACK": "{by} took the LINE message back",
       "LINE_NOT_SENT": "LINE did not deliver version {versionNo}",
       "OTHER": "{by} changed something",
-      "LOW_PRICE_ASKED": "{by} asked for a yes to a low price",
-      "LOW_PRICE_NOT_ASKED": "{by} took the question about the low price back",
-      "LOW_PRICE_REFUSED": "{by} said no to the low price",
+      "LOW_PRICE_ASKED": "{by} asked for a yes to the price",
+      "LOW_PRICE_NOT_ASKED": "{by} took the question about the price back",
+      "LOW_PRICE_REFUSED": "{by} said no to the price",
       "LINK_MADE": "{by} made the customer's link",
       "LINK_CLOSED": "{by} closed the customer's link",
       "LINK_OPENED": "The customer opened version {versionNo}",
       "ANSWERED_YES_LINK": "The customer said yes by the link",
       "ANSWERED_NO_LINK": "The customer said no by the link",
-      "ANSWERED_CHANGE_LINK": "The customer asked for a change by the link"
+      "ANSWERED_CHANGE_LINK": "The customer asked for a change by the link",
+      "COST_LINE_TAKEN": "{by} took away what the Cost maker wrote"
     },
     "problems": {
       "ABOVE_ZERO": "Type more than 0.",
@@ -458,7 +470,9 @@
       "hope": "The customer hopes for",
       "words": "Your answer to {name}. A no needs one.",
       "no": "Say no",
-      "yes": "Say yes"
+      "yes": "Say yes",
+      "early": "Off if paid early",
+      "earlyIn": "{percent}% within {days} days"
     },
     "line": {
       "title": "Send to {group}",

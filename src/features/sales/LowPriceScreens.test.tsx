@@ -139,6 +139,90 @@ describe("the Price setter", () => {
     expect(save.mock.calls[1]![0]).toMatchObject({ reason: "Year end" });
   });
 
+  it("asks when a line of the Cost maker makes room for another", async () => {
+    const one = quotation();
+    mocks.answers[GET] = quotation({
+      lines: [
+        ...one.lines,
+        {
+          lineId: "line-2" as never,
+          kind: "TEXT",
+          text: "Delivery",
+          unit: "เที่ยว",
+          addedBy: "PRICE",
+          quantities: [{ units: 1, scale: 0 }],
+        },
+      ],
+      offer: {
+        ...pricedOffer,
+        lines: [
+          ...pricedOffer.lines,
+          { lineId: "line-2" as never, chosen: 0, eachSatang: [90_000] },
+        ],
+      },
+    });
+    const save = vi.fn(async (_: unknown) => savedAs("TO_APPROVE"));
+    registerTestMutation(salesWrites.savePrice, save);
+    showQuotation("PRICE");
+    expect(button("Give to Nok")).toBeVisible();
+    fireEvent.click(button("Remove"));
+    expect(
+      screen.getByText("A line of the Cost maker was replaced."),
+    ).toBeVisible();
+    expect(screen.queryByLabelText(/Why so low/)).toBeNull();
+    type("Why did you replace it? Boss reads this", "Another box");
+    fireEvent.click(button("Ask Boss"));
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(save.mock.calls[0]![0]).toMatchObject({ reason: "Another box" });
+  });
+
+  it("asks nothing when the Cost maker's line goes and none comes", () => {
+    const one = quotation();
+    mocks.answers[GET] = quotation({
+      lines: [...one.lines, { ...one.lines[0]!, lineId: "line-2" as never }],
+      offer: {
+        ...pricedOffer,
+        lines: [
+          ...pricedOffer.lines,
+          { ...pricedOffer.lines[0]!, lineId: "line-2" as never },
+        ],
+      },
+      costs: [...one.costs!, { ...one.costs![0]!, lineId: "line-2" as never }],
+    });
+    showQuotation("PRICE");
+    fireEvent.click(button("Remove"));
+    expect(button("Give to Nok")).toBeVisible();
+    expect(document.body).not.toHaveTextContent(/was replaced/);
+  });
+
+  it("counts the discount for paying early, and says so", () => {
+    const terms = { ...pricedOffer.terms, earlyBps: 1_000, earlyDays: 10 };
+    mocks.answers[GET] = quotation({ offer: { ...pricedOffer, terms } });
+    showQuotation("PRICE");
+    expect(button("Ask Boss")).toBeVisible();
+    expect(
+      screen.getByText("Counted with the discount for paying early."),
+    ).toBeVisible();
+    // Low without it too: then it makes no difference.
+    type("Customer pays each", "3.60");
+    expect(screen.queryByText(/^Counted with/)).toBeNull();
+  });
+
+  it("goes by the limit that counts for them", () => {
+    mocks.answers[GET] = quotation();
+    mocks.answers["sales/settings:get"] = {
+      lowPriceBps: 1200,
+      mineBps: 2000,
+      lowered: { by: "Ann Dee", mine: true, fromBps: 2000 },
+      version: 2,
+    };
+    approvers("Ann Dee", "Boss Dee");
+    showQuotation("PRICE", "APPROVE");
+    // 18% is left, which is enough for everybody else.
+    expect(button("Ask another Price approver")).toBeVisible();
+    expect(document.body).toHaveTextContent(/under 20%, needs a yes/);
+  });
+
   it("reads the words of a no first", () => {
     mocks.answers[GET] = quotation({
       lowPrice: {
@@ -184,6 +268,46 @@ describe("the Price approver", () => {
       expectedRevision: 3,
     });
     expect(answer.mock.calls[0]![0]).not.toHaveProperty("words");
+  });
+
+  it("reads what else the yes is for", () => {
+    const terms = { ...pricedOffer.terms, earlyBps: 1_000, earlyDays: 10 };
+    const own = { ...quotation().lines[0]!, addedBy: "PRICE" } as const;
+    mocks.answers[GET] = quotation({
+      ...waiting,
+      lines: [own],
+      offer: { ...pricedOffer, terms },
+      profit: {
+        ...waiting.profit,
+        baseSatang: 5_040_000,
+        profitSatang: 907_200,
+        marginBps: 1_800,
+        costLineTaken: true,
+      },
+      actions: ["answerLowPrice"],
+    });
+    showQuotation("APPROVE");
+    for (const text of [
+      "A line of the Cost maker was replaced.",
+      "Off if paid early",
+      "10% within 10 days",
+      "Counted with the discount for paying early.",
+      "18%, limit 12%",
+    ])
+      expect(screen.getByText(text)).toBeVisible();
+  });
+
+  it("is asked about a price that is not low in other words", () => {
+    mocks.answers[GET] = quotation({
+      ...waiting,
+      lines: [{ ...quotation().lines[0]!, addedBy: "PRICE" }],
+      profit: { ...waiting.profit, under: false, costLineTaken: true },
+      actions: ["answerLowPrice"],
+    });
+    showQuotation("APPROVE");
+    expect(screen.getByTestId("sales-band")).toHaveTextContent(
+      "Ann asks for your yes to this price:",
+    );
   });
 
   it("needs words for a no, and keeps them when somebody was first", async () => {

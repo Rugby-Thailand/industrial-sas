@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { internal } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { DELETED_USER, noNameOf } from "../../convex/lib/identityWebhook";
 import {
@@ -119,7 +120,7 @@ const endPrice = (w: World) =>
         terms: { ...terms, validUntil: "2020-01-31" },
       });
   });
-/** The next version, sent at another price. */
+/** The next version, sent at another price, and not to be taken back. */
 async function nextVersion(w: World, quotationId: Id<"salesQuotations">) {
   const { revision } = await see(w.fah.as, quotationId);
   const next = saved(
@@ -139,7 +140,7 @@ async function nextVersion(w: World, quotationId: Id<"salesQuotations">) {
             ),
           ),
         ),
-        way: "LINE",
+        way: "PRINT",
       }),
     );
   return { next, send };
@@ -463,6 +464,9 @@ describe("what a customer answers", () => {
       [wishes({ position: 1 }), "wishes.0"],
       [wishes({ position: 0 }, { position: 0 }), "wishes.0"],
       [wishes({ position: 0, eachSatang: 0.5 }), "wishes.0"],
+      // It wishes for nothing.
+      [wishes({ position: 0 }), "wishes.0"],
+      [{ kind: "CHANGE", message: "\u0000\u0007" }, "message"],
     ];
     for (const [index, [said, field]] of cases.entries()) {
       // Another ten minutes for each, as every one counts.
@@ -482,6 +486,18 @@ describe("what a customer answers", () => {
     // A name is one line, so nobody writes a second one into the history.
     await say(w, code, { ...YES, name: "Anan\nPO 999\u0000" });
     expect((await see(w.nok.as, quotationId)).answer?.name).toBe("Anan PO 999");
+  });
+
+  it("keeps the lines of a message, and no other control character", async () => {
+    const w = await salesWorld();
+    const { quotationId, code } = await linked(w);
+    await say(w, code, {
+      kind: "CHANGE",
+      message: "Cheaper\u0000, please\u001b[31m\r\n\u0085and\tsooner\u007f",
+    });
+    expect((await see(w.nok.as, quotationId)).answer?.message).toBe(
+      "Cheaper, please[31m\nand sooner",
+    );
   });
 });
 
@@ -586,6 +602,49 @@ describe("a code that opens nothing", () => {
       expect(await rows()).toHaveLength(1);
       vi.advanceTimersByTime(LINK_LIMITS.wrong.windowMs);
       await w.world.t.finishInProgressScheduledFunctions();
+      expect(await rows()).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the count of the next ten minutes when the last ones end", async () => {
+    vi.useFakeTimers();
+    try {
+      const { windowMs } = LINK_LIMITS.wrong;
+      // One second before a window ends.
+      vi.setSystemTime(Math.ceil(Date.now() / windowMs) * windowMs - 1_000);
+      const w = await salesWorld();
+      const rows = () =>
+        w.world.t.run((ctx) => ctx.db.query("salesLinkCallers").collect());
+      const planned = () =>
+        w.world.t.run(async (ctx) =>
+          (await ctx.db.system.query("_scheduled_functions").collect()).filter(
+            ({ state }) => state.kind === "pending",
+          ),
+        );
+      await open(w, "a".repeat(43));
+      const [old] = await rows();
+      const [forgets] = await planned();
+      // The next window starts, and somebody tries before the old one is gone.
+      vi.setSystemTime(old!.windowStart + windowMs);
+      await open(w, "b".repeat(43));
+      await open(w, "c".repeat(43));
+      const args = forgets!.args[0] as never;
+      await w.world.t.mutation(internal.sales.customerPage.forgetCaller, args);
+      expect(await rows()).toMatchObject([
+        { count: 2, windowStart: old!.windowStart + windowMs },
+      ]);
+      // That one is forgotten too, when its own window ends.
+      const again = (await planned()).filter(
+        ({ scheduledTime }) =>
+          scheduledTime === old!.windowStart + 2 * windowMs,
+      );
+      expect(again).toHaveLength(1);
+      await w.world.t.mutation(
+        internal.sales.customerPage.forgetCaller,
+        again[0]!.args[0] as never,
+      );
       expect(await rows()).toEqual([]);
     } finally {
       vi.useRealTimers();
