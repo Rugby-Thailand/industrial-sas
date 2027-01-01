@@ -33,6 +33,10 @@ export const plannerOrder: Order = {
     deliveryOn: "2027-01-15",
   },
   actions: [],
+  open: [
+    { step: "PRICE", count: 1 },
+    { step: "PLAN", count: 2 },
+  ],
   versionNo: 1,
   versions: [{ versionNo: 1 }],
   lines: [
@@ -187,6 +191,7 @@ export const priceOrder: Order = {
 export const readyOrder: Order = {
   ...contactOrder,
   answers: 4,
+  open: [],
   questions: [
     {
       ...dayQuestion,
@@ -224,6 +229,7 @@ export const sendingOrder: Order = {
   ...plannerOrder,
   status: "RUNNING",
   agreement: "NOT_NEEDED",
+  open: [{ step: "PLAN", count: 1 }],
   versions: [
     { versionNo: 1, confirmed: { by: "Nok Dee", at: 4, way: "PRINT" } },
   ],
@@ -262,4 +268,54 @@ export const sentOrder: Order = {
   versions: [
     { versionNo: 1, confirmed: { by: "Nok Dee", at: 4, way: "LINE" } },
   ],
+};
+
+/** Their low price and their credit limit, for the Price approver. */
+export const approverOrder: Order = {
+  ...priceOrder,
+  open: [{ step: "APPROVE", count: 2 }],
+  questions: [
+    {
+      key: "lowPrice",
+      kind: "LOW_PRICE",
+      step: "APPROVE",
+      revision: 1,
+      state: "ASKED",
+      asked,
+      choices: ["ALLOW", "REFUSE"],
+      mayReopen: false,
+    },
+    {
+      key: "credit",
+      kind: "CREDIT",
+      step: "APPROVE",
+      revision: 1,
+      state: "ASKED",
+      asked,
+      credit: {
+        limitSatang: 20_000_000,
+        owedSatang: 4_500_000,
+        totalSatang: 18_618_000,
+        overSatang: 3_118_000,
+      },
+      choices: ["ALLOW", "DEPOSIT"],
+      mayReopen: false,
+    },
+  ],
+  profit: { ...priceOrder.profit!, marginBps: 800, under: true },
+};
+
+/** Agreed, and nothing of the deposit came yet. */
+export const depositOrder: Order = {
+  ...sentOrder,
+  status: "DEPOSIT",
+  agreement: "AGREED",
+  actions: ["refuse", "startAnyway", "deposit"],
+  deposit: {
+    dueSatang: 1_617_840,
+    cameSatang: 0,
+    complete: false,
+    needsYes: false,
+    came: [],
+  },
 };

@@ -50,6 +50,14 @@ const CHANGES: ReadonlySet<OrderEvent["kind"]> = new Set([
   "CONFIRMED",
   "NEW_VERSION",
   "DROPPED",
+  "DEPOSIT_CAME",
+  "DEPOSIT_TAKEN_BACK",
+  "CHANGE_STARTED",
+  "CHANGE_GIVEN_UP",
+  "CHANGE_APPLIED",
+  "REST_CLOSED",
+  "CLOSED",
+  "OPENED_AGAIN",
 ]);
 
 /** A day for some of what waits, asked while the order runs. */
@@ -58,17 +66,25 @@ export const isOpen = ({ state }: OrderQuestion) => state !== "ANSWERED";
 
 /** The tab with the next step for this person. */
 export function orderTabFor(
-  { status, questions }: Pick<OrderDetail, "status" | "questions">,
+  {
+    status,
+    questions,
+    open,
+  }: Pick<OrderDetail, "status" | "questions" | "open">,
   rights: OrderRights,
 ): OrderTab {
   switch (status) {
     case "CHECK":
-      return rights.has("CONTACT") && !questions.some(isOpen)
+      return rights.has("CONTACT") &&
+        !questions.some(isOpen) &&
+        open.length === 0
         ? "confirm"
         : "check";
     case "SENT":
+    case "DEPOSIT":
       return orderSeen(rights)?.money ? "confirm" : "follow";
     case "RUNNING":
+    case "CLOSED":
       return "follow";
     case "DROPPED":
       return "check";
@@ -201,6 +217,11 @@ export function useOrderDesk(order: OrderDetail, rights: OrderRights) {
     discard,
     questions,
     openOnes,
+    /** Who has a question that this person may not know of. */
+    hidden:
+      order.status === "CHECK" && openOnes.length === 0
+        ? order.open.map(({ step }) => step)
+        : [],
     /** Days that wait for an answer, on a running order. */
     sends: order.questions.filter(asksToSend),
     isMine,

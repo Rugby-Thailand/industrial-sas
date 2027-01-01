@@ -23,7 +23,10 @@ type VersionId = Id<"salesQuotationVersions">;
 
 /** Another key: another price, cost, quantity or discount. Words do not count. */
 export const priceKeyOf = (
-  drafts: readonly LineDraft[],
+  drafts: readonly Pick<
+    LineDraft,
+    "quantities" | "chosen" | "discount" | "cost"
+  >[],
   discount: Version["discount"],
 ) =>
   sha256Hex(

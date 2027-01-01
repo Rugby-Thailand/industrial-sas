@@ -18,6 +18,7 @@ import { palletTrucks } from "./palletTrucks";
 import { openPlaces } from "./places";
 import { dayOf, MAX_PALLETS, rowOf } from "./shared";
 import { book, bookingsOf } from "./shipmentsBooking";
+import type { Released } from "./orderShipments";
 import { leavingReader } from "./shipmentsPicking";
 import {
   cancelShipment,
@@ -51,7 +52,8 @@ export interface Taken {
 }
 
 interface Free {
-  readonly item: Leaving;
+  /** Pallets with the same one stand on each other. */
+  readonly stack: string;
   readonly palletId: PalletId;
   readonly buildingId: Id<"storageBuildings">;
   readonly pieces: number;
@@ -91,7 +93,7 @@ export function freeStock(
       { all: true },
     );
     const list = order.map((item) => ({
-      item,
+      stack: stackOf(item),
       palletId: item.seat.pallet.id as PalletId,
       buildingId: buildingOf(item),
       pieces: item.seat.pallet.pieces,
@@ -103,6 +105,18 @@ export function freeStock(
     list.reduce((all, { pieces }) => roundPieces(all + pieces), 0);
 
   return {
+    /** Pallets that the same change takes off a shipment are free for it too. */
+    async release({ productId, buildingId, pallets }: Released) {
+      lists.set(productId, [
+        ...pallets.map(({ palletId, pieces }) => ({
+          stack: `released|${palletId}`,
+          palletId,
+          buildingId,
+          pieces,
+        })),
+        ...(await listOf(productId)),
+      ]);
+    },
     async free(productId: ProductId) {
       return {
         pieces: sum(await listOf(productId)),
@@ -157,7 +171,7 @@ export function freeStock(
         const pallets: Take[] = [];
         for (const one of own) {
           if (need <= 0) break;
-          if (stacks.has(stackOf(one.item))) continue;
+          if (stacks.has(one.stack)) continue;
           const part = one.pieces > need;
           if (whole && (part || !fits!.has(one.palletId))) continue;
           if (pallets.length >= MAX_PALLETS || booked >= MAX_FROM_STOCK) {
@@ -171,7 +185,7 @@ export function freeStock(
           booked += 1;
           gone.add(one.palletId);
           // The rest of it stays on what is below.
-          if (part) stacks.add(stackOf(one.item));
+          if (part) stacks.add(one.stack);
           need = part ? 0 : roundPieces(need - one.pieces);
         }
         const took = own
@@ -195,8 +209,7 @@ export function freeStock(
       lists.set(
         productId,
         list.filter(
-          ({ palletId, item }) =>
-            !gone.has(palletId) && !stacks.has(stackOf(item)),
+          ({ palletId, stack }) => !gone.has(palletId) && !stacks.has(stack),
         ),
       );
       return { pieces: roundPieces(pieces - need), buildings: found, tooMany };

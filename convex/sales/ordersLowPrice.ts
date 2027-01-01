@@ -1,0 +1,85 @@
+/**
+ * The yes for a low price in an order, with the rules of a quotation
+ * (`lowPrice.ts`): nobody says yes to their own price, except the only person
+ * who may, and it stands for exactly these prices, costs, discounts and
+ * numbers. A no gives the prices back to the Price setter.
+ */
+import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { costOfQuantity, quotationMoney } from "../model/sales/money";
+import { lineKey, QUESTIONS, type Answer } from "../model/sales/orders";
+import { linesUnder } from "../model/sales/orderSums";
+import { isOnlyApprover } from "./lowPrice";
+import {
+  readQuestions,
+  type OrderContent,
+  type QuestionRow,
+} from "./ordersContent";
+import type { Order, OrderChange } from "./ordersShared";
+import { lowPriceLimit } from "./ordersSums";
+
+/** Whoever made it low, or answered a question about its prices. */
+export const madeLowPrice = (
+  questions: readonly QuestionRow[],
+  about: Pick<QuestionRow, "asked">,
+  userId: string,
+) =>
+  about.asked?.byUserId === userId ||
+  questions.some(
+    ({ kind, answer }) =>
+      QUESTIONS[kind].money &&
+      QUESTIONS[kind].step !== "APPROVE" &&
+      answer?.byUserId === userId,
+  );
+
+export async function isOwnLowPrice(
+  ctx: TenantFunctionContext,
+  {
+    order,
+    actor,
+    now,
+  }: Pick<OrderChange, "actor" | "now"> & {
+    readonly order: Order;
+  },
+  about: QuestionRow,
+) {
+  return (
+    madeLowPrice(await readQuestions(ctx, order._id), about, actor) &&
+    !(await isOnlyApprover(ctx, now))
+  );
+}
+
+/** After a no the Price setter says the price of the low items again. */
+export async function refusedLowPrice(
+  ctx: TenantFunctionContext,
+  { drafts, prices, sums }: OrderContent,
+) {
+  const limitBps = await lowPriceLimit(ctx);
+  const lines = drafts.map(({ no, quantity, cost }) => {
+    const price = prices.find(({ line }) => line === no)?.price;
+    return {
+      quantity,
+      eachSatang: price?.eachSatang ?? 0,
+      discount: price?.discount,
+      costSatang: cost && costOfQuantity(quantity, cost),
+    };
+  });
+  const worked = quotationMoney(lines, { discount: sums.discount, limitBps });
+  const low = new Set(
+    worked
+      ? linesUnder(
+          worked.money,
+          lines.map(({ costSatang }) => costSatang),
+          limitBps,
+        ).map((index) => drafts[index]!.no)
+      : [],
+  );
+  const keys = [...low].map((no) => lineKey("price", no));
+  return {
+    drafts: drafts.map((draft) =>
+      low.has(draft.no) ? { ...draft, asksPrice: true } : draft,
+    ),
+    given: new Map<string, Answer | null>(keys.map((key) => [key, null])),
+    askNow: new Set(keys),
+    reopenTo: "ASKED" as const,
+  };
+}

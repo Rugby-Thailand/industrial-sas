@@ -9,6 +9,7 @@ import { ErrorNotice } from "@/components/ui/Notice";
 import { cn } from "@/lib/utils";
 import { costOfQuantity, shareBps } from "../../../../convex/model/sales/money";
 import { QUESTIONS, type Choice } from "../../../../convex/model/sales/orders";
+import { AskBox } from "../DeskBar";
 import { bpsText, quantityText, satangText } from "../numbers";
 import { LOW } from "../parts";
 import { orderWrites, type OrderQuestion } from "./orderApi";
@@ -68,8 +69,18 @@ export function QuestionCard({
   const t = useTranslations("SalesOrders.question");
   const app = useTranslations("SalesOrders");
   const { order, format, who, rights, item, toAsk } = desk;
-  const { kind, key, choices, price, day, discount, send, state, asked } =
-    question;
+  const {
+    kind,
+    key,
+    choices,
+    price,
+    day,
+    discount,
+    send,
+    credit,
+    state,
+    asked,
+  } = question;
   const { step } = QUESTIONS[kind];
   const command = useOrderCommand(
     `${order.orderId}:${key}`,
@@ -81,6 +92,8 @@ export function QuestionCard({
   const askNewPrice = useMutation(orderWrites.askNewPrice);
   const words = useAnswerWords(format, order.lines);
   const [other, setOther] = useState(false);
+  const [refuses, setRefuses] = useState(false);
+  const [why, setWhy] = useState("");
   const { orderId, lines } = order;
   const line = lines.find(({ no }) => no === question.line);
   const priced = order.offer?.lines.find((one) => one.line === question.line);
@@ -251,6 +264,31 @@ export function QuestionCard({
             )}
           </ul>
         );
+      case "LOW_PRICE":
+        return (
+          <div className="text-sm text-muted">
+            {order.profit && order.profit.marginBps !== null ? (
+              <p>
+                {t("profitIs", {
+                  percent: bpsText(order.profit.marginBps, 1),
+                  limit: bpsText(order.profit.limitBps),
+                })}
+              </p>
+            ) : null}
+            {question.own ? <p>{t("ownPrice")}</p> : null}
+          </div>
+        );
+      case "CREDIT":
+        return credit ? (
+          <p className="text-sm text-muted">
+            {t(credit.overSatang > 0 ? "owes" : "owesMany", {
+              owed: satangText(credit.owedSatang),
+              total: satangText(credit.owedSatang + credit.totalSatang),
+              limit: satangText(credit.limitSatang),
+              over: satangText(credit.overSatang),
+            })}
+          </p>
+        ) : null;
       case "MAKE":
         return (
           <p className="text-sm text-muted">
@@ -264,6 +302,12 @@ export function QuestionCard({
     switch (choice) {
       case "NO_JOB":
         return t("nothingToMake");
+      case "ALLOW":
+        return t(kind === "CREDIT" ? "allowCredit" : "allowPrice");
+      case "REFUSE":
+        return t("refusePrice");
+      case "DEPOSIT":
+        return t("depositFirst");
       case "TAKE":
         return kind === "DAY"
           ? t("yesDay", { day: day ? format.weekday(day.theirs) : "" })
@@ -353,7 +397,24 @@ export function QuestionCard({
       </div>
       {facts}
       {typed}
-      {choices.length > 0 || asksRole || contactAsks || changes ? (
+      {refuses ? (
+        <AskBox
+          id={`why-not-${key}`}
+          label={t("whyNot")}
+          value={why}
+          onChange={setWhy}
+          send={label("REFUSE")}
+          pending={command.doing("REFUSE")}
+          disabled={command.busy}
+          cancel={app("cancel")}
+          onCancel={() => setRefuses(false)}
+          onSend={() => give("REFUSE", { words: why })}
+        />
+      ) : null}
+      {refuses ? null : choices.length > 0 ||
+        asksRole ||
+        contactAsks ||
+        changes ? (
         <div className="flex flex-wrap gap-2">
           {choices
             .filter((choice) => choice !== "OTHER")
@@ -366,7 +427,9 @@ export function QuestionCard({
                 disabled={command.busy}
                 pending={command.doing(choice)}
                 pendingLabel={app("saving")}
-                onClick={() => give(choice)}
+                onClick={() =>
+                  choice === "REFUSE" ? setRefuses(true) : give(choice)
+                }
               >
                 {label(choice)}
               </Button>

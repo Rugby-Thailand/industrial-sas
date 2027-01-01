@@ -26,8 +26,11 @@
       "with": "With {name}",
       "asked": "{count, plural, one {# person asked} other {# people asked}}",
       "sent": "With the customer",
+      "deposit": "Waits for the deposit",
       "running": "Being made",
       "startedAnyway": "Started, not agreed",
+      "changing": "Being changed",
+      "closed": "Closed",
       "dropped": "Not an order",
       "askCustomer": "Ask when they need it",
       "onlyWaits": "Waits until they need it"
@@ -134,6 +137,17 @@
       "MAKE_NO_PRODUCT": "Which product is {item}?",
       "MAKE_NO_PIECES_PER_PALLET": "How many {item} go on a pallet?",
       "SEND": "Can {item} go on this day?",
+      "LOW_PRICE": "Is this low price all right?",
+      "CREDIT": "More than their credit limit",
+      "profitIs": "The profit of the whole order is {percent}%. Under {limit}% needs your yes.",
+      "ownPrice": "You made this price. Another Price approver says yes, unless there is none.",
+      "owes": "They owe {owed}. With this order {total}, and the limit is {limit}: {over} too much.",
+      "owesMany": "They owe {owed} or more: there are too many running orders to add up. The limit is {limit}.",
+      "allowPrice": "Say yes",
+      "refusePrice": "Say no",
+      "whyNot": "What should change? The Price setter reads it.",
+      "allowCredit": "Let it go",
+      "depositFirst": "Ask for a deposit first",
       "sendOn": "{quantity} on {day}",
       "theyWrote": "They wrote",
       "weQuoted": "We quoted",
@@ -184,7 +198,11 @@
       "dayOf": "{day} for {quantity} {item}",
       "noJob": "nothing to make",
       "product": "chosen",
-      "perPallet": "{quantity} on a pallet"
+      "perPallet": "{quantity} on a pallet",
+      "allowed": "yes",
+      "refused": "no",
+      "letGo": "it may go on",
+      "deposit": "a deposit of {percent}% first"
     },
     "check": {
       "answered": "Answered",
@@ -236,7 +254,9 @@
       "theirWords": "What did they say? You can leave it out.",
       "openAgain": "Ask again",
       "startAnyway": "Start before they agreed",
-      "startAnywayMeans": "The jobs are made now. If they say no later, the goods may be made for nothing."
+      "startAnywayMeans": "The jobs are made now. If they say no later, the goods may be made for nothing.",
+      "startWithout": "Start before the deposit came",
+      "startWithoutMeans": "The jobs are made now. If the deposit never comes, the goods may be made for nothing."
     },
     "follow": {
       "jobs": "Jobs for the factory",
@@ -259,6 +279,13 @@
       "sayWhen": "Say so under Confirm when they do.",
       "agreed": "The customer agreed",
       "agreedBy": "{name} agreed",
+      "waitsFor": "Waits for {name}",
+      "waitsForDeposit": "The work waits for the deposit",
+      "depositCame": "{came} of {due} came.",
+      "changing": "This order is being changed",
+      "changingBody": "It runs as in version {versionNo} until the change is agreed.",
+      "allArrived": "Everything arrived",
+      "restClosed": "The rest was closed",
       "dropped": "This was not an order after all",
       "quotationFree": "{number} can become an order again."
     },
@@ -268,7 +295,10 @@
       "versions": "Versions",
       "version": "version {versionNo}",
       "oldVersion": "This is version {versionNo}. There is a newer one.",
+      "changeVersion": "This is the change, version {versionNo}. The order runs without it until it is agreed.",
+      "givenUpVersion": "Version {versionNo} was given up.",
       "toNewest": "Go to the newest",
+      "toRunning": "Go to the order",
       "notFound": "This order is not here",
       "notFoundBody": "The link may be wrong, or it belongs to another company."
     },
@@ -292,8 +322,21 @@
       "AGREED": "The customer agreed, {by} wrote it down",
       "REFUSED": "The customer did not agree, {by} wrote it down",
       "STARTED_BEFORE_AGREED": "{by} started before the customer agreed",
+      "DEPOSIT_CAME": "{by} wrote down a deposit of {baht}",
+      "DEPOSIT_TAKEN_BACK": "{by} took back a deposit of {baht}",
+      "LESS_DEPOSIT_ASKED": "{by} asked to start with less than the deposit",
+      "LESS_DEPOSIT_ALLOWED": "{by} said yes to a start with less than the deposit",
+      "LESS_DEPOSIT_REFUSED": "{by} said no to a start with less than the deposit",
+      "STARTED_BEFORE_DEPOSIT": "{by} started before all of the deposit came",
       "JOBS_MADE": "{count, plural, one {One job was made} other {# jobs were made}}",
+      "JOBS_CHANGED": "{count, plural, one {One job was changed} other {# jobs were changed}}",
       "NEW_VERSION": "Version {versionNo} started",
+      "CHANGE_STARTED": "{by} started a change, version {versionNo}",
+      "CHANGE_GIVEN_UP": "{by} gave up the change, version {versionNo}",
+      "CHANGE_APPLIED": "The order runs as in version {versionNo} now",
+      "REST_CLOSED": "{by} closed the rest",
+      "CLOSED": "The order is closed",
+      "OPENED_AGAIN": "The order is open again, as something came back",
       "DROPPED": "{by} said it is not an order",
       "FILE_ADDED": "{by} added a file",
       "FILE_REMOVED": "{by} removed a file",
@@ -304,6 +347,13 @@
       "ASKED_CUSTOMER": "{by} asked the customer when they need {item}",
       "KEPT_LONGER": "{by} keeps {item} until {until}",
       "fromStock": "{pieces} pieces from stock",
+      "freed": "{pieces} pieces are free for others",
+      "depositWays": {
+        "TRANSFER": "bank transfer",
+        "CASH": "cash",
+        "CHEQUE": "cheque",
+        "OTHER": "another way"
+      },
       "OTHER": "{by} changed the order"
     },
     "errors": {
@@ -323,6 +373,19 @@
       "TOO_MANY_PALLETS": "{item}: this needs too many pallets from stock at once. Take fewer, or use more days.",
       "ALREADY_LEFT": "Some of it left already, so it cannot be taken back.",
       "ON_A_TRUCK": "It is on a truck already, so it cannot be taken back.",
+      "LESS_THAN_PACKED": "Nothing was changed. {item}: {packed} pieces are packed or sent already, so it cannot be fewer.",
+      "ON_A_TRUCK_NOW": "Nothing was changed. Some of {item} is on a truck now. Change it after the truck left, or take it off first.",
+      "KEPT_ARE_MADE": "Nothing was changed. {item}: {wanted} pieces are made and wait here, and only {left} would have no day. Give the others a day too.",
+      "JOB_CHANGED_BY_HAND": "Nothing was changed. Somebody changed a job of {item} by hand. Look at what is different, then confirm.",
+      "HAS_LATER_DAYS": "Nothing was changed. {item}: {left} pieces have a day that was given later, and {wanted} would be left for it. Take a day back first.",
+      "MADE_SINCE": "Nothing was closed. {item}: {packed} pieces are here now. Look again, then close it.",
+      "SAY_WHAT_WITH_MADE": "{item}: {packed} pieces are made and here. Say if they are kept or free for others.",
+      "BOXES_NOT_FREE": "Nothing was closed. The boxes that are here cannot be freed: {why}",
+      "NOTHING_LEFT": "Nothing is left to close.",
+      "OWN_LOW_PRICE": "You made this price. Another Price approver says yes to it.",
+      "DEPOSIT_NEEDS_YES": "Not all of the deposit came. Ask the Price approver first if the work may start.",
+      "DEPOSIT_CAME": "A deposit came already. Take it back in the order first.",
+      "TOO_MANY_DEPOSITS": "No more deposits fit in this order.",
       "NOTHING_KEPT": "Nothing of {item} is ready and waiting now.",
       "NO_DAYS": "There is no day to ask about.",
       "LINE_MISSING": "Add an item first.",
@@ -344,6 +407,13 @@
         "JOB_HAS_SHEETS": "sheets with this job number are in stock already.",
         "JOB_SHEETS_NOT_READY": "the sheets in stock are still being counted. Try again in a minute.",
         "OTHER": "the job was refused. Look at the item under Check."
+      },
+      "boxes": {
+        "PALLET_BOOKED": "a pallet is on a truck or booked for one.",
+        "PALLET_ON_THE_WAY": "a pallet is being moved. Try again when it is there.",
+        "PALLET_IS_SHARED": "a pallet has boxes of another job too.",
+        "TOO_MANY_PALLETS": "there are too many pallets at once. Close one item at a time.",
+        "OTHER": "the stock refused it. Look at the pallets of this order."
       }
     }
   }

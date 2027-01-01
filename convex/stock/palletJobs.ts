@@ -34,7 +34,7 @@ export const MOST_LINES = 20;
 
 /** What it holds of each job, the job that got it first in front. */
 export const jobLinesOf = (
-  ctx: TenantFunctionContext,
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
   palletId: string,
 ): Promise<readonly PalletLine[]> =>
   ctx.tenantDb

@@ -25,6 +25,8 @@ export interface SalesRefusal {
   readonly field?: string | undefined;
   readonly reason?: string | undefined;
   readonly changedBy?: string | undefined;
+  /** Pieces that are packed or sent, when they are in the way. */
+  readonly packed?: number | undefined;
   /** In pieces: how many were asked for, and how many there are. */
   readonly numbers?:
     { readonly wanted: number; readonly left: number } | undefined;

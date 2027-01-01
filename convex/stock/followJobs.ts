@@ -43,7 +43,7 @@ import {
   type JobId,
   type PalletLine,
 } from "./palletJobs";
-import { ordersSent, tellOrders } from "./ordersTold";
+import { ordersArrived, ordersSent, tellOrders } from "./ordersTold";
 import { changesOf, type RecordedChange } from "./recorder";
 import { refused, rollBack, type StockRefusal } from "./shared";
 
@@ -99,7 +99,12 @@ export async function followJobs(
     const said = arrivals.get(after._id);
     // Most changes only move pallets, and most pallets have no job: neither
     // costs a read.
-    if (!said && (!mayHaveJob(after) || sameGoods(before, after))) continue;
+    if (
+      !said &&
+      !freedNow(before, after) &&
+      (!mayHaveJob(after) || sameGoods(before, after))
+    )
+      continue;
     const lines = await jobLinesOf(ctx, after._id);
     if (!lines.length) continue;
     const parts = partsAmong(after, lines);
@@ -171,7 +176,10 @@ export async function followJobs(
   for (const { jobId } of change.orders ?? [])
     if (!jobs.has(jobId)) jobs.set(jobId, []);
   const turned: JobId[] = [];
-  const orders = new Set(ordersSent(changes));
+  const orders = new Set([
+    ...ordersSent(changes),
+    ...(await ordersArrived(ctx, changes)),
+  ]);
   for (const [jobId, moved] of jobs) {
     const { orderId, isOver } = await addUp(
       ctx,
@@ -257,6 +265,13 @@ const sameGoods = (before: Pallet | null, after: Pallet) =>
     live(after) === 0 ||
     // One from free stock is kept for a job now: see `keepForJob`.
     (sameParts(before, after) && before.ofJob === after.ofJob));
+
+/** It stands where it stood, and its job has it no longer: `jobsFreeing.ts`. */
+const freedNow = (before: Pallet | null, after: Pallet) =>
+  before !== null &&
+  before.retiredAt === undefined &&
+  !before.noJob &&
+  after.noJob === true;
 
 /** Did these pieces go out on a truck, or is that being taken back? */
 function byTruck(before: Pallet | null, after: Pallet, change: Change) {

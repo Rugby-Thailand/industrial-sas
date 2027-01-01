@@ -26,8 +26,17 @@ import {
   type OrderDraft,
   type SumsDraft,
 } from "./ordersContent";
+import { depositCame } from "./ordersDepositRows";
+import { readAgreed, withNumbersOf } from "./ordersChangeRows";
+import { lessThanPacked } from "./ordersChangeWork";
 import { placeReader } from "./ordersPlaces";
-import { quotedItems, sameItem, soldBefore, type Sold } from "./ordersPrices";
+import {
+  agreedItems,
+  quotedItems,
+  sameItem,
+  soldBefore,
+  type Sold,
+} from "./ordersPrices";
 import {
   changeOrder,
   onOrder,
@@ -92,14 +101,14 @@ const line = v.object({
    */
   whenNeeded: v.optional(v.boolean()),
 });
-const content = {
+export const orderContent = {
   poNumber: v.optional(v.string()),
   cameBy: v.optional(orderCameBy),
   said: v.optional(v.string()),
   /** All of them: one that is left out goes away. */
   lines: v.array(line),
 };
-type Content = {
+export type TypedOrder = {
   readonly poNumber?: string;
   readonly cameBy?: Order["cameBy"];
   readonly said?: string;
@@ -121,14 +130,15 @@ function numberer(last: number) {
   };
 }
 
-/** The lines as they were typed, checked, each with the price we know. */
-async function readTyped(
+/**
+ * The lines as they were typed, checked, each with the price we know. `before`
+ * are those whose numbers may be used again.
+ */
+export async function readTyped(
   ctx: TenantFunctionContext,
-  order: Pick<
-    Order,
-    "customerId" | "quotation" | "lastLine" | "lastDelivery"
-  > & { readonly _id?: Id<"salesOrders"> },
-  input: Content,
+  order: Pick<Order, "customerId" | "quotation" | "lastLine" | "lastDelivery"> &
+    Partial<Pick<Order, "_id" | "number" | "running">>,
+  input: TypedOrder,
   before: readonly OrderDraft[],
   now: number,
 ): Promise<
@@ -233,7 +243,7 @@ async function readTyped(
     const price =
       same && amountOf(old.quantity) === amount && old.known
         ? { known: old.known, cost: old.cost }
-        : await prices(item, amount);
+        : await prices(item, amount, no);
     drafts.push({
       no,
       kind,
@@ -259,27 +269,38 @@ async function readTyped(
   });
 }
 
-/** The price of the order's quotation, else the last one of this customer. */
+/**
+ * The price of the order's quotation, or of what is agreed when that is
+ * changed; else the last one of this customer.
+ */
 function priceReader(
   ctx: TenantFunctionContext,
-  order: Pick<Order, "customerId" | "quotation"> & {
-    readonly _id?: Id<"salesOrders">;
-  },
+  order: Pick<Order, "customerId" | "quotation"> &
+    Partial<Pick<Order, "_id" | "number" | "running">>,
   now: number,
 ) {
-  let quoted: Promise<Sold[]> | undefined;
+  const agreed = async ({ versionId, number }: Doc<"salesOrders">) =>
+    versionId === undefined
+      ? []
+      : agreedItems(number, await readOrderContent(ctx, versionId));
+  let quoted: Promise<(Sold & { readonly no?: number })[]> | undefined;
   let before: Promise<Sold[]> | undefined;
   return async (
     item: Parameters<typeof sameItem>[0],
     amount: number,
+    no?: number,
   ): Promise<{
     known: OrderDraft["known"];
     cost: QuantityCost | null;
   }> => {
-    quoted ??= order.quotation
-      ? quotedItems(ctx, order.quotation)
-      : Promise.resolve([]);
-    let found = (await quoted).find((one) => sameItem(one, item));
+    quoted ??= order.running
+      ? agreed(order.running)
+      : order.quotation
+        ? quotedItems(ctx, order.quotation)
+        : Promise.resolve([]);
+    const same = (await quoted).filter((one) => sameItem(one, item));
+    let found: Sold | undefined =
+      same.find((one) => one.no !== undefined && one.no === no) ?? same[0];
     if (found === undefined) {
       before ??= soldBefore(
         ctx,
@@ -368,7 +389,7 @@ async function insertOrder(
 export const create = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
   target: { table: "salesOrders" },
-  args: { ...orderCommandArgs, customerId: v.id("customers"), ...content },
+  args: { ...orderCommandArgs, customerId: v.id("customers"), ...orderContent },
   returns: orderOutcome,
   handler: (ctx, args) =>
     runOrderCommand(
@@ -393,7 +414,7 @@ export const create = mutationWithOrg({
         const { drafts, head, said } = typed.value;
         const judged = await judgeOrder(
           ctx,
-          {},
+          { customerId },
           { drafts, sums: { terms: TYPED_TERMS, said }, asksDays: false },
         );
         if (!judged.ok) return judged;
@@ -476,7 +497,7 @@ export const fromQuotation = mutationWithOrg({
         };
         const judged = await judgeOrder(
           ctx,
-          { quotation },
+          { customerId, quotation },
           { drafts, sums, asksDays: false },
         );
         if (!judged.ok) return judged;
@@ -510,7 +531,7 @@ export const fromQuotation = mutationWithOrg({
 export const save = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
   target: onOrder,
-  args: { ...orderArgs, ...content },
+  args: { ...orderArgs, ...orderContent },
   returns: orderOutcome,
   handler: (ctx, args) =>
     changeOrder(
@@ -518,14 +539,17 @@ export const save = mutationWithOrg({
       { action: "save", args, fields: ["lines", "poNumber"] },
       async ({ order, version, ...change }) => {
         const before = await readOrderContent(ctx, version._id);
+        const agreed = order.running && (await readAgreed(ctx, order.running));
         const typed = await readTyped(
           ctx,
           order,
           args,
-          before.drafts,
+          agreed ? withNumbersOf(before.drafts, agreed.drafts) : before.drafts,
           change.now,
         );
         if (!typed.ok) return typed;
+        const less = agreed && (await lessThanPacked(ctx, order, typed.value));
+        if (less) return less;
         const { drafts, head, said } = typed.value;
         const { terms, quoted } = before.sums;
         const judged = await judgeOrder(ctx, order, {
@@ -566,6 +590,9 @@ export const drop = mutationWithOrg({
       ctx,
       { action: "drop", args },
       async ({ order, version: _version, ...change }) => {
+        // Money that came has to go somewhere first.
+        if ((await depositCame(ctx, order._id)) > 0)
+          return refuse("DEPOSIT_CAME");
         const quotation =
           order.quotation &&
           (await loadQuotation(ctx, order.quotation.quotationId));

@@ -201,8 +201,9 @@ export function ConfirmTab({
 function TheirWord({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.confirm");
   const app = useTranslations("SalesOrders");
-  const { order, run, command } = desk;
+  const { order, may, run, command } = desk;
   const { versionNo, revision } = order;
+  const deposit = order.status === "DEPOSIT";
   const id = useId();
   const refuse = useMutation(orderWrites.refuse);
   const startAnyway = useMutation(orderWrites.startAnyway);
@@ -251,28 +252,32 @@ function TheirWord({ desk }: { readonly desk: OrderDesk }) {
           </StepButton>
         </div>
       )}
-      <div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className={cn(LOW, "-ml-2")}
-          disabled={command.busy}
-          pending={command.doing("startAnyway")}
-          pendingLabel={app("saving")}
-          onClick={() =>
-            void run(
-              "startAnyway",
-              revision,
-              (ids) => startAnyway({ ...ids, expectedRevision: revision }),
-              () => desk.open("follow"),
-            )
-          }
-        >
-          {t("startAnyway")}
-        </Button>
-        <p className="text-xs text-muted">{t("startAnywayMeans")}</p>
-      </div>
+      {may("startAnyway") ? (
+        <div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={cn(LOW, "-ml-2")}
+            disabled={command.busy}
+            pending={command.doing("startAnyway")}
+            pendingLabel={app("saving")}
+            onClick={() =>
+              void run(
+                "startAnyway",
+                revision,
+                (ids) => startAnyway({ ...ids, expectedRevision: revision }),
+                () => desk.open("follow"),
+              )
+            }
+          >
+            {t(deposit ? "startWithout" : "startAnyway")}
+          </Button>
+          <p className="text-xs text-muted">
+            {t(deposit ? "startWithoutMeans" : "startAnywayMeans")}
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -297,6 +302,9 @@ function ConfirmBar({
     <BarFigure value={satangText(total)} label={app("check.withTax")} />
   ) : undefined;
 
+  // The band says with whom it is.
+  if (may("confirm") && desk.hidden.length > 0)
+    return <DeskBar desk={desk} figure={figure} />;
   if (may("confirm")) {
     const ready = openOnes.length === 0;
     // The way it came in, unless there is only a paper or a call.

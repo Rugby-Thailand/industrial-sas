@@ -61,6 +61,8 @@ export {
   jobProblem,
   productForJob,
 } from "./jobs";
+export { freePallets, planFreeing } from "./jobsFreeing";
+export { isOnTheWay } from "./ordersTold";
 export {
   isOnTruck,
   keepForJob,
@@ -77,6 +79,7 @@ export {
   freeStock,
   shipmentProgress,
 } from "./orderStock";
+export { changeShipment, planShipment, type Released } from "./orderShipments";
 export { zoneStockReader } from "./places";
 export { openPlaces } from "./places";
 export { MAX_RESEATED, reseatPlace } from "./seating";
