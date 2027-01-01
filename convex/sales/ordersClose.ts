@@ -539,13 +539,7 @@ export const closeRest = mutationWithOrg({
         if (over) await endKept(ctx, order._id);
         const settled = over
           ? { row: { open: [], onlyWaits: undefined }, waitsFor: [] }
-          : await settle(
-              ctx,
-              ctx.tenant.organization._id,
-              now,
-              change.now,
-              change.actor,
-            );
+          : await settle(ctx, now, change);
         const done = await saveOrder(
           ctx,
           order,

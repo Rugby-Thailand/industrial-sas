@@ -46,7 +46,7 @@ import {
 import { defined, refuse, todayOf } from "./common";
 import { quantityOk, shortText, type QuestionRow } from "./ordersContent";
 import {
-  askAgain,
+  restartTime,
   askedOf,
   endSend,
   readKept,
@@ -327,12 +327,7 @@ async function answered(
 ) {
   const row = (await readKept(ctx, order._id)).find((one) => one.line === line);
   if (row?.due)
-    await askAgain(
-      ctx,
-      ctx.tenant.organization._id,
-      row,
-      daysAfter(now, await remindDaysOf(ctx)),
-    );
+    await restartTime(ctx, row, daysAfter(now, await remindDaysOf(ctx)));
 }
 
 /** Saves a running order after its deliveries changed. */
@@ -343,13 +338,7 @@ async function saveSettled(
   patch: { readonly lastSend?: number } = {},
   counts: "revision" | "answers" = "revision",
 ): Promise<OrderDone> {
-  const { row, waitsFor } = await settle(
-    ctx,
-    ctx.tenant.organization._id,
-    order,
-    change.now,
-    change.actor,
-  );
+  const { row, waitsFor } = await settle(ctx, order, change);
   return saveOrder(
     ctx,
     order,

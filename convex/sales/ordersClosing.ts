@@ -187,7 +187,7 @@ export const follow = internalMutation({
     const change = { now: Date.now(), actor: byUserId };
     if (otherProduct) await sayProduct(ctx, orderId, change, otherProduct);
     if (!(await closeIfDone(ctx, orderId, change)))
-      await lookAgain(ctx, orgId, orderId, byUserId);
+      await lookAgain(ctx, orderId, byUserId);
     return null;
   },
 });

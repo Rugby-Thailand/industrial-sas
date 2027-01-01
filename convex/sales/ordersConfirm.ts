@@ -240,13 +240,7 @@ async function start(
     await change.log(order, "CHANGE_APPLIED");
   }
   await work(change);
-  return settle(
-    ctx,
-    ctx.tenant.organization._id,
-    order,
-    change.now,
-    change.actor,
-  );
+  return settle(ctx, order, change);
 }
 
 /** With the smaller numbers of a change all of it may have left already. */
