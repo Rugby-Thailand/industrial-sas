@@ -44,16 +44,24 @@ const offOf = ({ toMake, here }: RestLine, made: Made) =>
 const canClose = ({ toMake, here, noJob }: RestLine) =>
   !noJob && toMake + here > 0;
 
+/** Where a step over the order starts, for a keyboard and a screen reader. */
+const focusOnOpen = (node: HTMLElement | null) =>
+  node?.focus({ preventScroll: true });
+
 /** The total after closing, and the discount on the whole when it changes. */
 function NewSums({
   sums,
   now,
+  ends,
 }: {
+  /** Nothing of the order was sent, and nothing of it stays. */
+  readonly ends: boolean;
   /** `null`: closing this would be refused. `undefined`: it was not read. */
   readonly sums: RefValue<typeof orderRefs.moneyAfter> | undefined;
   readonly now: OrderOffer["money"] | undefined;
 }) {
   const t = useTranslations("SalesOrders.close");
+  if (ends) return <p className="font-semibold">{t("ends")}</p>;
   if (sums === undefined)
     return <p className="text-muted">{t("totalNotRead")}</p>;
   if (sums === null || !now) return null;
@@ -129,6 +137,13 @@ export function CloseRest({
     ...(here > 0 ? { made: madeOf(line) } : {}),
   }));
   const closes = lines.length > 0 && takesOff;
+  // Nothing was sent and nothing stays: no order is left to have a total.
+  const ends =
+    chosen.length === (rows?.length ?? 0) &&
+    chosen.every(
+      ({ line, here, sent }) =>
+        sent === 0 && (here === 0 || madeOf(line) === "FREE"),
+    );
   // What the order comes to then. The server works it out, as it will save it.
   const after = useQuery_experimental({
     query: orderRefs.moneyAfter,
@@ -207,7 +222,13 @@ export function CloseRest({
   return (
     <>
       {header}
-      <div className="grid max-w-2xl gap-3">
+      <div
+        ref={focusOnOpen}
+        role="group"
+        aria-label={t("title")}
+        tabIndex={-1}
+        className="grid max-w-2xl gap-3"
+      >
         {rows.map((row) => {
           const { line, unit, ordered, sent, here, toMake, noJob } = row;
           const name = itemName(row.text);
@@ -323,7 +344,7 @@ export function CloseRest({
         above={
           <div className="grid gap-1 text-sm">
             {!closes || after.status === "pending" ? null : (
-              <NewSums sums={sums} now={order.offer?.money} />
+              <NewSums sums={sums} now={order.offer?.money} ends={ends} />
             )}
             <p className="font-medium text-warning">{t("final")}</p>
           </div>

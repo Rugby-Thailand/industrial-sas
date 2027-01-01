@@ -74,7 +74,8 @@ export function OrderPaperDesk({
   className,
 }: {
   readonly desk: PaperDesk;
-  readonly onPrint: () => void;
+  /** Missing where the page has its print button already. */
+  readonly onPrint?: () => void;
   readonly className?: string;
 }) {
   const t = useTranslations("Sales.paper");
@@ -92,7 +93,7 @@ export function OrderPaperDesk({
           )}
           {t(fullSize ? "fit" : "fullSize")}
         </Chip>
-        {draft ? null : (
+        {draft || !onPrint ? null : (
           <Chip onClick={onPrint}>
             <Printer aria-hidden="true" />
             {t("print")}
@@ -338,11 +339,7 @@ export function ConfirmTab({
           <Agreed desk={desk} />
           <PaysChoice desk={desk} />
         </div>
-        <OrderPaperDesk
-          desk={desk}
-          onPrint={onPrint}
-          className="xl:sticky xl:top-0"
-        />
+        <OrderPaperDesk desk={desk} className="xl:sticky xl:top-0" />
       </div>
       <ConfirmBar key={order.status} desk={desk} starting={starting} />
     </>
@@ -393,7 +390,10 @@ function TheirWord({
                     versionNo,
                     ...(message.trim() ? { message } : {}),
                   }),
-                () => desk.open("check"),
+                () => {
+                  desk.open("check");
+                  desk.land();
+                },
               )
             }
           />
@@ -615,12 +615,9 @@ function ConfirmBar({
 export function SentByHand({
   desk,
   onPrint,
-  besidePaper,
 }: {
   readonly desk: OrderDesk;
   readonly onPrint: () => void;
-  /** On a wide screen the paper there has the same button. */
-  readonly besidePaper: boolean;
 }) {
   const t = useTranslations("SalesOrders.confirm");
   const { order, format, sees } = desk;
@@ -639,7 +636,7 @@ export function SentByHand({
           type="button"
           variant="outline"
           size="sm"
-          className={cn(LOW, besidePaper && "lg:hidden")}
+          className={LOW}
           onClick={onPrint}
         >
           <Printer aria-hidden="true" />

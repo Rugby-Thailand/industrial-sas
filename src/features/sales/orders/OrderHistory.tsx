@@ -63,7 +63,10 @@ function Part({
         ? `CONFIRMED_${way}`
         : kind === "SENDS" && step === "PLAN"
           ? "SENDS_ASKS"
-          : kind;
+          : // Somebody gave a job another product.
+            kind === "JOBS_CHANGED" && item
+            ? "JOBS_CHANGED_ITEM"
+            : kind;
     const values = {
       by,
       versionNo,

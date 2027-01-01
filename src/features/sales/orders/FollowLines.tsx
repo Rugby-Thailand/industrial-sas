@@ -61,6 +61,20 @@ function useMayOpenJobs() {
   return canOpenTarget({ key: "planner.palletJobs" }, useGrantedPermissions());
 }
 
+function OtherProducts({ jobs }: { readonly jobs: FollowDelivery["jobs"] }) {
+  const t = useTranslations("SalesOrders.follow");
+  return jobs.map((job) =>
+    job.otherProduct && !job.cancelled ? (
+      <p key={job.jobId} className="text-xs wrap-anywhere text-warning">
+        {t("otherProduct", {
+          number: job.number,
+          name: job.otherProduct.name,
+        })}
+      </p>
+    ) : null,
+  );
+}
+
 /** The jobs of an item, as links for who may open the Jobs page. */
 function Jobs({
   desk,
@@ -126,6 +140,7 @@ function Line({
           </p>
         </div>
         <Jobs desk={desk} line={no} />
+        <OtherProducts jobs={[...(waits?.jobs ?? []), ...otherJobs]} />
         {nothing ? (
           <p className="text-xs text-muted">{t("nothingToMake")}</p>
         ) : null}
@@ -275,6 +290,7 @@ function Delivery({
           })}
         </p>
       ))}
+      <OtherProducts jobs={jobs} />
       {shipments.length > 0 ? (
         <p className="text-xs text-muted">
           {t("fromStock", {
@@ -298,13 +314,17 @@ function Delivery({
             pending={command.doing(`takeBack:${no}`)}
             pendingLabel={app("saving")}
             onClick={() =>
-              void command.run(`takeBack:${no}`, order.revision, (requestId) =>
-                takeBack({
-                  requestId,
-                  orderId: order.orderId,
-                  expectedRevision: order.revision,
-                  send: no,
-                }),
+              void command.run(
+                `takeBack:${no}`,
+                order.revision,
+                (requestId) =>
+                  takeBack({
+                    requestId,
+                    orderId: order.orderId,
+                    expectedRevision: order.revision,
+                    send: no,
+                  }),
+                desk.land,
               )
             }
           >
@@ -388,13 +408,17 @@ function Waits({
                 pending={command.doing("keep")}
                 pendingLabel={app("saving")}
                 onClick={() =>
-                  void command.run("keep", order.revision, (requestId) =>
-                    keep({
-                      requestId,
-                      orderId: order.orderId,
-                      expectedRevision: order.revision,
-                      line: line.no,
-                    }),
+                  void command.run(
+                    "keep",
+                    order.revision,
+                    (requestId) =>
+                      keep({
+                        requestId,
+                        orderId: order.orderId,
+                        expectedRevision: order.revision,
+                        line: line.no,
+                      }),
+                    desk.land,
                   )
                 }
               >

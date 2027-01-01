@@ -27,8 +27,14 @@ export function useAnswerWords(
   const said = useTranslations("SalesOrders.answer");
   const list = useFormatter();
   return {
-    title: ({ kind, reason }: Pick<Asked, "kind" | "reason">, item: string) =>
-      t(kind === "MAKE" ? `MAKE_${reason ?? "NO_PRODUCT"}` : kind, { item }),
+    title: ({ kind, reason }: Pick<Asked, "kind" | "reason">, item: string) => {
+      const key = kind === "MAKE" ? `MAKE_${reason ?? "NO_PRODUCT"}` : kind;
+      // A line of the history about several items names none of them.
+      const bare = `noItem.${key}`;
+      return !item && t.has(bare as never)
+        ? t(bare as "noItem.SEND")
+        : t(key as "SEND", { item });
+    },
     answer: (
       { kind, price, discount, day, send }: Asked,
       given: Given,

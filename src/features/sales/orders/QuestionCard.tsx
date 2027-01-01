@@ -8,7 +8,12 @@ import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/Notice";
 import { cn } from "@/lib/utils";
 import { costOfQuantity, shareBps } from "../../../../convex/model/sales/money";
-import { QUESTIONS, type Choice } from "../../../../convex/model/sales/orders";
+import {
+  amountOf,
+  paysEach,
+  QUESTIONS,
+  type Choice,
+} from "../../../../convex/model/sales/orders";
 import { firstDeposit } from "../../../../convex/model/sales/orderSums";
 import { AskBox } from "../DeskBar";
 import { bpsText, quantityText, satangText } from "../numbers";
@@ -101,6 +106,10 @@ export function QuestionCard({
   const priced = order.offer?.lines.find((one) => one.line === question.line);
   const cost = order.costs?.find((one) => one.line === question.line);
 
+  const done = () => {
+    onDone?.();
+    desk.land();
+  };
   const give = (choice: Choice, given: Given = {}) =>
     void command.run(
       choice,
@@ -114,7 +123,7 @@ export function QuestionCard({
           choice,
           ...given,
         }),
-      onDone,
+      done,
     );
   /** "18% profit", for who may see it. */
   const profitAt = (eachSatang: number) => {
@@ -127,7 +136,10 @@ export function QuestionCard({
     return bps === null
       ? null
       : {
-          text: t("profit", { percent: bpsText(bps, 1) }),
+          text: t("profitOf", {
+            amount: satangText(pays - costs),
+            percent: bpsText(bps, 1),
+          }),
           bad: bps < (order.profit?.limitBps ?? 0),
         };
   };
@@ -149,9 +161,12 @@ export function QuestionCard({
     switch (kind) {
       case "PRICE_DIFFERS":
       case "PRICE_NEEDED": {
-        const { theirSatang, ourSatang } = price ?? {};
-        const many =
-          kind === "PRICE_NEEDED" && ourSatang !== undefined && priced?.known;
+        const { theirSatang, ourSatang, madeFor } = price ?? {};
+        // What one cost with the number our price was made for; 0 is a price.
+        const was =
+          priced?.known && madeFor
+            ? paysEach(priced.known, amountOf(madeFor))
+            : ourSatang;
         return (
           <>
             {theirSatang === undefined && ourSatang === undefined ? (
@@ -172,11 +187,12 @@ export function QuestionCard({
                   : side(from ?? t("weQuoted"), ourSatang)}
               </div>
             )}
-            {many && line ? (
+            {madeFor && was !== undefined && line ? (
               <p className="text-xs text-muted">
                 {t("madeFor", {
-                  quantity: quantityText(many.quantity),
-                  now: quantityText(line.quantity),
+                  quantity: `${quantityText(madeFor)} ${line.unit}`,
+                  price: satangText(was),
+                  now: `${quantityText(line.quantity)} ${line.unit}`,
                 })}
               </p>
             ) : null}
@@ -213,7 +229,7 @@ export function QuestionCard({
                 value={day ? format.weekday(day.theirs) : ""}
               />
               <Side
-                label={t("weQuoted")}
+                label={t(desk.changing ? "weAgreed" : "weQuoted")}
                 value={day ? format.weekday(day.ours) : ""}
               />
             </div>
@@ -268,7 +284,7 @@ export function QuestionCard({
           </ul>
         );
       case "LOW_PRICE":
-        return <LowPriceFacts desk={desk} own={question.own === true} />;
+        return <LowPriceFacts desk={desk} question={question} />;
       case "CREDIT":
         return credit ? (
           <p className="text-sm text-muted">
@@ -373,6 +389,7 @@ export function QuestionCard({
     <section
       aria-label={words.title(question, item(question.line))}
       data-testid={`order-question-${kind}`}
+      {...(desk.isMine(question) && { "data-land": true, tabIndex: -1 })}
       className={cn(
         "grid gap-2 rounded-lg border border-border p-3",
         desk.isMine(question) &&
@@ -380,9 +397,9 @@ export function QuestionCard({
       )}
     >
       <div>
-        <h3 className="text-sm font-semibold wrap-anywhere">
+        <h2 className="text-sm font-semibold wrap-anywhere">
           {words.title(question, item(question.line))}
-        </h3>
+        </h2>
         {state === "ASKED" && asked ? (
           <p className="text-xs text-muted">
             {rights.has(step)
@@ -484,8 +501,11 @@ export function QuestionCard({
               pending={command.doing("ask")}
               pendingLabel={app("saving")}
               onClick={() =>
-                void command.run("ask", key, (requestId) =>
-                  ask({ requestId, orderId, keys: [key] }),
+                void command.run(
+                  "ask",
+                  key,
+                  (requestId) => ask({ requestId, orderId, keys: [key] }),
+                  desk.land,
                 )
               }
             >
@@ -501,8 +521,12 @@ export function QuestionCard({
               pending={command.doing("askPrice")}
               pendingLabel={app("saving")}
               onClick={() =>
-                void command.run("askPrice", question.line, (requestId) =>
-                  askNewPrice({ requestId, orderId, line: question.line! }),
+                void command.run(
+                  "askPrice",
+                  question.line,
+                  (requestId) =>
+                    askNewPrice({ requestId, orderId, line: question.line! }),
+                  desk.land,
                 )
               }
             >

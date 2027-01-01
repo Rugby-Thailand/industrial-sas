@@ -87,7 +87,11 @@ export function FollowTab({
           desk={desk}
           follow={follow}
           first={sends}
-          onClose={() => setSends(undefined)}
+          onClose={() => {
+            setSends(undefined);
+            // The button that opened it may be gone with what was sent.
+            desk.land();
+          }}
         />
       ) : null}
     </>

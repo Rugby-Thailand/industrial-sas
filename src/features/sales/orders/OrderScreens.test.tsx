@@ -361,8 +361,8 @@ describe("the Price setter", () => {
     const answer = writes("answer");
     show(priceOrder, "PRICE");
     const price = question("PRICE_DIFFERS");
-    expect(price.getByText("13.9% profit")).toBeVisible();
-    expect(price.getByText("18% profit")).toBeVisible();
+    expect(price.getByText(/^profit .+, 13.9%$/)).toBeVisible();
+    expect(price.getByText(/^profit .+, 18%$/)).toBeVisible();
     // Their own question is the first one.
     expect(screen.getAllByTestId(/^order-question-/)[0]).toHaveAttribute(
       "data-testid",

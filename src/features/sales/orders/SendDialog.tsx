@@ -133,10 +133,9 @@ function Fields({
         ? { productIds: [product], today: format.today }
         : "skip",
   });
-  const free =
-    (stock.status === "success" && stock.data.ok
-      ? stock.data.value[0]?.pieces
-      : 0) ?? 0;
+  const seen =
+    stock.status === "success" && stock.data.ok ? stock.data.value[0] : null;
+  const free = seen?.pieces ?? 0;
   // What is here and kept goes first; only the rest may come from stock.
   const mayUseStock = free > 0 && waiting > here;
   const source = mayUseStock ? (typed.source ?? "KEPT") : "KEPT";
@@ -235,7 +234,9 @@ function Fields({
             { value: "KEPT", label: t("kept") },
             {
               value: "STOCK",
-              label: t("stock", { amount: free.toLocaleString("en-US") }),
+              label: t(seen?.more ? "stockMore" : "stock", {
+                amount: free.toLocaleString("en-US"),
+              }),
             },
           ]}
           onValueChange={(next) => set({ source: next })}

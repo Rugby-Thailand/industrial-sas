@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { amountOf, quantityOf } from "../../../../convex/model/sales/orders";
 import { quantityText, satangText } from "../numbers";
 import { Lead } from "../parts";
 import type { OrderLine } from "./orderApi";
@@ -18,17 +19,25 @@ export function useDayWords({ format }: Pick<OrderDesk, "format">) {
       const [on] = days;
       return on ? format.weekday(on) : t("noDay");
     }
-    if (deliveries.length === 0) return t("noDay");
+    const dated = deliveries.filter(({ on }) => on !== undefined);
+    if (dated.length === 0) return t("noDay");
+    // What has no day is one number, however many parts it came in.
+    const waits = deliveries
+      .filter(({ on }) => on === undefined)
+      .reduce(
+        (sum, { quantity }) => sum + amountOf(quantity),
+        later ? amountOf(later) : 0,
+      );
     return [
-      ...deliveries.map(({ quantity, on }) =>
-        on
-          ? t("some", {
-              quantity: quantityText(quantity),
-              day: format.weekday(on),
-            })
-          : t("someNoDay", { quantity: quantityText(quantity) }),
+      ...dated.map(({ quantity, on }) =>
+        t("some", {
+          quantity: quantityText(quantity),
+          day: format.weekday(on!),
+        }),
       ),
-      ...(later ? [t("someNoDay", { quantity: quantityText(later) })] : []),
+      ...(waits > 0
+        ? [t("someNoDay", { quantity: quantityText(quantityOf(waits)) })]
+        : []),
     ].join(", ");
   };
 }

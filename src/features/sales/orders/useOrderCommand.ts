@@ -59,6 +59,12 @@ export function useOrderRefusal(
       });
     }
     if (code === "BOXES_NOT_FREE") {
+      // So many pallets at once is too much: the numbers are pallets.
+      if (reason === "TOO_MANY_PALLETS" && numbers && numbers.left > 0)
+        return t("BOXES_TOO_MANY", {
+          wanted: numbers.wanted.toLocaleString("en-US"),
+          left: numbers.left.toLocaleString("en-US"),
+        });
       const known = `boxes.${reason}`;
       return t("BOXES_NOT_FREE", {
         why: t(

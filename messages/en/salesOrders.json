@@ -25,7 +25,7 @@
       "ready": "Ready to confirm",
       "allAnswered": "All answered",
       "with": "With {name}",
-      "asked": "{count, plural, one {# person asked} other {# people asked}}",
+      "asked": "{count, plural, one {Waits for #} other {Waits for #}}",
       "sent": "With the customer",
       "deposit": "Waits for the deposit",
       "running": "Being made",
@@ -154,7 +154,7 @@
       "theyWrote": "They wrote",
       "weQuoted": "We quoted",
       "noPriceYet": "No price yet for {quantity}.",
-      "madeFor": "That price was for {quantity}. Now they order {now}.",
+      "madeFor": "For {quantity} it was {price}. Now they order {now}.",
       "lastPrice": "Last price {price}, from {number}",
       "discountWas": "The discount of {discount} was for the whole quotation. This order is not the same.",
       "pieces": "{quantity} {item}",
@@ -199,7 +199,20 @@
       "before": "{price} in {number}",
       "withEarly": "Counted with the discount for paying early.",
       "afterDiscount": "Each profit is after the discount on the whole order.",
-      "noCost": "{count, plural, one {One item has no cost, so it is not in the profit.} other {# items have no cost, so they are not in the profit.}}"
+      "noCost": "{count, plural, one {One item has no cost, so it is not in the profit.} other {# items have no cost, so they are not in the profit.}}",
+      "profitOf": "profit {amount}, {percent}%",
+      "weAgreed": "We agreed",
+      "noItem": {
+        "PRICE_DIFFERS": "a price",
+        "PRICE_NEEDED": "a price",
+        "NEW_ITEM": "an item that was not in the quotation",
+        "MAKE_NO_PRODUCT": "which product",
+        "MAKE_NO_PIECES_PER_PALLET": "how many go on a pallet",
+        "SEND": "a day to send"
+      },
+      "lowReplaced": "An item with a known cost was taken out and another came in its place. It needs a yes, whatever the profit.",
+      "lowLowered": "{name} lowered the limit to {now}%. For a price that {name} set, {from}% still counts until another Price approver saves it too.",
+      "lowLoweredMine": "You lowered the limit to {now}%. For your own prices {from}% still counts until another Price approver saves it too."
     },
     "answer": {
       "theirs": "{value}, as they wrote",
@@ -281,7 +294,7 @@
     "deliveries": {
       "noItems": "Add an item first, under Check.",
       "free": "{amount} pieces free in stock",
-      "freeOrMore": "{amount} pieces or more free in stock",
+      "freeOrMore": "At least {amount} pieces free in stock",
       "when": "When does {item} go?",
       "onDay": "On a day",
       "later": "Later",
@@ -340,7 +353,8 @@
       "goesFromStock": "It goes from free stock.",
       "goesNow": "It is ready for that day.",
       "notAllMade": "Some is not made yet. The jobs get this day.",
-      "planSays": "Some is not made yet. {name} says if this day is possible."
+      "planSays": "Some is not made yet. {name} says if this day is possible.",
+      "stockMore": "Stock (at least {amount})"
     },
     "keep": {
       "title": "Keep {item} until when?",
@@ -382,7 +396,8 @@
         "LEFT": "On the way",
         "ARRIVED": "Arrived",
         "closed": "Not sent"
-      }
+      },
+      "otherProduct": "Job {number} makes {name} now"
     },
     "band": {
       "refused": "They did not agree to version {versionNo}",
@@ -417,7 +432,9 @@
       "toNewest": "Go to the newest",
       "toRunning": "Go to the order",
       "notFound": "This order is not here",
-      "notFoundBody": "The link may be wrong, or it belongs to another company."
+      "notFoundBody": "The link may be wrong, or it belongs to another company.",
+      "versionRuns": "version {versionNo}, runs now",
+      "versionGivenUp": "version {versionNo}, given up"
     },
     "fromQuotation": {
       "make": "Make the order",
@@ -471,7 +488,8 @@
         "CHEQUE": "cheque",
         "OTHER": "another way"
       },
-      "OTHER": "{by} changed the order"
+      "OTHER": "{by} changed the order",
+      "JOBS_CHANGED_ITEM": "{count, plural, one {The job makes {item} now} other {# jobs make {item} now}}"
     },
     "errors": {
       "anItem": "an item",
@@ -483,7 +501,7 @@
       "MORE_THAN_ORDERED": "{item}: the days have more pieces than they ordered. Lower a number.",
       "JOB_NOT_POSSIBLE": "Nothing was changed. No job can be made of {item}: {why}",
       "WAREHOUSE_NOT_YOURS": "Nothing was changed. {item} is in a warehouse that you cannot open. Ask an administrator, or let somebody do this who can.",
-      "CUSTOMER_ARCHIVED": "This customer is archived, so there can be no order. Bring the customer back first.",
+      "CUSTOMER_ARCHIVED": "This customer is archived, so nothing more can be ordered for them. Bring the customer back first.",
       "STOCK_IS_LESS": "Nothing was changed. {item}: {wanted} pieces were to come from stock, and {left} are free now. Take less from stock, or make the missing ones.",
       "STOCK_NOT_ALL_SEEN": "Nothing was changed. {item} is in too many places to look at all of them at once. At least {left} of the {wanted} pieces are free. Take fewer from stock.",
       "MORE_THAN_WAITS": "{item}: {left} pieces still wait, and this is {wanted}. Type fewer.",
@@ -541,7 +559,8 @@
         "place": "{item}: this place cannot be used. Choose it again.",
         "fromStock": "{item}: more is to come from stock than one of its days has.",
         "line": "{item}: nothing of this item can be sent. Open the page again."
-      }
+      },
+      "BOXES_TOO_MANY": "Nothing was closed. {wanted} pallets would be freed, and at most {left} can go at once. Close one item, then the others after it."
     },
     "change": {
       "title": "Change the order",
@@ -579,7 +598,8 @@
       "stockChange": "{pieces}, {day}",
       "fromStock": "From stock",
       "byHand": "Somebody changed this by hand: {now} now, and the order said {told}.",
-      "byHandCancelled": "Somebody cancelled this by hand. The order said {told}."
+      "byHandCancelled": "Somebody cancelled this by hand. The order said {told}.",
+      "byHandProduct": "Somebody gave this job another product by hand."
     },
     "close": {
       "start": "Close the rest",
@@ -612,7 +632,8 @@
       "final": "A closed order cannot be opened again by hand.",
       "closeOrder": "Close the order",
       "confirm": "Close the rest",
-      "closedNews": "Closed. The rest runs as version {versionNo}."
+      "closedNews": "Closed. The rest runs as version {versionNo}.",
+      "ends": "Nothing of it was sent, so the order ends."
     },
     "deposit": {
       "title": "Deposit",

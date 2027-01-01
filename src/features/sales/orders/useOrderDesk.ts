@@ -34,6 +34,7 @@ import {
   type OrderDraft,
 } from "./orderDraft";
 import { useChangeWork } from "./useChangeWork";
+import { useLand } from "./useLand";
 import { itemName, useOrderCommand } from "./useOrderCommand";
 import { useOrderFormat } from "./useOrderFormat";
 
@@ -161,6 +162,7 @@ export function useOrderDesk(
   const [edits, setEdits] = useState(false);
   /** Chosen before confirming; stays while another tab is looked at. */
   const [pays, setPays] = useState<OrderPays>();
+  const { box, land } = useLand();
   const save = useMutation(orderWrites.save);
 
   const run = (
@@ -243,6 +245,9 @@ export function useOrderDesk(
       )
     : [];
   return {
+    /** The part of the page under the tabs, where focus lands. */
+    box,
+    land,
     order,
     running,
     changing,

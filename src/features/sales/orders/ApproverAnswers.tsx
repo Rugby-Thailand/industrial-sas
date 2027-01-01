@@ -9,6 +9,7 @@ import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useQuery_experimental } from "@/lib/convex/react";
 import { cn } from "@/lib/utils";
 import {
   costOfQuantity,
@@ -23,6 +24,9 @@ import {
 import { linesUnder } from "../../../../convex/model/sales/orderSums";
 import { bpsText, readBps, satangText } from "../numbers";
 import { LOW, LOW_FIELD } from "../parts";
+import { firstName, useRoundedNow } from "../salesAccess";
+import { salesRefs } from "../salesApi";
+import type { OrderQuestion } from "./orderApi";
 import { itemName, type OrderCommand } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
 
@@ -80,14 +84,40 @@ export function AnswerDeposit({
   );
 }
 
+/**
+ * The limit this order is held against is above the one of today: somebody who
+ * made a price here lowered it, and it does not count for their own.
+ */
+function LoweredLimit({ shown }: { readonly shown: number }) {
+  const t = useTranslations("SalesOrders.question");
+  const at = useRoundedNow();
+  const answer = useQuery_experimental({
+    query: salesRefs.limit,
+    args: { at },
+  });
+  if (answer.status !== "success" || !answer.data.ok) return null;
+  const { lowPriceBps, lowered } = answer.data.value;
+  if (!lowered || shown <= lowPriceBps) return null;
+  const values = {
+    now: bpsText(lowPriceBps),
+    from: bpsText(lowered.fromBps),
+  };
+  return (
+    <p className="text-warning">
+      {lowered.mine
+        ? t("lowLoweredMine", values)
+        : t("lowLowered", { ...values, name: firstName(lowered.by) })}
+    </p>
+  );
+}
+
 /** The profit of the whole, and the items it comes from, in numbers. */
 export function LowPriceFacts({
   desk,
-  own,
+  question: { own, replaced },
 }: {
   readonly desk: OrderDesk;
-  /** Whoever looks made this price. */
-  readonly own: boolean;
+  readonly question: OrderQuestion;
 }) {
   const t = useTranslations("SalesOrders.question");
   const { order } = desk;
@@ -142,6 +172,8 @@ export function LowPriceFacts({
 
   return (
     <div className="grid gap-1.5 text-sm">
+      {replaced ? <p className="text-warning">{t("lowReplaced")}</p> : null}
+      {profit ? <LoweredLimit shown={profit.limitBps} /> : null}
       {profit && profit.marginBps !== null ? (
         <p className="text-muted">
           {t("profitIs", {
