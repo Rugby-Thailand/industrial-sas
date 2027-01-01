@@ -268,7 +268,7 @@ describe("the days of each item", () => {
     mocks.answers[STOCK] = [{ productId: "p1", pieces: 5000, more: false }];
     const save = writes("save");
     open();
-    expect(screen.getByText("5,000 pieces free in stock")).toBeVisible();
+    expect(screen.getByText("5,000 pcs free in stock")).toBeVisible();
     fireEvent.click(button("Take 5,000 from stock"));
     // All that is free is taken, so no other delivery is offered any.
     noButton(/^Take /);
@@ -281,9 +281,7 @@ describe("the days of each item", () => {
   it("says at least so many when not all of the stock was read", () => {
     mocks.answers[STOCK] = [{ productId: "p1", pieces: 5000, more: true }];
     open();
-    expect(
-      screen.getByText("At least 5,000 pieces free in stock"),
-    ).toBeVisible();
+    expect(screen.getByText("At least 5,000 pcs free in stock")).toBeVisible();
     expect(screen.queryByText(/^Only .* are free/)).toBeNull();
   });
 
@@ -382,13 +380,13 @@ describe("following a running order", () => {
   it.each([
     [{ state: "WAITING" }, "Not ready"],
     [{ state: "PACKED", here: 2400 }, "2,400 packed"],
-    [{ state: "PACKED", here: 0, left: 2000 }, "2,000 left"],
+    [{ state: "PACKED", here: 0, left: 2000 }, "2,000 sent"],
     [{ state: "HERE", here: 8000 }, "Ready here"],
-    [{ state: "HERE", here: 5000, left: 3000 }, "3,000 left"],
+    [{ state: "HERE", here: 5000, left: 3000 }, "3,000 sent"],
     [{ state: "LEFT", left: 8000 }, "On the way"],
     [{ state: "ARRIVED", left: 8000, arrived: 8000 }, "Arrived"],
     [{ state: "NO_DAY" }, "No day"],
-    [{ state: "ASKED" }, "Krit checks the day"],
+    [{ state: "ASKED" }, "Waits for Krit"],
   ] as const)("says how far a delivery is: %o", (delivery, words) => {
     follow({
       lines: [followLine({ deliveries: [followDelivery(delivery)] })],
@@ -406,7 +404,7 @@ describe("following a running order", () => {
         }),
       ],
     });
-    expect(line().getByText("2,000 left")).toBeVisible();
+    expect(line().getByText("2,000 sent")).toBeVisible();
     expect(line().queryByText("0 packed")).toBeNull();
   });
 
@@ -454,7 +452,7 @@ describe("following a running order", () => {
       "They asked for Tue 12 Jan",
       "Job SO-0004-1 now says Mon 18 Jan",
       "From stock, shipment SH-0007",
-      /600 pieces have no job and no stock now/,
+      /600 pcs have no job and no stock now/,
       /Not of this order: job IMP-77/,
     ])
       expect(line().getByText(words)).toBeVisible();
@@ -501,8 +499,9 @@ describe("following a running order", () => {
     ["ON_A_TRUCK", /It is on a truck already/],
     ["WAREHOUSE_NOT_YOURS", /in a warehouse that you cannot open/],
     ["STEP_IS_OVER", /The order went on already/],
+    ["NOT_FOUND", /This delivery is not here any more/],
   ])("says why it was not taken back: %s", async (code, words) => {
-    writes("takeBack", () => refused(code));
+    writes("takeBack", () => refused(code, { field: "send" }));
     follow({ lines: [sentLater] });
     fireEvent.click(button("Take back"));
     expect(await line().findByText(words)).toBeVisible();
@@ -530,7 +529,7 @@ describe("boxes that are kept for them", () => {
   it("ask to be asked about, and are quiet again in one tap", async () => {
     const keep = writes("keep");
     due();
-    expect(line().getByText(/4,000 pieces are ready since/)).toBeVisible();
+    expect(line().getByText(/4,000 pcs have been ready since/)).toBeVisible();
     fireEvent.click(button("I asked them"));
     expect(await sent(keep)).toEqual({
       requestId: expect.any(String),
@@ -747,7 +746,7 @@ describe("the list of running orders", () => {
     };
     render(<OrderList />, "PLAN");
     expect(
-      screen.getByText("Bought, and wait until they need them"),
+      screen.getByText("Bought, waiting until they need them"),
     ).toBeVisible();
     const running = mocks.asked
       .filter(({ name }) => name === "sales/ordersReads:list")

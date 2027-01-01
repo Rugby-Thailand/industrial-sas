@@ -470,24 +470,29 @@ export const ask = mutationWithOrg({
 
 /**
  * One line for each kind, so nobody reads of a kind that is not theirs. It
- * names the item when all questions of the kind are about the same one.
+ * names the item, and says the reason, when all questions of the kind have
+ * the same one.
  */
 async function logAsked(
   { order, content, log }: Step,
-  asked: readonly Pick<QuestionRow, "kind" | "line">[],
+  asked: readonly Pick<QuestionRow, "kind" | "line" | "reason">[],
 ) {
   for (const question of new Set(asked.map(({ kind }) => kind))) {
-    const [no, ...others] = new Set(
-      asked.flatMap(({ kind, line }) => (kind === question ? [line] : [])),
-    );
-    const item =
-      others.length === 0 && content.lines.find((line) => line.no === no);
+    const same = asked.filter(({ kind }) => kind === question);
+    const no = onlyOne(same.map(({ line }) => line));
+    const item = content.lines.find((line) => line.no === no);
     await log(order, "ASKED", {
       question,
       step: QUESTIONS[question].step,
-      item: item ? shortText(item.text) : undefined,
+      item: item && shortText(item.text),
+      reason: onlyOne(same.map(({ reason }) => reason)),
     });
   }
+}
+/** What all of them are, or nothing when they differ. */
+function onlyOne<T>(all: readonly T[]): T | undefined {
+  const [first, ...others] = new Set(all);
+  return others.length === 0 ? first : undefined;
 }
 
 /** An item has a price, and Customer contact wants the Price setter's word. */

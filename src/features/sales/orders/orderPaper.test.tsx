@@ -28,8 +28,8 @@ it("says what we confirm, Thai first, and that nobody chose a day", () => {
     "Delivery when you ask for it",
     "Dock 2",
     // The day is theirs, so only the price differs.
-    "4.20 (ท่านระบุ 4.00)",
-    "price 4.20, you wrote 4.00",
+    "4.20 บาท (ท่านระบุ 4.00 บาท)",
+    "price 4.20 baht, you wrote 4.00 baht",
   ])
     expect(words).toContain(part);
   expect(words.indexOf("ใบยืนยันการสั่งซื้อ")).toBeLessThan(

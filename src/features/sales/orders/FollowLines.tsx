@@ -316,13 +316,14 @@ function Delivery({
       {shipments.length > 0 ? (
         <p className="text-xs text-muted">
           {t("fromStock", {
+            count: shipments.length,
             numbers: shipments.map((one) => one.number).join(", "),
           })}
         </p>
       ) : null}
       {short > 0 && !closed ? (
         <p className="text-xs text-danger">
-          {t("short", { amount: piecesText(short) })}
+          {t("short", { amount: piecesText(short), unit })}
         </p>
       ) : null}
       {kind === "SEND" && mayTakeBack && may("sendSome") ? (
@@ -386,7 +387,11 @@ function Waits({
       </p>
       {ready?.due ? (
         <p className="text-warning">
-          {t("readyLong", { amount: piecesText(here), day: day(ready.since) })}
+          {t("readyLong", {
+            amount: piecesText(here),
+            unit: line.unit,
+            day: day(ready.since),
+          })}
         </p>
       ) : (
         <ul className="text-xs text-muted">

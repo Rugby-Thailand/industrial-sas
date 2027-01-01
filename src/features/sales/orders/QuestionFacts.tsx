@@ -12,7 +12,7 @@ import { firstDeposit } from "../../../../convex/model/sales/orderSums";
 import { bpsText, quantityText, satangText } from "../numbers";
 import { LowPriceFacts } from "./ApproverAnswers";
 import type { OrderQuestion } from "./orderApi";
-import { discountText } from "./useAnswerWords";
+import { discountText, useBaht } from "./useAnswerWords";
 import type { OrderDesk } from "./useOrderDesk";
 
 export type ProfitDisplay = {
@@ -50,7 +50,7 @@ export function useChoiceLabel(desk: OrderDesk, question: OrderQuestion) {
   const t = useTranslations("SalesOrders.question");
   const { order, format } = desk;
   const { kind, price, day, discount, send } = question;
-  const agreedBps = order.offer?.terms.depositBps;
+  const agreedBps = order.offer?.agreedDepositBps;
 
   return (choice: Choice): string => {
     switch (choice) {
@@ -61,10 +61,7 @@ export function useChoiceLabel(desk: OrderDesk, question: OrderQuestion) {
       case "REFUSE":
         return t("refusePrice");
       case "DEPOSIT":
-        // Once answered, the agreed percent is not sent apart from the answer.
-        return question.answer
-          ? t("depositFirst")
-          : t("askDeposit", { percent: bpsText(firstDeposit(agreedBps)) });
+        return t("askDeposit", { percent: bpsText(firstDeposit(agreedBps)) });
       case "TAKE":
         return kind === "DAY"
           ? t("yesDay", { day: day ? format.weekday(day.theirs) : "" })
@@ -74,15 +71,19 @@ export function useChoiceLabel(desk: OrderDesk, question: OrderQuestion) {
       case "KEEP":
         switch (kind) {
           case "DAY":
-            return t("keep", { value: day ? format.weekday(day.ours) : "" });
+            return t("keepDay", {
+              value: day ? format.weekday(day.ours) : "",
+            });
           case "DAYS":
             return t("yesAll");
           case "DISCOUNT":
-            return t("keep", {
+            return t("keepDiscount", {
               value: discount ? discountText(discount) : "",
             });
           case "PRICE_DIFFERS":
-            return t("keep", { value: satangText(price?.ourSatang ?? 0) });
+            return t("keepPrice", {
+              value: satangText(price?.ourSatang ?? 0),
+            });
           default:
             return t("use", { price: satangText(price?.ourSatang ?? 0) });
         }
@@ -112,6 +113,7 @@ export function QuestionFacts({
   readonly hidesDays: boolean;
 }) {
   const t = useTranslations("SalesOrders.question");
+  const words = useBaht();
   const { order, format, item } = desk;
   const { kind, price, day, discount, send, credit } = question;
   const { lines } = order;
@@ -188,7 +190,7 @@ export function QuestionFacts({
       return (
         <p className="text-sm text-muted">
           {t("discountWas", {
-            discount: discount ? discountText(discount) : "",
+            discount: discount ? words.discount(discount) : "",
           })}
         </p>
       );

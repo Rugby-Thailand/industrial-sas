@@ -11,6 +11,7 @@ import {
   lineProfit,
   lowPriceBreakdown,
   piecesText,
+  poText,
   restOff,
   undatedAmount,
 } from "./orderModel";
@@ -20,6 +21,14 @@ describe("amounts and send way", () => {
     expect(piecesText(12_000)).toBe("12,000");
     expect(amountText(4_000_000)).toBe("4,000");
     expect(amountText(2_500)).toBe("2.5");
+  });
+
+  it("writes PO before their number, unless they did", () => {
+    expect(["4410", "PO-4410", "p.o. 4410"].map(poText)).toEqual([
+      "PO 4410",
+      "PO-4410",
+      "p.o. 4410",
+    ]);
   });
 
   it("sums undated deliveries with later pieces", () => {
