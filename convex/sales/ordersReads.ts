@@ -14,14 +14,8 @@ import {
 import { CODE } from "../model/authorization/featureRegistry";
 import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
 import { isIsoDate } from "../model/hr/calendar";
-import { partsOf } from "../model/sales/deliveries";
 import {
-  amountOf,
-  choicesFor,
-  differsOf,
   isNotFor,
-  mayDoOrder,
-  ORDER_ACTION_NAMES,
   ORDER_LIMITS as LIMITS,
   ORDER_STEP_PERMISSION,
   ORDER_STEPS,
@@ -29,19 +23,12 @@ import {
   orderEventSeen,
   orderSeen,
   paysEach,
-  questionSeen,
-  QUESTIONS,
-  type OrderAction,
   quantityOf,
   type OrderRights,
   type OrderStep,
 } from "../model/sales/orders";
 import { productForJob } from "../stock";
-import { readGoods, readOldQuestions, readQuestions } from "./ordersContent";
-import { mayBegin, readDeposit } from "./ordersDepositRows";
 import { changeOf, changing, detail, stamp, waits } from "./ordersDetail";
-import { madeLowPrice } from "./ordersLowPrice";
-import { offerOf } from "./ordersOffer";
 import { poKeyOf } from "./orders";
 import { stepHolderFields, stepHolders } from "./people";
 import {
@@ -51,21 +38,20 @@ import {
   distinct,
   namesOf,
   newestPage,
-  NO_NAME,
   numberStarts,
   present,
   startsWith,
   typedText,
 } from "./lists";
+import { readDetail } from "./ordersDetailRead";
+import { factsOf } from "./ordersContent";
 import { soldBefore } from "./ordersPrices";
 import {
-  atWork,
   loadOrder,
   orderRightsOf,
   otherSteps,
   stepsOf,
   type Order,
-  type OrderVersion,
 } from "./ordersShared";
 import {
   agreement,
@@ -80,8 +66,6 @@ import {
   questionKind,
   summaryItem,
 } from "./ordersValidators";
-import { paysBefore } from "./ordersPays";
-import { readJobs } from "./ordersWork";
 import { defined } from "./common";
 import { lineFields, quantityFields, sentWay } from "./validators";
 
@@ -95,7 +79,6 @@ const MAX_WAITING = 50;
 /** Counted for a badge, which then reads "99+". */
 const MAX_COUNTED = 99;
 const MAX_FOUND = 20;
-const MAX_VERSIONS = 50;
 const MAX_WAREHOUSES = 20;
 const MAX_PRODUCTS = 100;
 
@@ -343,298 +326,11 @@ export const get = queryWithOrg({
   ...anyOrder,
   args: { orderId: v.string(), versionNo: v.optional(v.number()) },
   returns: v.union(v.null(), detail),
-  handler: async (ctx, args) => {
-    const saved = await loadOrder(ctx, args.orderId);
-    const rights = await orderRightsOf(ctx);
-    const sees = orderSeen(rights);
-    if (saved === null || sees === null) return null;
-    const order =
-      saved.change && saved.change.versionNo === args.versionNo
-        ? atWork(saved)
-        : saved;
-    const { tenantDb } = ctx;
-    const versions = await tenantDb
-      .byIndex<OrderVersion>("salesOrderVersions", "by_orgId_orderId_no", [
-        { field: "orderId", value: order._id },
-      ])
-      .take(MAX_VERSIONS, "desc");
-    const version = versions.find(
-      ({ no }) => no === (args.versionNo ?? order.versionNo),
-    );
-    if (version === undefined) return null;
-    const isNewest = version._id === order.versionId;
-    const nameOf = namesOf(ctx);
-    const by = async ({ byUserId, at }: { byUserId: string; at: number }) => ({
-      by: await nameOf(byUserId),
-      at,
-    });
-
-    const { lines, deliveries } = await readGoods(ctx, version._id);
-    const [who, contact, rows, jobs, money] = await Promise.all([
-      tenantDb.get<Doc<"customers">>("customers", order.customerId),
-      nameOf(order.contactUserId),
-      !isNewest ? [] : questionsOf(ctx, order),
-      readJobs(ctx, order._id),
-      sees.money
-        ? offerOf(ctx, order, version, lines, sees.profit, nameOf)
-        : null,
-    ]);
-    const ofLine = (no: number) => deliveries.filter(({ line }) => line === no);
-    const differs = differsOf(
-      lines.map(({ no, quantity }) => {
-        const price = money?.prices.find(({ line }) => line === no);
-        return {
-          no,
-          amount: amountOf(quantity),
-          theirSatang: price?.theirSatang,
-          price: price?.price,
-          deliveries: ofLine(no),
-        };
-      }),
-    );
-    const checking = isNewest && order.status === "CHECK";
-    const deposit =
-      money && isNewest ? await readDeposit(ctx, order._id, money.sums) : null;
-    // What `mayDoOrder` cannot know: how the deposit stands.
-    const waitsForYes = deposit?.ask && !deposit.ask.answer;
-    const changing = order.running !== undefined;
-    // What runs while it is changed: everything else is on the change.
-    const isLeftAlone = order.change !== undefined && !changing;
-    const depositLets = {
-      startAnyway: order.status !== "DEPOSIT" || deposit?.mayStart,
-      deposit: deposit && deposit.dueSatang > 0,
-      askLess: deposit?.needsYes && !waitsForYes && !deposit.mayStart,
-      answerLess: waitsForYes,
-    } as Partial<Record<(typeof ORDER_ACTION_NAMES)[number], unknown>>;
-    const paysSuggested =
-      checking &&
-      sees.money &&
-      partsOf(
-        lines.map(({ no, kind, quantity }) => ({
-          kind,
-          amount: amountOf(quantity),
-          deliveries: ofLine(no).map((one) => ({
-            amount: amountOf(one.quantity),
-            on: one.on,
-          })),
-        })),
-      ) > 1
-        ? (order.pays ?? (await paysBefore(ctx, order)))
-        : undefined;
-
-    return defined({
-      orderId: order._id,
-      number: order.number,
-      status: order.status,
-      change: changeOf(order, sees),
-      closed: order.closed,
-      revision: order.revision,
-      answers: order.answers,
-      updatedAt: order.updatedAt,
-      customer: { customerId: order.customerId, name: who?.name ?? NO_NAME },
-      quotation:
-        order.quotation &&
-        defined({
-          quotationId: order.quotation.quotationId,
-          number: order.quotation.number,
-          deliveryOn: order.quotation.deliveryOn,
-        }),
-      poNumber: order.poNumber,
-      cameBy: order.cameBy,
-      asksDays: order.asksDays,
-      agreement: order.agreement,
-      agreedBy: order.agreedBy,
-      contact,
-      // An older version is only to look at.
-      actions: isNewest
-        ? ORDER_ACTION_NAMES.filter(
-            (action) =>
-              mayDoOrder(action, { ...order, changing }, rights) &&
-              (!isLeftAlone || ALSO_CHANGED.has(action)) &&
-              (!(action in depositLets) || depositLets[action]),
-          )
-        : [],
-      open: isNewest ? openSeen(order, sees) : [],
-      versions: await Promise.all(
-        versions.map(async ({ no, confirmed, givenUp }) =>
-          defined({
-            givenUp: givenUp && (await by(givenUp)),
-            versionNo: no,
-            confirmed: confirmed && {
-              way: confirmed.way,
-              ...(await by(confirmed)),
-            },
-          }),
-        ),
-      ),
-      versionNo: version.no,
-      lines: lines.map((line) => {
-        const own = ofLine(line.no);
-        const later = own.reduce(
-          (rest, { quantity }) => rest - amountOf(quantity),
-          amountOf(line.quantity),
-        );
-        return defined({
-          no: line.no,
-          kind: line.kind,
-          productId: line.productId,
-          text: line.text,
-          unit: line.unit,
-          quantity: line.quantity,
-          make: line.make,
-          whenNeeded: line.whenNeeded,
-          deliveries: own.map(
-            ({ no, quantity, wantedOn, on, place, siteId, fromStock }) =>
-              defined({ no, quantity, wantedOn, on, place, siteId, fromStock }),
-          ),
-          later: later > 0 ? quantityOf(later) : undefined,
-        });
-      }),
-      questions: await Promise.all(
-        rows
-          .filter(({ kind }) => questionSeen(kind, sees))
-          .map(async (question) => {
-            const { step } = QUESTIONS[question.kind];
-            const { asked, answer } = question;
-            return defined({
-              key: question.key,
-              revision: question.revision,
-              kind: question.kind,
-              step,
-              line: question.line,
-              price: question.price,
-              discount: question.discount,
-              day: question.day,
-              reason: question.reason,
-              credit: question.credit,
-              replaced: question.replaced,
-              state: question.state,
-              asked: asked && (await by(asked)),
-              answer: answer && {
-                ...withoutStamp(answer),
-                ...(await by(answer)),
-              },
-              send: question.send,
-              choices:
-                checking || (isNewest && question.kind === "SEND")
-                  ? choicesFor(question, rights)
-                  : [],
-              mayReopen:
-                checking &&
-                question.state === "ANSWERED" &&
-                (rights.has("CONTACT") || rights.has(step)),
-              own:
-                question.kind === "LOW_PRICE" &&
-                madeLowPrice(
-                  rows,
-                  money?.prices ?? [],
-                  question,
-                  ctx.tenant.actor._id,
-                )
-                  ? (true as const)
-                  : undefined,
-            });
-          }),
-      ),
-      differs: sees.money ? differs : { days: differs.days },
-      jobs: (
-        await Promise.all(
-          jobs.map(async ({ line, jobId, warehouseId, send, over }) => {
-            const job = await tenantDb.get<Doc<"stockPackJobs">>(
-              "stockPackJobs",
-              jobId,
-            );
-            return (
-              job &&
-              !over &&
-              defined({
-                send,
-                jobId,
-                warehouseId,
-                number: job.number,
-                line,
-                pieces: job.ordered,
-                perPallet: job.perPallet,
-                deliveryOn: job.deliveryOn ?? null,
-                status: job.status,
-              })
-            );
-          }),
-        )
-      ).filter((job) => !!job),
-      offer: money
-        ? defined({ ...money.offer, pays: version.pays, paysSuggested })
-        : undefined,
-      deposit:
-        deposit && (deposit.dueSatang > 0 || deposit.rows.length > 0)
-          ? defined({
-              dueSatang: deposit.dueSatang,
-              cameSatang: deposit.cameSatang,
-              complete: deposit.complete,
-              needsYes: deposit.needsYes,
-              mayStart: deposit.mayStart,
-              ask:
-                deposit.ask &&
-                defined({
-                  reason: deposit.ask.reason,
-                  ...(await by(deposit.ask)),
-                  answer:
-                    deposit.ask.answer &&
-                    defined({
-                      yes: deposit.ask.answer.yes,
-                      words: deposit.ask.answer.words,
-                      ...(await by(deposit.ask.answer)),
-                    }),
-                }),
-              came: await Promise.all(
-                deposit.rows.map(async (row) =>
-                  defined({
-                    depositId: row._id,
-                    amountSatang: row.amountSatang,
-                    on: row.on,
-                    way: row.way,
-                    note: row.note,
-                    ...(await by(row)),
-                    takenBack: row.takenBack && (await by(row.takenBack)),
-                  }),
-                ),
-              ),
-            })
-          : undefined,
-      depositFirst:
-        money &&
-        deposit &&
-        (order.status === "CHECK" || order.status === "SENT") &&
-        !mayBegin(order, deposit, money.sums)
-          ? (true as const)
-          : undefined,
-      costs: money?.costs,
-      profit: money?.profit,
-    });
+  handler: async (ctx, { orderId, versionNo }) => {
+    const saved = await loadOrder(ctx, orderId);
+    return saved && (await readDetail(ctx, saved, versionNo));
   },
 });
-/** What goes on with an order that runs, whatever is changed of it. */
-const ALSO_CHANGED: ReadonlySet<OrderAction> = new Set(["deposit", "sendSome"]);
-
-/**
- * The questions of the version that is looked at. One about a later delivery
- * is of the order that runs, also while it is changed.
- */
-async function questionsOf(ctx: TenantFunctionContext, order: Order) {
-  const own = await readQuestions(ctx, order._id);
-  if (order.running) return own.filter(({ kind }) => kind !== "SEND");
-  return order.change
-    ? [
-        ...(await readOldQuestions(ctx, order._id)),
-        ...own.filter(({ kind }) => kind === "SEND"),
-      ]
-    : own;
-}
-const withoutStamp = <T extends { byUserId: string; at: number }>({
-  byUserId: _byUserId,
-  at: _at,
-  ...rest
-}: T) => rest;
 
 /** What happened, the newest first. */
 export const history = queryWithOrg({
@@ -693,12 +389,7 @@ export const history = queryWithOrg({
           step: event.step,
           item: event.item,
           answer: event.answer,
-          price: event.price,
-          discount: event.discount,
-          day: event.day,
-          reason: event.reason,
-          credit: event.credit,
-          send: event.send,
+          ...factsOf(event),
           jobs: event.jobs,
           pieces: event.pieces,
           until: event.until,

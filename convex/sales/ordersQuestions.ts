@@ -32,6 +32,7 @@ import {
   orderProduct,
   readOrderContent,
   readQuestions,
+  factsOf,
   shortText,
   writeOrder,
   type OrderContent,
@@ -303,11 +304,9 @@ const told = (
   return {
     question: question.kind,
     item: line && shortText(line.text),
-    price: question.price,
-    discount: question.discount,
-    day: question.day,
-    reason: question.reason,
-    credit: question.credit,
+    ...factsOf(question),
+    // The history does not say it.
+    replaced: undefined,
   };
 };
 

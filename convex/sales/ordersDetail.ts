@@ -1,13 +1,12 @@
 /**
- * One order in full, as `ordersReads.get` answers it. The part with the money,
- * which is only read for who may see a price, is in `ordersOffer.ts`.
- * Registers no functions.
+ * The shape of one order in full, as `ordersReads.get` answers it. Each part
+ * says who gets it; `ordersDetailRead.ts` builds it. Registers no functions.
  */
 import { v } from "convex/values";
 
 import { openSeen, type SeesOrder } from "../model/sales/orders";
 import { customer } from "./lists";
-import type { Order } from "./ordersShared";
+import { type Order } from "./ordersShared";
 import {
   agreement,
   answerValues,

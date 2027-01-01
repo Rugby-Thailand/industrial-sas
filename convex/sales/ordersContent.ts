@@ -521,17 +521,33 @@ async function writeQuestions(
   }
   return stands;
 }
+type Fact =
+  "price" | "discount" | "day" | "reason" | "credit" | "replaced" | "send";
+type Facts = { readonly [Key in Fact]?: QuestionRow[Key] | undefined };
+/** What a question is about, as it is kept and told (`questionFacts`). */
+export const factsOf = ({
+  price,
+  discount,
+  day,
+  reason,
+  credit,
+  replaced,
+  send,
+}: Facts): Facts => ({
+  price,
+  discount,
+  day,
+  reason,
+  credit,
+  replaced,
+  send,
+});
 const questionFields = (question: Question) => ({
   key: question.key,
   kind: question.kind,
   line: question.line,
   basis: question.basis,
-  price: question.price && defined(question.price),
-  discount: question.discount,
-  day: question.day,
-  reason: question.reason,
-  credit: question.credit,
-  replaced: question.replaced,
+  ...factsOf({ ...question, price: question.price && defined(question.price) }),
 });
 
 /**
