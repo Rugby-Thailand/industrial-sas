@@ -13,18 +13,18 @@ import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermiss
 import { isIsoDate } from "../model/hr/calendar";
 import { ok } from "../model/result";
 import { amountOf, piecesOf } from "../model/sales/orders";
+import { defined } from "./common";
 import { orderContent, readTyped } from "./orders";
+import { lessThanPacked, planChange, type JobStep } from "./ordersChangePlan";
 import {
   agreedDrafts,
   endQuestions,
-  newVersion,
   questionsKept,
   readAgreed,
   setQuestionsAside,
 } from "./ordersChangeRows";
-import { lessThanPacked, planChange, type JobStep } from "./ordersChangeWork";
 import { doneOrClosed } from "./ordersClosing";
-import { judgeOrder, writeOrder } from "./ordersContent";
+import { judgeOrder } from "./ordersJudge";
 import {
   atWork,
   changeOrder,
@@ -32,11 +32,12 @@ import {
   onOrder,
   orderArgs,
   orderOutcome,
+  orderRefusalFields,
   saveOrder,
   stepsOf,
 } from "./ordersShared";
 import { agreedLines } from "./ordersWork";
-import { defined } from "./shared";
+import { newVersion, saveJudged } from "./ordersWrite";
 
 /**
  * Start a change with all that is on the order then, as in `orders.save`. An
@@ -100,32 +101,25 @@ export const start = mutationWithOrg({
           order._id,
           change,
         );
-        const { row, waitsFor } = await writeOrder(ctx, {
-          orderId: order._id,
-          versionId,
-          before: null,
-          judged: judged.value,
-          change,
-        });
         await change.log({ _id: order._id, versionNo }, "CHANGE_STARTED");
-        const { lastLine, lastDelivery, ...own } = head;
         return ok(
-          await saveOrder(
+          await saveJudged(
             ctx,
             { ...order, running },
-            change,
             {
-              lastLine,
-              lastDelivery,
-              ...own,
-              ...row,
-              status: "CHECK",
               versionId,
-              versionNo,
-              agreement: undefined,
-              agreedBy: undefined,
+              before: null,
+              judged: judged.value,
+              change,
+              patch: {
+                ...head,
+                status: "CHECK",
+                versionId,
+                versionNo,
+                agreement: undefined,
+                agreedBy: undefined,
+              },
             },
-            { waitsFor },
           ),
         );
       },
@@ -204,18 +198,7 @@ export const work = queryWithOrg({
     v.null(),
     v.object({
       /** It is not possible like this: the refusal that confirming gives. */
-      refused: v.optional(
-        v.object({
-          code: v.string(),
-          field: v.optional(v.string()),
-          reason: v.optional(v.string()),
-          packed: v.optional(v.number()),
-          numbers: v.optional(
-            v.object({ wanted: v.number(), left: v.number() }),
-          ),
-          item: v.optional(v.string()),
-        }),
-      ),
+      refused: v.optional(v.object(orderRefusalFields)),
       jobs: v.array(
         v.object({
           kind: v.union(

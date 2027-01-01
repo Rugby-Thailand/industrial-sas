@@ -6,7 +6,7 @@ import type { Id } from "../_generated/dataModel";
 import { readWorkCustomers } from "../customers";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { ORDER_LIMITS as LIMITS } from "../model/sales/orders";
-import { words } from "./shared";
+import { words } from "./common";
 
 interface Place {
   readonly place?: string | undefined;

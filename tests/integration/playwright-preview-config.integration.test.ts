@@ -24,6 +24,10 @@ it.each([3519, 3619])(
       command: expect.stringContaining(`--port ${port} --strictPort`),
     });
     const { default: smoke } = await import("../../playwright.config");
-    expect(smoke.webServer).toMatchObject({ reuseExistingServer: false });
+    // The production build and the sticky bar's fixture page.
+    expect([smoke.webServer].flat()).toMatchObject([
+      { reuseExistingServer: false },
+      { reuseExistingServer: false },
+    ]);
   },
 );

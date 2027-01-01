@@ -1,4 +1,6 @@
 /** Who has each step now, to say who something waits for. */
+import { v } from "convex/values";
+
 import {
   permissionHolders,
   tenantAccessAdministratorReader,
@@ -7,6 +9,11 @@ import { memoizeLookup } from "../lib/tenantContextLookups";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 
 const MAX_NAMES = 20;
+
+export const stepHolderFields = {
+  names: v.array(v.string()),
+  more: v.boolean(),
+};
 
 /** `at`: a role counts while its member's time in the organization runs. */
 export async function stepHolders<Step extends string>(

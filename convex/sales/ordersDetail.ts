@@ -1,14 +1,12 @@
 /**
- * One order in full, as `ordersReads.get` answers it. The part with the money,
- * which is only read for who may see a price, is in `ordersOffer.ts`.
- * Registers no functions.
+ * The shape of one order in full, as `ordersReads.get` answers it. Each part
+ * says who gets it; `ordersDetailRead.ts` builds it. Registers no functions.
  */
 import { v } from "convex/values";
 
-import { memoizeLookup } from "../lib/tenantContextLookups";
 import { openSeen, type SeesOrder } from "../model/sales/orders";
-import { type TenantFunctionContext } from "../lib/tenantFunctions";
-import type { Order } from "./ordersShared";
+import { customer } from "./lists";
+import { type Order } from "./ordersShared";
 import {
   agreement,
   answerValues,
@@ -38,15 +36,6 @@ import {
   wholeDiscount,
 } from "./validators";
 
-export const namesOf = (ctx: TenantFunctionContext) =>
-  memoizeLookup(
-    async (userId: string) => (await ctx.members.displayName(userId)) ?? "—",
-  );
-
-export const customer = v.object({
-  customerId: v.id("customers"),
-  name: v.string(),
-});
 export const waits = v.array(v.object({ step: orderStep, count: v.number() }));
 /** A running order that is changed: how far the change is, and its version. */
 export const changing = v.object({

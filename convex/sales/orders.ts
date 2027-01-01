@@ -14,21 +14,29 @@ import {
 import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
 import { ok, type Result } from "../model/result";
-import { amountOf, ORDER_LIMITS as LIMITS } from "../model/sales/orders";
 import type { QuantityCost } from "../model/sales/money";
+import { amountOf, ORDER_LIMITS as LIMITS } from "../model/sales/orders";
 import {
-  judgeOrder,
+  defined,
+  refuse,
+  todayOf,
+  wholeNumber,
+  words,
+  commandArgs,
+  type Refusal,
+} from "./common";
+import { readLines } from "./content";
+import { lessThanPacked } from "./ordersChangePlan";
+import { readAgreed, withNumbersOf } from "./ordersChangeRows";
+import {
   orderProduct,
   quantityOk,
   readOrderContent,
-  writeOrder,
-  type Judged,
   type OrderDraft,
   type SumsDraft,
 } from "./ordersContent";
 import { depositCame } from "./ordersDepositRows";
-import { readAgreed, withNumbersOf } from "./ordersChangeRows";
-import { lessThanPacked } from "./ordersChangeWork";
+import { judgeOrder, type Judged } from "./ordersJudge";
 import { placeReader } from "./ordersPlaces";
 import {
   agreedItems,
@@ -42,7 +50,6 @@ import {
   changeOrder,
   onOrder,
   orderArgs,
-  orderCommandArgs,
   orderOutcome,
   runOrderCommand,
   saveOrder,
@@ -51,19 +58,8 @@ import {
   type OrderDone,
 } from "./ordersShared";
 import { orderCameBy } from "./ordersValidators";
-import {
-  defined,
-  historyOf,
-  loadQuotation,
-  loadVersion,
-  refuse,
-  saveQuotation,
-  todayOf,
-  wholeNumber,
-  words,
-  type Refusal,
-} from "./shared";
-import { readLines } from "./content";
+import { insertVersion, saveJudged } from "./ordersWrite";
+import { historyOf, loadQuotation, loadVersion, saveQuotation } from "./shared";
 import { lineFields, quantityFields } from "./validators";
 
 const NUMBER = {
@@ -390,34 +386,24 @@ async function insertOrder(
       updatedByUserId: actor,
     }),
   )) as Id<"salesOrders">;
-  const versionId = (await tenantDb.insert("salesOrderVersions", {
-    orderId,
-    no: 1,
-    createdAt: now,
-  })) as Id<"salesOrderVersions">;
-  const { row, waitsFor } = await writeOrder(ctx, {
-    orderId,
+  const versionId = await insertVersion(ctx, orderId, 1, now);
+  const order = await tenantDb.getX<Order>("salesOrders", orderId);
+  const done = await saveJudged(ctx, order, {
     versionId,
     before: null,
     judged: input.judged,
     change: { now, actor },
+    patch: { versionId },
   });
-  const order = (await tenantDb.getX<Order>("salesOrders", orderId))!;
   await log(order, "CREATED", { text: input.quotation?.number });
-  return saveOrder(
-    ctx,
-    order,
-    { now, actor },
-    { ...row, versionId },
-    { waitsFor },
-  );
+  return done;
 }
 
 /** An order without a quotation: from a call, a message or a paper. */
 export const create = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
   target: { table: "salesOrders" },
-  args: { ...orderCommandArgs, customerId: v.id("customers"), ...orderContent },
+  args: { ...commandArgs, customerId: v.id("customers"), ...orderContent },
   returns: orderOutcome,
   handler: (ctx, args) =>
     runOrderCommand(
@@ -473,7 +459,7 @@ export const fromQuotation = mutationWithOrg({
     id: ({ quotationId }) => quotationId,
   },
   args: {
-    ...orderCommandArgs,
+    ...commandArgs,
     quotationId: v.id("salesQuotations"),
     /** The `revision` of the quotation. */
     expectedRevision: v.number(),
@@ -598,22 +584,15 @@ export const save = mutationWithOrg({
           by: change.actor,
         });
         if (!judged.ok) return judged;
-        const { row, waitsFor } = await writeOrder(ctx, {
-          orderId: order._id,
-          versionId: version._id,
-          before,
-          judged: judged.value,
-          change,
-        });
         await change.log(order, "CHANGED");
         return ok(
-          await saveOrder(
-            ctx,
-            order,
+          await saveJudged(ctx, order, {
+            versionId: version._id,
+            before,
+            judged: judged.value,
             change,
-            { ...head, ...row },
-            { waitsFor },
-          ),
+            patch: head,
+          }),
         );
       },
     ),

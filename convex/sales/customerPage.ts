@@ -11,8 +11,8 @@
  */
 import { v } from "convex/values";
 
-import type { Doc, Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
+import type { Doc, Id } from "../_generated/dataModel";
 import {
   httpAction,
   internalMutation,
@@ -24,8 +24,8 @@ import { companyLogo } from "../hr";
 import { usedInWindow } from "../lib/actionQuota";
 import { sha256Hex } from "../lib/idempotency";
 import { readBoundedBody } from "../lib/readBoundedBody";
-import { mintRequestId } from "../lib/requestId";
 import { requestCaller } from "../lib/requestCaller";
+import { mintRequestId } from "../lib/requestId";
 import { createTenantDocumentAccess } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { mutationPorts } from "../lib/tenantMutationPorts";
@@ -38,18 +38,17 @@ import {
   LINK_REFUSALS,
   type LinkRefusal,
 } from "../model/sales/links";
-import { quotationMoney } from "../model/sales/money";
+import { pricedLine, quotationMoney } from "../model/sales/money";
 import { ACTIONS, type QuotationStatus } from "../model/sales/quotations";
 import { checkAnswer, isSameAnswer, takeAnswer } from "./answers";
+import { defined, todayOf } from "./common";
 import { readLines } from "./content";
 import { readDocuments } from "./fileRows";
 import { versionForCustomer, type Link } from "./links";
 import {
-  defined,
   historyOf,
   loadQuotation,
   saveQuotation,
-  todayOf,
   type Quotation,
   type Version,
 } from "./shared";
@@ -255,12 +254,13 @@ async function paperOf(open: Opened): Promise<typeof paper.type> {
     filesOf(open),
   ]);
   const worked = quotationMoney(
-    lines.map(({ quantities, chosen, discount }) => ({
-      quantity: quantities[chosen]!,
-      eachSatang: quantities[chosen]!.eachSatang ?? 0,
-      discount,
-      costSatang: null,
-    })),
+    lines.map(({ quantities, chosen, discount }) => {
+      const quantity = quantities[chosen]!;
+      return pricedLine(quantity, {
+        eachSatang: quantity.eachSatang,
+        discount,
+      });
+    }),
     { discount: version.discount, limitBps: 0 },
   );
   const { date, company, customer, preparedBy, sentBy } = version.paper!;

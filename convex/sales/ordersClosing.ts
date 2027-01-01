@@ -13,11 +13,16 @@ import { internalMutation } from "../_generated/server";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { amountOf, GROUP } from "../model/sales/orders";
 import { isOnTheWay } from "../stock";
-import { stockNow, type OrderStock } from "./ordersChangeStock";
-import { jobsNow, type OrderJob } from "./ordersChangeWork";
 import { readGoods, shortText } from "./ordersContent";
 import { endKept, lookAgain, tenantOf } from "./ordersKept";
-import { amountIn } from "./ordersProgress";
+import {
+  isTracked,
+  ofLine,
+  sentOf,
+  workNow,
+  type OrderJob,
+  type OrderWork,
+} from "./ordersNow";
 import {
   loadOrder,
   saveWaits,
@@ -26,25 +31,10 @@ import {
 } from "./ordersShared";
 
 type Tenant = Pick<TenantFunctionContext, "tenantDb" | "scheduler">;
-interface Parts {
-  readonly jobs: readonly OrderJob[];
-  readonly stock: readonly OrderStock[];
-}
-/** What an order still has; jobs a change ended have no part in it. */
-const partsOf = async (
-  ctx: Tenant,
-  orderId: Id<"salesOrders">,
-): Promise<Parts> => {
-  const [jobs, stock] = await Promise.all([
-    jobsNow(ctx, orderId),
-    stockNow(ctx, orderId),
-  ]);
-  return { jobs, stock };
-};
 const isOut = (
   ctx: Tenant,
   { customerId }: Pick<Order, "customerId">,
-  { jobs, stock }: Parts,
+  { jobs, stock }: OrderWork,
 ) =>
   isOnTheWay(
     ctx,
@@ -53,7 +43,7 @@ const isOut = (
     stock.map(({ row }) => row),
   );
 /** Something of it is still to be made, or stands here for them. */
-const isMore = ({ jobs, stock }: Parts) =>
+const isMore = ({ jobs, stock }: OrderWork) =>
   jobs.some(({ job }) => job.status === "OPEN") ||
   stock.some(
     ({ shipment, here, fixed }) =>
@@ -71,30 +61,21 @@ export async function allArrived(
   order: Pick<Order, "_id" | "customerId">,
   versionId: Id<"salesOrderVersions">,
 ): Promise<boolean> {
-  const parts = await partsOf(ctx, order._id);
-  const { jobs, stock } = parts;
-  if (jobs.length + stock.length === 0 || isMore(parts)) return false;
+  const work = await workNow(ctx, order._id);
+  if (work.jobs.length + work.stock.length === 0 || isMore(work)) return false;
   const { lines } = await readGoods(ctx, versionId);
-  const all = lines.map(({ no, make, whenNeeded, quantity }) => {
-    const own = jobs.filter(({ row }) => row.line === no);
-    const booked = stock.filter(({ row }) => row.line === no);
-    const left = [
-      ...own.map(({ job }) => amountIn(job.left)),
-      ...booked.map((one) => one.left),
-    ].reduce((sum, one) => sum + one, 0);
+  const all = lines.map((line) => {
+    const own = ofLine(work, line.no);
     return {
-      tracked:
-        make !== undefined ||
-        whenNeeded === true ||
-        own.length + booked.length > 0,
-      left,
-      amount: amountOf(quantity),
+      tracked: isTracked(line, own),
+      left: sentOf(own),
+      amount: amountOf(line.quantity),
     };
   });
   return (
     all.some(({ left }) => left > 0) &&
     all.every(({ tracked, left, amount }) => !tracked || left >= amount) &&
-    !(await isOut(ctx, order, parts))
+    !(await isOut(ctx, order, work))
   );
 }
 
@@ -141,8 +122,8 @@ export async function closeIfDone(
     return true;
   }
   if (order.status !== "CLOSED") return false;
-  const parts = await partsOf(ctx, orderId);
-  if (!isMore(parts) && !(await isOut(ctx, order, parts))) return true;
+  const work = await workNow(ctx, orderId);
+  if (!isMore(work) && !(await isOut(ctx, order, work))) return true;
   await save("RUNNING", "OPENED_AGAIN");
   return false;
 }
@@ -206,7 +187,7 @@ export const follow = internalMutation({
     const change = { now: Date.now(), actor: byUserId };
     if (otherProduct) await sayProduct(ctx, orderId, change, otherProduct);
     if (!(await closeIfDone(ctx, orderId, change)))
-      await lookAgain(ctx, orgId, orderId, byUserId);
+      await lookAgain(ctx, orderId, byUserId);
     return null;
   },
 });

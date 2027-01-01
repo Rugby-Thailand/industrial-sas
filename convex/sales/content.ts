@@ -4,14 +4,14 @@
  * tables, so who gets them is decided in one place (`reads.ts`).
  */
 import type { Doc, Id } from "../_generated/dataModel";
-import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { readableProducts } from "../customers";
+import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { ok, type Result } from "../model/result";
 import {
   costKnown,
-  costOfQuantity,
+  pricedLine,
+  withoutLines,
   quotationMoney,
-  type LineDiscount,
   type QuotationMoney,
   type QuotationProfit,
   type WholeDiscount,
@@ -20,16 +20,8 @@ import {
   DEFAULT_LOW_PRICE_BPS,
   QUOTATION_LIMITS as LIMITS,
 } from "../model/sales/quotations";
-import {
-  defined,
-  refuse,
-  wholeNumber,
-  words,
-  type Change,
-  type Quotation,
-  type Refusal,
-  type Version,
-} from "./shared";
+import { defined, refuse, wholeNumber, words, type Refusal } from "./common";
+import type { Change, Quotation, Version } from "./shared";
 
 export type Line = Doc<"salesQuotationLines">;
 type CostRow = Doc<"salesLineCosts">;
@@ -266,18 +258,11 @@ export function workOut(
   const sums = quotationMoney(
     drafts.map(({ quantities, chosen, discount, cost }) => {
       const quantity = quantities[chosen]!;
-      return {
+      return pricedLine(
         quantity,
-        eachSatang: quantity.eachSatang ?? 0,
-        discount: discount as LineDiscount | undefined,
-        costSatang:
-          cost === null
-            ? null
-            : costOfQuantity(quantity, {
-                eachE4: cost.eachE4[chosen] ?? null,
-                extras: cost.extras,
-              }),
-      };
+        { eachSatang: quantity.eachSatang, discount },
+        cost && { eachE4: cost.eachE4[chosen] ?? null, extras: cost.extras },
+      );
     }),
     {
       discount: options.discount,
@@ -371,11 +356,10 @@ export async function writeContent(
       await tenantDb.patch("salesLineCosts", old._id, row);
   }
   const profit = await readProfit(ctx, version._id);
-  const { lines: _lines, ...money } = sums.money;
   if (profit) await tenantDb.delete("salesQuotationProfits", profit._id);
   await tenantDb.insert(
     "salesQuotationProfits",
     defined({ ...owner, ...sums.profit, allowed }),
   );
-  return money;
+  return withoutLines(sums.money);
 }

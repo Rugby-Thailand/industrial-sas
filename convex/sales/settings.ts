@@ -22,9 +22,10 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
 import { DELIVERY_LIMITS, REMIND_DAYS } from "../model/sales/deliveries";
 import { WHOLE_BPS } from "../model/sales/money";
+import { defined, wholeNumber } from "./common";
 import { limitOf, readSettings } from "./content";
+import { personName } from "./lists";
 import { limitFor, loweredLimit } from "./lowPrice";
-import { defined, wholeNumber } from "./shared";
 
 type Settings = Doc<"salesSettings">;
 
@@ -68,7 +69,7 @@ export const get = queryWithOrg({
       mineBps: await limitFor(ctx, settings, [me], at),
       lowered: lowered
         ? {
-            by: (await ctx.members.displayName(lowered.byUserId)) ?? "—",
+            by: await personName(ctx, lowered.byUserId),
             mine: lowered.byUserId === me,
             fromBps: lowered.beforeBps,
           }

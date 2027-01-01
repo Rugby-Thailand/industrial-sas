@@ -5,19 +5,11 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
-import {
-  checkIdempotency,
-  fingerprintArguments,
-  resultIdentityDigest,
-  verifiedResultIdentity,
-  writeIdempotencyRecord,
-} from "../lib/idempotency";
-import { appendDomainAudit } from "../lib/masterDataStore";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { writeContextOf } from "../lib/writeEnvelope";
-import { fail, type Result } from "../model/result";
+import { fail, ok, type Result } from "../model/result";
 import {
+  piecesOf,
   GROUP,
   mayDoOrder,
   ORDER_STEP_PERMISSION,
@@ -28,8 +20,18 @@ import {
   type OrderStatus,
   type OrderStep,
 } from "../model/sales/orders";
+import {
+  commandArgs,
+  defined,
+  notSaved,
+  refusalFields,
+  refuse,
+  runCommand,
+  withChangedBy,
+  type CommandName,
+  type Refusal,
+} from "./common";
 import { orderStatus } from "./ordersValidators";
-import { defined, refuse, type Refusal } from "./shared";
 
 /**
  * An order as a command sees it. While a running order is changed that is the
@@ -65,6 +67,12 @@ export const aboutGone = <T>(
   result.ok || gone === undefined
     ? result
     : fail({ ...result.error, item: gone });
+/** So much is packed already. */
+export const withPacked = (code: string, field: string, amount: number) =>
+  fail<OrderRefusal>({ code, field, packed: piecesOf(amount) });
+/** The stock says no, and why. */
+export const ofStock = (reason: string, field: string) =>
+  fail<OrderRefusal>({ code: "JOB_NOT_POSSIBLE", field, reason });
 /** So many were asked for, and so many there are. In pieces. */
 export const tooFew = (
   code: string,
@@ -72,9 +80,8 @@ export const tooFew = (
   numbers: { readonly wanted: number; readonly left: number },
 ) => fail<OrderRefusal>({ code, field, numbers });
 
-export const orderCommandArgs = { requestId: v.string() };
 export const orderArgs = {
-  ...orderCommandArgs,
+  ...commandArgs,
   orderId: v.id("salesOrders"),
   /** The `revision` the person was looking at. */
   expectedRevision: v.number(),
@@ -84,6 +91,20 @@ export const onOrder = {
   id: ({ orderId }: { orderId: string }) => orderId,
 } as const;
 
+export const orderRefusalFields = {
+  ...refusalFields,
+  reason: v.optional(v.string()),
+  /** Pieces that are packed or sent, when that is what is in the way. */
+  packed: v.optional(v.number()),
+  /**
+   * Pieces, with `STOCK_IS_LESS`, `STOCK_NOT_ALL_SEEN`, `MORE_THAN_WAITS`,
+   * `KEPT_ARE_HERE` and `HAS_LATER_DAYS`. Pallets, with `TOO_MANY_PALLETS`
+   * as the `reason` of `BOXES_NOT_FREE`.
+   */
+  numbers: v.optional(v.object({ wanted: v.number(), left: v.number() })),
+  /** With the `field` `lines`: the name of the item that was taken out. */
+  item: v.optional(v.string()),
+};
 export const orderOutcome = v.union(
   v.object({
     ok: v.literal(true),
@@ -99,25 +120,7 @@ export const orderOutcome = v.union(
     /** The same request again: nothing was done a second time. */
     replayed: v.boolean(),
   }),
-  v.object({
-    ok: v.literal(false),
-    code: v.string(),
-    /** The part that is wrong, such as `lines.0.text`. */
-    field: v.optional(v.string()),
-    reason: v.optional(v.string()),
-    /** Pieces that are packed or sent, when that is what is in the way. */
-    packed: v.optional(v.number()),
-    /**
-     * Pieces, with `STOCK_IS_LESS`, `STOCK_NOT_ALL_SEEN`, `MORE_THAN_WAITS`,
-     * `KEPT_ARE_HERE` and `HAS_LATER_DAYS`. Pallets, with `TOO_MANY_PALLETS`
-     * as the `reason` of `BOXES_NOT_FREE`.
-     */
-    numbers: v.optional(v.object({ wanted: v.number(), left: v.number() })),
-    /** With the `field` `lines`: the name of the item that was taken out. */
-    item: v.optional(v.string()),
-    /** With `VERSION_CONFLICT`: who saved in between. */
-    changedBy: v.optional(v.string()),
-  }),
+  v.object({ ...notSaved, ...orderRefusalFields }),
 );
 
 export async function orderRightsOf(
@@ -215,105 +218,40 @@ export interface OrderDone {
   readonly versionNo: number;
 }
 
-/**
- * One idempotent command. The same `requestId` again answers what the first
- * one answered; with other arguments, or from somebody else, it is refused.
- * The audit names what was changed and never its value.
- */
+/** One idempotent command on an order: see `runCommand`. */
 export async function runOrderCommand(
   ctx: TenantFunctionContext,
-  input: {
-    readonly operation: string;
-    readonly args: { readonly requestId: string };
-    readonly fields: readonly string[];
-  },
+  { operation, ...name }: CommandName,
   run: (change: OrderChange) => Promise<Result<OrderDone, OrderRefusal>>,
 ) {
-  const { args, fields } = input;
-  const { requestId } = args;
-  const operation = `sales.order.${input.operation}`;
-  const refused = ({
-    code,
-    field,
-    reason,
-    packed,
-    numbers,
-    item,
-  }: OrderRefusal) => ({
-    ok: false as const,
-    ...defined({ code, field, reason, packed, numbers, item }),
-  });
-  const actor = ctx.tenant.actor._id;
-  const fingerprint = await fingerprintArguments(args);
-  if (!fingerprint.ok) return refused({ code: fingerprint.error.code });
-  const requestHash = fingerprint.value;
-  const earlier = await checkIdempotency({
-    tenantDb: ctx.tenantDb,
-    operation,
-    requestId,
-    requestHash,
-  });
-  if (!earlier.ok) return refused({ code: earlier.error.code });
-  if (earlier.value.kind === "REPLAY") {
-    const { record } = earlier.value;
-    if (record.actorUserId !== actor)
-      return refused({ code: "REQUEST_ARGUMENT_CONFLICT" });
-    const id = await verifiedResultIdentity(record, "salesOrders");
-    const { answer } = record;
-    if (id === null || answer === undefined)
-      return refused({ code: "REPLAY_RESULT_UNVERIFIABLE" });
-    return {
-      ok: true as const,
-      orderId: id as Id<"salesOrders">,
-      revision: answer.revision as number,
-      answers: answer.answers as number,
-      status: answer.status as OrderStatus,
-      ...defined({ changing: answer.changing as OrderStatus | undefined }),
-      versionNo: answer.versionNo as number,
-      replayed: true,
-    };
-  }
-
-  const context = writeContextOf(ctx, {
-    table: "salesOrders",
-    operation,
-    requestId,
-  });
-  const result = await run({
-    rights: await orderRightsOf(ctx),
-    now: context.now,
-    actor,
-    log: async (order, kind, more = {}) => {
-      await ctx.tenantDb.insert("salesOrderEvents", {
-        ...defined(more),
-        orderId: order._id,
-        versionNo: order.versionNo,
-        kind,
-        byUserId: actor,
-        at: context.now,
+  const done = await runCommand(
+    ctx,
+    "salesOrders",
+    { operation: `sales.order.${operation}`, ...name },
+    async ({ now, actor }) => {
+      const result = await run({
+        rights: await orderRightsOf(ctx),
+        now,
+        actor,
+        log: async (order, kind, more = {}) => {
+          await ctx.tenantDb.insert("salesOrderEvents", {
+            ...defined(more),
+            orderId: order._id,
+            versionNo: order.versionNo,
+            kind,
+            byUserId: actor,
+            at: now,
+          });
+        },
       });
+      if (!result.ok) return result;
+      const { orderId: id, ...answer } = result.value;
+      return ok({ id, answer: defined(answer) });
     },
-  });
-  if (!result.ok) return refused(result.error);
-  const { orderId, ...done } = result.value;
-  const answer = defined(done);
-  await appendDomainAudit(context, {
-    entityTable: "salesOrders",
-    entityId: orderId,
-    changes: fields.map((field) => ({ field })),
-  });
-  await writeIdempotencyRecord({
-    tenantDb: ctx.tenantDb,
-    operation,
-    requestId,
-    requestHash,
-    resultRef: orderId,
-    resultHash: await resultIdentityDigest("salesOrders", orderId),
-    answer: { ...answer },
-    actorUserId: actor,
-    now: context.now,
-  });
-  return { ok: true as const, orderId, ...answer, replayed: false };
+  );
+  if (!done.ok) return done;
+  const { id: orderId, answer, replayed } = done;
+  return { ok: true as const, orderId, ...answer, replayed };
 }
 
 /** The steps an order waits for. One it waited for already keeps its time. */
@@ -415,20 +353,6 @@ function ofChange(order: Order, patch: OrderPatch): OrderPatch {
   };
 }
 
-/** With a stale save: whose save came in between. */
-export async function withChangedBy<
-  Outcome extends { readonly ok: boolean; readonly code?: string },
->(
-  ctx: TenantFunctionContext,
-  outcome: Outcome,
-  whose: () => Promise<Id<"users"> | undefined>,
-) {
-  if (outcome.ok || outcome.code !== "VERSION_CONFLICT") return outcome;
-  const userId = await whose();
-  const changedBy = userId && (await ctx.members.displayName(userId));
-  return { ...outcome, ...(changedBy ? { changedBy } : {}) };
-}
-
 /**
  * One step of Customer contact on one order. Refused, in this order: it is not
  * there, somebody saved it since they looked, or the step is over. `run`
@@ -472,9 +396,8 @@ export async function changeOrder(
       return run({ ...change, order, version });
     },
   );
-  return withChangedBy(
-    ctx,
-    answer,
-    async () => (await loadOrder(ctx, args.orderId))?.updatedByUserId,
-  );
+  return withChangedBy(answer, async () => {
+    const by = (await loadOrder(ctx, args.orderId))?.updatedByUserId;
+    return by && ctx.members.displayName(by);
+  });
 }

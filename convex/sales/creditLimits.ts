@@ -23,15 +23,13 @@ import {
   written,
 } from "../lib/writeEnvelope";
 import { CODE } from "../model/authorization/featureRegistry";
-import { judgeOrder, readOrderContent, writeOrder } from "./ordersContent";
-import {
-  atWork,
-  loadOrderVersion,
-  saveOrder,
-  type Order,
-} from "./ordersShared";
-import { creditLimits, customerCredit, owedBy } from "./ordersSums";
-import { defined, wholeNumber } from "./shared";
+import { defined, wholeNumber } from "./common";
+import { namesOf } from "./lists";
+import { readOrderContent } from "./ordersContent";
+import { creditLimits, customerCredit, owedBy } from "./ordersCredit";
+import { judgeOrder } from "./ordersJudge";
+import { atWork, loadOrderVersion, type Order } from "./ordersShared";
+import { saveJudged } from "./ordersWrite";
 
 /** The largest sum one order may have (`quotationMoney`). */
 const MAX_LIMIT = 1_000_000_000_000;
@@ -76,9 +74,7 @@ export const get = queryWithOrg({
       creditLimits(ctx, customerId, MAX_CHANGES),
       owedBy(ctx, customerId),
     ]);
-    const nameOf = memoizeLookup(
-      async (id: string) => (await ctx.members.displayName(id)) ?? "—",
-    );
+    const nameOf = namesOf(ctx);
     return {
       limitSatang: rows[0]?.limitSatang ?? null,
       version: rows[0]?.no ?? 0,
@@ -190,13 +186,12 @@ async function askAgain(
         rows.some((row) => row.key === key && row.basis === basis),
       );
     if (same) continue;
-    const { row, waitsFor } = await writeOrder(ctx, {
-      orderId: order._id,
+    await saveJudged(ctx, order, {
       versionId,
       before,
       judged: judged.value,
       change,
+      counts: "answers",
     });
-    await saveOrder(ctx, order, change, row, { counts: "answers", waitsFor });
   }
 }

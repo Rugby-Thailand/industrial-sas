@@ -2,72 +2,22 @@
  * Running orders with the real floor behind them: people pack boxes for their
  * jobs, trucks leave with them, and somebody says that they arrived.
  */
-import type { Doc, Id, TableNames } from "../../convex/_generated/dataModel";
-import * as arrivals from "../../convex/stock/arrivals";
-import * as handling from "../../convex/stock/handling";
+import type { Id } from "../../convex/_generated/dataModel";
 import * as jobFunctions from "../../convex/stock/jobs";
 import * as loads from "../../convex/stock/loads";
-import * as packing from "../../convex/stock/packing";
-import * as settings from "../../convex/stock/settings";
 import * as shipments from "../../convex/stock/shipments";
-import { dashboardRows } from "./dashboard-world";
-import { call, expectAllowed, expectWritten } from "./domain-results";
-import { day, ordered, orderWorld, pieces } from "./order-world";
-import { usualPallet } from "./pack-jobs";
+import { orderFloor } from "./order-floor";
+import { day, ordered, pieces } from "./order-world";
 import { allowed, sales } from "./sales-world";
 
 type ProductId = Id<"finishedGoodsProducts">;
 type PalletId = Id<"finishedGoodsPallets">;
 type OrderId = Id<"salesOrders">;
-const SIZE = { widthMm: 1_100, depthMm: 1_000, heightMm: 1_000 };
 
 /** `arrive: "must"`: somebody has to say that a truck arrived. */
 export async function runningWorld(arrive: "off" | "must" = "off") {
-  const w = await orderWorld();
-  const { world } = w;
-  const warehouseId = world.warehouses.alphaA;
-  const { buildingId, locationId } = await world.t.run(async (ctx) => {
-    const { building, zone } = dashboardRows(ctx, world);
-    const hall = await building("FG", {
-      widthMm: 400_000,
-      depthMm: 20_000,
-      defaultFloorHeightMm: 6_000,
-    });
-    return zone(hall, "A01", {
-      mode: "SIMPLE",
-      widthMm: 300 * SIZE.widthMm,
-      load: { ...SIZE, high: 1, columns: 300, rows: 1 },
-    });
-  });
-  let requests = 0;
-  const floor = async (fn: unknown, args: object = {}) => {
-    const answer = await call(world, fn, {
-      warehouseId,
-      requestId: `floor-${(requests += 1)}`,
-      ...args,
-    });
-    expectWritten(answer);
-    return expectAllowed(answer);
-  };
-  if (arrive === "must")
-    await floor(settings.save, {
-      expectedVersion: 0,
-      set: { flow: { arrive } },
-    });
-  const rows = <T extends TableNames>(table: T) =>
-    world.t.run((ctx) => ctx.db.query(table).collect()) as Promise<Doc<T>[]>;
-  const box = await w.product("BPT-SHIP", "Shipping box");
-  const tray = await w.product("BPT-TRAY", "Tray insert");
-  const lid = await w.product("BPT-LID", "Lid of the box");
-  for (const id of [box, tray, lid]) await usualPallet(world, id);
-
-  /** Orders look at what the stock told them right after it was saved. */
-  const told = async () => {
-    for (let round = 0; round < 3; round += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      await world.t.finishInProgressScheduledFunctions();
-    }
-  };
+  const w = await orderFloor(arrive);
+  const { tray, floor, rows, told, load } = w;
   const job = async (number: string) => {
     const found = (await rows("stockPackJobs")).filter(
       (one) => one.number === number,
@@ -75,44 +25,8 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
     if (found.length !== 1) throw new Error(`${found.length} jobs ${number}`);
     return found[0]!;
   };
-  const store = (palletIds: readonly PalletId[]) =>
-    floor(handling.putAway, {
-      buildingId,
-      locationId,
-      palletIds,
-      how: "PLACE",
-    });
-  /** Boxes that stand here for nobody. */
-  const inStock = async (productId: ProductId, count: number, each: number) => {
-    const before = new Set(
-      (await rows("finishedGoodsPallets")).map((one) => one._id),
-    );
-    await floor(handling.addPallets, {
-      buildingId,
-      productId,
-      pieces: count,
-      piecesPerPallet: each,
-      size: SIZE,
-    });
-    const added = (await rows("finishedGoodsPallets")).flatMap(({ _id }) =>
-      before.has(_id) ? [] : [_id],
-    );
-    await store(added);
-    return added;
-  };
-  /** One pallet of a job, packed and in its place. */
-  const pack = async (number: string, count: number) => {
-    const { palletIds } = await floor(packing.full, {
-      jobId: (await job(number))._id,
-      buildingId,
-      pieces: count,
-    });
-    await store(palletIds as PalletId[]);
-    return (palletIds as PalletId[])[0]!;
-  };
-  const load = async (palletIds: readonly PalletId[]) =>
-    (await floor(loads.put, { buildingId, palletIds, anyway: ["OTHER_DAY"] }))
-      .documentId as Id<"stockShipments">;
+  const pack = async (number: string, count: number) =>
+    w.packJob((await job(number))._id, count);
   /** They leave on a truck. */
   const send = async (...palletIds: PalletId[]) => {
     const shipmentId = await load(palletIds);
@@ -122,13 +36,7 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
   };
   /** What was booked from stock leaves with all of its pallets. */
   const sendPlanned = async (shipmentId: Id<"stockShipments">) => {
-    await floor(shipments.send, {
-      shipmentId,
-      palletIds: (await rows("stockShipmentPallets")).flatMap((one) =>
-        one.shipmentId === shipmentId && one.active ? [one.palletId] : [],
-      ),
-      rest: "KEEP",
-    });
+    await w.sendPlanned(shipmentId);
     await told();
   };
   /** Somebody puts its pallets on the truck, which stands there still. */
@@ -141,14 +49,8 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
           on: true,
         });
   };
-  const arrived = async (
-    shipmentId: Id<"stockShipments">,
-    notAll: { palletId: PalletId; arrived: number }[] = [],
-  ) => {
-    const sent = (await rows("stockDispatches")).find(
-      (one) => one.shipmentId === shipmentId,
-    )!;
-    await floor(arrivals.confirm, { dispatchId: sent._id, notAll });
+  const arrived = async (...args: Parameters<typeof w.arrived>) => {
+    await w.arrived(...args);
     await told();
   };
   /** Somebody of the office changes a job on the Jobs page. */
@@ -363,8 +265,7 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
 
   return {
     ...w,
-    ...{ warehouseId, buildingId, box, tray, lid, floor, rows, told },
-    ...{ job, pack, load, send, arrived, byHand, inStock, sendPlanned, tick },
+    ...{ job, pack, send, arrived, byHand, sendPlanned, tick },
     ...{ line, running, changed, at, asAgreed, start, confirm, work },
     ...{ startAnswered, change, follow, sendSome, rest, close, jobsOf, events },
   };

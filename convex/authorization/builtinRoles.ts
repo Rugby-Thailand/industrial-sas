@@ -1,12 +1,11 @@
 /**
- * Gives every organization the built-in roles it does not have yet: HR
- * officer, Payroll officer and Pay approver. A new organization gets them
- * when it is made, an older one with its next identity sync or here, whichever
- * is first. Nobody receives a role by this, and a role that exists is not
- * changed.
+ * Gives every organization the built-in roles it does not have yet, such as
+ * Payroll officer or the sales roles. A new organization gets them when it is
+ * made. An older one gets them only here: its identity sync adds none. Nobody
+ * receives a role by this, and a role that exists is not changed.
  *
- * Run it after `authorization/hrSplit:backfill` is done and its `verify` lists
- * nothing:
+ * For an organization from before the HR roles, run it after
+ * `authorization/hrSplit:backfill` is done and its `verify` lists nothing:
  *
  *   npx convex run --prod authorization/builtinRoles:seed '{}'
  *

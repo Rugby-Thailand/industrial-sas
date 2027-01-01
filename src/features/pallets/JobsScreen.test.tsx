@@ -17,6 +17,11 @@ import { refresh, refused, signIn } from "@tests/fixtures/live-convex";
 const who = vi.hoisted(() => ({
   warehouseId: "",
   rights: new Set<string>(),
+  /** Rights of the sales roles, which nobody has until they are given. */
+  sales: [] as string[],
+}));
+vi.mock("@/components/shell/search/useGrantedPermissions", () => ({
+  useGrantedPermissions: () => who.sales,
 }));
 vi.mock("@/hooks/useCan", () => ({
   useCan: (feature: string, action: string) =>
@@ -105,6 +110,7 @@ beforeEach(async () => {
   await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
   who.warehouseId = world.warehouses.alphaA;
   who.rights = new Set(["stock.planWork", "customers.read"]);
+  who.sales = ["sales.order.plan"];
   hold = undefined;
   const identity = { subject: "user_fixture_a", org_id: ORG_A };
   signIn(world, identity);
@@ -414,6 +420,70 @@ it("adds a job for later without a day, and keeps the day that was typed", async
   expect(screen.getByRole("region", { name: NO_DAY })).toHaveTextContent(
     "FO-2",
   );
+});
+
+it("offers no new choice to a planner without a part in orders", async () => {
+  who.sales = [];
+  await job("FO-1", 0);
+  show();
+  fireEvent.click(await row("FO-1"));
+  press("Move the day");
+  expect(
+    screen.getByRole("button", { name: dayText(inDays(2)).full }),
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: NO_DAY })).toBeNull();
+  // The day it has already: nothing moves, and the choices close.
+  press(dayText(today()).full);
+  press("Change");
+  const change = await screen.findByRole("dialog", { name: "Change the job" });
+  expect(within(change).getByLabelText("Leaves on")).toHaveValue(today());
+  expect(within(change).queryByRole("radio")).toBeNull();
+  press("Close", change);
+  await waitFor(() => expect(change).not.toBeInTheDocument());
+
+  const form = await fillForm();
+  expect(within(form).queryByRole("radio")).toBeNull();
+  type("Job number", "FO-2");
+  press("Add a job", form);
+  await waitFor(() => expect(form).not.toBeInTheDocument());
+  expect(await row("FO-2")).toBeVisible();
+});
+
+it("shows a job without a day to such a planner, who may give it one", async () => {
+  who.sales = [];
+  await job("FO-1", 0, { deliveryOn: undefined });
+  await job("FO-2", 0, { deliveryOn: undefined });
+  show();
+  // From its row: it says that there is no day, and takes one.
+  fireEvent.click(await row("FO-1"));
+  press("Choose the day");
+  expect(screen.getByRole("button", { name: NO_DAY })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  press(dayText(inDays(2)).full);
+  expect(
+    await screen.findByText(`FO-1 leaves ${dayText(inDays(2)).full}.`),
+  ).toBeVisible();
+
+  // From its form, which says "later" until a day is typed.
+  fireEvent.click(await row("FO-2"));
+  press("Change");
+  const form = await screen.findByRole("dialog", { name: "Change the job" });
+  expect(
+    within(form).getByRole("radio", { name: "Later, when they need it" }),
+  ).toBeChecked();
+  fireEvent.click(within(form).getByRole("radio", { name: "On a day" }));
+  type("Leaves on", inDays(3));
+  press("Save", form);
+  expect(await screen.findByText("FO-2 is changed.")).toBeVisible();
+  const saved = await world.t.run((ctx) =>
+    ctx.db.query("stockPackJobs").collect(),
+  );
+  expect(saved.map((row) => row.deliveryOn).sort()).toEqual([
+    inDays(2),
+    inDays(3),
+  ]);
 });
 
 it("cancels a job without pallets, shows it under closed jobs and opens it again", async () => {

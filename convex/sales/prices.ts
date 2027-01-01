@@ -13,6 +13,14 @@ import {
   replacesCost,
 } from "../model/sales/quotations";
 import {
+  defined,
+  refuse,
+  todayOf,
+  wholeNumber,
+  words,
+  type Refusal,
+} from "./common";
+import {
   checkCost,
   checkLine,
   draftOf,
@@ -30,15 +38,9 @@ import {
 import { askApprover, judgeLowPrice, limitFor, priceKeyOf } from "./lowPrice";
 import {
   changeQuotation,
-  defined,
   onQuotation,
   outcome,
   quotationArgs,
-  refuse,
-  todayOf,
-  wholeNumber,
-  words,
-  type Refusal,
   type Version,
 } from "./shared";
 import {

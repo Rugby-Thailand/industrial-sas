@@ -9,73 +9,29 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { ok, type Result } from "../model/result";
-import { amountOf, piecesOf } from "../model/sales/orders";
+import { sum, amountIn, amountOf, piecesOf } from "../model/sales/orders";
+import { changeShipment, dropShipment, planShipment } from "../stock";
+import { refuse } from "./common";
+import { productOf, shortText } from "./ordersContent";
+import type { OrderStock } from "./ordersNow";
 import {
-  changeShipment,
-  dropShipment,
-  freeStock,
-  planShipment,
-  productForJob,
-  shipmentProgress,
-} from "../stock";
-import { amountIn } from "./ordersProgress";
-import { shortText } from "./ordersContent";
-import { aboutGone, type Order, type OrderRefusal } from "./ordersShared";
+  ofStock,
+  withPacked,
+  aboutGone,
+  type Order,
+  type OrderRefusal,
+} from "./ordersShared";
 import {
+  freeStocks,
+  makerOf,
   goesTo,
   lessStock,
-  ofStock,
-  readShipments,
   type AgreedLine,
   type PlannedShipment,
 } from "./ordersWork";
-import { refuse } from "./shared";
 
 type Shipment = Doc<"stockShipments">;
 type Delivery = AgreedLine["deliveries"][number];
-/** A shipment of an order as it is now. All amounts in thousandths. */
-export interface OrderStock {
-  readonly row: Doc<"salesOrderShipments">;
-  readonly shipment: Shipment;
-  readonly left: number;
-  /** Booked and not on a truck, and what stands on one. */
-  readonly here: number;
-  readonly fixed: number;
-  /** Pallets that are booked for it. */
-  readonly pallets: number;
-}
-export async function stockNow(
-  ctx: Pick<TenantFunctionContext, "tenantDb">,
-  orderId: Id<"salesOrders">,
-): Promise<OrderStock[]> {
-  return Promise.all(
-    (await readShipments(ctx, orderId)).map(async (row) => {
-      const [shipment, now] = await Promise.all([
-        ctx.tenantDb.getX<Shipment>("stockShipments", row.shipmentId),
-        shipmentProgress(ctx, row.warehouseId, row.shipmentId, row.productId),
-      ]);
-      const here = amountIn(now?.here ?? 0);
-      const onTruck = now?.loaded === true || shipment.status === "LOADING";
-      return {
-        row,
-        shipment,
-        left: amountIn(now?.left ?? 0),
-        here: onTruck ? 0 : here,
-        fixed: onTruck ? here : 0,
-        pallets: now?.pallets ?? 0,
-      };
-    }),
-  );
-}
-
-export const lessThan = (
-  packed: number,
-  field: string,
-): { readonly ok: false; readonly error: OrderRefusal } => ({
-  ok: false,
-  error: { code: "LESS_THAN_PACKED", field, packed: piecesOf(packed) },
-});
-
 /** Somebody changed it on the storage map since the order booked it. */
 export interface StockByHand {
   readonly line: number;
@@ -117,9 +73,6 @@ export interface PlannedStock {
  */
 const MAX_MOVED = 200;
 
-const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
-const productOf = (line: AgreedLine | undefined) =>
-  line?.make?.productId ?? line?.productId;
 const stockOf = (delivery: Delivery | undefined) =>
   delivery?.fromStock ? amountOf(delivery.fromStock) : 0;
 
@@ -138,7 +91,6 @@ export async function planStock(
   const byHand: StockByHand[] = [];
   const told = new Map<number, number>();
   const booked = new Map<number, number>();
-  const stocks = new Map<string, ReturnType<typeof freeStock>>();
   /** Those of which something comes free or is taken. */
   const products = new Set([
     ...now.map(({ row }) => row.productId),
@@ -146,13 +98,7 @@ export async function planStock(
       .filter(({ deliveries }) => deliveries.some((one) => one.fromStock))
       .map(productOf),
   ]).size;
-  const stockIn = (warehouseId: Id<"warehouses">) => {
-    const known =
-      stocks.get(warehouseId) ??
-      freeStock(ctx, warehouseId, { products, today });
-    stocks.set(warehouseId, known);
-    return known;
-  };
+  const stockIn = freeStocks(ctx, { products, today });
   /** What has to come from free stock besides. `on` missing: it is kept. */
   const more: {
     readonly line: AgreedLine;
@@ -208,7 +154,8 @@ export async function planStock(
       const onTruck = sum(own.map(({ fixed }) => fixed));
       if (onTruck > 0 && (moves || !same || wanted < gone + onTruck))
         return aboutGone(name, refuse("ON_A_TRUCK", field));
-      if (wanted < gone) return aboutGone(name, lessThan(gone, field));
+      if (wanted < gone)
+        return aboutGone(name, withPacked("LESS_THAN_PACKED", field, gone));
       let rest = wanted - gone - onTruck;
       const live = sum(own.map(({ here }) => here)) + gone + onTruck;
       for (const one of own) {
@@ -282,12 +229,9 @@ export async function planStock(
     (a.delivery.on ?? "~") < (b.delivery.on ?? "~") ? -1 : 1,
   )) {
     const { on } = delivery;
-    const productId = productOf(line);
-    const found = productId && (await productForJob(ctx, productId));
-    if (!found) return ofStock("PRODUCT_NOT_FOUND", field);
-    const { warehouseId } = found.product;
-    if (!(await canAccessWarehouse(ctx, warehouseId)))
-      return refuse("WAREHOUSE_NOT_YOURS", field);
+    const maker = await makerOf(ctx, line, field);
+    if (!maker.ok) return maker;
+    const { productId, warehouseId } = maker.value;
     if (on !== undefined && on < today)
       return ofStock("DATE_IN_THE_PAST", field);
     const wanted = piecesOf(amount);

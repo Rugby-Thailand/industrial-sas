@@ -5,17 +5,10 @@ import { mutationWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { ok } from "../model/result";
 import { QUOTATION_LIMITS as LIMITS } from "../model/sales/quotations";
+import { defined, refuse, words } from "./common";
 import { allowProfit } from "./content";
 import { isOnlyApprover, newestAsk } from "./lowPrice";
-import {
-  changeQuotation,
-  defined,
-  onQuotation,
-  outcome,
-  quotationArgs,
-  refuse,
-  words,
-} from "./shared";
+import { changeQuotation, onQuotation, outcome, quotationArgs } from "./shared";
 
 /**
  * A yes finishes the price as it is. A no gives it back to the Price setter

@@ -1,14 +1,14 @@
 /** The money of one version of an order, for `ordersReads.get`. */
 import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { costOfQuantity, quotationMoney } from "../model/sales/money";
+import { pricedLine, quotationMoney } from "../model/sales/money";
 import { amountOf, paysEach } from "../model/sales/orders";
+import { defined } from "./common";
 import { readMoney, readOrderCosts, readQuestions } from "./ordersContent";
 import { readOrderFiles } from "./ordersFiles";
+import { shownLowPriceLimit } from "./ordersLowPrice";
 import type { Order, OrderVersion } from "./ordersShared";
-import { shownLowPriceLimit } from "./ordersSums";
 import { paperParties } from "./paper";
-import { defined } from "./shared";
 
 const shownKnown = ({
   by: _by,
@@ -43,16 +43,13 @@ export async function offerOf(
   ]);
   const priceOf = (no: number) => prices.find(({ line }) => line === no);
   const worked = quotationMoney(
-    lines.map(({ no, quantity }) => {
-      const price = priceOf(no)?.price;
-      const cost = costs?.find(({ line }) => line === no);
-      return {
+    lines.map(({ no, quantity }) =>
+      pricedLine(
         quantity,
-        eachSatang: price?.eachSatang ?? 0,
-        discount: price?.discount,
-        costSatang: cost ? costOfQuantity(quantity, cost) : null,
-      };
-    }),
+        priceOf(no)?.price,
+        costs?.find(({ line }) => line === no),
+      ),
+    ),
     {
       discount: sums.discount,
       depositBps: sums.terms.depositBps,
