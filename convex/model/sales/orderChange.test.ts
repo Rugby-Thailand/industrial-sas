@@ -78,7 +78,15 @@ describe("the jobs of a changed item", () => {
     expect(change({ [a]: 10 }, { [a]: 7, [b]: 3 }, [job("1", a, 8)])).toEqual({
       ok: true,
       changes: [
-        { kind: "SPLIT", id: "1", day: b, amount: 3, gives: 3, needed: true },
+        {
+          kind: "SPLIT",
+          id: "1",
+          day: b,
+          amount: 3,
+          gives: 3,
+          moves: 3,
+          needed: true,
+        },
         { kind: "CHANGE", id: "1", day: a, amount: 7 },
       ],
     });
@@ -94,6 +102,7 @@ describe("the jobs of a changed item", () => {
           day: a,
           amount: 22,
           gives: 20,
+          moves: 20,
           needed: false,
         },
         { kind: "CHANGE", id: "1", day: null, amount: 30 },
@@ -116,6 +125,30 @@ describe("the jobs of a changed item", () => {
         { kind: "SPLIT", day: a, gives: 400, needed: true },
         { kind: "SPLIT", day: b, gives: 400, needed: true },
         { kind: "CHANGE", id: "1", day: null, amount: 200 },
+      ],
+    });
+  });
+
+  it("leaves a day no more boxes than it has, and the rest waits", () => {
+    expect(
+      change({ [a]: 1000 }, { [a]: 500, later: 400 }, [job("1", a, 800)]),
+    ).toMatchObject({
+      ok: true,
+      changes: [
+        { kind: "SPLIT", day: null, gives: 400, moves: 300 },
+        { kind: "CHANGE", id: "1", day: a, amount: 500 },
+      ],
+    });
+  });
+
+  it("leaves boxes where they are when they may not be shared", () => {
+    const jobs = [job("1", null, 20)];
+    const [before, after] = [days({ later: 50 }), days({ later: 30, [a]: 22 })];
+    expect(changeJobs(before, after, jobs, true, false)).toEqual({
+      ok: true,
+      changes: [
+        { kind: "CHANGE", id: "1", day: null, amount: 30 },
+        { kind: "ADD", day: a, amount: 22 },
       ],
     });
   });
@@ -251,11 +284,8 @@ describe("the jobs of a changed item", () => {
           now.set(`new ${index}`, { ...one, packed: 0 });
         else if (one.kind === "SPLIT") {
           const from = now.get(one.id)!;
-          // With nothing sent, all that is packed can go.
-          const goes =
-            one.day === null
-              ? from.packed - Math.min(from.packed, from.amount - one.gives)
-              : Math.min(from.packed, one.gives);
+          const goes = one.moves;
+          expect(goes).toBeLessThanOrEqual(Math.min(from.packed, one.gives));
           expect(from.amount - one.gives).toBeGreaterThan(0);
           // What its job has after it is said too: it is shown with that.
           expect(result.changes.slice(index + 1)).toContainEqual(

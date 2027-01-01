@@ -62,6 +62,8 @@ export interface PlannedStock {
     }
   >;
   readonly byHand: readonly StockByHand[];
+  /** Pallets that come free, move or are booked. */
+  readonly moved: number;
   /** What a delivery had from stock, and what it has then. */
   readonly told: (delivery: number) => number;
   readonly booked: (delivery: number) => number;
@@ -71,7 +73,7 @@ export interface PlannedStock {
  * Pallets that one change frees, moves or books. With more of them it would
  * read more than Convex allows in one go, in a warehouse with many places.
  */
-const MAX_MOVED = 200;
+export const MOST_PALLETS = 200;
 
 const stockOf = (delivery: Delivery | undefined) =>
   delivery?.fromStock ? amountOf(delivery.fromStock) : 0;
@@ -277,8 +279,9 @@ export async function planStock(
         .map(({ pallets }) => pallets.length),
     ) +
     sum([...keeps.values()].map(({ palletIds }) => palletIds.length));
-  if (moved > MAX_MOVED) return refuse("TOO_MANY_PALLETS", "lines");
+  if (moved > MOST_PALLETS) return refuse("TOO_MANY_PALLETS", "lines");
   return ok({
+    moved,
     steps,
     takes,
     keeps,
