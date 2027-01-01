@@ -205,6 +205,7 @@ export async function planStock(
         rest -= gets;
         const pieces = piecesOf(gets);
         const plan = await planShipment(ctx, {
+          today,
           warehouseId,
           shipmentId: shipment._id,
           productId,

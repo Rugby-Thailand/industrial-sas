@@ -75,7 +75,7 @@ const byNo = <Row extends { readonly no: number }>(rows: readonly Row[]) =>
 /** Questions that come up, change or go away, and the answers given now. */
 async function writeQuestions(
   ctx: TenantFunctionContext,
-  orderId: Id<"salesOrders">,
+  order: Pick<Order, "_id" | "revision" | "answers">,
   { compared, rows, given }: Judged,
   { now, actor }: Pick<OrderChange, "now" | "actor">,
   /** These go to their role at once. */
@@ -124,13 +124,18 @@ async function writeQuestions(
             ? ({ ...defined(answer), ...by } as QuestionRow["answer"])
             : row?.answer,
       // Asking alone is not in the way of an answer.
-      revision: (row?.revision ?? 0) + Number(!same || answer !== undefined),
+      // Every save advances one of the two counters, including answers that
+      // leave the order revision alone. A deleted key cannot reuse a revision.
+      revision:
+        same && answer === undefined
+          ? row.revision
+          : order.revision + order.answers + 1,
       updatedByUserId: actor,
     };
     if (row) await ctx.tenantDb.patch("salesOrderQuestions", row._id, fields);
     else
       await ctx.tenantDb.insert("salesOrderQuestions", {
-        orderId,
+        orderId: order._id,
         ...defined(fields),
       });
     stands.push({ kind: question.kind, state });
@@ -152,7 +157,7 @@ const questionFields = (question: Question) => ({
 export async function writeOrder(
   ctx: TenantFunctionContext,
   {
-    orderId,
+    order,
     versionId,
     before,
     judged,
@@ -160,7 +165,7 @@ export async function writeOrder(
     askNow = new Set(),
     reopenTo = "NEW",
   }: {
-    readonly orderId: Id<"salesOrders">;
+    readonly order: Pick<Order, "_id" | "revision" | "answers">;
     readonly versionId: VersionId;
     readonly before: OrderContent | null;
     readonly judged: Judged;
@@ -170,7 +175,7 @@ export async function writeOrder(
   },
 ) {
   const { drafts, compared, sums, money, asksDays } = judged;
-  const owner = { orderId, versionId };
+  const owner = { orderId: order._id, versionId };
   await syncRows(
     ctx,
     "salesOrderLines",
@@ -275,7 +280,7 @@ export async function writeOrder(
   );
   const questions = await writeQuestions(
     ctx,
-    orderId,
+    order,
     judged,
     change,
     askNow,
@@ -313,7 +318,7 @@ export async function saveJudged(
     counts = "revision",
     savedBy,
     ...write
-  }: Omit<Parameters<typeof writeOrder>[1], "orderId"> & {
+  }: Omit<Parameters<typeof writeOrder>[1], "order"> & {
     readonly patch?: OrderPatch;
     readonly counts?: "revision" | "answers";
     /** Whose change others read it as, when that is somebody else. */
@@ -322,7 +327,7 @@ export async function saveJudged(
 ) {
   const { now, actor } = write.change;
   const { row, waitsFor } = await writeOrder(ctx, {
-    orderId: order._id,
+    order,
     ...write,
   });
   return saveOrder(

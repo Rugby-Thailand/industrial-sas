@@ -43,6 +43,8 @@ interface Standing {
   readonly pieces: number;
   /** Nothing holds it back: it could go to the customer now. */
   readonly ready: boolean;
+  /** Shares planned on this pallet in earlier parts of the same split. */
+  readonly added?: number;
 }
 /** The pallets of a job that are here, the first number first. */
 export async function palletsOfJob(
@@ -104,6 +106,8 @@ export interface JobSplit {
   /** The new job is the part that goes, else the part that stays. */
   readonly newGoes: boolean;
   readonly moves: readonly { readonly pallet: Pallet; pieces: number }[];
+  /** Only when another part of the same job follows. */
+  readonly rest?: { job: Job; standing: readonly Standing[] };
 }
 
 /**
@@ -123,6 +127,7 @@ export async function planJobSplit(
     number,
     sheetsOf,
     packed = Math.min(pieces, roundPieces(job.here)),
+    more = false,
   }: {
     readonly standing: readonly Standing[];
     readonly pieces: number;
@@ -132,6 +137,8 @@ export async function planJobSplit(
     /** As in `jobProblem`, for who looked at the old sheets already. */
     readonly sheetsOf?: Parameters<typeof jobProblem>[4];
     readonly packed?: number;
+    /** Keep the original job for the next split. */
+    readonly more?: boolean;
   },
 ): Promise<StockRefusal | JobSplit> {
   const out = job.left;
@@ -150,18 +157,22 @@ export async function planJobSplit(
     } else rest.push(one);
   if (need > 0) {
     const from = rest.find(
-      ({ pallet }) => holding(pallet.jobs ?? []).length < MAX_JOBS,
+      ({ pallet, added = 0 }) =>
+        (pallet.jobs ? holding(pallet.jobs).length : 1) + added < MAX_JOBS,
     );
     if (!from) return refused("SHARED_PALLET_GOES_WHOLE");
     goes.push({ pallet: from.pallet, pieces: need });
   }
-  const behind = standing.flatMap(({ pallet, pieces: has }) => {
+  const behind = standing.flatMap((one) => {
+    const { pallet, pieces: has } = one;
     const gone = goes.find((one) => one.pallet._id === pallet._id)?.pieces ?? 0;
     const left = roundPieces(has - gone);
-    return left > 0 ? [{ pallet, pieces: left }] : [];
+    return left > 0
+      ? [{ ...one, pieces: left, added: (one.added ?? 0) + Number(gone > 0) }]
+      : [];
   });
   // What left is on the papers of the old job, so then that one stays.
-  const newGoes = out > 0 || goes.length <= behind.length;
+  const newGoes = more || out > 0 || goes.length <= behind.length;
   const moves = newGoes ? goes : behind;
   if (moves.length > MAX_MOVED)
     return refused("TOO_MANY_PALLETS", { most: MAX_MOVED });
@@ -179,7 +190,11 @@ export async function planJobSplit(
   );
   if (problem) return problem;
   for (const { pallet } of moves)
-    if ((pallet.jobs?.length ?? 1) >= MOST_LINES - 1)
+    if (
+      (pallet.jobs?.length ?? 1) +
+        (standing.find((one) => one.pallet._id === pallet._id)?.added ?? 0) >=
+      MOST_LINES - 1
+    )
       return refused("SHARED_PALLET_GOES_WHOLE", { pallet: pallet.code });
   return {
     job,
@@ -192,6 +207,18 @@ export async function planJobSplit(
         },
     newGoes,
     moves,
+    ...(more
+      ? {
+          rest: {
+            job: {
+              ...job,
+              ordered: roundPieces(out + stays),
+              here: roundPieces(job.here - packed),
+            },
+            standing: behind,
+          },
+        }
+      : {}),
   };
 }
 const ofJob = ({ customerId, productId, perPallet }: Job) => ({
@@ -219,7 +246,12 @@ export async function splitJob(
         },
       )) as JobId;
       made = newId;
-      for (const [index, { pallet, pieces }] of moves.entries()) {
+      for (const [index, { pallet: planned, pieces }] of moves.entries()) {
+        // An earlier split may have added a share since the plan was read.
+        const pallet = await db.getX<Pallet>(
+          "finishedGoodsPallets",
+          planned._id,
+        );
         await db.insert("stockPalletLines", {
           warehouseId: job.warehouseId,
           palletId: pallet._id,

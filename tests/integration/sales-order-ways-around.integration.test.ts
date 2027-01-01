@@ -891,3 +891,94 @@ describe("An answer about a price we do not know", () => {
     expect(await asked(w, orderId)).toEqual([]);
   });
 });
+
+describe("the lines an order gets from its quotation", () => {
+  it("keeps a paid line beside a free one, and never copies the sample to a new line", async () => {
+    const w = await orderWorld();
+    const productId = await w.product("BOX-DUP", "Mailer box");
+    const item = { productId, ...MAILER, amount: 10, kind: "PRODUCT" as const };
+    const { orderId } = await w.fromQuotation(
+      await w.accepted([
+        { ...item, eachSatang: 0, costE4: 1000 },
+        { ...item, eachSatang: 1000, costE4: 2000 },
+      ]),
+    );
+    expect((await w.read(orderId)).offer?.money.netSatang).toBe(10000);
+    await save(w, orderId, [
+      { ...item, no: 2, amount: 11 },
+      { ...item, no: 1 },
+      item,
+    ]);
+    expect(await question(w, orderId, "price:2")).toBeUndefined();
+    expect(await question(w, orderId, "price:3")).toMatchObject({
+      kind: "PRICE_NEEDED",
+    });
+    expect((await w.read(orderId)).offer?.money.netSatang).toBe(11000);
+  });
+
+  it("does not give a second line the first one's 100% discount", async () => {
+    const w = await orderWorld();
+    const productId = await w.product("BOX-OFF", "Mailer box");
+    const item = { productId, ...MAILER, amount: 10, kind: "PRODUCT" as const };
+    const quotation = await w.accepted([
+      { ...item, eachSatang: 1000, costE4: 1000 },
+      { text: "Delivery", amount: 1, eachSatang: 50000, costE4: 1000 },
+    ]);
+    await w.world.t.run(async (ctx) => {
+      const first = (await ctx.db.query("salesQuotationLines").collect()).find(
+        (line) => line.productId === productId,
+      )!;
+      await ctx.db.patch(first._id, {
+        discount: { kind: "PERCENT", value: 10000 },
+      });
+    });
+    const { orderId } = await w.fromQuotation(quotation);
+    await save(w, orderId, [{ ...item, no: 1 }, item]);
+    expect(await question(w, orderId, "price:1")).toBeUndefined();
+    expect(await question(w, orderId, "price:3")).toMatchObject({
+      kind: "PRICE_NEEDED",
+    });
+  });
+
+  it.each(["quotation", "change"])(
+    "follows each item and amount through a reorder of a %s",
+    async (source) => {
+      const w = await orderWorld();
+      const a = {
+        productId: await w.product("A", "Mailer box"),
+        ...MAILER,
+        amount: 10,
+        kind: "PRODUCT" as const,
+      };
+      const b = {
+        ...a,
+        productId: await w.product("B", "Tray"),
+        text: "Tray",
+        amount: 15,
+      };
+      const { orderId } = await w.fromQuotation(
+        await w.accepted(
+          [
+            { ...a, eachSatang: 1000, costE4: 2000 },
+            { ...b, eachSatang: 500, costE4: 1000 },
+          ],
+          { discount: { kind: "PERCENT", value: 500 } },
+        ),
+      );
+      const reversed = [
+        { ...b, no: 2 },
+        { ...a, no: 1 },
+      ];
+      if (source === "change") {
+        expect(await confirm(w, orderId)).toMatchObject({ status: "RUNNING" });
+        await change(w, orderId, reversed);
+      } else await save(w, orderId, reversed);
+      expect(await asked(w, orderId)).not.toContain("DISCOUNT");
+      await save(w, orderId, [
+        { ...b, no: 2, amount: 10 },
+        { ...a, no: 1, amount: 15 },
+      ]);
+      expect(await asked(w, orderId)).toContain("DISCOUNT");
+    },
+  );
+});

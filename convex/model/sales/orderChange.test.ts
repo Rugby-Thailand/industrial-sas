@@ -105,6 +105,21 @@ describe("the jobs of a changed item", () => {
     ).toEqual({ ok: false, packed: 8 });
   });
 
+  it("keeps the sent part of a removed day off the new days", () => {
+    const old = "2027-01-01";
+    const result = change({ [old]: 1000 }, { [a]: 400, [b]: 400, later: 200 }, [
+      job("1", old, 1000, { here: 800 }),
+    ]);
+    expect(result).toMatchObject({
+      ok: true,
+      changes: [
+        { kind: "SPLIT", day: a, gives: 400, needed: true },
+        { kind: "SPLIT", day: b, gives: 400, needed: true },
+        { kind: "CHANGE", id: "1", day: null, amount: 200 },
+      ],
+    });
+  });
+
   it("shares a day over several jobs", () => {
     const two = [
       job("1", null, 20, { ordered: 30 }),

@@ -18,7 +18,7 @@ export interface PalletTruck {
  * Every sending of a pallet to somebody else, also those that were taken back.
  * Pallets share trucks, so each truck is read once.
  */
-export function palletTrucks(ctx: TenantFunctionContext) {
+export function palletTrucks(ctx: Pick<TenantFunctionContext, "tenantDb">) {
   const db = ctx.tenantDb;
   const sendings = new Map<string, Promise<readonly Dispatch[]>>();
   const sendingsOf = (shipmentId: string) => {

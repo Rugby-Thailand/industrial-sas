@@ -65,6 +65,14 @@ export async function ordersArrived(
   return found.flatMap(({ orderId }) => orderId ?? []);
 }
 
+/** Until an order is over, what is made for it is for its customer alone. */
+export const isUnfinished = async (
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
+  orderId: Id<"salesOrders">,
+) =>
+  (await ctx.tenantDb.getX<Doc<"salesOrders">>("salesOrders", orderId))
+    .group !== "DONE";
+
 /**
  * Trucks of one warehouse that wait for a word. With more of them nobody can
  * say here that nothing is on the way.
@@ -72,24 +80,17 @@ export async function ordersArrived(
 const MAX_WAITING = 200;
 
 /**
- * Whether something of these jobs or shipments from stock is on a truck of which somebody must say
- * that it arrived, and nobody did. Without that rule what left has arrived, as
- * far as anybody knows.
+ * Whether something of these jobs is on a truck of which somebody must say that
+ * it arrived, and nobody did. For a job with more pallets than `arrivalReader`
+ * looks at: this reads the trucks that wait, whosever they are.
  */
 export async function isOnTheWay(
   ctx: Pick<TenantFunctionContext, "tenantDb">,
   customerId: Id<"customers">,
   jobs: readonly Pick<Job, "_id" | "warehouseId">[],
-  shipments: readonly {
-    readonly shipmentId: Id<"stockShipments">;
-    readonly warehouseId: Id<"warehouses">;
-  }[] = [],
 ): Promise<boolean> {
   const own = new Set<string>(jobs.map(({ _id }) => _id));
-  const booked = new Set<string>(shipments.map((one) => one.shipmentId));
-  for (const warehouseId of new Set(
-    [...jobs, ...shipments].map((one) => one.warehouseId),
-  )) {
+  for (const warehouseId of new Set(jobs.map((one) => one.warehouseId))) {
     const { rows, truncated } = await ctx.tenantDb
       .byIndex<Dispatch>(
         "stockDispatches",
@@ -100,13 +101,12 @@ export async function isOnTheWay(
         ],
       )
       .upTo(MAX_WAITING);
-    for (const { undoneAt, to, pallets, shipmentId } of rows)
+    for (const { undoneAt, to, pallets } of rows)
       if (
         undoneAt === undefined &&
         to?.kind === "CUSTOMER" &&
         to.customerId === customerId
-      ) {
-        if (booked.has(shipmentId ?? "")) return true;
+      )
         for (const { palletId } of pallets)
           if (
             (await jobLinesOf(ctx, palletId)).some(({ jobId }) =>
@@ -114,7 +114,6 @@ export async function isOnTheWay(
             )
           )
             return true;
-      }
     if (truncated) return true;
   }
   return false;

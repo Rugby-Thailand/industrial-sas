@@ -86,10 +86,16 @@ export function changeJobs(
   const own = new Map<Day, ToldJob[]>();
   const free: ToldJob[] = [];
   const touched = new Set<Day>();
-  for (const job of jobs)
-    if (target.has(job.day))
-      own.set(job.day, [...(own.get(job.day) ?? []), job]);
-    else free.push(job);
+  for (const job of jobs) {
+    // A removed day's departures have no new delivery. Leave them on the
+    // original job and give only the pieces still here to the new days.
+    const sent = !target.has(job.day) && job.packed > job.here;
+    const day = sent ? null : job.day;
+    if (target.has(day)) {
+      own.set(day, [...(own.get(day) ?? []), job]);
+      if (sent) touched.add(day);
+    } else free.push(job);
+  }
   for (const [day, amount] of target)
     if (amount !== (before.get(day) ?? 0)) touched.add(day);
 
@@ -99,7 +105,10 @@ export function changeJobs(
     for (;;) {
       const over = packedOf(group) - target.get(day)!;
       if (over <= 0 || group.length < 2) break;
-      const byPacked = [...group].sort((a, b) => a.packed - b.packed);
+      const byPacked = group
+        .filter((job) => job.packed === job.here)
+        .sort((a, b) => a.packed - b.packed);
+      if (!byPacked.length) break;
       const goes =
         byPacked.find((job) => job.packed >= over) ?? byPacked.at(-1)!;
       group.splice(group.indexOf(goes), 1);
@@ -125,8 +134,20 @@ export function changeJobs(
       continue;
     }
     const [day] = [...own.keys()].sort((a, b) => room(b) - room(a));
-    if (day === undefined || room(day) < job.packed)
-      return { ok: false, packed: job.packed };
+    // No single day fits. Anchor the job where it has the most room and
+    // split the excess below, just like a day that became smaller.
+    if (day === undefined || room(day) < job.packed) {
+      if (empty.length && (day === undefined || empty[0]![1] >= room(day))) {
+        // Give packed pieces to the earlier of two equal deliveries first.
+        let last = 0;
+        while (empty[last + 1]?.[1] === empty[0]![1]) last++;
+        const [anchor] = empty.splice(last, 1);
+        own.set(anchor![0], [job]);
+        continue;
+      }
+      if (day === undefined || room(day) <= 0)
+        return { ok: false, packed: job.packed };
+    }
     own.get(day)!.push(job);
     joined.add(job.id);
     touched.add(day);
@@ -134,19 +155,33 @@ export function changeJobs(
 
   const splits: JobChange[] = [];
   const adds: JobChange[] = [];
-  for (const [day, amount] of empty) {
-    const split = splitFor(own, target, touched, splits, day, amount);
-    if (split === undefined) {
-      adds.push({ kind: "ADD", day, amount });
-      continue;
-    }
+  const take = (day: Day, amount: number, joining = false) => {
+    const split = splitFor(own, target, touched, splits, day, amount, joining);
+    if (!split) return false;
     splits.push(split.change);
-    own.set(
-      split.from,
-      own
-        .get(split.from)!
-        .map((job) => (job.id === split.change.id ? split.rest : job)),
-    );
+    const group = own.get(split.from)!;
+    group[group.findIndex((job) => job.id === split.change.id)] = split.rest;
+    if (joining) {
+      target.set(day, target.get(day)! - split.change.amount);
+      touched.add(day);
+    }
+    return true;
+  };
+  for (const [day, amount] of empty)
+    if (!take(day, amount)) adds.push({ kind: "ADD", day, amount });
+
+  // A day that gave pieces away must keep the rest of its job. Other
+  // occupied days can take packed pieces instead of making more.
+  for (const [day, group] of own) {
+    if (
+      group.some((job) =>
+        splits.some((one) => one.kind === "SPLIT" && one.id === job.id),
+      )
+    )
+      continue;
+    while (room(day) > 0) {
+      if (!take(day, room(day), true)) break;
+    }
   }
 
   const changes: JobChange[] = [];
@@ -168,7 +203,7 @@ export function changeJobs(
 /**
  * The job that gives some of its own to a day without one: of what waited,
  * when something of it is packed, or of a day with more packed than it has.
- * Each job is only split once.
+ * A necessary split may take several days. The next one sees only the rest.
  */
 function splitFor(
   own: ReadonlyMap<Day, readonly ToldJob[]>,
@@ -177,21 +212,33 @@ function splitFor(
   splits: readonly JobChange[],
   day: Day,
   amount: number,
+  joining = false,
 ) {
   for (const from of [...touched].sort((a) => (a === null ? -1 : 1))) {
     const group = own.get(from) ?? [];
     const has = target.get(from) ?? 0;
     const needed = packedOf(group) > has;
-    if (!needed && (from !== null || packedOf(group) === 0)) continue;
+    if (
+      from === day ||
+      (!needed && (joining || from !== null || packedOf(group) === 0))
+    )
+      continue;
     const less = sum(group.map(({ ordered }) => ordered)) - has;
-    const gives = Math.min(amount, less);
+    const gives = Math.min(
+      amount,
+      less,
+      joining && day !== null ? packedOf(group) - has : amount,
+    );
     if (gives <= 0) continue;
     const job = group.find(
       ({ id, ordered, packed, here }) =>
         here > 0 &&
+        // Leave a packed share when another job could take the whole day.
+        (group.length === 1 || packed > gives) &&
         // Something of it still has to go on its own day.
-        ordered - (packed - here) > gives &&
-        !splits.some((one) => "id" in one && one.id === id),
+        ordered > gives &&
+        ordered - (packed - here) >= gives &&
+        (needed || !splits.some((one) => "id" in one && one.id === id)),
     );
     if (job === undefined) continue;
     const gone = job.packed - job.here;
@@ -207,7 +254,7 @@ function splitFor(
         kind: "SPLIT" as const,
         id: job.id,
         day,
-        amount,
+        amount: joining ? gives : amount,
         gives,
         needed,
       },

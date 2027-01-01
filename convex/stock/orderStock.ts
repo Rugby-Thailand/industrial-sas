@@ -328,7 +328,7 @@ export async function shipmentProgress(
   );
   if (!shipment) return null;
   const booked = await bookingsOf(ctx, shipmentId);
-  const { rows: sendings } = await ctx.tenantDb
+  const { rows: sendings, truncated } = await ctx.tenantDb
     .byIndex<Dispatch>("stockDispatches", "by_orgId_shipmentId", [
       { field: "shipmentId", value: shipmentId },
     ])
@@ -348,6 +348,11 @@ export async function shipmentProgress(
           returned = roundPieces(returned + sentBackOf(one));
         }
   return {
+    waiting:
+      truncated ||
+      sendings.some(
+        ({ awaits, undoneAt }) => awaits === "must" && undoneAt === undefined,
+      ),
     number: shipment.number,
     status: shipment.status,
     leavesOn: shipment.leavesOn,
@@ -397,11 +402,12 @@ const sentBackOfJob = (
  * back after that. Without that word they only left. `cut`: there were more
  * pallets than one read looks at.
  */
-export function arrivalReader(ctx: TenantFunctionContext) {
+export function arrivalReader(ctx: Pick<TenantFunctionContext, "tenantDb">) {
   const trucksOf = palletTrucks(ctx);
   let most = MAX_LOOKED_AT;
   return async ({ _id, left }: Pick<Doc<"stockPackJobs">, "_id" | "left">) => {
-    if (left <= 0) return { arrived: 0, returned: 0, cut: false };
+    if (left <= 0)
+      return { arrived: 0, returned: 0, cut: false, waiting: false };
     const { rows, truncated } = await ctx.tenantDb
       .byIndex<PalletLine>("stockPalletLines", "by_orgId_jobId_no", [
         { field: "jobId", value: _id },
@@ -409,6 +415,7 @@ export function arrivalReader(ctx: TenantFunctionContext) {
       .upTo(Math.max(1, most));
     const gone = rows.filter((line) => line.left > 0);
     most -= rows.length;
+    let waiting = false;
     const pieces = await Promise.all(
       gone.map(async ({ palletId, left: ofLine }) => {
         const [[first], trucks] = await Promise.all([
@@ -431,6 +438,7 @@ export function arrivalReader(ctx: TenantFunctionContext) {
           // It came back whole without its job, and left again for others.
           if (went >= ofLine) break;
           const got = of(one) - (one.short ? of(one.short) : 0);
+          if (got > 0 && sending.awaits === "must") waiting = true;
           went = roundPieces(went + got);
           if (sending.arrival) arrived += got;
           returned += sentBackOfJob(one, of);
@@ -446,6 +454,7 @@ export function arrivalReader(ctx: TenantFunctionContext) {
     return {
       arrived: inAll("arrived"),
       returned: inAll("returned"),
+      waiting,
       cut: truncated,
     };
   };

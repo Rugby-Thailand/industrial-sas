@@ -303,7 +303,7 @@ export interface OrderFacts {
   readonly discount?:
     | {
         readonly value: WholeDiscount;
-        readonly lines: readonly { readonly amount: number }[];
+        readonly lines: readonly Pick<LineFacts, "item" | "amount">[];
       }
     | undefined;
   /** Customer contact asked if the days are possible. */
@@ -484,8 +484,8 @@ function priceQuestion(
       ...(known ? (known.chosen ? [known.chosen] : []) : item),
     );
   if (theirSatang !== undefined && theirSatang !== ourSatang)
-    return of("PRICE_DIFFERS", amount);
-  return fromQuotation && !known.quoted ? of("NEW_ITEM") : null;
+    return of("PRICE_DIFFERS", amount, item);
+  return fromQuotation && !known.quoted ? of("NEW_ITEM", amount, item) : null;
 }
 
 /** The price an order has for a line now; `null` until somebody says one. */
@@ -552,12 +552,14 @@ function discountQuestion(
   prices: ReadonlyMap<number, Price | null>,
 ): Question | null {
   if (discount === undefined) return null;
+  // Keep duplicates: two lines of one product may be for different numbers.
+  const items = (all: typeof discount.lines) =>
+    all.map(({ item, amount }) => basisOf(item, amount)).sort();
   const same =
-    lines.length === discount.lines.length &&
+    basisOf(items(lines)) === basisOf(items(discount.lines)) &&
     lines.every(
-      ({ no, amount, known }, index) =>
+      ({ no, amount, known }) =>
         known?.quoted &&
-        amount === discount.lines[index]!.amount &&
         samePrice(prices.get(no) ?? null, priceAt(known, amount)),
     );
   if (same) return null;
@@ -566,7 +568,11 @@ function discountQuestion(
     kind: "DISCOUNT",
     basis: basisOf(
       discount.value,
-      lines.map(({ no, amount }) => [no, amount, prices.get(no) ?? null]),
+      lines
+        .map(({ no, item, amount }) =>
+          basisOf(item, amount, prices.get(no) ?? null),
+        )
+        .sort(),
     ),
     discount: discount.value,
   };
@@ -643,14 +649,14 @@ function dayOf(
   return wantedOn < firstOn ? firstOn : wantedOn;
 }
 
-function makeQuestion({ no, kind, product }: LineFacts): Question | null {
+function makeQuestion({ no, kind, product, item }: LineFacts): Question | null {
   if (kind === "TEXT" || (product && product.perPallet !== null)) return null;
   const reason = product ? "NO_PIECES_PER_PALLET" : "NO_PRODUCT";
   return {
     key: lineKey("make", no),
     kind: "MAKE",
     line: no,
-    basis: basisOf(reason, product?.id ?? null),
+    basis: basisOf(reason, product?.id ?? item),
     reason,
   };
 }

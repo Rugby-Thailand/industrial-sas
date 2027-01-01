@@ -65,6 +65,7 @@ export { freePallets, planFreeing } from "./jobsFreeing";
 export { isOnTheWay } from "./ordersTold";
 export {
   isOnTruck,
+  MAX_MOVED,
   keepForJob,
   palletsOfJob,
   planJobSplit,

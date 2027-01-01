@@ -164,7 +164,7 @@ export const confirm = mutationWithOrg({
             : undefined;
 
         const { row } = await writeOrder(ctx, {
-          orderId: order._id,
+          order,
           ...written,
         });
         await confirmVersion(ctx, order, version._id, change, {
@@ -175,6 +175,7 @@ export const confirm = mutationWithOrg({
         const { prices, days } = judgedDiffers(judged.value);
         const waits = prices.length + days.length > 0;
         const { begins } = await depositNow(ctx, order, {
+          versionId: version._id,
           money: judged.value.money,
           depositBps: compared.depositBps,
         });
