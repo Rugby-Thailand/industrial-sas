@@ -7,6 +7,7 @@ import { useQuery_experimental } from "@/lib/convex/react";
 import { satangText } from "../numbers";
 import { firstName } from "../salesAccess";
 import { orderRefs, queryValue } from "./orderApi";
+import { useBaht } from "./useAnswerWords";
 import type { OrderDesk } from "./useOrderDesk";
 
 type Tone = "accent" | "warning" | "success" | "muted";
@@ -20,6 +21,7 @@ interface Words {
 export function OrderBand({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.band");
   const list = useFormatter();
+  const { baht } = useBaht();
   const { order, rights, who, openOnes, hidden, isMine, sees, format, tab } =
     desk;
   const app = useTranslations("SalesOrders");
@@ -27,7 +29,7 @@ export function OrderBand({ desk }: { readonly desk: OrderDesk }) {
   const contact = rights.has("CONTACT");
   const refused = useRefusal(desk);
   const kept = [
-    ...(differs.prices ?? []).map(({ ourSatang }) => satangText(ourSatang)),
+    ...(differs.prices ?? []).map(({ ourSatang }) => baht(ourSatang)),
     ...new Set(differs.days.map(({ ours }) => format.weekday(ours))),
   ];
 
@@ -99,7 +101,9 @@ export function OrderBand({ desk }: { readonly desk: OrderDesk }) {
           ...(order.deposit && {
             // With all of it here, a job is what could not be made.
             body: order.deposit.complete
-              ? app("deposit.stuck")
+              ? contact
+                ? app("deposit.stuck")
+                : app("deposit.stuckOthers", { name: who("CONTACT").name })
               : t("depositCame", {
                   came: satangText(order.deposit.cameSatang),
                   due: satangText(order.deposit.dueSatang),

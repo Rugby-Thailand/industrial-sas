@@ -61,6 +61,15 @@ function Part({
   if (queryFailed(answer) || !page)
     return <p className="text-sm text-muted">{t("notRead")}</p>;
   const { events, cursor: next } = page;
+  /** The unit of an item by its name, when the order has one such unit. */
+  const unitOf = (item: string | undefined) => {
+    const units = new Set(
+      order.lines
+        .filter(({ text }) => itemName(text) === itemName(item))
+        .map(({ unit }) => unit),
+    );
+    return units.size === 1 ? units : [];
+  };
 
   function title(event: OrderEvent) {
     const { kind, by, versionNo, way, step, question, item, jobs, send } =
@@ -79,15 +88,14 @@ function Part({
       versionNo,
       name: step ? who(step).name : "",
       what: question
-        ? words.title(
-            { kind: question, ...(event.reason && { reason: event.reason }) },
-            item ?? "",
-          )
+        ? words.title({ ...event, kind: question }, item ?? "")
         : "",
       count: jobs?.length ?? 0,
       item: itemName(item),
       pieces: piecesText(event.pieces ?? 0),
-      quantity: send ? quantityText(send.quantity) : "",
+      quantity: send
+        ? [quantityText(send.quantity), ...unitOf(item)].join(" ")
+        : "",
       day: send ? format.weekday(send.on) : "",
       until: event.until ? format.weekday(event.until) : "",
       baht: event.deposit ? satangText(event.deposit.amountSatang) : "",

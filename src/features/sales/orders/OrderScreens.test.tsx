@@ -343,9 +343,9 @@ describe("a day for some of what waits", () => {
     show({ ...sendingOrder, questions: [] }, "PLAN");
     for (const words of [
       "2,000 pieces come from stock",
-      "Nok Dee sends 3,000 Mailer box on Fri 15 Jan",
-      "Nok Dee asked if 3,000 Mailer box can go on Fri 15 Jan",
-      "Nok Dee took back 3,000 Mailer box for Fri 15 Jan",
+      "Nok Dee sends 3,000 pcs Mailer box on Fri 15 Jan",
+      "Nok Dee asked if 3,000 pcs Mailer box can go on Fri 15 Jan",
+      "Nok Dee took back 3,000 pcs Mailer box for Fri 15 Jan",
       "Nok Dee asked the customer when they need Mailer box",
       "Nok Dee keeps Mailer box until Mon 1 Feb",
       "Nok Dee answered: Can Mailer box go on this day?",
@@ -417,10 +417,10 @@ describe("the Price approver", () => {
     const credit = question("CREDIT");
     expect(
       credit.getByText(
-        "They owe 45,000.00. With this order 231,180.00, and the limit is 200,000.00: 31,180.00 too much.",
+        "They owe 45,000.00 baht. With this order 231,180.00, and the limit is 200,000.00: 31,180.00 baht too much.",
       ),
     ).toBeVisible();
-    expect(credit.getByRole("button", { name: "Let it go" })).toBeEnabled();
+    expect(credit.getByRole("button", { name: "Allow it" })).toBeEnabled();
     fireEvent.click(credit.getByRole("button", { name: "Ask for 30% first" }));
     expect(await only(answer)).toMatchObject({
       choice: "DEPOSIT",
@@ -456,9 +456,9 @@ describe("Customer contact", () => {
   it("sees how much of the deposit came, and what a start without it means", () => {
     const view = show(depositOrder, "CONTACT");
     expect(screen.getByText("Waits for the deposit")).toBeVisible();
-    expect(screen.getByText("0.00 of 16,178.40 came.")).toBeVisible();
+    expect(screen.getByText("0.00 of 16,178.40 baht came.")).toBeVisible();
     expect(screen.getByText(/If the deposit never comes/)).toBeVisible();
-    expect(button("Start before the deposit came")).toBeEnabled();
+    expect(button("Start before the deposit arrives")).toBeEnabled();
     view.unmount();
     // A part came: the Price approver is asked first.
     show(
@@ -473,8 +473,8 @@ describe("Customer contact", () => {
       },
       "CONTACT",
     );
-    expect(screen.getByText("5,000.00 of 16,178.40 came.")).toBeVisible();
-    noButton("Start before the deposit came");
+    expect(screen.getByText("5,000.00 of 16,178.40 baht came.")).toBeVisible();
+    noButton("Start before the deposit arrives");
   });
 
   it("finds a closed order closed, and a changed one running", () => {
@@ -518,7 +518,7 @@ describe("Customer contact", () => {
   it("sends everybody their questions in one tap", async () => {
     const ask = writes("ask");
     show(fresh, "CONTACT");
-    fireEvent.click(button("Ask Krit and Fah"));
+    fireEvent.click(button("Send all questions"));
     // Without keys: the server asks all that this person cannot answer.
     expect(await only(ask)).toEqual({
       requestId: expect.any(String),
@@ -751,6 +751,18 @@ describe("a new order", () => {
       expect(mocks.push).toHaveBeenCalledWith(`/sales/orders/${ORDER_ID}`),
     );
   });
+
+  it("does not come from a quotation that is gone", async () => {
+    writes("fromQuotation", () => refused("NOT_FOUND"));
+    render(
+      <MakeOrder quotation={quotation({ status: "ACCEPTED", revision: 7 })} />,
+      SALES_PERMISSION.contact,
+    );
+    fireEvent.click(button("Make the order"));
+    expect(
+      await screen.findByText("This quotation is not here any more."),
+    ).toBeVisible();
+  });
 });
 
 describe("the list", () => {
@@ -879,9 +891,19 @@ describe("why something is asked", () => {
     );
     expect(
       question("PRICE_NEEDED").getByText(
-        "For 10,000 pcs it was 0.00. Now they order 12,000 pcs.",
+        "For 10,000 pcs it was 0.00 baht. Now they order 12,000 pcs.",
       ),
     ).toBeVisible();
+  });
+
+  it("calls a loss a loss, without a minus", () => {
+    show(
+      { ...priceOrder, costs: [{ line: 1, eachE4: 50_000, extras: [] }] },
+      "PRICE",
+    );
+    expect(
+      question("PRICE_DIFFERS").getAllByText(/^loss [\d,.]+, [\d.]+%$/),
+    ).not.toHaveLength(0);
   });
 
   it("says a low price is asked for an item that came in another's place", () => {
@@ -892,6 +914,12 @@ describe("why something is asked", () => {
     );
     expect(
       question("LOW_PRICE").getByText(/another came in its place/),
+    ).toBeVisible();
+    // Its profit may be high.
+    expect(
+      question("LOW_PRICE").getByRole("heading", {
+        name: "Is this price all right?",
+      }),
     ).toBeVisible();
   });
 
@@ -914,6 +942,15 @@ describe("what happened, in words", () => {
     mocks.answers["sales/ordersReads:history"] = {
       events: [
         { ...event, kind: "ASKED", step: "PRICE", question: "PRICE_DIFFERS" },
+        { ...event, kind: "ASKED", step: "PLAN", question: "MAKE" },
+        {
+          ...event,
+          kind: "ASKED",
+          step: "PLAN",
+          question: "MAKE",
+          item: "Lid",
+          reason: "NO_PIECES_PER_PALLET",
+        },
         {
           ...event,
           kind: "SEND_LESS",
@@ -926,7 +963,10 @@ describe("what happened, in words", () => {
     show({ ...sendingOrder, questions: [] }, "CONTACT");
     for (const words of [
       "Nok Dee asked Fah: a price",
-      "A truck took more of Mailer box, so 900 are asked for Fri 15 Jan",
+      // Not which of the two it was, as it was both.
+      "Nok Dee asked Krit: how to make them",
+      "Nok Dee asked Krit: How many Lid go on a pallet?",
+      "A truck took more of Mailer box, so the request for Fri 15 Jan is now 900 pcs",
       "The job makes Lid now",
     ])
       expect(screen.getByText(words)).toBeVisible();
@@ -981,7 +1021,7 @@ describe("the page itself", () => {
 
   it("says how many an order waits for, not that they were asked", () => {
     show(contactOrder, "CONTACT");
-    expect(screen.getByText("Waits for 2")).toBeVisible();
+    expect(screen.getByText("Waits for 2 roles")).toBeVisible();
   });
 
   it("has one button to print after confirming", () => {

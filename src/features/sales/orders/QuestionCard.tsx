@@ -85,15 +85,15 @@ export function QuestionCard({
       : null;
     return result
       ? {
-          text: t("profitOf", {
-            amount: satangText(result.profitSatang),
-            percent: bpsText(result.bps, 1),
+          text: t(result.profitSatang < 0 ? "lossOf" : "profitOf", {
+            amount: satangText(Math.abs(result.profitSatang)),
+            percent: bpsText(Math.abs(result.bps), 1),
           }),
           bad: result.bad,
         }
       : null;
   };
-  const agreedBps = order.offer?.terms.depositBps;
+  const agreedBps = order.offer?.agreedDepositBps;
 
   const fields = {
     command,
@@ -203,7 +203,7 @@ export function QuestionCard({
             <AnswerDeposit
               command={command}
               first={question.answer?.depositBps ?? firstDeposit(agreedBps)}
-              least={question.answer ? 0 : (agreedBps ?? 0)}
+              least={agreedBps ?? 0}
               give={(depositBps) => give("DEPOSIT", { depositBps })}
             />
           ) : null}

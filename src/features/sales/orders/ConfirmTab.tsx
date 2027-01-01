@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/Segmented";
 import { cn } from "@/lib/utils";
 import { AskBox, StepButton } from "../DeskBar";
-import { quantityText, satangText } from "../numbers";
+import { quantityText } from "../numbers";
 import { Lead, LOW } from "../parts";
 import { Agreed } from "./Agreed";
 import { ChangeWork } from "./ChangeWork";
@@ -22,11 +22,13 @@ import {
 import { DepositPanel } from "./Deposit";
 import { orderWrites } from "./orderApi";
 import { OrderPaperDesk } from "./OrderPaperDesk";
+import { useBaht } from "./useAnswerWords";
 import type { OrderDesk } from "./useOrderDesk";
 
 /** What we keep otherwise than they wrote it, in words. */
 function Differs({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.confirm");
+  const { baht } = useBaht();
   const { order, item, format } = desk;
   const { prices = [], days } = order.differs;
   // While a deposit is still to come the jobs wait for it, not only for the
@@ -54,10 +56,10 @@ function Differs({ desk }: { readonly desk: OrderDesk }) {
         {prices.map(({ line, theirSatang, ourSatang }) => (
           <li key={`price-${line}`} className="wrap-anywhere">
             {t("price", { item: item(line) })}{" "}
-            <b className="tabular-nums">{satangText(ourSatang)}</b>
+            <b className="tabular-nums">{baht(ourSatang)}</b>
             {", "}
             <span className="text-muted">
-              {t("theyWrote", { value: satangText(theirSatang) })}
+              {t("theyWrote", { value: baht(theirSatang) })}
             </span>
           </li>
         ))}
@@ -68,7 +70,9 @@ function Differs({ desk }: { readonly desk: OrderDesk }) {
             <li key={`day-${delivery}`} className="wrap-anywhere">
               {t("day", {
                 item: item(no),
-                quantity: part ? quantityText(part.quantity) : "",
+                quantity: part
+                  ? `${quantityText(part.quantity)} ${line?.unit ?? ""}`
+                  : "",
               })}{" "}
               <b>{format.weekday(ours)}</b>
               {", "}

@@ -47,6 +47,7 @@ import {
   PrintOrderPaper,
   SentByHand,
 } from "./OrderPaperDesk";
+import { poText } from "./orderModel";
 import { orderTag } from "./orderStatus";
 import {
   asksToSend,
@@ -267,9 +268,7 @@ function DeskView({
                 <span className="tabular-nums">
                   {[
                     running.number,
-                    ...(running.poNumber
-                      ? [t("list.theirs", { number: running.poNumber })]
-                      : []),
+                    ...(running.poNumber ? [poText(running.poNumber)] : []),
                     ...(running.versionNo > 1
                       ? [t("desk.version", { versionNo: running.versionNo })]
                       : []),

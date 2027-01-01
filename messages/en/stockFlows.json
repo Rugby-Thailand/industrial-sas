@@ -79,7 +79,7 @@
       "JOB_TOO_MANY_PALLETS": "That would be {pallets, number} pallets. Check the pieces and the pieces per pallet.",
       "JOB_NOT_FOUND": "This job is not here any more.",
       "ORDER_JOB_CUSTOMER": "This job is made for a customer's order, so its customer stays. For another customer, make a new job.",
-      "ORDER_SHIPMENT_CUSTOMER": "These boxes must go to the customer on the order. Change the order, or cancel this shipment and plan a new one.",
+      "ORDER_SHIPMENT_CUSTOMER": "These boxes belong to a customer's order. To send them to somebody else, change the order or close the rest of it first.",
       "JOB_IS_PACKED": "Pallets of {number} are packed already, so its number and product cannot change.",
       "JOB_CLOSED": "Job {job} is closed, so nothing more is packed for it.",
       "PALLET_IS_SHARED": "{pallet} also has pieces of another job, so it cannot be freed.",

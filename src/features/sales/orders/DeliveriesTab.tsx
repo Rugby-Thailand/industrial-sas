@@ -256,6 +256,7 @@ function ItemDays({
         <p className="text-xs text-muted">
           {t(free.more ? "freeOrMore" : "free", {
             amount: piecesText(free.pieces),
+            unit: line.unit,
           })}
         </p>
       ) : null}
@@ -488,6 +489,7 @@ function ReadDays({
     one.fromStock
       ? t("ofStock", {
           amount: piecesText(piecesOf(amountOf(one.fromStock))),
+          unit,
         })
       : null;
   return (
