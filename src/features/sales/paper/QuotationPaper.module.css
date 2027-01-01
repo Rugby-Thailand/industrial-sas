@@ -151,6 +151,16 @@
 .more {
   white-space: pre-line;
 }
+/* A long word breaks and a long name keeps its room: 30% of the paper. */
+.name {
+  min-width: 186px;
+}
+.unit {
+  min-width: 34px;
+  max-width: 72px;
+  margin-left: auto;
+  white-space: normal;
+}
 
 /* Goes to the next page as a whole. What is longer than a page still breaks. */
 .closing {
@@ -235,18 +245,51 @@
 .differs ul {
   margin-top: 3px;
 }
+/* Longer than a page it breaks, between two items when it can. */
 .days {
   padding-top: 12px;
-  break-inside: avoid;
 }
+/* Fixed, so that no place or word makes the table wider than the paper. */
 .paper .dayLines {
   margin-top: 3px;
+  table-layout: fixed;
+}
+.dayNo {
+  width: 30px;
+}
+.dayPieces {
+  width: 110px;
+}
+.dayOn {
+  width: 150px;
+}
+/* Not the shading that the app gives a table's head. */
+.paper .dayLines thead {
+  background: none;
+}
+.paper .dayLines thead th {
+  width: auto;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 700;
+  text-align: left;
 }
 .paper .dayLines tbody td {
-  padding: 4px 7px;
+  padding: 3px 7px;
+  text-align: left;
+  white-space: normal;
 }
 .paper .dayLines tbody td:first-child {
-  width: 1%;
+  text-align: right;
+}
+.paper .dayLines tbody.group {
+  break-inside: avoid;
+}
+.paper .dayLines .named td {
+  padding-top: 6px;
+  border-bottom: 0;
 }
 
 .end {

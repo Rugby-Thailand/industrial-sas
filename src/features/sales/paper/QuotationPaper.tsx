@@ -273,13 +273,17 @@ export function QuotationPaper({
               <TableRow key={index}>
                 <TableCell>{index + 1}</TableCell>
                 <TableCell>
-                  <b>{first}</b>
-                  {rest.length > 0 ? (
-                    <div className={styles.more}>{rest.join("\n")}</div>
-                  ) : null}
+                  <div className={styles.name}>
+                    <b>{first}</b>
+                    {rest.length > 0 ? (
+                      <div className={styles.more}>{rest.join("\n")}</div>
+                    ) : null}
+                  </div>
                 </TableCell>
                 <TableCell>{quantityText(quantity)}</TableCell>
-                <TableCell>{line.unit}</TableCell>
+                <TableCell>
+                  <div className={styles.unit}>{line.unit}</div>
+                </TableCell>
                 <TableCell>
                   {quantity.eachSatang === null
                     ? ""
@@ -304,6 +308,9 @@ export function QuotationPaper({
           })}
         </TableBody>
       </Table>
+
+      {/* Before the totals: with many days these break over pages by themselves. */}
+      {order ? <OrderDays order={order} /> : null}
 
       {/* One page has the totals and the signatures, never one of them. */}
       <div className={styles.closing}>
@@ -400,8 +407,6 @@ export function QuotationPaper({
         {money ? (
           <div className={styles.words}>({thaiBaht(money.totalSatang)})</div>
         ) : null}
-
-        {order ? <OrderDays order={order} /> : null}
 
         {conditions.length > 0 ? (
           <section className={styles.terms}>

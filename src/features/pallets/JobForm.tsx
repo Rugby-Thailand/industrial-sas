@@ -51,6 +51,7 @@ import {
 import { JobPhoto, useMayPhotograph } from "./JobPhoto";
 import { SheetMark } from "./SheetMark";
 import { useOnPaper } from "./useOnPaper";
+import { useOrderRight } from "./useOrderRight";
 import type { Said } from "./useJobActions";
 
 /** Jobs that share a pallet and got another customer in one change. */
@@ -190,6 +191,8 @@ function JobForm({
   /** The day that was there before "later", for whoever changes their mind. */
   const [lastDay, setLastDay] = useState(first.deliveryOn ?? "");
   const [draft, setDraft] = useState(first);
+  /** "Later" is a choice for a job that has no day, or with a part in orders. */
+  const mayBeLater = useOrderRight() || first.deliveryOn === null;
   const [missing, setMissing] = useState<keyof JobDraft>();
   const create = useStockCommand(packJobRefs.create);
   const change = useStockCommand(packJobRefs.change);
@@ -434,20 +437,22 @@ function JobForm({
         }}
       />
       <div className="space-y-2">
-        <Segmented
-          fill
-          label={t("when")}
-          value={draft.deliveryOn === null ? "later" : "onDay"}
-          disabled={busy}
-          options={[
-            { value: "onDay", label: t("onDay") },
-            { value: "later", label: t("later") },
-          ]}
-          onValueChange={(when) => {
-            if (when === "later") setLastDay(draft.deliveryOn ?? "");
-            set({ deliveryOn: when === "later" ? null : lastDay });
-          }}
-        />
+        {mayBeLater ? (
+          <Segmented
+            fill
+            label={t("when")}
+            value={draft.deliveryOn === null ? "later" : "onDay"}
+            disabled={busy}
+            options={[
+              { value: "onDay", label: t("onDay") },
+              { value: "later", label: t("later") },
+            ]}
+            onValueChange={(when) => {
+              if (when === "later") setLastDay(draft.deliveryOn ?? "");
+              set({ deliveryOn: when === "later" ? null : lastDay });
+            }}
+          />
+        ) : null}
         {draft.deliveryOn === null ? (
           <ErrorNotice message={errorOf("deliveryOn") ?? null} />
         ) : (

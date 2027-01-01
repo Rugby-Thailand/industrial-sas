@@ -61,6 +61,20 @@ function useMayOpenJobs() {
   return canOpenTarget({ key: "planner.palletJobs" }, useGrantedPermissions());
 }
 
+function OtherProducts({ jobs }: { readonly jobs: FollowDelivery["jobs"] }) {
+  const t = useTranslations("SalesOrders.follow");
+  return jobs.map((job) =>
+    job.otherProduct && !job.cancelled ? (
+      <p key={job.jobId} className="text-xs wrap-anywhere text-warning">
+        {t("otherProduct", {
+          number: job.number,
+          name: job.otherProduct.name,
+        })}
+      </p>
+    ) : null,
+  );
+}
+
 /** The jobs of an item, as links for who may open the Jobs page. */
 function Jobs({
   desk,
@@ -102,8 +116,8 @@ function Line({
   readonly onSend?: () => void;
 }) {
   const t = useTranslations("SalesOrders.follow");
-  const { no, unit, quantity, tracked, deliveries, waits, otherJobs, left } =
-    line;
+  const { no, unit, quantity, tracked, deliveries, waits, otherJobs } = line;
+  const { left, returned } = line;
   const name = itemName(line.text);
   const command = useOrderCommand(`${desk.order.orderId}:${no}`, [], name);
   const total = quantity.units / 10 ** quantity.scale;
@@ -125,7 +139,13 @@ function Line({
               : `${count(total)} ${unit}`}
           </p>
         </div>
+        {returned ? (
+          <p className="text-xs text-warning">
+            {t("cameBack", { amount: count(returned) })}
+          </p>
+        ) : null}
         <Jobs desk={desk} line={no} />
+        <OtherProducts jobs={[...(waits?.jobs ?? []), ...otherJobs]} />
         {nothing ? (
           <p className="text-xs text-muted">{t("nothingToMake")}</p>
         ) : null}
@@ -205,12 +225,17 @@ function Delivery({
     place,
     here,
     left,
+    returned = 0,
     short,
     jobs,
     shipments,
     mayTakeBack,
   } = delivery;
+  // All of it came back: that is where it is now, not with them.
+  const allBack = returned >= pieces;
+  const cameBack = t("cameBack", { amount: count(returned) });
   const word = () => {
+    if (allBack) return cameBack;
     switch (state) {
       case "ASKED":
         return rights.has("PLAN")
@@ -246,8 +271,8 @@ function Delivery({
           ) : null}
         </div>
         {tracked ? (
-          <Tag tone={closed ? "neutral" : TONE[state]}>
-            {closed ? t("state.closed") : word()}
+          <Tag tone={allBack ? "warning" : closed ? "neutral" : TONE[state]}>
+            {closed && !allBack ? t("state.closed") : word()}
           </Tag>
         ) : null}
       </div>
@@ -257,10 +282,16 @@ function Delivery({
           className="h-1.5 overflow-hidden rounded-full bg-data-track"
         >
           <div
-            className={cn("h-full", done ? "bg-success" : "bg-data-1")}
+            className={cn(
+              "h-full",
+              allBack ? "bg-badge-warning" : done ? "bg-success" : "bg-data-1",
+            )}
             style={{ width: `${Math.round(gone * 100)}%` }}
           />
         </div>
+      ) : null}
+      {returned > 0 && !(allBack && tracked) ? (
+        <p className="text-xs text-warning">{cameBack}</p>
       ) : null}
       {wantedOn ? (
         <p className="text-xs text-muted">
@@ -275,6 +306,7 @@ function Delivery({
           })}
         </p>
       ))}
+      <OtherProducts jobs={jobs} />
       {shipments.length > 0 ? (
         <p className="text-xs text-muted">
           {t("fromStock", {
@@ -298,13 +330,17 @@ function Delivery({
             pending={command.doing(`takeBack:${no}`)}
             pendingLabel={app("saving")}
             onClick={() =>
-              void command.run(`takeBack:${no}`, order.revision, (requestId) =>
-                takeBack({
-                  requestId,
-                  orderId: order.orderId,
-                  expectedRevision: order.revision,
-                  send: no,
-                }),
+              void command.run(
+                `takeBack:${no}`,
+                order.revision,
+                (requestId) =>
+                  takeBack({
+                    requestId,
+                    orderId: order.orderId,
+                    expectedRevision: order.revision,
+                    send: no,
+                  }),
+                desk.land,
               )
             }
           >
@@ -388,13 +424,17 @@ function Waits({
                 pending={command.doing("keep")}
                 pendingLabel={app("saving")}
                 onClick={() =>
-                  void command.run("keep", order.revision, (requestId) =>
-                    keep({
-                      requestId,
-                      orderId: order.orderId,
-                      expectedRevision: order.revision,
-                      line: line.no,
-                    }),
+                  void command.run(
+                    "keep",
+                    order.revision,
+                    (requestId) =>
+                      keep({
+                        requestId,
+                        orderId: order.orderId,
+                        expectedRevision: order.revision,
+                        line: line.no,
+                      }),
+                    desk.land,
                   )
                 }
               >

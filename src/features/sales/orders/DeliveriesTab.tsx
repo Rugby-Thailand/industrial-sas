@@ -232,7 +232,8 @@ function ItemDays({
             )}
           />
         ) : null}
-        {chosen > stockFor(day) ? (
+        {/* Not all places were looked at: there may be more than is seen. */}
+        {chosen > stockFor(day) && !free?.more ? (
           <p className="text-xs text-danger">
             {t("onlyFree", { amount: text(stockFor(day)) })}
           </p>
@@ -299,7 +300,8 @@ function ItemDays({
                       aria-label={t("pieces", { number })}
                       className={cn(
                         LOW_FIELD,
-                        "w-20 shrink-0 text-right font-semibold tabular-nums sm:w-24",
+                        // "1,000,000" whole, also on a phone.
+                        "w-26 shrink-0 px-2 text-right font-semibold tabular-nums",
                       )}
                       {...typing.field(
                         `${id}-pieces-${day.id}`,

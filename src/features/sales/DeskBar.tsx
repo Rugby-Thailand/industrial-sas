@@ -1,7 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Children, type ReactNode, type Ref } from "react";
+import {
+  Children,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
@@ -170,8 +177,14 @@ export function AskBox({
   readonly optional?: boolean;
 }) {
   const t = useTranslations("Sales");
+  // With its buttons above the bar at the bottom, not only the line typed in.
+  const box = useRef<HTMLDivElement>(null);
+  const [opens] = useState(value === "");
+  useEffect(() => {
+    if (opens) box.current?.scrollIntoView?.({ block: "nearest" });
+  }, [opens]);
   return (
-    <div className="grid gap-2">
+    <div ref={box} className="grid gap-2">
       <Textarea
         id={id}
         aria-label={label}

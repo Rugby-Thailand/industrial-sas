@@ -1,6 +1,6 @@
 # Quotations
 
-The server of the quotations is in `convex/sales`, the pure rules in `convex/model/sales`, the [screens](#screens) in `src/features/sales`. A quotation goes Customer contact → Cost maker → Price setter → Customer contact → customer. A price under the limit goes to a Price approver before it is finished.
+The server of the quotations is in `convex/sales`, the pure rules in `convex/model/sales`, the [screens](#screens) in `src/features/sales`. A quotation goes Customer contact → Cost maker → Price setter → Customer contact → customer. A price under the limit goes to a Price approver before it is finished. Turning it on after a deploy, and going back: [sales launch](../operations/sales-launch.md).
 
 In `convex/sales`, `reads.ts` is what the pages read, and `detail.ts` one quotation in full, part by part. `content.ts` opens the lines, prices and costs, `shared.ts` is one change of a quotation, and `common.ts` and `lists.ts` are shared with orders. The other files are named after their functions below.
 
