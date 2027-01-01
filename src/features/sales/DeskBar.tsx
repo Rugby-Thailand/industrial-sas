@@ -17,10 +17,16 @@ import type { Desk } from "./useQuotationDesk";
 export function DeskBar({
   desk,
   figure,
+  note,
+  above,
   children,
 }: {
   readonly desk: Desk;
   readonly figure?: ReactNode;
+  /** Why the usual next step is another one now. */
+  readonly note?: string | null | undefined;
+  /** A field that the next step needs, so it is never out of sight. */
+  readonly above?: ReactNode;
   readonly children?: ReactNode;
 }) {
   const t = useTranslations("Sales.desk");
@@ -68,6 +74,8 @@ export function DeskBar({
       ) : (
         <ErrorNotice message={command.failure?.message ?? null} />
       )}
+      {above}
+      {note ? <p className="text-xs text-muted">{note}</p> : null}
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         {figure ?? <span />}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">

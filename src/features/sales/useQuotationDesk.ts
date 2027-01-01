@@ -93,6 +93,9 @@ export function useQuotationDesk(
   const command = useSalesCommand(quotationId);
   const typing = useTyping<Problem>();
   const [tab, setTab] = useState<Tab>(() => tabFor(status, rights));
+  /** Why the price is low, and the approver's words: kept until they went. */
+  const [reason, setReason] = useState("");
+  const [reply, setReply] = useState("");
 
   const savedRequest = useMemo(
     () => requestDraftOf(quotation.request),
@@ -121,7 +124,9 @@ export function useQuotationDesk(
     askCostMaker: useMutation(salesWrites.askCostMaker),
     takePriceBack: useMutation(salesWrites.takePriceBack),
     newVersion: useMutation(salesWrites.newVersion),
+    answerLowPrice: useMutation(salesWrites.answerLowPrice),
     send: useMutation(salesWrites.send),
+    takeSendingBack: useMutation(salesWrites.takeSendingBack),
     answer: useMutation(salesWrites.answer),
   };
 
@@ -184,7 +189,8 @@ export function useQuotationDesk(
     );
   }
 
-  async function savePrice(ready: boolean): Promise<boolean> {
+  /** `asks`: it is under the limit, so it goes to a Price approver first. */
+  async function savePrice(ready: boolean, asks = false): Promise<boolean> {
     const sent: PriceDraft = price.value;
     if (ready) {
       const missing = missingInPrice(sent, today);
@@ -196,7 +202,16 @@ export function useQuotationDesk(
         return false;
       }
     }
-    const args = { ...priceArgs(sent, rights.has("COST")), ready };
+    const why = reason.trim();
+    if (ready && asks && why === "") {
+      command.fail("REASON_MISSING", "reason");
+      return false;
+    }
+    const args = {
+      ...priceArgs(sent, rights.has("COST")),
+      ready,
+      ...(ready && asks ? { reason: why } : {}),
+    };
     return run(
       ready ? "ready" : "save",
       args,
@@ -204,7 +219,29 @@ export function useQuotationDesk(
       (ids) => writes.savePrice({ ...ids, ...args }),
       (saved) => {
         price.saved(sent, saved.revision);
-        if (ready) follow(saved);
+        if (!ready) return;
+        setReason("");
+        follow(saved);
+      },
+    );
+  }
+
+  /** Yes or no to a low price. A no without words helps nobody. */
+  async function decide(yes: boolean): Promise<boolean> {
+    const words = reply.trim();
+    if (!yes && words === "") {
+      command.fail("WORDS_MISSING", "words");
+      return false;
+    }
+    return run(
+      yes ? "yes" : "no",
+      words,
+      revision,
+      (ids) =>
+        writes.answerLowPrice({ ...ids, yes, ...(words ? { words } : {}) }),
+      (saved) => {
+        setReply("");
+        follow(saved);
       },
     );
   }
@@ -222,10 +259,19 @@ export function useQuotationDesk(
     request.discard();
     cost.discard();
     price.discard();
+    setReason("");
+    setReply("");
     typing.forget();
     command.clear();
   };
-  useNavigationDraft({ dirty, pending: false, discard, save });
+  // Words to somebody go with a step, so saving the numbers would lose them.
+  const words = reason.trim() !== "" || reply.trim() !== "";
+  useNavigationDraft({
+    dirty: dirty || words,
+    pending: false,
+    discard,
+    ...(words ? {} : { save }),
+  });
 
   async function go(next: Tab) {
     if (command.busy || next === tab) return;
@@ -265,6 +311,11 @@ export function useQuotationDesk(
     saveRequest,
     saveCost,
     savePrice,
+    reason,
+    setReason,
+    reply,
+    setReply,
+    decide,
     /** Somebody saved since I started to type. */
     conflict: behind
       ? {

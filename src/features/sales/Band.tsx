@@ -59,6 +59,9 @@ export function Band({
   );
   const onlyCost = rights.size === 1 && rights.has("COST");
   const said = answer?.name ? firstName(answer.name) : t("theCustomer");
+  // The Customer tab has the whole answer, so it is not said twice there.
+  const inFull = desk.tab === "customer";
+  const wish = inFull ? "" : wishText(quotation);
 
   function words(): Words | null {
     switch (status) {
@@ -101,12 +104,20 @@ export function Band({
         };
       case "PRICING":
         if (onlyCost) return { tone: "success", title: t("costSent") };
+        if (mine && quotation.lowPrice?.answer?.yes === false)
+          return {
+            tone: "warning",
+            title: t("lowRefused", {
+              name: firstName(quotation.lowPrice.answer.by),
+            }),
+            body: quotation.lowPrice.answer.words,
+          };
         if (mine)
           return answer?.kind === "CHANGE"
             ? {
                 tone: "accent",
-                title: t("wants", { name: said }),
-                body: wishText(quotation),
+                title: t(wish ? "wants" : "wantsChange", { name: said }),
+                body: wish,
               }
             : null;
         return {
@@ -116,10 +127,13 @@ export function Band({
       case "TO_APPROVE":
         return {
           tone: "warning",
-          title:
-            rights.has("APPROVE") && may("answerLowPrice")
-              ? t("lowForYou")
-              : t("lowWaits", { name: who("APPROVE").name }),
+          title: may("answerLowPrice")
+            ? t("lowForYou", { name: firstName(quotation.lowPrice?.by ?? "") })
+            : t("lowWaits", {
+                name: rights.has("APPROVE")
+                  ? t("otherApprover")
+                  : who("APPROVE").any,
+              }),
           body: quotation.lowPrice?.reason,
         };
       case "READY":
@@ -143,9 +157,9 @@ export function Band({
         if (onlyCost) return { tone: "success", title: t("costSent") };
         return {
           tone: "warning",
-          title: t("wants", { name: said }),
+          title: t(wish ? "wants" : "wantsChange", { name: said }),
           body: [
-            wishText(quotation),
+            wish,
             ...(mine ? [] : [t("isWith", { name: who("PRICE").name })]),
           ]
             .filter(Boolean)
@@ -170,7 +184,8 @@ export function Band({
           tone: "muted",
           title: t("saidNo", { name: said }),
           body:
-            answer?.message ?? (may("newVersion") ? t("newPrice") : undefined),
+            (inFull ? undefined : answer?.message) ??
+            (may("newVersion") ? t("newPrice") : undefined),
         };
       case "DROPPED":
         return { tone: "muted", title: t("dropped") };
@@ -207,7 +222,9 @@ export function Band({
     status === "CHANGE_ASKED" && may("newVersion")
       ? step(
           "newVersion",
-          answer?.wishes ? t("tryIt") : t("changePrice"),
+          answer?.wishes
+            ? t("tryIt", { versionNo: quotation.versionNo + 1 })
+            : t("changePrice"),
           onTry,
         )
       : status === "LOST" && may("newVersion")

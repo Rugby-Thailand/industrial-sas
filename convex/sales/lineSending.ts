@@ -68,6 +68,7 @@ import {
   type Refusal,
   type Version,
 } from "./shared";
+import { sentWay } from "./validators";
 
 const MAY_SEND = CODE.quotations.contactCustomer;
 type Paper = NonNullable<Version["paper"]>;
@@ -210,6 +211,33 @@ async function unsendVersion(
   });
 }
 
+const LOOK_BACK = { events: 50, quotations: 10 } as const;
+/**
+ * How this customer got a quotation last time, for the Send button: this
+ * quotation first, then their others, the last changed first. `sentWays`
+ * starts empty with each version, so for this one the history says it.
+ */
+async function lastWayTo(
+  { tenantDb }: TenantFunctionContext,
+  { _id, customerId }: Quotation,
+) {
+  const events = await tenantDb
+    .byIndex<Doc<"salesQuotationEvents">>(
+      "salesQuotationEvents",
+      "by_orgId_quotationId_at",
+      [{ field: "quotationId", value: _id }],
+    )
+    .take(LOOK_BACK.events, "desc");
+  const here = events.find(({ kind }) => kind === "SENT")?.way;
+  if (here) return here;
+  const others = await tenantDb
+    .byIndex<Quotation>("salesQuotations", "by_orgId_customerId_updatedAt", [
+      { field: "customerId", value: customerId },
+    ])
+    .take(LOOK_BACK.quotations, "desc");
+  return others.find(({ sentWays }) => sentWays.length > 0)?.sentWays.at(-1);
+}
+
 /** Where this quotation can go in LINE, and what happened to each message. */
 export const get = queryWithOrg({
   permissionCode: MAY_SEND,
@@ -239,6 +267,8 @@ export const get = queryWithOrg({
       text: v.optional(v.string()),
       /** Whether the customer's link is added to them when they leave. */
       hasLink: v.boolean(),
+      /** How a quotation went to this customer last time, by any way. */
+      lastWay: v.optional(sentWay),
       /** Of the version people work on now; one for each group. */
       messages: v.array(
         v.object({
@@ -261,15 +291,17 @@ export const get = queryWithOrg({
     const quotation = await loadQuotation(ctx, args.quotationId);
     if (quotation === null) return null;
     const version = await loadVersion(ctx, quotation);
-    const [{ groups, problem }, messages, paper, hasLink] = await Promise.all([
-      customerGroups(ctx, quotation.customerId),
-      messagesOf(ctx.tenantDb, {
-        sourceId: quotation._id,
-        versionNo: version.no,
-      }),
-      version.paper ?? buildPaper(ctx, quotation),
-      messageHasLink(ctx, quotation),
-    ]);
+    const [{ groups, problem }, messages, paper, hasLink, lastWay] =
+      await Promise.all([
+        customerGroups(ctx, quotation.customerId),
+        messagesOf(ctx.tenantDb, {
+          sourceId: quotation._id,
+          versionNo: version.no,
+        }),
+        version.paper ?? buildPaper(ctx, quotation),
+        messageHasLink(ctx, quotation),
+        lastWayTo(ctx, quotation),
+      ]);
     return defined({
       groups: groups.map((group) =>
         defined({ ...group, problem: group.problem ?? undefined }),
@@ -280,6 +312,7 @@ export const get = queryWithOrg({
           ? undefined
           : wordsOf(quotation, version, paper),
       hasLink,
+      lastWay,
       messages: await Promise.all(
         messages.map(async (message) =>
           defined({

@@ -103,22 +103,22 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 
 ## Reading
 
-| Function                                        | Who                     | Answer                                                                                                       |
-| ----------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `reads.waiting {}`                              | any                     | For each of my steps `{step, quotations: row[], more}`, the longest wait first, at most 50                   |
-| `reads.waitingCount {}`                         | any                     | `{count, more}` for Home                                                                                     |
-| `reads.list {group, pageSize, cursor?}`         | any                     | `{quotations: row[], cursor?}`. `OPEN` leaves out what waits for me; `DONE` is ordered, lost and dropped     |
-| `reads.find {text}`                             | any                     | `row[]`, at most 20, by the start of the number or the customer's name                                       |
-| `reads.get {quotationId, versionNo?}`           | any                     | One quotation in full, or `null`. An older version has no `actions`                                          |
-| `reads.history {quotationId, cursor?}`          | any                     | `{events: [{kind, versionNo, by, at, way?, text?}], cursor?}`, the newest first                              |
-| `reads.people {at}`                             | any                     | `[{step, names, more}]`: who has each role. `at` is the page's time, rounded                                 |
-| `reads.logo {}`                                 | any                     | `{mimeType, base64}` or `null`, for the paper                                                                |
-| `reads.earlier {quotationId}`                   | CONTACT                 | Earlier quotations of this customer that have a cost, never what it is                                       |
-| `lineSending.get {quotationId}`                 | CONTACT                 | `{groups, problem?, text?, hasLink, messages}`: where it can go in LINE and what happened, or `null`         |
-| `lineSending.checkLimit {quotationId, groupId}` | CONTACT                 | `{room: ENOUGH, NOT_ENOUGH or NOT_KNOWN, left?, needs?}` (an action, as it asks LINE)                        |
-| `links.get {quotationId}`                       | CONTACT, PRICE, APPROVE | `{linkNo, open, mayChange, madeBy?, madeAt?, opened?: {versionNo, at}}`, or `null` before a version was sent |
-| `settings.get {}`                               | PRICE, APPROVE          | `{lowPriceBps, version}`; 1,200 before anybody saved                                                         |
-| `files.sign {quotationId, documentIds}`         | any                     | `[{documentId, url, expiresAt}]` (a mutation, so an old link never comes from a cache)                       |
+| Function                                        | Who                     | Answer                                                                                                                                              |
+| ----------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reads.waiting {}`                              | any                     | For each of my steps `{step, quotations: row[], more}`, the longest wait first, at most 50                                                          |
+| `reads.waitingCount {}`                         | any                     | `{count, more}` for Home                                                                                                                            |
+| `reads.list {group, pageSize, cursor?}`         | any                     | `{quotations: row[], cursor?}`. `OPEN` leaves out what waits for me; `DONE` is ordered, lost and dropped                                            |
+| `reads.find {text}`                             | any                     | `row[]`, at most 20, by the start of the number or the customer's name                                                                              |
+| `reads.get {quotationId, versionNo?}`           | any                     | One quotation in full, or `null`. An older version has no `actions`                                                                                 |
+| `reads.history {quotationId, cursor?}`          | any                     | `{events: [{kind, versionNo, by, at, way?, text?}], cursor?}`, the newest first                                                                     |
+| `reads.people {at}`                             | any                     | `[{step, names, more}]`: who has each role. `at` is the page's time, rounded                                                                        |
+| `reads.logo {}`                                 | any                     | `{mimeType, base64}` or `null`, for the paper                                                                                                       |
+| `reads.earlier {quotationId}`                   | CONTACT                 | Earlier quotations of this customer that have a cost, never what it is                                                                              |
+| `lineSending.get {quotationId}`                 | CONTACT                 | `{groups, problem?, lastWay?, text?, hasLink, messages}`: where it can go in LINE, how this customer got the last one, and what happened, or `null` |
+| `lineSending.checkLimit {quotationId, groupId}` | CONTACT                 | `{room: ENOUGH, NOT_ENOUGH or NOT_KNOWN, left?, needs?}` (an action, as it asks LINE)                                                               |
+| `links.get {quotationId}`                       | CONTACT, PRICE, APPROVE | `{linkNo, open, mayChange, madeBy?, madeAt?, opened?: {versionNo, at}}`, or `null` before a version was sent                                        |
+| `settings.get {}`                               | PRICE, APPROVE          | `{lowPriceBps, version}`; 1,200 before anybody saved                                                                                                |
+| `files.sign {quotationId, documentIds}`         | any                     | `[{documentId, url, expiresAt}]` (a mutation, so an old link never comes from a cache)                                                              |
 
 A row is `{quotationId, number, status, waitsFor, waitsSince, updatedAt, versionNo, customer, request, offer?: {totalSatang, validUntil?}}`.
 
@@ -254,5 +254,9 @@ Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 - Buttons follow `actions` from the server (`desk.may`), and the tabs follow the rights. A step that is over opens the tab of the next one this person has.
 - `priceLine.ts` and `priceDraft.ts` turn what is typed into `quotationMoney`, so the figures on the page are the server's.
 - `paper/QuotationPaper.tsx` draws the paper from `PaperData` alone: no cost, no profit, no user. `paperOf` makes that from `reads.get`, sums included (`money`). The page of the customer and the order confirmation give their own `PaperData`, with `title` for another kind of paper, `accepted` for the customer's yes and `corner` for a QR code. `PaperView` fits it to the screen; `PaperPrint` prints it through `PrintSheet`. `paper/index.ts` is for whoever is not our own people, so nothing it exports may import how a price is made.
-- Places for what comes later: the reason for a low price in `LowPrice` (`PriceTab.tsx`), the yes or no to it in `Band.tsx` (`TO_APPROVE`), the choice of a LINE group in `SendButton.tsx`, and the link at the top of `CustomerTab.tsx`.
+- **Low price.** `PriceTab.tsx` asks for the reason in the bar, right above "Ask …" (`desk.savePrice(true, true)`). It also asks when the server refuses with `LOW_PRICE_NEEDS_YES`, as a yes or the limit may have changed. `Decide.tsx` is the whole price for whoever may answer, by `actions`. `Band.tsx` has who asks and why, and the words of a no.
+- **Sending.** `useSending.ts` holds every way out. The first way is `lastWay` of `lineSending.get`, then how the request came. `LineSheet.tsx` shows the words before a LINE message, and `LineState.tsx` says for each group where it is, with Undo from `canTakeBack`. When LINE cannot be used, paper comes first and the reason stands next to it.
+- **Link.** `useCustomerLink.ts` makes a code only on a tap: copy, QR code or print. `LinkCard.tsx` shows it, and `paper/ScanCorner.tsx` is the QR code on the printed paper. A print marks the version as sent first, as there is no link before that, and prints without a code when none can be made.
+- A dialog that opens or closes after a write waits for `command.complete`. Before that the write still holds the page, and Back would ask to discard.
+- `CustomerAnswer.tsx` has the customer's answer, with their numbers next to ours. "Start version …" puts them in the next price.
 - A refusal code or history kind without words of its own gets a plain sentence. Add words in `Sales.errors` and `Sales.history`.
