@@ -16,7 +16,7 @@ import { isIsoDate } from "../model/hr/calendar";
 import { ORDER_LIMITS as LIMITS, piecesOf } from "../model/sales/orders";
 import { arrivalReader, productForJob } from "../stock";
 import { defined } from "./common";
-import { makesAnother } from "./ordersChangeWork";
+import { makesAnother } from "./ordersChangePlan";
 import { productOf } from "./ordersContent";
 import { readKept } from "./ordersKept";
 import type { Job } from "./ordersNow";

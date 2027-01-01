@@ -26,8 +26,8 @@ import {
   type Refusal,
 } from "./common";
 import { readLines } from "./content";
+import { lessThanPacked } from "./ordersChangePlan";
 import { readAgreed, withNumbersOf } from "./ordersChangeRows";
-import { lessThanPacked } from "./ordersChangeWork";
 import {
   orderProduct,
   quantityOk,

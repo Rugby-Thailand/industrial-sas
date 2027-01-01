@@ -3,7 +3,7 @@
  * One job for each item with its own day, and one without a day for what the
  * customer needs later. `ordersProgress.ts` reads how far it is.
  *
- * How a change of a running order changes this is in `ordersChangeWork.ts`.
+ * How a change of a running order changes this is in `ordersChangePlan.ts`.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
