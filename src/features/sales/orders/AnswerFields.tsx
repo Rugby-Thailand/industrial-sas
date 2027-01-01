@@ -32,6 +32,7 @@ export interface Given {
   readonly days?: { readonly delivery: number; readonly on: string }[];
   readonly productId?: Id<"finishedGoodsProducts">;
   readonly perPallet?: number;
+  readonly depositBps?: number;
   /** Why not, for the Price setter. */
   readonly words?: string;
 }

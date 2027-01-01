@@ -2,6 +2,8 @@
 
 import { useTranslations } from "next-intl";
 
+import type { Decimal } from "../../../../convex/model/procurement/money";
+import { amountOf, piecesOf } from "../../../../convex/model/sales/orders";
 import { useSalesCommand, type SalesRefusal } from "../useSalesCommand";
 import type { OrderSaved } from "./orderApi";
 
@@ -9,20 +11,23 @@ import type { OrderSaved } from "./orderApi";
 export const itemName = (text: string | undefined) =>
   text?.split("\n")[0]?.trim() ?? "";
 
+/** The items as they are sent, in their order: the server counts them. */
+type SentLines = readonly {
+  readonly text: string;
+  readonly quantity?: Decimal | null;
+}[];
+
 /**
- * One write at a time on an order. A refusal about an item names that item,
+ * A refusal about an order in a sentence. One about an item names that item,
  * and one of the stock says in words why no job can be made.
  */
-export function useOrderCommand(
-  scope: string,
-  /** As they are saved, in their order: the server counts them. */
-  lines: readonly { readonly text: string }[] = [],
+export function useOrderRefusal(
+  lines: SentLines = [],
   /** The item it is about when the refusal names none of them. */
   about = "",
 ) {
   const t = useTranslations("SalesOrders.errors");
-  const feature = useTranslations("SalesOrders")("title");
-  function describe({
+  return function describe({
     code: sent,
     field,
     reason,
@@ -57,6 +62,13 @@ export function useOrderCommand(
         ),
       });
     }
+    const quantity =
+      index === undefined ? null : lines[Number(index)]?.quantity;
+    /** The fewest pieces the item can have with its days as they are. */
+    const lowest =
+      code === "HAS_LATER_DAYS" && quantity && numbers
+        ? piecesOf(amountOf(quantity)) + numbers.left - numbers.wanted
+        : null;
     if (code === "VERSION_CONFLICT" && field === "answers")
       return changedBy
         ? t("ANSWERED_BY", { name: changedBy })
@@ -67,9 +79,20 @@ export function useOrderCommand(
           packed: (packed ?? 0).toLocaleString("en-US"),
           wanted: (numbers?.wanted ?? 0).toLocaleString("en-US"),
           left: (numbers?.left ?? 0).toLocaleString("en-US"),
+          lowest: (lowest ?? 0).toLocaleString("en-US"),
         })
       : null;
-  }
+  };
+}
+
+/** One write at a time on an order. */
+export function useOrderCommand(
+  scope: string,
+  lines: SentLines = [],
+  about = "",
+) {
+  const describe = useOrderRefusal(lines, about);
+  const feature = useTranslations("SalesOrders")("title");
   return useSalesCommand<OrderSaved>(`order:${scope}`, { describe, feature });
 }
 export type OrderCommand = ReturnType<typeof useOrderCommand>;

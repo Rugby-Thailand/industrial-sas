@@ -8,14 +8,23 @@ import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Tag } from "@/components/ui/Tag";
 import { canOpenTarget } from "@/lib/navigation";
 import { palletJobPath } from "@/lib/storageMapPaths";
-import { DeskBar } from "../DeskBar";
+import { DeskBar, StepButton } from "../DeskBar";
 import { Lead } from "../parts";
+import { DepositPanel } from "./Deposit";
 import { OrderHistory } from "./OrderHistory";
 import { QuestionCard } from "./QuestionCard";
 import type { OrderDesk } from "./useOrderDesk";
 
 /** The jobs that were made of it, and what happened so far. */
-export function FollowTab({ desk }: { readonly desk: OrderDesk }) {
+export function FollowTab({
+  desk,
+  onChange,
+  onClose,
+}: {
+  readonly desk: OrderDesk;
+  readonly onChange: () => void;
+  readonly onClose: () => void;
+}) {
   const t = useTranslations("SalesOrders.follow");
   const { order } = desk;
   return (
@@ -32,6 +41,9 @@ export function FollowTab({ desk }: { readonly desk: OrderDesk }) {
             ))}
           </div>
         ) : null}
+        {order.deposit?.complete === false ? (
+          <DepositPanel desk={desk} />
+        ) : null}
         {order.status === "RUNNING" || order.status === "CLOSED" ? (
           <Jobs desk={desk} />
         ) : order.status === "DROPPED" ? null : (
@@ -39,8 +51,57 @@ export function FollowTab({ desk }: { readonly desk: OrderDesk }) {
         )}
         <OrderHistory desk={desk} />
       </div>
-      <DeskBar desk={desk} />
+      <FollowBar desk={desk} onChange={onChange} onClose={onClose} />
     </>
+  );
+}
+
+/** What can still be done with the order as a whole. */
+function FollowBar({
+  desk,
+  onChange,
+  onClose,
+}: {
+  readonly desk: OrderDesk;
+  readonly onChange: () => void;
+  readonly onClose: () => void;
+}) {
+  const t = useTranslations("SalesOrders");
+  const { order, may, hasChange } = desk;
+  const record = may("deposit") && order.deposit?.complete === false;
+  return (
+    <DeskBar desk={desk}>
+      {may("closeRest") ? (
+        <StepButton desk={desk} name="closeRest" onClick={onClose}>
+          {t("close.start")}
+        </StepButton>
+      ) : null}
+      {may("change") ? (
+        <StepButton desk={desk} name="change" onClick={onChange}>
+          {t("change.start")}
+        </StepButton>
+      ) : null}
+      {hasChange ? (
+        <StepButton
+          desk={desk}
+          name="toChange"
+          main={!record}
+          onClick={() => desk.open("check")}
+        >
+          {t("change.toChange")}
+        </StepButton>
+      ) : null}
+      {record ? (
+        <StepButton
+          desk={desk}
+          name="record"
+          main
+          onClick={() => desk.setRecording(true)}
+        >
+          {t("deposit.record")}
+        </StepButton>
+      ) : null}
+    </DeskBar>
   );
 }
 

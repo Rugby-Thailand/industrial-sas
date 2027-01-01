@@ -22,6 +22,7 @@ export function OrderBand({ desk }: { readonly desk: OrderDesk }) {
   const list = useFormatter();
   const { order, rights, who, openOnes, hidden, isMine, sees, format, tab } =
     desk;
+  const app = useTranslations("SalesOrders");
   const { status, agreement, agreedBy, versionNo, differs } = order;
   const contact = rights.has("CONTACT");
   const refused = useRefusal(desk);
@@ -29,6 +30,32 @@ export function OrderBand({ desk }: { readonly desk: OrderDesk }) {
     ...(differs.prices ?? []).map(({ ourSatang }) => satangText(ourSatang)),
     ...new Set(differs.days.map(({ ours }) => format.weekday(ours))),
   ];
+
+  /** What the last step of this person did. */
+  function news(): Words | null {
+    switch (desk.news) {
+      case undefined:
+        return null;
+      case "DEPOSIT":
+        return {
+          tone: "success",
+          title: order.jobs.length
+            ? app("deposit.made", { count: order.jobs.length })
+            : app("deposit.madeNone"),
+        };
+      case "CHANGED":
+        return {
+          tone: "success",
+          title: app("change.applied", { versionNo }),
+          body: app("change.appliedBody"),
+        };
+      case "CLOSED_SOME":
+        return {
+          tone: "success",
+          title: app("close.closedNews", { versionNo }),
+        };
+    }
+  }
 
   function words(): Words | null {
     switch (status) {
@@ -62,18 +89,21 @@ export function OrderBand({ desk }: { readonly desk: OrderDesk }) {
       case "SENT":
         return {
           tone: "warning",
-          title: t("waitsForThem"),
+          title: desk.changing ? app("change.sent") : t("waitsForThem"),
           body: kept.length > 0 ? t("toAgree", { what: list.list(kept) }) : "",
         };
       case "DEPOSIT":
         return {
           tone: "warning",
-          title: t("waitsForDeposit"),
+          title: desk.changing ? app("change.deposit") : t("waitsForDeposit"),
           ...(order.deposit && {
-            body: t("depositCame", {
-              came: satangText(order.deposit.cameSatang),
-              due: satangText(order.deposit.dueSatang),
-            }),
+            // With all of it here, a job is what could not be made.
+            body: order.deposit.complete
+              ? app("deposit.stuck")
+              : t("depositCame", {
+                  came: satangText(order.deposit.cameSatang),
+                  due: satangText(order.deposit.dueSatang),
+                }),
           }),
         };
       case "RUNNING":
@@ -117,7 +147,7 @@ export function OrderBand({ desk }: { readonly desk: OrderDesk }) {
     }
   }
   const contactName = (name: string) => firstName(order.contact) || name;
-  const shown = words();
+  const shown = news() ?? words();
   return shown ? (
     <Notice
       tone={shown.tone}
@@ -140,5 +170,10 @@ function useRefusal({ order, sees }: OrderDesk): string | null {
     answer.status === "success" && answer.data.ok
       ? answer.data.value.events
       : [];
-  return events.find(({ kind }) => kind === "REFUSED")?.text ?? "";
+  // Only the version before this one: a change is a new version of its own.
+  const no = events.find(
+    (event) =>
+      event.kind === "REFUSED" && event.versionNo === order.versionNo - 1,
+  );
+  return no ? (no.text ?? "") : null;
 }

@@ -44,6 +44,8 @@ export const ROUTE_NAMESPACES = {
     "Customers",
     "CustomerProfile",
     "CustomerWork",
+    // The Price approver's card of it.
+    "CreditLimit",
     "Pagination",
     "Panel",
     "Table",
@@ -101,6 +103,7 @@ export const ROUTE_NAMESPACES = {
     "Workspace",
     "Sales",
     "SalesOrders",
+    "CreditLimit",
     "Pagination",
     "Panel",
   ],

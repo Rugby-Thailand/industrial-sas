@@ -32,6 +32,7 @@ import {
   orderDraftOf,
   type OrderDraft,
 } from "./orderDraft";
+import { useChangeWork } from "./useChangeWork";
 import { itemName, useOrderCommand } from "./useOrderCommand";
 import { useOrderFormat } from "./useOrderFormat";
 
@@ -96,8 +97,40 @@ export interface OrderIds {
   readonly orderId: Id<"salesOrders">;
 }
 
-/** One order at work: what is typed of it, one write at a time, and the tab. */
-export function useOrderDesk(order: OrderDetail, rights: OrderRights) {
+/** Said once on top, after a step that moved the order on. */
+export type OrderNews =
+  /** All of the deposit came and the work started. */
+  | "DEPOSIT"
+  /** The change is agreed, and the order runs by it. */
+  | "CHANGED"
+  /** Some of the order was closed and the rest runs on. */
+  | "CLOSED_SOME";
+
+/** Who has something to do on a change, or may work on it at all. */
+const takesPart = (change: OrderDetail, rights: OrderRights) =>
+  rights.has("CONTACT") ||
+  change.open.some(({ step }) => rights.has(step)) ||
+  change.questions.some(
+    (one) => isOpen(one) && rights.has(QUESTIONS[one.kind].step),
+  );
+
+/**
+ * One order at work: what is typed of it, one write at a time, and the tab.
+ * While a running order is changed, `changed` is the change: every tab but
+ * Follow works on it, and Follow stays on the order as it runs.
+ */
+export function useOrderDesk(
+  running: OrderDetail,
+  rights: OrderRights,
+  changed: OrderDetail | null = null,
+) {
+  const first = changed && takesPart(changed, rights) ? changed : running;
+  const [chosen, setTab] = useState<OrderTab>(() => orderTabFor(first, rights));
+  // A role may be taken away while the page is open.
+  const tab = orderTabsOf(rights).includes(chosen)
+    ? chosen
+    : orderTabFor(first, rights);
+  const order = changed && tab !== "follow" ? changed : running;
   const { orderId, revision, lines } = order;
   const questions = order.questions.filter((one) => !asksToSend(one));
   const saved = useMemo(() => orderDraftOf(order), [order]);
@@ -107,11 +140,13 @@ export function useOrderDesk(order: OrderDetail, rights: OrderRights) {
   // A refusal counts the items as they were sent.
   const command = useOrderCommand(orderId, draft.value.lines);
   const typing = useTyping<Problem>();
-  const [chosen, setTab] = useState<OrderTab>(() => orderTabFor(order, rights));
-  // A role may be taken away while the page is open.
-  const tab = orderTabsOf(rights).includes(chosen)
-    ? chosen
-    : orderTabFor(order, rights);
+  /** The version that is looked at is the change of a running order. */
+  const changing = order.change?.versionNo === order.versionNo;
+  const work = useChangeWork(changing ? order : null, format.today);
+  const [news, setNews] = useState<OrderNews>();
+  /** The two dialogs that the bar and the cards open. */
+  const [recording, setRecording] = useState(false);
+  const [limits, setLimits] = useState(false);
   /** Their order is open to be changed. */
   const [edits, setEdits] = useState(false);
   const save = useMutation(orderWrites.save);
@@ -128,9 +163,10 @@ export function useOrderDesk(order: OrderDetail, rights: OrderRights) {
       (requestId) => dispatch({ requestId, orderId }),
       onDone,
     );
-  const open = (next: OrderTab) => {
+  const open = (next: OrderTab, said?: OrderNews) => {
     typing.forget();
     command.clear();
+    setNews(said);
     setTab(next);
   };
   const discard = () => {
@@ -195,6 +231,16 @@ export function useOrderDesk(order: OrderDetail, rights: OrderRights) {
     : [];
   return {
     order,
+    running,
+    changing,
+    work,
+    news,
+    /** There is a change that this person works on or answers something of. */
+    hasChange: changed !== null && takesPart(changed, rights),
+    recording,
+    setRecording,
+    limits,
+    setLimits,
     rights,
     sees: orderSeen(rights)!,
     who,

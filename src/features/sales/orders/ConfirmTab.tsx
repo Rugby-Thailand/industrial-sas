@@ -32,7 +32,9 @@ import {
 } from "../parts";
 import { salesRefs, type SendWay } from "../salesApi";
 import { Agreed } from "./Agreed";
-import { orderWrites, type OrderDetail } from "./orderApi";
+import { ChangeWork } from "./ChangeWork";
+import { DepositPanel } from "./Deposit";
+import { orderWrites, type OrderDetail, type OrderSaved } from "./orderApi";
 import { orderPaperOf } from "./orderPaper";
 import type { OrderDesk } from "./useOrderDesk";
 
@@ -181,6 +183,8 @@ export function ConfirmTab({
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(22rem,27rem)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-3">
           <Differs desk={desk} />
+          {desk.changing ? <ChangeWork desk={desk} /> : null}
+          <DepositPanel desk={desk} />
           {may("refuse") || may("startAnyway") ? (
             <TheirWord desk={desk} />
           ) : null}
@@ -195,6 +199,25 @@ export function ConfirmTab({
       <ConfirmBar key={order.status} desk={desk} onPrint={onPrint} />
     </>
   );
+}
+
+/** A change is not applied before what it does to the jobs is on the page. */
+const workUnseen = ({ changing, work }: OrderDesk) =>
+  changing && (!work.plan || work.plan.refused !== undefined);
+
+/**
+ * Where to after a step that may have started the work. A change that is not
+ * through yet stays here.
+ */
+function afterStart(
+  desk: OrderDesk,
+  { status, changing }: OrderSaved,
+  whenNew = status === "RUNNING",
+) {
+  if (!desk.changing) {
+    if (whenNew) desk.open("follow");
+  } else if (status === "RUNNING" && changing === undefined)
+    desk.open("follow", "CHANGED");
 }
 
 /** The two quiet ways on while the work waits for their yes. */
@@ -252,22 +275,27 @@ function TheirWord({ desk }: { readonly desk: OrderDesk }) {
           </StepButton>
         </div>
       )}
-      {may("startAnyway") ? (
+      {may("startAnyway") && !order.deposit?.complete ? (
         <div>
           <Button
             type="button"
             variant="ghost"
             size="sm"
             className={cn(LOW, "-ml-2")}
-            disabled={command.busy}
+            disabled={command.busy || workUnseen(desk)}
             pending={command.doing("startAnyway")}
             pendingLabel={app("saving")}
             onClick={() =>
               void run(
                 "startAnyway",
-                revision,
-                (ids) => startAnyway({ ...ids, expectedRevision: revision }),
-                () => desk.open("follow"),
+                [revision, desk.work.seen],
+                (ids) =>
+                  startAnyway({
+                    ...ids,
+                    ...desk.work.seen,
+                    expectedRevision: revision,
+                  }),
+                (saved) => afterStart(desk, saved, true),
               )
             }
           >
@@ -296,7 +324,9 @@ function ConfirmBar({
   const id = useId();
   const confirm = useMutation(orderWrites.confirm);
   const agree = useMutation(orderWrites.agree);
+  const startAnyway = useMutation(orderWrites.startAnyway);
   const [name, setName] = useState("");
+  const { deposit } = order;
   const total = order.offer?.money.totalSatang;
   const figure = total ? (
     <BarFigure value={satangText(total)} label={app("check.withTax")} />
@@ -314,17 +344,18 @@ function ConfirmBar({
     const send = (way: SendWay) =>
       void run(
         "confirm",
-        [revision, answers, way],
+        [revision, answers, way, desk.work.seen],
         (ids) =>
           confirm({
             ...ids,
+            ...desk.work.seen,
             expectedRevision: revision,
             expectedAnswers: answers,
             way,
           }),
-        ({ status }) => {
+        (saved) => {
           if (way === "PRINT") onPrint();
-          if (status === "RUNNING") desk.open("follow");
+          afterStart(desk, saved);
         },
       );
     return ready ? (
@@ -341,7 +372,12 @@ function ConfirmBar({
             onSelect: () => send(way),
           }))}
           othersLabel={t("otherWay")}
-          disabled={command.busy || conflict !== null || desk.draft.dirty}
+          disabled={
+            command.busy ||
+            conflict !== null ||
+            desk.draft.dirty ||
+            workUnseen(desk)
+          }
           pending={command.doing("confirm")}
           pendingLabel={app("saving")}
           onClick={() => send(first)}
@@ -362,6 +398,48 @@ function ConfirmBar({
         </StepButton>
       </DeskBar>
     );
+  }
+  // The work waits for money: it is written down here, or started when all came.
+  if (order.status === "DEPOSIT" && deposit) {
+    if (may("deposit") && !deposit.complete)
+      return (
+        <DeskBar desk={desk} figure={figure}>
+          <StepButton
+            desk={desk}
+            name="record"
+            main
+            onClick={() => desk.setRecording(true)}
+          >
+            {app("deposit.record")}
+          </StepButton>
+        </DeskBar>
+      );
+    if (may("startAnyway") && deposit.complete)
+      return (
+        <DeskBar desk={desk} figure={figure}>
+          <StepButton
+            desk={desk}
+            name="startAnyway"
+            main
+            off={workUnseen(desk)}
+            onClick={() =>
+              void run(
+                "startAnyway",
+                [revision, desk.work.seen],
+                (ids) =>
+                  startAnyway({
+                    ...ids,
+                    ...desk.work.seen,
+                    expectedRevision: revision,
+                  }),
+                (saved) => afterStart(desk, saved, true),
+              )
+            }
+          >
+            {t("startNow")}
+          </StepButton>
+        </DeskBar>
+      );
   }
   if (!may("agree")) return <DeskBar desk={desk} />;
   return (
@@ -384,18 +462,20 @@ function ConfirmBar({
         desk={desk}
         name="agree"
         main
+        off={workUnseen(desk)}
         onClick={() =>
           void run(
             "agree",
-            [revision, name],
+            [revision, name, desk.work.seen],
             (ids) =>
               agree({
                 ...ids,
+                ...desk.work.seen,
                 expectedRevision: revision,
                 versionNo,
                 ...(name.trim() ? { name } : {}),
               }),
-            () => desk.open("follow"),
+            (saved) => afterStart(desk, saved, true),
           )
         }
       >

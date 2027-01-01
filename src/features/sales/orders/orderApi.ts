@@ -13,6 +13,8 @@ export const orderRefs = {
   known: typedClientRef(api.sales.ordersReads.known),
   products: typedClientRef(api.sales.ordersReads.products),
   people: typedClientRef(api.sales.ordersReads.people),
+  work: typedClientRef(api.sales.ordersChange.work),
+  rest: typedClientRef(api.sales.ordersClose.rest),
 };
 export const orderWrites = {
   create: api.sales.orders.create,
@@ -32,6 +34,13 @@ export const orderWrites = {
   finishFile: api.sales.ordersFiles.finish,
   removeFile: api.sales.ordersFiles.remove,
   signFiles: api.sales.ordersFiles.sign,
+  came: api.sales.ordersDeposit.came,
+  takeBackDeposit: api.sales.ordersDeposit.takeBack,
+  askLess: api.sales.ordersDeposit.askLess,
+  answerLess: api.sales.ordersDeposit.answerLess,
+  startChange: api.sales.ordersChange.start,
+  giveUpChange: api.sales.ordersChange.giveUp,
+  closeRest: api.sales.ordersClose.closeRest,
 };
 
 export type OrderDetail = NonNullable<RefValue<typeof orderRefs.get>>;
@@ -41,6 +50,9 @@ export type OrderQuestion = OrderDetail["questions"][number];
 export type OrderOffer = NonNullable<OrderDetail["offer"]>;
 export type OrderJob = OrderDetail["jobs"][number];
 export type OrderEvent = RefValue<typeof orderRefs.history>["events"][number];
+export type OrderDeposit = NonNullable<OrderDetail["deposit"]>;
+export type ChangeWorkPlan = NonNullable<RefValue<typeof orderRefs.work>>;
+export type RestLine = NonNullable<RefValue<typeof orderRefs.rest>>[number];
 export type KnownItem = RefValue<typeof orderRefs.known>[number];
 export type OrderProduct = RefValue<
   typeof orderRefs.products
@@ -52,6 +64,8 @@ export interface OrderSaved {
   readonly revision: number;
   readonly answers: number;
   readonly status: OrderStatus;
+  /** How far the change is, while a running order is changed. */
+  readonly changing?: OrderStatus;
   readonly versionNo: number;
 }
 export type OrderAnswer = SalesAnswer<OrderSaved>;
