@@ -280,7 +280,7 @@ describe("the question about the credit limit", () => {
   it("lets the Price approver ask another deposit than the one filled in", async () => {
     const answer = writes("answer");
     show(approverOrder, "APPROVE");
-    const percent = credit().getByLabelText("Deposit, percent");
+    const percent = credit().getByLabelText("Deposit, %");
     expect(percent).toHaveValue("30");
     fireEvent.change(percent, { target: { value: "0" } });
     expect(credit().getByRole("alert")).toHaveTextContent("to 100%");
@@ -770,7 +770,7 @@ describe("changing a running order", () => {
   it.each([
     [
       { code: "LESS_THAN_PACKED", field: "lines.0.quantity", packed: 9000 },
-      /9,000 pieces are packed or sent already.*The fewest it can be is 9,000/,
+      /9,000 pieces are packed or sent already.*cannot be under 9,000/,
     ],
     [
       {
