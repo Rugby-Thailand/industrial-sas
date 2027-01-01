@@ -104,7 +104,7 @@ async function must<T extends object>(change: Promise<T>): Promise<T> {
 
 interface SendPlan {
   readonly whole: readonly Job[];
-  readonly split?: Split | undefined;
+  readonly splits: readonly Split[];
   readonly make?: Pick<PlannedJob, "warehouseId" | "fields"> | undefined;
   /** All of it is packed and here: nobody has to be asked. */
   readonly ready: boolean;
@@ -122,7 +122,8 @@ async function planSend(
   on: string,
 ): Promise<Result<SendPlan, OrderRefusal>> {
   // Nothing to make on pallets: only the day is kept.
-  if (!line.make && keeping.length === 0) return ok({ whole: [], ready: true });
+  if (!line.make && keeping.length === 0)
+    return ok({ whole: [], splits: [], ready: true });
   const jobs = keeping.filter(isKeeping);
   const kept = await Promise.all(
     jobs.map(async (job) => {
@@ -140,9 +141,18 @@ async function planSend(
     kept.find(({ jobId }) => jobId === id)!;
   const jobOf = (id: Id<"stockPackJobs">) =>
     jobs.find(({ _id }) => _id === id)!;
-  const whole = taking.whole.map(jobOf);
-  const splits = taking.split && jobOf(taking.split.jobId);
-  for (const job of [...whole, ...(splits ? [splits] : [])])
+  // What has left of a job was not for this delivery, so it stays behind.
+  const given = taking.whole.map(jobOf);
+  const whole = given.filter(({ left }) => left <= 0);
+  const parts = [
+    ...given
+      .filter(({ left }) => left > 0)
+      .map((job) => ({ job, amount: restOf(job) })),
+    ...(taking.split
+      ? [{ job: jobOf(taking.split.jobId), amount: taking.split.amount }]
+      : []),
+  ];
+  for (const job of [...whole, ...parts.map((part) => part.job)])
     if (!(await canAccessWarehouse(ctx, job.warehouseId)))
       return refuse("WAREHOUSE_NOT_YOURS", "line");
   for (const job of whole) {
@@ -156,16 +166,16 @@ async function planSend(
   }
 
   const numberFor = await numbersOf(ctx, order);
-  let split: Split | undefined;
-  if (splits) {
-    const planned = await planJobSplit(ctx, splits, {
-      standing: keptBy(splits._id).standing,
-      pieces: piecesOf(taking.split!.amount),
+  const splits: Split[] = [];
+  for (const { job, amount: gives } of parts) {
+    const planned = await planJobSplit(ctx, job, {
+      standing: keptBy(job._id).standing,
+      pieces: piecesOf(gives),
       on,
-      number: await numberFor(splits.warehouseId, splits),
+      number: await numberFor(job.warehouseId, job),
     });
     if ("written" in planned) return ofStock(planned.error.code, "quantity");
-    split = planned;
+    splits.push(planned);
   }
   let make: SendPlan["make"];
   if (taking.make > 0) {
@@ -190,15 +200,14 @@ async function planSend(
   }
   const readyOf = (id: Id<"stockPackJobs">, most: number) =>
     Math.min(most, keptBy(id).ready);
-  const { split: part } = taking;
   return ok({
     whole,
-    split,
+    splits,
     make,
     ready:
       amount <=
       sum(whole.map((job) => readyOf(job._id, restOf(job)))) +
-        (part ? readyOf(part.jobId, part.amount) : 0),
+        sum(parts.map((part) => readyOf(part.job._id, part.amount))),
   });
 }
 
@@ -208,7 +217,7 @@ async function carryOut(
   order: Order,
   now: number,
   { line, no: send, on }: Pick<Send, "line" | "no" | "on">,
-  { whole, split, make }: SendPlan,
+  { whole, splits, make }: SendPlan,
 ): Promise<string[]> {
   const rows = await readJobs(ctx, order._id);
   const giveTo = async (jobId: Id<"stockPackJobs">) => {
@@ -220,7 +229,7 @@ async function carryOut(
     await giveTo(jobId);
   }
   const made: string[] = [];
-  if (split) {
+  for (const split of splits) {
     const { goes, stays } = await splitJob(ctx, split);
     const old = split.job._id;
     if (goes === old) await giveTo(old);

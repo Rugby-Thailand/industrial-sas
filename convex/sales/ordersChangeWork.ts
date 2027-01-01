@@ -202,6 +202,8 @@ export type JobStep = (
       readonly kind: "SPLIT";
       readonly now: OrderJob;
       readonly split: Split;
+      /** The part that gets the day of this step. */
+      readonly part: "goes" | "stays";
     }
   | { readonly kind: "CHANGE"; readonly now: OrderJob }
   | { readonly kind: "CLOSE"; readonly now: OrderJob }
@@ -282,6 +284,11 @@ export async function planChange(
         .filter(({ line, state }) => line === no && state === "GOES")
         .map(({ quantity }) => amountOf(quantity)),
     );
+    const asked = sum(
+      now.sends
+        .filter(({ line, state }) => line === no && state === "ASKED")
+        .map(({ quantity }) => amountOf(quantity)),
+    );
     const byDay = (
       line: AgreedLine | undefined,
       booked: (delivery: number) => number,
@@ -302,6 +309,7 @@ export async function planChange(
     };
     const told = byDay(was, stock.value.told);
     const wanted = byDay(is, stock.value.booked);
+    const withoutDay = goes + (wanted.get(null) ?? 0);
     const keeping = own.filter(keeps);
     const ordered = sum(keeping.map(({ job }) => orderedOf(job)));
     const packed = sum(keeping.map(({ job }) => packedAmount(job)));
@@ -340,6 +348,25 @@ export async function planChange(
     );
     if (!changed.ok) return lessThan(changed.packed, field);
     const jobOf = (id: string) => own.find(({ job }) => job._id === id)!;
+    // Boxes that left for a day that is gone now are of what has no day.
+    const dayOf = new Map(
+      own.map(({ row, job }) => [job._id as string, row.deliveryOn ?? null]),
+    );
+    for (const one of changed.changes)
+      if (one.kind === "CHANGE") dayOf.set(one.id, one.day);
+    const later =
+      goes +
+      asked +
+      sum(
+        own
+          .filter(({ job }) => dayOf.get(job._id) === null)
+          .map(({ job }) => amountIn(job.left)),
+      );
+    if (later > goes && later > withoutDay)
+      return tooFew("HAS_LATER_DAYS", `${field}.quantity`, {
+        wanted: piecesOf(withoutDay),
+        left: piecesOf(later),
+      });
     const planned = await planSteps(ctx, order, {
       changes: changed.changes,
       line: is,
@@ -437,15 +464,20 @@ async function planSteps(
       continue;
     }
     if (change.kind === "SPLIT") {
-      const pieces =
-        change.day === null
-          ? amountIn(job.ordered) - amountIn(job.left) - change.gives
-          : change.gives;
+      const { gives } = change;
+      const [left, here] = [amountIn(job.left), amountIn(job.here)];
+      const rest = amountIn(job.ordered) - left - gives;
+      // What left stays with its job, and the job with its day then. Else the
+      // part that keeps the day may be the new job.
+      const keepsDay = change.day === null && left === 0;
       const split = await planJobSplit(ctx, job, {
         standing: await palletsOfJob(ctx, job),
-        pieces: piecesOf(pieces),
-        on: change.day ?? day!,
+        pieces: piecesOf(keepsDay ? rest : gives),
+        on: keepsDay ? day! : (change.day ?? undefined),
         number: await numberFor(job.warehouseId, job),
+        ...(change.day === null && !keepsDay
+          ? { packed: piecesOf(here - Math.min(rest, here)) }
+          : {}),
       });
       if (!("written" in split)) {
         const { amount } = change;
@@ -453,6 +485,7 @@ async function planSteps(
           kind: "SPLIT",
           now,
           split,
+          part: keepsDay ? "stays" : "goes",
           line: no,
           amount,
           day: change.day,
@@ -601,11 +634,8 @@ export async function applyChange(
       const [its, jobId] = restOf.get(job._id) ?? [row, job._id];
       await set(its, jobId, day, amount);
     } else if (step.kind === "SPLIT") {
-      const { split } = step;
-      const { goes, stays } = await splitJob(ctx, split);
-      // A part without a day is the one that stays.
-      const given = day === null ? stays : goes;
-      const old = given === goes ? stays : goes;
+      const { goes, stays } = await splitJob(ctx, step.split);
+      const [given, old] = step.part === "goes" ? [goes, stays] : [stays, goes];
       const rowOf = async (jobId: Id<"stockPackJobs">) => {
         if (jobId === job._id) return row;
         const _id = (await ctx.tenantDb.insert("salesOrderJobs", {
@@ -626,7 +656,7 @@ export async function applyChange(
         orderedOf(await fresh({ _id: old })),
       );
       restOf.set(job._id, [its, old]);
-      made.push(split.fields.number);
+      made.push(step.split.fields.number);
     }
   }
   if (changed.length > 0) await log(order, "JOBS_CHANGED", { jobs: changed });

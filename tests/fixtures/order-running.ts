@@ -130,6 +130,16 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
     });
     await told();
   };
+  /** Somebody puts its pallets on the truck, which stands there still. */
+  const tick = async (shipmentId: Id<"stockShipments">) => {
+    for (const one of await rows("stockShipmentPallets"))
+      if (one.shipmentId === shipmentId && one.active)
+        await floor(shipments.tick, {
+          shipmentId,
+          palletId: one.palletId,
+          on: true,
+        });
+  };
   const arrived = async (
     shipmentId: Id<"stockShipments">,
     notAll: { palletId: PalletId; arrived: number }[] = [],
@@ -257,6 +267,53 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
         ...more,
       }),
     );
+  /** Starts a change, and answers its questions as the customer wants it. */
+  const startAnswered = async (orderId: OrderId, lines: Lines) => {
+    const started = await start(orderId, lines);
+    if (!started.ok) return started;
+    for (const { key, step, state } of (await changed(orderId)).questions)
+      if (state !== "ANSWERED") {
+        const as = step === "PLAN" ? w.krit.as : w.fah.as;
+        const { revision, price } = (await changed(orderId, as)).questions.find(
+          (one) => one.key === key,
+        )!;
+        ordered(
+          await as.mutation(sales.ordersQuestions.answer, {
+            ...w.on({ orderId }),
+            key,
+            expectedRevision: revision,
+            choice: step === "PLAN" || price?.theirSatang ? "TAKE" : "KEEP",
+          }),
+        );
+      }
+    return started;
+  };
+  const change = async (
+    orderId: OrderId,
+    lines: Lines,
+    more: Parameters<typeof confirm>[2] = {},
+  ) => {
+    const started = await startAnswered(orderId, lines);
+    return started.ok ? await confirm(orderId, undefined, more) : started;
+  };
+  const follow = async (orderId: OrderId, as = w.nok.as) =>
+    allowed(await as.query(sales.ordersFollow.get, { orderId }))!;
+  /** Some of what waits without a day goes on one. */
+  const sendSome = async (
+    orderId: OrderId,
+    count: number,
+    on: string,
+    more: { line?: number; fromStock?: boolean } = {},
+  ) =>
+    ordered(
+      await w.nok.as.mutation(sales.ordersSends.send, {
+        ...(await at(orderId)),
+        line: 1,
+        quantity: pieces(count),
+        on,
+        ...more,
+      }),
+    );
   const work = async (
     orderId: OrderId,
     as = w.nok.as,
@@ -302,9 +359,9 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
   return {
     ...w,
     ...{ warehouseId, buildingId, box, tray, floor, rows, told },
-    ...{ job, pack, load, send, arrived, byHand, inStock, sendPlanned },
+    ...{ job, pack, load, send, arrived, byHand, inStock, sendPlanned, tick },
     ...{ line, running, changed, at, asAgreed, start, confirm, work },
-    ...{ rest, close, jobsOf, events },
+    ...{ startAnswered, change, follow, sendSome, rest, close, jobsOf, events },
   };
 }
 export type RunningWorld = Awaited<ReturnType<typeof runningWorld>>;

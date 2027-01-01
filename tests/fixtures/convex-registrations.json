@@ -698,7 +698,6 @@
   "sales/ordersFollow:get": "public",
   "sales/ordersFollow:places": "public",
   "sales/ordersFollow:stock": "public",
-  "sales/ordersKept:follow": "internal",
   "sales/ordersKept:keep": "public",
   "sales/ordersKept:remind": "internal",
   "sales/ordersQuestions:answer": "public",

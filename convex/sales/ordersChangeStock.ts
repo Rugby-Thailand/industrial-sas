@@ -230,10 +230,16 @@ export async function planStock(
         const on = next?.on ?? shipment.leavesOn;
         if (gets > 0 && on < today && on !== shipment.leavesOn)
           return ofStock("DATE_IN_THE_PAST", field);
-        steps.push({
-          ...{ line: no, delivery, now: one, pieces, on },
-          siteId: next?.siteId,
-        });
+        const stays =
+          gets === amountIn(row.pieces) - one.left &&
+          gets === here &&
+          on === shipment.leavesOn &&
+          next?.siteId === old?.siteId;
+        if (!stays)
+          steps.push({
+            ...{ line: no, delivery, now: one, pieces, on },
+            siteId: next?.siteId,
+          });
       }
       if (rest > 0) {
         booked.set(delivery, wanted - rest);

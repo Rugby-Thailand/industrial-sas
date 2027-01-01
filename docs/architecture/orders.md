@@ -77,7 +77,7 @@ Nobody has the Planner's role after a deploy; an administrator gives it in Acces
 - **What waits can still be sent, taken back or kept** while it is changed. That is saved on the order that runs, and the change is worked out with it when it is confirmed. It counts in `revision`, so an open page of the change has to load again.
 - Send all lines and deliveries with their `no`, and `wantedOn` = the `on` they have. Send `theirSatang` only when they name a price now, or an old difference is asked again.
 - Asked is only what is changed: another day than agreed, a new delivery before the first agreed day, another price, a new item, at least twice the pieces. `LOW_PRICE` and `CREDIT` only when the prices are others or the total is bigger.
-- An item cannot get fewer pieces than are packed or sent, from stock too: `LESS_THAN_PACKED`, with `packed`. Later deliveries need room beside the days: `HAS_LATER_DAYS`. `start`, `save` and `confirm` look at it, as more may be packed meanwhile.
+- An item cannot get fewer pieces than are packed or sent, from stock too: `LESS_THAN_PACKED`, with `packed`. Later deliveries, and boxes that left without a day or for a day that goes away, need room beside the days: `HAS_LATER_DAYS`, with `numbers{wanted, left}`: so many have no day then, and so many need that. `start`, `save` and `confirm` look at it, as more may be packed meanwhile.
 - `ordersChange.work` says before confirming what happens. It has `jobs: [{kind: ADD, CHANGE or CLOSE, line, jobId?, number, from?, now?, will?, byHand?}]` and `stock: [{line, delivery?, shipmentId?, number?, now?, will?, byHand?}]`, or `refused` with what `confirm` would answer.
 - **Jobs.** A day that stays leaves its jobs alone. A job whose day went takes a new day before a job is added. When more is packed for a day than it has now, or boxes that waited get a day, a new job gets those boxes: `ADD` with `from`. Packed boxes may also join a day that has room. Jobs without a day in the change are closed, never one with something packed.
 - **Boxes from stock.** A delivery with the same day, place and `fromStock` keeps its shipment. Another day or place moves it with its pallets. Fewer pieces give the last pallets back, and the same change may book them for another day; more are booked beside it, and less than chosen is `STOCK_IS_LESS`. What left stays where it is. What stands on a truck cannot be moved (`ON_A_TRUCK`).
@@ -250,7 +250,7 @@ The rules are in `convex/model/sales/deliveries.ts`, how far each is in `ordersP
 **Send some.** `ordersSends.send` takes a number, a day and a place from what waits. The order keeps its version.
 
 - All of it is packed and here: it goes at once. Else the Planner gets a `SEND` question, and nothing changes until the yes. Who has both roles is not asked.
-- The job gives what is packed first, whole pallets before a part. Then there are two jobs: the part with fewer pallets gets the new number, so most stickers stay right. All of it: the job gets the day.
+- The job gives what is packed first, whole pallets before a part. Then there are two jobs: the part with fewer pallets gets the new number, so most stickers stay right. All of it: the job gets the day, unless some of it left before; that stays behind with the old job, which is closed then.
 - `fromStock: true` takes all of it from other free stock, and the job makes so many fewer.
 - `takeBack` lets it wait again, until something of it is on a truck. What was only made because they needed it is cancelled, when nothing of it is packed.
 
@@ -264,6 +264,7 @@ The rules are in `convex/model/sales/deliveries.ts`, how far each is in `ordersP
 
 - `deliveries`: `{kind, no, state, pieces, on, wantedOn?, place?, here, left, arrived, short, jobs, shipments, mayTakeBack}`, the first day first. `kind` is `DELIVERY` (`no` is that of the line's delivery) or `SEND` (`no` goes to `takeBack`). `wantedOn` is only there when the day became another one.
 - `waits`: `{pieces, here, toMake, jobs, ready?: {since, remindAt, until?, due}}`, what has no day. `pieces - here - toMake` is not made by anybody yet.
+- Boxes that left for a day that a change took away are in no delivery: they are in the line's `left` and its `arrived`, and are not in `waits`.
 - `tracked: false`: a text line, or one without a job. The app knows only its days, so every state is `WAITING`; do not show it.
 - `more`: more than 400 pallets left, so `arrived` may be too low.
 
