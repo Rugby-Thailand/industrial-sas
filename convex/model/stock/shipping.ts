@@ -43,6 +43,8 @@ export interface LeaveRequest {
    * go to a customer: see `nextSigns.ts`.
    */
   readonly unfinished?: readonly NextSign[] | undefined;
+  /** Pallets that stay where they are, and what is below them with them. */
+  readonly stays?: ReadonlySet<string> | undefined;
 }
 
 export interface Leaving {
@@ -54,10 +56,11 @@ export interface Leaving {
 /** May this pallet leave now, apart from what stands on it? */
 function mayLeave(
   { pallet, move }: SeatedPallet,
-  { productId, shipmentId, today, unfinished = [] }: LeaveRequest,
+  { productId, shipmentId, today, unfinished = [], stays }: LeaveRequest,
 ) {
   const own = shipmentId !== undefined && pallet.shipmentId === shipmentId;
   return (
+    !stays?.has(pallet.id) &&
     // One that is on the plan already stays on it, and stops the truck.
     (own || !nextSignOf(unfinished, pallet)) &&
     pallet.productId === productId &&

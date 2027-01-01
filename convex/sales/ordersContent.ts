@@ -21,9 +21,10 @@ import {
   type OrderStep,
   type Question,
 } from "../model/sales/orders";
+import { DELIVERY_LIMITS } from "../model/sales/deliveries";
 import { productForJob } from "../stock";
 import type { Order, OrderChange } from "./ordersShared";
-import { defined, refuse, type Refusal } from "./shared";
+import { defined, refuse, wholeNumber, type Refusal } from "./shared";
 
 type Line = Doc<"salesOrderLines">;
 type Delivery = Doc<"salesOrderDeliveries">;
@@ -42,7 +43,10 @@ export interface OrderDraft extends Pick<
   readonly deliveries: readonly (Pick<Delivery, "no" | "quantity"> & {
     readonly wantedOn?: string | undefined;
     readonly place?: string | undefined;
+    readonly siteId?: Delivery["siteId"] | undefined;
+    readonly fromStock?: Delivery["fromStock"] | undefined;
   })[];
+  readonly whenNeeded?: true | undefined;
   readonly theirSatang?: number | undefined;
   readonly known?: PriceRow["known"] | undefined;
   readonly asksPrice: boolean;
@@ -60,7 +64,7 @@ const ofVersion = (versionId: VersionId) => [
 ];
 /** Items and deliveries: nothing in them is about money. */
 export async function readGoods(
-  ctx: TenantFunctionContext,
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
   versionId: VersionId,
 ) {
   const [lines, deliveries] = await Promise.all([
@@ -119,7 +123,8 @@ export const readOrderCosts = (
     .all(LIMITS.lines);
 
 /** More than an order can have: every line with two, every delivery one. */
-const MAX_QUESTIONS = 2 * LIMITS.lines + LIMITS.deliveries + 2;
+const MAX_QUESTIONS =
+  2 * LIMITS.lines + LIMITS.deliveries + DELIVERY_LIMITS.sends + 2;
 export const readQuestions = (
   ctx: TenantFunctionContext,
   orderId: Id<"salesOrders">,
@@ -167,12 +172,15 @@ export async function readOrderContent(
         quantity: line.quantity,
         deliveries: deliveries
           .filter((row) => row.line === line.no)
-          .map(({ no, quantity, wantedOn, place }) => ({
+          .map(({ no, quantity, wantedOn, place, siteId, fromStock }) => ({
             no,
             quantity,
             wantedOn,
             place,
+            siteId,
+            fromStock,
           })),
+        whenNeeded: line.whenNeeded,
         theirSatang: price?.theirSatang,
         known: price?.known,
         asksPrice: price?.asksPrice ?? false,
@@ -226,7 +234,7 @@ export async function judgeOrder(
   }: Pick<Judged, "drafts" | "sums" | "asksDays"> &
     Partial<Pick<Judged, "given">>,
 ): Promise<Result<Judged, Refusal>> {
-  const [rows, products] = await Promise.all([
+  const [all, products] = await Promise.all([
     order._id ? readQuestions(ctx, order._id) : [],
     Promise.all(
       drafts.map(async ({ kind, productId }) => {
@@ -240,6 +248,8 @@ export async function judgeOrder(
       }),
     ),
   ]);
+  // One about a delivery that came later follows from no comparison.
+  const rows = all.filter(({ kind }) => kind !== "SEND");
   const compared = compareOrder(
     {
       fromQuotation: order.quotation !== undefined,
@@ -347,6 +357,10 @@ const byLine = <Row extends { readonly line: number }>(rows: readonly Row[]) =>
   new Map(rows.map((row) => [row.line, row]));
 const byNo = <Row extends { readonly no: number }>(rows: readonly Row[]) =>
   new Map(rows.map((row) => [row.no, row]));
+
+export const quantityOk = ({ units, scale }: Line["quantity"]) =>
+  wholeNumber(scale, 0, LIMITS.quantityScale) &&
+  wholeNumber(units, 1, LIMITS.quantityUnits);
 
 const MAX_ITEMS = 3;
 const MAX_ITEM_TEXT = 80;
@@ -472,6 +486,7 @@ export async function writeOrder(
             unit: draft.unit,
             quantity: draft.quantity,
             make: make ? defined(make) : undefined,
+            whenNeeded: draft.whenNeeded,
           },
         ];
       }),
@@ -493,6 +508,8 @@ export async function writeOrder(
             wantedOn: delivery.wantedOn,
             on: compared.days.get(delivery.no),
             place: delivery.place,
+            siteId: delivery.siteId,
+            fromStock: delivery.fromStock,
           },
         ]),
       ),

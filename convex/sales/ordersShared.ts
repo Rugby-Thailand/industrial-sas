@@ -16,7 +16,7 @@ import { appendDomainAudit } from "../lib/masterDataStore";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { writeContextOf } from "../lib/writeEnvelope";
-import type { Result } from "../model/result";
+import { fail, type Result } from "../model/result";
 import {
   GROUP,
   mayDoOrder,
@@ -39,7 +39,16 @@ type Event = Omit<
 >;
 
 /** `reason`: why the stock refused a job, in its own words. */
-export type OrderRefusal = Refusal & { readonly reason?: string };
+export type OrderRefusal = Refusal & {
+  readonly reason?: string;
+  readonly numbers?: { readonly wanted: number; readonly left: number };
+};
+/** So many were asked for, and so many there are. In pieces. */
+export const tooFew = (
+  code: string,
+  field: string,
+  numbers: { readonly wanted: number; readonly left: number },
+) => fail<OrderRefusal>({ code, field, numbers });
 
 export const orderCommandArgs = { requestId: v.string() };
 export const orderArgs = {
@@ -71,6 +80,8 @@ export const orderOutcome = v.union(
     /** The part that is wrong, such as `lines.0.text`. */
     field: v.optional(v.string()),
     reason: v.optional(v.string()),
+    /** Pieces, with `STOCK_IS_LESS`, `MORE_THAN_WAITS` and `KEPT_ARE_HERE`. */
+    numbers: v.optional(v.object({ wanted: v.number(), left: v.number() })),
     /** With `VERSION_CONFLICT`: who saved in between. */
     changedBy: v.optional(v.string()),
   }),
@@ -137,9 +148,9 @@ export async function runOrderCommand(
   const { args, fields } = input;
   const { requestId } = args;
   const operation = `sales.order.${input.operation}`;
-  const refused = ({ code, field, reason }: OrderRefusal) => ({
+  const refused = ({ code, field, reason, numbers }: OrderRefusal) => ({
     ok: false as const,
-    ...defined({ code, field, reason }),
+    ...defined({ code, field, reason, numbers }),
   });
   const actor = ctx.tenant.actor._id;
   const fingerprint = await fingerprintArguments(args);
@@ -213,8 +224,8 @@ export async function runOrderCommand(
 }
 
 /** The steps an order waits for. One it waited for already keeps its time. */
-async function saveWaits(
-  ctx: TenantFunctionContext,
+export async function saveWaits(
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
   orderId: Id<"salesOrders">,
   steps: readonly OrderStep[],
   now: number,
@@ -306,6 +317,8 @@ export async function changeOrder(
   ctx: TenantFunctionContext,
   input: {
     readonly action: OrderAction;
+    /** For the audit, when one action has several functions. */
+    readonly name?: string;
     readonly args: {
       readonly requestId: string;
       readonly orderId: Id<"salesOrders">;
@@ -320,10 +333,10 @@ export async function changeOrder(
     },
   ) => Promise<Result<OrderDone, OrderRefusal>>,
 ) {
-  const { action, args, fields = ["status"] } = input;
+  const { action, name = action, args, fields = ["status"] } = input;
   const answer = await runOrderCommand(
     ctx,
-    { operation: action, args, fields },
+    { operation: name, args, fields },
     async (change) => {
       const order = await loadOrder(ctx, args.orderId);
       if (order === null) return refuse("NOT_FOUND");

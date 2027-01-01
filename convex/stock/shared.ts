@@ -88,7 +88,7 @@ export async function buildingOf(
 export async function rowOf<
   T extends TenantOwnedDocument & { readonly warehouseId: string },
 >(
-  ctx: TenantFunctionContext,
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
   table: TenantTableName,
   warehouseId: string,
   id: string,

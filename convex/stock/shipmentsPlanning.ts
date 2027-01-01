@@ -202,20 +202,15 @@ export async function saveShipment(
       ...fields,
       ...stamp(ctx),
     });
-  else {
-    [number] = await nextNumbers(ctx, warehouseId, "SHIPMENT");
-    shipmentId = (await ctx.tenantDb.insert("stockShipments", {
+  else
+    ({ number, shipmentId } = await insertShipment(ctx, {
       warehouseId,
       buildingId,
-      number: number!,
-      status: "PLANNED",
       ...(party.to ? { to: party.to } : {}),
       leavesOn,
       ...(reference ? { reference } : {}),
       lines: fields.lines,
-      ...created(ctx),
-    })) as Id<"stockShipments">;
-  }
+    }));
   await rebook(
     ctx,
     { _id: shipmentId!, warehouseId, buildingId },
@@ -232,6 +227,22 @@ export async function saveShipment(
       ...(party.to ? { party: party.to.name } : {}),
     },
   };
+}
+
+/** A new shipment that has no pallets yet. */
+export async function insertShipment(
+  ctx: TenantFunctionContext,
+  fields: Pick<Shipment, "warehouseId" | "buildingId" | "leavesOn" | "lines"> &
+    Partial<Pick<Shipment, "to" | "reference" | "orderId">>,
+) {
+  const [number] = await nextNumbers(ctx, fields.warehouseId, "SHIPMENT");
+  const shipmentId = (await ctx.tenantDb.insert("stockShipments", {
+    ...fields,
+    number: number!,
+    status: "PLANNED",
+    ...created(ctx),
+  })) as Id<"stockShipments">;
+  return { number: number!, shipmentId };
 }
 
 /** Frees what is not wanted any more and books what is new. */
