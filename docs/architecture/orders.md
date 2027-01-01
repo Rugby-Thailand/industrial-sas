@@ -2,6 +2,20 @@
 
 The server of the orders is in `convex/sales/orders*.ts`, the pure rules in `convex/model/sales/orders.ts`, `orderSums.ts` (credit limit, deposit) and `orderChange.ts` (what a change does to the jobs). An order comes from an accepted [quotation](quotations.md) or is typed. The server compares it with what we quoted or sold before. **Each difference is one question to one role.** With no open question Customer contact confirms it, and the pallet jobs are made. Units are as with quotations: satang, `E4`, `Bps`, `{ units, scale }`, ISO days.
 
+## Where it is
+
+| In `convex/sales`                                                                                                                                                   | What                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `orders.ts`, `ordersChange.ts`, `ordersClose.ts`, `ordersConfirm.ts`, `ordersDeposit.ts`, `ordersFiles.ts`, `ordersKept.ts`, `ordersQuestions.ts`, `ordersSends.ts` | The functions people call, and what only they need                                                                 |
+| `ordersReads.ts`, `ordersFollow.ts`                                                                                                                                 | What the pages read. `ordersDetail.ts` is the shape of one order in full, `ordersDetailRead.ts` fills it           |
+| `ordersShared.ts`                                                                                                                                                   | One command on an order (`runOrderCommand`, `changeOrder`), its refusals, saving the row and who it waits for      |
+| `ordersContent.ts`, `ordersJudge.ts`, `ordersWrite.ts`                                                                                                              | Read a version, compare it and find its questions, save it                                                         |
+| `ordersPrices.ts`, `ordersLowPrice.ts`, `ordersCredit.ts`, `ordersDepositRows.ts`, `ordersOffer.ts`                                                                 | Known prices, the low price, what a customer owes, the deposit, the paper                                          |
+| `ordersNow.ts`, `ordersProgress.ts`                                                                                                                                 | The jobs and shipments of an order as the stock has them, and how far each delivery is                             |
+| `ordersWork.ts`, `ordersChangePlan.ts`, `ordersChangeStock.ts`, `ordersChangeWork.ts`, `ordersSendPlan.ts`                                                          | The first jobs; what a change does to jobs and to booked boxes, planned and then done; what a later delivery takes |
+| `ordersClosing.ts`                                                                                                                                                  | What happens when stock says that something moved                                                                  |
+| `common.ts`, `lists.ts`, `people.ts`                                                                                                                                | Shared with quotations: one idempotent command, lists and names                                                    |
+
 ## Roles
 
 | Role (key)                         | Right                     | Step      | In an order                                                               |
@@ -59,7 +73,7 @@ Nobody has the Planner's role after a deploy; an administrator gives it in Acces
 ## The credit limit
 
 - One optional sum for each customer, with VAT. Without it nothing is asked. `0` asks about every order. Only the Price approver reads and sets it, and every change is kept (`salesCreditLimits`).
-- **What counts as owed**: the whole total, with VAT, of the customer's other confirmed orders (`SENT`, `DEPOSIT`, `RUNNING`) that are not closed. Of an order that is changed, the larger of what is agreed and what is confirmed. A deposit that came is not taken off. The app has no invoices and no payments: `owedBy` in `ordersSums.ts` is the one place where they go later.
+- **What counts as owed**: the whole total, with VAT, of the customer's other confirmed orders (`SENT`, `DEPOSIT`, `RUNNING`) that are not closed. Of an order that is changed, the larger of what is agreed and what is confirmed. A deposit that came is not taken off. The app has no invoices and no payments: `owedBy` in `ordersCredit.ts` is the one place where they go later.
 - Over the limit, the order asks `CREDIT`. The Price approver lets it go (`ALLOW`) or wants a deposit first: 30% (`DEPOSIT_BPS`), or their own `depositBps`. Customer contact may choose the 30% without asking. A deposit is never less than the one already agreed.
 - An answer counts while neither the total nor what is over the limit (`overSatang`) is more than it was given for. So a bigger order asks again, and so does one of a customer who owes more meanwhile. Less of either does not. It is asked once every item has a price.
 - `confirm` looks at the limit once more. If another order came before it, it answers `QUESTIONS_OPEN` and the question is on the page.
@@ -70,7 +84,7 @@ Nobody has the Planner's role after a deploy; an administrator gives it in Acces
 - The rule is the one of a [quotation](quotations.md): the profit of the whole order against `sales.settings`, for exactly these prices, costs, discounts and numbers. An item without a cost counts in the total and not in the profit. An order of which no cost is known asks nobody. The discount for paying early counts when the order has it from its quotation.
 - **An item with a known cost that was replaced** asks too, whatever the profit, as with a line of the Cost maker in a quotation (`replacesCost`). It was in the quotation, or in what is agreed for a change, and is not in the order any more, and an item without a known cost has a price that somebody said in this order. It may be the same box under another word or unit. Only taking an item away asks nothing. The question has `replaced: true`, and the yes is for that (`priceKeyOf`). After a no, those items go back to the Price setter as well. Each change is held against what is agreed when it starts, so an item taken away in one change and added under other words in the next one does not count as replaced.
 - An order exactly as quoted does not ask: the quotation had its yes, or needed none.
-- A limit somebody lowered does not count for an order whose prices they made, as with a quotation. Who made them: whoever set a price, a discount or a cost there, asked for the yes, or changes the items now, and who made a price that came from a quotation or an earlier order. Each price keeps that person (`by`): in a quotation whoever finished the price of that version (`readyBy`). An old row has nobody. No answer of the server has it (`priceMakers` and `lowPriceLimit` in `ordersSums.ts`).
+- A limit somebody lowered does not count for an order whose prices they made, as with a quotation. Who made them: whoever set a price, a discount or a cost there, asked for the yes, or changes the items now, and who made a price that came from a quotation or an earlier order. Each price keeps that person (`by`): in a quotation whoever finished the price of that version (`readyBy`). An old row has nobody. No answer of the server has it (`priceMakers` and `lowPriceLimit` in `ordersLowPrice.ts`).
 - Nobody says `ALLOW` to a price they made themselves (`own: true`, refusal `OWN_LOW_PRICE`), unless they are the only Price approver. `REFUSE` puts it back to the Price setter with `words`.
 - Who may not see profit is never told: the question is not in `questions`, its key answers `QUESTION_IS_GONE`, `open` says `PRICE`, and history has no line of it.
 
@@ -102,7 +116,7 @@ Nobody has the Planner's role after a deploy; an administrator gives it in Acces
 
 - **By itself**, when each item that is made or comes from stock has left in full and, where the warehouse wants a word on arrivals (`flow.arrive: "must"`), somebody said that the truck arrived. Items without either do not hold it back. Not while a change is open.
 - **The rest by hand**: `ordersClose.rest` gives for each item `ordered, sent, here, toMake, noJob`. `closeRest` takes the items to close, for each the `here` that was shown and, when it is not 0, `made`: `KEEP` (they still get these) or `FREE` (anybody may have them; the pallets keep their place and sticker). Send all items for the whole order.
-- That is a new version with the smaller numbers. Nothing is asked. When nothing stays there is no new version, and the order is `CLOSED`. With `closed.empty` nothing of it was sent: its last version still has the old sums, so its row has no `totalSatang`. No closed order counts for the credit limit. An order closed before this was kept has no `empty`.
+- That is a new version with the smaller numbers. Nothing is asked. When nothing stays there is no new version, and the order is `CLOSED`. With `closed.empty` nothing of it was sent: its last version still has the old sums, so its row has no `totalSatang`. No closed order counts for the credit limit. Older closed orders have no `empty`.
 - **They pay for one what was agreed**, so a discount in baht gets smaller. On an item by its number: of 10,000 at 10.00 with 50,000 baht off, 1,000 stay with 5,000 off, at 5.00 each (`priceAt`). On the whole order by what is left of the sums of the items after their own discounts. Both half up, and always counted from what was agreed before the first closing (`known` of the item, `discountWas` of the sums), so closing twice is the same as once. A percentage, and a price for one after the discount, stay.
 - A change after that starts from the smaller discount. An item back at its first number has its first discount again, without a question; another number is asked. A discount on the whole is asked when an item changes, as in any change.
 - `ordersClose.moneyAfter` gives the sums of that version before the last tap, for the items as `closeRest` would get them. `null` when it would refuse.
@@ -158,10 +172,8 @@ Everything is under `api.sales`, and all take `requestId`. Those marked • take
 - A line is `{no?, kind: PRODUCT or TEXT, productId?, text, unit, quantity, theirSatang?, deliveries: [{no?, quantity, wantedOn?, place?, siteId?, fromStock?}], whenNeeded?}`. Send back the `no` of a line and of a delivery that were there; leave it out for a new one. Numbers are never used twice.
 - `theirSatang` is the price each on their paper, `wantedOn` the day they wrote. **Leave them out when they did not say.** Nothing fills in a day. Pieces that no delivery has come back as `later`.
 - `fromQuotation` gives a day only when the quotation promises one. An accepted answer that came by the customer's link gives `cameBy: LINK`.
-- `confirm` does not send anything: it records how it went out. LINE comes with part S4.
-
+- `confirm` does not send anything: it records how it went out.
 - `creditLimits.set {requestId, customerId, limitSatang or null, expectedVersion}` is for `APPROVE` and answers like other master data (`{written, documentId}` or `{written: false, error}`). Orders and changes in `CHECK` ask again by themselves.
-
 - `actions` has `save`, `ask` (also for `askNewPrice` and `askDays`), `confirm`, `drop`, `agree`, `refuse` (`refuseOrder`), `startAnyway`, `deposit` (`came` and `takeBack`), `askLess`, `answerLess`, `change`, `giveUp`, `closeRest` and `sendSome` (`send`, `takeBack` and `keep`).
 
 **The answer.** `{ok: true, orderId, revision, answers, status, changing?, versionNo, replayed}`, or `{ok: false, code, field?, reason?, packed?, numbers?: {wanted, left}, item?, changedBy?}`. `item` is the name of an item that a change took out, with `field: lines`. `changing` is the status of the change while there is one; `versionNo` is the one that was worked on. The same `requestId` again gives the first answer with `replayed: true`.
@@ -237,7 +249,7 @@ A part somebody may not have is **not in the answer at all**, and is not read fr
 
 - In the history the Planner gets no line about a price or a file, and nobody's own words (`text`).
 - Files of an order show prices, so they are not on the customer's page. They are customer documents with the state `SALES`, which only `convex/sales` opens.
-- New kinds of a line in the history: `DEPOSIT_CAME`, `DEPOSIT_TAKEN_BACK`, `LESS_DEPOSIT_ASKED`, `LESS_DEPOSIT_ALLOWED`, `LESS_DEPOSIT_REFUSED` (none of them for the Planner), `STARTED_BEFORE_DEPOSIT`, `CHANGE_STARTED`, `CHANGE_APPLIED`, `CHANGE_GIVEN_UP`, `JOBS_CHANGED`, `SEND_LESS`, `REST_CLOSED` (with `pieces` that were freed), `CLOSED`, `OPENED_AGAIN`.
+- Once an order is confirmed, its history also has `DEPOSIT_CAME`, `DEPOSIT_TAKEN_BACK`, `LESS_DEPOSIT_ASKED`, `LESS_DEPOSIT_ALLOWED`, `LESS_DEPOSIT_REFUSED` (none of them for the Planner), `STARTED_BEFORE_DEPOSIT`, `CHANGE_STARTED`, `CHANGE_APPLIED`, `CHANGE_GIVEN_UP`, `JOBS_CHANGED`, `SEND_LESS`, `REST_CLOSED` (with `pieces` that were freed), `CLOSED`, `OPENED_AGAIN`.
 - `offer.lines[].price` is missing until somebody says a price; the sum counts it as 0. Say that the total is not whole yet.
 - The Planner's `open` counts say that a price question exists, never what it is.
 - `tests/integration/sales-order-who-sees-what.integration.test.ts` reads every answer as each role, at every step. Add a new read there.
@@ -323,7 +335,7 @@ One look for free stock opens 300 places. The products of one change share them,
 
 ## Rules to keep
 
-- Everything that changes an order ends in `judgeOrder` and `writeOrder` (`ordersContent.ts`), so no question can be forgotten. A write goes through `runOrderCommand` or `changeOrder` (`ordersShared.ts`).
+- Everything that changes an order ends in `judgeOrder` (`ordersJudge.ts`) and `writeOrder` (`ordersWrite.ts`), so no question can be forgotten. A write goes through `runOrderCommand` or `changeOrder` (`ordersShared.ts`).
 - No price is in `salesOrders`, `salesOrderLines` or `salesOrderDeliveries`. Prices are in `salesOrderPrices` and `salesOrderSums`, costs in `salesOrderCosts`.
 - A confirmed version never changes. The next change copies it. What was sent of the rest is in `salesOrderSends`, not in the version.
 - Every change of a running order ends in `settle` (`ordersKept.ts`): it gives the row's `open` and `onlyWaits`, who it waits for, and starts or ends the reminder.
@@ -333,12 +345,9 @@ One look for free stock opens 300 places. The products of one change share them,
 - The questions of what is agreed are kept under `old:` keys during a change. Read them with `readOldQuestions`.
 - What a customer's order does to the stock goes through `convex/stock` (`addJob`, `changeJob`, `splitJob`, `finishJob`, `freePallets`, `bookFromStock`, `changeShipment`, `dropShipment`), so the book, the plans and the floor lists follow.
 
-## Where the next parts join
+## A new question
 
-| Part                  | Where                                                                                                                                                                               |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A new question        | A kind in `QUESTIONS` with its `step` and `money`, its choices in `choicesFor`, its rule in `compareOrder`, its facts in `OrderFacts`, read in `judgeOrder`. Lists and waits follow |
-| Invoices and payments | `owedBy` in `ordersSums.ts`                                                                                                                                                         |
+Give it a kind in `QUESTIONS` with its `step` and `money`, its choices in `choicesFor`, its rule in `compareOrder`, and its facts in `OrderFacts`, which `judgeOrder` reads. Lists and waits follow.
 
 ## Screens
 
