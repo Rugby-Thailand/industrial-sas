@@ -21,6 +21,7 @@ import {
   amountOf,
   choicesFor,
   differsOf,
+  isNotFor,
   mayDoOrder,
   ORDER_ACTION_NAMES,
   ORDER_LIMITS as LIMITS,
@@ -539,6 +540,7 @@ export const get = queryWithOrg({
               day: question.day,
               reason: question.reason,
               credit: question.credit,
+              replaced: question.replaced,
               state: question.state,
               asked: asked && (await by(asked)),
               answer: answer && {
@@ -556,7 +558,12 @@ export const get = queryWithOrg({
                 (rights.has("CONTACT") || rights.has(step)),
               own:
                 question.kind === "LOW_PRICE" &&
-                madeLowPrice(rows, question, ctx.tenant.actor._id)
+                madeLowPrice(
+                  rows,
+                  money?.prices ?? [],
+                  question,
+                  ctx.tenant.actor._id,
+                )
                   ? (true as const)
                   : undefined,
             });
@@ -752,7 +759,7 @@ export const known = queryWithOrg({
       quantity: v.object(quantityFields),
       paysSatang: v.number(),
       from: priceFrom,
-      /** The price ran out: the Price setter says it again. */
+      /** It ran out or was for another number: the Price setter says it again. */
       ask: v.boolean(),
     }),
   ),
@@ -769,7 +776,7 @@ export const known = queryWithOrg({
         quantity: quantityOf(item.amount),
         paysSatang: paysEach(price, item.amount),
         from: price.from,
-        ask: price.ask,
+        ask: price.ask || isNotFor(price, item.amount),
       });
     });
   },

@@ -38,6 +38,7 @@ const quoted: KnownPrice = {
 const line: LineFacts = {
   no: 1,
   amount: pieces(12_000),
+  item: ["p1", "ใบ"],
   kind: "PRODUCT",
   product: { id: "box", perPallet: 1_000 },
   known: quoted,

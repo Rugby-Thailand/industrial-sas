@@ -1,7 +1,7 @@
 /** Customer contact confirms, the customer agrees, and the work starts. */
 import { v } from "convex/values";
 
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import {
   mutationWithOrg,
   type TenantFunctionContext,
@@ -23,6 +23,7 @@ import {
   readMoney,
   readOrderContent,
   writeOrder,
+  type OrderDraft,
 } from "./ordersContent";
 import {
   changeOrder,
@@ -36,11 +37,12 @@ import {
   type OrderVersion,
 } from "./ordersShared";
 import { depositOpen, readDeposit } from "./ordersDepositRows";
-import { endQuestions } from "./ordersChangeRows";
+import { endQuestions, readAgreed } from "./ordersChangeRows";
 import { planStart, type Seen } from "./ordersChangeWork";
 import { doneOrClosed } from "./ordersClosing";
 import { settle } from "./ordersKept";
 import { paysBefore } from "./ordersPays";
+import { itemOf, sameItem } from "./ordersPrices";
 import { pays } from "./ordersValidators";
 import { agreedLines, type AgreedLine } from "./ordersWork";
 import { nameOnPaper, paperParties } from "./paper";
@@ -98,6 +100,8 @@ export const confirm = mutationWithOrg({
           return refuse("VERSION_CONFLICT", "answers");
         const before = await readOrderContent(ctx, version._id);
         if (before.lines.length === 0) return refuse("LINE_MISSING");
+        if (await isMoreForArchived(ctx, order, before.drafts))
+          return refuse("CUSTOMER_ARCHIVED");
         const judged = await judgeOrder(ctx, order, {
           drafts: before.drafts,
           sums: before.sums,
@@ -210,6 +214,28 @@ export const confirm = mutationWithOrg({
       },
     ),
 });
+
+/** An archived customer gets nothing more, but a change may make it less. */
+async function isMoreForArchived(
+  ctx: TenantFunctionContext,
+  { customerId, running }: Order,
+  drafts: readonly OrderDraft[],
+) {
+  const customer = await ctx.tenantDb.get<Doc<"customers">>(
+    "customers",
+    customerId,
+  );
+  if (customer?.status === "ACTIVE") return false;
+  const agreed = running ? (await readAgreed(ctx, running)).lines : [];
+  return drafts.some((draft) => {
+    const was = agreed.find(({ no }) => no === draft.no);
+    return (
+      !was ||
+      !sameItem(itemOf(was), draft) ||
+      amountOf(draft.quantity) > amountOf(was.quantity)
+    );
+  });
+}
 
 type Work = Extract<
   Awaited<ReturnType<typeof planStart>>,

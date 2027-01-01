@@ -51,7 +51,7 @@ function saidBy({ quantity, eachSatang, discount }: Case) {
         lines: [
           {
             ...{ no: 1, amount, kind: "TEXT", asksPrice: false },
-            ...{ theirSatang, known, deliveries: [] },
+            ...{ item: ["box", "pcs"], theirSatang, known, deliveries: [] },
           },
         ],
       },

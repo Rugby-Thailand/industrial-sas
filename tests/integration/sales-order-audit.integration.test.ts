@@ -116,15 +116,15 @@ describe("1. A discount that was given for one number", () => {
     expect((await price(await again(10))).asked).toEqual(["PRICE_NEEDED"]);
   });
 
-  it("goes on for any number when it is a percentage", async () => {
+  it("goes on for another number when it is a percentage", async () => {
     const w = await orderWorld();
     const { again, price } = await discounted(w, {
       kind: "PERCENT",
       value: 1_000,
     });
-    expect(await price(await again(10))).toEqual({
+    expect(await price(await again(6_000))).toEqual({
       pays: 900,
-      net: 9_000,
+      net: 5_400_000,
       asked: [],
     });
   });
@@ -502,7 +502,7 @@ describe("The small ones", () => {
           askForCost: true,
         }),
       );
-    expect(await price(await again(100))).toMatchObject({
+    expect(await price(await again(6_000))).toMatchObject({
       pays: 900,
       asked: [],
     });

@@ -109,6 +109,8 @@ export const salesTables = {
        */
       costLineTaken: v.optional(v.literal(true)),
       readyAt: v.optional(v.number()),
+      /** Who made the price that is ready. Missing in old rows. */
+      readyBy: v.optional(v.id("users")),
       sentAt: v.optional(v.number()),
       paper: v.optional(v.object(paperFields)),
       createdAt: v.number(),

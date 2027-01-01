@@ -30,7 +30,7 @@ import {
   saveOrder,
   type Order,
 } from "./ordersShared";
-import { creditLimits, owedBy } from "./ordersSums";
+import { creditLimits, customerCredit, owedBy } from "./ordersSums";
 import { defined, wholeNumber } from "./shared";
 
 /** The largest sum one order may have (`quotationMoney`). */
@@ -169,6 +169,10 @@ async function askAgain(
     .map(atWork)
     .filter(({ status }) => status === "CHECK");
   const change = { now, actor: ctx.tenant.actor._id };
+  // Nothing that is written here counts against the limit.
+  const creditOf = memoizeLookup((id: Id<"customers">) =>
+    customerCredit(ctx, id),
+  );
   for (const order of checked) {
     const { _id: versionId } = await loadOrderVersion(ctx, order);
     const before = await readOrderContent(ctx, versionId);
@@ -176,6 +180,7 @@ async function askAgain(
       drafts: before.drafts,
       sums: before.sums,
       asksDays: order.asksDays,
+      creditOf,
     });
     if (!judged.ok) continue;
     const { rows, compared } = judged.value;
