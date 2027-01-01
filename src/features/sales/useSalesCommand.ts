@@ -52,6 +52,7 @@ export const refused = (code: string, field?: string): SalesAnswer => ({
 export function useSalesCommand(scope: string) {
   const t = useTranslations("Sales.errors");
   const app = useTranslations("Sales");
+  const why = useTranslations("Sales.lineWhy");
   const formatRefusal = useRefusalFormatter();
   const send = useUnansweredCommand<string>();
   const [failure, setFailure] = useState<SalesFailure>();
@@ -67,7 +68,11 @@ export function useSalesCommand(scope: string) {
       ? t("CHANGED_BY", { name: changedBy })
       : t.has(code as never)
         ? t(code as never)
-        : t(code.startsWith("LINE_") ? "LINE_OTHER" : "UNKNOWN");
+        : code.startsWith("LINE_")
+          ? t("notByLine", {
+              why: why(why.has(code as never) ? (code as "OTHER") : "OTHER"),
+            })
+          : t("UNKNOWN");
 
   async function run(
     name: string,

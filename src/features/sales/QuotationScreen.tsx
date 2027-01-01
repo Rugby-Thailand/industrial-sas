@@ -35,6 +35,7 @@ import {
 import { Band } from "./Band";
 import { CostTab } from "./CostTab";
 import { CustomerTab } from "./CustomerTab";
+import { LineSheet } from "./LineSheet";
 import { PaperDesk, PaperTab, PrintPaper } from "./PaperTab";
 import { LOW } from "./parts";
 import { withWishes } from "./priceDraft";
@@ -44,6 +45,7 @@ import { SalesGate } from "./salesAccess";
 import { salesRefs, type QuotationDetail } from "./salesApi";
 import { quotationTag } from "./status";
 import { tabsOf, useQuotationDesk, type Tab } from "./useQuotationDesk";
+import { useSending } from "./useSending";
 
 /** Room for the numbers and a paper one can read, beside the app's menu. */
 const WIDE = "(min-width: 75rem)";
@@ -210,7 +212,7 @@ function DeskView({
   const id = useId();
   const desk = useQuotationDesk(quotation, rights, limitBps);
   const wide = useMediaQuery(WIDE);
-  const [prints, setPrints] = useState(false);
+  const sending = useSending(desk);
   // The version whose price should start with what the customer asked for.
   const [tries, setTries] = useState<number>();
   const { tab, command, price } = desk;
@@ -230,7 +232,6 @@ function DeskView({
   const shown: Tab = beside && tab === "paper" ? "price" : tab;
   const split = beside && (shown === "price" || shown === "customer");
   const tag = quotationTag(quotation, rights);
-  const print = () => setPrints(true);
   // Another tab, or the next step after mine, starts at its top.
   const top = useRef<HTMLDivElement>(null);
   const first = useRef(shown);
@@ -323,6 +324,9 @@ function DeskView({
       />
       <div className="mt-3 grid gap-3">
         <Band desk={desk} onTry={() => setTries(quotation.versionNo + 1)} />
+        {sending.withoutCode ? (
+          <Notice tone="warning" title={t("paper.withoutCode")} />
+        ) : null}
         <div
           {...tabPanelProps(id, shown, { shared: true })}
           className={cn(
@@ -335,22 +339,31 @@ function DeskView({
             {shown === "request" ? <RequestTab desk={desk} /> : null}
             {shown === "cost" ? <CostTab desk={desk} /> : null}
             {shown === "price" ? (
-              <PriceTab desk={desk} onPrint={print} />
+              <PriceTab desk={desk} sending={sending} />
             ) : null}
             {shown === "paper" ? (
-              <PaperTab desk={desk} onPrint={print} />
+              <PaperTab desk={desk} sending={sending} />
             ) : null}
             {shown === "customer" ? (
-              <CustomerTab desk={desk} onPrint={print} />
+              <CustomerTab desk={desk} sending={sending} />
             ) : null}
           </div>
           {split ? (
-            <PaperDesk desk={desk} onPrint={print} className="sticky top-0" />
+            <PaperDesk
+              desk={desk}
+              onPrint={sending.print}
+              className="sticky top-0"
+            />
           ) : null}
         </div>
       </div>
-      {prints ? (
-        <PrintPaper desk={desk} onDone={() => setPrints(false)} />
+      <LineSheet desk={desk} sending={sending} />
+      {sending.paper ? (
+        <PrintPaper
+          desk={desk}
+          address={sending.paper.address}
+          onDone={sending.donePrinting}
+        />
       ) : null}
     </>
   );
@@ -442,7 +455,7 @@ function OldVersion({
         />
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(24rem,27rem)_minmax(0,1fr)]">
           {rights.has("PRICE") || rights.has("APPROVE") ? (
-            <PriceTab desk={desk} onPrint={() => setPrints(true)} />
+            <PriceTab desk={desk} />
           ) : rights.has("CONTACT") ? null : (
             <CostTab desk={desk} />
           )}

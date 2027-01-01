@@ -11,6 +11,8 @@ export const salesRefs = {
   logo: typedClientRef(api.sales.reads.logo),
   earlier: typedClientRef(api.sales.reads.earlier),
   limit: typedClientRef(api.sales.settings.get),
+  line: typedClientRef(api.sales.lineSending.get),
+  link: typedClientRef(api.sales.links.get),
 };
 export const salesWrites = {
   create: api.sales.requests.create,
@@ -27,7 +29,10 @@ export const salesWrites = {
   askCostMaker: api.sales.prices.askCostMaker,
   takePriceBack: api.sales.prices.takeBack,
   newVersion: api.sales.prices.newVersion,
+  answerLowPrice: api.sales.approvals.answer,
   send: api.sales.sending.send,
+  takeSendingBack: api.sales.lineSending.takeBack,
+  closeLink: api.sales.links.close,
   answer: api.sales.sending.answer,
   startFile: api.sales.files.start,
   finishFile: api.sales.files.finish,
@@ -37,6 +42,12 @@ export const salesWrites = {
   saveLimit: api.sales.settings.save,
 };
 
+/** These ask more than the database, so they are actions. */
+export const salesActions = {
+  makeLink: api.sales.links.make,
+  checkLineLimit: api.sales.lineSending.checkLimit,
+};
+
 export type QuotationDetail = NonNullable<RefValue<typeof salesRefs.get>>;
 export type QuotationRow = RefValue<typeof salesRefs.find>[number];
 export type QuotationOffer = NonNullable<QuotationDetail["offer"]>;
@@ -44,4 +55,7 @@ export type QuotationTerms = QuotationOffer["terms"];
 export type QuotationFile = QuotationDetail["files"][number];
 export type QuotationRequest = QuotationDetail["request"];
 export type SendWay = QuotationOffer["sentWays"][number];
+export type LineSending = NonNullable<RefValue<typeof salesRefs.line>>;
+export type LineMessage = LineSending["messages"][number];
+export type CustomerLink = NonNullable<RefValue<typeof salesRefs.link>>;
 export type HistoryEvent = RefValue<typeof salesRefs.history>["events"][number];

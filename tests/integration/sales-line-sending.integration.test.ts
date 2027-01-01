@@ -895,6 +895,31 @@ describe("where it can go", () => {
     });
   });
 
+  it("knows how this customer got a quotation last time", async () => {
+    const w = await lineWorld();
+    const first = await w.ready();
+    const lastWay = async ({ quotationId }: { quotationId: string }) =>
+      (await w.look(quotationId)).lastWay;
+    expect(await lastWay(first)).toBeUndefined();
+    const printed = saved(
+      await w.nok.as.mutation(sales.sending.send, {
+        ...w.at(first),
+        way: "PRINT",
+      }),
+    );
+    expect(await lastWay(printed)).toBe("PRINT");
+    // Another quotation of the same customer starts with it.
+    const second = await w.ready();
+    expect(await lastWay(second)).toBe("PRINT");
+    await w.sendLine(second);
+    expect(await lastWay(second)).toBe("LINE");
+    // The next version of the first one has not gone any way yet.
+    const next = saved(
+      await w.fah.as.mutation(sales.prices.newVersion, w.at(printed)),
+    );
+    expect(await lastWay(next)).toBe("PRINT");
+  });
+
   it("asks LINE whether the month has room, without sending", async () => {
     const w = await lineWorld();
     const { quotationId } = await w.ready();

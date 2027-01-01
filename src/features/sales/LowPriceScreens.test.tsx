@@ -1,0 +1,234 @@
+/** A price under the limit: who asks, who answers, and who never hears of it. */
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { registerTestMutation } from "@tests/fixtures/convex-mutation";
+import { pricedOffer, quotation } from "@tests/fixtures/quotation";
+import {
+  GET,
+  oneQuotation,
+  refusedWith,
+  savedAs,
+  screenAnswers,
+  showQuotation,
+} from "@tests/fixtures/sales-screen";
+
+import { salesWrites } from "./salesApi";
+
+const mocks = vi.hoisted(() => ({ answers: {} as Record<string, unknown> }));
+vi.mock("@/lib/convex/react", async () => {
+  const { getFunctionName } = await import("convex/server");
+  const { getTestMutation } = await import("@tests/fixtures/convex-mutation");
+  const { answerRead } = await import("@tests/fixtures/sales-reads");
+  return {
+    useAction: getTestMutation,
+    useQuery_experimental: (read: Parameters<typeof answerRead>[2]) =>
+      answerRead(mocks.answers, getFunctionName, read),
+  };
+});
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/sales/quotations",
+  Link: (props: ComponentProps<"a">) => <a {...props} />,
+}));
+
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const noButton = (name: string | RegExp) =>
+  expect(screen.queryByRole("button", { name })).toBeNull();
+const type = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const approvers = (...names: string[]) => {
+  mocks.answers["sales/reads:people"] = [
+    { step: "APPROVE", names, more: false },
+    { step: "CONTACT", names: ["Nok Dee"], more: false },
+  ];
+};
+
+const waiting = {
+  status: "TO_APPROVE",
+  waitsFor: "APPROVE",
+  lowPrice: { reason: "They order every month", by: "Ann Dee", at: 1 },
+  request: { what: "Mailer box", hopedSatang: 330 },
+  profit: {
+    costSatang: 4_132_800,
+    baseSatang: 4_080_000,
+    profitSatang: -52_800,
+    marginBps: -129,
+    under: true,
+    linesWithoutCost: 0,
+    limitBps: 1200,
+  },
+} as const;
+
+beforeEach(() => {
+  mocks.answers = screenAnswers();
+});
+
+describe("the Price setter", () => {
+  it("asks with a reason, and keeps it when nobody took it", async () => {
+    mocks.answers[GET] = quotation();
+    const save = vi.fn(async (_: unknown): Promise<unknown> =>
+      savedAs("TO_APPROVE"),
+    );
+    save.mockResolvedValueOnce(
+      refusedWith("VERSION_CONFLICT", { changedBy: "Fah Dee" }),
+    );
+    registerTestMutation(salesWrites.savePrice, save);
+    showQuotation("PRICE");
+    expect(screen.queryByLabelText(/Why so low/)).toBeNull();
+    type("Customer pays", "3.60");
+    // Without a word the approver has nothing to go by.
+    fireEvent.click(button("Ask Boss"));
+    expect(screen.getByText("Write why the price is so low.")).toBeVisible();
+    expect(screen.getByLabelText(/Why so low/)).toHaveFocus();
+    expect(save).not.toHaveBeenCalled();
+
+    type("Why so low? Boss reads this", " They order every month ");
+    fireEvent.click(button("Ask Boss"));
+    expect(await screen.findByText("Fah Dee saved first.")).toBeVisible();
+    expect(screen.getByLabelText(/Why so low/)).toHaveValue(
+      " They order every month ",
+    );
+    fireEvent.click(button("Ask Boss"));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1]![0]).toMatchObject({
+      ready: true,
+      reason: "They order every month",
+      expectedRevision: 3,
+    });
+  });
+
+  it("asks by name when there are a few, and another one when it is their own", () => {
+    mocks.answers[GET] = quotation();
+    approvers("Boss Dee", "Korn Dee");
+    const view = showQuotation("PRICE");
+    type("Customer pays", "3.60");
+    expect(button("Ask Boss or Korn")).toBeVisible();
+    view.rerender(oneQuotation("PRICE", "APPROVE"));
+    expect(button("Ask another Price approver")).toBeVisible();
+  });
+
+  it("finishes it alone as the only one who may say yes", async () => {
+    mocks.answers[GET] = quotation();
+    approvers("Ann Dee");
+    const save = vi.fn(async (_: unknown) => savedAs("READY"));
+    registerTestMutation(salesWrites.savePrice, save);
+    showQuotation("PRICE", "APPROVE");
+    type("Customer pays", "3.60");
+    expect(screen.queryByLabelText(/Why so low/)).toBeNull();
+    fireEvent.click(button("Give to Nok"));
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(save.mock.calls[0]![0]).not.toHaveProperty("reason");
+  });
+
+  it("asks when the server knows a limit that this page does not", async () => {
+    mocks.answers[GET] = quotation();
+    const save = vi.fn(async (_: unknown): Promise<unknown> =>
+      savedAs("TO_APPROVE"),
+    );
+    save.mockResolvedValueOnce(refusedWith("LOW_PRICE_NEEDS_YES"));
+    registerTestMutation(salesWrites.savePrice, save);
+    showQuotation("PRICE");
+    fireEvent.click(button("Give to Nok"));
+    type(
+      await screen.findByLabelText(/Why so low/).then(() => /Why so low/),
+      "Year end",
+    );
+    fireEvent.click(button("Ask Boss"));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1]![0]).toMatchObject({ reason: "Year end" });
+  });
+
+  it("reads the words of a no first", () => {
+    mocks.answers[GET] = quotation({
+      lowPrice: {
+        ...waiting.lowPrice,
+        answer: { yes: false, words: "3.70 is fine", by: "Boss Dee", at: 2 },
+      },
+    });
+    showQuotation("PRICE");
+    expect(screen.getByTestId("sales-band")).toHaveTextContent(
+      "Boss said no to this price:3.70 is fine",
+    );
+  });
+});
+
+describe("the Price approver", () => {
+  it("sees what decides on one screen, and says yes in one tap", async () => {
+    mocks.answers[GET] = quotation({ ...waiting, actions: ["answerLowPrice"] });
+    const answer = vi.fn(async (_: unknown) => savedAs("READY"));
+    registerTestMutation(salesWrites.answerLowPrice, answer);
+    showQuotation("APPROVE");
+    expect(screen.getByRole("heading", { name: "Rayong" })).toBeVisible();
+    expect(screen.getByTestId("sales-band")).toHaveTextContent(
+      "Ann asks for your yes to a low price:They order every month",
+    );
+    for (const text of [
+      "We lose, baht",
+      "528",
+      "−1.3%, limit 12%",
+      "41,328",
+      "3.30",
+    ])
+      expect(screen.getByText(text)).toBeVisible();
+    expect(screen.getAllByText("53,928.00")[0]).toBeVisible();
+    fireEvent.click(button("Say yes"));
+    await waitFor(() => expect(answer).toHaveBeenCalledOnce());
+    expect(answer.mock.calls[0]![0]).toMatchObject({
+      yes: true,
+      expectedRevision: 3,
+    });
+    expect(answer.mock.calls[0]![0]).not.toHaveProperty("words");
+  });
+
+  it("needs words for a no, and keeps them when somebody was first", async () => {
+    mocks.answers[GET] = quotation({ ...waiting, actions: ["answerLowPrice"] });
+    const answer = vi.fn(async (_: unknown) =>
+      refusedWith("VERSION_CONFLICT", { changedBy: "Korn Dee" }),
+    );
+    registerTestMutation(salesWrites.answerLowPrice, answer);
+    showQuotation("APPROVE");
+    fireEvent.click(button("Say no"));
+    expect(screen.getByText(/Write why not/)).toBeVisible();
+    expect(screen.getByLabelText(/Your answer to Ann/)).toHaveFocus();
+    expect(answer).not.toHaveBeenCalled();
+    type(/Your answer to Ann/, "3.70 is fine");
+    fireEvent.click(button("Say no"));
+    expect(await screen.findByText("Korn Dee saved first.")).toBeVisible();
+    expect(answer.mock.calls[0]![0]).toMatchObject({
+      yes: false,
+      words: "3.70 is fine",
+    });
+    expect(screen.getByLabelText(/Your answer to Ann/)).toHaveValue(
+      "3.70 is fine",
+    );
+  });
+
+  it("gets no yes for their own price, but can take it back", () => {
+    mocks.answers[GET] = quotation({ ...waiting, actions: ["takePriceBack"] });
+    approvers("Ann Dee", "Boss Dee");
+    showQuotation("PRICE", "APPROVE");
+    noButton("Say yes");
+    noButton("Say no");
+    expect(screen.getByTestId("sales-band")).toHaveTextContent(
+      /waits for a yes from another Price approver/,
+    );
+    expect(button("Change the price")).toBeVisible();
+  });
+});
+
+it("says nothing of a low price to Customer contact and the Cost maker", () => {
+  // The server gives them PRICING, and none of the parts about profit.
+  mocks.answers[GET] = quotation({
+    status: "PRICING",
+    waitsFor: "PRICE",
+    actions: [],
+    costs: undefined,
+    offer: undefined,
+  });
+  const view = showQuotation("CONTACT");
+  expect(document.body).not.toHaveTextContent(/low|under|limit|yes from/i);
+  view.rerender(oneQuotation("COST"));
+  expect(document.body).not.toHaveTextContent(/low|under|limit|yes from/i);
+  expect(pricedOffer.money.totalSatang).toBe(5_392_800);
+});
