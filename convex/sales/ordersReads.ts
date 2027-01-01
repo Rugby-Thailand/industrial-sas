@@ -238,7 +238,8 @@ export const waitingCount = queryWithOrg({
 
 /**
  * The rest, the newest change first. A page may hold fewer rows than asked
- * for, because what waits for this person is in `waiting`.
+ * for, because what waits for this person is in `waiting`. Past the first rows
+ * it is not: then the page asks for all of them, `withMine`.
  */
 export const list = queryWithOrg({
   ...anyOrder,
@@ -248,6 +249,7 @@ export const list = queryWithOrg({
     cursor: v.optional(v.string()),
     /** With `RUNNING`: only those with `onlyWaits`, or only the others. */
     onlyWaits: v.optional(v.boolean()),
+    withMine: v.optional(v.boolean()),
   },
   returns: v.object({
     orders: v.array(row),
@@ -287,6 +289,7 @@ export const list = queryWithOrg({
         found.page
           .filter(
             (order) =>
+              args.withMine ||
               ![...stepsOf(order), ...otherSteps(order)].some((step) =>
                 rights.has(step),
               ),

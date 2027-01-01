@@ -4,26 +4,32 @@
  * take more reads than one change may do. All writes of the change to these
  * tables have to go through it.
  */
+import { inventoryWriter } from "../lib/inventoryWriter";
 import type {
   TenantDocumentAccess,
   TenantIndexReader,
   TenantTableName,
 } from "../lib/tenantDb";
+import type { TenantWriteOwner } from "../lib/tenantFunctions";
 import { RECORDED } from "./recorder";
 
-/** Tables of which the first rows of an index are kept as well. */
+/** Tables of which the rows of an index are kept as well. */
 const LISTED: ReadonlySet<TenantTableName> = new Set<TenantTableName>([
   "finishedGoodsMoves",
   "stockCountLines",
 ]);
 
-/** `also`: more tables of which it keeps the documents. */
+/** `also`: more tables of which it keeps the documents and the rows. */
 export function readOnce(
   db: TenantDocumentAccess,
   ...also: readonly TenantTableName[]
 ): TenantDocumentAccess {
-  const kept = new Map<TenantTableName, Map<string, Promise<unknown>>>();
+  type Kept = Map<TenantTableName, Map<string, Promise<unknown>>>;
+  const documents: Kept = new Map();
+  /** One write may change the rows of every index of its table. */
+  const lists: Kept = new Map();
   const once = <T>(
+    kept: Kept,
     table: TenantTableName,
     key: readonly unknown[],
     read: () => Promise<T>,
@@ -41,10 +47,10 @@ export function readOnce(
     id: string | null,
     write: () => Promise<T>,
   ) => {
-    const drop = () =>
-      LISTED.has(table)
-        ? kept.delete(table)
-        : id && kept.get(table)?.delete(JSON.stringify([id]));
+    const drop = () => {
+      lists.delete(table);
+      if (id) documents.get(table)?.delete(JSON.stringify([id]));
+    };
     drop();
     const done = await write();
     drop();
@@ -52,7 +58,7 @@ export function readOnce(
   };
   const get: TenantDocumentAccess["get"] = (table, id) =>
     RECORDED.has(table) || also.includes(table)
-      ? once(table, [id], () => db.get(table, id))
+      ? once(documents, table, [id], () => db.get(table, id))
       : db.get(table, id);
   return {
     get,
@@ -61,12 +67,21 @@ export function readOnce(
     byIndex: ((...asked: Parameters<typeof db.byIndex>) => {
       const reader = db.byIndex(...asked) as TenantIndexReader;
       const [table] = asked;
-      if (!LISTED.has(table)) return reader;
+      if (!LISTED.has(table) && !also.includes(table)) return reader;
+      const kept =
+        <Args extends unknown[], T>(
+          name: string,
+          read: (...args: Args) => Promise<T>,
+        ) =>
+        (...args: Args) =>
+          once(lists, table, [...asked, name, ...args], () => read(...args));
       return {
         ...reader,
-        first: () => once(table, [...asked, "first"], reader.first),
-        take: (...most: Parameters<typeof reader.take>) =>
-          once(table, [...asked, ...most], () => reader.take(...most)),
+        first: kept("first", reader.first),
+        unique: kept("unique", reader.unique),
+        take: kept("take", reader.take),
+        all: kept("all", reader.all),
+        upTo: kept("upTo", reader.upTo),
       };
     }) as typeof db.byIndex,
     insert: (table, payload) =>
@@ -78,3 +93,24 @@ export function readOnce(
     delete: (table, id) => writing(table, id, () => db.delete(table, id)),
   };
 }
+
+/**
+ * For a command that does many changes of the stock in one go, such as those
+ * of a customer's order. Below everything that follows a write, so that what
+ * is kept of a pallet is not read again by each of them.
+ */
+export const readOnceWriter: TenantWriteOwner = ({ db, ...own }) =>
+  inventoryWriter({
+    ...own,
+    db: readOnce(
+      db,
+      "finishedGoodsProducts",
+      "stockDispatches",
+      "stockPackJobs",
+      "stockProducts",
+      "stockShipmentPallets",
+      "stockShipments",
+      "storageZones",
+      "warehouses",
+    ),
+  });

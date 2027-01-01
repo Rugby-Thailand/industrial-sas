@@ -8,14 +8,14 @@
  */
 import { v } from "convex/values";
 
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation } from "../_generated/server";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { amountOf, GROUP } from "../model/sales/orders";
 import { isOnTheWay } from "../stock";
 import { stockNow, type OrderStock } from "./ordersChangeStock";
 import { jobsNow, type OrderJob } from "./ordersChangeWork";
-import { readGoods } from "./ordersContent";
+import { readGoods, shortText } from "./ordersContent";
 import { endKept, lookAgain, tenantOf } from "./ordersKept";
 import { amountIn } from "./ordersProgress";
 import {
@@ -158,6 +158,33 @@ export async function doneOrClosed(
     : done;
 }
 
+/** A line of the history: this job makes something else now. */
+async function sayProduct(
+  ctx: Tenant,
+  orderId: Id<"salesOrders">,
+  { now, actor }: Parameters<typeof closeIfDone>[2],
+  { number, productId }: Pick<OrderJob["job"], "number" | "productId">,
+) {
+  const [order, product] = await Promise.all([
+    loadOrder(ctx, orderId),
+    productId &&
+      ctx.tenantDb.get<Doc<"finishedGoodsProducts">>(
+        "finishedGoodsProducts",
+        productId,
+      ),
+  ]);
+  if (!order || !product) return;
+  await ctx.tenantDb.insert("salesOrderEvents", {
+    orderId,
+    versionNo: order.versionNo,
+    kind: "JOBS_CHANGED",
+    jobs: [number],
+    item: shortText(product.name),
+    byUserId: actor,
+    at: now,
+  });
+}
+
 /** Something of the order was packed, left, arrived or changed. */
 export const follow = internalMutation({
   args: {
@@ -165,11 +192,19 @@ export const follow = internalMutation({
     orgId: v.id("organizations"),
     orderId: v.id("salesOrders"),
     byUserId: v.id("users"),
+    /** They gave this job of it another product. */
+    otherProduct: v.optional(
+      v.object({
+        number: v.string(),
+        productId: v.optional(v.id("finishedGoodsProducts")),
+      }),
+    ),
   },
   returns: v.null(),
-  handler: async (raw, { orgId, orderId, byUserId }) => {
+  handler: async (raw, { orgId, orderId, byUserId, otherProduct }) => {
     const ctx = tenantOf(raw, orgId);
     const change = { now: Date.now(), actor: byUserId };
+    if (otherProduct) await sayProduct(ctx, orderId, change, otherProduct);
     if (!(await closeIfDone(ctx, orderId, change)))
       await lookAgain(ctx, orgId, orderId);
     return null;

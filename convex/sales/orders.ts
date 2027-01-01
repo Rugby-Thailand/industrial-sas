@@ -586,7 +586,8 @@ export const save = mutationWithOrg({
           change.now,
         );
         if (!typed.ok) return typed;
-        const less = agreed && (await lessThanPacked(ctx, order, typed.value));
+        const less =
+          agreed && (await lessThanPacked(ctx, order, agreed, typed.value));
         if (less) return less;
         const { drafts, head, said } = typed.value;
         const { terms, quoted } = before.sums;

@@ -35,6 +35,7 @@ import { salesActions, salesWrites } from "./salesApi";
 const mocks = vi.hoisted(() => ({
   answers: {} as Record<string, unknown>,
   asked: new Set<string>(),
+  args: {} as Record<string, unknown>,
 }));
 vi.mock("@/lib/convex/react", async () => ({
   useAction: (await import("@tests/fixtures/convex-mutation")).getTestMutation,
@@ -48,6 +49,7 @@ vi.mock("@/lib/convex/react", async () => ({
     if (args === "skip") return { status: "pending" };
     const name = getFunctionName(query);
     mocks.asked.add(name);
+    mocks.args[name] = args;
     return name in mocks.answers
       ? { status: "success", data: { ok: true, value: mocks.answers[name] } }
       : { status: "pending" };
@@ -123,6 +125,26 @@ describe("the list", () => {
     show("list");
     expect(screen.getByTestId("sales-no-access")).toBeVisible();
     expect([...mocks.asked]).toEqual([]);
+  });
+
+  it("asks for all quotations when more waits than it shows, and none twice", () => {
+    const shown = (more: boolean) => {
+      mocks.answers["sales/reads:waiting"] = [
+        { step: "CONTACT", quotations: [row()], more },
+      ];
+      mocks.answers["sales/reads:list"] = {
+        quotations: more ? [row(), row({ quotationId: "quotation-51" })] : [],
+      };
+      show("list", "CONTACT");
+      const rows = screen.getAllByRole("link", {
+        name: new RegExp(row().customer.name),
+      }).length;
+      cleanup();
+      return { asked: mocks.args["sales/reads:list"], rows };
+    };
+    expect(shown(false).asked).not.toHaveProperty("withMine");
+    // The one that waits once, and the other in both groups.
+    expect(shown(true)).toMatchObject({ asked: { withMine: true }, rows: 3 });
   });
 
   it("asks nothing for the Planner, whose orders have no price", () => {

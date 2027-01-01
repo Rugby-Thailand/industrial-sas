@@ -32,15 +32,18 @@ import {
 import {
   ORDER_LIMITS as LIMITS,
   ORDER_STEPS,
+  amountOf,
+  quantityOf,
   type OrderStep,
 } from "../model/sales/orders";
 import { readSettings } from "./content";
-import { shortText } from "./ordersContent";
+import { shortText, type QuestionRow } from "./ordersContent";
 import {
   isKeeping,
   readProgress,
   toMakeOf,
   type LineProgress,
+  type Send,
 } from "./ordersProgress";
 import {
   changeOrder,
@@ -88,6 +91,70 @@ export function onlyWaits(lines: readonly LineProgress[]) {
   );
 }
 
+/* ---------- what the Planner was asked about ---------- */
+
+export const sendKey = (no: number) => `send:${no}`;
+
+/** What of each asked delivery can still go. The last one asked gives first. */
+export function askedOf({ parts, over }: LineProgress) {
+  const asked = parts
+    .filter(({ state }) => state === "ASKED")
+    .map(({ of }) => of as Send)
+    .sort((a, b) => b.no - a.no);
+  let less = over;
+  return asked.map((send) => {
+    const was = amountOf(send.quantity);
+    const amount = Math.max(0, was - less);
+    less -= was - amount;
+    return { send, was, amount };
+  });
+}
+
+/**
+ * A delivery that came later has only this much. Without anything it does not
+ * go any more, and nobody is asked about it.
+ */
+export async function endSend(
+  ctx: Pick<Tenant, "tenantDb">,
+  { _id, orderId, no, state }: Send,
+  amount: number,
+) {
+  const quantity = quantityOf(amount);
+  const question =
+    state === "ASKED" &&
+    (await ctx.tenantDb
+      .byIndex<QuestionRow>("salesOrderQuestions", "by_orgId_orderId_key", [
+        { field: "orderId", value: orderId },
+        { field: "key", value: sendKey(no) },
+      ])
+      .unique());
+  if (question && amount > 0)
+    // Somebody who still sees the old number has to look again.
+    await ctx.tenantDb.patch("salesOrderQuestions", question._id, {
+      send: { ...question.send!, quantity },
+      revision: question.revision + 1,
+    });
+  else if (question)
+    await ctx.tenantDb.delete("salesOrderQuestions", question._id);
+  await ctx.tenantDb.patch(
+    "salesOrderSends",
+    _id,
+    amount > 0 ? { quantity } : { state: "TAKEN_BACK" },
+  );
+}
+
+/** Less of an item waits than was asked about: then less of it is asked. */
+async function askForLess(
+  ctx: Tenant,
+  order: Parameters<typeof settle>[2],
+  lines: LineProgress[],
+) {
+  const less = lines.flatMap(askedOf).filter(({ was, amount }) => amount < was);
+  if (less.length === 0) return lines;
+  for (const { send, amount } of less) await endSend(ctx, send, amount);
+  return readProgress(ctx, order);
+}
+
 const ring = (
   { scheduler }: Tenant,
   orgId: Id<"organizations">,
@@ -112,7 +179,7 @@ export async function settle(
   };
   readonly waitsFor: readonly OrderStep[];
 }> {
-  const lines = await readProgress(ctx, order);
+  const lines = await askForLess(ctx, order, await readProgress(ctx, order));
   const rows = await readKept(ctx, order._id);
   // A change left these out, or nothing of them is left to come.
   for (const row of rows)

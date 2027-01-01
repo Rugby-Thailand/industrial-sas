@@ -58,6 +58,8 @@ export interface LineProgress {
   readonly waits: number;
   /** What the Planner was asked about. The same jobs keep it. */
   readonly asked: number;
+  /** More has a day than is left: other boxes of it went along on a truck. */
+  readonly over: number;
   /** Of what waits: here, and still to make by the jobs that keep it. */
   readonly here: number;
   readonly toMake: number;
@@ -277,18 +279,18 @@ export async function readProgress(
       );
     }
     const gone = ofJobs(keeping);
+    const free =
+      (line.kind === "PRODUCT" ? amount : 0) -
+      sum(parts.map((one) => one.amount)) -
+      gone.left;
     return {
       line,
       amount,
       tracked,
       parts: parts.sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0)),
-      waits: Math.max(
-        0,
-        (line.kind === "PRODUCT" ? amount : 0) -
-          sum(parts.map((one) => one.amount)) -
-          gone.left,
-      ),
+      waits: Math.max(0, free),
       asked,
+      over: Math.max(0, -free),
       here,
       toMake,
       keeping,

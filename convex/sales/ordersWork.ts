@@ -59,6 +59,8 @@ export interface PlannedJob {
   readonly line: number;
   readonly warehouseId: Id<"warehouses">;
   readonly fields: Omit<Parameters<typeof addJob>[2], "orderId">;
+  /** Who looked at the old paper sheets for its number, as in `jobProblem`. */
+  readonly sheetsOf: Parameters<typeof addJob>[3];
   /** Pallets from stock that are kept with it. */
   readonly keeps: readonly Id<"finishedGoodsPallets">[];
 }
@@ -132,6 +134,13 @@ export async function planWork(
   const stocks = new Map<string, Free>();
   const today = todayOf(ctx, Date.now());
   const numberFor = await numbersOf(ctx, order);
+  const products = new Set(
+    lines.flatMap(({ make, productId, deliveries }) =>
+      deliveries.some(({ fromStock }) => fromStock)
+        ? [make?.productId ?? productId]
+        : [],
+    ),
+  ).size;
   for (const [index, line] of lines.entries()) {
     const { make } = line;
     // A text line, or the Planner said that it needs no job.
@@ -143,7 +152,8 @@ export async function planWork(
     const { warehouseId } = found.product;
     if (!(await canAccessWarehouse(ctx, warehouseId)))
       return refuse("WAREHOUSE_NOT_YOURS", field);
-    const stock = stocks.get(warehouseId) ?? freeStock(ctx, warehouseId);
+    const stock =
+      stocks.get(warehouseId) ?? freeStock(ctx, warehouseId, { products });
     stocks.set(warehouseId, stock);
 
     /** To make, by the day it goes; `null` is what has no day. */
@@ -168,14 +178,13 @@ export async function planWork(
         const taken = await stock.take(productId, wanted, {
           whole: day === null,
         });
-        if (taken.pieces < wanted) {
-          if (taken.tooMany) return refuse("TOO_MANY_PALLETS", where);
-          if (!makeMissing || !make)
-            return tooFew("STOCK_IS_LESS", where, {
-              wanted,
-              left: taken.pieces,
-            });
-        }
+        const less = lessStock(
+          taken,
+          wanted,
+          where,
+          makeMissing && make !== undefined,
+        );
+        if (!less.ok) return less;
         here = Math.round(taken.pieces * 10 ** LIMITS.quantityScale);
         const pallets = taken.buildings.flatMap((one) => one.pallets);
         if (day === null) {
@@ -209,7 +218,7 @@ export async function planWork(
         ordered: piecesOf(amount),
         perPallet,
       };
-      const { number, problem } = await numberFor(warehouseId, {
+      const { number, problem, sheetsOf } = await numberFor(warehouseId, {
         ...job,
         deliveryOn: deliveryOn ?? undefined,
       });
@@ -219,11 +228,30 @@ export async function planWork(
         line: line.no,
         warehouseId,
         fields,
+        sheetsOf,
         keeps: deliveryOn === null ? keeps : [],
       });
     }
   }
   return ok({ jobs, shipments });
+}
+/**
+ * Less is free than was chosen. Only then somebody may have the rest made
+ * (`makeMissing`): not when nobody could look at all of it, as the boxes may
+ * be here.
+ */
+export function lessStock(
+  { pieces: left, tooMany, notSeen }: Taken,
+  wanted: number,
+  field: string,
+  makeMissing = false,
+): Result<null, OrderRefusal> {
+  if (left >= wanted) return ok(null);
+  if (tooMany) return refuse("TOO_MANY_PALLETS", field);
+  if (notSeen) return tooFew("STOCK_NOT_ALL_SEEN", field, { wanted, left });
+  return makeMissing
+    ? ok(null)
+    : tooFew("STOCK_IS_LESS", field, { wanted, left });
 }
 export const ofStock = (
   reason: string,
@@ -304,11 +332,12 @@ export async function startWork(
   { jobs, shipments }: PlannedWork,
   { now, log }: Pick<OrderChange, "now" | "log">,
 ) {
-  for (const { line, warehouseId, fields, keeps } of jobs) {
+  for (const { line, warehouseId, fields, sheetsOf, keeps } of jobs) {
     const jobId = await makeJob(ctx, order, now, {
       line,
       warehouseId,
       fields,
+      sheetsOf,
     });
     if (keeps.length > 0) await keepForJob(ctx, warehouseId, jobId, keeps);
   }
@@ -333,12 +362,15 @@ export async function makeJob(
     send,
     warehouseId,
     fields,
+    sheetsOf,
   }: Omit<PlannedJob, "keeps"> & { readonly send?: number },
 ) {
-  const added = await addJob(ctx, warehouseId, {
-    ...fields,
-    orderId: order._id,
-  });
+  const added = await addJob(
+    ctx,
+    warehouseId,
+    { ...fields, orderId: order._id },
+    sheetsOf,
+  );
   if ("written" in added)
     throw new Error(`A checked job was refused: ${added.error.code}`);
   await ctx.tenantDb.insert(

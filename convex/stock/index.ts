@@ -80,6 +80,7 @@ export {
   shipmentProgress,
 } from "./orderStock";
 export { changeShipment, planShipment, type Released } from "./orderShipments";
+export { readOnceWriter } from "./readOnce";
 export { zoneStockReader } from "./places";
 export { openPlaces } from "./places";
 export { MAX_RESEATED, reseatPlace } from "./seating";

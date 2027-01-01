@@ -3,7 +3,7 @@
  * one that is written down. Nothing here is about money, so whoever has any
  * part in orders reads all of it.
  */
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
@@ -18,6 +18,7 @@ import { arrivalReader, freeStock, productForJob } from "../stock";
 import { readKept } from "./ordersKept";
 import { placesOf } from "./ordersPlaces";
 import { readProgress, type Job, type LineProgress } from "./ordersProgress";
+import { makesAnother } from "./ordersChangeWork";
 import { loadOrder } from "./ordersShared";
 import { deliveryState, make } from "./ordersValidators";
 import { readJobs } from "./ordersWork";
@@ -41,6 +42,14 @@ const job = v.object({
   deliveryOn: v.union(v.string(), v.null()),
   status: v.union(v.literal("OPEN"), v.literal("CLOSED")),
   cancelled: v.boolean(),
+  /** Somebody gave it another product than the order has. It still counts. */
+  otherProduct: v.optional(
+    v.object({
+      productId: v.id("finishedGoodsProducts"),
+      sku: v.string(),
+      name: v.string(),
+    }),
+  ),
   ordered: v.number(),
   here: v.number(),
   left: v.number(),
@@ -58,7 +67,10 @@ const shipment = v.object({
   here: v.number(),
   left: v.number(),
 });
-const jobView = (one: Job) => ({
+type JobView = Infer<typeof job>;
+const productOf = ({ make, productId }: LineProgress["line"]) =>
+  make?.productId ?? productId;
+const jobView = (one: Job): JobView => ({
   jobId: one._id,
   warehouseId: one.warehouseId,
   number: one.number,
@@ -169,6 +181,15 @@ export const get = queryWithOrg({
       new Set(own.map(({ jobId }) => jobId)),
       lines,
     );
+    const nameOf = await otherProducts(ctx, lines);
+    const ofOrder =
+      (line: LineProgress["line"]): typeof jobView =>
+      (one) => ({
+        ...jobView(one),
+        ...(makesAnother(one, productOf(line)) && {
+          otherProduct: nameOf.get(one.productId!)!,
+        }),
+      });
     return {
       revision: order.revision,
       lines: lines.map((one) => {
@@ -186,14 +207,14 @@ export const get = queryWithOrg({
           tracked: one.tracked,
           left: piecesOf(one.left),
           arrived: piecesOf(one.arrived),
-          deliveries: one.parts.map(partView),
+          deliveries: one.parts.map((part) => partView(part, ofOrder(line))),
           waits:
             waits > 0
               ? defined({
                   pieces: piecesOf(waits),
                   here: piecesOf(one.here),
                   toMake: piecesOf(one.toMake),
-                  jobs: keeping.map(jobView),
+                  jobs: keeping.map(ofOrder(line)),
                   ready:
                     row &&
                     defined({
@@ -204,25 +225,28 @@ export const get = queryWithOrg({
                     }),
                 })
               : undefined,
-          otherJobs: others(line.make?.productId ?? line.productId),
+          otherJobs: others(productOf(line)),
         });
       }),
       more,
     };
   },
 });
-function partView({
-  kind,
-  no,
-  state,
-  amount,
-  on,
-  of,
-  progress,
-  short,
-  jobs,
-  shipments,
-}: LineProgress["parts"][number]) {
+function partView(
+  {
+    kind,
+    no,
+    state,
+    amount,
+    on,
+    of,
+    progress,
+    short,
+    jobs,
+    shipments,
+  }: LineProgress["parts"][number],
+  viewOf: typeof jobView,
+) {
   return defined({
     kind,
     no,
@@ -235,7 +259,7 @@ function partView({
     left: piecesOf(progress.left),
     arrived: piecesOf(progress.arrived),
     short: piecesOf(short),
-    jobs: jobs.map(jobView),
+    jobs: jobs.map(viewOf),
     shipments: shipments.map((one) => ({
       shipmentId: one.shipmentId,
       number: one.number,
@@ -251,6 +275,30 @@ function partView({
   });
 }
 
+/** What the jobs make that somebody gave another product. */
+async function otherProducts(
+  ctx: TenantFunctionContext,
+  lines: readonly LineProgress[],
+) {
+  const ids = new Set(
+    lines.flatMap(({ line, parts, keeping }) =>
+      [...parts.flatMap(({ jobs }) => jobs), ...keeping].flatMap((one) =>
+        makesAnother(one, productOf(line)) ? [one.productId!] : [],
+      ),
+    ),
+  );
+  return new Map(
+    await Promise.all(
+      [...ids].map(async (productId) => {
+        const { sku, name } = await ctx.tenantDb.getX<
+          Doc<"finishedGoodsProducts">
+        >("finishedGoodsProducts", productId);
+        return [productId, { productId, sku, name }] as const;
+      }),
+    ),
+  );
+}
+
 async function otherJobs(
   ctx: TenantFunctionContext,
   customerId: Id<"customers">,
@@ -259,7 +307,7 @@ async function otherJobs(
 ) {
   const products = new Map<Id<"finishedGoodsProducts">, Id<"warehouses">>();
   for (const { line } of lines) {
-    const id = line.make?.productId ?? line.productId;
+    const id = productOf(line);
     if (id === undefined || products.has(id)) continue;
     const found = await productForJob(ctx, id);
     if (found && (await canAccessWarehouse(ctx, found.product.warehouseId)))
@@ -311,7 +359,10 @@ export const stock = queryWithOrg({
     v.object({
       productId: v.id("finishedGoodsProducts"),
       pieces: v.number(),
-      /** There is more stock than one look goes through. */
+      /**
+       * These are found, and there may be more: the products stand in more
+       * places than one look goes through.
+       */
       more: v.boolean(),
     }),
   ),
@@ -319,13 +370,15 @@ export const stock = queryWithOrg({
     if (!isIsoDate(today)) return [];
     const stocks = new Map<string, ReturnType<typeof freeStock>>();
     const found = [];
-    for (const productId of [...new Set(productIds)].slice(0, LIMITS.lines)) {
+    const asked = [...new Set(productIds)].slice(0, LIMITS.lines);
+    for (const productId of asked) {
       const product = await productForJob(ctx, productId);
       if (!product) continue;
       const { warehouseId } = product.product;
       if (!(await canAccessWarehouse(ctx, warehouseId))) continue;
       const free =
-        stocks.get(warehouseId) ?? freeStock(ctx, warehouseId, today);
+        stocks.get(warehouseId) ??
+        freeStock(ctx, warehouseId, { products: asked.length, today });
       stocks.set(warehouseId, free);
       found.push({ productId, ...(await free.free(productId)) });
     }

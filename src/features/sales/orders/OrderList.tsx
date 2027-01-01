@@ -45,6 +45,9 @@ function Lists({ rights }: { readonly rights: OrderRights }) {
   const mine =
     waiting.status === "success" && waiting.data.ok ? waiting.data.value : null;
   const rows = mine?.orders ?? [];
+  const shown = mine?.more
+    ? new Set<string>(rows.map(({ orderId }) => orderId))
+    : null;
   return (
     <>
       <PageHeader
@@ -97,21 +100,28 @@ function Lists({ rights }: { readonly rights: OrderRights }) {
               <Rows rows={rows} rights={rights} />
             )}
           </Group>
-          <Rest title={t("withOthers")} group="OPEN" rights={rights} />
+          <Rest
+            title={t("withOthers")}
+            group="OPEN"
+            rights={rights}
+            shown={shown}
+          />
           {/* Bought, and nothing of it is worked on until they call. */}
           <Rest
             title={t("waitsForThem")}
             group="RUNNING"
             onlyWaits
             rights={rights}
+            shown={shown}
           />
           <Rest
             title={t("running")}
             group="RUNNING"
             onlyWaits={false}
             rights={rights}
+            shown={shown}
           />
-          <Rest title={t("done")} group="DONE" rights={rights} />
+          <Rest title={t("done")} group="DONE" rights={rights} shown={shown} />
         </>
       )}
     </>
@@ -152,6 +162,11 @@ interface RestProps {
   /** Only with `RUNNING`: which part of it. */
   readonly onlyWaits?: boolean;
   readonly rights: OrderRights;
+  /**
+   * More waits for me than the first list has room for, so the others are
+   * here. These are in it already.
+   */
+  readonly shown: ReadonlySet<string> | null;
 }
 const Rest = ({ title, ...rest }: RestProps) => (
   <Pages>
@@ -167,6 +182,7 @@ function RestPage({
   onlyWaits,
   cursor,
   rights,
+  shown,
   onMore,
 }: Omit<RestProps, "title"> &
   Omit<ListPage, "first"> & { readonly title: string | null }) {
@@ -177,13 +193,17 @@ function RestPage({
       group,
       pageSize: PAGE,
       ...(onlyWaits === undefined ? {} : { onlyWaits }),
+      ...(shown ? { withMine: true } : {}),
       ...(cursor === undefined ? {} : { cursor }),
     },
   });
   if (page.status === "pending") return title === null ? <Rooms /> : null;
   if (page.status === "error" || !page.data.ok)
     return <Notice tone="warning" title={t("notRead")} />;
-  const { orders, cursor: next } = page.data.value;
+  const { cursor: next } = page.data.value;
+  const orders = page.data.value.orders.filter(
+    ({ orderId }) => !shown?.has(orderId),
+  );
   // A page of only what waits for me has nothing to add but may have more.
   if (orders.length === 0 && !next) return null;
   const body = (

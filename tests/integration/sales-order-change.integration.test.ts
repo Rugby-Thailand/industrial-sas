@@ -347,6 +347,71 @@ describe("a change of a running order", () => {
     });
   });
 
+  it("says that a job makes another product, and its pieces count", async () => {
+    const w = await runningWorld();
+    const orderId = await w.running([
+      w.line(w.box, 3_000, { [D15]: 3_000 }),
+      w.line(w.tray, 8_000),
+    ]);
+    for (const number of ["SO-0001-1", "SO-0001-2"])
+      await w.byHand(number, { productId: w.lid });
+    await w.told();
+    const otherProduct = {
+      productId: w.lid,
+      sku: "BPT-LID",
+      name: "Lid of the box",
+    };
+    const follow = async () =>
+      allowed(await w.nok.as.query(sales.ordersFollow.get, { orderId }))!;
+    expect(await follow()).toMatchObject({
+      lines: [
+        { deliveries: [{ jobs: [{ number: "SO-0001-1", otherProduct }] }] },
+        { waits: { jobs: [{ number: "SO-0001-2", otherProduct }] } },
+      ],
+    });
+    const { events } = allowed(
+      await w.nok.as.query(sales.ordersReads.history, { orderId }),
+    );
+    expect(events.filter(({ kind }) => kind === "JOBS_CHANGED")).toMatchObject([
+      { jobs: ["SO-0001-2"], item: "Lid of the box" },
+      { jobs: ["SO-0001-1"], item: "Lid of the box" },
+    ]);
+
+    await w.pack("SO-0001-1", 500);
+    expect((await follow()).lines[0]!.deliveries).toMatchObject([
+      { here: 500, state: "PACKED" },
+    ]);
+    // What is packed of it does not stop a change of the order.
+    const [box, tray] = await w.asAgreed(orderId);
+    await w.start(orderId, [
+      { ...(await only(w, orderId, 3_500))[0]!, no: box!.no! },
+      tray!,
+    ]);
+    expect(await w.work(orderId)).toMatchObject({
+      jobs: [
+        {
+          number: "SO-0001-1",
+          byHand: {
+            told: { pieces: 3_000, deliveryOn: D15 },
+            otherProduct: true,
+          },
+        },
+      ],
+    });
+    expect(await w.confirm(orderId)).toMatchObject({
+      code: "JOB_CHANGED_BY_HAND",
+    });
+    const { _id: jobId, updatedAt: rev } = await w.job("SO-0001-1");
+    expect(await w.confirm(orderId, [{ jobId, rev }])).toMatchObject({
+      status: "RUNNING",
+      versionNo: 2,
+    });
+    expect(await w.job("SO-0001-1")).toMatchObject({
+      productId: w.lid,
+      ordered: 3_500,
+    });
+  });
+
   it("can be given up, and the order is as if nobody had touched it", async () => {
     const w = await runningWorld();
     const orderId = await boxes(w);
