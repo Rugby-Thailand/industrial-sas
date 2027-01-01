@@ -4,9 +4,9 @@ import { useTranslations } from "next-intl";
 import { memo, useEffect, useId, useMemo, useState } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { FormField } from "@/components/ui/FormField";
+import { QrCode } from "@/components/ui/QrCode";
 import { Segmented } from "@/components/ui/Segmented";
 import { SelectControl } from "@/components/ui/SelectControl";
-import { QrCode } from "@/features/storageKit";
 import type {
   BoardPallet,
   BoardPlace,

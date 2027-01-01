@@ -1,6 +1,6 @@
 "use client";
 
-import { QrCode } from "./QrCode";
+import { QrCode } from "@/components/ui/QrCode";
 import {
   Dialog,
   DialogContent,

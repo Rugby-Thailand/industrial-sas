@@ -9,8 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { QrCode } from "@/components/ui/QrCode";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QrCode } from "@/features/storageKit";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useQuery } from "@/lib/convex/react";
 

@@ -16,7 +16,7 @@ import {
   type DialogCompletionHandle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { QrCode } from "@/features/storageKit";
+import { QrCode } from "@/components/ui/QrCode";
 import { useFocusBack } from "@/hooks/useFocusBack";
 import { LOW, LOW_FIELD } from "./parts";
 import type { CustomerLink } from "./salesApi";
