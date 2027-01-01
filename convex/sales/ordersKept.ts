@@ -58,7 +58,14 @@ import {
 } from "./ordersShared";
 
 export type Kept = Doc<"salesOrderKept">;
-type Tenant = Pick<TenantFunctionContext, "tenantDb" | "scheduler">;
+/** A person's step has it, and a call that the app asked for (`tenantOf`). */
+type Tenant = Pick<TenantFunctionContext, "tenantDb" | "scheduler"> & {
+  readonly tenant: {
+    readonly organization: { readonly _id: Id<"organizations"> };
+  };
+};
+/** `actor`: nobody, when only the time of a reminder is over. */
+type Step = { readonly now: number; readonly actor?: Id<"users"> | undefined };
 
 export const readKept = (
   { tenantDb }: Pick<Tenant, "tenantDb">,
@@ -160,10 +167,9 @@ export const sendFacts = ({
  */
 async function askForLess(
   ctx: Tenant,
-  order: Parameters<typeof settle>[2],
+  order: Parameters<typeof settle>[1],
   lines: LineProgress[],
-  now: number,
-  actor: Id<"users"> | undefined,
+  { now, actor }: Step,
 ) {
   const less = lines.flatMap((line) =>
     askedOf(line)
@@ -190,12 +196,15 @@ async function askForLess(
 }
 
 const ring = (
-  { scheduler }: Tenant,
-  orgId: Id<"organizations">,
+  { scheduler, tenant }: Tenant,
   keptId: Id<"salesOrderKept">,
   at: number,
 ) =>
-  scheduler!.runAt(at, internal.sales.ordersKept.remind, { orgId, keptId, at });
+  scheduler!.runAt(at, internal.sales.ordersKept.remind, {
+    orgId: tenant.organization._id,
+    keptId,
+    at,
+  });
 
 /**
  * What of a running order follows from where its boxes are: which lines wait
@@ -204,11 +213,8 @@ const ring = (
  */
 export async function settle(
   ctx: Tenant,
-  orgId: Id<"organizations">,
   order: Pick<Order, "_id" | "versionId" | "versionNo">,
-  now: number,
-  /** Whose step it was. Nobody's, when only the time of a reminder is over. */
-  actor?: Id<"users">,
+  step: Step,
 ): Promise<{
   readonly row: Pick<Order, "open"> & {
     readonly onlyWaits: true | undefined;
@@ -219,9 +225,9 @@ export async function settle(
     ctx,
     order,
     await readProgress(ctx, order),
-    now,
-    actor,
+    step,
   );
+  const { now } = step;
   const rows = await readKept(ctx, order._id);
   // A change left these out, or nothing of them is left to come.
   for (const row of rows)
@@ -246,7 +252,7 @@ export async function settle(
       remindAt,
       due: false,
     })) as Id<"salesOrderKept">;
-    await ring(ctx, orgId, keptId, remindAt);
+    await ring(ctx, keptId, remindAt);
   }
   const asked = lines
     .flatMap(({ parts }) => parts)
@@ -274,9 +280,8 @@ export async function endKept(
 }
 
 /** The time starts again: the customer was asked, or some of it goes. */
-export async function askAgain(
+export async function restartTime(
   ctx: Tenant,
-  orgId: Id<"organizations">,
   row: Kept,
   remindAt: number,
   until?: string,
@@ -286,7 +291,7 @@ export async function askAgain(
     until,
     due: false,
   });
-  await ring(ctx, orgId, row._id, remindAt);
+  await ring(ctx, row._id, remindAt);
 }
 
 /* ---------- without a person ---------- */
@@ -302,6 +307,7 @@ export function tenantOf(ctx: MutationCtx, orgId: Id<"organizations">): Tenant {
       createMutationTenantStorage(ctx, requestId),
     ),
     scheduler: ctx.scheduler,
+    tenant: { organization: { _id: orgId } },
   };
 }
 
@@ -311,14 +317,13 @@ export function tenantOf(ctx: MutationCtx, orgId: Id<"organizations">): Tenant {
  */
 export async function lookAgain(
   ctx: Tenant,
-  orgId: Id<"organizations">,
   orderId: Id<"salesOrders">,
   actor?: Id<"users">,
 ) {
   const order = await ctx.tenantDb.get<Order>("salesOrders", orderId);
   if (order?.status !== "RUNNING") return;
   const now = Date.now();
-  const { row, waitsFor } = await settle(ctx, orgId, order, now, actor);
+  const { row, waitsFor } = await settle(ctx, order, { now, actor });
   const same =
     order.onlyWaits === row.onlyWaits &&
     order.open.length === row.open.length &&
@@ -342,7 +347,7 @@ export const remind = internalMutation({
     // Two clocks may differ a little, and never by a minute.
     if (at - Date.now() > MS_PER_MINUTE) return null;
     await ctx.tenantDb.patch("salesOrderKept", keptId, { due: true });
-    await lookAgain(ctx, orgId, row.orderId);
+    await lookAgain(ctx, row.orderId);
     return null;
   },
 });
@@ -378,23 +383,18 @@ export const keep = mutationWithOrg({
           ({ line }) => line === args.line,
         );
         if (!row) return refuse("NOTHING_KEPT", "line");
-        const { organization } = ctx.tenant;
-        await askAgain(
+        await restartTime(
           ctx,
-          organization._id,
           row,
           until === undefined
             ? daysAfter(now, await remindDaysOf(ctx))
-            : businessDayStart(organization.settings.timezone, until),
+            : businessDayStart(
+                ctx.tenant.organization.settings.timezone,
+                until,
+              ),
           until,
         );
-        const settled = await settle(
-          ctx,
-          organization._id,
-          order,
-          now,
-          change.actor,
-        );
+        const settled = await settle(ctx, order, change);
         const lines = await readProgress(ctx, order);
         const text = lines.find(({ line }) => line.no === args.line)?.line.text;
         await change.log(

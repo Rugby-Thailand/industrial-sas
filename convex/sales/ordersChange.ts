@@ -15,6 +15,7 @@ import { ok } from "../model/result";
 import { piecesOf } from "../model/sales/orders";
 import { defined } from "./common";
 import { orderContent, readTyped } from "./orders";
+import { lessThanPacked, planChange, type JobStep } from "./ordersChangePlan";
 import {
   agreedDrafts,
   endQuestions,
@@ -22,7 +23,6 @@ import {
   readAgreed,
   setQuestionsAside,
 } from "./ordersChangeRows";
-import { lessThanPacked, planChange, type JobStep } from "./ordersChangeWork";
 import { doneOrClosed } from "./ordersClosing";
 import { discountLine } from "./ordersPrices";
 import { judgeOrder } from "./ordersJudge";

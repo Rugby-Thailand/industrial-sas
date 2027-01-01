@@ -7,16 +7,9 @@ import { expect, it } from "vitest";
 
 import { orderStockWorld, type OrderStockWorld } from "../fixtures/order-stock";
 import { day, pieces } from "../fixtures/order-world";
+import { numbers } from "../fixtures/random";
 import { allowed, sales } from "../fixtures/sales-world";
 
-/** The same numbers every time, so a failure can be looked at. */
-function numbers(seed: number) {
-  let state = seed;
-  return (below: number) => {
-    state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
-    return Math.floor((state / 2 ** 32) * below);
-  };
-}
 const WHOLE = 8_000;
 
 async function addsUp(

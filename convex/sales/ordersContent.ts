@@ -236,3 +236,13 @@ export const factsOf = ({
   replaced,
   send,
 });
+
+/** What the stock knows an item as: what the Planner chose goes first. */
+export const productOf = (
+  line:
+    | {
+        readonly make?: Doc<"salesOrderLines">["make"] | undefined;
+        readonly productId?: Id<"finishedGoodsProducts"> | undefined;
+      }
+    | undefined,
+) => line?.make?.productId ?? line?.productId;

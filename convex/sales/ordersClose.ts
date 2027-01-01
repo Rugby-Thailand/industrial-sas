@@ -15,7 +15,7 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
-import { ok, type Result } from "../model/result";
+import { fail, ok, type Result } from "../model/result";
 import {
   pricedLine,
   quotationMoney,
@@ -34,6 +34,7 @@ import {
 } from "../model/sales/orders";
 import { toMakeOf } from "../model/stock/packJobs";
 import {
+  checked,
   dropShipment,
   freePallets,
   planFreeing,
@@ -66,6 +67,7 @@ import {
 import { madeFor } from "./ordersPrices";
 import { readSends, type Send } from "./ordersProgress";
 import {
+  withPacked,
   changeOrder,
   loadOrder,
   onOrder,
@@ -199,7 +201,7 @@ async function planRest(
     const frees = what === "FREE" && now > 0;
     if (frees) {
       if (own.stock.some(({ fixed }) => fixed > 0))
-        return withReason("BOXES_NOT_FREE", "PALLET_BOOKED");
+        return notFree("PALLET_BOOKED");
       freeing.push(...own.jobs);
       drops.push(...own.stock.filter((one) => one.here > 0));
       freed += now;
@@ -279,19 +281,12 @@ async function planRest(
       READS.pallet,
   );
   if (pallets > most)
-    return {
-      ok: false,
-      error: {
-        code: "BOXES_NOT_FREE",
-        reason: "TOO_MANY_PALLETS",
-        numbers: { wanted: pallets, left: most },
-      },
-    };
+    return notFree("TOO_MANY_PALLETS", { wanted: pallets, left: most });
   const plan = await planFreeing(
     ctx,
     freeing.map(({ job }) => job),
   );
-  if ("written" in plan) return withReason("BOXES_NOT_FREE", plan.error.code);
+  if ("written" in plan) return notFree(plan.error.code);
   for (const { row, shipment } of drops) {
     const can = await planShipment(ctx, {
       today: null,
@@ -300,7 +295,7 @@ async function planRest(
       productId: row.productId,
       pieces: 0,
     });
-    if ("written" in can) return withReason("BOXES_NOT_FREE", can.error.code);
+    if ("written" in can) return notFree(can.error.code);
   }
   const warehouses = new Map<Id<"warehouses">, Id<"finishedGoodsPallets">[]>();
   for (const palletId of plan.palletIds) {
@@ -322,21 +317,12 @@ async function planRest(
     freed,
   });
 }
-const withReason = (
-  code: string,
-  reason: string,
-): { readonly ok: false; readonly error: OrderRefusal } => ({
-  ok: false,
-  error: { code, reason },
-});
-const withPacked = (
-  code: string,
-  field: string,
-  amount: number,
-): { readonly ok: false; readonly error: OrderRefusal } => ({
-  ok: false,
-  error: { code, field, packed: piecesOf(amount) },
-});
+const notFree = (reason: string, numbers?: OrderRefusal["numbers"]) =>
+  fail<OrderRefusal>({
+    code: "BOXES_NOT_FREE",
+    reason,
+    ...(numbers ? { numbers } : {}),
+  });
 
 /** Off the whole for items of this much, counted from what was agreed first. */
 function wholeOf(
@@ -505,11 +491,8 @@ export const closeRest = mutationWithOrg({
         if (!isSmaller && ends.length + drops.length === 0 && !onlyWords)
           return refuse("NOTHING_LEFT");
 
-        for (const [warehouseId, palletIds] of frees) {
-          const done = await freePallets(ctx, warehouseId, palletIds);
-          if ("written" in done)
-            throw new Error(`Boxes could not be freed: ${done.error.code}`);
-        }
+        for (const [warehouseId, palletIds] of frees)
+          await checked(freePallets(ctx, warehouseId, palletIds));
         for (const { row, job } of ends)
           await endJob(ctx, {
             row,
@@ -557,13 +540,7 @@ export const closeRest = mutationWithOrg({
         if (over) await endKept(ctx, order._id);
         const settled = over
           ? { row: { open: [], onlyWaits: undefined }, waitsFor: [] }
-          : await settle(
-              ctx,
-              ctx.tenant.organization._id,
-              now,
-              change.now,
-              change.actor,
-            );
+          : await settle(ctx, now, change);
         const done = await saveOrder(
           ctx,
           order,

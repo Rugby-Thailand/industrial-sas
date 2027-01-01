@@ -190,12 +190,25 @@ export function changeJobs(
     if (group === undefined) continue;
     const amount = target.get(day)!;
     if (packedOf(group) > amount) return { ok: false, packed: packedOf(group) };
-    for (const [job, gets] of share(group, amount, joined))
-      changes.push(
-        gets > 0
-          ? { kind: "CHANGE", id: job.id, day, amount: gets }
-          : { kind: "CLOSE", id: job.id },
-      );
+    for (const [job, gets] of share(group, amount, joined)) {
+      if (gets > 0) {
+        changes.push({ kind: "CHANGE", id: job.id, day, amount: gets });
+        continue;
+      }
+      // Nothing stays of a job that gave its boxes away: then it goes itself.
+      const last = splits
+        .map((one) => one.kind === "SPLIT" && one.id === job.id)
+        .lastIndexOf(true);
+      const split = splits[last];
+      if (split?.kind === "SPLIT")
+        splits[last] = {
+          kind: "CHANGE",
+          id: job.id,
+          day: split.day,
+          amount: split.amount,
+        };
+      else changes.push({ kind: "CLOSE", id: job.id });
+    }
   }
   return { ok: true, changes: [...splits, ...changes, ...closes, ...adds] };
 }
@@ -233,8 +246,6 @@ function splitFor(
     const job = group.find(
       ({ id, ordered, packed, here }) =>
         here > 0 &&
-        // Leave a packed share when another job could take the whole day.
-        (group.length === 1 || packed > gives) &&
         // Something of it still has to go on its own day.
         ordered > gives &&
         ordered - (packed - here) >= gives &&

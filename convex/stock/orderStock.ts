@@ -13,7 +13,7 @@ import { holding, piecesOf } from "../model/stock/palletParts";
 import { roundPieces, stackOf, type Leaving } from "../model/stock/shipping";
 import { sentBackOf } from "./comingBack";
 import { recordedChange } from "./command";
-import { done } from "./orderJobs";
+import { checked } from "./orderJobs";
 import { jobLinesOf, wasPacked, type PalletLine } from "./palletJobs";
 import { palletTrucks } from "./palletTrucks";
 import { openPlaces } from "./places";
@@ -280,7 +280,7 @@ export async function bookFromStock(
 ): Promise<{ shipmentId: Id<"stockShipments">; pieces: number }[]> {
   const made: { shipmentId: Id<"stockShipments">; pieces: number }[] = [];
   for (const { buildingId, pieces, pallets } of taken.buildings) {
-    const { documentId } = await done(
+    const { documentId } = await checked(
       recordedChange(ctx, warehouseId, async (inner) => {
         const { number, shipmentId } = await insertShipment(inner, {
           ...fields,
@@ -374,7 +374,7 @@ export const dropShipment = (
   warehouseId: Id<"warehouses">,
   shipmentId: Id<"stockShipments">,
 ) =>
-  done(
+  checked(
     recordedChange(ctx, warehouseId, (inner) =>
       cancelShipment(inner, { warehouseId, shipmentId }),
     ),

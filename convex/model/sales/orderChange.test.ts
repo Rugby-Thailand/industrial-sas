@@ -120,6 +120,20 @@ describe("the jobs of a changed item", () => {
     });
   });
 
+  it("gives a job its new day when nothing of it stays", () => {
+    const jobs = [
+      job("1", null, 100, { ordered: 3000 }),
+      job("2", null, 0, { ordered: 1000 }),
+    ];
+    expect(change({ later: 4000 }, { [a]: 1000, later: 900 }, jobs)).toEqual({
+      ok: true,
+      changes: [
+        { kind: "CHANGE", id: "1", day: a, amount: 1000 },
+        { kind: "CHANGE", id: "2", day: null, amount: 900 },
+      ],
+    });
+  });
+
   it("shares a day over several jobs", () => {
     const two = [
       job("1", null, 20, { ordered: 30 }),

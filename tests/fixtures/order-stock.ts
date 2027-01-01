@@ -2,126 +2,21 @@
  * The orders of a customer with the real stock behind them: a building, boxes
  * that are here and free, and the packers, trucks and arrivals of the floor.
  */
-import type { Doc, Id, TableNames } from "../../convex/_generated/dataModel";
-import * as arrivals from "../../convex/stock/arrivals";
-import * as handling from "../../convex/stock/handling";
+import type { Id } from "../../convex/_generated/dataModel";
 import * as loads from "../../convex/stock/loads";
-import * as packing from "../../convex/stock/packing";
-import * as settings from "../../convex/stock/settings";
-import * as shipments from "../../convex/stock/shipments";
-import { dashboardRows } from "./dashboard-world";
-import { call, expectAllowed, expectWritten } from "./domain-results";
-import { day, ordered, orderWorld, pieces } from "./order-world";
-import { usualPallet } from "./pack-jobs";
+import { orderFloor } from "./order-floor";
+import { day, ordered, pieces } from "./order-world";
 import { allowed, sales } from "./sales-world";
 
 type ProductId = Id<"finishedGoodsProducts">;
-type JobId = Id<"stockPackJobs">;
-type PalletId = Id<"finishedGoodsPallets">;
 type OrderId = Id<"salesOrders">;
-const SIZE = { widthMm: 1_100, depthMm: 1_000, heightMm: 1_000 };
 
 export async function orderStockWorld() {
-  const w = await orderWorld();
-  const { world } = w;
-  const warehouseId = world.warehouses.alphaA;
-  const { buildingId, locationId } = await world.t.run(async (ctx) => {
-    const { building, zone } = dashboardRows(ctx, world);
-    const floor = await building("FG", {
-      widthMm: 400_000,
-      depthMm: 20_000,
-      defaultFloorHeightMm: 6_000,
-    });
-    return zone(floor, "A01", {
-      mode: "SIMPLE",
-      widthMm: 300 * SIZE.widthMm,
-      load: { ...SIZE, high: 1, columns: 300, rows: 1 },
-    });
-  });
-  let requests = 0;
-  const floor = async (fn: unknown, args: object = {}) => {
-    const answer = await call(world, fn, {
-      warehouseId,
-      requestId: `floor-${(requests += 1)}`,
-      ...args,
-    });
-    expectWritten(answer);
-    return expectAllowed(answer);
-  };
-  const rows = <T extends TableNames>(table: T) =>
-    world.t.run((ctx) => ctx.db.query(table).collect()) as Promise<Doc<T>[]>;
-  const store = (palletIds: readonly PalletId[]) =>
-    floor(handling.putAway, {
-      buildingId,
-      locationId,
-      palletIds,
-      how: "PLACE",
-    });
-
-  /** Orders look at what the stock told them right after it was saved. */
-  const told = async () => {
-    for (let round = 0; round < 3; round += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      await world.t.finishInProgressScheduledFunctions();
-    }
-  };
-  /** Boxes that stand here for nobody. */
-  const inStock = async (productId: ProductId, count: number, each: number) => {
-    const before = new Set(
-      (await rows("finishedGoodsPallets")).map((p) => p._id),
-    );
-    await floor(handling.addPallets, {
-      buildingId,
-      productId,
-      pieces: count,
-      piecesPerPallet: each,
-      size: SIZE,
-    });
-    const added = (await rows("finishedGoodsPallets")).flatMap(({ _id }) =>
-      before.has(_id) ? [] : [_id],
-    );
-    await store(added);
-    return added;
-  };
-  /** One pallet of a job, packed and in its place. */
-  const pack = async (jobId: JobId, count: number) => {
-    const { palletIds } = await floor(packing.full, {
-      jobId,
-      buildingId,
-      pieces: count,
-    });
-    await store(palletIds as PalletId[]);
-    return (palletIds as PalletId[])[0]!;
-  };
-  const load = async (palletIds: readonly PalletId[]) =>
-    (await floor(loads.put, { buildingId, palletIds, anyway: ["OTHER_DAY"] }))
-      .documentId as Id<"stockShipments">;
+  // Somebody says when a truck arrived.
+  const w = await orderFloor("must");
+  const { box, tray, floor } = w;
   const leave = (shipmentId: Id<"stockShipments">) =>
     floor(loads.leave, { shipmentId });
-  const arrive = async (shipmentId: Id<"stockShipments">) => {
-    const sent = (await rows("stockDispatches")).find(
-      (one) => one.shipmentId === shipmentId,
-    )!;
-    await floor(arrivals.confirm, { dispatchId: sent._id, notAll: [] });
-  };
-  /** A planned shipment leaves with all of its pallets. */
-  const sendPlanned = async (shipmentId: Id<"stockShipments">) =>
-    floor(shipments.send, {
-      shipmentId,
-      palletIds: (await rows("stockShipmentPallets")).flatMap((one) =>
-        one.shipmentId === shipmentId && one.active ? [one.palletId] : [],
-      ),
-      rest: "KEEP",
-    });
-
-  // Somebody says when a truck arrived.
-  await floor(settings.save, {
-    expectedVersion: 0,
-    set: { flow: { arrive: "must" } },
-  });
-  const box = await w.product("BPT-SHIP", "Shipping box");
-  const tray = await w.product("BPT-TRAY", "Tray insert");
-  for (const id of [box, tray]) await usualPallet(world, id);
 
   type Lines = Parameters<
     typeof w.nok.as.mutation<typeof sales.orders.create>
@@ -217,8 +112,7 @@ export async function orderStockWorld() {
 
   return {
     ...w,
-    ...{ warehouseId, buildingId, box, tray, floor, rows, told, store },
-    ...{ inStock, pack, load, leave, arrive, sendPlanned },
+    ...{ pack: w.packJob, leave, arrive: w.arrived },
     ...{ typed, confirm, line, running, bangPu, follow, now, send, jobsOf },
   };
 }

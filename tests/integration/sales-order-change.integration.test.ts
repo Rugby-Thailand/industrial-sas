@@ -252,6 +252,47 @@ describe("a change of a running order", () => {
     ).not.toContain("SO-0001-3");
   });
 
+  it("gives the day to a job that is not needed for what waits", async () => {
+    const w = await runningWorld();
+    const orderId = await w.running([w.line(w.box, 5_000, { [D10]: 1_000 })]);
+    // Some goes on a day and waits again: two jobs keep what has none.
+    await w.sendSome(orderId, 1_000, D20);
+    ordered(
+      await w.answer({ orderId }, w.krit.as, "send:1", { choice: "TAKE" }),
+    );
+    ordered(
+      await w.nok.as.mutation(sales.ordersSends.takeBack, {
+        ...(await w.at(orderId)),
+        send: 1,
+      }),
+    );
+    await w.pack("SO-0001-2", 100);
+    expect(await w.jobsOf(orderId)).toEqual({
+      "SO-0001-1": [1_000, D10],
+      "SO-0001-2": [3_000, null],
+      "SO-0001-3": [1_000, null],
+    });
+    // The 100 go on that day with their own job: nothing is made and ended at
+    // once, as the other job is enough for what still waits.
+    const [box] = await w.asAgreed(orderId);
+    const quantity = pieces(1_000);
+    expect(
+      await w.change(orderId, [
+        {
+          ...box!,
+          quantity: pieces(2_900),
+          deliveries: [...box!.deliveries, { quantity, wantedOn: D15 }],
+        },
+      ]),
+    ).toMatchObject({ ok: true });
+    expect(await w.jobsOf(orderId)).toEqual({
+      "SO-0001-1": [1_000, D10],
+      "SO-0001-2": [1_000, D15],
+      "SO-0001-3": [900, null],
+    });
+    expect(await w.job("SO-0001-2")).toMatchObject({ here: 100 });
+  });
+
   it("cannot go under what is packed or sent, and says how many", async () => {
     const w = await runningWorld();
     const orderId = await boxes(w);

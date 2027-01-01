@@ -64,6 +64,7 @@ export {
 export { freePallets, planFreeing } from "./jobsFreeing";
 export { isOnTheWay } from "./ordersTold";
 export {
+  checked,
   isOnTruck,
   MAX_MOVED,
   keepForJob,
@@ -71,6 +72,7 @@ export {
   planJobSplit,
   readyIn,
   splitJob,
+  type JobSplit,
 } from "./orderJobs";
 /** What of the stock a customer's order gets, and how far it is. */
 export {

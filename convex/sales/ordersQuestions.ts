@@ -108,7 +108,7 @@ const isPrice = ({ kind }: Pick<QuestionRow, "kind">) =>
   QUESTIONS[kind].money && QUESTIONS[kind].step !== "APPROVE";
 
 /** Work the order out again after a question changed, and save it. */
-async function settle(
+async function saveAnswered(
   ctx: TenantFunctionContext,
   { order, content, ...change }: Step,
   {
@@ -372,12 +372,12 @@ export const answer = mutationWithOrg({
             const savedBy = isLow ? about.asked?.byUserId : undefined;
             const done =
               args.choice === "REFUSE"
-                ? await settle(
+                ? await saveAnswered(
                     ctx,
                     { ...step, actor: savedBy ?? step.actor },
                     await refusedLowPrice(ctx, step, about),
                   )
-                : await settle(ctx, step, {
+                : await saveAnswered(ctx, step, {
                     given: new Map([[args.key, checked.value]]),
                     about: { row: about, changedOutside: who.nobody },
                     savedBy,
@@ -414,7 +414,7 @@ export const reopen = mutationWithOrg({
         if (!rights.has("CONTACT") && !rights.has(QUESTIONS[about.kind].step))
           return refuse("CHOICE_NOT_YOURS");
         if (about.state !== "ANSWERED") return refuse("STEP_IS_OVER");
-        const done = await settle(ctx, step, {
+        const done = await saveAnswered(ctx, step, {
           given: new Map([[args.key, null]]),
           about: { row: about, changedOutside: who.nobody },
           savedBy:
@@ -456,7 +456,7 @@ export const ask = mutationWithOrg({
         },
       );
       await logAsked(step, asked);
-      return settle(ctx, step, {
+      return saveAnswered(ctx, step, {
         askNow: new Set(asked.map(({ key }) => key)),
       });
     }),
@@ -498,7 +498,7 @@ export const askNewPrice = mutationWithOrg({
       const mine = step.rights.has("PRICE");
       if (!mine)
         await logAsked(step, [{ kind: "PRICE_NEEDED", line: args.line }]);
-      return settle(ctx, step, {
+      return saveAnswered(ctx, step, {
         drafts: drafts.map((draft) =>
           draft.no === args.line ? { ...draft, asksPrice: true } : draft,
         ),
@@ -519,7 +519,7 @@ export const askDays = mutationWithOrg({
         return refuse("NO_DAYS");
       const mine = step.rights.has("PLAN");
       if (!mine) await logAsked(step, [{ kind: "DAYS" }]);
-      return settle(ctx, step, {
+      return saveAnswered(ctx, step, {
         asksDays: true,
         askNow: new Set(mine ? [] : ["days"]),
       });
