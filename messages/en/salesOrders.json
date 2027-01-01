@@ -380,7 +380,8 @@
         "NO_DAY": "No day",
         "WAITING": "Not ready",
         "LEFT": "On the way",
-        "ARRIVED": "Arrived"
+        "ARRIVED": "Arrived",
+        "closed": "Not sent"
       }
     },
     "band": {

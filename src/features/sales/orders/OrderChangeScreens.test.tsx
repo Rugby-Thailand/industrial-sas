@@ -21,6 +21,8 @@ import {
   changeVersionOrder,
   contactOrder,
   depositOrder,
+  followDelivery,
+  followLine,
   ORDER_ID,
   plannerOrder,
   priceOrder,
@@ -990,6 +992,21 @@ describe("closing the rest", () => {
     expect(
       await screen.findByText(/Mailer box: 3,200 pieces are here now/),
     ).toBeVisible();
+  });
+});
+
+describe("an order that was closed with nothing left to send", () => {
+  it("says its deliveries are not sent, not that they are late", () => {
+    mocks.answers["sales/ordersFollow:get"] = {
+      ...runningFollow,
+      lines: [followLine({ deliveries: [followDelivery({ short: 8000 })] })],
+    };
+    show({ ...changeableOrder, status: "CLOSED", actions: [] }, "CONTACT");
+    const line = within(screen.getByTestId("follow-line"));
+    expect(line.getByText("Not sent")).toBeVisible();
+    expect(line.queryByText("Not ready")).toBeNull();
+    expect(line.queryByText(/have no job/)).toBeNull();
+    expect(line.queryByText(/4,000 pcs/)).toBeNull();
   });
 });
 
