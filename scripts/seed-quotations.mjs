@@ -73,10 +73,11 @@ const request = (name, wants, askForCost = false) =>
     request: wants,
     askForCost,
   });
-const cost = (quotation, line) =>
+const cost = (quotation, line, note) =>
   write("sales/costs:save", {
     ...on(quotation),
     lines: [{ kind: "PRODUCT", unit: "ใบ", extras: [], ...line }],
+    ...(note ? { note } : {}),
     finish: true,
   });
 
@@ -146,7 +147,11 @@ if (known.quotations.length === 0 && waits.count === 0) {
     },
     true,
   );
-  cost(request("Rayong Wiring Systems", mailer, true), mailerLine);
+  cost(
+    request("Rayong Wiring Systems", mailer, true),
+    mailerLine,
+    "Board price is good until Friday.\nAbove 20,000 ask me again.",
+  );
 
   sentTo("สยามที แพ็กเกจจิ้ง");
   console.log("Made four quotations.");

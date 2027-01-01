@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Id } from "../../convex/_generated/dataModel";
+import type { Id, TableNames } from "../../convex/_generated/dataModel";
 import { DEFAULT_ROLES } from "../../convex/lib/permissions";
 import {
   SALES_PERMISSION,
   SALES_PERMISSION_CODES,
 } from "../../convex/model/authorization/navigationPermissions";
+import schema from "../../convex/schema";
 import { expectDenied } from "../fixtures/domain-results";
 import {
   allowed,
   BOX,
   BOX_COST,
+  COST_NOTE,
   REQUEST,
   sales,
   salesWorld,
@@ -63,7 +65,14 @@ async function readAll(as: Person, quotationId: Id<"salesQuotations">) {
 }
 
 /** What a cost or a profit is called, and what they are in these tests. */
-const COST_KEYS = ["costs", "eachE4", "extras", "amountE4", "costSatang"];
+const COST_KEYS = [
+  "costs",
+  "costNote",
+  "eachE4",
+  "extras",
+  "amountE4",
+  "costSatang",
+];
 const PROFIT_KEYS = [
   "profit",
   "baseSatang",
@@ -114,11 +123,12 @@ describe.each(STEPS)("a quotation that is %s", (step) => {
       await w.nok.as.query(sales.lineSending.get, { quotationId }),
     );
     const all = { ...(await readAll(w.nok.as, quotationId)), line };
-    expectWithout(
+    const { text } = expectWithout(
       all,
       [...COST_KEYS, ...PROFIT_KEYS],
       [...COST_NUMBERS, ...PROFIT_NUMBERS],
     );
+    expect(text).not.toContain("3.21");
     const priced = step === "ready" || step === "sent";
     // The words for the LINE group have the total, and only when it is ready.
     expect(line?.text?.includes("53,928.00") ?? false).toBe(priced);
@@ -144,6 +154,11 @@ describe.each(STEPS)("a quotation that is %s", (step) => {
         ? []
         : [{ lineId: all.get?.lines[0]!.lineId, ...BOX_COST }],
     );
+    expect(all.get?.costNote).toEqual(
+      step === "requested"
+        ? undefined
+        : { text: COST_NOTE, by: "Beam", mine: true },
+    );
   });
 
   it("is whole for the Price setter and the Price approver", async () => {
@@ -152,6 +167,11 @@ describe.each(STEPS)("a quotation that is %s", (step) => {
     for (const as of [w.fah.as, w.korn.as]) {
       const { get } = await readAll(as, quotationId);
       expect(get).toMatchObject({ offer: {}, costs: expect.any(Array) });
+      expect(get?.costNote).toEqual(
+        step === "requested"
+          ? undefined
+          : { text: COST_NOTE, by: "Beam", mine: false },
+      );
       if (step === "ready" || step === "sent")
         expect(get?.profit).toMatchObject({ profitSatang: 907_200 });
     }
@@ -199,6 +219,35 @@ describe("words that name a price or a cost", () => {
     );
     for (const as of [w.beam.as, w.fah.as, w.korn.as])
       expect(contents(await readAll(as, quotationId)).text).toContain("3.44");
+  });
+
+  it("are nowhere but with the cost when they are the Cost maker's note", async () => {
+    const w = await salesWorld();
+    const { quotationId } = await w.sent();
+    // The history, the audit, the kept answers and the message in LINE too.
+    const holders = await w.world.t.run(async (ctx) => {
+      const found: string[] = [];
+      for (const table of Object.keys(schema.tables) as TableNames[])
+        if (
+          JSON.stringify(await ctx.db.query(table).collect()).includes("3.21")
+        )
+          found.push(table);
+      return found;
+    });
+    expect(holders).toEqual(["salesCostNotes"]);
+
+    const made = (await w.nok.as.action(sales.links.make, {
+      requestId: w.requestId(),
+      quotationId,
+      linkNo: 1,
+    })) as { ok: true; value: { linkCode: string } };
+    const page = await w.world.t.mutation(sales.customerPage.open, {
+      code: made.value.linkCode,
+    });
+    expect(page).toMatchObject({ ok: true, paper: { number: "QT-0001" } });
+    const { keys, text } = contents(page);
+    expect(keys).not.toContain("costNote");
+    expect(text).not.toContain("3.21");
   });
 
   it("leave the customer's answer out for the Cost maker", async () => {
@@ -270,6 +319,7 @@ describe("words that name a price or a cost", () => {
         used,
         await w.nok.as.query(sales.reads.earlier, { quotationId }),
         (await readAll(w.nok.as, quotationId)).get,
+        (await readAll(w.nok.as, quotationId)).history,
       ],
       [...COST_KEYS, ...PROFIT_KEYS],
       [...COST_NUMBERS, ...PRICE_NUMBERS],

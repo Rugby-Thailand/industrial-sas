@@ -15,10 +15,12 @@ import {
   draftOf,
   limitOf,
   readContent,
+  readCostNote,
   readSettings,
   sameQuantities,
   workOut,
   writeContent,
+  writeCostNote,
   type Line,
   type LineCost,
   type LineDraft,
@@ -349,8 +351,9 @@ export const newVersion = mutationWithOrg({
       { action: "newVersion", args, fields: ["versionNo"] },
       async (change) => {
         const { quotation, version, now, actor, log } = change;
-        const [content, settings] = await Promise.all([
+        const [content, costNote, settings] = await Promise.all([
           readContent(ctx, version._id),
+          readCostNote(ctx, version._id),
           readSettings(ctx),
         ]);
         const drafts = content.lines.map((line) => ({
@@ -384,6 +387,7 @@ export const newVersion = mutationWithOrg({
           sums: sums.value,
           change,
         });
+        await writeCostNote(ctx, quotation._id, { _id: versionId }, costNote);
         await log({ _id: quotation._id, versionNo }, "NEW_VERSION");
         return ok({
           status: "PRICING" as const,

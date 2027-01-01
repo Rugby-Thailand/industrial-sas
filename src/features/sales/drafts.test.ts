@@ -61,6 +61,14 @@ describe("the cost", () => {
     ).toBe("EXTRA_NAME_MISSING");
   });
 
+  it("starts with the saved note, and sends none when it is empty", () => {
+    const draft = costDraftOf(
+      quotation({ costNote: { text: "Board\nis up", by: "B", mine: true } }),
+    );
+    expect(costArgs(draft).note).toBe("Board\nis up");
+    expect(costArgs({ ...draft, note: " \n" })).not.toHaveProperty("note");
+  });
+
   it("sends a saved line back under its own ID", () => {
     const one = quotation({ offer: pricedOffer });
     expect(costArgs(costDraftOf(one)).lines).toEqual([

@@ -139,6 +139,7 @@
       "eachLabel": "ต่อหน่วย เปลี่ยนเป็นครั้งเดียว",
       "removeExtra": "ลบ {name}",
       "addExtra": "เพิ่มค่าใช้จ่ายอื่น",
+      "note": "หมายเหตุที่ไปกับต้นทุน",
       "removeItem": "ลบรายการนี้",
       "extraOnce": "{name} {baht} ครั้งเดียว",
       "extraEach": "{name} {baht} ต่อหน่วย",

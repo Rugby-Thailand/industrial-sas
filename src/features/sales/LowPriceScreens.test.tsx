@@ -155,7 +155,11 @@ describe("the Price setter", () => {
 
 describe("the Price approver", () => {
   it("sees what decides on one screen, and says yes in one tap", async () => {
-    mocks.answers[GET] = quotation({ ...waiting, actions: ["answerLowPrice"] });
+    mocks.answers[GET] = quotation({
+      ...waiting,
+      actions: ["answerLowPrice"],
+      costNote: { text: "Board is up", by: "Beam Dee", mine: false },
+    });
     const answer = vi.fn(async (_: unknown) => savedAs("READY"));
     registerTestMutation(salesWrites.answerLowPrice, answer);
     showQuotation("APPROVE");
@@ -163,6 +167,7 @@ describe("the Price approver", () => {
     expect(screen.getByTestId("sales-band")).toHaveTextContent(
       "Ann asks for your yes to a low price:They order every month",
     );
+    expect(screen.getByRole("note")).toHaveTextContent("Beam: Board is up");
     for (const text of [
       "We lose, baht",
       "528",

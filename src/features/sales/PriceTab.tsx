@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { WHOLE_BPS } from "../../../convex/model/sales/money";
 import { QUOTATION_LIMITS as LIMITS } from "../../../convex/model/sales/quotations";
+import { CostNote, noteToRead } from "./CostNote";
 import { FieldProblem } from "./CostTab";
 import { Decide } from "./Decide";
 import { AskBox, DeskBar, StepButton } from "./DeskBar";
@@ -64,7 +65,9 @@ export function PriceTab({
   const sums = priceSums(draft, limitBps);
   const cost = who("COST");
   const contact = who("CONTACT");
-  const mayAsk = may("askCostMaker") && !rights.has("COST");
+  const mayAsk = may("askCostMaker") && !rights.has("COST") && asks === null;
+  // One way to ask: beside the note when there is one, else on the line.
+  const asksByNote = noteToRead(quotation) !== null;
   const put = (index: number, line: PriceLine) =>
     price.set((now) => ({
       ...now,
@@ -117,6 +120,22 @@ export function PriceTab({
   return (
     <>
       <div className="grid gap-4">
+        <CostNote
+          quotation={quotation}
+          action={
+            mayAsk ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={cn(LOW, "-my-1 ml-auto text-link")}
+                onClick={() => setAsks("")}
+              >
+                {cost.one ? t("ask", { name: cost.name }) : t("askCost")}
+              </Button>
+            ) : undefined
+          }
+        />
         {asks === null ? null : (
           <AskBox
             id={`${id}-ask`}
@@ -163,7 +182,7 @@ export function PriceTab({
               onToggle={() => show(open === index ? null : index)}
               change={(next) => put(index, next)}
               onAsk={
-                mayAsk && line.addedBy === "COST" && asks === null
+                mayAsk && line.addedBy === "COST" && !asksByNote
                   ? () => setAsks("")
                   : null
               }
@@ -583,6 +602,7 @@ function PriceRead({
     <>
       {priced ? (
         <div className="grid gap-4">
+          <CostNote quotation={quotation} />
           <ul className="divide-y divide-border rounded-lg border border-border">
             {draft.lines.map((line, index) => {
               const { math, net, profit } = facts(line);

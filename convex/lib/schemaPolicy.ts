@@ -228,6 +228,7 @@ export const TENANT_TABLES = [
   "salesQuotationVersions",
   "salesQuotationLines",
   "salesLineCosts",
+  "salesCostNotes",
   "salesQuotationProfits",
   "salesLowPriceAsks",
   "salesQuotationLinks",
