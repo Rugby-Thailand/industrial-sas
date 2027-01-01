@@ -139,8 +139,6 @@ export function freeStock(
     list.reduce((all, { pieces }) => roundPieces(all + pieces), 0);
 
   return {
-    /** So many places were looked at. */
-    places: reader.opened,
     /** Pallets that the same change takes off a shipment are free for it too. */
     release({ productId, buildingId, pallets }: Released) {
       // Nobody has to look for more of it when nothing is taken.

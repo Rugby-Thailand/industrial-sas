@@ -114,7 +114,7 @@ export interface PlannedStock {
  * Pallets that one change frees, moves or books. With more of them it would
  * read more than Convex allows in one go, in a warehouse with many places.
  */
-export const MAX_MOVED = 200;
+const MAX_MOVED = 200;
 
 const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
 const productOf = (line: AgreedLine | undefined) =>

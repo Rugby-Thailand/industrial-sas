@@ -390,8 +390,6 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
     /** The pallets of a product that are in a spot, as they were read. */
     stored: async (productId: string) =>
       (await candidates(productId)).map(({ pallet }) => pallet),
-    /** So many places were opened. */
-    opened: () => opened.size,
     cut: () => cut.size > 0,
     /** There may be more of this product than what was found. */
     mayBeMore: (productId: string) =>
