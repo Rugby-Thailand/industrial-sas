@@ -8,7 +8,6 @@ import { v } from "convex/values";
 
 import type { Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
-import { inventoryWriter } from "../lib/inventoryWriter";
 import {
   mutationWithOrg,
   type TenantFunctionContext,
@@ -37,11 +36,20 @@ import {
   palletsOfJob,
   planJobSplit,
   productForJob,
+  readOnceWriter,
   readyIn,
   splitJob,
 } from "../stock";
 import { quantityOk, shortText, type QuestionRow } from "./ordersContent";
-import { askAgain, readKept, remindDaysOf, settle } from "./ordersKept";
+import {
+  askAgain,
+  askedOf,
+  endSend,
+  readKept,
+  remindDaysOf,
+  sendKey,
+  settle,
+} from "./ordersKept";
 import { placeReader } from "./ordersPlaces";
 import {
   amountIn,
@@ -67,6 +75,7 @@ import {
   type OrderRefusal,
 } from "./ordersShared";
 import {
+  lessStock,
   makeJob,
   numbersOf,
   ofStock,
@@ -83,7 +92,6 @@ type Split = Exclude<
   { readonly written: unknown }
 >;
 const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
-const sendKey = (no: number) => `send:${no}`;
 export const isSendKey = (key: string) => key.startsWith("send:");
 
 /** A day somebody can still send on. A later one is a typing mistake. */
@@ -105,7 +113,8 @@ async function must<T extends object>(change: Promise<T>): Promise<T> {
 interface SendPlan {
   readonly whole: readonly Job[];
   readonly splits: readonly Split[];
-  readonly make?: Pick<PlannedJob, "warehouseId" | "fields"> | undefined;
+  readonly make?:
+    Pick<PlannedJob, "warehouseId" | "fields" | "sheetsOf"> | undefined;
   /**
    * All of it is packed and here, and no other delivery that the Planner was
    * asked about needs it: nobody has to be asked.
@@ -198,9 +207,9 @@ async function planSend(
       perPallet,
       deliveryOn: on,
     };
-    const { number, problem } = await numberFor(warehouseId, job);
+    const { number, problem, sheetsOf } = await numberFor(warehouseId, job);
     if (problem) return ofStock(problem.error.code, "quantity");
-    make = { warehouseId, fields: { ...job, number } };
+    make = { warehouseId, fields: { ...job, number }, sheetsOf };
   }
   const readyOf = (id: Id<"stockPackJobs">, most: number) =>
     Math.min(most, keptBy(id).ready);
@@ -288,11 +297,12 @@ async function planStock(
       left: piecesOf(notHere),
     });
   const wanted = piecesOf(amount);
-  const taken = await freeStock(ctx, warehouseId).take(productId, wanted);
-  if (taken.pieces < wanted)
-    return taken.tooMany
-      ? refuse("TOO_MANY_PALLETS", "fromStock")
-      : tooFew("STOCK_IS_LESS", "fromStock", { wanted, left: taken.pieces });
+  const taken = await freeStock(ctx, warehouseId, { products: 1 }).take(
+    productId,
+    wanted,
+  );
+  const enough = lessStock(taken, wanted, "fromStock");
+  if (!enough.ok) return enough;
   // First what no job makes, then what is not packed yet.
   let need = Math.max(
     0,
@@ -393,7 +403,7 @@ export const send = mutationWithOrg({
     fromStock: v.optional(v.boolean()),
   },
   returns: orderOutcome,
-  writer: inventoryWriter,
+  writer: readOnceWriter,
   handler: (ctx, args) =>
     changeOrder(
       ctx,
@@ -504,21 +514,25 @@ export async function answerSend(
     ({ line }) => line.no === asked.line,
   );
   if (!progress) throw new Error("A delivery of an order has no line");
-  const plan = await planSend(
-    ctx,
-    order,
-    progress,
-    amountOf(asked.quantity),
-    on,
-  );
+  // A truck may have taken some of it a moment ago, and `settle` comes after.
+  const { amount } = askedOf(progress).find(
+    ({ send }) => send.no === asked.no,
+  )!;
+  if (amount <= 0) return refuse("QUESTION_IS_GONE");
+  const quantity = quantityOf(amount);
+  const plan = await planSend(ctx, order, progress, amount, on);
   if (!plan.ok) return plan;
-  await ctx.tenantDb.patch("salesOrderSends", asked._id, { on, state: "GOES" });
+  await ctx.tenantDb.patch("salesOrderSends", asked._id, {
+    quantity,
+    on,
+    state: "GOES",
+  });
   await ctx.tenantDb.delete("salesOrderQuestions", question._id);
   const jobs = await carryOut(ctx, order, now, { ...asked, on }, plan.value);
   await change.log(order, "ANSWERED", {
     question: "SEND",
     item: shortText(progress.line.text),
-    send: question.send,
+    send: { ...question.send!, quantity },
     answer:
       given.choice === "OTHER" ? { choice: "OTHER", on } : { choice: "TAKE" },
     jobs: jobs.length > 0 ? jobs : undefined,
@@ -535,7 +549,7 @@ export const takeBack = mutationWithOrg({
   /** `send`: the number of the delivery, as `ordersFollow.get` gives it. */
   args: { ...orderArgs, send: v.number() },
   returns: orderOutcome,
-  writer: inventoryWriter,
+  writer: readOnceWriter,
   handler: (ctx, args) =>
     changeOrder(
       ctx,
@@ -555,23 +569,8 @@ export const takeBack = mutationWithOrg({
           const back = await planBack(ctx, order, line, part);
           if (!back.ok) return back;
           await giveBack(ctx, order, now, line, part, back.value);
-        } else {
-          const question = await ctx.tenantDb
-            .byIndex<QuestionRow>(
-              "salesOrderQuestions",
-              "by_orgId_orderId_key",
-              [
-                { field: "orderId", value: order._id },
-                { field: "key", value: sendKey(row.no) },
-              ],
-            )
-            .unique();
-          if (question)
-            await ctx.tenantDb.delete("salesOrderQuestions", question._id);
         }
-        await ctx.tenantDb.patch("salesOrderSends", row._id, {
-          state: "TAKEN_BACK",
-        });
+        await endSend(ctx, row, 0);
         await log(order, "SEND_TAKEN_BACK", {
           item: shortText(line.line.text),
           send: factsOf(row),
@@ -586,7 +585,7 @@ interface BackPlan {
   /** Boxes from stock are free again, so the job makes them after all. */
   readonly more?:
     | { readonly job: Job; readonly ordered: number }
-    | Pick<PlannedJob, "warehouseId" | "fields">
+    | Pick<PlannedJob, "warehouseId" | "fields" | "sheetsOf">
     | undefined;
 }
 async function planBack(
@@ -645,11 +644,15 @@ async function planBack(
   if (!(await canAccessWarehouse(ctx, warehouseId)))
     return refuse("WAREHOUSE_NOT_YOURS", "send");
   const numberFor = await numbersOf(ctx, order);
-  const { number, problem } = await numberFor(warehouseId, job);
+  const { number, problem, sheetsOf } = await numberFor(warehouseId, job);
   return problem
     ? ofStock(problem.error.code, "send")
     : ok({
-        more: { warehouseId, fields: { ...job, number, deliveryOn: null } },
+        more: {
+          warehouseId,
+          fields: { ...job, number, deliveryOn: null },
+          sheetsOf,
+        },
       });
 }
 
@@ -694,27 +697,4 @@ async function giveBack(
       changeJob(ctx, { warehouseId, jobId, rev, ordered: more.ordered }),
     );
   } else await makeJob(ctx, order, now, { line: line.no, ...more });
-}
-
-/**
- * The rest of its item is closed: it has only what was sent or is kept for it.
- * Without anything it does not go any more, and nobody is asked about it.
- */
-export async function endSend(
-  ctx: TenantFunctionContext,
-  { _id, orderId, no }: Send,
-  amount: number,
-) {
-  const question = await ctx.tenantDb
-    .byIndex<QuestionRow>("salesOrderQuestions", "by_orgId_orderId_key", [
-      { field: "orderId", value: orderId },
-      { field: "key", value: sendKey(no) },
-    ])
-    .unique();
-  if (question) await ctx.tenantDb.delete("salesOrderQuestions", question._id);
-  await ctx.tenantDb.patch(
-    "salesOrderSends",
-    _id,
-    amount > 0 ? { quantity: quantityOf(amount) } : { state: "TAKEN_BACK" },
-  );
 }

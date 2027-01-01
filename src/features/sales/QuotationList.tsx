@@ -54,6 +54,9 @@ function Lists({ rights }: { readonly rights: Rights }) {
   );
   const rows = steps.flatMap(({ quotations }) => quotations);
   const more = mine?.some((step) => step.more) ?? false;
+  const shown = more
+    ? new Set<string>(rows.map(({ quotationId }) => quotationId))
+    : null;
   return (
     <>
       <PageHeader
@@ -110,8 +113,9 @@ function Lists({ rights }: { readonly rights: Rights }) {
             title={t(onlyCost ? "costSent" : "withOthers")}
             group="OPEN"
             rights={rights}
+            shown={shown}
           />
-          <Rest title={t("done")} group="DONE" rights={rights} />
+          <Rest title={t("done")} group="DONE" rights={rights} shown={shown} />
           {rights.has("APPROVE") ? <LimitSetting /> : null}
           {rights.has("CONTACT") ? <ReminderSetting /> : null}
         </>
@@ -152,6 +156,11 @@ interface RestProps {
   readonly title: string;
   readonly group: "OPEN" | "DONE";
   readonly rights: Rights;
+  /**
+   * More waits for me than the first list has room for, so the others are
+   * here. These are in it already.
+   */
+  readonly shown: ReadonlySet<string> | null;
 }
 const Rest = ({ title, ...rest }: RestProps) => (
   <Pages>
@@ -166,6 +175,7 @@ function RestPage({
   group,
   cursor,
   rights,
+  shown,
   onMore,
 }: Omit<RestProps, "title"> &
   Omit<ListPage, "first"> & { readonly title: string | null }) {
@@ -175,13 +185,17 @@ function RestPage({
     args: {
       group,
       pageSize: PAGE,
+      ...(shown ? { withMine: true } : {}),
       ...(cursor === undefined ? {} : { cursor }),
     },
   });
   if (page.status === "pending") return title === null ? <Rooms /> : null;
   if (page.status === "error" || !page.data.ok)
     return <Notice tone="warning" title={t("notRead")} />;
-  const { quotations, cursor: next } = page.data.value;
+  const { cursor: next } = page.data.value;
+  const quotations = page.data.value.quotations.filter(
+    ({ quotationId }) => !shown?.has(quotationId),
+  );
   // A page of only what waits for me has nothing to add but may have more.
   if (quotations.length === 0 && !next) return null;
   const body = (

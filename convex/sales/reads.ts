@@ -193,7 +193,8 @@ export const waitingCount = queryWithOrg({
 /**
  * The rest, the newest change first: `OPEN` waits for somebody else or for
  * the customer, `DONE` was lost or dropped. A page may hold fewer rows than
- * asked for, because what waits for this person is in `waiting`.
+ * asked for, because what waits for this person is in `waiting`. Past the
+ * first rows it is not: then the page asks for all of them, `withMine`.
  */
 export const list = queryWithOrg({
   ...anySales,
@@ -201,6 +202,7 @@ export const list = queryWithOrg({
     group: v.union(v.literal("OPEN"), v.literal("DONE")),
     pageSize: v.number(),
     cursor: v.optional(v.string()),
+    withMine: v.optional(v.boolean()),
   },
   returns: v.object({
     quotations: v.array(row),
@@ -221,7 +223,10 @@ export const list = queryWithOrg({
     const mine: ReadonlySet<string> = rights;
     const rows = await Promise.all(
       found.page
-        .filter((one) => !mine.has(one.waitsFor) || isOwnAsk(ctx, one))
+        .filter(
+          (one) =>
+            args.withMine || !mine.has(one.waitsFor) || isOwnAsk(ctx, one),
+        )
         .map(rowReader(ctx, rights)),
     );
     return {

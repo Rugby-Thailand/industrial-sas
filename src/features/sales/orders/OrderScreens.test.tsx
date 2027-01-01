@@ -46,6 +46,7 @@ import { orderTag } from "./orderStatus";
 const mocks = vi.hoisted(() => ({
   answers: {} as Record<string, unknown>,
   asked: new Set<string>(),
+  args: {} as Record<string, unknown>,
   push: vi.fn(),
   replace: vi.fn(),
 }));
@@ -61,6 +62,7 @@ vi.mock("@/lib/convex/react", async () => ({
     if (args === "skip") return { status: "pending" };
     const name = getFunctionName(query);
     mocks.asked.add(name);
+    mocks.args[name] = args;
     return name in mocks.answers
       ? { status: "success", data: { ok: true, value: mocks.answers[name] } }
       : { status: "pending" };
@@ -776,6 +778,27 @@ describe("the list", () => {
     cleanup();
     render(<OrderList />, ...codesOf(["CONTACT"]));
     expect(screen.getByRole("link", { name: "New order" })).toBeVisible();
+  });
+
+  it("asks for all orders when more waits than it shows, and none twice", () => {
+    const other = row({
+      orderId: "order-51",
+      customer: { customerId: "customer-2", name: "Bang Pu Toys" },
+    });
+    const shown = (more: boolean) => {
+      mocks.answers["sales/ordersReads:waiting"] = { orders: [row()], more };
+      mocks.answers["sales/ordersReads:list"] = {
+        orders: more ? [row(), other] : [],
+      };
+      render(<OrderList />, ...codesOf(["PLAN"]));
+      const { args } = mocks;
+      const found = screen.queryAllByRole("link", { name: /Rayong|Bang Pu/ });
+      cleanup();
+      return { asked: args["sales/ordersReads:list"], rows: found.length };
+    };
+    expect(shown(false).asked).not.toHaveProperty("withMine");
+    // The one that waits once, and the other in each of the four groups.
+    expect(shown(true)).toMatchObject({ asked: { withMine: true }, rows: 5 });
   });
 
   it("says what a running order waits for", () => {

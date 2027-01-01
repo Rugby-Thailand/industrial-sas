@@ -6,7 +6,6 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
-import { inventoryWriter } from "../lib/inventoryWriter";
 import {
   mutationWithOrg,
   type TenantFunctionContext,
@@ -27,6 +26,7 @@ import {
   type OrderRights,
 } from "../model/sales/orders";
 import { firstDeposit } from "../model/sales/orderSums";
+import { readOnceWriter } from "../stock";
 import {
   judgeOrder,
   orderProduct,
@@ -334,7 +334,7 @@ export const answer = mutationWithOrg({
     words: v.optional(v.string()),
   },
   returns: orderOutcome,
-  writer: inventoryWriter,
+  writer: readOnceWriter,
   handler: async (ctx, args) => {
     const who = whoChanged(ctx, args);
     return withChangedBy(

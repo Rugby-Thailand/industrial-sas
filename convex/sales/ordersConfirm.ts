@@ -2,7 +2,6 @@
 import { v } from "convex/values";
 
 import type { Id } from "../_generated/dataModel";
-import { inventoryWriter } from "../lib/inventoryWriter";
 import {
   mutationWithOrg,
   type TenantFunctionContext,
@@ -17,6 +16,7 @@ import {
   questionsBehind,
 } from "../model/sales/orders";
 import { CREDIT_KEY } from "../model/sales/orderSums";
+import { readOnceWriter } from "../stock";
 import {
   judgedDiffers,
   judgeOrder,
@@ -88,7 +88,7 @@ export const confirm = mutationWithOrg({
     ...seen,
   },
   returns: orderOutcome,
-  writer: inventoryWriter,
+  writer: readOnceWriter,
   handler: (ctx, args) =>
     changeOrder(
       ctx,
@@ -329,7 +329,7 @@ export const agree = mutationWithOrg({
   target: onOrder,
   args: { ...customerSaid, ...seen },
   returns: orderOutcome,
-  writer: inventoryWriter,
+  writer: readOnceWriter,
   handler: (ctx, args) =>
     changeOrder(ctx, { action: "agree", args }, async (change) => {
       const { order, log } = change;
@@ -355,7 +355,7 @@ export const startAnyway = mutationWithOrg({
   target: onOrder,
   args: { ...orderArgs, ...seen },
   returns: orderOutcome,
-  writer: inventoryWriter,
+  writer: readOnceWriter,
   handler: (ctx, args) =>
     changeOrder(ctx, { action: "startAnyway", args }, async (change) => {
       const { order, version } = change;

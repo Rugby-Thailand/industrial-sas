@@ -18,12 +18,15 @@ type Shipment = Doc<"stockShipments">;
 export async function tellOrders(
   ctx: TenantFunctionContext,
   orderIds: Iterable<Id<"salesOrders">>,
+  /** Somebody gave this job another product: the order's history says it. */
+  otherProduct?: Pick<Job, "number" | "productId">,
 ) {
   for (const orderId of new Set(orderIds))
     await ctx.scheduler?.runAfter(0, internal.sales.ordersClosing.follow, {
       orgId: ctx.tenant.organization._id,
       orderId,
       byUserId: ctx.tenant.actor._id,
+      ...(otherProduct ? { otherProduct } : {}),
     });
 }
 
