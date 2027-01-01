@@ -28,6 +28,13 @@ export type Left = Dispatch["pallets"][number];
 export const outOf = ({ pieces, returned }: Left) =>
   roundPieces(pieces - returned);
 
+/**
+ * Of what the customer got: pieces that came back later. What they did not
+ * take came back at once, and never counted as theirs.
+ */
+export const sentBackOf = (left: Left) =>
+  roundPieces(left.returned - backOf(left));
+
 /** The pallet left with this truck, and nothing of it stayed or left since. */
 const wentWhole = (
   { retiredAt, retirementKind }: Pallet,
@@ -73,7 +80,7 @@ export async function bringBack(
     if (
       wentWhole(pallet, dispatch) &&
       // What was not taken came back at once, and never was the customer's.
-      roundPieces(left.returned - backOf(left)) === 0 &&
+      sentBackOf(left) === 0 &&
       pieces >= arrivedOf(left)
     ) {
       await ctx.tenantDb.patch("finishedGoodsPallets", palletId, {

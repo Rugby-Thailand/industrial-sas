@@ -6,6 +6,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { holding } from "../model/stock/palletParts";
+import { isUnfinished } from "./ordersTold";
 import type { JobId, PalletLine } from "./palletJobs";
 import { refused, rowOf, type StockRefusal } from "./shared";
 
@@ -41,6 +42,13 @@ export async function goWithJob(
     if (ids.size > MAX_TOGETHER) return tooMany();
     const one = await rowOf<Job>(ctx, "stockPackJobs", job.warehouseId, jobId);
     if (!one) return refused("JOB_NOT_FOUND");
+    // What left is on the papers and counts for an order, this one's or the
+    // one it was of before.
+    if (
+      (one.source === "ORDER" && one.left > 0) ||
+      (one.orderId && (await isUnfinished(ctx, one.orderId)))
+    )
+      return refused("ORDER_JOB_CUSTOMER", undefined, "customerId");
     jobs.push(one);
     const { rows, truncated } = await ctx.tenantDb
       .byIndex<PalletLine>("stockPalletLines", "by_orgId_jobId_shares", [
@@ -84,4 +92,26 @@ export async function goWithJob(
   return changed
     ? refused("CHANGED_MEANWHILE", { pallet: changed.number })
     : others;
+}
+
+/**
+ * The order of a job that gets this customer. One that goes to another customer
+ * is not that order's any more, and is again when it comes back to them.
+ */
+export async function orderForCustomer(
+  ctx: TenantFunctionContext,
+  job: Job,
+  customerId: Job["customerId"],
+) {
+  if (customerId === job.customerId) return job.orderId;
+  if (job.source !== "ORDER" || job.orderId) return undefined;
+  const made = await ctx.tenantDb
+    .byIndex<Doc<"salesOrderJobs">>("salesOrderJobs", "by_orgId_jobId", [
+      { field: "jobId", value: job._id },
+    ])
+    .unique();
+  const order =
+    made &&
+    (await ctx.tenantDb.getX<Doc<"salesOrders">>("salesOrders", made.orderId));
+  return order?.customerId === customerId ? order._id : undefined;
 }

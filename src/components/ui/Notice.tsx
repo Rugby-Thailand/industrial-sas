@@ -67,7 +67,8 @@ export function Notice({
   readonly tone?: BadgeTone;
   readonly title: string;
   readonly body?: string;
-  readonly role?: "status" | "alert";
+  /** `none` inside a region that says its own changes. */
+  readonly role?: "status" | "alert" | "none";
   readonly testId?: string;
   readonly layout?: "inline" | "row" | "panel";
   readonly action?: ReactNode;

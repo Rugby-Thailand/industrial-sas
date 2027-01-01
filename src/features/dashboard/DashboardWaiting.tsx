@@ -25,13 +25,20 @@ import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navig
 import type { QuickMenuKey } from "../../../convex/model/home/quickMenu";
 
 const dueRef = clientRef(api.customers.due.listDueCustomers);
+const salesRefs = {
+  quotations: clientRef(api.sales.reads.waitingCount),
+  orders: clientRef(api.sales.ordersReads.waitingCount),
+};
 const namesRef = clientRef(api.customers.linking.reviewSummary);
 
-type Line = "pallets" | "jobs" | "customers" | "approvals";
+type Line =
+  "pallets" | "jobs" | "customers" | "quotations" | "orders" | "approvals";
 const PLACE = {
   pallets: "planner.palletFloor",
   jobs: "planner.palletJobs",
   customers: "planner.customers",
+  quotations: "sales.quotations",
+  orders: "sales.orders",
   approvals: "hr.approvals",
 } as const satisfies Record<Line, QuickMenuKey>;
 
@@ -61,12 +68,16 @@ export function DashboardWaiting({
   const nav = useTranslations("Navigation");
   const stock = useStockWaits(available);
   const customers = useCustomersWait(available);
+  const quotations = useSalesWait("quotations", available);
+  const orders = useSalesWait("orders", available);
   const approvals = useApprovalsWait(available);
   const lines: readonly (readonly [Line, string, Waits | "PENDING" | null])[] =
     [
       ["pallets", nav("palletFloor"), stock.pallets],
       ["jobs", nav("palletJobs"), stock.jobs],
       ["customers", nav("customers"), customers],
+      ["quotations", nav("quotations"), quotations],
+      ["orders", nav("orders"), orders],
       ["approvals", nav("bar.hr.approvals"), approvals],
     ];
   const rows = lines.flatMap(([line, title, waits]): ReactNode[] => {
@@ -259,6 +270,33 @@ function useCustomersWait(
       customers > 0 && t("due", counted(customers, !list?.complete)),
       toLink > 0 && t("names", counted(toLink, review?.hasMore)),
     ].filter((fact) => fact !== false),
+  };
+}
+
+/** Quotations or orders with a step for the reader, for whoever has one. */
+function useSalesWait(
+  line: "quotations" | "orders",
+  available: readonly QuickMenuKey[],
+): Waits | "PENDING" | null {
+  const t = useTranslations("Home.waiting");
+  const counted = useCounted();
+  const { authenticated, readiness } = useWorkspace();
+  const may = useMayOpen(available)(PLACE[line]);
+  const asks = may && authenticated;
+  const answer = useQuery_experimental({
+    query: salesRefs[line],
+    args: asks ? {} : "skip",
+  });
+  if (!may) return null;
+  if (!authenticated) return readiness.kind === "LOADING" ? "PENDING" : null;
+  if (answer.status === "pending") return "PENDING";
+  if (answer.status === "error")
+    return { href: ROUTES[line], facts: [t("unknown")] };
+  if (!answer.data.ok) return null;
+  const { count, more } = answer.data.value;
+  return {
+    href: ROUTES[line],
+    facts: count > 0 ? [t("approvals", counted(count, more))] : [],
   };
 }
 

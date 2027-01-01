@@ -321,6 +321,19 @@
   --token-sign-16: #d11f2d;
   --token-sign-16-contrast: #ffffff;
   --token-sign-edge: #64748b;
+  /* A paper for a customer, on the screen as it comes out of the printer:
+     the same in both modes. */
+  --token-paper: #ffffff;
+  --token-paper-ink: #111827;
+  --token-paper-muted: #4b5563;
+  --token-paper-line: #cbd5e1;
+  --token-paper-soft: #f1f5f9;
+  --token-paper-head: #1740b8;
+  --token-paper-head-ink: #ffffff;
+  --token-paper-total: #edf4ff;
+  --token-paper-total-ink: #102a78;
+  --token-paper-yes: #166534;
+  --token-paper-draft: #b91c1c;
   /* The full-screen scan dialog, dark in both modes. */
   --token-camera-surface: #0d1117;
 
@@ -439,6 +452,16 @@ body {
     outline: 3px solid var(--ring);
     outline-offset: 2px;
   }
+}
+
+/* A sticky bar covers the end of the box that scrolls (`StickyActionBar`). The
+   box keeps that room free only while a text field outside of the bar has focus,
+   so the field and the typed line stay above the bar. With focus in the bar the
+   room would make the browser scroll to show what is already in full view. */
+[data-bar-box]:has(:is(input, textarea):focus):not(
+    :has([data-sticky-bar] :focus)
+  ) {
+  scroll-padding-bottom: var(--sticky-bar-room);
 }
 
 .tabular {
@@ -690,8 +713,13 @@ body {
     word-break: break-word;
   }
 
-  [data-print-root] * {
+  /* A paper with its own colours says so with data-print-colours. */
+  [data-print-root] *:not([data-print-colours], [data-print-colours] *) {
     color: inherit !important;
+  }
+
+  [data-print-colours] {
+    print-color-adjust: exact;
   }
 
   [data-print-root] table {

@@ -43,6 +43,13 @@ import {
   type JobId,
   type PalletLine,
 } from "./palletJobs";
+import {
+  arrivalsNotAsked,
+  isArrivalLifted,
+  ordersArrived,
+  ordersSent,
+  tellOrders,
+} from "./ordersTold";
 import { changesOf, type RecordedChange } from "./recorder";
 import { refused, rollBack, type StockRefusal } from "./shared";
 
@@ -98,7 +105,12 @@ export async function followJobs(
     const said = arrivals.get(after._id);
     // Most changes only move pallets, and most pallets have no job: neither
     // costs a read.
-    if (!said && (!mayHaveJob(after) || sameGoods(before, after))) continue;
+    if (
+      !said &&
+      !freedNow(before, after) &&
+      (!mayHaveJob(after) || sameGoods(before, after))
+    )
+      continue;
     const lines = await jobLinesOf(ctx, after._id);
     if (!lines.length) continue;
     const parts = partsAmong(after, lines);
@@ -170,8 +182,24 @@ export async function followJobs(
   for (const { jobId } of change.orders ?? [])
     if (!jobs.has(jobId)) jobs.set(jobId, []);
   const turned: JobId[] = [];
-  for (const [jobId, moved] of jobs)
-    if (await addUp(ctx, jobId, moved, now, times, change)) turned.push(jobId);
+  const orders = new Set([
+    ...ordersSent(changes),
+    ...(await ordersArrived(ctx, changes)),
+  ]);
+  for (const [jobId, moved] of jobs) {
+    const { orderId, isOver } = await addUp(
+      ctx,
+      jobId,
+      moved,
+      now,
+      times,
+      change,
+    );
+    if (isOver) turned.push(jobId);
+    if (orderId) orders.add(orderId);
+  }
+  await tellOrders(ctx, orders);
+  if (isArrivalLifted(changes)) await arrivalsNotAsked(ctx);
   return turned;
 }
 
@@ -240,7 +268,17 @@ const live = (pallet: Pallet | null) =>
 /** As many pieces in stock as before, of the same jobs. */
 const sameGoods = (before: Pallet | null, after: Pallet) =>
   live(before) === live(after) &&
-  (!before || live(after) === 0 || sameParts(before, after));
+  (!before ||
+    live(after) === 0 ||
+    // One from free stock is kept for a job now: see `keepForJob`.
+    (sameParts(before, after) && before.ofJob === after.ofJob));
+
+/** It stands where it stood, and its job has it no longer: `jobsFreeing.ts`. */
+const freedNow = (before: Pallet | null, after: Pallet) =>
+  before !== null &&
+  before.retiredAt === undefined &&
+  !before.noJob &&
+  after.noJob === true;
 
 /** Did these pieces go out on a truck, or is that being taken back? */
 function byTruck(before: Pallet | null, after: Pallet, change: Change) {
@@ -279,7 +317,7 @@ const lastTime = async (
   return is === was ? at : ((await stillOut()) ?? at);
 };
 
-/** True: the job is done now, or open again. */
+/** `isOver`: the job is done now, or open again. */
 async function addUp(
   ctx: TenantFunctionContext,
   jobId: JobId,
@@ -324,7 +362,10 @@ async function addUp(
     lastLeftAt,
     ...state,
   });
-  return state !== null && state.status !== job.status;
+  return {
+    orderId: job.orderId,
+    isOver: state !== null && state.status !== job.status,
+  };
 }
 
 /** What somebody was told who says "that was the last pallet". */

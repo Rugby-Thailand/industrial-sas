@@ -3,6 +3,8 @@ import {
   CUSTOMER_LINE_PERMISSION,
   HR_PERMISSION,
   HR_PERMISSION_CODES,
+  ORDER_PERMISSION,
+  SALES_PERMISSION,
   type HrPermissionCode,
 } from "../model/authorization/navigationPermissions";
 import { CODE, FEATURE_CELLS } from "../model/authorization/featureRegistry";
@@ -212,6 +214,46 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = Object.freeze([
       CODE.scanRecords.read,
       CODE.inventoryDashboard.read,
     ],
+  },
+  // Quotations, one role for each step. Every organization gets the roles and
+  // nobody gets them: an administrator gives them on the Access page.
+  {
+    key: "SALES_CONTACT",
+    name: "Customer contact",
+    description:
+      "Writes down requests, sends quotations and records the answer. Never sees cost or profit.",
+    permissionCodes: [
+      SALES_PERMISSION.contact,
+      // To choose the customer, or add a new one.
+      CODE.customers.read,
+      CODE.customers.create,
+    ],
+  },
+  {
+    key: "SALES_COST",
+    name: "Cost maker",
+    description: "Works out the cost of a request. Never sees price or profit.",
+    permissionCodes: [SALES_PERMISSION.cost],
+  },
+  {
+    key: "SALES_PRICE",
+    name: "Price setter",
+    description: "Sets prices and discounts. Sees cost and profit.",
+    permissionCodes: [SALES_PERMISSION.price],
+  },
+  {
+    key: "SALES_APPROVER",
+    name: "Price approver",
+    description:
+      "Says yes to a low price and sets the limit. Sees cost and profit.",
+    permissionCodes: [SALES_PERMISSION.approve],
+  },
+  {
+    key: "SALES_PLANNER",
+    name: "Planner",
+    description:
+      "Says which delivery days are possible and how orders are made. Never sees a price, cost or profit.",
+    permissionCodes: [ORDER_PERMISSION.plan],
   },
 ]);
 

@@ -10,7 +10,7 @@ import type { PlaceState } from "../model/stock/board";
 import { allAbove } from "../model/stock/fit";
 import { spotsInFront } from "../model/stock/fetch";
 import { nextSignOf } from "../model/stock/nextSigns";
-import { palletsToMake } from "../model/stock/packJobs";
+import { dueBy, palletsToMake } from "../model/stock/packJobs";
 import {
   tally,
   type JobNow,
@@ -359,7 +359,7 @@ export async function dueJobs(
   day: IsoDate,
 ) {
   const { jobs } = await jobsHere(ctx, warehouseId);
-  return jobs.filter(({ deliveryOn }) => deliveryOn <= day);
+  return jobs.filter(({ deliveryOn }) => dueBy(deliveryOn, day));
 }
 
 async function ofDay(reading: Reading): Promise<Listed> {

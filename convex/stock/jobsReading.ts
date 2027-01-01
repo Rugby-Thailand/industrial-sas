@@ -66,7 +66,8 @@ export function jobReader(ctx: TenantFunctionContext, warehouseId: string) {
     ordered: job.ordered,
     orderedFirst: job.orderedFirst ?? null,
     perPallet: job.perPallet,
-    deliveryOn: job.deliveryOn,
+    /** Null: no day yet. It is kept for the customer until they need it. */
+    deliveryOn: job.deliveryOn ?? null,
     status: job.status,
     // Its number is on the pallets, so that and the product stay as they are.
     started: job.lastNo > 0,
@@ -95,14 +96,15 @@ export async function jobPallet(
     line.palletId,
   );
   // It came back weeks later, and stands here for nobody. For this job it left.
-  const cameBack = pallet.noJob === true;
-  const state = cameBack ? "gone" : palletState(pallet);
+  const cameBack = pallet.noJob === true && pallet.cameBackAt !== undefined;
+  // One that was freed for others never left, and is not of this job either.
+  const state = pallet.noJob ? "gone" : palletState(pallet);
   const place =
     state === "stored" && pallet.placementId
       ? await placeOf(ctx, pallet.placementId)
       : null;
   const others = await Promise.all(
-    (cameBack ? [] : holding(pallet.jobs ?? []))
+    (pallet.noJob ? [] : holding(pallet.jobs ?? []))
       .filter(({ jobId }) => jobId !== line.jobId)
       .map(({ jobId }) => ctx.tenantDb.getX<Job>("stockPackJobs", jobId)),
   );

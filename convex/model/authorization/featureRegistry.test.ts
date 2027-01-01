@@ -7,6 +7,8 @@ import { PERMISSIONS_BY_CODE } from "../../lib/permissions";
 import { PERIOD_READ } from "../../hr/periodReading";
 import { REVIEW_GATE } from "../../hr/reach";
 import { DRAFT_EDITOR, REQUEST_CREATOR } from "../../procurement/shared";
+import { FILE_EDITORS } from "../../sales/files";
+import { PRICE_READERS } from "../../sales/settings";
 import { HOME_ELIGIBILITY_PERMISSIONS } from "../home/quickMenu";
 import { AI_SEARCH_PERMISSION_CODES } from "../search/access";
 import {
@@ -140,6 +142,13 @@ describe("every permission has exactly one cell (E1.1)", () => {
         },
         "purchasingReleaseRules": {
           "update": "procurement.release.manage",
+        },
+        "quotations": {
+          "approvePrice": "sales.quotation.approve",
+          "contactCustomer": "sales.quotation.contact",
+          "planDeliveries": "sales.order.plan",
+          "setPrice": "sales.quotation.price",
+          "workOutCost": "sales.quotation.cost",
         },
         "scanRecords": {
           "create": "finishedGoods.scanRecords.create",
@@ -443,6 +452,8 @@ const PERMISSION_OBJECTS: Readonly<Record<string, Record<string, string>>> = {
   ACCESS_PERMISSION: codes.ACCESS_PERMISSION,
   CUSTOMER_LINE_PERMISSION: codes.CUSTOMER_LINE_PERMISSION,
   PROCUREMENT_PERMISSION: codes.PROCUREMENT_PERMISSION,
+  SALES_PERMISSION: codes.SALES_PERMISSION,
+  ORDER_PERMISSION: codes.ORDER_PERMISSION,
 };
 const CELL_CODES = CODE as unknown as Readonly<
   Record<string, Readonly<Record<string, string>>>
@@ -468,6 +479,10 @@ const ENTRY_GATES: Readonly<Record<string, readonly string[]>> = {
 const SHARED_GATES: Readonly<Record<string, readonly string[]>> = {
   PERIOD_READ,
   REVIEW_GATE,
+  FILE_EDITORS,
+  PRICE_READERS,
+  SALES_PERMISSION_CODES: codes.SALES_PERMISSION_CODES,
+  ORDER_PERMISSION_CODES: codes.ORDER_PERMISSION_CODES,
 };
 const GATED_FACTORIES: Readonly<Record<string, readonly string[]>> = {
   timeReviewQuery: REVIEW_GATE,

@@ -1,5 +1,6 @@
 import { formatBoundedCount } from "@/lib/boundedCount";
 import { clientRef, type RefValue } from "@/lib/convex/clientRef";
+import { convexSiteOrigin } from "@/lib/convex/siteOrigin";
 import { api } from "../../../convex/_generated/api";
 
 export const CUSTOMER_LINE_PATH = "/master-data/customers/line";
@@ -161,32 +162,6 @@ export function readLineWriteOutcome(outcome: unknown): LineWriteOutcome {
   return { ok: true };
 }
 
-function normalizeOrigin(raw: string | undefined): string | undefined {
-  if (!raw) return undefined;
-  const trimmed = raw.trim();
-  if (!trimmed) return undefined;
-  return trimmed.replace(/\/+$/u, "");
-}
-
-function deriveConvexSiteOrigin(
-  convexUrl: string | undefined,
-): string | undefined {
-  const cleaned = normalizeOrigin(convexUrl);
-  if (!cleaned) return undefined;
-  try {
-    const parsed = new URL(cleaned);
-    if (parsed.hostname.endsWith(".convex.cloud")) {
-      parsed.hostname = parsed.hostname.replace(
-        /\.convex\.cloud$/u,
-        ".convex.site",
-      );
-    }
-    return parsed.origin;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
  * Derives the full HTTPS webhook URL from `webhookPath` using `NEXT_PUBLIC_CONVEX_SITE_URL`,
  * falling back to the Convex deployment `.convex.site` host derived from `NEXT_PUBLIC_CONVEX_URL`.
@@ -201,15 +176,6 @@ export function resolveLineWebhookUrl(
   const normalizedPath = webhookPath.startsWith("/")
     ? webhookPath
     : `/${webhookPath}`;
-  const explicitSite = normalizeOrigin(
-    options?.siteUrl ?? process.env.NEXT_PUBLIC_CONVEX_SITE_URL,
-  );
-  if (explicitSite) return `${explicitSite}${normalizedPath}`;
-
-  const derivedSite = deriveConvexSiteOrigin(
-    options?.convexUrl ?? process.env.NEXT_PUBLIC_CONVEX_URL,
-  );
-  if (derivedSite) return `${derivedSite}${normalizedPath}`;
-
-  return normalizedPath;
+  const origin = convexSiteOrigin(options?.siteUrl, options?.convexUrl);
+  return origin ? `${origin}${normalizedPath}` : normalizedPath;
 }

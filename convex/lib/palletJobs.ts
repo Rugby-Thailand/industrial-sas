@@ -23,15 +23,31 @@ const inWarehouse = (value: Id<"warehouses">) => ({
 });
 
 /**
+ * Every day there is. A job without one sorts before all of them, so a range
+ * on the day that has no lower end would take it for the latest one of all.
+ */
+export const ANY_DAY: TenantIndexRange = {
+  field: "deliveryOn",
+  // The empty string sorts before every day and after a missing one.
+  lower: { value: "", inclusive: true },
+};
+const NO_DAY = {
+  field: "deliveryOn",
+  value: undefined,
+  missing: true,
+} as const;
+
+/**
  * Open jobs on pallets by delivery day, the earliest first: what still has to
  * be delivered, from the day a job is added until all of it left. `within`
- * fixes the day (and when it was added), `range` is on what follows.
+ * fixes the day (and when it was added), `range` is on what follows. Those
+ * without a day are in `undatedPalletJobs`.
  */
 export const palletJobsByDay = (
   db: TenantDocumentAccess,
   warehouseId: Id<"warehouses">,
   within: TenantIndexEquality = [],
-  range?: TenantIndexRange,
+  range: TenantIndexRange | undefined = within.length ? undefined : ANY_DAY,
 ) =>
   db.byIndex<PalletJob>(
     "stockPackJobs",
@@ -45,7 +61,7 @@ export const customerPalletJobsByDay = (
   db: TenantDocumentAccess,
   warehouseId: Id<"warehouses">,
   customerId: Id<"customers">,
-  range?: TenantIndexRange,
+  range: TenantIndexRange = ANY_DAY,
 ) =>
   db.byIndex<PalletJob>(
     "stockPackJobs",
@@ -56,6 +72,65 @@ export const customerPalletJobsByDay = (
       OPEN,
     ],
     range,
+  );
+
+/**
+ * Open jobs that have no delivery day yet, as they were added: a warehouse's,
+ * or one customer's there. They are never late and never due.
+ */
+export const undatedPalletJobs = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  customerId?: Id<"customers">,
+) =>
+  db.byIndex<PalletJob>(
+    "stockPackJobs",
+    customerId
+      ? "by_orgId_warehouseId_customerId_status_deliveryOn"
+      : "by_orgId_warehouseId_status_deliveryOn",
+    [
+      inWarehouse(warehouseId),
+      ...(customerId ? [{ field: "customerId", value: customerId }] : []),
+      OPEN,
+      NO_DAY,
+    ],
+  );
+
+/**
+ * All open jobs, the earliest day first and those without a day at the end.
+ * Each kind has its own limit, so one never takes the place of the other.
+ */
+export async function openPalletJobs(
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+) {
+  const [dated, undated] = await Promise.all([
+    palletJobsByDay(db, warehouseId).upTo(MAX_OPEN_PALLET_JOBS),
+    undatedPalletJobs(db, warehouseId).upTo(MAX_OPEN_PALLET_JOBS),
+  ]);
+  return {
+    dated,
+    undated,
+    rows: [...dated.rows, ...undated.rows],
+    truncated: dated.truncated || undated.truncated,
+  };
+}
+
+/**
+ * Open jobs of a product that customers' orders made. Their boxes go to the
+ * customer of the order and to nobody else.
+ */
+export const orderedPalletJobs = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  productId: string,
+) =>
+  db.byIndex<PalletJob>(
+    "stockPackJobs",
+    "by_orgId_warehouseId_productId_status_orderId",
+    [inWarehouse(warehouseId), { field: "productId", value: productId }, OPEN],
+    // A job without an order sorts before the empty string.
+    { field: "orderId", lower: { value: "", inclusive: true } },
   );
 
 /** A customer's open jobs by when they were added. Read them from the end. */

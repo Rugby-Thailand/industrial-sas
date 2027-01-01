@@ -162,6 +162,11 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
         <JobLink job={page.job} />
       ),
     },
+    page.job !== undefined &&
+      page.job.keptFor !== null && {
+        label: t("facts.keptFor"),
+        value: words.line(page.job.keptFor, t("noDay")),
+      },
     page.madeFor !== undefined && {
       label: t("facts.madeFor"),
       value: (

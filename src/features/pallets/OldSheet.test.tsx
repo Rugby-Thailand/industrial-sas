@@ -8,6 +8,7 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
 
 import type { StickerPallet } from "@/lib/convex/stockApi";
 import { DEFAULT_STICKER } from "../../../convex/model/stock/prints";
+import { Sticker } from "./Sticker";
 import { StickerPrint } from "./StickerPrint";
 
 const pallet = (code: string, more: object = {}, job: object = {}) =>
@@ -60,6 +61,22 @@ async function pages(pallets: readonly StickerPallet[], copies: 1 | 2 = 1) {
   expect(done).toHaveBeenCalledTimes(1);
   return all;
 }
+
+it("says for whom it is kept while there is no day, on both papers", async () => {
+  const style = { ...DEFAULT_STICKER, customer: false };
+  const none = pallet("P-000001", {}, { deliveryOn: null });
+  const papers = await pages([none]);
+  const sheet = papers.find((page) => page.sheet);
+  const sticker = papers.find((page) => page.sticker);
+  expect(sticker!.text).toContain("เก็บไว้ให้PROTERIAL");
+  expect(sheet!.text).toContain("ยังไม่มีวัน");
+  expect(`${sheet!.text}${sticker!.text}`).not.toMatch(/Invalid|1970|2513/);
+  // Also for a business that leaves the customer off its stickers.
+  const { container } = render(
+    <Sticker pallet={none} timeZone="Asia/Bangkok" style={style} />,
+  );
+  expect(container.querySelector("[data-kept]")).toHaveTextContent("PROTERIAL");
+});
 
 it("follows the sticker of a customer who wants it, and no other", async () => {
   const all = await pages([

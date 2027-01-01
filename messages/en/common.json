@@ -78,6 +78,9 @@
     "loadingNavigation": "Loading the menu…",
     "waitingNavigation": "Menu not loaded",
     "loadingPage": "Loading page…",
+    "sectionSales": "Sales",
+    "quotations": "Quotations",
+    "orders": "Orders",
     "sectionPurchasing": "Purchasing",
     "quickMenus": "Quick menu",
     "purchasingMine": "My requests (PR)",
@@ -153,6 +156,10 @@
       "settings": "Settings"
     },
     "bar": {
+      "sales": {
+        "quotations": "Quotes",
+        "orders": "Orders"
+      },
       "hr": {
         "today": "Today",
         "requests": "Requests",

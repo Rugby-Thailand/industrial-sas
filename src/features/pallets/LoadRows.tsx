@@ -50,6 +50,7 @@ export function LoadRow({
   const t = useTranslations("PalletsFloor.load");
   const format = useFormatter();
   const tPlan = useTranslations("PalletsFloor.plan");
+  const tJobs = useTranslations("PalletsFloor.jobs");
   const { short } = useDayWords();
   const { customer, day, late, pallets, stop } = row;
   const { on, all: can } = countsOf(row);
@@ -80,7 +81,10 @@ export function LoadRow({
   const facts = [
     ...planned,
     ...(day === null
-      ? []
+      ? // Its day was taken off while it was on the truck.
+        customer
+        ? [tJobs("noDay")]
+        : []
       : [late ? t("late", { day: short(day) }) : short(day)]),
     ...(places.length
       ? [

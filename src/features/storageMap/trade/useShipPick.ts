@@ -7,6 +7,7 @@ import type { RefValue } from "@/lib/convex/clientRef";
 import { useQuery } from "@/lib/convex/react";
 import { shipmentRefs } from "@/lib/convex/stockApi";
 import { useStockTexts } from "@/features/storageKit";
+import type { Id } from "../../../../convex/_generated/dataModel";
 import type { WantedLine } from "../../../../convex/model/stock/shipping";
 import type { PlacedPallet } from "../data/boardStock";
 import { useDesk } from "../desk/DeskContext";
@@ -31,15 +32,18 @@ export function useShipPick({
   byHand,
   shipmentId,
   toBuilding,
+  customerId,
 }: {
   readonly lines: readonly WantedLine[];
   readonly byHand: readonly string[];
   readonly shipmentId: string | undefined;
   /** To one of our own: a pallet of a job then only goes whole. */
   readonly toBuilding: boolean;
+  /** Boxes that were made for another customer's order stay. */
+  readonly customerId: Id<"customers"> | undefined;
 }) {
   const { warehouseId, building, board, today } = useDesk();
-  const wanted = JSON.stringify({ lines, byHand, toBuilding });
+  const wanted = JSON.stringify({ lines, byHand, toBuilding, customerId });
   const asked = useDebouncedSearch(wanted, PAUSE_MS);
   const something = lines.length > 0 || byHand.length > 0;
   const outcome = useQuery(
@@ -54,6 +58,7 @@ export function useShipPick({
             readonly lines: readonly WantedLine[];
             readonly byHand: readonly string[];
             readonly toBuilding: boolean;
+            readonly customerId?: Id<"customers">;
           }),
         }
       : "skip",

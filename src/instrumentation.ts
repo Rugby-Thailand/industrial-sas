@@ -1,4 +1,7 @@
 import type { Instrumentation } from "next";
+
+import { isPublicPage } from "./lib/publicPages";
+
 export async function register() {
   if (
     process.env.SENTRY_ENABLED === "1" &&
@@ -12,6 +15,8 @@ export async function register() {
 export const onRequestError: Instrumentation.onRequestError = async (
   ...args
 ) => {
+  const [, { path }] = args;
+  if (isPublicPage(path.split(/[?#]/u)[0]!)) return;
   if (
     process.env.SENTRY_ENABLED === "1" &&
     process.env.SENTRY_DSN &&

@@ -285,6 +285,7 @@
         "lastSpot": "Last spot",
         "pieces": "Pieces",
         "job": "Job",
+        "keptFor": "Kept for",
         "lot": "Lot",
         "bestBefore": "Best before",
         "size": "Size",
@@ -359,7 +360,8 @@
         }
       },
       "changeNext": "Change",
-      "missing": "{amount} missing"
+      "missing": "{amount} missing",
+      "noDay": "no day yet"
     },
     "spots": {
       "title": "Select spots",

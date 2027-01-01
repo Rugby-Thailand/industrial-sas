@@ -14,6 +14,7 @@ import { undoRecord } from "../model/stock/undo";
 import { followCodes } from "./driverEnding";
 import { followJobs, ordersOf } from "./followJobs";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
+import { tellOrders } from "./ordersTold";
 import { followPlans, type PlanFollowed } from "./plansFollowing";
 import { readOnce } from "./readOnce";
 import { changesOf, recordWrites, type RecordedChange } from "./recorder";
@@ -49,6 +50,8 @@ export interface StockEvent {
   readonly fromSheets?: History["fromSheets"];
   /** Jobs that were done with fewer, and are not with this change. */
   readonly openedJobs?: History["openedJobs"] | undefined;
+  /** A customer's order did it, so it is changed there and not undone here. */
+  readonly byOrder?: true;
 }
 
 export interface StockChange {
@@ -149,6 +152,15 @@ export async function recordedChange(
     kind: event?.kind,
     orders: ordersOf(event),
   });
+  const byHand = await Promise.all(
+    [...recorder.jobIds()].map((id) =>
+      own.tenantDb.getX<Doc<"stockPackJobs">>("stockPackJobs", id),
+    ),
+  );
+  await tellOrders(
+    own,
+    byHand.flatMap(({ orderId }) => orderId ?? []),
+  );
   const plans = await followPlans(own, warehouseId, {
     jobIds: [...recorder.jobIds(), ...turned],
   });
@@ -344,6 +356,7 @@ async function writeHistory(
     ...(event.endedJob ? { endedJob: event.endedJob } : {}),
     ...(event.fromSheets ? { fromSheets: event.fromSheets } : {}),
     ...(event.openedJobs?.length ? { openedJobs: event.openedJobs } : {}),
+    ...(event.byOrder ? { byOrder: event.byOrder } : {}),
   });
   const subjects = new Set<string>([
     documentId,

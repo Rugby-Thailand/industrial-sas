@@ -26,8 +26,10 @@ import {
 import { historyStartedAt } from "../lib/dailyHistory";
 import { customerStockJobs } from "../lib/jobScanStock";
 import {
+  MAX_OPEN_PALLET_JOBS,
   isInStock,
   startedPalletJobs,
+  undatedPalletJobs,
   type PalletJob,
 } from "../lib/palletJobs";
 import {
@@ -50,7 +52,7 @@ import { DUE_STEPS } from "../model/dashboard/palletJobs";
 import { isDashboardDate } from "../model/dashboard/period";
 import { businessDate } from "../model/finishedGoods/dailyHistory";
 import { addDays, inclusiveDayCount } from "../model/hr/calendar";
-import { palletsOf } from "../model/stock/packJobs";
+import { byLeaving, palletsOf } from "../model/stock/packJobs";
 import { customerReadArgs, readCustomerRecords } from "./childWrites";
 import { allowedCustomerWarehouses } from "./warehouseScope";
 
@@ -77,6 +79,11 @@ const dueCounts = v.object({
   soon: v.number(),
   later: v.number(),
   undated: v.number(),
+});
+const palletCounts = v.object({
+  left: v.number(),
+  due: v.number(),
+  all: v.number(),
 });
 const scopeArgs = {
   today: v.string(),
@@ -186,9 +193,29 @@ async function shippedOnTime(
   };
 }
 
+/** The customer's open jobs without a day, within one limit for all places. */
+async function keptPallets(
+  ctx: TenantFunctionContext,
+  customerId: Id<"customers">,
+  warehouses: DueScope["warehouses"],
+) {
+  const jobs: PalletJob[] = [];
+  for (const { warehouse } of warehouses) {
+    const { rows, truncated } = await undatedPalletJobs(
+      ctx.tenantDb,
+      warehouse._id,
+      customerId,
+    ).upTo(MAX_OPEN_PALLET_JOBS - jobs.length);
+    jobs.push(...rows);
+    if (truncated) return { jobs, more: true };
+  }
+  return { jobs, more: false };
+}
+
 /**
- * The customer's open jobs on pallets, the earliest delivery day first, and
- * those of them in stock (`here`), null when they are more than one read holds.
+ * The customer's open jobs on pallets, the earliest delivery day first; those
+ * that have no day yet (`kept`); and those of both in stock (`here`), null when
+ * they are more than one read holds.
  */
 async function openPallets(
   ctx: TenantFunctionContext,
@@ -196,16 +223,19 @@ async function openPallets(
   today: string,
   warehouses: DueScope["warehouses"],
 ) {
-  const { jobs, cut } = await palletJobsByUrgency(
-    warehouses.map(({ warehouse, soonDays }) => ({
-      soonDays,
-      due: palletJobsDue(ctx.tenantDb, warehouse._id, customerId),
-    })),
-    today,
-  );
+  const [{ jobs, cut }, kept] = await Promise.all([
+    palletJobsByUrgency(
+      warehouses.map(({ warehouse, soonDays }) => ({
+        soonDays,
+        due: palletJobsDue(ctx.tenantDb, warehouse._id, customerId),
+      })),
+      today,
+    ),
+    keptPallets(ctx, customerId, warehouses),
+  ]);
   // With every open job read, those in stock are among them.
-  let started: PalletJob[] | null = jobs;
-  if (cut !== null) {
+  let started: PalletJob[] | null = [...jobs, ...kept.jobs];
+  if (cut !== null || kept.more) {
     started = [];
     for (const { warehouse } of warehouses) {
       const rows: readonly PalletJob[] | null = await rowsUpTo(
@@ -220,8 +250,17 @@ async function openPallets(
     }
   }
   return {
-    jobs: jobs.sort((a, b) => a.deliveryOn.localeCompare(b.deliveryOn)),
+    jobs: jobs.sort((a, b) => byLeaving(a.deliveryOn, b.deliveryOn)),
     cut,
+    kept: {
+      ...kept,
+      // What is packed and waits for them comes first.
+      jobs: kept.jobs.sort(
+        (a, b) =>
+          Number(isInStock(b)) - Number(isInStock(a)) ||
+          (a.firstPackedAt ?? a.createdAt) - (b.firstPackedAt ?? b.createdAt),
+      ),
+    },
     here: started && started.filter(isInStock),
   };
 }
@@ -253,11 +292,29 @@ export const getCustomerWork = queryWithOrg({
                 warehouseId: v.id("warehouses"),
                 number: v.string(),
                 deliveryOn: v.string(),
-                pallets: v.object({
-                  left: v.number(),
-                  due: v.number(),
-                  all: v.number(),
-                }),
+                pallets: palletCounts,
+              }),
+            ),
+          }),
+          /**
+           * Open jobs on pallets without a delivery day: kept here until the
+           * customer needs them. They are not in `due`, and never late.
+           */
+          kept: v.object({
+            count: v.number(),
+            /** More than were read: the figures are at least. */
+            more: v.boolean(),
+            /** Pallets of these jobs that are here. */
+            pallets: v.number(),
+            first: v.array(
+              v.object({
+                jobId: v.id("stockPackJobs"),
+                warehouseId: v.id("warehouses"),
+                number: v.string(),
+                /** Pallets here now, and since when the first of them. */
+                here: v.number(),
+                since: v.union(v.number(), v.null()),
+                pallets: palletCounts,
               }),
             ),
           }),
@@ -367,7 +424,24 @@ export const getCustomerWork = queryWithOrg({
             jobId: job._id,
             warehouseId: job.warehouseId,
             number: job.number,
-            deliveryOn: job.deliveryOn,
+            // Read by day, so each has one.
+            deliveryOn: job.deliveryOn!,
+            pallets: palletsOf(job),
+          })),
+        },
+        kept: {
+          count: pallets.kept.jobs.length,
+          more: pallets.kept.more,
+          pallets: pallets.kept.jobs.reduce(
+            (sum, { palletsHere }) => sum + palletsHere,
+            0,
+          ),
+          first: pallets.kept.jobs.slice(0, PALLET_JOBS_NAMED).map((job) => ({
+            jobId: job._id,
+            warehouseId: job.warehouseId,
+            number: job.number,
+            here: job.palletsHere,
+            since: job.firstPackedAt ?? null,
             pallets: palletsOf(job),
           })),
         },

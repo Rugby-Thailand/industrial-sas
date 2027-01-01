@@ -5,6 +5,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 import { EntryCounts, StandsInForTime } from "@/components/shell/entryCounts";
+import {
+  ORDER_PERMISSION,
+  SALES_PERMISSION,
+} from "../../../convex/model/authorization/navigationPermissions";
 import type { QuickMenuKey } from "../../../convex/model/home/quickMenu";
 import { DashboardRecent } from "./DashboardRecent";
 import { DashboardWaiting } from "./DashboardWaiting";
@@ -17,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   answers: {} as Record<string, unknown>,
   calls: {} as Record<string, unknown>,
   granted: [] as string[],
+  authenticated: true,
   readiness: "READY_TO_QUERY",
   warehouse: "wh-1" as string | undefined,
   hr: "READY",
@@ -39,6 +44,7 @@ vi.mock("@/lib/convex/react", () => ({
 }));
 vi.mock("@/components/providers/WorkspaceProvider", () => ({
   useWorkspace: () => ({
+    authenticated: mocks.authenticated,
     readiness: { kind: mocks.readiness },
     selectedWarehouseId: mocks.warehouse,
     organization: { timezone: "Asia/Bangkok" },
@@ -67,6 +73,8 @@ const ok = (value: unknown) => ({
 const FLOOR = "stock/floor:today";
 const DUE = "customers/due:listDueCustomers";
 const NAMES = "customers/linking:reviewSummary";
+const QUOTATIONS = "sales/reads:waitingCount";
+const ORDERS = "sales/ordersReads:waitingCount";
 const floor = (over: object = {}) =>
   ok({
     pack: { jobs: 11, more: false },
@@ -121,6 +129,7 @@ beforeEach(() => {
   mocks.answers = { [FLOOR]: floor(), [DUE]: due(6), [NAMES]: names(1) };
   mocks.calls = {};
   mocks.granted = [...PLANNER, ...CUSTOMERS];
+  mocks.authenticated = true;
   mocks.readiness = "READY_TO_QUERY";
   mocks.warehouse = "wh-1";
   mocks.hr = "READY";
@@ -201,6 +210,8 @@ it("reads and shows only what the reader may open", () => {
     [FLOOR]: "skip",
     [DUE]: "skip",
     [NAMES]: "skip",
+    [QUOTATIONS]: "skip",
+    [ORDERS]: "skip",
   });
   expect(screen.queryByRole("region")).toBeNull();
   // Somebody named on a flow has no permission of their own.
@@ -251,6 +262,59 @@ it("shows nothing of the warehouse without a chosen one", () => {
   show(["planner.palletFloor", "planner.palletJobs"]);
   expect(mocks.calls[FLOOR]).toBe("skip");
   expect(screen.queryByRole("region")).toBeNull();
+});
+
+it("counts orders for the Planner, and no quotations", () => {
+  mocks.answers[ORDERS] = ok({ count: 100, more: true });
+  mocks.granted = [ORDER_PERMISSION.plan];
+  show(["sales.orders"]);
+  expect(lines()).toEqual([["/sales/orders", "Orders100+ wait for you"]]);
+  expect(mocks.calls[QUOTATIONS]).toBe("skip");
+});
+
+it("counts quotations only for somebody with a step in them", () => {
+  mocks.answers[QUOTATIONS] = ok({ count: 2, more: false });
+  mocks.granted = [];
+  const view = show([]);
+  expect(mocks.calls[QUOTATIONS]).toBe("skip");
+  expect(mocks.calls[ORDERS]).toBe("skip");
+  mocks.granted = [SALES_PERMISSION.cost];
+  view.rerender(ui(["sales.quotations"]));
+  expect(lines()).toEqual([["/sales/quotations", "Quotations2 wait for you"]]);
+  mocks.answers[QUOTATIONS] = ok({ count: 0, more: false });
+  view.rerender(ui(["sales.quotations"]));
+  expect(screen.queryByRole("region")).toBeNull();
+});
+
+it("waits for sign-in before asking the sales counts, and counts without warehouse access", () => {
+  mocks.authenticated = false;
+  mocks.readiness = "LOADING";
+  mocks.granted = [SALES_PERMISSION.contact, ORDER_PERMISSION.plan];
+  mocks.answers[QUOTATIONS] = ok({ count: 3, more: false });
+  mocks.answers[ORDERS] = ok({ count: 1, more: false });
+  const both: readonly QuickMenuKey[] = ["sales.quotations", "sales.orders"];
+  const view = show(both, { ready: false });
+  expect(mocks.calls[QUOTATIONS]).toBe("skip");
+  expect(mocks.calls[ORDERS]).toBe("skip");
+  expect(rooms()).toHaveLength(2);
+  expect(lines()).toEqual([]);
+
+  mocks.readiness = "SIGN_IN_REQUIRED";
+  view.rerender(ui(both, { ready: true }));
+  expect(mocks.calls[QUOTATIONS]).toBe("skip");
+  expect(mocks.calls[ORDERS]).toBe("skip");
+  expect(screen.queryByRole("region")).toBeNull();
+
+  // A sales-only member has no warehouse access, so workspace readiness is DENIED.
+  mocks.authenticated = true;
+  mocks.readiness = "DENIED";
+  view.rerender(ui(both, { ready: true }));
+  expect(mocks.calls[QUOTATIONS]).toEqual({});
+  expect(mocks.calls[ORDERS]).toEqual({});
+  expect(lines()).toEqual([
+    ["/sales/quotations", "Quotations3 wait for you"],
+    ["/sales/orders", "Orders1 waits for you"],
+  ]);
 });
 
 it("only shows recent destinations still available to the current member", () => {

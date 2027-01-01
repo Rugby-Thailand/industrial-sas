@@ -44,6 +44,8 @@ export const ROUTE_NAMESPACES = {
     "Customers",
     "CustomerProfile",
     "CustomerWork",
+    // The Price approver's card of it.
+    "CreditLimit",
     "Pagination",
     "Panel",
     "Table",
@@ -94,6 +96,16 @@ export const ROUTE_NAMESPACES = {
     "Pagination",
     "Panel",
     "Table",
+  ],
+  "(desktop)/sales": [
+    "App",
+    "AuthorizationRefusal",
+    "Workspace",
+    "Sales",
+    "SalesOrders",
+    "CreditLimit",
+    "Pagination",
+    "Panel",
   ],
   "(desktop)/setup": ["App", "Setup"],
   "(desktop)/storage-map": [
@@ -149,6 +161,18 @@ export function pickMessages<K extends MessageNamespace>(
     picked[namespace] = value;
   }
   return picked as Pick<MessageCatalogue, K>;
+}
+
+/**
+ * All words of the customer's page of a quotation, which strangers open: its
+ * own, and what a copy button answers. The rest of `App` stays on the server.
+ */
+export function quotationMessages(messages: Readonly<Record<string, unknown>>) {
+  const {
+    QuotationPage,
+    App: { copied, copySelected, copyFailed },
+  } = pickMessages(messages, ["QuotationPage", "App"]);
+  return { QuotationPage, App: { copied, copySelected, copyFailed } };
 }
 
 /**

@@ -347,6 +347,11 @@ export const stockTables = {
       leavesOn: v.string(),
       /** Delivery note or job number. */
       reference: v.optional(v.string()),
+      /**
+       * A delivery of a customer's order that comes from stock. It never takes
+       * a pallet that was packed for a job.
+       */
+      orderId: v.optional(v.id("salesOrders")),
       lines: v.array(shipmentLine),
       ...stamps,
     }),
@@ -535,8 +540,12 @@ export const stockTables = {
       /** What was ordered first, when the job was closed with fewer. */
       orderedFirst: v.optional(v.number()),
       perPallet: v.number(),
-      /** ISO day it leaves, the same name as on the tickets. */
-      deliveryOn: v.string(),
+      /**
+       * ISO day it leaves, the same name as on the tickets. Missing: the
+       * customer has not said when they need it, so it is kept for them. It
+       * sorts before every day: read by day with `palletJobsByDay`.
+       */
+      deliveryOn: v.optional(v.string()),
       madeOn: v.optional(v.string()),
       productBarcode: v.optional(v.string()),
       /** What the last import said, to tell a change made by hand. */
@@ -548,7 +557,10 @@ export const stockTables = {
         v.literal("PHOTO"),
         v.literal("SHEET"),
         v.literal("IMPORT"),
+        v.literal("ORDER"),
       ),
+      /** The customer's order that made it (`salesOrderJobs` is the way back). */
+      orderId: v.optional(v.id("salesOrders")),
       status: v.union(v.literal("OPEN"), v.literal("CLOSED")),
       closedAt: v.optional(v.number()),
       closedBecause: v.optional(
@@ -578,7 +590,13 @@ export const stockTables = {
           shippedOn: v.optional(v.string()),
           daysInStock: v.optional(v.number()),
           judged: v.optional(
-            v.array(v.object({ dueOn: v.string(), leftAt: v.number() })),
+            v.array(
+              v.object({
+                /** Missing: the job had no day when it left. */
+                dueOn: v.optional(v.string()),
+                leftAt: v.number(),
+              }),
+            ),
           ),
           /**
            * `finishedGoods/palletJobHistory:fill` counted it, and no change
@@ -618,6 +636,11 @@ export const stockTables = {
     .index(
       "by_orgId_warehouseId_customerId_status_lastLeftAt",
       byOrg("warehouseId", "customerId", "status", "lastLeftAt"),
+    )
+    /** The jobs of a product that customers' orders made (`orderedPalletJobs`). */
+    .index(
+      "by_orgId_warehouseId_productId_status_orderId",
+      byOrg("warehouseId", "productId", "status", "orderId"),
     ),
 
   /**
@@ -875,6 +898,8 @@ export const stockTables = {
        * one takes all of them back.
        */
       fromSheets: v.optional(v.id("stockPackJobs")),
+      /** A change of a customer's order did it: nobody undoes it here. */
+      byOrder: v.optional(v.literal(true)),
       undoneAt: v.optional(v.number()),
       undoneByUserId: v.optional(v.id("users")),
     }),

@@ -85,10 +85,12 @@ async function connectionDenied(operation: Promise<unknown>) {
   expect(transport).not.toHaveBeenCalled();
 }
 
-/** What a phone without a session gets for a code that opens nothing. */
+/** What somebody without a session gets for a code that opens nothing. */
 const NO_CODE: Readonly<Record<string, Value>> = {
   "stock/driver:look": null,
   "stock/driver:say": { said: false, why: "OVER" },
+  "sales/customerPage:open": { ok: false, code: "NOT_FOUND" },
+  "sales/customerPage:answer": { ok: false, code: "NOT_FOUND" },
 };
 
 describe("representative registered coverage of every shipping public module", () => {
@@ -103,7 +105,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(172);
+    expect(coveredModules).toHaveLength(195);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -116,15 +118,15 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 205 representative functions, not every public export
+    // The inventory covers 231 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(205);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(231);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
   for (const example of PUBLIC_API_EXAMPLES) {
     describe(example.name, () => {
-      // The driver at the door has no session. Who asks makes no difference:
+      // The driver at the door and a customer have no session. Who asks makes no difference:
       // without a code that is open, everybody gets the one same answer.
       if (Object.hasOwn(NO_CODE, example.name)) {
         it.each([
@@ -204,6 +206,7 @@ describe("representative registered coverage of every shipping public module", (
         !example.name.startsWith("customerLine/") &&
         !example.name.startsWith("staffLine/") &&
         !example.name.startsWith("procurement/") &&
+        !example.name.startsWith("sales/") &&
         !example.name.startsWith("search/") &&
         !example.name.startsWith("session/") &&
         !example.name.startsWith("workspace/")
@@ -702,6 +705,33 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/timeResults:mine": { ok: false, code: "HR_NOT_LINKED" },
       "hr/warnings:mine": { ok: false, code: "HR_NOT_LINKED" },
       "hr/workRules:list": { ok: true, currentId: null, items: [] },
+      "sales/requests:drop": { ok: false, code: "NOT_FOUND" },
+      "sales/costs:askContact": { ok: false, code: "NOT_FOUND" },
+      "sales/prices:newVersion": { ok: false, code: "NOT_FOUND" },
+      "sales/sending:send": { ok: false, code: "NOT_FOUND" },
+      "sales/lineSending:get": null,
+      "sales/files:sign": [],
+      "sales/approvals:answer": { ok: false, code: "NOT_FOUND" },
+      "sales/links:get": null,
+      "sales/settings:get": {
+        lowPriceBps: 1200,
+        mineBps: 1200,
+        version: 0,
+      },
+      "sales/reads:waitingCount": { count: 0, more: false },
+      "sales/orders:drop": { ok: false, code: "NOT_FOUND" },
+      "sales/ordersQuestions:askDays": { ok: false, code: "NOT_FOUND" },
+      "sales/ordersConfirm:startAnyway": { ok: false, code: "NOT_FOUND" },
+      "sales/creditLimits:get": null,
+      "sales/ordersDeposit:askLess": { ok: false, code: "NOT_FOUND" },
+      "sales/ordersChange:giveUp": { ok: false, code: "NOT_FOUND" },
+      "sales/ordersClose:rest": null,
+      "sales/ordersClose:moneyAfter": null,
+      "sales/ordersSends:takeBack": { ok: false, code: "NOT_FOUND" },
+      "sales/ordersKept:keep": { ok: false, code: "NOT_FOUND" },
+      "sales/ordersFollow:get": null,
+      "sales/ordersFiles:sign": [],
+      "sales/ordersReads:waitingCount": { count: 0, more: false },
       "finishedGoods/batches:getBatch": {
         batch: { _id: world.batchId, status: "DRAFT", revision: 1 },
         product: { _id: world.productId, sku: "PUBLIC-1" },

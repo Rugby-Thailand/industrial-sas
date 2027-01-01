@@ -8,6 +8,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { command, created, stamp } from "../finishedGoods";
 import { inventoryWriter } from "../lib/inventoryWriter";
+import { ANY_DAY, palletJobsByDay } from "../lib/palletJobs";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -57,7 +58,6 @@ import {
 import { undoChange } from "./undoing";
 
 type Check = Doc<"stockDayChecks">;
-type Job = Doc<"stockPackJobs">;
 type Warehouse = Id<"warehouses">;
 type BuildingId = Id<"storageBuildings">;
 
@@ -133,17 +133,15 @@ async function lateJobs(
   warehouseId: Warehouse,
   today: IsoDate,
 ) {
-  const { rows, truncated } = await ctx.tenantDb
-    .byIndex<Job>(
-      "stockPackJobs",
-      "by_orgId_warehouseId_status_deliveryOn",
-      [
-        { field: "warehouseId", value: warehouseId },
-        { field: "status", value: "OPEN" },
-      ],
-      { field: "deliveryOn", upper: { value: today, inclusive: false } },
-    )
-    .upTo(MAX_LATE);
+  const { rows, truncated } = await palletJobsByDay(
+    ctx.tenantDb,
+    warehouseId,
+    [],
+    {
+      ...ANY_DAY,
+      upper: { value: today, inclusive: false },
+    },
+  ).upTo(MAX_LATE);
   return rows.length
     ? { jobs: rows.length, more: truncated, jobId: rows[0]!._id }
     : null;

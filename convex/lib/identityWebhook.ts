@@ -14,6 +14,23 @@ type IdentityEntityKind = "ORGANIZATION" | "USER" | "MEMBERSHIP";
 export const MAX_IDENTITY_REFERENCE_LENGTH = 128;
 export const MAX_IDENTITY_DISPLAY_NAME_LENGTH = 256;
 
+/** What stands in for a name in `users.displayName` when there is none. */
+const NO_NAME = "Clerk user ";
+export const noNameOf = (clerkUserId: string) => `${NO_NAME}${clerkUserId}`;
+export const DELETED_USER = "Deleted user";
+
+/**
+ * The name of a person as strangers may read it, on a paper for a customer:
+ * `undefined` when what is kept is an id, an email address or a deleted user.
+ */
+export const realName = (displayName: string | null) =>
+  !displayName?.trim() ||
+  displayName.startsWith(NO_NAME) ||
+  displayName === DELETED_USER ||
+  /\S@\S/u.test(displayName)
+    ? undefined
+    : displayName;
+
 type EventEnvelope<Type extends IdentityEventType, Data> = {
   readonly eventId: string;
   readonly eventAt: number;
@@ -396,7 +413,7 @@ export async function applyIdentityWebhookEvent(
         displayName:
           event.type === "user.upsert"
             ? event.data.displayName
-            : (existing?.displayName ?? "Deleted user"),
+            : (existing?.displayName ?? DELETED_USER),
         // A Clerk deletion tombstones this external ID. A new account has a
         // different ID; an old upsert must never grant it access again.
         status:

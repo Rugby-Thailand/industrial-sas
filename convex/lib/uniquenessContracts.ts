@@ -499,6 +499,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     condition: ALWAYS,
   },
   {
+    table: "customerLineMessages",
+    key: ["orgId", "sourceId", "versionNo", "lineGroupId"],
+    condition: ALWAYS,
+  },
+  {
     table: "customerLineEvents",
     key: ["orgId", "connectionId", "eventId"],
     condition: ALWAYS,
@@ -698,6 +703,66 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   {
     table: "storageMeasurements",
     key: ["orgId", "buildingId", "measureId"],
+    condition: ALWAYS,
+  },
+  { table: "salesQuotations", key: ["orgId", "number"], condition: ALWAYS },
+  {
+    table: "salesQuotationVersions",
+    key: ["orgId", "quotationId", "no"],
+    condition: ALWAYS,
+  },
+  { table: "salesLineCosts", key: ["orgId", "lineId"], condition: ALWAYS },
+  { table: "salesCostNotes", key: ["orgId", "versionId"], condition: ALWAYS },
+  {
+    table: "salesQuotationProfits",
+    key: ["orgId", "versionId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "salesQuotationFiles",
+    key: ["orgId", "documentId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "salesQuotationLinks",
+    key: ["orgId", "quotationId", "no"],
+    condition: ALWAYS,
+  },
+  { table: "salesLinkRoutes", key: ["codeHash"], condition: ALWAYS },
+  { table: "salesLinkCallers", key: ["callerHash"], condition: ALWAYS },
+  { table: "salesSettings", key: ["orgId"], condition: ALWAYS },
+  { table: "salesOrders", key: ["orgId", "number"], condition: ALWAYS },
+  {
+    table: "salesOrderVersions",
+    key: ["orgId", "orderId", "no"],
+    condition: ALWAYS,
+  },
+  { table: "salesOrderSums", key: ["orgId", "versionId"], condition: ALWAYS },
+  {
+    table: "salesOrderQuestions",
+    key: ["orgId", "orderId", "key"],
+    condition: ALWAYS,
+  },
+  { table: "salesOrderJobs", key: ["orgId", "jobId"], condition: ALWAYS },
+  {
+    table: "salesOrderShipments",
+    key: ["orgId", "shipmentId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "salesOrderSends",
+    key: ["orgId", "orderId", "no"],
+    condition: ALWAYS,
+  },
+  {
+    table: "salesOrderKept",
+    key: ["orgId", "orderId", "line"],
+    condition: ALWAYS,
+  },
+  { table: "salesOrderFiles", key: ["orgId", "documentId"], condition: ALWAYS },
+  {
+    table: "salesCreditLimits",
+    key: ["orgId", "customerId", "no"],
     condition: ALWAYS,
   },
 ] as const;

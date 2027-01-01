@@ -65,6 +65,11 @@ That is not stylistic. Three things depend on it:
 | `procurement/orders.ts`                  | Allocation balances, frozen line pricing, the approval-envelope rule and order actions  |
 | `procurement/receiving.ts`               | Receipt, correction and cancellation splits, receipt routing and receiving progress     |
 | `procurement/dispatch.ts`                | Supplier send intents: claims, lease settlement, reconciliation and the owner's action  |
+| `sales/money.ts`                         | Quotation sums in satang: discounts, VAT, deposit, cost and profit, the low-price limit |
+| `sales/quotations.ts`                    | Quotation steps, statuses, who may do what, and what each role sees                     |
+| `sales/orders.ts`                        | Customer orders: the questions a difference asks, answers, what each role sees          |
+| `sales/orderSums.ts`                     | The credit limit, a low price and the deposit of an order                               |
+| `sales/orderChange.ts`                   | What a changed or closed order does to its pallet jobs                                  |
 | `search/text.ts`                         | Search text normalization shared by menu matching, HR resolvers, and AI grounding       |
 | `search/dates.ts`                        | Deterministic Thai/English date expressions and ranges against a supplied business date |
 | `search/references.ts`                   | Employee-code, date, version, and selected-record references in the user's own words    |

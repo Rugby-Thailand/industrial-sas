@@ -203,6 +203,7 @@ function SeenPallet({
   readonly scanned: boolean;
 }) {
   const t = useTranslations("PalletsFloor.today");
+  const tJobs = useTranslations("PalletsFloor.jobs");
   const format = useFormatter();
   const router = useRouter();
   const convex = useConvex();
@@ -479,7 +480,14 @@ function SeenPallet({
               {t("job", { job: job.number, no: job.no })}
               <MoreJobs count={job.more} />
             </p>
-            <p>{t("leaves", { day: full(job.deliveryOn) })}</p>
+            <p>
+              {job.deliveryOn === null
+                ? [
+                    tJobs("keptFor", { name: job.customer.name }),
+                    tJobs("noDay"),
+                  ].join(" · ")
+                : t("leaves", { day: full(job.deliveryOn) })}
+            </p>
           </>
         ) : null}
       </div>

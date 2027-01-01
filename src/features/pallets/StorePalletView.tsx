@@ -149,6 +149,7 @@ function Pallet({
   readonly suggestion: ReturnType<typeof useStoreSuggestion>;
 }) {
   const t = useTranslations("PalletsFloor.store");
+  const tJobs = useTranslations("PalletsFloor.jobs");
   const { errorText, reasonText } = useStockTexts();
   const { short } = useDayWords();
   const mayStore = useCan("stock", "movePallets");
@@ -405,7 +406,9 @@ function Pallet({
         pallet ? (
           <span key={pallet.id} className="scan-result inline-block">
             {pallet.job
-              ? `${pallet.job.customer.name} · ${t("leaves", { day: short(pallet.job.deliveryOn) })}`
+              ? pallet.job.deliveryOn === null
+                ? `${tJobs("keptFor", { name: pallet.job.customer.name })} · ${tJobs("noDay")}`
+                : `${pallet.job.customer.name} · ${t("leaves", { day: short(pallet.job.deliveryOn) })}`
               : pallet.product.name}
           </span>
         ) : undefined

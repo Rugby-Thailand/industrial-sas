@@ -46,6 +46,7 @@ export function OldSheetsPallets({
   readonly onUndo: (historyId: string) => void;
 }) {
   const t = useTranslations("PalletsFloor.sheets");
+  const tJobs = useTranslations("PalletsFloor.jobs");
   const ofSticker = useTranslations("PalletsFloor.sticker");
   const format = useFormatter();
   const { full } = useDayWords();
@@ -74,7 +75,9 @@ export function OldSheetsPallets({
         product={product.name}
         facts={[
           [
-            t("leaves", { day: full(job.deliveryOn) }),
+            job.deliveryOn === null
+              ? tJobs("noDay")
+              : t("leaves", { day: full(job.deliveryOn) }),
             amount(job.ordered),
           ].join(" · "),
         ]}

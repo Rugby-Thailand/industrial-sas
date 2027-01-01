@@ -18,7 +18,7 @@ import { languagesOn } from "../model/stock/languages";
 import { signsInUse } from "../model/stock/nextSigns";
 
 export async function stockSettingsRow(
-  ctx: TenantFunctionContext,
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
   warehouseId: Id<"warehouses">,
 ) {
   return ctx.tenantDb

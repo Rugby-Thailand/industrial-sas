@@ -3,6 +3,10 @@ import { makeFunctionReference, type FunctionReference } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { PAYROLL_PERMISSION_CODES } from "../../convex/lib/permissions";
+import {
+  ORDER_PERMISSION,
+  SALES_PERMISSION_CODES,
+} from "../../convex/model/authorization/navigationPermissions";
 import { enableProcurement } from "../../convex/procurement/provision";
 import { createStorageBuilding, writeLayout } from "./layout-writer";
 import {
@@ -75,7 +79,13 @@ export async function createPublicApiWorld(
   const world = await createConvexTenantWorld(modules);
   const authorization = await seedConvexAuthorization(world, {
     roleA: "ORG_ADMIN",
-    extraGrants: { HR_ADMIN: PAYROLL_PERMISSION_CODES },
+    extraGrants: {
+      HR_ADMIN: [
+        ...PAYROLL_PERMISSION_CODES,
+        ...SALES_PERMISSION_CODES,
+        ORDER_PERMISSION.plan,
+      ],
+    },
   });
   // Purchasing is opt-in; tenant A uses the operator's enable path.
   await world.t.run((ctx) => enableProcurement(ctx, { orgId: world.orgA }));
@@ -232,6 +242,10 @@ function example<K extends Kind>(
 // Each shipping public module has an explicit example. The coverage suite
 // compares this inventory with runtime registered exports, so new modules
 // cannot silently be omitted. This is representative coverage, not every API.
+/** An id of the right table that belongs to no row. */
+const MISSING_QUOTATION = `${"9".repeat(17)}salesQuotations`;
+const MISSING_ORDER = `${"9".repeat(17)}salesOrders`;
+
 export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("aiUsage/reports:summary", "query", () => ({})),
   example("aiUsage/dimensions:warehouseOptions", "query", () => ({})),
@@ -324,6 +338,115 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     target: "CONTACT",
     text: " ",
   })),
+  example("sales/requests:drop", "mutation", () => ({
+    requestId: "public-quotation-drop",
+    quotationId: MISSING_QUOTATION,
+    expectedRevision: 1,
+  })),
+  example("sales/costs:askContact", "mutation", () => ({
+    requestId: "public-quotation-question",
+    quotationId: MISSING_QUOTATION,
+    expectedRevision: 1,
+    question: "Which paper?",
+  })),
+  example("sales/prices:newVersion", "mutation", () => ({
+    requestId: "public-quotation-version",
+    quotationId: MISSING_QUOTATION,
+    expectedRevision: 1,
+  })),
+  example("sales/sending:send", "mutation", () => ({
+    requestId: "public-quotation-send",
+    quotationId: MISSING_QUOTATION,
+    expectedRevision: 1,
+    way: "LINE",
+  })),
+  example("sales/lineSending:get", "query", () => ({
+    quotationId: MISSING_QUOTATION,
+  })),
+  example("sales/files:sign", "mutation", () => ({
+    quotationId: MISSING_QUOTATION,
+    documentIds: [],
+  })),
+  example("sales/approvals:answer", "mutation", () => ({
+    requestId: "public-quotation-low-price",
+    quotationId: MISSING_QUOTATION,
+    expectedRevision: 1,
+    yes: true,
+  })),
+  example("sales/links:get", "query", () => ({
+    quotationId: MISSING_QUOTATION,
+  })),
+  example("sales/links:make", "action", () => ({
+    requestId: "public-quotation-link",
+    quotationId: MISSING_QUOTATION,
+    linkNo: 1,
+  })),
+  example("sales/customerPage:open", "mutation", () => ({
+    code: "a".repeat(43),
+  })),
+  example("sales/customerPage:answer", "mutation", () => ({
+    code: "a".repeat(43),
+    versionNo: 1,
+    sentAt: 1,
+    kind: "YES",
+    name: "Somebody",
+  })),
+  example("sales/settings:get", "query", () => ({})),
+  example("sales/reads:waitingCount", "query", () => ({})),
+  example("sales/orders:drop", "mutation", () => ({
+    requestId: "public-order-drop",
+    orderId: MISSING_ORDER,
+    expectedRevision: 1,
+  })),
+  example("sales/ordersQuestions:askDays", "mutation", () => ({
+    requestId: "public-order-days",
+    orderId: MISSING_ORDER,
+  })),
+  example("sales/ordersConfirm:startAnyway", "mutation", () => ({
+    requestId: "public-order-start",
+    orderId: MISSING_ORDER,
+    expectedRevision: 1,
+  })),
+  example("sales/creditLimits:get", "query", () => ({
+    customerId: `${"9".repeat(17)}customers`,
+  })),
+  example("sales/ordersDeposit:askLess", "mutation", () => ({
+    requestId: "public-order-ask-less",
+    orderId: MISSING_ORDER,
+    expectedRevision: 1,
+  })),
+  example("sales/ordersChange:giveUp", "mutation", () => ({
+    requestId: "public-order-give-up",
+    orderId: MISSING_ORDER,
+    expectedRevision: 1,
+  })),
+  example("sales/ordersClose:rest", "query", () => ({
+    orderId: MISSING_ORDER,
+  })),
+  example("sales/ordersClose:moneyAfter", "query", () => ({
+    orderId: MISSING_ORDER,
+    lines: [],
+  })),
+  example("sales/ordersSends:takeBack", "mutation", () => ({
+    requestId: "public-order-back",
+    orderId: MISSING_ORDER,
+    expectedRevision: 1,
+    send: 1,
+  })),
+  example("sales/ordersKept:keep", "mutation", () => ({
+    requestId: "public-order-keep",
+    orderId: MISSING_ORDER,
+    expectedRevision: 1,
+    line: 1,
+  })),
+  example("sales/ordersFollow:get", "query", () => ({
+    orderId: MISSING_ORDER,
+  })),
+  example("sales/ordersFiles:sign", "mutation", () => ({
+    orderId: MISSING_ORDER,
+    documentIds: [],
+  })),
+  example("sales/ordersReads:waitingCount", "query", () => ({})),
   example("finishedGoods/jobRequirements:forJobs", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     jobScanIds: [],

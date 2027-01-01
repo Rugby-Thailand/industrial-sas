@@ -1,6 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type * as Kit from "@/features/storageKit";
 import { describe, expect, it, vi } from "vitest";
 import {
   now,
@@ -10,8 +9,7 @@ import {
   setUpCounting,
 } from "../testing/counting";
 
-vi.mock("@/features/storageKit", async (original) => ({
-  ...(await original<typeof Kit>()),
+vi.mock("@/components/ui/QrCode", () => ({
   QrCode: ({ value, label }: { value: string; label: string }) => (
     <span role="img" aria-label={label} data-value={value} />
   ),

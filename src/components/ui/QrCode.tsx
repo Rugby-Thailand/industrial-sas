@@ -1,11 +1,11 @@
 "use client";
 
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 
 import { cn } from "@/lib/utils";
 
 // The encoder loads with the first code shown, not with the screens that can
-// show one (the catalogue and Job scan reach this through shared parts).
+// show one.
 const QRCodeSVG = lazy(() =>
   import("qrcode.react").then((module) => ({ default: module.QRCodeSVG })),
 );
@@ -18,6 +18,7 @@ export function QrCode({
   padding = 16,
   level = "L",
   className,
+  onDrawn,
 }: {
   readonly value: string;
   readonly label: string;
@@ -25,6 +26,8 @@ export function QrCode({
   readonly padding?: number;
   readonly className?: string;
   readonly level?: "L" | "M" | "Q" | "H";
+  /** The code is there, not only its room: a printer can start. */
+  readonly onDrawn?: () => void;
 }) {
   return (
     <div
@@ -56,7 +59,15 @@ export function QrCode({
           role="img"
           className="block"
         />
+        {onDrawn ? <Drawn onDrawn={onDrawn} /> : null}
       </Suspense>
     </div>
   );
+}
+
+/** Beside the code in its Suspense, so it is there when the code is. */
+function Drawn({ onDrawn }: { readonly onDrawn: () => void }) {
+  const tell = useRef(onDrawn);
+  useEffect(() => tell.current(), []);
+  return null;
 }

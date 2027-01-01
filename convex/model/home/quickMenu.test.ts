@@ -90,6 +90,24 @@ describe("home quick-menu catalog", () => {
       "masterData.customer.read",
       "access.roles.read",
       ...PROCUREMENT_ENTRY_PERMISSION_CODES,
+      "sales.quotation.contact",
+      "sales.quotation.cost",
+      "sales.quotation.price",
+      "sales.quotation.approve",
+      "sales.order.plan",
+    ]);
+  });
+
+  it("gives the Planner Orders only, and the Cost maker Quotations only", () => {
+    expect(availableQuickMenuKeys(["sales.order.plan"])).toEqual([
+      "sales.orders",
+    ]);
+    expect(availableQuickMenuKeys(["sales.quotation.cost"])).toEqual([
+      "sales.quotations",
+    ]);
+    expect(availableQuickMenuKeys(["sales.quotation.contact"])).toEqual([
+      "sales.quotations",
+      "sales.orders",
     ]);
   });
 

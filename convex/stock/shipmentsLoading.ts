@@ -23,7 +23,13 @@ import {
 } from "../model/stock/shipping";
 import type { HistoryKind, StockChange } from "./command";
 import { customerIdOf, floorReader } from "./customerFloor";
-import { goesWhole, wholeOnly } from "./palletJobs";
+import {
+  goesWhole,
+  isOfOtherOrder,
+  keptHere,
+  ownerReader,
+  wholeOnly,
+} from "./palletJobs";
 import { activeMove, type OpenPlace, type Places } from "./places";
 import { tooLong, typed } from "./productsShared";
 import { productReader, unitOf } from "./rules";
@@ -217,9 +223,12 @@ export async function tickPallet(
     booked.flatMap(({ row, pallet: { _id } }) => (row.loadedAt ? [_id] : [])),
   );
   if (args.on) {
-    const unfinished =
-      shipment.to?.kind !== "BUILDING" && (await notFinished(ctx, pallet));
-    if (unfinished) return unfinished;
+    const stays =
+      shipment.to?.kind !== "BUILDING" &&
+      ((await notFinished(ctx, pallet)) ??
+        // Its day can be taken off after it was planned.
+        (await keptHere(ctx, await ownerReader(ctx)(pallet))));
+    if (stays) return stays;
     if (at && at.open.zone.buildingId !== shipment.buildingId)
       return refused("PALLET_NOT_IN_A_SPOT", { pallet: pallet.code });
     if (
@@ -283,11 +292,18 @@ async function loadProblem(
   )
     return refused("SCAN_THE_PALLETS");
   const today = dayOf(ctx);
+  const owner = ownerReader(ctx);
   const ids = new Set<string>(leaving.map(({ pallet }) => pallet._id));
   for (const { pallet } of leaving) {
     const values = { pallet: pallet.code };
     const toBuilding = to?.kind === "BUILDING";
-    const stays = await mayNotLeave(ctx, pallet, today, toBuilding);
+    // One of our own buildings is not leaving.
+    const own = toBuilding ? null : await owner(pallet);
+    if (isOfOtherOrder(own, customerIdOf(to)))
+      return refused("ORDER_SHIPMENT_CUSTOMER", undefined, "to");
+    const stays =
+      (await mayNotLeave(ctx, pallet, today, toBuilding)) ??
+      (await keptHere(ctx, own));
     if (stays) return stays;
     const at = await standing(ctx, places, pallet);
     // The older pages may have moved it to another building meanwhile.

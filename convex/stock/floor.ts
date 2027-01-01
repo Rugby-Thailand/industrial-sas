@@ -5,15 +5,15 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
+import { openPalletJobs } from "../lib/palletJobs";
 import { queryWithOrg } from "../lib/tenantFunctions";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import type { IsoDate } from "../model/hr/calendar";
-import { isLate, toMakeOf } from "../model/stock/packJobs";
+import { dueBy, isLate, toMakeOf } from "../model/stock/packJobs";
 import { notGoing } from "./fetchArea";
 import { activeBuildings, fetchAim } from "./fetchReading";
 import { seenBy } from "./floorScan";
-import { MAX_OPEN } from "./jobs";
 import { signedCustomerReader } from "./jobsReading";
 import { ownerReader } from "./palletJobs";
 import { todayArg, todayOf } from "./productsShared";
@@ -45,19 +45,17 @@ async function signsOf(
  * Pack and Load, from the open jobs alone: each job knows how many pieces are
  * still to make and how many of its pallets are here. The loading page lists
  * those pallets. It leaves out one that is on its way to another building.
+ * A job without a day is packed as well, after the others. It waits for no
+ * truck, so only Pack counts it.
  */
 async function ofJobs(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   today: IsoDate,
 ) {
-  const { rows, truncated } = await ctx.tenantDb
-    .byIndex<Job>("stockPackJobs", "by_orgId_warehouseId_status_deliveryOn", [
-      { field: "warehouseId", value: warehouseId },
-      { field: "status", value: "OPEN" },
-    ])
-    .upTo(MAX_OPEN);
-  const toMake = rows.filter((job) => toMakeOf(job) > 0);
+  const open = await openPalletJobs(ctx.tenantDb, warehouseId);
+  const { rows, truncated } = open.dated;
+  const toMake = open.rows.filter((job) => toMakeOf(job) > 0);
   const here = rows.filter(({ palletsHere }) => palletsHere > 0);
   const sum = (jobs: readonly Job[]) =>
     jobs.reduce((total, { palletsHere }) => total + palletsHere, 0);
@@ -70,7 +68,7 @@ async function ofJobs(
     ),
   );
   return {
-    pack: { jobs: toMake.length, more: truncated, customers: packSigns! },
+    pack: { jobs: toMake.length, more: open.truncated, customers: packSigns! },
     load: {
       pallets: sum(here),
       late: sum(here.filter((job) => isLate(job, today))),
@@ -82,7 +80,7 @@ async function ofJobs(
       today: rows.filter(({ deliveryOn }) => deliveryOn === today).length,
       late: rows.filter((job) => isLate(job, today)).length,
       // The earliest day is read first, so only later days may be left out.
-      more: truncated && rows.at(-1)!.deliveryOn <= today,
+      more: truncated && dueBy(rows.at(-1)!.deliveryOn, today),
     },
   };
 }

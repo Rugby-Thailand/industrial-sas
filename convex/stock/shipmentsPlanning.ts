@@ -6,6 +6,7 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { isIsoDate } from "../model/hr/calendar";
 import { amountOk } from "../model/stock/amounts";
 import type { StockChange } from "./command";
+import { customerIdOf } from "./customerFloor";
 import { isCount, MAX_PIECES, tooLong, typed } from "./productsShared";
 import { productReader, stockRules } from "./rules";
 import { seating } from "./seating";
@@ -153,6 +154,17 @@ export async function saveShipment(
     if (was.buildingId !== buildingId) return refused("SHIPMENT_NOT_FOUND");
     if (input.rev !== undefined && input.rev !== was.updatedAt)
       return refused("PLAN_CHANGED_MEANWHILE", { number: was.number });
+    if (was.orderId) {
+      const order = await ctx.tenantDb.getX<Doc<"salesOrders">>(
+        "salesOrders",
+        was.orderId,
+      );
+      if (
+        input.to?.kind !== "CUSTOMER" ||
+        input.to.customerId !== order.customerId
+      )
+        return refused("ORDER_SHIPMENT_CUSTOMER", undefined, "to");
+    }
   }
   const today = dayOf(ctx);
   if (!isIsoDate(leavesOn))
@@ -174,6 +186,7 @@ export async function saveShipment(
     today,
     places: seats.places,
     toBuilding: party.to?.kind === "BUILDING",
+    customerId: customerIdOf(party.to),
     lines,
     byHand: input.byHand,
     was,
@@ -202,20 +215,15 @@ export async function saveShipment(
       ...fields,
       ...stamp(ctx),
     });
-  else {
-    [number] = await nextNumbers(ctx, warehouseId, "SHIPMENT");
-    shipmentId = (await ctx.tenantDb.insert("stockShipments", {
+  else
+    ({ number, shipmentId } = await insertShipment(ctx, {
       warehouseId,
       buildingId,
-      number: number!,
-      status: "PLANNED",
       ...(party.to ? { to: party.to } : {}),
       leavesOn,
       ...(reference ? { reference } : {}),
       lines: fields.lines,
-      ...created(ctx),
-    })) as Id<"stockShipments">;
-  }
+    }));
   await rebook(
     ctx,
     { _id: shipmentId!, warehouseId, buildingId },
@@ -232,6 +240,22 @@ export async function saveShipment(
       ...(party.to ? { party: party.to.name } : {}),
     },
   };
+}
+
+/** A new shipment that has no pallets yet. */
+export async function insertShipment(
+  ctx: TenantFunctionContext,
+  fields: Pick<Shipment, "warehouseId" | "buildingId" | "leavesOn" | "lines"> &
+    Partial<Pick<Shipment, "to" | "reference" | "orderId">>,
+) {
+  const [number] = await nextNumbers(ctx, fields.warehouseId, "SHIPMENT");
+  const shipmentId = (await ctx.tenantDb.insert("stockShipments", {
+    ...fields,
+    number: number!,
+    status: "PLANNED",
+    ...created(ctx),
+  })) as Id<"stockShipments">;
+  return { number: number!, shipmentId };
 }
 
 /** Frees what is not wanted any more and books what is new. */
@@ -309,6 +333,7 @@ export async function fillShipment(
       today: dayOf(ctx),
       places: seats.places,
       toBuilding: shipment.to?.kind === "BUILDING",
+      customerId: customerIdOf(shipment.to),
     },
     shipment,
   );

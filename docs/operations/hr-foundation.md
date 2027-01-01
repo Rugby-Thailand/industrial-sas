@@ -347,9 +347,10 @@ commands, from clocking to an opened payslip. Start there.
 - An end date on the job form only stops clocking in and attendance. It takes no
   access; the person's page says so once it has passed.
 - An organization from before the built-in roles HR officer, Payroll officer and
-  Pay approver gets them with its next identity sync, or at once from
-  `authorization/builtinRoles:seed`, run after `authorization/hrSplit:backfill`
-  and a clean `verify`. Nobody holds a new role until somebody gives it.
+  Pay approver gets them only from `authorization/builtinRoles:seed`, run after
+  `authorization/hrSplit:backfill` and a clean `verify`. Only a new organization
+  gets them by itself; an identity sync adds none. Nobody holds a new role until
+  somebody gives it.
 
 ## Settings
 

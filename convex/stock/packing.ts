@@ -6,6 +6,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { jobPieces } from "../lib/inventorySchemaValidators";
 import { inventoryWriter } from "../lib/inventoryWriter";
+import { customerPalletJobsByDay, undatedPalletJobs } from "../lib/palletJobs";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -112,30 +113,26 @@ const OFFERED = 8;
 
 /**
  * Jobs whose pieces fit on the last pallet of this one: the same product for
- * the same customer. Empty while this job still fills whole pallets.
+ * the same customer. Empty while this job still fills whole pallets. What is
+ * kept without a day is not offered to stand with what leaves on one.
  */
 async function matchesOf(ctx: TenantFunctionContext, job: Job) {
   const toMake = toMakeOf(job);
   if (job.status !== "OPEN" || !job.productId) return [];
   if (toMake <= 0 || toMake >= job.perPallet) return [];
-  const { rows } = await ctx.tenantDb
-    .byIndex<Job>(
-      "stockPackJobs",
-      "by_orgId_warehouseId_customerId_status_deliveryOn",
-      [
-        { field: "warehouseId", value: job.warehouseId },
-        { field: "customerId", value: job.customerId },
-        { field: "status", value: "OPEN" },
-      ],
-    )
-    .upTo(LOOKED_AT);
+  const { warehouseId, customerId } = job;
+  const { rows } = await (
+    job.deliveryOn === undefined
+      ? undatedPalletJobs(ctx.tenantDb, warehouseId, customerId)
+      : customerPalletJobsByDay(ctx.tenantDb, warehouseId, customerId)
+  ).upTo(LOOKED_AT);
   return rows
     .filter((other) => fitsWith(job, other) && toMakeOf(other) > 0)
     .slice(0, OFFERED)
     .map((other) => ({
       id: other._id,
       number: other.number,
-      deliveryOn: other.deliveryOn,
+      deliveryOn: other.deliveryOn ?? null,
       toMake: toMakeOf(other),
     }));
 }
@@ -185,7 +182,10 @@ export const stickers = queryWithOrg({
             job: job && {
               id: job._id,
               number: job.number,
-              /** The first day, when it is for more than one job. */
+              /**
+               * The first day, when it is for more than one job. Null: it is
+               * kept for the customer until they need it.
+               */
               deliveryOn: own.day,
               customer: await customer(job.customerId),
               ordered: job.ordered,

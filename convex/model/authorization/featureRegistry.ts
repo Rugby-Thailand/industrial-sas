@@ -7,7 +7,7 @@
  */
 
 export type FeatureScope = "ORG" | "WAREHOUSE";
-type FeatureSection = "planner" | "hr" | "purchasing" | "admin";
+type FeatureSection = "planner" | "sales" | "hr" | "purchasing" | "admin";
 /** What the Delete column does on a row (Q2). */
 type DeleteMode = "permanent" | "archive";
 
@@ -39,6 +39,7 @@ const hr = (name: string) => `convex/hr/${name}.ts`;
 const procurement = (name: string) => `convex/procurement/${name}.ts`;
 const dashboard = (name: string) => `convex/dashboard/${name}.ts`;
 const stock = (name: string) => `convex/stock/${name}.ts`;
+const sales = (name: string) => `convex/sales/${name}.ts`;
 const purchasing = { section: "purchasing", scope: "ORG" } as const;
 
 /**
@@ -55,6 +56,32 @@ const FINISHED_GOODS_OPERATIONS_GATES = [
   customers("linking"),
   customers("warehouseScope"),
   customers("workspace"),
+];
+
+/** The quotations and the customer's orders, up to the jobs they make. */
+const SALES_MODULES = [
+  sales("requests"),
+  sales("costs"),
+  sales("prices"),
+  sales("approvals"),
+  sales("sending"),
+  sales("lineSending"),
+  sales("links"),
+  sales("files"),
+  sales("reads"),
+  sales("settings"),
+  sales("creditLimits"),
+  sales("orders"),
+  sales("ordersChange"),
+  sales("ordersClose"),
+  sales("ordersConfirm"),
+  sales("ordersDeposit"),
+  sales("ordersFiles"),
+  sales("ordersFollow"),
+  sales("ordersKept"),
+  sales("ordersQuestions"),
+  sales("ordersReads"),
+  sales("ordersSends"),
 ];
 
 /** The storage map and the stock work on it. Its pages need Buildings Read. */
@@ -255,6 +282,26 @@ export const FEATURE_REGISTRY = {
       update: "customerLine.groups.manage",
       sendReply: "customerLine.reply.send",
       manageConnection: "customerLine.connection.manage",
+    },
+  },
+  /**
+   * Quotations and orders: one cell for each person who does a step. No role from before
+   * holds any of them, so Sales is off until an administrator gives one of the
+   * ready-made roles. Reading follows from the step: the server leaves out what
+   * that step may not see (`docs/architecture/quotations.md`, `orders.md`).
+   * `planDeliveries` is the Planner's, who gets orders without any money.
+   */
+  quotations: {
+    route: "/sales/quotations",
+    section: "sales",
+    scope: "ORG",
+    modules: SALES_MODULES,
+    cells: {
+      contactCustomer: "sales.quotation.contact",
+      workOutCost: "sales.quotation.cost",
+      setPrice: "sales.quotation.price",
+      approvePrice: "sales.quotation.approve",
+      planDeliveries: "sales.order.plan",
     },
   },
   hrSelfService: {

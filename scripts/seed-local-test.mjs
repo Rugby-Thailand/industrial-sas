@@ -1,71 +1,14 @@
 #!/usr/bin/env node
 
-import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
-import { readWorktree, worktreeEnvironment } from "./lib/worktree.mjs";
-import {
-  assertWorktreeConvex,
-  convexCli,
-  convexCliEnvironment,
-  worktreeSeedSelector,
-} from "./lib/worktree-convex.mjs";
+import { connectLocalSeed, root } from "./lib/local-seed.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-process.chdir(root);
-process.loadEnvFile(".env.local");
-const worktree = readWorktree(root);
-if (worktree) Object.assign(process.env, worktreeEnvironment(worktree));
-
-const deployment = process.env.CONVEX_DEPLOYMENT?.trim() ?? "";
-const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL?.trim() ?? "";
-if (!deployment.startsWith("anonymous:") && !deployment.startsWith("local:")) {
-  throw new Error(
-    "Refusing local test seed: CONVEX_DEPLOYMENT is not anonymous/local",
-  );
-}
-if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(convexUrl)) {
-  throw new Error(
-    "Refusing local test seed: NEXT_PUBLIC_CONVEX_URL is not loopback",
-  );
-}
-if (process.env.ALLOW_LOCAL_TEST_SEED !== "true") {
-  throw new Error(
-    "Refusing local test seed: set ALLOW_LOCAL_TEST_SEED=true first",
-  );
-}
-
-const selector = worktree ? worktreeSeedSelector(root, worktree) : null;
-if (worktree) await assertWorktreeConvex(worktree);
-
+const { run, clerkUserId, clerkOrganizationId, email } =
+  await connectLocalSeed();
 const hrProfile = process.argv.includes("--hr");
 const confirmation = "SEED_DEMO_ANNEX_REALISTIC_2026_09";
-const clerkUserId =
-  process.env.LOCAL_TEST_CLERK_USER_ID ?? "user_3JXrAsAOLBWzV5TTHPQjOX5WaQd";
-const clerkOrganizationId =
-  process.env.LOCAL_TEST_CLERK_ORG_ID ?? "org_3JXrDUraQjTRO3hcIzMGC9CvIXV";
-const email = process.env.LOCAL_TEST_CLERK_EMAIL ?? "local.tester@example.com";
-
-function run(functionName, args) {
-  const runArgs = ["run", functionName, JSON.stringify(args)];
-  const command = worktree ? process.execPath : "pnpm";
-  const commandArgs = worktree
-    ? [convexCli(root), ...runArgs, "--env-file", selector]
-    : ["exec", "convex", ...runArgs];
-  const raw = execFileSync(command, commandArgs, {
-    cwd: root,
-    env: worktree ? convexCliEnvironment() : process.env,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  }).trim();
-  try {
-    return JSON.parse(raw);
-  } catch {
-    throw new Error(`Could not parse ${functionName} result:\n${raw}`);
-  }
-}
 
 const bootstrap = run("staging/localBootstrap:bootstrapLocalDemo", {
   clerkUserId,

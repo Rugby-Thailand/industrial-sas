@@ -276,7 +276,13 @@ describe("message catalogues", () => {
 
   it("has Thai characters in Thai prose messages", () => {
     const thaiCharacters = /[฀-๿]/;
-    const exemptPrefixes = ["App.", "Locale.th", "Locale.en"];
+    const exemptPrefixes = [
+      "App.",
+      "Locale.th",
+      "Locale.en",
+      // Only puts two others next to each other.
+      "SalesOrders.work.part",
+    ];
 
     for (const [key, message] of FLATTENED.get("th") ?? []) {
       if (exemptPrefixes.some((prefix) => key.startsWith(prefix))) continue;

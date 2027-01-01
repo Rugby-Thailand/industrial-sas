@@ -9,6 +9,8 @@ import {
 } from "./leave";
 import { correctionAlertsPage, dayDetail, decideCorrection } from "./review";
 export { HR_ACCESS_GATE, accessFacts as hrAccessFacts } from "./access";
+/** The company as its papers print it; reading it needs no HR right. */
+export { companyLogo, companyProfile } from "./org";
 export const hrReads = {
   today,
   requests,

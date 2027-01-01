@@ -37,6 +37,7 @@ import { followJobs, orderAsBefore, ordersOf } from "./followJobs";
 import { buildingWith, lotDate } from "./handlingPallets";
 import { lotsHeldSince } from "./lotsReading";
 import { bringSheetsBack, madeTogether } from "./oldSheets";
+import { arrivalsNotAsked } from "./ordersTold";
 import {
   activeCountLines,
   isTooBig,
@@ -64,6 +65,8 @@ export interface UndoProblem {
     | "FOLLOWED"
     /** Something later touched the same thing. */
     | "CHANGED_SINCE"
+    /** A customer's order decided it, or counts on it by now. */
+    | "BY_ORDER"
     /** Of its truck somebody said what arrived. That is taken back first. */
     | "ARRIVAL_SAID"
     /** Pieces of it are on a truck, so it was a pallet after all. */
@@ -238,7 +241,12 @@ async function endCreated(ctx: TenantFunctionContext, record: StoredRecord) {
       return db.patch(table, id, { undoneAt: Date.now(), awaits: undefined });
     case "stockReceipts":
       return db.patch(table, id, { undoneAt: Date.now() });
-    case "stockSettings":
+    case "stockSettings": {
+      // A row that goes is not among the recorded changes.
+      const row = await db.getX<Doc<"stockSettings">>(table, id);
+      if (row.flow?.arrive === "must") await arrivalsNotAsked(ctx);
+      return db.delete(table, id);
+    }
     case "stockPlaceSettings":
     case "stockProducts":
     case "stockMinimums":

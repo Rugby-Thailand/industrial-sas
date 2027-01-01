@@ -127,6 +127,58 @@ export function DueCard({
   );
 }
 
+/**
+ * What is made or in stock for them without a delivery day: it is kept until
+ * they need it. The server before this one does not say it.
+ */
+export function KeptCard({
+  kept,
+}: {
+  readonly kept: Partial<Pick<Stock, "kept">>["kept"];
+}) {
+  const t = useTranslations("CustomerProfile.kept");
+  const tDue = useTranslations("CustomerProfile.due");
+  const format = useFormatter();
+  if (!kept?.count) return null;
+  const more = kept.count - kept.first.length;
+  return (
+    <SectionCard
+      title={t("title")}
+      helpText={t("help")}
+      data-testid="customer-kept"
+    >
+      <p className="text-sm">
+        {t("pallets", { count: kept.pallets })}
+        {kept.more ? ` (${t("atLeast")})` : ""}
+      </p>
+      <RowList plain aria-label={t("title")}>
+        {kept.first.map((job) => (
+          <ListRow
+            key={job.jobId}
+            href={palletJobPath(job.jobId, job.warehouseId)}
+            title={job.number}
+            facts={[
+              t("here", { count: job.here }),
+              ...(job.here && job.since !== null
+                ? [t("since", { day: format.dateTime(job.since, SINCE) })]
+                : []),
+            ].join(" · ")}
+            value={t("of", { due: job.pallets.due })}
+          />
+        ))}
+      </RowList>
+      {more > 0 ? (
+        <p className="text-xs text-muted">
+          {kept.more
+            ? tDue("notAllCounted")
+            : tDue("morePalletJobs", { count: more })}
+        </p>
+      ) : null}
+    </SectionCard>
+  );
+}
+const SINCE = { day: "numeric", month: "short" } as const;
+
 /** The jobs on pallets that are due first; each opens on the jobs page. */
 function PalletJobs({
   jobs: { first, count, cut },

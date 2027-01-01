@@ -3,6 +3,12 @@
  * leave first for every line. Only reads; the commands write the result.
  */
 import type { Doc, Id } from "../_generated/dataModel";
+import {
+  MAX_OPEN_PALLET_JOBS,
+  openPalletJobs,
+  orderedPalletJobs,
+  undatedPalletJobs,
+} from "../lib/palletJobs";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { IsoDate } from "../model/hr/calendar";
 import { nextSignOf, type NextSign } from "../model/stock/nextSigns";
@@ -23,8 +29,16 @@ import {
   type Booked,
   type ShipmentLine,
 } from "./shipmentsBooking";
+import { customerIdOf } from "./customerFloor";
 import { stockRules } from "./rules";
-import { goesWhole, wholeOnly } from "./palletJobs";
+import {
+  goesWhole,
+  isOfOtherOrder,
+  keptHere,
+  mayHaveJob,
+  ownerReader,
+  wholeOnly,
+} from "./palletJobs";
 import { activeMove, placeIdOf, type OpenPlace, type Places } from "./places";
 import {
   dayOf,
@@ -34,10 +48,14 @@ import {
   type StockRefusal,
 } from "./shared";
 
+type Job = Doc<"stockPackJobs">;
 type Pallet = Doc<"finishedGoodsPallets">;
 type Placement = Doc<"finishedGoodsPlacements">;
 
-/** Pallets one page or command looks at, of one product and of all. */
+/**
+ * Pallets one page or command looks at, of one product and of all. See
+ * `products` in `Scope` for how several products share them.
+ */
 const MAX_OF_PRODUCT = 1_500;
 const MAX_READ = 8_000;
 const MAX_OPENED = 300;
@@ -79,10 +97,24 @@ export interface PickPlan {
 
 interface Scope {
   readonly warehouseId: Id<"warehouses">;
-  readonly buildingId: Id<"storageBuildings">;
+  /** Null: wherever it stands in the warehouse. */
+  readonly buildingId: Id<"storageBuildings"> | null;
   readonly shipmentId?: Id<"stockShipments"> | undefined;
   readonly today: IsoDate;
   readonly places: Places;
+  /**
+   * For a customer's order: only what is promised to nobody. A pallet that was
+   * packed for a job is that job's, also when the job has a day.
+   */
+  readonly onlyFree?: boolean | undefined;
+  /**
+   * So many products are looked for, each once. They share one look, so the
+   * first ones leave the last ones their part of it. Left out: who comes first
+   * may use all of it.
+   */
+  readonly products?: number | undefined;
+  /** Who gets it. Boxes of another customer's order stay. */
+  readonly customerId?: Id<"customers"> | undefined;
   /**
    * It goes to one of our own buildings, where the pieces get a new pallet. No
    * part of a job's pallet may: see `wholeOnly`.
@@ -96,23 +128,54 @@ interface Scope {
  * not seen could leave earlier.
  */
 export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
-  const { buildingId, shipmentId, today, places, warehouseId, toBuilding } =
-    scope;
+  const {
+    buildingId,
+    shipmentId,
+    today,
+    places,
+    warehouseId,
+    toBuilding,
+    onlyFree = false,
+    customerId,
+    products,
+  } = scope;
   /** What the products that come first may have read. */
   let read = 0;
-  let cut = false;
+  /** Products of which there was more than was looked at. */
+  const cut = new Set<string>();
+  /** Those of which a pallet counts as kept because not all jobs are known. */
+  const unsure = new Set<string>();
   /** No more places are opened. */
   let full = false;
+  let begun = 0;
+  const most = { read: MAX_READ, placed: MAX_PLACED, opened: MAX_OPENED };
+  /** What this product may use of the look, with what is used already. */
+  const begin = () => {
+    if (products === undefined) return;
+    const others = Math.max(1, products - begun);
+    begun += 1;
+    full = false;
+    const upTo = (all: number, used: number) =>
+      used + Math.floor((all - used) / others);
+    most.read = upTo(MAX_READ, read);
+    most.placed = upTo(MAX_PLACED, placeOf.size);
+    most.opened = upTo(MAX_OPENED, opened.size);
+  };
   const opened = new Map<Id<"locations">, OpenPlace>();
+  interface Spot {
+    readonly id: Id<"locations">;
+    readonly zoneId: Id<"storageZones">;
+  }
   /** The place of a pallet in this building; null: it is in another one. */
-  const placeOf = new Map<string, Promise<Id<"locations"> | null>>();
+  const placeOf = new Map<string, Promise<Spot | null>>();
   const lookUp = async (placementId: Id<"finishedGoodsPlacements">) => {
     const placement = await ctx.tenantDb.get<Placement>(
       "finishedGoodsPlacements",
       placementId,
     );
-    return placement?.buildingId === buildingId
-      ? placeIdOf(ctx, placement)
+    return placement &&
+      (buildingId === null || placement.buildingId === buildingId)
+      ? { id: await placeIdOf(ctx, placement), zoneId: placement.zoneId }
       : null;
   };
   const day = (at: number) => dayOf(ctx, at);
@@ -122,6 +185,103 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
     (signs ??= toBuilding
       ? Promise.resolve([])
       : stockRules(ctx, warehouseId).then(({ nextSigns }) => nextSigns));
+
+  /**
+   * Pallets kept for a job without a day or for somebody else's order: none of
+   * them is picked by itself, and nothing below them either.
+   */
+  const kept = new Set<string>();
+  let undated: Promise<readonly Job[]> | undefined;
+  /** There are more jobs than one read holds, so not all are known. */
+  let otherJobs = false;
+  /** Products with more jobs that have a day than one read holds. */
+  const moreOrders = new Set<string>();
+  const keeping = async () => {
+    const jobs = onlyFree
+      ? await openPalletJobs(ctx.tenantDb, warehouseId)
+      : await undatedPalletJobs(ctx.tenantDb, warehouseId).upTo(
+          MAX_OPEN_PALLET_JOBS,
+        );
+    otherJobs = jobs.truncated;
+    return jobs.rows;
+  };
+  /** The pallets of these jobs that are here. */
+  const palletsOf = async (jobs: readonly Job[]) => {
+    const lines = await Promise.all(
+      jobs
+        .filter(({ palletsHere }) => palletsHere > 0)
+        .map(({ _id }) =>
+          ctx.tenantDb
+            .byIndex<Doc<"stockPalletLines">>(
+              "stockPalletLines",
+              "by_orgId_jobId_here_no",
+              [
+                { field: "jobId", value: _id },
+                { field: "here", value: true },
+              ],
+            )
+            .upTo(MAX_OF_PRODUCT),
+        ),
+    );
+    return lines.flatMap(({ rows }) => rows.map(({ palletId }) => palletId));
+  };
+  const markKept = async (productId: string, rows: readonly Pallet[]) => {
+    if (toBuilding || !rows.length) return;
+    undated ??= keeping();
+    const jobs = (await undated).filter((job) => job.productId === productId);
+    for (const id of await palletsOf(jobs)) kept.add(id);
+    if (onlyFree) {
+      // Then every packed pallet may be somebody's, and none is promised.
+      if (otherJobs)
+        for (const pallet of rows)
+          if (mayHaveJob(pallet) && !kept.has(pallet._id)) {
+            kept.add(pallet._id);
+            unsure.add(productId);
+          }
+      return;
+    }
+    // One that it shares with a job that has a day leaves with that one.
+    const owner = ownerReader(ctx);
+    for (const pallet of rows)
+      if (pallet.jobs && kept.has(pallet._id))
+        if ((await owner(pallet))?.day) kept.delete(pallet._id);
+    const ordered = await orderedPalletJobs(
+      ctx.tenantDb,
+      warehouseId,
+      productId,
+    ).upTo(MAX_OPEN_PALLET_JOBS);
+    if (ordered.truncated) moreOrders.add(productId);
+    const others = ordered.rows.filter((job) => job.customerId !== customerId);
+    for (const id of await palletsOf(others)) kept.add(id);
+  };
+
+  /** Pallets whose jobs were looked at one by one. */
+  const asked = new Set<string>();
+  const ownerOf = ownerReader(ctx);
+  /**
+   * With more jobs than one read holds, a pallet says itself if it is kept.
+   * Only asked of those that would leave. Whether one of these is.
+   */
+  const markOthers = async (productId: string, order: readonly Leaving[]) => {
+    if (onlyFree || toBuilding || (!otherJobs && !moreOrders.has(productId)))
+      return false;
+    const found = await Promise.all(
+      order.map(async ({ seat: { pallet } }) => {
+        if (asked.has(pallet.id) || kept.has(pallet.id)) return false;
+        asked.add(pallet.id);
+        const owner = await ownerOf(
+          await ctx.tenantDb.getX<Pallet>("finishedGoodsPallets", pallet.id),
+        );
+        const stays =
+          isOfOtherOrder(owner, customerId) ||
+          (owner?.day === null &&
+            owner.all.some(({ job }) => job.status === "OPEN"));
+        if (stays) kept.add(pallet.id);
+        return stays;
+      }),
+    );
+    return found.includes(true);
+  };
 
   const known = new Map<string, ReturnType<typeof readCandidates>>();
   const candidates = (productId: string) => {
@@ -135,13 +295,15 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
         { field: "productId", value: productId },
         { field: "status", value: "STORED" },
       ])
-      .upTo(Math.max(0, Math.min(MAX_OF_PRODUCT, MAX_READ - read)));
+      .upTo(Math.max(0, Math.min(MAX_OF_PRODUCT, most.read - read)));
     read += rows.length;
-    cut ||= truncated;
+    if (truncated) cut.add(productId);
     const unfinished = await holding();
+    await markKept(productId, rows);
     return rows
       .filter(
         (pallet) =>
+          !kept.has(pallet._id) &&
           pallet.warehouseId === warehouseId &&
           pallet.retiredAt === undefined &&
           pallet.placementId !== undefined &&
@@ -164,11 +326,15 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
       .sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0));
   };
 
-  const open = async (pallets: readonly Pallet[]) => {
+  const open = async (productId: string, pallets: readonly Pallet[]) => {
+    const stop = () => {
+      cut.add(productId);
+      full = true;
+    };
     for (const { placementId } of pallets) {
       if (!placementId || placeOf.has(placementId)) continue;
-      if (placeOf.size >= MAX_PLACED) {
-        cut = full = true;
+      if (placeOf.size >= most.placed) {
+        stop();
         break;
       }
       placeOf.set(placementId, lookUp(placementId));
@@ -176,13 +342,14 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
     const found = await Promise.all(
       pallets.map(({ placementId }) => placeOf.get(placementId ?? "")),
     );
-    for (const id of new Set(found)) {
-      if (!id || opened.has(id)) continue;
-      if (opened.size >= MAX_OPENED) {
-        cut = full = true;
+    for (const spot of found) {
+      if (!spot || opened.has(spot.id)) continue;
+      const { id, zoneId } = spot;
+      if (opened.size >= most.opened) {
+        stop();
         return;
       }
-      const place = await places.open(id);
+      const place = await places.open(id, zoneId);
       if (place) opened.set(id, place);
     }
   };
@@ -203,27 +370,38 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
 
   return {
     pick,
-    /** Pallets for one line, after `taken` left. */
+    /** Pallets for one line, after `taken` left. `all`: not only enough. */
     async order(
       line: ShipmentLine,
       taken: ReadonlySet<string>,
+      { all = false }: { readonly all?: boolean } = {},
     ): Promise<Leaving[]> {
+      begin();
       const list = await candidates(line.productId);
       for (let from = 0; ; from += BATCH) {
         const batch = list.slice(from, from + BATCH);
-        await open(batch.map(({ pallet }) => pallet));
+        await open(
+          line.productId,
+          batch.map(({ pallet }) => pallet),
+        );
         if (line.unit === "PIECES")
           await markWhole(batch.map(({ pallet }) => pallet));
-        const order = leaveOrder([...opened.values()], {
-          productId: line.productId,
-          shipmentId,
-          today,
-          dayOf: day,
-          taken,
-          unfinished: await holding(),
-        });
+        const unfinished = await holding();
+        const look = () =>
+          leaveOrder([...opened.values()], {
+            productId: line.productId,
+            shipmentId,
+            today,
+            dayOf: day,
+            taken,
+            stays: kept,
+            unfinished,
+          });
+        let order = look();
+        while (await markOthers(line.productId, order)) order = look();
         const next = list[from + BATCH];
         if (!next || full) return order;
+        if (all) continue;
         // Something not looked at yet could leave before the rest of these.
         const later = order.findIndex(({ rank }) => rank > next.rank);
         const sure = later < 0 ? order : order.slice(0, later);
@@ -232,7 +410,13 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
         if (short <= 0 || picked.length > MAX_PALLETS) return sure;
       }
     },
-    cut: () => cut,
+    /** The pallets of a product that are in a spot, as they were read. */
+    stored: async (productId: string) =>
+      (await candidates(productId)).map(({ pallet }) => pallet),
+    cut: () => cut.size > 0,
+    /** There may be more of this product than what was found. */
+    mayBeMore: (productId: string) =>
+      cut.has(productId) || unsure.has(productId),
   };
 }
 type LeavingReader = ReturnType<typeof leavingReader>;
@@ -305,6 +489,16 @@ async function handPick(
     !own && !scope.toBuilding && (await notFinished(ctx, pallet));
   if (unfinished)
     return refused(unfinished.error.code, unfinished.error.values, "byHand");
+  if (!scope.toBuilding) {
+    const owner = await ownerReader(ctx)(pallet);
+    // It counts for its order by its job already.
+    if (scope.onlyFree && owner)
+      return refused("PALLET_HAS_JOB", values, "byHand");
+    if (isOfOtherOrder(owner, scope.customerId))
+      return refused("ORDER_SHIPMENT_CUSTOMER", undefined, "byHand");
+    const waits = !own && (await keptHere(ctx, owner, "byHand"));
+    if (waits) return waits;
+  }
   return {
     palletId: pallet._id,
     code: pallet.code,
@@ -349,7 +543,8 @@ export async function planPicks(
       hand.length === byHand.length &&
       hand.every(({ pallet }) => byHand.includes(pallet._id)) &&
       // It went to a customer until now, who can get a part of most pallets.
-      !(await splitsWhole(ctx, booked, scope.toBuilding))
+      !(await splitsWhole(ctx, booked, scope.toBuilding)) &&
+      !(await someOfOtherOrder(ctx, booked, scope, was))
     )
       return {
         picks: booked.map(pickOfBooked),
@@ -357,13 +552,14 @@ export async function planPicks(
         cut: false,
       };
   }
+  const picking = { ...scope, onlyFree: was?.orderId !== undefined };
   const picks: Pick[] = [];
   for (const id of byHand) {
-    const pick = await handPick(ctx, scope, id);
+    const pick = await handPick(ctx, picking, id);
     if ("written" in pick) return pick;
     picks.push(pick);
   }
-  const reader = leavingReader(ctx, scope);
+  const reader = leavingReader(ctx, picking);
   const found = await pickLines(
     reader,
     lines,
@@ -384,6 +580,19 @@ const splitsWhole = (
     booked.flatMap(({ part, pallet }) => (part ? [pallet] : [])),
     toBuilding,
   );
+
+/** It went to somebody else until now, and has boxes of their order. */
+async function someOfOtherOrder(
+  ctx: TenantFunctionContext,
+  booked: readonly Booked[],
+  { toBuilding, customerId }: Scope,
+  was: Doc<"stockShipments">,
+) {
+  if (toBuilding || customerIdOf(was.to) === customerId) return false;
+  const owner = ownerReader(ctx);
+  const owners = await Promise.all(booked.map(({ pallet }) => owner(pallet)));
+  return owners.some((one) => isOfOtherOrder(one, customerId));
+}
 
 const plan = (
   lines: readonly ShipmentLine[],
@@ -442,7 +651,11 @@ export async function planFill(
         : [other],
     );
   }
-  const reader = leavingReader(ctx, { ...scope, shipmentId: shipment._id });
+  const reader = leavingReader(ctx, {
+    ...scope,
+    shipmentId: shipment._id,
+    onlyFree: shipment.orderId !== undefined,
+  });
   const taken = new Set<string>(booked.map(({ pallet }) => pallet._id));
   const { picks, problem } = await pickLines(
     reader,

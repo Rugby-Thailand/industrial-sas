@@ -42,6 +42,7 @@ export function JobRecordPaper({
   readonly onDone: () => void;
 }) {
   const t = useTranslations("PalletsOffice.record");
+  const tJobs = useTranslations("PalletsFloor.jobs");
   const format = useFormatter();
   const ready = useThaiLetters(WEIGHTS);
   const { organization } = useWorkspace();
@@ -64,7 +65,10 @@ export function JobRecordPaper({
     ) : null;
   /** Days and pieces on the left, whose and what on the right. */
   const facts: readonly (readonly [string, string | null])[] = [
-    [t("leaves"), day(job.deliveryOn)],
+    [
+      t("leaves"),
+      job.deliveryOn === null ? tJobs("noDay") : day(job.deliveryOn),
+    ],
     [t("made"), job.madeOn && day(job.madeOn)],
     [
       t("ordered"),

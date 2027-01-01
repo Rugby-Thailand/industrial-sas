@@ -2,6 +2,7 @@ import enAccess from "../../messages/en/access.json";
 import enAiUsage from "../../messages/en/aiUsage.json";
 import enCommon from "../../messages/en/common.json";
 import enCustomerLine from "../../messages/en/customerLine.json";
+import enCustomerQuotation from "../../messages/en/customerQuotation.json";
 import enCustomers from "../../messages/en/customers.json";
 import enDashboard from "../../messages/en/dashboard.json";
 import enFinishedGoods from "../../messages/en/finishedGoods.json";
@@ -10,6 +11,8 @@ import enInventoryDashboard from "../../messages/en/inventoryDashboard.json";
 import enJobScan from "../../messages/en/jobScan.json";
 import enPallets from "../../messages/en/pallets.json";
 import enPurchasing from "../../messages/en/purchasing.json";
+import enSales from "../../messages/en/sales.json";
+import enSalesOrders from "../../messages/en/salesOrders.json";
 import enStaffLine from "../../messages/en/staffLine.json";
 import enStockCounts from "../../messages/en/stockCounts.json";
 import enStockCountingUi from "../../messages/en/stockCountingUi.json";
@@ -26,6 +29,7 @@ import thAccess from "../../messages/th/access.json";
 import thAiUsage from "../../messages/th/aiUsage.json";
 import thCommon from "../../messages/th/common.json";
 import thCustomerLine from "../../messages/th/customerLine.json";
+import thCustomerQuotation from "../../messages/th/customerQuotation.json";
 import thCustomers from "../../messages/th/customers.json";
 import thDashboard from "../../messages/th/dashboard.json";
 import thFinishedGoods from "../../messages/th/finishedGoods.json";
@@ -34,6 +38,8 @@ import thInventoryDashboard from "../../messages/th/inventoryDashboard.json";
 import thJobScan from "../../messages/th/jobScan.json";
 import thPallets from "../../messages/th/pallets.json";
 import thPurchasing from "../../messages/th/purchasing.json";
+import thSales from "../../messages/th/sales.json";
+import thSalesOrders from "../../messages/th/salesOrders.json";
 import thStaffLine from "../../messages/th/staffLine.json";
 import thStockCounts from "../../messages/th/stockCounts.json";
 import thStockCountingUi from "../../messages/th/stockCountingUi.json";
@@ -55,6 +61,7 @@ const th = {
   ...thStorageLayouts,
   ...thCustomers,
   ...thCustomerLine,
+  ...thCustomerQuotation,
   ...thFinishedGoods,
   ...thInventoryDashboard,
   ...thJobScan,
@@ -63,6 +70,8 @@ const th = {
   ...thAccess,
   ...thPallets,
   ...thPurchasing,
+  ...thSales,
+  ...thSalesOrders,
   ...thStaffLine,
   ...thStockPallets,
   ...thStockFlows,
@@ -82,6 +91,7 @@ const en = {
   ...enStorageLayouts,
   ...enCustomers,
   ...enCustomerLine,
+  ...enCustomerQuotation,
   ...enFinishedGoods,
   ...enInventoryDashboard,
   ...enJobScan,
@@ -90,6 +100,8 @@ const en = {
   ...enAccess,
   ...enPallets,
   ...enPurchasing,
+  ...enSales,
+  ...enSalesOrders,
   ...enStaffLine,
   ...enStockPallets,
   ...enStockFlows,

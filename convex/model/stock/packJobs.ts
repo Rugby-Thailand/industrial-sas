@@ -131,11 +131,28 @@ export const sumsAfter = (
     },
   );
 
+/**
+ * The day a job leaves. None (a page gets `null`): the customer has not said
+ * when they need it, and it is kept for them until then.
+ */
+export type LeavesOn = IsoDate | null | undefined;
+
+/**
+ * Whether a job has to go by this day. One without a day never has to: text
+ * and nothing do not compare, so every question about the day comes here.
+ */
+export const dueBy = (deliveryOn: LeavesOn, day: IsoDate) =>
+  deliveryOn != null && deliveryOn <= day;
+
 /** A job that was not all sent on its day, as sheets are counted. */
 export const isLate = (
-  job: { readonly status: "OPEN" | "CLOSED"; readonly deliveryOn: IsoDate },
+  job: { readonly status: "OPEN" | "CLOSED"; readonly deliveryOn?: LeavesOn },
   today: IsoDate,
-) => job.status === "OPEN" && job.deliveryOn < today;
+) => job.status === "OPEN" && job.deliveryOn != null && job.deliveryOn < today;
+
+/** The earliest day first. A job without a day leaves after all others. */
+export const byLeaving = (a: LeavesOn, b: LeavesOn) =>
+  Number(a == null) - Number(b == null) || (a ?? "").localeCompare(b ?? "");
 
 export type JobState =
   | {

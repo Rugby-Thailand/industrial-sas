@@ -285,6 +285,7 @@
         "lastSpot": "ช่องล่าสุด",
         "pieces": "จำนวน",
         "job": "งาน",
+        "keptFor": "เก็บไว้ให้",
         "lot": "ล็อต",
         "bestBefore": "หมดอายุ",
         "size": "ขนาด",
@@ -359,7 +360,8 @@
         }
       },
       "changeNext": "เปลี่ยน",
-      "missing": "ขาด {amount}"
+      "missing": "ขาด {amount}",
+      "noDay": "ยังไม่มีวันส่ง"
     },
     "spots": {
       "title": "เลือกช่อง",

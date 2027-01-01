@@ -687,6 +687,7 @@ function JobHeader({
   readonly today: string;
   readonly children: ReactNode;
 }) {
+  const t = useTranslations("PalletsFloor.jobs");
   const { short } = useDayWords();
   return (
     <PackHeader
@@ -695,7 +696,7 @@ function JobHeader({
         <span>
           {job.customer.name} ·{" "}
           <span className={cn(isLate(job, today) && "font-medium text-danger")}>
-            {short(job.deliveryOn)}
+            {job.deliveryOn === null ? t("noDay") : short(job.deliveryOn)}
           </span>{" "}
           · {job.number}
         </span>

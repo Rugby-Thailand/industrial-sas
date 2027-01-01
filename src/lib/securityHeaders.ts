@@ -101,6 +101,45 @@ export const driverPageHeaders = (
     ),
   },
 ];
+
+/**
+ * The customer's page of a quotation, which anybody with its link can open.
+ * It asks Convex single questions, gets its files from the site address of
+ * Convex, and loads nothing else from anywhere.
+ */
+export const quotationPageHeaders = (
+  convexUrl: string | undefined,
+  /** Where the files come from. */
+  siteOrigin: string | undefined,
+  isProduction: boolean,
+): readonly ResponseHeader[] => [
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+  {
+    key: "Permissions-Policy",
+    value: PERMISSIONS_POLICY.replaceAll("(self)", "()"),
+  },
+  {
+    key: "Content-Security-Policy",
+    value: [
+      "default-src 'none'",
+      // Next writes scripts into the page. Only a developer's own needs eval.
+      `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval'"}`,
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data:",
+      "font-src 'self'",
+      ["connect-src 'self'", ...originsOf(convexUrl, siteOrigin)].join(" "),
+      "frame-ancestors 'none'",
+      "base-uri 'none'",
+      "form-action 'none'",
+    ].join("; "),
+  },
+];
+const originsOf = (...urls: readonly (string | undefined)[]) =>
+  urls.flatMap((url) =>
+    url && URL.canParse(url) ? [new URL(url).origin] : [],
+  );
+
 function convexSources(url: string | undefined): readonly string[] {
   if (!url || !URL.canParse(url)) return ["https:", "wss:"];
   const { origin } = new URL(url);

@@ -101,7 +101,7 @@ function workOf(
  */
 export function jobDays(packedAt?: PackedAt) {
   /** The date a job had when a truck was the last one of it at first. */
-  const dueOn = new Map<string, string>();
+  const dueOn = new Map<string, string | undefined>();
   return (rows: Rows): string[] => {
     const wanted = new Map<string, number>();
     const adderFor =
@@ -112,11 +112,12 @@ export function jobDays(packedAt?: PackedAt) {
             wanted.set(key, (wanted.get(key) ?? 0) + Number(count));
           }
       };
-    const shipped = (cameOn: string, leftOn: string, due: string) => {
-      const late = Math.max(0, days(due, leftOn));
+    const shipped = (cameOn: string, leftOn: string, due?: string) => {
+      const late = due ? Math.max(0, days(due, leftOn)) : 0;
       return {
         jobsShipped: 1,
-        shippedOnTime: late ? 0 : 1,
+        // Without a day it left, but nobody can say on time or late.
+        shippedOnTime: late || !due ? 0 : 1,
         shippedLate: late ? 1 : 0,
         daysLateSum: late,
         daysInStockSum: days(cameOn, leftOn),
@@ -141,7 +142,7 @@ export function jobDays(packedAt?: PackedAt) {
       const [last] = work.out.sort((a, b) => b.sentAt - a.sentAt);
       if (!last) continue;
       const truck = `${_id} ${last._id}`;
-      const due = dueOn.get(truck) ?? deliveryOn;
+      const due = dueOn.has(truck) ? dueOn.get(truck) : deliveryOn;
       dueOn.set(truck, due);
       if (roundPieces(work.gone) < ordered || work.here > 0) continue;
       const leftOn = dates.format(last.sentAt);

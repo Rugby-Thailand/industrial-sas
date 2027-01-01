@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, CircleCheck, Smartphone, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
@@ -164,6 +164,8 @@ function Note({
 }) {
   const t = useTranslations("PalletsFloor.door");
   const tLoad = useTranslations("PalletsFloor.load");
+  const tJobs = useTranslations("PalletsFloor.jobs");
+  const format = useFormatter();
   const words = useTruckWords();
   const { full } = useDayWords();
   const id = useId();
@@ -176,6 +178,8 @@ function Note({
   const days = new Map<string, number>();
   for (const { day } of pallets)
     if (day) days.set(day, (days.get(day) ?? 0) + 1);
+  /** Pallets that lost their day since. They stay until they have one. */
+  const undated = pallets.filter(({ noDay }) => noDay).length;
   return (
     <section
       aria-labelledby={`${id}-took`}
@@ -211,6 +215,11 @@ function Note({
               {t("forDay", { count, day: full(day) })}
             </p>
           ))}
+          {undated ? (
+            <p className="text-sm font-semibold text-warning">
+              {`${format.number(undated)} · ${tJobs("noDay")}`}
+            </p>
+          ) : null}
           {open ? null : (
             <div className="w-fit pt-1">
               <CustomerSigns customers={customers} />
@@ -250,6 +259,8 @@ function Note({
                       )}
                       {pallet.day ? (
                         <span className="font-semibold text-warning">{` · ${full(pallet.day)}`}</span>
+                      ) : pallet.noDay ? (
+                        <span className="font-semibold text-warning">{` · ${tJobs("noDay")}`}</span>
                       ) : null}
                     </li>
                   ))}

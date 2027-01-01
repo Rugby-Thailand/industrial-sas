@@ -6,8 +6,8 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { arrivalFor } from "../model/stock/arrivals";
-import type { StepState } from "../model/stock/flow";
-import { stockRules } from "./rules";
+import { flowRules, type StepState } from "../model/stock/flow";
+import { stockSettingsRow } from "./rules";
 import { refused, type StockRefusal } from "./shared";
 import type { Booked } from "./shipmentsBooking";
 
@@ -16,12 +16,12 @@ type CustomerId = Id<"customers">;
 
 /** Reads the rules once and each customer once, however many are asked for. */
 export function floorReader(
-  ctx: TenantFunctionContext,
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
   warehouseId: Id<"warehouses">,
 ) {
-  let rules: ReturnType<typeof stockRules> | undefined;
-  const flow = async () =>
-    (await (rules ??= stockRules(ctx, warehouseId))).flow;
+  let rules: Promise<ReturnType<typeof flowRules>> | undefined;
+  const flow = () =>
+    (rules ??= stockSettingsRow(ctx, warehouseId).then(flowRules));
   const customers = new Map<string, Promise<Doc<"customers"> | null>>();
   const customerOf = (id: CustomerId | undefined) => {
     if (!id) return null;
@@ -57,6 +57,20 @@ export function floorReader(
   };
 }
 export type FloorReader = ReturnType<typeof floorReader>;
+
+/**
+ * Whether somebody must still say what arrived with a truck. The rule can be
+ * another one since it left, and then nobody is asked (`waitingTrucks`).
+ */
+export function arrivalRequired(ctx: Pick<TenantFunctionContext, "tenantDb">) {
+  const floors = new Map<Id<"warehouses">, FloorReader>();
+  return async ({ warehouseId, awaits, to, undoneAt }: Dispatch) => {
+    if (awaits !== "must" || undoneAt !== undefined) return false;
+    const floor = floors.get(warehouseId) ?? floorReader(ctx, warehouseId);
+    floors.set(warehouseId, floor);
+    return (await floor.arrival(to)) === "must";
+  };
+}
 
 export const customerIdOf = (to: Dispatch["to"]) =>
   to?.kind === "CUSTOMER" ? to.customerId : undefined;

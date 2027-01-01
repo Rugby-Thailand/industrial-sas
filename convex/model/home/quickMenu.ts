@@ -10,6 +10,9 @@ import {
   NAVIGATION_PERMISSION,
   PROCUREMENT_ENTITLEMENT,
   PROCUREMENT_ENTRY_PERMISSION_CODES,
+  ORDER_PERMISSION,
+  ORDER_PERMISSION_CODES,
+  SALES_PERMISSION_CODES,
   PROCUREMENT_PERMISSION,
 } from "../authorization/navigationPermissions";
 import { CODE } from "../authorization/featureRegistry";
@@ -36,6 +39,9 @@ export const HOME_ELIGIBILITY_PERMISSIONS: readonly string[] = Object.freeze([
   // The Access page needs no AI usage grant and no warehouse (Q1).
   CODE.accessAdministration.read,
   ...PROCUREMENT_ENTRY_PERMISSION_CODES,
+  // Somebody may have a quotation role and nothing else.
+  ...SALES_PERMISSION_CODES,
+  ORDER_PERMISSION.plan,
 ]);
 export const HOME_ENTITLEMENTS_BY_PERMISSION = Object.freeze(
   Object.fromEntries(
@@ -98,6 +104,8 @@ const STANDARD_QUICK_MENU_KEYS = [
   "admin.access",
   "admin.aiUsage",
   "admin.staffLine",
+  "sales.quotations",
+  "sales.orders",
 ] as const;
 type StandardQuickMenuKey = (typeof STANDARD_QUICK_MENU_KEYS)[number];
 
@@ -115,7 +123,7 @@ export type QuickMenuKey = (typeof QUICK_MENU_KEYS)[number];
 
 interface StandardQuickMenuEntry {
   readonly key: StandardQuickMenuKey;
-  readonly module: QuickMenuModule;
+  readonly module: QuickMenuModule | "sales";
   /** Any one of these, beside the module entry permission. */
   readonly permissionCodes: readonly string[];
   readonly badge?: QuickMenuBadge;
@@ -152,6 +160,16 @@ const hr = (
 export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
   (
     [
+      {
+        key: "sales.quotations",
+        module: "sales",
+        permissionCodes: SALES_PERMISSION_CODES,
+      },
+      {
+        key: "sales.orders",
+        module: "sales",
+        permissionCodes: ORDER_PERMISSION_CODES,
+      },
       planner("planner.storageMap"),
       planner("planner.palletFloor"),
       planner("planner.palletJobs"),
@@ -228,7 +246,8 @@ const STANDALONE_QUICK_MENU_KEYS: ReadonlySet<QuickMenuKey> = new Set([
 
 /** Permissions to examine for a tile, deduplicated. */
 export function quickMenuPermissions(entry: QuickMenuEntry): readonly string[] {
-  if (entry.module === "purchasing") return entry.permissionCodes;
+  if (entry.module === "purchasing" || entry.module === "sales")
+    return entry.permissionCodes;
   return STANDALONE_QUICK_MENU_KEYS.has(entry.key)
     ? entry.permissionCodes
     : [
@@ -348,7 +367,8 @@ export function availableQuickMenuKeys(
     (entry) =>
       (entry.module === "purchasing"
         ? purchasingEnabled
-        : STANDALONE_QUICK_MENU_KEYS.has(entry.key) ||
+        : entry.module === "sales" ||
+          STANDALONE_QUICK_MENU_KEYS.has(entry.key) ||
           held.has(MODULE_ENTRY_PERMISSION[entry.module])) &&
       entry.permissionCodes.some((code) => held.has(code)),
   ).map((entry) => entry.key);

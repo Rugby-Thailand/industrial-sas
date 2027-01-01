@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   driverPageHeaders,
+  quotationPageHeaders,
   SECURITY_POLICY,
   releaseProvenanceHeaders,
   sameOriginReferenceFrameHeaders,
@@ -70,6 +71,35 @@ describe("securityHeaders", () => {
     ).toContain(
       "connect-src 'self' http://127.0.0.1:3210 ws://127.0.0.1:3210;",
     );
+  });
+
+  it("lets the customer's quotation ask our server and load nothing else", () => {
+    const of = (isProduction: boolean) =>
+      headersOf(
+        quotationPageHeaders(
+          "https://one.convex.cloud",
+          "https://one.convex.site",
+          isProduction,
+        ),
+      );
+    const page = of(true);
+    expect(page.get("Referrer-Policy")).toBe("no-referrer");
+    expect(page.get("X-Robots-Tag")).toBe("noindex, nofollow, noarchive");
+    expect(page.get("Permissions-Policy")).not.toContain("self");
+    expect(page.get("Content-Security-Policy")).toBe(
+      [
+        "default-src 'none'",
+        "script-src 'self' 'unsafe-inline'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data:",
+        "font-src 'self'",
+        "connect-src 'self' https://one.convex.cloud https://one.convex.site",
+        "frame-ancestors 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+      ].join("; "),
+    );
+    expect(of(false).get("Content-Security-Policy")).toContain("'unsafe-eval'");
   });
 
   it("allows only the same-origin camera and location and denies unused browser features", () => {

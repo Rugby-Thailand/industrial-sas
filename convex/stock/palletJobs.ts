@@ -6,7 +6,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { IsoDate } from "../model/hr/calendar";
-import { toMakeOf } from "../model/stock/packJobs";
+import { byLeaving, toMakeOf } from "../model/stock/packJobs";
 import {
   goodsOf,
   holding,
@@ -34,7 +34,7 @@ export const MOST_LINES = 20;
 
 /** What it holds of each job, the job that got it first in front. */
 export const jobLinesOf = (
-  ctx: TenantFunctionContext,
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
   palletId: string,
 ): Promise<readonly PalletLine[]> =>
   ctx.tenantDb
@@ -182,7 +182,7 @@ export async function countedAgain(
   );
   const lastFirst = jobs
     .reverse()
-    .sort((a, b) => b.deliveryOn.localeCompare(a.deliveryOn))
+    .sort((a, b) => byLeaving(b.deliveryOn, a.deliveryOn))
     .map(({ _id }) => _id);
   return goodsOf(partsCounted(pallet.jobs, pieces, lastFirst));
 }
@@ -215,8 +215,8 @@ export interface Share {
 export interface Owner extends Share {
   /** With the first one, the jobs that have pieces on it. */
   readonly all: readonly Share[];
-  /** The first day one of them leaves. */
-  readonly day: IsoDate;
+  /** The first day one of them leaves. Null: none of them has a day yet. */
+  readonly day: IsoDate | null;
 }
 
 /**
@@ -244,10 +244,48 @@ export function ownerReader(ctx: TenantFunctionContext) {
       })),
     );
     const [first] = all;
-    const [day] = all.map(({ job }) => job.deliveryOn).sort();
-    return first && day ? { ...first, all, day } : null;
+    const [day = null] = all.flatMap(({ job }) => job.deliveryOn ?? []).sort();
+    return first ? { ...first, all, day } : null;
   };
 }
+
+/**
+ * Why a pallet does not go on a truck: none of its jobs has a day, so it is
+ * kept here until the customer says when they need it. The office gives the
+ * job its day first.
+ */
+export const keptHere = async (
+  ctx: TenantFunctionContext,
+  owner: Owner | null,
+  field?: string,
+) => (owner && owner.day === null ? hasNoDay(ctx, owner.job, field) : null);
+export const hasNoDay = async (
+  ctx: TenantFunctionContext,
+  { number, customerId }: Pick<Job, "number" | "customerId">,
+  field?: string,
+) =>
+  refused(
+    "JOB_HAS_NO_DAY",
+    {
+      job: number,
+      customer:
+        (await ctx.tenantDb.get<Doc<"customers">>("customers", customerId))
+          ?.name ?? "—",
+    },
+    field,
+  );
+
+/**
+ * It was made for a customer's order, and would go to somebody else. What
+ * leaves counts for the order of every job on the pallet, whatever shipment it
+ * leaves with. Boxes too many are freed by closing the order.
+ */
+export const isOfOtherOrder = (
+  owner: Owner | null,
+  customerId: Id<"customers"> | undefined,
+) =>
+  owner?.all.some(({ job }) => job.orderId && job.customerId !== customerId) ??
+  false;
 
 /** What a page shows of the jobs that share a pallet. Empty: only one. */
 export const sharesOf = (owner: Owner | null) =>
@@ -255,7 +293,7 @@ export const sharesOf = (owner: Owner | null) =>
     ? owner.all.map(({ job, no, pieces }) => ({
         id: job._id,
         number: job.number,
-        deliveryOn: job.deliveryOn,
+        deliveryOn: job.deliveryOn ?? null,
         ...{ no, pieces },
       }))
     : [];

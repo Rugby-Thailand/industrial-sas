@@ -123,7 +123,8 @@ export const soon = queryWithOrg({
           customer,
         })),
       ...palletJobs.map(({ deliveryOn, customerId }) => ({
-        deliveryOn,
+        // Read by day, so each has one.
+        deliveryOn: deliveryOn!,
         customerId,
         customer: undefined,
       })),

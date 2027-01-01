@@ -1,0 +1,524 @@
+/**
+ * Everything the order screens read. Each answer is built from what this
+ * person may see (`orderSeen` in `model/sales/orders.ts`). For the Planner no
+ * price is taken out of an answer: its table is not read at all.
+ */
+import { v } from "convex/values";
+
+import type { Doc, Id } from "../_generated/dataModel";
+import { canAccessWarehouse } from "../customers";
+import {
+  queryWithOrg,
+  type TenantFunctionContext,
+} from "../lib/tenantFunctions";
+import { CODE } from "../model/authorization/featureRegistry";
+import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
+import { isIsoDate } from "../model/hr/calendar";
+import {
+  isNotFor,
+  ORDER_LIMITS as LIMITS,
+  ORDER_STEP_PERMISSION,
+  ORDER_STEPS,
+  openSeen,
+  orderSeen,
+  paysEach,
+  quantityOf,
+  type OrderRights,
+  type OrderStep,
+} from "../model/sales/orders";
+import { orderEventSeen } from "../model/sales/orderEvents";
+import { productForJob } from "../stock";
+import { defined } from "./common";
+import {
+  customer,
+  customersNamed,
+  customersOf,
+  distinct,
+  namesOf,
+  newestPage,
+  numberStarts,
+  present,
+  startsWith,
+  typedText,
+} from "./lists";
+import { poKeyOf } from "./orders";
+import { factsOf } from "./ordersContent";
+import { changeOf, changing, detail, stamp, waits } from "./ordersDetail";
+import { readDetail } from "./ordersDetailRead";
+import { soldBefore } from "./ordersPrices";
+import {
+  loadOrder,
+  orderRightsOf,
+  otherSteps,
+  stepsOf,
+  type Order,
+} from "./ordersShared";
+import {
+  agreement,
+  answerValues,
+  depositFields,
+  orderEventKind,
+  orderGroup,
+  orderStatus,
+  orderStep,
+  priceFrom,
+  questionFacts,
+  questionKind,
+  summaryItem,
+} from "./ordersValidators";
+import { stepHolderFields, stepHolders } from "./people";
+import { lineFields, quantityFields, sentWay } from "./validators";
+
+const anyOrder = {
+  anyPermissionCodes: ORDER_PERMISSION_CODES,
+  target: { table: "salesOrders" },
+} as const;
+
+/** Rows of what waits; past this the screen says there are more. */
+const MAX_WAITING = 50;
+/** Counted for a badge, which then reads "99+". */
+const MAX_COUNTED = 99;
+const MAX_FOUND = 20;
+const MAX_WAREHOUSES = 20;
+const MAX_PRODUCTS = 100;
+
+/* ---------- lists ---------- */
+
+const row = v.object({
+  orderId: v.id("salesOrders"),
+  number: v.string(),
+  status: orderStatus,
+  versionNo: v.number(),
+  updatedAt: v.number(),
+  customer,
+  poNumber: v.optional(v.string()),
+  /** The number of the quotation it came from. */
+  quotation: v.optional(v.string()),
+  items: v.array(summaryItem),
+  moreItems: v.number(),
+  /**
+   * The open questions, by who has them. Empty in `CHECK`: it can be confirmed.
+   * In `RUNNING`: days for the Planner, and for `CONTACT` items that are ready
+   * and wait so long that somebody asks the customer. A change of it has its
+   * own, as the rest of the row is what is agreed.
+   */
+  open: waits,
+  change: v.optional(changing),
+  /** `RUNNING`, and all that is left waits until the customer needs it. */
+  onlyWaits: v.optional(v.literal(true)),
+  agreement: v.optional(agreement),
+  /** Only for who may see a price. Missing when nothing of it was sent. */
+  totalSatang: v.optional(v.number()),
+});
+
+function rowReader(ctx: TenantFunctionContext, rights: OrderRights) {
+  const customerOf = customersOf(ctx);
+  const sees = orderSeen(rights);
+  return async (order: Order) =>
+    defined({
+      orderId: order._id,
+      number: order.number,
+      status: order.status,
+      versionNo: order.versionNo,
+      updatedAt: order.updatedAt,
+      customer: await customerOf(order.customerId),
+      poNumber: order.poNumber,
+      quotation: order.quotation?.number,
+      items: order.items,
+      moreItems: order.moreItems,
+      open: openSeen(order, sees),
+      change: changeOf(order, sees),
+      onlyWaits: order.onlyWaits,
+      agreement: order.agreement,
+      totalSatang:
+        sees?.money && order.versionId && !order.closed?.empty
+          ? (
+              await ctx.tenantDb
+                .byIndex<Doc<"salesOrderSums">>(
+                  "salesOrderSums",
+                  "by_orgId_versionId",
+                  [{ field: "versionId", value: order.versionId }],
+                )
+                .unique()
+            )?.money.totalSatang
+          : undefined,
+    });
+}
+
+const waitingFor = (ctx: TenantFunctionContext, step: OrderStep) =>
+  ctx.tenantDb.byIndex<Doc<"salesOrderWaits">>(
+    "salesOrderWaits",
+    "by_orgId_step_since",
+    [{ field: "step", value: step }],
+  );
+
+/** Each order once, by its longest wait, for all steps of this person. */
+async function waitsOf(
+  ctx: TenantFunctionContext,
+  rights: OrderRights,
+  most: number,
+) {
+  const found = await Promise.all(
+    [...rights].map((step) => waitingFor(ctx, step).upTo(most)),
+  );
+  const since = new Map<Id<"salesOrders">, number>();
+  for (const one of found.flatMap(({ rows }) => rows))
+    since.set(
+      one.orderId,
+      Math.min(since.get(one.orderId) ?? one.since, one.since),
+    );
+  const all = [...since].sort(([, a], [, b]) => a - b);
+  return {
+    waits: all.slice(0, most),
+    more: all.length > most || found.some(({ truncated }) => truncated),
+  };
+}
+
+/** What waits for this person, the longest wait first. */
+export const waiting = queryWithOrg({
+  ...anyOrder,
+  args: {},
+  returns: v.object({
+    orders: v.array(v.object({ ...row.fields, waitsSince: v.number() })),
+    more: v.boolean(),
+  }),
+  handler: async (ctx) => {
+    const rights = await orderRightsOf(ctx);
+    const read = rowReader(ctx, rights);
+    const found = await waitsOf(ctx, rights, MAX_WAITING);
+    const orders = await Promise.all(
+      found.waits.map(async ([orderId, waitsSince]) => {
+        const order = await loadOrder(ctx, orderId);
+        return order && { ...(await read(order)), waitsSince };
+      }),
+    );
+    return { orders: orders.filter(present), more: found.more };
+  },
+});
+
+/** How many wait for this person, for Home. */
+export const waitingCount = queryWithOrg({
+  ...anyOrder,
+  args: {},
+  returns: v.object({ count: v.number(), more: v.boolean() }),
+  handler: async (ctx) => {
+    const { waits: found, more } = await waitsOf(
+      ctx,
+      await orderRightsOf(ctx),
+      MAX_COUNTED,
+    );
+    return { count: found.length, more };
+  },
+});
+
+/**
+ * The rest, the newest change first. A page may hold fewer rows than asked
+ * for, because what waits for this person is in `waiting`. Past the first rows
+ * it is not: then the page asks for all of them, `withMine`.
+ */
+export const list = queryWithOrg({
+  ...anyOrder,
+  args: {
+    group: orderGroup,
+    pageSize: v.number(),
+    cursor: v.optional(v.string()),
+    /** With `RUNNING`: only those with `onlyWaits`, or only the others. */
+    onlyWaits: v.optional(v.boolean()),
+    withMine: v.optional(v.boolean()),
+  },
+  returns: v.object({
+    orders: v.array(row),
+    /** Missing on the last page. */
+    cursor: v.optional(v.string()),
+  }),
+  handler: async (ctx, args) => {
+    const rights = await orderRightsOf(ctx);
+    const { onlyWaits } = args;
+    const inGroup = [{ field: "group", value: args.group }];
+    const found = await newestPage(
+      onlyWaits === undefined
+        ? ctx.tenantDb.byIndex<Order>(
+            "salesOrders",
+            "by_orgId_group_updatedAt",
+            inGroup,
+          )
+        : ctx.tenantDb.byIndex<Order>(
+            "salesOrders",
+            "by_orgId_group_onlyWaits_updatedAt",
+            [
+              ...inGroup,
+              onlyWaits
+                ? { field: "onlyWaits", value: true }
+                : { field: "onlyWaits", value: undefined, missing: true },
+            ],
+          ),
+      args,
+    );
+    return {
+      orders: await Promise.all(
+        found.rows
+          .filter(
+            (order) =>
+              args.withMine ||
+              ![...stepsOf(order), ...otherSteps(order)].some((step) =>
+                rights.has(step),
+              ),
+          )
+          .map(rowReader(ctx, rights)),
+      ),
+      ...found.next,
+    };
+  },
+});
+
+/** By the start of our number, of theirs, or of the customer's name. */
+export const find = queryWithOrg({
+  ...anyOrder,
+  args: { text: v.string() },
+  returns: v.array(row),
+  handler: async (ctx, { text }) => {
+    const typed = typedText(text);
+    if (typed === null) return [];
+    const { tenantDb } = ctx;
+    const [byNumber, byTheirs, customers] = await Promise.all([
+      tenantDb
+        .byIndex<Order>(
+          "salesOrders",
+          "by_orgId_number",
+          [],
+          numberStarts("SO", typed),
+        )
+        .take(MAX_FOUND),
+      tenantDb
+        .byIndex<Order>(
+          "salesOrders",
+          "by_orgId_poKey",
+          [],
+          startsWith("poKey", poKeyOf(typed)),
+        )
+        .take(MAX_FOUND),
+      customersNamed(ctx, typed),
+    ]);
+    const byCustomer = await Promise.all(
+      customers.map(({ _id }) =>
+        tenantDb
+          .byIndex<Order>("salesOrders", "by_orgId_customerId_updatedAt", [
+            { field: "customerId", value: _id },
+          ])
+          .take(MAX_FOUND, "desc"),
+      ),
+    );
+    return await Promise.all(
+      distinct([...byNumber, ...byTheirs, ...byCustomer.flat()])
+        .slice(0, MAX_FOUND)
+        .map(rowReader(ctx, await orderRightsOf(ctx))),
+    );
+  },
+});
+
+/* ---------- one order ---------- */
+
+/**
+ * One order, by default as it is agreed or checked now. A change of a running
+ * order is a version of its own, with its own questions and steps.
+ */
+export const get = queryWithOrg({
+  ...anyOrder,
+  args: { orderId: v.string(), versionNo: v.optional(v.number()) },
+  returns: v.union(v.null(), detail),
+  handler: async (ctx, { orderId, versionNo }) => {
+    const saved = await loadOrder(ctx, orderId);
+    return saved && (await readDetail(ctx, saved, versionNo));
+  },
+});
+
+/** What happened, the newest first. */
+export const history = queryWithOrg({
+  ...anyOrder,
+  args: { orderId: v.string(), cursor: v.optional(v.string()) },
+  returns: v.object({
+    events: v.array(
+      v.object({
+        kind: orderEventKind,
+        versionNo: v.number(),
+        ...stamp,
+        question: v.optional(questionKind),
+        /** The role that was asked. */
+        step: v.optional(orderStep),
+        /** The item it was about. */
+        item: v.optional(v.string()),
+        answer: v.optional(v.object(answerValues)),
+        ...questionFacts,
+        jobs: v.optional(v.array(v.string())),
+        /** Pieces that came from stock, or were freed for others. */
+        pieces: v.optional(v.number()),
+        /** The boxes stay until this day. */
+        until: v.optional(v.string()),
+        way: v.optional(sentWay),
+        /** What came, or was taken back again. */
+        deposit: v.optional(v.object(depositFields)),
+        /** Only for who may see a price: somebody's own words may name one. */
+        text: v.optional(v.string()),
+      }),
+    ),
+    cursor: v.optional(v.string()),
+  }),
+  handler: async (ctx, args) => {
+    const order = await loadOrder(ctx, args.orderId);
+    const sees = orderSeen(await orderRightsOf(ctx));
+    if (order === null || sees === null) return { events: [] };
+    const found = await newestPage(
+      ctx.tenantDb.byIndex<Doc<"salesOrderEvents">>(
+        "salesOrderEvents",
+        "by_orgId_orderId_at",
+        [{ field: "orderId", value: order._id }],
+      ),
+      args,
+    );
+    const nameOf = namesOf(ctx);
+    const events = await Promise.all(
+      found.rows.map(async (event) => {
+        const seen = orderEventSeen(event, sees);
+        if (!seen.line) return null;
+        return defined({
+          kind: event.kind,
+          versionNo: event.versionNo,
+          by: await nameOf(event.byUserId),
+          at: event.at,
+          question: event.question,
+          step: event.step,
+          item: event.item,
+          answer: event.answer,
+          ...factsOf(event),
+          jobs: event.jobs,
+          pieces: event.pieces,
+          until: event.until,
+          way: event.way,
+          deposit: event.deposit,
+          text: seen.words ? event.text : undefined,
+        });
+      }),
+    );
+    return {
+      events: events.filter(present),
+      ...found.next,
+    };
+  },
+});
+
+/* ---------- to write one down ---------- */
+
+/**
+ * What this customer bought or was offered before, with what they pay for one,
+ * the newest first. `today` is the reader's day: a query has no clock.
+ */
+export const known = queryWithOrg({
+  permissionCode: CODE.quotations.contactCustomer,
+  target: { table: "salesOrders" },
+  args: { customerId: v.id("customers"), today: v.string() },
+  returns: v.array(
+    v.object({
+      ...lineFields,
+      quantity: v.object(quantityFields),
+      paysSatang: v.number(),
+      from: priceFrom,
+      /** It ran out or was for another number: the Price setter says it again. */
+      ask: v.boolean(),
+    }),
+  ),
+  handler: async (ctx, { customerId, today }) => {
+    if (!isIsoDate(today)) return [];
+    const sold = await soldBefore(ctx, customerId, { today });
+    return sold.slice(0, LIMITS.lines).map((item) => {
+      const { known: price } = item.priceFor(item.amount);
+      return defined({
+        kind: item.kind,
+        productId: item.productId,
+        text: item.text,
+        unit: item.unit,
+        quantity: quantityOf(item.amount),
+        paysSatang: paysEach(price, item.amount),
+        from: price.from,
+        ask: price.ask || isNotFor(price, item.amount),
+      });
+    });
+  },
+});
+
+/**
+ * The customer's products in the warehouses this person works with, to choose
+ * one for an item. It needs no right to see buildings.
+ */
+export const products = queryWithOrg({
+  ...anyOrder,
+  args: { customerId: v.id("customers") },
+  returns: v.object({
+    products: v.array(
+      v.object({
+        productId: v.id("finishedGoodsProducts"),
+        sku: v.string(),
+        name: v.string(),
+        unit: v.string(),
+        /** `null`: the Planner has to say it. */
+        perPallet: v.union(v.number(), v.null()),
+      }),
+    ),
+    more: v.boolean(),
+  }),
+  handler: async (ctx, { customerId }) => {
+    const { tenantDb } = ctx;
+    const warehouses = await tenantDb
+      .byIndex<Doc<"warehouses">>("warehouses", "by_orgId_status_code", [
+        { field: "status", value: "ACTIVE" },
+      ])
+      .upTo(MAX_WAREHOUSES);
+    const found = await Promise.all(
+      warehouses.rows.map(async ({ _id }) =>
+        (await canAccessWarehouse(ctx, _id))
+          ? await tenantDb
+              .byIndex<Doc<"finishedGoodsProducts">>(
+                "finishedGoodsProducts",
+                "by_orgId_warehouseId_customerId",
+                [
+                  { field: "warehouseId", value: _id },
+                  { field: "customerId", value: customerId },
+                ],
+              )
+              .upTo(MAX_PRODUCTS)
+          : { rows: [], truncated: false },
+      ),
+    );
+    const active = found
+      .flatMap(({ rows }) => rows)
+      .filter(({ status }) => status === "ACTIVE")
+      .sort((a, b) => a.sku.localeCompare(b.sku));
+    return {
+      products: await Promise.all(
+        active.slice(0, MAX_PRODUCTS).map(async ({ _id, sku, name, unit }) => ({
+          productId: _id,
+          sku,
+          name,
+          unit,
+          perPallet: (await productForJob(ctx, _id))?.perPallet ?? null,
+        })),
+      ),
+      more:
+        warehouses.truncated ||
+        active.length > MAX_PRODUCTS ||
+        found.some(({ truncated }) => truncated),
+    };
+  },
+});
+
+/** Who has each role now. `at` is the reader's time, rounded. */
+export const people = queryWithOrg({
+  ...anyOrder,
+  args: { at: v.number() },
+  returns: v.array(v.object({ step: orderStep, ...stepHolderFields })),
+  handler: async (ctx, { at }) =>
+    await stepHolders(
+      ctx,
+      ORDER_STEPS.map((step) => [step, ORDER_STEP_PERMISSION[step]] as const),
+      at,
+    ),
+});

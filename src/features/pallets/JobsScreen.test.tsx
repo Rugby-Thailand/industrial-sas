@@ -17,6 +17,11 @@ import { refresh, refused, signIn } from "@tests/fixtures/live-convex";
 const who = vi.hoisted(() => ({
   warehouseId: "",
   rights: new Set<string>(),
+  /** Rights of the sales roles, which nobody has until they are given. */
+  sales: [] as string[],
+}));
+vi.mock("@/components/shell/search/useGrantedPermissions", () => ({
+  useGrantedPermissions: () => who.sales,
 }));
 vi.mock("@/hooks/useCan", () => ({
   useCan: (feature: string, action: string) =>
@@ -79,6 +84,8 @@ const MODULES = Object.fromEntries(
     ]),
   ).map(([path, load]) => [path.replace("../../../", "../"), load]),
 );
+/** Only who has a right on orders makes a job without a day. */
+const PLAN_ORDERS = "sales.order.plan";
 const ORIGIN = "/en/storage-map?at=A-01#spot";
 const PAGE = "/en/storage-map/jobs?from=map#list";
 const today = () =>
@@ -102,9 +109,13 @@ let hold: Promise<void> | undefined;
 
 beforeEach(async () => {
   world = await createConvexTenantWorld(MODULES);
-  await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
+  await seedConvexAuthorization(world, {
+    roleA: "ORG_ADMIN",
+    extraGrants: { ORG_ADMIN: [PLAN_ORDERS] },
+  });
   who.warehouseId = world.warehouses.alphaA;
   who.rights = new Set(["stock.planWork", "customers.read"]);
+  who.sales = [PLAN_ORDERS];
   hold = undefined;
   const identity = { subject: "user_fixture_a", org_id: ORG_A };
   signIn(world, identity);
@@ -326,6 +337,158 @@ it("moves a job to another day with one tap, and back with Undo", async () => {
       .querySelector(".calendar-tear"),
   ).not.toBeNull();
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+});
+
+const NO_DAY = "No day yet";
+it("keeps jobs without a day in their own place, after all days", async () => {
+  await job("FO-LATE", -2);
+  await job("FO-NEXT", 1);
+  await job("FO-NONE", 0, { deliveryOn: undefined });
+  const { container } = show();
+  await row("FO-NONE");
+  const regions = screen
+    .getAllByRole("region")
+    .filter(({ textContent }) => /FO-/.test(textContent ?? ""));
+  expect(regions).toHaveLength(3);
+  expect(regions[2]).toHaveAccessibleName(NO_DAY);
+  expect(regions[2]).toHaveTextContent("FO-NONE");
+  expect(regions[2]).not.toHaveTextContent("Late");
+  // They have a tab of their own, and are not under Late.
+  const tabs = screen.getAllByRole("tab");
+  expect(tabs.at(-1)).toHaveTextContent(NO_DAY);
+  fireEvent.click(tabs.at(-1)!);
+  expect(screen.queryByRole("button", { name: /FO-LATE/ })).toBeNull();
+  expect(await row("FO-NONE")).toBeVisible();
+  fireEvent.click(screen.getByRole("tab", { name: /^Late/ }));
+  expect(screen.queryByRole("button", { name: /FO-NONE/ })).toBeNull();
+  expect(await axe(container)).toHaveNoViolations();
+});
+
+it("takes the day off a job and gives it one, each with Undo", async () => {
+  await job("FO-1", 0);
+  show();
+  fireEvent.click(await row("FO-1"));
+  press("Move the day");
+  press(NO_DAY);
+  expect(
+    await screen.findByText(
+      "FO-1 has no day now. It is kept for Siam Print until they need it.",
+    ),
+  ).toBeVisible();
+  expect(screen.getByRole("region", { name: NO_DAY })).toHaveTextContent(
+    "FO-1",
+  );
+  press("Undo");
+  expect(await screen.findByText("FO-1 is as it was.")).toBeVisible();
+  expect(
+    screen.getByRole("region", { name: dayText(today()).full }),
+  ).toHaveTextContent("FO-1");
+
+  press("Move the day");
+  press(NO_DAY);
+  await screen.findByText(/^FO-1 has no day now/);
+  press("Choose the day");
+  press(dayText(inDays(2)).full);
+  expect(
+    await screen.findByText(`FO-1 leaves ${dayText(inDays(2)).full}.`),
+  ).toBeVisible();
+  // Undo puts "no day" back, not some day.
+  fireEvent.click(
+    within(screen.getByRole("region", { name: NO_DAY })).getByRole("button", {
+      name: "FO-1 · Undo",
+    }),
+  );
+  expect(await screen.findByText("FO-1 is as it was.")).toBeVisible();
+  const [saved] = await world.t.run((ctx) =>
+    ctx.db.query("stockPackJobs").collect(),
+  );
+  expect(saved).not.toHaveProperty("deliveryOn");
+});
+
+it("adds a job for later without a day, and keeps the day that was typed", async () => {
+  await job("FO-1", 1);
+  show();
+  await row("FO-1");
+  const form = await fillForm();
+  type("Job number", "FO-2");
+  const later = within(form).getByRole("radio", {
+    name: "Later, when they need it",
+  });
+  fireEvent.click(later);
+  expect(within(form).queryByLabelText("Leaves on")).toBeNull();
+  fireEvent.click(within(form).getByRole("radio", { name: "On a day" }));
+  expect(within(form).getByLabelText("Leaves on")).toHaveValue(inDays(3));
+  fireEvent.click(later);
+  press("Add a job", form);
+  await waitFor(() => expect(form).not.toBeInTheDocument());
+  await row("FO-2");
+  expect(screen.getByRole("region", { name: NO_DAY })).toHaveTextContent(
+    "FO-2",
+  );
+});
+
+it("offers no new choice to a planner without a part in orders", async () => {
+  who.sales = [];
+  await job("FO-1", 0);
+  show();
+  fireEvent.click(await row("FO-1"));
+  press("Move the day");
+  expect(
+    screen.getByRole("button", { name: dayText(inDays(2)).full }),
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: NO_DAY })).toBeNull();
+  // The day it has already: nothing moves, and the choices close.
+  press(dayText(today()).full);
+  press("Change");
+  const change = await screen.findByRole("dialog", { name: "Change the job" });
+  expect(within(change).getByLabelText("Leaves on")).toHaveValue(today());
+  expect(within(change).queryByRole("radio")).toBeNull();
+  press("Close", change);
+  await waitFor(() => expect(change).not.toBeInTheDocument());
+
+  const form = await fillForm();
+  expect(within(form).queryByRole("radio")).toBeNull();
+  type("Job number", "FO-2");
+  press("Add a job", form);
+  await waitFor(() => expect(form).not.toBeInTheDocument());
+  expect(await row("FO-2")).toBeVisible();
+});
+
+it("shows a job without a day to such a planner, who may give it one", async () => {
+  who.sales = [];
+  await job("FO-1", 0, { deliveryOn: undefined });
+  await job("FO-2", 0, { deliveryOn: undefined });
+  show();
+  // From its row: it says that there is no day, and takes one.
+  fireEvent.click(await row("FO-1"));
+  press("Choose the day");
+  expect(screen.getByRole("button", { name: NO_DAY })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  press(dayText(inDays(2)).full);
+  expect(
+    await screen.findByText(`FO-1 leaves ${dayText(inDays(2)).full}.`),
+  ).toBeVisible();
+
+  // From its form, which says "later" until a day is typed.
+  fireEvent.click(await row("FO-2"));
+  press("Change");
+  const form = await screen.findByRole("dialog", { name: "Change the job" });
+  expect(
+    within(form).getByRole("radio", { name: "Later, when they need it" }),
+  ).toBeChecked();
+  fireEvent.click(within(form).getByRole("radio", { name: "On a day" }));
+  type("Leaves on", inDays(3));
+  press("Save", form);
+  expect(await screen.findByText("FO-2 is changed.")).toBeVisible();
+  const saved = await world.t.run((ctx) =>
+    ctx.db.query("stockPackJobs").collect(),
+  );
+  expect(saved.map((row) => row.deliveryOn).sort()).toEqual([
+    inDays(2),
+    inDays(3),
+  ]);
 });
 
 it("cancels a job without pallets, shows it under closed jobs and opens it again", async () => {

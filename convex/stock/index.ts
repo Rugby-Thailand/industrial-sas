@@ -53,6 +53,37 @@ export const stockFunctions = {
   shipments,
 };
 
+/** Jobs on pallets that a customer's order makes and changes. */
+export {
+  addJob,
+  changeJob,
+  finishJob,
+  jobProblem,
+  productForJob,
+} from "./jobs";
+export { freePallets, planFreeing } from "./jobsFreeing";
+export { isOnTheWay } from "./ordersTold";
+export {
+  checked,
+  isOnTruck,
+  MAX_MOVED,
+  keepForJob,
+  palletsOfJob,
+  planJobSplit,
+  readyIn,
+  splitJob,
+  type JobSplit,
+} from "./orderJobs";
+/** What of the stock a customer's order gets, and how far it is. */
+export {
+  arrivalReader,
+  bookFromStock,
+  dropShipment,
+  freeStock,
+  shipmentProgress,
+} from "./orderStock";
+export { changeShipment, planShipment, type Released } from "./orderShipments";
+export { readOnceWriter } from "./readOnce";
 export { zoneStockReader } from "./places";
 export { openPlaces } from "./places";
 export { MAX_RESEATED, reseatPlace } from "./seating";

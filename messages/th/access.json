@@ -69,7 +69,12 @@
       "planWork": "วางแผนส่งและรับ",
       "approveStock": "อนุมัติและตัดสต็อก",
       "changePlaces": "ตั้งค่าตำแหน่ง",
-      "seeCosts": "ดูต้นทุน"
+      "seeCosts": "ดูต้นทุน",
+      "contactCustomer": "รับคำขอและส่ง",
+      "workOutCost": "คิดต้นทุน",
+      "setPrice": "ตั้งราคา",
+      "approvePrice": "อนุมัติราคาต่ำ",
+      "planDeliveries": "วางแผนวันส่ง"
     },
     "features": {
       "warehouses": "คลังสินค้า",
@@ -105,7 +110,8 @@
       "accessAdministration": "การจัดการสิทธิ์เข้าถึง",
       "buildingLayouts": "แผนผังอาคาร",
       "finishedGoodsOperations": "การปฏิบัติงานสินค้าสำเร็จรูป",
-      "stock": "แผนผังคลังและสต็อก"
+      "stock": "แผนผังคลังและสต็อก",
+      "quotations": "ใบเสนอราคาและคำสั่งซื้อ"
     },
     "notes": {
       "customers": {
@@ -223,6 +229,11 @@
       "HR_ADMIN": "ผู้จัดการบุคคล",
       "PAYROLL_OFFICER": "เจ้าหน้าที่เงินเดือน",
       "PAYROLL_APPROVER": "ผู้อนุมัติเงินเดือน",
+      "SALES_CONTACT": "ผู้ติดต่อลูกค้า",
+      "SALES_COST": "ผู้คิดต้นทุน",
+      "SALES_PRICE": "ผู้ตั้งราคา",
+      "SALES_APPROVER": "ผู้อนุมัติราคา",
+      "SALES_PLANNER": "ผู้วางแผน",
       "PROCUREMENT_REQUESTER": "ผู้ขอซื้อ",
       "PROCUREMENT_APPROVER": "ผู้อนุมัติจัดซื้อ",
       "PROCUREMENT_BUYER": "เจ้าหน้าที่จัดซื้อ",
@@ -347,6 +358,11 @@
       "HR_ADMIN": "งานบุคคลทั้งหมด หนังสือเตือน และไฟล์สลิป",
       "PAYROLL_OFFICER": "ทำและจ่ายเงินเดือน อนุมัติเองไม่ได้",
       "PAYROLL_APPROVER": "ดูและอนุมัติเงินเดือน ไม่เห็นเลขบัญชีและเลขบัตร",
+      "SALES_CONTACT": "รับคำขอและส่งใบเสนอราคา ไม่เห็นต้นทุนและกำไร",
+      "SALES_COST": "คิดต้นทุนของคำขอ ไม่เห็นราคาขายและกำไร",
+      "SALES_PRICE": "ตั้งราคาและส่วนลด เห็นต้นทุนและกำไร",
+      "SALES_APPROVER": "อนุมัติราคาต่ำและตั้งเกณฑ์ เห็นต้นทุนและกำไร",
+      "SALES_PLANNER": "บอกว่าวันส่งไหนทำได้ ไม่เห็นราคา ต้นทุน และกำไร",
       "PROCUREMENT_REQUESTER": "ขอซื้อและติดตามคำขอของตัวเอง",
       "PROCUREMENT_APPROVER": "ตัดสินคำขอซื้อที่ส่งถึงตัวเอง",
       "PROCUREMENT_BUYER": "หาผู้ขายและส่งใบสั่งซื้อ",

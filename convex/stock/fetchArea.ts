@@ -6,6 +6,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { allAbove, isStaging } from "../model/stock/fit";
+import { dueBy } from "../model/stock/packJobs";
 import { goingStops } from "../model/stock/truckPlan";
 import type { PalletHere } from "./handlingPallets";
 import { heldParts } from "./palletJobs";
@@ -58,7 +59,7 @@ export function goingReader(ctx: TenantFunctionContext, planOn: boolean) {
         jobs.set(jobId, job);
       }
       const { status, deliveryOn } = await job;
-      if (status === "OPEN" && deliveryOn <= day) return true;
+      if (status === "OPEN" && dueBy(deliveryOn, day)) return true;
     }
     return false;
   };

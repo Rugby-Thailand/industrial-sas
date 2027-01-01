@@ -440,6 +440,7 @@ export default tseslint.config(
   {
     files: [
       "convex/customerLine/transport.ts",
+      "convex/sales/lineSending.ts",
       "convex/staffLine/transport.ts",
     ],
     rules: {
@@ -451,6 +452,23 @@ export default tseslint.config(
     files: ["convex/stock/driverCodes.ts"],
     rules: {
       "@typescript-eslint/no-restricted-imports": rawBuilders(["action"]),
+    },
+  },
+  {
+    // The same for the customer's link to a quotation.
+    files: ["convex/sales/links.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": rawBuilders(["action"]),
+    },
+  },
+  {
+    // The customer's page, without a login.
+    files: ["convex/sales/customerPage.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": rawBuilders([
+        "mutation",
+        "httpAction",
+      ]),
     },
   },
   {
