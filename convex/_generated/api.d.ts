@@ -492,6 +492,7 @@ import type * as model_sales_money from "../model/sales/money.js";
 import type * as model_sales_orderChange from "../model/sales/orderChange.js";
 import type * as model_sales_orderSums from "../model/sales/orderSums.js";
 import type * as model_sales_orders from "../model/sales/orders.js";
+import type * as model_sales_paysEach from "../model/sales/paysEach.js";
 import type * as model_sales_quotations from "../model/sales/quotations.js";
 import type * as model_search_access from "../model/search/access.js";
 import type * as model_search_dates from "../model/search/dates.js";
@@ -1264,6 +1265,7 @@ declare const fullApi: ApiFromModules<{
   "model/sales/orderChange": typeof model_sales_orderChange;
   "model/sales/orderSums": typeof model_sales_orderSums;
   "model/sales/orders": typeof model_sales_orders;
+  "model/sales/paysEach": typeof model_sales_paysEach;
   "model/sales/quotations": typeof model_sales_quotations;
   "model/search/access": typeof model_search_access;
   "model/search/dates": typeof model_search_dates;

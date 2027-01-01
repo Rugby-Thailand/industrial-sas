@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { numberKey } from "../../convex/model/stock/packJobs";
+import { confirm } from "../../convex/sales/ordersConfirm";
 import * as handling from "../../convex/stock/handling";
+import { countedReads } from "../fixtures/counted-reads";
 import { dashboardRows, jobScan } from "../fixtures/dashboard-world";
 import { day, ordered, orderWorld, pieces } from "../fixtures/order-world";
 import { orderStockWorld, type OrderStockWorld } from "../fixtures/order-stock";
@@ -330,6 +332,44 @@ describe("5 and 6. The numbers of its jobs", () => {
     });
     ordered(await w.confirm(orderId));
     expect(await numbers(w, orderId)).toEqual([`${number}-2`, `${number}-3`]);
+  });
+
+  it("read the old sheets once, however many numbers are passed", async () => {
+    const w = await orderStockWorld();
+    const orderId = await two(w);
+    const number = await numberOf(w, orderId);
+    await oldSheets(w, 40);
+    await w.world.t.run(async (ctx) => {
+      for (const no of [1, 2, 4])
+        await ctx.db.insert("finishedGoodsJobScans", {
+          orgId: w.world.orgA,
+          ...jobScan(w.world, `${number}-${no}`, 1),
+          numberKey: numberKey(`${number}-${no}`),
+        } as never);
+      // The one whose reads are counted confirms it.
+      const has = (await ctx.db.query("membershipRoles").collect()).filter(
+        ({ membershipId }) => membershipId === w.nok.membershipId,
+      );
+      const own = (await ctx.db.query("memberships").collect()).find(
+        ({ userId, orgId }) =>
+          userId === w.world.userA && orgId === w.world.orgA,
+      )!;
+      for (const { _id, _creationTime, ...role } of has)
+        await ctx.db.insert("membershipRoles", {
+          ...role,
+          membershipId: own._id,
+        });
+    });
+    const { revision, answers } = await w.read(orderId);
+    const { value, reads } = await countedReads(w.world, confirm, {
+      ...w.atOrder({ orderId, revision, answers }),
+      expectedAnswers: answers,
+      way: "LINE",
+    });
+    expect(value).toMatchObject({ ok: true, value: { ok: true } });
+    expect(await numbers(w, orderId)).toEqual([`${number}-3`, `${number}-5`]);
+    // Once to plan, and once more for each of the two jobs when it is made.
+    expect(reads.get("finishedGoodsJobScans")).toBe(3 * 40 + 3);
   });
 
   it("say at once that too many old sheets have no number yet", async () => {
