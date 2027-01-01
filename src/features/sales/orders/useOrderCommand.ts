@@ -62,6 +62,12 @@ export function useOrderRefusal(
         ),
       });
     }
+    if (code === "FIELD_INVALID") {
+      // A field has its own sentence; a place of the app is a place too.
+      const last = field?.split(".").at(-1);
+      const known = `field.${last === "siteId" ? "place" : last}`;
+      if (t.has(known as never)) return t(known as "field.quantity", { item });
+    }
     const quantity =
       index === undefined ? null : lines[Number(index)]?.quantity;
     /** The fewest pieces the item can have with its days as they are. */

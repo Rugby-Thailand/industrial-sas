@@ -23,6 +23,7 @@ import {
   type OrderAnswer,
   type OrderDetail,
   type OrderEvent,
+  type OrderPays,
   type OrderQuestion,
   type OrderSaved,
 } from "./orderApi";
@@ -36,14 +37,13 @@ import { useChangeWork } from "./useChangeWork";
 import { itemName, useOrderCommand } from "./useOrderCommand";
 import { useOrderFormat } from "./useOrderFormat";
 
-/** Splitting and moving deliveries (part O3) goes between the last two. */
-export type OrderTab = "check" | "confirm" | "follow";
+export type OrderTab = "check" | "deliveries" | "confirm" | "follow";
 
 /** Without prices there is no paper, so nothing to confirm. */
 export const orderTabsOf = (rights: OrderRights): readonly OrderTab[] =>
   orderSeen(rights)?.money
-    ? ["check", "confirm", "follow"]
-    : ["check", "follow"];
+    ? ["check", "deliveries", "confirm", "follow"]
+    : ["check", "deliveries", "follow"];
 
 /** What makes a new revision of the order itself. */
 const CHANGES: ReadonlySet<OrderEvent["kind"]> = new Set([
@@ -142,13 +142,22 @@ export function useOrderDesk(
   const typing = useTyping<Problem>();
   /** The version that is looked at is the change of a running order. */
   const changing = order.change?.versionNo === order.versionNo;
-  const work = useChangeWork(changing ? order : null, format.today);
+  /** Said for the change as it was then: what stock lacks is made new. */
+  const [makesAt, setMakesAt] = useState<number>();
+  const makesMissing = changing && makesAt === revision;
+  const work = useChangeWork(
+    changing ? order : null,
+    format.today,
+    makesMissing,
+  );
   const [news, setNews] = useState<OrderNews>();
   /** The two dialogs that the bar and the cards open. */
   const [recording, setRecording] = useState(false);
   const [limits, setLimits] = useState(false);
   /** Their order is open to be changed. */
   const [edits, setEdits] = useState(false);
+  /** Chosen before confirming; stays while another tab is looked at. */
+  const [pays, setPays] = useState<OrderPays>();
   const save = useMutation(orderWrites.save);
 
   const run = (
@@ -234,6 +243,8 @@ export function useOrderDesk(
     running,
     changing,
     work,
+    makesMissing,
+    makeMissing: () => setMakesAt(revision),
     news,
     /** There is a change that this person works on or answers something of. */
     hasChange: changed !== null && takesPart(changed, rights),
@@ -254,6 +265,11 @@ export function useOrderDesk(
     draft,
     edits,
     startEdits: () => setEdits(true),
+    /** What they had last time, until somebody chooses otherwise. */
+    pays: order.offer?.paysSuggested
+      ? (pays ?? order.offer.paysSuggested)
+      : undefined,
+    setPays,
     /** What was wrong may be right after this. */
     edit: (change: (now: OrderDraft) => OrderDraft) => {
       if (!draft.behind) command.clear();

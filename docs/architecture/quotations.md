@@ -22,6 +22,10 @@ The server of the quotations is in `convex/sales`, the pure rules in `convex/mod
 - Days are `YYYY-MM-DD`, times are epoch milliseconds.
 - `quotationMoney` in `convex/model/sales/money.ts` works out all sums. A page uses the same function while somebody types; the server never takes a sum from the page. `priceForMargin` gives a price from a cost and a wanted profit.
 
+### What one costs them
+
+`paysForOne` (`convex/model/sales/paysEach.ts`) is the only place that works it out, in whole numbers: for the server, our screens, the customer's page and the orders. Without anything off it is the price. With `EACH` it is that price. Else it is the line after its discount, as on the paper, by its pieces, half up. The customer's page loads the file, so nothing about costs may go in it.
+
 ## Statuses
 
 | Status         | Waits for  | Meaning                                                           |
@@ -75,6 +79,8 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 - A line is `PRODUCT` or `TEXT`. `eachE4` has one cost, or `null`, for each quantity in the same order. An extra is `{name, amountE4, per: ONCE or EACH}`.
 - `chosen` is the place of the quantity that counts in the total. The other quantities print beside it.
 - A discount is `{kind: PERCENT, value: bps}` or `{kind: AMOUNT, value: satang}`. A line may also have `{kind: EACH, value: satang}`, the price of one after the discount.
+- A percentage counts for any quantity. Another discount was given for the chosen quantity: when `costs.save` takes that one away, the first is chosen and the discount goes too.
+- A line that becomes `TEXT` loses its product.
 - `terms` is `{paymentDays, depositBps?, earlyBps?, earlyDays?, toleranceBps?, validUntil?, deliveryOn?}`.
 - `costs.save` and `prices.save` take the whole list of lines. A line that is left out goes away, except that the Price setter's own lines stay when a Cost maker leaves them out.
 - The `note` of `costs.save` is the [note with the cost](#the-note-with-the-cost), the `note` of `prices.save` is the "Note on the paper", which the customer reads. Each save takes its note whole: left out, it goes away.

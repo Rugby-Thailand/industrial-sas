@@ -7,6 +7,7 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
+import { sheetChecker } from "../lib/palletJobs";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { ok, type Result } from "../model/result";
 import { DELIVERY_LIMITS } from "../model/sales/deliveries";
@@ -130,6 +131,7 @@ export async function planWork(
   const shipments: PlannedShipment[] = [];
   const stocks = new Map<string, Free>();
   const today = todayOf(ctx, Date.now());
+  const numberFor = await numbersOf(ctx, order);
   for (const [index, line] of lines.entries()) {
     const { make } = line;
     // A text line, or the Planner said that it needs no job.
@@ -201,19 +203,18 @@ export async function planWork(
     for (const [deliveryOn, amount] of days) {
       if (amount <= 0 || (!make && deliveryOn !== null)) continue;
       if (!perPallet) return ofStock("PRODUCT_NOT_FOUND", field);
-      const fields = {
-        number: `${order.number}-${jobs.length + 1}`,
+      const job = {
         customerId: order.customerId,
         productId,
         ordered: piecesOf(amount),
         perPallet,
-        deliveryOn,
       };
-      const problem = await jobProblem(ctx, warehouseId, {
-        ...fields,
+      const { number, problem } = await numberFor(warehouseId, {
+        ...job,
         deliveryOn: deliveryOn ?? undefined,
       });
       if (problem) return ofStock(problem.error.code, field);
+      const fields = { ...job, number, deliveryOn };
       jobs.push({
         line: line.no,
         warehouseId,
@@ -250,23 +251,48 @@ export async function agreedLines(
   }));
 }
 
-/** The next numbers of the order that no other job in the warehouse has. */
+/**
+ * The next numbers of the order that no other job or paper sheet in the
+ * warehouse has, each with what else is wrong with its job. When nobody can
+ * tell which sheets there are (`JOB_SHEETS_NOT_READY`), no other number helps.
+ */
 export async function numbersOf(
   ctx: TenantFunctionContext,
   order: Pick<Order, "_id" | "number">,
 ) {
-  // A number of an ended job stays with it, so no new job looks like an old one.
-  let next = (await readJobs(ctx, order._id)).length;
+  // A number of an ended job stays with it, so no new job looks like an old
+  // one. One that was passed by makes the last number more than there are jobs.
+  const rows = await readJobs(ctx, order._id);
+  const last = rows.at(-1);
+  const job =
+    last &&
+    (await ctx.tenantDb.get<Doc<"stockPackJobs">>("stockPackJobs", last.jobId));
+  const used = job?.number.startsWith(`${order.number}-`)
+    ? Number(job.number.slice(order.number.length + 1))
+    : 0;
+  let next = Math.max(rows.length, Number.isSafeInteger(used) ? used : 0);
+  // The old sheets are read once for each warehouse, not for each number.
+  const sheets = new Map<string, ReturnType<typeof sheetChecker>>();
   return async (
     warehouseId: Id<"warehouses">,
     fields: Omit<Parameters<typeof jobProblem>[2], "number">,
   ) => {
+    const sheetsOf =
+      sheets.get(warehouseId) ?? sheetChecker(ctx.tenantDb, warehouseId);
+    sheets.set(warehouseId, sheetsOf);
     for (;;) {
       next += 1;
       const number = `${order.number}-${next}`;
-      const code = (await jobProblem(ctx, warehouseId, { ...fields, number }))
-        ?.error.code;
-      if (code !== "JOB_EXISTS" && code !== "JOB_HAS_SHEETS") return number;
+      const problem = await jobProblem(
+        ctx,
+        warehouseId,
+        { ...fields, number },
+        undefined,
+        sheetsOf,
+      );
+      const code = problem?.error.code;
+      if (code !== "JOB_EXISTS" && code !== "JOB_HAS_SHEETS")
+        return { number, problem, sheetsOf };
     }
   };
 }

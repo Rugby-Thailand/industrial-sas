@@ -28,10 +28,19 @@ export function useChangeWork(
   /** The change that is looked at; `null` when there is none. */
   order: Pick<OrderDetail, "orderId"> | null,
   today: string | undefined,
+  /** What stock lacks is made new. */
+  makeMissing = false,
 ): ChangeWork {
   const answer = useQuery_experimental({
     query: orderRefs.work,
-    args: order && today ? { orderId: order.orderId, today } : "skip",
+    args:
+      order && today
+        ? {
+            orderId: order.orderId,
+            today,
+            ...(makeMissing ? { makeMissing } : {}),
+          }
+        : "skip",
   });
   const plan =
     answer.status === "success" && answer.data.ok ? answer.data.value : null;

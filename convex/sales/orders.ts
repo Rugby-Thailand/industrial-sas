@@ -238,7 +238,12 @@ export async function readTyped(
     )
       return refuse("MORE_THAN_ORDERED", `${at}.deliveries`);
 
-    const item = { text, unit, productId };
+    // A line that is only words now has no product any more.
+    const item = {
+      text,
+      unit,
+      productId: kind === "PRODUCT" ? productId : undefined,
+    };
     const same = old !== undefined && old.kind === kind && sameItem(old, item);
     const price =
       same && amountOf(old.quantity) === amount && old.known
@@ -457,6 +462,11 @@ export const fromQuotation = mutationWithOrg({
         if (from.revision !== args.expectedRevision)
           return refuse("VERSION_CONFLICT");
         if (from.status !== "ACCEPTED") return refuse("STEP_IS_OVER");
+        const customer = await ctx.tenantDb.get<Doc<"customers">>(
+          "customers",
+          from.customerId,
+        );
+        if (customer?.status !== "ACTIVE") return refuse("CUSTOMER_ARCHIVED");
         const version = await loadVersion(ctx, from);
         const { customerId } = from;
         const { deliveryOn } = version.terms;

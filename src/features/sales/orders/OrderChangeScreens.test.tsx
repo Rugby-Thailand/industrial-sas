@@ -23,7 +23,8 @@ import {
   depositOrder,
   ORDER_ID,
   plannerOrder,
-  runningOrder,
+  runningFollow,
+  changeableOrder,
   type Order,
 } from "@tests/fixtures/order";
 
@@ -58,7 +59,8 @@ vi.mock("@/lib/convex/react", async () => ({
     args,
   }: {
     query: Parameters<typeof getFunctionName>[0];
-    args: "skip" | { readonly versionNo?: number };
+    args:
+      "skip" | { readonly versionNo?: number; readonly makeMissing?: boolean };
   }) => {
     useSyncExternalStore(
       (watch) => {
@@ -71,8 +73,11 @@ vi.mock("@/lib/convex/react", async () => ({
     const name = getFunctionName(query);
     mocks.asked.add(name);
     // A version of an order is answered apart from the order.
-    const key =
-      args.versionNo === undefined ? name : `${name}#${args.versionNo}`;
+    const key = args.makeMissing
+      ? `${name}#missing`
+      : args.versionNo === undefined
+        ? name
+        : `${name}#${args.versionNo}`;
     return key in mocks.answers
       ? { status: "success", data: { ok: true, value: mocks.answers[key] } }
       : { status: "pending" };
@@ -534,7 +539,7 @@ describe("changing a running order", () => {
     const start = writes("startChange", () =>
       saved({ status: "RUNNING", changing: "CHECK", versionNo: 1 }),
     );
-    show(runningOrder, "CONTACT");
+    show(changeableOrder, "CONTACT");
     press("Change the order");
     expect(
       await screen.findByText(
@@ -548,19 +553,20 @@ describe("changing a running order", () => {
     press("Check the change");
     const sent = await only(start);
     expect(sent).toMatchObject({
-      expectedRevision: runningOrder.revision,
+      expectedRevision: changeableOrder.revision,
       lines: [expect.objectContaining({ no: 1 })],
     });
   });
 
   it("is offered only where the server says so", () => {
-    show({ ...runningOrder, actions: [] }, "CONTACT");
+    show({ ...changeableOrder, actions: [] }, "CONTACT");
     noButton("Change the order");
     noButton("Close the rest");
   });
 
   it("shows the change on Check and Confirm, and the order as it runs on Follow", () => {
     mocks.answers[WORK] = { jobs: [], stock: [] };
+    mocks.answers["sales/ordersFollow:get"] = runningFollow;
     showChange();
     expect(screen.getByTestId("order-change-line")).toHaveTextContent(
       "Change, version 2. The order runs as in version 1 until it is agreed.",
@@ -569,7 +575,8 @@ describe("changing a running order", () => {
     expect(screen.queryByText(/did not agree/)).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: /Follow/ }));
     expect(screen.queryByTestId("order-change-line")).toBeNull();
-    expect(screen.getByText("FO-1193")).toBeVisible();
+    // The deliveries of the order that runs, not of the change.
+    expect(screen.getAllByText(/Dock 2/)[0]).toBeVisible();
     press("Go to the change");
     expect(screen.getByTestId("order-change-line")).toBeVisible();
   });
@@ -623,7 +630,7 @@ describe("changing a running order", () => {
       mocks.answers[WORK] = plan;
       const write = writes(name, () => {
         mocks.answers[GET] = {
-          ...runningOrder,
+          ...changeableOrder,
           versionNo: 2,
           agreement: "AGREED",
         };
@@ -695,6 +702,59 @@ describe("changing a running order", () => {
     expect(button(CONFIRM)).toBeDisabled();
   });
 
+  it("edits the change on Deliveries, never what runs", async () => {
+    const save = writes("save");
+    mocks.answers[WORK] = { jobs: [], stock: [] };
+    showChange({
+      lines: changeVersionOrder.lines.map((line) => ({
+        ...line,
+        quantity: { units: 10_000, scale: 0 },
+        deliveries: [line.deliveries[0]!],
+      })),
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /Deliveries/ }));
+    expect(screen.getByText("10,000 pcs")).toBeVisible();
+    type("Day 1", "2027-01-20");
+    press("Save");
+    expect(await only(save)).toMatchObject({
+      expectedRevision: changeVersionOrder.revision,
+      lines: [
+        expect.objectContaining({
+          quantity: { units: 10_000, scale: 0 },
+          deliveries: [expect.objectContaining({ wantedOn: "2027-01-20" })],
+        }),
+      ],
+    });
+  });
+
+  it("shows the jobs with the missing ones made before it confirms that way", async () => {
+    mocks.answers[WORK] = {
+      refused: {
+        code: "STOCK_IS_LESS",
+        field: "lines.0",
+        numbers: { wanted: 500, left: 200 },
+      },
+      jobs: [],
+      stock: [],
+    };
+    mocks.answers[`${WORK}#missing`] = plan;
+    const confirm = writes("confirm", () => saved({ status: "RUNNING" }));
+    showChange();
+    fireEvent.click(screen.getByRole("tab", { name: /Confirm/ }));
+    expect(
+      within(screen.getByTestId("order-change-work")).getByRole("alert"),
+    ).toHaveTextContent("500 pieces were to come from stock, and 200 are free");
+    noButton(CONFIRM);
+    press("Make the missing ones");
+    expect(screen.getByText("FO-1193 · Mailer box")).toBeVisible();
+    noButton("Make the missing ones");
+    press(CONFIRM);
+    expect(await only(confirm)).toMatchObject({
+      makeMissing: true,
+      jobsSeen: [{ jobId: "job-1", rev: 4 }],
+    });
+  });
+
   it("does not confirm before the jobs are on the page", () => {
     showChange();
     expect(button(CONFIRM)).toBeDisabled();
@@ -764,7 +824,7 @@ const off = () => screen.getByTestId("order-close-off-1").textContent;
 
 describe("closing the rest", () => {
   const open = async () => {
-    show(runningOrder, "CONTACT");
+    show(changeableOrder, "CONTACT");
     press("Close the rest");
     await screen.findByText("A closed order cannot be opened again by hand.");
   };
@@ -784,7 +844,7 @@ describe("closing the rest", () => {
     expect(await only(close)).toMatchObject({
       lines: [{ line: 1, here: 3000, made: "FREE" }],
       way: "LINE",
-      expectedRevision: runningOrder.revision,
+      expectedRevision: changeableOrder.revision,
     });
   });
 
@@ -848,7 +908,7 @@ describe("Back on the steps over an order", () => {
   };
 
   it("leaves Change for the order, at the address it had", async () => {
-    guarded(runningOrder);
+    guarded(changeableOrder);
     press("Change the order");
     await screen.findByRole("button", { name: "Check the change" });
     await back();
@@ -860,7 +920,7 @@ describe("Back on the steps over an order", () => {
   });
 
   it("asks before it throws away what was typed of a change", async () => {
-    guarded(runningOrder);
+    guarded(changeableOrder);
     press("Change the order");
     await screen.findByRole("button", { name: "Check the change" });
     fireEvent.change(screen.getByDisplayValue("12,000"), {
@@ -873,7 +933,7 @@ describe("Back on the steps over an order", () => {
 
   it("leaves Close the rest by its Cancel, with nothing left behind", async () => {
     mocks.answers[REST] = rest;
-    guarded(runningOrder);
+    guarded(changeableOrder);
     press("Close the rest");
     await screen.findByText("A closed order cannot be opened again by hand.");
     press("Cancel");
@@ -891,7 +951,7 @@ describe("Back on the steps over an order", () => {
     const close = writes("closeRest", () =>
       saved({ status: "RUNNING", versionNo: 2 }),
     );
-    guarded(runningOrder);
+    guarded(changeableOrder);
     press("Close the rest");
     await screen.findByText("A closed order cannot be opened again by hand.");
     await act(async () => {
@@ -916,7 +976,7 @@ describe("Back on the steps over an order", () => {
       push();
       return saved({ status: "RUNNING", changing: "CHECK" });
     });
-    guarded(runningOrder);
+    guarded(changeableOrder);
     press("Change the order");
     await screen.findByRole("button", { name: "Check the change" });
     fireEvent.change(screen.getByDisplayValue("12,000"), {

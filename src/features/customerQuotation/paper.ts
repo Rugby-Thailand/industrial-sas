@@ -9,6 +9,7 @@ import {
 } from "@/features/sales/paper";
 import { DEFAULT_TIME_ZONE } from "@/i18n/routing";
 import { businessDateIn } from "@/lib/dateFormat";
+import { paysForOne } from "../../../convex/model/sales/paysEach";
 import type { OpenedPage } from "./server";
 
 export { bpsText, PaperForPrinter, PaperView, quantityText, satangText };
@@ -27,10 +28,14 @@ function goodsSatang(line: Line) {
 export const lineOffSatang = (line: Line) => goodsSatang(line) - line.netSatang;
 /** What one costs them after the discount of its line. */
 export function paysEachSatang(line: Line) {
-  const { units, scale, eachSatang } = chosenOf(line);
-  return lineOffSatang(line) === 0
-    ? (eachSatang ?? 0)
-    : Math.round((line.netSatang * 10 ** scale) / units);
+  const { eachSatang, ...quantity } = chosenOf(line);
+  return paysForOne({
+    quantity,
+    eachSatang: eachSatang ?? 0,
+    discount: line.discount,
+    offSatang: lineOffSatang(line),
+    netSatang: line.netSatang,
+  });
 }
 
 /** The day of an answer, here in Thailand. */

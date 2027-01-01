@@ -13,6 +13,10 @@ export const orderRefs = {
   known: typedClientRef(api.sales.ordersReads.known),
   products: typedClientRef(api.sales.ordersReads.products),
   people: typedClientRef(api.sales.ordersReads.people),
+  follow: typedClientRef(api.sales.ordersFollow.get),
+  stock: typedClientRef(api.sales.ordersFollow.stock),
+  places: typedClientRef(api.sales.ordersFollow.places),
+  reminder: typedClientRef(api.sales.settings.reminder),
   work: typedClientRef(api.sales.ordersChange.work),
   rest: typedClientRef(api.sales.ordersClose.rest),
 };
@@ -34,6 +38,10 @@ export const orderWrites = {
   finishFile: api.sales.ordersFiles.finish,
   removeFile: api.sales.ordersFiles.remove,
   signFiles: api.sales.ordersFiles.sign,
+  send: api.sales.ordersSends.send,
+  takeBack: api.sales.ordersSends.takeBack,
+  keep: api.sales.ordersKept.keep,
+  saveReminder: api.sales.settings.saveReminder,
   came: api.sales.ordersDeposit.came,
   takeBackDeposit: api.sales.ordersDeposit.takeBack,
   askLess: api.sales.ordersDeposit.askLess,
@@ -57,6 +65,12 @@ export type KnownItem = RefValue<typeof orderRefs.known>[number];
 export type OrderProduct = RefValue<
   typeof orderRefs.products
 >["products"][number];
+
+export type OrderFollow = NonNullable<RefValue<typeof orderRefs.follow>>;
+export type FollowLine = OrderFollow["lines"][number];
+export type FollowDelivery = FollowLine["deliveries"][number];
+export type OrderPlace = RefValue<typeof orderRefs.places>[number];
+export type OrderPays = NonNullable<OrderOffer["pays"]>;
 
 /** What every write of an order gives back. */
 export interface OrderSaved {

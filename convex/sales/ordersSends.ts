@@ -6,7 +6,7 @@
  */
 import { v } from "convex/values";
 
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import {
@@ -106,7 +106,10 @@ interface SendPlan {
   readonly whole: readonly Job[];
   readonly splits: readonly Split[];
   readonly make?: Pick<PlannedJob, "warehouseId" | "fields"> | undefined;
-  /** All of it is packed and here: nobody has to be asked. */
+  /**
+   * All of it is packed and here, and no other delivery that the Planner was
+   * asked about needs it: nobody has to be asked.
+   */
   readonly ready: boolean;
 }
 
@@ -117,7 +120,7 @@ interface SendPlan {
 async function planSend(
   ctx: TenantFunctionContext,
   order: Order,
-  { line, keeping }: LineProgress,
+  { line, keeping, asked }: LineProgress,
   amount: number,
   on: string,
 ): Promise<Result<SendPlan, OrderRefusal>> {
@@ -168,11 +171,13 @@ async function planSend(
   const numberFor = await numbersOf(ctx, order);
   const splits: Split[] = [];
   for (const { job, amount: gives } of parts) {
+    const { number, sheetsOf } = await numberFor(job.warehouseId, job);
     const planned = await planJobSplit(ctx, job, {
       standing: keptBy(job._id).standing,
       pieces: piecesOf(gives),
       on,
-      number: await numberFor(job.warehouseId, job),
+      number,
+      sheetsOf,
     });
     if ("written" in planned) return ofStock(planned.error.code, "quantity");
     splits.push(planned);
@@ -193,21 +198,23 @@ async function planSend(
       perPallet,
       deliveryOn: on,
     };
-    const fields = { ...job, number: await numberFor(warehouseId, job) };
-    const problem = await jobProblem(ctx, warehouseId, fields);
+    const { number, problem } = await numberFor(warehouseId, job);
     if (problem) return ofStock(problem.error.code, "quantity");
-    make = { warehouseId, fields };
+    make = { warehouseId, fields: { ...job, number } };
   }
   const readyOf = (id: Id<"stockPackJobs">, most: number) =>
     Math.min(most, keptBy(id).ready);
+  const ready = [
+    ...whole.map((job) => readyOf(job._id, restOf(job))),
+    ...parts.map((part) => readyOf(part.job._id, part.amount)),
+  ];
+  // What is packed goes first with those the Planner was asked about already.
+  const free = sum(kept.map(({ ready }) => ready)) - asked;
   return ok({
     whole,
     splits,
     make,
-    ready:
-      amount <=
-      sum(whole.map((job) => readyOf(job._id, restOf(job)))) +
-        sum(parts.map((part) => readyOf(part.job._id, part.amount))),
+    ready: amount <= Math.min(sum(ready), free),
   });
 }
 
@@ -594,6 +601,9 @@ async function planBack(
       return refuse("WAREHOUSE_NOT_YOURS", "send");
     if (await isOnTruck(ctx, job)) return refuse("ON_A_TRUCK", "send");
   }
+  for (const { warehouseId } of shipments)
+    if (!(await canAccessWarehouse(ctx, warehouseId)))
+      return refuse("WAREHOUSE_NOT_YOURS", "send");
   if (shipments.some(({ loaded, status }) => loaded || status === "LOADING"))
     return refuse("ON_A_TRUCK", "send");
   const stock = sum(shipments.map(({ here }) => amountIn(here)));
@@ -609,6 +619,8 @@ async function planBack(
   if (missing <= 0) return ok({});
   const [first] = open;
   if (first) {
+    if (!(await canAccessWarehouse(ctx, first.warehouseId)))
+      return refuse("WAREHOUSE_NOT_YOURS", "send");
     const ordered = piecesOf(amountIn(first.ordered) + missing);
     const problem = await jobProblem(
       ctx,
@@ -630,8 +642,10 @@ async function planBack(
     ordered: piecesOf(missing),
     perPallet,
   };
-  const number = await (await numbersOf(ctx, order))(warehouseId, job);
-  const problem = await jobProblem(ctx, warehouseId, { ...job, number });
+  if (!(await canAccessWarehouse(ctx, warehouseId)))
+    return refuse("WAREHOUSE_NOT_YOURS", "send");
+  const numberFor = await numbersOf(ctx, order);
+  const { number, problem } = await numberFor(warehouseId, job);
   return problem
     ? ofStock(problem.error.code, "send")
     : ok({
@@ -671,18 +685,8 @@ async function giveBack(
       { send: undefined },
     );
   }
-  for (const { shipmentId, status } of shipments)
-    if (status === "PLANNED")
-      await dropShipment(
-        ctx,
-        (
-          await ctx.tenantDb.getX<Doc<"stockShipments">>(
-            "stockShipments",
-            shipmentId,
-          )
-        ).warehouseId,
-        shipmentId,
-      );
+  for (const { shipmentId, warehouseId, status } of shipments)
+    if (status === "PLANNED") await dropShipment(ctx, warehouseId, shipmentId);
   if (!more) return;
   if ("job" in more) {
     const { _id: jobId, warehouseId, updatedAt: rev } = more.job;

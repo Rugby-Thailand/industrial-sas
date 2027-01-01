@@ -19,6 +19,7 @@ import {
   plannerOrder,
   priceOrder,
   readyOrder,
+  runningFollow,
   sendingOrder,
   sentOrder,
   type Order,
@@ -165,7 +166,7 @@ afterEach(cleanup);
 describe("the Planner", () => {
   it("gets their two questions and no trace of a price or a paper", () => {
     const { container } = show(plannerOrder, "PLAN");
-    expect(tabs()).toEqual(["Check", "Follow"]);
+    expect(tabs()).toEqual(["Check", "Deliveries", "Follow"]);
     expect(question("DAY").getByText("Wed 13 Jan")).toBeVisible();
     expect(question("MAKE").getByText("12,000 pcs")).toBeVisible();
     for (const word of [/price/i, /baht/i, /total/i, /paper/i, /NaN|undefined/])
@@ -187,7 +188,7 @@ describe("the Planner", () => {
     expect(screen.getByText(/they wrote 4.00/)).toBeVisible();
     mocks.answers[GET] = { ...plannerOrder, questions: [] };
     view.rerender(wrap(one, codesOf(["PLAN"])));
-    expect(tabs()).toEqual(["Check", "Follow"]);
+    expect(tabs()).toEqual(["Check", "Deliveries", "Follow"]);
     expect(
       screen.getByRole("tab", { name: /Check/, selected: true }),
     ).toBeVisible();
@@ -220,6 +221,7 @@ describe("the Planner", () => {
   });
 
   it("follows a running order without a paper to send", () => {
+    mocks.answers["sales/ordersFollow:get"] = runningFollow;
     show(
       {
         ...plannerOrder,
@@ -240,28 +242,16 @@ describe("the Planner", () => {
             deliveryOn: "2027-01-13",
             status: "OPEN",
           },
-          {
-            jobId: "job-2" as Order["jobs"][number]["jobId"],
-            warehouseId: "w1" as Order["jobs"][number]["warehouseId"],
-            number: "SO-0004-2",
-            line: 1,
-            pieces: 4000,
-            perPallet: 1200,
-            deliveryOn: null,
-            status: "OPEN",
-          },
         ],
       },
       "PLAN",
     );
-    const jobs = within(
-      screen.getByRole("region", { name: "Jobs for the factory" }),
-    );
-    expect(jobs.getByText(/SO-0004-1/)).toBeVisible();
-    expect(jobs.getByText("Wed 13 Jan")).toBeVisible();
-    expect(jobs.getByText("No day yet")).toBeVisible();
+    const item = within(screen.getByRole("region", { name: "Mailer box" }));
+    expect(item.getByText(/SO-0004-1/)).toBeVisible();
+    expect(item.getByText(/Wed 13 Jan/)).toBeVisible();
+    expect(item.getByText("4,000 pcs without a day")).toBeVisible();
     // Without the right to open jobs these are words, not links.
-    expect(jobs.queryByRole("link")).toBeNull();
+    expect(item.queryByRole("link")).toBeNull();
     noButton(/print/i);
   });
 });
@@ -486,6 +476,7 @@ describe("Customer contact", () => {
   });
 
   it("finds a closed order closed, and a changed one running", () => {
+    mocks.answers["sales/ordersFollow:get"] = runningFollow;
     const view = show(
       {
         ...sentOrder,
@@ -496,7 +487,9 @@ describe("Customer contact", () => {
       "CONTACT",
     );
     expect(screen.getByText("The rest was closed")).toBeVisible();
-    expect(screen.getByText("Jobs for the factory")).toBeVisible();
+    // It still shows what went.
+    expect(screen.getByRole("region", { name: "Mailer box" })).toBeVisible();
+    noButton("Send some");
     view.unmount();
     show(
       {

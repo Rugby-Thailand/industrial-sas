@@ -13,6 +13,7 @@ import {
   type OrderDraft,
   type QuestionRow,
 } from "./ordersContent";
+import { pricedFor } from "./ordersPrices";
 import type { Order, OrderChange } from "./ordersShared";
 
 /** An answer about how an item is made is still true in a change. */
@@ -66,14 +67,14 @@ export const agreedDrafts = (
   { drafts, prices, deliveries }: OrderContent,
 ) =>
   drafts.map((draft) => {
-    const price = prices.find(({ line }) => line === draft.no)?.price;
+    const row = prices.find(({ line }) => line === draft.no);
     return {
       ...draft,
       theirSatang: undefined,
       asksPrice: false,
-      known: price && {
-        ...price,
-        quantity: draft.quantity,
+      known: row?.price && {
+        ...row.price,
+        quantity: pricedFor(draft.quantity, row),
         from: { kind: "ORDER" as const, number },
         quoted: true,
         ask: false,

@@ -111,7 +111,7 @@ const config = {
       from: { path: "^src/features/customerQuotation/" },
       to: {
         path: [
-          "^convex/model/(?!sales/links\\.ts$|procurement/money\\.ts$)",
+          "^convex/model/(?!sales/(links|paysEach)\\.ts$|procurement/money\\.ts$)",
           "^src/features/sales/(?!paper/)",
           "^src/features/(?!sales/|customerQuotation/)",
           "^src/lib/(auth|observability|clerkConfiguration)",
