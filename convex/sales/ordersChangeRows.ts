@@ -13,7 +13,7 @@ import {
   type OrderDraft,
   type QuestionRow,
 } from "./ordersContent";
-import { pricedFor } from "./ordersPrices";
+import { madeFor } from "./ordersPrices";
 import type { Order, OrderChange } from "./ordersShared";
 
 /** An answer about how an item is made is still true in a change. */
@@ -73,8 +73,7 @@ export const agreedDrafts = (
       theirSatang: undefined,
       asksPrice: false,
       known: row?.price && {
-        ...row.price,
-        quantity: pricedFor(draft.quantity, row),
+        ...madeFor(draft.quantity, { ...row, price: row.price }),
         from: { kind: "ORDER" as const, number },
         quoted: true,
         ask: false,

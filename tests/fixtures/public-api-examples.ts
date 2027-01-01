@@ -422,6 +422,10 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("sales/ordersClose:rest", "query", () => ({
     orderId: MISSING_ORDER,
   })),
+  example("sales/ordersClose:moneyAfter", "query", () => ({
+    orderId: MISSING_ORDER,
+    lines: [],
+  })),
   example("sales/ordersSends:takeBack", "mutation", () => ({
     requestId: "public-order-back",
     orderId: MISSING_ORDER,

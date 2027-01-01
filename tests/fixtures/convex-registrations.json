@@ -681,6 +681,7 @@
   "sales/ordersChange:start": "public",
   "sales/ordersChange:work": "public",
   "sales/ordersClose:closeRest": "public",
+  "sales/ordersClose:moneyAfter": "public",
   "sales/ordersClose:rest": "public",
   "sales/ordersClosing:follow": "internal",
   "sales/ordersConfirm:agree": "public",
