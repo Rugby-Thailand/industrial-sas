@@ -806,6 +806,30 @@ describe("a sent version never changes", () => {
     expect(await stored(w, 1)).toEqual(before);
   });
 
+  it("says of a new version that it went by no way until it did", async () => {
+    const w = await salesWorld();
+    const sent = await w.sent();
+    const next = saved(
+      await w.fah.as.mutation(sales.prices.newVersion, w.at(sent)),
+    );
+    const ready = saved(
+      await w.fah.as.mutation(sales.prices.save, await w.priceArgs(next)),
+    );
+    const { quotationId } = ready;
+    const offer = async () =>
+      allowed(await w.nok.as.query(sales.reads.get, { quotationId }))?.offer;
+    // The ways of version 1 would stop the screen from marking version 2.
+    expect(await offer()).toMatchObject({ sentWays: [] });
+
+    saved(
+      await w.nok.as.mutation(sales.sending.send, {
+        ...w.at(ready),
+        way: "PRINT",
+      }),
+    );
+    expect(await offer()).toMatchObject({ sentWays: ["PRINT"] });
+  });
+
   it("keeps the names on the paper as they were", async () => {
     const w = await salesWorld();
     const { quotationId } = await w.sent();

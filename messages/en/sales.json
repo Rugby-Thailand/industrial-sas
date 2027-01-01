@@ -263,6 +263,7 @@
       "noteHint": "The customer reads this."
     },
     "paper": {
+      "noCompany": "Our name and address are missing on the paper. An administrator adds them in HR settings, Company and branches.",
       "notReady": "The price is not ready yet",
       "with": "It is with {name}. It comes here by itself.",
       "empty": "The paper is still empty",
@@ -284,6 +285,7 @@
       "notSent": "The customer has nothing yet.",
       "got": "Version {versionNo} went out {day}: {ways}.",
       "holds": "The price holds until {day}.",
+      "ended": "This price ended on {day}.",
       "ways": {
         "LINE": "LINE",
         "EMAIL": "email",
@@ -405,7 +407,8 @@
     "problems": {
       "ABOVE_ZERO": "Type more than 0.",
       "ZERO_OR_MORE": "Type 0 or more.",
-      "TOO_MUCH": "That is too much.",
+      "TOO_MUCH": "That is too much. The most is {most}.",
+      "PRICE_TOO_HIGH": "The price for one would be too high. The most is {most}.",
       "DISCOUNT_TOO_LARGE": "The discount must be less than the whole price.",
       "NO_PRICE": "There is no price that gives this.",
       "UNDER_WHOLE": "Type less than 100%.",
@@ -460,6 +463,7 @@
       "LINK_CHANGED": "Somebody closed the link first. Try again to open a new one."
     },
     "decide": {
+      "ifEarly": "If they pay early",
       "beforeTax": "Before tax, baht",
       "weKeep": "We keep, baht",
       "weLose": "We lose, baht",

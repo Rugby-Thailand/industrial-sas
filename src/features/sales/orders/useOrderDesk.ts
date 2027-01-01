@@ -114,6 +114,9 @@ const takesPart = (change: OrderDetail, rights: OrderRights) =>
     (one) => isOpen(one) && rights.has(QUESTIONS[one.kind].step),
   );
 
+/** The step of looking at an older version, which keeps what is typed. */
+export const versionScope = (orderId: string) => `order-version:${orderId}`;
+
 /**
  * One order at work: what is typed of it, one write at a time, and the tab.
  * While a running order is changed, `changed` is the change: every tab but
@@ -208,6 +211,7 @@ export function useOrderDesk(
     dirty: draft.dirty,
     pending: false,
     discard,
+    workflowScope: versionScope(orderId),
     save: saveDraft,
   });
 

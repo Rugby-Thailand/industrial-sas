@@ -44,8 +44,14 @@ import { RequestTab } from "./RequestTab";
 import { SalesGate, useRoundedNow } from "./salesAccess";
 import { salesRefs, type QuotationDetail } from "./salesApi";
 import { quotationTag } from "./status";
-import { tabsOf, useQuotationDesk, type Tab } from "./useQuotationDesk";
+import {
+  tabsOf,
+  useQuotationDesk,
+  versionScope,
+  type Tab,
+} from "./useQuotationDesk";
 import { useSending } from "./useSending";
+import { useVersionStep } from "./useVersionStep";
 
 /** Room for the numbers and a paper one can read, beside the app's menu. */
 const WIDE = "(min-width: 75rem)";
@@ -71,7 +77,7 @@ function OneQuotation({
 }) {
   const t = useTranslations("Sales");
   const formatRefusal = useRefusalFormatter();
-  const [versionNo, setVersionNo] = useState<number>();
+  const [versionNo, showVersion] = useVersionStep(versionScope(quotationId));
   const answer = useQuery_experimental({
     query: salesRefs.get,
     args: { quotationId },
@@ -153,7 +159,7 @@ function OneQuotation({
           newest={quotation}
           rights={rights}
           limitBps={limitBps}
-          onVersion={setVersionNo}
+          onVersion={showVersion}
         />
       ) : null}
       {/* Stays, so typed work is there when somebody only looked back. */}
@@ -163,7 +169,7 @@ function OneQuotation({
           quotation={quotation}
           rights={rights}
           limitBps={limitBps}
-          onVersion={setVersionNo}
+          onVersion={showVersion}
         />
       </div>
     </>

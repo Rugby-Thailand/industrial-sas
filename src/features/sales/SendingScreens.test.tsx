@@ -195,6 +195,46 @@ describe("the Send button", () => {
   });
 });
 
+describe("a second version", () => {
+  // The first one went by all three ways. This one went by none yet.
+  const second = () =>
+    quotation({
+      ...ready(),
+      versionNo: 2,
+      versions: [{ versionNo: 2 }, { versionNo: 1, sentAt: 1 }],
+    });
+
+  it.each([
+    ["EMAIL", "I sent it by email"],
+    ["PRINT", "Print and hand over"],
+  ] as const)("is marked as sent by %s", async (way, name) => {
+    mocks.answers[GET] = second();
+    mocks.answers[LINE] = line({ lastWay: way });
+    makes();
+    const send = sends();
+    showQuotation("CONTACT");
+    fireEvent.click(button(name));
+    await waitFor(() => expect(send).toHaveBeenCalledOnce());
+    expect(send.mock.calls[0]![0]).toMatchObject({ way });
+  });
+
+  it("is sent by LINE", async () => {
+    mocks.answers[GET] = second();
+    mocks.answers[LINE] = line({ lastWay: "LINE" });
+    room();
+    const send = sends();
+    showQuotation("CONTACT");
+    fireEvent.click(button("Send on LINE"));
+    await screen.findByTestId("sales-line-sheet");
+    fireEvent.click(button("Send now"));
+    await waitFor(() => expect(send).toHaveBeenCalledOnce());
+    expect(send.mock.calls[0]![0]).toMatchObject({
+      way: "LINE",
+      groupId: "g1",
+    });
+  });
+});
+
 describe("by LINE", () => {
   it("shows the words, then sends in one tap", async () => {
     mocks.answers[GET] = ready();

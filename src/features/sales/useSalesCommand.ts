@@ -165,3 +165,22 @@ export function useSalesCommand<Done = Saved>(
   };
 }
 export type SalesCommand = ReturnType<typeof useSalesCommand>;
+
+/**
+ * A complaint about something that was missing goes once it is there.
+ * `missing` says whether it still is; `undefined` is another kind of refusal.
+ */
+export function useFixedFailure(
+  { failure, clear }: Pick<SalesCommand, "failure" | "clear">,
+  missing: (failure: SalesFailure) => boolean | undefined,
+) {
+  /** The one that was seen while its thing was missing. */
+  const [seen, setSeen] = useState<SalesFailure>();
+  if (!failure) return;
+  const still = missing(failure);
+  if (still === true && seen !== failure) setSeen(failure);
+  if (still === false && seen === failure) {
+    setSeen(undefined);
+    clear();
+  }
+}

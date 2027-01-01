@@ -1,19 +1,28 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { QUOTATION_LIMITS as LIMITS } from "../../../convex/model/sales/quotations";
-import type { Decimal } from "../../../convex/model/procurement/money";
 import { FieldProblem } from "./CostTab";
 import { CustomerAnswer } from "./CustomerAnswer";
 import { DeskBar, StepButton } from "./DeskBar";
 import { LineState } from "./LineState";
 import { LinkCard } from "./LinkCard";
-import { quantityText, readQuantity, readSatang, satangText } from "./numbers";
+import {
+  mostPrice,
+  mostQuantity,
+  quantityText,
+  readQuantity,
+  readSatang,
+  satangText,
+  tooMany,
+} from "./numbers";
+import type { SaidDraft, Wish } from "./saidDraft";
 import { Lead, LOW_FIELD, Named } from "./parts";
 import { sameQuantity } from "./priceLine";
 import { FilesForCustomer } from "./QuotationFiles";
@@ -40,6 +49,8 @@ export function CustomerTab({
     (way) => way !== "LINE" || !line?.messages.length,
   );
   const nowhere = offer?.sentWays.length === 0;
+  const until = offer?.terms.validUntil;
+  const ended = until !== undefined && until < format.today;
   return (
     <>
       <div className="grid max-w-2xl gap-5">
@@ -56,9 +67,11 @@ export function CustomerTab({
                     day: format.when(sent),
                   })
                 : null}
-            {offer!.terms.validUntil ? (
-              <span className="block text-muted">
-                {t("holds", { day: format.day(offer!.terms.validUntil) })}
+            {until ? (
+              <span
+                className={cn("block", ended ? "text-warning" : "text-muted")}
+              >
+                {t(ended ? "ended" : "holds", { day: format.day(until) })}
               </span>
             ) : null}
           </p>
@@ -70,10 +83,10 @@ export function CustomerTab({
         <LinkCard desk={desk} link={link} />
         {may("answer") ? (
           <Answer
-            key={quotation.status}
             desk={desk}
             // With a change to work on, or nothing there yet, it is no hurry.
-            main={quotation.status === "SENT" && !nowhere}
+            // After the last day a yes is still taken: we may keep our word.
+            main={quotation.status === "SENT" && !nowhere && !ended}
           />
         ) : null}
         {desk.rights.has("CONTACT") &&
@@ -93,11 +106,6 @@ export function CustomerTab({
   );
 }
 
-interface Wish {
-  readonly quantity?: Decimal | undefined;
-  readonly eachSatang?: number | undefined;
-}
-
 /** By phone or on the paper: one tap, with who said it when that is known. */
 function Answer({
   desk,
@@ -110,15 +118,14 @@ function Answer({
   const id = useId();
   const { quotation, typing } = desk;
   const { versionNo, lines, offer } = quotation;
-  const [name, setName] = useState("");
-  const [poNumber, setPoNumber] = useState("");
-  const [message, setMessage] = useState("");
-  const [wishes, setWishes] = useState<Readonly<Record<number, Wish>>>({});
-  const [changes, setChanges] = useState(false);
+  const { name, poNumber, message, wishes, changes } = desk.said;
+  const put = (change: Partial<SaidDraft>) => desk.say(() => change);
   const wish = (position: number, next: Wish) =>
-    setWishes((now) => ({
-      ...now,
-      [position]: { ...now[position], ...next },
+    desk.say((now) => ({
+      wishes: {
+        ...now.wishes,
+        [position]: { ...now.wishes[position], ...next },
+      },
     }));
 
   function say(kind: "YES" | "NO" | "CHANGE") {
@@ -157,7 +164,10 @@ function Answer({
       args,
       quotation.revision,
       (ids) => desk.writes.answer({ ...ids, ...args }),
-      desk.follow,
+      (saved) => {
+        desk.saidSent();
+        desk.follow(saved);
+      },
     );
   }
 
@@ -172,7 +182,7 @@ function Answer({
             maxLength={LIMITS.short}
             className={LOW_FIELD}
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => put({ name: event.target.value })}
           />
         </Named>
         <Named id={`${id}-po`} label={t("poNumber")}>
@@ -182,7 +192,7 @@ function Answer({
             maxLength={LIMITS.short}
             className={LOW_FIELD}
             value={poNumber}
-            onChange={(event) => setPoNumber(event.target.value)}
+            onChange={(event) => put({ poNumber: event.target.value })}
           />
         </Named>
       </div>
@@ -204,7 +214,7 @@ function Answer({
         open={changes}
         onToggle={(open) => {
           typing.forget();
-          setChanges(open);
+          put({ changes: open });
         }}
       >
         <div data-fields="" className="grid gap-3">
@@ -233,7 +243,10 @@ function Answer({
                             return null;
                           }
                           const read = readQuantity(text);
-                          if (read === null) return "NOT_A_NUMBER";
+                          if (read === null)
+                            return tooMany(text)
+                              ? { code: "TOO_MUCH", most: mostQuantity }
+                              : "NOT_A_NUMBER";
                           wish(position, { quantity: read });
                           return null;
                         },
@@ -255,7 +268,8 @@ function Answer({
                           const read = readSatang(text);
                           if (read === null) return "NOT_A_NUMBER";
                           if (read === 0) return "ABOVE_ZERO";
-                          if (read > LIMITS.eachSatang) return "TOO_MUCH";
+                          if (read > LIMITS.eachSatang)
+                            return { code: "TOO_MUCH", most: mostPrice };
                           wish(position, { eachSatang: read });
                           return null;
                         },
@@ -263,10 +277,11 @@ function Answer({
                     />
                   </Named>
                 </div>
+                <FieldProblem desk={desk} idBase={`${id}-q-${position}`} />
+                <FieldProblem desk={desk} idBase={`${id}-p-${position}`} />
               </div>
             );
           })}
-          <FieldProblem desk={desk} idBase={id} />
           <Named id={`${id}-message`} label={t("message")}>
             <Textarea
               id={`${id}-message`}
@@ -274,7 +289,7 @@ function Answer({
               maxLength={LIMITS.text}
               className={LOW_FIELD}
               value={message}
-              onChange={(event) => setMessage(event.target.value)}
+              onChange={(event) => put({ message: event.target.value })}
             />
           </Named>
           <div>

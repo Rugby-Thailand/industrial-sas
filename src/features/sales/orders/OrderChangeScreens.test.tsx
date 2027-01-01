@@ -1062,6 +1062,24 @@ describe("Back on the steps over an order", () => {
     });
   };
 
+  it("comes back from an older version to the order as it runs", async () => {
+    guarded({
+      ...changeableOrder,
+      versionNo: 2,
+      versions: [{ versionNo: 2 }, { versionNo: 1 }],
+    });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Versions" }), {
+      key: "Enter",
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "version 1" }));
+    await waitFor(() => expect(window.location.search).toContain("version=1"));
+    await back();
+    expect(window.location.search + window.location.hash).toBe(
+      "?from=list#top",
+    );
+    expect(screen.getByRole("tab", { name: /Follow/ })).toBeVisible();
+  });
+
   it("closes the question after money is taken back", async () => {
     const write = writes("takeBackDeposit");
     guarded({

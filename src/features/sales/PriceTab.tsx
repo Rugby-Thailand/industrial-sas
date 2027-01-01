@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/textarea";
+import { useFocusBack } from "@/hooks/useFocusBack";
 import { cn } from "@/lib/utils";
 import { WHOLE_BPS } from "../../../convex/model/sales/money";
 import {
@@ -58,7 +59,8 @@ export function PriceTab({
     desk;
   const draft = price.value;
   const [open, setOpen] = useState<number | null>(0);
-  const [asks, setAsks] = useState<string | null>(null);
+  const { priceQuestion: asks, setPriceQuestion: setAsks } = desk;
+  const asker = useFocusBack();
   // The price the server did not let pass, by a yes that no longer counts or
   // a limit that changed: from then on it says more than this page knows.
   const reasonField = useRef<HTMLTextAreaElement>(null);
@@ -152,6 +154,7 @@ export function PriceTab({
           action={
             mayAsk ? (
               <Button
+                ref={asker.ref}
                 type="button"
                 variant="ghost"
                 size="sm"
@@ -177,7 +180,10 @@ export function PriceTab({
             disabled={
               command.busy || typing.problem !== null || desk.conflict !== null
             }
-            onCancel={() => setAsks(null)}
+            onCancel={() => {
+              setAsks(null);
+              asker.back();
+            }}
             onSend={() =>
               void (async () => {
                 // The price so far is kept while the cost changes.
@@ -213,6 +219,7 @@ export function PriceTab({
                   ? () => setAsks("")
                   : null
               }
+              askRef={asker.ref}
               onRemove={
                 draft.lines.length > 1
                   ? () => {
@@ -507,7 +514,8 @@ function Terms({
         }
         const value = readBps(typed);
         if (value === null) return "NOT_A_NUMBER";
-        if (value > most) return "TOO_MUCH";
+        if (value > most)
+          return { code: "TOO_MUCH", most: `${bpsText(most)}%` };
         put({ [name]: value || undefined });
         return null;
       },
@@ -524,7 +532,8 @@ function Terms({
         }
         if (!/^\d+$/u.test(typed.trim())) return "NOT_A_NUMBER";
         const value = Number(typed);
-        if (value > LIMITS.paymentDays) return "TOO_MUCH";
+        if (value > LIMITS.paymentDays)
+          return { code: "TOO_MUCH", most: String(LIMITS.paymentDays) };
         put({ [name]: value });
         return null;
       },
@@ -542,9 +551,11 @@ function Terms({
         <div className="grid grid-cols-2 gap-2.5">
           <Named id={id("paymentDays")} label={t("payWithin")}>
             <Input className={number} {...days("paymentDays")} />
+            <FieldProblem desk={desk} idBase={id("paymentDays")} />
           </Named>
           <Named id={id("depositBps")} label={t("deposit")}>
             <Input className={number} {...share("depositBps", WHOLE_BPS)} />
+            <FieldProblem desk={desk} idBase={id("depositBps")} />
           </Named>
           <Named id={id("deliveryOn")} label={t("delivery")}>
             <Input
@@ -572,12 +583,15 @@ function Terms({
           </Named>
           <Named id={id("earlyBps")} label={t("early")}>
             <Input className={number} {...share("earlyBps", WHOLE_BPS)} />
+            <FieldProblem desk={desk} idBase={id("earlyBps")} />
           </Named>
           <Named id={id("earlyDays")} label={t("earlyDays")}>
             <Input className={number} {...days("earlyDays")} />
+            <FieldProblem desk={desk} idBase={id("earlyDays")} />
           </Named>
           <Named id={id("toleranceBps")} label={t("tolerance")}>
             <Input className={number} {...share("toleranceBps", WHOLE_BPS)} />
+            <FieldProblem desk={desk} idBase={id("toleranceBps")} />
           </Named>
         </div>
         <Named id={id("note")} label={t("note")}>
@@ -596,7 +610,6 @@ function Terms({
             {t("noteHint")}
           </p>
         </Named>
-        <FieldProblem desk={desk} idBase={`${idBase}-terms`} />
       </div>
     </Disclosure>
   );

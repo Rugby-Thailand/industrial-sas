@@ -28,6 +28,7 @@ import { ROUTES } from "@/lib/navigation";
 import type { OrderRights } from "../../../../convex/model/sales/orders";
 import { CreditLimitDialog } from "../CreditLimit";
 import { LOW } from "../parts";
+import { useVersionStep } from "../useVersionStep";
 import { Agreed } from "./Agreed";
 import { ChangeLine } from "./ChangeLine";
 import { ChangeOrder } from "./ChangeOrder";
@@ -52,6 +53,7 @@ import {
   isOpen,
   orderTabsOf,
   useOrderDesk,
+  versionScope,
   type OrderTab,
 } from "./useOrderDesk";
 import { useOrderFormat } from "./useOrderFormat";
@@ -73,7 +75,7 @@ function OneOrder({
 }) {
   const t = useTranslations("SalesOrders");
   const formatRefusal = useRefusalFormatter();
-  const [versionNo, setVersionNo] = useState<number>();
+  const [versionNo, showVersion] = useVersionStep(versionScope(orderId));
   const answer = useQuery_experimental({
     query: orderRefs.get,
     args: { orderId },
@@ -158,7 +160,7 @@ function OneOrder({
           key={old.versionNo}
           order={old}
           newest={order}
-          onVersion={setVersionNo}
+          onVersion={showVersion}
         />
       ) : null}
       {/* Stays, so typed work is there when somebody only looked back. */}
@@ -168,7 +170,7 @@ function OneOrder({
           order={order}
           changed={changed}
           rights={rights}
-          onVersion={setVersionNo}
+          onVersion={showVersion}
         />
       </div>
     </>

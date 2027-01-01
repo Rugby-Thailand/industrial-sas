@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Children, type ReactNode } from "react";
+import { Children, type ReactNode, type Ref } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
@@ -109,7 +109,9 @@ export function StepButton({
   off = false,
   children,
   onClick,
+  ref,
 }: {
+  readonly ref?: Ref<HTMLButtonElement> | undefined;
   readonly desk: BarDesk;
   readonly name: string;
   readonly main?: boolean;
@@ -121,6 +123,7 @@ export function StepButton({
   const t = useTranslations("Sales");
   return (
     <Button
+      ref={ref}
       type="button"
       variant={main ? "default" : "outline"}
       className={LOW}
@@ -174,7 +177,8 @@ export function AskBox({
         aria-label={label}
         placeholder={label}
         rows={1}
-        autoFocus
+        // Not when they only come back to it: a phone would open the keyboard.
+        autoFocus={value === ""}
         maxLength={2_000}
         className={LOW_FIELD}
         value={value}
