@@ -2,7 +2,7 @@
 
 import { useMutation } from "convex/react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useMemo } from "react";
 
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ export function ChangeOrder({
   const t = useTranslations("SalesOrders.change");
   const app = useTranslations("SalesOrders");
   const { today } = useOrderFormat();
-  const [saved] = useState(() => changeDraftOf(order));
+  const saved = useMemo(() => changeDraftOf(order), [order]);
   const draft = useSavedDraft(saved, order.revision);
   const typing = useTyping<Problem>();
   const command = useOrderCommand(`${order.orderId}:change`, draft.value.lines);

@@ -4,6 +4,8 @@
 import type { Decimal } from "../../../../convex/model/procurement/money";
 import {
   costOfQuantity,
+  pricedLine,
+  quotationMoney,
   shareBps,
   type QuantityCost,
 } from "../../../../convex/model/sales/money";
@@ -52,12 +54,14 @@ export function lineProfit(
   cost: QuantityCost | undefined,
   limitBps: number,
 ): LineProfit | null {
-  const costSatang = cost ? costOfQuantity(quantity, cost) : null;
-  if (costSatang === null) return null;
-  const pays = Math.round((eachSatang * quantity.units) / 10 ** quantity.scale);
-  const profitSatang = pays - costSatang;
-  const bps = shareBps(profitSatang, pays);
-  return bps === null ? null : { profitSatang, bps, bad: bps < limitBps };
+  const sums = quotationMoney([pricedLine(quantity, { eachSatang }, cost)], {
+    limitBps,
+  });
+  if (!sums || sums.profit.linesWithoutCost > 0) return null;
+  const { profitSatang, marginBps, under } = sums.profit;
+  return marginBps === null
+    ? null
+    : { profitSatang, bps: marginBps, bad: under };
 }
 
 export interface LowPriceRow {
@@ -126,6 +130,10 @@ export function lowPriceBreakdown({
 }
 
 export type CloseMade = "KEEP" | "FREE";
+/** What was chosen for the boxes of an item, and how many there were then. */
+export type MadeChoices = Readonly<
+  Record<number, { readonly what: CloseMade; readonly here: number }>
+>;
 
 /** Pieces of an item that will not come any more. */
 export const restOff = ({ toMake, here }: RestLine, made: CloseMade) =>
@@ -139,21 +147,22 @@ export const canCloseRest = ({ toMake, here, noJob }: RestLine) =>
 export function closeRestPlan(
   rows: readonly RestLine[] | null,
   left: ReadonlySet<number>,
-  made: Readonly<Record<number, CloseMade>>,
+  made: MadeChoices,
 ) {
   // An order with only items without a job is closed as a whole.
   const allNoJob = rows !== null && rows.every(({ noJob }) => noJob);
-  const madeOf = (line: number): CloseMade => made[line] ?? "KEEP";
+  const madeOf = (line: number): CloseMade => made[line]?.what ?? "KEEP";
   const chosen = (rows ?? []).filter((row) =>
     allNoJob ? true : canCloseRest(row) && !left.has(row.line),
   );
   const takesOff =
     allNoJob || chosen.some((row) => restOff(row, madeOf(row.line)) > 0);
-  const lines = chosen.map(({ line, here }) => ({
-    line,
-    here,
-    ...(here > 0 ? { made: madeOf(line) } : {}),
-  }));
+  // The server refuses a choice that was made for another number of boxes.
+  const lines = chosen.map(({ line, here }) =>
+    here === 0
+      ? { line, here }
+      : { line, here: made[line]?.here ?? here, made: madeOf(line) },
+  );
   const closes = lines.length > 0 && takesOff;
   // Nothing was sent and nothing stays: no order is left to have a total.
   const ends =

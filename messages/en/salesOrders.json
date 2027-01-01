@@ -215,7 +215,8 @@
       "lossOf": "loss {amount}, {percent}%",
       "keepPrice": "Keep {value}",
       "keepDay": "Keep {value}",
-      "keepDiscount": "Keep {value}"
+      "keepDiscount": "Keep {value}",
+      "askAgain": "Ask again"
     },
     "answer": {
       "theirs": "{value}, as they wrote",

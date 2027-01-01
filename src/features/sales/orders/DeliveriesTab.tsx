@@ -198,7 +198,10 @@ function ItemDays({
     const amount = amountOnDay(line, day);
     const most = Math.min(amount, stockFor(day));
     const chosen = day.fromStock ? amountOf(day.fromStock) : 0;
-    if (line.kind !== "PRODUCT" || (chosen === 0 && most === 0)) return null;
+    const field = `${id}-stock-${day.id}`;
+    // Empty while somebody types another number.
+    const shows = chosen > 0 || typing.at === field;
+    if (line.kind !== "PRODUCT" || (!shows && most === 0)) return null;
     return (
       <div className="flex flex-wrap items-center gap-2">
         <Chip
@@ -215,12 +218,12 @@ function ItemDays({
             ? t("fromStock")
             : t("takeStock", { amount: amountText(most) })}
         </Chip>
-        {chosen > 0 ? (
+        {shows ? (
           <Input
             aria-label={t("stockPieces")}
             className={cn(LOW_FIELD, "w-28 text-right tabular-nums")}
             {...typing.field(
-              `${id}-stock-${day.id}`,
+              field,
               day.fromStock ? quantityText(day.fromStock) : "",
               (typed) => {
                 const read = readQuantity(typed);

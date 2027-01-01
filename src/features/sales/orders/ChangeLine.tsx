@@ -9,14 +9,16 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Notice } from "@/components/ui/Notice";
 import { LOW } from "../parts";
 import { orderWrites } from "./orderApi";
+import { useOrderAsSeen } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
 
 /** On top of every page of a change: the order still runs as it was agreed. */
 export function ChangeLine({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.change");
   const app = useTranslations("SalesOrders");
-  const { order, running, changing, write, command, may } = desk;
+  const { order, running, changing, command, may } = desk;
   const [gives, setGives] = useState(false);
+  const { seen, look } = useOrderAsSeen(order, command);
   const giveUp = useMutation(orderWrites.giveUpChange);
   const { versionNo } = order;
   if (!changing && !gives) return null;
@@ -37,6 +39,7 @@ export function ChangeLine({ desk }: { readonly desk: OrderDesk }) {
                   disabled={command.busy}
                   onClick={() => {
                     command.clear();
+                    look();
                     setGives(true);
                   }}
                 >
@@ -58,7 +61,7 @@ export function ChangeLine({ desk }: { readonly desk: OrderDesk }) {
         error={gives ? command.failure?.message : null}
         tone="destructive"
         onConfirm={() =>
-          void write("giveUp", {}, giveUp, () =>
+          void command.write(seen, "giveUp", {}, giveUp, () =>
             command.complete(() => {
               setGives(false);
               desk.open("follow");

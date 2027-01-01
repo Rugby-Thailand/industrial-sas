@@ -9,7 +9,7 @@ import { addDays } from "../../../../convex/model/hr/calendar";
 import { LOW_FIELD, Named } from "../parts";
 import { FollowDialog } from "./FollowDialog";
 import { orderWrites } from "./orderApi";
-import { useOrderCommand } from "./useOrderCommand";
+import { useOrderAsSeen, useOrderCommand } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
 
 /** The customer said how long to keep the boxes: quiet until that day. */
@@ -29,6 +29,7 @@ export function KeepDialog({
   const { order, format } = desk;
   const command = useOrderCommand(`${order.orderId}:keep:${line}`, [], item);
   const keep = useMutation(orderWrites.keep);
+  const { seen } = useOrderAsSeen(order, command);
   const [until, setUntil] = useState("");
   const tomorrow = format.today ? addDays(format.today, 1) : undefined;
   return (
@@ -41,7 +42,7 @@ export function KeepDialog({
       ready={until !== ""}
       onClose={onClose}
       onSend={(done) =>
-        void command.write(order, "keep", { line, until }, keep, done)
+        void command.write(seen, "keep", { line, until }, keep, done)
       }
     >
       <Named id={id} label={t("until")}>

@@ -5,7 +5,7 @@
  * customer would owe too much, and what is low about a low price.
  */
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +33,8 @@ export function AnswerDeposit({
   give,
   first,
   least,
+  value,
+  onChange,
 }: {
   readonly command: OrderCommand;
   readonly give: (depositBps: number) => void;
@@ -40,11 +42,13 @@ export function AnswerDeposit({
   readonly first: number;
   /** What was agreed with them, which it is never under. */
   readonly least: number;
+  readonly value: string | undefined;
+  readonly onChange: (text: string) => void;
 }) {
   const t = useTranslations("SalesOrders.question");
   const app = useTranslations("SalesOrders");
   const id = useId();
-  const [text, setText] = useState(() => bpsText(first));
+  const text = value ?? bpsText(first);
   const bps = readBps(text);
   const good = bps !== null && bps >= Math.max(1, least) && bps <= WHOLE_BPS;
   return (
@@ -58,7 +62,7 @@ export function AnswerDeposit({
           aria-invalid={good ? undefined : true}
           className={cn(LOW_FIELD, "w-16 tabular-nums")}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => onChange(event.target.value)}
         />
         <Button
           type="button"

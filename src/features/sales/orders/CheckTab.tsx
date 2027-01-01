@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { cn } from "@/lib/utils";
+import { QUESTIONS } from "../../../../convex/model/sales/orders";
 import { DeskBar, StepButton } from "../DeskBar";
 import { quantityText, satangText } from "../numbers";
 import { BarFigure, Lead, LOW } from "../parts";
@@ -18,6 +19,7 @@ import { orderWrites, type OrderQuestion } from "./orderApi";
 import { QuestionCard } from "./QuestionCard";
 import { TheirOrder } from "./TheirOrder";
 import { useAnswerWords } from "./useAnswerWords";
+import { useOrderAsSeen } from "./useOrderCommand";
 import { isOpen, type OrderDesk } from "./useOrderDesk";
 
 /**
@@ -71,6 +73,21 @@ function Answered({
   const words = useAnswerWords(format, order.lines);
   const reopen = useMutation(orderWrites.reopen);
   const [changes, setChanges] = useState<string>();
+  const reopenQuestion = (question: OrderQuestion) =>
+    void command.write(
+      {
+        orderId: order.orderId,
+        revision: question.revision,
+      },
+      `reopen:${question.key}`,
+      { key: question.key },
+      reopen,
+      () => {
+        desk.clearQuestionDraft(question.key);
+        setChanges(undefined);
+        desk.land();
+      },
+    );
   return (
     <section aria-label={t("answered")} className="grid gap-1">
       <Lead>{t("answered")}</Lead>
@@ -85,6 +102,9 @@ function Answered({
                   desk={desk}
                   question={question}
                   changes
+                  {...(!desk.rights.has(QUESTIONS[question.kind].step)
+                    ? { onReopen: () => reopenQuestion(question) }
+                    : {})}
                   onDone={() => setChanges(undefined)}
                 />
               </li>
@@ -120,17 +140,7 @@ function Answered({
                   disabled={command.busy}
                   pending={command.doing(`reopen:${key}`)}
                   onClick={() =>
-                    other
-                      ? setChanges(key)
-                      : void command.write(
-                          {
-                            orderId: order.orderId,
-                            revision: question.revision,
-                          },
-                          `reopen:${key}`,
-                          { key },
-                          reopen,
-                        )
+                    other ? setChanges(key) : reopenQuestion(question)
                   }
                 >
                   {t("changeAnswer")}
@@ -204,9 +214,10 @@ function Matches({ desk }: { readonly desk: OrderDesk }) {
 function Extras({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.check");
   const app = useTranslations("SalesOrders");
-  const { order, may, write, command } = desk;
+  const { order, may, command } = desk;
   const drop = useMutation(orderWrites.drop);
   const [drops, setDrops] = useState(false);
+  const { seen, look } = useOrderAsSeen(order, command);
   if (!may("ask") && !may("drop")) return null;
   return (
     <div className="flex flex-wrap gap-x-2 gap-y-1">
@@ -220,6 +231,7 @@ function Extras({ desk }: { readonly desk: OrderDesk }) {
           disabled={command.busy}
           onClick={() => {
             command.clear();
+            look();
             setDrops(true);
           }}
         >
@@ -238,7 +250,7 @@ function Extras({ desk }: { readonly desk: OrderDesk }) {
         error={drops ? command.failure?.message : null}
         tone="destructive"
         onConfirm={() =>
-          void write("drop", {}, drop, () =>
+          void command.write(seen, "drop", {}, drop, () =>
             command.complete(() => setDrops(false)),
           )
         }

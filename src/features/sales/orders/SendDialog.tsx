@@ -24,7 +24,7 @@ import {
 } from "./orderApi";
 import { piecesText } from "./orderModel";
 import { PlaceField, usePlaces, type Where } from "./PlaceField";
-import { itemName, useOrderCommand } from "./useOrderCommand";
+import { itemName, useOrderAsSeen, useOrderCommand } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
 
 /** What is chosen instead of what the dialog opened with. */
@@ -116,6 +116,7 @@ function Fields({
   const command = useOrderCommand(`${order.orderId}:send:${no}`, [], name);
   const send = useMutation(orderWrites.send);
   const places = usePlaces(order.customer.customerId);
+  const { seen: orderSeen } = useOrderAsSeen(order, command);
   const [typed, setTyped] = useState<Typed>({});
   const { pieces: waiting, here } = waits!;
 
@@ -168,7 +169,7 @@ function Fields({
           ...(where.place.trim() ? { place: where.place } : {}),
           ...(source === "STOCK" ? { fromStock: true } : {}),
         };
-        void command.write(order, "send", args, send, done);
+        void command.write(orderSeen, "send", args, send, done);
       }}
     >
       {items}

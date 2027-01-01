@@ -232,6 +232,7 @@ export function LineEditor({
                   <IconButton
                     label={t("removeDay", { number: at + 1 })}
                     onClick={() => {
+                      typing.forget();
                       const left = days.filter((_, place) => place !== at);
                       onChange({
                         ...line,
