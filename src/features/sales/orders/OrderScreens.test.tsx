@@ -858,9 +858,11 @@ describe("why something is asked", () => {
         ],
         offer: {
           ...priceOrder.offer!,
-          lines: priceOrder.offer!.lines.map((one) => ({
-            ...one,
-            known: undefined,
+          // No price is known of it, only the sum of the line.
+          lines: priceOrder.offer!.lines.map(({ line, netSatang }) => ({
+            line,
+            netSatang,
+            asksPrice: false,
           })),
         },
       },

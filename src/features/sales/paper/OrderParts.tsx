@@ -58,9 +58,6 @@ export function OrderDays({ order }: { readonly order: PaperOrder }) {
   }
   return (
     <section className={styles.days}>
-      <b>
-        <Two th="กำหนดส่ง" en="Deliveries" />
-      </b>
       <Table
         scroll={false}
         className={cn(styles.lines, styles.dayLines)}
@@ -72,13 +69,13 @@ export function OrderDays({ order }: { readonly order: PaperOrder }) {
           <col className={places ? styles.dayOn : undefined} />
           {places ? <col /> : null}
         </colgroup>
-        <TableHeader className="sr-only">
+        {/* In the table's head, so that it never stands alone at the foot of
+            a page, and every page of days says what it lists. */}
+        <TableHeader>
           <TableRow>
-            {["ลำดับ", "จำนวน", "วันที่", "ส่งที่"]
-              .slice(0, places ? 4 : 3)
-              .map((name) => (
-                <TableHead key={name}>{name}</TableHead>
-              ))}
+            <TableHead colSpan={places ? 4 : 3}>
+              <Two th="กำหนดส่ง" en="Deliveries" />
+            </TableHead>
           </TableRow>
         </TableHeader>
         {[...items].map(([no, days]) => (

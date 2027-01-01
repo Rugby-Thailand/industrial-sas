@@ -1222,7 +1222,7 @@ describe("a day of a change", () => {
         versionNo: 3,
         versions: [
           { versionNo: 3 },
-          { versionNo: 2, givenUp: true },
+          { versionNo: 2, givenUp: { at: 1, by: "Nok Dee" } },
           { versionNo: 1 },
         ],
       },
