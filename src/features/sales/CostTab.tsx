@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useFocusBack } from "@/hooks/useFocusBack";
 import { cn } from "@/lib/utils";
 import { QUOTATION_LIMITS as LIMITS } from "../../../convex/model/sales/quotations";
 import {
@@ -21,20 +22,29 @@ import {
   type ExtraDraft,
 } from "./costDraft";
 import { AskBox, DeskBar, StepButton } from "./DeskBar";
-import { e4Text, quantityText, readE4, readQuantity } from "./numbers";
+import {
+  e4Text,
+  mostQuantity,
+  quantityText,
+  readE4,
+  readQuantity,
+  tooMany,
+} from "./numbers";
 import { BarFigure, Chip, Lead, LOW, LOW_FIELD, Named } from "./parts";
 import { QuotationFiles } from "./QuotationFiles";
 import { RequestSummary } from "./RequestTab";
 import type { Desk } from "./useQuotationDesk";
 
 const firstLine = (text: string) => text.trim().split("\n")[0] ?? "";
+const mostCost = e4Text(LIMITS.costE4);
 
 export function CostTab({ desk }: { readonly desk: Desk }) {
   const t = useTranslations("Sales.cost");
   const id = useId();
   const { quotation, rights, may, cost, command, typing, who } = desk;
   const [at, setAt] = useState({ line: 0, quantity: 0 });
-  const [asks, setAsks] = useState<string | null>(null);
+  const { costQuestion: asks, setCostQuestion: setAsks } = desk;
+  const asker = useFocusBack();
   const contact = who("CONTACT");
   const { lines } = cost.value;
 
@@ -131,7 +141,8 @@ export function CostTab({ desk }: { readonly desk: Desk }) {
                       }
                       const e4 = readE4(text);
                       if (e4 === null) return "NOT_A_NUMBER";
-                      if (e4 > LIMITS.costE4) return "TOO_MUCH";
+                      if (e4 > LIMITS.costE4)
+                        return { code: "TOO_MUCH", most: mostCost };
                       change(setCostEach(line, quantity, e4));
                       return null;
                     },
@@ -153,7 +164,7 @@ export function CostTab({ desk }: { readonly desk: Desk }) {
                 />
               </Named>
             </div>
-            <FieldProblem desk={desk} idBase={id} />
+            <FieldProblem desk={desk} idBase={`${id}-each`} />
             <QuotationFiles quotation={quotation} mayAdd label={t("drawing")} />
           </div>
           <div className="grid gap-3">
@@ -224,7 +235,10 @@ export function CostTab({ desk }: { readonly desk: Desk }) {
             cancel={t("cancel")}
             pending={command.doing("askContact")}
             disabled={command.busy || desk.conflict !== null}
-            onCancel={() => setAsks(null)}
+            onCancel={() => {
+              setAsks(null);
+              asker.back();
+            }}
             onSend={() =>
               void (async () => {
                 // What is worked out so far stays with the question.
@@ -257,7 +271,12 @@ export function CostTab({ desk }: { readonly desk: Desk }) {
         }
       >
         {may("askContact") && !rights.has("CONTACT") && asks === null ? (
-          <StepButton desk={desk} name="ask" onClick={() => setAsks("")}>
+          <StepButton
+            ref={asker.ref}
+            desk={desk}
+            name="ask"
+            onClick={() => setAsks("")}
+          >
             {contact.one ? t("ask", { name: contact.name }) : t("askContact")}
           </StepButton>
         ) : null}
@@ -308,7 +327,7 @@ export function FieldProblem({
   const { problem } = desk.typing;
   return problem?.id.startsWith(idBase) ? (
     <p role="alert" className="text-xs text-danger">
-      {t(problem.code)}
+      {t(problem.code, { most: problem.most })}
     </p>
   ) : null;
 }
@@ -371,7 +390,10 @@ function Quantities({
                   quantity ? quantityText(quantity) : "",
                   (text) => {
                     const read = readQuantity(text);
-                    if (read === null) return "NOT_A_NUMBER";
+                    if (read === null)
+                      return tooMany(text)
+                        ? { code: "TOO_MUCH", most: mostQuantity }
+                        : "NOT_A_NUMBER";
                     if (
                       line.quantities.some(
                         (other, place) =>
@@ -418,6 +440,7 @@ function Quantities({
           );
         })}
       </div>
+      <FieldProblem desk={desk} idBase={`${idBase}-quantity-`} />
     </div>
   );
 }
@@ -458,9 +481,10 @@ function Extras({
         </Lead>
       ) : null}
       {line.extras.map((extra, index) => (
+        // On a phone the name has a line of its own: an amount is never cut.
         <div
           key={index}
-          className="grid grid-cols-[minmax(0,1fr)_5.5rem_auto_auto] items-center gap-1.5"
+          className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1.5 sm:grid-cols-[minmax(0,1fr)_9rem_auto_auto]"
         >
           <Input
             aria-label={t("extraName")}
@@ -468,7 +492,7 @@ function Extras({
             autoFocus={extra === newExtra}
             maxLength={LIMITS.short}
             autoComplete="off"
-            className={LOW_FIELD}
+            className={cn(LOW_FIELD, "max-sm:col-span-3")}
             aria-invalid={
               (nameMissing &&
                 extra.amountE4 !== null &&
@@ -492,7 +516,8 @@ function Extras({
                 }
                 const e4 = readE4(text);
                 if (e4 === null) return "NOT_A_NUMBER";
-                if (e4 > LIMITS.costE4) return "TOO_MUCH";
+                if (e4 > LIMITS.costE4)
+                  return { code: "TOO_MUCH", most: mostCost };
                 put(index, { amountE4: e4 });
                 return null;
               },
@@ -520,6 +545,9 @@ function Extras({
           >
             <X aria-hidden="true" />
           </IconButton>
+          <div className="col-span-full empty:hidden">
+            <FieldProblem desk={desk} idBase={`${idBase}-extra-${index}`} />
+          </div>
         </div>
       ))}
       {line.extras.length < LIMITS.extras ? (

@@ -14,7 +14,13 @@ import {
   ORDER_LIMITS as LIMITS,
   quantityOf,
 } from "../../../../convex/model/sales/orders";
-import { quantityText, readQuantity, readSatang, satangText } from "../numbers";
+import {
+  quantityText,
+  readQuantity,
+  readSatang,
+  satangText,
+  mostPrice,
+} from "../numbers";
 import { Chip, LOW_FIELD, Named } from "../parts";
 import type { Problem } from "../priceLine";
 import type { Typing } from "../useTyping";
@@ -155,7 +161,8 @@ export function LineEditor({
                 const satang = readSatang(text);
                 if (satang === null) return "NOT_A_NUMBER";
                 if (satang === 0) return "ABOVE_ZERO";
-                if (satang > LIMITS.eachSatang) return "TOO_MUCH";
+                if (satang > LIMITS.eachSatang)
+                  return { code: "TOO_MUCH", most: mostPrice };
                 onChange({ ...line, theirSatang: satang });
                 return null;
               },
@@ -265,7 +272,7 @@ export function LineEditor({
       </div>
       {typing.problem?.id.startsWith(id) ? (
         <p role="alert" className="text-xs text-danger">
-          {problems(typing.problem.code)}
+          {problems(typing.problem.code, { most: typing.problem.most })}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">

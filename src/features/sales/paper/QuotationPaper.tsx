@@ -305,148 +305,151 @@ export function QuotationPaper({
         </TableBody>
       </Table>
 
-      <section className={styles.middle}>
-        <div>
-          {order ? <OrderDiffers order={order} /> : null}
-          {byQuantity.length > 0 ? (
-            <>
-              <small>
-                ราคาตามจำนวน{beforeDiscount ? "ก่อนส่วนลด" : ""} / Price by
-                quantity{beforeDiscount ? ", before discount" : ""}{" "}
-                (บาทต่อหน่วย)
-              </small>
-              {byQuantity.map(({ line, index }) => (
-                <div key={index} className={styles.steps}>
-                  {line.quantities.map((quantity, place) => (
-                    <div key={place}>
-                      {lines.length > 1 && place === 0
-                        ? `ข้อ ${index + 1}: `
-                        : ""}
-                      {quantityText(quantity)}
-                      <b>
-                        {quantity.eachSatang === null
-                          ? "–"
-                          : satangText(quantity.eachSatang)}
-                      </b>
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </>
-          ) : null}
-        </div>
-        {money ? (
-          <div className={styles.sums}>
-            {money.offSatang > 0 ? (
+      {/* One page has the totals and the signatures, never one of them. */}
+      <div className={styles.closing}>
+        <section className={styles.middle}>
+          <div>
+            {order ? <OrderDiffers order={order} /> : null}
+            {byQuantity.length > 0 ? (
               <>
-                <Sum
-                  label={<Two th="รวมเงิน" en="Subtotal" />}
-                  satang={money.subtotalSatang}
-                />
-                <Sum
-                  label={
-                    <>
-                      <Two th="ส่วนลด" en="Discount" />
-                      {paper.discount?.kind === "PERCENT"
-                        ? ` ${bpsText(paper.discount.value)}%`
-                        : ""}
-                    </>
-                  }
-                  satang={money.offSatang}
-                  minus
-                />
-                <Sum
-                  label={<Two th="หลังหักส่วนลด" en="After discount" />}
-                  satang={money.netSatang}
-                />
-              </>
-            ) : (
-              <Sum
-                label={<Two th="รวมเงินก่อนภาษี" en="Before tax" />}
-                satang={money.netSatang}
-              />
-            )}
-            <Sum
-              label={<Two th="ภาษีมูลค่าเพิ่ม 7%" en="VAT" />}
-              satang={money.vatSatang}
-            />
-            <Sum
-              label={<Two th="รวมทั้งสิ้น" en="Total" />}
-              satang={money.totalSatang}
-              strong
-            />
-            {terms.depositBps ? (
-              <>
-                <Sum
-                  label={
-                    <>
-                      <Two th="มัดจำ" en="Deposit" />{" "}
-                      {bpsText(terms.depositBps)}%
-                    </>
-                  }
-                  satang={money.depositSatang}
-                />
-                <Sum
-                  label={<Two th="ส่วนที่เหลือ" en="Balance" />}
-                  satang={money.totalSatang - money.depositSatang}
-                />
+                <small>
+                  ราคาตามจำนวน{beforeDiscount ? "ก่อนส่วนลด" : ""} / Price by
+                  quantity{beforeDiscount ? ", before discount" : ""}{" "}
+                  (บาทต่อหน่วย)
+                </small>
+                {byQuantity.map(({ line, index }) => (
+                  <div key={index} className={styles.steps}>
+                    {line.quantities.map((quantity, place) => (
+                      <div key={place}>
+                        {lines.length > 1 && place === 0
+                          ? `ข้อ ${index + 1}: `
+                          : ""}
+                        {quantityText(quantity)}
+                        <b>
+                          {quantity.eachSatang === null
+                            ? "–"
+                            : satangText(quantity.eachSatang)}
+                        </b>
+                      </div>
+                    ))}
+                  </div>
+                ))}
               </>
             ) : null}
           </div>
-        ) : null}
-      </section>
-      {money ? (
-        <div className={styles.words}>({thaiBaht(money.totalSatang)})</div>
-      ) : null}
-
-      {order ? <OrderDays order={order} /> : null}
-
-      {conditions.length > 0 ? (
-        <section className={styles.terms}>
-          <b>
-            <Two th="เงื่อนไข" en="Terms" />
-          </b>
-          <ol>
-            {conditions.map(([th, en]) => (
-              <li key={th}>{en ? <Two th={th} en={en} /> : th}</li>
-            ))}
-          </ol>
+          {money ? (
+            <div className={styles.sums}>
+              {money.offSatang > 0 ? (
+                <>
+                  <Sum
+                    label={<Two th="รวมเงิน" en="Subtotal" />}
+                    satang={money.subtotalSatang}
+                  />
+                  <Sum
+                    label={
+                      <>
+                        <Two th="ส่วนลด" en="Discount" />
+                        {paper.discount?.kind === "PERCENT"
+                          ? ` ${bpsText(paper.discount.value)}%`
+                          : ""}
+                      </>
+                    }
+                    satang={money.offSatang}
+                    minus
+                  />
+                  <Sum
+                    label={<Two th="หลังหักส่วนลด" en="After discount" />}
+                    satang={money.netSatang}
+                  />
+                </>
+              ) : (
+                <Sum
+                  label={<Two th="รวมเงินก่อนภาษี" en="Before tax" />}
+                  satang={money.netSatang}
+                />
+              )}
+              <Sum
+                label={<Two th="ภาษีมูลค่าเพิ่ม 7%" en="VAT" />}
+                satang={money.vatSatang}
+              />
+              <Sum
+                label={<Two th="รวมทั้งสิ้น" en="Total" />}
+                satang={money.totalSatang}
+                strong
+              />
+              {terms.depositBps ? (
+                <>
+                  <Sum
+                    label={
+                      <>
+                        <Two th="มัดจำ" en="Deposit" />{" "}
+                        {bpsText(terms.depositBps)}%
+                      </>
+                    }
+                    satang={money.depositSatang}
+                  />
+                  <Sum
+                    label={<Two th="ส่วนที่เหลือ" en="Balance" />}
+                    satang={money.totalSatang - money.depositSatang}
+                  />
+                </>
+              ) : null}
+            </div>
+          ) : null}
         </section>
-      ) : null}
+        {money ? (
+          <div className={styles.words}>({thaiBaht(money.totalSatang)})</div>
+        ) : null}
 
-      <footer className={styles.end}>
-        <Signature
-          name={order ? names.sentBy : names.preparedBy}
-          th={order ? "ผู้ยืนยันคำสั่งซื้อ" : "ผู้เสนอราคา"}
-          en={
-            (order ? "Confirmed by" : "Prepared by") +
-            (names.date ? `, ${thaiDay(names.date)}` : "")
-          }
-        />
-        <Signature th="ผู้อนุมัติ" en="Approved by" />
-        <Signature
-          stamp={
-            accepted
-              ? [
-                  "ยืนยันแล้ว",
-                  [
-                    accepted.name,
-                    accepted.poNumber && `PO ${accepted.poNumber}`,
+        {order ? <OrderDays order={order} /> : null}
+
+        {conditions.length > 0 ? (
+          <section className={styles.terms}>
+            <b>
+              <Two th="เงื่อนไข" en="Terms" />
+            </b>
+            <ol>
+              {conditions.map(([th, en]) => (
+                <li key={th}>{en ? <Two th={th} en={en} /> : th}</li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
+
+        <footer className={styles.end}>
+          <Signature
+            name={order ? names.sentBy : names.preparedBy}
+            th={order ? "ผู้ยืนยันคำสั่งซื้อ" : "ผู้เสนอราคา"}
+            en={
+              (order ? "Confirmed by" : "Prepared by") +
+              (names.date ? `, ${thaiDay(names.date)}` : "")
+            }
+          />
+          <Signature th="ผู้อนุมัติ" en="Approved by" />
+          <Signature
+            stamp={
+              accepted
+                ? [
+                    "ยืนยันแล้ว",
+                    [
+                      accepted.name,
+                      accepted.poNumber && `PO ${accepted.poNumber}`,
+                    ]
+                      .filter(Boolean)
+                      .join(", "),
                   ]
-                    .filter(Boolean)
-                    .join(", "),
-                ]
-              : undefined
-          }
-          th="ลูกค้ายืนยันสั่งซื้อ"
-          en={
-            accepted?.on
-              ? `Accepted, ${thaiDay(accepted.on)}`
-              : "Accepted by customer"
-          }
-        />
-        {corner ? <div className={styles.corner}>{corner}</div> : null}
-      </footer>
+                : undefined
+            }
+            th="ลูกค้ายืนยันสั่งซื้อ"
+            en={
+              accepted?.on
+                ? `Accepted, ${thaiDay(accepted.on)}`
+                : "Accepted by customer"
+            }
+          />
+          {corner ? <div className={styles.corner}>{corner}</div> : null}
+        </footer>
+      </div>
     </article>
   );
 }

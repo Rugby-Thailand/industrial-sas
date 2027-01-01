@@ -52,6 +52,19 @@ export function PaperView({
 
 const A4 = { page: "210mm 297mm", margin: "10mm 11mm" };
 
+/**
+ * On every page after the first: the number of the paper and its page, in the
+ * margin. A browser without page margin boxes (Safari) prints without them.
+ */
+function PageMarks({ paper }: { readonly paper: PaperProps["paper"] }) {
+  const version = paper.versionNo > 1 ? `  ฉบับที่ ${paper.versionNo}` : "";
+  // Nothing of a number may end the text or the style.
+  const number = paper.number.replace(/[^\p{L}\p{N} ._/-]/gu, "");
+  return (
+    <style>{`@page { @top-right { content: "${number}${version}  " counter(page) "/" counter(pages); font-size: 9px } } @page :first { @top-right { content: none } }`}</style>
+  );
+}
+
 /** Opens the print window with the paper on A4. Take it away on `onDone`. */
 export function PaperPrint({
   onDone,
@@ -64,6 +77,7 @@ export function PaperPrint({
 }) {
   return (
     <PrintSheet onDone={onDone} ready={ready} {...A4}>
+      <PageMarks paper={paper.paper} />
       <QuotationPaper {...paper} printed />
     </PrintSheet>
   );
@@ -78,6 +92,7 @@ export function PaperForPrinter(paper: PaperProps) {
   return createPortal(
     <div data-print-root="" className="hidden print:block">
       <style>{`@page { size: ${A4.page}; margin: ${A4.margin} }`}</style>
+      <PageMarks paper={paper.paper} />
       <QuotationPaper {...paper} printed />
     </div>,
     document.body,

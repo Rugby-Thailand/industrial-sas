@@ -7,6 +7,13 @@ import {
   type KeyboardEvent,
 } from "react";
 
+/** A problem with a number that has a limit, and the most it allows. */
+interface Limit<Problem> {
+  readonly code: Problem;
+  readonly most: string;
+}
+export type Found<Problem> = Problem | Limit<Problem> | null;
+
 /** The next field of the same form, so Enter walks through the numbers. */
 function toNext(from: HTMLInputElement) {
   const form = from.closest("[data-fields]");
@@ -26,14 +33,14 @@ export function useTyping<Problem extends string>() {
   const [typing, setTyping] = useState<{
     readonly id: string;
     readonly text: string;
-    readonly problem: Problem | null;
+    readonly problem: Limit<Problem> | { readonly code: Problem } | null;
   } | null>(null);
   const putBack = useRef<(() => void) | null>(null);
 
   function field(
     id: string,
     shown: string,
-    onType: (text: string) => Problem | null,
+    onType: (text: string) => Found<Problem>,
     /** Called on focus; what it returns undoes the typing. */
     keep?: () => () => void,
   ) {
@@ -51,7 +58,12 @@ export function useTyping<Problem extends string>() {
       },
       onChange: (event) => {
         const text = event.currentTarget.value;
-        setTyping({ id, text, problem: onType(text) });
+        const found = onType(text);
+        setTyping({
+          id,
+          text,
+          problem: typeof found === "string" ? { code: found } : found,
+        });
       },
       onBlur: () =>
         setTyping((now) => (now?.id === id && !now.problem ? null : now)),
@@ -71,7 +83,9 @@ export function useTyping<Problem extends string>() {
 
   return {
     field,
-    problem: typing?.problem ? { id: typing.id, code: typing.problem } : null,
+    problem: typing?.problem
+      ? { id: typing.id, most: "", ...typing.problem }
+      : null,
     forget: () => setTyping(null),
   };
 }

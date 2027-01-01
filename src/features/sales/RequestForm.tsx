@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { QUOTATION_LIMITS as LIMITS } from "../../../convex/model/sales/quotations";
-import { readSatang, satangText } from "./numbers";
+import { mostPrice, readSatang, satangText } from "./numbers";
 import { LOW_FIELD } from "./parts";
 import type { Problem } from "./priceLine";
 import { CAME_BY, type CameBy, type RequestDraft } from "./requestDraft";
@@ -80,7 +80,7 @@ export function RequestForm({
           label={t("hoped")}
           error={
             typing.problem?.id === hoped
-              ? problems(typing.problem.code)
+              ? problems(typing.problem.code, { most: typing.problem.most })
               : refused("hopedSatang")
           }
         >
@@ -99,6 +99,8 @@ export function RequestForm({
                   const satang = readSatang(text);
                   if (satang === null) return "NOT_A_NUMBER";
                   if (satang === 0) return "ABOVE_ZERO";
+                  if (satang > LIMITS.eachSatang)
+                    return { code: "TOO_MUCH", most: mostPrice };
                   set({ hopedSatang: satang });
                   return null;
                 },

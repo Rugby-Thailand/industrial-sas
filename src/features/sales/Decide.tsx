@@ -6,6 +6,7 @@ import { useId, useRef } from "react";
 import { DescriptionList } from "@/components/ui/DescriptionList";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { shareBps, WHOLE_BPS } from "../../../convex/model/sales/money";
 import {
   QUOTATION_LIMITS as LIMITS,
   replacesCost,
@@ -49,6 +50,10 @@ export function Decide({
   const asker = firstName(lowPrice?.by ?? "");
   const { profitSatang, marginBps, costSatang, baseSatang } = profit;
   const loses = profitSatang < 0;
+  // Only the discount for paying early takes it under: say what is left then.
+  const early = underByEarly(draft, limitBps);
+  const earlyBase = Math.round(baseSatang * (1 - (earlyBps ?? 0) / WHOLE_BPS));
+  const earlyShare = early ? shareBps(earlyBase - costSatang, earlyBase) : null;
   return (
     <>
       <div className="grid gap-4">
@@ -132,6 +137,14 @@ export function Decide({
                 </span>
               ),
             },
+            ...(earlyShare === null
+              ? []
+              : [
+                  {
+                    label: t("ifEarly"),
+                    value: `${signed(earlyShare, bpsText(Math.abs(earlyShare), 1))}%`,
+                  },
+                ]),
             { label: price("cost"), value: bahtText(costSatang) },
             ...(earlyBps
               ? [
@@ -152,7 +165,7 @@ export function Decide({
               : [{ label: t("hope"), value: satangText(request.hopedSatang) }]),
           ]}
         />
-        {underByEarly(draft, limitBps) ? (
+        {early ? (
           <p className="text-sm text-warning">{price("withEarly")}</p>
         ) : null}
         {profit.linesWithoutCost > 0 ? (
