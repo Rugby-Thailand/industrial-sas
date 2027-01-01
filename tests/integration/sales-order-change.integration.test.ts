@@ -271,6 +271,8 @@ describe("a change of a running order", () => {
         code: "LESS_THAN_PACKED",
         field,
         packed: 1_700,
+        // It is not in the sent lines, so its name says which one.
+        ...(field === "lines" ? { item: "Shipping box" } : {}),
       });
     expect((await w.read(orderId)).versions).toHaveLength(1);
     // Packed while somebody worked on it: refused then, with nothing half.

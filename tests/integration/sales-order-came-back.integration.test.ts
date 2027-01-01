@@ -128,9 +128,7 @@ describe("boxes that the customer sent back", () => {
         },
       ),
     ]);
-    const [{ _id: shipmentId }] = (await w.rows("stockShipments")) as [
-      { _id: ShipmentId },
-    ];
+    const shipmentId = (await w.rows("stockShipments"))[0]!._id;
     await w.sendPlanned(shipmentId);
     await comesBack(w, shipmentId, { palletId: pallets[0]!, pieces: 400 });
     expect(await first(w, orderId)).toMatchObject({

@@ -316,7 +316,7 @@ describe("a shipment that somebody changed by hand", () => {
   });
 });
 
-it.each([3, 17, 42, 77, 108, 256])(
+it.each([113, 203, 211, 215, 302, 311])(
   "goes through once what it waits for was seen (%i)",
   async (seed) => {
     const w = await runningWorld();

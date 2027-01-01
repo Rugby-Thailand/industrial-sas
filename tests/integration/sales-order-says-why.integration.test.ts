@@ -136,7 +136,9 @@ describe("a change without an item that is made already", () => {
 
 describe("a deposit that comes first", () => {
   /** With a deposit of 30% in the quotation. */
-  const quoted = async (w: OrderWorld) => {
+  const quoted = async (
+    w: Pick<OrderWorld, "product" | "accepted" | "fromQuotation">,
+  ) => {
     const box = await w.product("RWS-DEP", "Deposit box");
     return w.fromQuotation(
       await w.accepted(
