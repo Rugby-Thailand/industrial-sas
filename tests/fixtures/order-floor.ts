@@ -5,6 +5,7 @@
 import type { Doc, Id, TableNames } from "../../convex/_generated/dataModel";
 import * as arrivals from "../../convex/stock/arrivals";
 import * as handling from "../../convex/stock/handling";
+import * as jobs from "../../convex/stock/jobs";
 import * as loads from "../../convex/stock/loads";
 import * as packing from "../../convex/stock/packing";
 import * as settings from "../../convex/stock/settings";
@@ -38,12 +39,19 @@ export async function orderFloor(arrive: "off" | "must") {
     });
   });
   let requests = 0;
+  /** Only who has a right on orders may take the day of a job away. */
+  const planners: unknown[] = [jobs.create, jobs.change];
   const floor = async (fn: unknown, args: object = {}) => {
-    const answer = await call(world, fn, {
-      warehouseId,
-      requestId: `floor-${(requests += 1)}`,
-      ...args,
-    });
+    const answer = await call(
+      world,
+      fn,
+      {
+        warehouseId,
+        requestId: `floor-${(requests += 1)}`,
+        ...args,
+      },
+      planners.includes(fn) ? w.office.subject : undefined,
+    );
     expectWritten(answer);
     return expectAllowed(answer);
   };

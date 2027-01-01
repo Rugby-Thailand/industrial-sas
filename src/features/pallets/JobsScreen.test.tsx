@@ -84,6 +84,8 @@ const MODULES = Object.fromEntries(
     ]),
   ).map(([path, load]) => [path.replace("../../../", "../"), load]),
 );
+/** Only who has a right on orders makes a job without a day. */
+const PLAN_ORDERS = "sales.order.plan";
 const ORIGIN = "/en/storage-map?at=A-01#spot";
 const PAGE = "/en/storage-map/jobs?from=map#list";
 const today = () =>
@@ -107,10 +109,13 @@ let hold: Promise<void> | undefined;
 
 beforeEach(async () => {
   world = await createConvexTenantWorld(MODULES);
-  await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
+  await seedConvexAuthorization(world, {
+    roleA: "ORG_ADMIN",
+    extraGrants: { ORG_ADMIN: [PLAN_ORDERS] },
+  });
   who.warehouseId = world.warehouses.alphaA;
   who.rights = new Set(["stock.planWork", "customers.read"]);
-  who.sales = ["sales.order.plan"];
+  who.sales = [PLAN_ORDERS];
   hold = undefined;
   const identity = { subject: "user_fixture_a", org_id: ORG_A };
   signIn(world, identity);

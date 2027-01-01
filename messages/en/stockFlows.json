@@ -82,6 +82,7 @@
       "ORDER_SHIPMENT_CUSTOMER": "These boxes belong to a customer's order. To send them to somebody else, change the order or close the rest of it first.",
       "JOB_IS_PACKED": "Pallets of {number} are packed already, so its number and product cannot change.",
       "JOB_CLOSED": "Job {job} is closed, so nothing more is packed for it.",
+      "PALLET_HAS_JOB": "{pallet} is packed for a job. Choose a pallet without a job.",
       "PALLET_IS_SHARED": "{pallet} also has pieces of another job, so it cannot be freed.",
       "MORE_THAN_ORDERED": "That is {more, number} more than ordered. The customer ordered {ordered, number}.",
       "PALLET_IS_STORED": "{pallet} is on its spot already. Correct it on the storage map.",

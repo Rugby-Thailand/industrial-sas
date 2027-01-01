@@ -155,8 +155,13 @@ interface RestPlan {
     Id<"warehouses">,
     readonly Id<"finishedGoodsPallets">[]
   >;
-  /** Shipments that do not go any more. */
+  /** Shipments that do not go any more, also those with nothing on them. */
   readonly drops: readonly OrderStock[];
+  /** What the order has of its shipments then, where that is another number. */
+  readonly told: readonly {
+    readonly of: OrderStock;
+    readonly amount: number;
+  }[];
   /** Later deliveries with fewer pieces, or none. */
   readonly sends: readonly { readonly send: Send; readonly amount: number }[];
   readonly freed: number;
@@ -174,6 +179,7 @@ async function planRest(
   const ends: OrderJob[] = [];
   const freeing: OrderJob[] = [];
   const drops: OrderStock[] = [];
+  const told: { of: OrderStock; amount: number }[] = [];
   const sends: { send: Send; amount: number }[] = [];
   let freed = 0;
   for (const [index, { line: no, here, made: what }] of chosen.entries()) {
@@ -203,8 +209,15 @@ async function planRest(
       if (own.stock.some(({ fixed }) => fixed > 0))
         return notFree("PALLET_BOOKED");
       freeing.push(...own.jobs);
-      drops.push(...own.stock.filter((one) => one.here > 0));
       freed += now;
+    }
+    for (const of of own.stock) {
+      const { row, shipment, left, here: booked, fixed, pallets } = of;
+      const isDropped =
+        shipment.status === "PLANNED" && (frees || pallets === 0);
+      if (isDropped) drops.push(of);
+      const amount = left + (isDropped ? 0 : booked + fixed);
+      if (amount !== amountIn(row.pieces)) told.push({ of, amount });
     }
     ends.push(
       ...own.jobs.filter(
@@ -313,6 +326,7 @@ async function planRest(
     ends,
     frees: warehouses,
     drops,
+    told,
     sends,
     freed,
   });
@@ -476,7 +490,8 @@ export const closeRest = mutationWithOrg({
           args.lines,
         );
         if (!plan.ok) return plan;
-        const { drafts, days, ends, frees, drops, sends, freed } = plan.value;
+        const { drafts, days, ends, frees, drops, told, sends, freed } =
+          plan.value;
         const { lines } = content;
         const amounts = new Map(
           drafts.map(({ no, quantity }) => [no, amountOf(quantity)]),
@@ -502,10 +517,10 @@ export const closeRest = mutationWithOrg({
             row,
             job: await ctx.tenantDb.getX<Job>("stockPackJobs", job._id),
           });
-        for (const { row: booked, shipment, left } of drops) {
+        for (const { row: booked, shipment } of drops)
           await dropShipment(ctx, booked.warehouseId, shipment._id);
-          await toldPieces(ctx, booked, piecesOf(left));
-        }
+        for (const { of, amount } of told)
+          await toldPieces(ctx, of.row, piecesOf(amount));
         for (const { send, amount } of sends) await endSend(ctx, send, amount);
 
         // Nothing of it stays: then there is no paper with nothing on it.
