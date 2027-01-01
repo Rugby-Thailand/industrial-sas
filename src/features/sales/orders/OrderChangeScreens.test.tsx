@@ -330,6 +330,28 @@ describe("the question about a low price", () => {
     expect(item).toHaveTextContent("4.20 each, costs 3.90");
     expect(item).toHaveTextContent("7.1% profit");
     expect(low.getByRole("button", { name: "Say yes" })).toBeEnabled();
+    expect(low.queryByText(/paying early/)).toBeNull();
+  });
+
+  it("says why when the profit reads as enough", () => {
+    show(
+      {
+        ...approverOrder,
+        offer: {
+          ...approverOrder.offer!,
+          terms: { ...approverOrder.offer!.terms, earlyBps: 500 },
+        },
+        profit: { ...approverOrder.profit!, marginBps: 1300, under: true },
+        costs: [{ line: 1, eachE4: 36_000, extras: [] }],
+      },
+      "APPROVE",
+    );
+    const low = within(screen.getByTestId("order-question-LOW_PRICE"));
+    expect(low.getByText(/whole order is 13%/)).toBeVisible();
+    expect(
+      low.getByText("Counted with the discount for paying early."),
+    ).toBeVisible();
+    expect(low.getByTestId("order-low-item")).toHaveTextContent("14.3% profit");
   });
 });
 

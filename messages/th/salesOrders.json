@@ -197,6 +197,7 @@
       "creditLimit": "วงเงินเครดิต",
       "lowEach": "ขายหน่วยละ {price} ต้นทุน {cost}",
       "before": "{number} ราคา {price}",
+      "withEarly": "คิดรวมส่วนลดจ่ายเร็วแล้ว",
       "afterDiscount": "กำไรแต่ละรายการหักส่วนลดทั้งใบแล้ว",
       "noCost": "{count, plural, other {# รายการไม่มีต้นทุน จึงไม่รวมในกำไร}}"
     },

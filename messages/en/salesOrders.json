@@ -197,6 +197,7 @@
       "creditLimit": "Credit limit",
       "lowEach": "{price} each, costs {cost}",
       "before": "{price} in {number}",
+      "withEarly": "Counted with the discount for paying early.",
       "afterDiscount": "Each profit is after the discount on the whole order.",
       "noCost": "{count, plural, one {One item has no cost, so it is not in the profit.} other {# items have no cost, so they are not in the profit.}}"
     },

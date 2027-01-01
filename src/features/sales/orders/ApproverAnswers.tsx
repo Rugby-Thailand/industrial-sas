@@ -100,6 +100,8 @@ export function LowPriceFacts({
     offer?.lines.find((one) => one.line === line.no),
   );
   const money = offer?.money;
+  // Only the question counts the discount for paying early, not the profit.
+  const earlyBps = offer?.terms.earlyBps ?? 0;
   const under =
     money && profit
       ? linesUnder(
@@ -115,6 +117,7 @@ export function LowPriceFacts({
           },
           ofLine,
           profit.limitBps,
+          earlyBps,
         )
       : [];
   // The discount on the whole is taken from every item alike.
@@ -122,6 +125,20 @@ export function LowPriceFacts({
     money && money.subtotalSatang > 0
       ? money.netSatang / money.subtotalSatang
       : 1;
+  const rows = under.map((index) => {
+    const pays = (priced[index]?.netSatang ?? 0) * part;
+    return {
+      index,
+      bps: shareBps(Math.round(pays - (ofLine[index] ?? 0)), Math.round(pays)),
+    };
+  });
+  // A profit that reads as enough is low once the early discount is off.
+  const looksEnough = (bps: number | null) =>
+    bps !== null && profit !== undefined && bps >= profit.limitBps;
+  const byEarly =
+    earlyBps > 0 &&
+    (looksEnough(profit?.marginBps ?? null) ||
+      rows.some(({ bps }) => looksEnough(bps)));
 
   return (
     <div className="grid gap-1.5 text-sm">
@@ -134,16 +151,11 @@ export function LowPriceFacts({
         </p>
       ) : null}
       <ul className="grid gap-1.5">
-        {under.map((index) => {
+        {rows.map(({ index, bps }) => {
           const line = lines[index]!;
           const one = priced[index];
           const cost = ofLine[index];
           const pieces = piecesOf(amountOf(line.quantity));
-          const pays = (one?.netSatang ?? 0) * part;
-          const bps = shareBps(
-            Math.round(pays - (cost ?? 0)),
-            Math.round(pays),
-          );
           const known = one?.known;
           const before = known && paysEach(known, amountOf(line.quantity));
           return (
@@ -161,7 +173,9 @@ export function LowPriceFacts({
                   cost: satangText(Math.round((cost ?? 0) / pieces)),
                 })}
                 {bps === null ? null : (
-                  <span className="text-danger">
+                  <span
+                    className={looksEnough(bps) ? "text-muted" : "text-danger"}
+                  >
                     {" · "}
                     {t("profit", { percent: bpsText(bps, 1) })}
                   </span>
@@ -179,6 +193,7 @@ export function LowPriceFacts({
           );
         })}
       </ul>
+      {byEarly ? <p className="text-warning">{t("withEarly")}</p> : null}
       {part < 1 ? (
         <p className="text-xs text-muted">{t("afterDiscount")}</p>
       ) : null}
