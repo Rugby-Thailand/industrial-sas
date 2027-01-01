@@ -8,7 +8,7 @@ import { readOrderFiles } from "./ordersFiles";
 import type { Order, OrderVersion } from "./ordersShared";
 import { shownLowPriceLimit } from "./ordersSums";
 import { paperParties } from "./paper";
-import { defined } from "./shared";
+import { defined } from "./common";
 
 const shownKnown = ({
   by: _by,

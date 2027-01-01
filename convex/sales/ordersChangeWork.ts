@@ -57,7 +57,7 @@ import {
   type AgreedLine,
   type PlannedJob,
 } from "./ordersWork";
-import { refuse, todayOf } from "./shared";
+import { refuse, todayOf } from "./common";
 
 type JobRow = Doc<"salesOrderJobs">;
 type Split = Exclude<

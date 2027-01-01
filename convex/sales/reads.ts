@@ -30,7 +30,6 @@ import { buildPaper } from "./paper";
 import { stepHolders } from "./people";
 import {
   customerName,
-  defined,
   loadQuotation,
   loadVersion,
   rightsOf,
@@ -39,6 +38,7 @@ import {
   type Quotation,
   type Version,
 } from "./shared";
+import { defined } from "./common";
 import {
   answerFields,
   costFields,

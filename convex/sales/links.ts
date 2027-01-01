@@ -34,14 +34,11 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { ok } from "../model/result";
 import { CODE_BYTES, LINK_LIMITS, QUOTATION_PATH } from "../model/sales/links";
 import {
-  commandArgs,
-  defined,
   historyOf,
   loadQuotation,
   loadVersion,
   onQuotation,
   outcome,
-  refuse,
   rightsOf,
   runSalesCommand,
   seenBy,
@@ -50,6 +47,7 @@ import {
   type Quotation,
   type Version,
 } from "./shared";
+import { commandArgs, defined, refuse } from "./common";
 
 const LINKS = "salesQuotationLinks";
 export type Link = Doc<typeof LINKS>;

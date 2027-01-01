@@ -22,7 +22,7 @@ import { makesAnother } from "./ordersChangeWork";
 import { loadOrder } from "./ordersShared";
 import { deliveryState, make } from "./ordersValidators";
 import { readJobs } from "./ordersWork";
-import { defined } from "./shared";
+import { defined } from "./common";
 import { lineFields, quantityFields } from "./validators";
 
 const anyOrder = {

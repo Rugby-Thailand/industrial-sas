@@ -28,20 +28,18 @@ import {
 } from "../model/sales/quotations";
 import { readLinks } from "./fileRows";
 import {
-  commandArgs,
   loadQuotation,
   loadVersion,
   onQuotation,
   outcome,
-  refuse,
   rightsOf,
   runSalesCommand,
   seenBy,
   unchanged,
   type Change,
   type Quotation,
-  type Refusal,
 } from "./shared";
+import { commandArgs, refuse, type Refusal } from "./common";
 
 /** Whoever has a step before the yes adds files; an approver only looks. */
 export const FILE_EDITORS = [

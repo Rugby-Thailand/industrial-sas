@@ -24,7 +24,7 @@ import { DELIVERY_LIMITS, REMIND_DAYS } from "../model/sales/deliveries";
 import { WHOLE_BPS } from "../model/sales/money";
 import { limitOf, readSettings } from "./content";
 import { limitFor, loweredLimit } from "./lowPrice";
-import { defined, wholeNumber } from "./shared";
+import { defined, wholeNumber } from "./common";
 
 type Settings = Doc<"salesSettings">;
 

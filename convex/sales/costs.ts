@@ -21,15 +21,8 @@ import {
   type LineDraft,
 } from "./content";
 import { limitFor } from "./lowPrice";
-import {
-  changeQuotation,
-  defined,
-  onQuotation,
-  outcome,
-  quotationArgs,
-  refuse,
-  words,
-} from "./shared";
+import { changeQuotation, onQuotation, outcome, quotationArgs } from "./shared";
+import { defined, refuse, words } from "./common";
 import { costFields, lineFields, quantityFields } from "./validators";
 
 /**

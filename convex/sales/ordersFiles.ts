@@ -25,7 +25,6 @@ import { ORDER_LIMITS as LIMITS, orderSeen } from "../model/sales/orders";
 import {
   loadOrder,
   onOrder,
-  orderCommandArgs,
   orderOutcome,
   orderRightsOf,
   runOrderCommand,
@@ -33,7 +32,7 @@ import {
   type OrderChange,
   type OrderRefusal,
 } from "./ordersShared";
-import { refuse } from "./shared";
+import { refuse, commandArgs } from "./common";
 
 const DOCUMENT = "customerDocuments";
 const orderId = v.id("salesOrders");
@@ -128,7 +127,7 @@ const fileCommand = (
 export const finish = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
   target: onOrder,
-  args: { ...orderCommandArgs, orderId, documentId },
+  args: { ...commandArgs, orderId, documentId },
   returns: orderOutcome,
   handler: (ctx, args) =>
     fileCommand(ctx, "addFile", args, async (order, change) => {
@@ -159,7 +158,7 @@ export const finish = mutationWithOrg({
 export const remove = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
   target: onOrder,
-  args: { ...orderCommandArgs, orderId, documentId },
+  args: { ...commandArgs, orderId, documentId },
   returns: orderOutcome,
   handler: (ctx, args) =>
     fileCommand(ctx, "removeFile", args, async (order, change) => {

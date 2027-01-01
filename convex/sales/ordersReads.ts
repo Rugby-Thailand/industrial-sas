@@ -79,7 +79,7 @@ import {
 } from "./ordersValidators";
 import { paysBefore } from "./ordersPays";
 import { readJobs } from "./ordersWork";
-import { defined } from "./shared";
+import { defined } from "./common";
 import { lineFields, quantityFields, sentWay } from "./validators";
 
 const anyOrder = {

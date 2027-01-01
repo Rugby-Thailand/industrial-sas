@@ -8,14 +8,8 @@ import { checkAnswer, takeAnswer } from "./answers";
 import { readLinks } from "./fileRows";
 import { chooseLineGroup, sendByLine } from "./lineSending";
 import { buildPaper, nameOnPaper } from "./paper";
-import {
-  changeQuotation,
-  onQuotation,
-  outcome,
-  quotationArgs,
-  refuse,
-  todayOf,
-} from "./shared";
+import { changeQuotation, onQuotation, outcome, quotationArgs } from "./shared";
+import { refuse, todayOf } from "./common";
 import { answerFields, sentWay } from "./validators";
 
 /**

@@ -55,7 +55,7 @@ import {
   saveWaits,
   type Order,
 } from "./ordersShared";
-import { defined, refuse, todayOf } from "./shared";
+import { defined, refuse, todayOf } from "./common";
 
 export type Kept = Doc<"salesOrderKept">;
 type Tenant = Pick<TenantFunctionContext, "tenantDb" | "scheduler">;

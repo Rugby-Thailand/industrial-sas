@@ -20,16 +20,8 @@ import {
   DEFAULT_LOW_PRICE_BPS,
   QUOTATION_LIMITS as LIMITS,
 } from "../model/sales/quotations";
-import {
-  defined,
-  refuse,
-  wholeNumber,
-  words,
-  type Change,
-  type Quotation,
-  type Refusal,
-  type Version,
-} from "./shared";
+import type { Change, Quotation, Version } from "./shared";
+import { defined, refuse, wholeNumber, words, type Refusal } from "./common";
 
 export type Line = Doc<"salesQuotationLines">;
 type CostRow = Doc<"salesLineCosts">;

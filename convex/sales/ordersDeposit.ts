@@ -35,7 +35,7 @@ import {
   type OrderVersion,
 } from "./ordersShared";
 import { depositFields } from "./ordersValidators";
-import { defined, refuse, todayOf, wholeNumber, words } from "./shared";
+import { defined, refuse, todayOf, wholeNumber, words } from "./common";
 
 /** A day before this is a typing mistake, such as a Buddhist year. */
 const DAYS_BACK = 366;

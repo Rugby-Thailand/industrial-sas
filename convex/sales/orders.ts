@@ -42,7 +42,6 @@ import {
   changeOrder,
   onOrder,
   orderArgs,
-  orderCommandArgs,
   orderOutcome,
   runOrderCommand,
   saveOrder,
@@ -51,18 +50,16 @@ import {
   type OrderDone,
 } from "./ordersShared";
 import { orderCameBy } from "./ordersValidators";
+import { historyOf, loadQuotation, loadVersion, saveQuotation } from "./shared";
 import {
   defined,
-  historyOf,
-  loadQuotation,
-  loadVersion,
   refuse,
-  saveQuotation,
   todayOf,
   wholeNumber,
   words,
   type Refusal,
-} from "./shared";
+  commandArgs,
+} from "./common";
 import { readLines } from "./content";
 import { lineFields, quantityFields } from "./validators";
 
@@ -417,7 +414,7 @@ async function insertOrder(
 export const create = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
   target: { table: "salesOrders" },
-  args: { ...orderCommandArgs, customerId: v.id("customers"), ...orderContent },
+  args: { ...commandArgs, customerId: v.id("customers"), ...orderContent },
   returns: orderOutcome,
   handler: (ctx, args) =>
     runOrderCommand(
@@ -473,7 +470,7 @@ export const fromQuotation = mutationWithOrg({
     id: ({ quotationId }) => quotationId,
   },
   args: {
-    ...orderCommandArgs,
+    ...commandArgs,
     quotationId: v.id("salesQuotations"),
     /** The `revision` of the quotation. */
     expectedRevision: v.number(),

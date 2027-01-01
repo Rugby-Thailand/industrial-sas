@@ -28,20 +28,22 @@ import {
 import { limitFor } from "./lowPrice";
 import {
   changeQuotation,
-  commandArgs,
-  defined,
   loadQuotation,
   loadVersion,
   onQuotation,
   outcome,
   quotationArgs,
-  refuse,
   runSalesCommand,
+} from "./shared";
+import {
+  commandArgs,
+  defined,
+  refuse,
   todayOf,
   wholeNumber,
   words,
   type Refusal,
-} from "./shared";
+} from "./common";
 import { moneyFields, requestFields } from "./validators";
 
 type Request = Doc<"salesQuotations">["request"];

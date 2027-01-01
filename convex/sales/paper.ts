@@ -5,7 +5,8 @@ import { realName } from "../lib/identityWebhook";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { addressLines } from "../model/customers/places";
 import { readDocuments } from "./fileRows";
-import { defined, type Quotation, type Version } from "./shared";
+import type { Quotation, Version } from "./shared";
+import { defined } from "./common";
 
 type Paper = NonNullable<Version["paper"]>;
 

@@ -29,7 +29,7 @@ import {
   type AgreedLine,
   type PlannedShipment,
 } from "./ordersWork";
-import { refuse } from "./shared";
+import { refuse } from "./common";
 
 type Shipment = Doc<"stockShipments">;
 type Delivery = AgreedLine["deliveries"][number];

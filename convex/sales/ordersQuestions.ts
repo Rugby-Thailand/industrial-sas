@@ -43,11 +43,9 @@ import {
   loadOrder,
   loadOrderVersion,
   onOrder,
-  orderCommandArgs,
   orderOutcome,
   runOrderCommand,
   saveOrder,
-  withChangedBy,
   type Order,
   type OrderChange,
   type OrderDone,
@@ -55,9 +53,16 @@ import {
 } from "./ordersShared";
 import { answerSend, isSendKey } from "./ordersSends";
 import { answerValues } from "./ordersValidators";
-import { defined, refuse, wholeNumber, words } from "./shared";
+import {
+  defined,
+  refuse,
+  wholeNumber,
+  words,
+  commandArgs,
+  withChangedBy,
+} from "./common";
 
-const ofOrder = { ...orderCommandArgs, orderId: v.id("salesOrders") };
+const ofOrder = { ...commandArgs, orderId: v.id("salesOrders") };
 const ofQuestion = {
   ...ofOrder,
   key: v.string(),
@@ -280,8 +285,12 @@ function whoChanged(
   let outside = false;
   return {
     nobody: () => void (outside = true),
-    changed: async () =>
-      outside ? undefined : (await loadQuestion(ctx, args))?.updatedByUserId,
+    changed: async () => {
+      const by = outside
+        ? undefined
+        : (await loadQuestion(ctx, args))?.updatedByUserId;
+      return by && ctx.members.displayName(by);
+    },
   };
 }
 
@@ -338,7 +347,6 @@ export const answer = mutationWithOrg({
   handler: async (ctx, args) => {
     const who = whoChanged(ctx, args);
     return withChangedBy(
-      ctx,
       isSendKey(args.key)
         ? await answerRunning(ctx, args)
         : await whileChecked(ctx, "answer", args, async (step) => {
@@ -402,7 +410,6 @@ export const reopen = mutationWithOrg({
   handler: async (ctx, args) => {
     const who = whoChanged(ctx, args);
     return withChangedBy(
-      ctx,
       await whileChecked(ctx, "reopen", args, async (step) => {
         const question = await questionOf(ctx, args, step.rights);
         if (!question.ok) return question;

@@ -58,7 +58,7 @@ import {
   type OrderRefusal,
 } from "./ordersShared";
 import { nameOnPaper, paperParties } from "./paper";
-import { defined, refuse, todayOf } from "./shared";
+import { defined, refuse, todayOf } from "./common";
 import { moneyFields, sentWay } from "./validators";
 
 /** Made for this customer and still here: for them, or for anybody. */

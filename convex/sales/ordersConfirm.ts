@@ -46,7 +46,7 @@ import { itemOf, sameItem } from "./ordersPrices";
 import { pays } from "./ordersValidators";
 import { agreedLines, type AgreedLine } from "./ordersWork";
 import { nameOnPaper, paperParties } from "./paper";
-import { refuse, todayOf, words } from "./shared";
+import { refuse, todayOf, words } from "./common";
 import { sentWay } from "./validators";
 
 /**

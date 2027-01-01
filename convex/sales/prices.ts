@@ -30,17 +30,19 @@ import {
 import { askApprover, judgeLowPrice, limitFor, priceKeyOf } from "./lowPrice";
 import {
   changeQuotation,
-  defined,
   onQuotation,
   outcome,
   quotationArgs,
+  type Version,
+} from "./shared";
+import {
+  defined,
   refuse,
   todayOf,
   wholeNumber,
   words,
   type Refusal,
-  type Version,
-} from "./shared";
+} from "./common";
 import {
   costFields,
   lineDiscount,

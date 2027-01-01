@@ -32,11 +32,12 @@ import {
   onOrder,
   orderArgs,
   orderOutcome,
+  orderRefusalFields,
   saveOrder,
   stepsOf,
 } from "./ordersShared";
 import { agreedLines } from "./ordersWork";
-import { defined } from "./shared";
+import { defined } from "./common";
 
 /**
  * Start a change with all that is on the order then, as in `orders.save`. An
@@ -204,18 +205,7 @@ export const work = queryWithOrg({
     v.null(),
     v.object({
       /** It is not possible like this: the refusal that confirming gives. */
-      refused: v.optional(
-        v.object({
-          code: v.string(),
-          field: v.optional(v.string()),
-          reason: v.optional(v.string()),
-          packed: v.optional(v.number()),
-          numbers: v.optional(
-            v.object({ wanted: v.number(), left: v.number() }),
-          ),
-          item: v.optional(v.string()),
-        }),
-      ),
+      refused: v.optional(v.object(orderRefusalFields)),
       jobs: v.array(
         v.object({
           kind: v.union(

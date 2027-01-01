@@ -5,19 +5,9 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
-import {
-  checkIdempotency,
-  fingerprintArguments,
-  resultIdentityDigest,
-  verifiedResultIdentity,
-  writeIdempotencyRecord,
-} from "../lib/idempotency";
-import { appendDomainAudit } from "../lib/masterDataStore";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { writeContextOf } from "../lib/writeEnvelope";
-import { businessDate } from "../model/finishedGoods/dailyHistory";
-import { fail, ok, type Result } from "../model/result";
+import { ok, type Result } from "../model/result";
 import {
   isOpen,
   mayDo,
@@ -32,30 +22,22 @@ import {
   type QuotationStatus,
   type Rights,
 } from "../model/sales/quotations";
+import {
+  commandArgs,
+  defined,
+  notSaved,
+  refusalFields,
+  refuse,
+  runCommand,
+  withChangedBy,
+  type CommandName,
+  type Refusal,
+} from "./common";
 import { quotationStatus, type SentWay } from "./validators";
 
 export type Quotation = Doc<"salesQuotations">;
 export type Version = Doc<"salesQuotationVersions">;
 
-export type Refusal = { readonly code: string; readonly field?: string };
-export const refuse = (code: string, field?: string) =>
-  fail<Refusal>({ code, ...(field === undefined ? {} : { field }) });
-
-type Defined<T> = {
-  [Key in keyof T as undefined extends T[Key] ? never : Key]: T[Key];
-} & {
-  [Key in keyof T as undefined extends T[Key] ? Key : never]?: Exclude<
-    T[Key],
-    undefined
-  >;
-};
-/** An object without its missing parts, for a new row or an answer. */
-export const defined = <T extends object>(value: T) =>
-  Object.fromEntries(
-    Object.entries(value).filter(([, part]) => part !== undefined),
-  ) as Defined<T>;
-
-export const commandArgs = { requestId: v.string() };
 export const quotationArgs = {
   ...commandArgs,
   quotationId: v.id("salesQuotations"),
@@ -78,14 +60,7 @@ export const outcome = v.union(
     /** The same request again: nothing was done a second time. */
     replayed: v.boolean(),
   }),
-  v.object({
-    ok: v.literal(false),
-    code: v.string(),
-    /** The part that is wrong, such as `lines.0.text`. */
-    field: v.optional(v.string()),
-    /** With `VERSION_CONFLICT`: who saved in between. */
-    changedBy: v.optional(v.string()),
-  }),
+  v.object({ ...notSaved, ...refusalFields }),
 );
 
 /** The steps this person has a role for. */
@@ -95,9 +70,6 @@ export async function rightsOf(ctx: TenantFunctionContext): Promise<Rights> {
   );
   return new Set(STEPS.filter((step) => granted.has(STEP_PERMISSION[step])));
 }
-
-export const todayOf = (ctx: TenantFunctionContext, now: number) =>
-  businessDate(ctx.tenant.organization.settings.timezone, now);
 
 export const loadQuotation = (ctx: TenantFunctionContext, id: string) =>
   ctx.tenantDb.get<Quotation>("salesQuotations", id);
@@ -170,95 +142,29 @@ interface Done {
   readonly versionNo: number;
 }
 
-/**
- * One idempotent command. The same `requestId` again answers what the first
- * one answered; with other arguments, or from somebody else, it is refused.
- * `run` checks everything before its first write, so a refusal saves nothing.
- * The audit names what was changed and never its value.
- */
+/** One idempotent command on a quotation: see `runCommand`. */
 export async function runSalesCommand(
   ctx: TenantFunctionContext,
-  input: {
-    readonly operation: string;
-    readonly args: { readonly requestId: string };
-    readonly fields: readonly string[];
-  },
+  name: CommandName,
   run: (change: Change) => Promise<Result<Done, Refusal>>,
 ) {
-  const { operation, args } = input;
-  const { requestId } = args;
-  const refused = ({ code, field }: Refusal) => ({
-    ok: false as const,
-    code,
-    ...(field === undefined ? {} : { field }),
-  });
-  const actor = ctx.tenant.actor._id;
-  const fingerprint = await fingerprintArguments(args);
-  if (!fingerprint.ok) return refused(fingerprint.error);
-  const earlier = await checkIdempotency({
-    tenantDb: ctx.tenantDb,
-    operation,
-    requestId,
-    requestHash: fingerprint.value,
-  });
-  if (!earlier.ok) return refused(earlier.error);
-  if (earlier.value.kind === "REPLAY") {
-    const { record } = earlier.value;
-    if (record.actorUserId !== actor)
-      return refused({ code: "REQUEST_ARGUMENT_CONFLICT" });
-    const id = await verifiedResultIdentity(record, "salesQuotations");
-    if (id === null || record.answer === undefined)
-      return refused({ code: "REPLAY_RESULT_UNVERIFIABLE" });
-    return {
-      ok: true as const,
-      quotationId: id as Id<"salesQuotations">,
-      revision: record.answer.revision as number,
-      status: record.answer.status as QuotationStatus,
-      versionNo: record.answer.versionNo as number,
-      replayed: true,
-    };
-  }
-
-  const context = writeContextOf(ctx, {
-    table: "salesQuotations",
-    operation,
-    requestId,
-  });
-  const rights = await rightsOf(ctx);
-  const result = await run({
-    rights,
-    now: context.now,
-    actor,
-    log: historyOf(ctx, context.now, { byUserId: actor }),
-  });
-  if (!result.ok) return refused(result.error);
-  const { quotationId, revision, versionNo } = result.value;
-  // Also kept with the request, so the same one again says no more.
-  const status = shownStatus(result.value.status, rights);
-  await appendDomainAudit(context, {
-    entityTable: "salesQuotations",
-    entityId: quotationId,
-    changes: input.fields.map((field) => ({ field })),
-  });
-  await writeIdempotencyRecord({
-    tenantDb: ctx.tenantDb,
-    operation,
-    requestId,
-    requestHash: fingerprint.value,
-    resultRef: quotationId,
-    resultHash: await resultIdentityDigest("salesQuotations", quotationId),
-    answer: { revision, status, versionNo },
-    actorUserId: actor,
-    now: context.now,
-  });
-  return {
-    ok: true as const,
-    quotationId,
-    revision,
-    status,
-    versionNo,
-    replayed: false,
-  };
+  const done = await runCommand(
+    ctx,
+    "salesQuotations",
+    name,
+    async ({ now, actor }) => {
+      const rights = await rightsOf(ctx);
+      const log = historyOf(ctx, now, { byUserId: actor });
+      const result = await run({ rights, now, actor, log });
+      if (!result.ok) return result;
+      const { quotationId: id, revision, versionNo } = result.value;
+      const status = shownStatus(result.value.status, rights);
+      return ok({ id, answer: { revision, status, versionNo } });
+    },
+  );
+  if (!done.ok) return done;
+  const { id: quotationId, answer, replayed } = done;
+  return { ok: true as const, quotationId, ...answer, replayed };
 }
 
 /** What the customer is called here, for what they did by their link. */
@@ -395,26 +301,12 @@ export async function changeQuotation(
         : patch;
     },
   );
-  if (answer.ok || answer.code !== "VERSION_CONFLICT") return answer;
-  const saved = await loadQuotation(ctx, args.quotationId);
-  if (!saved) return answer;
-  const by =
-    (seesProfit(await rightsOf(ctx)) ? undefined : saved.shownByUserId) ??
-    saved.updatedByUserId;
-  const changedBy = by
-    ? await ctx.members.displayName(by)
-    : await customerName(ctx, saved);
-  return { ...answer, ...(changedBy ? { changedBy } : {}) };
+  return withChangedBy(answer, async () => {
+    const saved = await loadQuotation(ctx, args.quotationId);
+    if (!saved) return undefined;
+    const by =
+      (seesProfit(await rightsOf(ctx)) ? undefined : saved.shownByUserId) ??
+      saved.updatedByUserId;
+    return by ? ctx.members.displayName(by) : customerName(ctx, saved);
+  });
 }
-
-/** Trimmed words: `undefined` when empty, `null` when too long. */
-export function words(
-  value: string | undefined,
-  limit: number,
-): string | undefined | null {
-  const text = value?.trim();
-  if (!text) return undefined;
-  return text.length <= limit ? text : null;
-}
-export const wholeNumber = (value: number, from: number, to: number) =>
-  Number.isSafeInteger(value) && value >= from && value <= to;

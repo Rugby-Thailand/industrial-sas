@@ -58,17 +58,15 @@ import { linkAddress, linkForMessage, messageHasLink } from "./links";
 import { buildPaper } from "./paper";
 import {
   changeQuotation,
-  defined,
   loadQuotation,
   loadVersion,
   onQuotation,
   outcome,
   quotationArgs,
-  refuse,
   type Quotation,
-  type Refusal,
   type Version,
 } from "./shared";
+import { defined, refuse, type Refusal } from "./common";
 import { sentWay } from "./validators";
 
 const MAY_SEND = CODE.quotations.contactCustomer;

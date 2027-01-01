@@ -45,14 +45,13 @@ import { readLines } from "./content";
 import { readDocuments } from "./fileRows";
 import { versionForCustomer, type Link } from "./links";
 import {
-  defined,
   historyOf,
   loadQuotation,
   saveQuotation,
-  todayOf,
   type Quotation,
   type Version,
 } from "./shared";
+import { defined, todayOf } from "./common";
 import {
   answerFields,
   lineDiscount,

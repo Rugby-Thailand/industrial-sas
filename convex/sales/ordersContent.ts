@@ -40,7 +40,7 @@ import {
   priceMakers,
   type CustomerCredit,
 } from "./ordersSums";
-import { defined, refuse, wholeNumber, type Refusal } from "./shared";
+import { defined, refuse, wholeNumber, type Refusal } from "./common";
 
 type Line = Doc<"salesOrderLines">;
 type Delivery = Doc<"salesOrderDeliveries">;

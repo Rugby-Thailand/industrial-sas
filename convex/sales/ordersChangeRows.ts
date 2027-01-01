@@ -15,7 +15,7 @@ import {
 } from "./ordersContent";
 import { madeFor } from "./ordersPrices";
 import type { Order, OrderChange } from "./ordersShared";
-import { defined } from "./shared";
+import { defined } from "./common";
 
 /** An answer about how an item is made is still true in a change. */
 const staysTrue = ({ kind }: QuestionRow) => kind === "MAKE";

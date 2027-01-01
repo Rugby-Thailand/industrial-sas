@@ -31,7 +31,7 @@ import {
   type OrderChange,
   type OrderRefusal,
 } from "./ordersShared";
-import { defined, refuse, todayOf } from "./shared";
+import { defined, refuse, todayOf } from "./common";
 
 type Tenant = Pick<TenantFunctionContext, "tenantDb">;
 type JobRow = Doc<"salesOrderJobs">;

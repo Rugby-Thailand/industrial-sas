@@ -31,7 +31,7 @@ import {
   type Order,
 } from "./ordersShared";
 import { creditLimits, customerCredit, owedBy } from "./ordersSums";
-import { defined, wholeNumber } from "./shared";
+import { defined, wholeNumber } from "./common";
 
 /** The largest sum one order may have (`quotationMoney`). */
 const MAX_LIMIT = 1_000_000_000_000;

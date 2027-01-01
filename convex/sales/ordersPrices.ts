@@ -16,7 +16,8 @@ import type { QuantityCost } from "../model/sales/money";
 import { readCosts, readLines, type Line as QuotedLine } from "./content";
 import type { OrderContent } from "./ordersContent";
 import type { Order } from "./ordersShared";
-import { defined, type Quotation, type Version } from "./shared";
+import type { Quotation, Version } from "./shared";
+import { defined } from "./common";
 
 /** So many of the last quotations and of the last orders count. */
 const MAX_BEFORE = 20;
