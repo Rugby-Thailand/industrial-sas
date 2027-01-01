@@ -1053,13 +1053,13 @@ describe("Back on the steps over an order", () => {
     ask();
     fireEvent.click(dialog().getByRole("button", { name: confirm }));
     await only(write);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 35));
+    // The dialog's history entry is popped a moment after it closes.
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(window.location.search + window.location.hash).toBe(
+        "?from=list#top",
+      );
     });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(window.location.search + window.location.hash).toBe(
-      "?from=list#top",
-    );
   };
 
   it("closes the question after money is taken back", async () => {
