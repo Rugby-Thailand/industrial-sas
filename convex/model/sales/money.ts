@@ -275,7 +275,7 @@ export interface OfferedLine {
  * The same, and also under the limit when it is for any other quantity on the
  * paper: the customer may take each of them at its price. Of every line counts
  * the one that leaves the least. A percentage off counts for any quantity;
- * another discount was given for the chosen one alone.
+ * another discount was given for the chosen ones alone.
  */
 export function offeredMoney(
   lines: readonly OfferedLine[],
@@ -308,7 +308,12 @@ export function offeredMoney(
       )
       .reduce((a, b) => (leaves(b) < leaves(a) ? b : a), chosen),
   );
-  return quotationMoney(worst, options)?.profit.under
+  const least = quotationMoney(worst, {
+    ...options,
+    discount: discount?.kind === "PERCENT" ? discount : undefined,
+  });
+  if (!least) return null;
+  return least.profit.under
     ? { ...sums, profit: { ...sums.profit, under: true } }
     : sums;
 }

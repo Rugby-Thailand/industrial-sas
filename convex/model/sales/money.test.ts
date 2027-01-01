@@ -290,6 +290,29 @@ describe("every quantity that is offered", () => {
       );
   });
 
+  it("leaves a fixed amount off everything with the chosen numbers", () => {
+    const off = { kind: "AMOUNT", value: 50_000 } as const;
+    expect(
+      offered(box(420), [few(1_030)], { discount: off }).profit.under,
+    ).toBe(false);
+    expect(
+      offered(box(420), [few(1_000)], { discount: off }).profit.under,
+    ).toBe(true);
+  });
+
+  it("is too large when another quantity is", () => {
+    const most: PricedLine = {
+      quantity: pieces(1_000_000_000),
+      eachSatang: 1,
+      costSatang: 2_000_000_000_000,
+    };
+    expect(
+      offeredMoney([{ chosen: box(420), others: [most] }], {
+        limitBps: LIMIT,
+      }),
+    ).toBeNull();
+  });
+
   it("looks at the whole quotation, with the least of every line", () => {
     const line = (chosen: PricedLine, others: readonly PricedLine[] = []) => ({
       chosen,
