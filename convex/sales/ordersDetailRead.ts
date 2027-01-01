@@ -32,6 +32,7 @@ import {
   type QuestionRow,
 } from "./ordersContent";
 import { mayBegin, readDeposit, type Deposit } from "./ordersDepositRows";
+import { changeOf } from "./ordersDetail";
 import { madeLowPrice } from "./ordersLowPrice";
 import { offerOf } from "./ordersOffer";
 import { paysBefore } from "./ordersPays";
@@ -42,7 +43,6 @@ import {
   type OrderVersion,
 } from "./ordersShared";
 import { readJobs } from "./ordersWork";
-import { changeOf } from "./ordersDetail";
 
 const MAX_VERSIONS = 50;
 

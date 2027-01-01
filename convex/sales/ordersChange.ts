@@ -13,6 +13,7 @@ import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermiss
 import { isIsoDate } from "../model/hr/calendar";
 import { ok } from "../model/result";
 import { amountOf, piecesOf } from "../model/sales/orders";
+import { defined } from "./common";
 import { orderContent, readTyped } from "./orders";
 import {
   agreedDrafts,
@@ -23,7 +24,6 @@ import {
 } from "./ordersChangeRows";
 import { lessThanPacked, planChange, type JobStep } from "./ordersChangeWork";
 import { doneOrClosed } from "./ordersClosing";
-import { newVersion, saveJudged } from "./ordersWrite";
 import { judgeOrder } from "./ordersJudge";
 import {
   atWork,
@@ -37,7 +37,7 @@ import {
   stepsOf,
 } from "./ordersShared";
 import { agreedLines } from "./ordersWork";
-import { defined } from "./common";
+import { newVersion, saveJudged } from "./ordersWrite";
 
 /**
  * Start a change with all that is on the order then, as in `orders.save`. An

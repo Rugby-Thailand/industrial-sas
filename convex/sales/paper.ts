@@ -4,9 +4,9 @@ import { companyProfile } from "../hr";
 import { realName } from "../lib/identityWebhook";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { addressLines } from "../model/customers/places";
+import { defined } from "./common";
 import { readDocuments } from "./fileRows";
 import type { Quotation, Version } from "./shared";
-import { defined } from "./common";
 
 type Paper = NonNullable<Version["paper"]>;
 

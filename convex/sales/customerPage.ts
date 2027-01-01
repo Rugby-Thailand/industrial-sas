@@ -11,8 +11,8 @@
  */
 import { v } from "convex/values";
 
-import type { Doc, Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
+import type { Doc, Id } from "../_generated/dataModel";
 import {
   httpAction,
   internalMutation,
@@ -24,8 +24,8 @@ import { companyLogo } from "../hr";
 import { usedInWindow } from "../lib/actionQuota";
 import { sha256Hex } from "../lib/idempotency";
 import { readBoundedBody } from "../lib/readBoundedBody";
-import { mintRequestId } from "../lib/requestId";
 import { requestCaller } from "../lib/requestCaller";
+import { mintRequestId } from "../lib/requestId";
 import { createTenantDocumentAccess } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { mutationPorts } from "../lib/tenantMutationPorts";
@@ -41,6 +41,7 @@ import {
 import { pricedLine, quotationMoney } from "../model/sales/money";
 import { ACTIONS, type QuotationStatus } from "../model/sales/quotations";
 import { checkAnswer, isSameAnswer, takeAnswer } from "./answers";
+import { defined, todayOf } from "./common";
 import { readLines } from "./content";
 import { readDocuments } from "./fileRows";
 import { versionForCustomer, type Link } from "./links";
@@ -51,7 +52,6 @@ import {
   type Quotation,
   type Version,
 } from "./shared";
-import { defined, todayOf } from "./common";
 import {
   answerFields,
   lineDiscount,

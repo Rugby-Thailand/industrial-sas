@@ -5,6 +5,7 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import type { QuantityCost } from "../model/sales/money";
 import {
   amountOf,
   discountFits,
@@ -12,12 +13,11 @@ import {
   samePrice,
   type KnownPrice,
 } from "../model/sales/orders";
-import type { QuantityCost } from "../model/sales/money";
+import { defined } from "./common";
 import { readCosts, readLines, type Line as QuotedLine } from "./content";
 import type { OrderContent } from "./ordersContent";
 import type { Order } from "./ordersShared";
 import type { Quotation, Version } from "./shared";
-import { defined } from "./common";
 
 /** So many of the last quotations and of the last orders count. */
 const MAX_BEFORE = 20;

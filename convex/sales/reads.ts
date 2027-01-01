@@ -20,9 +20,9 @@ import {
   STEPS,
   type Rights,
 } from "../model/sales/quotations";
+import { defined } from "./common";
 import { readCosts, readLines } from "./content";
 import { detail, isOwnAsk, readDetail } from "./detail";
-import { stepHolderFields, stepHolders } from "./people";
 import {
   customer,
   customersNamed,
@@ -34,6 +34,7 @@ import {
   present,
   typedText,
 } from "./lists";
+import { stepHolderFields, stepHolders } from "./people";
 import {
   customerName,
   loadQuotation,
@@ -43,7 +44,6 @@ import {
   turnOf,
   type Quotation,
 } from "./shared";
-import { defined } from "./common";
 import {
   eventKind,
   quantityFields,

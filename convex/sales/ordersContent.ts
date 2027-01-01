@@ -6,12 +6,12 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { DELIVERY_LIMITS } from "../model/sales/deliveries";
 import { type QuantityCost } from "../model/sales/money";
 import { ORDER_LIMITS as LIMITS } from "../model/sales/orders";
-import { DELIVERY_LIMITS } from "../model/sales/deliveries";
 import { productForJob } from "../stock";
-import type { Order } from "./ordersShared";
 import { wholeNumber } from "./common";
+import type { Order } from "./ordersShared";
 
 type Line = Doc<"salesOrderLines">;
 type Delivery = Doc<"salesOrderDeliveries">;

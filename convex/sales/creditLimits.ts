@@ -23,13 +23,13 @@ import {
   written,
 } from "../lib/writeEnvelope";
 import { CODE } from "../model/authorization/featureRegistry";
+import { defined, wholeNumber } from "./common";
 import { namesOf } from "./lists";
 import { readOrderContent } from "./ordersContent";
-import { saveJudged } from "./ordersWrite";
+import { creditLimits, customerCredit, owedBy } from "./ordersCredit";
 import { judgeOrder } from "./ordersJudge";
 import { atWork, loadOrderVersion, type Order } from "./ordersShared";
-import { creditLimits, customerCredit, owedBy } from "./ordersCredit";
-import { defined, wholeNumber } from "./common";
+import { saveJudged } from "./ordersWrite";
 
 /** The largest sum one order may have (`quotationMoney`). */
 const MAX_LIMIT = 1_000_000_000_000;

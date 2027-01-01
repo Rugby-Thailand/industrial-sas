@@ -5,8 +5,8 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
-import type { TenantIndexReader, TenantOwnedDocument } from "../lib/tenantDb";
 import { memoizeLookup } from "../lib/tenantContextLookups";
+import type { TenantIndexReader, TenantOwnedDocument } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { normalizeCustomerName } from "../model/customers/customers";
 

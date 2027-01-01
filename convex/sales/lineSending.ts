@@ -53,6 +53,7 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { ok, type Result } from "../model/result";
 import { quotationLineMessage, withLink } from "../model/sales/lineMessage";
 import { CODE_BYTES } from "../model/sales/links";
+import { defined, refuse, type Refusal } from "./common";
 import { readLinks } from "./fileRows";
 import { linkAddress, linkForMessage, messageHasLink } from "./links";
 import { NO_NAME, personName } from "./lists";
@@ -67,7 +68,6 @@ import {
   type Quotation,
   type Version,
 } from "./shared";
-import { defined, refuse, type Refusal } from "./common";
 import { sentWay } from "./validators";
 
 const MAY_SEND = CODE.quotations.contactCustomer;

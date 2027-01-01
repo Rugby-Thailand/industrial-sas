@@ -4,6 +4,7 @@
  */
 import type { Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { defined } from "./common";
 import {
   readOrderContent,
   readOldQuestions,
@@ -15,7 +16,6 @@ import {
 } from "./ordersContent";
 import { madeFor } from "./ordersPrices";
 import type { Order } from "./ordersShared";
-import { defined } from "./common";
 
 /** An answer about how an item is made is still true in a change. */
 const staysTrue = ({ kind }: QuestionRow) => kind === "MAKE";

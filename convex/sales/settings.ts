@@ -22,10 +22,10 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
 import { DELIVERY_LIMITS, REMIND_DAYS } from "../model/sales/deliveries";
 import { WHOLE_BPS } from "../model/sales/money";
-import { limitOf, readSettings } from "./content";
-import { limitFor, loweredLimit } from "./lowPrice";
-import { personName } from "./lists";
 import { defined, wholeNumber } from "./common";
+import { limitOf, readSettings } from "./content";
+import { personName } from "./lists";
+import { limitFor, loweredLimit } from "./lowPrice";
 
 type Settings = Doc<"salesSettings">;
 

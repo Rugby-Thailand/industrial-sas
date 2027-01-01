@@ -9,22 +9,24 @@ import {
 import { CODE } from "../model/authorization/featureRegistry";
 import { ok } from "../model/result";
 import { partsOf } from "../model/sales/deliveries";
+import { CREDIT_KEY } from "../model/sales/orderSums";
 import {
   amountOf,
   differsOf,
   ORDER_LIMITS as LIMITS,
   questionsBehind,
 } from "../model/sales/orders";
-import { CREDIT_KEY } from "../model/sales/orderSums";
 import { readOnceWriter } from "../stock";
+import { refuse, words } from "./common";
+import { endQuestions, readAgreed } from "./ordersChangeRows";
+import { planStart, type Seen } from "./ordersChangeWork";
+import { doneOrClosed } from "./ordersClosing";
 import { readMoney, readOrderContent, type OrderDraft } from "./ordersContent";
-import {
-  writeOrder,
-  confirmVersion,
-  insertVersion,
-  saveJudged,
-} from "./ordersWrite";
+import { depositOpen, mayBegin, readDeposit } from "./ordersDepositRows";
 import { judgedDiffers, judgeOrder } from "./ordersJudge";
+import { settle } from "./ordersKept";
+import { paysBefore } from "./ordersPays";
+import { itemOf, sameItem } from "./ordersPrices";
 import {
   changeOrder,
   onOrder,
@@ -36,16 +38,14 @@ import {
   type OrderDone,
   type OrderVersion,
 } from "./ordersShared";
-import { depositOpen, mayBegin, readDeposit } from "./ordersDepositRows";
-import { endQuestions, readAgreed } from "./ordersChangeRows";
-import { planStart, type Seen } from "./ordersChangeWork";
-import { doneOrClosed } from "./ordersClosing";
-import { settle } from "./ordersKept";
-import { paysBefore } from "./ordersPays";
-import { itemOf, sameItem } from "./ordersPrices";
 import { pays } from "./ordersValidators";
 import { agreedLines, type AgreedLine } from "./ordersWork";
-import { refuse, words } from "./common";
+import {
+  writeOrder,
+  confirmVersion,
+  insertVersion,
+  saveJudged,
+} from "./ordersWrite";
 import { sentWay } from "./validators";
 
 /**

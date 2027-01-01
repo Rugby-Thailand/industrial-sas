@@ -15,7 +15,7 @@ import { canAccessWarehouse } from "../customers";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { ok, type Result } from "../model/result";
 import { changeJobs, type JobChange } from "../model/sales/orderChange";
-import { amountOf, piecesOf } from "../model/sales/orders";
+import { sum, amountIn, amountOf, piecesOf } from "../model/sales/orders";
 import { packedOf } from "../model/stock/packJobs";
 import {
   changeJob,
@@ -27,17 +27,25 @@ import {
   productForJob,
   splitJob,
 } from "../stock";
+import { refuse, todayOf } from "./common";
 import {
   applyStock,
   lessThan,
   planStock,
-  stockNow,
-  type OrderStock,
   type PlannedStock,
   type StockByHand,
 } from "./ordersChangeStock";
 import { shortText, type OrderDraft } from "./ordersContent";
-import { amountIn, readSends, type Job, type Send } from "./ordersProgress";
+import {
+  jobsNow,
+  orderedOf,
+  packedAmount,
+  workNow,
+  type Job,
+  type OrderJob,
+  type OrderWork,
+} from "./ordersNow";
+import { readSends, type Send } from "./ordersProgress";
 import {
   aboutGone,
   tooFew,
@@ -51,13 +59,11 @@ import {
   numbersOf,
   ofStock,
   planWork,
-  readJobs,
   sendStock,
   startWork,
   type AgreedLine,
   type PlannedJob,
 } from "./ordersWork";
-import { refuse, todayOf } from "./common";
 
 type JobRow = Doc<"salesOrderJobs">;
 type Split = Exclude<
@@ -65,46 +71,22 @@ type Split = Exclude<
   { readonly written: unknown }
 >;
 type NumberFor = Awaited<ReturnType<typeof numbersOf>>;
-export interface OrderJob {
-  readonly row: JobRow;
-  readonly job: Job;
-}
-export const packedAmount = (job: Job) => amountIn(packedOf(job));
-const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
-
-/** The jobs an order has now, as they are in the stock. */
-export async function jobsNow(
-  ctx: Pick<TenantFunctionContext, "tenantDb">,
-  orderId: Id<"salesOrders">,
-): Promise<OrderJob[]> {
-  const rows = (await readJobs(ctx, orderId)).filter(({ over }) => !over);
-  return Promise.all(
-    rows.map(async (row) => ({
-      row,
-      job: await ctx.tenantDb.getX<Job>("stockPackJobs", row.jobId),
-    })),
-  );
-}
 
 /* ---------- what has to stay ---------- */
 
-interface Now {
-  readonly jobs: readonly OrderJob[];
-  readonly stock: readonly OrderStock[];
+interface Now extends OrderWork {
   readonly sends: readonly Send[];
 }
 const readNow = async (
   ctx: TenantFunctionContext,
   orderId: Id<"salesOrders">,
 ): Promise<Now> => {
-  const [jobs, stock, sends] = await Promise.all([
-    jobsNow(ctx, orderId),
-    stockNow(ctx, orderId),
+  const [work, sends] = await Promise.all([
+    workNow(ctx, orderId),
     readSends(ctx, orderId),
   ]);
   return {
-    jobs,
-    stock,
+    ...work,
     sends: sends.filter(({ state }) => state !== "TAKEN_BACK"),
   };
 };
@@ -436,10 +418,6 @@ export async function planChange(
   }
   return ok({ steps, byHand, stock: stock.value, keeps: kept });
 }
-/** A job that was cancelled makes nothing, whatever it still says. */
-const orderedOf = (job: Job) =>
-  job.closedBecause === "CANCELLED" ? 0 : amountIn(job.ordered);
-
 /** Each step of the jobs of one item, checked by the rules of the stock. */
 async function planSteps(
   ctx: TenantFunctionContext,

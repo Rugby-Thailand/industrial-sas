@@ -6,12 +6,12 @@ import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { eventSeen, mayDo, QUOTATION_ACTIONS } from "../model/sales/quotations";
+import { defined } from "./common";
 import { readCostNote, readCosts, readLines, readProfit } from "./content";
 import { readDocuments } from "./fileRows";
+import { customer, namesOf, NO_NAME } from "./lists";
 import { newestAsk } from "./lowPrice";
 import { buildPaper } from "./paper";
-import { customer, namesOf, NO_NAME } from "./lists";
-import { defined } from "./common";
 import {
   rightsOf,
   seenBy,

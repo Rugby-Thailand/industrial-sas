@@ -21,6 +21,8 @@ import {
   takeFrom,
 } from "../model/sales/deliveries";
 import {
+  sum,
+  amountIn,
   amountOf,
   piecesOf,
   quantityOf,
@@ -40,6 +42,7 @@ import {
   readyIn,
   splitJob,
 } from "../stock";
+import { defined, refuse, todayOf } from "./common";
 import { quantityOk, shortText, type QuestionRow } from "./ordersContent";
 import {
   askAgain,
@@ -51,15 +54,14 @@ import {
   sendKey,
   settle,
 } from "./ordersKept";
+import type { Job } from "./ordersNow";
 import { placeReader } from "./ordersPlaces";
 import {
-  amountIn,
   isKeeping,
   readProgress,
   readSends,
-  restOf,
-  toMakeOf,
-  type Job,
+  toDeliver,
+  toPack,
   type LineProgress,
   type Send,
 } from "./ordersProgress";
@@ -85,15 +87,12 @@ import {
   type PlannedJob,
   type PlannedShipment,
 } from "./ordersWork";
-import { defined, refuse, todayOf } from "./common";
 import { quantityFields } from "./validators";
 
 type Split = Exclude<
   Awaited<ReturnType<typeof planJobSplit>>,
   { readonly written: unknown }
 >;
-const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
-export const isSendKey = (key: string) => key.startsWith("send:");
 
 /** A day somebody can still send on. A later one is a typing mistake. */
 const dayIsOk = (on: string | undefined, today: string): on is string =>
@@ -143,7 +142,7 @@ async function planSend(
       const standing = await palletsOfJob(ctx, job);
       return {
         jobId: job._id,
-        rest: restOf(job),
+        rest: toDeliver(job),
         ready: amountIn(readyIn(standing)),
         standing,
       };
@@ -160,7 +159,7 @@ async function planSend(
   const parts = [
     ...given
       .filter(({ left }) => left > 0)
-      .map((job) => ({ job, amount: restOf(job) })),
+      .map((job) => ({ job, amount: toDeliver(job) })),
     ...(taking.split
       ? [{ job: jobOf(taking.split.jobId), amount: taking.split.amount }]
       : []),
@@ -215,7 +214,7 @@ async function planSend(
   const readyOf = (id: Id<"stockPackJobs">, most: number) =>
     Math.min(most, keptBy(id).ready);
   const ready = [
-    ...whole.map((job) => readyOf(job._id, restOf(job))),
+    ...whole.map((job) => readyOf(job._id, toDeliver(job))),
     ...parts.map((part) => readyOf(part.job._id, part.amount)),
   ];
   // What is packed goes first with those the Planner was asked about already.
@@ -277,7 +276,7 @@ interface StockPlan {
   /** So much less for the jobs that were to make them. */
   readonly less: readonly { readonly job: Job; readonly amount: number }[];
 }
-async function planStock(
+async function planFromStock(
   ctx: TenantFunctionContext,
   { line, waits, asked, here, keeping }: LineProgress,
   amount: number,
@@ -307,11 +306,11 @@ async function planStock(
   // First what no job makes, then what is not packed yet.
   let need = Math.max(
     0,
-    amount - Math.max(0, waits + asked - sum(jobs.map(restOf))),
+    amount - Math.max(0, waits + asked - sum(jobs.map(toDeliver))),
   );
   const less: { job: Job; amount: number }[] = [];
   for (const job of jobs) {
-    const gives = Math.min(need, toMakeOf(job));
+    const gives = Math.min(need, toPack(job));
     if (gives <= 0) continue;
     if (!(await canAccessWarehouse(ctx, job.warehouseId)))
       return refuse("WAREHOUSE_NOT_YOURS", "line");
@@ -426,7 +425,7 @@ export const send = mutationWithOrg({
         if (no > DELIVERY_LIMITS.sends) return refuse("TOO_MANY_DELIVERIES");
 
         const stock = args.fromStock
-          ? await planStock(ctx, progress, amount, on, place.siteId)
+          ? await planFromStock(ctx, progress, amount, on, place.siteId)
           : null;
         if (stock && !stock.ok) return stock;
         const plan = stock
@@ -604,11 +603,13 @@ async function planBack(
   const { make } = line;
   if (stock <= 0 || line.whenNeeded || !make) return ok({});
   const open = keeping.filter(isKeeping);
-  const back = sum(jobs.filter(({ status }) => status === "OPEN").map(restOf));
+  const back = sum(
+    jobs.filter(({ status }) => status === "OPEN").map(toDeliver),
+  );
   // Never more than waits: somebody may have made up for it by hand.
   const missing = Math.min(
     stock,
-    waits + asked + amount - back - sum(open.map(restOf)),
+    waits + asked + amount - back - sum(open.map(toDeliver)),
   );
   if (missing <= 0) return ok({});
   const [first] = open;
@@ -674,7 +675,7 @@ async function giveBack(
         jobId,
         rev,
         deliveryOn: null,
-        ...(line.whenNeeded && toMakeOf(job) > 0 ? { ordered: job.here } : {}),
+        ...(line.whenNeeded && toPack(job) > 0 ? { ordered: job.here } : {}),
       }),
     );
     await ctx.tenantDb.patch(

@@ -22,6 +22,7 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
 import { ok, type Result } from "../model/result";
 import { ORDER_LIMITS as LIMITS, orderSeen } from "../model/sales/orders";
+import { refuse, commandArgs } from "./common";
 import {
   loadOrder,
   onOrder,
@@ -32,7 +33,6 @@ import {
   type OrderChange,
   type OrderRefusal,
 } from "./ordersShared";
-import { refuse, commandArgs } from "./common";
 
 const DOCUMENT = "customerDocuments";
 const orderId = v.id("salesOrders");

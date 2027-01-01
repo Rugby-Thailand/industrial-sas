@@ -5,8 +5,8 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { type OrderStatus } from "../model/sales/orders";
 import type { SumsFacts } from "../model/sales/orderSums";
+import { type OrderStatus } from "../model/sales/orders";
 import type { Order } from "./ordersShared";
 
 type LimitRow = Doc<"salesCreditLimits">;

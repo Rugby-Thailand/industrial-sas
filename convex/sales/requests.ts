@@ -16,6 +16,15 @@ import {
   type QuotationStatus,
 } from "../model/sales/quotations";
 import {
+  commandArgs,
+  defined,
+  refuse,
+  todayOf,
+  wholeNumber,
+  words,
+  type Refusal,
+} from "./common";
+import {
   draftOf,
   readContent,
   readCostNote,
@@ -35,15 +44,6 @@ import {
   quotationArgs,
   runSalesCommand,
 } from "./shared";
-import {
-  commandArgs,
-  defined,
-  refuse,
-  todayOf,
-  wholeNumber,
-  words,
-  type Refusal,
-} from "./common";
 import { moneyFields, requestFields } from "./validators";
 
 type Request = Doc<"salesQuotations">["request"];

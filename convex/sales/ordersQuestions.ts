@@ -15,6 +15,7 @@ import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermiss
 import { isIsoDate } from "../model/hr/calendar";
 import { ok, type Result } from "../model/result";
 import { WHOLE_BPS } from "../model/sales/money";
+import { firstDeposit } from "../model/sales/orderSums";
 import {
   choicesFor,
   lineKey,
@@ -25,8 +26,15 @@ import {
   type Answer,
   type OrderRights,
 } from "../model/sales/orders";
-import { firstDeposit } from "../model/sales/orderSums";
 import { readOnceWriter } from "../stock";
+import {
+  defined,
+  refuse,
+  wholeNumber,
+  words,
+  commandArgs,
+  withChangedBy,
+} from "./common";
 import {
   orderProduct,
   readOrderContent,
@@ -36,9 +44,10 @@ import {
   type OrderContent,
   type QuestionRow,
 } from "./ordersContent";
-import { saveJudged } from "./ordersWrite";
 import { judgeOrder } from "./ordersJudge";
+import { isSendKey } from "./ordersKept";
 import { isOwnLowPrice, refusedLowPrice } from "./ordersLowPrice";
+import { answerSend } from "./ordersSends";
 import {
   atWork,
   loadOrder,
@@ -51,16 +60,8 @@ import {
   type OrderDone,
   type OrderRefusal,
 } from "./ordersShared";
-import { answerSend, isSendKey } from "./ordersSends";
 import { answerValues } from "./ordersValidators";
-import {
-  defined,
-  refuse,
-  wholeNumber,
-  words,
-  commandArgs,
-  withChangedBy,
-} from "./common";
+import { saveJudged } from "./ordersWrite";
 
 const ofOrder = { ...commandArgs, orderId: v.id("salesOrders") };
 const ofQuestion = {

@@ -10,9 +10,9 @@ import {
   type EventKind,
   type QuotationStatus,
 } from "../model/sales/quotations";
+import { defined, refuse, wholeNumber, words, type Refusal } from "./common";
 import { readLines } from "./content";
 import type { Change, Quotation, Version } from "./shared";
-import { defined, refuse, wholeNumber, words, type Refusal } from "./common";
 
 export type Answer = NonNullable<Quotation["answer"]>;
 type Said = Pick<Answer, "kind" | "name" | "poNumber" | "message" | "wishes">;

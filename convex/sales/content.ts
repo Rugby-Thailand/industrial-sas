@@ -4,8 +4,8 @@
  * tables, so who gets them is decided in one place (`reads.ts`).
  */
 import type { Doc, Id } from "../_generated/dataModel";
-import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { readableProducts } from "../customers";
+import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { ok, type Result } from "../model/result";
 import {
   costKnown,
@@ -20,8 +20,8 @@ import {
   DEFAULT_LOW_PRICE_BPS,
   QUOTATION_LIMITS as LIMITS,
 } from "../model/sales/quotations";
-import type { Change, Quotation, Version } from "./shared";
 import { defined, refuse, wholeNumber, words, type Refusal } from "./common";
+import type { Change, Quotation, Version } from "./shared";
 
 export type Line = Doc<"salesQuotationLines">;
 type CostRow = Doc<"salesLineCosts">;

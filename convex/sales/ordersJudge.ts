@@ -8,6 +8,7 @@ import type { Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { ok, type Result } from "../model/result";
 import { pricedLine, withoutLines, quotationMoney } from "../model/sales/money";
+import { withSums } from "../model/sales/orderSums";
 import {
   amountOf,
   compareOrder,
@@ -16,18 +17,8 @@ import {
   type Answers,
   type Compared,
 } from "../model/sales/orders";
-import { withSums } from "../model/sales/orderSums";
 import { productForJob } from "../stock";
-import { itemKey } from "./ordersPrices";
-import type { Order } from "./ordersShared";
-import {
-  creditFacts,
-  customerCredit,
-  type CustomerCredit,
-} from "./ordersCredit";
-import { lowPriceFacts, lowPriceLimit, priceMakers } from "./ordersLowPrice";
 import { refuse, type Refusal } from "./common";
-
 import {
   readOrderContent,
   readQuestions,
@@ -36,6 +27,14 @@ import {
   type QuestionRow,
   type SumsDraft,
 } from "./ordersContent";
+import {
+  creditFacts,
+  customerCredit,
+  type CustomerCredit,
+} from "./ordersCredit";
+import { lowPriceFacts, lowPriceLimit, priceMakers } from "./ordersLowPrice";
+import { itemKey } from "./ordersPrices";
+import type { Order } from "./ordersShared";
 
 export interface Judged {
   readonly drafts: readonly OrderDraft[];

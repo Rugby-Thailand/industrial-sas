@@ -36,12 +36,13 @@ import {
   quantityOf,
   type OrderStep,
 } from "../model/sales/orders";
+import { defined, refuse, todayOf } from "./common";
 import { readSettings } from "./content";
 import { shortText, type QuestionRow } from "./ordersContent";
 import {
   isKeeping,
   readProgress,
-  toMakeOf,
+  toPack,
   type LineProgress,
   type Send,
 } from "./ordersProgress";
@@ -55,7 +56,6 @@ import {
   saveWaits,
   type Order,
 } from "./ordersShared";
-import { defined, refuse, todayOf } from "./common";
 
 export type Kept = Doc<"salesOrderKept">;
 type Tenant = Pick<TenantFunctionContext, "tenantDb" | "scheduler">;
@@ -76,7 +76,7 @@ export const remindDaysOf = async (ctx: Pick<Tenant, "tenantDb">) =>
 /** Boxes of it wait here, and nothing of them is still to be made. */
 export const isReady = ({ waits, here, keeping }: LineProgress) => {
   const open = keeping.filter(isKeeping);
-  return waits > 0 && here > 0 && open.every((job) => toMakeOf(job) === 0);
+  return waits > 0 && here > 0 && open.every((job) => toPack(job) === 0);
 };
 /** All that has a day left, and the rest is not worked on. */
 export function onlyWaits(lines: readonly LineProgress[]) {
@@ -86,14 +86,16 @@ export function onlyWaits(lines: readonly LineProgress[]) {
     tracked.every(
       ({ parts, keeping }) =>
         parts.every(({ state }) => state === "LEFT" || state === "ARRIVED") &&
-        keeping.filter(isKeeping).every((job) => toMakeOf(job) === 0),
+        keeping.filter(isKeeping).every((job) => toPack(job) === 0),
     )
   );
 }
 
 /* ---------- what the Planner was asked about ---------- */
 
-export const sendKey = (no: number) => `send:${no}`;
+const SEND = "send:";
+export const sendKey = (no: number) => `${SEND}${no}`;
+export const isSendKey = (key: string) => key.startsWith(SEND);
 
 /** What of each asked delivery can still go. The last one asked gives first. */
 export function askedOf({ parts, over }: LineProgress) {

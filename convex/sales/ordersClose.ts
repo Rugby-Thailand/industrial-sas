@@ -22,8 +22,10 @@ import {
   withoutLines,
   type WholeDiscount,
 } from "../model/sales/money";
-import { closeRest as restOf } from "../model/sales/orderChange";
+import { closeRest as leftOf } from "../model/sales/orderChange";
 import {
+  sum,
+  amountIn,
   amountOf,
   partOf,
   piecesOf,
@@ -38,20 +40,31 @@ import {
   planShipment,
   readOnceWriter,
 } from "../stock";
-import { stockNow, toldPieces, type OrderStock } from "./ordersChangeStock";
-import { endJob, jobsNow, type OrderJob } from "./ordersChangeWork";
+import { defined, refuse } from "./common";
+import { toldPieces } from "./ordersChangeStock";
+import { endJob } from "./ordersChangeWork";
 import { doneOrClosed } from "./ordersClosing";
-import { endKept, endSend, settle } from "./ordersKept";
-import { amountIn, readSends, type Job, type Send } from "./ordersProgress";
-import { madeFor } from "./ordersPrices";
 import {
   readGoods,
   readOrderContent,
   type OrderContent,
   type OrderDraft,
 } from "./ordersContent";
-import { writeOrder, newVersion, confirmVersion } from "./ordersWrite";
 import type { Judged } from "./ordersJudge";
+import { endKept, endSend, settle } from "./ordersKept";
+import {
+  hereOf,
+  isTracked,
+  ofLine,
+  sentOf,
+  workNow,
+  type Job,
+  type OrderJob,
+  type OrderStock,
+  type OrderWork,
+} from "./ordersNow";
+import { madeFor } from "./ordersPrices";
+import { readSends, type Send } from "./ordersProgress";
 import {
   changeOrder,
   loadOrder,
@@ -61,7 +74,7 @@ import {
   saveOrder,
   type OrderRefusal,
 } from "./ordersShared";
-import { defined, refuse } from "./common";
+import { writeOrder, newVersion, confirmVersion } from "./ordersWrite";
 import { moneyFields, sentWay } from "./validators";
 
 /** Made for this customer and still here: for them, or for anybody. */
@@ -74,8 +87,6 @@ const closing = v.object({
   made: v.optional(made),
 });
 
-const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
-
 /**
  * Convex stops a change after 4,096 reads, so one that frees boxes stays well
  * below it. So many take a job that ends, a later delivery that ends, a
@@ -84,41 +95,6 @@ const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
  */
 const MOST_READS = 3_000;
 const READS = { job: 4, send: 1, shipment: 9, pallet: 15, rest: 30 } as const;
-interface Parts {
-  readonly jobs: readonly OrderJob[];
-  readonly stock: readonly OrderStock[];
-}
-const partsNow = async (
-  ctx: TenantFunctionContext,
-  orderId: Id<"salesOrders">,
-): Promise<Parts> => {
-  const [jobs, stock] = await Promise.all([
-    jobsNow(ctx, orderId),
-    stockNow(ctx, orderId),
-  ]);
-  return { jobs, stock };
-};
-const ofLine = ({ jobs, stock }: Parts, line: number): Parts => ({
-  jobs: jobs.filter(({ row }) => row.line === line),
-  stock: stock.filter(({ row }) => row.line === line),
-});
-const sentOf = ({ jobs, stock }: Parts) =>
-  sum(jobs.map(({ job }) => amountIn(job.left))) +
-  sum(stock.map(({ left }) => left));
-/** Made for them or booked in stock, and here. */
-const hereOf = ({ jobs, stock }: Parts) =>
-  sum(jobs.map(({ job }) => amountIn(job.here))) +
-  sum(stock.map(({ here, fixed }) => here + fixed));
-/** The app knows how far it is. */
-const isTracked = (
-  {
-    make,
-    whenNeeded,
-  }: Pick<OrderContent["lines"][number], "make" | "whenNeeded">,
-  { jobs, stock }: Parts,
-) =>
-  make !== undefined || whenNeeded === true || jobs.length + stock.length > 0;
-
 /** What each item of a running order still has. Nothing is about money. */
 export const rest = queryWithOrg({
   anyPermissionCodes: ORDER_PERMISSION_CODES,
@@ -148,7 +124,7 @@ export const rest = queryWithOrg({
     if (order?.status !== "RUNNING" || !order.versionId) return null;
     const [{ lines }, parts] = await Promise.all([
       readGoods(ctx, order.versionId),
-      partsNow(ctx, order._id),
+      workNow(ctx, order._id),
     ]);
     return lines.map((line) => {
       const own = ofLine(parts, line.no);
@@ -188,7 +164,7 @@ interface RestPlan {
 async function planRest(
   ctx: TenantFunctionContext,
   { drafts, lines, deliveries }: OrderContent,
-  parts: Parts,
+  parts: OrderWork,
   allSends: readonly Send[],
   chosen: readonly Infer<typeof closing>[],
 ): Promise<Result<RestPlan, OrderRefusal>> {
@@ -260,7 +236,7 @@ async function planRest(
       sent += amount;
       if (amount < amountOf(send.quantity)) sends.push({ send, amount });
     }
-    const left = restOf(
+    const left = leftOf(
       amountOf(draft.quantity),
       draft.deliveries.map((one) => ({
         no: one.no,
@@ -472,7 +448,7 @@ export const moneyAfter = queryWithOrg({
       return null;
     const [content, parts, sends] = await Promise.all([
       readOrderContent(ctx, order.versionId),
-      partsNow(ctx, order._id),
+      workNow(ctx, order._id),
       readSends(ctx, order._id),
     ]);
     const plan = await planRest(ctx, content, parts, sends, args.lines);
@@ -504,7 +480,7 @@ export const closeRest = mutationWithOrg({
       { action: "closeRest", args, fields: ["lines", "version"] },
       async ({ order, version, ...change }) => {
         const content = await readOrderContent(ctx, version._id);
-        const parts = await partsNow(ctx, order._id);
+        const parts = await workNow(ctx, order._id);
         const plan = await planRest(
           ctx,
           content,

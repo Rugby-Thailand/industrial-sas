@@ -4,6 +4,7 @@
  */
 import type { Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { LOW_PRICE_KEY } from "../model/sales/orderSums";
 import {
   asksItself,
   orderWaitsFor,
@@ -11,16 +12,7 @@ import {
   type OrderStep,
   type Question,
 } from "../model/sales/orders";
-import { LOW_PRICE_KEY } from "../model/sales/orderSums";
-import {
-  type Order,
-  type OrderChange,
-  type OrderVersion,
-  saveOrder,
-  type OrderPatch,
-} from "./ordersShared";
 import { defined, todayOf } from "./common";
-
 import {
   factsOf,
   shortText,
@@ -28,6 +20,13 @@ import {
   type QuestionRow,
 } from "./ordersContent";
 import type { Judged } from "./ordersJudge";
+import {
+  saveOrder,
+  type Order,
+  type OrderChange,
+  type OrderVersion,
+  type OrderPatch,
+} from "./ordersShared";
 import { nameOnPaper, paperParties } from "./paper";
 
 type VersionId = Id<"salesOrderVersions">;

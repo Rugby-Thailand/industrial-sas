@@ -13,6 +13,14 @@ import {
   replacesCost,
 } from "../model/sales/quotations";
 import {
+  defined,
+  refuse,
+  todayOf,
+  wholeNumber,
+  words,
+  type Refusal,
+} from "./common";
+import {
   checkCost,
   checkLine,
   draftOf,
@@ -35,14 +43,6 @@ import {
   quotationArgs,
   type Version,
 } from "./shared";
-import {
-  defined,
-  refuse,
-  todayOf,
-  wholeNumber,
-  words,
-  type Refusal,
-} from "./common";
 import {
   costFields,
   lineDiscount,

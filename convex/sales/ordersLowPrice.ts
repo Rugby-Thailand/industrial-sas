@@ -5,34 +5,33 @@
  * the prices back to the Price setter. Registers no functions.
  */
 import type { Doc } from "../_generated/dataModel";
+import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
   costKnown,
-  type QuotationProfit,
   pricedLine,
   quotationMoney,
+  type QuotationProfit,
 } from "../model/sales/money";
+import { linesUnder, type SumsFacts } from "../model/sales/orderSums";
 import {
   amountOf,
   quantityOf,
   QUESTIONS,
-  type Compared,
   lineKey,
   saysPrice,
+  type Compared,
   type Answer,
 } from "../model/sales/orders";
-import { type SumsFacts, linesUnder } from "../model/sales/orderSums";
 import { replacesCost } from "../model/sales/quotations";
 import { readCosts, readLines, readSettings } from "./content";
 import { limitFor, priceKeyOf, isOnlyApprover } from "./lowPrice";
 import {
+  readQuestions,
   type OrderContent,
   type OrderDraft,
   type QuestionRow,
-  readQuestions,
 } from "./ordersContent";
 import { itemOf, sameItem, type Item } from "./ordersPrices";
-
-import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { Order, OrderChange } from "./ordersShared";
 
 /**

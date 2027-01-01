@@ -14,8 +14,20 @@ import {
 import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
 import { ok, type Result } from "../model/result";
-import { amountOf, ORDER_LIMITS as LIMITS } from "../model/sales/orders";
 import type { QuantityCost } from "../model/sales/money";
+import { amountOf, ORDER_LIMITS as LIMITS } from "../model/sales/orders";
+import {
+  defined,
+  refuse,
+  todayOf,
+  wholeNumber,
+  words,
+  commandArgs,
+  type Refusal,
+} from "./common";
+import { readLines } from "./content";
+import { readAgreed, withNumbersOf } from "./ordersChangeRows";
+import { lessThanPacked } from "./ordersChangeWork";
 import {
   orderProduct,
   quantityOk,
@@ -23,11 +35,8 @@ import {
   type OrderDraft,
   type SumsDraft,
 } from "./ordersContent";
-import { insertVersion, saveJudged } from "./ordersWrite";
-import { judgeOrder, type Judged } from "./ordersJudge";
 import { depositCame } from "./ordersDepositRows";
-import { readAgreed, withNumbersOf } from "./ordersChangeRows";
-import { lessThanPacked } from "./ordersChangeWork";
+import { judgeOrder, type Judged } from "./ordersJudge";
 import { placeReader } from "./ordersPlaces";
 import {
   agreedItems,
@@ -49,17 +58,8 @@ import {
   type OrderDone,
 } from "./ordersShared";
 import { orderCameBy } from "./ordersValidators";
+import { insertVersion, saveJudged } from "./ordersWrite";
 import { historyOf, loadQuotation, loadVersion, saveQuotation } from "./shared";
-import {
-  defined,
-  refuse,
-  todayOf,
-  wholeNumber,
-  words,
-  type Refusal,
-  commandArgs,
-} from "./common";
-import { readLines } from "./content";
 import { lineFields, quantityFields } from "./validators";
 
 const NUMBER = {

@@ -3,12 +3,12 @@ import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { pricedLine, quotationMoney } from "../model/sales/money";
 import { amountOf, paysEach } from "../model/sales/orders";
+import { defined } from "./common";
 import { readMoney, readOrderCosts, readQuestions } from "./ordersContent";
 import { readOrderFiles } from "./ordersFiles";
-import type { Order, OrderVersion } from "./ordersShared";
 import { shownLowPriceLimit } from "./ordersLowPrice";
+import type { Order, OrderVersion } from "./ordersShared";
 import { paperParties } from "./paper";
-import { defined } from "./common";
 
 const shownKnown = ({
   by: _by,

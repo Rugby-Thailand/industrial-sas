@@ -16,6 +16,7 @@ import { addDays, isIsoDate } from "../model/hr/calendar";
 import { ok } from "../model/result";
 import { ORDER_LIMITS as LIMITS } from "../model/sales/orders";
 import { readOnceWriter } from "../stock";
+import { defined, refuse, todayOf, wholeNumber, words } from "./common";
 import { begin } from "./ordersConfirm";
 import { readMoney } from "./ordersContent";
 import {
@@ -35,7 +36,6 @@ import {
   type OrderVersion,
 } from "./ordersShared";
 import { depositFields } from "./ordersValidators";
-import { defined, refuse, todayOf, wholeNumber, words } from "./common";
 
 /** A day before this is a typing mistake, such as a Buddhist year. */
 const DAYS_BACK = 366;

@@ -9,65 +9,28 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { ok, type Result } from "../model/result";
-import { amountOf, piecesOf } from "../model/sales/orders";
+import { sum, amountIn, amountOf, piecesOf } from "../model/sales/orders";
 import {
   changeShipment,
   dropShipment,
   freeStock,
   planShipment,
   productForJob,
-  shipmentProgress,
 } from "../stock";
-import { amountIn } from "./ordersProgress";
+import { refuse } from "./common";
 import { shortText } from "./ordersContent";
+import type { OrderStock } from "./ordersNow";
 import { aboutGone, type Order, type OrderRefusal } from "./ordersShared";
 import {
   goesTo,
   lessStock,
   ofStock,
-  readShipments,
   type AgreedLine,
   type PlannedShipment,
 } from "./ordersWork";
-import { refuse } from "./common";
 
 type Shipment = Doc<"stockShipments">;
 type Delivery = AgreedLine["deliveries"][number];
-/** A shipment of an order as it is now. All amounts in thousandths. */
-export interface OrderStock {
-  readonly row: Doc<"salesOrderShipments">;
-  readonly shipment: Shipment;
-  readonly left: number;
-  /** Booked and not on a truck, and what stands on one. */
-  readonly here: number;
-  readonly fixed: number;
-  /** Pallets that are booked for it. */
-  readonly pallets: number;
-}
-export async function stockNow(
-  ctx: Pick<TenantFunctionContext, "tenantDb">,
-  orderId: Id<"salesOrders">,
-): Promise<OrderStock[]> {
-  return Promise.all(
-    (await readShipments(ctx, orderId)).map(async (row) => {
-      const [shipment, now] = await Promise.all([
-        ctx.tenantDb.getX<Shipment>("stockShipments", row.shipmentId),
-        shipmentProgress(ctx, row.warehouseId, row.shipmentId, row.productId),
-      ]);
-      const here = amountIn(now?.here ?? 0);
-      const onTruck = now?.loaded === true || shipment.status === "LOADING";
-      return {
-        row,
-        shipment,
-        left: amountIn(now?.left ?? 0),
-        here: onTruck ? 0 : here,
-        fixed: onTruck ? here : 0,
-        pallets: now?.pallets ?? 0,
-      };
-    }),
-  );
-}
-
 export const lessThan = (
   packed: number,
   field: string,
@@ -117,7 +80,6 @@ export interface PlannedStock {
  */
 const MAX_MOVED = 200;
 
-const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
 const productOf = (line: AgreedLine | undefined) =>
   line?.make?.productId ?? line?.productId;
 const stockOf = (delivery: Delivery | undefined) =>

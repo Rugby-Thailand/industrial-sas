@@ -15,14 +15,15 @@ import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermiss
 import { isIsoDate } from "../model/hr/calendar";
 import { ORDER_LIMITS as LIMITS, piecesOf } from "../model/sales/orders";
 import { arrivalReader, freeStock, productForJob } from "../stock";
-import { readKept } from "./ordersKept";
-import { placesOf } from "./ordersPlaces";
-import { readProgress, type Job, type LineProgress } from "./ordersProgress";
+import { defined } from "./common";
 import { makesAnother } from "./ordersChangeWork";
+import { readKept } from "./ordersKept";
+import type { Job } from "./ordersNow";
+import { placesOf } from "./ordersPlaces";
+import { readProgress, type LineProgress } from "./ordersProgress";
 import { loadOrder } from "./ordersShared";
 import { deliveryState, make } from "./ordersValidators";
 import { readJobs } from "./ordersWork";
-import { defined } from "./common";
 import { lineFields, quantityFields } from "./validators";
 
 const anyOrder = {

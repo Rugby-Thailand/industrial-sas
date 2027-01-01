@@ -28,9 +28,7 @@ import {
   type OrderStep,
 } from "../model/sales/orders";
 import { productForJob } from "../stock";
-import { changeOf, changing, detail, stamp, waits } from "./ordersDetail";
-import { poKeyOf } from "./orders";
-import { stepHolderFields, stepHolders } from "./people";
+import { defined } from "./common";
 import {
   customer,
   customersNamed,
@@ -43,8 +41,10 @@ import {
   startsWith,
   typedText,
 } from "./lists";
-import { readDetail } from "./ordersDetailRead";
+import { poKeyOf } from "./orders";
 import { factsOf } from "./ordersContent";
+import { changeOf, changing, detail, stamp, waits } from "./ordersDetail";
+import { readDetail } from "./ordersDetailRead";
 import { soldBefore } from "./ordersPrices";
 import {
   loadOrder,
@@ -66,7 +66,7 @@ import {
   questionKind,
   summaryItem,
 } from "./ordersValidators";
-import { defined } from "./common";
+import { stepHolderFields, stepHolders } from "./people";
 import { lineFields, quantityFields, sentWay } from "./validators";
 
 const anyOrder = {

@@ -24,6 +24,7 @@ import {
   keepForJob,
   productForJob,
 } from "../stock";
+import { defined, refuse, todayOf } from "./common";
 import { readGoods } from "./ordersContent";
 import {
   tooFew,
@@ -31,7 +32,6 @@ import {
   type OrderChange,
   type OrderRefusal,
 } from "./ordersShared";
-import { defined, refuse, todayOf } from "./common";
 
 type Tenant = Pick<TenantFunctionContext, "tenantDb">;
 type JobRow = Doc<"salesOrderJobs">;
