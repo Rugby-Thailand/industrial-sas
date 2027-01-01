@@ -63,6 +63,16 @@ it("takes an unsent job out of a closed order until its customer change is undon
   expect((await w.read(id)).jobs).toHaveLength(1);
   await giveTo(w.customerId);
   expect((await w.read(id)).jobs).toHaveLength(2);
+  // It has pieces to make again, so the order runs until it is ended.
+  await w.told();
+  expect((await w.read(id)).status).toBe("RUNNING");
+  expectRefused(
+    await ask(w, jobs.change, { ...(await atJob(w, second)), customerId }),
+    "ORDER_JOB_CUSTOMER",
+  );
+  await w.floor(jobs.finish, await atJob(w, second));
+  await w.told();
+  expect((await w.read(id)).status).toBe("CLOSED");
   await giveTo(customerId);
   const pallet = await w.pack(second, 500);
   await w.told();
