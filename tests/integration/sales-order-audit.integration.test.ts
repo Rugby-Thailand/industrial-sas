@@ -368,8 +368,8 @@ describe("5 and 6. The numbers of its jobs", () => {
     });
     expect(value).toMatchObject({ ok: true, value: { ok: true } });
     expect(await numbers(w, orderId)).toEqual([`${number}-3`, `${number}-5`]);
-    // Once to plan, and once more for each of the two jobs when it is made.
-    expect(reads.get("finishedGoodsJobScans")).toBe(3 * 40 + 3);
+    // Once for the whole order, also when the two jobs are made.
+    expect(reads.get("finishedGoodsJobScans")).toBe(40 + 3);
   });
 
   it("say at once that too many old sheets have no number yet", async () => {

@@ -485,6 +485,7 @@
       "WAREHOUSE_NOT_YOURS": "Nothing was changed. {item} is in a warehouse that you cannot open. Ask an administrator, or let somebody do this who can.",
       "CUSTOMER_ARCHIVED": "This customer is archived, so there can be no order. Bring the customer back first.",
       "STOCK_IS_LESS": "Nothing was changed. {item}: {wanted} pieces were to come from stock, and {left} are free now.",
+      "STOCK_NOT_ALL_SEEN": "Nothing was changed. {item} is in too many places to look at all of them at once. At least {left} of the {wanted} pieces are free. Take fewer from stock.",
       "MORE_THAN_WAITS": "{item}: {left} pieces still wait, and this is {wanted}.",
       "KEPT_ARE_HERE": "{item}: send the pieces that were made for them first. Of these {wanted}, {left} may come from other stock.",
       "TOO_MANY_PALLETS": "{item}: this needs too many pallets from stock at once. Take fewer, or use more days.",

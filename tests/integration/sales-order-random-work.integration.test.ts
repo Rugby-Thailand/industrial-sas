@@ -26,7 +26,11 @@ async function addsUp(
   const line = (await w.follow(orderId)).lines[1]!;
   const { deliveries, waits } = line;
   const promised = deliveries.reduce((sum, one) => sum + one.pieces, 0);
-  expect(promised + (waits?.pieces ?? 0)).toBe(WHOLE);
+  // A pallet that two jobs share leaves as a whole. What went along with it
+  // has no day: it left, and waits no more.
+  const along = line.left - deliveries.reduce((sum, one) => sum + one.left, 0);
+  expect(along).toBeGreaterThanOrEqual(0);
+  expect(promised + (waits?.pieces ?? 0) + along).toBe(WHOLE);
   // Every piece has one job or one booked box, and nobody makes more.
   expect(deliveries.map(({ short }) => short)).toEqual(deliveries.map(() => 0));
   expect((waits?.here ?? 0) + (waits?.toMake ?? 0)).toBe(waits?.pieces ?? 0);
@@ -66,7 +70,7 @@ async function addsUp(
   expect(new Set(booked).size).toBe(booked.length);
 }
 
-it.each([3, 11, 27, 58])(
+it.each([3, 7, 11, 12, 22, 27, 58, 2041, 2044, 2049, 2051, 2053])(
   "keeps every piece, whatever happens (%i)",
   async (seed) => {
     const w = await orderStockWorld();
@@ -126,6 +130,8 @@ it.each([3, 11, 27, 58])(
           );
           if (on) {
             await w.leave(await w.load([on.palletId]));
+            // The order looks at it, and asks for less when less waits.
+            await w.told();
             seen.add("left");
           }
         }
