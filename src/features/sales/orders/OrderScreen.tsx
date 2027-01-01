@@ -43,6 +43,7 @@ import { orderRefs, type OrderDetail } from "./orderApi";
 import { OrderBand } from "./OrderBand";
 import { orderTag } from "./orderStatus";
 import {
+  asksToSend,
   isOpen,
   orderTabsOf,
   useOrderDesk,
@@ -158,7 +159,10 @@ const ICONS: Readonly<Record<OrderTab, LucideIcon>> = {
 function isDone(tab: OrderTab, order: OrderDetail) {
   switch (tab) {
     case "check":
-      return order.status !== "DROPPED" && !order.questions.some(isOpen);
+      return (
+        order.status !== "DROPPED" &&
+        !order.questions.some((one) => isOpen(one) && !asksToSend(one))
+      );
     case "confirm":
       return order.status === "RUNNING";
     case "follow":
@@ -167,7 +171,7 @@ function isDone(tab: OrderTab, order: OrderDetail) {
 }
 /** Who holds the open questions, as the list has it. */
 const openOf = ({ status, questions }: OrderDetail) => {
-  if (status !== "CHECK") return [];
+  if (status !== "CHECK" && status !== "RUNNING") return [];
   const counts = new Map<"CONTACT" | "PRICE" | "PLAN" | "APPROVE", number>();
   for (const { kind, state } of questions.filter(isOpen)) {
     const step = state === "NEW" ? "CONTACT" : QUESTIONS[kind].step;

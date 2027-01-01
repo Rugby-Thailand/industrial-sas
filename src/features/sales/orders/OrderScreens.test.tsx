@@ -17,6 +17,7 @@ import {
   plannerOrder,
   priceOrder,
   readyOrder,
+  sendingOrder,
   sentOrder,
   type Order,
 } from "@tests/fixtures/order";
@@ -259,6 +260,104 @@ describe("the Planner", () => {
   });
 });
 
+describe("a day for some of what waits", () => {
+  const card = () => question("SEND");
+
+  it("is answered by the Planner in one tap, where the order is followed", async () => {
+    const answer = writes("answer", () => saved({ status: "RUNNING" }));
+    show(sendingOrder, "PLAN");
+    expect(
+      screen.getByRole("tab", { name: "Follow", selected: true }),
+    ).toBeVisible();
+    expect(screen.getByText("1 to answer")).toBeVisible();
+    expect(card().getByText("Can Mailer box go on this day?")).toBeVisible();
+    expect(card().getByText("3,000 pcs on Fri 15 Jan")).toBeVisible();
+    expect(card().getByText("Dock 2")).toBeVisible();
+    fireEvent.click(button("Yes, Fri 15 Jan"));
+    expect(await only(answer)).toEqual({
+      requestId: expect.any(String),
+      orderId: ORDER_ID,
+      key: "send:4",
+      expectedRevision: 1,
+      choice: "TAKE",
+    });
+  });
+
+  it("gets another day, and a refusal names the item", async () => {
+    const answer = writes("answer", () =>
+      refused("JOB_NOT_POSSIBLE", { field: "on", reason: "DATE_IN_THE_PAST" }),
+    );
+    show(sendingOrder, "PLAN");
+    fireEvent.click(button("Another day"));
+    fireEvent.change(screen.getByLabelText("Possible on"), {
+      target: { value: "2027-01-20" },
+    });
+    fireEvent.click(button("Use this day"));
+    expect(await only(answer)).toMatchObject({
+      choice: "OTHER",
+      on: "2027-01-20",
+    });
+    expect(
+      await screen.findByText(
+        /No job can be made of Mailer box: its day is over/,
+      ),
+    ).toBeVisible();
+  });
+
+  it("is with the Planner for the others, and is no part of the check", () => {
+    show(
+      {
+        ...sendingOrder,
+        questions: sendingOrder.questions.map((one) => ({
+          ...one,
+          choices: [],
+        })),
+      },
+      "CONTACT",
+    );
+    expect(card().getByText(/^With Krit since/)).toBeVisible();
+    noButton(/^Yes|Another day/);
+    expect(screen.getByRole("tab", { name: /Check.*done/ })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Check/ }));
+    expect(screen.queryByTestId("order-question-SEND")).toBeNull();
+  });
+
+  it("is told in words afterwards", () => {
+    const send = sendingOrder.questions[0]!.send!;
+    const event = { versionNo: 1, by: "Nok Dee", at: 9, item: "Mailer box" };
+    mocks.answers["sales/ordersReads:history"] = {
+      events: [
+        { ...event, kind: "STOCK_USED", pieces: 2000 },
+        { ...event, kind: "SENDS", send, pieces: 500, jobs: ["SO-0004-3"] },
+        { ...event, kind: "SENDS", send, step: "PLAN" },
+        { ...event, kind: "SEND_TAKEN_BACK", send },
+        { ...event, kind: "ASKED_CUSTOMER" },
+        { ...event, kind: "KEPT_LONGER", until: "2027-02-01" },
+        {
+          ...event,
+          kind: "ANSWERED",
+          question: "SEND",
+          send,
+          answer: { choice: "OTHER", on: "2027-01-20" },
+        },
+      ],
+    };
+    show({ ...sendingOrder, questions: [] }, "PLAN");
+    for (const words of [
+      "2,000 pieces come from stock",
+      "Nok Dee sends 3,000 Mailer box on Fri 15 Jan",
+      "Nok Dee asked if 3,000 Mailer box can go on Fri 15 Jan",
+      "Nok Dee took back 3,000 Mailer box for Fri 15 Jan",
+      "Nok Dee asked the customer when they need Mailer box",
+      "Nok Dee keeps Mailer box until Mon 1 Feb",
+      "Nok Dee answered: Can Mailer box go on this day?",
+    ])
+      expect(screen.getByText(words)).toBeVisible();
+    expect(screen.getByText(/500 pieces from stock/)).toBeVisible();
+    expect(screen.getByText(/Wed 20 Jan/)).toBeVisible();
+  });
+});
+
 describe("the Price setter", () => {
   it("sees the profit of both prices, and answers in one tap", async () => {
     const answer = writes("answer");
@@ -369,8 +468,16 @@ describe("Customer contact", () => {
       /No job can be made of Mailer box: the job was refused/,
     ],
     [
+      {
+        code: "STOCK_IS_LESS",
+        field: "lines.0.deliveries.0.fromStock",
+        numbers: { wanted: 8000, left: 6500 },
+      },
+      /Mailer box: 8,000 pieces were to come from stock, and 6,500 are free/,
+    ],
+    [
       { code: "WAREHOUSE_NOT_YOURS", field: "lines.0" },
-      /Mailer box is made in a warehouse that you cannot open/,
+      /Mailer box is in a warehouse that you cannot open/,
     ],
     [
       { code: "VERSION_CONFLICT", field: "answers", changedBy: "Fah Dee" },
@@ -558,6 +665,29 @@ describe("the list", () => {
     cleanup();
     render(<OrderList />, ...codesOf(["CONTACT"]));
     expect(screen.getByRole("link", { name: "New order" })).toBeVisible();
+  });
+
+  it("says what a running order waits for", () => {
+    const shows = (over: object, step: OrderStep, words: string) => {
+      mocks.answers["sales/ordersReads:waiting"] = {
+        orders: [row({ status: "RUNNING", open: [], ...over })],
+        more: false,
+      };
+      mocks.answers["sales/ordersReads:list"] = { orders: [] };
+      render(<OrderList />, ...codesOf([step]));
+      expect(
+        within(screen.getByRole("link", { name: /Rayong/ })).getByText(words),
+      ).toBeVisible();
+      cleanup();
+    };
+    const open = [
+      { step: "PLAN", count: 2 },
+      { step: "CONTACT", count: 1 },
+    ];
+    shows({ open }, "PLAN", "2 to answer");
+    shows({ open }, "CONTACT", "Ask when they need it");
+    shows({ open }, "PRICE", "Being made");
+    shows({ onlyWaits: true }, "CONTACT", "Waits until they need it");
   });
 
   it("says so when an order is not there", () => {

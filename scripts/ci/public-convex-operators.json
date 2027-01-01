@@ -84,5 +84,13 @@
   "hr/warnings:penaltyPoints": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "procurement/policy:createDelegation": "no caller on 2026-12-05; review",
   "procurement/policy:revokeDelegation": "no caller on 2026-12-05; review",
+  "sales/ordersFollow:get": "Server of the deliveries of an order, built before its screens (part O3s, 2027-01-01); part O3 on feat/sales adds the caller.",
+  "sales/ordersFollow:places": "Server of the deliveries of an order, built before its screens (part O3s, 2027-01-01); part O3 on feat/sales adds the caller.",
+  "sales/ordersFollow:stock": "Server of the deliveries of an order, built before its screens (part O3s, 2027-01-01); part O3 on feat/sales adds the caller.",
+  "sales/ordersKept:keep": "Server of the deliveries of an order, built before its screens (part O3s, 2027-01-01); part O3 on feat/sales adds the caller.",
+  "sales/ordersSends:send": "Server of the deliveries of an order, built before its screens (part O3s, 2027-01-01); part O3 on feat/sales adds the caller.",
+  "sales/ordersSends:takeBack": "Server of the deliveries of an order, built before its screens (part O3s, 2027-01-01); part O3 on feat/sales adds the caller.",
+  "sales/settings:reminder": "Server of the deliveries of an order, built before its screens (part O3s, 2027-01-01); part O3 on feat/sales adds the caller.",
+  "sales/settings:saveReminder": "Server of the deliveries of an order, built before its screens (part O3s, 2027-01-01); part O3 on feat/sales adds the caller.",
   "workspace/current:readCurrent": "Superseded by session/bootstrap:current on 2026-12-19; kept for tabs opened before that deploy. Remove after one release."
 }

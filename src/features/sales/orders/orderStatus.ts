@@ -17,6 +17,8 @@ export interface OrderTag {
     | "sent"
     | "running"
     | "startedAnyway"
+    | "askCustomer"
+    | "onlyWaits"
     | "dropped";
   readonly count: number;
   /** Whose name the word needs. */
@@ -30,18 +32,34 @@ export const mineOf = (open: OrderRow["open"], rights: OrderRights) =>
     0,
   );
 
+const countOf = (open: OrderRow["open"], step: OrderStep) =>
+  open.find((one) => one.step === step)?.count ?? 0;
+
 /** One word for where an order is, as this person sees it. */
 export function orderTag(
-  { status, open, agreement }: Pick<OrderRow, "status" | "open" | "agreement">,
+  {
+    status,
+    open,
+    agreement,
+    onlyWaits,
+  }: Pick<OrderRow, "status" | "open" | "agreement" | "onlyWaits">,
   rights: OrderRights,
 ): OrderTag {
   switch (status) {
     case "SENT":
       return { tone: "accent", key: "sent", count: 0 };
-    case "RUNNING":
+    case "RUNNING": {
+      // The days somebody asks for, and boxes that are ready for long.
+      const days = countOf(open, "PLAN");
+      if (days > 0 && rights.has("PLAN"))
+        return { tone: "warning", key: "toAnswer", count: days };
+      if (countOf(open, "CONTACT") > 0 && rights.has("CONTACT"))
+        return { tone: "warning", key: "askCustomer", count: 0 };
+      if (onlyWaits) return { tone: "neutral", key: "onlyWaits", count: 0 };
       return agreement === "STARTED_ANYWAY" && rights.has("CONTACT")
         ? { tone: "warning", key: "startedAnyway", count: 0 }
         : { tone: "accent", key: "running", count: 0 };
+    }
     case "DROPPED":
       return { tone: "neutral", key: "dropped", count: 0 };
     case "CHECK": {

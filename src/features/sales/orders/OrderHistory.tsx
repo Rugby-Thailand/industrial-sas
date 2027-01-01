@@ -8,8 +8,10 @@ import { Timeline } from "@/components/ui/Timeline";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { Pages, type ListPage } from "../listParts";
 import { Lead, LOW } from "../parts";
+import { quantityText } from "../numbers";
 import { orderRefs, type OrderEvent } from "./orderApi";
 import { useAnswerWords } from "./useAnswerWords";
+import { itemName } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
 
 /** Everything that happened to an order, the newest first. */
@@ -54,8 +56,14 @@ function Part({
   const { events, cursor: next } = answer.data.value;
 
   function title(event: OrderEvent) {
-    const { kind, by, versionNo, way, step, question, item, jobs } = event;
-    const key = kind === "CONFIRMED" && way ? `CONFIRMED_${way}` : kind;
+    const { kind, by, versionNo, way, step, question, item, jobs, send } =
+      event;
+    const key =
+      kind === "CONFIRMED" && way
+        ? `CONFIRMED_${way}`
+        : kind === "SENDS" && step === "PLAN"
+          ? "SENDS_ASKS"
+          : kind;
     const values = {
       by,
       versionNo,
@@ -67,6 +75,11 @@ function Part({
           )
         : "",
       count: jobs?.length ?? 0,
+      item: itemName(item),
+      pieces: (event.pieces ?? 0).toLocaleString("en-US"),
+      quantity: send ? quantityText(send.quantity) : "",
+      day: send ? format.weekday(send.on) : "",
+      until: event.until ? format.weekday(event.until) : "",
     };
     // A newer server may know a kind that this page does not.
     return t.has(key as never)
@@ -74,12 +87,16 @@ function Part({
       : t("OTHER", values);
   }
   function detail(event: OrderEvent) {
-    const { question, answer: given, jobs, text } = event;
+    const { kind, question, answer: given, jobs, text, pieces, send } = event;
     return (
       [
         ...(question && given
           ? [words.answer({ ...event, kind: question }, given)]
           : []),
+        ...(kind === "SENDS" && pieces
+          ? [t("fromStock", { pieces: pieces.toLocaleString("en-US") })]
+          : []),
+        ...(send?.place ? [send.place] : []),
         ...(jobs ? [jobs.join(", ")] : []),
         ...(text ? [text] : []),
       ].join("\n") || undefined

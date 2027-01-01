@@ -17,13 +17,16 @@ export function useOrderCommand(
   scope: string,
   /** As they are saved, in their order: the server counts them. */
   lines: readonly { readonly text: string }[] = [],
+  /** The item it is about when the refusal names none of them. */
+  about = "",
 ) {
   const t = useTranslations("SalesOrders.errors");
   const feature = useTranslations("SalesOrders")("title");
-  function describe({ code, field, reason, changedBy }: SalesRefusal) {
+  function describe({ code, field, reason, changedBy, numbers }: SalesRefusal) {
     const index = /^lines\.(\d+)/u.exec(field ?? "")?.[1];
     const item =
       itemName(index === undefined ? "" : lines[Number(index)]?.text) ||
+      about ||
       t("anItem");
     if (code === "JOB_NOT_POSSIBLE") {
       const known = `job.${reason}`;
@@ -37,7 +40,11 @@ export function useOrderCommand(
         ? t("ANSWERED_BY", { name: changedBy })
         : t("NEW_ANSWERS");
     return t.has(code as never)
-      ? t(code as "MORE_THAN_ORDERED", { item })
+      ? t(code as "STOCK_IS_LESS", {
+          item,
+          wanted: (numbers?.wanted ?? 0).toLocaleString("en-US"),
+          left: (numbers?.left ?? 0).toLocaleString("en-US"),
+        })
       : null;
   }
   return useSalesCommand<OrderSaved>(`order:${scope}`, { describe, feature });

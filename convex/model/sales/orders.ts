@@ -51,6 +51,8 @@ export const ORDER_ACTIONS = {
   agree: ["SENT", "RUNNING"],
   refuse: ["SENT"],
   startAnyway: ["SENT"],
+  /** Some of what waits, and what the customer said about the rest. */
+  sendSome: ["RUNNING"],
 } as const satisfies Readonly<Record<string, readonly OrderStatus[]>>;
 export type OrderAction = keyof typeof ORDER_ACTIONS;
 export const ORDER_ACTION_NAMES = Object.keys(ORDER_ACTIONS) as OrderAction[];
@@ -216,6 +218,11 @@ export const QUESTIONS = {
   DAYS: { step: "PLAN", money: false },
   /** Which product is it, how many go on a pallet, or is there no job? */
   MAKE: { step: "PLAN", money: false },
+  /**
+   * Is the day possible for some of what waits? Only while the order runs, so
+   * no comparison makes it: see `ordersSends.ts`.
+   */
+  SEND: { step: "PLAN", money: false },
 } as const satisfies Readonly<Record<string, QuestionRule>>;
 export type QuestionKind = keyof typeof QUESTIONS;
 export const QUESTION_KINDS = Object.keys(QUESTIONS) as QuestionKind[];
@@ -588,6 +595,8 @@ export function choicesFor(
       return rights.has("PLAN") ? ["KEEP", "OTHER"] : [];
     case "MAKE":
       return rights.has("PLAN") ? ["OTHER", "NO_JOB"] : [];
+    case "SEND":
+      return rights.has("PLAN") ? ["TAKE", "OTHER"] : [];
   }
 }
 
@@ -634,6 +643,14 @@ export const ORDER_EVENT_KINDS = [
   "DROPPED",
   "FILE_ADDED",
   "FILE_REMOVED",
+  /** Boxes that were here were booked for a delivery, or kept. */
+  "STOCK_USED",
+  /** Some of what waits goes on a day. */
+  "SENDS",
+  "SEND_TAKEN_BACK",
+  /** The reminder: the customer was asked, or the boxes stay longer. */
+  "ASKED_CUSTOMER",
+  "KEPT_LONGER",
 ] as const;
 export type OrderEventKind = (typeof ORDER_EVENT_KINDS)[number];
 

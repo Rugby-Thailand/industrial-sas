@@ -28,6 +28,9 @@ export interface DayDraft {
   /** `YYYY-MM-DD`, or empty: they did not say. */
   readonly wantedOn: string;
   readonly place: string;
+  /** Kept as they are: the page of the deliveries changes them (part O3). */
+  readonly siteId?: Id<"customerSites">;
+  readonly fromStock?: Decimal;
 }
 export interface LineDraft {
   readonly id: string;
@@ -39,6 +42,8 @@ export interface LineDraft {
   readonly quantity: Decimal | null;
   /** The price each on their paper; `null` when there is none. */
   readonly theirSatang: number | null;
+  /** No jobs until they need it. Kept as it is, like `fromStock`. */
+  readonly whenNeeded?: true;
   /** Always one at least. */
   readonly days: readonly DayDraft[];
 }
@@ -102,6 +107,8 @@ function lineDraftOf(line: OrderLine, theirSatang: number | undefined) {
     quantity: index === follows ? "REST" : delivery.quantity,
     wantedOn: delivery.wantedOn ?? "",
     place: delivery.place ?? "",
+    ...(delivery.siteId ? { siteId: delivery.siteId } : {}),
+    ...(delivery.fromStock ? { fromStock: delivery.fromStock } : {}),
   }));
   return {
     id: `line-${no}`,
@@ -112,6 +119,7 @@ function lineDraftOf(line: OrderLine, theirSatang: number | undefined) {
     unit,
     quantity,
     theirSatang: theirSatang ?? null,
+    ...(line.whenNeeded ? { whenNeeded: true } : {}),
     days:
       days.length > 0
         ? days
@@ -149,8 +157,11 @@ export function restOf({ quantity, days }: LineDraft): number {
     quantity ? amountOf(quantity) : 0,
   );
 }
-const saysNothing = ({ wantedOn, place }: DayDraft) =>
-  wantedOn === "" && place.trim() === "";
+const saysNothing = ({ wantedOn, place, fromStock }: DayDraft) =>
+  wantedOn === "" && place.trim() === "" && fromStock === undefined;
+/** Never more from stock than what goes that day. */
+const stockFor = ({ fromStock }: DayDraft, quantity: Decimal) =>
+  fromStock && amountOf(fromStock) > amountOf(quantity) ? quantity : fromStock;
 /** Pieces they gave no day for. */
 export function withoutDay(line: LineDraft): Decimal | null {
   const dated = line.days.filter(({ wantedOn }) => wantedOn !== "");
@@ -196,6 +207,7 @@ export const orderArgs = ({ poNumber, cameBy, said, lines }: OrderDraft) => ({
     unit: line.unit,
     quantity: line.quantity ?? { units: 0, scale: 0 },
     ...(line.theirSatang === null ? {} : { theirSatang: line.theirSatang }),
+    ...(line.whenNeeded && line.kind === "PRODUCT" ? { whenNeeded: true } : {}),
     deliveries: line.days.flatMap((day) => {
       const quantity =
         day.quantity === "REST"
@@ -203,16 +215,19 @@ export const orderArgs = ({ poNumber, cameBy, said, lines }: OrderDraft) => ({
             ? quantityOf(restOf(line))
             : null
           : day.quantity;
-      return saysNothing(day) || quantity === null
-        ? []
-        : [
-            {
-              ...(day.no === undefined ? {} : { no: day.no }),
-              quantity,
-              ...(day.wantedOn ? { wantedOn: day.wantedOn } : {}),
-              ...(day.place.trim() ? { place: day.place } : {}),
-            },
-          ];
+      if (saysNothing(day) || quantity === null) return [];
+      const fromStock =
+        line.kind === "PRODUCT" ? stockFor(day, quantity) : undefined;
+      return [
+        {
+          ...(day.no === undefined ? {} : { no: day.no }),
+          quantity,
+          ...(day.wantedOn ? { wantedOn: day.wantedOn } : {}),
+          ...(day.place.trim() ? { place: day.place } : {}),
+          ...(day.siteId ? { siteId: day.siteId } : {}),
+          ...(fromStock ? { fromStock } : {}),
+        },
+      ];
     }),
   })),
 });

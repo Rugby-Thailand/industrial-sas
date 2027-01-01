@@ -64,6 +64,16 @@ export function LineEditor({
         place === at ? { ...day, ...change } : day,
       ),
     });
+  /** Words of their own are no longer the place that was chosen. */
+  const setPlace = (at: number, place: string) =>
+    onChange({
+      ...line,
+      days: days.map((day, index) => {
+        if (index !== at) return day;
+        const { siteId: _, ...own } = day;
+        return { ...own, place };
+      }),
+    });
   const rest = restOf(line);
   const unsaid = days.length > 1 ? withoutDay(line) : null;
   const total = line.quantity ? amountOf(line.quantity) : 0;
@@ -237,9 +247,7 @@ export function LineEditor({
                   maxLength={LIMITS.place}
                   className={LOW_FIELD}
                   value={day.place}
-                  onChange={(event) =>
-                    setDay(at, { place: event.target.value })
-                  }
+                  onChange={(event) => setPlace(at, event.target.value)}
                 />
               ) : null}
             </div>

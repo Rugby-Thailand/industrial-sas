@@ -406,6 +406,21 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     orderId: MISSING_ORDER,
     expectedRevision: 1,
   })),
+  example("sales/ordersSends:takeBack", "mutation", () => ({
+    requestId: "public-order-back",
+    orderId: MISSING_ORDER,
+    expectedRevision: 1,
+    send: 1,
+  })),
+  example("sales/ordersKept:keep", "mutation", () => ({
+    requestId: "public-order-keep",
+    orderId: MISSING_ORDER,
+    expectedRevision: 1,
+    line: 1,
+  })),
+  example("sales/ordersFollow:get", "query", () => ({
+    orderId: MISSING_ORDER,
+  })),
   example("sales/ordersFiles:sign", "mutation", () => ({
     orderId: MISSING_ORDER,
     documentIds: [],

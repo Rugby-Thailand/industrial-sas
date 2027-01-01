@@ -219,6 +219,35 @@ export const readyOrder: Order = {
   differs: { days: [], prices: contactOrder.differs.prices! },
 };
 
+/** It runs without a day for the rest, and a day for 3,000 of it is asked. */
+export const sendingOrder: Order = {
+  ...plannerOrder,
+  status: "RUNNING",
+  agreement: "NOT_NEEDED",
+  versions: [
+    { versionNo: 1, confirmed: { by: "Nok Dee", at: 4, way: "PRINT" } },
+  ],
+  questions: [
+    {
+      key: "send:4",
+      kind: "SEND",
+      line: 1,
+      step: "PLAN",
+      revision: 1,
+      state: "ASKED",
+      asked,
+      send: {
+        no: 4,
+        quantity: { units: 3000, scale: 0 },
+        on: "2027-01-15",
+        place: "Dock 2",
+      },
+      choices: ["TAKE", "OTHER"],
+      mayReopen: false,
+    },
+  ],
+};
+
 /** Confirmed on LINE by hand, and it waits for their yes. */
 export const sentOrder: Order = {
   ...readyOrder,

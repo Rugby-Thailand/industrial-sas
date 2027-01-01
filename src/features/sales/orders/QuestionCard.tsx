@@ -68,9 +68,14 @@ export function QuestionCard({
   const t = useTranslations("SalesOrders.question");
   const app = useTranslations("SalesOrders");
   const { order, format, who, rights, item, toAsk } = desk;
-  const { kind, key, choices, price, day, discount, state, asked } = question;
+  const { kind, key, choices, price, day, discount, send, state, asked } =
+    question;
   const { step } = QUESTIONS[kind];
-  const command = useOrderCommand(`${order.orderId}:${key}`, order.lines);
+  const command = useOrderCommand(
+    `${order.orderId}:${key}`,
+    order.lines,
+    item(question.line),
+  );
   const answerIt = useMutation(orderWrites.answer);
   const ask = useMutation(orderWrites.ask);
   const askNewPrice = useMutation(orderWrites.askNewPrice);
@@ -212,6 +217,18 @@ export function QuestionCard({
             </p>
           </>
         );
+      case "SEND":
+        return send ? (
+          <div className="text-sm">
+            <p>
+              {t("sendOn", {
+                quantity: `${quantityText(send.quantity)} ${line?.unit ?? ""}`,
+                day: format.weekday(send.on),
+              })}
+            </p>
+            {send.place ? <p className="text-muted">{send.place}</p> : null}
+          </div>
+        ) : null;
       case "DAYS":
         return other ? null : (
           <ul className="grid gap-0.5 text-sm">
@@ -250,7 +267,9 @@ export function QuestionCard({
       case "TAKE":
         return kind === "DAY"
           ? t("yesDay", { day: day ? format.weekday(day.theirs) : "" })
-          : t("take", { price: satangText(price?.theirSatang ?? 0) });
+          : kind === "SEND"
+            ? t("yesDay", { day: send ? format.weekday(send.on) : "" })
+            : t("take", { price: satangText(price?.theirSatang ?? 0) });
       case "KEEP":
         switch (kind) {
           case "DAY":
@@ -267,7 +286,7 @@ export function QuestionCard({
             return t("use", { price: satangText(price?.ourSatang ?? 0) });
         }
       case "OTHER":
-        return kind === "DAY"
+        return kind === "DAY" || kind === "SEND"
           ? t("otherDay")
           : kind === "DAYS"
             ? t("changeDay")
@@ -288,7 +307,7 @@ export function QuestionCard({
   const onlyOther = choices.length === 1 && choices[0] === "OTHER";
   const typed =
     choices.includes("OTHER") && (other || onlyOther || kind === "MAKE") ? (
-      kind === "DAY" ? (
+      kind === "DAY" || kind === "SEND" ? (
         <AnswerDate {...fields} />
       ) : kind === "DAYS" ? (
         <AnswerDays {...fields} />

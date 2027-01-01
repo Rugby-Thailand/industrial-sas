@@ -119,7 +119,7 @@ export async function goneByTruck(
 /** More than a shipment may have: one that is too big must not stop a list. */
 const MAX_READ = 2 * MAX_PALLETS;
 export const activeBookings = (
-  ctx: TenantFunctionContext,
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
   shipmentId: string,
 ): Promise<readonly Booking[]> =>
   ctx.tenantDb
@@ -141,7 +141,7 @@ export const truckKey = (rows: readonly Booking[]) =>
       .join(" "),
   );
 export const bookedPallets = (
-  ctx: TenantFunctionContext,
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
   rows: readonly Booking[],
 ): Promise<Booked[]> =>
   Promise.all(
@@ -154,7 +154,7 @@ export const bookedPallets = (
   );
 /** The pallets a shipment has booked now. */
 export const bookingsOf = async (
-  ctx: TenantFunctionContext,
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
   shipmentId: string,
 ) => bookedPallets(ctx, await activeBookings(ctx, shipmentId));
 

@@ -13,7 +13,7 @@ export const discountText = ({ kind, value }: WholeDiscount) =>
 
 type Asked = Pick<
   OrderQuestion,
-  "kind" | "price" | "discount" | "day" | "reason"
+  "kind" | "price" | "discount" | "day" | "reason" | "send"
 >;
 type Given = NonNullable<OrderQuestion["answer"] | OrderEvent["answer"]>;
 
@@ -28,7 +28,10 @@ export function useAnswerWords(
   return {
     title: ({ kind, reason }: Pick<Asked, "kind" | "reason">, item: string) =>
       t(kind === "MAKE" ? `MAKE_${reason ?? "NO_PRODUCT"}` : kind, { item }),
-    answer: ({ kind, price, discount, day }: Asked, given: Given): string => {
+    answer: (
+      { kind, price, discount, day, send }: Asked,
+      given: Given,
+    ): string => {
       const { choice } = given;
       if (choice === "NO_JOB") return said("noJob");
       switch (kind) {
@@ -54,6 +57,8 @@ export function useAnswerWords(
               : given.on
                 ? weekday(given.on)
                 : "";
+        case "SEND":
+          return weekday(given.on ?? send?.on ?? "");
         case "DAYS":
           return choice === "KEEP"
             ? said("allDays")

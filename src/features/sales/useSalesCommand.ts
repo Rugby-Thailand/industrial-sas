@@ -25,6 +25,9 @@ export interface SalesRefusal {
   readonly field?: string | undefined;
   readonly reason?: string | undefined;
   readonly changedBy?: string | undefined;
+  /** In pieces: how many were asked for, and how many there are. */
+  readonly numbers?:
+    { readonly wanted: number; readonly left: number } | undefined;
 }
 /** What every write answers: of a quotation, or of what `Done` says. */
 export type SalesAnswer<Done = Saved> =

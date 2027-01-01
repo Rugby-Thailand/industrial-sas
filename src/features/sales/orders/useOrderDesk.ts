@@ -52,6 +52,8 @@ const CHANGES: ReadonlySet<OrderEvent["kind"]> = new Set([
   "DROPPED",
 ]);
 
+/** A day for some of what waits, asked while the order runs. */
+export const asksToSend = ({ kind }: OrderQuestion) => kind === "SEND";
 export const isOpen = ({ state }: OrderQuestion) => state !== "ANSWERED";
 
 /** The tab with the next step for this person. */
@@ -80,7 +82,8 @@ export interface OrderIds {
 
 /** One order at work: what is typed of it, one write at a time, and the tab. */
 export function useOrderDesk(order: OrderDetail, rights: OrderRights) {
-  const { orderId, revision, questions, lines } = order;
+  const { orderId, revision, lines } = order;
+  const questions = order.questions.filter((one) => !asksToSend(one));
   const saved = useMemo(() => orderDraftOf(order), [order]);
   const draft = useSavedDraft(saved, revision);
   const who = useOrderPeople();
@@ -198,6 +201,8 @@ export function useOrderDesk(order: OrderDetail, rights: OrderRights) {
     discard,
     questions,
     openOnes,
+    /** Days that wait for an answer, on a running order. */
+    sends: order.questions.filter(asksToSend),
     isMine,
     toAsk,
     /** The roles these questions are for, each once. */

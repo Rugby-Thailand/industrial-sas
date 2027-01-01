@@ -19,12 +19,14 @@ import type { QuantityCost } from "../model/sales/money";
 import {
   judgeOrder,
   orderProduct,
+  quantityOk,
   readOrderContent,
   writeOrder,
   type Judged,
   type OrderDraft,
   type SumsDraft,
 } from "./ordersContent";
+import { placeReader } from "./ordersPlaces";
 import { quotedItems, sameItem, soldBefore, type Sold } from "./ordersPrices";
 import {
   changeOrder,
@@ -78,8 +80,17 @@ const line = v.object({
       /** Left out: they did not say a day. */
       wantedOn: v.optional(v.string()),
       place: v.optional(v.string()),
+      /** One of the customer's places. Without `place` it gives its name. */
+      siteId: v.optional(v.id("customerSites")),
+      /** So many come from stock that is here. The rest is made. */
+      fromStock: v.optional(v.object(quantityFields)),
     }),
   ),
+  /**
+   * What has no day is only made when the customer needs it. Left out: it is
+   * made now and kept for them.
+   */
+  whenNeeded: v.optional(v.boolean()),
 });
 const content = {
   poNumber: v.optional(v.string()),
@@ -94,10 +105,6 @@ type Content = {
   readonly said?: string;
   readonly lines: readonly (typeof line.type)[];
 };
-
-const quantityOk = ({ units, scale }: { units: number; scale: number }) =>
-  wholeNumber(scale, 0, LIMITS.quantityScale) &&
-  wholeNumber(units, 1, LIMITS.quantityUnits);
 
 /** A line that was saved keeps its number, and a new one gets the next. */
 function numberer(last: number) {
@@ -152,6 +159,7 @@ async function readTyped(
   const lineNo = numberer(order.lastLine);
   const deliveryNo = numberer(order.lastDelivery);
   const prices = priceReader(ctx, order, now);
+  const places = placeReader(ctx, order.customerId);
   const drafts: OrderDraft[] = [];
   for (const [index, typed] of input.lines.entries()) {
     const at = `lines.${index}`;
@@ -192,15 +200,28 @@ async function readTyped(
         return refuse("FIELD_INVALID", `${where}.quantity`);
       if (delivery.wantedOn !== undefined && !isIsoDate(delivery.wantedOn))
         return refuse("FIELD_INVALID", `${where}.wantedOn`);
-      const to = words(delivery.place, LIMITS.place);
-      if (to === null) return refuse("FIELD_INVALID", `${where}.place`);
+      const was = old?.deliveries.find((one) => one.no === own);
+      const to = await places(delivery, was);
+      if (typeof to === "string")
+        return refuse("FIELD_INVALID", `${where}.${to}`);
+      const { fromStock } = delivery;
+      if (
+        fromStock &&
+        (kind !== "PRODUCT" ||
+          !quantityOk(fromStock) ||
+          amountOf(fromStock) > amountOf(delivery.quantity))
+      )
+        return refuse("FIELD_INVALID", `${where}.fromStock`);
       deliveries.push({
         no: own,
         quantity: delivery.quantity,
         wantedOn: delivery.wantedOn,
-        place: to,
+        ...to,
+        fromStock,
       });
     }
+    if (typed.whenNeeded && kind !== "PRODUCT")
+      return refuse("FIELD_INVALID", `${at}.whenNeeded`);
     const amount = amountOf(quantity);
     if (
       deliveries.reduce((sum, one) => sum + amountOf(one.quantity), 0) > amount
@@ -222,6 +243,7 @@ async function readTyped(
       theirSatang,
       ...price,
       asksPrice: same && old.asksPrice,
+      whenNeeded: typed.whenNeeded ? true : undefined,
     });
   }
   return ok({

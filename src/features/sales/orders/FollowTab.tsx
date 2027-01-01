@@ -11,6 +11,7 @@ import { palletJobPath } from "@/lib/storageMapPaths";
 import { DeskBar } from "../DeskBar";
 import { Lead } from "../parts";
 import { OrderHistory } from "./OrderHistory";
+import { QuestionCard } from "./QuestionCard";
 import type { OrderDesk } from "./useOrderDesk";
 
 /** The jobs that were made of it, and what happened so far. */
@@ -20,6 +21,17 @@ export function FollowTab({ desk }: { readonly desk: OrderDesk }) {
   return (
     <>
       <div className="grid max-w-2xl gap-5">
+        {desk.sends.length > 0 ? (
+          <div className="grid gap-2">
+            {desk.sends.map((question) => (
+              <QuestionCard
+                key={question.key}
+                desk={desk}
+                question={question}
+              />
+            ))}
+          </div>
+        ) : null}
         {order.status === "RUNNING" ? (
           <Jobs desk={desk} />
         ) : order.status === "DROPPED" ? null : (

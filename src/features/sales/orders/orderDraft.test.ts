@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { contactOrder } from "@tests/fixtures/order";
 
+import type { Id } from "../../../../convex/_generated/dataModel";
 import {
   EMPTY_ORDER,
   missingInOrder,
@@ -51,6 +52,47 @@ describe("the days of an item", () => {
       days: [{ ...second, wantedOn: "2027-01-13" }, newDay(null)],
     });
     expect(withoutDay(only)).toEqual({ units: 4000, scale: 0 });
+  });
+});
+
+describe("what the page of the deliveries chose", () => {
+  const order = {
+    ...contactOrder,
+    lines: contactOrder.lines.map((line) => ({
+      ...line,
+      whenNeeded: true as const,
+      deliveries: line.deliveries.map((one) => ({
+        ...one,
+        siteId: "site-1" as Id<"customerSites">,
+        fromStock: { units: 3000, scale: 0 },
+      })),
+    })),
+  };
+  const line = orderDraftOf(order).lines[0]!;
+
+  it("is sent again as it was when somebody only changes the order", () => {
+    expect(sent(line)).toMatchObject({
+      whenNeeded: true,
+      deliveries: [
+        { no: 2, siteId: "site-1", fromStock: { units: 3000, scale: 0 } },
+        { no: 3, siteId: "site-1", fromStock: { units: 3000, scale: 0 } },
+      ],
+    });
+  });
+
+  it("never takes more from stock than goes that day", () => {
+    const fewer = { units: 1000, scale: 0 };
+    const [first, second] = line.days;
+    expect(
+      sent({ ...line, days: [{ ...first!, quantity: fewer }, second!] })
+        .deliveries[0]?.fromStock,
+    ).toEqual(fewer);
+  });
+
+  it("goes away with an item that we do not make", () => {
+    const text = sent({ ...line, kind: "TEXT" });
+    expect(text).not.toHaveProperty("whenNeeded");
+    expect(text.deliveries[0]).not.toHaveProperty("fromStock");
   });
 });
 
