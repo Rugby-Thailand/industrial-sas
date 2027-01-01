@@ -66,6 +66,7 @@ const shipment = v.object({
   ),
   here: v.number(),
   left: v.number(),
+  returned: v.optional(v.number()),
 });
 type JobView = Infer<typeof job>;
 const productOf = ({ make, productId }: LineProgress["line"]) =>
@@ -99,6 +100,11 @@ const follow = v.object({
       tracked: v.boolean(),
       left: v.number(),
       arrived: v.number(),
+      /**
+       * Of what left: the customer sent it back. It still counts as sent, and
+       * nothing is made or sent again by itself. Missing when nothing came back.
+       */
+      returned: v.optional(v.number()),
       /** The first day first. */
       deliveries: v.array(
         v.object({
@@ -115,6 +121,7 @@ const follow = v.object({
           here: v.number(),
           left: v.number(),
           arrived: v.number(),
+          returned: v.optional(v.number()),
           /** Nobody makes or has these: a job or shipment was made smaller. */
           short: v.number(),
           jobs: v.array(job),
@@ -167,9 +174,9 @@ export const get = queryWithOrg({
     let more = false;
     const [lines, kept, own] = await Promise.all([
       readProgress(ctx, order, async (one) => {
-        const { arrived, cut } = await reader(one);
+        const { cut, ...went } = await reader(one);
         more ||= cut;
-        return arrived;
+        return went;
       }),
       readKept(ctx, order._id),
       readJobs(ctx, order._id),
@@ -206,6 +213,7 @@ export const get = queryWithOrg({
           tracked: one.tracked,
           left: piecesOf(one.left),
           arrived: piecesOf(one.arrived),
+          returned: piecesOf(one.returned) || undefined,
           deliveries: one.parts.map((part) => partView(part, ofOrder(line))),
           waits:
             waits > 0
@@ -257,16 +265,20 @@ function partView(
     here: piecesOf(progress.here),
     left: piecesOf(progress.left),
     arrived: piecesOf(progress.arrived),
+    returned: piecesOf(progress.returned) || undefined,
     short: piecesOf(short),
     jobs: jobs.map(viewOf),
-    shipments: shipments.map((one) => ({
-      shipmentId: one.shipmentId,
-      number: one.number,
-      leavesOn: one.leavesOn,
-      status: one.status,
-      here: one.here,
-      left: one.left,
-    })),
+    shipments: shipments.map((one) =>
+      defined({
+        shipmentId: one.shipmentId,
+        number: one.number,
+        leavesOn: one.leavesOn,
+        status: one.status,
+        here: one.here,
+        left: one.left,
+        returned: one.returned || undefined,
+      }),
+    ),
     mayTakeBack:
       kind === "SEND" &&
       progress.left === 0 &&

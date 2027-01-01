@@ -39,7 +39,7 @@ import {
 } from "../model/sales/orders";
 import { productForJob } from "../stock";
 import { readGoods, readOldQuestions, readQuestions } from "./ordersContent";
-import { readDeposit } from "./ordersDepositRows";
+import { mayBegin, readDeposit } from "./ordersDepositRows";
 import {
   changeOf,
   changing,
@@ -124,7 +124,7 @@ const row = v.object({
   /** `RUNNING`, and all that is left waits until the customer needs it. */
   onlyWaits: v.optional(v.literal(true)),
   agreement: v.optional(agreement),
-  /** Only for who may see a price. */
+  /** Only for who may see a price. Missing when nothing of it was sent. */
   totalSatang: v.optional(v.number()),
 });
 
@@ -153,7 +153,7 @@ function rowReader(ctx: TenantFunctionContext, rights: OrderRights) {
       onlyWaits: order.onlyWaits,
       agreement: order.agreement,
       totalSatang:
-        sees?.money && order.versionId
+        sees?.money && order.versionId && !order.closed?.empty
           ? (
               await ctx.tenantDb
                 .byIndex<Doc<"salesOrderSums">>(
@@ -598,6 +598,7 @@ export const get = queryWithOrg({
               cameSatang: deposit.cameSatang,
               complete: deposit.complete,
               needsYes: deposit.needsYes,
+              mayStart: deposit.mayStart,
               ask:
                 deposit.ask &&
                 defined({
@@ -625,6 +626,13 @@ export const get = queryWithOrg({
                 ),
               ),
             })
+          : undefined,
+      depositFirst:
+        money &&
+        deposit &&
+        (order.status === "CHECK" || order.status === "SENT") &&
+        !mayBegin(order, deposit, money.sums)
+          ? (true as const)
           : undefined,
       costs: money?.costs,
       profit: money?.profit,

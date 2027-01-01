@@ -195,6 +195,7 @@ export const work = queryWithOrg({
           numbers: v.optional(
             v.object({ wanted: v.number(), left: v.number() }),
           ),
+          item: v.optional(v.string()),
         }),
       ),
       jobs: v.array(
@@ -317,14 +318,14 @@ export const work = queryWithOrg({
       }),
       stock: [
         ...stock.steps.map(({ line, delivery, now, pieces, on }) => {
-          const { shipment, here } = now;
+          const { shipment, here, fixed } = now;
           const told = stock.byHand.find(
             (one) => one.shipment._id === shipment._id,
           );
           return defined({
             ...{ line, delivery, shipmentId: shipment._id },
             number: shipment.number,
-            now: { pieces: piecesOf(here), on: shipment.leavesOn },
+            now: { pieces: piecesOf(here + fixed), on: shipment.leavesOn },
             will: pieces > 0 ? { pieces, on } : undefined,
             byHand: told && {
               told: told.told,

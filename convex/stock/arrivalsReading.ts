@@ -14,7 +14,7 @@ import {
 } from "../model/stock/arrivals";
 import { holding } from "../model/stock/palletParts";
 import { roundPieces } from "../model/stock/shipping";
-import type { Left } from "./comingBack";
+import { sentBackOf, type Left } from "./comingBack";
 import { customerIdOf, floorReader, type FloorReader } from "./customerFloor";
 import { signedCustomerReader } from "./jobsReading";
 import { jobLinesOf } from "./palletJobs";
@@ -191,7 +191,7 @@ export async function truckArrival(
 function palletReader(ctx: TenantFunctionContext, warehouseId: Warehouse) {
   const label = labelReader(ctx, warehouseId);
   return async (left: Left) => {
-    const { palletId, code, pieces, returned } = left;
+    const { palletId, code, pieces } = left;
     const jobs = holding(left.jobs ?? []);
     const lines = jobs.length > 1 ? await jobLinesOf(ctx, palletId) : [];
     return {
@@ -203,7 +203,7 @@ function palletReader(ctx: TenantFunctionContext, warehouseId: Warehouse) {
       missing: missingOf(left),
       back: backOf(left),
       /** Of what arrived: the customer brought them back since. */
-      returned: roundPieces(returned - backOf(left)),
+      returned: sentBackOf(left),
       /** The jobs that share it, to say of which job pieces are missing. */
       shares:
         jobs.length > 1

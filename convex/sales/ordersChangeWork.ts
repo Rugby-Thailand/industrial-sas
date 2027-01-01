@@ -36,9 +36,10 @@ import {
   type PlannedStock,
   type StockByHand,
 } from "./ordersChangeStock";
-import type { OrderDraft } from "./ordersContent";
+import { shortText, type OrderDraft } from "./ordersContent";
 import { amountIn, readSends, type Job, type Send } from "./ordersProgress";
 import {
+  aboutGone,
   tooFew,
   type Order,
   type OrderChange,
@@ -118,7 +119,7 @@ const keeps = ({ row }: OrderJob) =>
  */
 function lessThanMade(
   { jobs, stock, sends }: Now,
-  before: readonly Pick<AgreedLine, "no" | "productId">[],
+  before: readonly Pick<AgreedLine, "no" | "text" | "productId">[],
   items: readonly {
     readonly no: number;
     /** It is no product, such as a text line. */
@@ -127,7 +128,7 @@ function lessThanMade(
     readonly amount: number;
     readonly dated: number;
   }[],
-) {
+): Result<never, OrderRefusal> | undefined {
   const lines = new Set([
     ...[...jobs, ...stock].map(({ row }) => row.line),
     ...sends.map(({ line }) => line),
@@ -138,7 +139,8 @@ function lessThanMade(
     const index = items.findIndex(({ no }) => no === line);
     const item = items[index];
     // As the order has it: a job that makes another one now still counts.
-    const product = before.find(({ no }) => no === line)?.productId;
+    const was = before.find(({ no }) => no === line);
+    const product = was?.productId;
     const same =
       item !== undefined &&
       !item.isText &&
@@ -146,10 +148,12 @@ function lessThanMade(
         product === undefined ||
         item.productId === product);
     const field = index < 0 ? "lines" : `lines.${index}.quantity`;
+    const gone = index < 0 && was ? shortText(was.text) : undefined;
     const made =
       sum(own.map(({ job }) => packedAmount(job))) +
       sum(booked.map(({ left, fixed }) => left + fixed));
-    if (made > (same ? item.amount : 0)) return lessThan(made, field);
+    if (made > (same ? item.amount : 0))
+      return aboutGone(gone, lessThan(made, field));
     const later =
       sum(
         sends
@@ -158,10 +162,13 @@ function lessThanMade(
       ) + sum(own.filter(keeps).map(({ job }) => amountIn(job.left)));
     const room = same ? item.amount - item.dated : 0;
     if (later > room)
-      return tooFew("HAS_LATER_DAYS", field, {
-        wanted: piecesOf(room),
-        left: piecesOf(later),
-      });
+      return aboutGone(
+        gone,
+        tooFew("HAS_LATER_DAYS", field, {
+          wanted: piecesOf(room),
+          left: piecesOf(later),
+        }),
+      );
   }
   return undefined;
 }
@@ -262,7 +269,7 @@ export async function planChange(
   const now = await readNow(ctx, order._id);
   const less = lessThanMade(
     now,
-    before.map((line) => ({ no: line.no, productId: productOf(line) })),
+    before.map((line) => ({ ...line, productId: productOf(line) })),
     after.map((line) => ({
       no: line.no,
       isText: productOf(line) === undefined,
@@ -288,6 +295,7 @@ export async function planChange(
     const index = after.findIndex((line) => line.no === no);
     const is = after[index];
     const field = index < 0 ? "lines" : `lines.${index}`;
+    const gone = index < 0 && was ? shortText(was.text) : undefined;
     const own = now.jobs.filter(
       ({ row }) => row.line === no && row.send === undefined,
     );
@@ -359,7 +367,7 @@ export async function planChange(
       })),
       same,
     );
-    if (!changed.ok) return lessThan(changed.packed, field);
+    if (!changed.ok) return aboutGone(gone, lessThan(changed.packed, field));
     const jobOf = (id: string) => own.find(({ job }) => job._id === id)!;
     // Boxes that left for a day that is gone now are of what has no day.
     const dayOf = new Map(
@@ -376,10 +384,13 @@ export async function planChange(
           .map(({ job }) => amountIn(job.left)),
       );
     if (later > goes && later > withoutDay)
-      return tooFew("HAS_LATER_DAYS", `${field}.quantity`, {
-        wanted: piecesOf(withoutDay),
-        left: piecesOf(later),
-      });
+      return aboutGone(
+        gone,
+        tooFew("HAS_LATER_DAYS", gone ? field : `${field}.quantity`, {
+          wanted: piecesOf(withoutDay),
+          left: piecesOf(later),
+        }),
+      );
     const planned = await planSteps(ctx, order, {
       changes: changed.changes,
       line: is,
@@ -388,34 +399,39 @@ export async function planChange(
       jobOf,
       numberFor,
     });
-    if (!planned.ok) return planned;
+    if (!planned.ok) return aboutGone(gone, planned);
     steps.push(...planned.value);
 
-    // What the order told the jobs of a day that is changed now.
-    const days = new Set(
-      changed.changes.flatMap((one) =>
-        "id" in one ? [jobOf(one.id).row.deliveryOn ?? null] : [],
-      ),
-    );
-    for (const day of days) {
-      const group = own.filter(({ row }) => (row.deliveryOn ?? null) === day);
-      const all = sum(group.map(({ job }) => orderedOf(job)));
-      const other = all - (told.get(day) ?? all);
-      for (const { job } of group) {
-        const cancelled = job.closedBecause === "CANCELLED";
-        const otherProduct = makesAnother(job, productOf(was));
-        if (
-          cancelled
-            ? other < 0
-            : other !== 0 || (job.deliveryOn ?? null) !== day || otherProduct
+    // What the order told a job that this change does something to. One that
+    // is what it has to be already, or that only has the same day, is left
+    // alone: nobody has to look at it.
+    for (const { row, job } of own) {
+      if (
+        !planned.value.some(
+          (step) => step.kind !== "ADD" && step.now.job._id === job._id,
         )
-          byHand.push({
-            job,
-            line: no,
-            told: { amount: Math.max(0, orderedOf(job) - other), day },
-            otherProduct,
-          });
-      }
+      )
+        continue;
+      const day = row.deliveryOn ?? null;
+      const all = sum(
+        own
+          .filter((one) => (one.row.deliveryOn ?? null) === day)
+          .map((one) => orderedOf(one.job)),
+      );
+      const other = all - (told.get(day) ?? all);
+      const cancelled = job.closedBecause === "CANCELLED";
+      const otherProduct = makesAnother(job, productOf(was));
+      if (
+        cancelled
+          ? other < 0
+          : other !== 0 || (job.deliveryOn ?? null) !== day || otherProduct
+      )
+        byHand.push({
+          job,
+          line: no,
+          told: { amount: Math.max(0, orderedOf(job) - other), day },
+          otherProduct,
+        });
     }
   }
   return ok({ steps, byHand, stock: stock.value, keeps: kept });

@@ -74,14 +74,16 @@ describe("how far a delivery is", () => {
     expect(stateOf(10, { here: 0, left: 10, arrived: 10 })).toBe("ARRIVED");
   });
   it("gives each piece of a shared job to one delivery", () => {
-    expect(shareOut({ here: 3, left: 7, arrived: 5 }, [5, 5])).toEqual([
-      { here: 0, left: 5, arrived: 5 },
-      { here: 3, left: 2, arrived: 0 },
+    expect(
+      shareOut({ here: 3, left: 7, arrived: 5, returned: 6 }, [5, 5]),
+    ).toEqual([
+      { here: 0, left: 5, arrived: 5, returned: 5 },
+      { here: 3, left: 2, arrived: 0, returned: 1 },
     ]);
     // More was packed than ordered: nobody gets the extra pieces.
-    expect(shareOut({ here: 12, left: 0, arrived: 0 }, [5, 5])).toEqual([
-      { here: 5, left: 0, arrived: 0 },
-      { here: 5, left: 0, arrived: 0 },
+    expect(shareOut({ ...NOTHING, here: 12 }, [5, 5])).toEqual([
+      { ...NOTHING, here: 5 },
+      { ...NOTHING, here: 5 },
     ]);
   });
 });

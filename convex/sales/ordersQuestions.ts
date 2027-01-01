@@ -452,23 +452,33 @@ export const ask = mutationWithOrg({
           );
         },
       );
-      await logAsked(
-        step,
-        asked.map(({ kind }) => kind),
-      );
+      await logAsked(step, asked);
       return settle(ctx, step, {
         askNow: new Set(asked.map(({ key }) => key)),
       });
     }),
 });
 
-/** One line for each kind, so nobody reads of a kind that is not theirs. */
+/**
+ * One line for each kind, so nobody reads of a kind that is not theirs. It
+ * names the item when all questions of the kind are about the same one.
+ */
 async function logAsked(
-  { order, log }: Step,
-  kinds: readonly QuestionRow["kind"][],
+  { order, content, log }: Step,
+  asked: readonly Pick<QuestionRow, "kind" | "line">[],
 ) {
-  for (const question of new Set(kinds))
-    await log(order, "ASKED", { question, step: QUESTIONS[question].step });
+  for (const question of new Set(asked.map(({ kind }) => kind))) {
+    const [no, ...others] = new Set(
+      asked.flatMap(({ kind, line }) => (kind === question ? [line] : [])),
+    );
+    const item =
+      others.length === 0 && content.lines.find((line) => line.no === no);
+    await log(order, "ASKED", {
+      question,
+      step: QUESTIONS[question].step,
+      item: item ? shortText(item.text) : undefined,
+    });
+  }
 }
 
 /** An item has a price, and Customer contact wants the Price setter's word. */
@@ -483,7 +493,8 @@ export const askNewPrice = mutationWithOrg({
       if (!drafts.some(({ no }) => no === args.line))
         return refuse("FIELD_INVALID", "line");
       const mine = step.rights.has("PRICE");
-      if (!mine) await logAsked(step, ["PRICE_NEEDED"]);
+      if (!mine)
+        await logAsked(step, [{ kind: "PRICE_NEEDED", line: args.line }]);
       return settle(ctx, step, {
         drafts: drafts.map((draft) =>
           draft.no === args.line ? { ...draft, asksPrice: true } : draft,
@@ -504,7 +515,7 @@ export const askDays = mutationWithOrg({
       if (!step.content.deliveries.some(({ on }) => on !== undefined))
         return refuse("NO_DAYS");
       const mine = step.rights.has("PLAN");
-      if (!mine) await logAsked(step, ["DAYS"]);
+      if (!mine) await logAsked(step, [{ kind: "DAYS" }]);
       return settle(ctx, step, {
         asksDays: true,
         askNow: new Set(mine ? [] : ["days"]),

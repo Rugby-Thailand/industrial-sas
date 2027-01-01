@@ -35,7 +35,7 @@ import {
   type OrderDone,
   type OrderVersion,
 } from "./ordersShared";
-import { depositOpen, readDeposit } from "./ordersDepositRows";
+import { depositOpen, mayBegin, readDeposit } from "./ordersDepositRows";
 import { endQuestions } from "./ordersChangeRows";
 import { planStart, type Seen } from "./ordersChangeWork";
 import { doneOrClosed } from "./ordersClosing";
@@ -131,6 +131,7 @@ export const confirm = mutationWithOrg({
             const make = compared.makes.get(draft.no) ?? undefined;
             return {
               no: draft.no,
+              text: draft.text,
               quantity: draft.quantity,
               make: make as AgreedLine["make"],
               productId: draft.productId,
@@ -183,11 +184,11 @@ export const confirm = mutationWithOrg({
         await change.log(order, "CONFIRMED", { way: args.way });
         const { prices, days } = judgedDiffers(judged.value);
         const waits = prices.length + days.length > 0;
-        const { mayBegin } = await depositNow(ctx, order, {
+        const { begins } = await depositNow(ctx, order, {
           money: judged.value.money,
           depositBps: compared.depositBps,
         });
-        const starts = !waits && mayBegin;
+        const starts = !waits && begins;
         const settled = starts
           ? await start(ctx, order, work.value, change)
           : null;
@@ -227,7 +228,13 @@ async function start(
     await change.log(order, "CHANGE_APPLIED");
   }
   await work(change);
-  return settle(ctx, ctx.tenant.organization._id, order, change.now);
+  return settle(
+    ctx,
+    ctx.tenant.organization._id,
+    order,
+    change.now,
+    change.actor,
+  );
 }
 
 /** With the smaller numbers of a change all of it may have left already. */
@@ -238,11 +245,7 @@ const endIfDone = async (
   change: OrderChange,
 ) => (order.running ? doneOrClosed(ctx, done, change) : done);
 
-/**
- * The deposit of an order, and whether the work can begin without a word. A
- * change waits for one only when it was the way past the credit limit: what
- * was agreed before was for the start of the work.
- */
+/** The deposit of an order, and whether the work can begin without a word. */
 const depositNow = async (
   ctx: TenantFunctionContext,
   order: Pick<Order, "_id" | "running">,
@@ -251,9 +254,7 @@ const depositNow = async (
   const deposit = await readDeposit(ctx, order._id, sums);
   return {
     deposit,
-    mayBegin:
-      deposit.complete ||
-      (order.running !== undefined && sums.depositBps === undefined),
+    begins: mayBegin(order, deposit, sums),
   };
 };
 
@@ -300,8 +301,8 @@ async function goOn(
 ) {
   const { order, version } = change;
   const { sums } = await readMoney(ctx, version._id);
-  const { deposit, mayBegin } = await depositNow(ctx, order, sums);
-  if (mayBegin) return begin(ctx, change, why, patch, has);
+  const { deposit, begins } = await depositNow(ctx, order, sums);
+  if (begins) return begin(ctx, change, why, patch, has);
   await change.log(order, why, { text: patch.agreedBy });
   const open = depositOpen(deposit);
   return ok(

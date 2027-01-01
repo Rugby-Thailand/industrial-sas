@@ -126,6 +126,8 @@ export const salesOrderTables = {
         v.object({
           because: v.union(v.literal("ALL_ARRIVED"), v.literal("REST_CLOSED")),
           at: v.number(),
+          /** Nothing of it was sent. Its last version still has its old sums. */
+          empty: v.optional(v.literal(true)),
         }),
       ),
       contactUserId: v.id("users"),

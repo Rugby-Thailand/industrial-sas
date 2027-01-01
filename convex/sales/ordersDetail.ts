@@ -81,6 +81,8 @@ export const detail = v.object({
     v.object({
       because: v.union(v.literal("ALL_ARRIVED"), v.literal("REST_CLOSED")),
       at: v.number(),
+      /** Nothing of it was sent. Its last version still has its old sums. */
+      empty: v.optional(v.literal(true)),
     }),
   ),
   /** Send it back as `expectedRevision`. */
@@ -252,6 +254,8 @@ export const detail = v.object({
       complete: v.boolean(),
       /** Without all of it the work starts only after an approver's yes. */
       needsYes: v.boolean(),
+      /** The deposit does not stop the work: it came, or it may start anyway. */
+      mayStart: v.boolean(),
       /** Somebody asked for that yes, for these two sums. */
       ask: v.optional(
         v.object({
@@ -278,6 +282,11 @@ export const detail = v.object({
       ),
     }),
   ),
+  /**
+   * In `CHECK` and `SENT`: confirmed or agreed as it is now, the work waits
+   * for a deposit first. Not for the Planner.
+   */
+  depositFirst: v.optional(v.literal(true)),
   /** For the Price setter and the Price approver. */
   costs: v.optional(
     v.array(

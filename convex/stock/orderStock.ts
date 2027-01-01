@@ -9,8 +9,9 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { arrivedOf } from "../model/stock/arrivals";
-import { piecesOf } from "../model/stock/palletParts";
+import { holding, piecesOf } from "../model/stock/palletParts";
 import { roundPieces, stackOf, type Leaving } from "../model/stock/shipping";
+import { sentBackOf } from "./comingBack";
 import { recordedChange } from "./command";
 import { done } from "./orderJobs";
 import { jobLinesOf, wasPacked, type PalletLine } from "./palletJobs";
@@ -335,7 +336,7 @@ export async function shipmentProgress(
   const here = booked
     .filter(({ pallet }) => pallet.productId === productId)
     .reduce((sum, { pieces }) => roundPieces(sum + pieces), 0);
-  let [left, arrived] = [0, 0];
+  let [left, arrived, returned] = [0, 0, 0];
   for (const { pallets, arrival, undoneAt } of sendings)
     if (undoneAt === undefined)
       for (const one of pallets)
@@ -344,6 +345,7 @@ export async function shipmentProgress(
           const got = arrivedOf(one);
           left = roundPieces(left + got);
           if (arrival) arrived = roundPieces(arrived + got);
+          returned = roundPieces(returned + sentBackOf(one));
         }
   return {
     number: shipment.number,
@@ -352,6 +354,8 @@ export async function shipmentProgress(
     here,
     left,
     arrived,
+    /** Of what left: the customer sent it back. */
+    returned,
     /** Pallets that are booked for it, of any product. */
     pallets: booked.length,
     /** A pallet of it is on the truck already. */
@@ -375,14 +379,29 @@ export const dropShipment = (
 const MAX_LOOKED_AT = 400;
 
 /**
- * Pieces of a job that somebody said the customer got. Without that word they
- * only left. `cut`: there were more pallets than one read looks at.
+ * Of a job's pieces on one truck: those the customer sent back later. When
+ * some of a pallet came back that jobs share, nobody knows of which job.
+ */
+const sentBackOfJob = (
+  one: Dispatch["pallets"][number],
+  ofJob: (sent: Pick<typeof one, "pieces" | "jobs">) => number,
+) => {
+  const back = sentBackOf(one);
+  const own = ofJob(one) - (one.short ? ofJob(one.short) : 0);
+  if (back >= arrivedOf(one)) return own;
+  return holding(one.jobs ?? []).length > 1 ? 0 : Math.min(back, own);
+};
+
+/**
+ * Pieces of a job that somebody said the customer got, and those that came
+ * back after that. Without that word they only left. `cut`: there were more
+ * pallets than one read looks at.
  */
 export function arrivalReader(ctx: TenantFunctionContext) {
   const trucksOf = palletTrucks(ctx);
   let most = MAX_LOOKED_AT;
   return async ({ _id, left }: Pick<Doc<"stockPackJobs">, "_id" | "left">) => {
-    if (left <= 0) return { arrived: 0, cut: false };
+    if (left <= 0) return { arrived: 0, returned: 0, cut: false };
     const { rows, truncated } = await ctx.tenantDb
       .byIndex<PalletLine>("stockPalletLines", "by_orgId_jobId_no", [
         { field: "jobId", value: _id },
@@ -391,7 +410,7 @@ export function arrivalReader(ctx: TenantFunctionContext) {
     const gone = rows.filter((line) => line.left > 0);
     most -= rows.length;
     const pieces = await Promise.all(
-      gone.map(async ({ palletId }) => {
+      gone.map(async ({ palletId, left: ofLine }) => {
         const [[first], trucks] = await Promise.all([
           jobLinesOf(ctx, palletId),
           trucksOf(palletId),
@@ -405,20 +424,28 @@ export function arrivalReader(ctx: TenantFunctionContext) {
             : first?.jobId === _id
               ? sent.pieces
               : 0;
-        return trucks.reduce(
-          (sum, { sending, one }) =>
-            sending.arrival && sending.undoneAt === undefined
-              ? sum + of(one) - (one.short ? of(one.short) : 0)
-              : sum,
-          0,
-        );
+        let [went, arrived, returned] = [0, 0, 0];
+        for (const { sending, one } of trucks
+          .filter(({ sending }) => sending.undoneAt === undefined)
+          .sort((a, b) => a.sending.sentAt - b.sending.sentAt)) {
+          // It came back whole without its job, and left again for others.
+          if (went >= ofLine) break;
+          const got = of(one) - (one.short ? of(one.short) : 0);
+          went = roundPieces(went + got);
+          if (sending.arrival) arrived += got;
+          returned += sentBackOfJob(one, of);
+        }
+        return { arrived, returned };
       }),
     );
-    return {
-      arrived: Math.min(
+    const inAll = (of: "arrived" | "returned") =>
+      Math.min(
         left,
-        roundPieces(pieces.reduce((sum, one) => sum + one, 0)),
-      ),
+        roundPieces(pieces.reduce((sum, one) => sum + one[of], 0)),
+      );
+    return {
+      arrived: inAll("arrived"),
+      returned: inAll("returned"),
       cut: truncated,
     };
   };

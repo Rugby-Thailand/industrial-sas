@@ -592,7 +592,13 @@ export const closeRest = mutationWithOrg({
         if (over) await endKept(ctx, order._id);
         const settled = over
           ? { row: { open: [], onlyWaits: undefined }, waitsFor: [] }
-          : await settle(ctx, ctx.tenant.organization._id, now, change.now);
+          : await settle(
+              ctx,
+              ctx.tenant.organization._id,
+              now,
+              change.now,
+              change.actor,
+            );
         const done = await saveOrder(
           ctx,
           order,
@@ -604,7 +610,11 @@ export const closeRest = mutationWithOrg({
             ...(over
               ? {
                   status: "CLOSED" as const,
-                  closed: { because: "REST_CLOSED" as const, at: change.now },
+                  closed: {
+                    because: "REST_CLOSED" as const,
+                    at: change.now,
+                    ...(isEmpty ? { empty: true as const } : {}),
+                  },
                 }
               : {}),
           },
