@@ -9,9 +9,10 @@ import * as jobFunctions from "../../convex/stock/jobs";
 import * as loads from "../../convex/stock/loads";
 import * as packing from "../../convex/stock/packing";
 import * as settings from "../../convex/stock/settings";
+import * as shipments from "../../convex/stock/shipments";
 import { dashboardRows } from "./dashboard-world";
 import { call, expectAllowed, expectWritten } from "./domain-results";
-import { ordered, orderWorld, pieces } from "./order-world";
+import { day, ordered, orderWorld, pieces } from "./order-world";
 import { usualPallet } from "./pack-jobs";
 import { allowed, sales } from "./sales-world";
 
@@ -73,6 +74,31 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
     if (found.length !== 1) throw new Error(`${found.length} jobs ${number}`);
     return found[0]!;
   };
+  const store = (palletIds: readonly PalletId[]) =>
+    floor(handling.putAway, {
+      buildingId,
+      locationId,
+      palletIds,
+      how: "PLACE",
+    });
+  /** Boxes that stand here for nobody. */
+  const inStock = async (productId: ProductId, count: number, each: number) => {
+    const before = new Set(
+      (await rows("finishedGoodsPallets")).map((one) => one._id),
+    );
+    await floor(handling.addPallets, {
+      buildingId,
+      productId,
+      pieces: count,
+      piecesPerPallet: each,
+      size: SIZE,
+    });
+    const added = (await rows("finishedGoodsPallets")).flatMap(({ _id }) =>
+      before.has(_id) ? [] : [_id],
+    );
+    await store(added);
+    return added;
+  };
   /** One pallet of a job, packed and in its place. */
   const pack = async (number: string, count: number) => {
     const { palletIds } = await floor(packing.full, {
@@ -80,12 +106,7 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
       buildingId,
       pieces: count,
     });
-    await floor(handling.putAway, {
-      buildingId,
-      locationId,
-      palletIds,
-      how: "PLACE",
-    });
+    await store(palletIds as PalletId[]);
     return (palletIds as PalletId[])[0]!;
   };
   const load = async (palletIds: readonly PalletId[]) =>
@@ -97,6 +118,17 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
     const { historyId } = await floor(loads.leave, { shipmentId });
     await told();
     return { shipmentId, historyId };
+  };
+  /** What was booked from stock leaves with all of its pallets. */
+  const sendPlanned = async (shipmentId: Id<"stockShipments">) => {
+    await floor(shipments.send, {
+      shipmentId,
+      palletIds: (await rows("stockShipmentPallets")).flatMap((one) =>
+        one.shipmentId === shipmentId && one.active ? [one.palletId] : [],
+      ),
+      rest: "KEEP",
+    });
+    await told();
   };
   const arrived = async (
     shipmentId: Id<"stockShipments">,
@@ -171,16 +203,28 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
   /** All that is on the order, as the page sends it back. */
   const asAgreed = async (orderId: OrderId): Promise<Line[]> =>
     (await w.read(orderId)).lines.map(
-      ({ no, kind, productId, text, unit, quantity, deliveries }) => ({
+      ({
+        no,
+        kind,
+        productId,
+        text,
+        unit,
+        quantity,
+        deliveries,
+        whenNeeded,
+      }) => ({
         no,
         kind,
         ...(productId ? { productId } : {}),
         text,
         unit,
         quantity,
+        ...(whenNeeded ? { whenNeeded } : {}),
         deliveries: deliveries.map((one) => ({
           no: one.no,
           quantity: one.quantity,
+          ...(one.siteId ? { siteId: one.siteId } : {}),
+          ...(one.fromStock ? { fromStock: one.fromStock } : {}),
           ...(one.on ? { wantedOn: one.on } : {}),
           ...(one.place ? { place: one.place } : {}),
         })),
@@ -198,6 +242,11 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
   const confirm = async (
     orderId: OrderId,
     jobsSeen?: { jobId: Id<"stockPackJobs">; rev: number }[],
+    more: Partial<
+      Parameters<
+        typeof w.nok.as.mutation<typeof sales.ordersConfirm.confirm>
+      >[1]
+    > = {},
   ) =>
     allowed(
       await w.nok.as.mutation(sales.ordersConfirm.confirm, {
@@ -205,10 +254,21 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
         expectedAnswers: (await w.read(orderId)).answers,
         way: "LINE",
         ...(jobsSeen ? { jobsSeen } : {}),
+        ...more,
       }),
     );
-  const work = async (orderId: OrderId, as = w.nok.as) =>
-    allowed(await as.query(sales.ordersChange.work, { orderId }));
+  const work = async (
+    orderId: OrderId,
+    as = w.nok.as,
+    more: { makeMissing?: boolean } = {},
+  ) =>
+    allowed(
+      await as.query(sales.ordersChange.work, {
+        orderId,
+        today: day(0),
+        ...more,
+      }),
+    );
   const rest = async (orderId: OrderId, as = w.nok.as) =>
     allowed(await as.query(sales.ordersClose.rest, { orderId }));
   type Close = Parameters<
@@ -242,7 +302,7 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
   return {
     ...w,
     ...{ warehouseId, buildingId, box, tray, floor, rows, told },
-    ...{ job, pack, load, send, arrived, byHand },
+    ...{ job, pack, load, send, arrived, byHand, inStock, sendPlanned },
     ...{ line, running, changed, at, asAgreed, start, confirm, work },
     ...{ rest, close, jobsOf, events },
   };

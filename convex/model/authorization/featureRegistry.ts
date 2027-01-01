@@ -73,8 +73,11 @@ const SALES_MODULES = [
   sales("orders"),
   sales("ordersConfirm"),
   sales("ordersFiles"),
+  sales("ordersFollow"),
+  sales("ordersKept"),
   sales("ordersQuestions"),
   sales("ordersReads"),
+  sales("ordersSends"),
 ];
 
 /** The storage map and the stock work on it. Its pages need Buildings Read. */

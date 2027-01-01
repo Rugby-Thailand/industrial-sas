@@ -347,6 +347,11 @@ export const stockTables = {
       leavesOn: v.string(),
       /** Delivery note or job number. */
       reference: v.optional(v.string()),
+      /**
+       * A delivery of a customer's order that comes from stock. It never takes
+       * a pallet that was packed for a job.
+       */
+      orderId: v.optional(v.id("salesOrders")),
       lines: v.array(shipmentLine),
       ...stamps,
     }),

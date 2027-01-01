@@ -63,6 +63,23 @@ export {
 } from "./jobs";
 export { freePallets, planFreeing } from "./jobsFreeing";
 export { isOnTheWay } from "./ordersTold";
+export {
+  isOnTruck,
+  keepForJob,
+  palletsOfJob,
+  planJobSplit,
+  readyIn,
+  splitJob,
+} from "./orderJobs";
+/** What of the stock a customer's order gets, and how far it is. */
+export {
+  arrivalReader,
+  bookFromStock,
+  dropShipment,
+  freeStock,
+  shipmentProgress,
+} from "./orderStock";
+export { changeShipment, planShipment, type Released } from "./orderShipments";
 export { zoneStockReader } from "./places";
 export { openPlaces } from "./places";
 export { MAX_RESEATED, reseatPlace } from "./seating";

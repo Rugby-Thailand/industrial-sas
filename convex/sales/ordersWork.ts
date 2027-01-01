@@ -1,97 +1,210 @@
 /**
- * The start of the work: the jobs an order makes. One for each item with its
- * own day, and one without a day for what the customer needs later.
+ * The start of the work: what an order takes from stock and the jobs it makes.
+ * One job for each item with its own day, and one without a day for what the
+ * customer needs later. `ordersProgress.ts` reads how far it is.
  *
- * Part O3 adds here: what comes from stock, and what is made only when they
- * need it. How a change of a running order changes its jobs is in
- * `ordersChangeWork.ts`.
+ * How a change of a running order changes this is in `ordersChangeWork.ts`.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { ok, type Result } from "../model/result";
+import { DELIVERY_LIMITS } from "../model/sales/deliveries";
 import {
   amountOf,
   ORDER_LIMITS as LIMITS,
   piecesOf,
 } from "../model/sales/orders";
-import { addJob, jobProblem, productForJob } from "../stock";
+import {
+  addJob,
+  bookFromStock,
+  freeStock,
+  jobProblem,
+  keepForJob,
+  productForJob,
+} from "../stock";
 import { readGoods } from "./ordersContent";
-import type { Order, OrderChange, OrderRefusal } from "./ordersShared";
-import { defined, refuse } from "./shared";
+import {
+  tooFew,
+  type Order,
+  type OrderChange,
+  type OrderRefusal,
+} from "./ordersShared";
+import { defined, refuse, todayOf } from "./shared";
 
+type Tenant = Pick<TenantFunctionContext, "tenantDb">;
 type JobRow = Doc<"salesOrderJobs">;
+type ShipmentRow = Doc<"salesOrderShipments">;
+type Free = ReturnType<typeof freeStock>;
+type Taken = Awaited<ReturnType<Free["take"]>>;
+type Quantity = { readonly units: number; readonly scale: number };
 
 /** A line as it was agreed. */
 export interface AgreedLine {
   readonly no: number;
-  readonly quantity: { readonly units: number; readonly scale: number };
+  readonly quantity: Quantity;
   readonly make?: Doc<"salesOrderLines">["make"] | undefined;
+  readonly productId?: Doc<"salesOrderLines">["productId"] | undefined;
+  readonly whenNeeded?: true | undefined;
   readonly deliveries: readonly {
-    readonly quantity: { readonly units: number; readonly scale: number };
+    readonly no: number;
+    readonly quantity: Quantity;
     readonly on?: string | undefined;
+    readonly siteId?: Id<"customerSites"> | undefined;
+    readonly fromStock?: Quantity | undefined;
   }[];
 }
 export interface PlannedJob {
   readonly line: number;
   readonly warehouseId: Id<"warehouses">;
   readonly fields: Omit<Parameters<typeof addJob>[2], "orderId">;
+  /** Pallets from stock that are kept with it. */
+  readonly keeps: readonly Id<"finishedGoodsPallets">[];
 }
-
-/** Every line may have a rest besides its deliveries, in every version. */
-const MAX_JOBS = 4 * (LIMITS.lines + LIMITS.deliveries);
-export const readJobs = (
-  ctx: Pick<TenantFunctionContext, "tenantDb">,
-  orderId: Id<"salesOrders">,
-) =>
-  ctx.tenantDb
-    .byIndex<JobRow>("salesOrderJobs", "by_orgId_orderId", [
-      { field: "orderId", value: orderId },
-    ])
-    .all(MAX_JOBS);
-
-/** Pieces by the day they go; `null` is what has no day. */
-export function piecesByDay({ quantity, deliveries }: AgreedLine) {
-  const days = new Map<string | null, number>();
-  let rest = amountOf(quantity);
-  for (const delivery of deliveries) {
-    const amount = amountOf(delivery.quantity);
-    rest -= amount;
-    const day = delivery.on ?? null;
-    days.set(day, (days.get(day) ?? 0) + amount);
-  }
-  if (rest > 0) days.set(null, (days.get(null) ?? 0) + rest);
-  return days;
+/** A part of an order that comes from stock, on its day. */
+export interface PlannedShipment {
+  readonly line: number;
+  readonly delivery?: number;
+  readonly send?: number;
+  readonly productId: Id<"finishedGoodsProducts">;
+  readonly warehouseId: Id<"warehouses">;
+  readonly on: string;
+  readonly siteId?: Id<"customerSites"> | undefined;
+  readonly taken: Taken;
+}
+export interface PlannedWork {
+  readonly jobs: readonly PlannedJob[];
+  readonly shipments: readonly PlannedShipment[];
 }
 
 /**
- * The jobs an order needs, each one checked by the rules of the stock. Writes
- * nothing, so an order that cannot start is refused as a whole.
+ * One for each line and delivery, and two for each that came later. Those that
+ * a change ended stay, so there may be several times as many.
+ */
+const MAX_ROWS =
+  4 * (LIMITS.lines + LIMITS.deliveries) + 2 * DELIVERY_LIMITS.sends;
+/** The same from two buildings. */
+const MAX_SHIPMENTS = 2 * MAX_ROWS;
+const ofOrder = (orderId: Id<"salesOrders">) => [
+  { field: "orderId", value: orderId },
+];
+export const readJobs = (
+  { tenantDb }: Tenant,
+  orderId: Id<"salesOrders">,
+): Promise<readonly JobRow[]> =>
+  tenantDb
+    .byIndex<JobRow>("salesOrderJobs", "by_orgId_orderId", ofOrder(orderId))
+    .all(MAX_ROWS);
+export const readShipments = (
+  { tenantDb }: Tenant,
+  orderId: Id<"salesOrders">,
+): Promise<readonly ShipmentRow[]> =>
+  tenantDb
+    .byIndex<ShipmentRow>(
+      "salesOrderShipments",
+      "by_orgId_orderId",
+      ofOrder(orderId),
+    )
+    .all(MAX_SHIPMENTS);
+
+const NO_DAY = "9999-12-31";
+
+/**
+ * What an order needs, each part checked by the rules of the stock. Writes
+ * nothing, so an order that cannot start is refused as a whole. With less in
+ * stock than was chosen it is refused too, unless somebody said to make what
+ * is missing.
  */
 export async function planWork(
   ctx: TenantFunctionContext,
   order: Pick<Order, "_id" | "number" | "customerId">,
   lines: readonly AgreedLine[],
-): Promise<Result<readonly PlannedJob[], OrderRefusal>> {
-  if ((await readJobs(ctx, order._id)).length > 0)
+  { makeMissing = false }: { readonly makeMissing?: boolean | undefined } = {},
+): Promise<Result<PlannedWork, OrderRefusal>> {
+  if (
+    (await readJobs(ctx, order._id)).length > 0 ||
+    (await readShipments(ctx, order._id)).length > 0
+  )
     throw new Error("An order makes its first jobs once");
   const jobs: PlannedJob[] = [];
+  const shipments: PlannedShipment[] = [];
+  const stocks = new Map<string, Free>();
+  const today = todayOf(ctx, Date.now());
   for (const [index, line] of lines.entries()) {
     const { make } = line;
     // A text line, or the Planner said that it needs no job.
-    if (make === undefined) continue;
+    if (!make && !line.deliveries.some(({ fromStock }) => fromStock)) continue;
     const field = `lines.${index}`;
-    const found = await productForJob(ctx, make.productId);
-    const perPallet = make.perPallet ?? found?.perPallet;
-    if (!found || !perPallet) return ofStock("PRODUCT_NOT_FOUND", field);
+    const productId = make?.productId ?? line.productId;
+    const found = productId && (await productForJob(ctx, productId));
+    if (!found) return ofStock("PRODUCT_NOT_FOUND", field);
     const { warehouseId } = found.product;
     if (!(await canAccessWarehouse(ctx, warehouseId)))
       return refuse("WAREHOUSE_NOT_YOURS", field);
-    for (const [deliveryOn, amount] of piecesByDay(line)) {
+    const stock = stocks.get(warehouseId) ?? freeStock(ctx, warehouseId);
+    stocks.set(warehouseId, stock);
+
+    /** To make, by the day it goes; `null` is what has no day. */
+    const days = new Map<string | null, number>();
+    const keeps: Id<"finishedGoodsPallets">[] = [];
+    let kept = 0;
+    let rest = amountOf(line.quantity);
+    // The first day takes first: what stands on top leaves first.
+    const inOrder = [...line.deliveries.entries()].sort(([, a], [, b]) =>
+      (a.on ?? NO_DAY) < (b.on ?? NO_DAY) ? -1 : 1,
+    );
+    for (const [at, delivery] of inOrder) {
+      const amount = amountOf(delivery.quantity);
+      const day = delivery.on ?? null;
+      rest -= amount;
+      let here = 0;
+      if (delivery.fromStock) {
+        const where = `${field}.deliveries.${at}.fromStock`;
+        const wanted = piecesOf(amountOf(delivery.fromStock));
+        if (day !== null && day < today)
+          return ofStock("DATE_IN_THE_PAST", where);
+        const taken = await stock.take(productId, wanted, {
+          whole: day === null,
+        });
+        if (taken.pieces < wanted) {
+          if (taken.tooMany) return refuse("TOO_MANY_PALLETS", where);
+          if (!makeMissing || !make)
+            return tooFew("STOCK_IS_LESS", where, {
+              wanted,
+              left: taken.pieces,
+            });
+        }
+        here = Math.round(taken.pieces * 10 ** LIMITS.quantityScale);
+        const pallets = taken.buildings.flatMap((one) => one.pallets);
+        if (day === null) {
+          keeps.push(...pallets.map(({ palletId }) => palletId));
+          kept += here;
+        } else if (pallets.length > 0)
+          shipments.push({
+            line: line.no,
+            delivery: delivery.no,
+            productId,
+            warehouseId,
+            on: day,
+            siteId: delivery.siteId,
+            taken,
+          });
+      }
+      // Boxes that are kept belong to the job that keeps them.
+      const makes = day === null ? amount : amount - here;
+      days.set(day, (days.get(day) ?? 0) + makes);
+    }
+    days.set(null, (days.get(null) ?? 0) + rest);
+    if (line.whenNeeded || !make) days.set(null, kept);
+
+    const perPallet = make?.perPallet ?? found.perPallet;
+    for (const [deliveryOn, amount] of days) {
+      if (amount <= 0 || (!make && deliveryOn !== null)) continue;
+      if (!perPallet) return ofStock("PRODUCT_NOT_FOUND", field);
       const fields = {
         number: `${order.number}-${jobs.length + 1}`,
         customerId: order.customerId,
-        productId: make.productId,
+        productId,
         ordered: piecesOf(amount),
         perPallet,
         deliveryOn,
@@ -101,10 +214,15 @@ export async function planWork(
         deliveryOn: deliveryOn ?? undefined,
       });
       if (problem) return ofStock(problem.error.code, field);
-      jobs.push({ line: line.no, warehouseId, fields });
+      jobs.push({
+        line: line.no,
+        warehouseId,
+        fields,
+        keeps: deliveryOn === null ? keeps : [],
+      });
     }
   }
-  return ok(jobs);
+  return ok({ jobs, shipments });
 }
 export const ofStock = (
   reason: string,
@@ -122,42 +240,154 @@ export async function agreedLines(
   versionId: Id<"salesOrderVersions">,
 ): Promise<AgreedLine[]> {
   const { lines, deliveries } = await readGoods(ctx, versionId);
-  return lines.map(({ no, quantity, make }) => ({
+  return lines.map(({ no, quantity, make, productId, whenNeeded }) => ({
     no,
     quantity,
     make,
+    productId,
+    whenNeeded,
     deliveries: deliveries.filter(({ line }) => line === no),
   }));
+}
+
+/** The next numbers of the order that no other job in the warehouse has. */
+export async function numbersOf(
+  ctx: TenantFunctionContext,
+  order: Pick<Order, "_id" | "number">,
+) {
+  // A number of an ended job stays with it, so no new job looks like an old one.
+  let next = (await readJobs(ctx, order._id)).length;
+  return async (
+    warehouseId: Id<"warehouses">,
+    fields: Omit<Parameters<typeof jobProblem>[2], "number">,
+  ) => {
+    for (;;) {
+      next += 1;
+      const number = `${order.number}-${next}`;
+      const code = (await jobProblem(ctx, warehouseId, { ...fields, number }))
+        ?.error.code;
+      if (code !== "JOB_EXISTS" && code !== "JOB_HAS_SHEETS") return number;
+    }
+  };
 }
 
 /** Make them all. A job that is refused now undoes everything. */
 export async function startWork(
   ctx: TenantFunctionContext,
-  order: Pick<Order, "_id" | "versionNo">,
-  jobs: readonly PlannedJob[],
+  order: Pick<Order, "_id" | "number" | "customerId" | "versionNo">,
+  { jobs, shipments }: PlannedWork,
   { now, log }: Pick<OrderChange, "now" | "log">,
 ) {
-  for (const { line, warehouseId, fields } of jobs) {
-    const added = await addJob(ctx, warehouseId, {
-      ...fields,
-      orderId: order._id,
+  for (const { line, warehouseId, fields, keeps } of jobs) {
+    const jobId = await makeJob(ctx, order, now, {
+      line,
+      warehouseId,
+      fields,
     });
-    if ("written" in added)
-      throw new Error(`A checked job was refused: ${added.error.code}`);
-    await ctx.tenantDb.insert(
-      "salesOrderJobs",
-      defined({
-        orderId: order._id,
-        line,
-        deliveryOn: fields.deliveryOn ?? undefined,
-        jobId: added.jobId,
-        warehouseId,
-        at: now,
-      }),
-    );
+    if (keeps.length > 0) await keepForJob(ctx, warehouseId, jobId, keeps);
   }
+  // Stock is booked last, so a job that is refused has booked nothing.
+  let pieces = 0;
+  for (const shipment of shipments)
+    pieces += await sendStock(ctx, order, now, shipment);
   if (jobs.length > 0)
     await log(order, "JOBS_MADE", {
       jobs: jobs.map(({ fields }) => fields.number),
     });
+  if (pieces > 0) await log(order, "STOCK_USED", { pieces });
+}
+
+/** One job of an order, with its row. */
+export async function makeJob(
+  ctx: TenantFunctionContext,
+  order: Pick<Order, "_id">,
+  now: number,
+  {
+    line,
+    send,
+    warehouseId,
+    fields,
+  }: Omit<PlannedJob, "keeps"> & { readonly send?: number },
+) {
+  const added = await addJob(ctx, warehouseId, {
+    ...fields,
+    orderId: order._id,
+  });
+  if ("written" in added)
+    throw new Error(`A checked job was refused: ${added.error.code}`);
+  await ctx.tenantDb.insert(
+    "salesOrderJobs",
+    defined({
+      orderId: order._id,
+      line,
+      deliveryOn:
+        send === undefined ? (fields.deliveryOn ?? undefined) : undefined,
+      send,
+      jobId: added.jobId,
+      warehouseId,
+      at: now,
+    }),
+  );
+  return added.jobId;
+}
+
+/** Where a shipment of an order goes, as the storage map says it. */
+export async function goesTo(
+  ctx: TenantFunctionContext,
+  { customerId }: Pick<Order, "customerId">,
+  siteId: Id<"customerSites"> | undefined,
+) {
+  const { name } = await ctx.tenantDb.getX<Doc<"customers">>(
+    "customers",
+    customerId,
+  );
+  return {
+    kind: "CUSTOMER" as const,
+    customerId,
+    ...(siteId ? { siteId } : {}),
+    name,
+  };
+}
+
+/** Books what comes from stock, and gives how many pieces. */
+export async function sendStock(
+  ctx: TenantFunctionContext,
+  order: Pick<Order, "_id" | "number" | "customerId">,
+  now: number,
+  {
+    line,
+    delivery,
+    send,
+    productId,
+    warehouseId,
+    on,
+    siteId,
+    taken,
+  }: PlannedShipment,
+) {
+  const made = await bookFromStock(ctx, {
+    warehouseId,
+    productId,
+    taken,
+    orderId: order._id,
+    to: await goesTo(ctx, order, siteId),
+    leavesOn: on,
+    reference: order.number,
+  });
+  for (const { shipmentId, pieces } of made)
+    await ctx.tenantDb.insert(
+      "salesOrderShipments",
+      defined({
+        orderId: order._id,
+        line,
+        delivery,
+        send,
+        productId,
+        pieces,
+        shipmentId,
+        warehouseId,
+        at: now,
+      }),
+    );
+  return made.reduce((sum, { pieces }) => sum + pieces, 0);
 }

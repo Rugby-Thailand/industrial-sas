@@ -65,6 +65,8 @@ export const ORDER_ACTIONS = {
   askLess: ["DEPOSIT"],
   /** The Price approver's answer to that. */
   answerLess: ["DEPOSIT"],
+  /** Some of what waits, and what the customer said about the rest. */
+  sendSome: ["RUNNING"],
   /** Another number, day, place, price or item, as a new version. */
   change: ["RUNNING"],
   /** The change is not made after all. */
@@ -266,6 +268,11 @@ export const QUESTIONS = {
   LOW_PRICE: { step: "APPROVE", money: true, profit: true, asksItself: true },
   /** They would owe more than their credit limit: `orderSums.ts`. */
   CREDIT: { step: "APPROVE", money: true },
+  /**
+   * Is the day possible for some of what waits? Only while the order runs, so
+   * no comparison makes it: see `ordersSends.ts`.
+   */
+  SEND: { step: "PLAN", money: false },
 } as const satisfies Readonly<Record<string, QuestionRule>>;
 export type QuestionKind = keyof typeof QUESTIONS;
 const ruleOf = (kind: QuestionKind): QuestionRule => QUESTIONS[kind];
@@ -721,6 +728,8 @@ export function choicesFor(
         : contact
           ? ["DEPOSIT"]
           : [];
+    case "SEND":
+      return rights.has("PLAN") ? ["TAKE", "OTHER"] : [];
   }
 }
 
@@ -812,6 +821,14 @@ export const ORDER_EVENT_KINDS = [
   "DROPPED",
   "FILE_ADDED",
   "FILE_REMOVED",
+  /** Boxes that were here were booked for a delivery, or kept. */
+  "STOCK_USED",
+  /** Some of what waits goes on a day. */
+  "SENDS",
+  "SEND_TAKEN_BACK",
+  /** The reminder: the customer was asked, or the boxes stay longer. */
+  "ASKED_CUSTOMER",
+  "KEPT_LONGER",
 ] as const;
 export type OrderEventKind = (typeof ORDER_EVENT_KINDS)[number];
 

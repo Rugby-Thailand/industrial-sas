@@ -43,7 +43,7 @@ import {
   type JobId,
   type PalletLine,
 } from "./palletJobs";
-import { ordersArrived, tellOrders } from "./ordersTold";
+import { ordersArrived, ordersSent, tellOrders } from "./ordersTold";
 import { changesOf, type RecordedChange } from "./recorder";
 import { refused, rollBack, type StockRefusal } from "./shared";
 
@@ -176,7 +176,10 @@ export async function followJobs(
   for (const { jobId } of change.orders ?? [])
     if (!jobs.has(jobId)) jobs.set(jobId, []);
   const turned: JobId[] = [];
-  const orders = new Set(await ordersArrived(ctx, changes));
+  const orders = new Set([
+    ...ordersSent(changes),
+    ...(await ordersArrived(ctx, changes)),
+  ]);
   for (const [jobId, moved] of jobs) {
     const { orderId, isOver } = await addUp(
       ctx,
@@ -258,7 +261,10 @@ const live = (pallet: Pallet | null) =>
 /** As many pieces in stock as before, of the same jobs. */
 const sameGoods = (before: Pallet | null, after: Pallet) =>
   live(before) === live(after) &&
-  (!before || live(after) === 0 || sameParts(before, after));
+  (!before ||
+    live(after) === 0 ||
+    // One from free stock is kept for a job now: see `keepForJob`.
+    (sameParts(before, after) && before.ofJob === after.ofJob));
 
 /** It stands where it stood, and its job has it no longer: `jobsFreeing.ts`. */
 const freedNow = (before: Pallet | null, after: Pallet) =>

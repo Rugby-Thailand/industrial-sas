@@ -6,6 +6,7 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
+import { inventoryWriter } from "../lib/inventoryWriter";
 import {
   mutationWithOrg,
   type TenantFunctionContext,
@@ -52,6 +53,7 @@ import {
   type OrderDone,
   type OrderRefusal,
 } from "./ordersShared";
+import { answerSend, isSendKey } from "./ordersSends";
 import { answerValues } from "./ordersValidators";
 import { defined, refuse, wholeNumber, words } from "./shared";
 
@@ -203,6 +205,9 @@ async function checkAnswer(
         ? ok({ choice, days })
         : refuse("FIELD_INVALID", "days");
     }
+    case "SEND":
+      // Its order runs already: `answerSend` checks it.
+      return refuse("STEP_IS_OVER");
     case "MAKE": {
       const productId =
         question.reason === "NO_PRODUCT"
@@ -267,7 +272,28 @@ const told = (
   };
 };
 
-/** Also to change an answer that was given. */
+/** The Planner's word on a delivery of a running order; see `ordersSends.ts`. */
+const answerRunning = (
+  ctx: TenantFunctionContext,
+  args: Parameters<typeof questionOf>[1] &
+    Answer & { readonly requestId: string },
+) =>
+  runOrderCommand(
+    ctx,
+    { operation: "answer", args, fields: ["questions"] },
+    async (change) => {
+      const order = await loadOrder(ctx, args.orderId);
+      if (order === null) return refuse("NOT_FOUND");
+      if (order.status !== "RUNNING") return refuse("STEP_IS_OVER");
+      const question = await questionOf(ctx, args, change.rights);
+      if (!question.ok) return question;
+      return choicesFor(question.value, change.rights).includes(args.choice)
+        ? answerSend(ctx, { ...change, order }, question.value, args)
+        : refuse("CHOICE_NOT_YOURS", "choice");
+    },
+  );
+
+/** Also to change an answer that was given, while the order is checked. */
 export const answer = mutationWithOrg({
   anyPermissionCodes: ORDER_PERMISSION_CODES,
   target: onOrder,
@@ -278,54 +304,59 @@ export const answer = mutationWithOrg({
     words: v.optional(v.string()),
   },
   returns: orderOutcome,
+  writer: inventoryWriter,
   handler: async (ctx, args) =>
     withChangedBy(
       ctx,
-      await whileChecked(ctx, "answer", args, async (step) => {
-        const question = await questionOf(ctx, args, step.rights);
-        if (!question.ok) return question;
-        const about = question.value;
-        if (!choicesFor(about, step.rights).includes(args.choice))
-          return refuse("CHOICE_NOT_YOURS", "choice");
-        const checked = await checkAnswer(ctx, step, about, args);
-        if (!checked.ok) return checked;
-        const said = words(args.words, LIMITS.text);
-        if (
-          said === null ||
-          (said === undefined
-            ? args.choice === "REFUSE"
-            : QUESTIONS[about.kind].step !== "APPROVE")
-        )
-          return refuse("FIELD_INVALID", "words");
-        const isLow = about.kind === "LOW_PRICE";
-        if (
-          isLow &&
-          args.choice === "ALLOW" &&
-          (await isOwnLowPrice(ctx, step, about))
-        )
-          return refuse("OWN_LOW_PRICE");
-        // An approver's name would say that the price was low.
-        const savedBy = isLow ? about.asked?.byUserId : undefined;
-        const done =
-          args.choice === "REFUSE"
-            ? await settle(
-                ctx,
-                { ...step, actor: savedBy ?? step.actor },
-                await refusedLowPrice(ctx, step.content),
-              )
-            : await settle(ctx, step, {
-                given: new Map([[args.key, checked.value]]),
-                about,
-                savedBy,
+      isSendKey(args.key)
+        ? await answerRunning(ctx, args)
+        : await whileChecked(ctx, "answer", args, async (step) => {
+            const question = await questionOf(ctx, args, step.rights);
+            if (!question.ok) return question;
+            const about = question.value;
+            if (!choicesFor(about, step.rights).includes(args.choice))
+              return refuse("CHOICE_NOT_YOURS", "choice");
+            const checked = await checkAnswer(ctx, step, about, args);
+            if (!checked.ok) return checked;
+            const said = words(args.words, LIMITS.text);
+            if (
+              said === null ||
+              (said === undefined
+                ? args.choice === "REFUSE"
+                : QUESTIONS[about.kind].step !== "APPROVE")
+            )
+              return refuse("FIELD_INVALID", "words");
+            const isLow = about.kind === "LOW_PRICE";
+            if (
+              isLow &&
+              args.choice === "ALLOW" &&
+              (await isOwnLowPrice(ctx, step, about))
+            )
+              return refuse("OWN_LOW_PRICE");
+            // An approver's name would say that the price was low.
+            const savedBy = isLow ? about.asked?.byUserId : undefined;
+            const done =
+              args.choice === "REFUSE"
+                ? await settle(
+                    ctx,
+                    { ...step, actor: savedBy ?? step.actor },
+                    await refusedLowPrice(ctx, step.content),
+                  )
+                : await settle(ctx, step, {
+                    given: new Map([[args.key, checked.value]]),
+                    about,
+                    savedBy,
+                  });
+            if (done.ok)
+              await step.log(step.order, "ANSWERED", {
+                ...told(about, step.content.lines),
+                answer: defined(
+                  checked.value,
+                ) as Doc<"salesOrderEvents">["answer"],
+                text: said,
               });
-        if (done.ok)
-          await step.log(step.order, "ANSWERED", {
-            ...told(about, step.content.lines),
-            answer: defined(checked.value) as Doc<"salesOrderEvents">["answer"],
-            text: said,
-          });
-        return done;
-      }),
+            return done;
+          }),
       async () => (await loadQuestion(ctx, args))?.updatedByUserId,
     ),
 });

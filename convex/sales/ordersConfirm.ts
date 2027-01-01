@@ -9,6 +9,7 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { ok } from "../model/result";
+import { partsOf } from "../model/sales/deliveries";
 import {
   amountOf,
   differsOf,
@@ -31,24 +32,43 @@ import {
   saveOrder,
   type Order,
   type OrderChange,
+  type OrderDone,
   type OrderVersion,
 } from "./ordersShared";
 import { depositOpen, readDeposit } from "./ordersDepositRows";
 import { endQuestions } from "./ordersChangeRows";
-import { planStart, type JobsSeen } from "./ordersChangeWork";
+import { planStart, type Seen } from "./ordersChangeWork";
+import { doneOrClosed } from "./ordersClosing";
+import { settle } from "./ordersKept";
+import { paysBefore } from "./ordersPays";
+import { pays } from "./ordersValidators";
 import { agreedLines, type AgreedLine } from "./ordersWork";
 import { nameOnPaper, paperParties } from "./paper";
 import { refuse, todayOf, words } from "./shared";
 import { sentWay } from "./validators";
 
 /**
- * For a change: jobs that somebody changed on the Jobs page, each with the
- * `rev` the person saw (`ordersChange.work`). Without it such a change is
- * refused with `JOB_CHANGED_BY_HAND`.
+ * What the person saw that is not as the order has it.
  */
-export const jobsSeen = v.optional(
-  v.array(v.object({ jobId: v.id("stockPackJobs"), rev: v.number() })),
-);
+const seen = {
+  /**
+   * There was more in stock when somebody chose it. Without this the start is
+   * refused with `STOCK_IS_LESS`; with it, what is missing is made new.
+   */
+  makeMissing: v.optional(v.boolean()),
+  /**
+   * For a change: jobs that somebody changed on the Jobs page, and shipments
+   * on the storage map, each with the `rev` the person saw
+   * (`ordersChange.work`). Without them such a change is refused with
+   * `JOB_CHANGED_BY_HAND`.
+   */
+  jobsSeen: v.optional(
+    v.array(v.object({ jobId: v.id("stockPackJobs"), rev: v.number() })),
+  ),
+  shipmentsSeen: v.optional(
+    v.array(v.object({ shipmentId: v.id("stockShipments"), rev: v.number() })),
+  ),
+};
 
 /**
  * Only when no question is open. The version never changes after this. When
@@ -63,7 +83,9 @@ export const confirm = mutationWithOrg({
     /** The `answers` the person was looking at: they confirm those too. */
     expectedAnswers: v.number(),
     way: sentWay,
-    jobsSeen,
+    /** Only for an order that goes in more than one part. */
+    pays: v.optional(pays),
+    ...seen,
   },
   returns: orderOutcome,
   writer: inventoryWriter,
@@ -111,15 +133,37 @@ export const confirm = mutationWithOrg({
               no: draft.no,
               quantity: draft.quantity,
               make: make as AgreedLine["make"],
-              deliveries: draft.deliveries.map(({ no, quantity }) => ({
-                quantity,
-                on: compared.days.get(no),
-              })),
+              productId: draft.productId,
+              whenNeeded: draft.whenNeeded,
+              deliveries: draft.deliveries.map(
+                ({ no, quantity, siteId, fromStock }) => ({
+                  no,
+                  quantity,
+                  on: compared.days.get(no),
+                  siteId,
+                  fromStock,
+                }),
+              ),
             };
           }),
-          args.jobsSeen,
+          change.now,
+          args,
         );
         if (!work.ok) return work;
+        const parts = partsOf(
+          drafts.map(({ kind, quantity, deliveries }) => ({
+            kind,
+            amount: amountOf(quantity),
+            deliveries: deliveries.map((one) => ({
+              amount: amountOf(one.quantity),
+              on: compared.days.get(one.no),
+            })),
+          })),
+        );
+        const paying =
+          parts > 1
+            ? (args.pays ?? order.pays ?? (await paysBefore(ctx, order)))
+            : undefined;
 
         const { row } = await write();
         const [parties, sentBy] = await Promise.all([
@@ -134,6 +178,7 @@ export const confirm = mutationWithOrg({
             date: todayOf(ctx, change.now),
             ...(sentBy ? { sentBy } : {}),
           },
+          pays: paying,
         });
         await change.log(order, "CONFIRMED", { way: args.way });
         const { prices, days } = judgedDiffers(judged.value);
@@ -143,22 +188,25 @@ export const confirm = mutationWithOrg({
           depositBps: compared.depositBps,
         });
         const starts = !waits && mayBegin;
-        if (starts) await start(ctx, order, work.value, change);
-        return ok(
-          await saveOrder(
-            ctx,
-            order,
-            change,
-            {
-              ...row,
-              status: starts ? "RUNNING" : waits ? "SENT" : "DEPOSIT",
-              agreement: waits ? "WAITING" : "NOT_NEEDED",
-              agreedBy: undefined,
-              contactUserId: change.actor,
-            },
-            { waitsFor: [] },
-          ),
+        const settled = starts
+          ? await start(ctx, order, work.value, change)
+          : null;
+        const done = await saveOrder(
+          ctx,
+          order,
+          change,
+          {
+            ...row,
+            status: starts ? "RUNNING" : waits ? "SENT" : "DEPOSIT",
+            agreement: waits ? "WAITING" : "NOT_NEEDED",
+            agreedBy: undefined,
+            contactUserId: change.actor,
+            pays: paying,
+            ...settled?.row,
+          },
+          { waitsFor: settled?.waitsFor ?? [] },
         );
+        return ok(starts ? await endIfDone(ctx, order, done, change) : done);
       },
     ),
 });
@@ -179,7 +227,16 @@ async function start(
     await change.log(order, "CHANGE_APPLIED");
   }
   await work(change);
+  return settle(ctx, ctx.tenant.organization._id, order, change.now);
 }
+
+/** With the smaller numbers of a change all of it may have left already. */
+const endIfDone = async (
+  ctx: TenantFunctionContext,
+  order: Order,
+  done: OrderDone,
+  change: OrderChange,
+) => (order.running ? doneOrClosed(ctx, done, change) : done);
 
 /**
  * The deposit of an order, and whether the work can begin without a word. A
@@ -216,22 +273,21 @@ export async function begin(
   patch: Pick<Partial<Order>, "agreement"> & {
     readonly agreedBy?: string | undefined;
   } = {},
-  seen?: JobsSeen,
+  has: Seen = {},
 ) {
   const lines = await agreedLines(ctx, version._id);
-  const work = await planStart(ctx, order, lines, seen);
+  const work = await planStart(ctx, order, lines, change.now, has);
   if (!work.ok) return work;
   if (why) await change.log(order, why, { text: patch.agreedBy });
-  await start(ctx, order, work.value, change);
-  return ok(
-    await saveOrder(
-      ctx,
-      order,
-      change,
-      { ...patch, status: "RUNNING", open: [] },
-      { waitsFor: [] },
-    ),
+  const { row, waitsFor } = await start(ctx, order, work.value, change);
+  const done = await saveOrder(
+    ctx,
+    order,
+    change,
+    { ...patch, ...row, status: "RUNNING" },
+    { waitsFor },
   );
+  return ok(await endIfDone(ctx, order, done, change));
 }
 
 /** They agreed, or we go on without it: the deposit comes next, if any. */
@@ -240,12 +296,12 @@ async function goOn(
   change: Parameters<typeof begin>[1],
   why: "AGREED" | "STARTED_BEFORE_AGREED",
   patch: NonNullable<Parameters<typeof begin>[3]>,
-  seen: JobsSeen,
+  has: Seen,
 ) {
   const { order, version } = change;
   const { sums } = await readMoney(ctx, version._id);
   const { deposit, mayBegin } = await depositNow(ctx, order, sums);
-  if (mayBegin) return begin(ctx, change, why, patch, seen);
+  if (mayBegin) return begin(ctx, change, why, patch, has);
   await change.log(order, why, { text: patch.agreedBy });
   const open = depositOpen(deposit);
   return ok(
@@ -271,7 +327,7 @@ const customerSaid = {
 export const agree = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
   target: onOrder,
-  args: { ...customerSaid, jobsSeen },
+  args: { ...customerSaid, ...seen },
   returns: orderOutcome,
   writer: inventoryWriter,
   handler: (ctx, args) =>
@@ -286,7 +342,7 @@ export const agree = mutationWithOrg({
         await log(order, "AGREED", { text: name });
         return ok(await saveOrder(ctx, order, change, agreed));
       }
-      return goOn(ctx, change, "AGREED", agreed, args.jobsSeen);
+      return goOn(ctx, change, "AGREED", agreed, args);
     }),
 });
 
@@ -297,7 +353,7 @@ export const agree = mutationWithOrg({
 export const startAnyway = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
   target: onOrder,
-  args: { ...orderArgs, jobsSeen },
+  args: { ...orderArgs, ...seen },
   returns: orderOutcome,
   writer: inventoryWriter,
   handler: (ctx, args) =>
@@ -309,7 +365,7 @@ export const startAnyway = mutationWithOrg({
           change,
           "STARTED_BEFORE_AGREED",
           { agreement: "STARTED_ANYWAY" },
-          args.jobsSeen,
+          args,
         );
       const { sums } = await readMoney(ctx, version._id);
       const { complete, mayStart } = await readDeposit(ctx, order._id, sums);
@@ -319,7 +375,7 @@ export const startAnyway = mutationWithOrg({
         change,
         complete ? undefined : "STARTED_BEFORE_DEPOSIT",
         {},
-        args.jobsSeen,
+        args,
       );
     }),
 });

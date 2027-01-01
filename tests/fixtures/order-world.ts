@@ -19,6 +19,12 @@ const MODULES = {
     import("../../convex/sales/ordersConfirm"),
   "../convex/sales/ordersFiles.ts": () =>
     import("../../convex/sales/ordersFiles"),
+  "../convex/sales/ordersFollow.ts": () =>
+    import("../../convex/sales/ordersFollow"),
+  "../convex/sales/ordersKept.ts": () =>
+    import("../../convex/sales/ordersKept"),
+  "../convex/sales/ordersSends.ts": () =>
+    import("../../convex/sales/ordersSends"),
   "../convex/sales/ordersQuestions.ts": () =>
     import("../../convex/sales/ordersQuestions"),
   "../convex/sales/ordersReads.ts": () =>

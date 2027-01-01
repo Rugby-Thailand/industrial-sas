@@ -10,6 +10,7 @@ import { v } from "convex/values";
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
+import { isIsoDate } from "../model/hr/calendar";
 import { ok } from "../model/result";
 import { amountOf, piecesOf } from "../model/sales/orders";
 import { orderContent, readTyped } from "./orders";
@@ -21,7 +22,7 @@ import {
   readAgreed,
   setQuestionsAside,
 } from "./ordersChangeRows";
-import { lessThanPacked, planChange, type JobStep } from "./ordersChangeWork";
+import { lessThanPacked, planChange } from "./ordersChangeWork";
 import { doneOrClosed } from "./ordersClosing";
 import { judgeOrder, writeOrder } from "./ordersContent";
 import {
@@ -32,6 +33,7 @@ import {
   orderArgs,
   orderOutcome,
   saveOrder,
+  stepsOf,
 } from "./ordersShared";
 import { agreedLines } from "./ordersWork";
 import { defined } from "./shared";
@@ -145,14 +147,14 @@ export const giveUp = mutationWithOrg({
           givenUp: { byUserId: change.actor, at: change.now },
         });
         await change.log(order, "CHANGE_GIVEN_UP");
-        const { running, ...rest } = order;
+        const { running, change: _given, ...rest } = order;
         const { change: _change, ...saved } = running!;
         const done = await saveOrder(
           ctx,
           { ...rest, ...saved },
           change,
           { change: undefined },
-          { waitsFor: [] },
+          { waitsFor: stepsOf(running!) },
         );
         // Everything may have arrived while somebody worked on the change.
         return ok(await doneOrClosed(ctx, done, change));
@@ -164,15 +166,21 @@ const jobSaid = v.object({
   pieces: v.number(),
   deliveryOn: v.union(v.string(), v.null()),
 });
+const stockSaid = v.object({ pieces: v.number(), on: v.string() });
 
 /**
- * What the change does to the jobs when it is agreed, before anybody confirms
- * it. Nothing in it is about money.
+ * What the change does to the jobs and to what is booked in stock when it is
+ * agreed, before anybody confirms it. Nothing in it is about money. `today`:
+ * the reader's day.
  */
 export const work = queryWithOrg({
   anyPermissionCodes: ORDER_PERMISSION_CODES,
   target: { table: "salesOrders" },
-  args: { orderId: v.string() },
+  args: {
+    orderId: v.string(),
+    today: v.string(),
+    makeMissing: v.optional(v.boolean()),
+  },
   returns: v.union(
     v.null(),
     v.object({
@@ -183,6 +191,9 @@ export const work = queryWithOrg({
           field: v.optional(v.string()),
           reason: v.optional(v.string()),
           packed: v.optional(v.number()),
+          numbers: v.optional(
+            v.object({ wanted: v.number(), left: v.number() }),
+          ),
         }),
       ),
       jobs: v.array(
@@ -196,6 +207,8 @@ export const work = queryWithOrg({
           /** Missing for a new one. */
           jobId: v.optional(v.id("stockPackJobs")),
           number: v.string(),
+          /** A new one that gets boxes this job has packed already. */
+          from: v.optional(v.string()),
           /** As it is in the stock now, and as it will be. */
           now: v.optional(jobSaid),
           will: v.optional(jobSaid),
@@ -213,50 +226,117 @@ export const work = queryWithOrg({
           ),
         }),
       ),
+      /** Boxes from stock. */
+      stock: v.array(
+        v.object({
+          line: v.number(),
+          /** Missing: they are kept until the customer needs them. */
+          delivery: v.optional(v.number()),
+          /** Missing for what is booked new. */
+          shipmentId: v.optional(v.id("stockShipments")),
+          number: v.optional(v.string()),
+          now: v.optional(stockSaid),
+          /** Missing: they are free for others. */
+          will: v.optional(
+            v.object({ pieces: v.number(), on: v.union(v.string(), v.null()) }),
+          ),
+          /**
+           * Somebody changed it on the storage map. Send `shipmentId` and
+           * `rev` as `shipmentsSeen` to go on.
+           */
+          byHand: v.optional(
+            v.object({
+              told: stockSaid,
+              cancelled: v.boolean(),
+              rev: v.number(),
+            }),
+          ),
+        }),
+      ),
     }),
   ),
-  handler: async (ctx, args) => {
-    const saved = await loadOrder(ctx, args.orderId);
+  handler: async (ctx, { orderId, today, makeMissing }) => {
+    const saved = await loadOrder(ctx, orderId);
     const order = saved && atWork(saved);
-    if (!order?.running?.versionId || order.versionId === undefined)
+    if (
+      !order?.running?.versionId ||
+      order.versionId === undefined ||
+      !isIsoDate(today)
+    )
       return null;
     const plan = await planChange(
       ctx,
       order,
       await agreedLines(ctx, order.running.versionId),
       await agreedLines(ctx, order.versionId),
+      { makeMissing, today },
     );
-    if (!plan.ok) return { refused: defined({ ...plan.error }), jobs: [] };
-    const { steps, byHand } = plan.value;
+    if (!plan.ok)
+      return { refused: defined({ ...plan.error }), jobs: [], stock: [] };
+    const { steps, byHand, stock, keeps } = plan.value;
     return {
       jobs: steps.map((step) => {
-        const job = step.kind === "ADD" ? undefined : step.now.job;
-        const told = byHand.find((one) => one.job._id === job?._id);
+        const told = byHand.find(
+          (one) =>
+            (step.kind === "CHANGE" || step.kind === "CLOSE") &&
+            one.job._id === step.now.job._id,
+        );
+        const will = { pieces: piecesOf(step.amount), deliveryOn: step.day };
+        if (step.kind === "ADD" || step.kind === "SPLIT")
+          return defined({
+            kind: "ADD" as const,
+            line: step.line,
+            number:
+              step.kind === "ADD"
+                ? step.planned.fields.number
+                : step.split.fields.number,
+            from: step.kind === "SPLIT" ? step.now.job.number : undefined,
+            will,
+          });
+        const { job } = step.now;
         return defined({
           kind: step.kind,
           line: step.line,
-          jobId: job?._id,
-          number: numberOf(step),
-          now: job && {
-            pieces: job.ordered,
-            deliveryOn: job.deliveryOn ?? null,
-          },
-          will:
-            step.kind === "CLOSE"
-              ? undefined
-              : { pieces: piecesOf(step.amount), deliveryOn: step.day },
+          jobId: job._id,
+          number: job.number,
+          now: { pieces: job.ordered, deliveryOn: job.deliveryOn ?? null },
+          will: step.kind === "CLOSE" ? undefined : will,
           byHand: told && {
             told: {
               pieces: piecesOf(told.told.amount),
               deliveryOn: told.told.day,
             },
-            cancelled: told.job.closedBecause === "CANCELLED",
-            rev: told.job.updatedAt,
+            cancelled: job.closedBecause === "CANCELLED",
+            rev: job.updatedAt,
           },
         });
       }),
+      stock: [
+        ...stock.steps.map(({ line, delivery, now, pieces, on }) => {
+          const { shipment, here } = now;
+          const told = stock.byHand.find(
+            (one) => one.shipment._id === shipment._id,
+          );
+          return defined({
+            ...{ line, delivery, shipmentId: shipment._id },
+            number: shipment.number,
+            now: { pieces: piecesOf(here), on: shipment.leavesOn },
+            will: pieces > 0 ? { pieces, on } : undefined,
+            byHand: told && {
+              told: told.told,
+              cancelled: shipment.status === "CANCELLED",
+              rev: shipment.updatedAt,
+            },
+          });
+        }),
+        ...stock.takes.map(({ line, delivery, on, taken }) =>
+          defined({ line, delivery, will: { pieces: taken.pieces, on } }),
+        ),
+        ...keeps.map(({ line, pieces }) => ({
+          line,
+          will: { pieces, on: null },
+        })),
+      ],
     };
   },
 });
-const numberOf = (step: JobStep) =>
-  step.kind === "ADD" ? step.planned.fields.number : step.now.job.number;

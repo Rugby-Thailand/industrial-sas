@@ -17,6 +17,8 @@ import type { Order, OrderChange } from "./ordersShared";
 
 /** An answer about how an item is made is still true in a change. */
 const staysTrue = ({ kind }: QuestionRow) => kind === "MAKE";
+/** One about a later delivery is of the order that runs, changed or not. */
+const ofVersion = ({ kind }: QuestionRow) => kind !== "SEND";
 /** What a change starts with: the questions that are answered already. */
 export const questionsKept = async (
   ctx: TenantFunctionContext,
@@ -27,7 +29,7 @@ export async function setQuestionsAside(
   ctx: TenantFunctionContext,
   orderId: Id<"salesOrders">,
 ) {
-  for (const row of await readQuestions(ctx, orderId)) {
+  for (const row of (await readQuestions(ctx, orderId)).filter(ofVersion)) {
     const key = `${OLD}${row.key}`;
     if (staysTrue(row)) {
       const { _id, _creationTime, orgId: _orgId, ...fields } = row;
@@ -46,7 +48,7 @@ export async function endQuestions(
     readQuestions(ctx, orderId),
     readOldQuestions(ctx, orderId),
   ]);
-  for (const { _id } of stays === "CHANGE" ? old : own)
+  for (const { _id } of stays === "CHANGE" ? old : own.filter(ofVersion))
     await ctx.tenantDb.delete("salesOrderQuestions", _id);
   if (stays === "BEFORE")
     for (const { _id, key } of old)

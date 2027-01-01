@@ -1,67 +1,100 @@
 /**
  * An order is over when everything arrived. Stock tells the order when
- * something of it moved (`stock/ordersTold.ts`), and this looks at it then.
- * Nobody closes such an order, and nobody opens one again by hand: when a
- * truck is taken back or something did not arrive, it runs again by itself.
+ * something of it moved (`stock/ordersTold.ts`), and this looks at it then:
+ * first if it is over, and else what waits ready for the customer
+ * (`ordersKept.ts`). Nobody closes such an order, and nobody opens one again
+ * by hand: when a truck is taken back or something did not arrive, it runs
+ * again by itself.
  */
 import { v } from "convex/values";
 
-import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../_generated/server";
-import { mintRequestId } from "../lib/requestId";
-import { createTenantDocumentAccess } from "../lib/tenantDb";
-import { createMutationTenantStorage } from "../lib/tenantStorage";
+import type { Id } from "../_generated/dataModel";
+import { internalMutation } from "../_generated/server";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { amountOf, GROUP } from "../model/sales/orders";
 import { isOnTheWay } from "../stock";
+import { stockNow, type OrderStock } from "./ordersChangeStock";
+import { jobsNow, type OrderJob } from "./ordersChangeWork";
 import { readGoods } from "./ordersContent";
-import { loadOrder, type OrderDone } from "./ordersShared";
-import { readJobs } from "./ordersWork";
+import { endKept, lookAgain, tenantOf } from "./ordersKept";
+import { amountIn } from "./ordersProgress";
+import {
+  loadOrder,
+  saveWaits,
+  type Order,
+  type OrderDone,
+} from "./ordersShared";
 
-type Tenant = Pick<TenantFunctionContext, "tenantDb">;
-type Job = Doc<"stockPackJobs">;
-
-/** The jobs an order still has; those a change ended have no part in it. */
-async function jobsOf(ctx: Tenant, orderId: Id<"salesOrders">) {
-  const rows = (await readJobs(ctx, orderId)).filter(({ over }) => !over);
-  return Promise.all(
-    rows.map(async ({ line, jobId }) => ({
-      line,
-      job: await ctx.tenantDb.getX<Job>("stockPackJobs", jobId),
-    })),
-  );
+type Tenant = Pick<TenantFunctionContext, "tenantDb" | "scheduler">;
+interface Parts {
+  readonly jobs: readonly OrderJob[];
+  readonly stock: readonly OrderStock[];
 }
+/** What an order still has; jobs a change ended have no part in it. */
+const partsOf = async (
+  ctx: Tenant,
+  orderId: Id<"salesOrders">,
+): Promise<Parts> => {
+  const [jobs, stock] = await Promise.all([
+    jobsNow(ctx, orderId),
+    stockNow(ctx, orderId),
+  ]);
+  return { jobs, stock };
+};
+const isOut = (
+  ctx: Tenant,
+  { customerId }: Pick<Order, "customerId">,
+  { jobs, stock }: Parts,
+) =>
+  isOnTheWay(
+    ctx,
+    customerId,
+    jobs.map(({ job }) => job),
+    stock.map(({ row }) => row),
+  );
+/** Something of it is still to be made, or stands here for them. */
+const isMore = ({ jobs, stock }: Parts) =>
+  jobs.some(({ job }) => job.status === "OPEN") ||
+  stock.some(
+    ({ shipment, here, fixed }) =>
+      shipment.status !== "CANCELLED" && here + fixed > 0,
+  );
 
 /**
- * Everything that is made for the order left, as many as were ordered, and
- * where somebody has to say that a truck arrived they did. An item without a
- * job does not hold it back, because nothing says when that is done. An order
- * with only such items is closed by hand.
+ * Everything that is made for the order or booked in stock left, as many as
+ * were ordered, and where somebody has to say that a truck arrived they did.
+ * An item without either does not hold it back, because nothing says when
+ * that is done. An order with only such items is closed by hand.
  */
 export async function allArrived(
   ctx: Tenant,
-  orderId: Id<"salesOrders">,
+  order: Pick<Order, "_id" | "customerId">,
   versionId: Id<"salesOrderVersions">,
 ): Promise<boolean> {
-  const jobs = await jobsOf(ctx, orderId);
-  if (
-    jobs.length === 0 ||
-    jobs.some(({ job }) => job.closedBecause !== "ALL_LEFT")
-  )
-    return false;
+  const parts = await partsOf(ctx, order._id);
+  const { jobs, stock } = parts;
+  if (jobs.length + stock.length === 0 || isMore(parts)) return false;
   const { lines } = await readGoods(ctx, versionId);
-  const left = (no: number) =>
-    jobs
-      .filter(({ line }) => line === no)
-      .reduce((sum, { job }) => sum + Math.round(job.left * 1_000), 0);
+  const all = lines.map(({ no, make, whenNeeded, quantity }) => {
+    const own = jobs.filter(({ row }) => row.line === no);
+    const booked = stock.filter(({ row }) => row.line === no);
+    const left = [
+      ...own.map(({ job }) => amountIn(job.left)),
+      ...booked.map((one) => one.left),
+    ].reduce((sum, one) => sum + one, 0);
+    return {
+      tracked:
+        make !== undefined ||
+        whenNeeded === true ||
+        own.length + booked.length > 0,
+      left,
+      amount: amountOf(quantity),
+    };
+  });
   return (
-    lines.every(
-      ({ no, make, quantity }) => !make || left(no) >= amountOf(quantity),
-    ) &&
-    !(await isOnTheWay(
-      ctx,
-      jobs.map(({ job }) => job),
-    ))
+    all.some(({ left }) => left > 0) &&
+    all.every(({ tracked, left, amount }) => !tracked || left >= amount) &&
+    !(await isOut(ctx, order, parts))
   );
 }
 
@@ -86,10 +119,13 @@ export async function closeIfDone(
         status === "CLOSED"
           ? { because: "ALL_ARRIVED" as const, at: now }
           : undefined,
+      open: [],
+      onlyWaits: undefined,
       revision: order.revision + 1,
       updatedAt: now,
       updatedByUserId: actor,
     });
+    await saveWaits(ctx, orderId, [], now);
     await ctx.tenantDb.insert("salesOrderEvents", {
       orderId,
       versionNo: order.versionNo,
@@ -99,20 +135,16 @@ export async function closeIfDone(
     });
   };
   if (order.status === "RUNNING") {
-    if (!(await allArrived(ctx, orderId, order.versionId))) return false;
+    if (!(await allArrived(ctx, order, order.versionId))) return false;
+    await endKept(ctx, orderId);
     await save("CLOSED", "CLOSED");
     return true;
   }
   if (order.status !== "CLOSED") return false;
-  const jobs = (await jobsOf(ctx, orderId)).map(({ job }) => job);
-  if (
-    jobs.some(({ status }) => status === "OPEN") ||
-    (await isOnTheWay(ctx, jobs))
-  ) {
-    await save("RUNNING", "OPENED_AGAIN");
-    return false;
-  }
-  return true;
+  const parts = await partsOf(ctx, orderId);
+  if (!isMore(parts) && !(await isOut(ctx, order, parts))) return true;
+  await save("RUNNING", "OPENED_AGAIN");
+  return false;
 }
 
 /** What a change answers when the order may be over with it. */
@@ -135,21 +167,11 @@ export const follow = internalMutation({
     byUserId: v.id("users"),
   },
   returns: v.null(),
-  handler: async (ctx, { orgId, orderId, byUserId }) => {
-    await closeIfDone(tenantOf(ctx, orgId), orderId, {
-      now: Date.now(),
-      actor: byUserId,
-    });
+  handler: async (raw, { orgId, orderId, byUserId }) => {
+    const ctx = tenantOf(raw, orgId);
+    const change = { now: Date.now(), actor: byUserId };
+    if (!(await closeIfDone(ctx, orderId, change)))
+      await lookAgain(ctx, orgId, orderId);
     return null;
   },
 });
-
-function tenantOf(ctx: MutationCtx, orgId: Id<"organizations">): Tenant {
-  const requestId = mintRequestId();
-  return {
-    tenantDb: createTenantDocumentAccess(
-      { orgId, requestId },
-      createMutationTenantStorage(ctx, requestId),
-    ),
-  };
-}

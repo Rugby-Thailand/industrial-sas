@@ -2,7 +2,8 @@
  * Stock tells a customer's order that something of it was packed, sent,
  * arrived or changed. The order looks at it right after, in a change of its
  * own, so the work on the floor never waits for it and never fails because of
- * it. Nothing happens for a job without an order. Registers no functions.
+ * it. Nothing happens for a job or shipment without an order. Registers no
+ * functions.
  */
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -12,6 +13,7 @@ import { changesOf, type RecordedChange } from "./recorder";
 
 type Dispatch = Doc<"stockDispatches">;
 type Job = Doc<"stockPackJobs">;
+type Shipment = Doc<"stockShipments">;
 
 export async function tellOrders(
   ctx: TenantFunctionContext,
@@ -25,6 +27,12 @@ export async function tellOrders(
     });
 }
 
+/** The orders whose boxes from stock were booked, freed or sent. */
+export const ordersSent = (changes: readonly RecordedChange[]) =>
+  changesOf<Shipment>(changes, "stockShipments").flatMap(
+    ({ after }) => after.orderId ?? [],
+  );
+
 /**
  * The orders of a truck of which somebody said now that it arrived, or took
  * that back. Its boxes do not change with that, so the jobs do not tell it.
@@ -34,17 +42,23 @@ export async function ordersArrived(
   changes: readonly RecordedChange[],
 ): Promise<Id<"salesOrders">[]> {
   const jobs = new Set<JobId>();
+  const shipments = new Set<Id<"stockShipments">>();
   for (const { before, after } of changesOf<Dispatch>(
     changes,
     "stockDispatches",
   ))
-    if (before && (before.awaits === "must") !== (after.awaits === "must"))
+    if (before && (before.awaits === "must") !== (after.awaits === "must")) {
+      if (after.shipmentId) shipments.add(after.shipmentId);
       for (const { palletId } of after.pallets)
         for (const { jobId } of await jobLinesOf(ctx, palletId))
           jobs.add(jobId);
-  const found = await Promise.all(
-    [...jobs].map((id) => ctx.tenantDb.getX<Job>("stockPackJobs", id)),
-  );
+    }
+  const found = await Promise.all([
+    ...[...jobs].map((id) => ctx.tenantDb.getX<Job>("stockPackJobs", id)),
+    ...[...shipments].map((id) =>
+      ctx.tenantDb.getX<Shipment>("stockShipments", id),
+    ),
+  ]);
   return found.flatMap(({ orderId }) => orderId ?? []);
 }
 
@@ -55,17 +69,24 @@ export async function ordersArrived(
 const MAX_WAITING = 200;
 
 /**
- * Whether something of these jobs is on a truck of which somebody must say
+ * Whether something of these jobs or shipments from stock is on a truck of which somebody must say
  * that it arrived, and nobody did. Without that rule what left has arrived, as
  * far as anybody knows.
  */
 export async function isOnTheWay(
   ctx: Pick<TenantFunctionContext, "tenantDb">,
-  jobs: readonly Job[],
+  customerId: Id<"customers">,
+  jobs: readonly Pick<Job, "_id" | "warehouseId">[],
+  shipments: readonly {
+    readonly shipmentId: Id<"stockShipments">;
+    readonly warehouseId: Id<"warehouses">;
+  }[] = [],
 ): Promise<boolean> {
   const own = new Set<string>(jobs.map(({ _id }) => _id));
-  const customers = new Set<string>(jobs.map(({ customerId }) => customerId));
-  for (const warehouseId of new Set(jobs.map((job) => job.warehouseId))) {
+  const booked = new Set<string>(shipments.map((one) => one.shipmentId));
+  for (const warehouseId of new Set(
+    [...jobs, ...shipments].map((one) => one.warehouseId),
+  )) {
     const { rows, truncated } = await ctx.tenantDb
       .byIndex<Dispatch>(
         "stockDispatches",
@@ -76,12 +97,13 @@ export async function isOnTheWay(
         ],
       )
       .upTo(MAX_WAITING);
-    for (const { undoneAt, to, pallets } of rows)
+    for (const { undoneAt, to, pallets, shipmentId } of rows)
       if (
         undoneAt === undefined &&
         to?.kind === "CUSTOMER" &&
-        customers.has(to.customerId ?? "")
-      )
+        to.customerId === customerId
+      ) {
+        if (booked.has(shipmentId ?? "")) return true;
         for (const { palletId } of pallets)
           if (
             (await jobLinesOf(ctx, palletId)).some(({ jobId }) =>
@@ -89,6 +111,7 @@ export async function isOnTheWay(
             )
           )
             return true;
+      }
     if (truncated) return true;
   }
   return false;

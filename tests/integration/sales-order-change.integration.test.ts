@@ -41,7 +41,8 @@ describe("a change of a running order", () => {
       change: { status: "CHECK", versionNo: 2 },
       lines: [{ quantity: pieces(3_000) }],
       questions: [{ kind: "PRICE_NEEDED", state: "ANSWERED" }],
-      actions: [],
+      // Parts of it still go as it is agreed now.
+      actions: ["sendSome"],
     });
     expect(await w.changed(orderId)).toMatchObject({
       status: "CHECK",
@@ -62,6 +63,7 @@ describe("a change of a running order", () => {
           will: { pieces: 2_500, deliveryOn: D15 },
         },
       ],
+      stock: [],
     });
     expect(await w.jobsOf(orderId)).toEqual({ "SO-0001-1": [3_000, D15] });
 
@@ -252,8 +254,13 @@ describe("a change of a running order", () => {
     await w.start(orderId, await only(w, orderId, 1_700));
     await w.pack("SO-0001-1", 300);
     expect(await w.work(orderId)).toEqual({
-      refused: { code: "LESS_THAN_PACKED", field: "lines.0", packed: 2_000 },
+      refused: {
+        code: "LESS_THAN_PACKED",
+        field: "lines.0.quantity",
+        packed: 2_000,
+      },
       jobs: [],
+      stock: [],
     });
     expect(await w.confirm(orderId)).toMatchObject({
       code: "LESS_THAN_PACKED",
@@ -472,7 +479,12 @@ describe("a change of a running order", () => {
     for (const secret of ["499", "500", "atang", "Please", "PRICE_DIFFERS"])
       expect(read).not.toContain(secret);
     expect(await w.work(orderId, w.other)).toBeNull();
-    expectDenied(await w.beam.as.query(sales.ordersChange.work, { orderId }));
+    expectDenied(
+      await w.beam.as.query(sales.ordersChange.work, {
+        orderId,
+        today: day(0),
+      }),
+    );
   });
 
   it("works for an order that was made before all of this", async () => {

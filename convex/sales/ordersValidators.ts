@@ -13,6 +13,7 @@ import {
   QUESTION_KINDS,
   QUESTION_STATES,
 } from "../model/sales/orders";
+import { DELIVERY_STATES, PAYS } from "../model/sales/deliveries";
 import { DEPOSIT_WAYS } from "../model/sales/orderSums";
 import { lineDiscount, quantityFields, wholeDiscount } from "./validators";
 
@@ -29,6 +30,8 @@ export const questionKind = literals(QUESTION_KINDS);
 export const questionState = literals(QUESTION_STATES);
 export const choice = literals(CHOICES);
 export const makeReason = literals(MAKE_REASONS);
+export const pays = literals(PAYS);
+export const deliveryState = literals(DELIVERY_STATES);
 
 /** How the order came in. */
 export const orderCameBy = literals([
@@ -90,6 +93,15 @@ export const questionFacts = {
   day: v.optional(v.object({ theirs: v.string(), ours: v.string() })),
   reason: v.optional(makeReason),
   credit: v.optional(v.object(creditFields)),
+  /** Some of what waits, and the day somebody asks for. */
+  send: v.optional(
+    v.object({
+      no: v.number(),
+      quantity: v.object(quantityFields),
+      on: v.string(),
+      place: v.optional(v.string()),
+    }),
+  ),
 };
 /** Money that came for the deposit, as somebody wrote it down. */
 export const depositFields = {

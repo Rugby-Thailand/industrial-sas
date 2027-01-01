@@ -1,19 +1,14 @@
 /**
- * One order in full, as `ordersReads.get` answers it: its shape, and the part
- * with the money that is only read for who may see a price. Registers no
- * functions.
+ * One order in full, as `ordersReads.get` answers it. The part with the money,
+ * which is only read for who may see a price, is in `ordersOffer.ts`.
+ * Registers no functions.
  */
 import { v } from "convex/values";
 
-import type { Doc } from "../_generated/dataModel";
 import { memoizeLookup } from "../lib/tenantContextLookups";
+import { openSeen, type SeesOrder } from "../model/sales/orders";
 import { type TenantFunctionContext } from "../lib/tenantFunctions";
-import { costOfQuantity, quotationMoney } from "../model/sales/money";
-import { amountOf, paysEach } from "../model/sales/orders";
-import { limitOf, readSettings } from "./content";
-import { readMoney, readOrderCosts } from "./ordersContent";
-import { readOrderFiles } from "./ordersFiles";
-import { type Order, type OrderVersion } from "./ordersShared";
+import type { Order } from "./ordersShared";
 import {
   agreement,
   answerValues,
@@ -25,13 +20,12 @@ import {
   orderCameBy,
   orderStatus,
   orderStep,
+  pays,
   priceFields,
   questionFacts,
   questionKind,
   questionState,
 } from "./ordersValidators";
-import { paperParties } from "./paper";
-import { defined } from "./shared";
 import {
   costFields,
   lineFields,
@@ -58,9 +52,18 @@ export const waits = v.array(v.object({ step: orderStep, count: v.number() }));
 export const changing = v.object({
   status: orderStatus,
   versionNo: v.number(),
+  /** Its own open questions. Empty in `CHECK`: it can be confirmed. */
+  open: waits,
 });
-export const changeOf = ({ change }: Pick<Order, "change">) =>
-  change && { status: change.status, versionNo: change.versionNo };
+export const changeOf = (
+  { change }: Pick<Order, "change">,
+  sees: SeesOrder | null,
+) =>
+  change && {
+    status: change.status,
+    versionNo: change.versionNo,
+    open: openSeen(change, sees),
+  };
 
 export const stamp = { by: v.string(), at: v.number() };
 export const detail = v.object({
@@ -131,13 +134,21 @@ export const detail = v.object({
           wantedOn: v.optional(v.string()),
           on: v.optional(v.string()),
           place: v.optional(v.string()),
+          siteId: v.optional(v.id("customerSites")),
+          /** So many come from stock; the rest is made. */
+          fromStock: v.optional(v.object(quantityFields)),
         }),
       ),
+      /** What has no day is only made when the customer needs it. */
+      whenNeeded: v.optional(v.literal(true)),
       /** What no delivery has: the customer says later. */
       later: v.optional(v.object(quantityFields)),
     }),
   ),
-  /** Only of the newest version, and only those this person may know of. */
+  /**
+   * Only of the newest version, and only those this person may know of. One
+   * about a later delivery (`SEND`) is with the version the order runs by.
+   */
   questions: v.array(
     v.object({
       key: v.string(),
@@ -191,6 +202,8 @@ export const detail = v.object({
       pieces: v.number(),
       perPallet: v.number(),
       deliveryOn: v.union(v.string(), v.null()),
+      /** It is of a delivery that came later, see `ordersFollow.get`. */
+      send: v.optional(v.number()),
       status: v.union(v.literal("OPEN"), v.literal("CLOSED")),
     }),
   ),
@@ -214,6 +227,10 @@ export const detail = v.object({
       said: v.optional(v.string()),
       discount: v.optional(wholeDiscount),
       terms: v.object(termsFields),
+      /** When they pay. Missing: it goes in one part, or is not confirmed. */
+      pays: v.optional(pays),
+      /** To confirm an order in more than one part: what they had last time. */
+      paysSuggested: v.optional(pays),
       money: v.object(moneyFields),
       paper: v.object(paperFields),
       files: v.array(
@@ -273,89 +290,3 @@ export const detail = v.object({
   ),
   profit: v.optional(v.object(profitFields)),
 });
-
-/** Prices and sums, for who may see them. */
-export async function offerOf(
-  ctx: TenantFunctionContext,
-  order: Order,
-  version: OrderVersion,
-  lines: readonly Doc<"salesOrderLines">[],
-  profit: boolean,
-  nameOf: (userId: string) => Promise<string>,
-) {
-  const [{ prices, sums }, files, paper, costs, settings] = await Promise.all([
-    readMoney(ctx, version._id),
-    readOrderFiles(ctx, order._id),
-    version.paper ??
-      paperParties(ctx, order.customerId).then((parties) => ({
-        ...parties,
-        files: [],
-      })),
-    profit ? readOrderCosts(ctx, version._id) : null,
-    profit ? readSettings(ctx) : null,
-  ]);
-  const limitBps = limitOf(settings);
-  const priceOf = (no: number) => prices.find(({ line }) => line === no);
-  const worked = quotationMoney(
-    lines.map(({ no, quantity }) => {
-      const price = priceOf(no)?.price;
-      const cost = costs?.find(({ line }) => line === no);
-      return {
-        quantity,
-        eachSatang: price?.eachSatang ?? 0,
-        discount: price?.discount,
-        costSatang: cost ? costOfQuantity(quantity, cost) : null,
-      };
-    }),
-    {
-      discount: sums.discount,
-      depositBps: sums.terms.depositBps,
-      limitBps,
-    },
-  );
-  return {
-    prices,
-    sums,
-    offer: defined({
-      lines: lines.map(({ no, quantity }, index) => {
-        const {
-          theirSatang,
-          known,
-          asksPrice = false,
-          price,
-        } = priceOf(no) ?? {};
-        return defined({
-          line: no,
-          theirSatang,
-          known,
-          asksPrice,
-          price,
-          paysSatang: price && paysEach(price, amountOf(quantity)),
-          netSatang: worked?.money.lines[index]?.netSatang ?? 0,
-        });
-      }),
-      said: sums.said,
-      discount: sums.discount,
-      terms: {
-        ...sums.terms,
-        ...(sums.depositBps === undefined
-          ? {}
-          : { depositBps: sums.depositBps }),
-      },
-      money: sums.money,
-      paper,
-      files: await Promise.all(
-        files.map(async ({ link, document }) => ({
-          documentId: document._id,
-          title: document.title,
-          mimeType: document.mimeType,
-          size: document.size,
-          by: await nameOf(link.byUserId),
-          at: link.at,
-        })),
-      ),
-    }),
-    costs: costs?.map(({ line, eachE4, extras }) => ({ line, eachE4, extras })),
-    profit: profit && worked ? { ...worked.profit, limitBps } : undefined,
-  };
-}

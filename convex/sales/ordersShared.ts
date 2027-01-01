@@ -16,7 +16,7 @@ import { appendDomainAudit } from "../lib/masterDataStore";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { writeContextOf } from "../lib/writeEnvelope";
-import type { Result } from "../model/result";
+import { fail, type Result } from "../model/result";
 import {
   GROUP,
   mayDoOrder,
@@ -51,7 +51,14 @@ type Event = Omit<
 export type OrderRefusal = Refusal & {
   readonly reason?: string;
   readonly packed?: number;
+  readonly numbers?: { readonly wanted: number; readonly left: number };
 };
+/** So many were asked for, and so many there are. In pieces. */
+export const tooFew = (
+  code: string,
+  field: string,
+  numbers: { readonly wanted: number; readonly left: number },
+) => fail<OrderRefusal>({ code, field, numbers });
 
 export const orderCommandArgs = { requestId: v.string() };
 export const orderArgs = {
@@ -88,6 +95,11 @@ export const orderOutcome = v.union(
     reason: v.optional(v.string()),
     /** Pieces that are packed or sent, when that is what is in the way. */
     packed: v.optional(v.number()),
+    /**
+     * Pieces, with `STOCK_IS_LESS`, `MORE_THAN_WAITS`, `KEPT_ARE_HERE` and
+     * `HAS_LATER_DAYS`.
+     */
+    numbers: v.optional(v.object({ wanted: v.number(), left: v.number() })),
     /** With `VERSION_CONFLICT`: who saved in between. */
     changedBy: v.optional(v.string()),
   }),
@@ -124,6 +136,7 @@ const OF_A_CHANGE = [
   "poNumber",
   "poKey",
   "cameBy",
+  "pays",
 ] as const satisfies readonly (keyof NonNullable<Order["change"]>)[];
 const isOfChange = (field: string) =>
   (OF_A_CHANGE as readonly string[]).includes(field);
@@ -139,6 +152,22 @@ export const atWork = (order: Doc<"salesOrders">): Order =>
         ),
         running: order,
       } as Order);
+
+/** Who has something to do on an order, or on a change of one. */
+export const stepsOf = ({
+  status,
+  open,
+}: Pick<Order, "status" | "open">): OrderStep[] =>
+  status === "CHECK" && open.length === 0
+    ? ["CONTACT"]
+    : open.map(({ step }) => step);
+/** An order that runs goes on while it is changed, so it waits for both. */
+export const otherSteps = (order: Order): OrderStep[] =>
+  order.running
+    ? stepsOf(order.running)
+    : order.change
+      ? stepsOf(atWork(order))
+      : [];
 
 export async function loadOrderVersion(
   ctx: TenantFunctionContext,
@@ -188,9 +217,9 @@ export async function runOrderCommand(
   const { args, fields } = input;
   const { requestId } = args;
   const operation = `sales.order.${input.operation}`;
-  const refused = ({ code, field, reason, packed }: OrderRefusal) => ({
+  const refused = ({ code, field, reason, packed, numbers }: OrderRefusal) => ({
     ok: false as const,
-    ...defined({ code, field, reason, packed }),
+    ...defined({ code, field, reason, packed, numbers }),
   });
   const actor = ctx.tenant.actor._id;
   const fingerprint = await fingerprintArguments(args);
@@ -266,8 +295,8 @@ export async function runOrderCommand(
 }
 
 /** The steps an order waits for. One it waited for already keeps its time. */
-async function saveWaits(
-  ctx: TenantFunctionContext,
+export async function saveWaits(
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
   orderId: Id<"salesOrders">,
   steps: readonly OrderStep[],
   now: number,
@@ -280,7 +309,7 @@ async function saveWaits(
   for (const row of rows)
     if (!steps.includes(row.step))
       await ctx.tenantDb.delete("salesOrderWaits", row._id);
-  for (const step of steps)
+  for (const step of new Set(steps))
     if (!rows.some((row) => row.step === step))
       await ctx.tenantDb.insert("salesOrderWaits", {
         orderId,
@@ -331,7 +360,9 @@ export async function saveOrder(
     updatedAt: now,
     updatedByUserId: actor,
   });
-  if (waitsFor) await saveWaits(ctx, order._id, waitsFor, now);
+  // A change that is applied leaves one order, with what `waitsFor` says of it.
+  const others = running && patch.status === "RUNNING" ? [] : otherSteps(order);
+  if (waitsFor) await saveWaits(ctx, order._id, [...waitsFor, ...others], now);
   return {
     orderId: order._id,
     ...next,
@@ -385,7 +416,7 @@ export async function changeOrder(
   ctx: TenantFunctionContext,
   input: {
     readonly action: OrderAction;
-    /** When one right covers more than one command. */
+    /** For the audit, when one action has several functions. */
     readonly name?: string;
     readonly args: {
       readonly requestId: string;
@@ -410,7 +441,8 @@ export async function changeOrder(
       if (saved === null) return refuse("NOT_FOUND");
       if (saved.revision !== args.expectedRevision)
         return refuse("VERSION_CONFLICT");
-      const order = atWork(saved);
+      // What goes of an order that runs is no part of a change of it.
+      const order = action === "sendSome" ? saved : atWork(saved);
       const now = { ...order, changing: order.running !== undefined };
       if (!mayDoOrder(action, now, change.rights))
         return refuse("STEP_IS_OVER");
