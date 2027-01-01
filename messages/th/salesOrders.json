@@ -133,7 +133,7 @@
       "DAYS": "ส่งวันเหล่านี้ได้ไหม",
       "MAKE_NO_PRODUCT": "{item} คือสินค้าตัวไหน",
       "MAKE_NO_PIECES_PER_PALLET": "{item} วางพาเลตละเท่าไร",
-      "SEND": "ส่ง {item} วันนี้ได้ไหม",
+      "SEND": "ส่ง {item} ได้ไหม",
       "sendOn": "{quantity} ส่ง {day}",
       "theyWrote": "ลูกค้าเขียน",
       "weQuoted": "เราเสนอ",

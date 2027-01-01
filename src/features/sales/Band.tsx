@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Notice } from "@/components/ui/Notice";
 import { quantityText, satangText } from "./numbers";
@@ -19,9 +19,13 @@ interface Words {
   readonly body?: string | undefined;
 }
 
+/** Between two sentences. Thai has no full stop. */
+const useSentenceGap = () => (useLocale() === "th" ? " " : ". ");
+
 /** "3.95 each for 12,000. We also need it sooner." */
 export function useWishText() {
   const t = useTranslations("Sales.band");
+  const gap = useSentenceGap();
   return ({ lines, answer }: QuotationDetail) =>
     [
       ...(answer?.wishes ?? []).map(({ position, quantity, eachSatang }) => {
@@ -38,7 +42,7 @@ export function useWishText() {
         return lines.length > 1 && name ? `${name}: ${words}` : words;
       }),
       ...(answer?.message ? [answer.message] : []),
-    ].join(". ");
+    ].join(gap);
 }
 
 /** Where the quotation is, and what somebody said to me about it. */
@@ -53,6 +57,7 @@ export function Band({
   const { quotation, may, who, rights } = desk;
   const { status, question, answer, waitsFor, offer } = quotation;
   const wishText = useWishText();
+  const gap = useSentenceGap();
   const orderRights = useOrderRights();
   const mine = (rights as ReadonlySet<string>).has(waitsFor);
   const answered = useLastWords(
@@ -166,7 +171,7 @@ export function Band({
             ...(mine ? [] : [t("isWith", { name: who("PRICE").name })]),
           ]
             .filter(Boolean)
-            .join(". "),
+            .join(gap),
         };
       case "ACCEPTED":
       case "ORDERED":

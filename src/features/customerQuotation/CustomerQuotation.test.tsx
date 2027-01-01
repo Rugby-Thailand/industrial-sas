@@ -440,7 +440,7 @@ describe("a change", () => {
     await press("Send");
     expect(await screen.findByRole("alert")).toHaveTextContent(/^Type a price/);
     type("Price each", "4");
-    type("Message, if you want", "Can you do this?");
+    type("Message (if you want)", "Can you do this?");
     // The phone loads the page again: what is typed is still there.
     unmount();
     show();
@@ -507,13 +507,13 @@ it("closes what is open with the phone's own Back", async () => {
   follow(code);
   show();
   await press("Ask for a change");
-  type("Message, if you want", "Wait");
+  type("Message (if you want)", "Wait");
   act(() => window.history.back());
   await waitFor(async () =>
     expect(await button("Ask for a change")).toHaveFocus(),
   );
   await press("Ask for a change");
-  expect(screen.getByLabelText("Message, if you want")).toHaveValue("Wait");
+  expect(screen.getByLabelText("Message (if you want)")).toHaveValue("Wait");
 });
 
 it("says that we work on another price", async () => {
