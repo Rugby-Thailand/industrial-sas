@@ -316,9 +316,14 @@ The order reads its jobs and shipments as they are now, and nobody changes them 
 
 `src/features/sales/orders` has the list, a new order and one order, on `/sales/orders`. What an order shares with a quotation is one folder up: choosing the customer (`ChooseCustomer`), files (`SalesFiles`), the bar at the bottom (`DeskBar`), the groups of a list (`listParts`), the paper (`paper/`) and one write at a time (`useSalesCommand`).
 
-- `useOrderDesk` holds one open order: the tab, what is typed, and which questions are for the reader. A tab is a value of `OrderTab`; splitting and moving deliveries gets its own between Check and Confirm.
-- A `SEND` question is no part of the check: `useOrderDesk` keeps it apart as `sends`, and it stands at the top of Follow with the same `QuestionCard`. What is asked of Customer contact on a running order (`open` with `CONTACT`) has only its word in the list and beside the name of the order, until the page of the deliveries calls `ordersKept.keep`.
-- `save` takes the whole order again, so `orderDraft` carries `siteId`, `fromStock` and `whenNeeded` along without showing them. A field that the server adds to a line or a delivery needs the same.
+- `useOrderDesk` holds one open order: the tab, what is typed, and which questions are for the reader. The tabs are `OrderTab`: Check, Deliveries, Confirm, Follow.
+- **Deliveries** is a second view of the same typed order as Check (`deliveryDraft.ts` changes it), saved by the same `save` from the same bar. Who may not save reads the agreed days. Nothing fills in a day: a new delivery takes what waits and has no day until somebody gives one. "Every month" uses `monthlyDays`.
+- **Confirm** asks when they pay only when the server suggests it (`offer.paysSuggested`). After `STOCK_IS_LESS` the bar offers to make the missing ones (`makeMissing`), and only a tap sends it. `confirm`, `agree` and `startAnyway` share this.
+- **Follow** reads `ordersFollow.get` while the order runs, and after it closed. "Waits for a day" is the `waits` of a line, with the reminder of kept boxes on it (`keep`). The bar's one button is Send some (`SendDialog`), which opens filled in.
+- The number of days of the reminder is on the quotation list (`ReminderSetting`), beside the low-price limit, for Customer contact. Both are one settings row with one version (`NumberSetting`).
+- The list has the orders that only wait (`onlyWaits`) as their own group.
+- A `SEND` question is no part of the check: `useOrderDesk` keeps it apart as `sends`, and it stands at the top of Follow with the same `QuestionCard`.
+- `save` takes the whole order again, so `orderDraft` carries every field of a line and a delivery, also what Check does not show. A field that the server adds needs the same.
 - `QuestionCard` shows only the `choices` of the server. A new kind of question needs its words in `SalesOrders.question`, its facts and labels in `QuestionCard`, and its answer in `useAnswerWords`.
 - Nothing may stand for a part that was not sent. The Planner gets no `offer`, so there is no Confirm tab, no sum and no word about a paper.
 - `orderPaperOf` makes the confirmation from `ordersReads.get`. A version that is not confirmed has the draft mark on it, and cannot be printed.

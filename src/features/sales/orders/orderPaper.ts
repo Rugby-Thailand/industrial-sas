@@ -11,6 +11,8 @@ export function orderPaperOf(
   order: OrderDetail,
   dayOf: (instant: number) => string,
   today: string | undefined,
+  /** Chosen on the page and not confirmed yet. */
+  pays = order.offer?.pays,
 ): PaperData | null {
   const { offer, lines, differs } = order;
   if (!offer) return null;
@@ -54,6 +56,7 @@ export function orderPaperOf(
     order: {
       poNumber: order.poNumber,
       quotation: order.quotation?.number,
+      pays,
       differs: {
         prices: (differs.prices ?? []).map(
           ({ line, theirSatang, ourSatang }) => ({

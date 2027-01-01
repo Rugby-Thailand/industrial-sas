@@ -13,6 +13,7 @@ import { DeskBar, StepButton } from "../DeskBar";
 import { quantityText, satangText } from "../numbers";
 import { BarFigure, Lead, LOW } from "../parts";
 import { Agreed } from "./Agreed";
+import { AskDays } from "./AskDays";
 import { orderWrites, type OrderQuestion } from "./orderApi";
 import { QuestionCard } from "./QuestionCard";
 import { TheirOrder } from "./TheirOrder";
@@ -203,33 +204,13 @@ function Matches({ desk }: { readonly desk: OrderDesk }) {
 function Extras({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.check");
   const app = useTranslations("SalesOrders");
-  const { order, may, run, command, who, questions, rights } = desk;
-  const askDays = useMutation(orderWrites.askDays);
+  const { order, may, run, command } = desk;
   const drop = useMutation(orderWrites.drop);
   const [drops, setDrops] = useState(false);
-  const dated = order.lines.some(({ deliveries }) =>
-    deliveries.some(({ on }) => on !== undefined),
-  );
   if (!may("ask") && !may("drop")) return null;
   return (
     <div className="flex flex-wrap gap-x-2 gap-y-1">
-      {may("ask") && dated && !questions.some(({ kind }) => kind === "DAYS") ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className={LOW}
-          disabled={command.busy || desk.draft.dirty}
-          pending={command.doing("askDays")}
-          onClick={() =>
-            void run("askDays", order.answers, (ids) => askDays(ids))
-          }
-        >
-          {rights.has("PLAN")
-            ? t("checkDays")
-            : t("askDays", { name: who("PLAN").name })}
-        </Button>
-      ) : null}
+      <AskDays desk={desk} />
       {may("drop") ? (
         <Button
           type="button"
@@ -266,8 +247,11 @@ function Extras({ desk }: { readonly desk: OrderDesk }) {
   );
 }
 
-/** The one next step of Customer contact. The others answer in the cards. */
-function CheckBar({ desk }: { readonly desk: OrderDesk }) {
+/**
+ * The one next step of Customer contact, also under the deliveries. The others
+ * answer in the cards.
+ */
+export function CheckBar({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.check");
   const app = useTranslations("SalesOrders");
   const format = useFormatter();
@@ -281,7 +265,8 @@ function CheckBar({ desk }: { readonly desk: OrderDesk }) {
       label={t("withTax")}
     />
   ) : undefined;
-  if (edits)
+  // What was typed under the deliveries is saved from here too.
+  if (edits || desk.draft.dirty)
     return (
       <DeskBar desk={desk} figure={figure}>
         <Button

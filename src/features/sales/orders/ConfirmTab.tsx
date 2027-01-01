@@ -15,6 +15,7 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
+import { Segmented } from "@/components/ui/Segmented";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { cn } from "@/lib/utils";
 import { ORDER_LIMITS as LIMITS } from "../../../../convex/model/sales/orders";
@@ -43,7 +44,12 @@ const WAY_ICON: Readonly<Record<SendWay, LucideIcon>> = {
 };
 const WAYS = Object.keys(WAY_ICON) as SendWay[];
 
-function useOrderPaper({ order, format }: Pick<OrderDesk, "order" | "format">) {
+type PaperDesk = Pick<OrderDesk, "order" | "format"> & {
+  /** What is chosen on the page, before it is confirmed. */
+  readonly pays?: OrderDesk["pays"];
+};
+
+function useOrderPaper({ order, format, pays }: PaperDesk) {
   const answer = useQuery_experimental({
     query: salesRefs.logo,
     args: order.offer ? {} : "skip",
@@ -51,7 +57,7 @@ function useOrderPaper({ order, format }: Pick<OrderDesk, "order" | "format">) {
   const logo =
     answer.status === "success" && answer.data.ok ? answer.data.value : null;
   return {
-    paper: orderPaperOf(order, format.dayOf, format.today),
+    paper: orderPaperOf(order, format.dayOf, format.today, pays),
     logo: logo ? `data:${logo.mimeType};base64,${logo.base64}` : null,
     draft: !confirmedOf(order),
   };
@@ -65,7 +71,7 @@ export function OrderPaperDesk({
   onPrint,
   className,
 }: {
-  readonly desk: Pick<OrderDesk, "order" | "format">;
+  readonly desk: PaperDesk;
   readonly onPrint: () => void;
   readonly className?: string;
 }) {
@@ -106,7 +112,7 @@ export function PrintOrderPaper({
   desk,
   onDone,
 }: {
-  readonly desk: Pick<OrderDesk, "order" | "format">;
+  readonly desk: PaperDesk;
   readonly onDone: () => void;
 }) {
   const { paper, logo } = useOrderPaper(desk);
@@ -167,6 +173,113 @@ function Differs({ desk }: { readonly desk: OrderDesk }) {
   );
 }
 
+type Step =
+  | { readonly kind: "confirm"; readonly way: SendWay }
+  | { readonly kind: "agree" }
+  | { readonly kind: "startAnyway" };
+
+/**
+ * The three taps that start the work. When stock is less than was chosen, the
+ * same step can be tried again with the missing ones made new; only a person
+ * says so.
+ */
+function useStarting(desk: OrderDesk, onPrint: () => void) {
+  const { order, run, command, pays } = desk;
+  const { revision, answers, versionNo } = order;
+  const confirm = useMutation(orderWrites.confirm);
+  const agree = useMutation(orderWrites.agree);
+  const startAnyway = useMutation(orderWrites.startAnyway);
+  /** Who at the customer said yes. */
+  const [name, setName] = useState("");
+  const [tried, setTried] = useState<Step>();
+
+  function go(step: Step, makeMissing = false) {
+    setTried(step);
+    const missing = makeMissing ? ({ makeMissing } as const) : {};
+    const done = () => desk.open("follow");
+    switch (step.kind) {
+      case "confirm": {
+        const { way } = step;
+        return void run(
+          "confirm",
+          [revision, answers, way, pays, makeMissing],
+          (ids) =>
+            confirm({
+              ...ids,
+              expectedRevision: revision,
+              expectedAnswers: answers,
+              way,
+              ...(pays ? { pays } : {}),
+              ...missing,
+            }),
+          ({ status }) => {
+            if (way === "PRINT") onPrint();
+            if (status === "RUNNING") done();
+          },
+        );
+      }
+      case "agree":
+        return void run(
+          "agree",
+          [revision, name, makeMissing],
+          (ids) =>
+            agree({
+              ...ids,
+              expectedRevision: revision,
+              versionNo,
+              ...(name.trim() ? { name } : {}),
+              ...missing,
+            }),
+          done,
+        );
+      case "startAnyway":
+        return void run(
+          "startAnyway",
+          [revision, makeMissing],
+          (ids) =>
+            startAnyway({ ...ids, expectedRevision: revision, ...missing }),
+          done,
+        );
+    }
+  }
+  const short = command.failure?.code === "STOCK_IS_LESS";
+  return {
+    go,
+    name,
+    setName,
+    /** The step that was refused for stock, tried with the missing ones new. */
+    makeMissing: short && tried ? () => go(tried, true) : undefined,
+  };
+}
+type Starting = ReturnType<typeof useStarting>;
+
+/** Only an order that goes in more than one part has this choice. */
+function PaysChoice({ desk }: { readonly desk: OrderDesk }) {
+  const t = useTranslations("SalesOrders.pays");
+  const { order, may, pays, setPays, command } = desk;
+  if (may("confirm") && pays)
+    return (
+      <div className="grid gap-1">
+        <Lead>{t("title")}</Lead>
+        <Segmented
+          fill
+          label={t("title")}
+          value={pays}
+          disabled={command.busy}
+          options={[
+            { value: "EACH", label: t("EACH") },
+            { value: "ORDER", label: t("ORDER") },
+          ]}
+          onValueChange={setPays}
+        />
+      </div>
+    );
+  const chosen = order.offer?.pays;
+  return chosen ? (
+    <p className="text-sm text-muted">{t(`chosen.${chosen}`)}</p>
+  ) : null;
+}
+
 /** What goes to the customer, and what they say to it. */
 export function ConfirmTab({
   desk,
@@ -176,15 +289,17 @@ export function ConfirmTab({
   readonly onPrint: () => void;
 }) {
   const { order, may } = desk;
+  const starting = useStarting(desk, onPrint);
   return (
     <>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(22rem,27rem)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-3">
           <Differs desk={desk} />
           {may("refuse") || may("startAnyway") ? (
-            <TheirWord desk={desk} />
+            <TheirWord desk={desk} starting={starting} />
           ) : null}
           <Agreed desk={desk} />
+          <PaysChoice desk={desk} />
         </div>
         <OrderPaperDesk
           desk={desk}
@@ -192,13 +307,19 @@ export function ConfirmTab({
           className="xl:sticky xl:top-0"
         />
       </div>
-      <ConfirmBar key={order.status} desk={desk} onPrint={onPrint} />
+      <ConfirmBar key={order.status} desk={desk} starting={starting} />
     </>
   );
 }
 
 /** The two quiet ways on while the work waits for their yes. */
-function TheirWord({ desk }: { readonly desk: OrderDesk }) {
+function TheirWord({
+  desk,
+  starting,
+}: {
+  readonly desk: OrderDesk;
+  readonly starting: Starting;
+}) {
   const t = useTranslations("SalesOrders.confirm");
   const app = useTranslations("SalesOrders");
   const { order, may, run, command } = desk;
@@ -206,7 +327,6 @@ function TheirWord({ desk }: { readonly desk: OrderDesk }) {
   const deposit = order.status === "DEPOSIT";
   const id = useId();
   const refuse = useMutation(orderWrites.refuse);
-  const startAnyway = useMutation(orderWrites.startAnyway);
   const [no, setNo] = useState(false);
   const [message, setMessage] = useState("");
   return (
@@ -262,14 +382,7 @@ function TheirWord({ desk }: { readonly desk: OrderDesk }) {
             disabled={command.busy}
             pending={command.doing("startAnyway")}
             pendingLabel={app("saving")}
-            onClick={() =>
-              void run(
-                "startAnyway",
-                revision,
-                (ids) => startAnyway({ ...ids, expectedRevision: revision }),
-                () => desk.open("follow"),
-              )
-            }
+            onClick={() => starting.go({ kind: "startAnyway" })}
           >
             {t(deposit ? "startWithout" : "startAnyway")}
           </Button>
@@ -284,24 +397,47 @@ function TheirWord({ desk }: { readonly desk: OrderDesk }) {
 
 function ConfirmBar({
   desk,
-  onPrint,
+  starting,
 }: {
   readonly desk: OrderDesk;
-  readonly onPrint: () => void;
+  readonly starting: Starting;
 }) {
   const t = useTranslations("SalesOrders.confirm");
   const app = useTranslations("SalesOrders");
-  const { order, may, run, command, openOnes, conflict } = desk;
-  const { revision, answers, versionNo, cameBy } = order;
+  const { order, may, command, openOnes, conflict } = desk;
+  const { cameBy } = order;
   const id = useId();
-  const confirm = useMutation(orderWrites.confirm);
-  const agree = useMutation(orderWrites.agree);
-  const [name, setName] = useState("");
   const total = order.offer?.money.totalSatang;
   const figure = total ? (
     <BarFigure value={satangText(total)} label={app("check.withTax")} />
   ) : undefined;
+  const { makeMissing } = starting;
 
+  // Stock went down: the only step on is to make them, or to change the order.
+  if (makeMissing)
+    return (
+      <DeskBar desk={desk} figure={figure}>
+        {may("save") ? (
+          <StepButton
+            desk={desk}
+            name="toDeliveries"
+            onClick={() => desk.open("deliveries")}
+          >
+            {t("changeDeliveries")}
+          </StepButton>
+        ) : null}
+        <Button
+          type="button"
+          className={LOW}
+          disabled={command.busy || conflict !== null}
+          pending={command.busy}
+          pendingLabel={app("saving")}
+          onClick={makeMissing}
+        >
+          {t("makeMissing")}
+        </Button>
+      </DeskBar>
+    );
   // The band says with whom it is.
   if (may("confirm") && desk.hidden.length > 0)
     return <DeskBar desk={desk} figure={figure} />;
@@ -311,22 +447,7 @@ function ConfirmBar({
     const first: SendWay =
       cameBy === "LINE" || cameBy === "EMAIL" ? cameBy : "PRINT";
     const Icon = WAY_ICON[first];
-    const send = (way: SendWay) =>
-      void run(
-        "confirm",
-        [revision, answers, way],
-        (ids) =>
-          confirm({
-            ...ids,
-            expectedRevision: revision,
-            expectedAnswers: answers,
-            way,
-          }),
-        ({ status }) => {
-          if (way === "PRINT") onPrint();
-          if (status === "RUNNING") desk.open("follow");
-        },
-      );
+    const send = (way: SendWay) => starting.go({ kind: "confirm", way });
     return ready ? (
       <DeskBar
         desk={desk}
@@ -374,8 +495,8 @@ function ConfirmBar({
             autoComplete="off"
             maxLength={LIMITS.short}
             className={LOW_FIELD}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
+            value={starting.name}
+            onChange={(event) => starting.setName(event.target.value)}
           />
         </Named>
       }
@@ -384,20 +505,7 @@ function ConfirmBar({
         desk={desk}
         name="agree"
         main
-        onClick={() =>
-          void run(
-            "agree",
-            [revision, name],
-            (ids) =>
-              agree({
-                ...ids,
-                expectedRevision: revision,
-                versionNo,
-                ...(name.trim() ? { name } : {}),
-              }),
-            () => desk.open("follow"),
-          )
-        }
+        onClick={() => starting.go({ kind: "agree" })}
       >
         {t("agreed")}
       </StepButton>
