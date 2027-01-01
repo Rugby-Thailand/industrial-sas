@@ -15,6 +15,7 @@ import {
   questionSeen,
   orderWaitsFor,
   paysEach,
+  priceAt,
   QUESTION_KINDS,
   QUESTIONS,
   quantityOf,
@@ -78,6 +79,27 @@ describe("amounts", () => {
     expect(pays({ kind: "PERCENT", value: 1_000 })).toBe(378);
     expect(pays({ kind: "AMOUNT", value: 2_000 })).toBe(400);
     expect(pays({ kind: "AMOUNT", value: 99_999_999 })).toBe(0);
+  });
+
+  it("gives fewer pieces their part of a discount in baht, half up", () => {
+    const at = (discount: KnownPrice["discount"], units: number) =>
+      priceAt({ ...quoted, discount }, pieces(units));
+    const part = (value: number, units: number) =>
+      at({ kind: "AMOUNT", value }, units).discount?.value;
+    expect(part(5_000_000, 12_000)).toBe(5_000_000);
+    expect(part(6_000_000, 1_200)).toBe(600_000);
+    // 0.5 of a satang is one, and less is none.
+    expect([part(1, 6_000), part(1, 5_999), part(3, 6_000)]).toEqual([1, 0, 2]);
+    // Larger than a number can hold exactly on the way.
+    expect(part(900_000_000_001, 11_999)).toBe(899_925_000_001);
+    // It was given for so many, not for more.
+    expect(part(5_000_000, 24_000)).toBe(5_000_000);
+    for (const discount of [
+      undefined,
+      { kind: "PERCENT", value: 1_000 },
+      { kind: "EACH", value: 400 },
+    ] as const)
+      expect(at(discount, 100)).toEqual({ eachSatang: 420, discount });
   });
 });
 

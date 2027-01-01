@@ -224,6 +224,13 @@ export const salesOrderTables = {
         v.object({ discount: wholeDiscount, amounts: v.array(v.number()) }),
       ),
       discount: v.optional(wholeDiscount),
+      /**
+       * Some of the rest was closed: `discount` is the part of this amount
+       * that is left, and the items were this much after their own discounts.
+       */
+      discountWas: v.optional(
+        v.object({ satang: v.number(), subtotalSatang: v.number() }),
+      ),
       terms: v.object(termsFields),
       /** Asked over the credit limit. It counts instead of the one in `terms`. */
       depositBps: v.optional(v.number()),

@@ -178,6 +178,33 @@ export function paysEach({ eachSatang, discount }: Price, amount: number) {
     ? paysForOne({ quantity, eachSatang, discount, ...line })
     : eachSatang;
 }
+/** `part` of `whole` of an amount in satang, half up. */
+export const partOf = (satang: number, part: number, whole: number) => {
+  const all = BigInt(whole);
+  return Number((BigInt(satang) * BigInt(part) * 2n + all) / (all * 2n));
+};
+/**
+ * The price of fewer than it was made for, as when the rest of an order is
+ * closed: they pay for one what was agreed, so an amount off gets smaller with
+ * the number. Always counted from the first number, never from a part of it.
+ */
+export function priceAt(
+  {
+    eachSatang,
+    discount,
+    quantity,
+  }: Price & { /** It was made for so many. */ readonly quantity: Decimal },
+  amount: number,
+): Price {
+  const whole = amountOf(quantity);
+  return {
+    eachSatang,
+    discount:
+      discount?.kind === "AMOUNT" && amount < whole
+        ? { ...discount, value: partOf(discount.value, amount, whole) }
+        : discount,
+  };
+}
 /**
  * Whether a discount still counts for this many. A percentage always does. An
  * amount off, or a price after it, was given for one number of pieces.
@@ -394,7 +421,7 @@ function priceQuestion(
   line: LineFacts,
 ): Question | null {
   const { no, amount, known, theirSatang } = line;
-  const ourSatang = known && paysEach(known, amount);
+  const ourSatang = known && paysEach(priceAt(known, amount), amount);
   const of = (kind: QuestionKind, ...more: unknown[]): Question => ({
     key: lineKey("price", no),
     kind,
@@ -417,10 +444,8 @@ function priceOf(
   question: Question | null,
   answers: Answers,
 ): Price | null {
-  const { known, theirSatang } = line;
-  const ours = known
-    ? { eachSatang: known.eachSatang, discount: known.discount }
-    : null;
+  const { amount, known, theirSatang } = line;
+  const ours = known ? priceAt(known, amount) : null;
   if (question === null) return ours;
   const answer = answerTo(answers, question);
   if (answer?.choice === "TAKE" && theirSatang !== undefined)
@@ -448,7 +473,7 @@ function discountQuestion(
       ({ no, amount, known }, index) =>
         known?.quoted &&
         amount === discount.lines[index]!.amount &&
-        samePrice(prices.get(no) ?? null, known),
+        samePrice(prices.get(no) ?? null, priceAt(known, amount)),
     );
   if (same) return null;
   return {

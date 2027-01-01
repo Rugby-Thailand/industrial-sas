@@ -63,6 +63,7 @@ export interface OrderDraft extends Pick<
 export type SumsDraft = Pick<OrderSums, "terms"> & {
   readonly said?: string | undefined;
   readonly quoted?: OrderSums["quoted"] | undefined;
+  readonly discountWas?: OrderSums["discountWas"] | undefined;
 };
 
 /* ---------- reading ---------- */
@@ -612,6 +613,7 @@ export async function writeOrder(
           said: sums.said,
           quoted: sums.quoted,
           discount: compared.discount,
+          discountWas: sums.discountWas,
           terms: sums.terms,
           depositBps: compared.depositBps,
           money,

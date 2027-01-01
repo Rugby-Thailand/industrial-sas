@@ -722,6 +722,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "sales/ordersDeposit:askLess": { ok: false, code: "NOT_FOUND" },
       "sales/ordersChange:giveUp": { ok: false, code: "NOT_FOUND" },
       "sales/ordersClose:rest": null,
+      "sales/ordersClose:moneyAfter": null,
       "sales/ordersSends:takeBack": { ok: false, code: "NOT_FOUND" },
       "sales/ordersKept:keep": { ok: false, code: "NOT_FOUND" },
       "sales/ordersFollow:get": null,
