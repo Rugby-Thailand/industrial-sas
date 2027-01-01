@@ -228,6 +228,10 @@ describe("the jobs of a changed item", () => {
               ? from.packed - Math.min(from.packed, from.amount - one.gives)
               : Math.min(from.packed, one.gives);
           expect(from.amount - one.gives).toBeGreaterThan(0);
+          // What its job has after it is said too: it is shown with that.
+          expect(result.changes.slice(index + 1)).toContainEqual(
+            expect.objectContaining({ kind: "CHANGE", id: one.id }),
+          );
           now.set(`new ${index}`, { ...one, packed: goes });
           now.set(one.id, {
             ...from,
