@@ -7,8 +7,8 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
   amountOf,
+  discountFits,
   ORDER_LIMITS as LIMITS,
-  paysEach,
   type KnownPrice,
 } from "../model/sales/orders";
 import type { QuantityCost } from "../model/sales/money";
@@ -17,8 +17,19 @@ import type { OrderContent } from "./ordersContent";
 import type { Order } from "./ordersShared";
 import { defined, type Quotation, type Version } from "./shared";
 
-/** So many of the last quotations and of the last orders are looked at. */
+/** So many of the last quotations and of the last orders count. */
 const MAX_BEFORE = 20;
+/** So many are looked at for them, as most of these may not count. */
+const MAX_LOOKED_AT = 100;
+/** In its first version nothing of it went out before these are over. */
+const NOT_SENT: ReadonlySet<Quotation["status"]> = new Set([
+  "REQUEST",
+  "COSTING",
+  "QUESTION",
+  "PRICING",
+  "TO_APPROVE",
+  "READY",
+]);
 /** A version that was not sent may stand on top of the one that was. */
 const MAX_VERSIONS = 5;
 
@@ -89,21 +100,14 @@ function quotedItem(
         tiers.filter((one) => one.amount <= amount).at(-1) ?? tiers[0]!;
       const { units, scale } = tier.quantity;
       // An amount off, or a price after it, was given for the chosen number.
-      const fits =
-        discount === undefined ||
-        discount.kind === "PERCENT" ||
-        (tier.index === chosen && tier.amount === amount);
-      const price = { eachSatang: tier.eachSatang!, discount };
+      const fits = discountFits(
+        discount,
+        tier.index === chosen && tier.amount === amount,
+      );
       return {
         known: {
-          ...defined(
-            quoted || !fits
-              ? {
-                  eachSatang: price.eachSatang,
-                  discount: fits ? discount : undefined,
-                }
-              : { eachSatang: paysEach(price, amount) },
-          ),
+          eachSatang: tier.eachSatang!,
+          ...(fits && discount ? { discount } : {}),
           quantity: { units, scale },
           from: { kind: "QUOTATION", number },
           quoted,
@@ -126,6 +130,18 @@ function once<T>(read: () => Promise<T>) {
 }
 
 /**
+ * The number the price of an item was made for. Fewer are left when the rest
+ * of an order is closed, and a discount in baht is still for the first number.
+ */
+export const pricedFor = (
+  quantity: Doc<"salesOrderLines">["quantity"],
+  { price, known }: Pick<Doc<"salesOrderPrices">, "price" | "known">,
+) =>
+  discountFits(price?.discount, false)
+    ? quantity
+    : (known?.quantity ?? quantity);
+
+/**
  * What is agreed in a running order, for a change of it. A discount in baht
  * was given for one number, so for another one the price is asked again.
  */
@@ -134,9 +150,9 @@ export const agreedItems = (
   { drafts, prices }: OrderContent,
 ): (Sold & { readonly no: number })[] =>
   drafts.flatMap((draft) => {
-    const price = prices.find(({ line }) => line === draft.no)?.price;
-    if (price === undefined) return [];
-    const { eachSatang, discount } = price;
+    const row = prices.find(({ line }) => line === draft.no);
+    if (row?.price === undefined) return [];
+    const { eachSatang, discount } = row.price;
     return [
       {
         no: draft.no,
@@ -147,15 +163,15 @@ export const agreedItems = (
         at: 0,
         amount: amountOf(draft.quantity),
         priceFor: (amount) => {
-          const fits =
-            discount === undefined ||
-            discount.kind === "PERCENT" ||
-            amount === amountOf(draft.quantity);
+          const fits = discountFits(
+            discount,
+            amount === amountOf(draft.quantity),
+          );
           return {
             known: {
               eachSatang,
               ...(fits && discount ? { discount } : {}),
-              quantity: draft.quantity,
+              quantity: pricedFor(draft.quantity, row),
               from: { kind: "ORDER", number },
               quoted: true,
               ask: !fits,
@@ -187,9 +203,11 @@ export async function quotedItems(
 }
 
 /** Not a price they said no to, and not one that never went out. */
+const mayCount = ({ status, versionNo }: Quotation) =>
+  status !== "LOST" &&
+  status !== "DROPPED" &&
+  (versionNo > 1 || !NOT_SENT.has(status));
 async function lastSent(ctx: TenantFunctionContext, quotation: Quotation) {
-  if (quotation.status === "LOST" || quotation.status === "DROPPED")
-    return undefined;
   const versions = await ctx.tenantDb
     .byIndex<Version>("salesQuotationVersions", "by_orgId_quotationId_no", [
       { field: "quotationId", value: quotation._id },
@@ -216,34 +234,38 @@ export async function soldBefore(
         "by_orgId_customerId_updatedAt",
         ofCustomer,
       )
-      .take(MAX_BEFORE, "desc"),
+      .take(MAX_LOOKED_AT, "desc"),
     tenantDb
       .byIndex<Order>(
         "salesOrders",
         "by_orgId_customerId_updatedAt",
         ofCustomer,
       )
-      .take(MAX_BEFORE, "desc"),
+      .take(MAX_LOOKED_AT, "desc"),
   ]);
-  const offered = quotations.map(async (quotation) => {
-    const version = await lastSent(ctx, quotation);
-    if (version === undefined) return [];
-    const costs = once(() => readCosts(ctx, version._id));
-    return (await readLines(ctx, version._id)).map((line) =>
-      quotedItem(line, {
-        number: quotation.number,
-        at: version.sentAt!,
-        quoted: false,
-        expired: (version.terms.validUntil ?? today) < today,
-        costs,
-      }),
-    );
-  });
+  const offered = quotations
+    .filter(mayCount)
+    .slice(0, MAX_BEFORE)
+    .map(async (quotation) => {
+      const version = await lastSent(ctx, quotation);
+      if (version === undefined) return [];
+      const costs = once(() => readCosts(ctx, version._id));
+      return (await readLines(ctx, version._id)).map((line) =>
+        quotedItem(line, {
+          number: quotation.number,
+          at: version.sentAt!,
+          quoted: false,
+          expired: (version.terms.validUntil ?? today) < today,
+          costs,
+        }),
+      );
+    });
   const ordered = orders
     .filter(
       ({ _id, status }) =>
         (status === "RUNNING" || status === "CLOSED") && _id !== except,
     )
+    .slice(0, MAX_BEFORE)
     .map((order) => orderedItems(ctx, order));
   const all = (await Promise.all([...offered, ...ordered]))
     .flat()
@@ -288,9 +310,10 @@ async function orderedItems(
       .all(LIMITS.lines),
   );
   return lines.flatMap((line): Sold[] => {
-    const price = prices.find((one) => one.line === line.no)?.price;
-    if (price === undefined) return [];
-    const amount = amountOf(line.quantity);
+    const row = prices.find((one) => one.line === line.no);
+    if (row?.price === undefined) return [];
+    const { eachSatang, discount } = row.price;
+    const quantity = pricedFor(line.quantity, row);
     return [
       {
         ...defined({ productId: line.make?.productId ?? line.productId }),
@@ -298,20 +321,24 @@ async function orderedItems(
         text: line.text,
         unit: line.unit,
         at: version?.confirmed?.at ?? 0,
-        amount,
-        priceFor: () => ({
-          known: {
-            eachSatang: paysEach(price, amount),
-            quantity: line.quantity,
-            from: { kind: "ORDER", number },
-            quoted: false,
-            ask: false,
-          },
-          cost: async () => {
-            const cost = (await costs()).find((one) => one.line === line.no);
-            return cost ? { eachE4: cost.eachE4, extras: cost.extras } : null;
-          },
-        }),
+        amount: amountOf(line.quantity),
+        priceFor: (amount) => {
+          const fits = discountFits(discount, amount === amountOf(quantity));
+          return {
+            known: {
+              eachSatang,
+              ...(fits && discount ? { discount } : {}),
+              quantity,
+              from: { kind: "ORDER", number },
+              quoted: false,
+              ask: !fits,
+            },
+            cost: async () => {
+              const cost = (await costs()).find((one) => one.line === line.no);
+              return cost ? { eachE4: cost.eachE4, extras: cost.extras } : null;
+            },
+          };
+        },
       },
     ];
   });

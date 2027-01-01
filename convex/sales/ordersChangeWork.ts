@@ -470,11 +470,13 @@ async function planSteps(
       // What left stays with its job, and the job with its day then. Else the
       // part that keeps the day may be the new job.
       const keepsDay = change.day === null && left === 0;
+      const { number, sheetsOf } = await numberFor(job.warehouseId, job);
       const split = await planJobSplit(ctx, job, {
         standing: await palletsOfJob(ctx, job),
         pieces: piecesOf(keepsDay ? rest : gives),
         on: keepsDay ? day! : (change.day ?? undefined),
-        number: await numberFor(job.warehouseId, job),
+        number,
+        sheetsOf,
         ...(change.day === null && !keepsDay
           ? { packed: piecesOf(here - Math.min(rest, here)) }
           : {}),
@@ -560,8 +562,7 @@ async function newJob(
     perPallet,
     deliveryOn: day ?? undefined,
   };
-  const number = await numberFor(warehouseId, job);
-  const problem = await jobProblem(ctx, warehouseId, { ...job, number });
+  const { number, problem } = await numberFor(warehouseId, job);
   return problem
     ? ofStock(problem.error.code, field)
     : ok({

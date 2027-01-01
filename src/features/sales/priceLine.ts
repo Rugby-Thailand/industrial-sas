@@ -13,6 +13,7 @@ import {
   type ExtraCost,
   type LineDiscount,
 } from "../../../convex/model/sales/money";
+import { paysForOne } from "../../../convex/model/sales/paysEach";
 import { QUOTATION_LIMITS } from "../../../convex/model/sales/quotations";
 
 /** Proposed for a line with a cost, until somebody types a price. */
@@ -91,9 +92,6 @@ export interface LineSums {
   readonly lowestSatang: number | null;
 }
 
-const perPiece = (satang: number, { units, scale }: Decimal) =>
-  Math.round((satang * 10 ** scale) / units);
-
 export function lineSums(
   line: PriceLine,
   limitBps: number,
@@ -107,10 +105,7 @@ export function lineSums(
   const profit = sums?.profit.profitSatang ?? 0;
   return {
     ...money,
-    paysSatang:
-      line.discount?.kind === "EACH" && line.discount.value < priced.eachSatang
-        ? line.discount.value
-        : perPiece(money.netSatang, priced.quantity),
+    paysSatang: paysForOne({ ...priced, ...money }),
     costSatang: priced.costSatang,
     profitSatang: profit,
     marginBps: sums?.profit.marginBps ?? null,

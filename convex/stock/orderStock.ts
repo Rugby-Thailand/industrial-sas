@@ -127,7 +127,7 @@ export function freeStock(
     /**
      * Up to so many pieces. From one building when one has them all, so the
      * customer gets one shipment. `whole`: only whole pallets, and none that
-     * ever had a job.
+     * ever had a job; a building counts with what can be used of it.
      */
     async take(
       productId: ProductId,
@@ -153,15 +153,30 @@ export function freeStock(
           )
         : null;
       const buildings = new Map<Id<"storageBuildings">, Free[]>();
-      for (const one of list)
+      for (const one of fits
+        ? list.filter(({ palletId }) => fits.has(palletId))
+        : list)
         buildings.set(one.buildingId, [
           ...(buildings.get(one.buildingId) ?? []),
           one,
         ]);
-      const enough = [...buildings.values()].find((own) => sum(own) >= pieces);
+      /** What it gives: as whole pallets, one that is too large gives none. */
+      const gives = (own: readonly Free[]) =>
+        whole
+          ? own.reduce(
+              (all, one) =>
+                roundPieces(all + one.pieces) > pieces
+                  ? all
+                  : roundPieces(all + one.pieces),
+              0,
+            )
+          : sum(own);
+      const enough = [...buildings.values()].find(
+        (own) => gives(own) >= pieces,
+      );
       const order = enough
         ? [enough]
-        : [...buildings.values()].sort((a, b) => sum(b) - sum(a));
+        : [...buildings.values()].sort((a, b) => gives(b) - gives(a));
       const gone = new Set<PalletId>();
       const stacks = new Set<string>();
       let need = pieces;
@@ -173,7 +188,7 @@ export function freeStock(
           if (need <= 0) break;
           if (stacks.has(one.stack)) continue;
           const part = one.pieces > need;
-          if (whole && (part || !fits!.has(one.palletId))) continue;
+          if (whole && part) continue;
           if (pallets.length >= MAX_PALLETS || booked >= MAX_FROM_STOCK) {
             tooMany = true;
             break;
@@ -269,6 +284,9 @@ export async function bookFromStock(
   return made;
 }
 
+/** Times one shipment left, with those that were undone: all there are. */
+const MAX_SENDINGS = 200;
+
 /** How far a shipment of an order is, for one product. */
 export async function shipmentProgress(
   ctx: Pick<TenantFunctionContext, "tenantDb">,
@@ -284,11 +302,11 @@ export async function shipmentProgress(
   );
   if (!shipment) return null;
   const booked = await bookingsOf(ctx, shipmentId);
-  const sendings = await ctx.tenantDb
+  const { rows: sendings } = await ctx.tenantDb
     .byIndex<Dispatch>("stockDispatches", "by_orgId_shipmentId", [
       { field: "shipmentId", value: shipmentId },
     ])
-    .take(MAX_PALLETS, "desc");
+    .upTo(MAX_SENDINGS);
   const here = booked
     .filter(({ pallet }) => pallet.productId === productId)
     .reduce((sum, { pieces }) => roundPieces(sum + pieces), 0);

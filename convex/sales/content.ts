@@ -176,7 +176,10 @@ export const sameQuantities = (
   one.length === other.length &&
   one.every((quantity, index) => sameQuantity(quantity, other[index]!));
 
-/** Words, unit, product and quantities of one line, checked and trimmed. */
+/**
+ * Words, unit, product and quantities of one line, checked and trimmed. A line
+ * that is only words now has no product any more.
+ */
 export async function checkLine(
   readProduct: ReturnType<typeof readableProducts>,
   quotation: Pick<Quotation, "customerId">,
@@ -186,7 +189,14 @@ export async function checkLine(
   },
   before: Line | undefined,
   at: string,
-): Promise<Result<Pick<Line, "text" | "unit">, Refusal>> {
+): Promise<
+  Result<
+    Pick<Line, "text" | "unit"> & {
+      readonly productId?: Line["productId"] | undefined;
+    },
+    Refusal
+  >
+> {
   const text = words(line.text, LIMITS.text);
   if (!text) return refuse("FIELD_INVALID", `${at}.text`);
   const unit = words(line.unit, LIMITS.unit);
@@ -207,7 +217,8 @@ export async function checkLine(
       quantities.slice(0, index).some((other) => sameQuantity(other, quantity))
     )
       return refuse("FIELD_INVALID", `${at}.quantities.${index}`);
-  return ok({ text, unit });
+  const productId = line.kind === "PRODUCT" ? line.productId : undefined;
+  return ok({ text, unit, productId });
 }
 
 export function checkCost(
