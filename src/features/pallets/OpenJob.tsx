@@ -27,6 +27,7 @@ import { JobRecord } from "./JobRecord";
 import { SheetMark } from "./SheetMark";
 import type { JobActions } from "./useJobActions";
 import { useDayWords } from "./useDayWords";
+import { useOrderRight } from "./useOrderRight";
 
 /** The days somebody moves a job to, one tap each. */
 const NEXT_DAYS = 7;
@@ -235,6 +236,7 @@ function MoveDay({
   const tJobs = useTranslations("PalletsFloor.jobs");
   const { short, full } = useDayWords();
   const [other, setOther] = useState("");
+  const mayTakeDayOff = useOrderRight() || job.deliveryOn === null;
   return (
     <form
       className="space-y-2"
@@ -264,16 +266,18 @@ function MoveDay({
             </Button>
           ),
         )}
-        <Button
-          type="button"
-          size="sm"
-          variant={job.deliveryOn === null ? "active" : "ghost"}
-          aria-pressed={job.deliveryOn === null}
-          disabled={busy}
-          onClick={() => onMove(null)}
-        >
-          {tJobs("noDay")}
-        </Button>
+        {mayTakeDayOff ? (
+          <Button
+            type="button"
+            size="sm"
+            variant={job.deliveryOn === null ? "active" : "ghost"}
+            aria-pressed={job.deliveryOn === null}
+            disabled={busy}
+            onClick={() => onMove(null)}
+          >
+            {tJobs("noDay")}
+          </Button>
+        ) : null}
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <DayField
