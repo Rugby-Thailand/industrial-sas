@@ -249,8 +249,9 @@ describe("one quotation", () => {
     });
     expect(shown).toHaveTextContent("Beam: Board is up");
     expect(
-      shown.compareDocumentPosition(screen.getByLabelText("Customer pays")) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+      shown.compareDocumentPosition(
+        screen.getByLabelText("Customer pays each"),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     // One button for it, not one more on the line.
     fireEvent.click(button("Ask Beam"));
@@ -301,7 +302,7 @@ describe("one quotation", () => {
     const save = vi.fn(async (_: unknown) => saved());
     registerTestMutation(salesWrites.savePrice, save);
     show("one", "PRICE");
-    const pays = screen.getByLabelText("Customer pays");
+    const pays = screen.getByLabelText("Customer pays each");
     fireEvent.change(pays, { target: { value: "3.60" } });
     expect(button("Ask Boss")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Give to Nok" })).toBeNull();
@@ -361,13 +362,13 @@ describe("one quotation", () => {
   it("keeps what was typed when somebody else saved first", () => {
     mocks.answers[GET] = quotation();
     const view = show("one", "PRICE");
-    fireEvent.change(screen.getByLabelText("Customer pays"), {
+    fireEvent.change(screen.getByLabelText("Customer pays each"), {
       target: { value: "4.40" },
     });
     mocks.answers[GET] = quotation({ revision: 4, offer: undefined });
     view.rerender(page("one", "PRICE"));
     expect(screen.getByTestId("sales-conflict")).toBeVisible();
-    expect(screen.getByLabelText("Customer pays")).toHaveValue("4.40");
+    expect(screen.getByLabelText("Customer pays each")).toHaveValue("4.40");
     expect(button("Give to Nok")).toBeDisabled();
     fireEvent.click(button("Use mine"));
     expect(screen.queryByTestId("sales-conflict")).toBeNull();
@@ -445,7 +446,7 @@ describe("one quotation", () => {
       value: { ok: false, code: "LOW_PRICE_NEEDS_YES" },
     }));
     show("one", "PRICE");
-    fireEvent.change(screen.getByLabelText("Customer pays"), {
+    fireEvent.change(screen.getByLabelText("Customer pays each"), {
       target: { value: "3.60" },
     });
     expect(screen.getByText(/Boss said yes to it before/)).toBeVisible();

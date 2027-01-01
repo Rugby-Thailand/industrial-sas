@@ -8,7 +8,10 @@ import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
 import { useUnansweredCommand } from "@/hooks/useUnansweredCommand";
 import { readAuthorizationRefusal } from "@/lib/authorization/refusalMessage";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { QuotationStatus } from "../../../convex/model/sales/quotations";
+import {
+  QUOTATION_LIMITS,
+  type QuotationStatus,
+} from "../../../convex/model/sales/quotations";
 
 export interface Saved {
   readonly quotationId: Id<"salesQuotations">;
@@ -86,7 +89,8 @@ export function useSalesCommand<Done = Saved>(
     code === "VERSION_CONFLICT" && changedBy
       ? t("CHANGED_BY", { name: changedBy })
       : t.has(code as never)
-        ? t(code as never)
+        ? // The refusals that say a limit take it from here.
+          t(code as never, QUOTATION_LIMITS as never)
         : code.startsWith("LINE_")
           ? t("notByLine", {
               why: why(why.has(code as never) ? (code as "OTHER") : "OTHER"),
