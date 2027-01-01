@@ -2,7 +2,13 @@
 
 import { ArrowLeftRight, ChevronDown, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useId,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+} from "react";
 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,6 +19,8 @@ import {
   bahtText,
   bpsText,
   e4Text,
+  mostPrice,
+  mostQuantity,
   quantityText,
   readBps,
   readE4,
@@ -20,6 +28,7 @@ import {
   readSatang,
   readSigned,
   satangText,
+  tooMany,
 } from "./numbers";
 import { Chip, LOW_FIELD, Named } from "./parts";
 import {
@@ -41,6 +50,7 @@ import {
   type Typed,
 } from "./priceLine";
 import type { Desk } from "./useQuotationDesk";
+import type { Found } from "./useTyping";
 
 const signed = (satang: number) =>
   satang < 0 ? `−${bahtText(-satang)}` : bahtText(satang);
@@ -133,6 +143,7 @@ export function PriceLineEditor({
   onToggle,
   change,
   onAsk,
+  askRef,
   onRemove,
 }: {
   readonly desk: Desk;
@@ -143,6 +154,8 @@ export function PriceLineEditor({
   readonly change: (line: PriceLine) => void;
   /** Missing when nobody else makes the cost. */
   readonly onAsk: (() => void) | null;
+  /** For the button of `onAsk`, so focus can come back to it. */
+  readonly askRef: Ref<HTMLButtonElement>;
   readonly onRemove: (() => void) | null;
 }) {
   const t = useTranslations("Sales.price");
@@ -161,19 +174,27 @@ export function PriceLineEditor({
     (
       read: (text: string) => number | null,
       put: (line: PriceLine, value: number) => Typed<PriceLine>,
+      /** What is typed is not the price itself, which follows from it. */
+      follows = false,
     ) =>
-    (text: string): Problem | null => {
+    (text: string): Found<Problem> => {
       const value = read(text);
       if (value === null) return "NOT_A_NUMBER";
       const next = put(line, value);
-      if (!next.ok) return next.problem;
+      if (!next.ok)
+        return next.problem === "TOO_MUCH"
+          ? {
+              code: follows ? "PRICE_TOO_HIGH" : "TOO_MUCH",
+              most: mostPrice,
+            }
+          : next.problem;
       change(next.value);
       return null;
     };
   const field = (
     name: string,
     shown: string,
-    onType: (text: string) => Problem | null,
+    onType: (text: string) => Found<Problem>,
   ) => typing.field(`${id}-${name}`, shown, onType, desk.price.snapshot);
   const each = quantity.eachSatang;
   const unit = discountUnit(line.discount);
@@ -243,7 +264,10 @@ export function PriceLineEditor({
                   className={cn(LOW_FIELD, "tabular-nums")}
                   {...field("quantity", quantityText(quantity), (text) => {
                     const read = readQuantity(text);
-                    if (read === null) return "NOT_A_NUMBER";
+                    if (read === null)
+                      return tooMany(text)
+                        ? { code: "TOO_MUCH", most: mostQuantity }
+                        : "NOT_A_NUMBER";
                     const next = setQuantity(line, line.chosen, read);
                     if (!next.ok) return next.problem;
                     change(next.value);
@@ -309,7 +333,7 @@ export function PriceLineEditor({
                 {...field(
                   "profit",
                   costKnown ? signed(sums.profitSatang) : "–",
-                  type(readSigned, setProfit),
+                  type(readSigned, setProfit, true),
                 )}
               />
             </div>
@@ -330,7 +354,7 @@ export function PriceLineEditor({
                   sums.marginBps === null || !costKnown
                     ? "–"
                     : bpsText(sums.marginBps, 1),
-                  type(readSigned, setMargin),
+                  type(readSigned, setMargin, true),
                 )}
               />
               %
@@ -366,7 +390,7 @@ export function PriceLineEditor({
                 {...field(
                   "markup",
                   sums.markupBps === null ? "–" : bpsText(sums.markupBps, 1),
-                  type(readSigned, setMarkup),
+                  type(readSigned, setMarkup, true),
                 )}
               />
               %
@@ -385,7 +409,11 @@ export function PriceLineEditor({
                         }
                         const e4 = readE4(text);
                         if (e4 === null) return "NOT_A_NUMBER";
-                        if (e4 > LIMITS.costE4) return "TOO_MUCH";
+                        if (e4 > LIMITS.costE4)
+                          return {
+                            code: "TOO_MUCH",
+                            most: e4Text(LIMITS.costE4),
+                          };
                         change(setOwnCost(line, e4));
                         return null;
                       },
@@ -419,7 +447,7 @@ export function PriceLineEditor({
               </Chip>
             )}
             {onAsk ? (
-              <Chip onClick={onAsk}>
+              <Chip ref={askRef} onClick={onAsk}>
                 {cost.one ? t("ask", { name: cost.name }) : t("askCost")}
               </Chip>
             ) : null}

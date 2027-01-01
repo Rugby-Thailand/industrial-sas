@@ -13,10 +13,58 @@ const POSITIONS = {
     "fixed inset-x-0 bottom-[var(--module-bar-height,0px)] z-30 m-0 bg-surface shadow-lg md:static md:bottom-auto md:border-0 md:bg-transparent md:p-0 md:shadow-none",
 } as const;
 
+/** How high each sticky bar is that covers the end of one scrolling box. */
+const covered = new WeakMap<HTMLElement, Map<Element, number>>();
+
+/** Between the typed line and the bar, for marks under a line of Thai. */
+const ROOM = 8;
+
+function cover(box: HTMLElement, bar: Element, height: number) {
+  const bars = covered.get(box) ?? new Map<Element, number>();
+  covered.set(box, bars);
+  if (height > 0) bars.set(bar, height);
+  else bars.delete(bar);
+  const most = Math.max(0, ...bars.values());
+  if (most > 0) box.style.scrollPaddingBottom = `${most + ROOM}px`;
+  else box.style.removeProperty("scroll-padding-bottom");
+}
+
+const scrolls = (element: HTMLElement) =>
+  /auto|scroll/u.test(getComputedStyle(element).overflowY);
+
+/**
+ * Tells the box that scrolls how much of its end the bar covers, so that the
+ * line being typed, and a field that gets focus, stay above the bar.
+ */
+function keepClear(bar: HTMLElement) {
+  let box: HTMLElement | null = null;
+  const measure = () => {
+    let next = bar.parentElement;
+    while (next && !scrolls(next)) next = next.parentElement;
+    // Another box scrolls on a low screen, as with the keyboard open.
+    if (box && box !== next) cover(box, bar, 0);
+    box = next;
+    if (box) cover(box, bar, Math.ceil(bar.getBoundingClientRect().height));
+  };
+  measure();
+  const observer =
+    typeof ResizeObserver === "undefined"
+      ? undefined
+      : new ResizeObserver(measure);
+  observer?.observe(bar);
+  window.addEventListener("resize", measure);
+  return () => {
+    observer?.disconnect();
+    window.removeEventListener("resize", measure);
+    if (box) cover(box, bar, 0);
+  };
+}
+
 /**
  * The page's actions at the bottom of the screen, above the module's bottom
  * bar where there is one. Fixed modes report their actual height to the
- * nearest PageContainer action inset.
+ * nearest PageContainer action inset. A sticky one reports it as scroll
+ * padding to the box that scrolls.
  */
 export function StickyActionBar({
   className,
@@ -27,8 +75,8 @@ export function StickyActionBar({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (placement === "sticky") return;
     const bar = ref.current;
+    if (placement === "sticky") return bar ? keepClear(bar) : undefined;
     const scope = bar?.closest<HTMLElement>("[data-action-scope]");
     if (!bar || !scope) return;
     const measure = () => {

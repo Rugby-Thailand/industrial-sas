@@ -44,6 +44,7 @@ export type Problem =
   | "ABOVE_ZERO"
   | "ZERO_OR_MORE"
   | "TOO_MUCH"
+  | "PRICE_TOO_HIGH"
   | "DISCOUNT_TOO_LARGE"
   | "NO_PRICE"
   | "UNDER_WHOLE"

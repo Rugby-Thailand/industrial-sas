@@ -181,6 +181,7 @@ A part somebody may not have is **not in the answer at all**, and is not read fr
 | `profit`: `costSatang, baseSatang, profitSatang, marginBps, under, linesWithoutCost, limitBps, allowed?, costLineTaken?`                                   | never                      | never                      | yes          | yes            |
 
 - `offer` in a row follows the same rule.
+- `offer.sentWays` is empty until this version went, although the quotation still keeps the ways of the one before.
 - `lines` has text, unit and quantities, no money. `offer.lines` and `costs` name the line by `lineId`.
 - `actions` holds what this person may do now. Show buttons by it.
 - In the history, the words of a question to the Cost maker are not for Customer contact, and the words of a customer's answer are not for the Cost maker. A line or an `answer` with `byLink: true` came from the customer by the link; `by` is then the customer's name.
@@ -273,12 +274,14 @@ Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 `src/features/sales`, at `/sales/quotations`. The menu, search, Home and the pages show them only to somebody with one of the four rights (`SalesGate`).
 
 - `QuotationList`, `NewQuotation` and `QuotationScreen` are the three pages. `useQuotationDesk` holds one open quotation: a draft for the request, the cost and the price, one write at a time, the tab, and what to do when somebody else saved first.
+- Words for somebody else (a question, why so low, what the customer said) are held by `useQuotationDesk` too, so another tab keeps them and leaving asks. An older version is a step of its own (`useVersionStep`), on the order's page too, and Back returns to the newest.
 - Buttons follow `actions` from the server (`desk.may`), and the tabs follow the rights. A step that is over opens the tab of the next one this person has.
 - `priceLine.ts` and `priceDraft.ts` turn what is typed into `quotationMoney`, so the figures on the page are the server's.
 - `paper/QuotationPaper.tsx` draws the paper from `PaperData` alone: no cost, no profit, no user. `paperOf` makes that from `reads.get`, sums included (`money`). The page of the customer and the order confirmation give their own `PaperData`, with `title` for another kind of paper, `accepted` for the customer's yes and `corner` for a QR code. `PaperView` fits it to the screen; `PaperPrint` prints it through `PrintSheet`. `paper/index.ts` is for whoever is not our own people, so nothing it exports may import how a price is made.
 - **Low price.** `PriceTab.tsx` asks for the reason in the bar, right above "Ask …" (`desk.savePrice(true, true)`). It also asks when the server refuses with `LOW_PRICE_NEEDS_YES`, as a yes or the limit may have changed. The page goes by `mineBps`, and says when a line was replaced or only the discount for paying early brings it under. `Decide.tsx` is the whole price for whoever may answer, by `actions`. `Band.tsx` has who asks and why, and the words of a no.
 - **Sending.** `useSending.ts` holds every way out. The first way is `lastWay` of `lineSending.get`, then how the request came. `LineSheet.tsx` shows the words before a LINE message, and `LineState.tsx` says for each group where it is, with Undo from `canTakeBack`. When LINE cannot be used, paper comes first and the reason stands next to it.
 - **Link.** `useCustomerLink.ts` makes a code only on a tap: copy, QR code or print. `LinkCard.tsx` shows it, and `paper/ScanCorner.tsx` is the QR code on the printed paper. A print marks the version as sent first, as there is no link before that, and prints without a code when none can be made.
+- Paper: the totals and the signatures share a page. Later pages carry the number and the page in the top margin (`PageMarks`), which Safari does not draw.
 - A dialog that opens or closes after a write waits for `command.complete`. Before that the write still holds the page, and Back would ask to discard.
 - `CustomerAnswer.tsx` has the customer's answer, with their numbers next to ours. "Start version …" puts them in the next price.
 - A refusal code or history kind without words of its own gets a plain sentence. Add words in `Sales.errors` and `Sales.history`.

@@ -7,7 +7,7 @@ import {
   type Decimal,
 } from "../../../convex/model/procurement/money";
 import { QUOTATION_LIMITS } from "../../../convex/model/sales/quotations";
-import { grouped } from "./paper/amounts";
+import { grouped, satangText } from "./paper/amounts";
 
 export { bpsText, quantityText, satangText } from "./paper/amounts";
 
@@ -17,6 +17,15 @@ const at = (text: string, decimals: number): number | null => {
   const units = parsed.units * 10 ** (decimals - parsed.scale);
   return Number.isSafeInteger(units) ? units : null;
 };
+
+/** The most pieces one quantity may be, as people read it. */
+export const mostQuantity = grouped(QUOTATION_LIMITS.quantityUnits, 0);
+/** Whether it is a number, and only more pieces than a quantity may be. */
+export const tooMany = (text: string) =>
+  Number(text.replace(/[,\s]/gu, "")) > QUOTATION_LIMITS.quantityUnits;
+
+/** The most one piece may cost the customer, as people read it. */
+export const mostPrice = satangText(QUOTATION_LIMITS.eachSatang);
 
 /** "4.20" as satang; `null` is not a price. */
 export const readSatang = (text: string) => at(text, 2);

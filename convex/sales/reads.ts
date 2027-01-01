@@ -645,7 +645,12 @@ export const get = queryWithOrg({
             money: version.money,
             readyAt: version.readyAt,
             sentAt: version.sentAt,
-            sentWays: version._id === newest._id ? quotation.sentWays : [],
+            // The quotation keeps the ways of the version before until this
+            // one goes out.
+            sentWays:
+              version._id === newest._id && version.sentAt !== undefined
+                ? quotation.sentWays
+                : [],
             paper: version.paper ?? (await buildPaper(ctx, quotation)),
           })
         : undefined,

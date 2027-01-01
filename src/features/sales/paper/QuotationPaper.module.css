@@ -152,6 +152,16 @@
   white-space: pre-line;
 }
 
+/* Goes to the next page as a whole. What is longer than a page still breaks. */
+.closing {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  break-inside: avoid;
+}
+.lines tbody tr {
+  break-inside: avoid;
+}
 .middle {
   display: grid;
   grid-template-columns: 1fr 246px;

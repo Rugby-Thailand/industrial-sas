@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { QrCode } from "@/features/storageKit";
+import { useFocusBack } from "@/hooks/useFocusBack";
 import { LOW, LOW_FIELD } from "./parts";
 import type { CustomerLink } from "./salesApi";
 import type { Link } from "./useCustomerLink";
@@ -63,6 +64,8 @@ export function LinkCard({
   const [closes, setCloses] = useState(false);
   const question = useRef<DialogCompletionHandle>(null);
   const field = useRef<HTMLInputElement>(null);
+  // Off while the code is made, so the dialog cannot know where it came from.
+  const shows = useFocusBack();
   if (link === null) return null;
 
   async function copy() {
@@ -101,6 +104,7 @@ export function LinkCard({
             {t("copy")}
           </Button>
           <Button
+            ref={shows.ref}
             type="button"
             variant="outline"
             className={LOW}
@@ -160,7 +164,14 @@ export function LinkCard({
           if (!open) setShown(undefined);
         }}
       >
-        <DialogContent size="sm" closeLabel={t("done")}>
+        <DialogContent
+          size="sm"
+          closeLabel={t("done")}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            shows.back();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{t("scan")}</DialogTitle>
             <DialogDescription>{t("scanBody")}</DialogDescription>

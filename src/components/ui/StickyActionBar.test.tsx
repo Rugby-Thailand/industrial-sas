@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { PageContainer } from "./PageContainer";
 import { StickyActionBar } from "./StickyActionBar";
+import { Textarea } from "./textarea";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -50,4 +51,21 @@ it("reserves the measured action height and updates it as content grows", () => 
   expect(page.style.getPropertyValue("--sticky-action-height")).toBe("240px");
   view.unmount();
   expect(disconnect).toHaveBeenCalled();
+});
+
+it("keeps what is typed above a sticky bar, and lets go with it", () => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 375, 88),
+  );
+  const view = (bar: boolean) => (
+    <main style={{ overflowY: "auto" }}>
+      <Textarea />
+      {bar ? <StickyActionBar>Save</StickyActionBar> : null}
+    </main>
+  );
+  const { rerender } = render(view(true));
+  const main = screen.getByRole("main");
+  expect(main.style.scrollPaddingBottom).toBe("96px");
+  rerender(view(false));
+  expect(main.style.scrollPaddingBottom).toBe("");
 });

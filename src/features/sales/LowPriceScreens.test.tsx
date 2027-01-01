@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
-import { pricedOffer, quotation } from "@tests/fixtures/quotation";
+import { LINE_ID, pricedOffer, quotation } from "@tests/fixtures/quotation";
 import {
   GET,
   oneQuotation,
@@ -238,6 +238,31 @@ describe("the Price setter", () => {
 });
 
 describe("the Price approver", () => {
+  it("sees what is left when only paying early takes it under", () => {
+    // 13% kept, and 8.9% of it left for somebody who takes 4.5% off.
+    mocks.answers[GET] = quotation({
+      ...waiting,
+      actions: ["answerLowPrice"],
+      profit: {
+        ...waiting.profit,
+        costSatang: 4_350_000,
+        baseSatang: 5_000_000,
+        profitSatang: 650_000,
+        marginBps: 1_300,
+      },
+      lines: [quotation().lines[0]!],
+      costs: [{ lineId: LINE_ID, eachE4: [36_250, 36_250], extras: [] }],
+      offer: {
+        ...pricedOffer,
+        lines: [{ lineId: LINE_ID, chosen: 1, eachSatang: [417, 417] }],
+        terms: { ...pricedOffer.terms, earlyBps: 450, earlyDays: 7 },
+      },
+    });
+    showQuotation("APPROVE");
+    expect(screen.getByText("If they pay early")).toBeVisible();
+    expect(screen.getByText("8.9%")).toBeVisible();
+  });
+
   it("sees what decides on one screen, and says yes in one tap", async () => {
     mocks.answers[GET] = quotation({
       ...waiting,

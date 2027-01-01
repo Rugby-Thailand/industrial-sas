@@ -257,6 +257,8 @@ export function Band({
       title={shown.title}
       {...(shown.body ? { body: shown.body } : {})}
       action={action}
+      // On a phone the button goes under the words, not beside a narrow column.
+      className="max-sm:[&>div>div:first-child]:basis-full"
       testId="sales-band"
     />
   );

@@ -23,7 +23,7 @@ import type { Problem } from "./priceLine";
 import { RequestForm } from "./RequestForm";
 import { SalesGate, usePeople } from "./salesAccess";
 import { salesWrites } from "./salesApi";
-import { savedOf, useSalesCommand } from "./useSalesCommand";
+import { useFixedFailure, savedOf, useSalesCommand } from "./useSalesCommand";
 import { useTyping } from "./useTyping";
 
 export function NewQuotation() {
@@ -69,6 +69,9 @@ function NewRequest({ rights }: { readonly rights: Rights }) {
   const dirty = draft !== EMPTY_REQUEST;
   // Nothing is left to lose while the page changes.
   const [saved, setSaved] = useState(false);
+  useFixedFailure(command, ({ code }) =>
+    code === "WHAT_MISSING" ? draft.what.trim() === "" : undefined,
+  );
   useNavigationDraft({
     dirty: writing && dirty && !saved,
     pending: false,

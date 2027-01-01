@@ -23,10 +23,12 @@ import {
   type PriceDraft,
 } from "./priceDraft";
 import type { Problem } from "./priceLine";
+import { isSaid, nothingSaid, type SaidDraft } from "./saidDraft";
 import { requestArgs, requestDraftOf } from "./requestDraft";
 import { usePeople } from "./salesAccess";
 import { salesWrites, type QuotationDetail } from "./salesApi";
 import {
+  useFixedFailure,
   useSalesCommand,
   type Saved,
   type SalesAnswer,
@@ -70,6 +72,10 @@ export function tabFor(status: QuotationStatus, rights: Rights): Tab {
   return WORK[status].find((tab) => tabs.includes(tab)) ?? "request";
 }
 
+/** The step of looking at an older version, which keeps what is typed. */
+export const versionScope = (quotationId: string) =>
+  `quotation-version:${quotationId}`;
+
 interface Ids {
   readonly requestId: string;
   readonly quotationId: Id<"salesQuotations">;
@@ -96,6 +102,14 @@ export function useQuotationDesk(
   /** Why the price is low, and the approver's words: kept until they went. */
   const [reason, setReason] = useState("");
   const [reply, setReply] = useState("");
+  /** A question to somebody else; `null` while its box is closed. */
+  const [costQuestion, setCostQuestion] = useState<string | null>(null);
+  const [priceQuestion, setPriceQuestion] = useState<string | null>(null);
+  const [typedSaid, setSaid] = useState<SaidDraft | null>(null);
+  const said =
+    typedSaid?.versionNo === quotation.versionNo
+      ? typedSaid
+      : nothingSaid(quotation.versionNo);
 
   const savedRequest = useMemo(
     () => requestDraftOf(quotation.request),
@@ -246,6 +260,39 @@ export function useQuotationDesk(
     );
   }
 
+  useFixedFailure(command, ({ code }) => {
+    switch (code) {
+      case "WHAT_MISSING":
+        return !request.value.what.trim();
+      case "COST_MISSING":
+      case "COST_PARTLY":
+      case "QUANTITY_MISSING":
+      case "EXTRA_NAME_MISSING":
+        return (
+          missingInCost(cost.value, code === "COST_MISSING")?.code === code
+        );
+      case "TEXT_MISSING":
+      case "UNIT_MISSING":
+        return (
+          (tab === "cost"
+            ? missingInCost(cost.value, false)
+            : missingInPrice(price.value, today)
+          )?.code === code
+        );
+      case "PRICE_MISSING":
+      case "VALID_UNTIL_NEEDED":
+        return missingInPrice(price.value, today)?.code === code;
+      case "REASON_MISSING":
+        return !reason.trim();
+      case "WORDS_MISSING":
+        return !reply.trim();
+      case "CHANGE_MISSING":
+        return !isSaid({ ...said, name: "", poNumber: "" });
+      default:
+        return undefined;
+    }
+  });
+
   const dirty = request.dirty || cost.dirty || price.dirty;
   /** Saves what is typed, as it is. */
   const save = () => {
@@ -261,15 +308,26 @@ export function useQuotationDesk(
     price.discard();
     setReason("");
     setReply("");
+    setCostQuestion(null);
+    setPriceQuestion(null);
+    setSaid(null);
     typing.forget();
     command.clear();
   };
   // Words to somebody go with a step, so saving the numbers would lose them.
-  const words = reason.trim() !== "" || reply.trim() !== "";
+  const asked = (text: string | null, action: QuotationAction) =>
+    may(action) && Boolean(text?.trim());
+  const words =
+    reason.trim() !== "" ||
+    reply.trim() !== "" ||
+    asked(costQuestion, "askContact") ||
+    asked(priceQuestion, "askCostMaker") ||
+    (may("answer") && isSaid(said));
   useNavigationDraft({
     dirty: dirty || words,
     pending: false,
     discard,
+    workflowScope: versionScope(quotationId),
     ...(words ? {} : { save }),
   });
 
@@ -315,6 +373,22 @@ export function useQuotationDesk(
     setReason,
     reply,
     setReply,
+    costQuestion,
+    setCostQuestion,
+    priceQuestion,
+    setPriceQuestion,
+    said,
+    /** Change what is written down of the customer's answer. */
+    say: (change: (now: SaidDraft) => Partial<SaidDraft>) =>
+      setSaid((now) => {
+        const before =
+          now?.versionNo === quotation.versionNo
+            ? now
+            : nothingSaid(quotation.versionNo);
+        return { ...before, ...change(before) };
+      }),
+    /** It went: nothing of it is typed any more. */
+    saidSent: () => setSaid(null),
     decide,
     /** Somebody saved since I started to type. */
     conflict: behind

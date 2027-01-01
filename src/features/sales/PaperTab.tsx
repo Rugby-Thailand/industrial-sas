@@ -105,6 +105,10 @@ export function PaperDesk({
           </Chip>
         )}
       </div>
+      {/* It does not stop sending: it says who can set it right. */}
+      {paper.names.company ? null : (
+        <p className="mb-2 text-sm text-warning">{t("noCompany")}</p>
+      )}
       <PaperView
         paper={paper}
         logo={logo}

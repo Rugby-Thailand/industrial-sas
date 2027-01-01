@@ -408,7 +408,7 @@ function ItemDays({
       )}
       {typing.problem?.id.startsWith(id) ? (
         <p role="alert" className="text-xs text-danger">
-          {problems(typing.problem.code)}
+          {problems(typing.problem.code, { most: typing.problem.most })}
         </p>
       ) : null}
       {line.kind === "PRODUCT" && waits > 0 ? (
