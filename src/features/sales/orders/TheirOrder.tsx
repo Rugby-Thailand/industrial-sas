@@ -12,7 +12,7 @@ import { quantityText, satangText } from "../numbers";
 import { Lead, LOW } from "../parts";
 import { SalesFiles } from "../SalesFiles";
 import { orderWrites, type OrderLine } from "./orderApi";
-import { amountText, undatedAmount } from "./orderModel";
+import { amountText, poText, undatedAmount } from "./orderModel";
 import { OrderForm } from "./OrderForm";
 import type { OrderDesk } from "./useOrderDesk";
 import { itemName } from "./useOrderCommand";
@@ -137,10 +137,7 @@ export function TheirOrder({ desk }: { readonly desk: OrderDesk }) {
           <p className="flex flex-wrap gap-x-3 text-sm">
             {poNumber ? (
               <span className="font-semibold wrap-anywhere">
-                {/* Most of them write the letters themselves. */}
-                {/^p\.?\s?o/i.test(poNumber)
-                  ? poNumber
-                  : t("po", { number: poNumber })}
+                {poText(poNumber)}
               </span>
             ) : null}
             {quotation ? (

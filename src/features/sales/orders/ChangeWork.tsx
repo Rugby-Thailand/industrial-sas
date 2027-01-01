@@ -37,76 +37,68 @@ export function ChangeWork({ desk }: { readonly desk: OrderDesk }) {
       <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
     );
   const dayOf = (on: string | null) => (on ? format.weekday(on) : t("noDay"));
+  /** "on Fri 15 Jan", or that it has no day yet. */
+  const whenOf = (on: string | null) =>
+    on ? t("on", { day: format.weekday(on) }) : t("noDay");
+  /** From one day to another, when it is another one. */
+  const moved = (now: string | null, will: string | null) =>
+    now === will
+      ? whenOf(will)
+      : t("dayTo", { from: dayOf(now), to: dayOf(will) });
   const unitOf = (line: number) =>
     order.lines.find(({ no }) => no === line)?.unit ?? "";
-  const said = (pieces: number, on: string | null) =>
-    t("told", { pieces: piecesText(pieces), day: dayOf(on) });
+  const countOf = (pieces: number, line: number) =>
+    `${piecesText(pieces)} ${unitOf(line)}`;
+  const counted = (now: number, will: number, line: number) =>
+    now === will
+      ? countOf(will, line)
+      : t("countTo", { from: piecesText(now), to: countOf(will, line) });
   const jobs = plan.jobs.filter((job) => !sameJob(job));
   const stock = plan.stock.filter((one) => !sameStock(one));
 
   const jobWords = ({ kind, now, will, from, line }: Job) => {
-    const unit = unitOf(line);
     if (kind === "CLOSE")
-      return t("closed", {
-        pieces: `${piecesText(now?.pieces ?? 0)} ${unit}`,
-        day: dayOf(now?.deliveryOn ?? null),
+      return t("part", {
+        pieces: countOf(now?.pieces ?? 0, line),
+        when: whenOf(now?.deliveryOn ?? null),
       });
-    if (kind === "ADD")
-      return [
-        t("pieces", {
-          pieces: `${piecesText(will?.pieces ?? 0)} ${unit}`,
-          day: dayOf(will?.deliveryOn ?? null),
-        }),
-        ...(from ? [t("from", { number: from })] : []),
-      ].join(". ");
-    const count =
-      now && will && now.pieces !== will.pieces
-        ? t("countTo", {
-            from: piecesText(now.pieces),
-            to: `${piecesText(will.pieces)} ${unit}`,
-          })
-        : `${piecesText(will?.pieces ?? now?.pieces ?? 0)} ${unit}`;
-    const day =
-      now && will && now.deliveryOn !== will.deliveryOn
-        ? t("dayTo", {
-            from: dayOf(now.deliveryOn),
-            to: dayOf(will.deliveryOn),
-          })
-        : dayOf(will?.deliveryOn ?? now?.deliveryOn ?? null);
-    return `${count}, ${day}`;
+    if (kind === "ADD") {
+      const added = {
+        pieces: countOf(will?.pieces ?? 0, line),
+        when: whenOf(will?.deliveryOn ?? null),
+      };
+      return from ? t("instead", { ...added, number: from }) : t("part", added);
+    }
+    const before = now ?? will;
+    const after = will ?? now;
+    return t("part", {
+      pieces: counted(before?.pieces ?? 0, after?.pieces ?? 0, line),
+      when: moved(before?.deliveryOn ?? null, after?.deliveryOn ?? null),
+    });
   };
-  const stockWords = ({ now, will, shipmentId, delivery, line }: Stock) => {
-    const unit = unitOf(line);
+  const stockWords = ({ now, will, shipmentId, line }: Stock) => {
     if (!shipmentId)
-      return delivery === undefined || !will?.on
-        ? t("stockKeep", { pieces: `${piecesText(will?.pieces ?? 0)} ${unit}` })
-        : t("stockNew", {
-            pieces: `${piecesText(will.pieces)} ${unit}`,
-            day: dayOf(will.on),
-          });
-    if (!will)
-      return t("stockFree", {
-        pieces: `${piecesText(now?.pieces ?? 0)} ${unit}`,
-        day: dayOf(now?.on ?? null),
+      return t("ofStock", {
+        pieces: countOf(will?.pieces ?? 0, line),
+        when: whenOf(will?.on ?? null),
       });
-    return t("stockChange", {
-      pieces:
-        now && now.pieces !== will.pieces
-          ? t("countTo", {
-              from: piecesText(now.pieces),
-              to: `${piecesText(will.pieces)} ${unit}`,
-            })
-          : `${piecesText(will.pieces)} ${unit}`,
-      day:
-        now && now.on !== will.on
-          ? t("dayTo", { from: dayOf(now.on), to: dayOf(will.on) })
-          : dayOf(will.on),
+    if (!will)
+      return t("freed", {
+        pieces: countOf(now?.pieces ?? 0, line),
+        when: whenOf(now?.on ?? null),
+      });
+    return t("part", {
+      pieces: counted(now?.pieces ?? will.pieces, will.pieces, line),
+      when: moved(now ? now.on : will.on, will.on),
     });
   };
   const handWords = (
     byHand: NonNullable<Job["byHand"]> | NonNullable<Stock["byHand"]>,
     now: { readonly pieces: number; readonly day: string | null } | null,
+    line: number,
   ) => {
+    const said = (pieces: number, on: string | null) =>
+      t("part", { pieces: countOf(pieces, line), when: whenOf(on) });
     const day =
       "deliveryOn" in byHand.told ? byHand.told.deliveryOn : byHand.told.on;
     const told = said(byHand.told.pieces, day);
@@ -172,6 +164,7 @@ export function ChangeWork({ desk }: { readonly desk: OrderDesk }) {
                     job.now
                       ? { pieces: job.now.pieces, day: job.now.deliveryOn }
                       : null,
+                    job.line,
                   )
                 : null,
             ),
@@ -188,6 +181,7 @@ export function ChangeWork({ desk }: { readonly desk: OrderDesk }) {
                     one.now
                       ? { pieces: one.now.pieces, day: one.now.on }
                       : null,
+                    one.line,
                   )
                 : null,
             ),

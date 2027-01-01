@@ -220,7 +220,7 @@ describe("the credit limit of a customer", () => {
     show(approverOrder, "APPROVE");
     press("Credit limit");
     expect(
-      dialog().getByText("They owe 45,000.00 on 2 orders now."),
+      dialog().getByText("They owe 45,000.00 baht on 2 orders now."),
     ).toBeVisible();
     expect(dialog().getByText(/200,000.00 baht, Korn Dee/)).toBeVisible();
     expect(dialog().getByRole("button", { name: "Save" })).toBeDisabled();
@@ -303,6 +303,7 @@ describe("the question about the credit limit", () => {
         offer: {
           ...contactOrder.offer!,
           terms: { ...contactOrder.offer!.terms, depositBps: 4000 },
+          agreedDepositBps: 4000,
         },
         open: [{ step: "APPROVE", count: 1 }],
         questions: [{ ...approverOrder.questions[1]!, choices: ["DEPOSIT"] }],
@@ -311,11 +312,46 @@ describe("the question about the credit limit", () => {
     );
     expect(credit().queryByRole("textbox")).toBeNull();
     noButton("Credit limit");
-    noButton("Let it go");
+    noButton("Allow it");
     press("Ask for 40% first");
     const sent = await only(answer);
     expect(sent).toMatchObject({ choice: "DEPOSIT" });
     expect(sent).not.toHaveProperty("depositBps");
+  });
+
+  it("takes no smaller deposit than the agreed one when it is answered again", async () => {
+    const credit = approverOrder.questions[1]!;
+    show(
+      {
+        ...approverOrder,
+        offer: {
+          ...approverOrder.offer!,
+          // What the answer asks for, and what was agreed before it.
+          terms: { ...approverOrder.offer!.terms, depositBps: 5000 },
+          agreedDepositBps: 4000,
+        },
+        open: [],
+        questions: [
+          {
+            ...credit,
+            state: "ANSWERED",
+            mayReopen: true,
+            answer: { choice: "DEPOSIT", depositBps: 5000, by: "Korn", at: 1 },
+          },
+        ],
+      },
+      "APPROVE",
+    );
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "Answered" })).getByRole(
+        "button",
+        { name: "Change" },
+      ),
+    );
+    const percent = screen.getByLabelText("Deposit, %");
+    expect(percent).toHaveValue("50");
+    fireEvent.change(percent, { target: { value: "30" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Type 40% to 100%.");
   });
 });
 
@@ -333,7 +369,7 @@ describe("the question about a low price", () => {
     expect(low.getByText(/whole order is 8%/)).toBeVisible();
     const item = low.getByTestId("order-low-item");
     expect(item).toHaveTextContent("Mailer box");
-    expect(item).toHaveTextContent("4.20 each, costs 3.90");
+    expect(item).toHaveTextContent("4.20 each, costs 3.90 baht");
     expect(item).toHaveTextContent("7.1% profit");
     expect(low.getByRole("button", { name: "Say yes" })).toBeEnabled();
     expect(low.queryByText(/paying early/)).toBeNull();
@@ -414,7 +450,7 @@ describe("confirming an order that takes a deposit", () => {
   it("says they wait for the money too when there is one", () => {
     confirmWith(500_000, { depositFirst: true });
     expect(
-      screen.getByText(/agree to this and the deposit came/),
+      screen.getByText(/agree to this and the deposit arrives/),
     ).toBeVisible();
   });
 });
@@ -447,7 +483,7 @@ describe("the deposit", () => {
       },
       "CONTACT",
     );
-    expect(panel().getByText("10,000.00 of 16,178.40 came")).toBeVisible();
+    expect(panel().getByText("10,000.00 of 16,178.40 baht came")).toBeVisible();
     expect(panel().getByText(/Cash/)).toBeVisible();
     expect(panel().getByText(/slip 14/)).toBeVisible();
     press("Money came");
@@ -471,7 +507,9 @@ describe("the deposit", () => {
     show(depositOrder, "CONTACT");
     press("Money came");
     type("Amount, baht", "60000");
-    expect(dialog().getByRole("alert")).toHaveTextContent("At most 53,928.00.");
+    expect(dialog().getByRole("alert")).toHaveTextContent(
+      "At most 53,928.00 baht.",
+    );
     expect(
       dialog().getByRole("button", { name: "Write it down" }),
     ).toBeDisabled();
@@ -482,6 +520,19 @@ describe("the deposit", () => {
     expect(await dialog().findByRole("alert")).toBeVisible();
     expect(screen.getByLabelText("Amount, baht")).toHaveValue("500");
     expect(screen.getByLabelText("Note")).toHaveValue("half");
+  });
+
+  it("says which days money can have come on", async () => {
+    writes("came", () => refused("FIELD_INVALID", { field: "on" }));
+    show(depositOrder, "CONTACT");
+    press("Money came");
+    type("Day", "2020-01-01");
+    fireEvent.click(dialog().getByRole("button", { name: "Write it down" }));
+    expect(
+      await dialog().findByText(
+        "Choose today or an earlier day, within the last year.",
+      ),
+    ).toBeVisible();
   });
 
   it("shows both numbers when more came than is due now", () => {
@@ -550,7 +601,7 @@ describe("the deposit", () => {
     );
     expect(
       panel().getByText(
-        "Nok Dee asks: may it start with 10,000.00 of 16,178.40?",
+        "Nok Dee asks: may it start with 10,000.00 of 16,178.40 baht?",
       ),
     ).toBeVisible();
     noButton("Take back");
@@ -577,7 +628,7 @@ describe("the deposit", () => {
       "a job could not be made",
     );
     noButton("Money came");
-    noButton("Start before the deposit came");
+    noButton("Start before the deposit arrives");
     press("Start the work");
     expect(await only(write)).toMatchObject({
       expectedRevision: depositOrder.revision,
@@ -715,7 +766,7 @@ describe("changing a running order", () => {
     ).toBeVisible();
     expect(
       work.getByText(
-        "Somebody changed this by hand: 8,000 pieces, Wed 13 Jan now, and the order said 7,000 pieces, Wed 13 Jan.",
+        "Somebody changed this by hand: 8,000 pcs, Wed 13 Jan now, and the order said 7,000 pcs, Wed 13 Jan.",
       ),
     ).toBeVisible();
     press(CONFIRM);
@@ -1289,7 +1340,7 @@ describe("going on before they agreed when a deposit comes first", () => {
     const start = writes("startAnyway", () => saved({ status: "DEPOSIT" }));
     show({ ...sentOrder, depositFirst: true }, "CONTACT");
     expect(
-      screen.getByText("The jobs are made when the deposit came."),
+      screen.getByText("The jobs are made when the deposit arrives."),
     ).toBeVisible();
     noButton("Start before they agreed");
     press("Go on before they agreed");
@@ -1332,7 +1383,7 @@ describe("going on before they agreed when a deposit comes first", () => {
     );
     expect(button("Start the work")).toBeVisible();
     expect(button("Money came")).toBeVisible();
-    noButton("Start before the deposit came");
+    noButton("Start before the deposit arrives");
   });
 });
 
@@ -1357,9 +1408,9 @@ describe("an order that ended with nothing sent", () => {
     const band = screen.getByTestId("order-band");
     expect(band).toHaveTextContent("Nothing of it was sent");
     expect(band).toHaveTextContent(
-      "10,000.00 of the deposit came. Give it back",
+      "10,000.00 baht of the deposit came. Give it back",
     );
-    expect(panel().getByText("10,000.00 came")).toBeVisible();
+    expect(panel().getByText("10,000.00 baht came")).toBeVisible();
     confirmTab();
     expect(
       screen.getByRole("region", { name: "What we agree" }),

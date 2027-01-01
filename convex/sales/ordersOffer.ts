@@ -86,6 +86,8 @@ export async function offerOf(
           ? {}
           : { depositBps: sums.depositBps }),
       },
+      // An answer about credit is never under what was agreed with them.
+      agreedDepositBps: sums.terms.depositBps,
       money: sums.money,
       paper,
       files: await Promise.all(

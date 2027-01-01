@@ -676,6 +676,57 @@ describe("what can be made", () => {
     expect(kinds(await w.read(order.orderId))).toEqual(["MAKE"]);
     expect(await w.jobs()).toHaveLength(0);
   });
+
+  it("says in the history why it is asked how to make items, when that is one thing", async () => {
+    const w = await orderWorld();
+    const loose = await w.product("BPT-LOOSE", "Loose", {
+      storageFormat: "BOX",
+      defaultQuantity: undefined,
+    } as never);
+    const line = (text: string, productId?: typeof loose) => ({
+      kind: "PRODUCT" as const,
+      text,
+      unit: "ใบ",
+      quantity: pieces(10),
+      theirSatang: 500,
+      deliveries: [],
+      ...(productId ? { productId } : {}),
+    });
+    const asked = async (lines: readonly ReturnType<typeof line>[]) => {
+      const order = ordered(
+        await w.nok.as.mutation(sales.orders.create, {
+          requestId: w.requestId(),
+          customerId: w.customerId,
+          lines: [...lines],
+        }),
+      );
+      ordered(
+        await w.nok.as.mutation(sales.ordersQuestions.ask, {
+          requestId: w.requestId(),
+          orderId: order.orderId,
+        }),
+      );
+      const { events } = allowed(
+        await w.nok.as.query(sales.ordersReads.history, {
+          orderId: order.orderId,
+        }),
+      );
+      const event = events.find(({ question }) => question === "MAKE");
+      return [event?.item, event?.reason];
+    };
+    expect(await asked([line("Loose", loose)])).toEqual([
+      "Loose",
+      "NO_PIECES_PER_PALLET",
+    ]);
+    expect(await asked([line("Tray"), line("Lid")])).toEqual([
+      undefined,
+      "NO_PRODUCT",
+    ]);
+    expect(await asked([line("Loose", loose), line("Lid")])).toEqual([
+      undefined,
+      undefined,
+    ]);
+  });
 });
 
 describe("two people at the same time", () => {

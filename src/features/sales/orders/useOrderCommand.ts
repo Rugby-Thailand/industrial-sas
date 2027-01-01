@@ -31,6 +31,8 @@ export function useOrderRefusal(
   lines: SentLines = [],
   /** The item it is about when the refusal names none of them. */
   about = "",
+  /** Words of the caller's own, by the code or the field of a refusal. */
+  own: Readonly<Record<string, string>> = {},
 ) {
   const t = useTranslations("SalesOrders.errors");
   return function describe({
@@ -42,6 +44,8 @@ export function useOrderRefusal(
     packed,
     item: gone,
   }: SalesRefusal) {
+    const said = own[(sent === "FIELD_INVALID" && field) || sent];
+    if (said) return said;
     const ofItem = field?.startsWith("lines.") || gone !== undefined;
     // A change of an item meets these otherwise than a single delivery does,
     // and an item that was taken out has no number or days to change.
@@ -53,7 +57,12 @@ export function useOrderRefusal(
           : gone !== undefined &&
               (sent === "LESS_THAN_PACKED" || sent === "HAS_LATER_DAYS")
             ? `${sent}_GONE`
-            : sent;
+            : sent === "NOT_FOUND" && field === "send"
+              ? "SEND_GONE"
+              : // Not one item needs too many, but all of them together.
+                sent === "TOO_MANY_PALLETS" && field === "lines" && !ofItem
+                ? "CHANGE_TOO_LARGE"
+                : sent;
     const index = /^lines\.(\d+)/u.exec(field ?? "")?.[1];
     const item =
       itemName(gone) ||
@@ -122,8 +131,9 @@ export function useOrderCommand(
   scope: string,
   lines: SentLines = [],
   about = "",
+  own?: Readonly<Record<string, string>>,
 ) {
-  const describe = useOrderRefusal(lines, about);
+  const describe = useOrderRefusal(lines, about, own);
   const feature = useTranslations("SalesOrders")("title");
   const command = useSalesCommand<OrderSaved>(`order:${scope}`, {
     describe,

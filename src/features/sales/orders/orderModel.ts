@@ -23,6 +23,10 @@ export const piecesText = (pieces: number) => pieces.toLocaleString("en-US");
 /** An amount in thousandths formatted as pieces, e.g. "4,000" or "2.5". */
 export const amountText = (amount: number) => quantityText(quantityOf(amount));
 
+/** Their PO number. Most of them write the letters themselves. */
+export const poText = (number: string) =>
+  /^p\.?\s?o/iu.test(number) ? number : `PO ${number}`;
+
 /** Total amount (in thousandths) of undated deliveries plus any `later` rest. */
 export const undatedAmount = (
   deliveries: readonly { readonly quantity: Decimal }[],

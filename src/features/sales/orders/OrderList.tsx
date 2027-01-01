@@ -25,6 +25,7 @@ import { quantityText, satangText } from "../numbers";
 import { LOW } from "../parts";
 import { OrderGate, useOrderPeople } from "./orderAccess";
 import { orderRefs, queryFailed, queryValue, type OrderRow } from "./orderApi";
+import { poText } from "./orderModel";
 import { orderTag } from "./orderStatus";
 import { useOrderFormat } from "./useOrderFormat";
 
@@ -248,9 +249,7 @@ function Rows({
             facts={
               <>
                 <span className="tabular-nums">{row.number}</span>
-                {row.poNumber
-                  ? ` · ${t("list.theirs", { number: row.poNumber })}`
-                  : null}
+                {row.poNumber ? ` · ${poText(row.poNumber)}` : null}
                 {" · "}
                 {row.items
                   .map(

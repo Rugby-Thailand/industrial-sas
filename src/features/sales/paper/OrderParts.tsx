@@ -24,8 +24,8 @@ export function OrderDiffers({ order }: { readonly order: PaperOrder }) {
         {prices.map(({ item, theirSatang, ourSatang }) => (
           <li key={`${item}:${theirSatang}`}>
             <Two
-              th={`ราคา ${item}: ${satangText(ourSatang)} (ท่านระบุ ${satangText(theirSatang)})`}
-              en={`price ${satangText(ourSatang)}, you wrote ${satangText(theirSatang)}`}
+              th={`ราคา ${item}: ${satangText(ourSatang)} บาท (ท่านระบุ ${satangText(theirSatang)} บาท)`}
+              en={`price ${satangText(ourSatang)} baht, you wrote ${satangText(theirSatang)} baht`}
             />
           </li>
         ))}

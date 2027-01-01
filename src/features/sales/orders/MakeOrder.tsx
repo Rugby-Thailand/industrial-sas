@@ -31,7 +31,9 @@ export function MakeOrder({
   const t = useTranslations("SalesOrders");
   const router = useRouter();
   const { quotationId, revision, orderId, lines } = quotation;
-  const command = useOrderCommand(`from:${quotationId}`, lines);
+  const command = useOrderCommand(`from:${quotationId}`, lines, "", {
+    NOT_FOUND: t("fromQuotation.gone"),
+  });
   const make = useMutation(orderWrites.fromQuotation);
   if (orderId)
     return (

@@ -10,12 +10,26 @@ import { piecesText } from "./orderModel";
 import { itemName } from "./useOrderCommand";
 import type { OrderFormat } from "./useOrderFormat";
 
+/** On a button: "5%" or "500.00". */
 export const discountText = ({ kind, value }: WholeDiscount) =>
   kind === "PERCENT" ? `${bpsText(value)}%` : satangText(value);
 
+/** Money in a sentence: "500.00 baht". */
+export function useBaht() {
+  const t = useTranslations("SalesOrders");
+  const baht = (satang: number) => t("inBaht", { amount: satangText(satang) });
+  return {
+    baht,
+    discount: (discount: WholeDiscount) =>
+      discount.kind === "PERCENT"
+        ? discountText(discount)
+        : baht(discount.value),
+  };
+}
+
 type Asked = Pick<
   OrderQuestion,
-  "kind" | "price" | "discount" | "day" | "reason" | "send"
+  "kind" | "price" | "discount" | "day" | "reason" | "replaced" | "send"
 >;
 type Given = NonNullable<OrderQuestion["answer"] | OrderEvent["answer"]>;
 
@@ -27,9 +41,20 @@ export function useAnswerWords(
   const t = useTranslations("SalesOrders.question");
   const said = useTranslations("SalesOrders.answer");
   const list = useFormatter();
+  const { baht, discount: off } = useBaht();
   return {
-    title: ({ kind, reason }: Pick<Asked, "kind" | "reason">, item: string) => {
-      const key = kind === "MAKE" ? `MAKE_${reason ?? "NO_PRODUCT"}` : kind;
+    title: (
+      { kind, reason, replaced }: Pick<Asked, "kind" | "reason" | "replaced">,
+      item: string,
+    ) => {
+      const key =
+        // Several at once may want to know something else of each.
+        kind === "MAKE" && reason
+          ? `MAKE_${reason}`
+          : // The profit may be high: another item came in place of one.
+            kind === "LOW_PRICE" && replaced
+            ? "LOW_PRICE_REPLACED"
+            : kind;
       // A line of the history about several items names none of them.
       const bare = `noItem.${key}`;
       return !item && t.has(bare as never)
@@ -47,15 +72,15 @@ export function useAnswerWords(
         case "PRICE_NEEDED":
         case "NEW_ITEM":
           return choice === "TAKE"
-            ? said("theirs", { value: satangText(price?.theirSatang ?? 0) })
+            ? said("theirs", { value: baht(price?.theirSatang ?? 0) })
             : choice === "KEEP"
-              ? said("ours", { value: satangText(price?.ourSatang ?? 0) })
-              : satangText(given.eachSatang ?? 0);
+              ? said("ours", { value: baht(price?.ourSatang ?? 0) })
+              : baht(given.eachSatang ?? 0);
         case "DISCOUNT":
           return choice === "KEEP"
-            ? said("ours", { value: discount ? discountText(discount) : "" })
+            ? said("ours", { value: discount ? off(discount) : "" })
             : given.discount?.value
-              ? discountText(given.discount)
+              ? off(given.discount)
               : said("noDiscount");
         case "DAY":
           return choice === "TAKE"
@@ -81,7 +106,7 @@ export function useAnswerWords(
                   return line && pieces
                     ? said("dayOf", {
                         day: weekday(on),
-                        quantity: quantityText(pieces.quantity),
+                        quantity: `${quantityText(pieces.quantity)} ${line.unit}`,
                         item: itemName(line.text),
                       })
                     : weekday(on);

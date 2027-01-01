@@ -218,6 +218,8 @@ export const detail = v.object({
       said: v.optional(v.string()),
       discount: v.optional(wholeDiscount),
       terms: v.object(termsFields),
+      /** Without what an answer about credit asks for. */
+      agreedDepositBps: v.optional(v.number()),
       /** When they pay. Missing: it goes in one part, or is not confirmed. */
       pays: v.optional(pays),
       /** To confirm an order in more than one part: what they had last time. */

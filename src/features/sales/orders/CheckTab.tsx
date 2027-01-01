@@ -2,7 +2,7 @@
 
 import { useMutation } from "convex/react";
 import { Check, Send } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -254,11 +254,9 @@ function Extras({ desk }: { readonly desk: OrderDesk }) {
 export function CheckBar({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.check");
   const app = useTranslations("SalesOrders");
-  const format = useFormatter();
   const { order, may, edits, toAsk, openOnes, who, run, stepsOf } = desk;
   const ask = useMutation(orderWrites.ask);
-  const names = (questions: readonly OrderQuestion[]) =>
-    format.list(stepsOf(questions).map((step) => who(step).name));
+  const steps = stepsOf(toAsk);
   const figure = order.offer?.money.totalSatang ? (
     <BarFigure
       value={satangText(order.offer.money.totalSatang)}
@@ -310,7 +308,9 @@ export function CheckBar({ desk }: { readonly desk: OrderDesk }) {
           }
         >
           <Send aria-hidden="true" />
-          {t("ask", { name: names(toAsk) })}
+          {steps.length > 1
+            ? t("askAll")
+            : t("ask", { name: steps.map((step) => who(step).name).join() })}
         </StepButton>
       ) : (
         <StepButton

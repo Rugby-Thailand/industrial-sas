@@ -346,7 +346,9 @@ function CameForm({ desk }: { readonly desk: OrderDesk }) {
   const { order, format } = desk;
   const { orderId, deposit, status } = order;
   const came = useMutation(orderWrites.came);
-  const command = useOrderCommand(`${orderId}:deposit`, order.lines);
+  const command = useOrderCommand(`${orderId}:deposit`, order.lines, "", {
+    on: t("notADay"),
+  });
   const [typed, setTyped] = useState<{
     readonly amount?: string;
     readonly on?: string;
