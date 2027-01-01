@@ -53,6 +53,10 @@ type Written =
 export function NumberSetting(props: {
   readonly scope: string;
   readonly words: SettingWords;
+  /** What else counts now, under the sentence. */
+  readonly note?: string | undefined;
+  /** Whether saving the number as it is means something. */
+  readonly maySaveSame?: boolean;
   /** Words for "somebody saved a setting since you looked". */
   readonly conflict?: string;
   /** The number as it is typed. */
@@ -67,14 +71,17 @@ export function NumberSetting(props: {
   ) => Promise<Written>;
   readonly testId?: string;
 }) {
-  const { words, testId } = props;
+  const { words, note, testId } = props;
   const [open, setOpen] = useState(false);
   return (
     <div
       className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm"
       data-testid={testId}
     >
-      <span>{words.now}</span>
+      <div className="min-w-0 flex-1">
+        <p>{words.now}</p>
+        {note ? <p className="text-xs text-muted">{note}</p> : null}
+      </div>
       <Button
         type="button"
         variant="ghost"
@@ -96,6 +103,7 @@ function Form({
   scope,
   words,
   conflict,
+  maySaveSame = false,
   value,
   version,
   parse,
@@ -177,7 +185,7 @@ function Form({
         </DialogClose>
         <Button
           type="submit"
-          disabled={read === null || typed === undefined}
+          disabled={read === null || (typed === undefined && !maySaveSame)}
           pending={operation.busy}
           pendingLabel={words.saving}
         >

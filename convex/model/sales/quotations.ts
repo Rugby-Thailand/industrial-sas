@@ -158,6 +158,8 @@ export const EVENT_KINDS = [
   "CONTACT_ASKED",
   "COST_MAKER_ASKED",
   "PRICED_WITHOUT_COST",
+  /** By the Price setter; the words are the lines. See `replacesCost`. */
+  "COST_LINE_TAKEN",
   "PRICE_READY",
   /** Under the limit: asked, taken back before an answer, and answered. */
   "LOW_PRICE_ASKED",
@@ -196,6 +198,7 @@ const LOW_PRICE: Audience = { line: "profit", words: ["PRICE", "APPROVE"] };
 /** Words may name a cost or a price, so each kind says who reads them. */
 const RESTRICTED: Partial<Record<EventKind, Audience>> = {
   COST_MAKER_ASKED: { line: "all", words: ["COST", "PRICE", "APPROVE"] },
+  COST_LINE_TAKEN: LOW_PRICE,
   LOW_PRICE_ASKED: LOW_PRICE,
   LOW_PRICE_NOT_ASKED: LOW_PRICE,
   LOW_PRICE_ALLOWED: LOW_PRICE,
@@ -213,6 +216,27 @@ export function eventSeen(kind: EventKind, rights: Rights, sees: Sees) {
 }
 
 export const DEFAULT_LOW_PRICE_BPS = 1_200;
+
+/**
+ * Whether a line of the Price setter's own may stand for one of the Cost
+ * maker's that they took away. Its cost is then not what the Cost maker said,
+ * so the price needs a yes whatever its profit. Only taking one away does not.
+ */
+export const replacesCost = (
+  costLineTaken: boolean | undefined,
+  lines: readonly {
+    readonly addedBy: "COST" | "PRICE";
+    readonly quantities: readonly {
+      readonly eachSatang?: number | null | undefined;
+    }[];
+  }[],
+) =>
+  costLineTaken === true &&
+  lines.some(
+    ({ addedBy, quantities }) =>
+      addedBy === "PRICE" &&
+      quantities.some(({ eachSatang }) => typeof eachSatang === "number"),
+  );
 
 export const QUOTATION_LIMITS = {
   /** One line of words, such as a name. */

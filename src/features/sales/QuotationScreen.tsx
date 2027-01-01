@@ -41,7 +41,7 @@ import { LOW } from "./parts";
 import { withWishes } from "./priceDraft";
 import { PriceTab } from "./PriceTab";
 import { RequestTab } from "./RequestTab";
-import { SalesGate } from "./salesAccess";
+import { SalesGate, useRoundedNow } from "./salesAccess";
 import { salesRefs, type QuotationDetail } from "./salesApi";
 import { quotationTag } from "./status";
 import { tabsOf, useQuotationDesk, type Tab } from "./useQuotationDesk";
@@ -81,9 +81,10 @@ function OneQuotation({
     args: versionNo === undefined ? "skip" : { quotationId, versionNo },
   });
   const seesPrice = rights.has("PRICE") || rights.has("APPROVE");
+  const at = useRoundedNow();
   const setting = useQuery_experimental({
     query: salesRefs.limit,
-    args: seesPrice ? {} : "skip",
+    args: seesPrice ? { at } : "skip",
   });
   const header = (
     <PageHeader title={t("title")} backFallbackHref={ROUTES.quotations} />
@@ -134,7 +135,7 @@ function OneQuotation({
     );
   const limitBps =
     setting.status === "success" && setting.data.ok
-      ? setting.data.value.lowPriceBps
+      ? setting.data.value.mineBps
       : (quotation.profit?.limitBps ?? DEFAULT_LOW_PRICE_BPS);
   const old =
     versionNo !== undefined &&

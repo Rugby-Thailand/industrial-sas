@@ -127,9 +127,15 @@ export const priceSums = (draft: PriceDraft, limitBps: number) =>
     {
       discount: draft.discount,
       depositBps: draft.terms.depositBps,
+      earlyBps: draft.terms.earlyBps,
       limitBps,
     },
   );
+/** Whether it is only under the limit for somebody who pays early. */
+export const underByEarly = (draft: PriceDraft, limitBps: number) =>
+  priceSums(draft, limitBps)?.profit.under === true &&
+  priceSums({ ...draft, terms: { ...draft.terms, earlyBps: 0 } }, limitBps)
+    ?.profit.under === false;
 
 /** What is missing before it can go to the customer, the first thing first. */
 export type Missing =

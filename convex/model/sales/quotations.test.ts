@@ -95,8 +95,10 @@ describe("what each person sees", () => {
         return !seen.line || !seen.words;
       });
     };
-    const lowPrice = EVENT_KINDS.filter((kind) => kind.startsWith("LOW_"));
-    expect(lowPrice).toHaveLength(4);
+    const lowPrice = EVENT_KINDS.filter(
+      (kind) => kind.startsWith("LOW_") || kind === "COST_LINE_TAKEN",
+    );
+    expect(lowPrice).toHaveLength(5);
     expect(reads("CONTACT")).toEqual(["COST_MAKER_ASKED", ...lowPrice]);
     expect(reads("COST")).toEqual([
       ...lowPrice,

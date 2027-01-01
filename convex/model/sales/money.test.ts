@@ -29,6 +29,29 @@ const work = (
   depositBps?: number,
 ) => quotationMoney(lines, { limitBps: LIMIT, discount, depositBps })!;
 
+describe("a discount for paying early", () => {
+  const early = (each: number, earlyBps: number) =>
+    quotationMoney([box(each)], { limitBps: LIMIT, earlyBps })!;
+
+  it("only decides whether it is under the limit", () => {
+    const plain = work([box(420)]);
+    const { money, profit } = early(420, 1_000);
+    expect(money).toEqual(plain.money);
+    expect(profit).toEqual({ ...plain.profit, under: true });
+    expect(early(420, 0)).toEqual(plain);
+    // All of it back: nothing is left of the price.
+    expect(early(420, 10_000).profit.under).toBe(true);
+    // 4.35 less 10% is 3.915, and 4.34 less 10% is 3.906: 11.8% of it is left.
+    expect(early(435, 1_000).profit.under).toBe(false);
+    expect(early(434, 1_000).profit.under).toBe(true);
+  });
+
+  it("raises the lowest price that keeps the limit", () => {
+    expect(priceForMargin(Q, BOX, LIMIT, 1_000)).toBe(435);
+    expect(priceForMargin(Q, BOX, LIMIT, 10_000)).toBeNull();
+  });
+});
+
 describe("the numbers of the drawing", () => {
   it("adds up cost, price, VAT and profit", () => {
     expect(costOfQuantity(Q, BOX)).toBe(4_132_800);

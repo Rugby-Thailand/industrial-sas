@@ -15,6 +15,7 @@ import {
   internalMutation,
   type MutationCtx,
 } from "../_generated/server";
+import { MESSAGE_HOLD_MS } from "../customerLine";
 import { consumeActionQuota } from "../lib/actionQuota";
 import { appOrigin } from "../lib/appOrigin";
 import { sha256Hex } from "../lib/idempotency";
@@ -110,17 +111,37 @@ async function addCode(
   })) as Link["_id"];
 }
 
-/** What the customer has: a version is only made after the one before went. */
-export async function lastSentVersion(
+/** The newest first. A version is only made after the one before went. */
+async function sentVersions(
   ctx: TenantFunctionContext,
   quotationId: Id<"salesQuotations">,
-): Promise<Version | undefined> {
+): Promise<Version[]> {
   const newest = await ctx.tenantDb
     .byIndex<Version>("salesQuotationVersions", "by_orgId_quotationId_no", [
       { field: "quotationId", value: quotationId },
     ])
-    .take(2, "desc");
-  return newest.find(({ sentAt }) => sentAt !== undefined);
+    .take(3, "desc");
+  return newest.filter(({ sentAt }) => sentAt !== undefined);
+}
+const lastSentVersion = async (...of: Parameters<typeof sentVersions>) =>
+  (await sentVersions(...of))[0];
+
+/**
+ * What the customer has. While a LINE message can be taken back, and nothing
+ * else went out, that is the version before (`held`), if there is one.
+ */
+export async function versionForCustomer(
+  ctx: TenantFunctionContext,
+  { _id, sentWays }: Pick<Quotation, "_id" | "sentWays">,
+  now: number,
+): Promise<{ readonly version?: Version; readonly held: boolean }> {
+  const [last, before] = await sentVersions(ctx, _id);
+  const held =
+    before !== undefined &&
+    now < last!.sentAt! + MESSAGE_HOLD_MS &&
+    sentWays.every((way) => way === "LINE");
+  const version = held ? before : last;
+  return { held, ...(version ? { version } : {}) };
 }
 
 /** Not exported, so nobody can call it: only `keep` below runs it. */
@@ -210,23 +231,26 @@ export const keep = internalMutation({
   },
 });
 
+/** The customer's page, where the app is. The code comes after `#`. */
+export const linkAddress = (code: string) =>
+  `${appOrigin()}${QUOTATION_PATH}#${code}`;
+
 /**
- * A code for a message that is leaving (`lineSending.ts`), and the address with
- * it. Whether its sender may still make one was asked just before. `null`: the
+ * Keeps the code of a message that is leaving (`lineSending.ts`), as its hash.
+ * Whether its sender may still make one was asked just before. `false`: the
  * message goes without a link.
  */
 export async function linkForMessage(
   ctx: MutationCtx,
   tenantDb: TenantDocumentAccess,
   quotation: Quotation,
-  { linkCode, byUserId }: { linkCode: string; byUserId: Id<"users"> },
-): Promise<string | null> {
-  const origin = appOrigin();
+  { codeHash, byUserId }: { codeHash: string; byUserId: Id<"users"> },
+): Promise<boolean> {
   const link = await newestLink({ tenantDb }, quotation._id);
-  if (origin === null || !takesCode(link)) return null;
+  if (appOrigin() === null || !takesCode(link)) return false;
   const at = Date.now();
   await ctx.db.insert("salesLinkRoutes", {
-    codeHash: await sha256Hex(linkCode),
+    codeHash,
     ownerOrganizationId: quotation.orgId,
     linkId: await addCode(
       { tenantDb },
@@ -236,7 +260,7 @@ export async function linkForMessage(
       historyOf({ tenantDb }, at, { byUserId }),
     ),
   });
-  return `${origin}${QUOTATION_PATH}#${linkCode}`;
+  return true;
 }
 /** Whether a message that leaves now has one, for the screen. */
 export const messageHasLink = async (ctx: Db, quotation: Quotation) =>

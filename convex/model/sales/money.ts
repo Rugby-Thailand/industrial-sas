@@ -107,19 +107,24 @@ export function costOfQuantity(
 
 /**
  * The lowest list price in whole satang that keeps `marginBps` of the price
- * as profit. With the organization's limit this is the lowest price allowed.
+ * as profit, also of somebody who pays early for `earlyBps` less. With the
+ * organization's limit this is the lowest price allowed.
  */
 export function priceForMargin(
   quantity: Decimal,
   cost: QuantityCost,
   marginBps: number,
+  earlyBps = 0,
 ): number | null {
-  if (!costKnown(cost) || quantity.units === 0 || marginBps >= WHOLE_BPS)
-    return null;
+  if (!costKnown(cost) || quantity.units === 0) return null;
+  if (marginBps >= WHOLE_BPS || earlyBps >= WHOLE_BPS) return null;
   return Number(
     divideUp(
-      exactCost(quantity, cost) * BigInt(WHOLE_BPS),
-      BigInt(quantity.units) * E4_PER_SATANG * BigInt(WHOLE_BPS - marginBps),
+      exactCost(quantity, cost) * BigInt(WHOLE_BPS) * BigInt(WHOLE_BPS),
+      BigInt(quantity.units) *
+        E4_PER_SATANG *
+        BigInt(WHOLE_BPS - marginBps) *
+        BigInt(WHOLE_BPS - earlyBps),
     ),
   );
 }
@@ -160,6 +165,7 @@ export interface QuotationProfit {
   readonly profitSatang: number;
   /** Profit of the price; `null` when there is no price to compare with. */
   readonly marginBps: number | null;
+  /** The only part that counts the discount for paying early. */
   readonly under: boolean;
   /** Lines that count in the total and not in the profit. */
   readonly linesWithoutCost: number;
@@ -174,6 +180,8 @@ export function quotationMoney(
   options: {
     readonly discount?: WholeDiscount | undefined;
     readonly depositBps?: number | undefined;
+    /** Off for paying early. Most customers take it, so the limit counts it. */
+    readonly earlyBps?: number | undefined;
     readonly limitBps: number;
   },
 ): { readonly money: QuotationMoney; readonly profit: QuotationProfit } | null {
@@ -202,8 +210,9 @@ export function quotationMoney(
     0n,
   );
   const base = subtotal === 0n ? 0n : divide(known * net, subtotal);
-  const exactBase = known * net;
-  const kept = (exactBase - cost * subtotal) * BigInt(WHOLE_BPS);
+  const whole = BigInt(WHOLE_BPS);
+  const exactBase = known * net * (whole - BigInt(options.earlyBps ?? 0));
+  const kept = (exactBase - cost * subtotal * whole) * whole;
   const under =
     cost > 0n &&
     (exactBase === 0n || kept < exactBase * BigInt(options.limitBps));

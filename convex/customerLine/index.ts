@@ -9,6 +9,7 @@ export {
   messageTarget,
   mayHaveArrived,
   mayTakeBack,
+  MESSAGE_HOLD_MS,
   pushMessage,
   queueMessage,
   sendAgainUntil,

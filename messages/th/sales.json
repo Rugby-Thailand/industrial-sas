@@ -68,7 +68,9 @@
       "notSaved": "ยังไม่ได้บันทึกเกณฑ์ ลองอีกครั้ง",
       "cancel": "ยกเลิก",
       "save": "บันทึก",
-      "saving": "กำลังบันทึก"
+      "saving": "กำลังบันทึก",
+      "yours": "ราคาที่คุณตั้งเองยังใช้ {percent}% จนกว่าผู้อนุมัติราคาคนอื่นจะบันทึกเกณฑ์นี้ด้วย",
+      "theirs": "{name} ลดเกณฑ์นี้ ราคาที่ {name} ตั้งเองยังใช้ {percent}% จนกว่าคุณจะบันทึกเกณฑ์นี้ด้วย"
     },
     "reminder": {
       "now": "ของที่เก็บไว้ให้ลูกค้า จะเตือนคุณหลัง {days} วัน",
@@ -236,7 +238,14 @@
       "lowAgain": "{name} เคยอนุมัติแล้ว ใช้ได้ถ้าตัวเลขยังเหมือนเดิม",
       "otherApprover": "ผู้อนุมัติราคาคนอื่น",
       "why": "ทำไมราคาต่ำ {name} จะอ่านข้อความนี้",
-      "askYes": "ขอ {name} อนุมัติ"
+      "askYes": "ขอ {name} อนุมัติ",
+      "replaced": "มีการเปลี่ยนรายการของผู้คิดต้นทุน",
+      "replacedTitle": "มีการเปลี่ยนรายการของผู้คิดต้นทุน ราคานี้จึงต้องขออนุมัติ",
+      "withEarly": "คิดรวมส่วนลดจ่ายเร็วแล้ว",
+      "needsYes": "รวมภาษี ต้องให้ {name} อนุมัติ",
+      "yours": "รวมภาษี คุณอนุมัติได้",
+      "whyReplaced": "ทำไมถึงเปลี่ยน {name} จะอ่านข้อความนี้",
+      "allowedThis": "{name} อนุมัติราคานี้"
     },
     "terms": {
       "payNow": "จ่ายทันที",
@@ -347,7 +356,9 @@
       "lowForYou": "{name} ขอให้คุณอนุมัติราคาต่ำ:",
       "lowWaits": "ราคาต่ำนี้รอ {name} อนุมัติ",
       "lowRefused": "{name} ไม่อนุมัติราคานี้:",
-      "otherApprover": "ผู้อนุมัติราคาคนอื่น"
+      "otherApprover": "ผู้อนุมัติราคาคนอื่น",
+      "priceForYou": "{name} ขอให้คุณอนุมัติราคานี้:",
+      "priceWaits": "ราคานี้รอ {name} อนุมัติ"
     },
     "history": {
       "title": "ประวัติ",
@@ -362,7 +373,7 @@
       "COST_MAKER_ASKED": "{by} ถามเรื่องต้นทุน",
       "PRICED_WITHOUT_COST": "{by} ตั้งราคาโดยไม่มีต้นทุน",
       "PRICE_READY": "{by} ตั้งราคาฉบับที่ {versionNo}",
-      "LOW_PRICE_ALLOWED": "{by} อนุมัติราคาต่ำ",
+      "LOW_PRICE_ALLOWED": "{by} อนุมัติราคา",
       "PRICE_TAKEN_BACK": "{by} ดึงราคากลับ",
       "NEW_VERSION": "{by} เริ่มฉบับที่ {versionNo}",
       "SENT_LINE": "{by} ส่งฉบับที่ {versionNo} ทาง LINE",
@@ -380,15 +391,16 @@
       "SENDING_TAKEN_BACK": "{by} ดึงข้อความ LINE กลับ",
       "LINE_NOT_SENT": "LINE ส่งฉบับที่ {versionNo} ไม่สำเร็จ",
       "OTHER": "{by} แก้ไขบางอย่าง",
-      "LOW_PRICE_ASKED": "{by} ขออนุมัติราคาต่ำ",
-      "LOW_PRICE_NOT_ASKED": "{by} ยกเลิกการขออนุมัติราคาต่ำ",
-      "LOW_PRICE_REFUSED": "{by} ไม่อนุมัติราคาต่ำ",
+      "LOW_PRICE_ASKED": "{by} ขออนุมัติราคา",
+      "LOW_PRICE_NOT_ASKED": "{by} ยกเลิกการขออนุมัติราคา",
+      "LOW_PRICE_REFUSED": "{by} ไม่อนุมัติราคา",
       "LINK_MADE": "{by} สร้างลิงก์ให้ลูกค้า",
       "LINK_CLOSED": "{by} ปิดลิงก์ของลูกค้า",
       "LINK_OPENED": "ลูกค้าเปิดดูฉบับที่ {versionNo}",
       "ANSWERED_YES_LINK": "ลูกค้าตกลงผ่านลิงก์",
       "ANSWERED_NO_LINK": "ลูกค้าไม่เอา ตอบผ่านลิงก์",
-      "ANSWERED_CHANGE_LINK": "ลูกค้าขอแก้ไขผ่านลิงก์"
+      "ANSWERED_CHANGE_LINK": "ลูกค้าขอแก้ไขผ่านลิงก์",
+      "COST_LINE_TAKEN": "{by} ลบรายการของผู้คิดต้นทุน"
     },
     "problems": {
       "ABOVE_ZERO": "พิมพ์มากกว่า 0",
@@ -458,7 +470,9 @@
       "hope": "ราคาที่ลูกค้าต้องการ",
       "words": "ตอบ {name} ถ้าไม่อนุมัติต้องเขียนเหตุผล",
       "no": "ไม่อนุมัติ",
-      "yes": "อนุมัติ"
+      "yes": "อนุมัติ",
+      "early": "ลดถ้าจ่ายเร็ว",
+      "earlyIn": "{percent}% ภายใน {days} วัน"
     },
     "line": {
       "title": "ส่งไปที่ {group}",

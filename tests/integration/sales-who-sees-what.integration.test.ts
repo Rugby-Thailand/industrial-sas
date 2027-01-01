@@ -82,6 +82,9 @@ const PROFIT_KEYS = [
   "limitBps",
   "linesWithoutCost",
   "allowed",
+  "costLineTaken",
+  "lowered",
+  "mineBps",
 ];
 const PRICE_KEYS = [
   "offer",
@@ -297,6 +300,57 @@ describe("words that name a price or a cost", () => {
         ({ kind }) => kind,
       ),
     ).toContain("LOW_PRICE_ALLOWED");
+  });
+
+  it("say nothing of a taken line to Customer contact and the Cost maker", async () => {
+    const w = await salesWorld();
+    const args = await w.priceArgs(await w.costed(), [430, 420]);
+    const save = (more = {}) =>
+      w.fah.as.mutation(sales.prices.save, {
+        ...args,
+        lines: [
+          {
+            kind: "TEXT",
+            text: "Our own box",
+            unit: "ใบ",
+            quantities: [{ units: 12_000, scale: 0, eachSatang: 420 }],
+            chosen: 0,
+          },
+        ],
+        ...more,
+      });
+    expect(allowed(await save())).toMatchObject({
+      code: "LOW_PRICE_NEEDS_YES",
+    });
+    const asked = saved(await save({ reason: "Another box" }));
+    const { quotationId } = asked;
+    const readByEach = async () => {
+      for (const { as } of [w.nok, w.beam]) {
+        const { keys, text } = contents(await readAll(as, quotationId));
+        expect(PROFIT_KEYS.filter((key) => keys.has(key))).toEqual([]);
+        expect(text).not.toMatch(/COST_LINE_TAKEN|LOW_PRICE|Another box/);
+      }
+      for (const { as } of [w.fah, w.korn]) {
+        const { keys, text } = contents(await readAll(as, quotationId));
+        expect(keys.has("costLineTaken")).toBe(true);
+        expect(text).toContain("COST_LINE_TAKEN");
+      }
+    };
+    await readByEach();
+    const ready = saved(
+      await w.korn.as.mutation(sales.approvals.answer, {
+        ...w.at(asked),
+        yes: true,
+      }),
+    );
+    await readByEach();
+    saved(
+      await w.nok.as.mutation(sales.sending.send, {
+        ...w.at(ready),
+        way: "PRINT",
+      }),
+    );
+    await readByEach();
   });
 
   it("never come back from an earlier cost that is used again", async () => {

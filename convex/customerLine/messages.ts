@@ -36,9 +36,9 @@ type Worker = FunctionReference<
   null
 >;
 
+/** Time to take a message back. Nothing leaves before it is over. */
+export const MESSAGE_HOLD_MS = 5_000;
 const RULES = Object.freeze({
-  /** Time to take it back. Nothing leaves before it is over. */
-  holdMs: 5_000,
   /** Between tries, when LINE was busy or did not answer. */
   waitsMs: [10_000, 60_000, 10 * 60_000],
   /** Groups of one customer, and groups one version went to. */
@@ -174,7 +174,7 @@ export async function queueMessage(
     queuedAt: now,
     queuedByUserId: ctx.tenant.actor._id,
     // One that may be there already cannot be taken back.
-    leavesAt: same ? now : now + RULES.holdMs,
+    leavesAt: same ? now : now + MESSAGE_HOLD_MS,
     retryKey: same?.retryKey ?? crypto.randomUUID(),
     keyMadeAt: same?.keyMadeAt ?? now,
     attempts: 0,

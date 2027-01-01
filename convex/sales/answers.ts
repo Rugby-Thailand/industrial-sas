@@ -38,6 +38,13 @@ const ANSWERED = {
 const oneLine = (value: string | undefined) =>
   words(value?.replace(/[\s\p{Cc}]+/gu, " "), LIMITS.short);
 
+/** Words with their lines, and nothing else that does not show. */
+const plainText = (value: string | undefined) =>
+  value
+    ?.replace(/\r\n?/g, "\n")
+    .replaceAll("\t", " ")
+    .replace(/[^\P{Cc}\n]/gu, "");
+
 export async function checkAnswer(
   ctx: TenantFunctionContext,
   version: Pick<Version, "_id">,
@@ -50,7 +57,7 @@ export async function checkAnswer(
   if (name === null) return refuse("FIELD_INVALID", "name");
   const poNumber = oneLine(typed.poNumber);
   if (poNumber === null) return refuse("FIELD_INVALID", "poNumber");
-  const message = words(typed.message, LIMITS.text);
+  const message = words(plainText(typed.message), LIMITS.text);
   if (message === null) return refuse("FIELD_INVALID", "message");
   const wishes = typed.wishes?.length ? typed.wishes : undefined;
   if (wishes && (kind !== "CHANGE" || wishes.length > LIMITS.lines))
@@ -64,6 +71,8 @@ export async function checkAnswer(
       if (
         places.size !== wishes.length ||
         !wholeNumber(position, 0, lines - 1) ||
+        // It wishes for nothing, and our own page would show a price of 0.
+        (eachSatang === undefined && quantity === undefined) ||
         (eachSatang !== undefined &&
           !wholeNumber(eachSatang, 1, LIMITS.eachSatang)) ||
         (quantity !== undefined &&
