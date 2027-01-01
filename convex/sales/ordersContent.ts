@@ -8,22 +8,30 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { ok, type Result } from "../model/result";
-import { quotationMoney, type QuantityCost } from "../model/sales/money";
+import {
+  costOfQuantity,
+  quotationMoney,
+  type QuantityCost,
+} from "../model/sales/money";
 import {
   amountOf,
+  asksItself,
   compareOrder,
   differsOf,
   ORDER_LIMITS as LIMITS,
   orderWaitsFor,
   QUESTIONS,
   type Answer,
+  type Answers,
   type Compared,
   type OrderStep,
   type Question,
 } from "../model/sales/orders";
 import { DELIVERY_LIMITS } from "../model/sales/deliveries";
+import { LOW_PRICE_KEY, withSums } from "../model/sales/orderSums";
 import { productForJob } from "../stock";
 import type { Order, OrderChange } from "./ordersShared";
+import { creditFacts, lowPriceFacts, lowPriceLimit } from "./ordersSums";
 import { defined, refuse, wholeNumber, type Refusal } from "./shared";
 
 type Line = Doc<"salesOrderLines">;
@@ -124,16 +132,25 @@ export const readOrderCosts = (
 
 /** More than an order can have: every line with two, every delivery one. */
 const MAX_QUESTIONS =
-  2 * LIMITS.lines + LIMITS.deliveries + DELIVERY_LIMITS.sends + 2;
-export const readQuestions = (
-  ctx: TenantFunctionContext,
-  orderId: Id<"salesOrders">,
-) =>
+  2 * LIMITS.lines + LIMITS.deliveries + DELIVERY_LIMITS.sends + 4;
+/** While an order is changed, the questions of its agreed version. */
+export const OLD = "old:";
+const allQuestions = (ctx: TenantFunctionContext, orderId: Id<"salesOrders">) =>
   ctx.tenantDb
     .byIndex<QuestionRow>("salesOrderQuestions", "by_orgId_orderId_key", [
       { field: "orderId", value: orderId },
     ])
-    .all(MAX_QUESTIONS);
+    .all(2 * MAX_QUESTIONS);
+export const readQuestions = async (
+  ctx: TenantFunctionContext,
+  orderId: Id<"salesOrders">,
+) =>
+  (await allQuestions(ctx, orderId)).filter(({ key }) => !key.startsWith(OLD));
+export const readOldQuestions = async (
+  ctx: TenantFunctionContext,
+  orderId: Id<"salesOrders">,
+) =>
+  (await allQuestions(ctx, orderId)).filter(({ key }) => key.startsWith(OLD));
 
 export interface OrderContent {
   readonly versionId: VersionId;
@@ -221,38 +238,70 @@ export interface Judged {
 
 /**
  * Compare the order as it would be with what we quoted. Writes nothing.
- * `given` are answers that come with this change; `null` takes one back.
+ * `given` are answers that come with this change; `null` takes one back. With
+ * `running` it is compared with what is agreed there, so only what is changed
+ * is asked, and the sums only when they got bigger or other than agreed.
  */
 export async function judgeOrder(
   ctx: TenantFunctionContext,
-  order: Pick<Order, "quotation"> & { readonly _id?: Id<"salesOrders"> },
+  order: Pick<Order, "customerId" | "quotation"> & {
+    readonly _id?: Id<"salesOrders">;
+    readonly running?: Pick<Order, "versionId">;
+  },
   {
     drafts,
     sums,
     asksDays,
     given = new Map(),
+    rows: from,
   }: Pick<Judged, "drafts" | "sums" | "asksDays"> &
-    Partial<Pick<Judged, "given">>,
+    Partial<Pick<Judged, "given" | "rows">>,
 ): Promise<Result<Judged, Refusal>> {
+  const agreed = order.running?.versionId
+    ? await readOrderContent(ctx, order.running.versionId)
+    : null;
   const [all, products] = await Promise.all([
-    order._id ? readQuestions(ctx, order._id) : [],
+    from ?? (order._id ? readQuestions(ctx, order._id) : []),
     Promise.all(
-      drafts.map(async ({ kind, productId }) => {
+      drafts.map(async ({ no, kind, productId }) => {
         const found =
           kind === "PRODUCT" && productId
             ? await productForJob(ctx, productId)
             : null;
-        return found?.product.status === "ACTIVE"
-          ? { id: found.product._id, perPallet: found.perPallet }
+        const make = agreed?.lines.find((line) => line.no === no)?.make;
+        // What is made of it already is no question, whatever became of it.
+        const known = make?.productId === productId ? make : undefined;
+        return found && (known || found.product.status === "ACTIVE")
+          ? {
+              id: found.product._id,
+              perPallet: found.perPallet ?? known?.perPallet ?? null,
+            }
           : undefined;
       }),
     ),
   ]);
   // One about a delivery that came later follows from no comparison.
   const rows = all.filter(({ kind }) => kind !== "SEND");
-  const compared = compareOrder(
+  const agreedOn = (no: number) =>
+    agreed?.deliveries.find((delivery) => delivery.no === no)?.on;
+  const [firstOn] = (agreed?.deliveries ?? [])
+    .flatMap(({ on }) => on ?? [])
+    .sort();
+  const answers: Answers = new Map(
+    rows.map(({ key, basis, answer, credit }) => [
+      key,
+      {
+        basis,
+        answer: given.has(key) ? (given.get(key) ?? undefined) : answer,
+        credit,
+        isNew: given.has(key),
+      },
+    ]),
+  );
+  const alone = compareOrder(
     {
-      fromQuotation: order.quotation !== undefined,
+      fromQuotation: order.quotation !== undefined || agreed !== null,
+      change: agreed ? { firstOn } : undefined,
       quotedOn: order.quotation?.deliveryOn,
       discount: sums.quoted && {
         value: sums.quoted.discount,
@@ -267,36 +316,37 @@ export async function judgeOrder(
           no,
           amount: amountOf(quantity),
           wantedOn,
+          agreedOn: agreedOn(no),
         })),
       })),
     },
-    new Map(
-      rows.map(({ key, basis, answer }) => [
-        key,
-        {
-          basis,
-          answer: given.has(key) ? (given.get(key) ?? undefined) : answer,
-        },
-      ]),
-    ),
+    answers,
   );
-  const worked = quotationMoney(
-    drafts.map(({ no, quantity }) => {
-      const price = compared.prices.get(no);
-      return {
-        quantity,
-        eachSatang: price?.eachSatang ?? 0,
-        discount: price?.discount,
-        costSatang: null,
-      };
-    }),
-    {
-      discount: compared.discount,
-      depositBps: sums.terms.depositBps,
-      limitBps: 0,
-    },
-  );
-  if (worked === null) return refuse("TOO_LARGE");
+  const limitBps = await lowPriceLimit(ctx);
+  const workOut = (depositBps: number | undefined) =>
+    quotationMoney(
+      drafts.map(({ no, quantity, cost }) => {
+        const price = alone.prices.get(no);
+        return {
+          quantity,
+          eachSatang: price?.eachSatang ?? 0,
+          discount: price?.discount,
+          costSatang: cost && costOfQuantity(quantity, cost),
+        };
+      }),
+      { discount: alone.discount, depositBps, limitBps },
+    );
+  const before = workOut(sums.terms.depositBps);
+  if (before === null) return refuse("TOO_LARGE");
+  const { totalSatang } = before.money;
+  const isMore = !agreed || totalSatang > agreed.sums.money.totalSatang;
+  const [credit, low] = await Promise.all([
+    isMore ? creditFacts(ctx, order) : undefined,
+    lowPriceFacts(ctx, order, drafts, alone, before.profit, agreed),
+  ]);
+  const compared = withSums(alone, { totalSatang, credit, low }, answers);
+  const worked =
+    compared.depositBps === undefined ? before : workOut(compared.depositBps)!;
   const { lines: _lines, ...money } = worked.money;
   return ok({ drafts, sums, asksDays, compared, money, rows, given });
 }
@@ -394,16 +444,19 @@ async function writeQuestions(
       stands.push(row);
       continue;
     }
-    // Who was asked is still asked when only the numbers changed.
-    const waits = row?.state === "ASKED" && row.kind === question.kind;
+    const itself = asksItself(question.kind);
+    // Who was asked is still asked when only the numbers changed. One that
+    // asks itself is asked anew, by who changed them.
+    const waits =
+      row?.state === "ASKED" && row.kind === question.kind && !itself;
     const state =
       same && answer
         ? ("ANSWERED" as const)
-        : same && answer === null
+        : same && answer === null && !itself
           ? reopenTo
-          : same && row.state === "ANSWERED"
+          : same && row.state === "ANSWERED" && answer !== null
             ? row.state
-            : waits || askNow.has(question.key)
+            : waits || itself || askNow.has(question.key)
               ? ("ASKED" as const)
               : ("NEW" as const);
     const fields = {
@@ -439,6 +492,7 @@ const questionFields = (question: Question) => ({
   discount: question.discount,
   day: question.day,
   reason: question.reason,
+  credit: question.credit,
 });
 
 /**
@@ -559,6 +613,7 @@ export async function writeOrder(
           quoted: sums.quoted,
           discount: compared.discount,
           terms: sums.terms,
+          depositBps: compared.depositBps,
           money,
         },
       ],
@@ -589,6 +644,8 @@ export async function writeOrder(
       })),
       moreItems: Math.max(0, drafts.length - MAX_ITEMS),
       open: [...counts].map(([step, count]) => ({ step, count })),
+      asksLowPrice:
+        compared.open.some(({ key }) => key === LOW_PRICE_KEY) || undefined,
     },
   };
 }

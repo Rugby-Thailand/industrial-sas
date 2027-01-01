@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { WholeDiscount } from "../../../../convex/model/sales/money";
+import { DEPOSIT_BPS } from "../../../../convex/model/sales/orderSums";
 import { bpsText, quantityText, satangText } from "../numbers";
 import type { OrderEvent, OrderLine, OrderQuestion } from "./orderApi";
 import { itemName } from "./useOrderCommand";
@@ -79,6 +80,14 @@ export function useAnswerWords(
                     : weekday(on);
                 }),
               );
+        case "LOW_PRICE":
+          return said(choice === "ALLOW" ? "allowed" : "refused");
+        case "CREDIT":
+          return choice === "ALLOW"
+            ? said("letGo")
+            : said("deposit", {
+                percent: bpsText(given.depositBps ?? DEPOSIT_BPS),
+              });
         case "MAKE":
           return given.perPallet === undefined
             ? said("product")

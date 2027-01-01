@@ -3,10 +3,10 @@ import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { costOfQuantity, quotationMoney } from "../model/sales/money";
 import { amountOf, paysEach } from "../model/sales/orders";
-import { limitOf, readSettings } from "./content";
 import { readMoney, readOrderCosts } from "./ordersContent";
 import { readOrderFiles } from "./ordersFiles";
 import type { Order, OrderVersion } from "./ordersShared";
+import { lowPriceLimit } from "./ordersSums";
 import { paperParties } from "./paper";
 import { defined } from "./shared";
 
@@ -19,7 +19,7 @@ export async function offerOf(
   profit: boolean,
   nameOf: (userId: string) => Promise<string>,
 ) {
-  const [{ prices, sums }, files, paper, costs, settings] = await Promise.all([
+  const [{ prices, sums }, files, paper, costs, limitBps] = await Promise.all([
     readMoney(ctx, version._id),
     readOrderFiles(ctx, order._id),
     version.paper ??
@@ -28,9 +28,8 @@ export async function offerOf(
         files: [],
       })),
     profit ? readOrderCosts(ctx, version._id) : null,
-    profit ? readSettings(ctx) : null,
+    profit ? lowPriceLimit(ctx) : 0,
   ]);
-  const limitBps = limitOf(settings);
   const priceOf = (no: number) => prices.find(({ line }) => line === no);
   const worked = quotationMoney(
     lines.map(({ no, quantity }) => {
@@ -51,6 +50,7 @@ export async function offerOf(
   );
   return {
     prices,
+    sums,
     offer: defined({
       lines: lines.map(({ no, quantity }, index) => {
         const {
@@ -71,7 +71,12 @@ export async function offerOf(
       }),
       said: sums.said,
       discount: sums.discount,
-      terms: sums.terms,
+      terms: {
+        ...sums.terms,
+        ...(sums.depositBps === undefined
+          ? {}
+          : { depositBps: sums.depositBps }),
+      },
       money: sums.money,
       paper,
       files: await Promise.all(

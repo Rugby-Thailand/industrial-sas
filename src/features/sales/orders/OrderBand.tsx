@@ -20,7 +20,8 @@ interface Words {
 export function OrderBand({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.band");
   const list = useFormatter();
-  const { order, rights, who, openOnes, isMine, sees, format, tab } = desk;
+  const { order, rights, who, openOnes, hidden, isMine, sees, format, tab } =
+    desk;
   const { status, agreement, agreedBy, versionNo, differs } = order;
   const contact = rights.has("CONTACT");
   const refused = useRefusal(desk);
@@ -39,6 +40,14 @@ export function OrderBand({ desk }: { readonly desk: OrderDesk }) {
             body: refused,
           };
         if (openOnes.some(isMine)) return null;
+        // Something this person may not know of: only with whom it is.
+        if (contact && hidden.length > 0)
+          return {
+            tone: "muted",
+            title: t("waitsFor", {
+              name: list.list(hidden.map((step) => who(step).name)),
+            }),
+          };
         if (contact)
           return openOnes.length === 0 && tab === "check"
             ? { tone: "success", title: t("clear"), body: t("canConfirm") }
@@ -56,7 +65,24 @@ export function OrderBand({ desk }: { readonly desk: OrderDesk }) {
           title: t("waitsForThem"),
           body: kept.length > 0 ? t("toAgree", { what: list.list(kept) }) : "",
         };
+      case "DEPOSIT":
+        return {
+          tone: "warning",
+          title: t("waitsForDeposit"),
+          ...(order.deposit && {
+            body: t("depositCame", {
+              came: satangText(order.deposit.cameSatang),
+              due: satangText(order.deposit.dueSatang),
+            }),
+          }),
+        };
       case "RUNNING":
+        if (order.change)
+          return {
+            tone: "accent",
+            title: t("changing"),
+            body: t("changingBody", { versionNo }),
+          };
         if (agreement === "STARTED_ANYWAY")
           return {
             tone: "warning",
@@ -71,6 +97,15 @@ export function OrderBand({ desk }: { readonly desk: OrderDesk }) {
                 : t("agreed"),
             }
           : null;
+      case "CLOSED":
+        return {
+          tone: "success",
+          title: t(
+            order.closed?.because === "REST_CLOSED"
+              ? "restClosed"
+              : "allArrived",
+          ),
+        };
       case "DROPPED":
         return {
           tone: "muted",

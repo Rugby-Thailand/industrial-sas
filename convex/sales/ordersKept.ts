@@ -4,7 +4,7 @@
  * keeps the boxes until a day.
  *
  * No query looks at the clock and nothing goes through all orders. Stock tells
- * an order when something of it was packed or left (`stock/ordersTold.ts`);
+ * an order when something of it was packed or left (`ordersClosing.follow`);
  * `settle` then starts the time of a line whose boxes are ready, and asks for
  * one call at the end of it.
  */
@@ -47,6 +47,7 @@ import {
   onOrder,
   orderArgs,
   orderOutcome,
+  otherSteps,
   saveOrder,
   saveWaits,
   type Order,
@@ -113,6 +114,10 @@ export async function settle(
 }> {
   const lines = await readProgress(ctx, order);
   const rows = await readKept(ctx, order._id);
+  // A change left these out, or nothing of them is left to come.
+  for (const row of rows)
+    if (!lines.some(({ line }) => line.no === row.line))
+      await ctx.tenantDb.delete("salesOrderKept", row._id);
   let due = 0;
   for (const line of lines) {
     const row = rows.find((one) => one.line === line.line.no);
@@ -150,6 +155,15 @@ export async function settle(
   };
 }
 
+/** The order is over: nobody is told to ask for anything of it. */
+export async function endKept(
+  ctx: Pick<Tenant, "tenantDb">,
+  orderId: Id<"salesOrders">,
+) {
+  for (const { _id } of await readKept(ctx, orderId))
+    await ctx.tenantDb.delete("salesOrderKept", _id);
+}
+
 /** The time starts again: the customer was asked, or some of it goes. */
 export async function askAgain(
   ctx: Tenant,
@@ -171,7 +185,7 @@ export async function askAgain(
 const ofOrg = { orgId: v.id("organizations") };
 
 /** `orgId` comes from the change that asked for it, never from a client. */
-function tenantOf(ctx: MutationCtx, orgId: Id<"organizations">): Tenant {
+export function tenantOf(ctx: MutationCtx, orgId: Id<"organizations">): Tenant {
   const requestId = mintRequestId();
   return {
     tenantDb: createTenantDocumentAccess(
@@ -182,8 +196,11 @@ function tenantOf(ctx: MutationCtx, orgId: Id<"organizations">): Tenant {
   };
 }
 
-/** Writes only what changed, and nobody's open page goes stale. */
-async function lookAgain(
+/**
+ * Something of a running order was packed, left, or was changed in the stock.
+ * Writes only what changed, and nobody's open page goes stale.
+ */
+export async function lookAgain(
   ctx: Tenant,
   orgId: Id<"organizations">,
   orderId: Id<"salesOrders">,
@@ -201,18 +218,8 @@ async function lookAgain(
     );
   if (same) return;
   await ctx.tenantDb.patch("salesOrders", orderId, row);
-  await saveWaits(ctx, orderId, waitsFor, now);
+  await saveWaits(ctx, orderId, [...waitsFor, ...otherSteps(order)], now);
 }
-
-/** Something of the order was packed, left, or was changed in the stock. */
-export const follow = internalMutation({
-  args: { ...ofOrg, orderId: v.id("salesOrders") },
-  returns: v.null(),
-  handler: async (ctx, { orgId, orderId }) => {
-    await lookAgain(tenantOf(ctx, orgId), orgId, orderId);
-    return null;
-  },
-});
 
 /** The time of one line is over, unless somebody started it again since. */
 export const remind = internalMutation({

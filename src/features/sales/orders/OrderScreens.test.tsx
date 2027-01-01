@@ -12,7 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import {
+  approverOrder,
   contactOrder,
+  depositOrder,
   ORDER_ID,
   plannerOrder,
   priceOrder,
@@ -26,7 +28,10 @@ import { quotation } from "@tests/fixtures/quotation";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
 import { SALES_PERMISSION } from "../../../../convex/model/authorization/navigationPermissions";
 import {
+  ORDER_EVENT_KINDS,
+  ORDER_STATUSES,
   ORDER_STEP_PERMISSION,
+  QUESTION_KINDS,
   type OrderStep,
 } from "../../../../convex/model/sales/orders";
 import en from "../../../../messages/en/salesOrders.json";
@@ -35,6 +40,7 @@ import { NewOrder } from "./NewOrder";
 import { orderWrites } from "./orderApi";
 import { OrderList } from "./OrderList";
 import { OrderScreen } from "./OrderScreen";
+import { orderTag } from "./orderStatus";
 
 const mocks = vi.hoisted(() => ({
   answers: {} as Record<string, unknown>,
@@ -393,7 +399,118 @@ describe("the Price setter", () => {
   });
 });
 
+describe("the Price approver", () => {
+  it("says yes to a low price, or no with the words for the Price setter", async () => {
+    const answer = writes("answer");
+    show(approverOrder, "APPROVE");
+    const low = question("LOW_PRICE");
+    expect(low.getByText(/whole order is 8%. Under 12% needs/)).toBeVisible();
+    fireEvent.click(low.getByRole("button", { name: "Say no" }));
+    const say = low.getByRole("button", { name: "Say no" });
+    expect(say).toBeDisabled();
+    fireEvent.change(low.getByPlaceholderText(/What should change/), {
+      target: { value: "At least 4.40" },
+    });
+    fireEvent.click(say);
+    expect(await only(answer)).toMatchObject({
+      key: "lowPrice",
+      choice: "REFUSE",
+      words: "At least 4.40",
+    });
+  });
+
+  it("reads what they would owe, and lets it go or asks for a deposit", async () => {
+    const answer = writes("answer");
+    show(approverOrder, "APPROVE");
+    const credit = question("CREDIT");
+    expect(
+      credit.getByText(
+        "They owe 45,000.00. With this order 231,180.00, and the limit is 200,000.00: 31,180.00 too much.",
+      ),
+    ).toBeVisible();
+    expect(credit.getByRole("button", { name: "Let it go" })).toBeEnabled();
+    fireEvent.click(
+      credit.getByRole("button", { name: "Ask for a deposit first" }),
+    );
+    expect(await only(answer)).toMatchObject({ choice: "DEPOSIT" });
+  });
+});
+
+describe("words of the server", () => {
+  it("has them for every question, event, status and choice", () => {
+    const words = en.SalesOrders;
+    for (const kind of QUESTION_KINDS.filter((one) => one !== "MAKE"))
+      expect(words.question).toHaveProperty(kind);
+    for (const kind of ORDER_EVENT_KINDS)
+      expect(words.history).toHaveProperty(kind);
+    for (const status of ORDER_STATUSES)
+      expect(words.status).toHaveProperty(
+        orderTag({ status, open: [] }, new Set(["CONTACT"])).key,
+      );
+  });
+});
+
 describe("Customer contact", () => {
+  it("is not told of a low price, nor sent on while it waits", () => {
+    show({ ...readyOrder, open: [{ step: "PRICE", count: 1 }] }, "CONTACT");
+    expect(screen.getByText("Waits for Fah")).toBeVisible();
+    expect(screen.queryByText("Ready to confirm")).toBeNull();
+    noButton("See what we confirm");
+    fireEvent.click(screen.getByRole("tab", { name: "Confirm" }));
+    noButton(/^Confirm /);
+  });
+
+  it("sees how much of the deposit came, and what a start without it means", () => {
+    const view = show(depositOrder, "CONTACT");
+    expect(screen.getByText("Waits for the deposit")).toBeVisible();
+    expect(screen.getByText("0.00 of 16,178.40 came.")).toBeVisible();
+    expect(screen.getByText(/If the deposit never comes/)).toBeVisible();
+    expect(button("Start before the deposit came")).toBeEnabled();
+    view.unmount();
+    // A part came: the Price approver is asked first.
+    show(
+      {
+        ...depositOrder,
+        actions: ["refuse", "deposit", "askLess"],
+        deposit: {
+          ...depositOrder.deposit!,
+          cameSatang: 500_000,
+          needsYes: true,
+        },
+      },
+      "CONTACT",
+    );
+    expect(screen.getByText("5,000.00 of 16,178.40 came.")).toBeVisible();
+    noButton("Start before the deposit came");
+  });
+
+  it("finds a closed order closed, and a changed one running", () => {
+    const view = show(
+      {
+        ...sentOrder,
+        status: "CLOSED",
+        actions: [],
+        closed: { because: "REST_CLOSED", at: 5 },
+      },
+      "CONTACT",
+    );
+    expect(screen.getByText("The rest was closed")).toBeVisible();
+    expect(screen.getByText("Jobs for the factory")).toBeVisible();
+    view.unmount();
+    show(
+      {
+        ...sentOrder,
+        status: "RUNNING",
+        agreement: "AGREED",
+        actions: [],
+        change: { status: "CHECK", versionNo: 2, open: [] },
+      },
+      "CONTACT",
+    );
+    expect(screen.getByText("Being changed")).toBeVisible();
+    expect(screen.getByText(/runs as in version 1 until/)).toBeVisible();
+  });
+
   const fresh: Order = {
     ...contactOrder,
     questions: contactOrder.questions.map(({ asked: _, ...one }) => ({

@@ -103,7 +103,7 @@ export async function readProgress(
     await Promise.all([
       readGoods(ctx, order.versionId),
       readSends(ctx, order._id),
-      readJobs(ctx, order._id),
+      readJobs(ctx, order._id).then((rows) => rows.filter(({ over }) => !over)),
       readShipments(ctx, order._id),
     ]);
   const jobs = await Promise.all(

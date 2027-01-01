@@ -16,10 +16,11 @@ import {
   ORDER_LIMITS as LIMITS,
   questionsBehind,
 } from "../model/sales/orders";
+import { CREDIT_KEY } from "../model/sales/orderSums";
 import {
   judgedDiffers,
   judgeOrder,
-  readGoods,
+  readMoney,
   readOrderContent,
   writeOrder,
 } from "./ordersContent";
@@ -31,31 +32,48 @@ import {
   saveOrder,
   type Order,
   type OrderChange,
+  type OrderDone,
   type OrderVersion,
 } from "./ordersShared";
+import { depositOpen, readDeposit } from "./ordersDepositRows";
+import { endQuestions } from "./ordersChangeRows";
+import { planStart, type Seen } from "./ordersChangeWork";
+import { doneOrClosed } from "./ordersClosing";
 import { settle } from "./ordersKept";
 import { paysBefore } from "./ordersPays";
 import { pays } from "./ordersValidators";
-import {
-  planWork,
-  startWork,
-  type AgreedLine,
-  type PlannedWork,
-} from "./ordersWork";
+import { agreedLines, type AgreedLine } from "./ordersWork";
 import { nameOnPaper, paperParties } from "./paper";
 import { refuse, todayOf, words } from "./shared";
 import { sentWay } from "./validators";
 
 /**
- * There was more in stock when somebody chose it. Without this the start is
- * refused with `STOCK_IS_LESS`; with it, what is missing is made new.
+ * What the person saw that is not as the order has it.
  */
-const makeMissing = v.optional(v.boolean());
+const seen = {
+  /**
+   * There was more in stock when somebody chose it. Without this the start is
+   * refused with `STOCK_IS_LESS`; with it, what is missing is made new.
+   */
+  makeMissing: v.optional(v.boolean()),
+  /**
+   * For a change: jobs that somebody changed on the Jobs page, and shipments
+   * on the storage map, each with the `rev` the person saw
+   * (`ordersChange.work`). Without them such a change is refused with
+   * `JOB_CHANGED_BY_HAND`.
+   */
+  jobsSeen: v.optional(
+    v.array(v.object({ jobId: v.id("stockPackJobs"), rev: v.number() })),
+  ),
+  shipmentsSeen: v.optional(
+    v.array(v.object({ shipmentId: v.id("stockShipments"), rev: v.number() })),
+  ),
+};
 
 /**
  * Only when no question is open. The version never changes after this. When
  * we kept something the customer wrote otherwise, the order waits for their
- * yes; else the work starts at once.
+ * yes, and then for a deposit when one was agreed; else the work starts.
  */
 export const confirm = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
@@ -67,7 +85,7 @@ export const confirm = mutationWithOrg({
     way: sentWay,
     /** Only for an order that goes in more than one part. */
     pays: v.optional(pays),
-    makeMissing,
+    ...seen,
   },
   returns: orderOutcome,
   writer: inventoryWriter,
@@ -106,7 +124,7 @@ export const confirm = mutationWithOrg({
           return refuse("QUESTIONS_OPEN");
         }
         // Checked now, so that a yes of the customer is not refused later.
-        const work = await planWork(
+        const work = await planStart(
           ctx,
           order,
           drafts.map((draft): AgreedLine => {
@@ -128,6 +146,7 @@ export const confirm = mutationWithOrg({
               ),
             };
           }),
+          change.now,
           args,
         );
         if (!work.ok) return work;
@@ -164,59 +183,82 @@ export const confirm = mutationWithOrg({
         await change.log(order, "CONFIRMED", { way: args.way });
         const { prices, days } = judgedDiffers(judged.value);
         const waits = prices.length + days.length > 0;
-        const settled = waits
-          ? null
-          : await start(ctx, order, work.value, change);
-        return ok(
-          await saveOrder(
-            ctx,
-            order,
-            change,
-            {
-              ...row,
-              status: waits ? "SENT" : "RUNNING",
-              agreement: waits ? "WAITING" : "NOT_NEEDED",
-              agreedBy: undefined,
-              contactUserId: change.actor,
-              pays: paying,
-              ...settled?.row,
-            },
-            { waitsFor: settled?.waitsFor ?? [] },
-          ),
+        const { mayBegin } = await depositNow(ctx, order, {
+          money: judged.value.money,
+          depositBps: compared.depositBps,
+        });
+        const starts = !waits && mayBegin;
+        const settled = starts
+          ? await start(ctx, order, work.value, change)
+          : null;
+        const done = await saveOrder(
+          ctx,
+          order,
+          change,
+          {
+            ...row,
+            status: starts ? "RUNNING" : waits ? "SENT" : "DEPOSIT",
+            agreement: waits ? "WAITING" : "NOT_NEEDED",
+            agreedBy: undefined,
+            contactUserId: change.actor,
+            pays: paying,
+            ...settled?.row,
+          },
+          { waitsFor: settled?.waitsFor ?? [] },
         );
+        return ok(starts ? await endIfDone(ctx, order, done, change) : done);
       },
     ),
 });
 
-/** What was confirmed, as it is kept. */
-async function agreedLines(
-  ctx: TenantFunctionContext,
-  version: OrderVersion,
-): Promise<AgreedLine[]> {
-  const { lines, deliveries } = await readGoods(ctx, version._id);
-  return lines.map(({ no, quantity, make, productId, whenNeeded }) => ({
-    no,
-    quantity,
-    make,
-    productId,
-    whenNeeded,
-    deliveries: deliveries.filter(({ line }) => line === no),
-  }));
-}
-
-/** The jobs and the boxes from stock, and who has something to do then. */
+type Work = Extract<
+  Awaited<ReturnType<typeof planStart>>,
+  { readonly ok: true }
+>["value"];
+/** The jobs are made, or changed: then the order runs by this version. */
 async function start(
   ctx: TenantFunctionContext,
   order: Order,
-  work: PlannedWork,
+  work: Work,
   change: OrderChange,
 ) {
-  await startWork(ctx, order, work, change);
+  if (order.running) {
+    await endQuestions(ctx, order._id, "CHANGE");
+    await change.log(order, "CHANGE_APPLIED");
+  }
+  await work(change);
   return settle(ctx, ctx.tenant.organization._id, order, change.now);
 }
 
+/** With the smaller numbers of a change all of it may have left already. */
+const endIfDone = async (
+  ctx: TenantFunctionContext,
+  order: Order,
+  done: OrderDone,
+  change: OrderChange,
+) => (order.running ? doneOrClosed(ctx, done, change) : done);
+
+/**
+ * The deposit of an order, and whether the work can begin without a word. A
+ * change waits for one only when it was the way past the credit limit: what
+ * was agreed before was for the start of the work.
+ */
+const depositNow = async (
+  ctx: TenantFunctionContext,
+  order: Pick<Order, "_id" | "running">,
+  sums: Parameters<typeof readDeposit>[2],
+) => {
+  const deposit = await readDeposit(ctx, order._id, sums);
+  return {
+    deposit,
+    mayBegin:
+      deposit.complete ||
+      (order.running !== undefined && sums.depositBps === undefined),
+  };
+};
+
 /** Start what was confirmed before. */
-async function begin(
+export async function begin(
   ctx: TenantFunctionContext,
   {
     order,
@@ -226,22 +268,49 @@ async function begin(
     readonly order: Order;
     readonly version: OrderVersion;
   },
-  why: "AGREED" | "STARTED_BEFORE_AGREED",
-  patch: Pick<Order, "agreement"> & { readonly agreedBy?: string | undefined },
-  missing: { readonly makeMissing?: boolean | undefined },
+  /** Left out when nothing has to be said: the deposit came. */
+  why?: "AGREED" | "STARTED_BEFORE_AGREED" | "STARTED_BEFORE_DEPOSIT",
+  patch: Pick<Partial<Order>, "agreement"> & {
+    readonly agreedBy?: string | undefined;
+  } = {},
+  has: Seen = {},
 ) {
-  const lines = await agreedLines(ctx, version);
-  const work = await planWork(ctx, order, lines, missing);
+  const lines = await agreedLines(ctx, version._id);
+  const work = await planStart(ctx, order, lines, change.now, has);
   if (!work.ok) return work;
-  await change.log(order, why, { text: patch.agreedBy });
+  if (why) await change.log(order, why, { text: patch.agreedBy });
   const { row, waitsFor } = await start(ctx, order, work.value, change);
+  const done = await saveOrder(
+    ctx,
+    order,
+    change,
+    { ...patch, ...row, status: "RUNNING" },
+    { waitsFor },
+  );
+  return ok(await endIfDone(ctx, order, done, change));
+}
+
+/** They agreed, or we go on without it: the deposit comes next, if any. */
+async function goOn(
+  ctx: TenantFunctionContext,
+  change: Parameters<typeof begin>[1],
+  why: "AGREED" | "STARTED_BEFORE_AGREED",
+  patch: NonNullable<Parameters<typeof begin>[3]>,
+  has: Seen,
+) {
+  const { order, version } = change;
+  const { sums } = await readMoney(ctx, version._id);
+  const { deposit, mayBegin } = await depositNow(ctx, order, sums);
+  if (mayBegin) return begin(ctx, change, why, patch, has);
+  await change.log(order, why, { text: patch.agreedBy });
+  const open = depositOpen(deposit);
   return ok(
     await saveOrder(
       ctx,
       order,
       change,
-      { ...patch, ...row, status: "RUNNING" },
-      { waitsFor },
+      { ...patch, status: "DEPOSIT", open },
+      { waitsFor: open.map(({ step }) => step) },
     ),
   );
 }
@@ -258,7 +327,7 @@ const customerSaid = {
 export const agree = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
   target: onOrder,
-  args: { ...customerSaid, makeMissing },
+  args: { ...customerSaid, ...seen },
   returns: orderOutcome,
   writer: inventoryWriter,
   handler: (ctx, args) =>
@@ -269,36 +338,52 @@ export const agree = mutationWithOrg({
       const name = words(args.name, LIMITS.short);
       if (name === null) return refuse("FIELD_INVALID", "name");
       const agreed = { agreement: "AGREED" as const, agreedBy: name };
-      if (order.status === "RUNNING") {
+      if (order.status !== "SENT") {
         await log(order, "AGREED", { text: name });
         return ok(await saveOrder(ctx, order, change, agreed));
       }
-      return begin(ctx, change, "AGREED", agreed, args);
+      return goOn(ctx, change, "AGREED", agreed, args);
     }),
 });
 
-/** Start before they agreed. The history keeps who did. */
+/**
+ * Start before they agreed, or before the deposit came. The history keeps who
+ * did. With both missing it is said twice, once for each.
+ */
 export const startAnyway = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
   target: onOrder,
-  args: { ...orderArgs, makeMissing },
+  args: { ...orderArgs, ...seen },
   returns: orderOutcome,
   writer: inventoryWriter,
   handler: (ctx, args) =>
-    changeOrder(ctx, { action: "startAnyway", args }, (change) =>
-      begin(
+    changeOrder(ctx, { action: "startAnyway", args }, async (change) => {
+      const { order, version } = change;
+      if (order.status === "SENT")
+        return goOn(
+          ctx,
+          change,
+          "STARTED_BEFORE_AGREED",
+          { agreement: "STARTED_ANYWAY" },
+          args,
+        );
+      const { sums } = await readMoney(ctx, version._id);
+      const { complete, mayStart } = await readDeposit(ctx, order._id, sums);
+      if (!mayStart) return refuse("DEPOSIT_NEEDS_YES");
+      return begin(
         ctx,
         change,
-        "STARTED_BEFORE_AGREED",
-        { agreement: "STARTED_ANYWAY" },
+        complete ? undefined : "STARTED_BEFORE_DEPOSIT",
+        {},
         args,
-      ),
-    ),
+      );
+    }),
 });
 
 /**
  * They said no. What we kept is asked again, on a new version: the one they
- * have stays as it was sent.
+ * have stays as it was sent. A no to the deposit asks about the credit limit
+ * again when that was the reason for it.
  */
 export const refuseOrder = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
@@ -333,7 +418,12 @@ export const refuseOrder = mutationWithOrg({
           drafts: sent.drafts,
           sums: sent.sums,
           asksDays: order.asksDays,
-          given: new Map([...behind].map((key) => [key, null])),
+          given: new Map(
+            [
+              ...behind,
+              ...(order.status === "DEPOSIT" ? [CREDIT_KEY] : []),
+            ].map((key) => [key, null]),
+          ),
         });
         if (!judged.ok) return judged;
         const no = version.no + 1;

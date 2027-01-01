@@ -22,7 +22,21 @@ export function useOrderCommand(
 ) {
   const t = useTranslations("SalesOrders.errors");
   const feature = useTranslations("SalesOrders")("title");
-  function describe({ code, field, reason, changedBy, numbers }: SalesRefusal) {
+  function describe({
+    code: sent,
+    field,
+    reason,
+    changedBy,
+    numbers,
+    packed,
+  }: SalesRefusal) {
+    // A change of an item meets these otherwise than a single delivery does.
+    const code =
+      field?.startsWith("lines.") && sent === "ON_A_TRUCK"
+        ? "ON_A_TRUCK_NOW"
+        : field?.startsWith("lines.") && sent === "KEPT_ARE_HERE"
+          ? "KEPT_ARE_MADE"
+          : sent;
     const index = /^lines\.(\d+)/u.exec(field ?? "")?.[1];
     const item =
       itemName(index === undefined ? "" : lines[Number(index)]?.text) ||
@@ -35,6 +49,14 @@ export function useOrderCommand(
         why: t(t.has(known as never) ? (known as "job.OTHER") : "job.OTHER"),
       });
     }
+    if (code === "BOXES_NOT_FREE") {
+      const known = `boxes.${reason}`;
+      return t("BOXES_NOT_FREE", {
+        why: t(
+          t.has(known as never) ? (known as "boxes.OTHER") : "boxes.OTHER",
+        ),
+      });
+    }
     if (code === "VERSION_CONFLICT" && field === "answers")
       return changedBy
         ? t("ANSWERED_BY", { name: changedBy })
@@ -42,6 +64,7 @@ export function useOrderCommand(
     return t.has(code as never)
       ? t(code as "STOCK_IS_LESS", {
           item,
+          packed: (packed ?? 0).toLocaleString("en-US"),
           wanted: (numbers?.wanted ?? 0).toLocaleString("en-US"),
           left: (numbers?.left ?? 0).toLocaleString("en-US"),
         })

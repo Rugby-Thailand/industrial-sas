@@ -3,8 +3,7 @@
  * One job for each item with its own day, and one without a day for what the
  * customer needs later. `ordersProgress.ts` reads how far it is.
  *
- * Part O4 adds a deposit before `startWork`, and changes the jobs of a running
- * order with `changeJob`.
+ * How a change of a running order changes this is in `ordersChangeWork.ts`.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
@@ -24,6 +23,7 @@ import {
   keepForJob,
   productForJob,
 } from "../stock";
+import { readGoods } from "./ordersContent";
 import {
   tooFew,
   type Order,
@@ -77,8 +77,12 @@ export interface PlannedWork {
   readonly shipments: readonly PlannedShipment[];
 }
 
-/** One for each line and delivery, and two for each that came later. */
-const MAX_ROWS = LIMITS.lines + LIMITS.deliveries + 2 * DELIVERY_LIMITS.sends;
+/**
+ * One for each line and delivery, and two for each that came later. Those that
+ * a change ended stay, so there may be several times as many.
+ */
+const MAX_ROWS =
+  4 * (LIMITS.lines + LIMITS.deliveries) + 2 * DELIVERY_LIMITS.sends;
 /** The same from two buildings. */
 const MAX_SHIPMENTS = 2 * MAX_ROWS;
 const ofOrder = (orderId: Id<"salesOrders">) => [
@@ -230,6 +234,43 @@ export const ofStock = (
     : { ...refused, error: { ...refused.error, reason } };
 };
 
+/** The items of a version as they were confirmed. */
+export async function agreedLines(
+  ctx: TenantFunctionContext,
+  versionId: Id<"salesOrderVersions">,
+): Promise<AgreedLine[]> {
+  const { lines, deliveries } = await readGoods(ctx, versionId);
+  return lines.map(({ no, quantity, make, productId, whenNeeded }) => ({
+    no,
+    quantity,
+    make,
+    productId,
+    whenNeeded,
+    deliveries: deliveries.filter(({ line }) => line === no),
+  }));
+}
+
+/** The next numbers of the order that no other job in the warehouse has. */
+export async function numbersOf(
+  ctx: TenantFunctionContext,
+  order: Pick<Order, "_id" | "number">,
+) {
+  // A number of an ended job stays with it, so no new job looks like an old one.
+  let next = (await readJobs(ctx, order._id)).length;
+  return async (
+    warehouseId: Id<"warehouses">,
+    fields: Omit<Parameters<typeof jobProblem>[2], "number">,
+  ) => {
+    for (;;) {
+      next += 1;
+      const number = `${order.number}-${next}`;
+      const code = (await jobProblem(ctx, warehouseId, { ...fields, number }))
+        ?.error.code;
+      if (code !== "JOB_EXISTS" && code !== "JOB_HAS_SHEETS") return number;
+    }
+  };
+}
+
 /** Make them all. A job that is refused now undoes everything. */
 export async function startWork(
   ctx: TenantFunctionContext,
@@ -290,6 +331,24 @@ export async function makeJob(
   return added.jobId;
 }
 
+/** Where a shipment of an order goes, as the storage map says it. */
+export async function goesTo(
+  ctx: TenantFunctionContext,
+  { customerId }: Pick<Order, "customerId">,
+  siteId: Id<"customerSites"> | undefined,
+) {
+  const { name } = await ctx.tenantDb.getX<Doc<"customers">>(
+    "customers",
+    customerId,
+  );
+  return {
+    kind: "CUSTOMER" as const,
+    customerId,
+    ...(siteId ? { siteId } : {}),
+    name,
+  };
+}
+
 /** Books what comes from stock, and gives how many pieces. */
 export async function sendStock(
   ctx: TenantFunctionContext,
@@ -306,21 +365,12 @@ export async function sendStock(
     taken,
   }: PlannedShipment,
 ) {
-  const customer = await ctx.tenantDb.getX<Doc<"customers">>(
-    "customers",
-    order.customerId,
-  );
   const made = await bookFromStock(ctx, {
     warehouseId,
     productId,
     taken,
     orderId: order._id,
-    to: {
-      kind: "CUSTOMER",
-      customerId: order.customerId,
-      ...(siteId ? { siteId } : {}),
-      name: customer.name,
-    },
+    to: await goesTo(ctx, order, siteId),
     leavesOn: on,
     reference: order.number,
   });

@@ -80,6 +80,7 @@
       "JOB_NOT_FOUND": "This job is not here any more.",
       "JOB_IS_PACKED": "Pallets of {number} are packed already, so its number and product cannot change.",
       "JOB_CLOSED": "Job {job} is closed, so nothing more is packed for it.",
+      "PALLET_IS_SHARED": "{pallet} also has pieces of another job, so it cannot be freed.",
       "MORE_THAN_ORDERED": "That is {more, number} more than ordered. The customer ordered {ordered, number}.",
       "PALLET_IS_STORED": "{pallet} is on its spot already. Correct it on the storage map.",
       "JOB_PALLET_GOES_WHOLE": "{pallet} belongs to a job, so it only goes to another building as a whole. Send the whole pallet.",

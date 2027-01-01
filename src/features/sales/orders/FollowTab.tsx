@@ -32,7 +32,7 @@ export function FollowTab({ desk }: { readonly desk: OrderDesk }) {
             ))}
           </div>
         ) : null}
-        {order.status === "RUNNING" ? (
+        {order.status === "RUNNING" || order.status === "CLOSED" ? (
           <Jobs desk={desk} />
         ) : order.status === "DROPPED" ? null : (
           <EmptyState title={t("noJobs")} body={t("noJobsBody")} />

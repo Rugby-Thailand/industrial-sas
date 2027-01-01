@@ -26,8 +26,12 @@ export const ORDER_STATUSES = [
   "CHECK",
   /** Confirmed; the customer has to agree to what we kept differently. */
   "SENT",
+  /** Agreed; the jobs wait until the deposit came. */
+  "DEPOSIT",
   /** The jobs are made. */
   "RUNNING",
+  /** Everything arrived, or what was left will not come any more. */
+  "CLOSED",
   "DROPPED",
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
@@ -37,25 +41,46 @@ export type OrderGroup = (typeof ORDER_GROUPS)[number];
 export const GROUP: Readonly<Record<OrderStatus, OrderGroup>> = {
   CHECK: "OPEN",
   SENT: "OPEN",
+  DEPOSIT: "OPEN",
   RUNNING: "RUNNING",
+  CLOSED: "DONE",
   DROPPED: "DONE",
 };
 
-/** What Customer contact does with the order as a whole. */
+/** What somebody does with the order as a whole: Customer contact, mostly. */
 export const ORDER_ACTIONS = {
   save: ["CHECK"],
   ask: ["CHECK"],
   confirm: ["CHECK"],
   drop: ["CHECK"],
   /** Also later, when it was started before they agreed. */
-  agree: ["SENT", "RUNNING"],
-  refuse: ["SENT"],
-  startAnyway: ["SENT"],
+  agree: ["SENT", "DEPOSIT", "RUNNING"],
+  /** From `DEPOSIT`: they do not want to pay it. */
+  refuse: ["SENT", "DEPOSIT"],
+  /** Before they agreed, or before the deposit came. */
+  startAnyway: ["SENT", "DEPOSIT"],
+  /** Money of the deposit came, or was written down by mistake. */
+  deposit: ["DEPOSIT", "RUNNING"],
+  /** Ask the Price approver to start with less than the deposit. */
+  askLess: ["DEPOSIT"],
+  /** The Price approver's answer to that. */
+  answerLess: ["DEPOSIT"],
   /** Some of what waits, and what the customer said about the rest. */
   sendSome: ["RUNNING"],
+  /** Another number, day, place, price or item, as a new version. */
+  change: ["RUNNING"],
+  /** The change is not made after all. */
+  giveUp: ["CHECK", "SENT", "DEPOSIT"],
+  /** What is not made will not come any more. */
+  closeRest: ["RUNNING"],
 } as const satisfies Readonly<Record<string, readonly OrderStatus[]>>;
 export type OrderAction = keyof typeof ORDER_ACTIONS;
 export const ORDER_ACTION_NAMES = Object.keys(ORDER_ACTIONS) as OrderAction[];
+/** Money may still come for what runs, whatever is worked on meanwhile. */
+const WHILE_CHANGING: ReadonlySet<OrderAction> = new Set(["deposit"]);
+const ACTION_STEP: { readonly [Action in OrderAction]?: OrderStep } = {
+  answerLess: "APPROVE",
+};
 
 /** How the customer's agreement stands, once an order was confirmed. */
 export const AGREEMENTS = [
@@ -67,18 +92,25 @@ export const AGREEMENTS = [
 ] as const;
 export type Agreement = (typeof AGREEMENTS)[number];
 
+/**
+ * `status` is the one of the change while a running order is changed: it goes
+ * through the same steps as a new order. A change is given up, not dropped.
+ */
 export function mayDoOrder(
   action: OrderAction,
   order: {
     readonly status: OrderStatus;
     readonly agreement?: Agreement | undefined;
+    readonly changing?: boolean | undefined;
   },
   rights: OrderRights,
 ): boolean {
   const from: readonly OrderStatus[] = ORDER_ACTIONS[action];
+  const { changing = false } = order;
   return (
-    rights.has("CONTACT") &&
-    from.includes(order.status) &&
+    rights.has(ACTION_STEP[action] ?? "CONTACT") &&
+    (from.includes(order.status) || (changing && WHILE_CHANGING.has(action))) &&
+    action !== (changing ? "drop" : "giveUp") &&
     (action !== "agree" ||
       order.status === "SENT" ||
       order.agreement === "STARTED_ANYWAY")
@@ -168,6 +200,8 @@ export interface DeliveryFacts {
   readonly amount: number;
   /** The day the customer wrote; none is an answer too. */
   readonly wantedOn?: string | undefined;
+  /** In a change: the day it has in the version that is agreed. */
+  readonly agreedOn?: string | undefined;
 }
 export interface LineFacts {
   readonly no: number;
@@ -183,7 +217,15 @@ export interface LineFacts {
   readonly deliveries: readonly DeliveryFacts[];
 }
 export interface OrderFacts {
+  /** From a quotation, or a change: an item that is not in it is asked. */
   readonly fromQuotation: boolean;
+  /** A running order is changed. Only what is not as agreed is asked. */
+  readonly change?:
+    | {
+        /** The first day that is agreed. */
+        readonly firstOn?: string | undefined;
+      }
+    | undefined;
   /** The day the quotation promised. */
   readonly quotedOn?: string | undefined;
   /** What went off the whole quotation, and for which items and numbers. */
@@ -202,6 +244,10 @@ interface QuestionRule {
   readonly step: OrderStep;
   /** It names a price, so the Planner is not told of it. */
   readonly money: boolean;
+  /** It says something about the profit: only who sees that hears of it. */
+  readonly profit?: true;
+  /** It goes to its role by itself: who made the price cannot hold it back. */
+  readonly asksItself?: true;
 }
 export const QUESTIONS = {
   /** They wrote another price than we quoted. */
@@ -218,6 +264,10 @@ export const QUESTIONS = {
   DAYS: { step: "PLAN", money: false },
   /** Which product is it, how many go on a pallet, or is there no job? */
   MAKE: { step: "PLAN", money: false },
+  /** The profit of the whole order is under the limit: `orderSums.ts`. */
+  LOW_PRICE: { step: "APPROVE", money: true, profit: true, asksItself: true },
+  /** They would owe more than their credit limit: `orderSums.ts`. */
+  CREDIT: { step: "APPROVE", money: true },
   /**
    * Is the day possible for some of what waits? Only while the order runs, so
    * no comparison makes it: see `ordersSends.ts`.
@@ -225,6 +275,17 @@ export const QUESTIONS = {
   SEND: { step: "PLAN", money: false },
 } as const satisfies Readonly<Record<string, QuestionRule>>;
 export type QuestionKind = keyof typeof QUESTIONS;
+const ruleOf = (kind: QuestionKind): QuestionRule => QUESTIONS[kind];
+export const asksItself = (kind: QuestionKind) =>
+  ruleOf(kind).asksItself === true;
+/** Whether somebody may know that this is asked. */
+export const questionSeen = (
+  kind: QuestionKind,
+  sees: SeesOrder | null,
+): boolean =>
+  sees !== null &&
+  (sees.money || !ruleOf(kind).money) &&
+  (sees.profit || !ruleOf(kind).profit);
 export const QUESTION_KINDS = Object.keys(QUESTIONS) as QuestionKind[];
 
 export const CHOICES = [
@@ -235,6 +296,12 @@ export const CHOICES = [
   "OTHER",
   /** Nothing to make on pallets. */
   "NO_JOB",
+  /** Let it go, as it is. */
+  "ALLOW",
+  /** Not at this price: the Price setter says another one. */
+  "REFUSE",
+  /** A deposit first. */
+  "DEPOSIT",
 ] as const;
 export type Choice = (typeof CHOICES)[number];
 
@@ -248,6 +315,17 @@ export interface Answer {
     readonly { readonly delivery: number; readonly on: string }[] | undefined;
   readonly productId?: string | undefined;
   readonly perPallet?: number | undefined;
+  /** For `DEPOSIT`: so much of the total. */
+  readonly depositBps?: number | undefined;
+}
+
+/** What a customer would owe with this order. All sums are with VAT. */
+export interface Credit {
+  readonly limitSatang: number;
+  /** Their other orders that were confirmed and are not closed. */
+  readonly owedSatang: number;
+  readonly totalSatang: number;
+  readonly overSatang: number;
 }
 
 export interface Question {
@@ -268,10 +346,17 @@ export interface Question {
   readonly discount?: WholeDiscount | undefined;
   readonly day?: { readonly theirs: string; readonly ours: string } | undefined;
   readonly reason?: MakeReason | undefined;
+  readonly credit?: Credit | undefined;
 }
 export type Answers = ReadonlyMap<
   string,
-  { readonly basis: string; readonly answer?: Answer | undefined }
+  {
+    readonly basis: string;
+    readonly answer?: Answer | undefined;
+    readonly credit?: Credit | undefined;
+    /** It is given with this change, for the sums its person saw. */
+    readonly isNew?: boolean;
+  }
 >;
 
 /** The same text for the same values, in whatever order a row keeps them. */
@@ -283,9 +368,9 @@ const textOf = (value: unknown) =>
         )
       : part,
   );
-const basisOf = (...parts: readonly unknown[]) => textOf(parts);
+export const basisOf = (...parts: readonly unknown[]) => textOf(parts);
 /** An answer counts for the question it was given to, and for no other. */
-const answerTo = (answers: Answers, { key, basis }: Question) => {
+export const answerTo = (answers: Answers, { key, basis }: Question) => {
   const saved = answers.get(key);
   return saved?.basis === basis ? saved.answer : undefined;
 };
@@ -388,17 +473,52 @@ function dayQuestions({ quotedOn, lines }: OrderFacts): Question[] {
     }));
 }
 
-/** The day a delivery has now, before all days are asked at once. */
+/**
+ * In a change a day is asked when it is another one than was agreed, and so is
+ * a new delivery before the first one that was agreed.
+ */
+function changedDays({ change, lines }: OrderFacts): Question[] {
+  const ours = new Map<string, string>();
+  for (const { wantedOn, agreedOn } of lines.flatMap(
+    ({ deliveries }) => deliveries,
+  )) {
+    if (wantedOn === undefined || wantedOn === agreedOn) continue;
+    const first = change?.firstOn;
+    const was = agreedOn ?? (first && wantedOn < first ? first : undefined);
+    if (was === undefined) continue;
+    const known = ours.get(wantedOn);
+    ours.set(wantedOn, known === undefined || was < known ? was : known);
+  }
+  return [...ours]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([theirs, day]) => ({
+      key: `day:${theirs}`,
+      kind: "DAY",
+      basis: basisOf(theirs, day),
+      day: { theirs, ours: day },
+    }));
+}
+
+/**
+ * The day a delivery has now, before all days are asked at once. "Ours" is the
+ * day that was agreed for this delivery. A new one in a change has none: it
+ * keeps its own day, or takes the first one that was agreed if it was earlier.
+ */
 function dayOf(
-  { wantedOn }: DeliveryFacts,
+  { wantedOn, agreedOn }: DeliveryFacts,
+  firstOn: string | undefined,
   questions: readonly Question[],
   answers: Answers,
 ): string | undefined {
   const question = questions.find(({ day }) => day?.theirs === wantedOn);
-  if (wantedOn === undefined || question === undefined) return wantedOn;
+  if (wantedOn === undefined || question === undefined || wantedOn === agreedOn)
+    return wantedOn;
   const answer = answerTo(answers, question);
   if (answer?.choice === "TAKE") return wantedOn;
-  return (answer?.choice === "OTHER" && answer.on) || question.day!.ours;
+  if (answer?.choice === "OTHER" && answer.on) return answer.on;
+  if (agreedOn !== undefined) return agreedOn;
+  if (firstOn === undefined) return question.day!.ours;
+  return wantedOn < firstOn ? firstOn : wantedOn;
 }
 
 function makeQuestion({ no, kind, product }: LineFacts): Question | null {
@@ -428,6 +548,8 @@ export interface Compared {
   /** By the number of the delivery. */
   readonly days: ReadonlyMap<number, string | undefined>;
   readonly discount: WholeDiscount | undefined;
+  /** Asked over the credit limit, besides what the conditions say. */
+  readonly depositBps?: number | undefined;
 }
 
 /**
@@ -446,10 +568,13 @@ export function compareOrder(order: OrderFacts, answers: Answers): Compared {
   const discount = discountQuestion(order, prices);
   const discountAnswer = discount && answerTo(answers, discount);
 
-  const day = dayQuestions(order);
+  const day = order.change ? changedDays(order) : dayQuestions(order);
   const deliveries = lines.flatMap(({ deliveries: own }) => own);
   const days = new Map(
-    deliveries.map((delivery) => [delivery.no, dayOf(delivery, day, answers)]),
+    deliveries.map((delivery) => [
+      delivery.no,
+      dayOf(delivery, order.change?.firstOn, day, answers),
+    ]),
   );
   const dated = deliveries.filter(({ no }) => days.get(no) !== undefined);
   const allDays: Question | null =
@@ -595,6 +720,14 @@ export function choicesFor(
       return rights.has("PLAN") ? ["KEEP", "OTHER"] : [];
     case "MAKE":
       return rights.has("PLAN") ? ["OTHER", "NO_JOB"] : [];
+    case "LOW_PRICE":
+      return rights.has("APPROVE") ? ["ALLOW", "REFUSE"] : [];
+    case "CREDIT":
+      return rights.has("APPROVE")
+        ? ["ALLOW", "DEPOSIT"]
+        : contact
+          ? ["DEPOSIT"]
+          : [];
     case "SEND":
       return rights.has("PLAN") ? ["TAKE", "OTHER"] : [];
   }
@@ -626,6 +759,32 @@ export function orderWaitsFor(
   return ORDER_STEPS.filter((step) => steps.has(step));
 }
 
+/**
+ * The open questions by who has them, as somebody may know them. A low price
+ * is with the Price approver; who may not see profit reads that the Price
+ * setter is not finished, as with a quotation.
+ */
+export function openSeen(
+  order: {
+    readonly open: readonly {
+      readonly step: OrderStep;
+      readonly count: number;
+    }[];
+    readonly asksLowPrice?: boolean | undefined;
+  },
+  sees: SeesOrder | null,
+): { step: OrderStep; count: number }[] {
+  const counts = new Map(order.open.map(({ step, count }) => [step, count]));
+  if (order.asksLowPrice && !sees?.profit) {
+    counts.set("APPROVE", (counts.get("APPROVE") ?? 1) - 1);
+    counts.set("PRICE", (counts.get("PRICE") ?? 0) + 1);
+  }
+  return ORDER_STEPS.flatMap((step) => {
+    const count = counts.get(step) ?? 0;
+    return count > 0 ? [{ step, count }] : [];
+  });
+}
+
 /* ---------- the history ---------- */
 
 export const ORDER_EVENT_KINDS = [
@@ -638,8 +797,27 @@ export const ORDER_EVENT_KINDS = [
   "AGREED",
   "REFUSED",
   "STARTED_BEFORE_AGREED",
+  "DEPOSIT_CAME",
+  /** Written down by mistake. */
+  "DEPOSIT_TAKEN_BACK",
+  /** Less came than agreed, and somebody asked if the work may start. */
+  "LESS_DEPOSIT_ASKED",
+  "LESS_DEPOSIT_ALLOWED",
+  "LESS_DEPOSIT_REFUSED",
+  "STARTED_BEFORE_DEPOSIT",
   "JOBS_MADE",
+  /** With a change of the order, or when its rest was closed. */
+  "JOBS_CHANGED",
   "NEW_VERSION",
+  "CHANGE_STARTED",
+  "CHANGE_GIVEN_UP",
+  /** The change is agreed, and the order runs by it now. */
+  "CHANGE_APPLIED",
+  "REST_CLOSED",
+  /** Everything arrived, or nothing is left to come. */
+  "CLOSED",
+  /** It was closed, and something came back. */
+  "OPENED_AGAIN",
   "DROPPED",
   "FILE_ADDED",
   "FILE_REMOVED",
@@ -654,6 +832,16 @@ export const ORDER_EVENT_KINDS = [
 ] as const;
 export type OrderEventKind = (typeof ORDER_EVENT_KINDS)[number];
 
+/** Not for the Planner, whatever they say. */
+const SECRET_EVENTS: ReadonlySet<OrderEventKind> = new Set([
+  "FILE_ADDED",
+  "FILE_REMOVED",
+  "DEPOSIT_CAME",
+  "DEPOSIT_TAKEN_BACK",
+  "LESS_DEPOSIT_ASKED",
+  "LESS_DEPOSIT_ALLOWED",
+  "LESS_DEPOSIT_REFUSED",
+]);
 /** Seen as a line of the history, and with the words somebody wrote. */
 export function orderEventSeen(
   event: {
@@ -663,9 +851,11 @@ export function orderEventSeen(
   sees: SeesOrder,
 ) {
   // A file of theirs shows prices, and its name may say one.
-  const secret =
-    event.kind === "FILE_ADDED" ||
-    event.kind === "FILE_REMOVED" ||
-    (event.question !== undefined && QUESTIONS[event.question].money);
-  return { line: sees.money || !secret, words: sees.money };
+  const secret = SECRET_EVENTS.has(event.kind);
+  return {
+    line:
+      (sees.money || !secret) &&
+      (event.question === undefined || questionSeen(event.question, sees)),
+    words: sees.money,
+  };
 }

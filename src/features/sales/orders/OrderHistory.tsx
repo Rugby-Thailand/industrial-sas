@@ -8,7 +8,7 @@ import { Timeline } from "@/components/ui/Timeline";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { Pages, type ListPage } from "../listParts";
 import { Lead, LOW } from "../parts";
-import { quantityText } from "../numbers";
+import { quantityText, satangText } from "../numbers";
 import { orderRefs, type OrderEvent } from "./orderApi";
 import { useAnswerWords } from "./useAnswerWords";
 import { itemName } from "./useOrderCommand";
@@ -80,6 +80,7 @@ function Part({
       quantity: send ? quantityText(send.quantity) : "",
       day: send ? format.weekday(send.on) : "",
       until: event.until ? format.weekday(event.until) : "",
+      baht: event.deposit ? satangText(event.deposit.amountSatang) : "",
     };
     // A newer server may know a kind that this page does not.
     return t.has(key as never)
@@ -87,7 +88,16 @@ function Part({
       : t("OTHER", values);
   }
   function detail(event: OrderEvent) {
-    const { kind, question, answer: given, jobs, text, pieces, send } = event;
+    const {
+      kind,
+      question,
+      answer: given,
+      jobs,
+      text,
+      pieces,
+      send,
+      deposit,
+    } = event;
     return (
       [
         ...(question && given
@@ -95,6 +105,15 @@ function Part({
           : []),
         ...(kind === "SENDS" && pieces
           ? [t("fromStock", { pieces: pieces.toLocaleString("en-US") })]
+          : []),
+        ...(kind === "REST_CLOSED" && pieces
+          ? [t("freed", { pieces: pieces.toLocaleString("en-US") })]
+          : []),
+        ...(deposit
+          ? [
+              `${format.weekday(deposit.on)}, ${t(`depositWays.${deposit.way}`)}`,
+              ...(deposit.note ? [deposit.note] : []),
+            ]
           : []),
         ...(send?.place ? [send.place] : []),
         ...(jobs ? [jobs.join(", ")] : []),

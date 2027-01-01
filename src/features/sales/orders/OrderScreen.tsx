@@ -23,10 +23,7 @@ import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
 import { readAuthorizationRefusal } from "@/lib/authorization/refusalMessage";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { ROUTES } from "@/lib/navigation";
-import {
-  QUESTIONS,
-  type OrderRights,
-} from "../../../../convex/model/sales/orders";
+import type { OrderRights } from "../../../../convex/model/sales/orders";
 import { LOW } from "../parts";
 import { Agreed } from "./Agreed";
 import { CheckTab } from "./CheckTab";
@@ -161,25 +158,19 @@ function isDone(tab: OrderTab, order: OrderDetail) {
     case "check":
       return (
         order.status !== "DROPPED" &&
+        (order.status !== "CHECK" || order.open.length === 0) &&
         !order.questions.some((one) => isOpen(one) && !asksToSend(one))
       );
     case "confirm":
-      return order.status === "RUNNING";
+      return (
+        order.status === "DEPOSIT" ||
+        order.status === "RUNNING" ||
+        order.status === "CLOSED"
+      );
     case "follow":
       return false;
   }
 }
-/** Who holds the open questions, as the list has it. */
-const openOf = ({ status, questions }: OrderDetail) => {
-  if (status !== "CHECK" && status !== "RUNNING") return [];
-  const counts = new Map<"CONTACT" | "PRICE" | "PLAN" | "APPROVE", number>();
-  for (const { kind, state } of questions.filter(isOpen)) {
-    const step = state === "NEW" ? "CONTACT" : QUESTIONS[kind].step;
-    counts.set(step, (counts.get(step) ?? 0) + 1);
-  }
-  return [...counts].map(([step, count]) => ({ step, count }));
-};
-
 function DeskView({
   order,
   rights,
@@ -195,7 +186,7 @@ function DeskView({
   const [prints, setPrints] = useState(false);
   const { tab } = desk;
   const tabs = orderTabsOf(rights);
-  const tag = orderTag({ ...order, open: openOf(order) }, rights);
+  const tag = orderTag(order, rights);
   const print = () => setPrints(true);
   // Another tab, or the next step after mine, starts at its top.
   const top = useRef<HTMLDivElement>(null);
@@ -313,7 +304,8 @@ function Versions({
   const t = useTranslations("SalesOrders.desk");
   const { versions } = order;
   if (versions.length < 2) return null;
-  const newest = versions[0]!.versionNo;
+  // The one it runs by, also while a newer one is worked on.
+  const newest = order.versionNo;
   return (
     <ActionMenu
       actions={versions.map(({ versionNo }) => ({
@@ -345,6 +337,11 @@ function OldVersion({
   const format = useOrderFormat();
   const [prints, setPrints] = useState(false);
   const desk = { order, format };
+  const { versionNo } = order;
+  const givenUp = newest.versions.some(
+    (one) => one.versionNo === versionNo && one.givenUp,
+  );
+  const changes = versionNo > newest.versionNo;
   return (
     <>
       <PageHeader
@@ -366,7 +363,14 @@ function OldVersion({
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
         <Notice
           tone="accent"
-          title={t("oldVersion", { versionNo: order.versionNo })}
+          title={t(
+            givenUp
+              ? "givenUpVersion"
+              : changes
+                ? "changeVersion"
+                : "oldVersion",
+            { versionNo },
+          )}
           action={
             <Button
               type="button"
@@ -375,7 +379,7 @@ function OldVersion({
               className={LOW}
               onClick={() => onVersion(undefined)}
             >
-              {t("toNewest")}
+              {t(givenUp || changes ? "toRunning" : "toNewest")}
             </Button>
           }
         />

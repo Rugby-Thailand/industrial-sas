@@ -13,6 +13,7 @@ import {
 } from "../model/sales/orders";
 import type { QuantityCost } from "../model/sales/money";
 import { readCosts, readLines, type Line as QuotedLine } from "./content";
+import type { OrderContent } from "./ordersContent";
 import type { Order } from "./ordersShared";
 import { defined, type Quotation, type Version } from "./shared";
 
@@ -124,6 +125,48 @@ function once<T>(read: () => Promise<T>) {
   return () => (value ??= read());
 }
 
+/**
+ * What is agreed in a running order, for a change of it. A discount in baht
+ * was given for one number, so for another one the price is asked again.
+ */
+export const agreedItems = (
+  number: string,
+  { drafts, prices }: OrderContent,
+): (Sold & { readonly no: number })[] =>
+  drafts.flatMap((draft) => {
+    const price = prices.find(({ line }) => line === draft.no)?.price;
+    if (price === undefined) return [];
+    const { eachSatang, discount } = price;
+    return [
+      {
+        no: draft.no,
+        ...defined({ productId: draft.productId }),
+        kind: draft.kind,
+        text: draft.text,
+        unit: draft.unit,
+        at: 0,
+        amount: amountOf(draft.quantity),
+        priceFor: (amount) => {
+          const fits =
+            discount === undefined ||
+            discount.kind === "PERCENT" ||
+            amount === amountOf(draft.quantity);
+          return {
+            known: {
+              eachSatang,
+              ...(fits && discount ? { discount } : {}),
+              quantity: draft.quantity,
+              from: { kind: "ORDER", number },
+              quoted: true,
+              ask: !fits,
+            },
+            cost: () => Promise.resolve(draft.cost),
+          };
+        },
+      },
+    ];
+  });
+
 /** What is in the quotation an order was made from. */
 export async function quotedItems(
   ctx: TenantFunctionContext,
@@ -197,7 +240,10 @@ export async function soldBefore(
     );
   });
   const ordered = orders
-    .filter(({ _id, status }) => status === "RUNNING" && _id !== except)
+    .filter(
+      ({ _id, status }) =>
+        (status === "RUNNING" || status === "CLOSED") && _id !== except,
+    )
     .map((order) => orderedItems(ctx, order));
   const all = (await Promise.all([...offered, ...ordered]))
     .flat()

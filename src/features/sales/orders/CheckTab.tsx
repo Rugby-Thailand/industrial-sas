@@ -304,7 +304,10 @@ function CheckBar({ desk }: { readonly desk: OrderDesk }) {
       </DeskBar>
     );
   // The cards say what is left, and whose it is.
-  if (!may("ask") || (toAsk.length === 0 && openOnes.length > 0))
+  if (
+    !may("ask") ||
+    (toAsk.length === 0 && openOnes.length + desk.hidden.length > 0)
+  )
     return <DeskBar desk={desk} />;
   return (
     <DeskBar desk={desk} figure={figure}>

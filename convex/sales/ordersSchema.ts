@@ -5,6 +5,7 @@ import { byOrg, tenantFields } from "../lib/tenantTable";
 import {
   agreement,
   answerValues,
+  depositFields,
   knownPrice,
   make,
   orderCameBy,
@@ -33,6 +34,24 @@ import {
 const order = { orderId: v.id("salesOrders") };
 const version = { ...order, versionId: v.id("salesOrderVersions") };
 const by = { byUserId: v.id("users"), at: v.number() };
+/** What a change of a running order has of its own while it is worked on. */
+const worksOn = {
+  /** One of its versions, newer than the one that is agreed. */
+  versionId: v.id("salesOrderVersions"),
+  versionNo: v.number(),
+  status: orderStatus,
+  asksDays: v.boolean(),
+  items: v.array(summaryItem),
+  moreItems: v.number(),
+  open: v.array(v.object({ step: orderStep, count: v.number() })),
+  asksLowPrice: v.optional(v.boolean()),
+  agreement: v.optional(agreement),
+  agreedBy: v.optional(v.string()),
+  poNumber: v.optional(v.string()),
+  poKey: v.optional(v.string()),
+  cameBy: v.optional(orderCameBy),
+  pays: v.optional(pays),
+};
 
 /**
  * The customer's orders. No price is on a row the Planner's reads open: they
@@ -90,8 +109,25 @@ export const salesOrderTables = {
       moreItems: v.number(),
       /** The open questions, by who has them, for the list. */
       open: v.array(v.object({ step: orderStep, count: v.number() })),
+      /**
+       * One of the open ones is the yes for a low price. Never given out: who
+       * may not see profit reads it as the Price setter's (`openSeen`).
+       */
+      asksLowPrice: v.optional(v.boolean()),
       agreement: v.optional(agreement),
       agreedBy: v.optional(v.string()),
+      /**
+       * A running order is changed. The fields above stay as they are agreed,
+       * and become these when the change is.
+       */
+      change: v.optional(v.object(worksOn)),
+      /** Why it is over: all arrived by itself, or somebody closed the rest. */
+      closed: v.optional(
+        v.object({
+          because: v.union(v.literal("ALL_ARRIVED"), v.literal("REST_CLOSED")),
+          at: v.number(),
+        }),
+      ),
       contactUserId: v.id("users"),
       createdAt: v.number(),
       createdByUserId: v.id("users"),
@@ -102,11 +138,12 @@ export const salesOrderTables = {
     .index("by_orgId_number", byOrg("number"))
     .index("by_orgId_poKey", byOrg("poKey"))
     .index("by_orgId_group_updatedAt", byOrg("group", "updatedAt"))
+    .index("by_orgId_customerId_updatedAt", byOrg("customerId", "updatedAt"))
+    .index("by_orgId_customerId_status", byOrg("customerId", "status"))
     .index(
       "by_orgId_group_onlyWaits_updatedAt",
       byOrg("group", "onlyWaits", "updatedAt"),
-    )
-    .index("by_orgId_customerId_updatedAt", byOrg("customerId", "updatedAt")),
+    ),
 
   /**
    * What both sides agree. Once it is confirmed no function writes the row,
@@ -117,6 +154,8 @@ export const salesOrderTables = {
       ...order,
       no: v.number(),
       confirmed: v.optional(v.object({ way: sentWay, ...by })),
+      /** It was a change, and it was not made after all. */
+      givenUp: v.optional(v.object(by)),
       paper: v.optional(v.object(paperFields)),
       /** When they pay, as the paper says it. */
       pays: v.optional(pays),
@@ -186,6 +225,8 @@ export const salesOrderTables = {
       ),
       discount: v.optional(wholeDiscount),
       terms: v.object(termsFields),
+      /** Asked over the credit limit. It counts instead of the one in `terms`. */
+      depositBps: v.optional(v.number()),
       money: v.object(moneyFields),
     }),
   ).index("by_orgId_versionId", byOrg("versionId")),
@@ -200,7 +241,11 @@ export const salesOrderTables = {
     }),
   ).index("by_orgId_versionId", byOrg("versionId")),
 
-  /** One row for each thing that differs. Each has a revision of its own. */
+  /**
+   * One row for each thing that differs. Each has a revision of its own. While
+   * a running order is changed, those of the agreed version have a key that
+   * starts with `old:` (`ordersChangeRows.ts`).
+   */
   salesOrderQuestions: defineTable(
     tenantFields({
       ...order,
@@ -225,8 +270,9 @@ export const salesOrderTables = {
     .index("by_orgId_orderId", byOrg("orderId")),
 
   /**
-   * The jobs an order made, one for each item with its own day. Those of a
-   * line without `deliveryOn` and `send` keep what waits.
+   * The jobs an order made, one for each item with its own day. `deliveryOn`
+   * is what the order last told the job; somebody may have changed it since.
+   * Those of a line without `deliveryOn` and `send` keep what waits.
    */
   salesOrderJobs: defineTable(
     tenantFields({
@@ -237,6 +283,8 @@ export const salesOrderTables = {
       send: v.optional(v.number()),
       jobId: v.id("stockPackJobs"),
       warehouseId: v.id("warehouses"),
+      /** A change of the order ended it. It has no part in the order now. */
+      over: v.optional(v.literal(true)),
       at: v.number(),
     }),
   )
@@ -309,6 +357,48 @@ export const salesOrderTables = {
     .index("by_orgId_orderId", byOrg("orderId"))
     .index("by_orgId_documentId", byOrg("documentId")),
 
+  /** What came of the deposit. Not for the Planner. */
+  salesOrderDeposits: defineTable(
+    tenantFields({
+      ...order,
+      ...depositFields,
+      ...by,
+      /** Written down by mistake: it does not count. */
+      takenBack: v.optional(v.object(by)),
+    }),
+  ).index("by_orgId_orderId_at", byOrg("orderId", "at")),
+
+  /**
+   * Somebody asked if the work may start with less than the deposit. It is for
+   * these two sums only. Not for the Planner.
+   */
+  salesOrderDepositAsks: defineTable(
+    tenantFields({
+      ...order,
+      dueSatang: v.number(),
+      cameSatang: v.number(),
+      reason: v.optional(v.string()),
+      ...by,
+      answer: v.optional(
+        v.object({ yes: v.boolean(), words: v.optional(v.string()), ...by }),
+      ),
+    }),
+  ).index("by_orgId_orderId_at", byOrg("orderId", "at")),
+
+  /**
+   * How much a customer may owe. The newest row counts and the others are its
+   * history; without `limitSatang` there is none any more. Not for the Planner.
+   */
+  salesCreditLimits: defineTable(
+    tenantFields({
+      customerId: v.id("customers"),
+      /** 1 for the first, one more for each change. */
+      no: v.number(),
+      limitSatang: v.optional(v.number()),
+      ...by,
+    }),
+  ).index("by_orgId_customerId_no", byOrg("customerId", "no")),
+
   /** The history. Who reads a line follows from its kind and its question. */
   salesOrderEvents: defineTable(
     tenantFields({
@@ -322,10 +412,12 @@ export const salesOrderTables = {
       answer: v.optional(v.object(answerValues)),
       ...questionFacts,
       jobs: v.optional(v.array(v.string())),
-      /** From stock, or kept until this day. */
+      /** From stock, or made boxes that were freed for others. */
       pieces: v.optional(v.number()),
+      /** Kept until this day. */
       until: v.optional(v.string()),
       way: v.optional(sentWay),
+      deposit: v.optional(v.object(depositFields)),
       text: v.optional(v.string()),
       ...by,
     }),

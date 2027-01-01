@@ -8,6 +8,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { nextSignOf } from "../model/stock/nextSigns";
+import { stateOf } from "../model/stock/packJobs";
 import { holding, MAX_JOBS, partsWith } from "../model/stock/palletParts";
 import { isExpired, roundPieces } from "../model/stock/shipping";
 import { recordedChange } from "./command";
@@ -109,7 +110,8 @@ export interface JobSplit {
  * How a job gives `pieces` of what it still has to deliver to a job of their
  * own with a day. What is packed goes first, whole pallets before a part of
  * one; pallets that are on hold go last. The part with fewer pallets gets the
- * new job, so most stickers stay as they are. Writes nothing.
+ * new job, so most stickers stay as they are. `packed` are those that go with
+ * it, when not as many as there are. Writes nothing.
  */
 export async function planJobSplit(
   ctx: TenantFunctionContext,
@@ -119,18 +121,23 @@ export async function planJobSplit(
     pieces,
     on,
     number,
+    packed = Math.min(pieces, roundPieces(job.here)),
   }: {
     readonly standing: readonly Standing[];
     readonly pieces: number;
-    readonly on: string;
+    /** Missing: it waits without a day. Only when something of it has left. */
+    readonly on: string | undefined;
     readonly number: string;
+    readonly packed?: number;
   },
 ): Promise<StockRefusal | JobSplit> {
   const out = job.left;
   const stays = roundPieces(job.ordered - out - pieces);
-  if (pieces <= 0 || stays <= 0) return refused("PIECES_INVALID");
+  // All of the rest may go when some has left: the old job is done then.
+  if (pieces <= 0 || stays < 0 || (stays === 0 && out <= 0))
+    return refused("PIECES_INVALID");
   const order = [...standing].sort((a, b) => Number(b.ready) - Number(a.ready));
-  let need = Math.min(pieces, roundPieces(job.here));
+  let need = packed;
   const goes: { pallet: Pallet; pieces: number }[] = [];
   const rest: Standing[] = [];
   for (const one of order)
@@ -174,7 +181,10 @@ export async function planJobSplit(
     fields,
     keeps: newGoes
       ? { ordered: roundPieces(out + stays) }
-      : { ordered: roundPieces(out + pieces), deliveryOn: on },
+      : {
+          ordered: roundPieces(out + pieces),
+          ...(on === undefined ? {} : { deliveryOn: on }),
+        },
     newGoes,
     moves,
   };
@@ -240,6 +250,9 @@ export async function splitJob(
         ...(keeps.deliveryOn === undefined
           ? {}
           : { deliveryOn: keeps.deliveryOn }),
+        ...(keeps.ordered === job.left
+          ? stateOf({ ...job, here: 0, ordered: keeps.ordered }, Date.now())
+          : {}),
         updatedAt: Math.max(Date.now(), job.updatedAt + 1),
         updatedByUserId: ctx.tenant.actor._id,
       });

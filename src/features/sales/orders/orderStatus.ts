@@ -15,8 +15,11 @@ export interface OrderTag {
     | "with"
     | "asked"
     | "sent"
+    | "deposit"
     | "running"
     | "startedAnyway"
+    | "changing"
+    | "closed"
     | "askCustomer"
     | "onlyWaits"
     | "dropped";
@@ -42,12 +45,15 @@ export function orderTag(
     open,
     agreement,
     onlyWaits,
-  }: Pick<OrderRow, "status" | "open" | "agreement" | "onlyWaits">,
+    change,
+  }: Pick<OrderRow, "status" | "open" | "agreement" | "onlyWaits" | "change">,
   rights: OrderRights,
 ): OrderTag {
   switch (status) {
     case "SENT":
       return { tone: "accent", key: "sent", count: 0 };
+    case "DEPOSIT":
+      return { tone: "accent", key: "deposit", count: 0 };
     case "RUNNING": {
       // The days somebody asks for, and boxes that are ready for long.
       const days = countOf(open, "PLAN");
@@ -55,11 +61,14 @@ export function orderTag(
         return { tone: "warning", key: "toAnswer", count: days };
       if (countOf(open, "CONTACT") > 0 && rights.has("CONTACT"))
         return { tone: "warning", key: "askCustomer", count: 0 };
+      if (change) return { tone: "accent", key: "changing", count: 0 };
       if (onlyWaits) return { tone: "neutral", key: "onlyWaits", count: 0 };
       return agreement === "STARTED_ANYWAY" && rights.has("CONTACT")
         ? { tone: "warning", key: "startedAnyway", count: 0 }
         : { tone: "accent", key: "running", count: 0 };
     }
+    case "CLOSED":
+      return { tone: "success", key: "closed", count: 0 };
     case "DROPPED":
       return { tone: "neutral", key: "dropped", count: 0 };
     case "CHECK": {
