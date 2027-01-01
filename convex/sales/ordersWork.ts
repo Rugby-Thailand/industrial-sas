@@ -18,6 +18,7 @@ import {
   ORDER_LIMITS as LIMITS,
   piecesOf,
 } from "../model/sales/orders";
+import { amountOk, MOST_PIECES } from "../model/stock/amounts";
 import {
   checked,
   addJob,
@@ -60,6 +61,41 @@ export interface AgreedLine {
     readonly fromStock?: Quantity | undefined;
   }[];
 }
+
+/** The product in stock decides whether fractions are possible, not the words on the order. */
+export async function stockAmountProblem(
+  ctx: TenantFunctionContext,
+  productId: string | undefined,
+  {
+    quantity,
+    deliveries = [],
+  }: { quantity: Quantity; deliveries?: AgreedLine["deliveries"] },
+  field: string,
+  knownUnit?: string,
+) {
+  if (!productId) return null;
+  const unit =
+    knownUnit ??
+    (
+      await ctx.tenantDb.get<Doc<"finishedGoodsProducts">>(
+        "finishedGoodsProducts",
+        productId,
+      )
+    )?.unit;
+  if (unit === undefined) return null;
+  const valid = (value: Quantity) =>
+    amountOk(piecesOf(amountOf(value)), unit, MOST_PIECES);
+  if (!valid(quantity)) return refuse("FIELD_INVALID", field + "quantity");
+  for (const [index, delivery] of deliveries.entries()) {
+    const at = `${field}deliveries.${index}`;
+    if (!valid(delivery.quantity))
+      return refuse("FIELD_INVALID", `${at}.quantity`);
+    if (delivery.fromStock && !valid(delivery.fromStock))
+      return refuse("FIELD_INVALID", `${at}.fromStock`);
+  }
+  return null;
+}
+
 export interface PlannedJob {
   readonly line: number;
   readonly warehouseId: Id<"warehouses">;

@@ -29,12 +29,12 @@ import { quotation } from "@tests/fixtures/quotation";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
 import { SALES_PERMISSION } from "../../../../convex/model/authorization/navigationPermissions";
 import {
-  ORDER_EVENT_KINDS,
   ORDER_STATUSES,
   ORDER_STEP_PERMISSION,
   QUESTION_KINDS,
   type OrderStep,
 } from "../../../../convex/model/sales/orders";
+import { ORDER_EVENT_KINDS } from "../../../../convex/model/sales/orderEvents";
 import en from "../../../../messages/en/salesOrders.json";
 import { MakeOrder } from "./MakeOrder";
 import { NewOrder } from "./NewOrder";

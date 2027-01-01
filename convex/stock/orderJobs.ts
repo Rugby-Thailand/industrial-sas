@@ -86,13 +86,8 @@ export const readyIn = (standing: readonly Standing[]) =>
   );
 
 /** Whether a pallet of a job is on a truck, or booked for one. */
-export const isOnTruck = async (
-  ctx: TenantFunctionContext,
-  job: Pick<Job, "_id" | "warehouseId">,
-) =>
-  (await palletsOfJob(ctx, job)).some(
-    ({ pallet }) => pallet.shipmentId !== undefined,
-  );
+export const isOnTruck = (standing: readonly Standing[]) =>
+  standing.some(({ pallet }) => pallet.shipmentId !== undefined);
 
 export interface JobSplit {
   readonly job: Job;

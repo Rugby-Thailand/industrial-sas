@@ -7,9 +7,7 @@ import {
   differsOf,
   mayDoOrder,
   ORDER_ACTION_NAMES,
-  ORDER_EVENT_KINDS,
   ORDER_STEPS,
-  orderEventSeen,
   openSeen,
   orderSeen,
   questionSeen,
@@ -26,6 +24,7 @@ import {
   type OrderFacts,
   type OrderStep,
 } from "./orders";
+import { ORDER_EVENT_KINDS, orderEventSeen } from "./orderEvents";
 
 const pieces = (units: number) => amountOf({ units, scale: 0 });
 const quoted: KnownPrice = {
@@ -330,6 +329,48 @@ describe("a day in a change", () => {
     expect([
       ...answered(earlier, { [`day:${D10}`]: { choice: "KEEP" } }).days,
     ]).toEqual([[2, D15]]);
+  });
+});
+
+describe("a yes to a day", () => {
+  const [D10, D15] = ["2027-01-10", "2027-01-15"];
+  const on = (...items: readonly (readonly [item: string, amount: number])[]) =>
+    order(
+      items.map(([item, amount], index) => ({
+        ...line,
+        no: index + 1,
+        item: [item],
+        deliveries: [{ no: index + 1, amount: pieces(amount), wantedOn: D10 }],
+      })),
+      { quotedOn: D15 },
+    );
+  /** Whether it is asked again after this answer to 100 boxes. */
+  const isAsked = (choice: "TAKE" | "KEEP", now: OrderFacts) => {
+    const key = `day:${D10}`;
+    const { basis } = compareOrder(on(["box", 100]), NONE).questions.find(
+      (one) => one.key === key,
+    )!;
+    return compareOrder(
+      now,
+      new Map([[key, { basis, answer: { choice } }]]),
+    ).open.some((one) => one.key === key);
+  };
+
+  it("is for as many pieces as were asked about, and for fewer", () => {
+    expect(isAsked("TAKE", on(["box", 100]))).toBe(false);
+    expect(isAsked("TAKE", on(["box", 60]))).toBe(false);
+    expect(isAsked("TAKE", on(["box", 60], ["box", 40]))).toBe(false);
+  });
+
+  it("is asked again for more of them, and for another item", () => {
+    expect(isAsked("TAKE", on(["box", 900]))).toBe(true);
+    expect(isAsked("TAKE", on(["box", 60], ["box", 41]))).toBe(true);
+    expect(isAsked("TAKE", on(["tray", 100]))).toBe(true);
+    expect(isAsked("TAKE", on(["box", 100], ["tray", 1]))).toBe(true);
+  });
+
+  it("is not needed for our own day", () => {
+    expect(isAsked("KEEP", on(["box", 900], ["tray", 1]))).toBe(false);
   });
 });
 

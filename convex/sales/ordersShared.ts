@@ -15,11 +15,11 @@ import {
   ORDER_STEP_PERMISSION,
   ORDER_STEPS,
   type OrderAction,
-  type OrderEventKind,
   type OrderRights,
   type OrderStatus,
   type OrderStep,
 } from "../model/sales/orders";
+import { type OrderEventKind } from "../model/sales/orderEvents";
 import {
   commandArgs,
   defined,

@@ -216,3 +216,30 @@ it.concurrent.each([
   },
   300_000,
 );
+
+it.concurrent.each([
+  // One item always fits, with as many pallets as a job can have.
+  { items: 1, each: 900, answer: done },
+  // Each split looks at all of its job: together that is too much.
+  { items: 9, each: 460, answer: { ok: false, code: "TOO_MANY_PALLETS" } },
+])(
+  "gives a day to a part of $items items with $each packed pallets",
+  async ({ items, each, answer }) => {
+    const { w, large, within, confirm, change } = await world();
+    const products = await large.stored(items, items, 10);
+    const lines = (count: number) =>
+      products.map((productId) =>
+        w.line(
+          productId,
+          10_000,
+          count > 0 ? [{ quantity: pieces(count), wantedOn: day(9) }] : [],
+        ),
+      );
+    const orderId = await w.running(lines(0));
+    await large.packed(orderId, items * each);
+    await change(orderId, 2, lines(1_000));
+    await within(ordersChange.work, { orderId, today: day(0) });
+    expect(await confirm(orderId)).toMatchObject(answer);
+  },
+  300_000,
+);

@@ -35,6 +35,7 @@ import {
 import { lowPriceFacts, lowPriceLimit, priceMakers } from "./ordersLowPrice";
 import { itemKey } from "./ordersPrices";
 import type { Order } from "./ordersShared";
+import { stockAmountProblem } from "./ordersWork";
 
 export interface Judged {
   readonly drafts: readonly OrderDraft[];
@@ -93,6 +94,7 @@ export async function judgeOrder(
         return found && (known || found.product.status === "ACTIVE")
           ? {
               id: found.product._id,
+              unit: found.product.unit,
               perPallet: found.perPallet ?? known?.perPallet ?? null,
             }
           : undefined;
@@ -143,6 +145,18 @@ export async function judgeOrder(
     },
     answers,
   );
+  for (const [index, draft] of drafts.entries()) {
+    const productId = alone.makes.get(draft.no)?.productId ?? draft.productId;
+    const product = products[index];
+    const problem = await stockAmountProblem(
+      ctx,
+      productId,
+      draft,
+      `lines.${index}.`,
+      product?.id === productId ? product?.unit : undefined,
+    );
+    if (problem) return problem;
+  }
   const makers = priceMakers(
     rows.filter(({ key, kind }) => kind === "LOW_PRICE" || !given.has(key)),
     [...alone.made.values()].filter((made) => made !== null),

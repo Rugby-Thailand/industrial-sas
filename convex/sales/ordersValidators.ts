@@ -6,13 +6,13 @@ import {
   CHOICES,
   MAKE_REASONS,
   ORDER_ACTION_NAMES,
-  ORDER_EVENT_KINDS,
   ORDER_GROUPS,
   ORDER_STATUSES,
   ORDER_STEPS,
   QUESTION_KINDS,
   QUESTION_STATES,
 } from "../model/sales/orders";
+import { ORDER_EVENT_KINDS } from "../model/sales/orderEvents";
 import { DELIVERY_STATES, PAYS } from "../model/sales/deliveries";
 import { DEPOSIT_WAYS } from "../model/sales/orderSums";
 import { lineDiscount, quantityFields, wholeDiscount } from "./validators";

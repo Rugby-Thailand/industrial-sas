@@ -9,7 +9,7 @@ import { canAccessWarehouse } from "../customers";
 import { type TenantFunctionContext } from "../lib/tenantFunctions";
 import { ok, type Result } from "../model/result";
 import { takeFrom } from "../model/sales/deliveries";
-import { sum, amountIn, piecesOf } from "../model/sales/orders";
+import { sum, amountIn, piecesOf, quantityOf } from "../model/sales/orders";
 import {
   checked,
   changeJob,
@@ -34,8 +34,10 @@ import {
   type LineProgress,
   type Send,
 } from "./ordersProgress";
+import { productOf } from "./ordersContent";
 import { ofStock, tooFew, type Order, type OrderRefusal } from "./ordersShared";
 import {
+  stockAmountProblem,
   makerOf,
   planJob,
   lessStock,
@@ -74,6 +76,13 @@ export async function planSend(
   // Nothing to make on pallets: only the day is kept.
   if (!line.make && keeping.length === 0)
     return ok({ whole: [], splits: [], ready: true });
+  const invalid = await stockAmountProblem(
+    ctx,
+    productOf(line),
+    { quantity: quantityOf(amount) },
+    "",
+  );
+  if (invalid) return invalid;
   const jobs = keeping.filter(isKeeping);
   const kept = await Promise.all(
     jobs.map(async (job) => {
@@ -102,9 +111,12 @@ export async function planSend(
       ? [{ job: jobOf(taking.split.jobId), amount: taking.split.amount }]
       : []),
   ];
-  for (const job of [...whole, ...parts.map((part) => part.job)])
+  for (const job of [...whole, ...parts.map((part) => part.job)]) {
     if (!(await canAccessWarehouse(ctx, job.warehouseId)))
       return refuse("WAREHOUSE_NOT_YOURS", "line");
+    if (isOnTruck(keptBy(job._id).standing))
+      return refuse("ON_A_TRUCK", "quantity");
+  }
   for (const job of whole) {
     const problem = await jobProblem(
       ctx,
@@ -217,6 +229,13 @@ export async function planFromStock(
   const maker = await makerOf(ctx, line, "line");
   if (!maker.ok) return maker;
   const { productId, warehouseId } = maker.value;
+  const invalid = await stockAmountProblem(
+    ctx,
+    productId,
+    { quantity: quantityOf(amount) },
+    "",
+  );
+  if (invalid) return invalid;
   const jobs = keeping.filter(isKeeping);
   const notHere = Math.max(0, waits - here);
   if (amount > notHere)
@@ -282,7 +301,8 @@ export async function planBack(
   for (const job of jobs) {
     if (!(await canAccessWarehouse(ctx, job.warehouseId)))
       return refuse("WAREHOUSE_NOT_YOURS", "send");
-    if (await isOnTruck(ctx, job)) return refuse("ON_A_TRUCK", "send");
+    if (isOnTruck(await palletsOfJob(ctx, job)))
+      return refuse("ON_A_TRUCK", "send");
   }
   for (const { warehouseId } of shipments)
     if (!(await canAccessWarehouse(ctx, warehouseId)))

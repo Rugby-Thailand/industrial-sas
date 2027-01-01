@@ -20,13 +20,13 @@ import {
   ORDER_STEP_PERMISSION,
   ORDER_STEPS,
   openSeen,
-  orderEventSeen,
   orderSeen,
   paysEach,
   quantityOf,
   type OrderRights,
   type OrderStep,
 } from "../model/sales/orders";
+import { orderEventSeen } from "../model/sales/orderEvents";
 import { productForJob } from "../stock";
 import { defined } from "./common";
 import {
