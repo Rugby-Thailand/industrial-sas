@@ -168,18 +168,7 @@ function Fields({
           ...(where.place.trim() ? { place: where.place } : {}),
           ...(source === "STOCK" ? { fromStock: true } : {}),
         };
-        void command.run(
-          "send",
-          [order.revision, args],
-          (requestId) =>
-            send({
-              requestId,
-              orderId: order.orderId,
-              expectedRevision: order.revision,
-              ...args,
-            }),
-          done,
-        );
+        void command.write(order, "send", args, send, done);
       }}
     >
       {items}

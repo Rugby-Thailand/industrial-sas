@@ -36,7 +36,7 @@ import {
 } from "./orderDraft";
 import { useChangeWork } from "./useChangeWork";
 import { useLand } from "./useLand";
-import { itemName, useOrderCommand } from "./useOrderCommand";
+import { itemName, useOrderCommand, type OrderRevIds } from "./useOrderCommand";
 import { useOrderFormat } from "./useOrderFormat";
 
 export type OrderTab = "check" | "deliveries" | "confirm" | "follow";
@@ -178,6 +178,12 @@ export function useOrderDesk(
       (requestId) => dispatch({ requestId, orderId }),
       onDone,
     );
+  const write = <Args extends object>(
+    name: string,
+    args: Args,
+    mutate: (full: OrderRevIds & Args) => Promise<OrderAnswer>,
+    onDone?: (saved: OrderSaved) => void,
+  ) => command.write(order, name, args, mutate, onDone);
   const open = (next: OrderTab, said?: OrderNews) => {
     typing.forget();
     command.clear();
@@ -199,11 +205,11 @@ export function useOrderDesk(
       return false;
     }
     const args = orderArgs(sent);
-    const expectedRevision = draft.revision;
-    return run(
+    return command.write(
+      { orderId, revision: draft.revision },
       "save",
-      [expectedRevision, args],
-      (ids) => save({ ...ids, expectedRevision, ...args }),
+      args,
+      save,
       (done) => {
         draft.saved(sent, done.revision);
         setEdits(false);
@@ -270,6 +276,7 @@ export function useOrderDesk(
     tab,
     open,
     run,
+    write,
     may,
     draft,
     edits,

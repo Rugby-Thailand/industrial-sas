@@ -336,16 +336,11 @@ function Delivery({
             pending={command.doing(`takeBack:${no}`)}
             pendingLabel={app("saving")}
             onClick={() =>
-              void command.run(
+              void command.write(
+                order,
                 `takeBack:${no}`,
-                order.revision,
-                (requestId) =>
-                  takeBack({
-                    requestId,
-                    orderId: order.orderId,
-                    expectedRevision: order.revision,
-                    send: no,
-                  }),
+                { send: no },
+                takeBack,
                 desk.land,
               )
             }
@@ -432,16 +427,11 @@ function Waits({
                 pending={command.doing("keep")}
                 pendingLabel={app("saving")}
                 onClick={() =>
-                  void command.run(
+                  void command.write(
+                    order,
                     "keep",
-                    order.revision,
-                    (requestId) =>
-                      keep({
-                        requestId,
-                        orderId: order.orderId,
-                        expectedRevision: order.revision,
-                        line: line.no,
-                      }),
+                    { line: line.no },
+                    keep,
                     desk.land,
                   )
                 }

@@ -206,8 +206,8 @@ const workUnseen = ({ changing, work }: OrderDesk) =>
  * says so.
  */
 function useStarting(desk: OrderDesk, onPrint: () => void) {
-  const { order, run, command, pays } = desk;
-  const { revision, answers, versionNo } = order;
+  const { order, write, command, pays } = desk;
+  const { answers, versionNo } = order;
   const confirm = useMutation(orderWrites.confirm);
   const agree = useMutation(orderWrites.agree);
   const startAnyway = useMutation(orderWrites.startAnyway);
@@ -233,19 +233,16 @@ function useStarting(desk: OrderDesk, onPrint: () => void) {
     switch (step.kind) {
       case "confirm": {
         const { way } = step;
-        return void run(
+        return void write(
           "confirm",
-          [revision, answers, way, pays, makeMissing, seen],
-          (ids) =>
-            confirm({
-              ...ids,
-              expectedRevision: revision,
-              expectedAnswers: answers,
-              way,
-              ...(pays ? { pays } : {}),
-              ...missing,
-              ...seen,
-            }),
+          {
+            expectedAnswers: answers,
+            way,
+            ...(pays ? { pays } : {}),
+            ...missing,
+            ...seen,
+          },
+          confirm,
           (saved) => {
             if (way === "PRINT") onPrint();
             if (saved.status === "RUNNING") done(saved);
@@ -253,31 +250,22 @@ function useStarting(desk: OrderDesk, onPrint: () => void) {
         );
       }
       case "agree":
-        return void run(
+        return void write(
           "agree",
-          [revision, name, makeMissing, seen],
-          (ids) =>
-            agree({
-              ...ids,
-              expectedRevision: revision,
-              versionNo,
-              ...(name.trim() ? { name } : {}),
-              ...missing,
-              ...seen,
-            }),
+          {
+            versionNo,
+            ...(name.trim() ? { name } : {}),
+            ...missing,
+            ...seen,
+          },
+          agree,
           done,
         );
       case "startAnyway":
-        return void run(
+        return void write(
           "startAnyway",
-          [revision, makeMissing, seen],
-          (ids) =>
-            startAnyway({
-              ...ids,
-              expectedRevision: revision,
-              ...missing,
-              ...seen,
-            }),
+          { ...missing, ...seen },
+          startAnyway,
           done,
         );
     }
@@ -366,8 +354,8 @@ function TheirWord({
 }) {
   const t = useTranslations("SalesOrders.confirm");
   const app = useTranslations("SalesOrders");
-  const { order, may, run, command } = desk;
-  const { versionNo, revision } = order;
+  const { order, may, write, command } = desk;
+  const { versionNo } = order;
   const deposit = order.status === "DEPOSIT";
   // After a yes to a start with less, the bar has the button.
   const inBar = deposit && saidYes(order);
@@ -394,16 +382,13 @@ function TheirWord({
             cancel={app("cancel")}
             onCancel={() => setNo(false)}
             onSend={() =>
-              void run(
+              void write(
                 "refuse",
-                [revision, message],
-                (ids) =>
-                  refuse({
-                    ...ids,
-                    expectedRevision: revision,
-                    versionNo,
-                    ...(message.trim() ? { message } : {}),
-                  }),
+                {
+                  versionNo,
+                  ...(message.trim() ? { message } : {}),
+                },
+                refuse,
                 () => {
                   desk.open("check");
                   desk.land();

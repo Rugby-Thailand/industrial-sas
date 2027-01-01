@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import type { Id } from "../../../../convex/_generated/dataModel";
 import type { Decimal } from "../../../../convex/model/procurement/money";
 import {
   amountOf,
@@ -9,7 +10,7 @@ import {
   piecesOf,
 } from "../../../../convex/model/sales/orders";
 import { useSalesCommand, type SalesRefusal } from "../useSalesCommand";
-import type { OrderSaved } from "./orderApi";
+import type { OrderAnswer, OrderSaved } from "./orderApi";
 import { piecesText } from "./orderModel";
 
 /** The first line of what an item is. */
@@ -110,6 +111,12 @@ export function useOrderRefusal(
   };
 }
 
+export interface OrderRevIds {
+  readonly requestId: string;
+  readonly orderId: Id<"salesOrders">;
+  readonly expectedRevision: number;
+}
+
 /** One write at a time on an order. */
 export function useOrderCommand(
   scope: string,
@@ -118,6 +125,32 @@ export function useOrderCommand(
 ) {
   const describe = useOrderRefusal(lines, about);
   const feature = useTranslations("SalesOrders")("title");
-  return useSalesCommand<OrderSaved>(`order:${scope}`, { describe, feature });
+  const command = useSalesCommand<OrderSaved>(`order:${scope}`, {
+    describe,
+    feature,
+  });
+  return {
+    ...command,
+    /** Runs a revision-checked write on an order, sharing one request ID per content. */
+    write: <Args extends object>(
+      order: { readonly orderId: Id<"salesOrders">; readonly revision: number },
+      name: string,
+      args: Args,
+      mutate: (full: OrderRevIds & Args) => Promise<OrderAnswer>,
+      onDone?: (saved: OrderSaved) => void,
+    ) =>
+      command.run(
+        name,
+        [order.orderId, order.revision, args],
+        (requestId) =>
+          mutate({
+            requestId,
+            orderId: order.orderId,
+            expectedRevision: order.revision,
+            ...args,
+          }),
+        onDone,
+      ),
+  };
 }
 export type OrderCommand = ReturnType<typeof useOrderCommand>;

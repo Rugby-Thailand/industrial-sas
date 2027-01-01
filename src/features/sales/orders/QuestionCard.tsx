@@ -111,18 +111,11 @@ export function QuestionCard({
     desk.land();
   };
   const give = (choice: Choice, given: Given = {}) =>
-    void command.run(
+    void command.write(
+      { orderId, revision: question.revision },
       choice,
-      [question.revision, choice, given],
-      (requestId) =>
-        answerIt({
-          requestId,
-          orderId,
-          key,
-          expectedRevision: question.revision,
-          choice,
-          ...given,
-        }),
+      { key, choice, ...given },
+      answerIt,
       done,
     );
   /** "18% profit", for who may see it. */

@@ -106,7 +106,7 @@ export function CloseRest({
 }) {
   const t = useTranslations("SalesOrders.close");
   const app = useTranslations("SalesOrders");
-  const { orderId, revision } = order;
+  const { orderId } = order;
   const answer = useQuery_experimental({
     query: orderRefs.rest,
     args: { orderId },
@@ -148,22 +148,10 @@ export function CloseRest({
   });
 
   function close() {
-    void command.run(
-      "close",
-      [revision, lines, way],
-      (requestId) =>
-        closeRest({
-          requestId,
-          orderId,
-          expectedRevision: revision,
-          lines,
-          way,
-        }),
-      (saved) => {
-        discard();
-        onClosed(saved, command.complete);
-      },
-    );
+    void command.write(order, "close", { lines, way }, closeRest, (saved) => {
+      discard();
+      onClosed(saved, command.complete);
+    });
   }
 
   const header = (
