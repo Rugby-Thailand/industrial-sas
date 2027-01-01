@@ -4,9 +4,12 @@ The deploy turns nothing on. Nobody has a sales role until an administrator give
 
 ## After the deploy
 
-1. **Reload every print station**, and ask the office to reload the page. A station
-   opened before the deploy stops at the first sticker without a delivery day,
-   and prints nothing more until it is reloaded.
+1. **Reload every page that is open**, before step 3: print stations first, then
+   the packing and floor phones, the tablets at the door, the storage map and the
+   office. A page opened before the deploy does not know a job without a delivery
+   day. A station stops at its sticker and prints nothing more, the packing phone
+   and the Jobs page close with an error, and the tablet at the door calls it
+   today's. Nobody can make such a job before somebody has a sales role.
 2. **Add the five roles.** Ask the owner first: this writes to production.
 
    ```sh

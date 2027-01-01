@@ -6,6 +6,7 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { isIsoDate } from "../model/hr/calendar";
 import { amountOk } from "../model/stock/amounts";
 import type { StockChange } from "./command";
+import { customerIdOf } from "./customerFloor";
 import { isCount, MAX_PIECES, tooLong, typed } from "./productsShared";
 import { productReader, stockRules } from "./rules";
 import { seating } from "./seating";
@@ -185,6 +186,7 @@ export async function saveShipment(
     today,
     places: seats.places,
     toBuilding: party.to?.kind === "BUILDING",
+    customerId: customerIdOf(party.to),
     lines,
     byHand: input.byHand,
     was,
@@ -331,6 +333,7 @@ export async function fillShipment(
       today: dayOf(ctx),
       places: seats.places,
       toBuilding: shipment.to?.kind === "BUILDING",
+      customerId: customerIdOf(shipment.to),
     },
     shipment,
   );

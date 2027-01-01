@@ -497,6 +497,61 @@ describe("Shipments of the storage map", () => {
     await done(shipments.save, wanted());
     expect((await booked()).sort()).toEqual([...stored].sort());
   });
+  it("leave what stands below one that is kept, as it cannot be got at", async () => {
+    const { world, done, ask, products, buildingId, pallets } =
+      await fourJobs();
+    await done(settings.save, { set: { flow: { deep: "skip" } } });
+    const store = (palletId: PalletId, place: "A01" | "A02", level = 0) =>
+      done(handling.putAway, {
+        ...{ buildingId, locationId: world.places[place].id },
+        ...{ palletIds: [palletId], how: "PLACE" },
+        slots: [{ column: 0, level }],
+      });
+    await store(pallets.now, "A01");
+    await store(pallets.none, "A01", 1);
+    await store(pallets.next, "A02");
+    const wanted = {
+      buildingId,
+      to: { kind: "CUSTOMER", name: "Siam Print" },
+      leavesOn: TOMORROW,
+      lines: [{ productId: products.film, unit: "PALLETS", quantity: 1 }],
+      byHand: [],
+    };
+    const { documentId: shipmentId } = await done(shipments.save, wanted);
+    const active = (await world.rows("stockShipmentPallets")).filter(
+      (one) => one.active,
+    );
+    expect(active.map(({ palletId }) => palletId)).toEqual([pallets.next]);
+    await done(shipments.tick, {
+      shipmentId,
+      palletId: pallets.next,
+      on: true,
+    });
+    expectRefused(await ask(shipments.save, wanted), "SHORT");
+  });
+  it("do not leave with one whose day was taken off meanwhile", async () => {
+    const { world, now, pallets, change, done, ask, buildingId } =
+      await fourJobs();
+    await done(handling.putAway, {
+      ...{ buildingId, locationId: world.places.A01.id },
+      ...{ palletIds: [pallets.now], how: "PLACE" },
+    });
+    const { documentId: shipmentId } = await done(shipments.save, {
+      buildingId,
+      to: { kind: "CUSTOMER", name: "Siam Print" },
+      leavesOn: TOMORROW,
+      lines: [],
+      byHand: [pallets.now],
+    });
+    const tick = { shipmentId, palletId: pallets.now, on: true };
+    const send = { shipmentId, palletIds: [pallets.now], rest: "DROP" };
+    expectWritten(await change(now, { deliveryOn: null }));
+    expectRefused(await ask(shipments.tick, tick), "JOB_HAS_NO_DAY");
+    expectRefused(await ask(shipments.send, send), "JOB_HAS_NO_DAY");
+    expectWritten(await change(now, { deliveryOn: TOMORROW }));
+    await done(shipments.tick, tick);
+    await done(shipments.send, send);
+  });
 });
 
 describe("An import", () => {

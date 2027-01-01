@@ -116,6 +116,23 @@ export async function openPalletJobs(
   };
 }
 
+/**
+ * Open jobs of a product that customers' orders made. Their boxes go to the
+ * customer of the order and to nobody else.
+ */
+export const orderedPalletJobs = (
+  db: TenantDocumentAccess,
+  warehouseId: Id<"warehouses">,
+  productId: string,
+) =>
+  db.byIndex<PalletJob>(
+    "stockPackJobs",
+    "by_orgId_warehouseId_productId_status_orderId",
+    [inWarehouse(warehouseId), { field: "productId", value: productId }, OPEN],
+    // A job without an order sorts before the empty string.
+    { field: "orderId", lower: { value: "", inclusive: true } },
+  );
+
 /** A customer's open jobs by when they were added. Read them from the end. */
 export const newestPalletJobs = (
   db: TenantDocumentAccess,

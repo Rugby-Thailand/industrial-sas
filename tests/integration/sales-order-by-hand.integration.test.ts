@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import type { Id } from "../../convex/_generated/dataModel";
 import * as jobFunctions from "../../convex/stock/jobs";
 import * as shipments from "../../convex/stock/shipments";
 import { call, expectRefused } from "../fixtures/domain-results";
@@ -501,29 +502,95 @@ describe("the customer of the order on the floor", () => {
       siteId,
     });
   });
-  it("cannot send a pallet of the job to somebody else on an unrelated shipment", async () => {
+  it("cannot go to somebody else with a pallet of the job on an unrelated shipment", async () => {
     const w = await runningWorld();
     const id = await w.running([w.line(w.box, 500, { [D10]: 500 })]);
     const palletId = await w.pack("SO-0001-1", 500);
     const customerId = await w.customer("XYZ", "Other");
-    const { documentId } = await w.floor(shipments.save, {
+    const ask = (fn: unknown, args: object) =>
+      call(w.world, fn, {
+        ...{ warehouseId: w.warehouseId, requestId: w.requestId(), ...args },
+      });
+    const wanted = (to: object) => ({
       buildingId: w.buildingId,
       lines: [],
       byHand: [palletId],
       leavesOn: D10,
-      to: { kind: "CUSTOMER", customerId, name: "" },
+      to: { kind: "CUSTOMER", name: "", ...to },
     });
+    const other = wanted({ customerId });
+    expectRefused(await ask(shipments.save, other), "ORDER_SHIPMENT_CUSTOMER");
+    // To the customer of the order it may go, and then to nobody else either.
+    const { documentId: shipmentId } = await w.floor(
+      shipments.save,
+      wanted({ customerId: w.customerId }),
+    );
     expectRefused(
-      await call(w.world, shipments.send, {
-        warehouseId: w.warehouseId,
-        requestId: w.requestId(),
-        shipmentId: documentId,
-        palletIds: [palletId],
-        rest: "KEEP",
+      await ask(shipments.save, { ...other, shipmentId }),
+      "ORDER_SHIPMENT_CUSTOMER",
+    );
+    // However it got there, it does not leave.
+    await w.world.t.run((ctx) =>
+      ctx.db.patch("stockShipments", shipmentId as Id<"stockShipments">, {
+        to: { kind: "CUSTOMER", customerId, name: "Other" },
+      }),
+    );
+    expectRefused(
+      await ask(shipments.send, {
+        ...{ shipmentId, palletIds: [palletId], rest: "KEEP" },
       }),
       "ORDER_SHIPMENT_CUSTOMER",
     );
     expect((await w.follow(id)).lines[0]?.left).toBe(0);
+  });
+  it("leaves the boxes of an order when a shipment to somebody else looks for some", async () => {
+    const w = await runningWorld();
+    await w.running([w.line(w.box, 500, { [D10]: 500 })]);
+    const ofOrder = await w.pack("SO-0001-1", 500);
+    const [free] = await w.inStock(w.box, 500, 500);
+    const customerId = await w.customer("XYZ", "Other");
+    const wanted = (to?: object, quantity = 1) => ({
+      buildingId: w.buildingId,
+      lines: [{ productId: w.box, unit: "PALLETS", quantity }],
+      byHand: [],
+      leavesOn: D10,
+      ...(to ? { to: { kind: "CUSTOMER", name: "", ...to } } : {}),
+    });
+    const on = async (shipmentId: unknown) =>
+      (await w.rows("stockShipmentPallets")).flatMap((one) =>
+        one.active && one.shipmentId === shipmentId ? [one.palletId] : [],
+      );
+    const first = await w.floor(shipments.save, {
+      ...wanted({ customerId }, 2),
+      acceptShort: true,
+    });
+    expect(await on(first.documentId)).toEqual([free]);
+    // Nor does it get them later, or a shipment that goes to nobody yet.
+    const ask = (fn: unknown, args: object) =>
+      call(w.world, fn, {
+        ...{ warehouseId: w.warehouseId, requestId: w.requestId(), ...args },
+      });
+    expectRefused(
+      await ask(shipments.fill, { shipmentId: first.documentId }),
+      "NOTHING_TO_ADD",
+    );
+    expectRefused(await ask(shipments.save, wanted()), "SHORT");
+    // The customer of the order does.
+    const own = await w.floor(
+      shipments.save,
+      wanted({ customerId: w.customerId }),
+    );
+    expect(await on(own.documentId)).toEqual([ofOrder]);
+    // It is for somebody else now, so it looks again.
+    const { updatedAt: rev } = (await w.rows("stockShipments")).find(
+      ({ _id }) => _id === own.documentId,
+    )!;
+    expectRefused(
+      await ask(shipments.save, {
+        ...{ ...wanted({ customerId }), shipmentId: own.documentId, rev },
+      }),
+      "SHORT",
+    );
   });
   it("lets boxes too many go to anybody once the order let them go", async () => {
     const w = await runningWorld();
