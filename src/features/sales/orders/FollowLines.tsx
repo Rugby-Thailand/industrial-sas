@@ -242,7 +242,9 @@ function Delivery({
           ? t("state.toAnswer")
           : t("state.asked", { name: who("PLAN").name });
       case "PACKED":
-        return t("state.packed", { amount: count(here) });
+        return here === 0 && left > 0
+          ? t("state.partLeft", { amount: count(left) })
+          : t("state.packed", { amount: count(here) });
       case "HERE":
         return left > 0
           ? t("state.partLeft", { amount: count(left) })
