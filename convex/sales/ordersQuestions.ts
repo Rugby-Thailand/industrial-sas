@@ -36,6 +36,7 @@ import {
   withChangedBy,
 } from "./common";
 import {
+  OLD,
   orderProduct,
   readOrderContent,
   readQuestions,
@@ -254,7 +255,12 @@ async function questionOf(
 ): Promise<Result<QuestionRow, OrderRefusal>> {
   const question = await loadQuestion(ctx, args);
   // One somebody may not know of is not there for them, in a refusal either.
-  if (question === null || !questionSeen(question.kind, orderSeen(rights)))
+  // Nor is one of the version that runs, while the order is changed.
+  if (
+    question === null ||
+    question.key.startsWith(OLD) ||
+    !questionSeen(question.kind, orderSeen(rights))
+  )
     return refuse("QUESTION_IS_GONE");
   return question.revision === args.expectedRevision
     ? ok(question)
