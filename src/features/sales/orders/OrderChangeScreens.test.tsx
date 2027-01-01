@@ -23,6 +23,7 @@ import {
   depositOrder,
   ORDER_ID,
   plannerOrder,
+  priceOrder,
   runningFollow,
   changeableOrder,
   type Order,
@@ -329,6 +330,22 @@ describe("the question about a low price", () => {
     expect(item).toHaveTextContent("4.20 each, costs 3.90");
     expect(item).toHaveTextContent("7.1% profit");
     expect(low.getByRole("button", { name: "Say yes" })).toBeEnabled();
+  });
+});
+
+/* ---------- another price ---------- */
+
+describe("another price from the Price setter", () => {
+  it("may be nothing, for a free sample", async () => {
+    const write = writes("answer");
+    show(priceOrder, "PRICE");
+    press("Another price");
+    type("Price each, baht", "0");
+    press("Use this price");
+    expect(await only(write)).toMatchObject({
+      choice: "OTHER",
+      eachSatang: 0,
+    });
   });
 });
 
