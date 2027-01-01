@@ -152,7 +152,7 @@ const total = "53,928.00";
 
 beforeEach(async () => {
   w = await salesWorld();
-  ({ quotationId } = await w.sent("PRINT"));
+  ({ quotationId } = await w.sent());
   code = await make();
   calls = [];
   instead = undefined;
