@@ -1,5 +1,5 @@
 /** The limit after somebody lowered it: what it says, and saving the same. */
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
@@ -112,4 +112,55 @@ it("explains when another sales setting was saved first", async () => {
       "A sales setting was saved just now. Check the number, then save again.",
     ),
   ).toBeVisible();
+});
+
+it("keeps the version typing started from, shows the new limit on conflict, and lets them save again", async () => {
+  const write = vi.fn(async (_: unknown): Promise<unknown> => ({
+    ok: true,
+    value: { written: true },
+  }));
+  write.mockResolvedValueOnce({
+    ok: true,
+    value: { written: false, error: { code: "VERSION_CONFLICT" } },
+  });
+  registerTestMutation(salesWrites.saveLimit, write);
+  const view = show();
+  open();
+  fireEvent.change(screen.getByLabelText("Profit, % of the price"), {
+    target: { value: "15" },
+  });
+  // Somebody else saves a new limit before this person taps Save.
+  mocks.answers[LIMIT] = { lowPriceBps: 1_000, mineBps: 1_000, version: 2 };
+  view.rerender(<LimitSetting />);
+  fireEvent.click(save());
+  await waitFor(() => expect(write).toHaveBeenCalledOnce());
+  expect(write.mock.calls[0]![0]).toMatchObject({
+    lowPriceBps: 1_500,
+    expectedVersion: 1,
+  });
+  const dialog = within(screen.getByRole("dialog"));
+  expect(
+    await dialog.findByText(
+      "A sales setting was saved just now. Check the number, then save again.",
+    ),
+  ).toBeVisible();
+  expect(
+    dialog.getByText("A price under 10% profit needs a yes"),
+  ).toBeVisible();
+  fireEvent.click(save());
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
+  expect(write.mock.calls[1]![0]).toMatchObject({
+    lowPriceBps: 1_500,
+    expectedVersion: 2,
+  });
+});
+
+it("refuses a comma decimal as invalid", () => {
+  show();
+  open();
+  fireEvent.change(screen.getByLabelText("Profit, % of the price"), {
+    target: { value: "2,5" },
+  });
+  expect(screen.getByText("Type a share from 0 to 99.99.")).toBeVisible();
+  expect(save()).toBeDisabled();
 });

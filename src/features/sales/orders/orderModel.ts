@@ -157,13 +157,20 @@ export function closeRestPlan(
   );
   const takesOff =
     allNoJob || chosen.some((row) => restOff(row, madeOf(row.line)) > 0);
+  // With nothing left out it is about the whole order. Then the items with
+  // nothing to close are named too, as they alone do not keep it open.
+  const named = (rows ?? []).some(
+    (row) => canCloseRest(row) && left.has(row.line),
+  )
+    ? chosen
+    : (rows ?? []);
   // The server refuses a choice that was made for another number of boxes.
-  const lines = chosen.map(({ line, here }) =>
+  const lines = named.map(({ line, here }) =>
     here === 0
       ? { line, here }
       : { line, here: made[line]?.here ?? here, made: madeOf(line) },
   );
-  const closes = lines.length > 0 && takesOff;
+  const closes = chosen.length > 0 && takesOff;
   // Nothing was sent and nothing stays: no order is left to have a total.
   const ends =
     chosen.length === (rows?.length ?? 0) &&
@@ -171,5 +178,5 @@ export function closeRestPlan(
       ({ line, here, sent }) =>
         sent === 0 && (here === 0 || madeOf(line) === "FREE"),
     );
-  return { allNoJob, madeOf, chosen, lines, closes, ends };
+  return { allNoJob, madeOf, named, lines, closes, ends };
 }

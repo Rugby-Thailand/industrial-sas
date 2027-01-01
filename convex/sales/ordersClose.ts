@@ -490,10 +490,14 @@ export const closeRest = mutationWithOrg({
         const isSmaller = lines.some(
           ({ no, quantity }) => amounts.get(no) !== amountOf(quantity),
         );
-        // Nothing says when an item without a job is done, but this does.
+        // Nothing says when an item without a job is done, but this does, when
+        // no other item has anything left to come.
         const onlyWords =
-          lines.every((line) => !isTracked(line, ofLine(parts, line.no))) &&
-          args.lines.length === lines.length;
+          args.lines.length === lines.length &&
+          lines.every(
+            (line) =>
+              !amounts.has(line.no) || !isTracked(line, ofLine(parts, line.no)),
+          );
         if (!isSmaller && ends.length + drops.length === 0 && !onlyWords)
           return refuse("NOTHING_LEFT");
 

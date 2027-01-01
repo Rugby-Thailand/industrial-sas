@@ -159,4 +159,18 @@ describe("closing the rest", () => {
     expect(noJob.closes).toBe(true);
     expect(noJob.ends).toBe(true);
   });
+
+  it("names every item when nothing is left out", () => {
+    const rows = [
+      row({ here: 0 }),
+      row({ line: 2, here: 0 }),
+      row({ line: 3, sent: 12_000, here: 0, toMake: 0 }),
+      row({ line: 4, sent: 0, here: 0, toMake: 0, noJob: true }),
+    ];
+    const lineNos = (left: readonly number[]) =>
+      closeRestPlan(rows, new Set(left), {}).lines.map(({ line }) => line);
+    expect(lineNos([])).toEqual([1, 2, 3, 4]);
+    expect(lineNos([2])).toEqual([1]);
+    expect(closeRestPlan(rows.slice(2), new Set(), {}).closes).toBe(false);
+  });
 });
