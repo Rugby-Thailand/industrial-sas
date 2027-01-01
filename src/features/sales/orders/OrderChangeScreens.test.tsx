@@ -24,6 +24,7 @@ import {
   ORDER_ID,
   plannerOrder,
   priceOrder,
+  readyOrder,
   runningFollow,
   changeableOrder,
   type Order,
@@ -370,6 +371,34 @@ describe("another price from the Price setter", () => {
       choice: "OTHER",
       eachSatang: 0,
     });
+  });
+});
+
+describe("confirming an order that takes a deposit", () => {
+  const confirmWith = (depositSatang: number) => {
+    const offer = approverOrder.offer!;
+    show(
+      {
+        ...readyOrder,
+        offer: { ...offer, money: { ...offer.money, depositSatang } },
+      },
+      "CONTACT",
+    );
+    fireEvent.click(screen.getByRole("tab", { name: /Confirm/ }));
+  };
+
+  it("says the jobs are made on the yes when there is none", () => {
+    confirmWith(0);
+    expect(
+      screen.getByText("The jobs are made when they agree to this."),
+    ).toBeVisible();
+  });
+
+  it("says they wait for the money too when there is one", () => {
+    confirmWith(500_000);
+    expect(
+      screen.getByText(/agree to this and the deposit came/),
+    ).toBeVisible();
   });
 });
 

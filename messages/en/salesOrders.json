@@ -241,6 +241,8 @@
       "price": "Price of {item}:",
       "day": "Day of {quantity} {item}:",
       "theyWrote": "they wrote {value}",
+      "sameWithDeposit": "Everything is as they wrote it. The jobs are made when the deposit came.",
+      "waitsForDeposit": "The jobs are made when they agree to this and the deposit came.",
       "waitsForYes": "The jobs are made when they agree to this.",
       "ways": {
         "PRINT": "Confirm and print",

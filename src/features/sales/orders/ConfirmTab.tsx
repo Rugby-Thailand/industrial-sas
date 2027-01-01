@@ -128,9 +128,13 @@ function Differs({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.confirm");
   const { order, item, format } = desk;
   const { prices = [], days } = order.differs;
+  // With a deposit the jobs wait for the money, not only for the yes.
+  const deposit = (order.offer?.money.depositSatang ?? 0) > 0;
   if (prices.length + days.length === 0)
     return order.status === "CHECK" ? (
-      <p className="text-sm text-muted">{t("sameAsTheirs")}</p>
+      <p className="text-sm text-muted">
+        {t(deposit ? "sameWithDeposit" : "sameAsTheirs")}
+      </p>
     ) : null;
   return (
     <section
@@ -169,7 +173,9 @@ function Differs({ desk }: { readonly desk: OrderDesk }) {
         })}
       </ul>
       {order.status === "CHECK" ? (
-        <p className="text-xs text-muted">{t("waitsForYes")}</p>
+        <p className="text-xs text-muted">
+          {t(deposit ? "waitsForDeposit" : "waitsForYes")}
+        </p>
       ) : null}
     </section>
   );
