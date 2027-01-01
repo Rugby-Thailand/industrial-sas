@@ -7,6 +7,7 @@ import { DescriptionList } from "@/components/ui/DescriptionList";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { QUOTATION_LIMITS as LIMITS } from "../../../convex/model/sales/quotations";
+import { CostNote } from "./CostNote";
 import { DeskBar, StepButton } from "./DeskBar";
 import { bahtText, bpsText, quantityText, satangText } from "./numbers";
 import { BarFigure, LOW_FIELD, Named } from "./parts";
@@ -20,7 +21,7 @@ const signed = (value: number, text: string) => (value < 0 ? `−${text}` : text
 
 /**
  * All a Price approver needs for a yes or a no, on one screen. Who asks and
- * why is right above it, in the band.
+ * why is right above it, in the band, and then what the Cost maker said.
  */
 export function Decide({
   desk,
@@ -43,6 +44,7 @@ export function Decide({
   return (
     <>
       <div className="grid gap-4">
+        <CostNote quotation={quotation} />
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border">
           <div className="min-w-0 bg-accent-surface px-2.5 py-2 text-link">
             <p className="text-xs font-semibold">{t("beforeTax")}</p>

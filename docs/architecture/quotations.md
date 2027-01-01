@@ -51,7 +51,7 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 | `requests.useEarlierCost` • | CONTACT            | REQUEST, QUESTION                  | `request?, earlierId`                                                                                                                                        | `PRICING`                                                                 |
 | `requests.drop` •           | CONTACT            | REQUEST, QUESTION                  |                                                                                                                                                              | `DROPPED`                                                                 |
 | `requests.bringBack` •      | CONTACT            | DROPPED                            |                                                                                                                                                              | `REQUEST`                                                                 |
-| `costs.save` •              | COST               | COSTING; PRICING with PRICE too    | `lines[{lineId?, kind, productId?, text, unit, quantities, eachE4, extras}], finish`                                                                         | same, `PRICING` on `finish`                                               |
+| `costs.save` •              | COST               | COSTING; PRICING with PRICE too    | `lines[{lineId?, kind, productId?, text, unit, quantities, eachE4, extras}], note?, finish`                                                                  | same, `PRICING` on `finish`                                               |
 | `costs.askContact` •        | COST               | COSTING                            | `question`                                                                                                                                                   | `QUESTION`                                                                |
 | `costs.takeBack` •          | COST               | PRICING, TO_APPROVE                |                                                                                                                                                              | `COSTING`                                                                 |
 | `prices.save` •             | PRICE              | PRICING                            | `lines[{lineId?, kind, productId?, text, unit, quantities[{units, scale, eachSatang?}], chosen, discount?, cost?}], discount?, terms, note?, ready, reason?` | same; on `ready` `READY`, or `TO_APPROVE` for a low price with a `reason` |
@@ -77,6 +77,7 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 - A discount is `{kind: PERCENT, value: bps}` or `{kind: AMOUNT, value: satang}`. A line may also have `{kind: EACH, value: satang}`, the price of one after the discount.
 - `terms` is `{paymentDays, depositBps?, earlyBps?, earlyDays?, toleranceBps?, validUntil?, deliveryOn?}`.
 - `costs.save` and `prices.save` take the whole list of lines. A line that is left out goes away, except that the Price setter's own lines stay when a Cost maker leaves them out.
+- The `note` of `costs.save` is the [note with the cost](#the-note-with-the-cost), the `note` of `prices.save` is the "Note on the paper", which the customer reads. Each save takes its note whole: left out, it goes away.
 - In `prices.save`, `cost` is for the Price setter's own lines: left out keeps it, `null` clears it.
 
 **The answer.** `{ok: true, quotationId, revision, status, versionNo, replayed}`; send `revision` with the next save. Or `{ok: false, code, field?, changedBy?}`, and then nothing was saved. `settings.save` answers `{written: true, documentId, replayed}` or `{written: false, error: {code, field?}}`. The same `requestId` again gives the first answer with `replayed: true`.
@@ -169,6 +170,7 @@ A part somebody may not have is **not in the answer at all**, and is not read fr
 | `offer`: `lines[{lineId, chosen, eachSatang, discount?}], discount?, terms, note?, money, readyAt?, sentAt?, sentWays, paper`                              | once this version is ready | never                      | yes          | yes            |
 | `answer`                                                                                                                                                   | yes                        | never                      | yes          | yes            |
 | `costs`: `[{lineId, eachE4, extras}]`                                                                                                                      | never                      | yes                        | yes          | yes            |
+| `costNote`: `{text, by, mine}`, the note with the cost                                                                                                     | never                      | yes                        | yes          | yes            |
 | `lowPrice`: `reason, by, at, answer?: {yes, words?, by, at}`, the last time a yes was asked for this version                                               | never                      | never                      | yes          | yes            |
 | `profit`: `costSatang, baseSatang, profitSatang, marginBps, under, linesWithoutCost, limitBps, allowed?`                                                   | never                      | never                      | yes          | yes            |
 
@@ -181,6 +183,17 @@ A part somebody may not have is **not in the answer at all**, and is not read fr
 - Files are one list for everybody who may open the quotation, and also show on the customer's page. A file with a supplier's price in it would show that price to Customer contact.
 
 `tests/integration/sales-who-sees-what.integration.test.ts` reads every answer as each role. Add a new read there.
+
+## The note with the cost
+
+What the Cost maker tells the Price setter, such as "Board is up, ask me above 20,000". It may name a cost, so it is in a table of its own, `salesCostNotes`, one row for each version, and goes only to who may see a cost. It is never in the history, the audit, an error, a LINE message, the paper or the customer's page.
+
+- It is about the whole cost, not one line. Only `costs.save` changes it.
+- **Taken back or asked again:** it stays, and the Cost maker finds it in its field to change or clear. A question to the Cost maker does not touch it.
+- **A new version** starts with a copy, like the costs. The sent version keeps its own.
+- **An earlier cost used again** brings its note, in the name of who wrote it, and takes the place of a note that was there: the note explains the costs it came with.
+- `by` is who wrote these words. Another Cost maker who saves without changing them does not become the writer.
+- The price opens with it for the Price setter and the Price approver, also when it is only read. Who wrote it does not get it there (`mine`), and without a note nothing shows. "Ask …" for the Cost maker is then beside the note instead of on the line.
 
 ## A low price
 
@@ -239,7 +252,7 @@ Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 
 ## Rules to keep
 
-- Only `convex/sales/content.ts` opens `salesLineCosts` and `salesQuotationProfits`. A cost or a profit is never on a row with a price.
+- Only `convex/sales/content.ts` opens `salesLineCosts`, `salesCostNotes` and `salesQuotationProfits`. A cost or a profit is never on a row with a price.
 - A write goes through `changeQuotation` in `convex/sales/shared.ts`: right, organization, step, revision, repeated call, history and audit. The audit row names fields, never words or sums.
 - A version that was sent never changes, and keeps the names and addresses of that day in `paper`. The next change is `prices.newVersion`.
 - A price under the limit needs a yes; `convex/sales/lowPrice.ts` decides. `profit.allowed` and the history keep who gave it. The limit is compared before rounding.

@@ -139,6 +139,7 @@
       "eachLabel": "For each one. Change to once.",
       "removeExtra": "Remove {name}",
       "addExtra": "Add any other cost",
+      "note": "Note to go with the cost",
       "removeItem": "Remove this item",
       "extraOnce": "{name} {baht} once",
       "extraEach": "{name} {baht} each",

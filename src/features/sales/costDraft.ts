@@ -26,6 +26,8 @@ export interface CostLine {
 }
 export interface CostDraft {
   readonly lines: readonly CostLine[];
+  /** For the Price setter, about all lines together. */
+  readonly note: string;
 }
 
 export const DEFAULT_UNIT = "ชิ้น";
@@ -47,14 +49,17 @@ export const newCostLine = (
 /** What is saved, or a first line from what the customer asks for. */
 export function costDraftOf(quotation: QuotationDetail): CostDraft {
   const { lines, costs, request } = quotation;
+  const note = quotation.costNote?.text ?? "";
   if (lines.length === 0) {
     const asked = quantitiesIn(request.quantities);
     return {
+      note,
       lines: [newCostLine(request.what, asked.length > 0 ? asked : [null])],
     };
   }
   const costed = new Map(costs?.map((cost) => [cost.lineId, cost]));
   return {
+    note,
     lines: lines.map((line) => {
       const cost = costed.get(line.lineId);
       const eachE4 = cost?.eachE4 ?? line.quantities.map(() => null);
@@ -145,7 +150,7 @@ export type CostMissing = {
 };
 /** The first thing in the way of saving, or with `finish` of handing over. */
 export function missingInCost(
-  { lines }: CostDraft,
+  { lines }: Pick<CostDraft, "lines">,
   finish: boolean,
 ): CostMissing | null {
   for (const [line, one] of lines.entries()) {
@@ -163,7 +168,8 @@ export function missingInCost(
 }
 
 /** The arguments of `costs.save`, once `missingInCost` finds nothing. */
-export const costArgs = ({ lines }: CostDraft) => ({
+export const costArgs = ({ lines, note }: CostDraft) => ({
+  ...(note.trim() ? { note: note.trim() } : {}),
   lines: lines.map((line) => ({
     ...(line.lineId === undefined
       ? {}

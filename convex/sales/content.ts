@@ -1,7 +1,7 @@
 /**
- * What is on one version: its lines, what they cost, and the sums. The only
- * module that opens the cost and profit tables, so who gets them is decided
- * in one place (`reads.ts`).
+ * What is on one version: its lines, what they cost, the note that goes with
+ * the cost, and the sums. The only module that opens the cost and profit
+ * tables, so who gets them is decided in one place (`reads.ts`).
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
@@ -33,6 +33,7 @@ import {
 
 export type Line = Doc<"salesQuotationLines">;
 type CostRow = Doc<"salesLineCosts">;
+type CostNote = Pick<Doc<"salesCostNotes">, "text" | "byUserId" | "at">;
 export type Profit = Doc<"salesQuotationProfits">;
 export type LineCost = Pick<CostRow, "eachE4" | "extras">;
 type Quantity = Line["quantities"][number];
@@ -84,6 +85,40 @@ export async function readContent(
     readCosts(ctx, versionId),
   ]);
   return { lines, costs };
+}
+
+/** The note with the cost. Only for somebody who may see a cost. */
+export const readCostNote = (
+  ctx: TenantFunctionContext,
+  versionId: Id<"salesQuotationVersions">,
+) =>
+  ctx.tenantDb
+    .byIndex<Doc<"salesCostNotes">>("salesCostNotes", "by_orgId_versionId", [
+      { field: "versionId", value: versionId },
+    ])
+    .unique();
+
+/** Put this note with the cost of a version, or none. */
+export async function writeCostNote(
+  ctx: TenantFunctionContext,
+  quotationId: Id<"salesQuotations">,
+  version: Pick<Version, "_id" | "sentAt">,
+  note: CostNote | null,
+) {
+  if (version.sentAt !== undefined)
+    throw new Error("A sent version never changes");
+  const old = await readCostNote(ctx, version._id);
+  // Who wrote it stays with the words.
+  if (old?.text === note?.text) return;
+  if (old) await ctx.tenantDb.delete("salesCostNotes", old._id);
+  if (note)
+    await ctx.tenantDb.insert("salesCostNotes", {
+      quotationId,
+      versionId: version._id,
+      text: note.text,
+      byUserId: note.byUserId,
+      at: note.at,
+    });
 }
 
 /** Only for somebody who may see profit. */

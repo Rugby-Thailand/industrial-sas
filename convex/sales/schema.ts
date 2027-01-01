@@ -30,8 +30,8 @@ const tries = v.object({ windowStart: v.number(), count: v.number() });
 
 /**
  * Quotations. A cost and a profit are never on a row that also has a price or
- * that Customer contact reads: they are `salesLineCosts` and
- * `salesQuotationProfits`, and only `convex/sales/content.ts` opens those.
+ * that Customer contact reads: they are `salesLineCosts`, `salesCostNotes`
+ * and `salesQuotationProfits`, and only `convex/sales/content.ts` opens those.
  */
 export const salesTables = {
   ...salesOrderTables,
@@ -140,6 +140,14 @@ export const salesTables = {
   )
     .index("by_orgId_versionId", byOrg("versionId"))
     .index("by_orgId_lineId", byOrg("lineId")),
+
+  /**
+   * What the Cost maker tells the Price setter with the cost of a version. It
+   * may name a cost, so it is read by who may see one (`readCosts`).
+   */
+  salesCostNotes: defineTable(
+    tenantFields({ ...version, text: v.string(), ...by }),
+  ).index("by_orgId_versionId", byOrg("versionId")),
 
   /** The profit of one version, worked out on every save. */
   salesQuotationProfits: defineTable(
