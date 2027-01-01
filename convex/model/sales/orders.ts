@@ -950,6 +950,8 @@ export const ORDER_EVENT_KINDS = [
   "STOCK_USED",
   /** Some of what waits goes on a day. */
   "SENDS",
+  /** A truck took more than was sent, so less of it is asked. */
+  "SEND_LESS",
   "SEND_TAKEN_BACK",
   /** The reminder: the customer was asked, or the boxes stay longer. */
   "ASKED_CUSTOMER",

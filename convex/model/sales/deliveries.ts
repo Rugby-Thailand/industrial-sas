@@ -112,21 +112,24 @@ export interface Progress {
   readonly left: number;
   /** Of those that left: somebody said that they arrived. */
   readonly arrived: number;
+  /** Of those that left: the customer sent them back. They still count as sent. */
+  readonly returned: number;
 }
-export const NOTHING: Progress = { here: 0, left: 0, arrived: 0 };
+export const NOTHING: Progress = { here: 0, left: 0, arrived: 0, returned: 0 };
 export const together = (all: readonly Progress[]): Progress =>
   all.reduce(
     (sum, one) => ({
       here: sum.here + one.here,
       left: sum.left + one.left,
       arrived: sum.arrived + one.arrived,
+      returned: sum.returned + one.returned,
     }),
     NOTHING,
   );
 
 export function stateOf(
   amount: number,
-  { here, left, arrived }: Progress,
+  { here, left, arrived }: Omit<Progress, "returned">,
 ): DeliveryState {
   if (arrived >= amount) return "ARRIVED";
   if (left >= amount) return "LEFT";
@@ -142,15 +145,17 @@ export function shareOut(
   pool: Progress,
   amounts: readonly number[],
 ): Progress[] {
-  let { here, left, arrived } = pool;
+  let { here, left, arrived, returned } = pool;
   return amounts.map((amount) => {
     const went = Math.min(amount, left);
     const got = Math.min(went, arrived);
+    const back = Math.min(went, returned);
     const stands = Math.min(amount - went, here);
     left -= went;
     arrived -= got;
+    returned -= back;
     here -= stands;
-    return { here: stands, left: went, arrived: got };
+    return { here: stands, left: went, arrived: got, returned: back };
   });
 }
 

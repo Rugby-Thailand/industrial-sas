@@ -67,8 +67,12 @@ export interface LineProgress {
   readonly keeping: readonly Job[];
   readonly left: number;
   readonly arrived: number;
+  /** Of what left: the customer sent it back. It still counts as sent. */
+  readonly returned: number;
 }
 
+/** In pieces, as the stock says it. */
+type Went = Pick<Progress, "arrived" | "returned">;
 export const readSends = (
   { tenantDb }: Tenant,
   orderId: Id<"salesOrders">,
@@ -98,8 +102,9 @@ const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
 export async function readProgress(
   ctx: Tenant,
   order: Pick<Order, "_id" | "versionId">,
-  /** What somebody said that arrived. Left out: it only left. */
-  arrivedOf: (job: Job) => Promise<number> = () => Promise.resolve(0),
+  /** What became of what left. Left out: it only left. */
+  wentOf: (job: Job) => Promise<Went> = () =>
+    Promise.resolve({ arrived: 0, returned: 0 }),
 ): Promise<LineProgress[]> {
   if (order.versionId === undefined) return [];
   const [{ lines, deliveries }, sends, jobRows, shipmentRows] =
@@ -127,15 +132,15 @@ export async function readProgress(
     })),
   );
   // One after the other: they share how many pallets one read looks at.
-  const arrived = new Map<string, number>();
-  for (const { job } of jobs)
-    arrived.set(job._id, amountIn(await arrivedOf(job)));
+  const went = new Map<string, Went>();
+  for (const { job } of jobs) went.set(job._id, await wentOf(job));
   const ofJobs = (all: readonly Job[]): Progress =>
     together(
       all.map((job) => ({
         here: amountIn(job.here),
         left: amountIn(job.left),
-        arrived: arrived.get(job._id)!,
+        arrived: amountIn(went.get(job._id)!.arrived),
+        returned: amountIn(went.get(job._id)!.returned),
       })),
     );
   /** What jobs answer for, also when more was packed than ordered. */
@@ -176,6 +181,7 @@ export async function readProgress(
                 here: amountIn(now.here),
                 left: amountIn(now.left),
                 arrived: amountIn(now.arrived),
+                returned: amountIn(now.returned),
               }
             : NOTHING,
         ),
@@ -297,6 +303,8 @@ export async function readProgress(
       left: gone.left + sum(parts.map(({ progress }) => progress.left)),
       arrived:
         gone.arrived + sum(parts.map(({ progress }) => progress.arrived)),
+      returned:
+        gone.returned + sum(parts.map(({ progress }) => progress.returned)),
     };
   });
 }

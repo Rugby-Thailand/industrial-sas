@@ -386,6 +386,14 @@ const came = async (
   );
 const SUMS_STEPS = {
   "over the credit limit": overCredit,
+  "that will wait for a deposit": async (w: OrderWorld) => {
+    const orderId = await overCredit(w);
+    ordered(
+      await w.answer({ orderId }, w.nok.as, "credit", { choice: "DEPOSIT" }),
+    );
+    expect(await w.read(orderId)).toMatchObject({ depositFirst: true });
+    return orderId;
+  },
   "waiting for a deposit": onDeposit,
   "waiting for a yes for less": async (w: OrderWorld) => {
     const orderId = await onDeposit(w);
@@ -414,6 +422,8 @@ const CREDIT_KEYS = [
   "cameSatang",
   "amountSatang",
   "depositBps",
+  "depositFirst",
+  "mayStart",
 ];
 const CREDIT_NUMBERS = [
   20_000_000, 4_500_000, 18_618_000, 3_118_000, 5_585_400, 4_000_000, 3_000,
@@ -551,6 +561,8 @@ describe.each(Object.entries(CHANGE_STEPS))("an order %s", (_name, step) => {
     expect(planner.get?.status).toBe(contact.get?.status);
     expect(planner.work).toEqual(contact.work);
     expect(planner.rest).toEqual(contact.rest);
+    // That nothing was sent is no money.
+    expect(planner.get?.closed).toEqual(contact.get?.closed);
   });
 
   it("is not there for another organization, or without a right", async () => {

@@ -43,6 +43,7 @@ type Quantity = { readonly units: number; readonly scale: number };
 /** A line as it was agreed. */
 export interface AgreedLine {
   readonly no: number;
+  readonly text: string;
   readonly quantity: Quantity;
   readonly make?: Doc<"salesOrderLines">["make"] | undefined;
   readonly productId?: Doc<"salesOrderLines">["productId"] | undefined;
@@ -269,8 +270,9 @@ export async function agreedLines(
   versionId: Id<"salesOrderVersions">,
 ): Promise<AgreedLine[]> {
   const { lines, deliveries } = await readGoods(ctx, versionId);
-  return lines.map(({ no, quantity, make, productId, whenNeeded }) => ({
+  return lines.map(({ no, text, quantity, make, productId, whenNeeded }) => ({
     no,
+    text,
     quantity,
     make,
     productId,

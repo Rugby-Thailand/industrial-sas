@@ -143,15 +143,47 @@ export async function endSend(
   );
 }
 
-/** Less of an item waits than was asked about: then less of it is asked. */
+/** What the history and the Planner's question say of a later delivery. */
+export const sendFacts = ({
+  no,
+  quantity,
+  on,
+  place,
+}: Pick<Send, "no" | "quantity" | "on" | "place">) =>
+  defined({ no, quantity, on, place });
+
+/**
+ * Less of an item waits than was asked about: then less of it is asked, or
+ * none, and the history says it.
+ */
 async function askForLess(
   ctx: Tenant,
   order: Parameters<typeof settle>[2],
   lines: LineProgress[],
+  now: number,
+  actor: Id<"users"> | undefined,
 ) {
-  const less = lines.flatMap(askedOf).filter(({ was, amount }) => amount < was);
+  const less = lines.flatMap((line) =>
+    askedOf(line)
+      .filter(({ was, amount }) => amount < was)
+      .map((one) => ({ ...one, item: shortText(line.line.text) })),
+  );
   if (less.length === 0) return lines;
-  for (const { send, amount } of less) await endSend(ctx, send, amount);
+  for (const { send, amount, item } of less) {
+    await endSend(ctx, send, amount);
+    await ctx.tenantDb.insert("salesOrderEvents", {
+      orderId: order._id,
+      versionNo: order.versionNo,
+      kind: amount > 0 ? "SEND_LESS" : "SEND_TAKEN_BACK",
+      item,
+      send: sendFacts({
+        ...send,
+        ...(amount > 0 ? { quantity: quantityOf(amount) } : {}),
+      }),
+      byUserId: actor ?? send.byUserId,
+      at: now,
+    });
+  }
   return readProgress(ctx, order);
 }
 
@@ -171,15 +203,23 @@ const ring = (
 export async function settle(
   ctx: Tenant,
   orgId: Id<"organizations">,
-  order: Pick<Order, "_id" | "versionId">,
+  order: Pick<Order, "_id" | "versionId" | "versionNo">,
   now: number,
+  /** Whose step it was. Nobody's, when only the time of a reminder is over. */
+  actor?: Id<"users">,
 ): Promise<{
   readonly row: Pick<Order, "open"> & {
     readonly onlyWaits: true | undefined;
   };
   readonly waitsFor: readonly OrderStep[];
 }> {
-  const lines = await askForLess(ctx, order, await readProgress(ctx, order));
+  const lines = await askForLess(
+    ctx,
+    order,
+    await readProgress(ctx, order),
+    now,
+    actor,
+  );
   const rows = await readKept(ctx, order._id);
   // A change left these out, or nothing of them is left to come.
   for (const row of rows)
@@ -271,11 +311,12 @@ export async function lookAgain(
   ctx: Tenant,
   orgId: Id<"organizations">,
   orderId: Id<"salesOrders">,
+  actor?: Id<"users">,
 ) {
   const order = await ctx.tenantDb.get<Order>("salesOrders", orderId);
   if (order?.status !== "RUNNING") return;
   const now = Date.now();
-  const { row, waitsFor } = await settle(ctx, orgId, order, now);
+  const { row, waitsFor } = await settle(ctx, orgId, order, now, actor);
   const same =
     order.onlyWaits === row.onlyWaits &&
     order.open.length === row.open.length &&
@@ -345,7 +386,13 @@ export const keep = mutationWithOrg({
             : businessDayStart(organization.settings.timezone, until),
           until,
         );
-        const settled = await settle(ctx, organization._id, order, now);
+        const settled = await settle(
+          ctx,
+          organization._id,
+          order,
+          now,
+          change.actor,
+        );
         const lines = await readProgress(ctx, order);
         const text = lines.find(({ line }) => line.no === args.line)?.line.text;
         await change.log(

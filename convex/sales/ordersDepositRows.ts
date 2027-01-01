@@ -4,6 +4,7 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { OrderStep } from "../model/sales/orders";
 import { depositOf, type DepositState } from "../model/sales/orderSums";
 import type { OrderSums } from "./ordersContent";
+import type { Order } from "./ordersShared";
 
 export type DepositRow = Doc<"salesOrderDeposits">;
 export type DepositAsk = Doc<"salesOrderDepositAsks">;
@@ -71,6 +72,17 @@ export async function readDeposit(
     mayStart: !state.needsYes || ask?.answer?.yes === true,
   };
 }
+
+/**
+ * Whether the work begins when this is confirmed or agreed, without a word
+ * about the deposit. A change waits for one only when it was the way past the
+ * credit limit: what was agreed before was for the start of the work.
+ */
+export const mayBegin = (
+  { running }: Pick<Order, "running">,
+  { complete }: Pick<Deposit, "complete">,
+  { depositBps }: Parameters<typeof readDeposit>[2],
+) => complete || (running !== undefined && depositBps === undefined);
 
 /** Who has something to do while an order waits for its deposit. */
 export function depositOpen({
