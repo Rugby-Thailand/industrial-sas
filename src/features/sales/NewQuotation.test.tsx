@@ -93,3 +93,35 @@ it("does not make a second quotation when the second step of Price it now fails"
     ),
   );
 });
+
+it("keeps what is typed after a second step that failed", async () => {
+  const create = vi.fn(async (_: unknown) => savedAs("REQUEST", 1));
+  const saveRequest = vi.fn(async (_: unknown) => savedAs("REQUEST", 2));
+  const priceWithoutCost = vi.fn(async (_: unknown): Promise<unknown> =>
+    savedAs("PRICING", 3),
+  );
+  priceWithoutCost.mockResolvedValueOnce(refusedWith("UNKNOWN"));
+  registerTestMutation(salesWrites.create, create);
+  registerTestMutation(salesWrites.saveRequest, saveRequest);
+  registerTestMutation(salesWrites.priceWithoutCost, priceWithoutCost);
+
+  show("CONTACT", "PRICE");
+  fireEvent.click(screen.getByRole("button", { name: /Rayong/ }));
+  const what = screen.getByLabelText("What they want");
+  fireEvent.change(what, { target: { value: "Mailer box" } });
+  fireEvent.click(screen.getByRole("button", { name: "Price it now" }));
+  await screen.findByText("It was not saved. Try again.");
+
+  fireEvent.change(what, { target: { value: "Mailer box, white" } });
+  fireEvent.click(screen.getByRole("button", { name: "Price it now" }));
+  await waitFor(() => expect(mocks.replace).toHaveBeenCalled());
+  expect(create).toHaveBeenCalledOnce();
+  expect(saveRequest.mock.calls[0]![0]).toMatchObject({
+    quotationId: QUOTATION_ID,
+    expectedRevision: 1,
+    request: { what: "Mailer box, white" },
+  });
+  expect(priceWithoutCost.mock.calls[1]![0]).toMatchObject({
+    expectedRevision: 2,
+  });
+});

@@ -27,6 +27,7 @@ import {
   savedOf,
   useFixedFailure,
   useSalesCommand,
+  type SalesAnswer,
   type Saved,
 } from "./useSalesCommand";
 import { useTyping } from "./useTyping";
@@ -62,10 +63,16 @@ function NewRequest({ rights }: { readonly rights: Rights }) {
   const command = useSalesCommand("new");
   const customerFor = useCustomerFor();
   const create = useMutation(salesWrites.create);
+  const saveRequest = useMutation(salesWrites.saveRequest);
   const askCost = useMutation(salesWrites.askForCost);
   const withoutCost = useMutation(salesWrites.priceWithoutCost);
-  /** The quotation made by the first step, so a retry never makes a second. */
-  const made = useRef<Saved>(undefined);
+  /**
+   * The quotation that the first step made, and what it says, when the second
+   * step failed: a retry never makes another one.
+   */
+  const made = useRef<{ readonly saved: Saved; readonly says: string }>(
+    undefined,
+  );
   const step = useWorkflowStep(
     "request",
     "new-quotation",
@@ -119,36 +126,44 @@ function NewRequest({ rights }: { readonly rights: Rights }) {
       name,
       [chosen, request, askForCost, priceIt],
       async (requestId) => {
-        let first = made.current;
-        if (!first) {
+        const says = JSON.stringify(request);
+        const before = made.current;
+        let answer: SalesAnswer;
+        if (!before) {
           const customer = await customerFor(chosen, requestId);
           if (!customer.ok) return customer.answer;
           const { customerId } = customer;
-          const answer = await create({
+          answer = await create({
             requestId,
             customerId,
             request,
             ...(askForCost ? { askForCost } : {}),
           });
-          first = savedOf(answer) ?? undefined;
-          if (!first) return answer;
-          made.current = first;
-          if (!priceIt) return answer;
-        } else if (!priceIt) {
-          return askForCost
-            ? await askCost({
-                requestId: `${requestId}-cost`,
-                quotationId: first.quotationId,
-                expectedRevision: first.revision,
-                request,
-              })
-            : { ok: true, value: { ...first, ok: true } };
+        } else {
+          const at = {
+            quotationId: before.saved.quotationId,
+            expectedRevision: before.saved.revision,
+          };
+          answer = askForCost
+            ? await askCost({ ...at, requestId: `${requestId}-cost`, request })
+            : before.says === says
+              ? { ok: true, value: { ...before.saved, ok: true } }
+              : await saveRequest({
+                  ...at,
+                  requestId: `${requestId}-request`,
+                  request,
+                });
         }
-        return await withoutCost({
-          requestId: `${requestId}-price`,
-          quotationId: first.quotationId,
-          expectedRevision: first.revision,
-        });
+        const saved = savedOf(answer);
+        if (!saved) return answer;
+        made.current = { saved, says };
+        return priceIt
+          ? await withoutCost({
+              requestId: `${requestId}-price`,
+              quotationId: saved.quotationId,
+              expectedRevision: saved.revision,
+            })
+          : answer;
       },
       ({ quotationId }) => {
         setSaved(true);
