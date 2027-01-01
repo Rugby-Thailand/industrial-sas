@@ -226,7 +226,12 @@ export const salesOrderTables = {
       said: v.optional(v.string()),
       /** Off the whole quotation, with the numbers it was given for. */
       quoted: v.optional(
-        v.object({ discount: wholeDiscount, amounts: v.array(v.number()) }),
+        v.object({
+          discount: wholeDiscount,
+          lines: v.array(
+            v.object({ item: v.array(v.string()), amount: v.number() }),
+          ),
+        }),
       ),
       discount: v.optional(wholeDiscount),
       /**
@@ -382,11 +387,11 @@ export const salesOrderTables = {
 
   /**
    * Somebody asked if the work may start with less than the deposit. It is for
-   * these two sums only. Not for the Planner.
+   * this version and these two sums only. Not for the Planner.
    */
   salesOrderDepositAsks: defineTable(
     tenantFields({
-      ...order,
+      ...version,
       dueSatang: v.number(),
       cameSatang: v.number(),
       reason: v.optional(v.string()),

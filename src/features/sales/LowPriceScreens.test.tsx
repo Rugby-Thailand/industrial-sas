@@ -78,18 +78,18 @@ describe("the Price setter", () => {
     expect(screen.queryByLabelText(/Why so low/)).toBeNull();
     type("Customer pays each", "3.60");
     // Without a word the approver has nothing to go by.
-    fireEvent.click(button("Ask Boss"));
-    expect(screen.getByText("Write why the price is so low.")).toBeVisible();
+    fireEvent.click(button("Ask for a yes"));
+    expect(screen.getByText("Write why before you ask.")).toBeVisible();
     expect(screen.getByLabelText(/Why so low/)).toHaveFocus();
     expect(save).not.toHaveBeenCalled();
 
-    type("Why so low? Boss reads this", " They order every month ");
-    fireEvent.click(button("Ask Boss"));
+    type("Why so low? For Boss", " They order every month ");
+    fireEvent.click(button("Ask for a yes"));
     expect(await screen.findByText("Fah Dee saved first.")).toBeVisible();
     expect(screen.getByLabelText(/Why so low/)).toHaveValue(
       " They order every month ",
     );
-    fireEvent.click(button("Ask Boss"));
+    fireEvent.click(button("Ask for a yes"));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     expect(save.mock.calls[1]![0]).toMatchObject({
       ready: true,
@@ -103,9 +103,13 @@ describe("the Price setter", () => {
     approvers("Boss Dee", "Korn Dee");
     const view = showQuotation("PRICE");
     type("Customer pays each", "3.60");
-    expect(button("Ask Boss or Korn")).toBeVisible();
+    expect(screen.getByLabelText("Why so low? For Boss or Korn")).toBeVisible();
+    expect(button("Ask for a yes")).toBeVisible();
     view.rerender(oneQuotation("PRICE", "APPROVE"));
-    expect(button("Ask another Price approver")).toBeVisible();
+    expect(
+      screen.getByLabelText("Why so low? For another Price approver"),
+    ).toBeVisible();
+    expect(button("Ask for a yes")).toBeVisible();
   });
 
   it("finishes it alone as the only one who may say yes", async () => {
@@ -134,7 +138,7 @@ describe("the Price setter", () => {
       await screen.findByLabelText(/Why so low/).then(() => /Why so low/),
       "Year end",
     );
-    fireEvent.click(button("Ask Boss"));
+    fireEvent.click(button("Ask for a yes"));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     expect(save.mock.calls[1]![0]).toMatchObject({ reason: "Year end" });
   });
@@ -170,8 +174,8 @@ describe("the Price setter", () => {
       screen.getByText("A line of the Cost maker was replaced."),
     ).toBeVisible();
     expect(screen.queryByLabelText(/Why so low/)).toBeNull();
-    type("Why did you replace it? Boss reads this", "Another box");
-    fireEvent.click(button("Ask Boss"));
+    type("Why did you replace it? For Boss", "Another box");
+    fireEvent.click(button("Ask for a yes"));
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
     expect(save.mock.calls[0]![0]).toMatchObject({ reason: "Another box" });
   });
@@ -199,7 +203,7 @@ describe("the Price setter", () => {
     const terms = { ...pricedOffer.terms, earlyBps: 1_000, earlyDays: 10 };
     mocks.answers[GET] = quotation({ offer: { ...pricedOffer, terms } });
     showQuotation("PRICE");
-    expect(button("Ask Boss")).toBeVisible();
+    expect(button("Ask for a yes")).toBeVisible();
     expect(
       screen.getByText("Counted with the discount for paying early."),
     ).toBeVisible();
@@ -219,7 +223,10 @@ describe("the Price setter", () => {
     approvers("Ann Dee", "Boss Dee");
     showQuotation("PRICE", "APPROVE");
     // 18% is left, which is enough for everybody else.
-    expect(button("Ask another Price approver")).toBeVisible();
+    expect(
+      screen.getByLabelText("Why so low? For another Price approver"),
+    ).toBeVisible();
+    expect(button("Ask for a yes")).toBeVisible();
     expect(document.body).toHaveTextContent(/under 20%, needs a yes/);
   });
 
@@ -333,6 +340,30 @@ describe("the Price approver", () => {
     expect(screen.getByTestId("sales-band")).toHaveTextContent(
       "Ann asks for your yes to this price:",
     );
+  });
+
+  it("writes 1 day in singular and omits days when earlyDays is 0", () => {
+    mocks.answers[GET] = quotation({
+      ...waiting,
+      offer: {
+        ...pricedOffer,
+        terms: { ...pricedOffer.terms, earlyBps: 500, earlyDays: 1 },
+      },
+      actions: ["answerLowPrice"],
+    });
+    const view = showQuotation("APPROVE");
+    expect(screen.getByText("5% within 1 day")).toBeVisible();
+    mocks.answers[GET] = quotation({
+      ...waiting,
+      offer: {
+        ...pricedOffer,
+        terms: { ...pricedOffer.terms, earlyBps: 500, earlyDays: 0 },
+      },
+      actions: ["answerLowPrice"],
+    });
+    view.rerender(oneQuotation("APPROVE"));
+    expect(screen.getByText("5%")).toBeVisible();
+    expect(document.body).not.toHaveTextContent(/within 0 days/);
   });
 
   it("needs words for a no, and keeps them when somebody was first", async () => {

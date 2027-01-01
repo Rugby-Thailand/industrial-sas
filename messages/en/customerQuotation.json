@@ -23,12 +23,12 @@
       "title": "Files",
       "save": "Save {file}",
       "saving": "Getting the file",
-      "gone": "This file is not here any more."
+      "gone": "This file is not here any more. Ask the person who sent the quotation."
     },
     "outside": {
       "LINE": "LINE cannot save or print this page.",
       "OTHER": "This app cannot save or print this page.",
-      "open": "Open in the phone's browser",
+      "open": "Open in the browser",
       "copy": "Copy the link",
       "paste": "Copy the link and open it in the phone's browser."
     },
@@ -93,7 +93,7 @@
       "tooLong": "This is too long.",
       "quantity": "Type how many, such as 5,000.",
       "each": "Type a price, such as 4.50.",
-      "numbers": "These numbers cannot be sent.",
+      "numbers": "These numbers are too large. Check the quantity or price.",
       "nothing": "Change a number or write a message."
     }
   }

@@ -316,7 +316,7 @@ export function PriceTab({
             }}
           >
             <UserRoundCheck aria-hidden="true" />
-            {t("askYes", { name: whom })}
+            {t("askYes")}
           </StepButton>
         ) : (
           <StepButton

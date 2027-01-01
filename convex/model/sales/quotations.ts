@@ -160,6 +160,8 @@ export const EVENT_KINDS = [
   "PRICED_WITHOUT_COST",
   /** By the Price setter; the words are the lines. See `replacesCost`. */
   "COST_LINE_TAKEN",
+  /** By the Price setter: first lines before and after. */
+  "COST_LINE_REWORDED",
   "PRICE_READY",
   /** Under the limit: asked, taken back before an answer, and answered. */
   "LOW_PRICE_ASKED",
@@ -199,6 +201,7 @@ const LOW_PRICE: Audience = { line: "profit", words: ["PRICE", "APPROVE"] };
 const RESTRICTED: Partial<Record<EventKind, Audience>> = {
   COST_MAKER_ASKED: { line: "all", words: ["COST", "PRICE", "APPROVE"] },
   COST_LINE_TAKEN: LOW_PRICE,
+  COST_LINE_REWORDED: LOW_PRICE,
   LOW_PRICE_ASKED: LOW_PRICE,
   LOW_PRICE_NOT_ASKED: LOW_PRICE,
   LOW_PRICE_ALLOWED: LOW_PRICE,

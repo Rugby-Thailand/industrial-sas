@@ -18,6 +18,7 @@ import { changeJobs, type JobChange } from "../model/sales/orderChange";
 import { sum, amountIn, amountOf, piecesOf } from "../model/sales/orders";
 import {
   jobProblem,
+  MAX_MOVED,
   palletsOfJob,
   planJobSplit,
   type JobSplit,
@@ -441,7 +442,10 @@ async function planSteps(
       });
     return planned;
   };
-  for (const change of changes) {
+  /** What is left of a job after the parts that were planned already. */
+  const remaining = new Map<string, NonNullable<JobSplit["rest"]>>();
+  let moved = 0;
+  for (const [index, change] of changes.entries()) {
     if (change.kind === "ADD") {
       const added = await add(change.day, change.amount);
       if (!added.ok) return added;
@@ -458,14 +462,23 @@ async function planSteps(
     }
     if (change.kind === "SPLIT") {
       const { gives } = change;
-      const [left, here] = [amountIn(job.left), amountIn(job.here)];
-      const rest = amountIn(job.ordered) - left - gives;
+      const prior = remaining.get(job._id);
+      const source = prior?.job ?? job;
+      const standing = prior?.standing ?? (await palletsOfJob(ctx, job));
+      if (standing.some(({ pallet }) => pallet.shipmentId !== undefined))
+        return refuse("ON_A_TRUCK", field);
+      const more = changes
+        .slice(index + 1)
+        .some((one) => one.kind === "SPLIT" && one.id === change.id);
+      const [left, here] = [amountIn(source.left), amountIn(source.here)];
+      const rest = amountIn(source.ordered) - left - gives;
       // What left stays with its job, and the job with its day then. Else the
       // part that keeps the day may be the new job.
-      const keepsDay = change.day === null && left === 0;
+      const keepsDay = change.day === null && left === 0 && !more;
       const { number, sheetsOf } = await numberFor(job.warehouseId, job);
-      const split = await planJobSplit(ctx, job, {
-        standing: await palletsOfJob(ctx, job),
+      const split = await planJobSplit(ctx, source, {
+        standing,
+        more,
         pieces: piecesOf(keepsDay ? rest : gives),
         on: keepsDay ? day! : (change.day ?? undefined),
         number,
@@ -475,6 +488,9 @@ async function planSteps(
           : {}),
       });
       if (!("written" in split)) {
+        if (split.rest) remaining.set(job._id, split.rest);
+        moved += split.moves.length;
+        if (moved > MAX_MOVED) return ofStock("TOO_MANY_PALLETS", field);
         const { amount } = change;
         steps.push({
           kind: "SPLIT",

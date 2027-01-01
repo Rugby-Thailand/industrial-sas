@@ -46,6 +46,7 @@ export interface OrderStock {
   readonly fixed: number;
   /** Pallets that are booked for it. */
   readonly pallets: number;
+  readonly waiting: boolean;
 }
 export async function stockNow(
   ctx: Tenant,
@@ -69,6 +70,7 @@ export async function stockNow(
         here: onTruck ? 0 : here,
         fixed: onTruck ? here : 0,
         pallets: now?.pallets ?? 0,
+        waiting: now?.waiting ?? false,
       };
     }),
   );

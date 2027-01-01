@@ -34,6 +34,7 @@ import {
   writeCostNote,
   type LineDraft,
 } from "./content";
+import { isCustomerFixed } from "./links";
 import { limitFor } from "./lowPrice";
 import {
   changeQuotation,
@@ -167,6 +168,8 @@ async function requestPatch(
   if (clean?.ok === false) return clean;
   const { customerId } = input;
   if (customerId !== undefined && customerId !== quotation.customerId) {
+    if (await isCustomerFixed(ctx, quotation._id))
+      return refuse("QUOTATION_CUSTOMER_FIXED", "customerId");
     const customer = await checkCustomer(ctx, customerId);
     if (!customer.ok) return customer;
     // Its files are documents of the first customer.

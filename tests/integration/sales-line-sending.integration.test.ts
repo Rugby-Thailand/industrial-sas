@@ -766,17 +766,20 @@ describe("the customer's link in the message", () => {
     expect(links.map((code) => code.codeHash)).toEqual([codeHash]);
   });
 
-  it("shows the version before while the new one can be taken back", async () => {
+  it("shows the version before while the new one can be taken back, whatever the clock says", async () => {
     const w = await linkWorld();
     const sent = await w.sendLine(await w.ready());
     if (!sent.ok) throw new Error("Expected it to be queued");
     await w.settle();
     const code = codeIn(line.arrived[0]!);
+    const v1 = await w.open(code);
+    if (!v1.ok) throw new Error("Expected version 1");
     const { quotationId } = sent;
-    const say = (versionNo: number) =>
+    const say = (versionNo: number, sentAt: number) =>
       w.t.mutation(sales.customerPage.answer, {
         code,
         versionNo,
+        sentAt,
         kind: "YES",
         name: "Khun Anan",
       });
@@ -793,31 +796,194 @@ describe("the customer's link in the message", () => {
       ),
     );
     if (!second.ok) throw new Error("Expected it to be queued");
+    const v2SentAt = (await w.page(quotationId)).offer!.sentAt!;
     const at = Date.now();
-    vi.setSystemTime(at + HOLD - 1);
-    expect(await w.open(code)).toMatchObject({
-      paper: { versionNo: 1 },
-      state: { can: [] },
-    });
-    for (const versionNo of [1, 2])
-      expect(await say(versionNo)).toEqual({
-        ok: false,
-        code: "VERSION_CONFLICT",
+    // Even after the five-second hold, a message that has not left yet still holds it back.
+    for (const time of [at + HOLD - 1, at + HOLD, at + HOLD + 60_000]) {
+      vi.setSystemTime(time);
+      expect(await w.open(code)).toMatchObject({
+        paper: { versionNo: 1, sentAt: v1.paper.sentAt },
+        state: { can: [] },
       });
+      for (const [versionNo, sentAt] of [
+        [1, v1.paper.sentAt],
+        [2, v2SentAt],
+      ] as const)
+        expect(await say(versionNo, sentAt)).toEqual({
+          ok: false,
+          code: "VERSION_CONFLICT",
+        });
+    }
+    // Once a try has a lease, it can no longer be taken back, so the page shows it.
     vi.setSystemTime(at + HOLD);
+    const message = (await w.messages()).find(
+      ({ versionNo }) => versionNo === 2,
+    )!;
+    const claimed = await w.t.mutation(internal.sales.lineSending.claim, {
+      messageId: message._id,
+      codeHash: "b".repeat(64),
+    });
+    expect(claimed).not.toBeNull();
     expect(await w.open(code)).toMatchObject({
-      paper: { versionNo: 2 },
+      paper: { versionNo: 2, sentAt: v2SentAt },
       state: { can: ["YES", "CHANGE", "NO"] },
     });
-    expect(await say(2)).toMatchObject({ ok: true });
+    // If LINE was busy and the lease clears without arriving, it is held back again.
+    await w.t.mutation(internal.sales.lineSending.finish, {
+      messageId: message._id,
+      leaseId: claimed!.leaseId,
+      tried: { state: "rate_limited" },
+    });
+    expect(await w.open(code)).toMatchObject({
+      paper: { versionNo: 1, sentAt: v1.paper.sentAt },
+      state: { can: [] },
+    });
+    expect(await say(2, v2SentAt)).toEqual({
+      ok: false,
+      code: "VERSION_CONFLICT",
+    });
+    // Restore the fake clock to match the timer queue before settling.
+    vi.setSystemTime(at);
+    // Taken back during that retry, edited to another price, and re-sent as version 2.
+    const back = saved({ ok: true, value: await w.takeBack(second) });
+    const editing = saved(
+      await w.fah.as.mutation(sales.prices.takeBack, w.at(back)),
+    );
+    const rePriced = saved(
+      await w.fah.as.mutation(
+        sales.prices.save,
+        await w.priceArgs(editing, [430, 410]),
+      ),
+    );
+    const resent = await w.sendLine(rePriced);
+    if (!resent.ok) throw new Error("Expected it to be queued");
+    await w.settle();
+    const after = await w.open(code);
+    expect(after).toMatchObject({
+      ok: true,
+      paper: { versionNo: 2, money: { netSatang: 4_920_000 } },
+      state: { can: ["YES", "CHANGE", "NO"] },
+    });
+    if (!after.ok) throw new Error("Expected version 2");
+    expect(after.paper.sentAt).toBeGreaterThan(v2SentAt);
+    // The page that saw the earlier sending of version 2 cannot accept the new price.
+    expect(await say(2, v2SentAt)).toEqual({
+      ok: false,
+      code: "VERSION_CONFLICT",
+    });
+    expect(await say(2, after.paper.sentAt)).toMatchObject({ ok: true });
   });
 
-  it("shows the new version at once when it went on paper too", async () => {
+  it.each(["PRINT", "EMAIL"] as const)(
+    "shows the new version at once when it went by %s too",
+    async (way) => {
+      const w = await linkWorld();
+      const sent = await w.sendLine(await w.ready());
+      if (!sent.ok) throw new Error("Expected it to be queued");
+      await w.settle();
+      const { quotationId } = sent;
+      const { revision } = await w.page(quotationId);
+      const next = saved(
+        await w.fah.as.mutation(
+          sales.prices.newVersion,
+          w.at({ quotationId, revision }),
+        ),
+      );
+      const second = await w.sendLine(
+        saved(
+          await w.fah.as.mutation(sales.prices.save, await w.priceArgs(next)),
+        ),
+      );
+      if (!second.ok) throw new Error("Expected it to be queued");
+      saved(
+        await w.nok.as.mutation(sales.sending.send, {
+          ...w.at(second),
+          way,
+        }),
+      );
+      const page = await w.open(codeIn(line.arrived[0]!));
+      expect(page).toMatchObject({
+        ok: true,
+        paper: { versionNo: 2 },
+        state: { can: ["YES", "CHANGE", "NO"] },
+      });
+    },
+  );
+
+  it("shows a first version at once, and never takes a yes for a price that was sent before", async () => {
     const w = await linkWorld();
-    const sent = await w.sendLine(await w.ready());
+    const ready = await w.ready();
+    const { quotationId } = ready;
+    const sent = await w.sendLine(ready);
     if (!sent.ok) throw new Error("Expected it to be queued");
+    const code = await w.print(quotationId);
+    const firstSentAt = (await w.page(quotationId)).offer!.sentAt!;
+    // Somebody may copy the link while the message waits, such as for LINE.
+    expect(await w.open(code)).toMatchObject({
+      paper: { versionNo: 1, sentAt: firstSentAt },
+      state: { can: ["YES", "CHANGE", "NO"] },
+    });
+    // Taken back, re-priced, and sent again: same version number, new sentAt.
+    const back = saved({ ok: true, value: await w.takeBack(sent) });
+    expect(await w.open(code)).toEqual({ ok: false, code: "NOT_FOUND" });
+    const editing = saved(
+      await w.fah.as.mutation(sales.prices.takeBack, w.at(back)),
+    );
+    const rePriced = saved(
+      await w.fah.as.mutation(
+        sales.prices.save,
+        await w.priceArgs(editing, [430, 410]),
+      ),
+    );
+    // A LINE message whose arrival is uncertain counts as arrived at once.
+    line.answers.push(reset, reset, reset, reset);
+    const again = await w.sendLine(rePriced);
+    if (!again.ok) throw new Error("Expected it to be queued");
     await w.settle();
-    const { quotationId } = sent;
+    expect((await w.messages())[0]).toMatchObject({
+      state: "FAILED",
+      reason: "LINE_NOT_SURE",
+      uncertain: true,
+    });
+    const opened = await w.open(code);
+    expect(opened).toMatchObject({
+      ok: true,
+      paper: { versionNo: 1, money: { netSatang: 4_920_000 } },
+      state: { can: ["YES", "CHANGE", "NO"] },
+    });
+    if (!opened.ok) throw new Error("Expected version 1");
+    expect(opened.paper.sentAt).toBeGreaterThan(firstSentAt);
+    expect(
+      await w.t.mutation(sales.customerPage.answer, {
+        code,
+        versionNo: 1,
+        sentAt: firstSentAt,
+        kind: "YES",
+        name: "Khun Anan",
+      }),
+    ).toEqual({ ok: false, code: "VERSION_CONFLICT" });
+    expect(
+      await w.t.mutation(sales.customerPage.answer, {
+        code,
+        versionNo: 1,
+        sentAt: opened.paper.sentAt,
+        kind: "YES",
+        name: "Khun Anan",
+      }),
+    ).toMatchObject({ ok: true });
+  });
+
+  it("holds a version sent by LINE again after a failure, and opens once one of two groups leaves", async () => {
+    const w = await linkWorld();
+    const secondGroup = await lineGroup(w.world, 2, {
+      connectionId: w.connectionId,
+      customerId: w.customerId,
+    });
+    const first = await w.sendLine(await w.ready(), w.groupId);
+    if (!first.ok) throw new Error("Expected it to be queued");
+    await w.settle();
+    const code = codeIn(line.arrived[0]!);
+    const { quotationId } = first;
     const { revision } = await w.page(quotationId);
     const next = saved(
       await w.fah.as.mutation(
@@ -825,20 +991,42 @@ describe("the customer's link in the message", () => {
         w.at({ quotationId, revision }),
       ),
     );
-    const second = await w.sendLine(
-      saved(
-        await w.fah.as.mutation(sales.prices.save, await w.priceArgs(next)),
-      ),
+    const ready2 = saved(
+      await w.fah.as.mutation(sales.prices.save, await w.priceArgs(next)),
     );
-    if (!second.ok) throw new Error("Expected it to be queued");
-    saved(
-      await w.nok.as.mutation(sales.sending.send, {
-        ...w.at(second),
-        way: "PRINT",
+    // First try fails definitely (400): sentWays is now empty, cannot be taken back.
+    line.answers.push(status(400, "Bad request"));
+    const v2 = await w.sendLine(ready2, w.groupId);
+    if (!v2.ok) throw new Error("Expected it to be queued");
+    await w.settle();
+    expect((await w.page(quotationId)).offer!.sentWays).toEqual([]);
+    // Sent by LINE again well after v2.sentAt + HOLD: held while it can be taken back.
+    vi.setSystemTime(Date.now() + 60_000);
+    const retry = await w.sendLine(
+      { ...v2, ...(await w.page(quotationId)) },
+      w.groupId,
+    );
+    if (!retry.ok) throw new Error("Expected it to be queued");
+    const alsoSecond = await w.sendLine(retry, secondGroup);
+    if (!alsoSecond.ok) throw new Error("Expected second group to be queued");
+    expect(await w.open(code)).toMatchObject({
+      paper: { versionNo: 1 },
+      state: { can: [] },
+    });
+    // Claiming only one group means version 2 can no longer be taken back, so it opens.
+    const msg1 = (await w.messages()).find(
+      ({ versionNo, groupId }) => versionNo === 2 && groupId === w.groupId,
+    )!;
+    vi.setSystemTime(Date.now() + HOLD);
+    expect(
+      await w.t.mutation(internal.sales.lineSending.claim, {
+        messageId: msg1._id,
+        codeHash: "c".repeat(64),
       }),
-    );
-    expect(await w.open(codeIn(line.arrived[0]!))).toMatchObject({
+    ).not.toBeNull();
+    expect(await w.open(code)).toMatchObject({
       paper: { versionNo: 2 },
+      state: { can: ["YES", "CHANGE", "NO"] },
     });
   });
 
@@ -848,9 +1036,12 @@ describe("the customer's link in the message", () => {
     if (!sent.ok) throw new Error("Expected it to be queued");
     await w.settle();
     const { quotationId } = sent;
+    const v1 = await w.open(codeIn(line.arrived[0]!));
+    if (!v1.ok) throw new Error("Expected version 1");
     const said = await w.t.mutation(sales.customerPage.answer, {
       code: codeIn(line.arrived[0]!),
       versionNo: 1,
+      sentAt: v1.paper.sentAt,
       kind: "CHANGE",
       message: "Can it be cheaper?",
     });

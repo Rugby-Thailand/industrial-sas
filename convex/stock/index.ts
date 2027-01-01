@@ -66,6 +66,7 @@ export { isOnTheWay } from "./ordersTold";
 export {
   checked,
   isOnTruck,
+  MAX_MOVED,
   keepForJob,
   palletsOfJob,
   planJobSplit,

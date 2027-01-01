@@ -289,3 +289,43 @@ describe("an order that is over", () => {
     });
   });
 });
+
+it("waits only for this order's job and shipment among 201 other trucks", async () => {
+  const w = await runningWorld("must");
+  await w.running([w.line(w.tray, 100, { [D10]: 100 })]);
+  const other = await w.customer("OTHER", "Another customer");
+  await w.send(await w.pack("SO-0001-1", 100));
+  await w.world.t.run(async (ctx) => {
+    const { _id, _creationTime, ...sent } = (await ctx.db
+      .query("stockDispatches")
+      .first())!;
+    for (let i = 0; i < 200; i++)
+      await ctx.db.insert("stockDispatches", {
+        ...sent,
+        to: { kind: "CUSTOMER", customerId: other, name: "Other" },
+      });
+  });
+  await w.inStock(w.box, 500, 500);
+  const orderId = await w.running([
+    w.line(
+      w.box,
+      1000,
+      {},
+      {
+        deliveries: [
+          { quantity: pieces(1000), fromStock: pieces(500), wantedOn: D10 },
+        ],
+      },
+    ),
+  ]);
+  const shipment = (await w.rows("stockShipments")).find(
+    (s) => s.orderId === orderId,
+  )!;
+  await w.sendPlanned(shipment._id);
+  const { shipmentId } = await w.send(await w.pack("SO-0002-1", 500));
+  expect((await w.read(orderId)).status).toBe("RUNNING");
+  await w.arrived(shipment._id);
+  expect((await w.read(orderId)).status).toBe("RUNNING");
+  await w.arrived(shipmentId);
+  expect((await w.read(orderId)).status).toBe("CLOSED");
+});

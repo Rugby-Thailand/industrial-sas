@@ -23,7 +23,7 @@ import {
 } from "../model/stock/shipping";
 import type { HistoryKind, StockChange } from "./command";
 import { customerIdOf, floorReader } from "./customerFloor";
-import { goesWhole, wholeOnly } from "./palletJobs";
+import { goesWhole, ownerReader, wholeOnly } from "./palletJobs";
 import { activeMove, type OpenPlace, type Places } from "./places";
 import { tooLong, typed } from "./productsShared";
 import { productReader, unitOf } from "./rules";
@@ -283,10 +283,21 @@ async function loadProblem(
   )
     return refused("SCAN_THE_PALLETS");
   const today = dayOf(ctx);
+  const owner = ownerReader(ctx);
   const ids = new Set<string>(leaving.map(({ pallet }) => pallet._id));
   for (const { pallet } of leaving) {
     const values = { pallet: pallet.code };
     const toBuilding = to?.kind === "BUILDING";
+    // What leaves counts for the order of every job on the pallet, whatever
+    // shipment it leaves with. Boxes too many are freed by closing the order.
+    // One of our own buildings is not leaving.
+    if (
+      !toBuilding &&
+      (await owner(pallet))?.all.some(
+        ({ job }) => job.orderId && job.customerId !== customerIdOf(to),
+      )
+    )
+      return refused("ORDER_SHIPMENT_CUSTOMER", undefined, "to");
     const stays = await mayNotLeave(ctx, pallet, today, toBuilding);
     if (stays) return stays;
     const at = await standing(ctx, places, pallet);

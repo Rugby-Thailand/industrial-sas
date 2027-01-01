@@ -15,7 +15,12 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
 import { ok, type Result } from "../model/result";
 import type { QuantityCost } from "../model/sales/money";
-import { amountOf, ORDER_LIMITS as LIMITS } from "../model/sales/orders";
+import {
+  amountOf,
+  paysEach,
+  priceAt,
+  ORDER_LIMITS as LIMITS,
+} from "../model/sales/orders";
 import {
   defined,
   refuse,
@@ -40,6 +45,7 @@ import { judgeOrder, type Judged } from "./ordersJudge";
 import { placeReader } from "./ordersPlaces";
 import {
   agreedItems,
+  discountLine,
   quotedItems,
   sameItem,
   sameWords,
@@ -309,20 +315,20 @@ function priceReader(
     );
     return sameWords(product.name, text) ? undefined : chosen;
   };
-  let quoted: Promise<(Sold & { readonly no?: number })[]> | undefined;
+  let quoted: Promise<(Sold & { readonly no: number })[]> | undefined;
   let before: Promise<Sold[]> | undefined;
   return async (
     item: Parameters<typeof sameItem>[0],
     amount: number,
-    no?: number,
+    no: number,
   ): Promise<{
     known: OrderDraft["known"];
     cost: QuantityCost | null;
   }> => {
     quoted ??= order.running ? agreed(order.running) : inQuotation();
     const same = (await quoted).filter((one) => sameItem(one, item));
-    let found: Sold | undefined =
-      same.find((one) => one.no !== undefined && one.no === no) ?? same[0];
+    const own = same.find((one) => one.no === no);
+    let found: Sold | undefined = own ?? same[0];
     if (found === undefined) {
       before ??= soldBefore(
         ctx,
@@ -334,7 +340,11 @@ function priceReader(
     if (found === undefined) return { known: undefined, cost: null };
     const { known, cost } = found.priceFor(amount);
     const chosen = await chosenFor(found, item.productId);
-    const ask = known.ask || chosen !== undefined;
+    // A free sample belongs only to its own line, even at the same quantity.
+    const ask =
+      known.ask ||
+      chosen !== undefined ||
+      (!own && paysEach(priceAt(known, amount), amount) === 0);
     return { known: defined({ ...known, ask, chosen }), cost: await cost() };
   };
 }
@@ -508,7 +518,7 @@ export const fromQuotation = mutationWithOrg({
               ? [{ no: index + 1, quantity, wantedOn: deliveryOn }]
               : [],
             asksPrice: false,
-            ...(await prices(one, amountOf(quantity))),
+            ...(await prices(one, amountOf(quantity), index + 1)),
           });
         }
         const sums: SumsDraft = {
@@ -516,7 +526,7 @@ export const fromQuotation = mutationWithOrg({
           said: from.answer?.message,
           quoted: version.discount && {
             discount: version.discount,
-            amounts: drafts.map(({ quantity }) => amountOf(quantity)),
+            lines: drafts.map(discountLine),
           },
         };
         const judged = await judgeOrder(

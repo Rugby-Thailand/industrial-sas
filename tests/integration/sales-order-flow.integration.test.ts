@@ -413,10 +413,16 @@ describe("what a quotation gives to its order", () => {
       quotationId,
       linkNo: 1,
     })) as { value: { linkCode: string } };
+    const opened = await w.world.t.mutation(sales.customerPage.open, {
+      code: made.value.linkCode,
+    });
+    if (!opened.ok) throw new Error(JSON.stringify(opened));
+    const { sentAt } = opened.paper;
     expect(
       await w.world.t.mutation(sales.customerPage.answer, {
         code: made.value.linkCode,
         versionNo: 1,
+        sentAt,
         kind: "YES",
         name: "Khun Anan",
         poNumber: "BP-19",
@@ -443,6 +449,7 @@ describe("what a quotation gives to its order", () => {
       await w.world.t.mutation(sales.customerPage.answer, {
         code: made.value.linkCode,
         versionNo: 1,
+        sentAt,
         kind: "NO",
       }),
     ).toMatchObject({ ok: false, code: "STEP_IS_OVER" });

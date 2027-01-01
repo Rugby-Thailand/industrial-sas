@@ -289,6 +289,7 @@ async function planRest(
   if ("written" in plan) return notFree(plan.error.code);
   for (const { row, shipment } of drops) {
     const can = await planShipment(ctx, {
+      today: null,
       warehouseId: row.warehouseId,
       shipmentId: shipment._id,
       productId: row.productId,
@@ -511,7 +512,7 @@ export const closeRest = mutationWithOrg({
             : null;
         const { row } = next
           ? await writeOrder(ctx, {
-              orderId: order._id,
+              order,
               versionId: next.versionId,
               before: null,
               judged: smaller(content, drafts, days),
