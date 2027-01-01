@@ -150,7 +150,9 @@ export function DepositPanel({ desk }: { readonly desk: OrderDesk }) {
             [revision, depositId],
             (ids) =>
               takeBack({ ...ids, expectedRevision: revision, depositId }),
-            () => setTakes(undefined),
+            // A dialog that closes while its write holds the page asks
+            // whether to discard.
+            () => command.complete(() => setTakes(undefined)),
           );
         }}
       />

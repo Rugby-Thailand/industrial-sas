@@ -62,10 +62,11 @@ export function ChangeLine({ desk }: { readonly desk: OrderDesk }) {
             "giveUp",
             revision,
             (ids) => giveUp({ ...ids, expectedRevision: revision }),
-            () => {
-              setGives(false);
-              desk.open("follow");
-            },
+            () =>
+              command.complete(() => {
+                setGives(false);
+                desk.open("follow");
+              }),
           )
         }
       />

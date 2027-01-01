@@ -239,7 +239,7 @@ function Extras({ desk }: { readonly desk: OrderDesk }) {
             "drop",
             order.revision,
             (ids) => drop({ ...ids, expectedRevision: order.revision }),
-            () => setDrops(false),
+            () => command.complete(() => setDrops(false)),
           )
         }
       />

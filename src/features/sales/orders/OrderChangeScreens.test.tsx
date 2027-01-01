@@ -1003,6 +1003,59 @@ describe("Back on the steps over an order", () => {
     );
   };
 
+  /** The question closes by itself, and nothing is asked to be thrown away. */
+  const answersAndCloses = async (
+    ask: () => void,
+    confirm: string,
+    write: ReturnType<typeof writes>,
+  ) => {
+    ask();
+    fireEvent.click(dialog().getByRole("button", { name: confirm }));
+    await only(write);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 35));
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(window.location.search + window.location.hash).toBe(
+      "?from=list#top",
+    );
+  };
+
+  it("closes the question after money is taken back", async () => {
+    const write = writes("takeBackDeposit");
+    guarded({
+      ...depositOrder,
+      deposit: withDeposit({ cameSatang: 1_000_000, came: [came] }),
+    });
+    await answersAndCloses(
+      () => fireEvent.click(panel().getByRole("button", { name: "Take back" })),
+      "Take back",
+      write,
+    );
+  });
+
+  it("closes the question after a change is given up", async () => {
+    mocks.answers[WORK] = { jobs: [], stock: [] };
+    mocks.answers[`${GET}#2`] = changeVersionOrder;
+    const write = writes("giveUpChange", () => saved({ status: "RUNNING" }));
+    guarded(changedRunningOrder);
+    await answersAndCloses(
+      () => press("Give up the change"),
+      "Give up the change",
+      write,
+    );
+  });
+
+  it("closes the question after an order is given up", async () => {
+    const write = writes("drop", () => saved({ status: "DROPPED" }));
+    guarded({ ...contactOrder, actions: ["drop"] });
+    await answersAndCloses(
+      () => press("Not an order after all"),
+      "Not an order",
+      write,
+    );
+  });
+
   it("leaves Change for the order, at the address it had", async () => {
     guarded(changeableOrder);
     press("Change the order");
