@@ -28,16 +28,16 @@ import {
 import { firstDeposit } from "../model/sales/orderSums";
 import { readOnceWriter } from "../stock";
 import {
-  judgeOrder,
   orderProduct,
   readOrderContent,
   readQuestions,
   factsOf,
   shortText,
-  writeOrder,
   type OrderContent,
   type QuestionRow,
 } from "./ordersContent";
+import { saveJudged } from "./ordersWrite";
+import { judgeOrder } from "./ordersJudge";
 import { isOwnLowPrice, refusedLowPrice } from "./ordersLowPrice";
 import {
   atWork,
@@ -46,7 +46,6 @@ import {
   onOrder,
   orderOutcome,
   runOrderCommand,
-  saveOrder,
   type Order,
   type OrderChange,
   type OrderDone,
@@ -116,7 +115,7 @@ async function settle(
     asksDays = order.asksDays,
     given,
     about,
-    savedBy = change.actor,
+    savedBy,
     ...how
   }: {
     readonly drafts?: OrderContent["drafts"];
@@ -142,17 +141,14 @@ async function settle(
     ...(about && isPrice(about.row) ? { by: change.actor } : {}),
   });
   if (!judged.ok) return judged;
-  const { row, waitsFor } = await writeOrder(ctx, {
-    orderId: order._id,
+  const done = await saveJudged(ctx, order, {
     versionId: content.versionId,
     before: content,
     judged: judged.value,
     change,
-    ...how,
-  });
-  const done = await saveOrder(ctx, order, { ...change, actor: savedBy }, row, {
     counts: "answers",
-    waitsFor,
+    savedBy,
+    ...how,
   });
   // What it was about changed outside of the order, such as the product. The
   // page has to show that, so it is saved although the answer is refused.

@@ -17,14 +17,14 @@ import { orderContent, readTyped } from "./orders";
 import {
   agreedDrafts,
   endQuestions,
-  newVersion,
   questionsKept,
   readAgreed,
   setQuestionsAside,
 } from "./ordersChangeRows";
 import { lessThanPacked, planChange, type JobStep } from "./ordersChangeWork";
 import { doneOrClosed } from "./ordersClosing";
-import { judgeOrder, writeOrder } from "./ordersContent";
+import { newVersion, saveJudged } from "./ordersWrite";
+import { judgeOrder } from "./ordersJudge";
 import {
   atWork,
   changeOrder,
@@ -101,32 +101,25 @@ export const start = mutationWithOrg({
           order._id,
           change,
         );
-        const { row, waitsFor } = await writeOrder(ctx, {
-          orderId: order._id,
-          versionId,
-          before: null,
-          judged: judged.value,
-          change,
-        });
         await change.log({ _id: order._id, versionNo }, "CHANGE_STARTED");
-        const { lastLine, lastDelivery, ...own } = head;
         return ok(
-          await saveOrder(
+          await saveJudged(
             ctx,
             { ...order, running },
-            change,
             {
-              lastLine,
-              lastDelivery,
-              ...own,
-              ...row,
-              status: "CHECK",
               versionId,
-              versionNo,
-              agreement: undefined,
-              agreedBy: undefined,
+              before: null,
+              judged: judged.value,
+              change,
+              patch: {
+                ...head,
+                status: "CHECK",
+                versionId,
+                versionNo,
+                agreement: undefined,
+                agreedBy: undefined,
+              },
             },
-            { waitsFor },
           ),
         );
       },

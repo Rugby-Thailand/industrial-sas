@@ -2,7 +2,7 @@
  * The rows of a change of a running order: the questions of the agreed version
  * step aside while the change asks its own, and come back when it is given up.
  */
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
   readOrderContent,
@@ -14,7 +14,7 @@ import {
   type QuestionRow,
 } from "./ordersContent";
 import { madeFor } from "./ordersPrices";
-import type { Order, OrderChange } from "./ordersShared";
+import type { Order } from "./ordersShared";
 import { defined } from "./common";
 
 /** An answer about how an item is made is still true in a change. */
@@ -98,28 +98,6 @@ export const readAgreed = (
     throw new Error("A running order has no agreed version");
   return readOrderContent(ctx, running.versionId);
 };
-
-/** The next number of a version: one that was given up keeps its own. */
-export async function newVersion(
-  ctx: TenantFunctionContext,
-  orderId: Id<"salesOrders">,
-  { now }: Pick<OrderChange, "now">,
-) {
-  const [last] = await ctx.tenantDb
-    .byIndex<Doc<"salesOrderVersions">>(
-      "salesOrderVersions",
-      "by_orgId_orderId_no",
-      [{ field: "orderId", value: orderId }],
-    )
-    .take(1, "desc");
-  const versionNo = (last?.no ?? 0) + 1;
-  const versionId = (await ctx.tenantDb.insert("salesOrderVersions", {
-    orderId,
-    no: versionNo,
-    createdAt: now,
-  })) as Id<"salesOrderVersions">;
-  return { versionId, versionNo };
-}
 
 /**
  * A change may take back what it left out: the items and deliveries of the

@@ -24,14 +24,11 @@ import {
 } from "../lib/writeEnvelope";
 import { CODE } from "../model/authorization/featureRegistry";
 import { namesOf } from "./lists";
-import { judgeOrder, readOrderContent, writeOrder } from "./ordersContent";
-import {
-  atWork,
-  loadOrderVersion,
-  saveOrder,
-  type Order,
-} from "./ordersShared";
-import { creditLimits, customerCredit, owedBy } from "./ordersSums";
+import { readOrderContent } from "./ordersContent";
+import { saveJudged } from "./ordersWrite";
+import { judgeOrder } from "./ordersJudge";
+import { atWork, loadOrderVersion, type Order } from "./ordersShared";
+import { creditLimits, customerCredit, owedBy } from "./ordersCredit";
 import { defined, wholeNumber } from "./common";
 
 /** The largest sum one order may have (`quotationMoney`). */
@@ -189,13 +186,12 @@ async function askAgain(
         rows.some((row) => row.key === key && row.basis === basis),
       );
     if (same) continue;
-    const { row, waitsFor } = await writeOrder(ctx, {
-      orderId: order._id,
+    await saveJudged(ctx, order, {
       versionId,
       before,
       judged: judged.value,
       change,
+      counts: "answers",
     });
-    await saveOrder(ctx, order, change, row, { counts: "answers", waitsFor });
   }
 }

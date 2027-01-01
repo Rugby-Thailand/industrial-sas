@@ -1,7 +1,7 @@
 /** Customer contact confirms, the customer agrees, and the work starts. */
 import { v } from "convex/values";
 
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Doc } from "../_generated/dataModel";
 import {
   mutationWithOrg,
   type TenantFunctionContext,
@@ -17,14 +17,14 @@ import {
 } from "../model/sales/orders";
 import { CREDIT_KEY } from "../model/sales/orderSums";
 import { readOnceWriter } from "../stock";
+import { readMoney, readOrderContent, type OrderDraft } from "./ordersContent";
 import {
-  judgedDiffers,
-  judgeOrder,
-  readMoney,
-  readOrderContent,
   writeOrder,
-  type OrderDraft,
-} from "./ordersContent";
+  confirmVersion,
+  insertVersion,
+  saveJudged,
+} from "./ordersWrite";
+import { judgedDiffers, judgeOrder } from "./ordersJudge";
 import {
   changeOrder,
   onOrder,
@@ -45,8 +45,7 @@ import { paysBefore } from "./ordersPays";
 import { itemOf, sameItem } from "./ordersPrices";
 import { pays } from "./ordersValidators";
 import { agreedLines, type AgreedLine } from "./ordersWork";
-import { nameOnPaper, paperParties } from "./paper";
-import { refuse, todayOf, words } from "./common";
+import { refuse, words } from "./common";
 import { sentWay } from "./validators";
 
 /**
@@ -109,22 +108,16 @@ export const confirm = mutationWithOrg({
         });
         if (!judged.ok) return judged;
         const { compared, drafts } = judged.value;
-        const write = () =>
-          writeOrder(ctx, {
-            orderId: order._id,
-            versionId: version._id,
-            before,
-            judged: judged.value,
-            change,
-          });
+        const written = {
+          versionId: version._id,
+          before,
+          judged: judged.value,
+          change,
+        };
         if (compared.open.length > 0) {
           // A product may have changed since. Its question has to be on the
           // page, so it is saved although nothing is confirmed.
-          const { row, waitsFor } = await write();
-          await saveOrder(ctx, order, change, row, {
-            counts: "answers",
-            waitsFor,
-          });
+          await saveJudged(ctx, order, { ...written, counts: "answers" });
           return refuse("QUESTIONS_OPEN");
         }
         // Checked now, so that a yes of the customer is not refused later.
@@ -170,19 +163,12 @@ export const confirm = mutationWithOrg({
             ? (args.pays ?? order.pays ?? (await paysBefore(ctx, order)))
             : undefined;
 
-        const { row } = await write();
-        const [parties, sentBy] = await Promise.all([
-          paperParties(ctx, order.customerId),
-          nameOnPaper(ctx, change.actor),
-        ]);
-        await ctx.tenantDb.patch("salesOrderVersions", version._id, {
-          confirmed: { way: args.way, byUserId: change.actor, at: change.now },
-          paper: {
-            ...parties,
-            files: [],
-            date: todayOf(ctx, change.now),
-            ...(sentBy ? { sentBy } : {}),
-          },
+        const { row } = await writeOrder(ctx, {
+          orderId: order._id,
+          ...written,
+        });
+        await confirmVersion(ctx, order, version._id, change, {
+          way: args.way,
           pays: paying,
         });
         await change.log(order, "CONFIRMED", { way: args.way });
@@ -454,37 +440,25 @@ export const refuseOrder = mutationWithOrg({
         });
         if (!judged.ok) return judged;
         const no = version.no + 1;
-        const versionId = (await ctx.tenantDb.insert("salesOrderVersions", {
-          orderId: order._id,
-          no,
-          createdAt: change.now,
-        })) as Id<"salesOrderVersions">;
-        const { row, waitsFor } = await writeOrder(ctx, {
-          orderId: order._id,
-          versionId,
-          before: null,
-          judged: judged.value,
-          change,
-        });
+        const versionId = await insertVersion(ctx, order._id, no, change.now);
         await change.log(order, "REFUSED", {
           text: [name, message].filter(Boolean).join("\n") || undefined,
         });
         await change.log({ _id: order._id, versionNo: no }, "NEW_VERSION");
         return ok(
-          await saveOrder(
-            ctx,
-            order,
+          await saveJudged(ctx, order, {
+            versionId,
+            before: null,
+            judged: judged.value,
             change,
-            {
-              ...row,
+            patch: {
               status: "CHECK",
               versionId,
               versionNo: no,
               agreement: undefined,
               agreedBy: undefined,
             },
-            { waitsFor },
-          ),
+          }),
         );
       },
     ),

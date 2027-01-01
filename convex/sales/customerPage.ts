@@ -38,7 +38,7 @@ import {
   LINK_REFUSALS,
   type LinkRefusal,
 } from "../model/sales/links";
-import { quotationMoney } from "../model/sales/money";
+import { pricedLine, quotationMoney } from "../model/sales/money";
 import { ACTIONS, type QuotationStatus } from "../model/sales/quotations";
 import { checkAnswer, isSameAnswer, takeAnswer } from "./answers";
 import { readLines } from "./content";
@@ -254,12 +254,13 @@ async function paperOf(open: Opened): Promise<typeof paper.type> {
     filesOf(open),
   ]);
   const worked = quotationMoney(
-    lines.map(({ quantities, chosen, discount }) => ({
-      quantity: quantities[chosen]!,
-      eachSatang: quantities[chosen]!.eachSatang ?? 0,
-      discount,
-      costSatang: null,
-    })),
+    lines.map(({ quantities, chosen, discount }) => {
+      const quantity = quantities[chosen]!;
+      return pricedLine(quantity, {
+        eachSatang: quantity.eachSatang,
+        discount,
+      });
+    }),
     { discount: version.discount, limitBps: 0 },
   );
   const { date, company, customer, preparedBy, sentBy } = version.paper!;

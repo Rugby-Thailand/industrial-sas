@@ -17,15 +17,14 @@ import { ok, type Result } from "../model/result";
 import { amountOf, ORDER_LIMITS as LIMITS } from "../model/sales/orders";
 import type { QuantityCost } from "../model/sales/money";
 import {
-  judgeOrder,
   orderProduct,
   quantityOk,
   readOrderContent,
-  writeOrder,
-  type Judged,
   type OrderDraft,
   type SumsDraft,
 } from "./ordersContent";
+import { insertVersion, saveJudged } from "./ordersWrite";
+import { judgeOrder, type Judged } from "./ordersJudge";
 import { depositCame } from "./ordersDepositRows";
 import { readAgreed, withNumbersOf } from "./ordersChangeRows";
 import { lessThanPacked } from "./ordersChangeWork";
@@ -387,27 +386,17 @@ async function insertOrder(
       updatedByUserId: actor,
     }),
   )) as Id<"salesOrders">;
-  const versionId = (await tenantDb.insert("salesOrderVersions", {
-    orderId,
-    no: 1,
-    createdAt: now,
-  })) as Id<"salesOrderVersions">;
-  const { row, waitsFor } = await writeOrder(ctx, {
-    orderId,
+  const versionId = await insertVersion(ctx, orderId, 1, now);
+  const order = await tenantDb.getX<Order>("salesOrders", orderId);
+  const done = await saveJudged(ctx, order, {
     versionId,
     before: null,
     judged: input.judged,
     change: { now, actor },
+    patch: { versionId },
   });
-  const order = (await tenantDb.getX<Order>("salesOrders", orderId))!;
   await log(order, "CREATED", { text: input.quotation?.number });
-  return saveOrder(
-    ctx,
-    order,
-    { now, actor },
-    { ...row, versionId },
-    { waitsFor },
-  );
+  return done;
 }
 
 /** An order without a quotation: from a call, a message or a paper. */
@@ -595,22 +584,15 @@ export const save = mutationWithOrg({
           by: change.actor,
         });
         if (!judged.ok) return judged;
-        const { row, waitsFor } = await writeOrder(ctx, {
-          orderId: order._id,
-          versionId: version._id,
-          before,
-          judged: judged.value,
-          change,
-        });
         await change.log(order, "CHANGED");
         return ok(
-          await saveOrder(
-            ctx,
-            order,
+          await saveJudged(ctx, order, {
+            versionId: version._id,
+            before,
+            judged: judged.value,
             change,
-            { ...head, ...row },
-            { waitsFor },
-          ),
+            patch: head,
+          }),
         );
       },
     ),

@@ -16,7 +16,12 @@ import {
 import { CODE } from "../model/authorization/featureRegistry";
 import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
 import { ok, type Result } from "../model/result";
-import { quotationMoney, type WholeDiscount } from "../model/sales/money";
+import {
+  pricedLine,
+  quotationMoney,
+  withoutLines,
+  type WholeDiscount,
+} from "../model/sales/money";
 import { closeRest as restOf } from "../model/sales/orderChange";
 import {
   amountOf,
@@ -33,7 +38,6 @@ import {
   planShipment,
   readOnceWriter,
 } from "../stock";
-import { newVersion } from "./ordersChangeRows";
 import { stockNow, toldPieces, type OrderStock } from "./ordersChangeStock";
 import { endJob, jobsNow, type OrderJob } from "./ordersChangeWork";
 import { doneOrClosed } from "./ordersClosing";
@@ -43,11 +47,11 @@ import { madeFor } from "./ordersPrices";
 import {
   readGoods,
   readOrderContent,
-  writeOrder,
-  type Judged,
   type OrderContent,
   type OrderDraft,
 } from "./ordersContent";
+import { writeOrder, newVersion, confirmVersion } from "./ordersWrite";
+import type { Judged } from "./ordersJudge";
 import {
   changeOrder,
   loadOrder,
@@ -57,8 +61,7 @@ import {
   saveOrder,
   type OrderRefusal,
 } from "./ordersShared";
-import { nameOnPaper, paperParties } from "./paper";
-import { defined, refuse, todayOf } from "./common";
+import { defined, refuse } from "./common";
 import { moneyFields, sentWay } from "./validators";
 
 /** Made for this customer and still here: for them, or for anybody. */
@@ -412,12 +415,7 @@ function smaller(
   );
   const workOut = (discount?: WholeDiscount) => {
     const worked = quotationMoney(
-      drafts.map(({ no, quantity }) => ({
-        quantity,
-        eachSatang: priceOf.get(no)?.eachSatang ?? 0,
-        discount: priceOf.get(no)?.discount,
-        costSatang: null,
-      })),
+      drafts.map(({ no, quantity }) => pricedLine(quantity, priceOf.get(no))),
       {
         discount,
         depositBps: sums.depositBps ?? sums.terms.depositBps,
@@ -431,8 +429,6 @@ function smaller(
     sums,
     workOut().money.subtotalSatang,
   );
-  const worked = workOut(discount);
-  const { lines: _lines, ...money } = worked.money;
   return {
     drafts,
     sums: { ...sums, discountWas },
@@ -452,7 +448,7 @@ function smaller(
       discount,
       depositBps: sums.depositBps,
     },
-    money,
+    money: withoutLines(workOut(discount).money),
     // Those of the agreed version stay as they were answered.
     rows: [],
     given: new Map(),
@@ -563,26 +559,11 @@ export const closeRest = mutationWithOrg({
               change,
             })
           : { row: {} };
-        if (next) {
-          const [parties, sentBy] = await Promise.all([
-            paperParties(ctx, order.customerId),
-            nameOnPaper(ctx, change.actor),
-          ]);
-          await ctx.tenantDb.patch("salesOrderVersions", next.versionId, {
-            confirmed: {
-              way: args.way,
-              byUserId: change.actor,
-              at: change.now,
-            },
-            paper: {
-              ...parties,
-              files: [],
-              date: todayOf(ctx, change.now),
-              ...(sentBy ? { sentBy } : {}),
-            },
+        if (next)
+          await confirmVersion(ctx, order, next.versionId, change, {
+            way: args.way,
             pays: version.pays,
           });
-        }
         const now = { ...order, ...next };
         await change.log(
           now,
