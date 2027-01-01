@@ -55,6 +55,14 @@ together through one Vercel production build, then promotes it. Job ticket
 photos live in [Cloudflare R2](file-storage-operations.md). Never commit
 credentials or set developer `CONVEX_DEPLOYMENT` or admin keys in Vercel.
 
+Pages render in Singapore (`sin1`), near the people who open them. Home and the
+two API routes that ask Convex or Clerk before they answer stay in the United
+States (`iad1`), next to both. `vercel.json` lists them by file, and
+[a test](../../tests/integration/vercel-regions.integration.test.ts) fails when
+a page or a route that asks Convex on the server is missing there. To see where
+one ran, read its `x-vercel-id` header: the last region in it. To go back,
+remove `regions` and `functions` from `vercel.json`.
+
 ## Telemetry
 
 Telemetry is opt-in. `NEXT_PUBLIC_OBSERVABILITY_SINK` accepts `none`, `console`

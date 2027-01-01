@@ -2,6 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "pnpm exec convex deploy --typecheck=enable --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL --cmd 'CI_EXTERNAL_TYPECHECK=1 pnpm build'",
   "bunVersion": "1.4.x",
+  "regions": ["sin1"],
+  "functions": {
+    "src/app/[locale]/(desktop)/dashboard/page.tsx": { "regions": ["iad1"] },
+    "src/app/api/ai/search/route.ts": { "regions": ["iad1"] },
+    "src/app/api/hr/invitations/route.ts": { "regions": ["iad1"] }
+  },
   "git": {
     "deploymentEnabled": false
   }
