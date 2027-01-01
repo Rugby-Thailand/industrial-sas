@@ -1248,6 +1248,35 @@ describe("a day of a change", () => {
   });
 });
 
+describe("a job that somebody gave another product", () => {
+  it("says that, and not the same numbers twice", () => {
+    const job = { pieces: 8000, deliveryOn: "2027-01-13" };
+    mocks.answers[WORK] = {
+      jobs: [
+        {
+          kind: "CHANGE",
+          line: 1,
+          jobId: "job-1",
+          number: "FO-1193",
+          now: job,
+          will: { pieces: 6000, deliveryOn: "2027-01-13" },
+          byHand: {
+            told: job,
+            cancelled: false,
+            otherProduct: true,
+            rev: 4,
+          },
+        },
+      ],
+      stock: [],
+    };
+    showChange();
+    confirmTab();
+    expect(screen.getByText(/another product/)).toBeVisible();
+    expect(screen.queryByText(/order said/i)).toBeNull();
+  });
+});
+
 /* ---------- going on while the deposit is still to come ---------- */
 
 const confirmTab = () =>

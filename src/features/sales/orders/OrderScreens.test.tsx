@@ -970,6 +970,11 @@ describe("the page itself", () => {
     expect(screen.getByText("4,000 pcs, no day said")).toBeVisible();
   });
 
+  it("says how many an order waits for, not that they were asked", () => {
+    show(contactOrder, "CONTACT");
+    expect(screen.getByText("Waits for 2")).toBeVisible();
+  });
+
   it("has one button to print after confirming", () => {
     show(sentOrder, "CONTACT");
     expect(
