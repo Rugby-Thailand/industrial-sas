@@ -121,7 +121,7 @@ async function find(
   if (!quotation) return null;
   const [customer, { version, held }] = await Promise.all([
     ctx.tenantDb.get<Doc<"customers">>("customers", quotation.customerId),
-    versionForCustomer(ctx, quotation, now),
+    versionForCustomer(ctx, quotation),
   ]);
   if (customer?.status !== "ACTIVE" || !version?.paper) return null;
   return { ok: true, ctx, now, link, quotation, version, held };
@@ -193,6 +193,8 @@ const { files: _files, ...paperNames } = paperFields;
 const paper = v.object({
   number: v.string(),
   versionNo: v.number(),
+  /** New with each sending of a version; sent back with answers and files. */
+  sentAt: v.number(),
   ...paperNames,
   lines: v.array(
     v.object({
@@ -267,6 +269,7 @@ async function paperOf(open: Opened): Promise<typeof paper.type> {
   return defined({
     number: quotation.number,
     versionNo: version.no,
+    sentAt: version.sentAt!,
     date,
     company,
     customer,
@@ -383,6 +386,8 @@ export const answer = publicMutation({
     code: v.string(),
     /** Of the paper the page shows: an old page cannot accept a new price. */
     versionNo: v.number(),
+    /** Of that sending: a re-sent version at another price has a new one. */
+    sentAt: v.number(),
     ...answerFields,
   },
   returns: v.union(v.object({ ok: v.literal(true), state }), refusal),
@@ -390,7 +395,11 @@ export const answer = publicMutation({
     const found = await opened(raw, args.code, "answers");
     if (!found.ok) return found;
     const { ctx, now, link, quotation, version } = found;
-    if (found.held || args.versionNo !== version.no)
+    if (
+      found.held ||
+      args.versionNo !== version.no ||
+      args.sentAt !== version.sentAt
+    )
       return no("VERSION_CONFLICT");
     const ended = isEnded(found);
     const checked = await checkAnswer(ctx, version, args, {
@@ -437,16 +446,22 @@ export const answer = publicMutation({
 
 /** One file of the paper, for `file` below. Its address stays on the server. */
 export const fileOf = internalMutation({
-  args: { code: v.string(), versionNo: v.number(), place: v.number() },
+  args: {
+    code: v.string(),
+    versionNo: v.number(),
+    sentAt: v.number(),
+    place: v.number(),
+  },
   returns: v.union(
     v.object({ ok: v.literal(true), url: v.string(), title: v.string() }),
     refusal,
   ),
-  handler: async (ctx, { code, versionNo, place }) => {
+  handler: async (ctx, { code, versionNo, sentAt, place }) => {
     const found = await opened(ctx, code, "looks");
     if (!found.ok) return found;
     const { quotation, version } = found;
-    if (versionNo !== version.no) return no("VERSION_CONFLICT");
+    if (versionNo !== version.no || sentAt !== version.sentAt)
+      return no("VERSION_CONFLICT");
     const file = (await filesOf(found)).find((one) => one.place === place);
     if (!file) return no("NOT_FOUND");
     const [signed] = await signDocuments(
@@ -505,13 +520,14 @@ export const file = httpAction(async (ctx, request) => {
 
 function readAsked(body: Uint8Array) {
   try {
-    const { code, versionNo, place } = JSON.parse(
+    const { code, versionNo, sentAt, place } = JSON.parse(
       new TextDecoder().decode(body),
     ) as Record<string, unknown>;
     return typeof code === "string" &&
       typeof versionNo === "number" &&
+      typeof sentAt === "number" &&
       typeof place === "number"
-      ? { code, versionNo, place }
+      ? { code, versionNo, sentAt, place }
       : null;
   } catch {
     return null;

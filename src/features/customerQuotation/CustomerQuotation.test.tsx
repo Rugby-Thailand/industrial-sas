@@ -109,6 +109,36 @@ async function sendNewer(eachSatang: readonly number[]) {
     }),
   );
 }
+/** Same version taken back (as after a LINE undo) and sent again at another price. */
+async function resendSameVersion(eachSatang: readonly number[]) {
+  const before = await see();
+  await w.world.t.run(async (ctx) => {
+    const version = (await ctx.db.query("salesQuotationVersions").first())!;
+    await ctx.db.patch(version._id, {
+      sentBefore: Math.max(version.sentBefore ?? 0, version.sentAt ?? 0),
+      sentAt: undefined,
+      paper: undefined,
+    });
+    await ctx.db.patch(quotationId, { status: "READY", sentWays: [] });
+  });
+  const back = saved(
+    await w.fah.as.mutation(sales.prices.takeBack, {
+      ...w.at({ quotationId, revision: before.revision }),
+    }),
+  );
+  const ready = saved(
+    await w.fah.as.mutation(
+      sales.prices.save,
+      await w.priceArgs(back, eachSatang),
+    ),
+  );
+  saved(
+    await w.nok.as.mutation(sales.sending.send, {
+      ...w.at(ready),
+      way: "PRINT",
+    }),
+  );
+}
 const endPrice = () =>
   w.world.t.run(async (ctx) => {
     for (const { _id, terms } of await ctx.db
@@ -291,7 +321,13 @@ describe("the page", () => {
 });
 
 describe("a yes", () => {
-  const YES = { code, versionNo: 1, kind: "YES", name: "Khun Anan" };
+  const YES = {
+    code,
+    versionNo: 1,
+    sentAt: expect.any(Number),
+    kind: "YES",
+    name: "Khun Anan",
+  };
 
   it("needs a name, says what it is for, and is kept", async () => {
     follow(code);
@@ -390,6 +426,29 @@ describe("a yes", () => {
     expect(answers().at(-1)).toMatchObject({ versionNo: 2 });
   });
 
+  it("never takes a re-sent price of the same version number", async () => {
+    follow(code);
+    show();
+    await press("Accept");
+    type("Your name", "Khun Anan");
+    await resendSameVersion([430, 410]);
+    await press(`Accept ${total} baht`);
+    await screen.findByText(
+      "There is a new version. Look at it before you answer.",
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "version 1",
+    );
+    expect(screen.getByRole("main")).toHaveTextContent("52,644.00");
+    expect((await see()).status).toBe("SENT");
+    await press("Accept");
+    expect(screen.getByLabelText("Your name")).toHaveValue("Khun Anan");
+    await press("Accept 52,644.00 baht");
+    await screen.findByText("Accepted by Khun Anan");
+    expect(answers()).toHaveLength(2);
+    expect(answers()[1]!["sentAt"]).not.toBe(answers()[0]!["sentAt"]);
+  });
+
   it("that is too late shows how it stands", async () => {
     follow(code);
     show();
@@ -451,6 +510,7 @@ describe("a change", () => {
       {
         code,
         versionNo: 1,
+        sentAt: expect.any(Number),
         kind: "CHANGE",
         message: "Can you do this?",
         wishes: [{ position: 0, eachSatang: 400 }],
@@ -474,7 +534,24 @@ describe("a change", () => {
     await press("Ask for a new price");
     await press("Send");
     await screen.findByText("You asked for a new price");
-    expect(answers()).toEqual([{ code, versionNo: 1, kind: "CHANGE" }]);
+    expect(answers()).toEqual([
+      { code, versionNo: 1, sentAt: expect.any(Number), kind: "CHANGE" },
+    ]);
+  });
+
+  it("drops half-typed numbers when the same version is re-sent at another price", async () => {
+    follow(code);
+    const { unmount } = show();
+    await press("Ask for a change");
+    type("Price each", "4");
+    type("Message (if you want)", "Can you do this?");
+    await resendSameVersion([430, 410]);
+    unmount();
+    show();
+    expect(await screen.findByLabelText("Price each")).toHaveValue("4.10");
+    expect(screen.getByLabelText("Message (if you want)")).toHaveValue(
+      "Can you do this?",
+    );
   });
 
   it("is what is left when the price ends while they write", async () => {
@@ -498,7 +575,13 @@ it("takes a no, with why if they say it", async () => {
   await press("Say no");
   await screen.findByText("You said no");
   expect(answers()).toEqual([
-    { code, versionNo: 1, kind: "NO", message: "Too late for us" },
+    {
+      code,
+      versionNo: 1,
+      sentAt: expect.any(Number),
+      kind: "NO",
+      message: "Too late for us",
+    },
   ]);
   expect((await see()).status).toBe("LOST");
 });
@@ -563,10 +646,24 @@ describe("a file", () => {
     expect(JSON.parse(sent!.body as string)).toEqual({
       code,
       versionNo: 1,
+      sentAt: expect.any(Number),
       place: 2,
     });
     // A header of its own would make the browser ask first.
     expect(sent!.headers).toBeUndefined();
+  });
+
+  it("reloads the page when a file belongs to an earlier sending", async () => {
+    fetched.mockResolvedValueOnce(
+      Response.json({ ok: false, code: "VERSION_CONFLICT" }, { status: 409 }),
+    );
+    follow(code);
+    show();
+    await press("Save Drawing");
+    await screen.findByText(
+      "There is a new version. Look at it before you answer.",
+    );
+    expect(calls.filter(({ name }) => name === "open")).toHaveLength(2);
   });
 
   it("that is gone, or did not come, says so", async () => {

@@ -387,6 +387,7 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("sales/customerPage:answer", "mutation", () => ({
     code: "a".repeat(43),
     versionNo: 1,
+    sentAt: 1,
     kind: "YES",
     name: "Somebody",
   })),

@@ -33,6 +33,8 @@ export function useQuotationCode() {
 export interface Typed {
   /** The version it was typed on. Numbers are about its prices. */
   readonly versionNo: number;
+  /** Of that sending: a re-sent version at another price drops the numbers. */
+  readonly sentAt: number;
   readonly name: string;
   readonly poNumber: string;
   readonly message: string;
@@ -41,30 +43,36 @@ export interface Typed {
     Record<number, { readonly quantity?: string; readonly each?: string }>
   >;
 }
-const nothing = (versionNo: number): Typed => ({
+const nothing = (versionNo: number, sentAt: number): Typed => ({
   versionNo,
+  sentAt,
   name: "",
   poNumber: "",
   message: "",
   wishes: {},
 });
 
-/** Another version has other prices: the words stay, the numbers do not. */
-export const typedFor = (typed: Typed | null, versionNo: number): Typed =>
+/** Another version or sending has other prices: the words stay, the numbers do not. */
+export const typedFor = (
+  typed: Typed | null,
+  versionNo: number,
+  sentAt: number,
+): Typed =>
   typed === null
-    ? nothing(versionNo)
-    : typed.versionNo === versionNo
+    ? nothing(versionNo, sentAt)
+    : typed.versionNo === versionNo && typed.sentAt === sentAt
       ? typed
-      : { ...typed, versionNo, wishes: {} };
+      : { ...typed, versionNo, sentAt, wishes: {} };
 
-export function keptTyped(versionNo: number): Typed {
+export function keptTyped(versionNo: number, sentAt: number): Typed {
   try {
     return typedFor(
       JSON.parse(read(TYPED) ?? "null") as Typed | null,
       versionNo,
+      sentAt,
     );
   } catch {
-    return nothing(versionNo);
+    return nothing(versionNo, sentAt);
   }
 }
 

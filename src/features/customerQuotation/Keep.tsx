@@ -82,7 +82,7 @@ function save(blob: Blob, name: string) {
 
 export function Files({
   code,
-  paper: { files, versionNo },
+  paper: { files, versionNo, sentAt },
   onInside,
   onNewer,
 }: {
@@ -99,7 +99,7 @@ export function Files({
     if (insideApp()) return onInside();
     setGetting(place);
     setRefused(undefined);
-    const file = await fetchFile(code, versionNo, place);
+    const file = await fetchFile(code, versionNo, sentAt, place);
     setGetting(undefined);
     if (file.ok) save(file.blob, fileName(title, mimeType));
     else if (file.code === "VERSION_CONFLICT") onNewer();

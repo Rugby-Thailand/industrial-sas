@@ -13,7 +13,7 @@ import { chosenOf, paysEachSatang, quantityText, satangText } from "./paper";
 import { LOW_FIELD, Step, Wide } from "./parts";
 import type { Answer, OpenedPage, Refused } from "./server";
 
-type Said = Omit<Answer, "versionNo">;
+type Said = Omit<Answer, "versionNo" | "sentAt">;
 type Problems = Readonly<Record<string, string>>;
 export interface FormProps {
   readonly page: OpenedPage;

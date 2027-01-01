@@ -27,6 +27,90 @@ const history = async (as: Person, quotationId: Id<"salesQuotations">) =>
 const NEEDS_YES = { ok: false, code: "LOW_PRICE_NEEDS_YES" };
 const REASON = "They want another box.";
 
+describe("what a Cost maker priced", () => {
+  it.each(["productId", "kind", "unit"] as const)(
+    "requires the cost right to change the %s",
+    async (field) => {
+      const w = await orderWorld();
+      const cost = await w.costed();
+      const args = await w.priceArgs(cost);
+      const line = args.lines[0]!;
+      const replacement = {
+        productId: await w.product("BIG", "Large box"),
+        kind: "TEXT" as const,
+        unit: "pack",
+      };
+      const input = {
+        ...args,
+        lines: [{ ...line, [field]: replacement[field] }],
+      };
+      const priceWithProducts = await w.member(
+        "PriceWithProducts",
+        "ORG_ADMIN",
+        "SALES_PRICE",
+      );
+      for (const as of [w.fah.as, priceWithProducts.as])
+        expect(
+          allowed(
+            await as.mutation(sales.prices.save, {
+              ...input,
+              requestId: w.requestId(),
+            }),
+          ),
+        ).toEqual({
+          ok: false,
+          code: "COST_MAKER_NEEDED",
+          field: `lines.0.${field}`,
+        });
+      const both = await w.member(
+        "Both",
+        "ORG_ADMIN",
+        "SALES_COST",
+        "SALES_PRICE",
+      );
+      saved(
+        await both.as.mutation(sales.prices.save, {
+          ...input,
+          requestId: w.requestId(),
+        }),
+      );
+    },
+  );
+
+  it("lets a Price setter reword a cost line and shows both first lines only to price readers", async () => {
+    const w = await salesWorld();
+    const cost = await w.costed();
+    const args = await w.priceArgs(cost);
+    const input = {
+      ...args,
+      ready: false,
+      lines: [{ ...args.lines[0]!, text: "New wording\nSecond line" }],
+    };
+    const first = saved(await w.fah.as.mutation(sales.prices.save, input));
+    saved(await w.fah.as.mutation(sales.prices.save, input));
+    saved(
+      await w.fah.as.mutation(sales.prices.save, {
+        ...input,
+        ...w.at(first),
+        ready: true,
+      }),
+    );
+    const changes = async (as: Person) =>
+      (await history(as, cost.quotationId)).filter(
+        ({ kind }) => kind === "COST_LINE_REWORDED",
+      );
+    for (const as of [w.fah.as, w.korn.as])
+      expect(await changes(as)).toEqual([
+        expect.objectContaining({
+          by: "Fah",
+          text: `${BOX.text} → New wording`,
+        }),
+      ]);
+    for (const as of [w.nok.as, w.beam.as])
+      expect(await changes(as)).toEqual([]);
+  });
+});
+
 describe("a line of the Cost maker that is taken away", () => {
   const OWN = {
     kind: "TEXT" as const,

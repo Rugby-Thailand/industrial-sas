@@ -15,7 +15,7 @@ import {
   internalMutation,
   type MutationCtx,
 } from "../_generated/server";
-import { MESSAGE_HOLD_MS } from "../customerLine";
+import { mayHaveArrived, mayTakeBack, messagesOf } from "../customerLine";
 import { consumeActionQuota } from "../lib/actionQuota";
 import { appOrigin } from "../lib/appOrigin";
 import { sha256Hex } from "../lib/idempotency";
@@ -124,20 +124,57 @@ async function sentVersions(
 const lastSentVersion = async (...of: Parameters<typeof sentVersions>) =>
   (await sentVersions(...of))[0];
 
+/** Once any version went out, or a link was made, the customer stays. */
+export async function isCustomerFixed(
+  ctx: TenantFunctionContext,
+  quotationId: Id<"salesQuotations">,
+): Promise<boolean> {
+  const [sent, link] = await Promise.all([
+    lastSentVersion(ctx, quotationId),
+    newestLink(ctx, quotationId),
+  ]);
+  return sent !== undefined || link !== undefined;
+}
+
 /**
- * What the customer has. While a LINE message can be taken back, and nothing
- * else went out, that is the version before (`held`), if there is one.
+ * Held back while this version only went by LINE and every message of it can
+ * still be taken back (none left, has a lease, or is uncertain).
+ */
+async function isHeldByLine(
+  ctx: TenantFunctionContext,
+  quotation: Pick<Quotation, "_id" | "versionId" | "sentWays">,
+  version: Version,
+): Promise<boolean> {
+  if (
+    quotation.versionId !== version._id ||
+    quotation.sentWays.some((way) => way !== "LINE")
+  )
+    return false;
+  const messages = await messagesOf(ctx.tenantDb, {
+    sourceId: quotation._id,
+    versionNo: version.no,
+  });
+  return (
+    messages.some(mayTakeBack) &&
+    !messages.some(
+      (message) => mayHaveArrived(message) && !mayTakeBack(message),
+    )
+  );
+}
+
+/**
+ * What the customer has. While a LINE message can still be taken back, and
+ * nothing else went out, that is the version before (`held`), if there is one.
+ * A first version shows at once: a link that somebody copied while LINE is
+ * busy has to work.
  */
 export async function versionForCustomer(
   ctx: TenantFunctionContext,
-  { _id, sentWays }: Pick<Quotation, "_id" | "sentWays">,
-  now: number,
+  quotation: Pick<Quotation, "_id" | "versionId" | "sentWays">,
 ): Promise<{ readonly version?: Version; readonly held: boolean }> {
-  const [last, before] = await sentVersions(ctx, _id);
+  const [last, before] = await sentVersions(ctx, quotation._id);
   const held =
-    before !== undefined &&
-    now < last!.sentAt! + MESSAGE_HOLD_MS &&
-    sentWays.every((way) => way === "LINE");
+    before !== undefined && (await isHeldByLine(ctx, quotation, last!));
   const version = held ? before : last;
   return { held, ...(version ? { version } : {}) };
 }
