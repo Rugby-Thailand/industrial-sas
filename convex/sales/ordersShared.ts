@@ -52,7 +52,19 @@ export type OrderRefusal = Refusal & {
   readonly reason?: string;
   readonly packed?: number;
   readonly numbers?: { readonly wanted: number; readonly left: number };
+  readonly item?: string;
 };
+/**
+ * A refusal about an item that is not in the sent list any more has the field
+ * `lines`, so it says which one by its name. `gone`: that name.
+ */
+export const aboutGone = <T>(
+  gone: string | undefined,
+  result: Result<T, OrderRefusal>,
+): Result<T, OrderRefusal> =>
+  result.ok || gone === undefined
+    ? result
+    : fail({ ...result.error, item: gone });
 /** So many were asked for, and so many there are. In pieces. */
 export const tooFew = (
   code: string,
@@ -101,6 +113,8 @@ export const orderOutcome = v.union(
      * as the `reason` of `BOXES_NOT_FREE`.
      */
     numbers: v.optional(v.object({ wanted: v.number(), left: v.number() })),
+    /** With the `field` `lines`: the name of the item that was taken out. */
+    item: v.optional(v.string()),
     /** With `VERSION_CONFLICT`: who saved in between. */
     changedBy: v.optional(v.string()),
   }),
@@ -218,9 +232,16 @@ export async function runOrderCommand(
   const { args, fields } = input;
   const { requestId } = args;
   const operation = `sales.order.${input.operation}`;
-  const refused = ({ code, field, reason, packed, numbers }: OrderRefusal) => ({
+  const refused = ({
+    code,
+    field,
+    reason,
+    packed,
+    numbers,
+    item,
+  }: OrderRefusal) => ({
     ok: false as const,
-    ...defined({ code, field, reason, packed, numbers }),
+    ...defined({ code, field, reason, packed, numbers, item }),
   });
   const actor = ctx.tenant.actor._id;
   const fingerprint = await fingerprintArguments(args);

@@ -47,6 +47,7 @@ import {
   endSend,
   readKept,
   remindDaysOf,
+  sendFacts,
   sendKey,
   settle,
 } from "./ordersKept";
@@ -354,13 +355,6 @@ async function answered(
       daysAfter(now, await remindDaysOf(ctx)),
     );
 }
-const factsOf = ({
-  no,
-  quantity,
-  on,
-  place,
-}: Pick<Send, "no" | "quantity" | "on" | "place">) =>
-  defined({ no, quantity, on, place });
 
 /** Saves a running order after its deliveries changed. */
 async function saveSettled(
@@ -375,6 +369,7 @@ async function saveSettled(
     ctx.tenant.organization._id,
     order,
     change.now,
+    change.actor,
   );
   return saveOrder(
     ctx,
@@ -464,7 +459,7 @@ export const send = mutationWithOrg({
             kind: "SEND",
             line: args.line,
             basis: sendKey(no),
-            send: factsOf(row),
+            send: sendFacts(row),
             state: "ASKED",
             asked: { byUserId: actor, at: now },
             revision: 1,
@@ -480,7 +475,7 @@ export const send = mutationWithOrg({
         await answered(ctx, order, args.line, now);
         await log(order, "SENDS", {
           item: shortText(progress.line.text),
-          send: factsOf(row),
+          send: sendFacts(row),
           step: asks ? "PLAN" : undefined,
           jobs: jobs.length > 0 ? jobs : undefined,
           pieces,
@@ -573,7 +568,7 @@ export const takeBack = mutationWithOrg({
         await endSend(ctx, row, 0);
         await log(order, "SEND_TAKEN_BACK", {
           item: shortText(line.line.text),
-          send: factsOf(row),
+          send: sendFacts(row),
         });
         return ok(await saveSettled(ctx, order, change));
       },

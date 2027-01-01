@@ -316,6 +316,7 @@ export const depositOrder: Order = {
     cameSatang: 0,
     complete: false,
     needsYes: false,
+    mayStart: true,
     came: [],
   },
 };

@@ -22,7 +22,7 @@ import {
   readAgreed,
   setQuestionsAside,
 } from "./ordersChangeRows";
-import { lessThanPacked, planChange } from "./ordersChangeWork";
+import { lessThanPacked, planChange, type JobStep } from "./ordersChangeWork";
 import { doneOrClosed } from "./ordersClosing";
 import { judgeOrder, writeOrder } from "./ordersContent";
 import {
@@ -170,6 +170,24 @@ const jobSaid = v.object({
 const stockSaid = v.object({ pieces: v.number(), on: v.string() });
 
 /**
+ * The steps as the jobs will be. When most boxes of a job go to another day,
+ * the job itself gets that day, and the new one has what stays.
+ */
+const withSplits = (steps: readonly JobStep[]): JobStep[] =>
+  steps.map((step) => {
+    if (step.kind !== "SPLIT" && step.kind !== "CHANGE") return step;
+    const ofJob = steps.filter(
+      (one) => one.kind !== "ADD" && one.now === step.now,
+    );
+    const split = ofJob.find((one) => one.kind === "SPLIT");
+    const changed = ofJob.find((one) => one.kind === "CHANGE");
+    if (!split || !changed || (split.part === "goes") === split.split.newGoes)
+      return step;
+    const { amount, day } = step === split ? changed : split;
+    return { ...step, amount, day };
+  });
+
+/**
  * What the change does to the jobs and to what is booked in stock when it is
  * agreed, before anybody confirms it. Nothing in it is about money. `today`:
  * the reader's day.
@@ -195,6 +213,7 @@ export const work = queryWithOrg({
           numbers: v.optional(
             v.object({ wanted: v.number(), left: v.number() }),
           ),
+          item: v.optional(v.string()),
         }),
       ),
       jobs: v.array(
@@ -278,7 +297,7 @@ export const work = queryWithOrg({
       return { refused: defined({ ...plan.error }), jobs: [], stock: [] };
     const { steps, byHand, stock, keeps } = plan.value;
     return {
-      jobs: steps.map((step) => {
+      jobs: withSplits(steps).map((step) => {
         const told = byHand.find(
           (one) =>
             (step.kind === "CHANGE" || step.kind === "CLOSE") &&
@@ -293,7 +312,10 @@ export const work = queryWithOrg({
               step.kind === "ADD"
                 ? step.planned.fields.number
                 : step.split.fields.number,
-            from: step.kind === "SPLIT" ? step.now.job.number : undefined,
+            from:
+              step.kind === "SPLIT" && step.split.moves.length > 0
+                ? step.now.job.number
+                : undefined,
             will,
           });
         const { job } = step.now;
@@ -317,14 +339,14 @@ export const work = queryWithOrg({
       }),
       stock: [
         ...stock.steps.map(({ line, delivery, now, pieces, on }) => {
-          const { shipment, here } = now;
+          const { shipment, here, fixed } = now;
           const told = stock.byHand.find(
             (one) => one.shipment._id === shipment._id,
           );
           return defined({
             ...{ line, delivery, shipmentId: shipment._id },
             number: shipment.number,
-            now: { pieces: piecesOf(here), on: shipment.leavesOn },
+            now: { pieces: piecesOf(here + fixed), on: shipment.leavesOn },
             will: pieces > 0 ? { pieces, on } : undefined,
             byHand: told && {
               told: told.told,
