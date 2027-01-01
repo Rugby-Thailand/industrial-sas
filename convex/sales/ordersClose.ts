@@ -355,19 +355,25 @@ function smaller(
   drafts: readonly OrderDraft[],
   days: ReadonlyMap<number, string | undefined>,
 ): Judged {
-  const priceOf = new Map(
-    drafts.map(({ no, quantity }) => {
+  const made = new Map(
+    drafts.map(({ no }) => {
       const row = prices.find(({ line }) => line === no);
       const was = agreed.find((one) => one.no === no)!;
       return [
         no,
         row?.price
-          ? priceAt(
-              madeFor(was.quantity, { ...row, price: row.price }),
-              amountOf(quantity),
-            )
+          ? {
+              ...madeFor(was.quantity, { ...row, price: row.price }),
+              here: false,
+            }
           : null,
       ];
+    }),
+  );
+  const priceOf = new Map(
+    drafts.map(({ no, quantity }) => {
+      const was = made.get(no);
+      return [no, was ? priceAt(was, amountOf(quantity)) : null];
     }),
   );
   const workOut = (discount?: WholeDiscount) => {
@@ -401,6 +407,7 @@ function smaller(
       questions: [],
       open: [],
       prices: priceOf,
+      made,
       makes: new Map(
         drafts.map(({ no }) => [
           no,

@@ -9,6 +9,7 @@ import {
   amountOf,
   discountFits,
   ORDER_LIMITS as LIMITS,
+  samePrice,
   type KnownPrice,
 } from "../model/sales/orders";
 import type { QuantityCost } from "../model/sales/money";
@@ -46,19 +47,33 @@ export interface Sold extends Item {
   readonly amount: number;
   /** The price for so many, and what one costs then. */
   readonly priceFor: (amount: number) => {
-    readonly known: KnownPrice;
+    readonly known: Omit<KnownPrice, "chosen"> & {
+      readonly by?: Id<"users"> | undefined;
+    };
     readonly cost: () => Promise<QuantityCost | null>;
   };
 }
 
 const plain = (text: string) =>
   text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+export const sameWords = (one: string, other: string) =>
+  plain(one) === plain(other);
 /** One of our products, or the same words. A price is for one unit. */
 export const sameItem = (one: Item, other: Item) =>
   plain(one.unit) === plain(other.unit) &&
   (one.productId !== undefined && other.productId !== undefined
     ? one.productId === other.productId
-    : plain(one.text) === plain(other.text));
+    : sameWords(one.text, other.text));
+/** What an item of an order is: the Planner may have said the product. */
+export const itemOf = ({
+  make,
+  productId,
+  text,
+  unit,
+}: Pick<
+  Doc<"salesOrderLines">,
+  "make" | "productId" | "text" | "unit"
+>): Item => ({ productId: make?.productId ?? productId, text, unit });
 
 function quotedItem(
   line: QuotedLine,
@@ -67,12 +82,15 @@ function quotedItem(
     at,
     quoted,
     expired,
+    by,
     costs,
   }: {
     readonly number: string;
     readonly at: number;
     readonly quoted: boolean;
     readonly expired: boolean;
+    /** Who made the prices of that version. */
+    readonly by: Id<"users"> | undefined;
     readonly costs: () => ReturnType<typeof readCosts>;
   },
 ): Sold | null {
@@ -112,6 +130,7 @@ function quotedItem(
           from: { kind: "QUOTATION", number },
           quoted,
           ask: expired || !fits,
+          by,
         },
         cost: async () => {
           const cost = (await costs()).get(line._id);
@@ -130,59 +149,70 @@ function once<T>(read: () => Promise<T>) {
 }
 
 /**
- * The price of an item with the number it was made for. When the rest of an
- * order is closed fewer are left, and a discount in baht is only a part of the
- * one that was given: here it is that one, with its number. A price for any
- * number is one for the number that is left.
+ * The price of an item with the number it was made for, and who made it. When
+ * the rest of an order is closed fewer are left, and a discount in baht is
+ * only a part of the one that was given: here it is that one, with its number.
+ * An old row does not say the number: then it is the one of the item.
  */
 export const madeFor = (
   quantity: Doc<"salesOrderLines">["quantity"],
   {
     price,
     known,
-  }: {
+    madeFor: number,
+    by,
+  }: Pick<Doc<"salesOrderPrices">, "known" | "madeFor" | "by"> & {
     readonly price: NonNullable<Doc<"salesOrderPrices">["price"]>;
-    readonly known?: Doc<"salesOrderPrices">["known"];
   },
 ) => {
   const was = known?.discount;
   return was === undefined ||
     discountFits(price.discount, false) ||
     price.discount?.kind !== was.kind
-    ? { ...price, quantity }
-    : { ...price, discount: was, quantity: known!.quantity };
+    ? { ...price, quantity: number ?? quantity, by }
+    : { ...price, discount: was, quantity: known!.quantity, by };
 };
 
 /**
  * What is agreed in a running order, for a change of it. A discount in baht
  * was given for one number, and fewer have their part of it when the rest was
- * closed. For a number that is neither, the price is asked again.
+ * closed. For a number that is neither, the price is asked again. An item that
+ * still has the price of `quoted`, the order's quotation, gets for another
+ * number what that says, as in a new order.
  */
 export const agreedItems = (
   number: string,
-  { drafts, prices }: OrderContent,
+  { drafts, lines, prices }: OrderContent,
+  quoted: readonly Sold[],
 ): (Sold & { readonly no: number })[] =>
   drafts.flatMap((draft) => {
     const row = prices.find(({ line }) => line === draft.no);
     if (row?.price === undefined) return [];
-    const { eachSatang, discount, quantity } = madeFor(draft.quantity, {
-      ...row,
-      price: row.price,
+    const made = madeFor(draft.quantity, { ...row, price: row.price });
+    const { eachSatang, discount, quantity, by } = made;
+    const item = itemOf(lines.find(({ no }) => no === draft.no)!);
+    const offer = quoted.find((one) => {
+      const { known } = one.priceFor(amountOf(quantity));
+      return (
+        sameItem(one, item) &&
+        samePrice(known, made) &&
+        // Said again for another number, it is no price of the quotation.
+        amountOf(known.quantity) === amountOf(quantity)
+      );
     });
     return [
       {
         no: draft.no,
-        ...defined({ productId: draft.productId }),
+        ...item,
         kind: draft.kind,
-        text: draft.text,
-        unit: draft.unit,
         at: 0,
         amount: amountOf(draft.quantity),
         priceFor: (amount) => {
+          const isAgreed = amount === amountOf(draft.quantity);
+          if (offer && !isAgreed) return offer.priceFor(amount);
           const fits = discountFits(
             discount,
-            amount === amountOf(draft.quantity) ||
-              amount === amountOf(quantity),
+            isAgreed || amount === amountOf(quantity),
           );
           return {
             known: {
@@ -192,6 +222,8 @@ export const agreedItems = (
               from: { kind: "ORDER", number },
               quoted: true,
               ask: !fits,
+              by,
+              agreed: isAgreed ? true : undefined,
             },
             cost: () => Promise.resolve(draft.cost),
           };
@@ -205,7 +237,10 @@ export async function quotedItems(
   ctx: TenantFunctionContext,
   { versionId, number }: NonNullable<Order["quotation"]>,
 ): Promise<Sold[]> {
-  const lines = await readLines(ctx, versionId);
+  const [lines, version] = await Promise.all([
+    readLines(ctx, versionId),
+    ctx.tenantDb.getX<Version>("salesQuotationVersions", versionId),
+  ]);
   const costs = once(() => readCosts(ctx, versionId));
   return lines.flatMap(
     (line) =>
@@ -214,6 +249,7 @@ export async function quotedItems(
         at: 0,
         quoted: true,
         expired: false,
+        by: version.readyBy,
         costs,
       }) ?? [],
   );
@@ -273,6 +309,7 @@ export async function soldBefore(
           at: version.sentAt!,
           quoted: false,
           expired: (version.terms.validUntil ?? today) < today,
+          by: version.readyBy,
           costs,
         }),
       );
@@ -329,16 +366,14 @@ async function orderedItems(
   return lines.flatMap((line): Sold[] => {
     const row = prices.find((one) => one.line === line.no);
     if (row?.price === undefined) return [];
-    const { eachSatang, discount, quantity } = madeFor(line.quantity, {
+    const { eachSatang, discount, quantity, by } = madeFor(line.quantity, {
       ...row,
       price: row.price,
     });
     return [
       {
-        ...defined({ productId: line.make?.productId ?? line.productId }),
+        ...itemOf(line),
         kind: line.kind,
-        text: line.text,
-        unit: line.unit,
         at: version?.confirmed?.at ?? 0,
         amount: amountOf(line.quantity),
         priceFor: (amount) => {
@@ -351,6 +386,7 @@ async function orderedItems(
               from: { kind: "ORDER", number },
               quoted: false,
               ask: !fits,
+              by,
             },
             cost: async () => {
               const cost = (await costs()).find((one) => one.line === line.no);

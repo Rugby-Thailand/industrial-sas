@@ -110,6 +110,9 @@ const PROFIT_KEYS = [
   "limitBps",
   "under",
   "linesWithoutCost",
+  // Why a low price is asked, and that it is theirs.
+  "replaced",
+  "own",
 ];
 const PROFIT_NUMBERS = [
   34_440, 10_000, 4_132_800, 4_632_800, 1_207_200, 967_200, 1_200,
@@ -122,6 +125,7 @@ const PRICE_KEYS = [
   "theirSatang",
   "ourSatang",
   "known",
+  "madeFor",
   "money",
   "totalSatang",
   "netSatang",
@@ -627,6 +631,68 @@ describe("a price under the limit", () => {
       }),
     );
     await without();
+  });
+});
+
+describe("an item that came for one with a known cost", () => {
+  it("is asked with its reason, which only who sees profit gets", async () => {
+    const w = await orderWorld();
+    const { orderId, lines } = await w.rayong();
+    // Both go, and the same box comes back in other words.
+    ordered(
+      await w.nok.as.mutation(sales.orders.save, {
+        ...w.atOrder(await w.read(orderId)),
+        lines: [
+          {
+            ...{ kind: "TEXT", text: "Mailer box, new", unit: "ใบ" },
+            quantity: pieces(12_000),
+            deliveries: [{ quantity: pieces(12_000), wantedOn: day(15) }],
+          },
+        ],
+      }),
+    );
+    expect(lines).toHaveLength(2);
+    const { key } = (await w.read(orderId, w.fah.as)).questions.find(
+      ({ kind }) => kind === "PRICE_NEEDED",
+    )!;
+    const price = { choice: "OTHER", eachSatang: 199 } as const;
+    ordered(await w.answer({ orderId }, w.fah.as, key, price));
+    const check = async () => {
+      const planner = await readAll(w, w.krit.as, orderId);
+      const contact = await readAll(w, w.nok.as, orderId);
+      expectWithout(planner, [...PRICE_KEYS, ...PROFIT_KEYS], [199]);
+      expectWithout(contact, PROFIT_KEYS, PROFIT_NUMBERS);
+      for (const { people: _, ...all } of [planner, contact])
+        for (const word of ["LOW_PRICE", "lowPrice", "Korn"])
+          expect(JSON.stringify(all)).not.toContain(word);
+    };
+    await check();
+    for (const as of [w.fah.as, w.korn.as])
+      expect((await w.read(orderId, as)).questions).toContainEqual(
+        expect.objectContaining({ kind: "LOW_PRICE", replaced: true }),
+      );
+    ordered(
+      await w.answer({ orderId }, w.korn.as, "lowPrice", {
+        choice: "REFUSE",
+        words: "What does it cost?",
+      }),
+    );
+    await check();
+  });
+
+  it("is a known price whose maker is told to nobody", async () => {
+    const w = await orderWorld();
+    const { orderId } = await w.rayong();
+    const rows = await w.world.t.run((ctx) =>
+      ctx.db.query("salesOrderPrices").collect(),
+    );
+    expect(rows[0]!.known?.by).toBe(w.office.userId);
+    for (const as of [w.nok.as, w.fah.as, w.korn.as]) {
+      const { known } = (await w.read(orderId, as)).offer!.lines[0]!;
+      expect(Object.keys(known!).sort()).toEqual(
+        ["ask", "eachSatang", "from", "quantity", "quoted"].sort(),
+      );
+    }
   });
 });
 

@@ -34,6 +34,7 @@ import {
   agreedItems,
   quotedItems,
   sameItem,
+  sameWords,
   soldBefore,
   type Sold,
 } from "./ordersPrices";
@@ -246,7 +247,11 @@ export async function readTyped(
     };
     const same = old !== undefined && old.kind === kind && sameItem(old, item);
     const price =
-      same && amountOf(old.quantity) === amount && old.known
+      same &&
+      // Chosen for what was only words, it is looked up again.
+      old.productId === item.productId &&
+      amountOf(old.quantity) === amount &&
+      old.known
         ? { known: old.known, cost: old.cost }
         : await prices(item, amount, no);
     drafts.push({
@@ -284,10 +289,30 @@ function priceReader(
     Partial<Pick<Order, "_id" | "number" | "running">>,
   now: number,
 ) {
+  const inQuotation = async () =>
+    order.quotation ? await quotedItems(ctx, order.quotation) : [];
   const agreed = async ({ versionId, number }: Doc<"salesOrders">) =>
     versionId === undefined
       ? []
-      : agreedItems(number, await readOrderContent(ctx, versionId));
+      : agreedItems(
+          number,
+          ...(await Promise.all([
+            readOrderContent(ctx, versionId),
+            inQuotation(),
+          ])),
+        );
+  /** The product, when it was chosen for what had only words, and other ones. */
+  const chosenFor = async (
+    { productId, text }: Sold,
+    chosen: Id<"finishedGoodsProducts"> | undefined,
+  ) => {
+    if (productId !== undefined || chosen === undefined) return undefined;
+    const product = await ctx.tenantDb.getX<Doc<"finishedGoodsProducts">>(
+      "finishedGoodsProducts",
+      chosen,
+    );
+    return sameWords(product.name, text) ? undefined : chosen;
+  };
   let quoted: Promise<(Sold & { readonly no?: number })[]> | undefined;
   let before: Promise<Sold[]> | undefined;
   return async (
@@ -298,11 +323,7 @@ function priceReader(
     known: OrderDraft["known"];
     cost: QuantityCost | null;
   }> => {
-    quoted ??= order.running
-      ? agreed(order.running)
-      : order.quotation
-        ? quotedItems(ctx, order.quotation)
-        : Promise.resolve([]);
+    quoted ??= order.running ? agreed(order.running) : inQuotation();
     const same = (await quoted).filter((one) => sameItem(one, item));
     let found: Sold | undefined =
       same.find((one) => one.no !== undefined && one.no === no) ?? same[0];
@@ -316,7 +337,9 @@ function priceReader(
     }
     if (found === undefined) return { known: undefined, cost: null };
     const { known, cost } = found.priceFor(amount);
-    return { known: defined(known), cost: await cost() };
+    const chosen = await chosenFor(found, item.productId);
+    const ask = known.ask || chosen !== undefined;
+    return { known: defined({ ...known, ask, chosen }), cost: await cost() };
   };
 }
 

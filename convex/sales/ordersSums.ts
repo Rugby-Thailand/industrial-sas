@@ -6,7 +6,7 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import type { QuotationProfit } from "../model/sales/money";
+import { costKnown, type QuotationProfit } from "../model/sales/money";
 import {
   amountOf,
   quantityOf,
@@ -15,9 +15,11 @@ import {
   type OrderStatus,
 } from "../model/sales/orders";
 import type { SumsFacts } from "../model/sales/orderSums";
+import { replacesCost } from "../model/sales/quotations";
 import { readCosts, readLines, readSettings } from "./content";
 import { limitFor, priceKeyOf } from "./lowPrice";
 import type { OrderContent, OrderDraft, QuestionRow } from "./ordersContent";
+import { itemOf, sameItem, type Item } from "./ordersPrices";
 import type { Order } from "./ordersShared";
 
 type LimitRow = Doc<"salesCreditLimits">;
@@ -68,12 +70,11 @@ async function owedOf(
   return Math.max(0, ...sums.map((one) => one?.money.totalSatang ?? 0));
 }
 
-/** What a customer has open with us, without the order that is looked at. */
-export async function owedBy(
+/** What each open order of a customer counts for. */
+async function openOrders(
   ctx: TenantFunctionContext,
   customerId: Id<"customers">,
-  except?: Id<"salesOrders">,
-): Promise<{ owedSatang: number; orders: number; more: boolean }> {
+) {
   const found = await Promise.all(
     COUNTS.map((status) =>
       ctx.tenantDb
@@ -84,42 +85,77 @@ export async function owedBy(
         .upTo(MAX_COUNTED),
     ),
   );
-  const others = found
-    .flatMap(({ rows }) => rows)
-    .filter(({ _id }) => _id !== except);
-  const sums = await Promise.all(others.map((order) => owedOf(ctx, order)));
   return {
-    owedSatang: sums.reduce((sum, one) => sum + one, 0),
-    orders: others.length,
+    sums: new Map(
+      await Promise.all(
+        found
+          .flatMap(({ rows }) => rows)
+          .map(async (order) => [order._id, await owedOf(ctx, order)] as const),
+      ),
+    ),
     more: found.some(({ truncated }) => truncated),
   };
 }
+const sumOf = (sums: ReadonlyMap<string, number>) =>
+  [...sums.values()].reduce((sum, one) => sum + one, 0);
 
-export async function creditFacts(
+/** What a customer has open with us. */
+export async function owedBy(
   ctx: TenantFunctionContext,
-  {
-    customerId,
-    _id,
-  }: Pick<Order, "customerId"> & { readonly _id?: Order["_id"] },
-): Promise<SumsFacts["credit"]> {
+  customerId: Id<"customers">,
+): Promise<{ owedSatang: number; orders: number; more: boolean }> {
+  const { sums, more } = await openOrders(ctx, customerId);
+  return { owedSatang: sumOf(sums), orders: sums.size, more };
+}
+
+/**
+ * The limit of a customer with what is open, for any number of their orders
+ * that are checked: an order that is checked does not count itself.
+ */
+export async function customerCredit(
+  ctx: TenantFunctionContext,
+  customerId: Id<"customers">,
+) {
   const [limit] = await creditLimits(ctx, customerId);
   // Most customers have none, and then their orders are not read.
-  if (limit?.limitSatang === undefined) return undefined;
-  const { owedSatang, more } = await owedBy(ctx, customerId, _id);
-  return { limitSatang: limit.limitSatang, owedSatang, more };
+  return limit?.limitSatang === undefined
+    ? undefined
+    : {
+        limitSatang: limit.limitSatang,
+        ...(await openOrders(ctx, customerId)),
+      };
 }
+export type CustomerCredit = Awaited<ReturnType<typeof customerCredit>>;
+/** The same for one order: what it counts for now goes off. */
+export const creditFacts = (
+  credit: CustomerCredit,
+  orderId: Order["_id"] | undefined,
+): SumsFacts["credit"] =>
+  credit && {
+    limitSatang: credit.limitSatang,
+    owedSatang:
+      sumOf(credit.sums) -
+      ((orderId !== undefined && credit.sums.get(orderId)) || 0),
+    more: credit.more,
+  };
 
 /* ---------- a low price ---------- */
 
-/** Who made the prices of an order: who answered about them, or changed it. */
+/**
+ * Who made the prices of an order: who answered about them, or changed it, and
+ * who made one in its quotation or in an earlier order.
+ */
 export const priceMakers = (
   questions: readonly Pick<QuestionRow, "kind" | "answer" | "asked">[],
-): Id<"users">[] =>
-  questions.flatMap(({ kind, answer, asked }) => {
+  prices: readonly { readonly by?: string | undefined }[],
+): string[] => [
+  ...questions.flatMap(({ kind, answer, asked }) => {
     if (kind === "LOW_PRICE") return asked ? [asked.byUserId] : [];
     const { money, step } = QUESTIONS[kind];
     return money && step !== "APPROVE" && answer ? [answer.byUserId] : [];
-  });
+  }),
+  ...prices.flatMap(({ by }) => by ?? []),
+];
 
 /**
  * What the profit of an order is held against now. Nobody gains by a limit
@@ -127,7 +163,7 @@ export const priceMakers = (
  */
 export const lowPriceLimit = async (
   ctx: TenantFunctionContext,
-  makers: readonly Id<"users">[],
+  makers: readonly string[],
   now: number | undefined,
 ) => limitFor(ctx, await readSettings(ctx), makers, now);
 /**
@@ -137,11 +173,12 @@ export const lowPriceLimit = async (
 export const shownLowPriceLimit = (
   ctx: TenantFunctionContext,
   questions: readonly QuestionRow[],
+  prices: OrderContent["prices"],
 ) =>
   lowPriceLimit(
     ctx,
     questions.some(({ kind }) => kind === "LOW_PRICE")
-      ? priceMakers(questions)
+      ? priceMakers(questions, prices)
       : [],
     undefined,
   );
@@ -162,10 +199,12 @@ const priced = (
 interface OrderPrices extends Pick<Compared, "prices" | "discount"> {
   /** Off for paying early, from the quotation. */
   readonly earlyBps: number | undefined;
+  /** See `replacesKnown`. */
+  readonly replaced?: boolean;
 }
 export const orderPriceKey = (
   drafts: readonly Pick<OrderDraft, "no" | "quantity" | "cost">[],
-  { prices, discount, earlyBps }: OrderPrices,
+  { prices, discount, earlyBps, replaced = false }: OrderPrices,
 ) =>
   priceKeyOf(
     drafts.map(({ no, quantity, cost }) =>
@@ -178,7 +217,7 @@ export const orderPriceKey = (
       ),
     ),
     discount as Parameters<typeof priceKeyOf>[1],
-    { earlyBps },
+    { earlyBps, replaced },
   );
 
 /**
@@ -217,8 +256,61 @@ async function quotedPriceKey(
   );
 }
 
+/** Nothing in the profit says what such an item costs. */
+export const hasNoCost = ({ cost }: Pick<OrderDraft, "cost">) =>
+  cost === null || !costKnown(cost);
+
+/** The items with a known cost in what is agreed, or else in the quotation. */
+async function costedBefore(
+  ctx: TenantFunctionContext,
+  { quotation }: Pick<Order, "quotation">,
+  agreed: OrderContent | null,
+): Promise<Item[]> {
+  if (agreed)
+    return agreed.lines
+      .filter((_, index) => !hasNoCost(agreed.drafts[index]!))
+      .map(itemOf);
+  if (!quotation) return [];
+  const [lines, costs] = await Promise.all([
+    readLines(ctx, quotation.versionId),
+    readCosts(ctx, quotation.versionId),
+  ]);
+  return lines.filter(({ _id, chosen }) => {
+    const cost = costs.get(_id);
+    return (
+      cost &&
+      costKnown({ eachE4: cost.eachE4[chosen] ?? null, extras: cost.extras })
+    );
+  });
+}
 /**
- * Whether these prices need a yes. An item without a known cost counts in the
+ * The rule of a quotation (`replacesCost`) for an order: an item with a known
+ * cost is not in it any more, and one without has a price that was said here.
+ * It may be the same one under another word or unit.
+ */
+async function replacesKnown(
+  ctx: TenantFunctionContext,
+  order: Pick<Order, "quotation">,
+  drafts: readonly OrderDraft[],
+  { prices, made }: Pick<Compared, "prices" | "made">,
+  agreed: OrderContent | null,
+) {
+  const lines = drafts.map((draft) => ({
+    addedBy:
+      made.get(draft.no)?.here && hasNoCost(draft)
+        ? ("PRICE" as const)
+        : ("COST" as const),
+    quantities: [{ eachSatang: prices.get(draft.no)?.eachSatang }],
+  }));
+  if (!replacesCost(true, lines)) return false;
+  return (await costedBefore(ctx, order, agreed)).some(
+    (was) => !drafts.some((draft) => sameItem(was, draft)),
+  );
+}
+
+/**
+ * Whether these prices need a yes: the profit is under the limit, or an item
+ * with a known cost was replaced. An item without a known cost counts in the
  * total and not in the profit, as in a quotation: an order of which no cost is
  * known asks nobody.
  */
@@ -226,13 +318,14 @@ export async function lowPriceFacts(
   ctx: TenantFunctionContext,
   order: Pick<Order, "quotation">,
   drafts: readonly OrderDraft[],
-  prices: OrderPrices,
+  prices: OrderPrices & Pick<Compared, "made">,
   profit: Pick<QuotationProfit, "under">,
   /** The version that is agreed: its price was allowed, or was not low. */
   agreed: OrderContent | null = null,
 ): Promise<SumsFacts["low"]> {
-  if (!profit.under) return undefined;
-  const priceKey = await orderPriceKey(drafts, prices);
+  const replaced = await replacesKnown(ctx, order, drafts, prices, agreed);
+  if (!profit.under && !replaced) return undefined;
+  const priceKey = await orderPriceKey(drafts, { ...prices, replaced });
   if (
     agreed &&
     priceKey ===
@@ -248,5 +341,5 @@ export async function lowPriceFacts(
   return order.quotation &&
     (await quotedPriceKey(ctx, order.quotation)) === priceKey
     ? undefined
-    : { priceKey };
+    : { priceKey, replaced };
 }

@@ -61,6 +61,7 @@ export const answer = mutationWithOrg({
         await allowProfit(ctx, version._id, by);
         await ctx.tenantDb.patch("salesQuotationVersions", version._id, {
           readyAt: now,
+          readyBy: ask.byUserId,
         });
         await log(quotation, "PRICE_READY", { of: ask.byUserId });
         return ok({ status: "READY" as const, ...shown });
