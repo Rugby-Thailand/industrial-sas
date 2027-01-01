@@ -538,6 +538,37 @@ const forget = (w: World) =>
       await ctx.db.patch(_id, { looks: undefined, answers: undefined });
   });
 
+describe("a quotation that we put away", () => {
+  it("promises the customer nothing, until somebody brings it back", async () => {
+    const w = await salesWorld();
+    const { quotationId, code } = await linked(w);
+    const { next } = await nextVersion(w, quotationId);
+    const costing = saved(
+      await w.fah.as.mutation(sales.prices.askCostMaker, {
+        ...w.at(next),
+        question: "Is the board still at 3.21?",
+      }),
+    );
+    const question = saved(
+      await w.beam.as.mutation(sales.costs.askContact, {
+        ...w.at(costing),
+        question: "Do they still want it?",
+      }),
+    );
+    expect((await opened(w, code)).paper.versionNo).toBe(1);
+    const gone = saved(
+      await w.nok.as.mutation(sales.requests.drop, w.at(question)),
+    );
+    expect(await open(w, code)).toEqual(NOT_FOUND);
+    expect(await say(w, code, YES)).toEqual(NOT_FOUND);
+    saved(await w.nok.as.mutation(sales.requests.bringBack, w.at(gone)));
+    expect(await opened(w, code)).toMatchObject({
+      paper: { versionNo: 1 },
+      state: { can: [] },
+    });
+  });
+});
+
 describe("a code that opens nothing", () => {
   it("gets one and the same answer, whatever is wrong with it", async () => {
     const w = await salesWorld();

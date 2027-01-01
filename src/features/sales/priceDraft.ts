@@ -1,5 +1,6 @@
 /** The whole price while it is being set, and what is sent to save it. */
 import {
+  offeredMoney,
   quotationMoney,
   type WholeDiscount,
 } from "../../../convex/model/sales/money";
@@ -10,6 +11,7 @@ import {
 } from "../../../convex/model/sales/quotations";
 import {
   firstPrice,
+  otherQuantities,
   pricedLine,
   setPays,
   setQuantity,
@@ -125,9 +127,13 @@ export const newPriceLine = (text: string, unit: string): PriceLine => ({
   cost: null,
 });
 
+/** As the server does it (`workOut`). */
 export const priceSums = (draft: PriceDraft, limitBps: number) =>
-  quotationMoney(
-    draft.lines.map((line) => pricedLine(line)),
+  offeredMoney(
+    draft.lines.map((line) => ({
+      chosen: pricedLine(line),
+      others: otherQuantities(line).map((index) => pricedLine(line, index)),
+    })),
     {
       discount: draft.discount,
       depositBps: draft.terms.depositBps,
@@ -140,6 +146,14 @@ export const underByEarly = (draft: PriceDraft, limitBps: number) =>
   priceSums(draft, limitBps)?.profit.under === true &&
   priceSums({ ...draft, terms: { ...draft.terms, earlyBps: 0 } }, limitBps)
     ?.profit.under === false;
+
+/** Whether only a quantity that does not count in the total is under it. */
+export const underByOther = (draft: PriceDraft, limitBps: number) =>
+  priceSums(draft, limitBps)?.profit.under === true &&
+  quotationMoney(
+    draft.lines.map((line) => pricedLine(line)),
+    { discount: draft.discount, earlyBps: draft.terms.earlyBps, limitBps },
+  )?.profit.under === false;
 
 /** What is missing before it can go to the customer, the first thing first. */
 export type Missing =

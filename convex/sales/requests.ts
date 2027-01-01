@@ -2,6 +2,7 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
+import { readableProducts } from "../customers";
 import { nextNumber } from "../lib/documentNumbers";
 import {
   mutationWithOrg,
@@ -28,6 +29,7 @@ import {
   draftOf,
   readContent,
   readCostNote,
+  readLines,
   readSettings,
   workOut,
   writeContent,
@@ -181,6 +183,16 @@ async function requestPatch(
       )
       .first();
     if (file !== null) return refuse("FILES_BELONG_TO_CUSTOMER", "customerId");
+    // So are the products the Cost maker chose, who may have asked back.
+    const readProduct = readableProducts(ctx);
+    for (const { productId } of quotation.versionId
+      ? await readLines(ctx, quotation.versionId)
+      : [])
+      if (
+        productId &&
+        (await readProduct(productId))?.customerId !== customerId
+      )
+        return refuse("PRODUCTS_BELONG_TO_CUSTOMER", "customerId");
   }
   return ok(defined({ request: clean?.value, customerId }));
 }

@@ -15,8 +15,13 @@ import { CostNote } from "./CostNote";
 import { DeskBar, StepButton } from "./DeskBar";
 import { bahtText, bpsText, quantityText, satangText } from "./numbers";
 import { BarFigure, LOW_FIELD, Named } from "./parts";
-import { underByEarly } from "./priceDraft";
-import { chosenQuantity, lineSums } from "./priceLine";
+import { underByEarly, underByOther } from "./priceDraft";
+import {
+  chosenQuantity,
+  lineSums,
+  offeredFor,
+  otherQuantities,
+} from "./priceLine";
 import { useLineFacts } from "./useLineFacts";
 import { firstName } from "./salesAccess";
 import type { QuotationDetail } from "./salesApi";
@@ -92,6 +97,12 @@ export function Decide({
               limitBps,
               earlyBps,
             );
+            // The paper offers these too, and they leave less than the limit.
+            const low = otherQuantities(line).flatMap((place) => {
+              const other = offeredFor(line, place);
+              const sums = lineSums(other, limitBps, earlyBps);
+              return sums.under ? [{ place, other, sums }] : [];
+            });
             return (
               <li
                 key={line.lineId ?? index}
@@ -109,6 +120,19 @@ export function Decide({
                       ? null
                       : `, ${t("lowest", { price: satangText(lowestSatang) })}`}
                   </span>
+                  {low.map(({ place, other, sums }) => (
+                    <span
+                      key={place}
+                      className="block text-xs text-warning tabular-nums"
+                    >
+                      {t("alsoFor", {
+                        amount: `${quantityText(chosenQuantity(other))} × ${satangText(sums.paysSatang)}`,
+                      })}
+                      {sums.lowestSatang === null
+                        ? null
+                        : `, ${t("lowest", { price: satangText(sums.lowestSatang) })}`}
+                    </span>
+                  ))}
                 </span>
                 <span className="shrink-0 font-semibold tabular-nums">
                   {net}
@@ -166,6 +190,9 @@ export function Decide({
         />
         {early ? (
           <p className="text-sm text-warning">{price("withEarly")}</p>
+        ) : null}
+        {underByOther(draft, limitBps) ? (
+          <p className="text-sm text-warning">{price("withOther")}</p>
         ) : null}
         {profit.linesWithoutCost > 0 ? (
           <p className="text-xs text-muted">

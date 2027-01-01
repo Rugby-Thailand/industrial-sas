@@ -125,6 +125,26 @@ describe("the Price setter", () => {
     expect(save.mock.calls[0]![0]).not.toHaveProperty("reason");
   });
 
+  it("asks when only another quantity on the paper is low, and says so", () => {
+    const one = quotation();
+    mocks.answers[GET] = quotation({
+      offer: {
+        ...one.offer!,
+        lines: one.offer!.lines.map((line) => ({
+          ...line,
+          eachSatang: line.eachSatang.map((each, place) =>
+            place === line.chosen ? each : 100,
+          ),
+        })),
+      },
+    });
+    showQuotation("PRICE");
+    expect(button("Ask for a yes")).toBeVisible();
+    expect(
+      screen.getByText("Another quantity on the paper is under the limit."),
+    ).toBeVisible();
+  });
+
   it("asks when the server knows a limit that this page does not", async () => {
     mocks.answers[GET] = quotation();
     const save = vi.fn(async (_: unknown): Promise<unknown> =>
@@ -268,6 +288,33 @@ describe("the Price approver", () => {
     showQuotation("APPROVE");
     expect(screen.getByText("If they pay early")).toBeVisible();
     expect(screen.getByText("8.9%")).toBeVisible();
+  });
+
+  it("sees which other quantity is offered under the limit", () => {
+    mocks.answers[GET] = quotation({
+      ...waiting,
+      actions: ["answerLowPrice"],
+      profit: {
+        ...waiting.profit,
+        costSatang: 4_200_000,
+        baseSatang: 5_004_000,
+        profitSatang: 804_000,
+        marginBps: 1_607,
+      },
+      lines: [quotation().lines[0]!],
+      costs: [{ lineId: LINE_ID, eachE4: [36_000, 35_000], extras: [] }],
+      offer: {
+        ...pricedOffer,
+        lines: [{ lineId: LINE_ID, chosen: 1, eachSatang: [300, 417] }],
+      },
+    });
+    showQuotation("APPROVE");
+    expect(
+      screen.getByText("Another quantity on the paper is under the limit."),
+    ).toBeVisible();
+    expect(
+      screen.getByText("also offered: 8,000 × 3.00, lowest 4.10"),
+    ).toBeVisible();
   });
 
   it("sees what decides on one screen, and says yes in one tap", async () => {

@@ -264,3 +264,56 @@ export function quotationMoney(
     },
   };
 }
+
+/** A line with every quantity its price is offered for. */
+export interface OfferedLine {
+  /** The one that counts in the total. */
+  readonly chosen: PricedLine;
+  readonly others: readonly PricedLine[];
+}
+/**
+ * The same, and also under the limit when it is for any other quantity on the
+ * paper: the customer may take each of them at its price. Of every line counts
+ * the one that leaves the least. A percentage off counts for any quantity;
+ * another discount was given for the chosen ones alone.
+ */
+export function offeredMoney(
+  lines: readonly OfferedLine[],
+  options: Parameters<typeof quotationMoney>[1],
+): ReturnType<typeof quotationMoney> {
+  const sums = quotationMoney(
+    lines.map(({ chosen }) => chosen),
+    options,
+  );
+  if (!sums || sums.profit.under) return sums;
+  const whole = BigInt(WHOLE_BPS);
+  const { discount, earlyBps = 0, limitBps } = options;
+  const paid =
+    (whole - BigInt(discount?.kind === "PERCENT" ? discount.value : 0)) *
+    (whole - BigInt(earlyBps)) *
+    (whole - BigInt(limitBps));
+  /** What is left of a line above the limit. */
+  const leaves = (line: PricedLine) => {
+    const goods = amount(line.quantity, line.eachSatang);
+    const net = goods - lineOff(line.quantity, goods, line.discount);
+    return net * paid - BigInt(line.costSatang ?? 0) * whole ** 3n;
+  };
+  const worst = lines.map(({ chosen, others }) =>
+    others
+      .filter(({ costSatang }) => costSatang !== null)
+      .map((line) =>
+        line.discount?.kind === "PERCENT"
+          ? line
+          : { ...line, discount: undefined },
+      )
+      .reduce((a, b) => (leaves(b) < leaves(a) ? b : a), chosen),
+  );
+  const least = quotationMoney(worst, {
+    ...options,
+    discount: discount?.kind === "PERCENT" ? discount : undefined,
+  });
+  if (!least) return null;
+  return least.profit.under
+    ? { ...sums, profit: { ...sums.profit, under: true } }
+    : sums;
+}
