@@ -22,18 +22,19 @@ export const packedAmount = (job: Job) => amountIn(packedOf(job));
 /** A job that was cancelled makes nothing, whatever it still says. */
 export const orderedOf = (job: Job) =>
   job.closedBecause === "CANCELLED" ? 0 : amountIn(job.ordered);
-/** Without those that a change ended. */
+/** Without those that a change ended, or that went to another customer. */
 export async function jobsNow(
   ctx: Tenant,
   orderId: Id<"salesOrders">,
 ): Promise<OrderJob[]> {
   const rows = (await readJobs(ctx, orderId)).filter(({ over }) => !over);
-  return Promise.all(
+  const jobs = await Promise.all(
     rows.map(async (row) => ({
       row,
       job: await ctx.tenantDb.getX<Job>("stockPackJobs", row.jobId),
     })),
   );
+  return jobs.filter(({ job }) => job.orderId === orderId);
 }
 
 /** Boxes from stock that an order has booked. */
