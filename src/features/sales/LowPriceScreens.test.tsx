@@ -204,7 +204,7 @@ describe("the Price setter", () => {
       screen.getByText("Counted with the discount for paying early."),
     ).toBeVisible();
     // Low without it too: then it makes no difference.
-    type("Customer pays", "3.60");
+    type("Customer pays each", "3.60");
     expect(screen.queryByText(/^Counted with/)).toBeNull();
   });
 

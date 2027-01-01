@@ -16,6 +16,10 @@ vi.mock("@/lib/convex/react", async () => {
       answerRead(mocks.answers, getFunctionName, read),
   };
 });
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/sales/quotations",
+}));
 
 const LIMIT = "sales/settings:get";
 const show = () =>
