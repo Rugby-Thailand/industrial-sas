@@ -18,6 +18,38 @@ export interface PaperMoney extends Omit<
   }[];
 }
 
+/** What only the confirmation of an order has. */
+export interface PaperOrder {
+  /** Their own number, and the quotation it came from. */
+  readonly poNumber?: string | undefined;
+  readonly quotation?: string | undefined;
+  /** What we confirm otherwise than they wrote it. */
+  readonly differs: {
+    readonly prices: readonly {
+      readonly item: string;
+      readonly theirSatang: number;
+      readonly ourSatang: number;
+    }[];
+    readonly days: readonly {
+      readonly item: string;
+      readonly quantity: Decimal;
+      readonly unit: string;
+      readonly theirs: string;
+      readonly ours: string;
+    }[];
+  };
+  readonly deliveries: readonly {
+    /** The number of the item on this paper. */
+    readonly no: number;
+    readonly item: string;
+    readonly quantity: Decimal;
+    readonly unit: string;
+    /** `null`: they did not say a day, so it comes when they ask for it. */
+    readonly on: string | null;
+    readonly place?: string | undefined;
+  }[];
+}
+
 /**
  * Everything on a paper, and nothing else: no cost, no profit, and nothing
  * about who looks at it. The customer's own page and the order confirmation
@@ -42,6 +74,8 @@ export interface PaperData {
   readonly names: Omit<QuotationOffer["paper"], "files">;
   /** The sums under the lines; `null` when an amount is too large. */
   readonly money: PaperMoney | null;
+  /** It confirms an order; without it the paper is a quotation. */
+  readonly order?: PaperOrder | undefined;
   /** The customer said yes to this version. */
   readonly accepted?:
     | {
@@ -56,7 +90,7 @@ export interface PaperData {
 type Accepted = PaperData["accepted"];
 
 /** The sums of a paper, with the server's own function. */
-function withMoney(paper: Omit<PaperData, "money">): PaperData {
+export function withMoney(paper: Omit<PaperData, "money">): PaperData {
   const sums = quotationMoney(
     paper.lines.map(({ quantities, chosen, discount }) => ({
       quantity: quantities[chosen]!,

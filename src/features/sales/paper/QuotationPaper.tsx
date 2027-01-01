@@ -11,31 +11,10 @@ import {
 import { cn } from "@/lib/utils";
 import { bpsText, quantityText, satangText } from "./amounts";
 import styles from "./QuotationPaper.module.css";
+import { OrderDays, OrderDiffers } from "./OrderParts";
 import type { PaperData } from "./paperData";
 import { thaiBaht } from "./thaiBaht";
-
-/** "2027-01-31" as 31/01/2570, the way papers here have it. */
-const thaiDay = (day: string | undefined) => {
-  if (day === undefined) return "";
-  const [year, month, date] = day.split("-");
-  return `${date}/${month}/${Number(year) + 543}`;
-};
-const englishDay = (day: string) =>
-  new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${day}T00:00:00Z`));
-
-/** Thai first, with the English after it. */
-function Two({ th, en }: { readonly th: string; readonly en: string }) {
-  return (
-    <>
-      {th} / <span lang="en">{en}</span>
-    </>
-  );
-}
+import { englishDay, Fact, thaiDay, Two } from "./words";
 
 function termsOf({ terms, note }: PaperData): readonly [string, string][] {
   const { deliveryOn, depositBps, toleranceBps, earlyBps, earlyDays } = terms;
@@ -91,30 +70,18 @@ function Sum({
   );
 }
 
-function Fact({
-  label,
-  children,
-}: {
-  readonly label: ReactNode;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div>
-      <span>{label}</span>
-      <b>{children}</b>
-    </div>
-  );
-}
-
 /**
- * One quotation as the customer gets it: A4, Thai first with English. It
+ * One quotation, or the confirmation of an order, as the customer gets it: A4,
+ * Thai first with English. It
  * knows only `paper`, sums included, and looks the same on the screen and out
  * of the printer. `PaperView` fits it to a screen and `PaperPrint` prints it.
  */
 export function QuotationPaper({
   paper,
   logo,
-  title = { th: "ใบเสนอราคา", en: "QUOTATION" },
+  title = paper.order
+    ? { th: "ใบยืนยันการสั่งซื้อ", en: "ORDER CONFIRMATION" }
+    : { th: "ใบเสนอราคา", en: "QUOTATION" },
   draft = false,
   corner,
   printed = false,
@@ -122,7 +89,7 @@ export function QuotationPaper({
   readonly paper: PaperData;
   /** A picture as a data address. */
   readonly logo?: string | null | undefined;
-  /** What the paper is, such as an order confirmation. */
+  /** What the paper is, when it is neither of the two. */
   readonly title?: { readonly th: string; readonly en: string };
   /** Not finished: written across it, so nobody sends it by mistake. */
   readonly draft?: boolean;
@@ -131,7 +98,7 @@ export function QuotationPaper({
   /** On a printer's page, which has its own margin. */
   readonly printed?: boolean;
 }) {
-  const { lines, terms, names, accepted, money } = paper;
+  const { lines, terms, names, accepted, money, order } = paper;
   const { company, customer } = names;
   const discounted = money?.lines.some(({ offSatang }) => offSatang > 0);
   const byQuantity = lines
@@ -188,7 +155,11 @@ export function QuotationPaper({
       <section className={styles.who}>
         <div>
           <small>
-            <Two th="เสนอ" en="To" />
+            {order ? (
+              <Two th="ลูกค้า" en="Customer" />
+            ) : (
+              <Two th="เสนอ" en="To" />
+            )}
           </small>
           <div className={styles.customer}>
             <b>
@@ -233,9 +204,24 @@ export function QuotationPaper({
           <Fact label={<Two th="วันที่" en="Date" />}>
             {thaiDay(names.date)}
           </Fact>
-          <Fact label={<Two th="ยืนราคาถึง" en="Valid until" />}>
-            {thaiDay(terms.validUntil)}
-          </Fact>
+          {order ? (
+            <>
+              {order.poNumber ? (
+                <Fact label={<Two th="เลขที่ PO ของท่าน" en="Your PO" />}>
+                  {order.poNumber}
+                </Fact>
+              ) : null}
+              {order.quotation ? (
+                <Fact label={<Two th="ใบเสนอราคา" en="Quotation" />}>
+                  {order.quotation}
+                </Fact>
+              ) : null}
+            </>
+          ) : (
+            <Fact label={<Two th="ยืนราคาถึง" en="Valid until" />}>
+              {thaiDay(terms.validUntil)}
+            </Fact>
+          )}
           <Fact label={<Two th="ชำระเงิน" en="Payment" />}>
             {terms.paymentDays
               ? `${terms.paymentDays} วัน / days`
@@ -312,6 +298,7 @@ export function QuotationPaper({
 
       <section className={styles.middle}>
         <div>
+          {order ? <OrderDiffers order={order} /> : null}
           {byQuantity.length > 0 ? (
             <>
               <small>
@@ -403,6 +390,8 @@ export function QuotationPaper({
         <div className={styles.words}>({thaiBaht(money.totalSatang)})</div>
       ) : null}
 
+      {order ? <OrderDays order={order} /> : null}
+
       {conditions.length > 0 ? (
         <section className={styles.terms}>
           <b>
@@ -418,10 +407,11 @@ export function QuotationPaper({
 
       <footer className={styles.end}>
         <Signature
-          name={names.preparedBy}
-          th="ผู้เสนอราคา"
+          name={order ? names.sentBy : names.preparedBy}
+          th={order ? "ผู้ยืนยันคำสั่งซื้อ" : "ผู้เสนอราคา"}
           en={
-            names.date ? `Prepared by, ${thaiDay(names.date)}` : "Prepared by"
+            (order ? "Confirmed by" : "Prepared by") +
+            (names.date ? `, ${thaiDay(names.date)}` : "")
           }
         />
         <Signature th="ผู้อนุมัติ" en="Approved by" />

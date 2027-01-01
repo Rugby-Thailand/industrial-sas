@@ -296,6 +296,7 @@
       "notFound": "This quotation is not here",
       "notFoundBody": "It may not be open to you yet.",
       "behind": "Somebody else saved first.",
+      "behindBy": "{name} saved first.",
       "kept": "What you typed is still here.",
       "useMine": "Use mine",
       "showTheirs": "Show theirs"

@@ -232,3 +232,16 @@ The order reads its jobs and shipments as they are now, and nobody changes them 
 | Deposit before the work (O4)      | Before `start`, in `confirm` and `begin` (`ordersConfirm.ts`), with a status between `SENT` and `RUNNING`. `depositSatang` is already worked out                                                                                                                                             |
 | Change a running order (O4)       | The copy to a new version in `refuseOrder`, then compare the new jobs of `planWork` with `readJobs` and use `changeJob`. What was sent already is in `salesOrderSends`: an item cannot go below it, `restOf` and `planBack` in `ordersSends.ts` show how a job gets smaller. End in `settle` |
 | Closed orders (O4)                | A status with `GROUP` `DONE`. Drop its `salesOrderKept` rows, and free what is booked with `dropShipment`                                                                                                                                                                                    |
+
+## Screens
+
+`src/features/sales/orders` has the list, a new order and one order, on `/sales/orders`. What an order shares with a quotation is one folder up: choosing the customer (`ChooseCustomer`), files (`SalesFiles`), the bar at the bottom (`DeskBar`), the groups of a list (`listParts`), the paper (`paper/`) and one write at a time (`useSalesCommand`).
+
+- `useOrderDesk` holds one open order: the tab, what is typed, and which questions are for the reader. A tab is a value of `OrderTab`; splitting and moving deliveries gets its own between Check and Confirm.
+- A `SEND` question is no part of the check: `useOrderDesk` keeps it apart as `sends`, and it stands at the top of Follow with the same `QuestionCard`. What is asked of Customer contact on a running order (`open` with `CONTACT`) has its word in the list only, until the page of the deliveries calls `ordersKept.keep`.
+- `save` takes the whole order again, so `orderDraft` carries `siteId`, `fromStock` and `whenNeeded` along without showing them. A field that the server adds to a line or a delivery needs the same.
+- `QuestionCard` shows only the `choices` of the server. A new kind of question needs its words in `SalesOrders.question`, its facts and labels in `QuestionCard`, and its answer in `useAnswerWords`.
+- Nothing may stand for a part that was not sent. The Planner gets no `offer`, so there is no Confirm tab, no sum and no word about a paper.
+- `orderPaperOf` makes the confirmation from `ordersReads.get`. A version that is not confirmed has the draft mark on it, and cannot be printed.
+- The app does not send the confirmation. `confirm` only keeps how somebody gives it, and the page says so.
+- Every code above has its own sentence in `SalesOrders.errors`, or the general one in `Sales.errors`. An unknown one gets a plain sentence.

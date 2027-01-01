@@ -80,6 +80,7 @@
     "loadingPage": "กำลังโหลดหน้า…",
     "sectionSales": "ขาย",
     "quotations": "ใบเสนอราคา",
+    "orders": "คำสั่งซื้อ",
     "sectionPurchasing": "จัดซื้อ",
     "quickMenus": "เมนูด่วน",
     "purchasingMine": "คำขอของฉัน (PR)",
@@ -156,7 +157,8 @@
     },
     "bar": {
       "sales": {
-        "quotations": "เสนอราคา"
+        "quotations": "เสนอราคา",
+        "orders": "คำสั่งซื้อ"
       },
       "hr": {
         "today": "วันนี้",

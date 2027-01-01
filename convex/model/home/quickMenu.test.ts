@@ -98,10 +98,16 @@ describe("home quick-menu catalog", () => {
     ]);
   });
 
-  it("has no Quotations tile for the Planner of the orders", () => {
-    expect(availableQuickMenuKeys(["sales.order.plan"])).toEqual([]);
+  it("gives the Planner Orders only, and the Cost maker Quotations only", () => {
+    expect(availableQuickMenuKeys(["sales.order.plan"])).toEqual([
+      "sales.orders",
+    ]);
+    expect(availableQuickMenuKeys(["sales.quotation.cost"])).toEqual([
+      "sales.quotations",
+    ]);
     expect(availableQuickMenuKeys(["sales.quotation.contact"])).toEqual([
       "sales.quotations",
+      "sales.orders",
     ]);
   });
 

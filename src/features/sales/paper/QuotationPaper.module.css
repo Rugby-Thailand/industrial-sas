@@ -212,6 +212,33 @@
   white-space: pre-line;
 }
 
+/* Only on the confirmation of an order. */
+.differs {
+  border: 1.5px solid var(--token-paper-draft);
+  border-radius: 4px;
+  color: var(--token-paper-draft);
+  padding: 6px 9px;
+}
+.differs > b {
+  display: block;
+}
+.differs ul {
+  margin-top: 3px;
+}
+.days {
+  padding-top: 12px;
+  break-inside: avoid;
+}
+.paper .dayLines {
+  margin-top: 3px;
+}
+.paper .dayLines tbody td {
+  padding: 4px 7px;
+}
+.paper .dayLines tbody td:first-child {
+  width: 1%;
+}
+
 .end {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);

@@ -20,18 +20,22 @@ export interface SalesFailure {
   readonly field?: string | undefined;
   readonly message: string;
 }
-/** What every write of a quotation answers. */
-export type SalesAnswer =
+export interface SalesRefusal {
+  readonly code: string;
+  readonly field?: string | undefined;
+  readonly reason?: string | undefined;
+  readonly changedBy?: string | undefined;
+  /** In pieces: how many were asked for, and how many there are. */
+  readonly numbers?:
+    { readonly wanted: number; readonly left: number } | undefined;
+}
+/** What every write answers: of a quotation, or of what `Done` says. */
+export type SalesAnswer<Done = Saved> =
   | {
       readonly ok: true;
       readonly value:
-        | (Saved & { readonly ok: true })
-        | {
-            readonly ok: false;
-            readonly code: string;
-            readonly field?: string | undefined;
-            readonly changedBy?: string | undefined;
-          };
+        | (Done & { readonly ok: true })
+        | (SalesRefusal & { readonly ok: false });
     }
   | { readonly ok: false };
 
@@ -39,7 +43,7 @@ export type SalesAnswer =
 export const savedOf = (answer: SalesAnswer): Saved | null =>
   answer.ok && answer.value.ok ? answer.value : null;
 /** A refusal of our own, in the shape of the server's. */
-export const refused = (code: string, field?: string): SalesAnswer => ({
+export const refused = (code: string, field?: string): SalesAnswer<never> => ({
   ok: true,
   value: { ok: false, code, field },
 });
@@ -49,7 +53,18 @@ export const refused = (code: string, field?: string): SalesAnswer => ({
  * without an answer never lands twice, and neither does the first half of a
  * step that needs two.
  */
-export function useSalesCommand(scope: string) {
+export function useSalesCommand<Done = Saved>(
+  scope: string,
+  {
+    /** Words for a refusal that need more than its code; `null` has none. */
+    describe,
+    feature,
+  }: {
+    readonly describe?: (refusal: SalesRefusal) => string | null;
+    /** What the page is called, for somebody without the right. */
+    readonly feature?: string;
+  } = {},
+) {
   const t = useTranslations("Sales.errors");
   const app = useTranslations("Sales");
   const why = useTranslations("Sales.lineWhy");
@@ -63,7 +78,9 @@ export function useSalesCommand(scope: string) {
     describeError: () => "UNKNOWN",
     navigation: "write",
   });
-  const message = (code: string, changedBy?: string) =>
+  const message = (refusal: SalesRefusal) =>
+    describe?.(refusal) ?? usual(refusal);
+  const usual = ({ code, changedBy }: SalesRefusal) =>
     code === "VERSION_CONFLICT" && changedBy
       ? t("CHANGED_BY", { name: changedBy })
       : t.has(code as never)
@@ -77,8 +94,8 @@ export function useSalesCommand(scope: string) {
   async function run(
     name: string,
     content: unknown,
-    dispatch: (requestId: string) => Promise<SalesAnswer>,
-    onDone?: (saved: Saved) => void,
+    dispatch: (requestId: string) => Promise<SalesAnswer<Done>>,
+    onDone?: (saved: Done) => void,
   ): Promise<boolean> {
     if (operation.busy) return false;
     setFailure(undefined);
@@ -92,14 +109,14 @@ export function useSalesCommand(scope: string) {
           (requestId) => dispatch(requestId),
         ),
       (outcome) => {
-        const refusal = readAuthorizationRefusal(outcome);
-        if (refusal) {
+        const denied = readAuthorizationRefusal(outcome);
+        if (denied) {
           setFailure({
             code: "DENIED",
             message: formatRefusal({
-              ...refusal,
+              ...denied,
               actionLabel: app("save"),
-              featureLabel: app("title"),
+              featureLabel: feature ?? app("title"),
             }),
           });
           return;
@@ -110,11 +127,11 @@ export function useSalesCommand(scope: string) {
           onDone?.(value);
           return;
         }
-        const code = value?.code ?? "UNKNOWN";
+        const refusal: SalesRefusal = value ?? { code: "UNKNOWN" };
         setFailure({
-          code,
-          field: value?.field,
-          message: message(code, value?.changedBy),
+          code: refusal.code,
+          field: refusal.field,
+          message: message(refusal),
         });
       },
     );
@@ -132,7 +149,7 @@ export function useSalesCommand(scope: string) {
         ? ({ code: "UNKNOWN", message: t("UNANSWERED") } satisfies SalesFailure)
         : undefined),
     fail: (code: string, field?: string) =>
-      setFailure({ code, field, message: message(code) }),
+      setFailure({ code, field, message: message({ code, field }) }),
     clear: () => {
       setFailure(undefined);
       operation.setError("");

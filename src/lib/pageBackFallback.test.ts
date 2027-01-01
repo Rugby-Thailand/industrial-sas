@@ -22,6 +22,8 @@ describe("audited module parent destinations", () => {
   it.each([
     ["/th/sales/quotations/quotation-a", "/sales/quotations"],
     ["/en/sales/quotations/new", "/sales/quotations"],
+    ["/th/sales/orders/order-a", "/sales/orders"],
+    ["/en/sales/orders/new", "/sales/orders"],
     ["/th/hr/requests/request-a?focus=decision", "/hr/requests?view=sent"],
     ["/th/hr/leave/request-a", "/hr/requests?view=sent"],
     ["/en/hr/leave/review/request-a", "/hr/approvals"],

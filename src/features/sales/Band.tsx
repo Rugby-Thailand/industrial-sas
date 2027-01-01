@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { Notice } from "@/components/ui/Notice";
 import { quantityText, satangText } from "./numbers";
 import { StepButton } from "./DeskBar";
+import { hasOrderStep, MakeOrder } from "./orders/MakeOrder";
+import { useOrderRights } from "./orders/orderAccess";
 import { useLastWords } from "./QuotationHistory";
 import { firstName } from "./salesAccess";
 import type { QuotationDetail } from "./salesApi";
@@ -51,6 +53,7 @@ export function Band({
   const { quotation, may, who, rights } = desk;
   const { status, question, answer, waitsFor, offer } = quotation;
   const wishText = useWishText();
+  const orderRights = useOrderRights();
   const mine = (rights as ReadonlySet<string>).has(waitsFor);
   const answered = useLastWords(
     quotation.quotationId,
@@ -219,24 +222,26 @@ export function Band({
     </StepButton>
   );
   const action =
-    status === "CHANGE_ASKED" && may("newVersion")
-      ? step(
-          "newVersion",
-          answer?.wishes
-            ? t("tryIt", { versionNo: quotation.versionNo + 1 })
-            : t("changePrice"),
-          onTry,
-        )
-      : status === "LOST" && may("newVersion")
-        ? step("newVersion", t("changePrice"))
-        : (status === "READY" || status === "TO_APPROVE") &&
-            may("takePriceBack")
-          ? step("takePriceBack", t("changePrice"))
-          : status === "PRICING" && onlyCost && may("takeCostBack")
-            ? step("takeCostBack", t("changeCost"))
-            : status === "DROPPED" && may("bringBack")
-              ? step("bringBack", t("bringBack"))
-              : null;
+    status === "CHANGE_ASKED" && may("newVersion") ? (
+      step(
+        "newVersion",
+        answer?.wishes
+          ? t("tryIt", { versionNo: quotation.versionNo + 1 })
+          : t("changePrice"),
+        onTry,
+      )
+    ) : status === "LOST" && may("newVersion") ? (
+      step("newVersion", t("changePrice"))
+    ) : (status === "READY" || status === "TO_APPROVE") &&
+      may("takePriceBack") ? (
+      step("takePriceBack", t("changePrice"))
+    ) : status === "PRICING" && onlyCost && may("takeCostBack") ? (
+      step("takeCostBack", t("changeCost"))
+    ) : status === "DROPPED" && may("bringBack") ? (
+      step("bringBack", t("bringBack"))
+    ) : hasOrderStep(quotation, orderRights) ? (
+      <MakeOrder quotation={quotation} />
+    ) : null;
   return (
     <Notice
       tone={shown.tone}
