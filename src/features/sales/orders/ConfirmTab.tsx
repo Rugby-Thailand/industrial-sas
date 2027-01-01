@@ -128,13 +128,21 @@ function Differs({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.confirm");
   const { order, item, format } = desk;
   const { prices = [], days } = order.differs;
-  // With a deposit the jobs wait for the money, not only for the yes.
-  const deposit = (order.offer?.money.depositSatang ?? 0) > 0;
+  // While money is missing the jobs wait for it, not only for the yes. A change
+  // has its jobs already, so it says that they change.
+  const money =
+    (order.offer?.money.depositSatang ?? 0) >
+    (desk.running.deposit?.cameSatang ?? 0);
+  const when = desk.changing
+    ? money
+      ? ({ same: "sameOnChangeMoney", waits: "waitsOnChangeMoney" } as const)
+      : ({ same: "sameOnChange", waits: "waitsOnChange" } as const)
+    : money
+      ? ({ same: "sameWithDeposit", waits: "waitsForDeposit" } as const)
+      : ({ same: "sameAsTheirs", waits: "waitsForYes" } as const);
   if (prices.length + days.length === 0)
     return order.status === "CHECK" ? (
-      <p className="text-sm text-muted">
-        {t(deposit ? "sameWithDeposit" : "sameAsTheirs")}
-      </p>
+      <p className="text-sm text-muted">{t(when.same)}</p>
     ) : null;
   return (
     <section
@@ -173,9 +181,7 @@ function Differs({ desk }: { readonly desk: OrderDesk }) {
         })}
       </ul>
       {order.status === "CHECK" ? (
-        <p className="text-xs text-muted">
-          {t(deposit ? "waitsForDeposit" : "waitsForYes")}
-        </p>
+        <p className="text-xs text-muted">{t(when.waits)}</p>
       ) : null}
     </section>
   );

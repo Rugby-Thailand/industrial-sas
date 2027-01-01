@@ -394,6 +394,13 @@ describe("confirming an order that takes a deposit", () => {
     ).toBeVisible();
   });
 
+  it("says on a change that the jobs change, with the money in", () => {
+    showChange();
+    fireEvent.click(screen.getByRole("tab", { name: /Confirm/ }));
+    expect(screen.getByText(/jobs change when/)).toBeVisible();
+    expect(screen.queryByText(/jobs are made/)).toBeNull();
+  });
+
   it("says they wait for the money too when there is one", () => {
     confirmWith(500_000);
     expect(
