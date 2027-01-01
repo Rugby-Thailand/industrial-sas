@@ -153,6 +153,17 @@ export async function saveShipment(
     if (was.buildingId !== buildingId) return refused("SHIPMENT_NOT_FOUND");
     if (input.rev !== undefined && input.rev !== was.updatedAt)
       return refused("PLAN_CHANGED_MEANWHILE", { number: was.number });
+    if (was.orderId) {
+      const order = await ctx.tenantDb.getX<Doc<"salesOrders">>(
+        "salesOrders",
+        was.orderId,
+      );
+      if (
+        input.to?.kind !== "CUSTOMER" ||
+        input.to.customerId !== order.customerId
+      )
+        return refused("ORDER_SHIPMENT_CUSTOMER", undefined, "to");
+    }
   }
   const today = dayOf(ctx);
   if (!isIsoDate(leavesOn))

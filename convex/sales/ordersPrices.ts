@@ -70,6 +70,10 @@ export const itemKey = ({ productId, text, unit }: Item): string[] => [
   productId ?? plain(text),
   plain(unit),
 ];
+export const discountLine = (line: OrderContent["drafts"][number]) => ({
+  item: itemKey(line),
+  amount: amountOf(line.quantity),
+});
 /** What an item of an order is: the Planner may have said the product. */
 export const itemOf = ({
   make,
@@ -189,7 +193,7 @@ export const madeFor = (
 export const agreedItems = (
   number: string,
   { drafts, lines, prices }: OrderContent,
-  quoted: readonly Sold[],
+  quoted: readonly (Sold & { readonly no: number })[],
 ): (Sold & { readonly no: number })[] =>
   drafts.flatMap((draft) => {
     const row = prices.find(({ line }) => line === draft.no);
@@ -200,6 +204,7 @@ export const agreedItems = (
     const offer = quoted.find((one) => {
       const { known } = one.priceFor(amountOf(quantity));
       return (
+        one.no === draft.no &&
         sameItem(one, item) &&
         samePrice(known, made) &&
         // Said again for another number, it is no price of the quotation.
@@ -242,23 +247,23 @@ export const agreedItems = (
 export async function quotedItems(
   ctx: TenantFunctionContext,
   { versionId, number }: NonNullable<Order["quotation"]>,
-): Promise<Sold[]> {
+): Promise<(Sold & { readonly no: number })[]> {
   const [lines, version] = await Promise.all([
     readLines(ctx, versionId),
     ctx.tenantDb.getX<Version>("salesQuotationVersions", versionId),
   ]);
   const costs = once(() => readCosts(ctx, versionId));
-  return lines.flatMap(
-    (line) =>
-      quotedItem(line, {
-        number,
-        at: 0,
-        quoted: true,
-        expired: false,
-        by: version.readyBy,
-        costs,
-      }) ?? [],
-  );
+  return lines.flatMap((line, index) => {
+    const item = quotedItem(line, {
+      number,
+      at: 0,
+      quoted: true,
+      expired: false,
+      by: version.readyBy,
+      costs,
+    });
+    return item ? [{ ...item, no: index + 1 }] : [];
+  });
 }
 
 /** Not a price they said no to, and not one that never went out. */

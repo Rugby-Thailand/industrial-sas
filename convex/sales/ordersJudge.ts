@@ -125,7 +125,7 @@ export async function judgeOrder(
       quotedOn: order.quotation?.deliveryOn,
       discount: sums.quoted && {
         value: sums.quoted.discount,
-        lines: sums.quoted.amounts.map((amount) => ({ amount })),
+        lines: sums.quoted.lines,
       },
       asksDays,
       lines: drafts.map((draft, index) => ({

@@ -12,7 +12,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation } from "../_generated/server";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { amountOf, GROUP } from "../model/sales/orders";
-import { isOnTheWay } from "../stock";
+import { arrivalReader, isOnTheWay } from "../stock";
 import { readGoods, shortText } from "./ordersContent";
 import { endKept, lookAgain, tenantOf } from "./ordersKept";
 import {
@@ -31,17 +31,25 @@ import {
 } from "./ordersShared";
 
 type Tenant = Pick<TenantFunctionContext, "tenantDb" | "scheduler">;
-const isOut = (
+/**
+ * Only this order's shipments and the trucks that carried its own pieces. Jobs
+ * with more pallets than that looks at are searched on the trucks that wait.
+ */
+async function isOut(
   ctx: Tenant,
   { customerId }: Pick<Order, "customerId">,
   { jobs, stock }: OrderWork,
-) =>
-  isOnTheWay(
-    ctx,
-    customerId,
-    jobs.map(({ job }) => job),
-    stock.map(({ row }) => row),
-  );
+) {
+  if (stock.some(({ waiting }) => waiting)) return true;
+  const read = arrivalReader(ctx);
+  const large: OrderWork["jobs"][number]["job"][] = [];
+  for (const { job } of jobs) {
+    const { waiting, cut } = await read(job);
+    if (waiting) return true;
+    if (cut) large.push(job);
+  }
+  return large.length > 0 && (await isOnTheWay(ctx, customerId, large));
+}
 /** Something of it is still to be made, or stands here for them. */
 const isMore = ({ jobs, stock }: OrderWork) =>
   jobs.some(({ job }) => job.status === "OPEN") ||
