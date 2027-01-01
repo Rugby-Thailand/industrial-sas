@@ -34,19 +34,19 @@ import { ChangeLine } from "./ChangeLine";
 import { ChangeOrder } from "./ChangeOrder";
 import { CheckTab } from "./CheckTab";
 import { CloseRest } from "./CloseRest";
-import {
-  ConfirmTab,
-  confirmedOf,
-  OrderPaperDesk,
-  PrintOrderPaper,
-  SentByHand,
-} from "./ConfirmTab";
+import { ConfirmTab } from "./ConfirmTab";
 import { DeliveriesTab } from "./DeliveriesTab";
 import { DepositDialog } from "./Deposit";
 import { FollowTab } from "./FollowTab";
 import { OrderGate } from "./orderAccess";
 import { orderRefs, queryValue, type OrderDetail } from "./orderApi";
 import { OrderBand } from "./OrderBand";
+import {
+  confirmedOf,
+  OrderPaperDesk,
+  PrintOrderPaper,
+  SentByHand,
+} from "./OrderPaperDesk";
 import { orderTag } from "./orderStatus";
 import {
   asksToSend,

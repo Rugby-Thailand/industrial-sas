@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation } from "convex/react";
-import { Mail, MessageCircle, Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -37,13 +36,8 @@ import {
   restOff,
   type CloseMade,
 } from "./orderModel";
+import { SEND_WAY_ICON, SEND_WAYS } from "./OrderPaperDesk";
 import { itemName, useOrderCommand } from "./useOrderCommand";
-
-const WAYS: readonly (readonly [SendWay, typeof Printer])[] = [
-  ["PRINT", Printer],
-  ["LINE", MessageCircle],
-  ["EMAIL", Mail],
-];
 
 /** Where a step over the order starts, for a keyboard and a screen reader. */
 const focusOnOpen = (node: HTMLElement | null) =>
@@ -290,15 +284,18 @@ export function CloseRest({
               command.clear();
               setWay(value);
             }}
-            options={WAYS.map(([value, Icon]) => ({
-              value,
-              label: (
-                <>
-                  <Icon aria-hidden="true" />
-                  {t(`ways.${value}`)}
-                </>
-              ),
-            }))}
+            options={SEND_WAYS.map((value) => {
+              const Icon = SEND_WAY_ICON[value];
+              return {
+                value,
+                label: (
+                  <>
+                    <Icon aria-hidden="true" />
+                    {t(`ways.${value}`)}
+                  </>
+                ),
+              };
+            })}
           />
           <p className="text-xs text-muted">{t("notByApp")}</p>
         </div>
