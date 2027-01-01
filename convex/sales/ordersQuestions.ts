@@ -133,7 +133,7 @@ async function settle(
     sums: content.sums,
     asksDays,
     ...(given ? { given } : {}),
-    ...(about && isPrice(about) ? { by: change.actor } : {}),
+    ...(about && isPrice(about.row) ? { by: change.actor } : {}),
   });
   if (!judged.ok) return judged;
   const { row, waitsFor } = await writeOrder(ctx, {
