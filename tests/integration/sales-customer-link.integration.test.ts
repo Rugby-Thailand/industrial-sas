@@ -91,7 +91,7 @@ async function linked(
   w: World,
   start?: { quotationId: Id<"salesQuotations"> },
 ) {
-  const { quotationId } = start ?? (await w.sent("PRINT"));
+  const { quotationId } = start ?? (await w.sent());
   return { quotationId, code: await codeOf(w, quotationId, 1) };
 }
 // Without `withIdentity`: a phone that nobody signed in on.
@@ -191,7 +191,7 @@ describe("what a stranger with the link gets", () => {
     saved(
       await w.nok.as.mutation(sales.sending.send, {
         ...w.at(ready),
-        way: "PRINT",
+        way: "LINE",
       }),
     );
     const { code } = await linked(w, ready);
@@ -319,7 +319,7 @@ describe("what a stranger with the link gets", () => {
 
   it("holds nothing that our people wrote down for themselves", async () => {
     const w = await salesWorld();
-    const sent = await w.sent("PRINT");
+    const sent = await w.sent();
     const { code } = await linked(w, sent);
     saved(
       await w.nok.as.mutation(sales.sending.answer, {
@@ -392,7 +392,7 @@ describe("what a customer answers", () => {
 
   it("asks for a change, changes their mind, and an old page of ours is refused", async () => {
     const w = await salesWorld();
-    const sent = await w.sent("PRINT");
+    const sent = await w.sent();
     const { quotationId, code } = await linked(w, sent);
     const change = {
       kind: "CHANGE",
@@ -809,7 +809,7 @@ describe("our people and the link", () => {
 
   it("have many codes for one link, and closing it stops them all", async () => {
     const w = await salesWorld();
-    const { quotationId } = await w.sent("PRINT");
+    const { quotationId } = await w.sent();
     const mint = await w.member("Mint", "SALES_CONTACT");
     // Two people at the same time, before there is any.
     const codes = await Promise.all([
@@ -925,7 +925,7 @@ describe("a file for the customer", () => {
     saved(
       await w.nok.as.mutation(sales.sending.send, {
         ...w.at(ready),
-        way: "PRINT",
+        way: "LINE",
       }),
     );
     return { ...ids, ...(await linked(w, ready)) };

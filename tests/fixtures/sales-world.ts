@@ -266,11 +266,11 @@ export async function salesWorld(
     saved(
       await fah.as.mutation(sales.prices.save, await priceArgs(await costed())),
     );
-  const sent = async (way: "LINE" | "EMAIL" | "PRINT" = "LINE") =>
+  const sent = async () =>
     saved(
       await nok.as.mutation(sales.sending.send, {
         ...at(await ready()),
-        way,
+        way: "LINE",
       }),
     );
 

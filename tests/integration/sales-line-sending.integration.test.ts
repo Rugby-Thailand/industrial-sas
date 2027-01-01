@@ -910,7 +910,7 @@ describe("the customer's link in the message", () => {
     },
   );
 
-  it("holds the first version while LINE can be taken back, and opens once it leaves, is unsure, or goes another way", async () => {
+  it("shows a first version at once, and never takes a yes for a price that was sent before", async () => {
     const w = await linkWorld();
     const ready = await w.ready();
     const { quotationId } = ready;
@@ -918,22 +918,14 @@ describe("the customer's link in the message", () => {
     if (!sent.ok) throw new Error("Expected it to be queued");
     const code = await w.print(quotationId);
     const firstSentAt = (await w.page(quotationId)).offer!.sentAt!;
-    // Even after the 5s hold, version 1 is hidden while its only LINE message can be taken back.
-    const beforeClock = Date.now();
-    vi.setSystemTime(beforeClock + HOLD + 60_000);
-    expect(await w.open(code)).toEqual({ ok: false, code: "NOT_FOUND" });
-    expect(
-      await w.t.mutation(sales.customerPage.answer, {
-        code,
-        versionNo: 1,
-        sentAt: firstSentAt,
-        kind: "YES",
-        name: "Khun Anan",
-      }),
-    ).toEqual({ ok: false, code: "NOT_FOUND" });
-    vi.setSystemTime(beforeClock);
+    // Somebody may copy the link while the message waits, such as for LINE.
+    expect(await w.open(code)).toMatchObject({
+      paper: { versionNo: 1, sentAt: firstSentAt },
+      state: { can: ["YES", "CHANGE", "NO"] },
+    });
     // Taken back, re-priced, and sent again: same version number, new sentAt.
     const back = saved({ ok: true, value: await w.takeBack(sent) });
+    expect(await w.open(code)).toEqual({ ok: false, code: "NOT_FOUND" });
     const editing = saved(
       await w.fah.as.mutation(sales.prices.takeBack, w.at(back)),
     );

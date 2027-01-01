@@ -164,15 +164,17 @@ async function isHeldByLine(
 
 /**
  * What the customer has. While a LINE message can still be taken back, and
- * nothing else went out, that is the version before (`held`), or none for the
- * first version.
+ * nothing else went out, that is the version before (`held`), if there is one.
+ * A first version shows at once: a link that somebody copied while LINE is
+ * busy has to work.
  */
 export async function versionForCustomer(
   ctx: TenantFunctionContext,
   quotation: Pick<Quotation, "_id" | "versionId" | "sentWays">,
 ): Promise<{ readonly version?: Version; readonly held: boolean }> {
   const [last, before] = await sentVersions(ctx, quotation._id);
-  const held = last !== undefined && (await isHeldByLine(ctx, quotation, last));
+  const held =
+    before !== undefined && (await isHeldByLine(ctx, quotation, last!));
   const version = held ? before : last;
   return { held, ...(version ? { version } : {}) };
 }

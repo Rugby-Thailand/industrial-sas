@@ -218,7 +218,7 @@ What the Cost maker tells the Price setter, such as "Board is up, ask me above 2
 
 ## The customer's link
 
-`links.make` answers `{ok: true, linkNo, replayed, linkCode?}`. **`linkCode` is given this one time**: only its hash is kept. The page is `QUOTATION_PATH#<code>` (`convex/model/sales/links.ts`); after `#` no server, log or link preview gets it. The link stays with the quotation and always shows the last version that was sent. While it only went by LINE and its message can still be taken back, that is the version before (or none for the first), and an answer gets `VERSION_CONFLICT` (`versionForCustomer`).
+`links.make` answers `{ok: true, linkNo, replayed, linkCode?}`. **`linkCode` is given this one time**: only its hash is kept. The page is `QUOTATION_PATH#<code>` (`convex/model/sales/links.ts`); after `#` no server, log or link preview gets it. The link stays with the quotation and always shows the last version that was sent. While it only went by LINE and its message can still be taken back, that is the version before, if there is one, and an answer gets `VERSION_CONFLICT` (`versionForCustomer`).
 
 - **One open link, many codes.** `make` while the link is open adds a code to it, and all codes stay good: the QR code on the printed paper, the message in LINE and a later version by mail each have their own. The limits for looks and answers are for the link, whatever the code. The history has `LINK_MADE` for the first code only.
 - **`links.close` stops all of them at once**, and is the only way. After it, `make` opens the next link.
