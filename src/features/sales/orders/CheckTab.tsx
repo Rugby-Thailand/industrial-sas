@@ -218,7 +218,10 @@ function Extras({ desk }: { readonly desk: OrderDesk }) {
           size="sm"
           className={cn(LOW, "text-muted")}
           disabled={command.busy}
-          onClick={() => setDrops(true)}
+          onClick={() => {
+            command.clear();
+            setDrops(true);
+          }}
         >
           {t("drop")}
         </Button>

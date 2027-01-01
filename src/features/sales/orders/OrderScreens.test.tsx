@@ -676,6 +676,15 @@ describe("Customer contact", () => {
     noButton("Change");
   });
 
+  it("clears an earlier failure before opening the drop dialog", async () => {
+    writes("askDays", () => refused("NO_DAYS"));
+    show(contactOrder, "CONTACT");
+    fireEvent.click(button(/Ask .* if the days are possible/));
+    expect(await screen.findByText(/no day to ask about/)).toBeVisible();
+    fireEvent.click(button("Not an order after all"));
+    expect(within(screen.getByRole("dialog")).queryByRole("alert")).toBeNull();
+  });
+
   it("keeps what was typed when somebody else saved first, and says who", async () => {
     mocks.answers["sales/ordersReads:history"] = {
       events: [
