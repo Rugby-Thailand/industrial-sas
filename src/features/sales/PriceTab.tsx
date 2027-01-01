@@ -60,9 +60,15 @@ export function PriceTab({
   // The price the server did not let pass, by a yes that no longer counts or
   // a limit that changed: from then on it says more than this page knows.
   const reasonField = useRef<HTMLTextAreaElement>(null);
-  const [refused, setRefused] = useState<PriceDraft>();
-  if (command.failure?.code === "LOW_PRICE_NEEDS_YES" && refused !== draft)
-    setRefused(draft);
+  const [refused, setRefused] = useState<{
+    readonly draft: PriceDraft;
+    readonly failure: typeof command.failure;
+  }>();
+  if (
+    command.failure?.code === "LOW_PRICE_NEEDS_YES" &&
+    refused?.failure !== command.failure
+  )
+    setRefused({ draft, failure: command.failure });
   if (may("answerLowPrice") && quotation.profit)
     return <Decide desk={desk} profit={quotation.profit} />;
   if (!may("savePrice"))
@@ -102,7 +108,7 @@ export function PriceTab({
   const { lowPrice } = quotation;
   const allowedBy = lowPrice?.answer?.yes ? lowPrice.answer.by : undefined;
   const asksYes =
-    refused === draft ||
+    refused?.draft === draft ||
     (needsYes && (refused !== undefined || (!allows && !allowedBy)));
   // Nobody says yes to their own price, so it goes to another one.
   const whom = rights.has("APPROVE") ? t("otherApprover") : approver.any;

@@ -48,6 +48,8 @@ export function useSavedDraft<Value>(saved: Value, revision: number) {
           : { value: now.value, revision: at },
       ),
     discard: () => setTyped(null),
+    /** This page itself moved the record to `next`, leaving typed work unsaved. */
+    at: (next: number) => setTyped((now) => now && { ...now, revision: next }),
     /** Go on with mine, over what somebody else saved. */
     keepMine: () => setTyped((now) => now && { ...now, revision }),
     /** Put back a value from before, as unsaved or as nothing typed. */

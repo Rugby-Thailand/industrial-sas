@@ -11,8 +11,10 @@ import { grouped, satangText } from "./paper/amounts";
 
 export { bpsText, quantityText, satangText } from "./paper/amounts";
 
+const withoutSpaces = (text: string) => text.replace(/\s/gu, "");
+
 const at = (text: string, decimals: number): number | null => {
-  const parsed = parseDecimal(text.replace(/[,\s]/gu, ""), decimals);
+  const parsed = parseDecimal(withoutSpaces(text), decimals);
   if (parsed === null) return null;
   const units = parsed.units * 10 ** (decimals - parsed.scale);
   return Number.isSafeInteger(units) ? units : null;
@@ -21,8 +23,13 @@ const at = (text: string, decimals: number): number | null => {
 /** The most pieces one quantity may be, as people read it. */
 export const mostQuantity = grouped(QUOTATION_LIMITS.quantityUnits, 0);
 /** Whether it is a number, and only more pieces than a quantity may be. */
-export const tooMany = (text: string) =>
-  Number(text.replace(/[,\s]/gu, "")) > QUOTATION_LIMITS.quantityUnits;
+export const tooMany = (text: string) => {
+  const parsed = parseDecimal(
+    withoutSpaces(text),
+    QUOTATION_LIMITS.quantityScale,
+  );
+  return parsed !== null && parsed.units > QUOTATION_LIMITS.quantityUnits;
+};
 
 /** The most one piece may cost the customer, as people read it. */
 export const mostPrice = satangText(QUOTATION_LIMITS.eachSatang);
@@ -35,15 +42,17 @@ export const readE4 = (text: string) => at(text, 4);
 export const readBps = (text: string) => at(text, 2);
 /** Also below zero, for a profit or a margin. */
 export function readSigned(text: string): number | null {
-  const typed = text.trim();
+  const typed = withoutSpaces(text);
   const size = at(typed.replace(/^[-−]/u, ""), 2);
   return size === null ? null : /^[-−]/u.test(typed) ? -size : size;
 }
 
 /** "12,000" or "2.5", as short as it can be; `null` when it is no quantity. */
 export function readQuantity(text: string): Decimal | null {
-  const typed = text.replace(/[,\s]/gu, "");
-  const parsed = parseDecimal(typed, QUOTATION_LIMITS.quantityScale);
+  const parsed = parseDecimal(
+    withoutSpaces(text),
+    QUOTATION_LIMITS.quantityScale,
+  );
   if (
     parsed === null ||
     parsed.units < 1 ||
