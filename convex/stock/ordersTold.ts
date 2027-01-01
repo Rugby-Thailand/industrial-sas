@@ -8,6 +8,7 @@
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { arrivalRequired, customerIdOf } from "./customerFloor";
 import { jobLinesOf, type JobId } from "./palletJobs";
 import { changesOf, type RecordedChange } from "./recorder";
 
@@ -30,6 +31,27 @@ export async function tellOrders(
     });
 }
 
+/** Nobody is asked any more about some trucks: in a warehouse, or a customer's. */
+export const isArrivalLifted = (changes: readonly RecordedChange[]) =>
+  changesOf<Doc<"stockSettings">>(changes, "stockSettings").some(
+    ({ before, after }) =>
+      before?.flow?.arrive === "must" && after.flow?.arrive !== "must",
+  ) ||
+  changesOf<Doc<"customers">>(changes, "customers").some(
+    ({ before, after }) => before?.floor?.arrive && !after.floor?.arrive,
+  );
+/** Orders that only waited for a word about those trucks are over then. */
+export const arrivalsNotAsked = async (ctx: TenantFunctionContext) => {
+  await ctx.scheduler?.runAfter(
+    0,
+    internal.sales.ordersClosing.recheckArrivals,
+    {
+      orgId: ctx.tenant.organization._id,
+      byUserId: ctx.tenant.actor._id,
+    },
+  );
+};
+
 /** The orders whose boxes from stock were booked, freed or sent. */
 export const ordersSent = (changes: readonly RecordedChange[]) =>
   changesOf<Shipment>(changes, "stockShipments").flatMap(
@@ -37,8 +59,8 @@ export const ordersSent = (changes: readonly RecordedChange[]) =>
   );
 
 /**
- * The orders of a truck of which somebody said now that it arrived, or took
- * that back. Its boxes do not change with that, so the jobs do not tell it.
+ * The orders of a truck of which somebody said now what arrived, or took that
+ * back. Its boxes do not always change with that, so the jobs may not tell it.
  */
 export async function ordersArrived(
   ctx: TenantFunctionContext,
@@ -50,7 +72,11 @@ export async function ordersArrived(
     changes,
     "stockDispatches",
   ))
-    if (before && (before.awaits === "must") !== (after.awaits === "must")) {
+    if (
+      before &&
+      ((before.awaits === "must") !== (after.awaits === "must") ||
+        Boolean(before.arrival) !== Boolean(after.arrival))
+    ) {
       if (after.shipmentId) shipments.add(after.shipmentId);
       for (const { palletId } of after.pallets)
         for (const { jobId } of await jobLinesOf(ctx, palletId))
@@ -73,25 +99,25 @@ export const isUnfinished = async (
   (await ctx.tenantDb.getX<Doc<"salesOrders">>("salesOrders", orderId))
     .group !== "DONE";
 
-/**
- * Trucks of one warehouse that wait for a word. With more of them nobody can
- * say here that nothing is on the way.
- */
-const MAX_WAITING = 200;
+/** Trucks of one warehouse that wait for a word, the last ones that left. */
+const MAX_WAITING = 100;
 
 /**
  * Whether something of these jobs is on a truck of which somebody must say that
  * it arrived, and nobody did. For a job with more pallets than `arrivalReader`
- * looks at: this reads the trucks that wait, whosever they are.
+ * looks at: this reads the trucks that wait, whosever they are. An older one
+ * does not hold the order: when it says later that less arrived, the order
+ * runs again.
  */
 export async function isOnTheWay(
   ctx: Pick<TenantFunctionContext, "tenantDb">,
   customerId: Id<"customers">,
   jobs: readonly Pick<Job, "_id" | "warehouseId">[],
 ): Promise<boolean> {
+  const isAsked = arrivalRequired(ctx);
   const own = new Set<string>(jobs.map(({ _id }) => _id));
   for (const warehouseId of new Set(jobs.map((one) => one.warehouseId))) {
-    const { rows, truncated } = await ctx.tenantDb
+    const waiting = await ctx.tenantDb
       .byIndex<Dispatch>(
         "stockDispatches",
         "by_orgId_warehouseId_awaits_sentAt",
@@ -100,21 +126,16 @@ export async function isOnTheWay(
           { field: "awaits", value: "must" },
         ],
       )
-      .upTo(MAX_WAITING);
-    for (const { undoneAt, to, pallets } of rows)
-      if (
-        undoneAt === undefined &&
-        to?.kind === "CUSTOMER" &&
-        to.customerId === customerId
-      )
-        for (const { palletId } of pallets)
+      .take(MAX_WAITING, "desc");
+    for (const one of waiting)
+      if (customerIdOf(one.to) === customerId && (await isAsked(one)))
+        for (const { palletId } of one.pallets)
           if (
             (await jobLinesOf(ctx, palletId)).some(({ jobId }) =>
               own.has(jobId),
             )
           )
             return true;
-    if (truncated) return true;
   }
   return false;
 }

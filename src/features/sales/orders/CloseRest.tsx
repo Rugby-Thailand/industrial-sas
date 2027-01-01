@@ -114,7 +114,7 @@ export function CloseRest({
   const [chosenWay, setWay] = useState<SendWay>();
   const way = chosenWay ?? defaultSendWay(order.cameBy);
 
-  const { allNoJob, madeOf, chosen, lines, closes, ends } = closeRestPlan(
+  const { allNoJob, madeOf, named, lines, closes, ends } = closeRestPlan(
     rows,
     left,
     made,
@@ -127,7 +127,7 @@ export function CloseRest({
   // A refusal counts the items as they are sent.
   const command = useOrderCommand(
     `${orderId}:close`,
-    chosen.map(({ text }) => ({ text })),
+    named.map(({ text }) => ({ text })),
   );
   const { seen } = useOrderAsSeen(order, command);
   const discard = () => {

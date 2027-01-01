@@ -1090,7 +1090,10 @@ describe("closing the rest", () => {
     fireEvent.click(screen.getByLabelText("LINE"));
     press("Close the rest");
     expect(await only(close)).toMatchObject({
-      lines: [{ line: 1, here: 3000, made: "FREE" }],
+      lines: [
+        { line: 1, here: 3000, made: "FREE" },
+        { line: 2, here: 0 },
+      ],
       way: "LINE",
       expectedRevision: changeableOrder.revision,
     });
@@ -1178,7 +1181,10 @@ describe("closing the rest", () => {
     press("Close the rest");
     await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
     expect(close.mock.calls[0]![0]).toMatchObject({
-      lines: [{ line: 1, here: 500, made: "FREE" }],
+      lines: [
+        { line: 1, here: 500, made: "FREE" },
+        { line: 2, here: 0 },
+      ],
     });
     expect(
       await screen.findByText(/Mailer box: 700 pieces are here now/),
@@ -1188,7 +1194,10 @@ describe("closing the rest", () => {
     press("Close the rest");
     await waitFor(() => expect(close).toHaveBeenCalledTimes(2));
     expect(close.mock.calls[1]![0]).toMatchObject({
-      lines: [{ line: 1, here: 700, made: "FREE" }],
+      lines: [
+        { line: 1, here: 700, made: "FREE" },
+        { line: 2, here: 0 },
+      ],
     });
     await waitFor(() =>
       expect(
