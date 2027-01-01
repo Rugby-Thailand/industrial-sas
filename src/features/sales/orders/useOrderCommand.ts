@@ -3,7 +3,11 @@
 import { useTranslations } from "next-intl";
 
 import type { Decimal } from "../../../../convex/model/procurement/money";
-import { amountOf, piecesOf } from "../../../../convex/model/sales/orders";
+import {
+  amountOf,
+  ORDER_LIMITS,
+  piecesOf,
+} from "../../../../convex/model/sales/orders";
 import { useSalesCommand, type SalesRefusal } from "../useSalesCommand";
 import type { OrderSaved } from "./orderApi";
 
@@ -86,6 +90,7 @@ export function useOrderRefusal(
           wanted: (numbers?.wanted ?? 0).toLocaleString("en-US"),
           left: (numbers?.left ?? 0).toLocaleString("en-US"),
           lowest: (lowest ?? 0).toLocaleString("en-US"),
+          lines: ORDER_LIMITS.lines,
         })
       : null;
   };
