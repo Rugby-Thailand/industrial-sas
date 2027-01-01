@@ -45,6 +45,7 @@ export interface Part {
   readonly jobs: readonly Job[];
   readonly shipments: readonly (Shipment & {
     readonly shipmentId: Id<"stockShipments">;
+    readonly warehouseId: Id<"warehouses">;
   })[];
 }
 export interface LineProgress {
@@ -197,7 +198,15 @@ export async function readProgress(
             : 0,
         jobs: mine,
         shipments: booked.flatMap(({ row, now }) =>
-          now ? [{ ...now, shipmentId: row.shipmentId }] : [],
+          now
+            ? [
+                {
+                  ...now,
+                  shipmentId: row.shipmentId,
+                  warehouseId: row.warehouseId,
+                },
+              ]
+            : [],
         ),
       };
     };

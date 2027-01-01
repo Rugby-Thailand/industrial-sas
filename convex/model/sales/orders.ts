@@ -7,7 +7,8 @@
  */
 import { ORDER_PERMISSION } from "../authorization/navigationPermissions";
 import type { Decimal } from "../procurement/money";
-import { WHOLE_BPS, type LineDiscount, type WholeDiscount } from "./money";
+import { quotationMoney, type LineDiscount, type WholeDiscount } from "./money";
+import { paysForOne } from "./paysEach";
 import { QUOTATION_LIMITS } from "./quotations";
 
 /** The people of an order. The Cost maker has no part in it. */
@@ -167,13 +168,24 @@ export interface Price {
 /** What they pay for one, in whole satang: what their paper would say. */
 export function paysEach({ eachSatang, discount }: Price, amount: number) {
   if (discount === undefined) return eachSatang;
-  if (discount.kind === "EACH") return Math.min(eachSatang, discount.value);
-  const pays =
-    discount.kind === "PERCENT"
-      ? (eachSatang * (WHOLE_BPS - discount.value)) / WHOLE_BPS
-      : eachSatang - discount.value / piecesOf(amount);
-  return Math.max(0, Math.round(pays));
+  const quantity = quantityOf(amount);
+  const line = quotationMoney(
+    [{ quantity, eachSatang, discount, costSatang: null }],
+    { limitBps: 0 },
+  )?.money.lines[0];
+  // More than an order may reach. It is refused as a whole.
+  return line
+    ? paysForOne({ quantity, eachSatang, discount, ...line })
+    : eachSatang;
 }
+/**
+ * Whether a discount still counts for this many. A percentage always does. An
+ * amount off, or a price after it, was given for one number of pieces.
+ */
+export const discountFits = (
+  discount: LineDiscount | undefined,
+  isSameNumber: boolean,
+) => discount === undefined || discount.kind === "PERCENT" || isSameNumber;
 
 /* ---------- what differs ---------- */
 

@@ -121,6 +121,7 @@ export async function planJobSplit(
     pieces,
     on,
     number,
+    sheetsOf,
     packed = Math.min(pieces, roundPieces(job.here)),
   }: {
     readonly standing: readonly Standing[];
@@ -128,6 +129,8 @@ export async function planJobSplit(
     /** Missing: it waits without a day. Only when something of it has left. */
     readonly on: string | undefined;
     readonly number: string;
+    /** As in `jobProblem`, for who looked at the old sheets already. */
+    readonly sheetsOf?: Parameters<typeof jobProblem>[4];
     readonly packed?: number;
   },
 ): Promise<StockRefusal | JobSplit> {
@@ -167,11 +170,13 @@ export async function planJobSplit(
     ordered: newGoes ? pieces : stays,
     deliveryOn: newGoes ? on : undefined,
   };
-  const problem = await jobProblem(ctx, job.warehouseId, {
-    ...ofJob(job),
-    ...fields,
-    deliveryOn: on,
-  });
+  const problem = await jobProblem(
+    ctx,
+    job.warehouseId,
+    { ...ofJob(job), ...fields, deliveryOn: on },
+    undefined,
+    sheetsOf,
+  );
   if (problem) return problem;
   for (const { pallet } of moves)
     if ((pallet.jobs?.length ?? 1) >= MOST_LINES - 1)
