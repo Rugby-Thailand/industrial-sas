@@ -324,7 +324,12 @@ describe("what may be done while a running order is changed", () => {
       "giveUp",
     ]);
     expect(may("CHECK", false)).toEqual(["save", "ask", "confirm", "drop"]);
-    expect(may("RUNNING", false)).toEqual(["deposit", "change", "closeRest"]);
+    expect(may("RUNNING", false)).toEqual([
+      "deposit",
+      "sendSome",
+      "change",
+      "closeRest",
+    ]);
   });
 });
 

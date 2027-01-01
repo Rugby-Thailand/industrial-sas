@@ -188,7 +188,7 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
         requestId: w.requestId(),
         customerId,
         poNumber: "PO-1",
-        lines: lines.map((one) => ({ ...one, theirSatang: 500 })),
+        lines: lines.map((one) => ({ theirSatang: 500, ...one })),
       }),
     );
     for (const { key, step } of (await w.read(order.orderId)).questions)

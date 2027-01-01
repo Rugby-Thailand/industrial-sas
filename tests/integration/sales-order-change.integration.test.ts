@@ -92,6 +92,29 @@ describe("a change of a running order", () => {
     ]);
   });
 
+  it("has the sums and the made boxes of SO-0389", async () => {
+    const w = await runningWorld();
+    const orderId = await w.running([
+      w.line(w.box, 3_000, { [D15]: 3_000 }, { theirSatang: 2_074 }),
+    ]);
+    const total = async () =>
+      (await w.changed(orderId)).offer!.money.totalSatang;
+    expect(await total()).toBe(6_657_540);
+    await w.pack("SO-0001-1", 1_544);
+    await w.start(orderId, await only(w, orderId, 2_500));
+    expect(await total()).toBe(5_547_950);
+    expect(
+      allowed(
+        await w.nok.as.mutation(sales.orders.save, {
+          ...(await w.at(orderId)),
+          lines: await only(w, orderId, 900),
+        }),
+      ),
+    ).toMatchObject({ code: "LESS_THAN_PACKED", packed: 1_544 });
+    expect(await w.confirm(orderId)).toMatchObject({ versionNo: 2 });
+    expect(await w.jobsOf(orderId)).toEqual({ "SO-0001-1": [2_500, D15] });
+  });
+
   it("asks only for what is changed: a day, a price, an item", async () => {
     const w = await runningWorld();
     const orderId = await w.running([
