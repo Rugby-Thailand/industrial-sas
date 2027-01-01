@@ -95,3 +95,21 @@ it("lets another Price approver save the same number", async () => {
     expectedVersion: 2,
   });
 });
+
+it("explains when another sales setting was saved first", async () => {
+  registerTestMutation(salesWrites.saveLimit, async () => ({
+    ok: true,
+    value: { written: false, error: { code: "VERSION_CONFLICT" } },
+  }));
+  show();
+  open();
+  fireEvent.change(screen.getByLabelText("Profit, % of the price"), {
+    target: { value: "15" },
+  });
+  fireEvent.click(save());
+  expect(
+    await screen.findByText(
+      "A sales setting was saved just now. Check the number, then save again.",
+    ),
+  ).toBeVisible();
+});

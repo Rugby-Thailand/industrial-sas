@@ -38,10 +38,15 @@ function termsOf({ terms, note }: PaperData): readonly [string, string][] {
       : []),
     ...(earlyBps
       ? ([
-          [
-            `ชำระภายใน ${earlyDays ?? 0} วัน ลด ${bpsText(earlyBps)}%`,
-            `${bpsText(earlyBps)}% off if paid within ${earlyDays ?? 0} days`,
-          ],
+          earlyDays
+            ? [
+                `ชำระภายใน ${earlyDays} วัน ลด ${bpsText(earlyBps)}%`,
+                `${bpsText(earlyBps)}% off if paid within ${earlyDays} ${earlyDays === 1 ? "day" : "days"}`,
+              ]
+            : [
+                `ชำระทันที ลด ${bpsText(earlyBps)}%`,
+                `${bpsText(earlyBps)}% off if paid at once`,
+              ],
         ] as [string, string][])
       : []),
     ...(note?.trim() ? ([[note.trim(), ""]] as [string, string][]) : []),
@@ -224,7 +229,7 @@ export function QuotationPaper({
           )}
           <Fact label={<Two th="ชำระเงิน" en="Payment" />}>
             {terms.paymentDays
-              ? `${terms.paymentDays} วัน / days`
+              ? `${terms.paymentDays} วัน / ${terms.paymentDays === 1 ? "day" : "days"}`
               : "เงินสด / Cash"}
           </Fact>
           {order?.pays ? (

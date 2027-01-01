@@ -72,8 +72,9 @@ export const send = mutationWithOrg({
         ]);
         const queued = await queue(paper);
         if (!queued.ok) return queued;
+        const sentAt = Math.max(now, (version.sentBefore ?? 0) + 1);
         await ctx.tenantDb.patch("salesQuotationVersions", version._id, {
-          sentAt: now,
+          sentAt,
           paper: { ...paper, date: today, ...(sentBy ? { sentBy } : {}) },
         });
         const went = new Set(paper.files.map(({ documentId }) => documentId));

@@ -199,7 +199,8 @@ describe("words that name a price or a cost", () => {
 
   it("are nowhere but with the cost when they are the Cost maker's note", async () => {
     const w = await salesWorld();
-    const { quotationId } = await w.sent();
+    const sent = await w.sent();
+    const { quotationId } = sent;
     // The history, the audit, the kept answers and the message in LINE too.
     const holders = await w.world.t.run(async (ctx) => {
       const found: string[] = [];
@@ -212,6 +213,12 @@ describe("words that name a price or a cost", () => {
     });
     expect(holders).toEqual(["salesCostNotes"]);
 
+    saved(
+      await w.nok.as.mutation(sales.sending.send, {
+        ...w.at(sent),
+        way: "PRINT",
+      }),
+    );
     const made = (await w.nok.as.action(sales.links.make, {
       requestId: w.requestId(),
       quotationId,

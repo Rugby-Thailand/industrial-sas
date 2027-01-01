@@ -1,6 +1,6 @@
 "use client";
 
-import { QrCode } from "@/features/storageKit";
+import { QrCode } from "@/components/ui/QrCode";
 
 /** The customer's link on a printed paper, for the camera of their phone. */
 export function ScanCorner({

@@ -39,3 +39,51 @@ it("takes a discount on everything off before the tax", () => {
   expect(words).toContain("45,360.00");
   expect(words).toContain("48,535.20");
 });
+
+it("prints early payment at once when no days are given, and singular day for 1 day", () => {
+  const atOnce = text(
+    paperOf(
+      quotation({
+        offer: {
+          ...pricedOffer,
+          terms: { ...pricedOffer.terms, earlyBps: 200 },
+        },
+      }),
+    )!,
+  );
+  expect(atOnce).toContain("ชำระทันที ลด 2%");
+  expect(atOnce).toContain("2% off if paid at once");
+  expect(atOnce).not.toMatch(/within 0 days|ภายใน 0 วัน/);
+
+  const zeroDays = text(
+    paperOf(
+      quotation({
+        offer: {
+          ...pricedOffer,
+          terms: { ...pricedOffer.terms, earlyBps: 200, earlyDays: 0 },
+        },
+      }),
+    )!,
+  );
+  expect(zeroDays).toContain("ชำระทันที ลด 2%");
+  expect(zeroDays).toContain("2% off if paid at once");
+
+  const oneDay = text(
+    paperOf(
+      quotation({
+        offer: {
+          ...pricedOffer,
+          terms: {
+            ...pricedOffer.terms,
+            paymentDays: 1,
+            earlyBps: 200,
+            earlyDays: 1,
+          },
+        },
+      }),
+    )!,
+  );
+  expect(oneDay).toContain("1 วัน / day");
+  expect(oneDay).toContain("2% off if paid within 1 day");
+  expect(oneDay).not.toContain("1 days");
+});

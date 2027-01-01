@@ -13,6 +13,7 @@ import { salesRefs, salesWrites } from "./salesApi";
 /** Under how much profit a price needs a yes: only the approver sets it. */
 export function LimitSetting() {
   const t = useTranslations("Sales.limit");
+  const reminder = useTranslations("Sales.reminder");
   const at = useRoundedNow();
   const answer = useQuery_experimental({
     query: salesRefs.limit,
@@ -47,6 +48,7 @@ export function LimitSetting() {
         saving: t("saving"),
       }}
       note={note}
+      conflict={reminder("conflict")}
       maySaveSame={waitsForMe}
       value={bpsText(lowPriceBps)}
       version={version}

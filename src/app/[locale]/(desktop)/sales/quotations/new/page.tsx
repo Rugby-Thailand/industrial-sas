@@ -1,6 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 
-import { NewQuotation } from "@/features/sales";
+import { NewQuotation } from "@/features/sales/NewQuotation";
 
 export default async function Page({
   params,

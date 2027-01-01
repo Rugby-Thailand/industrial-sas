@@ -158,25 +158,27 @@ async function jobsShown(
   links: readonly Doc<"salesOrderJobs">[],
 ) {
   const jobs = await Promise.all(
-    links.map(async ({ line, jobId, warehouseId, send, over }) => {
-      const job = await ctx.tenantDb.get<Doc<"stockPackJobs">>(
-        "stockPackJobs",
-        jobId,
-      );
-      return job === null || over
-        ? null
-        : defined({
-            send,
-            jobId,
-            warehouseId,
-            number: job.number,
-            line,
-            pieces: job.ordered,
-            perPallet: job.perPallet,
-            deliveryOn: job.deliveryOn ?? null,
-            status: job.status,
-          });
-    }),
+    links
+      .filter(({ over }) => !over)
+      .map(async ({ line, jobId, warehouseId, send }) => {
+        const job = await ctx.tenantDb.get<Doc<"stockPackJobs">>(
+          "stockPackJobs",
+          jobId,
+        );
+        return job === null
+          ? null
+          : defined({
+              send,
+              jobId,
+              warehouseId,
+              number: job.number,
+              line,
+              pieces: job.ordered,
+              perPallet: job.perPallet,
+              deliveryOn: job.deliveryOn ?? null,
+              status: job.status,
+            });
+      }),
   );
   return jobs.filter(present);
 }

@@ -4,7 +4,7 @@ import { QrCode as LabelIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/Disclosure";
-import { QrCode } from "@/features/storageKit";
+import { QrCode } from "@/components/ui/QrCode";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { useWords } from "../parts/useWords";
 import { useGo } from "../parts/useGo";
