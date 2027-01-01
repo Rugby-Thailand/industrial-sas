@@ -15,6 +15,7 @@ import {
   draftOf,
   readContent,
   readSettings,
+  sameCost,
   sameQuantity,
   workOut,
   writeContent,
@@ -99,7 +100,14 @@ export const save = mutationWithOrg({
             discount: discountFits(line?.discount, chosen >= 0)
               ? line?.discount
               : undefined,
-            addedBy: line?.addedBy ?? "COST",
+            // Once the Cost maker says what it costs, it is theirs: the Price
+            // setter who added it does not change that any more.
+            addedBy:
+              line &&
+              (cost.value === null ||
+                sameCost(before.costs.get(line._id), cost.value))
+                ? line.addedBy
+                : "COST",
             cost: cost.value,
           });
         }

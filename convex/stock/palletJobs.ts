@@ -275,6 +275,18 @@ export const hasNoDay = async (
     field,
   );
 
+/**
+ * It was made for a customer's order, and would go to somebody else. What
+ * leaves counts for the order of every job on the pallet, whatever shipment it
+ * leaves with. Boxes too many are freed by closing the order.
+ */
+export const isOfOtherOrder = (
+  owner: Owner | null,
+  customerId: Id<"customers"> | undefined,
+) =>
+  owner?.all.some(({ job }) => job.orderId && job.customerId !== customerId) ??
+  false;
+
 /** What a page shows of the jobs that share a pallet. Empty: only one. */
 export const sharesOf = (owner: Owner | null) =>
   owner && owner.all.length > 1

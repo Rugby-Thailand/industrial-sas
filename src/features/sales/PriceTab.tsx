@@ -21,6 +21,7 @@ import {
   priceNeeds,
   priceSums,
   underByEarly,
+  underByOther,
   type PriceDraft,
 } from "./priceDraft";
 import type { PriceLine } from "./priceLine";
@@ -98,6 +99,7 @@ export function PriceTab({
   const reasons = [
     ...(replaced ? [t("replaced")] : []),
     ...(under && underByEarly(draft, limitBps) ? [t("withEarly")] : []),
+    ...(under && underByOther(draft, limitBps) ? [t("withOther")] : []),
   ];
   const approver = who("APPROVE");
   // The only one who may say yes says it by saving.

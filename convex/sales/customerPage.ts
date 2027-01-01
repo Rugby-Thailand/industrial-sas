@@ -118,7 +118,9 @@ async function find(
   );
   if (!link?.open) return null;
   const quotation = await loadQuotation(ctx, link.quotationId);
-  if (!quotation) return null;
+  // Nobody works on one that we put away, so the page promises nothing. It
+  // opens again when somebody brings the quotation back.
+  if (!quotation || quotation.status === "DROPPED") return null;
   const [customer, { version, held }] = await Promise.all([
     ctx.tenantDb.get<Doc<"customers">>("customers", quotation.customerId),
     versionForCustomer(ctx, quotation),
@@ -395,12 +397,10 @@ export const answer = publicMutation({
     const found = await opened(raw, args.code, "answers");
     if (!found.ok) return found;
     const { ctx, now, link, quotation, version } = found;
-    if (
-      found.held ||
-      args.versionNo !== version.no ||
-      args.sentAt !== version.sentAt
-    )
+    if (args.versionNo !== version.no || args.sentAt !== version.sentAt)
       return no("VERSION_CONFLICT");
+    // The newer one may still be taken back, and the page has the one before.
+    if (found.held) return no("STEP_IS_OVER");
     const ended = isEnded(found);
     const checked = await checkAnswer(ctx, version, args, {
       mayBeEmpty: ended,

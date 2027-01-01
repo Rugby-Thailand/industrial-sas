@@ -805,14 +805,12 @@ describe("the customer's link in the message", () => {
         paper: { versionNo: 1, sentAt: v1.paper.sentAt },
         state: { can: [] },
       });
-      for (const [versionNo, sentAt] of [
-        [1, v1.paper.sentAt],
-        [2, v2SentAt],
+      // The page has the one before, and that is the newest it gets now.
+      for (const [versionNo, sentAt, code] of [
+        [1, v1.paper.sentAt, "STEP_IS_OVER"],
+        [2, v2SentAt, "VERSION_CONFLICT"],
       ] as const)
-        expect(await say(versionNo, sentAt)).toEqual({
-          ok: false,
-          code: "VERSION_CONFLICT",
-        });
+        expect(await say(versionNo, sentAt)).toEqual({ ok: false, code });
     }
     // Once a try has a lease, it can no longer be taken back, so the page shows it.
     vi.setSystemTime(at + HOLD);

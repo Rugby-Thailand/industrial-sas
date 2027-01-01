@@ -11,7 +11,7 @@ import {
   costKnown,
   pricedLine,
   withoutLines,
-  quotationMoney,
+  offeredMoney,
   type QuotationMoney,
   type QuotationProfit,
   type WholeDiscount,
@@ -213,6 +213,16 @@ export async function checkLine(
   return ok({ text, unit, productId });
 }
 
+/** Whether it still costs what it did, whatever its extras are called. */
+export const sameCost = (one: LineCost | undefined, other: LineCost) => {
+  const numbers = ({ eachE4, extras }: LineCost) =>
+    JSON.stringify([
+      eachE4,
+      extras.map(({ amountE4, per }) => [amountE4, per]),
+    ]);
+  return one !== undefined && numbers(one) === numbers(other);
+};
+
 export function checkCost(
   cost: LineCost,
   quantities: number,
@@ -246,7 +256,10 @@ export interface Sums {
   readonly profit: QuotationProfit & { readonly limitBps: number };
 }
 
-/** The sums of one version; a line without a price counts as nothing yet. */
+/**
+ * The sums of one version; a line without a price counts as nothing yet.
+ * `profit.under` counts every quantity it is offered for.
+ */
 export function workOut(
   drafts: readonly LineDraft[],
   options: {
@@ -255,14 +268,21 @@ export function workOut(
     readonly limitBps: number;
   },
 ): Result<Sums, Refusal> {
-  const sums = quotationMoney(
+  const sums = offeredMoney(
     drafts.map(({ quantities, chosen, discount, cost }) => {
-      const quantity = quantities[chosen]!;
-      return pricedLine(
-        quantity,
-        { eachSatang: quantity.eachSatang, discount },
-        cost && { eachE4: cost.eachE4[chosen] ?? null, extras: cost.extras },
-      );
+      const at = (index: number) =>
+        pricedLine(
+          quantities[index]!,
+          { eachSatang: quantities[index]!.eachSatang, discount },
+          cost && { eachE4: cost.eachE4[index] ?? null, extras: cost.extras },
+        );
+      return {
+        chosen: at(chosen),
+        // One without a price yet is not a low price.
+        others: quantities.flatMap(({ eachSatang }, index) =>
+          index === chosen || eachSatang === undefined ? [] : [at(index)],
+        ),
+      };
     }),
     {
       discount: options.discount,

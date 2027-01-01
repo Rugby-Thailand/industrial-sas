@@ -77,6 +77,20 @@ export function pricedLine(line: PriceLine, index = line.chosen) {
   };
 }
 
+/** The places of the other quantities that have a price. */
+export const otherQuantities = (line: PriceLine) =>
+  line.quantities.flatMap(({ eachSatang }, index) =>
+    index === line.chosen || eachSatang === null ? [] : [index],
+  );
+/**
+ * The line as it is offered for one of its quantities. Only a percentage off
+ * counts for another than the chosen one.
+ */
+export const offeredFor = (line: PriceLine, index: number): PriceLine =>
+  index === line.chosen || line.discount?.kind === "PERCENT"
+    ? { ...line, chosen: index }
+    : { ...line, chosen: index, discount: undefined };
+
 export interface LineSums {
   readonly goodsSatang: number;
   readonly offSatang: number;

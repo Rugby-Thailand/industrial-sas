@@ -636,6 +636,11 @@ export const stockTables = {
     .index(
       "by_orgId_warehouseId_customerId_status_lastLeftAt",
       byOrg("warehouseId", "customerId", "status", "lastLeftAt"),
+    )
+    /** The jobs of a product that customers' orders made (`orderedPalletJobs`). */
+    .index(
+      "by_orgId_warehouseId_productId_status_orderId",
+      byOrg("warehouseId", "productId", "status", "orderId"),
     ),
 
   /**
