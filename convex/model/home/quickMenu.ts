@@ -11,6 +11,7 @@ import {
   PROCUREMENT_ENTITLEMENT,
   PROCUREMENT_ENTRY_PERMISSION_CODES,
   ORDER_PERMISSION,
+  ORDER_PERMISSION_CODES,
   SALES_PERMISSION_CODES,
   PROCUREMENT_PERMISSION,
 } from "../authorization/navigationPermissions";
@@ -104,6 +105,7 @@ const STANDARD_QUICK_MENU_KEYS = [
   "admin.aiUsage",
   "admin.staffLine",
   "sales.quotations",
+  "sales.orders",
 ] as const;
 type StandardQuickMenuKey = (typeof STANDARD_QUICK_MENU_KEYS)[number];
 
@@ -162,6 +164,11 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
         key: "sales.quotations",
         module: "sales",
         permissionCodes: SALES_PERMISSION_CODES,
+      },
+      {
+        key: "sales.orders",
+        module: "sales",
+        permissionCodes: ORDER_PERMISSION_CODES,
       },
       planner("planner.storageMap"),
       planner("planner.palletFloor"),

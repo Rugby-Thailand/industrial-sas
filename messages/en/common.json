@@ -80,6 +80,7 @@
     "loadingPage": "Loading page…",
     "sectionSales": "Sales",
     "quotations": "Quotations",
+    "orders": "Orders",
     "sectionPurchasing": "Purchasing",
     "quickMenus": "Quick menu",
     "purchasingMine": "My requests (PR)",
@@ -156,7 +157,8 @@
     },
     "bar": {
       "sales": {
-        "quotations": "Quotes"
+        "quotations": "Quotes",
+        "orders": "Orders"
       },
       "hr": {
         "today": "Today",

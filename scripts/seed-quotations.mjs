@@ -2,14 +2,18 @@
 /**
  * Quotations and orders to open in the local app: the test user gets the
  * roles named on the command line, all five without one, and there is a
- * quotation in most states and two orders with open questions. Run it again
- * with other roles to see the pages as somebody else.
+ * quotation in most states and two orders with open questions. It needs what
+ * `pnpm dev:seed` writes down. Run it again with other roles to see the pages
+ * as somebody else.
  *
  *   pnpm dev:quotations
  *   pnpm dev:quotations SALES_COST
  *   pnpm dev:quotations none
  */
-import { connectLocalSeed } from "./lib/local-seed.mjs";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { connectLocalSeed, root } from "./lib/local-seed.mjs";
 
 const ROLES = [
   "SALES_CONTACT",
@@ -73,10 +77,11 @@ const request = (name, wants, askForCost = false) =>
     request: wants,
     askForCost,
   });
-const cost = (quotation, line) =>
+const cost = (quotation, line, note) =>
   write("sales/costs:save", {
     ...on(quotation),
     lines: [{ kind: "PRODUCT", unit: "ใบ", extras: [], ...line }],
+    ...(note ? { note } : {}),
     finish: true,
   });
 
@@ -146,7 +151,11 @@ if (known.quotations.length === 0 && waits.count === 0) {
     },
     true,
   );
-  cost(request("Rayong Wiring Systems", mailer, true), mailerLine);
+  cost(
+    request("Rayong Wiring Systems", mailer, true),
+    mailerLine,
+    "Board price is good until Friday.\nAbove 20,000 ask me again.",
+  );
 
   sentTo("สยามที แพ็กเกจจิ้ง");
   console.log("Made four quotations.");
@@ -167,6 +176,25 @@ if (!hasOrders && call("sales/ordersReads:waitingCount", {}).count === 0) {
   const order = write("sales/orders:fromQuotation", {
     ...on(accepted),
     cameBy: "EMAIL",
+  });
+  // One product to choose, so that confirming makes real jobs.
+  const { warehouseId } = JSON.parse(
+    readFileSync(resolve(root, "output/local-test-data.json"), "utf8"),
+  );
+  write("finishedGoods/workflow:saveProduct", {
+    warehouseId,
+    sku: "MB-260",
+    name: "Mailer box 260 × 180 × 60",
+    unit: "ชิ้น",
+    storageFormat: "PALLET",
+    defaultQuantity: 1200,
+    storageCondition: "Dry",
+    customerLink: {
+      action: "SET",
+      customerId: call("sales/reads:get", { quotationId: accepted.quotationId })
+        .customer.customerId,
+    },
+    draft: false,
   });
   const { orderId } = write("sales/orders:save", {
     orderId: order.orderId,
@@ -219,6 +247,8 @@ console.log(
     ? `The test user has ${roles.join(", ")}.`
     : "The test user has no role for quotations and orders.",
 );
-// The Planner has orders only, and those have no page yet.
+// The Planner has orders only, and the Cost maker quotations only.
 if (roles.some((role) => role !== "SALES_PLANNER"))
   console.log("Open /sales/quotations.");
+if (roles.some((role) => role !== "SALES_COST"))
+  console.log("Open /sales/orders.");

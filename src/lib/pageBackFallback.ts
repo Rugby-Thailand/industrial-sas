@@ -145,6 +145,7 @@ export function moduleBackFallback(currentHref: string): string | null {
   if (path.startsWith(`${ROUTES.purchasing}/`)) return ROUTES.purchasing;
   if (path.startsWith(`${ROUTES.storageMap}/`)) return ROUTES.storageMap;
   if (path.startsWith(`${ROUTES.quotations}/`)) return ROUTES.quotations;
+  if (path.startsWith(`${ROUTES.orders}/`)) return ROUTES.orders;
   if (path.startsWith(`${ROUTES.finishedGoods}/`)) {
     const suffix = path.slice(ROUTES.finishedGoods.length + 1).split("/");
     if (suffix[0] === "products" && suffix.length > 2)

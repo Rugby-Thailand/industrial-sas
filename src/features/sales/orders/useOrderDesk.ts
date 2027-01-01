@@ -1,0 +1,249 @@
+"use client";
+
+import { useMutation } from "convex/react";
+import { useMemo, useState } from "react";
+
+import { useNavigationDraft } from "@/components/navigation/navigationDraft";
+import { useQuery_experimental } from "@/lib/convex/react";
+import type { Id } from "../../../../convex/_generated/dataModel";
+import {
+  orderSeen,
+  QUESTIONS,
+  type OrderAction,
+  type OrderRights,
+  type OrderStep,
+} from "../../../../convex/model/sales/orders";
+import type { Problem } from "../priceLine";
+import { useSavedDraft } from "../useSavedDraft";
+import { useTyping } from "../useTyping";
+import { useOrderPeople } from "./orderAccess";
+import {
+  orderRefs,
+  orderWrites,
+  type OrderAnswer,
+  type OrderDetail,
+  type OrderEvent,
+  type OrderQuestion,
+  type OrderSaved,
+} from "./orderApi";
+import {
+  missingInOrder,
+  orderArgs,
+  orderDraftOf,
+  type OrderDraft,
+} from "./orderDraft";
+import { itemName, useOrderCommand } from "./useOrderCommand";
+import { useOrderFormat } from "./useOrderFormat";
+
+/** Splitting and moving deliveries (part O3) goes between the last two. */
+export type OrderTab = "check" | "confirm" | "follow";
+
+/** Without prices there is no paper, so nothing to confirm. */
+export const orderTabsOf = (rights: OrderRights): readonly OrderTab[] =>
+  orderSeen(rights)?.money
+    ? ["check", "confirm", "follow"]
+    : ["check", "follow"];
+
+/** What makes a new revision of the order itself. */
+const CHANGES: ReadonlySet<OrderEvent["kind"]> = new Set([
+  "CHANGED",
+  "CONFIRMED",
+  "NEW_VERSION",
+  "DROPPED",
+  "DEPOSIT_CAME",
+  "DEPOSIT_TAKEN_BACK",
+  "CHANGE_STARTED",
+  "CHANGE_GIVEN_UP",
+  "CHANGE_APPLIED",
+  "REST_CLOSED",
+  "CLOSED",
+  "OPENED_AGAIN",
+]);
+
+/** A day for some of what waits, asked while the order runs. */
+export const asksToSend = ({ kind }: OrderQuestion) => kind === "SEND";
+export const isOpen = ({ state }: OrderQuestion) => state !== "ANSWERED";
+
+/** The tab with the next step for this person. */
+export function orderTabFor(
+  {
+    status,
+    questions,
+    open,
+  }: Pick<OrderDetail, "status" | "questions" | "open">,
+  rights: OrderRights,
+): OrderTab {
+  switch (status) {
+    case "CHECK":
+      return rights.has("CONTACT") &&
+        !questions.some(isOpen) &&
+        open.length === 0
+        ? "confirm"
+        : "check";
+    case "SENT":
+    case "DEPOSIT":
+      return orderSeen(rights)?.money ? "confirm" : "follow";
+    case "RUNNING":
+    case "CLOSED":
+      return "follow";
+    case "DROPPED":
+      return "check";
+  }
+}
+
+export interface OrderIds {
+  readonly requestId: string;
+  readonly orderId: Id<"salesOrders">;
+}
+
+/** One order at work: what is typed of it, one write at a time, and the tab. */
+export function useOrderDesk(order: OrderDetail, rights: OrderRights) {
+  const { orderId, revision, lines } = order;
+  const questions = order.questions.filter((one) => !asksToSend(one));
+  const saved = useMemo(() => orderDraftOf(order), [order]);
+  const draft = useSavedDraft(saved, revision);
+  const who = useOrderPeople();
+  const format = useOrderFormat();
+  // A refusal counts the items as they were sent.
+  const command = useOrderCommand(orderId, draft.value.lines);
+  const typing = useTyping<Problem>();
+  const [chosen, setTab] = useState<OrderTab>(() => orderTabFor(order, rights));
+  // A role may be taken away while the page is open.
+  const tab = orderTabsOf(rights).includes(chosen)
+    ? chosen
+    : orderTabFor(order, rights);
+  /** Their order is open to be changed. */
+  const [edits, setEdits] = useState(false);
+  const save = useMutation(orderWrites.save);
+
+  const run = (
+    name: string,
+    content: unknown,
+    dispatch: (ids: OrderIds) => Promise<OrderAnswer>,
+    onDone?: (saved: OrderSaved) => void,
+  ) =>
+    command.run(
+      name,
+      [orderId, content],
+      (requestId) => dispatch({ requestId, orderId }),
+      onDone,
+    );
+  const open = (next: OrderTab) => {
+    typing.forget();
+    command.clear();
+    setTab(next);
+  };
+  const discard = () => {
+    draft.discard();
+    typing.forget();
+    command.clear();
+    setEdits(false);
+  };
+  async function saveDraft(): Promise<boolean> {
+    if (typing.problem) return false;
+    const sent = draft.value;
+    const missing = missingInOrder(sent);
+    if (missing) {
+      command.fail(missing.code, missing.field);
+      return false;
+    }
+    const args = orderArgs(sent);
+    const expectedRevision = draft.revision;
+    return run(
+      "save",
+      [expectedRevision, args],
+      (ids) => save({ ...ids, expectedRevision, ...args }),
+      (done) => {
+        draft.saved(sent, done.revision);
+        setEdits(false);
+      },
+    );
+  }
+  useNavigationDraft({
+    dirty: draft.dirty,
+    pending: false,
+    discard,
+    save: saveDraft,
+  });
+
+  const history = useQuery_experimental({
+    query: orderRefs.history,
+    args: draft.behind ? { orderId } : "skip",
+  });
+  /** Whose change came in between; an answer to a question is not one. */
+  const changedBy =
+    history.status === "success" && history.data.ok
+      ? history.data.value.events.find(({ kind }) => CHANGES.has(kind))?.by
+      : undefined;
+
+  const may = (action: OrderAction) => order.actions.includes(action);
+  const openOnes = questions.filter(isOpen);
+  /** With this person now: to answer, or to pass on. */
+  const isMine = (question: OrderQuestion) =>
+    isOpen(question) &&
+    (question.state === "NEW"
+      ? rights.has("CONTACT") || rights.has(QUESTIONS[question.kind].step)
+      : rights.has(QUESTIONS[question.kind].step));
+  /** What goes to somebody else with one tap. */
+  const toAsk = may("ask")
+    ? questions.filter(
+        ({ kind, state }) =>
+          state === "NEW" &&
+          QUESTIONS[kind].step !== "CONTACT" &&
+          !rights.has(QUESTIONS[kind].step),
+      )
+    : [];
+  return {
+    order,
+    rights,
+    sees: orderSeen(rights)!,
+    who,
+    format,
+    command,
+    typing,
+    tab,
+    open,
+    run,
+    may,
+    draft,
+    edits,
+    startEdits: () => setEdits(true),
+    /** What was wrong may be right after this. */
+    edit: (change: (now: OrderDraft) => OrderDraft) => {
+      if (!draft.behind) command.clear();
+      draft.set(change);
+    },
+    save: saveDraft,
+    discard,
+    questions,
+    openOnes,
+    /** Who has a question that this person may not know of. */
+    hidden:
+      order.status === "CHECK" && openOnes.length === 0
+        ? order.open.map(({ step }) => step)
+        : [],
+    /** Days that wait for an answer, on a running order. */
+    sends: order.questions.filter(asksToSend),
+    isMine,
+    toAsk,
+    /** The roles these questions are for, each once. */
+    stepsOf: (some: readonly OrderQuestion[]): OrderStep[] => [
+      ...new Set(some.map(({ kind }) => QUESTIONS[kind].step)),
+    ],
+    item: (no: number | undefined) =>
+      itemName(lines.find((line) => line.no === no)?.text),
+    conflict: draft.behind
+      ? {
+          keep: may("save")
+            ? () => {
+                command.clear();
+                draft.keepMine();
+              }
+            : null,
+          show: discard,
+          by: changedBy,
+        }
+      : null,
+  };
+}
+export type OrderDesk = ReturnType<typeof useOrderDesk>;

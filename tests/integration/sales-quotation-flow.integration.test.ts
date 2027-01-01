@@ -5,6 +5,7 @@ import {
   allowed,
   BOX,
   BOX_COST,
+  COST_NOTE,
   REQUEST,
   sales,
   salesWorld,
@@ -27,6 +28,7 @@ const stored = (w: World, no: number) =>
       version,
       lines: own(await ctx.db.query("salesQuotationLines").collect()),
       costs: own(await ctx.db.query("salesLineCosts").collect()),
+      notes: own(await ctx.db.query("salesCostNotes").collect()),
       profits: own(await ctx.db.query("salesQuotationProfits").collect()),
     };
   });
@@ -241,9 +243,167 @@ describe("one request through four people", () => {
     expect(seen).toMatchObject({
       costFrom: "QT-0001",
       costs: [BOX_COST],
+      // It explains that cost, in the name of who wrote it.
+      costNote: { text: COST_NOTE, by: "Beam", mine: false },
       // The old price is not taken with it.
       offer: { lines: [{ eachSatang: [null, null] }] },
     });
+  });
+});
+
+describe("the note that goes with the cost", () => {
+  const LINES = [{ ...BOX, ...BOX_COST }];
+  const noteOf = async (w: World, { quotationId }: { quotationId: string }) =>
+    allowed(await w.fah.as.query(sales.reads.get, { quotationId }))?.costNote
+      ?.text;
+
+  it("stays while the cost goes back and forth, until it is changed", async () => {
+    const w = await salesWorld();
+    const back = saved(
+      await w.beam.as.mutation(sales.costs.takeBack, w.at(await w.costed())),
+    );
+    expect(await noteOf(w, back)).toBe(COST_NOTE);
+    const args = { ...w.at(back), lines: LINES, note: "  New  ", finish: true };
+    const changed = saved(await w.beam.as.mutation(sales.costs.save, args));
+    expect(await noteOf(w, changed)).toBe("New");
+
+    // The same request again does nothing; with another note it is another.
+    expect(saved(await w.beam.as.mutation(sales.costs.save, args))).toEqual({
+      ...changed,
+      replayed: true,
+    });
+    expect(
+      allowed(
+        await w.beam.as.mutation(sales.costs.save, { ...args, note: "Other" }),
+      ),
+    ).toEqual({ ok: false, code: "REQUEST_ARGUMENT_CONFLICT" });
+
+    const priced = saved(
+      await w.fah.as.mutation(sales.prices.save, {
+        ...(await w.priceArgs(changed)),
+        ready: false,
+      }),
+    );
+    const asked = saved(
+      await w.fah.as.mutation(sales.prices.askCostMaker, {
+        ...w.at(priced),
+        question: "Cheaper?",
+      }),
+    );
+    expect(await noteOf(w, asked)).toBe("New");
+
+    // Another Cost maker who leaves the words alone did not write them.
+    const dao = await w.member("Dao", "SALES_COST");
+    const same = saved(
+      await dao.as.mutation(sales.costs.save, {
+        ...w.at(asked),
+        lines: LINES,
+        note: "New",
+        finish: false,
+      }),
+    );
+    expect(
+      allowed(
+        await dao.as.query(sales.reads.get, { quotationId: same.quotationId }),
+      )?.costNote,
+    ).toEqual({ text: "New", by: "Beam", mine: false });
+    const cleared = saved(
+      await dao.as.mutation(sales.costs.save, {
+        ...w.at(same),
+        lines: LINES,
+        note: " \n ",
+        finish: true,
+      }),
+    );
+    expect(await noteOf(w, cleared)).toBeUndefined();
+  });
+
+  it("is refused when it is too long, and then nothing is saved", async () => {
+    const w = await salesWorld();
+    const first = await w.requested();
+    expect(
+      allowed(
+        await w.beam.as.mutation(sales.costs.save, {
+          ...w.at(first),
+          lines: LINES,
+          note: "x".repeat(2_001),
+          finish: true,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "FIELD_INVALID", field: "note" });
+    expect(await stored(w, 1)).toMatchObject({ lines: [], notes: [] });
+  });
+
+  it("goes to the next version, and leaves the sent one as it was", async () => {
+    const w = await salesWorld();
+    const sent = await w.sent();
+    const before = await stored(w, 1);
+    expect(before.notes).toMatchObject([{ text: COST_NOTE }]);
+    const next = saved(
+      await w.fah.as.mutation(sales.prices.newVersion, w.at(sent)),
+    );
+    expect(await noteOf(w, next)).toBe(COST_NOTE);
+    const asked = saved(
+      await w.fah.as.mutation(sales.prices.askCostMaker, {
+        ...w.at(next),
+        question: "Still right?",
+      }),
+    );
+    const again = saved(
+      await w.beam.as.mutation(sales.costs.save, {
+        ...w.at(asked),
+        lines: LINES,
+        note: "Board went up.",
+        finish: true,
+      }),
+    );
+    expect(await noteOf(w, again)).toBe("Board went up.");
+    expect(await stored(w, 1)).toEqual(before);
+    expect(
+      allowed(
+        await w.fah.as.query(sales.reads.get, {
+          quotationId: again.quotationId,
+          versionNo: 1,
+        }),
+      )?.costNote?.text,
+    ).toBe(COST_NOTE);
+  });
+
+  it("makes place for the note of an earlier cost that is used instead", async () => {
+    const w = await salesWorld();
+    const old = await w.costed();
+    const asked = async () => {
+      const kept = saved(
+        await w.beam.as.mutation(sales.costs.save, {
+          ...w.at(await w.requested()),
+          lines: LINES,
+          note: "Half done",
+          finish: false,
+        }),
+      );
+      return saved(
+        await w.beam.as.mutation(sales.costs.askContact, {
+          ...w.at(kept),
+          question: "Same as last time?",
+        }),
+      );
+    };
+    const use = async (earlierId: typeof old.quotationId) =>
+      saved(
+        await w.nok.as.mutation(sales.requests.useEarlierCost, {
+          ...w.at(await asked()),
+          earlierId,
+        }),
+      );
+    expect(await noteOf(w, await use(old.quotationId))).toBe(COST_NOTE);
+    const plain = saved(
+      await w.beam.as.mutation(sales.costs.save, {
+        ...w.at(await w.requested()),
+        lines: LINES,
+        finish: true,
+      }),
+    );
+    expect(await noteOf(w, await use(plain.quotationId))).toBeUndefined();
   });
 });
 

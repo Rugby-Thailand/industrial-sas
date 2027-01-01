@@ -17,6 +17,7 @@ import {
   sameQuantity,
   workOut,
   writeContent,
+  writeCostNote,
   type LineDraft,
 } from "./content";
 import {
@@ -34,7 +35,8 @@ import { costFields, lineFields, quantityFields } from "./validators";
  * Save the whole cost. A line of the Cost maker that is not in `lines` goes;
  * a line the Price setter added stays when it is left out. A price stays with
  * its quantity: a new quantity has none until the Price setter gives it one.
- * No answer, and no refusal, says what a price is.
+ * No answer, and no refusal, says what a price is. A `note` that is left out
+ * goes too.
  */
 export const save = mutationWithOrg({
   permissionCode: CODE.quotations.workOutCost,
@@ -50,6 +52,8 @@ export const save = mutationWithOrg({
         ...costFields,
       }),
     ),
+    /** For the Price setter and the Price approver; it may name a cost. */
+    note: v.optional(v.string()),
     /** The cost is ready: the Price setter has it now. */
     finish: v.boolean(),
   },
@@ -57,9 +61,11 @@ export const save = mutationWithOrg({
   handler: (ctx, args) =>
     changeQuotation(
       ctx,
-      { action: "saveCost", args, fields: ["lines", "costs"] },
+      { action: "saveCost", args, fields: ["lines", "costs", "costNote"] },
       async (change) => {
-        const { quotation, version, log } = change;
+        const { quotation, version, now, actor, log } = change;
+        const note = words(args.note, LIMITS.text);
+        if (note === null) return refuse("FIELD_INVALID", "note");
         const [before, settings] = await Promise.all([
           readContent(ctx, version._id),
           readSettings(ctx),
@@ -126,10 +132,16 @@ export const save = mutationWithOrg({
             change,
           }),
         });
+        await writeCostNote(
+          ctx,
+          quotation._id,
+          version,
+          note === undefined ? null : { text: note, byUserId: actor, at: now },
+        );
         const finished = args.finish && quotation.status === "COSTING";
         if (finished) await log(quotation, "COST_DONE");
         return ok({
-          costUserId: change.actor,
+          costUserId: actor,
           ...(finished
             ? { status: "PRICING" as const, question: undefined }
             : {}),

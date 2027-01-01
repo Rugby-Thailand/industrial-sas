@@ -19,9 +19,11 @@ import {
   draftOf,
   limitOf,
   readContent,
+  readCostNote,
   readSettings,
   workOut,
   writeContent,
+  writeCostNote,
   type LineDraft,
 } from "./content";
 import {
@@ -228,9 +230,10 @@ export const askForCost = mutationWithOrg({
 });
 
 /**
- * A repeat order: take the lines and costs of an earlier quotation of the
- * same customer, and go to the price. Prices are not taken: they are not
- * Customer contact's to see or to set. The answer has no cost in it either.
+ * A repeat order: take the lines, the costs and their note of an earlier
+ * quotation of the same customer, and go to the price. Prices are not taken:
+ * they are not Customer contact's to see or to set. The answer has no cost in
+ * it either.
  */
 export const useEarlierCost = mutationWithOrg({
   permissionCode: CODE.quotations.contactCustomer,
@@ -256,10 +259,8 @@ export const useEarlierCost = mutationWithOrg({
           earlier.customerId !== quotation.customerId
         )
           return refuse("FIELD_INVALID", "earlierId");
-        const from = await readContent(
-          ctx,
-          (await loadVersion(ctx, earlier))._id,
-        );
+        const earlierVersion = await loadVersion(ctx, earlier);
+        const from = await readContent(ctx, earlierVersion._id);
         const drafts = from.lines.flatMap((line): LineDraft[] => {
           const cost = from.costs.get(line._id);
           if (cost === undefined) return [];
@@ -297,6 +298,13 @@ export const useEarlierCost = mutationWithOrg({
             change,
           }),
         });
+        // It explains these costs, so it comes with them.
+        await writeCostNote(
+          ctx,
+          quotation._id,
+          version,
+          await readCostNote(ctx, earlierVersion._id),
+        );
         await log(quotation, "EARLIER_COST_USED", { text: earlier.number });
         return ok({
           ...patch.value,

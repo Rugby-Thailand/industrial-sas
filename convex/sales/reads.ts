@@ -23,7 +23,7 @@ import {
   STEPS,
   type Rights,
 } from "../model/sales/quotations";
-import { readCosts, readLines, readProfit } from "./content";
+import { readCostNote, readCosts, readLines, readProfit } from "./content";
 import { readDocuments } from "./fileRows";
 import { newestAsk } from "./lowPrice";
 import { buildPaper } from "./paper";
@@ -435,7 +435,19 @@ const detail = v.object({
   costs: v.optional(
     v.array(v.object({ lineId: v.id("salesQuotationLines"), ...costFields })),
   ),
-  /** The same two: the last time a yes was asked for this version. */
+  /** The same three: what the Cost maker wrote with it. */
+  costNote: v.optional(
+    v.object({
+      text: v.string(),
+      by: v.string(),
+      /** Whether the reader wrote it. */
+      mine: v.boolean(),
+    }),
+  ),
+  /**
+   * For the Price setter and the Price approver: the last time a yes was asked
+   * for this version.
+   */
   lowPrice: v.optional(
     v.object({
       reason: v.string(),
@@ -491,18 +503,29 @@ export const get = queryWithOrg({
     const nameOf = memoizeLookup(
       async (userId: string) => (await ctx.members.displayName(userId)) ?? "—",
     );
-    const [lines, costs, profit, ask, files, who, contact, cost, price] =
-      await Promise.all([
-        readLines(ctx, version._id),
-        sees.cost ? readCosts(ctx, version._id) : null,
-        sees.profit ? readProfit(ctx, version._id) : null,
-        sees.profit ? newestAsk(ctx, version._id) : undefined,
-        readDocuments(ctx, quotation._id),
-        tenantDb.get<Doc<"customers">>("customers", quotation.customerId),
-        nameOf(quotation.contactUserId),
-        quotation.costUserId && nameOf(quotation.costUserId),
-        quotation.priceUserId && nameOf(quotation.priceUserId),
-      ]);
+    const [
+      lines,
+      costs,
+      costNote,
+      profit,
+      ask,
+      files,
+      who,
+      contact,
+      cost,
+      price,
+    ] = await Promise.all([
+      readLines(ctx, version._id),
+      sees.cost ? readCosts(ctx, version._id) : null,
+      sees.cost ? readCostNote(ctx, version._id) : null,
+      sees.profit ? readProfit(ctx, version._id) : null,
+      sees.profit ? newestAsk(ctx, version._id) : undefined,
+      readDocuments(ctx, quotation._id),
+      tenantDb.get<Doc<"customers">>("customers", quotation.customerId),
+      nameOf(quotation.contactUserId),
+      quotation.costUserId && nameOf(quotation.costUserId),
+      quotation.priceUserId && nameOf(quotation.priceUserId),
+    ]);
     const { question, answer } = quotation;
     // A question to the Cost maker may name a cost or a price.
     const asked =
@@ -620,6 +643,13 @@ export const get = queryWithOrg({
                 ? [{ lineId: _id, eachE4: found.eachE4, extras: found.extras }]
                 : [];
             }),
+      costNote: costNote
+        ? {
+            text: costNote.text,
+            by: await nameOf(costNote.byUserId),
+            mine: costNote.byUserId === ctx.tenant.actor._id,
+          }
+        : undefined,
       lowPrice:
         ask &&
         defined({

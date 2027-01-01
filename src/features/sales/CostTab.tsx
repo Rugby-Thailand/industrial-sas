@@ -45,6 +45,7 @@ export function CostTab({ desk }: { readonly desk: Desk }) {
   const quantity = Math.min(at.quantity, line.quantities.length - 1);
   const change = (next: CostLine) =>
     cost.set((now) => ({
+      ...now,
       lines: now.lines.map((other, index) => (index === place ? next : other)),
     }));
   const each = costEachE4(line, quantity);
@@ -84,6 +85,7 @@ export function CostTab({ desk }: { readonly desk: Desk }) {
               onClick={() => {
                 // The next thing is usually for the same quantities.
                 cost.set((now) => ({
+                  ...now,
                   lines: [...now.lines, newCostLine("", line.quantities)],
                 }));
                 open(lines.length);
@@ -171,6 +173,21 @@ export function CostTab({ desk }: { readonly desk: Desk }) {
               idBase={id}
               nameMissing={wrongLine === "EXTRA_NAME_MISSING"}
             />
+            {/* One for the whole cost, the same beside every item. */}
+            <Named id={`${id}-note`} label={t("note")}>
+              <Textarea
+                id={`${id}-note`}
+                rows={1}
+                maxLength={LIMITS.text}
+                className={LOW_FIELD}
+                aria-invalid={command.failure?.field === "note" || undefined}
+                value={cost.value.note}
+                onChange={(event) => {
+                  const note = event.target.value;
+                  cost.set((now) => ({ ...now, note }));
+                }}
+              />
+            </Named>
             {lines.length > 1 ? (
               <div>
                 <Button
@@ -180,6 +197,7 @@ export function CostTab({ desk }: { readonly desk: Desk }) {
                   className={cn(LOW, "text-danger")}
                   onClick={() => {
                     cost.set((now) => ({
+                      ...now,
                       lines: now.lines.filter((_, index) => index !== place),
                     }));
                     open(Math.max(0, place - 1));
@@ -528,7 +546,7 @@ function Extras({
 function CostRead({ desk }: { readonly desk: Desk }) {
   const t = useTranslations("Sales.cost");
   const { quotation, may, who } = desk;
-  const { lines, costs } = quotation;
+  const { lines, costs, costNote } = quotation;
   const costed = new Map(costs?.map((one) => [one.lineId, one]));
   const known = lines.filter(({ lineId }) => costed.has(lineId));
   return (
@@ -590,6 +608,12 @@ function CostRead({ desk }: { readonly desk: Desk }) {
             })}
           </ul>
         )}
+        {costNote ? (
+          <div className="grid gap-1 text-sm">
+            <Lead>{t("note")}</Lead>
+            <p className="wrap-anywhere whitespace-pre-line">{costNote.text}</p>
+          </div>
+        ) : null}
         <QuotationFiles
           quotation={quotation}
           mayAdd={false}

@@ -195,6 +195,93 @@ describe("one quotation", () => {
     });
   });
 
+  it("takes one note for the whole cost, and keeps it when somebody was first", async () => {
+    const costing = (revision: number) =>
+      quotation({
+        status: "COSTING",
+        waitsFor: "COST",
+        actions: ["saveCost", "askContact"],
+        offer: undefined,
+        revision,
+      });
+    mocks.answers[GET] = costing(3);
+    const save = vi.fn(async (_: unknown) => saved());
+    registerTestMutation(salesWrites.saveCost, save);
+    const view = show("one", "COST");
+    const note = () => screen.getByLabelText("Note to go with the cost");
+    expect(note()).toHaveValue("");
+    fireEvent.change(note(), { target: { value: "Board is up\nAsk me " } });
+    // It belongs to all items, and a new one does not take it away.
+    fireEvent.click(button("Add"));
+    expect(note()).toHaveValue("Board is up\nAsk me ");
+    fireEvent.click(button("Remove this item"));
+
+    mocks.answers[GET] = costing(4);
+    view.rerender(page("one", "COST"));
+    expect(note()).toHaveValue("Board is up\nAsk me ");
+    fireEvent.click(button("Use mine"));
+    fireEvent.click(button("Send cost"));
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(save.mock.calls[0]![0]).toMatchObject({
+      expectedRevision: 4,
+      finish: true,
+      note: "Board is up\nAsk me",
+    });
+  });
+
+  it("shows the Cost maker their note after it was sent", () => {
+    mocks.answers[GET] = quotation({
+      actions: ["takeCostBack"],
+      offer: undefined,
+      costNote: { text: "Board is up", by: "Beam Dee", mine: true },
+    });
+    show("one", "COST");
+    expect(screen.getByText("Board is up")).toBeVisible();
+  });
+
+  it("opens the price with the Cost maker's note, and asks from there", () => {
+    const actions = ["savePrice", "askCostMaker"] as const;
+    const note = { text: "Board is up", by: "Beam Dee", mine: false };
+    mocks.answers[GET] = quotation({ actions: [...actions], costNote: note });
+    show("one", "PRICE");
+    const shown = screen.getByRole("note", {
+      name: "Note to go with the cost",
+    });
+    expect(shown).toHaveTextContent("Beam: Board is up");
+    expect(
+      shown.compareDocumentPosition(screen.getByLabelText("Customer pays")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // One button for it, not one more on the line.
+    fireEvent.click(button("Ask Beam"));
+    expect(screen.getByLabelText("Can we reach a lower cost?")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Ask Beam" })).toBeNull();
+    cleanup();
+
+    // Quiet without one, and for who wrote it: then the line has the button.
+    for (const costNote of [undefined, { ...note, mine: true }]) {
+      mocks.answers[GET] = quotation({ actions: [...actions], costNote });
+      show("one", "PRICE");
+      expect(screen.queryByRole("note")).toBeNull();
+      expect(button("Ask Beam")).toBeVisible();
+      cleanup();
+    }
+  });
+
+  it("keeps the note above a price that is only read", () => {
+    mocks.answers[GET] = quotation({
+      status: "SENT",
+      waitsFor: "CUSTOMER",
+      actions: [],
+      offer: { ...pricedOffer, sentAt: 1 },
+      costNote: { text: "Board is up", by: "Beam Dee", mine: false },
+    });
+    show("one", "APPROVE");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /Price/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Price/ }));
+    expect(screen.getByRole("note")).toHaveTextContent("Board is up");
+  });
+
   it("says why a number cannot be, and sends nothing with it", () => {
     mocks.answers[GET] = quotation({
       status: "COSTING",

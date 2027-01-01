@@ -1,7 +1,9 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
+import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -20,6 +22,44 @@ export function Chip({ className, ...props }: ComponentProps<typeof Button>) {
       {...props}
       className={cn(LOW, "rounded-full", className)}
     />
+  );
+}
+
+/** The page's main button in the usual way, with the other ways beside it. */
+export function SplitButton({
+  others,
+  othersLabel,
+  disabled,
+  children,
+  ...props
+}: ComponentProps<typeof Button> & {
+  readonly others: readonly MenuAction[];
+  readonly othersLabel: string;
+}) {
+  return (
+    <span className="inline-flex">
+      <Button
+        type="button"
+        disabled={disabled}
+        {...props}
+        className={cn(LOW, "rounded-r-none")}
+      >
+        {children}
+      </Button>
+      <ActionMenu actions={others}>
+        <Button
+          type="button"
+          className={cn(
+            LOW,
+            "rounded-l-none border-l border-l-surface/40 px-2",
+          )}
+          aria-label={othersLabel}
+          disabled={disabled}
+        >
+          <ChevronDown aria-hidden="true" />
+        </Button>
+      </ActionMenu>
+    </span>
   );
 }
 

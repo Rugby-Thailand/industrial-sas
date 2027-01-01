@@ -5,7 +5,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 import { EntryCounts, StandsInForTime } from "@/components/shell/entryCounts";
-import { SALES_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import {
+  ORDER_PERMISSION,
+  SALES_PERMISSION,
+} from "../../../convex/model/authorization/navigationPermissions";
 import type { QuickMenuKey } from "../../../convex/model/home/quickMenu";
 import { DashboardRecent } from "./DashboardRecent";
 import { DashboardWaiting } from "./DashboardWaiting";
@@ -69,6 +72,7 @@ const FLOOR = "stock/floor:today";
 const DUE = "customers/due:listDueCustomers";
 const NAMES = "customers/linking:reviewSummary";
 const QUOTATIONS = "sales/reads:waitingCount";
+const ORDERS = "sales/ordersReads:waitingCount";
 const floor = (over: object = {}) =>
   ok({
     pack: { jobs: 11, more: false },
@@ -204,6 +208,7 @@ it("reads and shows only what the reader may open", () => {
     [DUE]: "skip",
     [NAMES]: "skip",
     [QUOTATIONS]: "skip",
+    [ORDERS]: "skip",
   });
   expect(screen.queryByRole("region")).toBeNull();
   // Somebody named on a flow has no permission of their own.
@@ -256,11 +261,20 @@ it("shows nothing of the warehouse without a chosen one", () => {
   expect(screen.queryByRole("region")).toBeNull();
 });
 
+it("counts orders for the Planner, and no quotations", () => {
+  mocks.answers[ORDERS] = ok({ count: 100, more: true });
+  mocks.granted = [ORDER_PERMISSION.plan];
+  show(["sales.orders"]);
+  expect(lines()).toEqual([["/sales/orders", "Orders100+ wait for you"]]);
+  expect(mocks.calls[QUOTATIONS]).toBe("skip");
+});
+
 it("counts quotations only for somebody with a step in them", () => {
   mocks.answers[QUOTATIONS] = ok({ count: 2, more: false });
   mocks.granted = [];
   const view = show([]);
   expect(mocks.calls[QUOTATIONS]).toBe("skip");
+  expect(mocks.calls[ORDERS]).toBe("skip");
   mocks.granted = [SALES_PERMISSION.cost];
   view.rerender(ui(["sales.quotations"]));
   expect(lines()).toEqual([["/sales/quotations", "Quotations2 wait for you"]]);

@@ -64,6 +64,8 @@ export const BOX = {
   ],
 };
 export const BOX_COST = { eachE4: [35_120, 34_440], extras: [] };
+/** Written by Beam with that cost. It names one, so most people never get it. */
+export const COST_NOTE = "Board at 3.21 until Friday.\n\nAsk me above 20,000.";
 export const TERMS = { paymentDays: 30, validUntil: "2099-01-31" };
 export const REQUEST = {
   what: "Mailer box 260 × 180 × 60 mm, 2 colours",
@@ -234,6 +236,7 @@ export async function salesWorld(
       await beam.as.mutation(sales.costs.save, {
         ...at(await requested()),
         lines: [{ ...BOX, ...BOX_COST }],
+        note: COST_NOTE,
         finish: true,
       }),
     );
