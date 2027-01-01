@@ -40,6 +40,7 @@ import { PaperDesk, PaperTab, PrintPaper } from "./PaperTab";
 import { LOW } from "./parts";
 import { withWishes } from "./priceDraft";
 import { PriceTab } from "./PriceTab";
+import { queryValue } from "./queryAnswer";
 import { RequestTab } from "./RequestTab";
 import { SalesGate, useRoundedNow } from "./salesAccess";
 import { salesRefs, type QuotationDetail } from "./salesApi";
@@ -140,15 +141,12 @@ function OneQuotation({
       </>
     );
   const limitBps =
-    setting.status === "success" && setting.data.ok
-      ? setting.data.value.mineBps
-      : (quotation.profit?.limitBps ?? DEFAULT_LOW_PRICE_BPS);
+    queryValue(setting)?.mineBps ??
+    quotation.profit?.limitBps ??
+    DEFAULT_LOW_PRICE_BPS;
   const old =
-    versionNo !== undefined &&
-    versionNo !== quotation.versionNo &&
-    older.status === "success" &&
-    older.data.ok
-      ? older.data.value
+    versionNo !== undefined && versionNo !== quotation.versionNo
+      ? (queryValue(older) ?? null)
       : null;
   return (
     <>

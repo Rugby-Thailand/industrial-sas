@@ -10,6 +10,14 @@ import {
   newCostLine,
   setCostEach,
 } from "./costDraft";
+import {
+  costLineTaken,
+  newPriceLine,
+  priceDraftOf,
+  priceNeeds,
+  priceSums,
+} from "./priceDraft";
+import { setPays, type PriceLine } from "./priceLine";
 import { EMPTY_REQUEST, requestArgs, requestDraftOf } from "./requestDraft";
 
 describe("the request", () => {
@@ -82,5 +90,44 @@ describe("the cost", () => {
         extras: [],
       },
     ]);
+  });
+});
+
+describe("what a price needs before it goes on", () => {
+  const LIMIT = 1_000;
+  const one = quotation({ offer: pricedOffer });
+  const draft = priceDraftOf(one, { limitBps: LIMIT });
+  const at = (eachSatang: number, line: PriceLine = draft.lines[0]!) => {
+    const next = setPays(line, eachSatang);
+    if (!next.ok) throw new Error(next.problem);
+    return next.value;
+  };
+  const needs = (lines: readonly PriceLine[], taken = false) => {
+    const typed = { ...draft, lines };
+    return priceNeeds(typed, priceSums(typed, LIMIT), taken);
+  };
+  const without = { ...draft, lines: [at(500, newPriceLine("Box", "ใบ"))] };
+
+  it("is a yes under the limit, and says when it loses", () => {
+    const nothing = { under: false, replaced: false, loses: false };
+    expect(needs([at(100_000)])).toEqual(nothing);
+    expect(needs([at(1)])).toEqual({ ...nothing, under: true, loses: true });
+  });
+
+  it("is nothing while a line has no price yet", () => {
+    expect(needs([at(1), newPriceLine("Plate", "งาน")], true)).toEqual({
+      under: false,
+      replaced: false,
+      loses: false,
+    });
+  });
+
+  it("is a yes when a line of the Cost maker was replaced", () => {
+    expect(costLineTaken(one, draft, new Set(["PRICE"]))).toBe(false);
+    expect(costLineTaken(one, without, new Set(["PRICE"]))).toBe(true);
+    // Their own line is theirs to take out.
+    expect(costLineTaken(one, without, new Set(["PRICE", "COST"]))).toBe(false);
+    expect(needs(without.lines, true).replaced).toBe(true);
+    expect(needs(without.lines, false).replaced).toBe(false);
   });
 });

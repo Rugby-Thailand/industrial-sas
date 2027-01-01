@@ -4,6 +4,7 @@ import { useMutation } from "convex/react";
 
 import { useAction, useQuery_experimental } from "@/lib/convex/react";
 import { QUOTATION_PATH } from "../../../convex/model/sales/links";
+import { queryValue } from "./queryAnswer";
 import {
   salesActions,
   salesRefs,
@@ -48,8 +49,7 @@ export function useCustomerLink({ quotation, rights, command }: Desk) {
   });
   const makeCode = useAction(salesActions.makeLink);
   const closeLink = useMutation(salesWrites.closeLink);
-  const link: CustomerLink | null =
-    answer.status === "success" && answer.data.ok ? answer.data.value : null;
+  const link: CustomerLink | null = queryValue(answer) ?? null;
   // The first link of a quotation is number 1.
   const linkNo = link?.linkNo ?? 1;
   const saved = { quotationId, revision, status };

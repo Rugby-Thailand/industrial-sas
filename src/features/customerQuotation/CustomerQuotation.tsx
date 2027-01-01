@@ -1,42 +1,24 @@
 "use client";
 
-import { FileText, Link2Off, WifiOff, ZoomIn, ZoomOut } from "lucide-react";
+import { FileText, WifiOff, ZoomIn, ZoomOut } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { Spinner } from "@/components/ui/spinner";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
-import { LOCALES } from "@/i18n/routing";
 import { formatBusinessDate } from "@/lib/dateFormat";
 import { cn } from "@/lib/utils";
 import { AcceptForm, AskForm, NoForm, type FormProps } from "./AnswerForms";
+import { Calm, Languages } from "./Calm";
 import { Files, Outside, PrintButton } from "./Keep";
-import {
-  keepTyped,
-  keptTyped,
-  pageHref,
-  typedFor,
-  useQuotationCode,
-  type Typed,
-} from "./kept";
+import { useQuotationCode } from "./kept";
 import { PaperForPrinter, PaperView, paperOf } from "./paper";
 import { LOW, Step, Wide } from "./parts";
-import {
-  answerQuotation,
-  openQuotation,
-  type Answer,
-  type OpenedPage,
-  type Refused,
-} from "./server";
+import { openQuotation, type OpenedPage, type Refused } from "./server";
 import { Said, Summary } from "./Summary";
+import { useAnswering } from "./useAnswering";
 
 /**
  * A quotation, for the customer who got its link. No login, no menu, and
@@ -99,66 +81,6 @@ function Opening() {
   );
 }
 
-/** One thing to say, and whose page it is stays unsaid. */
-function Calm({
-  icon = <Link2Off aria-hidden="true" className="size-10 text-muted" />,
-  title,
-  text,
-  children,
-}: {
-  readonly icon?: ReactNode;
-  readonly title: string;
-  readonly text?: string;
-  readonly children?: ReactNode;
-}) {
-  return (
-    <main className="flex min-h-dvh flex-col p-4">
-      <div className="flex justify-end">
-        <Languages />
-      </div>
-      <div
-        role="status"
-        className="grid flex-1 content-center justify-items-center gap-3 px-4 pb-24 text-center"
-      >
-        {icon}
-        <h1 className="text-lg font-semibold">{title}</h1>
-        {text ? <p className="text-sm">{text}</p> : null}
-        {children}
-      </div>
-    </main>
-  );
-}
-
-/** Plain links: the tab keeps the code and what is typed. */
-function Languages() {
-  const t = useTranslations("QuotationPage");
-  const locale = useLocale();
-  return (
-    <nav aria-label={t("language")} className="-my-1 -mr-2 flex shrink-0">
-      {LOCALES.map((one) => (
-        <a
-          key={one}
-          href={pageHref(one)}
-          lang={one}
-          aria-current={one === locale ? "page" : undefined}
-          className={cn(
-            "grid min-h-11 min-w-10 place-items-center text-sm focus-ring",
-            one === locale ? "font-semibold" : "text-muted underline",
-          )}
-        >
-          {one === "th" ? "ไทย" : one.toUpperCase()}
-        </a>
-      ))}
-    </nav>
-  );
-}
-
-type News = "VERSION_CONFLICT" | "STEP_IS_OVER" | "PRICE_ENDED";
-const isNews = (code: Refused["code"]): code is News =>
-  code === "VERSION_CONFLICT" ||
-  code === "STEP_IS_OVER" ||
-  code === "PRICE_ENDED";
-
 /** What can be opened over the page, each by the button of the same name. */
 type View = "paper" | "accept" | "ask" | "no";
 const buttonOf = (view: View) => `quotation-${view}`;
@@ -174,16 +96,9 @@ function Desk({
 }) {
   const t = useTranslations("QuotationPage");
   const locale = useLocale();
-  const [page, setPage] = useState(first);
-  const [typed, setTyped] = useState(() =>
-    keptTyped(first.paper.versionNo, first.paper.sentAt),
-  );
-  const [sending, setSending] = useState(false);
-  const busy = useRef(false);
-  const [refused, setRefused] = useState<Refused>();
-  const [news, setNews] = useState<News>();
-  /** Goes up when an answer is settled: what is open closes. */
-  const [settled, setSettled] = useState(0);
+  const answering = useAnswering(code, first, onClosed);
+  const { page, typed, sending, refused, news, settled, send, again } =
+    answering;
   const [inside, setInside] = useState(false);
   const [fullSize, setFullSize] = useState(false);
   const { paper, logo, state } = page;
@@ -247,60 +162,17 @@ function Desk({
     void document.fonts?.load(`11px ${fontFamily}`, "กA");
   }, [name]);
 
-  const type = (change: Partial<Typed>) => {
-    const next = { ...typed, ...change };
-    setTyped(next);
-    keepTyped(next);
-    setRefused(undefined);
-  };
-  /** Somebody was faster: shows how it stands now, and answers nothing. */
-  async function again(why: News) {
-    const now = await openQuotation(code);
-    if (!now.ok)
-      return now.code === "NOT_FOUND" ? onClosed(now) : setRefused(now);
-    const mine = typedFor(typed, now.paper.versionNo, now.paper.sentAt);
-    setPage(now);
-    setTyped(mine);
-    keepTyped(mine);
-    setNews(why);
-    setSettled((times) => times + 1);
-  }
-  async function send(said: Omit<Answer, "versionNo" | "sentAt">) {
-    // The button is still there for a second tap in the same moment.
-    if (busy.current) return;
-    busy.current = true;
-    setSending(true);
-    setRefused(undefined);
-    setNews(undefined);
-    const answer = await answerQuotation(code, {
-      ...said,
-      versionNo: paper.versionNo,
-      sentAt: paper.sentAt,
-    });
-    if (answer.ok) {
-      setPage({ ...page, state: answer.state });
-      setTyped(typedFor(null, paper.versionNo, paper.sentAt));
-      keepTyped(null);
-      setSettled((times) => times + 1);
-    } else if (isNews(answer.code)) await again(answer.code);
-    else if (answer.code === "NOT_FOUND") onClosed(answer);
-    else setRefused(answer);
-    busy.current = false;
-    setSending(false);
-  }
-
   const open = (to: View) => ({
     id: buttonOf(to),
     onClick: () => {
-      setRefused(undefined);
-      setNews(undefined);
+      answering.forget();
       steps[to].enter();
     },
   });
   const form: FormProps = {
     page,
     typed,
-    onType: type,
+    onType: answering.type,
     sending,
     refused,
     onSend: (said) => void send(said),

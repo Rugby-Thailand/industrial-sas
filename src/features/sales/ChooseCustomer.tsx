@@ -18,6 +18,7 @@ import { typedClientRef } from "@/lib/convex/clientRef";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { queryValue } from "./queryAnswer";
 import { refused, type SalesAnswer } from "./useSalesCommand";
 
 /** A customer of the app, or a new name that is saved with the record. */
@@ -75,8 +76,7 @@ export function ChooseCustomer({
     query: customersRef,
     args: search === "" ? {} : { search },
   });
-  const found =
-    answer.status === "success" && answer.data.ok ? answer.data.value : null;
+  const found = queryValue(answer) ?? null;
   const waiting = answer.status === "pending" || search !== typed;
   const same = (name: string) =>
     name.trim().toLowerCase() === typed.toLowerCase();

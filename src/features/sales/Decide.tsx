@@ -17,7 +17,7 @@ import { bahtText, bpsText, quantityText, satangText } from "./numbers";
 import { BarFigure, LOW_FIELD, Named } from "./parts";
 import { underByEarly } from "./priceDraft";
 import { chosenQuantity, lineSums } from "./priceLine";
-import { useLineFacts } from "./PriceLineEditor";
+import { useLineFacts } from "./useLineFacts";
 import { firstName } from "./salesAccess";
 import type { QuotationDetail } from "./salesApi";
 import type { Desk } from "./useQuotationDesk";

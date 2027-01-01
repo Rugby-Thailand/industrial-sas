@@ -14,7 +14,8 @@ import {
   useRoundedNow,
   useStepRights,
 } from "../salesAccess";
-import { orderRefs, queryValue } from "./orderApi";
+import { queryValue } from "../queryAnswer";
+import { orderRefs } from "./orderApi";
 
 export const useOrderRights = (): OrderRights | null =>
   useStepRights(ORDER_STEP_PERMISSION);

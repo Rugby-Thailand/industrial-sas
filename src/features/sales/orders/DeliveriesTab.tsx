@@ -35,12 +35,8 @@ import {
   waitsOf,
   withStock,
 } from "./deliveryDraft";
-import {
-  orderRefs,
-  queryValue,
-  type OrderLine,
-  type OrderPlace,
-} from "./orderApi";
+import { queryValue } from "../queryAnswer";
+import { orderRefs, type OrderLine, type OrderPlace } from "./orderApi";
 import type { DayDraft, LineDraft } from "./orderDraft";
 import { amountText, piecesText, undatedAmount } from "./orderModel";
 import { PlaceField, usePlaces } from "./PlaceField";

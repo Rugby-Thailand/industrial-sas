@@ -38,6 +38,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { ORDER_STEP_PERMISSION } from "../../../convex/model/sales/orders";
 import { readSatang, satangText } from "./numbers";
 import { LOW, LOW_FIELD } from "./parts";
+import { queryValue } from "./queryAnswer";
 import { useStepRights } from "./salesAccess";
 
 const getLimit = typedClientRef(api.sales.creditLimits.get);
@@ -50,8 +51,7 @@ function useLimit(customerId: Id<"customers"> | null) {
     query: getLimit,
     args: customerId ? { customerId } : "skip",
   });
-  const limit =
-    answer.status === "success" && answer.data.ok ? answer.data.value : null;
+  const limit = queryValue(answer) ?? null;
   return { limit, pending: answer.status === "pending" };
 }
 

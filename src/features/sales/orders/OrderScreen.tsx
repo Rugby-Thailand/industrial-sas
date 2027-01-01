@@ -39,7 +39,8 @@ import { DeliveriesTab } from "./DeliveriesTab";
 import { DepositDialog } from "./Deposit";
 import { FollowTab } from "./FollowTab";
 import { OrderGate } from "./orderAccess";
-import { orderRefs, queryValue, type OrderDetail } from "./orderApi";
+import { queryValue } from "../queryAnswer";
+import { orderRefs, type OrderDetail } from "./orderApi";
 import { OrderBand } from "./OrderBand";
 import {
   confirmedOf,

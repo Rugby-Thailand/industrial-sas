@@ -12,7 +12,8 @@ import { useQuery_experimental } from "@/lib/convex/react";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { quantityText, satangText } from "../numbers";
 import { Lead } from "../parts";
-import { orderRefs, queryValue } from "./orderApi";
+import { queryValue } from "../queryAnswer";
+import { orderRefs } from "./orderApi";
 import {
   lineOfKnown,
   lineOfProduct,

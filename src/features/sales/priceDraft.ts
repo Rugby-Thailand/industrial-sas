@@ -5,6 +5,10 @@ import {
 } from "../../../convex/model/sales/money";
 import type { Id } from "../../../convex/_generated/dataModel";
 import {
+  replacesCost,
+  type Rights,
+} from "../../../convex/model/sales/quotations";
+import {
   firstPrice,
   pricedLine,
   setPays,
@@ -241,4 +245,38 @@ export function withWishes(
     lines[position] = line;
   }
   return { draft: { ...draft, lines }, unknown };
+}
+
+/**
+ * An item of the Cost maker is gone from the price. The server keeps this from
+ * the first save without it. Whoever makes the cost too may take it out.
+ */
+export const costLineTaken = (
+  { profit, lines }: Pick<QuotationDetail, "profit" | "lines">,
+  draft: PriceDraft,
+  rights: Rights,
+) =>
+  profit?.costLineTaken === true ||
+  (!rights.has("COST") &&
+    lines.some(
+      ({ lineId, addedBy }) =>
+        addedBy === "COST" &&
+        !draft.lines.some((line) => line.lineId === lineId),
+    ));
+
+/** Why the price, as it is typed, needs a yes or a second look. */
+export function priceNeeds(
+  draft: PriceDraft,
+  sums: ReturnType<typeof priceSums>,
+  taken: boolean,
+) {
+  // A line without a price yet is not a low price.
+  const complete = draft.lines.every((line) =>
+    line.quantities.every(({ eachSatang }) => eachSatang !== null),
+  );
+  return {
+    under: complete && (sums?.profit.under ?? false),
+    replaced: complete && replacesCost(taken, draft.lines),
+    loses: complete && sums !== null && sums.profit.profitSatang < 0,
+  };
 }

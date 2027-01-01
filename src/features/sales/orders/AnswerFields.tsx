@@ -20,7 +20,8 @@ import {
 import { ORDER_LIMITS as LIMITS } from "../../../../convex/model/sales/orders";
 import { quantityText, readBps, readQuantity, readSatang } from "../numbers";
 import { LOW, LOW_FIELD, Named } from "../parts";
-import { orderRefs, queryValue, type OrderQuestion } from "./orderApi";
+import { queryValue } from "../queryAnswer";
+import { orderRefs, type OrderQuestion } from "./orderApi";
 import { piecesText } from "./orderModel";
 import type { OrderCommand } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";

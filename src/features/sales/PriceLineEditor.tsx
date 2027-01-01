@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, ChevronDown, Pencil } from "lucide-react";
+import { ChevronDown, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   useId,
@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { QUOTATION_LIMITS as LIMITS } from "../../../convex/model/sales/quotations";
-import { FieldProblem } from "./CostTab";
+import { FieldProblem } from "./FieldProblem";
 import {
   bahtText,
   bpsText,
@@ -49,49 +49,13 @@ import {
   type Problem,
   type Typed,
 } from "./priceLine";
+import { UnitSwitch } from "./UnitSwitch";
+import { useLineFacts } from "./useLineFacts";
 import type { Desk } from "./useQuotationDesk";
 import type { Found } from "./useTyping";
 
 const signed = (satang: number) =>
   satang < 0 ? `−${bahtText(-satang)}` : bahtText(satang);
-
-/** "12,000 × 4.20, 5% off" and what is left of it. */
-export function useLineFacts(limitBps: number, earlyBps: number | undefined) {
-  const t = useTranslations("Sales.price");
-  return (line: PriceLine) => {
-    const quantity = chosenQuantity(line);
-    const sums = lineSums(line, limitBps, earlyBps);
-    const share = discountValue(line, limitBps);
-    const off =
-      sums.offSatang === 0
-        ? null
-        : line.discount?.kind === "AMOUNT"
-          ? t("offBaht", { baht: bahtText(sums.offSatang) })
-          : t("offShare", { percent: bpsText(share, 1) });
-    return {
-      sums,
-      math: [
-        quantity.eachSatang === null
-          ? `${quantityText(quantity)} ${line.unit}`
-          : `${quantityText(quantity)} × ${satangText(quantity.eachSatang)}`,
-        ...(off ? [off] : []),
-      ].join(", "),
-      net: quantity.eachSatang === null ? "–" : bahtText(sums.netSatang),
-      profit:
-        sums.costSatang === null
-          ? { text: t("noCost"), tone: "text-muted" }
-          : sums.profitSatang < 0
-            ? {
-                text: t("loses", { baht: bahtText(-sums.profitSatang) }),
-                tone: "text-danger",
-              }
-            : {
-                text: t("profit", { baht: bahtText(sums.profitSatang) }),
-                tone: sums.under ? "text-warning" : "text-success",
-              },
-    };
-  };
-}
 
 /** A number to type over, with a dotted line under it. */
 function Figure({ className, ...props }: ComponentProps<typeof Input>) {
@@ -460,28 +424,6 @@ export function PriceLineEditor({
         </div>
       ) : null}
     </div>
-  );
-}
-
-/** % or baht. The amount stays the same. */
-export function UnitSwitch({
-  unit,
-  onSwap,
-}: {
-  readonly unit: "PERCENT" | "AMOUNT";
-  readonly onSwap: () => void;
-}) {
-  const t = useTranslations("Sales.price");
-  return (
-    <button
-      type="button"
-      aria-label={t(unit === "PERCENT" ? "toBaht" : "toPercent")}
-      className="relative inline-flex min-h-7 shrink-0 items-center gap-0.5 rounded-sm bg-accent-surface px-1 text-xs font-semibold text-link focus-ring after:absolute after:-inset-2 dense:min-h-6"
-      onClick={onSwap}
-    >
-      {unit === "PERCENT" ? "%" : "฿"}
-      <ArrowLeftRight aria-hidden="true" className="size-3" />
-    </button>
   );
 }
 

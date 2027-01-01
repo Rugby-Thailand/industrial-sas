@@ -15,10 +15,10 @@ import { quantityText, readQuantity } from "../numbers";
 import { LOW_FIELD, Named } from "../parts";
 import { firstDayToSend } from "./deliveryDraft";
 import { FollowDialog } from "./FollowDialog";
+import { queryValue } from "../queryAnswer";
 import {
   orderRefs,
   orderWrites,
-  queryValue,
   type FollowLine,
   type OrderFollow,
 } from "./orderApi";
