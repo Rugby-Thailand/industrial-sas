@@ -474,6 +474,23 @@ describe("the deposit", () => {
     expect(screen.getByLabelText("Note")).toHaveValue("half");
   });
 
+  it("shows both numbers when more came than is due now", () => {
+    const { dueSatang } = depositOrder.deposit!;
+    show(
+      {
+        ...depositOrder,
+        deposit: withDeposit({
+          cameSatang: dueSatang + 100_000,
+          complete: true,
+          came: [came],
+        }),
+      },
+      "CONTACT",
+    );
+    expect(panel().getByText(/came\. The deposit is now/)).toBeVisible();
+    expect(panel().queryByText(/^All /)).toBeNull();
+  });
+
   it("takes a wrong one back after asking", async () => {
     const write = writes("takeBackDeposit");
     show(

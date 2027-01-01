@@ -64,7 +64,15 @@ export function DepositPanel({ desk }: { readonly desk: OrderDesk }) {
       <Lead>{t("title")}</Lead>
       <div className="grid gap-2 rounded-lg border border-border bg-surface p-3 text-sm">
         <p className="font-semibold tabular-nums">
-          {t(complete ? "allCame" : "dueCame", figures)}
+          {/* A change may leave a smaller deposit than what came. */}
+          {t(
+            cameSatang > dueSatang
+              ? "moreCame"
+              : complete
+                ? "allCame"
+                : "dueCame",
+            figures,
+          )}
         </p>
         {came.length > 0 ? (
           <ul className="divide-y divide-border border-t border-border">

@@ -615,6 +615,7 @@
     "deposit": {
       "title": "Deposit",
       "dueCame": "{came} of {due} came",
+      "moreCame": "{came} came. The deposit is now {due}.",
       "allCame": "All {due} came",
       "ways": {
         "TRANSFER": "Transfer",

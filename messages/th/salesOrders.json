@@ -615,6 +615,7 @@
     "deposit": {
       "title": "มัดจำ",
       "dueCame": "ได้แล้ว {came} จาก {due}",
+      "moreCame": "ได้แล้ว {came} มัดจำตอนนี้ {due}",
       "allCame": "ได้ครบ {due} แล้ว",
       "ways": {
         "TRANSFER": "โอน",
