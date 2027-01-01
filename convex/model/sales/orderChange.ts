@@ -31,8 +31,8 @@ export type JobChange =
   | { readonly kind: "ADD"; readonly day: Day; readonly amount: number }
   /**
    * A job gives so much of its own (`gives`) to a job for another day, which
-   * makes `amount` in all. Boxes that are packed go along. `needed`: without
-   * that the job has too many packed.
+   * makes `amount` in all. So many boxes that are packed go along (`moves`).
+   * `needed`: without that the job has too many packed.
    */
   | {
       readonly kind: "SPLIT";
@@ -40,6 +40,7 @@ export type JobChange =
       readonly day: Day;
       readonly amount: number;
       readonly gives: number;
+      readonly moves: number;
       readonly needed: boolean;
     }
   | { readonly kind: "CLOSE"; readonly id: string };
@@ -65,6 +66,8 @@ export function changeJobs(
   jobs: readonly ToldJob[],
   /** Another product: its jobs cannot be used for the new one. */
   sameProduct: boolean,
+  /** A job gives boxes away also when it has room for them. */
+  mayShare = true,
 ): JobChanges {
   const target = new Map([...after].filter(([, amount]) => amount > 0));
   const packed = packedOf(jobs);
@@ -156,7 +159,12 @@ export function changeJobs(
   const splits: JobChange[] = [];
   const adds: JobChange[] = [];
   const take = (day: Day, amount: number, joining = false) => {
-    const split = splitFor(own, target, touched, splits, day, amount, joining);
+    const split = splitFor(own, target, touched, splits, {
+      day,
+      amount,
+      joining,
+      mayShare,
+    });
     if (!split) return false;
     splits.push(split.change);
     const group = own.get(split.from)!;
@@ -223,9 +231,17 @@ function splitFor(
   target: ByDay,
   touched: ReadonlySet<Day>,
   splits: readonly JobChange[],
-  day: Day,
-  amount: number,
-  joining = false,
+  {
+    day,
+    amount,
+    joining,
+    mayShare,
+  }: {
+    readonly day: Day;
+    readonly amount: number;
+    readonly joining: boolean;
+    readonly mayShare: boolean;
+  },
 ) {
   for (const from of [...touched].sort((a) => (a === null ? -1 : 1))) {
     const group = own.get(from) ?? [];
@@ -233,7 +249,8 @@ function splitFor(
     const needed = packedOf(group) > has;
     if (
       from === day ||
-      (!needed && (joining || from !== null || packedOf(group) === 0))
+      (!needed &&
+        (!mayShare || joining || from !== null || packedOf(group) === 0))
     )
       continue;
     const less = sum(group.map(({ ordered }) => ordered)) - has;
@@ -254,10 +271,15 @@ function splitFor(
     if (job === undefined) continue;
     const gone = job.packed - job.here;
     const stays = job.ordered - gone - gives;
-    // What is packed goes with the part that has a day.
+    // What is packed goes with the part that has a day, as far as that day has
+    // room for it.
+    const room = Math.max(0, has - (packedOf(group) - job.here));
     const moves =
       day === null
-        ? job.here - Math.min(stays, job.here)
+        ? Math.max(
+            job.here - Math.min(stays, job.here),
+            Math.min(gives, job.here - Math.min(room, job.here)),
+          )
         : Math.min(gives, job.here);
     return {
       from,
@@ -267,6 +289,7 @@ function splitFor(
         day,
         amount: joining ? gives : amount,
         gives,
+        moves,
         needed,
       },
       rest: {

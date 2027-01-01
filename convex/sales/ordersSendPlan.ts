@@ -25,6 +25,7 @@ import {
   type JobSplit,
 } from "../stock";
 import { defined, refuse } from "./common";
+import { toldPieces } from "./ordersChangeStock";
 import type { Job } from "./ordersNow";
 import {
   isKeeping,
@@ -41,6 +42,7 @@ import {
   makeJob,
   numbersOf,
   readJobs,
+  readShipments,
   type PlannedJob,
   type PlannedShipment,
 } from "./ordersWork";
@@ -331,10 +333,13 @@ export async function giveBack(
   order: Order,
   now: number,
   { line }: LineProgress,
-  { jobs, shipments }: Part,
+  { no, jobs, shipments }: Part,
   { more }: BackPlan,
 ) {
-  const rows = await readJobs(ctx, order._id);
+  const [rows, booked] = await Promise.all([
+    readJobs(ctx, order._id),
+    readShipments(ctx, order._id),
+  ]);
   for (const job of jobs) {
     if (job.status !== "OPEN") continue;
     const { _id: jobId, warehouseId, updatedAt: rev } = job;
@@ -360,6 +365,8 @@ export async function giveBack(
   }
   for (const { shipmentId, warehouseId, status } of shipments)
     if (status === "PLANNED") await dropShipment(ctx, warehouseId, shipmentId);
+  // Nothing of them left, so the order does not wait for them any more.
+  for (const row of booked) if (row.send === no) await toldPieces(ctx, row, 0);
   if (!more) return;
   if ("job" in more) {
     const { _id: jobId, warehouseId, updatedAt: rev } = more.job;

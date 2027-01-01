@@ -24,7 +24,11 @@ import {
   type JobSplit,
 } from "../stock";
 import { refuse } from "./common";
-import { planStock, type PlannedStock } from "./ordersChangeStock";
+import {
+  MOST_PALLETS,
+  planStock,
+  type PlannedStock,
+} from "./ordersChangeStock";
 import { productOf, shortText, type OrderDraft } from "./ordersContent";
 import {
   orderedOf,
@@ -249,6 +253,7 @@ export async function planChange(
   const steps: JobStep[] = [];
   const byHand: ByHand[] = [];
   const kept: Keep[] = [];
+  let { moved } = stock.value;
   const lines = new Set([...before, ...after].map(({ no }) => no));
   for (const no of lines) {
     const was = before.find((line) => line.no === no);
@@ -303,6 +308,7 @@ export async function planChange(
         Math.min(wanted.get(null)!, has + amountIn(keep?.pieces ?? 0)),
       );
     }
+    const from = new Map(told);
     if (keep) {
       const room = (wanted.get(null) ?? 0) - packed;
       if (amountIn(keep.pieces) > room)
@@ -311,67 +317,72 @@ export async function planChange(
           left: piecesOf(Math.max(0, room)),
         });
       kept.push({ line: no, ...keep });
-      // Somebody took its job away, and these need one.
-      if (keeping.length === 0) told.delete(null);
+      // They need an open job. When somebody closed it or took it away, what
+      // waits counts as new, so it gets one.
+      if (!keeping.some(({ job }) => job.status === "OPEN")) from.delete(null);
     }
 
-    const changed = changeJobs(
-      told,
-      wanted,
-      own.map(({ row, job }) => ({
-        id: job._id,
-        day: row.deliveryOn ?? null,
-        ordered: orderedOf(job),
-        packed: packedAmount(job),
-        here: amountIn(job.here),
-      })),
-      same,
-    );
-    if (!changed.ok)
-      return aboutGone(
-        gone,
-        withPacked("LESS_THAN_PACKED", field, changed.packed),
-      );
     const jobOf = (id: string) => own.find(({ job }) => job._id === id)!;
-    // Boxes that left for a day that is gone now are of what has no day.
-    const dayOf = new Map(
-      own.map(({ row, job }) => [job._id as string, row.deliveryOn ?? null]),
-    );
-    for (const one of changed.changes)
-      if (one.kind === "CHANGE") dayOf.set(one.id, one.day);
-    const later =
-      goes +
-      asked +
-      sum(
-        own
-          .filter(({ job }) => dayOf.get(job._id) === null)
-          .map(({ job }) => amountIn(job.left)),
+    const planLine = async (
+      mayShare: boolean,
+    ): Promise<Result<PlannedSteps | null, OrderRefusal>> => {
+      const changed = changeJobs(
+        from,
+        wanted,
+        own.map(({ row, job }) => ({
+          id: job._id,
+          day: row.deliveryOn ?? null,
+          ordered: orderedOf(job),
+          packed: packedAmount(job),
+          here: amountIn(job.here),
+        })),
+        same,
+        mayShare,
       );
-    if (later > goes && later > withoutDay)
-      return aboutGone(
-        gone,
-        tooFew("HAS_LATER_DAYS", gone ? field : `${field}.quantity`, {
+      if (!changed.ok)
+        return withPacked("LESS_THAN_PACKED", field, changed.packed);
+      // Boxes that left for a day that is gone now are of what has no day.
+      const dayOf = new Map(
+        own.map(({ row, job }) => [job._id as string, row.deliveryOn ?? null]),
+      );
+      for (const one of changed.changes)
+        if (one.kind === "CHANGE") dayOf.set(one.id, one.day);
+      const later =
+        goes +
+        asked +
+        sum(
+          own
+            .filter(({ job }) => dayOf.get(job._id) === null)
+            .map(({ job }) => amountIn(job.left)),
+        );
+      if (later > goes && later > withoutDay)
+        return tooFew("HAS_LATER_DAYS", gone ? field : `${field}.quantity`, {
           wanted: piecesOf(withoutDay),
           left: piecesOf(later),
-        }),
-      );
-    const planned = await planSteps(ctx, order, {
-      changes: changed.changes,
-      line: is,
-      no,
-      field,
-      jobOf,
-      numberFor,
-    });
+        });
+      return planSteps(ctx, order, {
+        changes: changed.changes,
+        line: is,
+        no,
+        field,
+        jobOf,
+        numberFor,
+        moved,
+      });
+    };
+    let planned = await planLine(true);
+    if (planned.ok && !planned.value) planned = await planLine(false);
     if (!planned.ok) return aboutGone(gone, planned);
-    steps.push(...planned.value);
+    const line = planned.value!;
+    steps.push(...line.steps);
+    moved = line.moved;
 
     // What the order told a job that this change does something to. One that
     // is what it has to be already, or that only has the same day, is left
     // alone: nobody has to look at it.
     for (const { row, job } of own) {
       if (
-        !planned.value.some(
+        !line.steps.some(
           (step) => step.kind !== "ADD" && step.now.job._id === job._id,
         )
       )
@@ -400,7 +411,21 @@ export async function planChange(
   }
   return ok({ steps, byHand, stock: stock.value, keeps: kept });
 }
-/** Each step of the jobs of one item, checked by the rules of the stock. */
+
+interface PlannedSteps {
+  readonly steps: readonly JobStep[];
+  /** Pallets that the change does something to, up to this item. */
+  readonly moved: number;
+}
+/**
+ * A pallet that goes to another job reads twice as much as one from stock: both
+ * together have to stay below what Convex allows in one go.
+ */
+const AS_MANY = 2;
+/**
+ * Each step of the jobs of one item, checked by the rules of the stock. `null`:
+ * boxes that could stay cannot go along, so it is worked out again without.
+ */
 async function planSteps(
   ctx: TenantFunctionContext,
   order: Pick<Order, "number" | "customerId">,
@@ -411,6 +436,7 @@ async function planSteps(
     field,
     jobOf,
     numberFor,
+    moved: movedBefore,
   }: {
     readonly changes: readonly JobChange[];
     /** As it will be. Missing: it goes away, and nothing is added. */
@@ -419,8 +445,9 @@ async function planSteps(
     readonly field: string;
     readonly jobOf: (id: string) => OrderJob;
     readonly numberFor: NumberFor;
+    readonly moved: number;
   },
-): Promise<Result<JobStep[], OrderRefusal>> {
+): Promise<Result<PlannedSteps | null, OrderRefusal>> {
   const steps: JobStep[] = [];
   const add = async (day: string | null, amount: number) => {
     const maker = await makerOf(ctx, line!, field, { toMake: true });
@@ -445,6 +472,23 @@ async function planSteps(
   /** What is left of a job after the parts that were planned already. */
   const remaining = new Map<string, NonNullable<JobSplit["rest"]>>();
   let moved = 0;
+  const problemOf = (
+    job: Job,
+    { day, amount }: { readonly day: string | null; readonly amount: number },
+  ) =>
+    jobProblem(
+      ctx,
+      job.warehouseId,
+      {
+        number: job.number,
+        customerId: job.customerId,
+        ...(job.productId ? { productId: job.productId } : {}),
+        ordered: piecesOf(amount),
+        perPallet: job.perPallet,
+        deliveryOn: day ?? undefined,
+      },
+      job,
+    );
   for (const [index, change] of changes.entries()) {
     if (change.kind === "ADD") {
       const added = await add(change.day, change.amount);
@@ -461,7 +505,7 @@ async function planSteps(
       continue;
     }
     if (change.kind === "SPLIT") {
-      const { gives } = change;
+      const { gives, moves, amount } = change;
       const prior = remaining.get(job._id);
       const source = prior?.job ?? job;
       const standing = prior?.standing ?? (await palletsOfJob(ctx, job));
@@ -483,15 +527,17 @@ async function planSteps(
         on: keepsDay ? day! : (change.day ?? undefined),
         number,
         sheetsOf,
-        ...(change.day === null && !keepsDay
-          ? { packed: piecesOf(here - Math.min(rest, here)) }
-          : {}),
+        packed: piecesOf(keepsDay ? here - moves : moves),
       });
       if (!("written" in split)) {
         if (split.rest) remaining.set(job._id, split.rest);
         moved += split.moves.length;
         if (moved > MAX_MOVED) return ofStock("TOO_MANY_PALLETS", field);
-        const { amount } = change;
+        if (movedBefore + AS_MANY * moved > MOST_PALLETS)
+          return refuse("TOO_MANY_PALLETS", "lines");
+        // The new job may make more than what it gets from the other one.
+        const problem = amount > gives ? await problemOf(job, change) : null;
+        if (problem) return ofStock(problem.error.code, field);
         steps.push({
           kind: "SPLIT",
           now,
@@ -505,23 +551,9 @@ async function planSteps(
       }
       if (change.needed) return ofStock(split.error.code, field);
       // Then the boxes stay, and that day is made new.
-      const added = await add(change.day, change.amount);
-      if (!added.ok) return added;
-      continue;
+      return ok(null);
     }
-    const problem = await jobProblem(
-      ctx,
-      job.warehouseId,
-      {
-        number: job.number,
-        customerId: job.customerId,
-        ...(job.productId ? { productId: job.productId } : {}),
-        ordered: piecesOf(change.amount),
-        perPallet: job.perPallet,
-        deliveryOn: change.day ?? undefined,
-      },
-      job,
-    );
+    const problem = await problemOf(job, change);
     if (problem) return ofStock(problem.error.code, field);
     // A job is what it has to be already, unless a part of it goes away.
     const isSplit = steps.some(
@@ -537,5 +569,5 @@ async function planSteps(
     const { amount } = change;
     steps.push({ kind: "CHANGE", now, line: no, amount, day: change.day });
   }
-  return ok(steps);
+  return ok({ steps, moved: movedBefore + AS_MANY * moved });
 }

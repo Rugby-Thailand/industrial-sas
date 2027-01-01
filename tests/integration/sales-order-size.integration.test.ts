@@ -49,16 +49,21 @@ async function world() {
   };
   /** Changes every item, and everybody says yes to it. */
   const change = async (orderId: OrderId, versionNo: number, items: Lines) => {
+    const known = new Set(
+      (await w.read(orderId)).lines.flatMap(({ deliveries }) =>
+        deliveries.map(({ no }) => no),
+      ),
+    );
     ordered(
       await w.nok.as.mutation(sales.ordersChange.start, {
         ...(await w.now(orderId)),
         lines: items.map(({ theirSatang: _, ...line }, index) => ({
           ...line,
           no: index + 1,
-          deliveries: line.deliveries!.map((one, at) => ({
-            ...one,
-            no: index * 3 + at + 1,
-          })),
+          deliveries: line.deliveries!.map((one, at) => {
+            const no = index * 3 + at + 1;
+            return known.has(no) ? { ...one, no } : one;
+          }),
         })),
       }),
     );
@@ -183,6 +188,31 @@ it.concurrent(
     expect(refused.numbers.left).toBeGreaterThan(85);
     expect(await close(orderId, (line) => line <= 10)).toMatchObject(done);
     expect(await close(orderId)).toMatchObject(done);
+  },
+  300_000,
+);
+
+it.concurrent.each([
+  // A pallet that goes to another job counts for two.
+  { each: 50, answer: done },
+  { each: 51, answer: { ok: false, code: "TOO_MANY_PALLETS" } },
+])(
+  "gives a day to $each packed pallets of both items",
+  async ({ each, answer }) => {
+    const { w, large, confirm, change } = await world();
+    const products = await large.stored(2, 2, 10);
+    const lines = (count: number) =>
+      products.map((productId) =>
+        w.line(
+          productId,
+          5_000,
+          count > 0 ? [{ quantity: pieces(count), wantedOn: day(9) }] : [],
+        ),
+      );
+    const orderId = await w.running(lines(0));
+    await large.packed(orderId, 220);
+    await change(orderId, 2, lines(each * 10));
+    expect(await confirm(orderId)).toMatchObject(answer);
   },
   300_000,
 );

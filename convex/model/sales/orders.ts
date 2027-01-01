@@ -475,14 +475,9 @@ function priceQuestion(
           : undefined,
     },
   });
-  // A price is said for a number of pieces, so another number asks again. One
-  // we know is of this item already; else it is said for the item as well.
+  // A price is said for an item and a number of pieces: another one asks again.
   if (!known || known.ask || isNotFor(known, amount) || line.asksPrice)
-    return of(
-      "PRICE_NEEDED",
-      amount,
-      ...(known ? (known.chosen ? [known.chosen] : []) : item),
-    );
+    return of("PRICE_NEEDED", amount, item, known?.chosen ?? null);
   if (theirSatang !== undefined && theirSatang !== ourSatang)
     return of("PRICE_DIFFERS", amount, item);
   return fromQuotation && !known.quoted ? of("NEW_ITEM", amount, item) : null;
