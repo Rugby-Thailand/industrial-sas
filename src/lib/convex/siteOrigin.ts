@@ -1,7 +1,11 @@
 const originOf = (raw: string | undefined): URL | undefined => {
   const text = raw?.trim();
-  if (!text || !URL.canParse(text)) return undefined;
-  return new URL(text);
+  if (!text) return undefined;
+  try {
+    return new URL(text);
+  } catch {
+    return undefined;
+  }
 };
 
 /**

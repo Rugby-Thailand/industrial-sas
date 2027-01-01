@@ -16,3 +16,24 @@ it.each([
 ])("of %j and %j is %j", (site, cloud, origin) => {
   expect(convexSiteOrigin(site, cloud)).toBe(origin);
 });
+
+it("works without URL.canParse (iOS 16 and older browsers)", () => {
+  const original = URL.canParse;
+  Object.defineProperty(URL, "canParse", {
+    value: undefined,
+    configurable: true,
+    writable: true,
+  });
+  try {
+    expect(convexSiteOrigin(undefined, "https://two.convex.cloud")).toBe(
+      "https://two.convex.site",
+    );
+    expect(convexSiteOrigin("", "not an address")).toBeUndefined();
+  } finally {
+    Object.defineProperty(URL, "canParse", {
+      value: original,
+      configurable: true,
+      writable: true,
+    });
+  }
+});

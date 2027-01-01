@@ -86,7 +86,7 @@ export function PaperDesk({
   return (
     <div className={className}>
       <div className="mb-2 flex flex-wrap gap-2">
-        <Chip aria-pressed={fullSize} onClick={() => setFullSize((on) => !on)}>
+        <Chip onClick={() => setFullSize((on) => !on)}>
           {fullSize ? (
             <ZoomOut aria-hidden="true" />
           ) : (

@@ -80,15 +80,37 @@ export async function fetchFile(
   sentAt: number,
   place: number,
 ): Promise<{ readonly ok: true; readonly blob: Blob } | Refused> {
+  // A large file on a slow phone may take long. Only one that stands still is
+  // given up.
+  const stop = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const wait = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => stop.abort(), PATIENCE_MS);
+  };
   try {
+    wait();
     const answer = await fetch(`${convexSiteOrigin()}${QUOTATION_FILE_PATH}`, {
       method: "POST",
       body: JSON.stringify({ code, versionNo, sentAt, place }),
       credentials: "omit",
+      signal: stop.signal,
     });
-    if (answer.ok) return { ok: true, blob: await answer.blob() };
-    return answer.status < 500 ? ((await answer.json()) as Refused) : FAILED;
+    if (!answer.ok)
+      return answer.status < 500 ? ((await answer.json()) as Refused) : FAILED;
+    const reader = answer.body!.getReader();
+    const parts: Uint8Array<ArrayBuffer>[] = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      wait();
+    }
+    const type = answer.headers.get("content-type") ?? "";
+    return { ok: true, blob: new Blob(parts, { type }) };
   } catch {
     return FAILED;
+  } finally {
+    clearTimeout(timer);
   }
 }

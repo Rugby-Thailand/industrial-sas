@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 import { LOCALES } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
-import { pageHref } from "./kept";
+import { pageHref, useKeptHash } from "./kept";
 
 /** One thing to say, and whose page it is stays unsaid. */
 export function Calm({
@@ -42,12 +42,13 @@ export function Calm({
 export function Languages() {
   const t = useTranslations("QuotationPage");
   const locale = useLocale();
+  const hash = useKeptHash();
   return (
     <nav aria-label={t("language")} className="-my-1 -mr-2 flex shrink-0">
       {LOCALES.map((one) => (
         <a
           key={one}
-          href={pageHref(one)}
+          href={`${pageHref(one)}${hash}`}
           lang={one}
           aria-current={one === locale ? "page" : undefined}
           className={cn(

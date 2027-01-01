@@ -2,13 +2,14 @@
 
 import { Download, Printer } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { Input } from "@/components/ui/input";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { insideApp, outsideHref } from "./kept";
-import { LOW, Wide } from "./parts";
+import { LOW, LOW_FIELD, Wide } from "./parts";
 import { fetchFile, type OpenedPage, type Refused } from "./server";
 
 /** The paper as a PDF or on a printer. `PaperForPrinter` is what comes out. */
@@ -29,28 +30,42 @@ export function PrintButton({ onInside }: { readonly onInside: () => void }) {
 export function Outside({ code }: { readonly code: string }) {
   const t = useTranslations("QuotationPage.outside");
   const locale = useLocale();
+  const field = useRef<HTMLInputElement>(null);
   const app = insideApp() ?? "OTHER";
   const href = outsideHref(locale, code);
-  return (
-    <Notice
-      tone="warning"
-      title={t(app)}
-      {...(app === "LINE" ? {} : { body: t("paste") })}
-      action={
-        app === "LINE" ? (
+  if (app === "LINE")
+    return (
+      <Notice
+        tone="warning"
+        title={t("LINE")}
+        action={
           <Button asChild size="sm" variant="outline" className={LOW}>
             <a href={href}>{t("open")}</a>
           </Button>
-        ) : (
-          <CopyButton
-            text={new URL(href, window.location.origin).href}
-            label={t("copy")}
-            variant="outline"
-            className={LOW}
-          />
-        )
-      }
-    />
+        }
+      />
+    );
+  const address = new URL(href, window.location.origin).href;
+  return (
+    <Notice tone="warning" title={t("OTHER")} body={t("paste")}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          ref={field}
+          readOnly
+          aria-label={t("address")}
+          className={`${LOW_FIELD} min-w-0 flex-[1_1_12rem]`}
+          value={address}
+          onFocus={(event) => event.currentTarget.select()}
+        />
+        <CopyButton
+          text={address}
+          label={t("copy")}
+          source={field}
+          variant="outline"
+          className={LOW}
+        />
+      </div>
+    </Notice>
   );
 }
 

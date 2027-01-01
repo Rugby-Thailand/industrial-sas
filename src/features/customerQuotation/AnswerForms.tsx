@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
@@ -189,12 +189,18 @@ export function NoForm(props: FormProps) {
 
 const QUANTITY_DECIMALS = 3;
 const readNumber = (text: string, decimals: number) => {
-  const read = parseDecimal(text.replace(/[,\s]/gu, ""), decimals);
+  const read = parseDecimal(text, decimals);
   return read && read.units > 0 ? read : null;
 };
 type Quantity = { readonly units: number; readonly scale: number };
 const sameQuantity = (a: Quantity, b: Quantity) =>
   a.units * 10 ** b.scale === b.units * 10 ** a.scale;
+
+type Asked = {
+  readonly position: number;
+  readonly quantity: boolean;
+  readonly each: boolean;
+};
 
 /**
  * The numbers of the paper stand in the fields. Only those that were changed
@@ -213,7 +219,20 @@ export function AskForm({
   const id = useId();
   const [problems, setProblems] = useState<Problems>({});
   /** The lines that were sent last: the server counts in these. */
-  const [asked, setAsked] = useState<readonly number[]>([]);
+  const [asked, setAsked] = useState<readonly Asked[]>([]);
+  const refusedWish = asked.find((_, index) =>
+    refusedField(refused, `wishes.${index}`),
+  );
+  useEffect(() => {
+    if (refused?.code !== "FIELD_INVALID" || !refused.field) return;
+    if (refused.field === "message") {
+      document.getElementById(`${id}-message`)?.focus();
+      return;
+    }
+    if (!refusedWish) return;
+    const name = refusedWish.quantity ? "quantity" : "each";
+    document.getElementById(`${id}-${name}-${refusedWish.position}`)?.focus();
+  }, [id, refused, refusedWish]);
   const {
     paper: { lines },
     state: { ended },
@@ -244,17 +263,20 @@ export function AskForm({
     const wishes = fields.flatMap(({ position, now, pays, quantity, each }) => {
       const many = readNumber(quantity, QUANTITY_DECIMALS);
       if (!many) wrong[`quantity-${position}`] = t("fields.quantity");
-      const price = readNumber(each, 2);
-      if (!price) wrong[`each-${position}`] = t("fields.each");
-      if (!many || !price) return [];
-      const eachSatang = price.units * 10 ** (2 - price.scale);
+      const price = parseDecimal(each, 2);
+      const eachSatang = price ? price.units * 10 ** (2 - price.scale) : null;
+      const otherPrice = eachSatang !== null && eachSatang !== pays;
+      if (eachSatang === null || (otherPrice && eachSatang <= 0))
+        wrong[`each-${position}`] = t("fields.each");
+      if (!many || eachSatang === null || (otherPrice && eachSatang <= 0))
+        return [];
       const other = !sameQuantity(many, now);
-      return other || eachSatang !== pays
+      return other || otherPrice
         ? [
             {
               position,
               ...(other ? { quantity: many } : {}),
-              ...(eachSatang === pays ? {} : { eachSatang }),
+              ...(otherPrice ? { eachSatang } : {}),
             },
           ]
         : [];
@@ -268,7 +290,13 @@ export function AskForm({
       focusSoon(`${id}-${first}`);
       return;
     }
-    setAsked(wishes.map(({ position }) => position));
+    setAsked(
+      wishes.map(({ position, quantity, eachSatang }) => ({
+        position,
+        quantity: quantity !== undefined,
+        each: eachSatang !== undefined,
+      })),
+    );
     onSend({
       kind: "CHANGE",
       ...(message ? { message } : {}),
@@ -278,47 +306,78 @@ export function AskForm({
   return (
     <Step title={t(ended ? "ask.titleNew" : "ask.title")} onBack={onBack}>
       <form noValidate onSubmit={send} className="grid gap-4">
-        {fields.map(({ position, item, quantity, each }) => (
-          <fieldset key={position} className="grid gap-1.5">
-            <legend className="mb-1.5 text-sm font-medium wrap-anywhere">
-              {item}
-            </legend>
-            <div className="grid grid-cols-2 gap-2.5">
-              {(
-                [
-                  ["quantity", quantity, "ask.quantity"],
-                  ["each", each, "ask.each"],
-                ] as const
-              ).map(([name, value, label]) => (
-                <FormField
-                  key={name}
-                  id={`${id}-${name}-${position}`}
-                  label={t(label)}
-                  error={problems[`${name}-${position}`]}
-                >
-                  {(field) => (
-                    <Input
-                      {...field}
-                      inputMode="decimal"
-                      autoComplete="off"
-                      className={LOW_FIELD}
-                      value={value}
-                      onChange={(event) =>
-                        wish(position, { [name]: event.target.value })
+        {fields.map(({ position, item, quantity, each }) => {
+          const lineRefused =
+            refusedWish?.position === position ? refusedWish : undefined;
+          const bothRefused = Boolean(
+            lineRefused?.quantity && lineRefused.each,
+          );
+          const lineErrorId = `${id}-wishes-${position}-error`;
+          return (
+            <fieldset key={position} className="grid gap-1.5">
+              <legend className="mb-1.5 text-sm font-medium wrap-anywhere">
+                {item}
+              </legend>
+              <div className="grid grid-cols-2 gap-2.5">
+                {(
+                  [
+                    ["quantity", quantity, "ask.quantity"],
+                    ["each", each, "ask.each"],
+                  ] as const
+                ).map(([name, value, label]) => {
+                  const singleRefused = Boolean(
+                    lineRefused && !bothRefused && lineRefused[name],
+                  );
+                  return (
+                    <FormField
+                      key={name}
+                      id={`${id}-${name}-${position}`}
+                      label={t(label)}
+                      error={
+                        problems[`${name}-${position}`] ??
+                        (singleRefused ? t("fields.numbers") : undefined)
                       }
-                    />
-                  )}
-                </FormField>
-              ))}
-            </div>
-            {asked.some(
-              (place, index) =>
-                place === position && refusedField(refused, `wishes.${index}`),
-            ) ? (
-              <ErrorNotice message={t("fields.numbers")} />
-            ) : null}
-          </fieldset>
-        ))}
+                    >
+                      {(field) => (
+                        <Input
+                          {...field}
+                          aria-invalid={
+                            field["aria-invalid"] ??
+                            (bothRefused ? true : undefined)
+                          }
+                          aria-describedby={
+                            [
+                              field["aria-describedby"],
+                              bothRefused ? lineErrorId : undefined,
+                            ]
+                              .filter(Boolean)
+                              .join(" ") || undefined
+                          }
+                          inputMode="decimal"
+                          autoComplete="off"
+                          className={LOW_FIELD}
+                          value={value}
+                          onChange={(event) =>
+                            wish(position, { [name]: event.target.value })
+                          }
+                        />
+                      )}
+                    </FormField>
+                  );
+                })}
+              </div>
+              {bothRefused ? (
+                <p
+                  id={lineErrorId}
+                  role="alert"
+                  className="text-xs leading-relaxed text-danger"
+                >
+                  {t("fields.numbers")}
+                </p>
+              ) : null}
+            </fieldset>
+          );
+        })}
         <Message
           id={`${id}-message`}
           label={t("ask.message")}
