@@ -40,6 +40,7 @@ import { readSatang, satangText } from "./numbers";
 import { LOW, LOW_FIELD } from "./parts";
 import { queryValue } from "./queryAnswer";
 import { useStepRights } from "./salesAccess";
+import { useSavedDraft } from "./useSavedDraft";
 
 const getLimit = typedClientRef(api.sales.creditLimits.get);
 type Limit = NonNullable<RefValue<typeof getLimit>>;
@@ -121,26 +122,36 @@ function LimitForm({
   const { limit, pending } = useLimit(customerId);
   const save = useMutation(api.sales.creditLimits.set);
   const send = useUnansweredCommand<string>();
-  const [typed, setTyped] = useState<string>();
+  const saved =
+    limit?.limitSatang === null || limit === null
+      ? ""
+      : satangText(limit.limitSatang);
+  const typed = useSavedDraft(saved, limit?.version ?? 0);
   const [refusal, setRefusal] = useState<string>();
+  const [conflicted, setConflicted] = useState(false);
+  const [conflictAt, setConflictAt] = useState<number>();
+  if (
+    limit !== null &&
+    conflictAt !== undefined &&
+    limit.version > conflictAt
+  ) {
+    setConflictAt(undefined);
+    typed.keepMine();
+  }
   const operation = useAsyncOperation({
     scope: `sales-credit-limit:${customerId}`,
     describeError: () => t("notSaved"),
     navigation: "write",
   });
-  const saved =
-    limit?.limitSatang === null || limit === null
-      ? ""
-      : satangText(limit.limitSatang);
-  const text = typed ?? saved;
+  const text = typed.value;
   const empty = text.trim() === "";
   const read = empty ? null : readSatang(text);
   const valid = empty || (read !== null && read <= MAX_LIMIT);
   const changed = limit !== null && valid && read !== limit.limitSatang;
   const draft = useNavigationDraft({
-    dirty: typed !== undefined,
+    dirty: typed.dirty,
     pending: operation.busy,
-    discard: () => setTyped(undefined),
+    discard: typed.discard,
   });
   const finish = useFinishSaved(draft, operation.busy, onSaved);
 
@@ -149,8 +160,10 @@ function LimitForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (!changed || operation.busy) return;
+        const expectedVersion = typed.revision;
         setRefusal(undefined);
-        const expectedVersion = limit.version;
+        setConflicted(false);
+        setConflictAt(undefined);
         void operation.run(
           () =>
             send(
@@ -175,16 +188,15 @@ function LimitForm({
                 }),
               );
             else if (answer.ok && answer.value.written) finish();
-            else
-              setRefusal(
-                t(
-                  answer.ok &&
-                    !answer.value.written &&
-                    answer.value.error.code === "VERSION_CONFLICT"
-                    ? "conflict"
-                    : "notSaved",
-                ),
-              );
+            else if (
+              answer.ok &&
+              !answer.value.written &&
+              answer.value.error.code === "VERSION_CONFLICT"
+            ) {
+              setConflicted(true);
+              setConflictAt(expectedVersion);
+              setRefusal(t("conflict"));
+            } else setRefusal(t("notSaved"));
           },
         );
       }}
@@ -215,7 +227,7 @@ function LimitForm({
                 autoComplete="off"
                 className={`${LOW_FIELD} tabular-nums`}
                 value={text}
-                onChange={(event) => setTyped(event.target.value)}
+                onChange={(event) => typed.set(event.target.value)}
               />
             )}
           </FormField>
@@ -235,7 +247,17 @@ function LimitForm({
           )}
         </div>
       )}
-      <ErrorNotice message={refusal ?? operation.error} />
+      {conflicted && refusal && limit !== null ? (
+        <Notice
+          layout="inline"
+          tone="danger"
+          role="alert"
+          title={refusal}
+          body={words.value(limit.limitSatang)}
+        />
+      ) : (
+        <ErrorNotice message={refusal ?? operation.error} />
+      )}
       <DialogFooter>
         <DialogClose asChild>
           <Button type="button" variant="outline" disabled={operation.busy}>

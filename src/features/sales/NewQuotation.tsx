@@ -3,7 +3,7 @@
 import { useMutation } from "convex/react";
 import { Send } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,12 @@ import type { Problem } from "./priceLine";
 import { RequestForm } from "./RequestForm";
 import { SalesGate, usePeople } from "./salesAccess";
 import { salesWrites } from "./salesApi";
-import { useFixedFailure, savedOf, useSalesCommand } from "./useSalesCommand";
+import {
+  savedOf,
+  useFixedFailure,
+  useSalesCommand,
+  type Saved,
+} from "./useSalesCommand";
 import { useTyping } from "./useTyping";
 
 export function NewQuotation() {
@@ -57,7 +62,10 @@ function NewRequest({ rights }: { readonly rights: Rights }) {
   const command = useSalesCommand("new");
   const customerFor = useCustomerFor();
   const create = useMutation(salesWrites.create);
+  const askCost = useMutation(salesWrites.askForCost);
   const withoutCost = useMutation(salesWrites.priceWithoutCost);
+  /** The quotation made by the first step, so a retry never makes a second. */
+  const made = useRef<Saved>(undefined);
   const step = useWorkflowStep(
     "request",
     "new-quotation",
@@ -91,6 +99,7 @@ function NewRequest({ rights }: { readonly rights: Rights }) {
         />
         <ChooseCustomer
           onChoose={(customer) => {
+            made.current = undefined;
             setChosen(customer);
             step.enter();
           }}
@@ -110,23 +119,36 @@ function NewRequest({ rights }: { readonly rights: Rights }) {
       name,
       [chosen, request, askForCost, priceIt],
       async (requestId) => {
-        const customer = await customerFor(chosen, requestId);
-        if (!customer.ok) return customer.answer;
-        const { customerId } = customer;
-        const answer = await create({
-          requestId,
-          customerId,
-          request,
-          ...(askForCost ? { askForCost } : {}),
+        let first = made.current;
+        if (!first) {
+          const customer = await customerFor(chosen, requestId);
+          if (!customer.ok) return customer.answer;
+          const { customerId } = customer;
+          const answer = await create({
+            requestId,
+            customerId,
+            request,
+            ...(askForCost ? { askForCost } : {}),
+          });
+          first = savedOf(answer) ?? undefined;
+          if (!first) return answer;
+          made.current = first;
+          if (!priceIt) return answer;
+        } else if (!priceIt) {
+          return askForCost
+            ? await askCost({
+                requestId: `${requestId}-cost`,
+                quotationId: first.quotationId,
+                expectedRevision: first.revision,
+                request,
+              })
+            : { ok: true, value: { ...first, ok: true } };
+        }
+        return await withoutCost({
+          requestId: `${requestId}-price`,
+          quotationId: first.quotationId,
+          expectedRevision: first.revision,
         });
-        const first = savedOf(answer);
-        return priceIt && first
-          ? await withoutCost({
-              requestId: `${requestId}-price`,
-              quotationId: first.quotationId,
-              expectedRevision: first.revision,
-            })
-          : answer;
       },
       ({ quotationId }) => {
         setSaved(true);

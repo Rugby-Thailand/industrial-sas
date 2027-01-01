@@ -2,7 +2,7 @@
 
 import { Check, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/FormField";
@@ -56,7 +56,7 @@ export function RequestTab({ desk }: { readonly desk: Desk }) {
   const t = useTranslations("Sales.request");
   const id = useId();
   const { quotation, rights, may, command, request, writes, run, who } = desk;
-  const [answer, setAnswer] = useState("");
+  const { requestAnswer: answer, setRequestAnswer: setAnswer } = desk;
   const asked =
     quotation.status === "QUESTION" ? quotation.question : undefined;
   const mine = may("askForCost");

@@ -143,6 +143,31 @@ describe("the Price setter", () => {
     expect(save.mock.calls[1]![0]).toMatchObject({ reason: "Year end" });
   });
 
+  it("drops the refusal once the price is raised above the limit", async () => {
+    mocks.answers[GET] = quotation();
+    const save = vi.fn(async (_: unknown): Promise<unknown> =>
+      savedAs("READY"),
+    );
+    save.mockResolvedValueOnce(refusedWith("LOW_PRICE_NEEDS_YES"));
+    registerTestMutation(salesWrites.savePrice, save);
+    showQuotation("PRICE");
+    fireEvent.click(button("Give to Nok"));
+    expect(await screen.findByLabelText(/Why so low/)).toBeVisible();
+    expect(button("Ask for a yes")).toBeVisible();
+
+    type("Customer pays each", "5.00");
+    expect(button("Give to Nok")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Ask for a yes" })).toBeNull();
+    expect(screen.queryByLabelText(/Why so low/)).toBeNull();
+    expect(
+      screen.queryByText("This price needs a yes. Write why first."),
+    ).toBeNull();
+
+    fireEvent.click(button("Give to Nok"));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1]![0]).not.toHaveProperty("reason");
+  });
+
   it("asks when a line of the Cost maker makes room for another", async () => {
     const one = quotation();
     mocks.answers[GET] = quotation({

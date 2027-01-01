@@ -102,9 +102,12 @@ export function useQuotationDesk(
   /** Why the price is low, and the approver's words: kept until they went. */
   const [reason, setReason] = useState("");
   const [reply, setReply] = useState("");
+  const [requestAnswer, setRequestAnswer] = useState("");
   /** A question to somebody else; `null` while its box is closed. */
   const [costQuestion, setCostQuestion] = useState<string | null>(null);
   const [priceQuestion, setPriceQuestion] = useState<string | null>(null);
+  /** A question went while the cost draft could not be saved yet. */
+  const [costUnsaved, setCostUnsaved] = useState(false);
   const [typedSaid, setSaid] = useState<SaidDraft | null>(null);
   const said =
     typedSaid?.versionNo === quotation.versionNo
@@ -167,44 +170,59 @@ export function useQuotationDesk(
   /** After my own step the page shows what comes next for me. */
   const follow = (saved: Saved) => open(tabFor(saved.status, rights));
 
-  async function saveRequest(): Promise<boolean> {
+  async function writeRequest(at = request.revision): Promise<Saved | null> {
     const sent = request.value;
     if (sent.what.trim() === "") {
       command.fail("WHAT_MISSING", "request.what");
-      return false;
+      return null;
     }
     const args = { request: requestArgs(sent) };
-    return run(
+    let done: Saved | null = null;
+    await run(
       "save",
       args,
-      request.revision,
+      at,
       (ids) => writes.saveRequest({ ...ids, ...args }),
-      (saved) => request.saved(sent, saved.revision),
+      (saved) => {
+        done = saved;
+        request.saved(sent, saved.revision);
+      },
     );
+    return done;
   }
 
-  async function saveCost(finish: boolean): Promise<boolean> {
+  async function writeCost(
+    finish: boolean,
+    at = cost.revision,
+  ): Promise<Saved | null> {
     const sent: CostDraft = cost.value;
     const missing = missingInCost(sent, finish);
     if (missing) {
       command.fail(missing.code, `lines.${missing.line}`);
-      return false;
+      return null;
     }
     const args = { ...costArgs(sent), finish };
-    return run(
+    let done: Saved | null = null;
+    await run(
       finish ? "finish" : "save",
       args,
-      cost.revision,
+      at,
       (ids) => writes.saveCost({ ...ids, ...args }),
       (saved) => {
+        done = saved;
         cost.saved(sent, saved.revision);
         if (finish) follow(saved);
       },
     );
+    return done;
   }
 
   /** `asks`: it is under the limit, so it goes to a Price approver first. */
-  async function savePrice(ready: boolean, asks = false): Promise<boolean> {
+  async function writePrice(
+    ready: boolean,
+    asks = false,
+    at = price.revision,
+  ): Promise<Saved | null> {
     const sent: PriceDraft = price.value;
     if (ready) {
       const missing = missingInPrice(sent, today);
@@ -213,32 +231,41 @@ export function useQuotationDesk(
           missing.code,
           "line" in missing ? `lines.${missing.line}` : "terms.validUntil",
         );
-        return false;
+        return null;
       }
     }
     const why = reason.trim();
     if (ready && asks && why === "") {
       command.fail("REASON_MISSING", "reason");
-      return false;
+      return null;
     }
     const args = {
       ...priceArgs(sent, rights.has("COST")),
       ready,
       ...(ready && asks ? { reason: why } : {}),
     };
-    return run(
+    let done: Saved | null = null;
+    await run(
       ready ? "ready" : "save",
       args,
-      price.revision,
+      at,
       (ids) => writes.savePrice({ ...ids, ...args }),
       (saved) => {
+        done = saved;
         price.saved(sent, saved.revision);
         if (!ready) return;
         setReason("");
         follow(saved);
       },
     );
+    return done;
   }
+
+  const saveRequest = async () => (await writeRequest()) !== null;
+  const saveCost = async (finish: boolean) =>
+    (await writeCost(finish)) !== null;
+  const savePrice = async (ready: boolean, asks = false) =>
+    (await writePrice(ready, asks)) !== null;
   /**
    * Saves what is typed of it, before a step that leaves it with somebody
    * else. The revision to go on from, or `null` when it was not saved.
@@ -246,8 +273,9 @@ export function useQuotationDesk(
   async function keepTyped(part: "cost" | "price"): Promise<number | null> {
     const typed = part === "cost" ? cost : price;
     if (!typed.dirty) return quotation.revision;
-    const saved = part === "cost" ? saveCost(false) : savePrice(false);
-    return (await saved) ? typed.revision + 1 : null;
+    const saved =
+      part === "cost" ? await writeCost(false) : await writePrice(false);
+    return saved ? saved.revision : null;
   }
 
   /** Yes or no to a low price. A no without words helps nobody. */
@@ -269,6 +297,17 @@ export function useQuotationDesk(
       },
     );
   }
+
+  /** The price draft that got LOW_PRICE_NEEDS_YES, so changing it clears the refusal. */
+  const [lowRefused, setLowRefused] = useState<{
+    readonly failure: typeof command.failure;
+    readonly draft: PriceDraft;
+  }>();
+  if (
+    command.failure?.code === "LOW_PRICE_NEEDS_YES" &&
+    lowRefused?.failure !== command.failure
+  )
+    setLowRefused({ failure: command.failure, draft: price.value });
 
   useFixedFailure(command, ({ code }) => {
     switch (code) {
@@ -292,6 +331,10 @@ export function useQuotationDesk(
       case "PRICE_MISSING":
       case "VALID_UNTIL_NEEDED":
         return missingInPrice(price.value, today)?.code === code;
+      case "LOW_PRICE_NEEDS_YES":
+        return lowRefused && lowRefused.failure === command.failure
+          ? price.value === lowRefused.draft
+          : undefined;
       case "REASON_MISSING":
         return !reason.trim();
       case "WORDS_MISSING":
@@ -303,21 +346,51 @@ export function useQuotationDesk(
     }
   });
 
-  const dirty = request.dirty || cost.dirty || price.dirty;
-  /** Saves what is typed, as it is. */
-  const save = () => {
-    if (typing.problem) return Promise.resolve(false);
-    if (request.dirty) return saveRequest();
-    if (cost.dirty) return saveCost(false);
-    if (price.dirty) return savePrice(false);
-    return Promise.resolve(true);
-  };
+  const canSaveRequest = request.dirty && may("saveRequest");
+  const canSaveCost = cost.dirty && may("saveCost");
+  const canSavePrice = price.dirty && may("savePrice");
+  const saveable = canSaveRequest || canSaveCost || canSavePrice;
+  const anyDirty = request.dirty || cost.dirty || price.dirty;
+  const anyUnsaveable =
+    (request.dirty && !may("saveRequest")) ||
+    (cost.dirty && !may("saveCost")) ||
+    (price.dirty && !may("savePrice"));
+  /** Saves everything typed that can be saved, one after the other. */
+  async function save(): Promise<boolean> {
+    if (typing.problem) return false;
+    let at: number | undefined;
+    let from: number | undefined;
+    const nextRevision = (draftRevision: number) =>
+      at !== undefined && draftRevision === from ? at : draftRevision;
+    if (canSaveRequest) {
+      const base = request.revision;
+      const saved = await writeRequest(base);
+      if (!saved) return false;
+      from = base;
+      at = saved.revision;
+    }
+    if (canSaveCost) {
+      const base = cost.revision;
+      const saved = await writeCost(false, nextRevision(base));
+      if (!saved) return false;
+      from = base;
+      at = saved.revision;
+    }
+    if (canSavePrice) {
+      const base = price.revision;
+      const saved = await writePrice(false, false, nextRevision(base));
+      if (!saved) return false;
+    }
+    return true;
+  }
   const discard = () => {
     request.discard();
     cost.discard();
     price.discard();
+    setCostUnsaved(false);
     setReason("");
     setReply("");
+    setRequestAnswer("");
     setCostQuestion(null);
     setPriceQuestion(null);
     setSaid(null);
@@ -330,22 +403,22 @@ export function useQuotationDesk(
   const words =
     reason.trim() !== "" ||
     reply.trim() !== "" ||
+    (quotation.status === "QUESTION" && asked(requestAnswer, "askForCost")) ||
     asked(costQuestion, "askContact") ||
     asked(priceQuestion, "askCostMaker") ||
     (may("answer") && isSaid(said));
   useNavigationDraft({
-    dirty: dirty || words,
+    dirty: anyDirty || words,
     pending: false,
     discard,
     workflowScope: versionScope(quotationId),
-    ...(words ? {} : { save }),
+    ...(words || anyUnsaveable ? {} : { save }),
   });
 
   async function go(next: Tab) {
     if (command.busy || next === tab) return;
     const other =
-      (tab === "cost" && cost.dirty && next === "price") ||
-      (tab === "price" && price.dirty && next === "cost");
+      (canSaveCost && next === "price") || (canSavePrice && next === "cost");
     if (other && !(await save())) return;
     open(next);
   }
@@ -374,16 +447,23 @@ export function useQuotationDesk(
     request,
     cost,
     price,
-    dirty,
+    dirty: saveable,
     save,
     saveRequest,
     saveCost,
     savePrice,
     keepTyped,
+    costNotSaved: costUnsaved && cost.dirty,
+    keepCostUnsaved: (nextRevision: number) => {
+      cost.at(nextRevision);
+      setCostUnsaved(true);
+    },
     reason,
     setReason,
     reply,
     setReply,
+    requestAnswer,
+    setRequestAnswer,
     costQuestion,
     setCostQuestion,
     priceQuestion,

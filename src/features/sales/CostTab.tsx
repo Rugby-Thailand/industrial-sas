@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { QUOTATION_LIMITS as LIMITS } from "../../../convex/model/sales/quotations";
 import {
   costEachE4,
+  missingInCost,
   newCostLine,
   setCostEach,
   type CostLine,
@@ -52,6 +53,7 @@ export function CostTab({ desk }: { readonly desk: Desk }) {
   const pricing = quotation.status === "PRICING";
   // Somebody who also sets the price goes on by themselves.
   const next = rights.has("PRICE");
+  const self = rights.has("CONTACT");
   const wrongLine =
     command.failure?.field === `lines.${place}` ? command.failure.code : null;
   function open(index: number) {
@@ -214,25 +216,34 @@ export function CostTab({ desk }: { readonly desk: Desk }) {
         {asks === null ? null : (
           <AskBox
             id={`${id}-ask`}
-            label={t("askWhat")}
+            label={t(self ? "backWhy" : "askWhat")}
             value={asks}
             onChange={setAsks}
             send={
-              contact.one
-                ? t("sendTo", { name: contact.name })
-                : t("sendQuestion")
+              self
+                ? t("goToRequest")
+                : contact.one
+                  ? t("sendTo", { name: contact.name })
+                  : t("sendQuestion")
             }
             cancel={t("cancel")}
             pending={command.doing("askContact")}
-            disabled={command.busy || desk.conflict !== null}
+            disabled={
+              command.busy || typing.problem !== null || desk.conflict !== null
+            }
             onCancel={() => {
               setAsks(null);
               asker.back();
             }}
             onSend={() =>
               void (async () => {
-                // What is worked out so far stays with the question.
-                const revision = await desk.keepTyped("cost");
+                // Save what can be saved; if the cost cannot be saved yet,
+                // send the question and keep the draft on the page.
+                const unsaved =
+                  cost.dirty && missingInCost(cost.value, false) !== null;
+                const revision = unsaved
+                  ? cost.revision
+                  : await desk.keepTyped("cost");
                 if (revision === null) return;
                 await desk.run(
                   "askContact",
@@ -240,6 +251,7 @@ export function CostTab({ desk }: { readonly desk: Desk }) {
                   revision,
                   (ids) => desk.writes.askContact({ ...ids, question: asks }),
                   (saved) => {
+                    if (unsaved) desk.keepCostUnsaved(saved.revision);
                     setAsks(null);
                     desk.follow(saved);
                   },
@@ -257,14 +269,18 @@ export function CostTab({ desk }: { readonly desk: Desk }) {
           )
         }
       >
-        {may("askContact") && !rights.has("CONTACT") && asks === null ? (
+        {may("askContact") && asks === null ? (
           <StepButton
             ref={asker.ref}
             desk={desk}
             name="ask"
             onClick={() => setAsks("")}
           >
-            {contact.one ? t("ask", { name: contact.name }) : t("askContact")}
+            {self
+              ? t("backToRequest")
+              : contact.one
+                ? t("ask", { name: contact.name })
+                : t("askContact")}
           </StepButton>
         ) : null}
         {pricing ? (
