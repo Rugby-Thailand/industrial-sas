@@ -326,7 +326,7 @@ describe("one quotation", () => {
     show("one", "PRICE");
     const pays = screen.getByLabelText("Customer pays each");
     fireEvent.change(pays, { target: { value: "3.60" } });
-    expect(button("Ask Boss")).toBeVisible();
+    expect(button("Ask for a yes")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Give to Nok" })).toBeNull();
     fireEvent.change(pays, { target: { value: "4.40" } });
     expect(screen.queryByText(/needs a yes from/)).toBeNull();
@@ -473,9 +473,7 @@ describe("one quotation", () => {
     });
     expect(screen.getByText(/Boss said yes to it before/)).toBeVisible();
     fireEvent.click(button("Give to Nok"));
-    expect(
-      await screen.findByLabelText("Why so low? Boss reads this"),
-    ).toBeVisible();
+    expect(await screen.findByLabelText("Why so low? For Boss")).toBeVisible();
   });
 
   it("stays as it is when an order was made from it", () => {

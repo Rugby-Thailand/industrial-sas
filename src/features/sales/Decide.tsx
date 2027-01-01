@@ -150,13 +150,12 @@ export function Decide({
               ? [
                   {
                     label: t("early"),
-                    value:
-                      earlyDays === undefined
-                        ? `${bpsText(earlyBps)}%`
-                        : t("earlyIn", {
-                            percent: bpsText(earlyBps),
-                            days: earlyDays,
-                          }),
+                    value: !earlyDays
+                      ? `${bpsText(earlyBps)}%`
+                      : t("earlyIn", {
+                          percent: bpsText(earlyBps),
+                          days: earlyDays,
+                        }),
                   },
                 ]
               : []),

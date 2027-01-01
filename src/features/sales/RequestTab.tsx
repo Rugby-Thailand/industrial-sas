@@ -282,7 +282,7 @@ function EarlierCosts({
               <span className="block text-xs text-muted">
                 {t("earlierFacts", {
                   number: row.number,
-                  day: format.when(row.updatedAt),
+                  day: format.day(format.dayOf(row.updatedAt)),
                   quantities:
                     row.lines[0]?.quantities.map(quantityText).join(" / ") ??
                     "",

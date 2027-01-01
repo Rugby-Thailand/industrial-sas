@@ -26,9 +26,11 @@ type Made =
     }
   | { readonly ok: false };
 
-/** Somebody closed the link since this page read it. */
-const changed = ({ code, field }: { code: string; field?: string }) =>
-  refused(code === "VERSION_CONFLICT" ? "LINK_CHANGED" : code, field);
+/** Somebody changed the link since this page read it. */
+const changed = (
+  { code, field }: { code: string; field?: string },
+  conflict: "LINK_CHANGED" | "LINK_CLOSE_CHANGED" = "LINK_CHANGED",
+) => refused(code === "VERSION_CONFLICT" ? conflict : code, field);
 
 /**
  * The customer's link. The server gives a code one time and never again, so
@@ -85,10 +87,13 @@ export function useCustomerLink({ quotation, rights, command }: Desk) {
       async (requestId) => {
         const closed = await closeLink({ requestId, quotationId, linkNo });
         return closed.ok && !closed.value.ok
-          ? changed({
-              code: closed.value.code,
-              ...(closed.value.field ? { field: closed.value.field } : {}),
-            })
+          ? changed(
+              {
+                code: closed.value.code,
+                ...(closed.value.field ? { field: closed.value.field } : {}),
+              },
+              "LINK_CLOSE_CHANGED",
+            )
           : closed;
       },
       onDone,
