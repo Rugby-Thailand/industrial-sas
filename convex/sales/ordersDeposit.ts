@@ -16,6 +16,7 @@ import { addDays, isIsoDate } from "../model/hr/calendar";
 import { ok } from "../model/result";
 import { ORDER_LIMITS as LIMITS } from "../model/sales/orders";
 import { readOnceWriter } from "../stock";
+import { defined, refuse, todayOf, wholeNumber, words } from "./common";
 import { begin } from "./ordersConfirm";
 import { readMoney } from "./ordersContent";
 import {
@@ -35,7 +36,6 @@ import {
   type OrderVersion,
 } from "./ordersShared";
 import { depositFields } from "./ordersValidators";
-import { defined, refuse, todayOf, wholeNumber, words } from "./shared";
 
 /** A day before this is a typing mistake, such as a Buddhist year. */
 const DAYS_BACK = 366;
@@ -59,7 +59,7 @@ const depositAt = async (
 };
 
 /** Save who has something to do now, or start: all of it came. */
-async function settle(ctx: TenantFunctionContext, step: Step) {
+async function saveOrBegin(ctx: TenantFunctionContext, step: Step) {
   const { order } = step;
   if (order.status !== "DEPOSIT")
     return ok(await saveOrder(ctx, order, step, {}));
@@ -116,7 +116,7 @@ export const came = mutationWithOrg({
           at: now,
         });
         await step.log(order, "DEPOSIT_CAME", { deposit: fields });
-        return settle(ctx, step);
+        return saveOrBegin(ctx, step);
       },
     ),
 });
@@ -151,7 +151,7 @@ export const takeBack = mutationWithOrg({
         await step.log(order, "DEPOSIT_TAKEN_BACK", {
           deposit: defined({ amountSatang, on, way, note }),
         });
-        return settle(ctx, step);
+        return saveOrBegin(ctx, step);
       },
     ),
 });
@@ -190,7 +190,7 @@ export const askLess = mutationWithOrg({
           step: "APPROVE",
           text: reason,
         });
-        return settle(ctx, step);
+        return saveOrBegin(ctx, step);
       },
     ),
 });
@@ -225,7 +225,7 @@ export const answerLess = mutationWithOrg({
           args.yes ? "LESS_DEPOSIT_ALLOWED" : "LESS_DEPOSIT_REFUSED",
           { text: said },
         );
-        return settle(ctx, step);
+        return saveOrBegin(ctx, step);
       },
     ),
 });

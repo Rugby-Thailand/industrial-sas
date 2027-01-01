@@ -33,15 +33,13 @@ import { tenantHandler } from "../lib/tenantRegistry";
 import { CODE } from "../model/authorization/featureRegistry";
 import { ok } from "../model/result";
 import { CODE_BYTES, LINK_LIMITS, QUOTATION_PATH } from "../model/sales/links";
+import { commandArgs, defined, refuse } from "./common";
 import {
-  commandArgs,
-  defined,
   historyOf,
   loadQuotation,
   loadVersion,
   onQuotation,
   outcome,
-  refuse,
   rightsOf,
   runSalesCommand,
   seenBy,

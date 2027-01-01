@@ -82,7 +82,7 @@ type LineRow<T extends "customerLineConnections" | "customerLineGroups"> =
   Partial<Omit<Doc<T>, "_id" | "_creationTime">>;
 
 /** The organization's LINE account. Its token opens nothing by default. */
-export const lineConnection = (
+const lineConnection = (
   world: ConvexTenantWorld,
   fields: LineRow<"customerLineConnections"> = {},
 ) =>

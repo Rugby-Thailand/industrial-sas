@@ -161,6 +161,11 @@ export function quantityOf(amount: number): Decimal {
 }
 export const piecesOf = (amount: number) =>
   amount / 10 ** ORDER_LIMITS.quantityScale;
+/** And back: the stock counts in pieces. */
+export const amountIn = (pieces: number) =>
+  Math.round(pieces * 10 ** ORDER_LIMITS.quantityScale);
+export const sum = (all: Iterable<number>) =>
+  [...all].reduce((total, one) => total + one, 0);
 
 /** A price for one, and what goes off it. */
 export interface Price {

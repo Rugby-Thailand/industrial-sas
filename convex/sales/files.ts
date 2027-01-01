@@ -26,21 +26,19 @@ import {
   type Rights,
   type Step,
 } from "../model/sales/quotations";
+import { commandArgs, refuse, type Refusal } from "./common";
 import { readLinks } from "./fileRows";
 import {
-  commandArgs,
   loadQuotation,
   loadVersion,
   onQuotation,
   outcome,
-  refuse,
   rightsOf,
   runSalesCommand,
   seenBy,
   unchanged,
   type Change,
   type Quotation,
-  type Refusal,
 } from "./shared";
 
 /** Whoever has a step before the yes adds files; an approver only looks. */

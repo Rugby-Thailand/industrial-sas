@@ -206,7 +206,7 @@ export async function splitJob(
   { job, fields, keeps, newGoes, moves }: JobSplit,
 ): Promise<{ readonly goes: JobId; readonly stays: JobId }> {
   let made: JobId | undefined;
-  await done(
+  await checked(
     recordedChange(ctx, job.warehouseId, async (inner) => {
       const db = inner.tenantDb;
       const newId = (await insertJob(
@@ -279,7 +279,7 @@ export const keepForJob = (
   jobId: JobId,
   palletIds: readonly PalletId[],
 ) =>
-  done(
+  checked(
     recordedChange(ctx, warehouseId, async (inner) => {
       for (const palletId of palletIds) {
         await numberOnJob(inner, { _id: palletId, warehouseId }, jobId);
@@ -293,7 +293,7 @@ export const keepForJob = (
   );
 
 /** Everything was checked before the first write, so nothing is refused now. */
-export async function done<T extends object>(
+export async function checked<T extends object>(
   change: Promise<T | StockRefusal>,
 ): Promise<T> {
   const answer = await change;

@@ -15,6 +15,7 @@ import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermiss
 import { isIsoDate } from "../model/hr/calendar";
 import { ok, type Result } from "../model/result";
 import { WHOLE_BPS } from "../model/sales/money";
+import { firstDeposit } from "../model/sales/orderSums";
 import {
   choicesFor,
   lineKey,
@@ -25,39 +26,44 @@ import {
   type Answer,
   type OrderRights,
 } from "../model/sales/orders";
-import { firstDeposit } from "../model/sales/orderSums";
 import { readOnceWriter } from "../stock";
 import {
-  judgeOrder,
+  defined,
+  refuse,
+  wholeNumber,
+  words,
+  commandArgs,
+  withChangedBy,
+} from "./common";
+import {
   orderProduct,
   readOrderContent,
   readQuestions,
+  factsOf,
   shortText,
-  writeOrder,
   type OrderContent,
   type QuestionRow,
 } from "./ordersContent";
+import { judgeOrder } from "./ordersJudge";
+import { isSendKey } from "./ordersKept";
 import { isOwnLowPrice, refusedLowPrice } from "./ordersLowPrice";
+import { answerSend } from "./ordersSends";
 import {
   atWork,
   loadOrder,
   loadOrderVersion,
   onOrder,
-  orderCommandArgs,
   orderOutcome,
   runOrderCommand,
-  saveOrder,
-  withChangedBy,
   type Order,
   type OrderChange,
   type OrderDone,
   type OrderRefusal,
 } from "./ordersShared";
-import { answerSend, isSendKey } from "./ordersSends";
 import { answerValues } from "./ordersValidators";
-import { defined, refuse, wholeNumber, words } from "./shared";
+import { saveJudged } from "./ordersWrite";
 
-const ofOrder = { ...orderCommandArgs, orderId: v.id("salesOrders") };
+const ofOrder = { ...commandArgs, orderId: v.id("salesOrders") };
 const ofQuestion = {
   ...ofOrder,
   key: v.string(),
@@ -102,7 +108,7 @@ const isPrice = ({ kind }: Pick<QuestionRow, "kind">) =>
   QUESTIONS[kind].money && QUESTIONS[kind].step !== "APPROVE";
 
 /** Work the order out again after a question changed, and save it. */
-async function settle(
+async function saveAnswered(
   ctx: TenantFunctionContext,
   { order, content, ...change }: Step,
   {
@@ -110,7 +116,7 @@ async function settle(
     asksDays = order.asksDays,
     given,
     about,
-    savedBy = change.actor,
+    savedBy,
     ...how
   }: {
     readonly drafts?: OrderContent["drafts"];
@@ -136,17 +142,14 @@ async function settle(
     ...(about && isPrice(about.row) ? { by: change.actor } : {}),
   });
   if (!judged.ok) return judged;
-  const { row, waitsFor } = await writeOrder(ctx, {
-    orderId: order._id,
+  const done = await saveJudged(ctx, order, {
     versionId: content.versionId,
     before: content,
     judged: judged.value,
     change,
-    ...how,
-  });
-  const done = await saveOrder(ctx, order, { ...change, actor: savedBy }, row, {
     counts: "answers",
-    waitsFor,
+    savedBy,
+    ...how,
   });
   // What it was about changed outside of the order, such as the product. The
   // page has to show that, so it is saved although the answer is refused.
@@ -280,8 +283,12 @@ function whoChanged(
   let outside = false;
   return {
     nobody: () => void (outside = true),
-    changed: async () =>
-      outside ? undefined : (await loadQuestion(ctx, args))?.updatedByUserId,
+    changed: async () => {
+      const by = outside
+        ? undefined
+        : (await loadQuestion(ctx, args))?.updatedByUserId;
+      return by && ctx.members.displayName(by);
+    },
   };
 }
 
@@ -294,11 +301,9 @@ const told = (
   return {
     question: question.kind,
     item: line && shortText(line.text),
-    price: question.price,
-    discount: question.discount,
-    day: question.day,
-    reason: question.reason,
-    credit: question.credit,
+    ...factsOf(question),
+    // The history does not say it.
+    replaced: undefined,
   };
 };
 
@@ -338,7 +343,6 @@ export const answer = mutationWithOrg({
   handler: async (ctx, args) => {
     const who = whoChanged(ctx, args);
     return withChangedBy(
-      ctx,
       isSendKey(args.key)
         ? await answerRunning(ctx, args)
         : await whileChecked(ctx, "answer", args, async (step) => {
@@ -368,12 +372,12 @@ export const answer = mutationWithOrg({
             const savedBy = isLow ? about.asked?.byUserId : undefined;
             const done =
               args.choice === "REFUSE"
-                ? await settle(
+                ? await saveAnswered(
                     ctx,
                     { ...step, actor: savedBy ?? step.actor },
                     await refusedLowPrice(ctx, step, about),
                   )
-                : await settle(ctx, step, {
+                : await saveAnswered(ctx, step, {
                     given: new Map([[args.key, checked.value]]),
                     about: { row: about, changedOutside: who.nobody },
                     savedBy,
@@ -402,7 +406,6 @@ export const reopen = mutationWithOrg({
   handler: async (ctx, args) => {
     const who = whoChanged(ctx, args);
     return withChangedBy(
-      ctx,
       await whileChecked(ctx, "reopen", args, async (step) => {
         const question = await questionOf(ctx, args, step.rights);
         if (!question.ok) return question;
@@ -411,7 +414,7 @@ export const reopen = mutationWithOrg({
         if (!rights.has("CONTACT") && !rights.has(QUESTIONS[about.kind].step))
           return refuse("CHOICE_NOT_YOURS");
         if (about.state !== "ANSWERED") return refuse("STEP_IS_OVER");
-        const done = await settle(ctx, step, {
+        const done = await saveAnswered(ctx, step, {
           given: new Map([[args.key, null]]),
           about: { row: about, changedOutside: who.nobody },
           savedBy:
@@ -453,7 +456,7 @@ export const ask = mutationWithOrg({
         },
       );
       await logAsked(step, asked);
-      return settle(ctx, step, {
+      return saveAnswered(ctx, step, {
         askNow: new Set(asked.map(({ key }) => key)),
       });
     }),
@@ -495,7 +498,7 @@ export const askNewPrice = mutationWithOrg({
       const mine = step.rights.has("PRICE");
       if (!mine)
         await logAsked(step, [{ kind: "PRICE_NEEDED", line: args.line }]);
-      return settle(ctx, step, {
+      return saveAnswered(ctx, step, {
         drafts: drafts.map((draft) =>
           draft.no === args.line ? { ...draft, asksPrice: true } : draft,
         ),
@@ -516,7 +519,7 @@ export const askDays = mutationWithOrg({
         return refuse("NO_DAYS");
       const mine = step.rights.has("PLAN");
       if (!mine) await logAsked(step, [{ kind: "DAYS" }]);
-      return settle(ctx, step, {
+      return saveAnswered(ctx, step, {
         asksDays: true,
         askNow: new Set(mine ? [] : ["days"]),
       });

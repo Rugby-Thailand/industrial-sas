@@ -3,6 +3,7 @@
  * order when its rest is closed. Pure. Amounts are in thousandths, as in
  * `amountOf`; a day of `null` is what has no day yet.
  */
+import { sum } from "./orders";
 
 type Day = string | null;
 /** Pieces of one item by the day they go. */
@@ -47,8 +48,6 @@ export type JobChanges =
   /** So many are packed, which is more than there is room for now. */
   | { readonly ok: false; readonly packed: number };
 
-const sum = (all: Iterable<number>) =>
-  [...all].reduce((total, one) => total + one, 0);
 const packedOf = (jobs: readonly ToldJob[]) =>
   sum(jobs.map(({ packed }) => packed));
 

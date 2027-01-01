@@ -5,17 +5,11 @@ import { mutationWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { ok } from "../model/result";
 import { checkAnswer, takeAnswer } from "./answers";
+import { refuse, todayOf } from "./common";
 import { readLinks } from "./fileRows";
 import { chooseLineGroup, sendByLine } from "./lineSending";
 import { buildPaper, nameOnPaper } from "./paper";
-import {
-  changeQuotation,
-  onQuotation,
-  outcome,
-  quotationArgs,
-  refuse,
-  todayOf,
-} from "./shared";
+import { changeQuotation, onQuotation, outcome, quotationArgs } from "./shared";
 import { answerFields, sentWay } from "./validators";
 
 /**

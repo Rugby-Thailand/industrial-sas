@@ -14,22 +14,18 @@ import {
   type DeliveryState,
   type Progress,
 } from "../model/sales/deliveries";
-import { amountOf, ORDER_LIMITS as LIMITS } from "../model/sales/orders";
+import { amountIn, sum, amountOf } from "../model/sales/orders";
 import { shipmentProgress } from "../stock";
 import { readGoods } from "./ordersContent";
+import { jobsNow, type Job } from "./ordersNow";
 import type { Order } from "./ordersShared";
-import { readJobs, readShipments } from "./ordersWork";
+import { readShipments } from "./ordersWork";
 
 type Tenant = Pick<TenantFunctionContext, "tenantDb">;
-export type Job = Doc<"stockPackJobs">;
 export type Send = Doc<"salesOrderSends">;
 type Line = Doc<"salesOrderLines">;
 type Delivery = Doc<"salesOrderDeliveries">;
 type Shipment = NonNullable<Awaited<ReturnType<typeof shipmentProgress>>>;
-
-/** Pieces of the stock as an amount in thousandths. */
-export const amountIn = (pieces: number) =>
-  Math.round(pieces * 10 ** LIMITS.quantityScale);
 
 /** One delivery with a day, or some that was sent of the rest. */
 export interface Part {
@@ -84,20 +80,18 @@ export const readSends = (
     .all(DELIVERY_LIMITS.sends);
 
 /** What a job still has to deliver, packed or not. */
-export const restOf = (job: Job) =>
+export const toDeliver = (job: Job) =>
   job.status === "CLOSED"
     ? 0
     : Math.max(0, amountIn(job.ordered) - amountIn(job.left));
 /** What is still to pack of it. */
-export const toMakeOf = (job: Job) =>
-  Math.max(0, restOf(job) - amountIn(job.here));
+export const toPack = (job: Job) =>
+  Math.max(0, toDeliver(job) - amountIn(job.here));
 /**
  * An open job of what waits: it keeps boxes for the customer. Also when
  * somebody gave it a day on the Jobs page: the customer still said none.
  */
 export const isKeeping = (job: Job) => job.status === "OPEN";
-
-const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
 
 export async function readProgress(
   ctx: Tenant,
@@ -107,19 +101,12 @@ export async function readProgress(
     Promise.resolve({ arrived: 0, returned: 0 }),
 ): Promise<LineProgress[]> {
   if (order.versionId === undefined) return [];
-  const [{ lines, deliveries }, sends, jobRows, shipmentRows] =
-    await Promise.all([
-      readGoods(ctx, order.versionId),
-      readSends(ctx, order._id),
-      readJobs(ctx, order._id).then((rows) => rows.filter(({ over }) => !over)),
-      readShipments(ctx, order._id),
-    ]);
-  const jobs = await Promise.all(
-    jobRows.map(async (row) => ({
-      row,
-      job: await ctx.tenantDb.getX<Job>("stockPackJobs", row.jobId),
-    })),
-  );
+  const [{ lines, deliveries }, sends, jobs, shipmentRows] = await Promise.all([
+    readGoods(ctx, order.versionId),
+    readSends(ctx, order._id),
+    jobsNow(ctx, order._id),
+    readShipments(ctx, order._id),
+  ]);
   const shipments = await Promise.all(
     shipmentRows.map(async (row) => ({
       row,
@@ -255,7 +242,7 @@ export async function readProgress(
     const open = keeping.filter(isKeeping);
     let [here, toMake] = [
       sum(open.map((job) => amountIn(job.here))),
-      sum(open.map(toMakeOf)),
+      sum(open.map(toPack)),
     ];
     let asked = 0;
     for (const send of sends) {

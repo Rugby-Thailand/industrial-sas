@@ -8,7 +8,7 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { stamp } from "../finishedGoods";
 import { roundPieces } from "../model/stock/shipping";
 import { recordedChange } from "./command";
-import { done } from "./orderJobs";
+import { checked } from "./orderJobs";
 import { seating } from "./seating";
 import type { StockRefusal } from "./shared";
 import { bookingsOf, freeBooked, type Booked } from "./shipmentsBooking";
@@ -100,7 +100,7 @@ export const changeShipment = (
     readonly to: Party;
   },
 ) =>
-  done(
+  checked(
     recordedChange(ctx, warehouseId, async (inner) => {
       const found = await plannedShipment(inner, warehouseId, shipmentId);
       if ("written" in found) return found;

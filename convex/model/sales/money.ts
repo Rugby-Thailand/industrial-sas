@@ -105,6 +105,24 @@ export function costOfQuantity(
   );
 }
 
+/** One quantity as the sums take it. Without a price it counts as nothing. */
+export const pricedLine = (
+  quantity: Decimal,
+  price:
+    | {
+        readonly eachSatang?: number | undefined;
+        readonly discount?: LineDiscount | undefined;
+      }
+    | null
+    | undefined,
+  cost?: QuantityCost | null,
+): PricedLine => ({
+  quantity,
+  eachSatang: price?.eachSatang ?? 0,
+  discount: price?.discount,
+  costSatang: cost ? costOfQuantity(quantity, cost) : null,
+});
+
 /**
  * The lowest list price in whole satang that keeps `marginBps` of the price
  * as profit, also of somebody who pays early for `earlyBps` less. With the
@@ -157,6 +175,9 @@ export interface QuotationMoney {
   readonly totalSatang: number;
   readonly depositSatang: number;
 }
+/** The sums alone, as a version keeps them. */
+export const withoutLines = ({ lines: _lines, ...sums }: QuotationMoney) =>
+  sums;
 /** What Customer contact and Cost maker never get. */
 export interface QuotationProfit {
   readonly costSatang: number;

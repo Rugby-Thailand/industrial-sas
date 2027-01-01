@@ -6,8 +6,6 @@
  */
 import { v } from "convex/values";
 
-import type { Id } from "../_generated/dataModel";
-import { canAccessWarehouse } from "../customers";
 import {
   mutationWithOrg,
   type TenantFunctionContext,
@@ -15,34 +13,18 @@ import {
 import { CODE } from "../model/authorization/featureRegistry";
 import { addDays, isIsoDate } from "../model/hr/calendar";
 import { ok, type Result } from "../model/result";
-import {
-  daysAfter,
-  DELIVERY_LIMITS,
-  takeFrom,
-} from "../model/sales/deliveries";
+import { daysAfter, DELIVERY_LIMITS } from "../model/sales/deliveries";
 import {
   amountOf,
   piecesOf,
   quantityOf,
   type Answer,
 } from "../model/sales/orders";
-import {
-  changeJob,
-  dropShipment,
-  finishJob,
-  freeStock,
-  isOnTruck,
-  jobProblem,
-  palletsOfJob,
-  planJobSplit,
-  productForJob,
-  readOnceWriter,
-  readyIn,
-  splitJob,
-} from "../stock";
+import { readOnceWriter } from "../stock";
+import { defined, refuse, todayOf } from "./common";
 import { quantityOk, shortText, type QuestionRow } from "./ordersContent";
 import {
-  askAgain,
+  restartTime,
   askedOf,
   endSend,
   readKept,
@@ -52,18 +34,17 @@ import {
   settle,
 } from "./ordersKept";
 import { placeReader } from "./ordersPlaces";
+import { readProgress, readSends, type Send } from "./ordersProgress";
 import {
-  amountIn,
-  isKeeping,
-  readProgress,
-  readSends,
-  restOf,
-  toMakeOf,
-  type Job,
-  type LineProgress,
-  type Send,
-} from "./ordersProgress";
+  planSend,
+  carryOut,
+  planFromStock,
+  makeLess,
+  planBack,
+  giveBack,
+} from "./ordersSendPlan";
 import {
+  ofStock,
   changeOrder,
   onOrder,
   orderArgs,
@@ -75,25 +56,8 @@ import {
   type OrderDone,
   type OrderRefusal,
 } from "./ordersShared";
-import {
-  lessStock,
-  makeJob,
-  numbersOf,
-  ofStock,
-  readJobs,
-  sendStock,
-  type PlannedJob,
-  type PlannedShipment,
-} from "./ordersWork";
-import { defined, refuse, todayOf } from "./shared";
+import { sendStock } from "./ordersWork";
 import { quantityFields } from "./validators";
-
-type Split = Exclude<
-  Awaited<ReturnType<typeof planJobSplit>>,
-  { readonly written: unknown }
->;
-const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
-export const isSendKey = (key: string) => key.startsWith("send:");
 
 /** A day somebody can still send on. A later one is a typing mistake. */
 const dayIsOk = (on: string | undefined, today: string): on is string =>
@@ -101,241 +65,6 @@ const dayIsOk = (on: string | undefined, today: string): on is string =>
   isIsoDate(on) &&
   on >= today &&
   on <= addDays(today, DELIVERY_LIMITS.daysAhead);
-
-/** A checked change of the stock: a refusal now undoes everything. */
-async function must<T extends object>(change: Promise<T>): Promise<T> {
-  const answer = await change;
-  if ("written" in answer) throw new Error("A checked change was refused");
-  return answer;
-}
-
-/* ---------- the jobs behind it ---------- */
-
-interface SendPlan {
-  readonly whole: readonly Job[];
-  readonly splits: readonly Split[];
-  readonly make?:
-    Pick<PlannedJob, "warehouseId" | "fields" | "sheetsOf"> | undefined;
-  /**
-   * All of it is packed and here, and no other delivery that the Planner was
-   * asked about needs it: nobody has to be asked.
-   */
-  readonly ready: boolean;
-}
-
-/**
- * Which jobs give this many for a day: what is ready first. What no job has is
- * made new, as with a line that is only made when they need it. Writes nothing.
- */
-async function planSend(
-  ctx: TenantFunctionContext,
-  order: Order,
-  { line, keeping, asked }: LineProgress,
-  amount: number,
-  on: string,
-): Promise<Result<SendPlan, OrderRefusal>> {
-  // Nothing to make on pallets: only the day is kept.
-  if (!line.make && keeping.length === 0)
-    return ok({ whole: [], splits: [], ready: true });
-  const jobs = keeping.filter(isKeeping);
-  const kept = await Promise.all(
-    jobs.map(async (job) => {
-      const standing = await palletsOfJob(ctx, job);
-      return {
-        jobId: job._id,
-        rest: restOf(job),
-        ready: amountIn(readyIn(standing)),
-        standing,
-      };
-    }),
-  );
-  const taking = takeFrom(kept, amount);
-  const keptBy = (id: Id<"stockPackJobs">) =>
-    kept.find(({ jobId }) => jobId === id)!;
-  const jobOf = (id: Id<"stockPackJobs">) =>
-    jobs.find(({ _id }) => _id === id)!;
-  // What has left of a job was not for this delivery, so it stays behind.
-  const given = taking.whole.map(jobOf);
-  const whole = given.filter(({ left }) => left <= 0);
-  const parts = [
-    ...given
-      .filter(({ left }) => left > 0)
-      .map((job) => ({ job, amount: restOf(job) })),
-    ...(taking.split
-      ? [{ job: jobOf(taking.split.jobId), amount: taking.split.amount }]
-      : []),
-  ];
-  for (const job of [...whole, ...parts.map((part) => part.job)])
-    if (!(await canAccessWarehouse(ctx, job.warehouseId)))
-      return refuse("WAREHOUSE_NOT_YOURS", "line");
-  for (const job of whole) {
-    const problem = await jobProblem(
-      ctx,
-      job.warehouseId,
-      { ...job, deliveryOn: on },
-      job,
-    );
-    if (problem) return ofStock(problem.error.code, "on");
-  }
-
-  const numberFor = await numbersOf(ctx, order);
-  const splits: Split[] = [];
-  for (const { job, amount: gives } of parts) {
-    const { number, sheetsOf } = await numberFor(job.warehouseId, job);
-    const planned = await planJobSplit(ctx, job, {
-      standing: keptBy(job._id).standing,
-      pieces: piecesOf(gives),
-      on,
-      number,
-      sheetsOf,
-    });
-    if ("written" in planned) return ofStock(planned.error.code, "quantity");
-    splits.push(planned);
-  }
-  let make: SendPlan["make"];
-  if (taking.make > 0) {
-    const productId = line.make?.productId ?? line.productId;
-    const found = productId && (await productForJob(ctx, productId));
-    const perPallet = line.make?.perPallet ?? (found && found.perPallet);
-    if (!found || !perPallet) return ofStock("PRODUCT_NOT_FOUND", "line");
-    const { warehouseId } = found.product;
-    if (!(await canAccessWarehouse(ctx, warehouseId)))
-      return refuse("WAREHOUSE_NOT_YOURS", "line");
-    const job = {
-      customerId: order.customerId,
-      productId,
-      ordered: piecesOf(taking.make),
-      perPallet,
-      deliveryOn: on,
-    };
-    const { number, problem, sheetsOf } = await numberFor(warehouseId, job);
-    if (problem) return ofStock(problem.error.code, "quantity");
-    make = { warehouseId, fields: { ...job, number }, sheetsOf };
-  }
-  const readyOf = (id: Id<"stockPackJobs">, most: number) =>
-    Math.min(most, keptBy(id).ready);
-  const ready = [
-    ...whole.map((job) => readyOf(job._id, restOf(job))),
-    ...parts.map((part) => readyOf(part.job._id, part.amount)),
-  ];
-  // What is packed goes first with those the Planner was asked about already.
-  const free = sum(kept.map(({ ready }) => ready)) - asked;
-  return ok({
-    whole,
-    splits,
-    make,
-    ready: amount <= Math.min(sum(ready), free),
-  });
-}
-
-/** Gives the jobs their day, and the numbers of the new ones. */
-async function carryOut(
-  ctx: TenantFunctionContext,
-  order: Order,
-  now: number,
-  { line, no: send, on }: Pick<Send, "line" | "no" | "on">,
-  { whole, splits, make }: SendPlan,
-): Promise<string[]> {
-  const rows = await readJobs(ctx, order._id);
-  const giveTo = async (jobId: Id<"stockPackJobs">) => {
-    const row = rows.find((one) => one.jobId === jobId)!;
-    await ctx.tenantDb.patch("salesOrderJobs", row._id, { send });
-  };
-  for (const { _id: jobId, warehouseId, updatedAt: rev } of whole) {
-    await must(changeJob(ctx, { warehouseId, jobId, rev, deliveryOn: on }));
-    await giveTo(jobId);
-  }
-  const made: string[] = [];
-  for (const split of splits) {
-    const { goes, stays } = await splitJob(ctx, split);
-    const old = split.job._id;
-    if (goes === old) await giveTo(old);
-    await ctx.tenantDb.insert(
-      "salesOrderJobs",
-      defined({
-        orderId: order._id,
-        line,
-        send: goes === old ? undefined : send,
-        jobId: goes === old ? stays : goes,
-        warehouseId: split.job.warehouseId,
-        at: now,
-      }),
-    );
-    made.push(split.fields.number);
-  }
-  if (make) {
-    await makeJob(ctx, order, now, { line, send, ...make });
-    made.push(make.fields.number);
-  }
-  return made;
-}
-
-/* ---------- from the stock that is free ---------- */
-
-interface StockPlan {
-  readonly shipment: Omit<PlannedShipment, "send">;
-  /** So much less for the jobs that were to make them. */
-  readonly less: readonly { readonly job: Job; readonly amount: number }[];
-}
-async function planStock(
-  ctx: TenantFunctionContext,
-  { line, waits, asked, here, keeping }: LineProgress,
-  amount: number,
-  on: string,
-  siteId: Id<"customerSites"> | undefined,
-): Promise<Result<StockPlan, OrderRefusal>> {
-  const productId = line.make?.productId ?? line.productId;
-  const found = productId && (await productForJob(ctx, productId));
-  if (!found) return ofStock("PRODUCT_NOT_FOUND", "line");
-  const { warehouseId } = found.product;
-  if (!(await canAccessWarehouse(ctx, warehouseId)))
-    return refuse("WAREHOUSE_NOT_YOURS", "line");
-  const jobs = keeping.filter(isKeeping);
-  const notHere = Math.max(0, waits - here);
-  if (amount > notHere)
-    return tooFew("KEPT_ARE_HERE", "fromStock", {
-      wanted: piecesOf(amount),
-      left: piecesOf(notHere),
-    });
-  const wanted = piecesOf(amount);
-  const taken = await freeStock(ctx, warehouseId, { products: 1 }).take(
-    productId,
-    wanted,
-  );
-  const enough = lessStock(taken, wanted, "fromStock");
-  if (!enough.ok) return enough;
-  // First what no job makes, then what is not packed yet.
-  let need = Math.max(
-    0,
-    amount - Math.max(0, waits + asked - sum(jobs.map(restOf))),
-  );
-  const less: { job: Job; amount: number }[] = [];
-  for (const job of jobs) {
-    const gives = Math.min(need, toMakeOf(job));
-    if (gives <= 0) continue;
-    if (!(await canAccessWarehouse(ctx, job.warehouseId)))
-      return refuse("WAREHOUSE_NOT_YOURS", "line");
-    less.push({ job, amount: gives });
-    need -= gives;
-  }
-  return ok({
-    shipment: { line: line.no, productId, warehouseId, on, siteId, taken },
-    less,
-  });
-}
-/** A job for nothing is no job: then it ends, and with nothing packed it is cancelled. */
-async function makeLess(
-  ctx: TenantFunctionContext,
-  { job, amount }: StockPlan["less"][number],
-) {
-  const { _id: jobId, warehouseId, updatedAt: rev } = job;
-  const ordered = piecesOf(amountIn(job.ordered) - amount);
-  await must(
-    ordered > 0
-      ? changeJob(ctx, { warehouseId, jobId, rev, ordered })
-      : finishJob(ctx, job),
-  );
-}
 
 /* ---------- the steps ---------- */
 
@@ -348,12 +77,7 @@ async function answered(
 ) {
   const row = (await readKept(ctx, order._id)).find((one) => one.line === line);
   if (row?.due)
-    await askAgain(
-      ctx,
-      ctx.tenant.organization._id,
-      row,
-      daysAfter(now, await remindDaysOf(ctx)),
-    );
+    await restartTime(ctx, row, daysAfter(now, await remindDaysOf(ctx)));
 }
 
 /** Saves a running order after its deliveries changed. */
@@ -364,13 +88,7 @@ async function saveSettled(
   patch: { readonly lastSend?: number } = {},
   counts: "revision" | "answers" = "revision",
 ): Promise<OrderDone> {
-  const { row, waitsFor } = await settle(
-    ctx,
-    ctx.tenant.organization._id,
-    order,
-    change.now,
-    change.actor,
-  );
+  const { row, waitsFor } = await settle(ctx, order, change);
   return saveOrder(
     ctx,
     order,
@@ -426,7 +144,7 @@ export const send = mutationWithOrg({
         if (no > DELIVERY_LIMITS.sends) return refuse("TOO_MANY_DELIVERIES");
 
         const stock = args.fromStock
-          ? await planStock(ctx, progress, amount, on, place.siteId)
+          ? await planFromStock(ctx, progress, amount, on, place.siteId)
           : null;
         if (stock && !stock.ok) return stock;
         const plan = stock
@@ -574,122 +292,3 @@ export const takeBack = mutationWithOrg({
       },
     ),
 });
-
-type Part = LineProgress["parts"][number];
-interface BackPlan {
-  /** Boxes from stock are free again, so the job makes them after all. */
-  readonly more?:
-    | { readonly job: Job; readonly ordered: number }
-    | Pick<PlannedJob, "warehouseId" | "fields" | "sheetsOf">
-    | undefined;
-}
-async function planBack(
-  ctx: TenantFunctionContext,
-  order: Order,
-  { line, keeping, waits, asked }: LineProgress,
-  { progress, amount, jobs, shipments }: Part,
-): Promise<Result<BackPlan, OrderRefusal>> {
-  if (progress.left > 0) return refuse("ALREADY_LEFT", "send");
-  for (const job of jobs) {
-    if (!(await canAccessWarehouse(ctx, job.warehouseId)))
-      return refuse("WAREHOUSE_NOT_YOURS", "send");
-    if (await isOnTruck(ctx, job)) return refuse("ON_A_TRUCK", "send");
-  }
-  for (const { warehouseId } of shipments)
-    if (!(await canAccessWarehouse(ctx, warehouseId)))
-      return refuse("WAREHOUSE_NOT_YOURS", "send");
-  if (shipments.some(({ loaded, status }) => loaded || status === "LOADING"))
-    return refuse("ON_A_TRUCK", "send");
-  const stock = sum(shipments.map(({ here }) => amountIn(here)));
-  const { make } = line;
-  if (stock <= 0 || line.whenNeeded || !make) return ok({});
-  const open = keeping.filter(isKeeping);
-  const back = sum(jobs.filter(({ status }) => status === "OPEN").map(restOf));
-  // Never more than waits: somebody may have made up for it by hand.
-  const missing = Math.min(
-    stock,
-    waits + asked + amount - back - sum(open.map(restOf)),
-  );
-  if (missing <= 0) return ok({});
-  const [first] = open;
-  if (first) {
-    if (!(await canAccessWarehouse(ctx, first.warehouseId)))
-      return refuse("WAREHOUSE_NOT_YOURS", "send");
-    const ordered = piecesOf(amountIn(first.ordered) + missing);
-    const problem = await jobProblem(
-      ctx,
-      first.warehouseId,
-      { ...first, ordered },
-      first,
-    );
-    return problem
-      ? ofStock(problem.error.code, "send")
-      : ok({ more: { job: first, ordered } });
-  }
-  const found = await productForJob(ctx, make.productId);
-  const perPallet = make.perPallet ?? found?.perPallet;
-  if (!found || !perPallet) return ofStock("PRODUCT_NOT_FOUND", "send");
-  const { warehouseId } = found.product;
-  const job = {
-    customerId: order.customerId,
-    productId: make.productId,
-    ordered: piecesOf(missing),
-    perPallet,
-  };
-  if (!(await canAccessWarehouse(ctx, warehouseId)))
-    return refuse("WAREHOUSE_NOT_YOURS", "send");
-  const numberFor = await numbersOf(ctx, order);
-  const { number, problem, sheetsOf } = await numberFor(warehouseId, job);
-  return problem
-    ? ofStock(problem.error.code, "send")
-    : ok({
-        more: {
-          warehouseId,
-          fields: { ...job, number, deliveryOn: null },
-          sheetsOf,
-        },
-      });
-}
-
-async function giveBack(
-  ctx: TenantFunctionContext,
-  order: Order,
-  now: number,
-  { line }: LineProgress,
-  { jobs, shipments }: Part,
-  { more }: BackPlan,
-) {
-  const rows = await readJobs(ctx, order._id);
-  for (const job of jobs) {
-    if (job.status !== "OPEN") continue;
-    const { _id: jobId, warehouseId, updatedAt: rev } = job;
-    // Nobody is to make them now. What is packed already is kept.
-    if (line.whenNeeded && job.here <= 0) {
-      await must(finishJob(ctx, job));
-      continue;
-    }
-    await must(
-      changeJob(ctx, {
-        warehouseId,
-        jobId,
-        rev,
-        deliveryOn: null,
-        ...(line.whenNeeded && toMakeOf(job) > 0 ? { ordered: job.here } : {}),
-      }),
-    );
-    await ctx.tenantDb.patch(
-      "salesOrderJobs",
-      rows.find((row) => row.jobId === jobId)!._id,
-      { send: undefined },
-    );
-  }
-  for (const { shipmentId, warehouseId, status } of shipments)
-    if (status === "PLANNED") await dropShipment(ctx, warehouseId, shipmentId);
-  if (!more) return;
-  if ("job" in more) {
-    const { _id: jobId, warehouseId, updatedAt: rev } = more.job;
-    await must(
-      changeJob(ctx, { warehouseId, jobId, rev, ordered: more.ordered }),
-    );
-  } else await makeJob(ctx, order, now, { line: line.no, ...more });
-}

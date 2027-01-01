@@ -12,6 +12,7 @@ import {
   type OrderWorld,
 } from "../fixtures/order-world";
 import { allowed, sales } from "../fixtures/sales-world";
+import { contents, expectWithout } from "../fixtures/who-sees";
 
 // Signing is local SigV4 math, so placeholder credentials sign offline.
 beforeEach(() => {
@@ -22,23 +23,6 @@ beforeEach(() => {
 });
 
 type Person = OrderWorld["nok"]["as"];
-
-/** Every key and every number in an answer, however deep. */
-function contents(answer: unknown) {
-  const keys = new Set<string>();
-  const numbers = new Set<number>();
-  const walk = (value: unknown) => {
-    if (typeof value === "number") numbers.add(value);
-    if (Array.isArray(value)) value.forEach(walk);
-    else if (value !== null && typeof value === "object")
-      for (const [key, part] of Object.entries(value)) {
-        keys.add(key);
-        walk(part);
-      }
-  };
-  walk(answer);
-  return { keys, numbers, text: JSON.stringify(answer) };
-}
 
 /** Everything one person can read about orders. */
 async function readAll(w: OrderWorld, as: Person, orderId: Id<"salesOrders">) {
@@ -139,17 +123,6 @@ const PRICE_NUMBERS = [
   400, 420, 160, 4_800_000, 5_040_000, 5_840_000, 6_248_800, 5_600_000,
 ];
 const WORDS = ["4.00", "Please", "price list", "PRICE_DIFFERS", "NEW_ITEM"];
-
-function expectWithout(
-  answer: unknown,
-  keys: readonly string[],
-  numbers: readonly number[],
-) {
-  const found = contents(answer);
-  expect(keys.filter((key) => found.keys.has(key))).toEqual([]);
-  expect(numbers.filter((number) => found.numbers.has(number))).toEqual([]);
-  return found;
-}
 
 /** The order of Rayong at every step, each in a world of its own. */
 type Step =
