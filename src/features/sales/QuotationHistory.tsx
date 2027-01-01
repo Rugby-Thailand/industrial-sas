@@ -51,7 +51,7 @@ function HistoryPart({
   readonly onMore: ((cursor: string) => void) | null;
 }) {
   const t = useTranslations("Sales.history");
-  const errors = useTranslations("Sales.errors");
+  const why = useTranslations("Sales.lineWhy");
   const { when } = useSalesFormat();
   const answer = useQuery_experimental({
     query: salesRefs.history,
@@ -107,9 +107,7 @@ function HistoryPart({
   /** Why LINE did not deliver comes as a code. */
   function detail({ kind, text }: HistoryEvent) {
     if (kind !== "LINE_NOT_SENT") return text;
-    return errors(
-      text && errors.has(text as never) ? (text as "LINE_OTHER") : "LINE_OTHER",
-    );
+    return why(text && why.has(text as never) ? (text as "OTHER") : "OTHER");
   }
 }
 

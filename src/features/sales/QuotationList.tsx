@@ -50,7 +50,11 @@ function Lists({ rights }: { readonly rights: Rights }) {
   const onlyCost = rights.size === 1 && rights.has("COST");
   const mine =
     waiting.status === "success" && waiting.data.ok ? waiting.data.value : null;
-  const rows = mine?.flatMap(({ quotations }) => quotations) ?? [];
+  // Somebody waits for a yes with a price that is ready: that goes first.
+  const steps = [...(mine ?? [])].sort(
+    (a, b) => Number(b.step === "APPROVE") - Number(a.step === "APPROVE"),
+  );
+  const rows = steps.flatMap(({ quotations }) => quotations);
   const more = mine?.some((step) => step.more) ?? false;
   return (
     <>
