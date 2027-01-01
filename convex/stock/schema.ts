@@ -893,6 +893,8 @@ export const stockTables = {
        * one takes all of them back.
        */
       fromSheets: v.optional(v.id("stockPackJobs")),
+      /** A change of a customer's order did it: nobody undoes it here. */
+      byOrder: v.optional(v.literal(true)),
       undoneAt: v.optional(v.number()),
       undoneByUserId: v.optional(v.id("users")),
     }),

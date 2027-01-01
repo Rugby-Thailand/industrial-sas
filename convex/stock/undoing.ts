@@ -64,6 +64,8 @@ export interface UndoProblem {
     | "FOLLOWED"
     /** Something later touched the same thing. */
     | "CHANGED_SINCE"
+    /** A customer's order decided it, or counts on it by now. */
+    | "BY_ORDER"
     /** Of its truck somebody said what arrived. That is taken back first. */
     | "ARRIVAL_SAID"
     /** Pieces of it are on a truck, so it was a pallet after all. */

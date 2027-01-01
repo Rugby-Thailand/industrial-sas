@@ -321,6 +321,7 @@ The order reads its jobs and shipments as they are now, and nobody changes them 
 
 - **The customer stays with the order.** A job of an unfinished order cannot change customer (`ORDER_JOB_CUSTOMER`). Its shipments can change dock within the customer only. Sending an order pallet elsewhere is refused too (`ORDER_SHIPMENT_CUSTOMER`). Change the order, or cancel the shipment and plan a new one.
 - **A job is made smaller, ended or cancelled, or a shipment is cancelled:** the delivery has `short`, so many that nobody makes or has. It is put right where it was changed: the Jobs page or the storage map.
+- **Undo in the history of the storage map:** what an order did to a shipment (`byOrder` on the entry) is not undone there, it is changed in the order. What somebody did there by hand can be undone until the order counts on it: a shipment never comes back with more than the order has in it by now. Both are refused with `BY_ORDER` (`historyUndo.ts`).
 - **A job gets another day:** `on` stays what was agreed; the job's own `deliveryOn` is beside it. Show both when they differ. A job without a day that got one there still keeps what waits.
 - **A job gets another product:** that was on purpose, so its pieces still count. The job has `otherProduct`, and the history a line `JOBS_CHANGED` with `jobs` (its number) and `item` (what it makes now).
 - **The job that kept what waits is cancelled:** it still waits, and `toMake` goes down. The next `send` asks the Planner and makes a new job.
