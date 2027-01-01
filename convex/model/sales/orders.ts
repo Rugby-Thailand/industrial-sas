@@ -573,34 +573,74 @@ function discountQuestion(
   };
 }
 
+/** So many pieces of an item on a day. */
+type Asked = readonly [item: string, amount: number];
+
+/**
+ * A yes to a day is for the pieces that were asked about, and so for fewer of
+ * them too. More of an item, or another one, is asked anew. Our own day is
+ * kept whatever goes on it.
+ */
+function dayQuestion(
+  lines: OrderFacts["lines"],
+  theirs: string,
+  ours: string,
+  answers: Answers,
+): Question {
+  const pieces = new Map<string, number>();
+  for (const line of lines)
+    for (const { wantedOn, amount } of line.deliveries)
+      if (wantedOn === theirs) {
+        const item = basisOf(line.item);
+        pieces.set(item, (pieces.get(item) ?? 0) + amount);
+      }
+  const key = `day:${theirs}`;
+  const saved = answers.get(key);
+  const [was, then, asked = []] = (
+    saved ? JSON.parse(saved.basis) : []
+  ) as readonly [was?: string, then?: string, asked?: readonly Asked[]];
+  const stands =
+    saved?.answer !== undefined &&
+    was === theirs &&
+    then === ours &&
+    (saved.answer.choice === "KEEP" ||
+      [...pieces].every(([item, amount]) =>
+        asked.some(([of, most]) => of === item && amount <= most),
+      ));
+  return {
+    key,
+    kind: "DAY",
+    basis: stands ? saved.basis : basisOf(theirs, ours, [...pieces].sort()),
+    day: { theirs, ours },
+  };
+}
+
 /**
  * The quotation promises one day. A delivery before it is asked, and so is a
  * first delivery on another day; later ones after a first one in time are not.
  */
-function dayQuestions({ quotedOn, lines }: OrderFacts): Question[] {
+function dayQuestions(
+  { quotedOn, lines }: OrderFacts,
+  answers: Answers,
+): Question[] {
   if (quotedOn === undefined) return [];
-  const days = [
-    ...new Set(
-      lines.flatMap(({ deliveries }) =>
-        deliveries.flatMap(({ wantedOn }) => wantedOn ?? []),
-      ),
-    ),
-  ].sort();
-  return days
+  const dates = lines.flatMap(({ deliveries }) =>
+    deliveries.flatMap(({ wantedOn }) => wantedOn ?? []),
+  );
+  return [...new Set(dates)]
+    .sort()
     .filter((day, index) => day < quotedOn || (index === 0 && day > quotedOn))
-    .map((theirs) => ({
-      key: `day:${theirs}`,
-      kind: "DAY",
-      basis: basisOf(theirs, quotedOn),
-      day: { theirs, ours: quotedOn },
-    }));
+    .map((theirs) => dayQuestion(lines, theirs, quotedOn, answers));
 }
 
 /**
  * In a change a day is asked when it is another one than was agreed, and so is
  * a new delivery before the first one that was agreed.
  */
-function changedDays({ change, lines }: OrderFacts): Question[] {
+function changedDays(
+  { change, lines }: OrderFacts,
+  answers: Answers,
+): Question[] {
   const ours = new Map<string, string>();
   for (const { wantedOn, agreedOn } of lines.flatMap(
     ({ deliveries }) => deliveries,
@@ -614,12 +654,7 @@ function changedDays({ change, lines }: OrderFacts): Question[] {
   }
   return [...ours]
     .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([theirs, day]) => ({
-      key: `day:${theirs}`,
-      kind: "DAY",
-      basis: basisOf(theirs, day),
-      day: { theirs, ours: day },
-    }));
+    .map(([theirs, day]) => dayQuestion(lines, theirs, day, answers));
 }
 
 /**
@@ -693,7 +728,9 @@ export function compareOrder(order: OrderFacts, answers: Answers): Compared {
   const discount = discountQuestion(order, prices);
   const discountAnswer = discount && answerTo(answers, discount);
 
-  const day = order.change ? changedDays(order) : dayQuestions(order);
+  const day = order.change
+    ? changedDays(order, answers)
+    : dayQuestions(order, answers);
   const deliveries = lines.flatMap(({ deliveries: own }) => own);
   const days = new Map(
     deliveries.map((delivery) => [
@@ -914,81 +951,4 @@ export function openSeen(
     const count = counts.get(step) ?? 0;
     return count > 0 ? [{ step, count }] : [];
   });
-}
-
-/* ---------- the history ---------- */
-
-export const ORDER_EVENT_KINDS = [
-  "CREATED",
-  "CHANGED",
-  "ASKED",
-  "ANSWERED",
-  "REOPENED",
-  "CONFIRMED",
-  "AGREED",
-  "REFUSED",
-  "STARTED_BEFORE_AGREED",
-  "DEPOSIT_CAME",
-  /** Written down by mistake. */
-  "DEPOSIT_TAKEN_BACK",
-  /** Less came than agreed, and somebody asked if the work may start. */
-  "LESS_DEPOSIT_ASKED",
-  "LESS_DEPOSIT_ALLOWED",
-  "LESS_DEPOSIT_REFUSED",
-  "STARTED_BEFORE_DEPOSIT",
-  "JOBS_MADE",
-  /** With a change of the order, or when its rest was closed. */
-  "JOBS_CHANGED",
-  "NEW_VERSION",
-  "CHANGE_STARTED",
-  "CHANGE_GIVEN_UP",
-  /** The change is agreed, and the order runs by it now. */
-  "CHANGE_APPLIED",
-  "REST_CLOSED",
-  /** Everything arrived, or nothing is left to come. */
-  "CLOSED",
-  /** It was closed, and something came back. */
-  "OPENED_AGAIN",
-  "DROPPED",
-  "FILE_ADDED",
-  "FILE_REMOVED",
-  /** Boxes that were here were booked for a delivery, or kept. */
-  "STOCK_USED",
-  /** Some of what waits goes on a day. */
-  "SENDS",
-  /** A truck took more than was sent, so less of it is asked. */
-  "SEND_LESS",
-  "SEND_TAKEN_BACK",
-  /** The reminder: the customer was asked, or the boxes stay longer. */
-  "ASKED_CUSTOMER",
-  "KEPT_LONGER",
-] as const;
-export type OrderEventKind = (typeof ORDER_EVENT_KINDS)[number];
-
-/** Not for the Planner, whatever they say. */
-const SECRET_EVENTS: ReadonlySet<OrderEventKind> = new Set([
-  "FILE_ADDED",
-  "FILE_REMOVED",
-  "DEPOSIT_CAME",
-  "DEPOSIT_TAKEN_BACK",
-  "LESS_DEPOSIT_ASKED",
-  "LESS_DEPOSIT_ALLOWED",
-  "LESS_DEPOSIT_REFUSED",
-]);
-/** Seen as a line of the history, and with the words somebody wrote. */
-export function orderEventSeen(
-  event: {
-    readonly kind: OrderEventKind;
-    readonly question?: QuestionKind | undefined;
-  },
-  sees: SeesOrder,
-) {
-  // A file of theirs shows prices, and its name may say one.
-  const secret = SECRET_EVENTS.has(event.kind);
-  return {
-    line:
-      (sees.money || !secret) &&
-      (event.question === undefined || questionSeen(event.question, sees)),
-    words: sees.money,
-  };
 }

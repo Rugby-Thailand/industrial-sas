@@ -525,6 +525,7 @@
       "LESS_THAN_PACKED": "Nothing was changed. {item}: {packed} pieces are packed or sent already. The number cannot be under {packed}.",
       "ON_A_TRUCK_NOW": "Nothing was changed. Some of {item} is on a truck now. Change it after the truck leaves, or take it off first.",
       "KEPT_ARE_MADE": "Nothing was changed. {item}: {wanted} pieces are made and wait here, and only {left} would have no day. Give the others a day too.",
+      "JOB_PRODUCT_DIFFERS": "Nothing was changed. The job for {item} makes another product now, so it cannot keep these boxes. Change the product back on the Jobs page, or take nothing from stock for the part without a day.",
       "JOB_CHANGED_BY_HAND": "Nothing was changed. Somebody changed a job or a booked shipment by hand. Look at what is different, then go on.",
       "HAS_LATER_DAYS": "Nothing was changed. {item}: {left} pieces have a day that was given later, and {wanted} would be left for it. Take a day back first. The fewest it can be is {lowest}.",
       "MADE_SINCE": "Nothing was closed. {item}: {packed} pieces are here now. Look again, then close it.",
@@ -573,7 +574,7 @@
         "until": "{item}: choose a day after today, at most two years ahead.",
         "wantedOn": "{item}: one of its days cannot be used. Choose another day.",
         "place": "{item}: this place cannot be used. Choose it again.",
-        "fromStock": "{item}: more is to come from stock than one of its days has.",
+        "fromStock": "{item}: a number that comes from stock cannot be used. It cannot be more than that day has.",
         "line": "{item}: this item was changed or is not here any more. Load the page again.",
         "productId": "{item}: the chosen product is not in use any more. Choose another.",
         "depositBps": "The deposit cannot be less than what was agreed."

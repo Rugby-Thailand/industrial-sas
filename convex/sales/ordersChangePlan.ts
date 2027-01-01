@@ -19,6 +19,7 @@ import { sum, amountIn, amountOf, piecesOf } from "../model/sales/orders";
 import {
   jobProblem,
   MAX_MOVED,
+  isOnTruck,
   palletsOfJob,
   planJobSplit,
   type JobSplit,
@@ -172,6 +173,42 @@ export const makesAnother = (
   ours: Job["productId"],
 ) => productId !== undefined && ours !== undefined && productId !== ours;
 
+/** Whether a job without a day makes our product once these changes are done. */
+function canKeep(
+  changes: readonly JobChange[],
+  {
+    ours,
+    own,
+    dayOf,
+  }: {
+    readonly ours: Job["productId"];
+    readonly own: readonly OrderJob[];
+    /** The day of each job then. */
+    readonly dayOf: ReadonlyMap<string, string | null>;
+  },
+): boolean {
+  const makesOurs = new Set<string>(
+    own.flatMap(({ job }) => (makesAnother(job, ours) ? [] : [job._id])),
+  );
+  return (
+    changes.some(
+      (one) =>
+        (one.kind === "ADD" && one.day === null) ||
+        // One that was closed is opened again when it is to make more.
+        ((one.kind === "CHANGE" || one.kind === "SPLIT") &&
+          one.day === null &&
+          makesOurs.has(one.id)),
+    ) ||
+    own.some(
+      ({ job }) =>
+        job.status === "OPEN" &&
+        makesOurs.has(job._id) &&
+        dayOf.get(job._id) === null &&
+        !changes.some((one) => one.kind === "CLOSE" && one.id === job._id),
+    )
+  );
+}
+
 /** What somebody changed on the Jobs page since the order told the job. */
 export interface ByHand {
   readonly job: Job;
@@ -199,6 +236,7 @@ export type JobStep = (
 };
 /** Boxes of free stock that wait with a job of an item. */
 interface Keep {
+  readonly productId: Id<"finishedGoodsProducts">;
   readonly line: number;
   readonly warehouseId: Id<"warehouses">;
   readonly palletIds: readonly Id<"finishedGoodsPallets">[];
@@ -254,6 +292,7 @@ export async function planChange(
   const byHand: ByHand[] = [];
   const kept: Keep[] = [];
   let { moved } = stock.value;
+  const pallets = jobPallets(ctx);
   const lines = new Set([...before, ...after].map(({ no }) => no));
   for (const no of lines) {
     const was = before.find((line) => line.no === no);
@@ -316,7 +355,7 @@ export async function planChange(
           wanted: keep.pieces,
           left: piecesOf(Math.max(0, room)),
         });
-      kept.push({ line: no, ...keep });
+      kept.push({ line: no, productId: productOf(is)!, ...keep });
       // They need an open job. When somebody closed it or took it away, what
       // waits counts as new, so it gets one.
       if (!keeping.some(({ job }) => job.status === "OPEN")) from.delete(null);
@@ -347,6 +386,12 @@ export async function planChange(
       );
       for (const one of changed.changes)
         if (one.kind === "CHANGE") dayOf.set(one.id, one.day);
+      // Only a job that makes the same can keep them.
+      if (
+        keep &&
+        !canKeep(changed.changes, { ours: productOf(is), own, dayOf })
+      )
+        return refuse("JOB_PRODUCT_DIFFERS", field);
       const later =
         goes +
         asked +
@@ -368,6 +413,7 @@ export async function planChange(
         jobOf,
         numberFor,
         moved,
+        pallets,
       });
     };
     let planned = await planLine(true);
@@ -423,6 +469,31 @@ interface PlannedSteps {
  */
 const AS_MANY = 2;
 /**
+ * A split looks at every pallet of its job. One that moves reads about as much
+ * as 16 of those, so eight for each of `MOST_PALLETS`. The largest job has 900:
+ * one item always fits, and a change of many such items is done in parts.
+ */
+const MOST_READ = 8 * MOST_PALLETS + 900;
+
+/** The pallets of the jobs that a change splits, each job read once. */
+function jobPallets(ctx: TenantFunctionContext) {
+  const known = new Map<string, Awaited<ReturnType<typeof palletsOfJob>>>();
+  let looked = 0;
+  return {
+    /** When so many of `MOST_PALLETS` are used, and this job is read too. */
+    tooMany: (used: number, job?: Job) =>
+      used > MOST_PALLETS ||
+      8 * used + looked + (job && !known.has(job._id) ? job.palletsHere : 0) >
+        MOST_READ,
+    of: async (job: Job) => {
+      const standing = known.get(job._id) ?? (await palletsOfJob(ctx, job));
+      if (!known.has(job._id)) looked += standing.length;
+      known.set(job._id, standing);
+      return standing;
+    },
+  };
+}
+/**
  * Each step of the jobs of one item, checked by the rules of the stock. `null`:
  * boxes that could stay cannot go along, so it is worked out again without.
  */
@@ -437,6 +508,7 @@ async function planSteps(
     jobOf,
     numberFor,
     moved: movedBefore,
+    pallets,
   }: {
     readonly changes: readonly JobChange[];
     /** As it will be. Missing: it goes away, and nothing is added. */
@@ -446,6 +518,7 @@ async function planSteps(
     readonly jobOf: (id: string) => OrderJob;
     readonly numberFor: NumberFor;
     readonly moved: number;
+    readonly pallets: ReturnType<typeof jobPallets>;
   },
 ): Promise<Result<PlannedSteps | null, OrderRefusal>> {
   const steps: JobStep[] = [];
@@ -508,9 +581,10 @@ async function planSteps(
       const { gives, moves, amount } = change;
       const prior = remaining.get(job._id);
       const source = prior?.job ?? job;
-      const standing = prior?.standing ?? (await palletsOfJob(ctx, job));
-      if (standing.some(({ pallet }) => pallet.shipmentId !== undefined))
-        return refuse("ON_A_TRUCK", field);
+      if (pallets.tooMany(movedBefore + AS_MANY * moved, job))
+        return refuse("TOO_MANY_PALLETS", "lines");
+      const standing = prior?.standing ?? (await pallets.of(job));
+      if (isOnTruck(standing)) return refuse("ON_A_TRUCK", field);
       const more = changes
         .slice(index + 1)
         .some((one) => one.kind === "SPLIT" && one.id === change.id);
@@ -533,7 +607,7 @@ async function planSteps(
         if (split.rest) remaining.set(job._id, split.rest);
         moved += split.moves.length;
         if (moved > MAX_MOVED) return ofStock("TOO_MANY_PALLETS", field);
-        if (movedBefore + AS_MANY * moved > MOST_PALLETS)
+        if (pallets.tooMany(movedBefore + AS_MANY * moved))
           return refuse("TOO_MANY_PALLETS", "lines");
         // The new job may make more than what it gets from the other one.
         const problem = amount > gives ? await problemOf(job, change) : null;

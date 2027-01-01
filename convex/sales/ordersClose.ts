@@ -46,6 +46,7 @@ import { toldPieces } from "./ordersChangeStock";
 import { endJob } from "./ordersChangeWork";
 import { doneOrClosed } from "./ordersClosing";
 import {
+  productOf,
   readGoods,
   readOrderContent,
   type OrderContent,
@@ -76,6 +77,7 @@ import {
   saveOrder,
   type OrderRefusal,
 } from "./ordersShared";
+import { stockAmountProblem } from "./ordersWork";
 import { writeOrder, newVersion, confirmVersion } from "./ordersWrite";
 import { moneyFields, sentWay } from "./validators";
 
@@ -196,13 +198,8 @@ async function planRest(
     for (const { row } of [...own.jobs, ...own.stock])
       if (!(await canAccessWarehouse(ctx, row.warehouseId)))
         return refuse("WAREHOUSE_NOT_YOURS", field);
-    if (
-      !isTracked(
-        lines.find((line) => line.no === no)!,
-        own,
-      )
-    )
-      continue;
+    const line = lines.find((line) => line.no === no)!;
+    if (!isTracked(line, own)) continue;
 
     const frees = what === "FREE" && now > 0;
     if (frees) {
@@ -270,8 +267,8 @@ async function planRest(
       sent,
     );
     if (left.amount === 0) stays.delete(no);
-    else
-      stays.set(no, {
+    else {
+      const kept = {
         ...draft,
         quantity: quantityOf(left.amount),
         deliveries: left.deliveries.map(({ of, amount, fromStock }) => ({
@@ -279,7 +276,16 @@ async function planRest(
           quantity: quantityOf(amount),
           fromStock: fromStock > 0 ? quantityOf(fromStock) : undefined,
         })),
-      });
+      };
+      const problem = await stockAmountProblem(
+        ctx,
+        productOf(line),
+        kept,
+        `${field}.`,
+      );
+      if (problem) return problem;
+      stays.set(no, kept);
+    }
   }
   const pallets =
     sum(freeing.map(({ job }) => job.palletsHere)) +

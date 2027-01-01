@@ -490,6 +490,7 @@ import type * as model_sales_lineMessage from "../model/sales/lineMessage.js";
 import type * as model_sales_links from "../model/sales/links.js";
 import type * as model_sales_money from "../model/sales/money.js";
 import type * as model_sales_orderChange from "../model/sales/orderChange.js";
+import type * as model_sales_orderEvents from "../model/sales/orderEvents.js";
 import type * as model_sales_orderSums from "../model/sales/orderSums.js";
 import type * as model_sales_orders from "../model/sales/orders.js";
 import type * as model_sales_paysEach from "../model/sales/paysEach.js";
@@ -1272,6 +1273,7 @@ declare const fullApi: ApiFromModules<{
   "model/sales/links": typeof model_sales_links;
   "model/sales/money": typeof model_sales_money;
   "model/sales/orderChange": typeof model_sales_orderChange;
+  "model/sales/orderEvents": typeof model_sales_orderEvents;
   "model/sales/orderSums": typeof model_sales_orderSums;
   "model/sales/orders": typeof model_sales_orders;
   "model/sales/paysEach": typeof model_sales_paysEach;

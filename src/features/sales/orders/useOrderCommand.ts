@@ -51,7 +51,7 @@ export function useOrderRefusal(
     // A change of an item meets these otherwise than a single delivery does,
     // and an item that was taken out has no number or days to change.
     const code =
-      ofItem && sent === "ON_A_TRUCK"
+      (ofItem || field === "quantity") && sent === "ON_A_TRUCK"
         ? "ON_A_TRUCK_NOW"
         : ofItem && sent === "KEPT_ARE_HERE"
           ? "KEPT_ARE_MADE"

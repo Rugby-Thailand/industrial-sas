@@ -11,6 +11,7 @@ import { checked, changeJob, finishJob, keepForJob, splitJob } from "../stock";
 import { refuse, todayOf } from "./common";
 import { keeps, planChange, type PlannedChange } from "./ordersChangePlan";
 import { applyStock, type StockByHand } from "./ordersChangeStock";
+import { productOf } from "./ordersContent";
 import { jobsNow, orderedOf, type Job, type OrderJob } from "./ordersNow";
 import {
   type Order,
@@ -23,6 +24,7 @@ import {
   planWork,
   sendStock,
   startWork,
+  stockAmountProblem,
   type AgreedLine,
 } from "./ordersWork";
 
@@ -115,6 +117,7 @@ export async function applyChange(
         keeps(one) &&
         one.row.line === keep.line &&
         one.job.warehouseId === keep.warehouseId &&
+        one.job.productId === keep.productId &&
         one.job.status === "OPEN",
     );
     if (!waits) throw new Error("Boxes that are kept have no job");
@@ -181,6 +184,18 @@ export async function planStart(
     OrderRefusal
   >
 > {
+  // A deposit or customer agreement can start work long after confirmation.
+  if (order.status !== "CHECK") {
+    for (const [index, line] of lines.entries()) {
+      const problem = await stockAmountProblem(
+        ctx,
+        productOf(line),
+        line,
+        `lines.${index}.`,
+      );
+      if (problem) return problem;
+    }
+  }
   const { running } = order;
   if (running?.versionId === undefined) {
     const work = await planWork(ctx, order, lines, seen);

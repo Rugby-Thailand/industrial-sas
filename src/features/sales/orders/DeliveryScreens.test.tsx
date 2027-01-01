@@ -698,6 +698,7 @@ describe("sending some of what waits", () => {
       /3,000 pieces were to come from stock, and 200 are free/,
     ],
     ["TOO_MANY_PALLETS", {}, /too many pallets from stock at once/],
+    ["ON_A_TRUCK", { field: "quantity" }, /is on a truck now/],
     ["TOO_MANY_DELIVERIES", {}, /cannot take more days/],
     ["WAREHOUSE_NOT_YOURS", {}, /warehouse that you cannot open/],
     [
