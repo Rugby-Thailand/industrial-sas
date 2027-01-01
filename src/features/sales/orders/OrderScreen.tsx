@@ -6,6 +6,7 @@ import {
   History,
   ListChecks,
   Package,
+  Truck,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -34,6 +35,7 @@ import {
   PrintOrderPaper,
   SentByHand,
 } from "./ConfirmTab";
+import { DeliveriesTab } from "./DeliveriesTab";
 import { FollowTab } from "./FollowTab";
 import { OrderGate } from "./orderAccess";
 import { orderRefs, type OrderDetail } from "./orderApi";
@@ -150,10 +152,11 @@ function OneOrder({
 
 const ICONS: Readonly<Record<OrderTab, LucideIcon>> = {
   check: ListChecks,
+  deliveries: Truck,
   confirm: FileText,
   follow: Package,
 };
-function isDone(tab: OrderTab, order: OrderDetail) {
+function isDone(tab: OrderTab, order: OrderDetail): boolean {
   switch (tab) {
     case "check":
       return (
@@ -161,6 +164,8 @@ function isDone(tab: OrderTab, order: OrderDetail) {
         (order.status !== "CHECK" || order.open.length === 0) &&
         !order.questions.some((one) => isOpen(one) && !asksToSend(one))
       );
+    case "deliveries":
+      return order.status === "SENT" || isDone("confirm", order);
     case "confirm":
       return (
         order.status === "DEPOSIT" ||
@@ -270,7 +275,7 @@ function DeskView({
       />
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3">
         <OrderBand desk={desk} />
-        {tab === "check" ? null : (
+        {tab === "check" || tab === "deliveries" ? null : (
           <SentByHand
             desk={desk}
             onPrint={print}
@@ -279,6 +284,7 @@ function DeskView({
         )}
         <div {...tabPanelProps(id, tab, { shared: true })} className="min-w-0">
           {tab === "check" ? <CheckTab desk={desk} /> : null}
+          {tab === "deliveries" ? <DeliveriesTab desk={desk} /> : null}
           {tab === "confirm" ? (
             <ConfirmTab desk={desk} onPrint={print} />
           ) : null}

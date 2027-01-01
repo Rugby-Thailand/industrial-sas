@@ -23,6 +23,7 @@ import {
   type OrderAnswer,
   type OrderDetail,
   type OrderEvent,
+  type OrderPays,
   type OrderQuestion,
   type OrderSaved,
 } from "./orderApi";
@@ -35,14 +36,13 @@ import {
 import { itemName, useOrderCommand } from "./useOrderCommand";
 import { useOrderFormat } from "./useOrderFormat";
 
-/** Splitting and moving deliveries (part O3) goes between the last two. */
-export type OrderTab = "check" | "confirm" | "follow";
+export type OrderTab = "check" | "deliveries" | "confirm" | "follow";
 
 /** Without prices there is no paper, so nothing to confirm. */
 export const orderTabsOf = (rights: OrderRights): readonly OrderTab[] =>
   orderSeen(rights)?.money
-    ? ["check", "confirm", "follow"]
-    : ["check", "follow"];
+    ? ["check", "deliveries", "confirm", "follow"]
+    : ["check", "deliveries", "follow"];
 
 /** What makes a new revision of the order itself. */
 const CHANGES: ReadonlySet<OrderEvent["kind"]> = new Set([
@@ -114,6 +114,8 @@ export function useOrderDesk(order: OrderDetail, rights: OrderRights) {
     : orderTabFor(order, rights);
   /** Their order is open to be changed. */
   const [edits, setEdits] = useState(false);
+  /** Chosen before confirming; stays while another tab is looked at. */
+  const [pays, setPays] = useState<OrderPays>();
   const save = useMutation(orderWrites.save);
 
   const run = (
@@ -208,6 +210,11 @@ export function useOrderDesk(order: OrderDetail, rights: OrderRights) {
     draft,
     edits,
     startEdits: () => setEdits(true),
+    /** What they had last time, until somebody chooses otherwise. */
+    pays: order.offer?.paysSuggested
+      ? (pays ?? order.offer.paysSuggested)
+      : undefined,
+    setPays,
     /** What was wrong may be right after this. */
     edit: (change: (now: OrderDraft) => OrderDraft) => {
       if (!draft.behind) command.clear();

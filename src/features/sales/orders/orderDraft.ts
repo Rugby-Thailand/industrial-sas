@@ -28,7 +28,7 @@ export interface DayDraft {
   /** `YYYY-MM-DD`, or empty: they did not say. */
   readonly wantedOn: string;
   readonly place: string;
-  /** Kept as they are: the page of the deliveries changes them (part O3). */
+  /** Both are chosen on the page of the deliveries. */
   readonly siteId?: Id<"customerSites">;
   readonly fromStock?: Decimal;
 }
@@ -42,7 +42,7 @@ export interface LineDraft {
   readonly quantity: Decimal | null;
   /** The price each on their paper; `null` when there is none. */
   readonly theirSatang: number | null;
-  /** No jobs until they need it. Kept as it is, like `fromStock`. */
+  /** No jobs until they need it. Chosen with `fromStock`. */
   readonly whenNeeded?: true;
   /** Always one at least. */
   readonly days: readonly DayDraft[];

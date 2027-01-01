@@ -27,6 +27,7 @@ import {
 } from "./listParts";
 import { satangText } from "./numbers";
 import { LOW } from "./parts";
+import { ReminderSetting } from "./ReminderSetting";
 import { SalesGate, usePeople } from "./salesAccess";
 import { salesRefs, type QuotationRow } from "./salesApi";
 import { quotationTag } from "./status";
@@ -112,6 +113,7 @@ function Lists({ rights }: { readonly rights: Rights }) {
           />
           <Rest title={t("done")} group="DONE" rights={rights} />
           {rights.has("APPROVE") ? <LimitSetting /> : null}
+          {rights.has("CONTACT") ? <ReminderSetting /> : null}
         </>
       )}
     </>
