@@ -13,6 +13,7 @@ import { holding, piecesOf } from "../model/stock/palletParts";
 import { roundPieces, stackOf, type Leaving } from "../model/stock/shipping";
 import { sentBackOf } from "./comingBack";
 import { recordedChange } from "./command";
+import { arrivalRequired } from "./customerFloor";
 import { checked } from "./orderJobs";
 import { jobLinesOf, wasPacked, type PalletLine } from "./palletJobs";
 import { palletTrucks } from "./palletTrucks";
@@ -338,22 +339,22 @@ export async function shipmentProgress(
     .filter(({ pallet }) => pallet.productId === productId)
     .reduce((sum, { pieces }) => roundPieces(sum + pieces), 0);
   let [left, arrived, returned] = [0, 0, 0];
-  for (const { pallets, arrival, undoneAt } of sendings)
-    if (undoneAt === undefined)
-      for (const one of pallets)
-        if (one.productId === productId) {
-          // What came back or got lost on the way is still to deliver.
-          const got = arrivedOf(one);
-          left = roundPieces(left + got);
-          if (arrival) arrived = roundPieces(arrived + got);
-          returned = roundPieces(returned + sentBackOf(one));
-        }
+  const required = arrivalRequired(ctx);
+  let waiting = truncated;
+  for (const sending of sendings) {
+    if (sending.undoneAt !== undefined) continue;
+    if (!waiting && (await required(sending))) waiting = true;
+    for (const one of sending.pallets)
+      if (one.productId === productId) {
+        // What came back or got lost on the way is still to deliver.
+        const got = arrivedOf(one);
+        left = roundPieces(left + got);
+        if (sending.arrival) arrived = roundPieces(arrived + got);
+        returned = roundPieces(returned + sentBackOf(one));
+      }
+  }
   return {
-    waiting:
-      truncated ||
-      sendings.some(
-        ({ awaits, undoneAt }) => awaits === "must" && undoneAt === undefined,
-      ),
+    waiting,
     number: shipment.number,
     status: shipment.status,
     leavesOn: shipment.leavesOn,
@@ -408,6 +409,7 @@ const sentBackOfJob = (
  */
 export function arrivalReader(ctx: Pick<TenantFunctionContext, "tenantDb">) {
   const trucksOf = palletTrucks(ctx);
+  const required = arrivalRequired(ctx);
   let most = MAX_LOOKED_AT;
   return async ({ _id, left }: Pick<Doc<"stockPackJobs">, "_id" | "left">) => {
     if (left <= 0)
@@ -442,7 +444,7 @@ export function arrivalReader(ctx: Pick<TenantFunctionContext, "tenantDb">) {
           // It came back whole without its job, and left again for others.
           if (went >= ofLine) break;
           const got = of(one) - (one.short ? of(one.short) : 0);
-          if (got > 0 && sending.awaits === "must") waiting = true;
+          if (got > 0 && !waiting && (await required(sending))) waiting = true;
           went = roundPieces(went + got);
           if (sending.arrival) arrived += got;
           returned += sentBackOfJob(one, of);

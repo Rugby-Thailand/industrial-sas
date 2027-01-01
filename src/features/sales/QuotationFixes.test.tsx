@@ -16,6 +16,7 @@ import {
   GET,
   LINK,
   oneQuotation,
+  savedAs,
   screenAnswers,
   showQuotation,
 } from "@tests/fixtures/sales-screen";
@@ -139,6 +140,24 @@ describe("typed words are held", () => {
     expect(screen.getByLabelText("Their PO number")).toHaveValue("PO-7");
     expect(screen.getByLabelText("What they said")).toHaveValue("Sooner");
     expect(screen.getByLabelText("Quantity")).toHaveValue("9,000");
+  });
+
+  it("keeps Customer contact's answer to a question through another tab, and asks before leaving", () => {
+    mocks.answers[GET] = quotation({
+      status: "QUESTION",
+      waitsFor: "CONTACT",
+      actions: ["saveRequest", "askForCost", "drop"],
+      question: { from: "COST", text: "How many?", by: "Beam Dee", at: 1 },
+      costs: undefined,
+      offer: undefined,
+    });
+    guarded(oneQuotation("CONTACT"));
+    expect(wouldAsk()).toBe(false);
+    type("Your answer", "10,000 pieces");
+    expect(wouldAsk()).toBe(true);
+    tab(/Paper/);
+    tab(/Request/);
+    expect(screen.getByLabelText("Your answer")).toHaveValue("10,000 pieces");
   });
 });
 
@@ -325,5 +344,142 @@ describe("earlier quotations on the request", () => {
     expect(fact.textContent).toMatch(
       /QT-0000, \d{1,2} [A-Z][a-z]{2} \d{4}, 5,000/,
     );
+  });
+});
+
+describe("switching between cost and price through another tab", () => {
+  it("saves a dirty cost when moving Cost -> Request -> Price", async () => {
+    mocks.answers[GET] = quotation({
+      status: "PRICING",
+      waitsFor: "PRICE",
+      actions: ["saveCost", "savePrice"],
+    });
+    const saveCost = vi.fn(async (_: unknown) => savedAs("PRICING", 4));
+    registerTestMutation(salesWrites.saveCost, saveCost);
+    showQuotation("COST", "PRICE");
+    tab(/Cost/);
+    type("Cost each, baht", "4.00");
+    tab(/Request/);
+    expect(saveCost).not.toHaveBeenCalled();
+    tab(/Price/);
+    await waitFor(() => expect(saveCost).toHaveBeenCalledOnce());
+    expect(saveCost.mock.calls[0]![0]).toMatchObject({
+      expectedRevision: 3,
+      finish: false,
+    });
+  });
+
+  it("saves a dirty price when moving Price -> Request -> Cost", async () => {
+    mocks.answers[GET] = quotation({
+      status: "PRICING",
+      waitsFor: "PRICE",
+      actions: ["saveCost", "savePrice"],
+    });
+    const savePrice = vi.fn(async (_: unknown) => savedAs("PRICING", 4));
+    registerTestMutation(salesWrites.savePrice, savePrice);
+    showQuotation("COST", "PRICE");
+    type("Customer pays each", "4.50");
+    tab(/Request/);
+    expect(savePrice).not.toHaveBeenCalled();
+    tab(/Cost/);
+    await waitFor(() => expect(savePrice).toHaveBeenCalledOnce());
+    expect(savePrice.mock.calls[0]![0]).toMatchObject({
+      expectedRevision: 3,
+      ready: false,
+    });
+  });
+
+  it("stays off the price tab if saving the cost fails", async () => {
+    mocks.answers[GET] = quotation({
+      status: "PRICING",
+      waitsFor: "PRICE",
+      actions: ["saveCost", "savePrice"],
+    });
+    showQuotation("COST", "PRICE");
+    tab(/Cost/);
+    type("What it is, as it goes on the paper", " ");
+    tab(/Request/);
+    tab(/Price/);
+    expect(await screen.findByText("Write what it is.")).toBeVisible();
+    expect(screen.queryByLabelText("Customer pays each")).toBeNull();
+  });
+});
+
+describe("asking from the cost tab", () => {
+  it("gives somebody who is Customer contact and Cost maker a way back to the request", async () => {
+    mocks.answers[GET] = costing();
+    const ask = vi.fn(async (_: unknown) => savedAs("QUESTION", 4));
+    registerTestMutation(salesWrites.askContact, ask);
+    showQuotation("CONTACT", "COST");
+    const back = button("Back to the request");
+    expect(back).toBeVisible();
+    fireEvent.click(back);
+    type("What is missing or needs to change?", "Need to drop");
+    fireEvent.click(button("Go to the request"));
+    await waitFor(() => expect(ask).toHaveBeenCalledOnce());
+    expect(ask.mock.calls[0]![0]).toMatchObject({
+      question: "Need to drop",
+      expectedRevision: 3,
+    });
+  });
+
+  it("sends the question even when the cost cannot be saved yet, keeps the draft, and says it is not saved", async () => {
+    mocks.answers[GET] = costing({
+      lines: [],
+      costs: [],
+      request: { what: "Mailer box" },
+    });
+    const saveCost = vi.fn(async (_: unknown) => savedAs("COSTING", 4));
+    const ask = vi.fn(async (_: unknown) => savedAs("QUESTION", 4));
+    registerTestMutation(salesWrites.saveCost, saveCost);
+    registerTestMutation(salesWrites.askContact, ask);
+    showQuotation("COST");
+    type("Cost each, baht", "3.40");
+    fireEvent.click(button("Ask Nok"));
+    type("What do you need to know?", "How many pieces?");
+    fireEvent.click(button("Send to Nok"));
+    await waitFor(() => expect(ask).toHaveBeenCalledOnce());
+    expect(saveCost).not.toHaveBeenCalled();
+    expect(ask.mock.calls[0]![0]).toMatchObject({
+      question: "How many pieces?",
+      expectedRevision: 3,
+    });
+    expect(
+      screen.getByText(/What you typed for the cost is not saved yet/),
+    ).toBeVisible();
+    tab(/Cost/);
+    expect(screen.getByLabelText("Cost each, baht")).toHaveValue("3.40");
+  });
+
+  it("saves a complete cost before sending a question, without an unsaved warning", async () => {
+    mocks.answers[GET] = costing();
+    const saveCost = vi.fn(async (_: unknown) => savedAs("COSTING", 4));
+    const ask = vi.fn(async (_: unknown) => savedAs("QUESTION", 5));
+    registerTestMutation(salesWrites.saveCost, saveCost);
+    registerTestMutation(salesWrites.askContact, ask);
+    showQuotation("COST");
+    type("Cost each, baht", "3.40");
+    fireEvent.click(button("Ask Nok"));
+    type("What do you need to know?", "Confirm board?");
+    fireEvent.click(button("Send to Nok"));
+    await waitFor(() => expect(ask).toHaveBeenCalledOnce());
+    expect(saveCost).toHaveBeenCalledOnce();
+    expect(ask.mock.calls[0]![0]).toMatchObject({
+      question: "Confirm board?",
+      expectedRevision: 4,
+    });
+    expect(
+      screen.queryByText(/What you typed for the cost is not saved yet/),
+    ).toBeNull();
+  });
+
+  it("disables sending a question while a cost field is not a number", () => {
+    mocks.answers[GET] = costing();
+    showQuotation("COST");
+    fireEvent.click(button("Ask Nok"));
+    type("What do you need to know?", "Check this?");
+    expect(button("Send to Nok")).toBeEnabled();
+    type("Cost each, baht", "3x");
+    expect(button("Send to Nok")).toBeDisabled();
   });
 });

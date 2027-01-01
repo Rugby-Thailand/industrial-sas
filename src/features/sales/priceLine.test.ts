@@ -6,11 +6,13 @@ import {
   bpsText,
   e4Text,
   quantitiesIn,
+  readBps,
   readE4,
   readQuantity,
   readSatang,
   readSigned,
   satangText,
+  tooMany,
 } from "./numbers";
 import { thaiBaht } from "./paper/thaiBaht";
 import {
@@ -207,6 +209,19 @@ describe("reading and showing numbers", () => {
     expect(readQuantity("12 000")).toEqual({ units: 12_000, scale: 0 });
     expect(readQuantity("2.50")).toEqual({ units: 25, scale: 1 });
     expect(readQuantity("0")).toBeNull();
+  });
+
+  it("refuses misplaced commas while keeping thousands separators", () => {
+    expect(readBps("2,5")).toBeNull();
+    expect(readSatang("12,50")).toBeNull();
+    expect(readE4("3,44")).toBeNull();
+    expect(readSigned("-12,50")).toBeNull();
+    expect(readQuantity("1,5")).toBeNull();
+    expect(tooMany("1,0000000000")).toBe(false);
+    expect(readQuantity("12,000")).toEqual({ units: 12_000, scale: 0 });
+    expect(readSatang("1,250.50")).toBe(125_050);
+    expect(readSigned("-1,250.50")).toBe(-125_050);
+    expect(tooMany("2,000,000,000")).toBe(true);
   });
 
   it("finds the quantities in the customer's words", () => {

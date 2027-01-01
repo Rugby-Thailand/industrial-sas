@@ -329,6 +329,9 @@ function DeskView({
       />
       <div className="mt-3 grid gap-3">
         <Band desk={desk} onTry={() => setTries(quotation.versionNo + 1)} />
+        {desk.costNotSaved ? (
+          <Notice tone="warning" title={t("cost.notSavedYet")} />
+        ) : null}
         {sending.withoutCode ? (
           <Notice tone="warning" title={t("paper.withoutCode")} />
         ) : null}

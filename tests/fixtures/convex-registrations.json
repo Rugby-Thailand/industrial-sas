@@ -684,6 +684,7 @@
   "sales/ordersClose:moneyAfter": "public",
   "sales/ordersClose:rest": "public",
   "sales/ordersClosing:follow": "internal",
+  "sales/ordersClosing:recheckArrivals": "internal",
   "sales/ordersConfirm:agree": "public",
   "sales/ordersConfirm:confirm": "public",
   "sales/ordersConfirm:refuseOrder": "public",

@@ -15,11 +15,12 @@ import {
 } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
-import { ErrorNotice } from "@/components/ui/Notice";
+import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useFinishSaved } from "@/hooks/useFinishSaved";
 import { useUnansweredCommand } from "@/hooks/useUnansweredCommand";
 import { LOW, LOW_FIELD } from "./parts";
+import { useSavedDraft } from "./useSavedDraft";
 
 export interface SettingWords {
   /** The setting as one sentence with its number. */
@@ -113,44 +114,54 @@ function Form({
   readonly onSaved: () => void;
 }): ReactNode {
   const send = useUnansweredCommand<string>();
-  const [typed, setTyped] = useState<string>();
+  const draft = useSavedDraft(value, version);
   const [refusal, setRefusal] = useState<string>();
+  const [conflicted, setConflicted] = useState(false);
+  const [conflictAt, setConflictAt] = useState<number>();
+  if (conflictAt !== undefined && version > conflictAt) {
+    setConflictAt(undefined);
+    draft.keepMine();
+  }
   const operation = useAsyncOperation({
     scope,
     describeError: () => words.notSaved,
     navigation: "write",
   });
-  const text = typed ?? value;
+  const text = draft.value;
   const read = parse(text);
-  const draft = useNavigationDraft({
-    dirty: typed !== undefined,
+  const navDraft = useNavigationDraft({
+    dirty: draft.dirty,
     pending: operation.busy,
-    discard: () => setTyped(undefined),
+    discard: draft.discard,
   });
-  const finish = useFinishSaved(draft, operation.busy, onSaved);
+  const finish = useFinishSaved(navDraft, operation.busy, onSaved);
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
         if (read === null || operation.busy) return;
+        const expectedVersion = draft.revision;
         setRefusal(undefined);
+        setConflicted(false);
+        setConflictAt(undefined);
         void operation.run(
           () =>
             send(
-              `${read}:${version}`,
+              `${read}:${expectedVersion}`,
               () => crypto.randomUUID(),
-              (requestId) => save(read, version, requestId),
+              (requestId) => save(read, expectedVersion, requestId),
             ),
           (answer) => {
             if (answer.ok && answer.value.written) finish();
-            else
-              setRefusal(
-                (answer.ok &&
-                !answer.value.written &&
-                answer.value.error.code === "VERSION_CONFLICT"
-                  ? conflict
-                  : undefined) ?? words.notSaved,
-              );
+            else if (
+              answer.ok &&
+              !answer.value.written &&
+              answer.value.error.code === "VERSION_CONFLICT"
+            ) {
+              setConflicted(true);
+              setConflictAt(expectedVersion);
+              setRefusal(conflict ?? words.notSaved);
+            } else setRefusal(words.notSaved);
           },
         );
       }}
@@ -172,11 +183,21 @@ function Form({
             autoComplete="off"
             className={LOW_FIELD}
             value={text}
-            onChange={(event) => setTyped(event.target.value)}
+            onChange={(event) => draft.set(event.target.value)}
           />
         )}
       </FormField>
-      <ErrorNotice message={refusal ?? operation.error} />
+      {conflicted && refusal ? (
+        <Notice
+          layout="inline"
+          tone="danger"
+          role="alert"
+          title={refusal}
+          body={words.now}
+        />
+      ) : (
+        <ErrorNotice message={refusal ?? operation.error} />
+      )}
       <DialogFooter>
         <DialogClose asChild>
           <Button type="button" variant="outline" disabled={operation.busy}>
@@ -185,7 +206,7 @@ function Form({
         </DialogClose>
         <Button
           type="submit"
-          disabled={read === null || (typed === undefined && !maySaveSame)}
+          disabled={read === null || (!draft.dirty && !maySaveSame)}
           pending={operation.busy}
           pendingLabel={words.saving}
         >
