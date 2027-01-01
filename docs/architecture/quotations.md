@@ -1,6 +1,6 @@
 # Quotations
 
-The server of the quotations is in `convex/sales`, the pure rules in `convex/model/sales`, the [screens](#screens) in `src/features/sales`. A quotation goes Customer contact → Cost maker → Price setter → Customer contact → customer. A price under the limit goes to a Price approver before it is finished.
+The server of the quotations is in `convex/sales`, the pure rules in `convex/model/sales`, the [screens](#screens) in `src/features/sales`. A quotation goes Customer contact → Cost maker → Price setter → Customer contact → customer. A price under the limit goes to a Price approver before it is finished. Turning it on after a deploy, and going back: [sales launch](../operations/sales-launch.md).
 
 ## Roles and the switch
 

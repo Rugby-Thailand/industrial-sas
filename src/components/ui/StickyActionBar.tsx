@@ -25,16 +25,22 @@ function cover(box: HTMLElement, bar: Element, height: number) {
   if (height > 0) bars.set(bar, height);
   else bars.delete(bar);
   const most = Math.max(0, ...bars.values());
-  if (most > 0) box.style.scrollPaddingBottom = `${most + ROOM}px`;
-  else box.style.removeProperty("scroll-padding-bottom");
+  if (most > 0) {
+    box.style.setProperty("--sticky-bar-room", `${most + ROOM}px`);
+    box.setAttribute("data-bar-box", "");
+  } else {
+    box.style.removeProperty("--sticky-bar-room");
+    box.removeAttribute("data-bar-box");
+  }
 }
 
 const scrolls = (element: HTMLElement) =>
   /auto|scroll/u.test(getComputedStyle(element).overflowY);
 
 /**
- * Tells the box that scrolls how much of its end the bar covers, so that the
- * line being typed, and a field that gets focus, stay above the bar.
+ * Tells the box that scrolls how much of its end the bar covers. A rule in
+ * `globals.css` keeps that room free while a text field outside of the bar has
+ * focus, so that the field and the line being typed stay above the bar.
  */
 function keepClear(bar: HTMLElement) {
   let box: HTMLElement | null = null;
@@ -63,8 +69,8 @@ function keepClear(bar: HTMLElement) {
 /**
  * The page's actions at the bottom of the screen, above the module's bottom
  * bar where there is one. Fixed modes report their actual height to the
- * nearest PageContainer action inset. A sticky one reports it as scroll
- * padding to the box that scrolls.
+ * nearest PageContainer action inset. A sticky one reports it to the box that
+ * scrolls, for its scroll padding.
  */
 export function StickyActionBar({
   className,
@@ -101,6 +107,7 @@ export function StickyActionBar({
     <div
       ref={ref}
       {...props}
+      data-sticky-bar={placement === "sticky" ? "" : undefined}
       className={cn(
         "border-t border-border px-4 py-3 pb-[max(0.75rem,var(--safe-bottom,env(safe-area-inset-bottom)))]",
         POSITIONS[placement],

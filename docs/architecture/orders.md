@@ -1,6 +1,6 @@
 # The customer's orders
 
-The server of the orders is in `convex/sales/orders*.ts`, the pure rules in `convex/model/sales/orders.ts`, `orderSums.ts` (credit limit, deposit) and `orderChange.ts` (what a change does to the jobs). An order comes from an accepted [quotation](quotations.md) or is typed. The server compares it with what we quoted or sold before. **Each difference is one question to one role.** With no open question Customer contact confirms it, and the pallet jobs are made. Units are as with quotations: satang, `E4`, `Bps`, `{ units, scale }`, ISO days.
+The server of the orders is in `convex/sales/orders*.ts`, the pure rules in `convex/model/sales/orders.ts`, `orderSums.ts` (credit limit, deposit) and `orderChange.ts` (what a change does to the jobs). An order comes from an accepted [quotation](quotations.md) or is typed. The server compares it with what we quoted or sold before. **Each difference is one question to one role.** With no open question Customer contact confirms it, and the pallet jobs are made. Units are as with quotations: satang, `E4`, `Bps`, `{ units, scale }`, ISO days. Turning it on after a deploy, and going back: [sales launch](../operations/sales-launch.md).
 
 ## Roles
 

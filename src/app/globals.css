@@ -454,6 +454,16 @@ body {
   }
 }
 
+/* A sticky bar covers the end of the box that scrolls (`StickyActionBar`). The
+   box keeps that room free only while a text field outside of the bar has focus,
+   so the field and the typed line stay above the bar. With focus in the bar the
+   room would make the browser scroll to show what is already in full view. */
+[data-bar-box]:has(:is(input, textarea):focus):not(
+    :has([data-sticky-bar] :focus)
+  ) {
+  scroll-padding-bottom: var(--sticky-bar-room);
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
