@@ -31,15 +31,27 @@ import {
 import { orderStatus } from "./ordersValidators";
 import { defined, refuse, type Refusal } from "./shared";
 
-export type Order = Doc<"salesOrders">;
+/**
+ * An order as a command sees it. While a running order is changed that is the
+ * change (`atWork`), and `running` is the order as it is agreed on.
+ */
+export type Order = Doc<"salesOrders"> & {
+  readonly running?: Doc<"salesOrders">;
+};
 export type OrderVersion = Doc<"salesOrderVersions">;
 type Event = Omit<
   Doc<"salesOrderEvents">,
   "_id" | "_creationTime" | "orgId" | "orderId" | "versionNo" | "kind" | "at"
 >;
 
-/** `reason`: why the stock refused a job, in its own words. */
-export type OrderRefusal = Refusal & { readonly reason?: string };
+/**
+ * `reason`: why the stock refused a job, in its own words. `packed`: so many
+ * pieces are made already.
+ */
+export type OrderRefusal = Refusal & {
+  readonly reason?: string;
+  readonly packed?: number;
+};
 
 export const orderCommandArgs = { requestId: v.string() };
 export const orderArgs = {
@@ -60,7 +72,10 @@ export const orderOutcome = v.union(
     /** Send these with the next save, and both to confirm. */
     revision: v.number(),
     answers: v.number(),
+    /** A running order stays `RUNNING` while it is changed. */
     status: orderStatus,
+    /** How far that change is. Its version is `versionNo` then. */
+    changing: v.optional(orderStatus),
     versionNo: v.number(),
     /** The same request again: nothing was done a second time. */
     replayed: v.boolean(),
@@ -71,6 +86,8 @@ export const orderOutcome = v.union(
     /** The part that is wrong, such as `lines.0.text`. */
     field: v.optional(v.string()),
     reason: v.optional(v.string()),
+    /** Pieces that are packed or sent, when that is what is in the way. */
+    packed: v.optional(v.number()),
     /** With `VERSION_CONFLICT`: who saved in between. */
     changedBy: v.optional(v.string()),
   }),
@@ -87,8 +104,41 @@ export async function orderRightsOf(
   );
 }
 
-export const loadOrder = (ctx: TenantFunctionContext, id: string) =>
-  ctx.tenantDb.get<Order>("salesOrders", id);
+export const loadOrder = (
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
+  id: string,
+) => ctx.tenantDb.get<Order>("salesOrders", id);
+
+/** What a change has of its own, until it is agreed. */
+const OF_A_CHANGE = [
+  "status",
+  "versionId",
+  "versionNo",
+  "asksDays",
+  "items",
+  "moreItems",
+  "open",
+  "asksLowPrice",
+  "agreement",
+  "agreedBy",
+  "poNumber",
+  "poKey",
+  "cameBy",
+] as const satisfies readonly (keyof NonNullable<Order["change"]>)[];
+const isOfChange = (field: string) =>
+  (OF_A_CHANGE as readonly string[]).includes(field);
+
+/** The order that is worked on: the change of a running one, if there is one. */
+export const atWork = (order: Doc<"salesOrders">): Order =>
+  order.change === undefined
+    ? order
+    : ({
+        ...order,
+        ...Object.fromEntries(
+          OF_A_CHANGE.map((field) => [field, order.change![field]]),
+        ),
+        running: order,
+      } as Order);
 
 export async function loadOrderVersion(
   ctx: TenantFunctionContext,
@@ -117,6 +167,7 @@ export interface OrderDone {
   readonly revision: number;
   readonly answers: number;
   readonly status: OrderStatus;
+  readonly changing?: OrderStatus | undefined;
   readonly versionNo: number;
 }
 
@@ -137,9 +188,9 @@ export async function runOrderCommand(
   const { args, fields } = input;
   const { requestId } = args;
   const operation = `sales.order.${input.operation}`;
-  const refused = ({ code, field, reason }: OrderRefusal) => ({
+  const refused = ({ code, field, reason, packed }: OrderRefusal) => ({
     ok: false as const,
-    ...defined({ code, field, reason }),
+    ...defined({ code, field, reason, packed }),
   });
   const actor = ctx.tenant.actor._id;
   const fingerprint = await fingerprintArguments(args);
@@ -166,6 +217,7 @@ export async function runOrderCommand(
       revision: answer.revision as number,
       answers: answer.answers as number,
       status: answer.status as OrderStatus,
+      ...defined({ changing: answer.changing as OrderStatus | undefined }),
       versionNo: answer.versionNo as number,
       replayed: true,
     };
@@ -192,7 +244,8 @@ export async function runOrderCommand(
     },
   });
   if (!result.ok) return refused(result.error);
-  const { orderId, ...answer } = result.value;
+  const { orderId, ...done } = result.value;
+  const answer = defined(done);
   await appendDomainAudit(context, {
     entityTable: "salesOrders",
     entityId: orderId,
@@ -236,7 +289,7 @@ async function saveWaits(
       });
 }
 
-type OrderPatch = {
+export type OrderPatch = {
   [
     Key in keyof Omit<
       Order,
@@ -247,7 +300,9 @@ type OrderPatch = {
 
 /**
  * Save the row of an order. `counts` says which number goes up: a save of the
- * order, or an answer. `waitsFor` is left out while that does not change.
+ * order, or an answer. `waitsFor` is left out while that does not change. A
+ * change keeps its own part to itself until its status is `RUNNING`: then the
+ * order is what the change was.
  */
 export async function saveOrder(
   ctx: TenantFunctionContext,
@@ -262,13 +317,15 @@ export async function saveOrder(
     readonly waitsFor?: readonly OrderStep[];
   } = {},
 ): Promise<OrderDone> {
-  const status = patch.status ?? order.status;
+  const { running } = order;
+  const worksOn = patch.status ?? order.status;
+  const status = running?.status ?? worksOn;
   const next = {
     revision: order.revision + Number(counts === "revision"),
     answers: order.answers + Number(counts === "answers"),
   };
   await ctx.tenantDb.patch("salesOrders", order._id, {
-    ...patch,
+    ...(running ? ofChange(order, patch) : patch),
     ...next,
     group: GROUP[status],
     updatedAt: now,
@@ -279,7 +336,29 @@ export async function saveOrder(
     orderId: order._id,
     ...next,
     status,
+    changing: running && worksOn !== running.status ? worksOn : undefined,
     versionNo: patch.versionNo ?? order.versionNo,
+  };
+}
+
+/** What a step of a change writes on the row of its order. */
+function ofChange(order: Order, patch: OrderPatch): OrderPatch {
+  const all: OrderPatch = { ...order, ...patch };
+  const own = Object.fromEntries(OF_A_CHANGE.map((key) => [key, all[key]]));
+  const rest = Object.fromEntries(
+    Object.entries(patch).filter(([key]) => !isOfChange(key)),
+  );
+  if (patch.status !== "RUNNING")
+    return { ...rest, change: defined(own) as Order["change"] };
+  const open = order.running?.agreement === "STARTED_ANYWAY";
+  return {
+    ...rest,
+    ...own,
+    // They still have to agree to what this change did not touch.
+    ...(open && all.agreement === "NOT_NEEDED"
+      ? { agreement: "STARTED_ANYWAY" as const }
+      : {}),
+    change: undefined,
   };
 }
 
@@ -306,6 +385,8 @@ export async function changeOrder(
   ctx: TenantFunctionContext,
   input: {
     readonly action: OrderAction;
+    /** When one right covers more than one command. */
+    readonly name?: string;
     readonly args: {
       readonly requestId: string;
       readonly orderId: Id<"salesOrders">;
@@ -320,16 +401,18 @@ export async function changeOrder(
     },
   ) => Promise<Result<OrderDone, OrderRefusal>>,
 ) {
-  const { action, args, fields = ["status"] } = input;
+  const { action, name = action, args, fields = ["status"] } = input;
   const answer = await runOrderCommand(
     ctx,
-    { operation: action, args, fields },
+    { operation: name, args, fields },
     async (change) => {
-      const order = await loadOrder(ctx, args.orderId);
-      if (order === null) return refuse("NOT_FOUND");
-      if (order.revision !== args.expectedRevision)
+      const saved = await loadOrder(ctx, args.orderId);
+      if (saved === null) return refuse("NOT_FOUND");
+      if (saved.revision !== args.expectedRevision)
         return refuse("VERSION_CONFLICT");
-      if (!mayDoOrder(action, order, change.rights))
+      const order = atWork(saved);
+      const now = { ...order, changing: order.running !== undefined };
+      if (!mayDoOrder(action, now, change.rights))
         return refuse("STEP_IS_OVER");
       const version = await loadOrderVersion(ctx, order);
       return run({ ...change, order, version });

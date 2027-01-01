@@ -718,6 +718,10 @@ describe("representative registered payloads and safe HR capability gates", () =
       "sales/orders:drop": { ok: false, code: "NOT_FOUND" },
       "sales/ordersQuestions:askDays": { ok: false, code: "NOT_FOUND" },
       "sales/ordersConfirm:startAnyway": { ok: false, code: "NOT_FOUND" },
+      "sales/creditLimits:get": null,
+      "sales/ordersDeposit:askLess": { ok: false, code: "NOT_FOUND" },
+      "sales/ordersChange:giveUp": { ok: false, code: "NOT_FOUND" },
+      "sales/ordersClose:rest": null,
       "sales/ordersFiles:sign": [],
       "sales/ordersReads:waitingCount": { count: 0, more: false },
       "finishedGoods/batches:getBatch": {

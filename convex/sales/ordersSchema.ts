@@ -33,6 +33,23 @@ import {
 const order = { orderId: v.id("salesOrders") };
 const version = { ...order, versionId: v.id("salesOrderVersions") };
 const by = { byUserId: v.id("users"), at: v.number() };
+/** What a change of a running order has of its own while it is worked on. */
+const worksOn = {
+  /** One of its versions, newer than the one that is agreed. */
+  versionId: v.id("salesOrderVersions"),
+  versionNo: v.number(),
+  status: orderStatus,
+  asksDays: v.boolean(),
+  items: v.array(summaryItem),
+  moreItems: v.number(),
+  open: v.array(v.object({ step: orderStep, count: v.number() })),
+  asksLowPrice: v.optional(v.boolean()),
+  agreement: v.optional(agreement),
+  agreedBy: v.optional(v.string()),
+  poNumber: v.optional(v.string()),
+  poKey: v.optional(v.string()),
+  cameBy: v.optional(orderCameBy),
+};
 
 /**
  * The customer's orders. No price is on a row the Planner's reads open: they
@@ -88,6 +105,18 @@ export const salesOrderTables = {
       asksLowPrice: v.optional(v.boolean()),
       agreement: v.optional(agreement),
       agreedBy: v.optional(v.string()),
+      /**
+       * A running order is changed. The fields above stay as they are agreed,
+       * and become these when the change is.
+       */
+      change: v.optional(v.object(worksOn)),
+      /** Why it is over: all arrived by itself, or somebody closed the rest. */
+      closed: v.optional(
+        v.object({
+          because: v.union(v.literal("ALL_ARRIVED"), v.literal("REST_CLOSED")),
+          at: v.number(),
+        }),
+      ),
       contactUserId: v.id("users"),
       createdAt: v.number(),
       createdByUserId: v.id("users"),
@@ -110,6 +139,8 @@ export const salesOrderTables = {
       ...order,
       no: v.number(),
       confirmed: v.optional(v.object({ way: sentWay, ...by })),
+      /** It was a change, and it was not made after all. */
+      givenUp: v.optional(v.object(by)),
       paper: v.optional(v.object(paperFields)),
       createdAt: v.number(),
     }),
@@ -187,7 +218,11 @@ export const salesOrderTables = {
     }),
   ).index("by_orgId_versionId", byOrg("versionId")),
 
-  /** One row for each thing that differs. Each has a revision of its own. */
+  /**
+   * One row for each thing that differs. Each has a revision of its own. While
+   * a running order is changed, those of the agreed version have a key that
+   * starts with `old:` (`ordersChangeRows.ts`).
+   */
   salesOrderQuestions: defineTable(
     tenantFields({
       ...order,
@@ -211,7 +246,10 @@ export const salesOrderTables = {
     .index("by_orgId_step_since", byOrg("step", "since"))
     .index("by_orgId_orderId", byOrg("orderId")),
 
-  /** The jobs an order made, one for each item with its own day. */
+  /**
+   * The jobs an order made, one for each item with its own day. `deliveryOn`
+   * is what the order last told the job; somebody may have changed it since.
+   */
   salesOrderJobs: defineTable(
     tenantFields({
       ...order,
@@ -219,6 +257,8 @@ export const salesOrderTables = {
       deliveryOn: v.optional(v.string()),
       jobId: v.id("stockPackJobs"),
       warehouseId: v.id("warehouses"),
+      /** A change of the order ended it. It has no part in the order now. */
+      over: v.optional(v.literal(true)),
       at: v.number(),
     }),
   )
@@ -287,6 +327,8 @@ export const salesOrderTables = {
       answer: v.optional(v.object(answerValues)),
       ...questionFacts,
       jobs: v.optional(v.array(v.string())),
+      /** Made boxes that were freed for others. */
+      pieces: v.optional(v.number()),
       way: v.optional(sentWay),
       deposit: v.optional(v.object(depositFields)),
       text: v.optional(v.string()),

@@ -65,9 +65,17 @@ export const ORDER_ACTIONS = {
   askLess: ["DEPOSIT"],
   /** The Price approver's answer to that. */
   answerLess: ["DEPOSIT"],
+  /** Another number, day, place, price or item, as a new version. */
+  change: ["RUNNING"],
+  /** The change is not made after all. */
+  giveUp: ["CHECK", "SENT", "DEPOSIT"],
+  /** What is not made will not come any more. */
+  closeRest: ["RUNNING"],
 } as const satisfies Readonly<Record<string, readonly OrderStatus[]>>;
 export type OrderAction = keyof typeof ORDER_ACTIONS;
 export const ORDER_ACTION_NAMES = Object.keys(ORDER_ACTIONS) as OrderAction[];
+/** Money may still come for what runs, whatever is worked on meanwhile. */
+const WHILE_CHANGING: ReadonlySet<OrderAction> = new Set(["deposit"]);
 const ACTION_STEP: { readonly [Action in OrderAction]?: OrderStep } = {
   answerLess: "APPROVE",
 };
@@ -82,18 +90,25 @@ export const AGREEMENTS = [
 ] as const;
 export type Agreement = (typeof AGREEMENTS)[number];
 
+/**
+ * `status` is the one of the change while a running order is changed: it goes
+ * through the same steps as a new order. A change is given up, not dropped.
+ */
 export function mayDoOrder(
   action: OrderAction,
   order: {
     readonly status: OrderStatus;
     readonly agreement?: Agreement | undefined;
+    readonly changing?: boolean | undefined;
   },
   rights: OrderRights,
 ): boolean {
   const from: readonly OrderStatus[] = ORDER_ACTIONS[action];
+  const { changing = false } = order;
   return (
     rights.has(ACTION_STEP[action] ?? "CONTACT") &&
-    from.includes(order.status) &&
+    (from.includes(order.status) || (changing && WHILE_CHANGING.has(action))) &&
+    action !== (changing ? "drop" : "giveUp") &&
     (action !== "agree" ||
       order.status === "SENT" ||
       order.agreement === "STARTED_ANYWAY")
@@ -183,6 +198,8 @@ export interface DeliveryFacts {
   readonly amount: number;
   /** The day the customer wrote; none is an answer too. */
   readonly wantedOn?: string | undefined;
+  /** In a change: the day it has in the version that is agreed. */
+  readonly agreedOn?: string | undefined;
 }
 export interface LineFacts {
   readonly no: number;
@@ -198,7 +215,15 @@ export interface LineFacts {
   readonly deliveries: readonly DeliveryFacts[];
 }
 export interface OrderFacts {
+  /** From a quotation, or a change: an item that is not in it is asked. */
   readonly fromQuotation: boolean;
+  /** A running order is changed. Only what is not as agreed is asked. */
+  readonly change?:
+    | {
+        /** The first day that is agreed. */
+        readonly firstOn?: string | undefined;
+      }
+    | undefined;
   /** The day the quotation promised. */
   readonly quotedOn?: string | undefined;
   /** What went off the whole quotation, and for which items and numbers. */
@@ -441,17 +466,52 @@ function dayQuestions({ quotedOn, lines }: OrderFacts): Question[] {
     }));
 }
 
-/** The day a delivery has now, before all days are asked at once. */
+/**
+ * In a change a day is asked when it is another one than was agreed, and so is
+ * a new delivery before the first one that was agreed.
+ */
+function changedDays({ change, lines }: OrderFacts): Question[] {
+  const ours = new Map<string, string>();
+  for (const { wantedOn, agreedOn } of lines.flatMap(
+    ({ deliveries }) => deliveries,
+  )) {
+    if (wantedOn === undefined || wantedOn === agreedOn) continue;
+    const first = change?.firstOn;
+    const was = agreedOn ?? (first && wantedOn < first ? first : undefined);
+    if (was === undefined) continue;
+    const known = ours.get(wantedOn);
+    ours.set(wantedOn, known === undefined || was < known ? was : known);
+  }
+  return [...ours]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([theirs, day]) => ({
+      key: `day:${theirs}`,
+      kind: "DAY",
+      basis: basisOf(theirs, day),
+      day: { theirs, ours: day },
+    }));
+}
+
+/**
+ * The day a delivery has now, before all days are asked at once. "Ours" is the
+ * day that was agreed for this delivery. A new one in a change has none: it
+ * keeps its own day, or takes the first one that was agreed if it was earlier.
+ */
 function dayOf(
-  { wantedOn }: DeliveryFacts,
+  { wantedOn, agreedOn }: DeliveryFacts,
+  firstOn: string | undefined,
   questions: readonly Question[],
   answers: Answers,
 ): string | undefined {
   const question = questions.find(({ day }) => day?.theirs === wantedOn);
-  if (wantedOn === undefined || question === undefined) return wantedOn;
+  if (wantedOn === undefined || question === undefined || wantedOn === agreedOn)
+    return wantedOn;
   const answer = answerTo(answers, question);
   if (answer?.choice === "TAKE") return wantedOn;
-  return (answer?.choice === "OTHER" && answer.on) || question.day!.ours;
+  if (answer?.choice === "OTHER" && answer.on) return answer.on;
+  if (agreedOn !== undefined) return agreedOn;
+  if (firstOn === undefined) return question.day!.ours;
+  return wantedOn < firstOn ? firstOn : wantedOn;
 }
 
 function makeQuestion({ no, kind, product }: LineFacts): Question | null {
@@ -501,10 +561,13 @@ export function compareOrder(order: OrderFacts, answers: Answers): Compared {
   const discount = discountQuestion(order, prices);
   const discountAnswer = discount && answerTo(answers, discount);
 
-  const day = dayQuestions(order);
+  const day = order.change ? changedDays(order) : dayQuestions(order);
   const deliveries = lines.flatMap(({ deliveries: own }) => own);
   const days = new Map(
-    deliveries.map((delivery) => [delivery.no, dayOf(delivery, day, answers)]),
+    deliveries.map((delivery) => [
+      delivery.no,
+      dayOf(delivery, order.change?.firstOn, day, answers),
+    ]),
   );
   const dated = deliveries.filter(({ no }) => days.get(no) !== undefined);
   const allDays: Question | null =
@@ -734,7 +797,18 @@ export const ORDER_EVENT_KINDS = [
   "LESS_DEPOSIT_REFUSED",
   "STARTED_BEFORE_DEPOSIT",
   "JOBS_MADE",
+  /** With a change of the order, or when its rest was closed. */
+  "JOBS_CHANGED",
   "NEW_VERSION",
+  "CHANGE_STARTED",
+  "CHANGE_GIVEN_UP",
+  /** The change is agreed, and the order runs by it now. */
+  "CHANGE_APPLIED",
+  "REST_CLOSED",
+  /** Everything arrived, or nothing is left to come. */
+  "CLOSED",
+  /** It was closed, and something came back. */
+  "OPENED_AGAIN",
   "DROPPED",
   "FILE_ADDED",
   "FILE_REMOVED",

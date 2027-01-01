@@ -264,6 +264,70 @@ describe("what they have to agree to", () => {
   });
 });
 
+describe("a day in a change", () => {
+  const [D10, D15, D20] = ["2027-01-10", "2027-01-15", "2027-01-20"];
+  const changed = (
+    deliveries: LineFacts["deliveries"],
+    more: Partial<OrderFacts> = {},
+  ) => order([{ ...line, deliveries }], { change: { firstOn: D15 }, ...more });
+  const amount = pieces(1_000);
+
+  it("is asked only when it is another one, or before the first", () => {
+    expect(
+      keys(changed([{ no: 1, amount, wantedOn: D15, agreedOn: D15 }])),
+    ).toEqual([]);
+    expect(
+      keys(changed([{ no: 1, amount, wantedOn: D20, agreedOn: D15 }])),
+    ).toEqual([`day:${D20} DAY`]);
+    // A new delivery: earlier than what was agreed, and later.
+    expect(keys(changed([{ no: 2, amount, wantedOn: D10 }]))).toEqual([
+      `day:${D10} DAY`,
+    ]);
+    expect(keys(changed([{ no: 2, amount, wantedOn: D20 }]))).toEqual([]);
+  });
+
+  it("goes back for each delivery to the day that one had", () => {
+    const facts = changed([
+      { no: 1, amount, wantedOn: D20, agreedOn: D15 },
+      // Only on the same day by chance: nobody asked about this one.
+      { no: 2, amount, wantedOn: D20 },
+    ]);
+    const days = (answer: Answer) => [
+      ...answered(facts, { [`day:${D20}`]: answer }).days,
+    ];
+    expect(days({ choice: "KEEP" })).toEqual([
+      [1, D15],
+      [2, D20],
+    ]);
+    expect(days({ choice: "TAKE" })).toEqual([
+      [1, D20],
+      [2, D20],
+    ]);
+    const earlier = changed([{ no: 2, amount, wantedOn: D10 }]);
+    expect([
+      ...answered(earlier, { [`day:${D10}`]: { choice: "KEEP" } }).days,
+    ]).toEqual([[2, D15]]);
+  });
+});
+
+describe("what may be done while a running order is changed", () => {
+  const may = (status: "CHECK" | "DEPOSIT" | "RUNNING", changing: boolean) =>
+    ORDER_ACTION_NAMES.filter((action) =>
+      mayDoOrder(action, { status, changing }, new Set(["CONTACT"])),
+    );
+  it("gives a change up, and drops only a new order", () => {
+    expect(may("CHECK", true)).toEqual([
+      "save",
+      "ask",
+      "confirm",
+      "deposit",
+      "giveUp",
+    ]);
+    expect(may("CHECK", false)).toEqual(["save", "ask", "confirm", "drop"]);
+    expect(may("RUNNING", false)).toEqual(["deposit", "change", "closeRest"]);
+  });
+});
+
 describe("who", () => {
   const only = (...steps: OrderStep[]) => new Set(steps);
 

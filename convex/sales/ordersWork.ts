@@ -3,8 +3,8 @@
  * own day, and one without a day for what the customer needs later.
  *
  * Part O3 adds here: what comes from stock, and what is made only when they
- * need it. Part O4 adds a deposit before `startWork`, and changes the jobs of
- * a running order with `changeJob`.
+ * need it. How a change of a running order changes its jobs is in
+ * `ordersChangeWork.ts`.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
@@ -16,6 +16,7 @@ import {
   piecesOf,
 } from "../model/sales/orders";
 import { addJob, jobProblem, productForJob } from "../stock";
+import { readGoods } from "./ordersContent";
 import type { Order, OrderChange, OrderRefusal } from "./ordersShared";
 import { defined, refuse } from "./shared";
 
@@ -31,16 +32,16 @@ export interface AgreedLine {
     readonly on?: string | undefined;
   }[];
 }
-interface PlannedJob {
+export interface PlannedJob {
   readonly line: number;
   readonly warehouseId: Id<"warehouses">;
   readonly fields: Omit<Parameters<typeof addJob>[2], "orderId">;
 }
 
-/** Every line may have a rest besides its deliveries. */
-const MAX_JOBS = LIMITS.lines + LIMITS.deliveries;
+/** Every line may have a rest besides its deliveries, in every version. */
+const MAX_JOBS = 4 * (LIMITS.lines + LIMITS.deliveries);
 export const readJobs = (
-  ctx: TenantFunctionContext,
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
   orderId: Id<"salesOrders">,
 ) =>
   ctx.tenantDb
@@ -50,7 +51,7 @@ export const readJobs = (
     .all(MAX_JOBS);
 
 /** Pieces by the day they go; `null` is what has no day. */
-function piecesByDay({ quantity, deliveries }: AgreedLine) {
+export function piecesByDay({ quantity, deliveries }: AgreedLine) {
   const days = new Map<string | null, number>();
   let rest = amountOf(quantity);
   for (const delivery of deliveries) {
@@ -105,12 +106,29 @@ export async function planWork(
   }
   return ok(jobs);
 }
-const ofStock = (reason: string, field: string) => {
+export const ofStock = (
+  reason: string,
+  field: string,
+): Result<never, OrderRefusal> => {
   const refused = refuse("JOB_NOT_POSSIBLE", field);
   return refused.ok
     ? refused
     : { ...refused, error: { ...refused.error, reason } };
 };
+
+/** The items of a version as they were confirmed. */
+export async function agreedLines(
+  ctx: TenantFunctionContext,
+  versionId: Id<"salesOrderVersions">,
+): Promise<AgreedLine[]> {
+  const { lines, deliveries } = await readGoods(ctx, versionId);
+  return lines.map(({ no, quantity, make }) => ({
+    no,
+    quantity,
+    make,
+    deliveries: deliveries.filter(({ line }) => line === no),
+  }));
+}
 
 /** Make them all. A job that is refused now undoes everything. */
 export async function startWork(

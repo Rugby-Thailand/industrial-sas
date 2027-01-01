@@ -68,7 +68,7 @@ const ofVersion = (versionId: VersionId) => [
 ];
 /** Items and deliveries: nothing in them is about money. */
 export async function readGoods(
-  ctx: TenantFunctionContext,
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
   versionId: VersionId,
 ) {
   const [lines, deliveries] = await Promise.all([
@@ -128,15 +128,24 @@ export const readOrderCosts = (
 
 /** More than an order can have: every line with two, every delivery one. */
 const MAX_QUESTIONS = 2 * LIMITS.lines + LIMITS.deliveries + 4;
-export const readQuestions = (
-  ctx: TenantFunctionContext,
-  orderId: Id<"salesOrders">,
-) =>
+/** While an order is changed, the questions of its agreed version. */
+export const OLD = "old:";
+const allQuestions = (ctx: TenantFunctionContext, orderId: Id<"salesOrders">) =>
   ctx.tenantDb
     .byIndex<QuestionRow>("salesOrderQuestions", "by_orgId_orderId_key", [
       { field: "orderId", value: orderId },
     ])
-    .all(MAX_QUESTIONS);
+    .all(2 * MAX_QUESTIONS);
+export const readQuestions = async (
+  ctx: TenantFunctionContext,
+  orderId: Id<"salesOrders">,
+) =>
+  (await allQuestions(ctx, orderId)).filter(({ key }) => !key.startsWith(OLD));
+export const readOldQuestions = async (
+  ctx: TenantFunctionContext,
+  orderId: Id<"salesOrders">,
+) =>
+  (await allQuestions(ctx, orderId)).filter(({ key }) => key.startsWith(OLD));
 
 export interface OrderContent {
   readonly versionId: VersionId;
@@ -221,35 +230,53 @@ export interface Judged {
 
 /**
  * Compare the order as it would be with what we quoted. Writes nothing.
- * `given` are answers that come with this change; `null` takes one back.
+ * `given` are answers that come with this change; `null` takes one back. With
+ * `running` it is compared with what is agreed there, so only what is changed
+ * is asked, and the sums only when they got bigger or other than agreed.
  */
 export async function judgeOrder(
   ctx: TenantFunctionContext,
   order: Pick<Order, "customerId" | "quotation"> & {
     readonly _id?: Id<"salesOrders">;
+    readonly running?: Pick<Order, "versionId">;
   },
   {
     drafts,
     sums,
     asksDays,
     given = new Map(),
+    rows: from,
   }: Pick<Judged, "drafts" | "sums" | "asksDays"> &
-    Partial<Pick<Judged, "given">>,
+    Partial<Pick<Judged, "given" | "rows">>,
 ): Promise<Result<Judged, Refusal>> {
+  const agreed = order.running?.versionId
+    ? await readOrderContent(ctx, order.running.versionId)
+    : null;
   const [rows, products] = await Promise.all([
-    order._id ? readQuestions(ctx, order._id) : [],
+    from ?? (order._id ? readQuestions(ctx, order._id) : []),
     Promise.all(
-      drafts.map(async ({ kind, productId }) => {
+      drafts.map(async ({ no, kind, productId }) => {
         const found =
           kind === "PRODUCT" && productId
             ? await productForJob(ctx, productId)
             : null;
-        return found?.product.status === "ACTIVE"
-          ? { id: found.product._id, perPallet: found.perPallet }
+        const make = agreed?.lines.find((line) => line.no === no)?.make;
+        // What is made of it already is no question, whatever became of it.
+        const known = make?.productId === productId ? make : undefined;
+        return found && (known || found.product.status === "ACTIVE")
+          ? {
+              id: found.product._id,
+              perPallet: found.perPallet ?? known?.perPallet ?? null,
+            }
           : undefined;
       }),
     ),
   ]);
+  const agreedOn = (no: number) =>
+    agreed?.deliveries.find((delivery) => delivery.no === no)?.on;
+  const [firstOn] = (agreed?.deliveries ?? [])
+    .flatMap(({ on }) => on ?? [])
+    .sort();
   const answers: Answers = new Map(
     rows.map(({ key, basis, answer, credit }) => [
       key,
@@ -263,7 +290,8 @@ export async function judgeOrder(
   );
   const alone = compareOrder(
     {
-      fromQuotation: order.quotation !== undefined,
+      fromQuotation: order.quotation !== undefined || agreed !== null,
+      change: agreed ? { firstOn } : undefined,
       quotedOn: order.quotation?.deliveryOn,
       discount: sums.quoted && {
         value: sums.quoted.discount,
@@ -278,6 +306,7 @@ export async function judgeOrder(
           no,
           amount: amountOf(quantity),
           wantedOn,
+          agreedOn: agreedOn(no),
         })),
       })),
     },
@@ -299,15 +328,13 @@ export async function judgeOrder(
     );
   const before = workOut(sums.terms.depositBps);
   if (before === null) return refuse("TOO_LARGE");
+  const { totalSatang } = before.money;
+  const isMore = !agreed || totalSatang > agreed.sums.money.totalSatang;
   const [credit, low] = await Promise.all([
-    creditFacts(ctx, order),
-    lowPriceFacts(ctx, order, drafts, alone, before.profit),
+    isMore ? creditFacts(ctx, order) : undefined,
+    lowPriceFacts(ctx, order, drafts, alone, before.profit, agreed),
   ]);
-  const compared = withSums(
-    alone,
-    { totalSatang: before.money.totalSatang, credit, low },
-    answers,
-  );
+  const compared = withSums(alone, { totalSatang, credit, low }, answers);
   const worked =
     compared.depositBps === undefined ? before : workOut(compared.depositBps)!;
   const { lines: _lines, ...money } = worked.money;

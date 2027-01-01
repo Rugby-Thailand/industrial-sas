@@ -45,8 +45,19 @@ async function readAll(w: OrderWorld, as: Person, orderId: Id<"salesOrders">) {
   const reads = sales.ordersReads;
   const list = async (group: "OPEN" | "RUNNING" | "DONE") =>
     allowed(await as.query(reads.list, { group, pageSize: 50 }));
+  const get = allowed(await as.query(reads.get, { orderId }));
   return {
-    get: allowed(await as.query(reads.get, { orderId })),
+    get,
+    change: get?.change
+      ? allowed(
+          await as.query(reads.get, {
+            orderId,
+            versionNo: get.change.versionNo,
+          }),
+        )
+      : null,
+    work: allowed(await as.query(sales.ordersChange.work, { orderId })),
+    rest: allowed(await as.query(sales.ordersClose.rest, { orderId })),
     first: allowed(await as.query(reads.get, { orderId, versionNo: 1 })),
     history: allowed(await as.query(reads.history, { orderId })),
     waiting: allowed(await as.query(reads.waiting, {})),
@@ -361,6 +372,120 @@ describe.each(Object.entries(SUMS_STEPS))("an order %s", (_name, step) => {
       }),
     ])
       expect(allowed(refused).ok).toBe(false);
+  });
+});
+
+/** The running order of Rayong with 13,000 at 4.10, then without the rest. */
+const changedTo = async (w: OrderWorld) => {
+  const orderId = await STEPS.running(w);
+  const { lines } = await w.read(orderId);
+  ordered(
+    await w.nok.as.mutation(sales.ordersChange.start, {
+      ...w.atOrder(await w.read(orderId)),
+      said: "Please 4.10",
+      lines: lines.map(
+        ({ no, kind, productId, text, unit, quantity, deliveries }) => ({
+          ...{ no, kind, text, unit },
+          ...(productId ? { productId } : {}),
+          quantity: no === 1 ? pieces(13_000) : quantity,
+          ...(no === 1 ? { theirSatang: 410 } : {}),
+          deliveries: deliveries.map((one) => ({
+            no: one.no,
+            quantity: one.quantity,
+            ...(one.on ? { wantedOn: one.on } : {}),
+          })),
+        }),
+      ),
+    }),
+  );
+  return orderId;
+};
+const givenUp = async (w: OrderWorld) => {
+  const orderId = await changedTo(w);
+  ordered(
+    await w.nok.as.mutation(
+      sales.ordersChange.giveUp,
+      w.atOrder(await w.read(orderId)),
+    ),
+  );
+  return orderId;
+};
+const CHANGE_STEPS = {
+  "that is changed": changedTo,
+  "of which a change was given up": givenUp,
+  "of which one item was closed": async (w: OrderWorld) => {
+    const orderId = await STEPS.running(w);
+    ordered(
+      await w.nok.as.mutation(sales.ordersClose.closeRest, {
+        ...w.atOrder(await w.read(orderId)),
+        way: "LINE",
+        lines: [{ line: 1, here: 0 }],
+      }),
+    );
+    return orderId;
+  },
+  "that is closed": async (w: OrderWorld) => {
+    const orderId = await STEPS.running(w);
+    ordered(
+      await w.nok.as.mutation(sales.ordersClose.closeRest, {
+        ...w.atOrder(await w.read(orderId)),
+        way: "LINE",
+        lines: [
+          { line: 1, here: 0 },
+          { line: 2, here: 0 },
+        ],
+      }),
+    );
+    return orderId;
+  },
+};
+
+describe.each(Object.entries(CHANGE_STEPS))("an order %s", (_name, step) => {
+  it("has no price for the Planner and no profit for Customer contact", async () => {
+    const w = await orderWorld();
+    const orderId = await step(w);
+    const planner = await readAll(w, w.krit.as, orderId);
+    const { text } = expectWithout(
+      planner,
+      [...PRICE_KEYS, ...PROFIT_KEYS, ...CREDIT_KEYS],
+      [...PRICE_NUMBERS, ...PROFIT_NUMBERS, 410, 5_330_000],
+    );
+    expect(
+      [...WORDS, "4.10", "LOW_PRICE"].filter((word) => text.includes(word)),
+    ).toEqual([]);
+    const contact = await readAll(w, w.nok.as, orderId);
+    expectWithout(contact, PROFIT_KEYS, PROFIT_NUMBERS);
+    // The same order for both, and what happens to the jobs.
+    expect(planner.get?.status).toBe(contact.get?.status);
+    expect(planner.work).toEqual(contact.work);
+    expect(planner.rest).toEqual(contact.rest);
+  });
+
+  it("is not there for another organization, or without a right", async () => {
+    const w = await orderWorld();
+    const orderId = await step(w);
+    expect(await readAll(w, w.other, orderId)).toMatchObject({
+      get: null,
+      change: null,
+      work: null,
+      rest: null,
+      history: { events: [] },
+    });
+    for (const as of [w.admin, w.beam.as]) {
+      expectDenied(await as.query(sales.ordersChange.work, { orderId }));
+      expectDenied(await as.query(sales.ordersClose.rest, { orderId }));
+    }
+    const at = w.atOrder(await w.read(orderId));
+    for (const refused of [
+      await w.other.mutation(sales.ordersChange.giveUp, at),
+      await w.other.mutation(sales.ordersClose.closeRest, {
+        ...at,
+        requestId: w.requestId(),
+        way: "LINE",
+        lines: [],
+      }),
+    ])
+      expect(allowed(refused)).toMatchObject({ code: "NOT_FOUND" });
   });
 });
 

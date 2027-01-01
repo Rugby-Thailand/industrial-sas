@@ -38,6 +38,7 @@ import {
 } from "./ordersContent";
 import { isOwnLowPrice, refusedLowPrice } from "./ordersLowPrice";
 import {
+  atWork,
   loadOrder,
   loadOrderVersion,
   onOrder,
@@ -81,8 +82,9 @@ const whileChecked = (
     ctx,
     { operation, args, fields: ["questions"] },
     async (change) => {
-      const order = await loadOrder(ctx, args.orderId);
-      if (order === null) return refuse("NOT_FOUND");
+      const saved = await loadOrder(ctx, args.orderId);
+      if (saved === null) return refuse("NOT_FOUND");
+      const order = atWork(saved);
       if (order.status !== "CHECK") return refuse("STEP_IS_OVER");
       const { _id } = await loadOrderVersion(ctx, order);
       return run({

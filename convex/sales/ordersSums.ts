@@ -16,7 +16,7 @@ import {
 import type { SumsFacts } from "../model/sales/orderSums";
 import { limitOf, readCosts, readLines, readSettings } from "./content";
 import { priceKeyOf } from "./lowPrice";
-import type { OrderDraft } from "./ordersContent";
+import type { OrderContent, OrderDraft } from "./ordersContent";
 import type { Order } from "./ordersShared";
 
 type LimitRow = Doc<"salesCreditLimits">;
@@ -44,15 +44,27 @@ const MAX_COUNTED = 200;
  * has, what was paid goes off here and what is billed and not paid of a closed
  * order comes in `owedBy`.
  */
-async function owedOf(ctx: TenantFunctionContext, { versionId }: Order) {
-  const sums =
-    versionId &&
-    (await ctx.tenantDb
-      .byIndex<Doc<"salesOrderSums">>("salesOrderSums", "by_orgId_versionId", [
-        { field: "versionId", value: versionId },
-      ])
-      .unique());
-  return sums ? sums.money.totalSatang : 0;
+async function owedOf(
+  ctx: TenantFunctionContext,
+  { versionId, change }: Order,
+) {
+  // A change we confirmed counts too, when it makes the order bigger.
+  const versions = [
+    versionId,
+    change && change.status !== "CHECK" ? change.versionId : undefined,
+  ].filter((id) => id !== undefined);
+  const sums = await Promise.all(
+    versions.map((id) =>
+      ctx.tenantDb
+        .byIndex<Doc<"salesOrderSums">>(
+          "salesOrderSums",
+          "by_orgId_versionId",
+          [{ field: "versionId", value: id }],
+        )
+        .unique(),
+    ),
+  );
+  return Math.max(0, ...sums.map((one) => one?.money.totalSatang ?? 0));
 }
 
 /** What a customer has open with us, without the order that is looked at. */
@@ -178,9 +190,22 @@ export async function lowPriceFacts(
   drafts: readonly OrderDraft[],
   compared: Compared,
   profit: Pick<QuotationProfit, "under">,
+  /** The version that is agreed: its price was allowed, or was not low. */
+  agreed: OrderContent | null = null,
 ): Promise<SumsFacts["low"]> {
   if (!profit.under) return undefined;
   const priceKey = await orderPriceKey(drafts, compared);
+  if (
+    agreed &&
+    priceKey ===
+      (await orderPriceKey(agreed.drafts, {
+        prices: new Map(
+          agreed.prices.map(({ line, price }) => [line, price ?? null]),
+        ),
+        discount: agreed.sums.discount,
+      }))
+  )
+    return undefined;
   return order.quotation &&
     (await quotedPriceKey(ctx, order.quotation)) === priceKey
     ? undefined

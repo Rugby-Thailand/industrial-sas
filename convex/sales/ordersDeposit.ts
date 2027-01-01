@@ -48,7 +48,10 @@ const depositAt = async (
   ctx: TenantFunctionContext,
   { order, version }: Step,
 ) => {
-  const { sums } = await readMoney(ctx, version._id);
+  // A change that does not wait for one yet has none of its own.
+  const versionId =
+    (order.status !== "DEPOSIT" && order.running?.versionId) || version._id;
+  const { sums } = await readMoney(ctx, versionId);
   return {
     total: sums.money.totalSatang,
     deposit: await readDeposit(ctx, order._id, sums),

@@ -8,6 +8,12 @@ const MODULES = {
     import("../../convex/sales/creditLimits"),
   "../convex/sales/ordersDeposit.ts": () =>
     import("../../convex/sales/ordersDeposit"),
+  "../convex/sales/ordersChange.ts": () =>
+    import("../../convex/sales/ordersChange"),
+  "../convex/sales/ordersClose.ts": () =>
+    import("../../convex/sales/ordersClose"),
+  "../convex/sales/ordersClosing.ts": () =>
+    import("../../convex/sales/ordersClosing"),
   "../convex/sales/orders.ts": () => import("../../convex/sales/orders"),
   "../convex/sales/ordersConfirm.ts": () =>
     import("../../convex/sales/ordersConfirm"),
@@ -29,10 +35,16 @@ type OrderSaved =
       readonly revision: number;
       readonly answers: number;
       readonly status: Doc<"salesOrders">["status"];
+      readonly changing?: Doc<"salesOrders">["status"];
       readonly versionNo: number;
       readonly replayed: boolean;
     }
-  | { readonly ok: false; readonly code: string; readonly field?: string };
+  | {
+      readonly ok: false;
+      readonly code: string;
+      readonly field?: string;
+      readonly packed?: number;
+    };
 type Outcome = Parameters<typeof allowed<OrderSaved>>[0];
 export function ordered(answer: Outcome) {
   const value = allowed(answer);

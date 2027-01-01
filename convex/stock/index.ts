@@ -54,7 +54,15 @@ export const stockFunctions = {
 };
 
 /** Jobs on pallets that a customer's order makes and changes. */
-export { addJob, changeJob, jobProblem, productForJob } from "./jobs";
+export {
+  addJob,
+  changeJob,
+  finishJob,
+  jobProblem,
+  productForJob,
+} from "./jobs";
+export { freePallets, planFreeing } from "./jobsFreeing";
+export { isOnTheWay } from "./ordersTold";
 export { zoneStockReader } from "./places";
 export { openPlaces } from "./places";
 export { MAX_RESEATED, reseatPlace } from "./seating";

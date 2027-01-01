@@ -24,7 +24,12 @@ import {
 } from "../lib/writeEnvelope";
 import { CODE } from "../model/authorization/featureRegistry";
 import { judgeOrder, readOrderContent, writeOrder } from "./ordersContent";
-import { loadOrderVersion, saveOrder, type Order } from "./ordersShared";
+import {
+  atWork,
+  loadOrderVersion,
+  saveOrder,
+  type Order,
+} from "./ordersShared";
 import { creditLimits, owedBy } from "./ordersSums";
 import { defined, wholeNumber } from "./shared";
 
@@ -153,12 +158,16 @@ async function askAgain(
   customerId: Id<"customers">,
   now: number,
 ) {
-  const checked = await ctx.tenantDb
-    .byIndex<Order>("salesOrders", "by_orgId_customerId_status", [
-      { field: "customerId", value: customerId },
-      { field: "status", value: "CHECK" },
-    ])
-    .take(MAX_ASKED_AGAIN, "desc");
+  const newest = (status: Order["status"]) =>
+    ctx.tenantDb
+      .byIndex<Order>("salesOrders", "by_orgId_customerId_status", [
+        { field: "customerId", value: customerId },
+        { field: "status", value: status },
+      ])
+      .take(MAX_ASKED_AGAIN, "desc");
+  const checked = [...(await newest("CHECK")), ...(await newest("RUNNING"))]
+    .map(atWork)
+    .filter(({ status }) => status === "CHECK");
   const change = { now, actor: ctx.tenant.actor._id };
   for (const order of checked) {
     const { _id: versionId } = await loadOrderVersion(ctx, order);

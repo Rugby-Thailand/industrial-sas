@@ -16,7 +16,6 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
 import { normalizeCustomerName } from "../model/customers/customers";
 import { isIsoDate } from "../model/hr/calendar";
-import { costOfQuantity, quotationMoney } from "../model/sales/money";
 import {
   amountOf,
   choicesFor,
@@ -37,20 +36,23 @@ import {
   type OrderStep,
 } from "../model/sales/orders";
 import { productForJob } from "../stock";
-import { limitOf, readSettings } from "./content";
-import {
-  readGoods,
-  readMoney,
-  readOrderCosts,
-  readQuestions,
-} from "./ordersContent";
+import { readGoods, readOldQuestions, readQuestions } from "./ordersContent";
 import { readDeposit } from "./ordersDepositRows";
-import { readOrderFiles } from "./ordersFiles";
+import {
+  changeOf,
+  changing,
+  customer,
+  detail,
+  namesOf,
+  offerOf,
+  stamp,
+} from "./ordersDetail";
 import { madeLowPrice } from "./ordersLowPrice";
 import { poKeyOf } from "./orders";
 import { stepHolders } from "./people";
 import { soldBefore } from "./ordersPrices";
 import {
+  atWork,
   loadOrder,
   orderRightsOf,
   type Order,
@@ -59,37 +61,19 @@ import {
 import {
   agreement,
   answerValues,
-  choice,
   depositFields,
-  knownPrice,
-  make,
-  orderAction,
-  orderCameBy,
   orderEventKind,
   orderGroup,
   orderStatus,
   orderStep,
-  priceFields,
   priceFrom,
   questionFacts,
   questionKind,
-  questionState,
   summaryItem,
 } from "./ordersValidators";
 import { readJobs } from "./ordersWork";
-import { paperParties } from "./paper";
 import { defined } from "./shared";
-import {
-  costFields,
-  lineFields,
-  moneyFields,
-  paperFields,
-  profitFields,
-  quantityFields,
-  sentWay,
-  termsFields,
-  wholeDiscount,
-} from "./validators";
+import { lineFields, quantityFields, sentWay } from "./validators";
 
 const anyOrder = {
   anyPermissionCodes: ORDER_PERMISSION_CODES,
@@ -108,17 +92,9 @@ const MAX_WAREHOUSES = 20;
 const MAX_PRODUCTS = 100;
 
 const present = <T>(value: T | null): value is T => value !== null;
-const namesOf = (ctx: TenantFunctionContext) =>
-  memoizeLookup(
-    async (userId: string) => (await ctx.members.displayName(userId)) ?? "—",
-  );
 
 /* ---------- lists ---------- */
 
-const customer = v.object({
-  customerId: v.id("customers"),
-  name: v.string(),
-});
 const waits = v.array(v.object({ step: orderStep, count: v.number() }));
 const row = v.object({
   orderId: v.id("salesOrders"),
@@ -132,8 +108,12 @@ const row = v.object({
   quotation: v.optional(v.string()),
   items: v.array(summaryItem),
   moreItems: v.number(),
-  /** The open questions, by who has them. Empty: it can be confirmed. */
+  /**
+   * The open questions, by who has them. Empty: it can be confirmed. Those of
+   * the change while there is one; the rest of the row is what is agreed.
+   */
   open: waits,
+  change: v.optional(changing),
   agreement: v.optional(agreement),
   /** Only for who may see a price. */
   totalSatang: v.optional(v.number()),
@@ -159,7 +139,8 @@ function rowReader(ctx: TenantFunctionContext, rights: OrderRights) {
       quotation: order.quotation?.number,
       items: order.items,
       moreItems: order.moreItems,
-      open: openSeen(order, sees),
+      open: openSeen(atWork(order), sees),
+      change: changeOf(order),
       agreement: order.agreement,
       totalSatang:
         sees?.money && order.versionId
@@ -177,10 +158,12 @@ function rowReader(ctx: TenantFunctionContext, rights: OrderRights) {
 }
 
 /** Who has something to do on it; the same as its `salesOrderWaits`. */
-const stepsOf = ({ status, open }: Order): OrderStep[] =>
-  status === "CHECK" && open.length === 0
+const stepsOf = (order: Order): OrderStep[] => {
+  const { status, open } = atWork(order);
+  return status === "CHECK" && open.length === 0
     ? ["CONTACT"]
     : open.map(({ step }) => step);
+};
 
 const waitingFor = (ctx: TenantFunctionContext, step: OrderStep) =>
   ctx.tenantDb.byIndex<Doc<"salesOrderWaits">>(
@@ -353,299 +336,23 @@ export const find = queryWithOrg({
 
 /* ---------- one order ---------- */
 
-const stamp = { by: v.string(), at: v.number() };
-const detail = v.object({
-  orderId: v.id("salesOrders"),
-  number: v.string(),
-  status: orderStatus,
-  /** Send it back as `expectedRevision`. */
-  revision: v.number(),
-  /** Send it back as `expectedAnswers` to confirm. */
-  answers: v.number(),
-  updatedAt: v.number(),
-  customer,
-  quotation: v.optional(
-    v.object({
-      quotationId: v.id("salesQuotations"),
-      number: v.string(),
-      deliveryOn: v.optional(v.string()),
-    }),
-  ),
-  poNumber: v.optional(v.string()),
-  cameBy: v.optional(orderCameBy),
-  /** The Planner was asked about all days. */
-  asksDays: v.boolean(),
-  agreement: v.optional(agreement),
-  agreedBy: v.optional(v.string()),
-  /** The Customer contact of this order. */
-  contact: v.string(),
-  /** What this person may do with the order now. */
-  actions: v.array(orderAction),
-  /** Who has something open, as in a row of the list. */
-  open: waits,
-  /** The newest first. */
-  versions: v.array(
-    v.object({
-      versionNo: v.number(),
-      confirmed: v.optional(v.object({ way: sentWay, ...stamp })),
-    }),
-  ),
-  /** The version the rest of the answer is about. */
-  versionNo: v.number(),
-  lines: v.array(
-    v.object({
-      no: v.number(),
-      ...lineFields,
-      quantity: v.object(quantityFields),
-      /** Missing: no job is made of it, or not yet. */
-      make: v.optional(make),
-      deliveries: v.array(
-        v.object({
-          no: v.number(),
-          quantity: v.object(quantityFields),
-          /** The day they wrote, and the day it has now. */
-          wantedOn: v.optional(v.string()),
-          on: v.optional(v.string()),
-          place: v.optional(v.string()),
-        }),
-      ),
-      /** What no delivery has: the customer says later. */
-      later: v.optional(v.object(quantityFields)),
-    }),
-  ),
-  /** Only of the newest version, and only those this person may know of. */
-  questions: v.array(
-    v.object({
-      key: v.string(),
-      /** Send it back as `expectedRevision` with the answer. */
-      revision: v.number(),
-      kind: questionKind,
-      /** Whose question it is. */
-      step: orderStep,
-      line: v.optional(v.number()),
-      ...questionFacts,
-      state: questionState,
-      asked: v.optional(v.object(stamp)),
-      answer: v.optional(v.object({ ...answerValues, ...stamp })),
-      /** What this person may answer now. */
-      choices: v.array(choice),
-      mayReopen: v.boolean(),
-      /**
-       * Their own low price: `ALLOW` is refused, unless nobody else may say
-       * yes. Only with `LOW_PRICE`.
-       */
-      own: v.optional(v.literal(true)),
-    }),
-  ),
-  /** What we send and they wrote otherwise. They have to agree to it. */
-  differs: v.object({
-    /** Only for who may see a price. */
-    prices: v.optional(
-      v.array(
-        v.object({
-          line: v.number(),
-          theirSatang: v.number(),
-          ourSatang: v.number(),
-        }),
-      ),
-    ),
-    days: v.array(
-      v.object({
-        line: v.number(),
-        delivery: v.number(),
-        theirs: v.string(),
-        ours: v.string(),
-      }),
-    ),
-  }),
-  jobs: v.array(
-    v.object({
-      jobId: v.id("stockPackJobs"),
-      warehouseId: v.id("warehouses"),
-      number: v.string(),
-      line: v.number(),
-      pieces: v.number(),
-      perPallet: v.number(),
-      deliveryOn: v.union(v.string(), v.null()),
-      status: v.union(v.literal("OPEN"), v.literal("CLOSED")),
-    }),
-  ),
-  /** Not for the Planner. */
-  offer: v.optional(
-    v.object({
-      /** In the order of `lines`. */
-      lines: v.array(
-        v.object({
-          line: v.number(),
-          theirSatang: v.optional(v.number()),
-          known: v.optional(knownPrice),
-          asksPrice: v.boolean(),
-          /** Missing until somebody says a price; it counts as 0. */
-          price: v.optional(v.object(priceFields)),
-          paysSatang: v.optional(v.number()),
-          netSatang: v.number(),
-        }),
-      ),
-      /** What they wrote or said. */
-      said: v.optional(v.string()),
-      discount: v.optional(wholeDiscount),
-      terms: v.object(termsFields),
-      money: v.object(moneyFields),
-      paper: v.object(paperFields),
-      files: v.array(
-        v.object({
-          documentId: v.id("customerDocuments"),
-          title: v.string(),
-          mimeType: v.string(),
-          size: v.number(),
-          ...stamp,
-        }),
-      ),
-    }),
-  ),
-  /** Only when one was agreed, and not for the Planner. */
-  deposit: v.optional(
-    v.object({
-      dueSatang: v.number(),
-      cameSatang: v.number(),
-      complete: v.boolean(),
-      /** Without all of it the work starts only after an approver's yes. */
-      needsYes: v.boolean(),
-      /** Somebody asked for that yes, for these two sums. */
-      ask: v.optional(
-        v.object({
-          reason: v.optional(v.string()),
-          ...stamp,
-          answer: v.optional(
-            v.object({
-              yes: v.boolean(),
-              words: v.optional(v.string()),
-              ...stamp,
-            }),
-          ),
-        }),
-      ),
-      /** What came, as it was written down. */
-      came: v.array(
-        v.object({
-          depositId: v.id("salesOrderDeposits"),
-          ...depositFields,
-          ...stamp,
-          /** By mistake: it does not count. */
-          takenBack: v.optional(v.object(stamp)),
-        }),
-      ),
-    }),
-  ),
-  /** For the Price setter and the Price approver. */
-  costs: v.optional(
-    v.array(
-      v.object({
-        line: v.number(),
-        eachE4: v.union(v.number(), v.null()),
-        extras: costFields.extras,
-      }),
-    ),
-  ),
-  profit: v.optional(v.object(profitFields)),
-});
-
-/** Prices and sums, for who may see them. */
-async function offerOf(
-  ctx: TenantFunctionContext,
-  order: Order,
-  version: OrderVersion,
-  lines: readonly Doc<"salesOrderLines">[],
-  profit: boolean,
-  nameOf: (userId: string) => Promise<string>,
-) {
-  const [{ prices, sums }, files, paper, costs, settings] = await Promise.all([
-    readMoney(ctx, version._id),
-    readOrderFiles(ctx, order._id),
-    version.paper ??
-      paperParties(ctx, order.customerId).then((parties) => ({
-        ...parties,
-        files: [],
-      })),
-    profit ? readOrderCosts(ctx, version._id) : null,
-    profit ? readSettings(ctx) : null,
-  ]);
-  const limitBps = limitOf(settings);
-  const priceOf = (no: number) => prices.find(({ line }) => line === no);
-  const worked = quotationMoney(
-    lines.map(({ no, quantity }) => {
-      const price = priceOf(no)?.price;
-      const cost = costs?.find(({ line }) => line === no);
-      return {
-        quantity,
-        eachSatang: price?.eachSatang ?? 0,
-        discount: price?.discount,
-        costSatang: cost ? costOfQuantity(quantity, cost) : null,
-      };
-    }),
-    {
-      discount: sums.discount,
-      depositBps: sums.terms.depositBps,
-      limitBps,
-    },
-  );
-  return {
-    prices,
-    sums,
-    offer: defined({
-      lines: lines.map(({ no, quantity }, index) => {
-        const {
-          theirSatang,
-          known,
-          asksPrice = false,
-          price,
-        } = priceOf(no) ?? {};
-        return defined({
-          line: no,
-          theirSatang,
-          known,
-          asksPrice,
-          price,
-          paysSatang: price && paysEach(price, amountOf(quantity)),
-          netSatang: worked?.money.lines[index]?.netSatang ?? 0,
-        });
-      }),
-      said: sums.said,
-      discount: sums.discount,
-      terms: {
-        ...sums.terms,
-        ...(sums.depositBps === undefined
-          ? {}
-          : { depositBps: sums.depositBps }),
-      },
-      money: sums.money,
-      paper,
-      files: await Promise.all(
-        files.map(async ({ link, document }) => ({
-          documentId: document._id,
-          title: document.title,
-          mimeType: document.mimeType,
-          size: document.size,
-          by: await nameOf(link.byUserId),
-          at: link.at,
-        })),
-      ),
-    }),
-    costs: costs?.map(({ line, eachE4, extras }) => ({ line, eachE4, extras })),
-    profit: profit && worked ? { ...worked.profit, limitBps } : undefined,
-  };
-}
-
-/** One order, by default its newest version. */
+/**
+ * One order, by default as it is agreed or checked now. A change of a running
+ * order is a version of its own, with its own questions and steps.
+ */
 export const get = queryWithOrg({
   ...anyOrder,
   args: { orderId: v.string(), versionNo: v.optional(v.number()) },
   returns: v.union(v.null(), detail),
   handler: async (ctx, args) => {
-    const order = await loadOrder(ctx, args.orderId);
+    const saved = await loadOrder(ctx, args.orderId);
     const rights = await orderRightsOf(ctx);
     const sees = orderSeen(rights);
-    if (order === null || sees === null) return null;
+    if (saved === null || sees === null) return null;
+    const order =
+      saved.change && saved.change.versionNo === args.versionNo
+        ? atWork(saved)
+        : saved;
     const { tenantDb } = ctx;
     const versions = await tenantDb
       .byIndex<OrderVersion>("salesOrderVersions", "by_orgId_orderId_no", [
@@ -667,7 +374,11 @@ export const get = queryWithOrg({
     const [who, contact, rows, jobs, money] = await Promise.all([
       tenantDb.get<Doc<"customers">>("customers", order.customerId),
       nameOf(order.contactUserId),
-      isNewest ? readQuestions(ctx, order._id) : [],
+      !isNewest
+        ? []
+        : order.change && !order.running
+          ? readOldQuestions(ctx, order._id)
+          : readQuestions(ctx, order._id),
       readJobs(ctx, order._id),
       sees.money
         ? offerOf(ctx, order, version, lines, sees.profit, nameOf)
@@ -691,6 +402,9 @@ export const get = queryWithOrg({
       money && isNewest ? await readDeposit(ctx, order._id, money.sums) : null;
     // What `mayDoOrder` cannot know: how the deposit stands.
     const waitsForYes = deposit?.ask && !deposit.ask.answer;
+    const changing = order.running !== undefined;
+    // What runs while it is changed: everything else is on the change.
+    const isLeftAlone = order.change !== undefined && !changing;
     const depositLets = {
       startAnyway: order.status !== "DEPOSIT" || deposit?.mayStart,
       deposit: deposit && deposit.dueSatang > 0,
@@ -702,6 +416,8 @@ export const get = queryWithOrg({
       orderId: order._id,
       number: order.number,
       status: order.status,
+      change: changeOf(order),
+      closed: order.closed,
       revision: order.revision,
       answers: order.answers,
       updatedAt: order.updatedAt,
@@ -723,14 +439,16 @@ export const get = queryWithOrg({
       actions: isNewest
         ? ORDER_ACTION_NAMES.filter(
             (action) =>
-              mayDoOrder(action, order, rights) &&
+              mayDoOrder(action, { ...order, changing }, rights) &&
+              (!isLeftAlone || action === "deposit") &&
               (!(action in depositLets) || depositLets[action]),
           )
         : [],
-      open: isNewest ? openSeen(order, sees) : [],
+      open: isNewest && !isLeftAlone ? openSeen(order, sees) : [],
       versions: await Promise.all(
-        versions.map(async ({ no, confirmed }) =>
+        versions.map(async ({ no, confirmed, givenUp }) =>
           defined({
+            givenUp: givenUp && (await by(givenUp)),
             versionNo: no,
             confirmed: confirmed && {
               way: confirmed.way,
@@ -799,13 +517,14 @@ export const get = queryWithOrg({
       differs: sees.money ? differs : { days: differs.days },
       jobs: (
         await Promise.all(
-          jobs.map(async ({ line, jobId, warehouseId }) => {
+          jobs.map(async ({ line, jobId, warehouseId, over }) => {
             const job = await tenantDb.get<Doc<"stockPackJobs">>(
               "stockPackJobs",
               jobId,
             );
             return (
-              job && {
+              job &&
+              !over && {
                 jobId,
                 warehouseId,
                 number: job.number,
@@ -818,7 +537,7 @@ export const get = queryWithOrg({
             );
           }),
         )
-      ).filter(present),
+      ).filter((job) => !!job),
       offer: money?.offer,
       deposit:
         deposit && (deposit.dueSatang > 0 || deposit.rows.length > 0)
@@ -884,6 +603,8 @@ export const history = queryWithOrg({
         answer: v.optional(v.object(answerValues)),
         ...questionFacts,
         jobs: v.optional(v.array(v.string())),
+        /** Made boxes that were freed for others. */
+        pieces: v.optional(v.number()),
         way: v.optional(sentWay),
         /** What came, or was taken back again. */
         deposit: v.optional(v.object(depositFields)),
@@ -928,6 +649,7 @@ export const history = queryWithOrg({
           reason: event.reason,
           credit: event.credit,
           jobs: event.jobs,
+          pieces: event.pieces,
           way: event.way,
           deposit: event.deposit,
           text: seen.words ? event.text : undefined,

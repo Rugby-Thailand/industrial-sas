@@ -406,6 +406,22 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     orderId: MISSING_ORDER,
     expectedRevision: 1,
   })),
+  example("sales/creditLimits:get", "query", () => ({
+    customerId: `${"9".repeat(17)}customers`,
+  })),
+  example("sales/ordersDeposit:askLess", "mutation", () => ({
+    requestId: "public-order-ask-less",
+    orderId: MISSING_ORDER,
+    expectedRevision: 1,
+  })),
+  example("sales/ordersChange:giveUp", "mutation", () => ({
+    requestId: "public-order-give-up",
+    orderId: MISSING_ORDER,
+    expectedRevision: 1,
+  })),
+  example("sales/ordersClose:rest", "query", () => ({
+    orderId: MISSING_ORDER,
+  })),
   example("sales/ordersFiles:sign", "mutation", () => ({
     orderId: MISSING_ORDER,
     documentIds: [],
