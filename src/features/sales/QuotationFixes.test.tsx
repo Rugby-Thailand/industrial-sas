@@ -295,3 +295,35 @@ describe("the paper without a company profile", () => {
     expect(screen.queryByText(/name and address are missing/)).toBeNull();
   });
 });
+
+describe("earlier quotations on the request", () => {
+  it("shows the day as a date even when the earlier quotation was updated today", () => {
+    mocks.answers[GET] = quotation({
+      status: "REQUEST",
+      waitsFor: "CONTACT",
+      actions: ["saveRequest", "askForCost", "useEarlierCost"],
+      costs: undefined,
+      offer: undefined,
+    });
+    mocks.answers["sales/reads:earlier"] = [
+      {
+        quotationId: "quotation-old",
+        number: "QT-0000",
+        what: "Mailer box",
+        updatedAt: Date.now(),
+        lines: [
+          {
+            text: "Mailer box",
+            quantities: [{ units: 5000, scale: 0 }],
+          },
+        ],
+      },
+    ];
+    showQuotation("CONTACT");
+    const fact = screen.getByText(/QT-0000/);
+    expect(fact.textContent).not.toMatch(/\b\d{2}:\d{2}\b|Yesterday/);
+    expect(fact.textContent).toMatch(
+      /QT-0000, \d{1,2} [A-Z][a-z]{2} \d{4}, 5,000/,
+    );
+  });
+});

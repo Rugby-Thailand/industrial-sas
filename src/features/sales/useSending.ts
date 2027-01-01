@@ -12,6 +12,7 @@ import {
 } from "./salesApi";
 import { useCustomerLink } from "./useCustomerLink";
 import type { Desk } from "./useQuotationDesk";
+import { refused, type SalesAnswer } from "./useSalesCommand";
 
 /** `OTHER`: this page could not find out why. */
 export type Line = Omit<LineSending, "problem"> & {
@@ -36,6 +37,18 @@ export const openGroups = ({ groups, messages }: Line) =>
       !problem &&
       !messages.some((one) => one.groupId === groupId && isThere(one)),
   );
+
+/** Sending after the price ended asks the Price setter, not this person. */
+async function sendAnswer(
+  call: () => Promise<SalesAnswer>,
+): Promise<SalesAnswer> {
+  const answer = await call();
+  return answer.ok &&
+    !answer.value.ok &&
+    answer.value.code === "VALID_UNTIL_NEEDED"
+    ? refused("PRICE_ENDED", answer.value.field)
+    : answer;
+}
 
 /**
  * How one quotation goes out: the usual way of this customer, the sheet before
@@ -86,7 +99,7 @@ export function useSending(desk: Desk) {
         "send",
         way,
         revision,
-        (ids) => desk.writes.send({ ...ids, way }),
+        (ids) => sendAnswer(() => desk.writes.send({ ...ids, way })),
         desk.follow,
       ));
     if (went && way === "PRINT") await print(true);
@@ -111,7 +124,8 @@ export function useSending(desk: Desk) {
         `line:${groupId}`,
         groupId,
         revision,
-        (ids) => desk.writes.send({ ...ids, way: "LINE", groupId }),
+        (ids) =>
+          sendAnswer(() => desk.writes.send({ ...ids, way: "LINE", groupId })),
         (saved) => {
           const done = () => {
             setLineOpen(false);

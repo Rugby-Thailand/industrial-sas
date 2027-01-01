@@ -296,7 +296,7 @@ describe("the page", () => {
     expect(window.print).toHaveBeenCalledOnce();
     await screen.findByText("LINE cannot save or print this page.");
     expect(
-      screen.getByRole("link", { name: "Open in the phone's browser" }),
+      screen.getByRole("link", { name: "Open in the browser" }),
     ).toHaveAttribute("href", `/quotation/en?openExternalBrowser=1#${code}`);
   });
 
@@ -675,7 +675,9 @@ describe("a file", () => {
     follow(code);
     show();
     await press("Save Drawing");
-    await screen.findByText("This file is not here any more.");
+    await screen.findByText(
+      "This file is not here any more. Ask the person who sent the quotation.",
+    );
     await press("Save Drawing");
     const main = within(screen.getByRole("main"));
     await main.findByText(/^No answer came/);

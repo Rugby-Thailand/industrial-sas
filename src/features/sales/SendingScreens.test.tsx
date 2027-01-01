@@ -477,6 +477,25 @@ describe("the customer's link", () => {
     expect(close.mock.calls[0]![0]).toMatchObject({ linkNo: 2 });
   });
 
+  it("says somebody changed the link when closing hits a version conflict", async () => {
+    mocks.answers[GET] = sent();
+    mocks.answers[LINK] = link();
+    registerTestMutation(salesWrites.closeLink, async () =>
+      refusedWith("VERSION_CONFLICT", { field: "linkNo" }),
+    );
+    showQuotation("CONTACT");
+    fireEvent.click(button("Close the link"));
+    const ask = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(ask).getByRole("button", { name: "Close the link" }),
+    );
+    expect(
+      await within(ask).findByText(
+        "Somebody changed the link first. Look at it, then try again.",
+      ),
+    ).toBeVisible();
+  });
+
   it("only tells the Price setter whether the newest version was opened", () => {
     mocks.answers[GET] = sent({
       actions: ["newVersion"],
@@ -536,6 +555,36 @@ describe("on paper", () => {
     fireEvent.click(button("Print and hand over"));
     expect(await screen.findByText(/already done/)).toBeVisible();
     expect(print).not.toHaveBeenCalled();
+  });
+
+  it("tells Customer contact the price ended when sending is refused with VALID_UNTIL_NEEDED", async () => {
+    mocks.answers[GET] = ready();
+    mocks.answers[LINE] = line({ lastWay: "PRINT" });
+    sends(refusedWith("VALID_UNTIL_NEEDED", { field: "terms.validUntil" }));
+    showQuotation("CONTACT");
+    fireEvent.click(button("Print and hand over"));
+    expect(
+      await screen.findByText(
+        "The price has ended. The Price setter chooses a new day first.",
+      ),
+    ).toBeVisible();
+    expect(print).not.toHaveBeenCalled();
+  });
+
+  it("tells Customer contact the price ended when sending by LINE is refused with VALID_UNTIL_NEEDED", async () => {
+    mocks.answers[GET] = ready();
+    mocks.answers[LINE] = line({ lastWay: "LINE" });
+    room();
+    sends(refusedWith("VALID_UNTIL_NEEDED", { field: "terms.validUntil" }));
+    showQuotation("CONTACT");
+    fireEvent.click(button("Send on LINE"));
+    const sheet = await screen.findByTestId("sales-line-sheet");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Send now" }));
+    expect(
+      await within(sheet).findByText(
+        "The price has ended. The Price setter chooses a new day first.",
+      ),
+    ).toBeVisible();
   });
 });
 
