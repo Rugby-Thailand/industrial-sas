@@ -5,7 +5,7 @@
  */
 import { v } from "convex/values";
 
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Doc } from "../_generated/dataModel";
 import { companyLogo } from "../hr";
 import { memoizeLookup } from "../lib/tenantContextLookups";
 import {
@@ -14,7 +14,6 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { SALES_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
-import { normalizeCustomerName } from "../model/customers/customers";
 import {
   eventSeen,
   mayDo,
@@ -27,7 +26,19 @@ import { readCostNote, readCosts, readLines, readProfit } from "./content";
 import { readDocuments } from "./fileRows";
 import { newestAsk } from "./lowPrice";
 import { buildPaper } from "./paper";
-import { stepHolders } from "./people";
+import { stepHolderFields, stepHolders } from "./people";
+import {
+  customer,
+  customersNamed,
+  customersOf,
+  distinct,
+  namesOf,
+  newestPage,
+  NO_NAME,
+  numberStarts,
+  present,
+  typedText,
+} from "./lists";
 import {
   customerName,
   loadQuotation,
@@ -66,19 +77,13 @@ const anySales = {
 
 /** Rows of one list of what waits; past this the screen says there are more. */
 const MAX_WAITING = 50;
-const MAX_PAGE = 50;
 /** Counted for a badge, which then reads "99+". */
 const MAX_COUNTED = 100;
 const MAX_FOUND = 20;
 /** Looked at for them: some may not be this person's to open. */
 const MAX_LOOKED_AT = 100;
-const MAX_FOUND_CUSTOMERS = 5;
 const MAX_VERSIONS = 50;
 
-const customer = v.object({
-  customerId: v.id("customers"),
-  name: v.string(),
-});
 const row = v.object({
   quotationId: v.id("salesQuotations"),
   number: v.string(),
@@ -99,9 +104,7 @@ const row = v.object({
 });
 
 function rowReader(ctx: TenantFunctionContext, rights: Rights) {
-  const customerOf = memoizeLookup((id: Id<"customers">) =>
-    ctx.tenantDb.get<Doc<"customers">>("customers", id),
-  );
+  const customerOf = customersOf(ctx);
   /** `null` when the quotation is not this person's to open. */
   return async (quotation: Quotation) => {
     const version = await loadVersion(ctx, quotation);
@@ -113,10 +116,7 @@ function rowReader(ctx: TenantFunctionContext, rights: Rights) {
       ...turnOf(quotation, rights),
       updatedAt: quotation.updatedAt,
       versionNo: quotation.versionNo,
-      customer: {
-        customerId: quotation.customerId,
-        name: (await customerOf(quotation.customerId))?.name ?? "—",
-      },
+      customer: await customerOf(quotation.customerId),
       request: quotation.request,
       offer: sees.price
         ? defined({
@@ -127,7 +127,6 @@ function rowReader(ctx: TenantFunctionContext, rights: Rights) {
     });
   };
 }
-const present = <T>(value: T | null): value is T => value !== null;
 
 const waitingFor = (ctx: TenantFunctionContext, who: Quotation["waitsFor"]) =>
   ctx.tenantDb.byIndex<Quotation>(
@@ -211,18 +210,17 @@ export const list = queryWithOrg({
   }),
   handler: async (ctx, args) => {
     const rights = await rightsOf(ctx);
-    const found = await ctx.tenantDb
-      .byIndex<Quotation>("salesQuotations", "by_orgId_open_updatedAt", [
-        { field: "open", value: args.group === "OPEN" },
-      ])
-      .page({
-        limit: Math.min(Math.max(1, Math.trunc(args.pageSize)), MAX_PAGE),
-        ...(args.cursor === undefined ? {} : { cursor: args.cursor }),
-        order: "desc",
-      });
+    const found = await newestPage(
+      ctx.tenantDb.byIndex<Quotation>(
+        "salesQuotations",
+        "by_orgId_open_updatedAt",
+        [{ field: "open", value: args.group === "OPEN" }],
+      ),
+      args,
+    );
     const mine: ReadonlySet<string> = rights;
     const rows = await Promise.all(
-      found.page
+      found.rows
         .filter(
           (one) =>
             args.withMine || !mine.has(one.waitsFor) || isOwnAsk(ctx, one),
@@ -231,7 +229,7 @@ export const list = queryWithOrg({
     );
     return {
       quotations: rows.filter(present),
-      ...(found.isDone ? {} : { cursor: found.continueCursor }),
+      ...found.next,
     };
   },
 });
@@ -242,44 +240,25 @@ export const find = queryWithOrg({
   args: { text: v.string() },
   returns: v.array(row),
   handler: async (ctx, { text }) => {
-    const typed = text.normalize("NFKC").trim();
-    if (typed === "" || typed.length > 100) return [];
-    const { tenantDb } = ctx;
-    const startsWith = (field: string, value: string) => ({
-      field,
-      lower: { value, inclusive: true },
-      upper: { value: `${value}\uffff`, inclusive: false },
-    });
-    // "412" finds QT-0412 too.
-    const digits = /^\d+$/.test(typed) ? `QT-${typed.padStart(4, "0")}` : null;
+    const typed = typedText(text);
+    if (typed === null) return [];
     const [byNumber, customers] = await Promise.all([
-      tenantDb
+      ctx.tenantDb
         .byIndex<Quotation>(
           "salesQuotations",
           "by_orgId_number",
           [],
-          startsWith("number", digits ?? typed.toUpperCase()),
+          numberStarts("QT", typed),
         )
         .take(MAX_LOOKED_AT),
-      tenantDb
-        .byIndex<Doc<"customers">>(
-          "customers",
-          "by_orgId_normalizedName",
-          [],
-          startsWith("normalizedName", normalizeCustomerName(typed)),
-        )
-        .take(MAX_FOUND_CUSTOMERS),
+      customersNamed(ctx, typed),
     ]);
     const byCustomer = await Promise.all(
       customers.map(({ _id }) =>
         ofCustomer(ctx, _id).take(MAX_LOOKED_AT, "desc"),
       ),
     );
-    const found = [
-      ...new Map(
-        [...byNumber, ...byCustomer.flat()].map((one) => [one._id, one]),
-      ).values(),
-    ];
+    const found = distinct([...byNumber, ...byCustomer.flat()]);
     const read = rowReader(ctx, await rightsOf(ctx));
     const rows = [];
     // Mostly the first ones are enough.
@@ -521,9 +500,7 @@ export const get = queryWithOrg({
     const sees = seenBy(rights, quotation, version);
     if (sees === null) return null;
 
-    const nameOf = memoizeLookup(
-      async (userId: string) => (await ctx.members.displayName(userId)) ?? "—",
-    );
+    const nameOf = namesOf(ctx);
     const [
       lines,
       costs,
@@ -569,7 +546,7 @@ export const get = queryWithOrg({
       answer && eventSeen("ANSWERED_CHANGE", rights, sees).words
         ? (({ byUserId, ...said }) => ({
             ...said,
-            by: byUserId ? nameOf(byUserId) : (who?.name ?? "—"),
+            by: byUserId ? nameOf(byUserId) : (who?.name ?? NO_NAME),
           }))(answer)
         : undefined;
 
@@ -580,7 +557,7 @@ export const get = queryWithOrg({
       revision: quotation.revision,
       customer: {
         customerId: quotation.customerId,
-        name: who?.name ?? "—",
+        name: who?.name ?? NO_NAME,
       },
       request: quotation.request,
       question: asked,
@@ -737,23 +714,18 @@ export const history = queryWithOrg({
     const rights = await rightsOf(ctx);
     const sees = seenBy(rights, quotation, await loadVersion(ctx, quotation));
     if (sees === null) return { events: [] };
-    const found = await ctx.tenantDb
-      .byIndex<Doc<"salesQuotationEvents">>(
+    const found = await newestPage(
+      ctx.tenantDb.byIndex<Doc<"salesQuotationEvents">>(
         "salesQuotationEvents",
         "by_orgId_quotationId_at",
         [{ field: "quotationId", value: quotation._id }],
-      )
-      .page({
-        limit: MAX_PAGE,
-        ...(args.cursor === undefined ? {} : { cursor: args.cursor }),
-        order: "desc",
-      });
-    const nameOf = memoizeLookup(
-      async (userId: string) => (await ctx.members.displayName(userId)) ?? "—",
+      ),
+      args,
     );
+    const nameOf = namesOf(ctx);
     const customerOf = memoizeLookup(() => customerName(ctx, quotation));
     const events = await Promise.all(
-      found.page.map(async (event) => {
+      found.rows.map(async (event) => {
         const seen = eventSeen(event.kind, rights, sees);
         if (!seen.line) return null;
         return defined({
@@ -771,7 +743,7 @@ export const history = queryWithOrg({
     );
     return {
       events: events.filter(present),
-      ...(found.isDone ? {} : { cursor: found.continueCursor }),
+      ...found.next,
     };
   },
 });
@@ -784,9 +756,7 @@ export const history = queryWithOrg({
 export const people = queryWithOrg({
   ...anySales,
   args: { at: v.number() },
-  returns: v.array(
-    v.object({ step, names: v.array(v.string()), more: v.boolean() }),
-  ),
+  returns: v.array(v.object({ step, ...stepHolderFields })),
   handler: async (ctx, { at }) =>
     await stepHolders(
       ctx,

@@ -7,14 +7,12 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
-import { memoizeLookup } from "../lib/tenantContextLookups";
 import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
-import { normalizeCustomerName } from "../model/customers/customers";
 import { isIsoDate } from "../model/hr/calendar";
 import { partsOf } from "../model/sales/deliveries";
 import {
@@ -41,19 +39,24 @@ import {
 import { productForJob } from "../stock";
 import { readGoods, readOldQuestions, readQuestions } from "./ordersContent";
 import { mayBegin, readDeposit } from "./ordersDepositRows";
-import {
-  changeOf,
-  changing,
-  customer,
-  detail,
-  namesOf,
-  stamp,
-  waits,
-} from "./ordersDetail";
+import { changeOf, changing, detail, stamp, waits } from "./ordersDetail";
 import { madeLowPrice } from "./ordersLowPrice";
 import { offerOf } from "./ordersOffer";
 import { poKeyOf } from "./orders";
-import { stepHolders } from "./people";
+import { stepHolderFields, stepHolders } from "./people";
+import {
+  customer,
+  customersNamed,
+  customersOf,
+  distinct,
+  namesOf,
+  newestPage,
+  NO_NAME,
+  numberStarts,
+  present,
+  startsWith,
+  typedText,
+} from "./lists";
 import { soldBefore } from "./ordersPrices";
 import {
   atWork,
@@ -89,16 +92,12 @@ const anyOrder = {
 
 /** Rows of what waits; past this the screen says there are more. */
 const MAX_WAITING = 50;
-const MAX_PAGE = 50;
 /** Counted for a badge, which then reads "99+". */
 const MAX_COUNTED = 99;
 const MAX_FOUND = 20;
-const MAX_FOUND_CUSTOMERS = 5;
 const MAX_VERSIONS = 50;
 const MAX_WAREHOUSES = 20;
 const MAX_PRODUCTS = 100;
-
-const present = <T>(value: T | null): value is T => value !== null;
 
 /* ---------- lists ---------- */
 
@@ -130,9 +129,7 @@ const row = v.object({
 });
 
 function rowReader(ctx: TenantFunctionContext, rights: OrderRights) {
-  const customerOf = memoizeLookup((id: Id<"customers">) =>
-    ctx.tenantDb.get<Doc<"customers">>("customers", id),
-  );
+  const customerOf = customersOf(ctx);
   const sees = orderSeen(rights);
   return async (order: Order) =>
     defined({
@@ -141,10 +138,7 @@ function rowReader(ctx: TenantFunctionContext, rights: OrderRights) {
       status: order.status,
       versionNo: order.versionNo,
       updatedAt: order.updatedAt,
-      customer: {
-        customerId: order.customerId,
-        name: (await customerOf(order.customerId))?.name ?? "—",
-      },
+      customer: await customerOf(order.customerId),
       poNumber: order.poNumber,
       quotation: order.quotation?.number,
       items: order.items,
@@ -167,8 +161,6 @@ function rowReader(ctx: TenantFunctionContext, rights: OrderRights) {
           : undefined,
     });
 }
-
-/** Who has something to do on it; the same as its `salesOrderWaits`. */
 
 const waitingFor = (ctx: TenantFunctionContext, step: OrderStep) =>
   ctx.tenantDb.byIndex<Doc<"salesOrderWaits">>(
@@ -258,35 +250,30 @@ export const list = queryWithOrg({
   }),
   handler: async (ctx, args) => {
     const rights = await orderRightsOf(ctx);
-    const found = await ctx.tenantDb
-      .byIndex<Order>(
-        "salesOrders",
-        args.onlyWaits === undefined
-          ? "by_orgId_group_updatedAt"
-          : "by_orgId_group_onlyWaits_updatedAt",
-        [
-          { field: "group", value: args.group },
-          ...(args.onlyWaits === undefined
-            ? []
-            : [
-                args.onlyWaits
-                  ? { field: "onlyWaits", value: true }
-                  : ({
-                      field: "onlyWaits",
-                      value: undefined,
-                      missing: true,
-                    } as const),
-              ]),
-        ],
-      )
-      .page({
-        limit: Math.min(Math.max(1, Math.trunc(args.pageSize)), MAX_PAGE),
-        ...(args.cursor === undefined ? {} : { cursor: args.cursor }),
-        order: "desc",
-      });
+    const { onlyWaits } = args;
+    const inGroup = [{ field: "group", value: args.group }];
+    const found = await newestPage(
+      onlyWaits === undefined
+        ? ctx.tenantDb.byIndex<Order>(
+            "salesOrders",
+            "by_orgId_group_updatedAt",
+            inGroup,
+          )
+        : ctx.tenantDb.byIndex<Order>(
+            "salesOrders",
+            "by_orgId_group_onlyWaits_updatedAt",
+            [
+              ...inGroup,
+              onlyWaits
+                ? { field: "onlyWaits", value: true }
+                : { field: "onlyWaits", value: undefined, missing: true },
+            ],
+          ),
+      args,
+    );
     return {
       orders: await Promise.all(
-        found.page
+        found.rows
           .filter(
             (order) =>
               args.withMine ||
@@ -296,7 +283,7 @@ export const list = queryWithOrg({
           )
           .map(rowReader(ctx, rights)),
       ),
-      ...(found.isDone ? {} : { cursor: found.continueCursor }),
+      ...found.next,
     };
   },
 });
@@ -307,23 +294,16 @@ export const find = queryWithOrg({
   args: { text: v.string() },
   returns: v.array(row),
   handler: async (ctx, { text }) => {
-    const typed = text.normalize("NFKC").trim();
-    if (typed === "" || typed.length > 100) return [];
+    const typed = typedText(text);
+    if (typed === null) return [];
     const { tenantDb } = ctx;
-    const startsWith = (field: string, value: string) => ({
-      field,
-      lower: { value, inclusive: true },
-      upper: { value: `${value}\uffff`, inclusive: false },
-    });
-    // "388" finds SO-0388 too.
-    const digits = /^\d+$/.test(typed) ? `SO-${typed.padStart(4, "0")}` : null;
     const [byNumber, byTheirs, customers] = await Promise.all([
       tenantDb
         .byIndex<Order>(
           "salesOrders",
           "by_orgId_number",
           [],
-          startsWith("number", digits ?? typed.toUpperCase()),
+          numberStarts("SO", typed),
         )
         .take(MAX_FOUND),
       tenantDb
@@ -334,14 +314,7 @@ export const find = queryWithOrg({
           startsWith("poKey", poKeyOf(typed)),
         )
         .take(MAX_FOUND),
-      tenantDb
-        .byIndex<Doc<"customers">>(
-          "customers",
-          "by_orgId_normalizedName",
-          [],
-          startsWith("normalizedName", normalizeCustomerName(typed)),
-        )
-        .take(MAX_FOUND_CUSTOMERS),
+      customersNamed(ctx, typed),
     ]);
     const byCustomer = await Promise.all(
       customers.map(({ _id }) =>
@@ -352,14 +325,8 @@ export const find = queryWithOrg({
           .take(MAX_FOUND, "desc"),
       ),
     );
-    const found = new Map(
-      [...byNumber, ...byTheirs, ...byCustomer.flat()].map((one) => [
-        one._id,
-        one,
-      ]),
-    );
     return await Promise.all(
-      [...found.values()]
+      distinct([...byNumber, ...byTheirs, ...byCustomer.flat()])
         .slice(0, MAX_FOUND)
         .map(rowReader(ctx, await orderRightsOf(ctx))),
     );
@@ -464,7 +431,7 @@ export const get = queryWithOrg({
       revision: order.revision,
       answers: order.answers,
       updatedAt: order.updatedAt,
-      customer: { customerId: order.customerId, name: who?.name ?? "—" },
+      customer: { customerId: order.customerId, name: who?.name ?? NO_NAME },
       quotation:
         order.quotation &&
         defined({
@@ -704,20 +671,17 @@ export const history = queryWithOrg({
     const order = await loadOrder(ctx, args.orderId);
     const sees = orderSeen(await orderRightsOf(ctx));
     if (order === null || sees === null) return { events: [] };
-    const found = await ctx.tenantDb
-      .byIndex<Doc<"salesOrderEvents">>(
+    const found = await newestPage(
+      ctx.tenantDb.byIndex<Doc<"salesOrderEvents">>(
         "salesOrderEvents",
         "by_orgId_orderId_at",
         [{ field: "orderId", value: order._id }],
-      )
-      .page({
-        limit: MAX_PAGE,
-        ...(args.cursor === undefined ? {} : { cursor: args.cursor }),
-        order: "desc",
-      });
+      ),
+      args,
+    );
     const nameOf = namesOf(ctx);
     const events = await Promise.all(
-      found.page.map(async (event) => {
+      found.rows.map(async (event) => {
         const seen = orderEventSeen(event, sees);
         if (!seen.line) return null;
         return defined({
@@ -746,7 +710,7 @@ export const history = queryWithOrg({
     );
     return {
       events: events.filter(present),
-      ...(found.isDone ? {} : { cursor: found.continueCursor }),
+      ...found.next,
     };
   },
 });
@@ -859,13 +823,7 @@ export const products = queryWithOrg({
 export const people = queryWithOrg({
   ...anyOrder,
   args: { at: v.number() },
-  returns: v.array(
-    v.object({
-      step: orderStep,
-      names: v.array(v.string()),
-      more: v.boolean(),
-    }),
-  ),
+  returns: v.array(v.object({ step: orderStep, ...stepHolderFields })),
   handler: async (ctx, { at }) =>
     await stepHolders(
       ctx,

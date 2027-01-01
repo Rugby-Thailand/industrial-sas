@@ -33,6 +33,7 @@ import {
   type CommandName,
   type Refusal,
 } from "./common";
+import { NO_NAME } from "./lists";
 import { quotationStatus, type SentWay } from "./validators";
 
 export type Quotation = Doc<"salesQuotations">;
@@ -173,7 +174,7 @@ export const customerName = async (
   { customerId }: Pick<Quotation, "customerId">,
 ) =>
   (await ctx.tenantDb.get<Doc<"customers">>("customers", customerId))?.name ??
-  "—";
+  NO_NAME;
 
 /** `undefined` takes a field away. */
 type Patch<T> = { [Key in keyof T]?: T[Key] | undefined };

@@ -55,6 +55,7 @@ import { quotationLineMessage, withLink } from "../model/sales/lineMessage";
 import { CODE_BYTES } from "../model/sales/links";
 import { readLinks } from "./fileRows";
 import { linkAddress, linkForMessage, messageHasLink } from "./links";
+import { NO_NAME, personName } from "./lists";
 import { buildPaper } from "./paper";
 import {
   changeQuotation,
@@ -323,10 +324,10 @@ export const get = queryWithOrg({
                   "customerLineGroups",
                   message.groupId,
                 )
-              )?.name ?? "—",
+              )?.name ?? NO_NAME,
             state: message.state,
             reason: message.reason,
-            by: (await ctx.members.displayName(message.queuedByUserId)) ?? "—",
+            by: await personName(ctx, message.queuedByUserId),
             queuedAt: message.queuedAt,
             finishedAt: message.finishedAt,
             canTakeBack: mayTakeBack(message),

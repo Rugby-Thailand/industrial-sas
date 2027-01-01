@@ -23,6 +23,7 @@ import {
   written,
 } from "../lib/writeEnvelope";
 import { CODE } from "../model/authorization/featureRegistry";
+import { namesOf } from "./lists";
 import { judgeOrder, readOrderContent, writeOrder } from "./ordersContent";
 import {
   atWork,
@@ -76,9 +77,7 @@ export const get = queryWithOrg({
       creditLimits(ctx, customerId, MAX_CHANGES),
       owedBy(ctx, customerId),
     ]);
-    const nameOf = memoizeLookup(
-      async (id: string) => (await ctx.members.displayName(id)) ?? "—",
-    );
+    const nameOf = namesOf(ctx);
     return {
       limitSatang: rows[0]?.limitSatang ?? null,
       version: rows[0]?.no ?? 0,
