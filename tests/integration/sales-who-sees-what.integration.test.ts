@@ -18,6 +18,7 @@ import {
   salesWorld,
   saved,
 } from "../fixtures/sales-world";
+import { contents, expectWithout } from "../fixtures/who-sees";
 
 // Signing is local SigV4 math, so placeholder credentials sign offline.
 beforeEach(() => {
@@ -29,23 +30,6 @@ beforeEach(() => {
 
 type World = Awaited<ReturnType<typeof salesWorld>>;
 type Person = World["nok"]["as"];
-
-/** Every key and every number in an answer, however deep. */
-function contents(answer: unknown) {
-  const keys = new Set<string>();
-  const numbers = new Set<number>();
-  const walk = (value: unknown) => {
-    if (typeof value === "number") numbers.add(value);
-    if (Array.isArray(value)) value.forEach(walk);
-    else if (value !== null && typeof value === "object")
-      for (const [key, part] of Object.entries(value)) {
-        keys.add(key);
-        walk(part);
-      }
-  };
-  walk(answer);
-  return { keys, numbers, text: JSON.stringify(answer) };
-}
 
 /** Everything one person can read about one quotation. */
 async function readAll(as: Person, quotationId: Id<"salesQuotations">) {
@@ -103,17 +87,6 @@ const PRICE_KEYS = [
 const COST_NUMBERS = [35_120, 34_440, 4_132_800];
 const PROFIT_NUMBERS = [907_200, 1_800, 1_200];
 const PRICE_NUMBERS = [430, 420, 5_040_000, 5_392_800];
-
-function expectWithout(
-  answer: unknown,
-  keys: readonly string[],
-  numbers: readonly number[],
-) {
-  const found = contents(answer);
-  expect(keys.filter((key) => found.keys.has(key))).toEqual([]);
-  expect(numbers.filter((number) => found.numbers.has(number))).toEqual([]);
-  return found;
-}
 
 /** The quotation at every step, each in a world of its own. */
 const STEPS = ["requested", "costed", "ready", "sent"] as const;

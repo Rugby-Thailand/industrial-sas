@@ -7,18 +7,11 @@ import { expect, it } from "vitest";
 
 import { runningWorld, type RunningWorld } from "../fixtures/order-running";
 import { day, pieces } from "../fixtures/order-world";
+import { numbers } from "../fixtures/random";
 import { allowed, sales } from "../fixtures/sales-world";
 
 type OrderId = Awaited<ReturnType<RunningWorld["running"]>>;
 
-/** The same numbers every time, so a failure can be looked at. */
-function numbers(seed: number) {
-  let state = seed;
-  return (below: number) => {
-    state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
-    return Math.floor((state / 2 ** 32) * below);
-  };
-}
 const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
 
 async function addsUp(w: RunningWorld, orderId: OrderId) {
