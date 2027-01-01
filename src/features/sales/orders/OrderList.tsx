@@ -98,7 +98,19 @@ function Lists({ rights }: { readonly rights: OrderRights }) {
             )}
           </Group>
           <Rest title={t("withOthers")} group="OPEN" rights={rights} />
-          <Rest title={t("running")} group="RUNNING" rights={rights} />
+          {/* Bought, and nothing of it is worked on until they call. */}
+          <Rest
+            title={t("waitsForThem")}
+            group="RUNNING"
+            onlyWaits
+            rights={rights}
+          />
+          <Rest
+            title={t("running")}
+            group="RUNNING"
+            onlyWaits={false}
+            rights={rights}
+          />
           <Rest title={t("done")} group="DONE" rights={rights} />
         </>
       )}
@@ -137,6 +149,8 @@ function Found({
 interface RestProps {
   readonly title: string;
   readonly group: OrderGroup;
+  /** Only with `RUNNING`: which part of it. */
+  readonly onlyWaits?: boolean;
   readonly rights: OrderRights;
 }
 const Rest = ({ title, ...rest }: RestProps) => (
@@ -150,6 +164,7 @@ const Rest = ({ title, ...rest }: RestProps) => (
 function RestPage({
   title,
   group,
+  onlyWaits,
   cursor,
   rights,
   onMore,
@@ -161,6 +176,7 @@ function RestPage({
     args: {
       group,
       pageSize: PAGE,
+      ...(onlyWaits === undefined ? {} : { onlyWaits }),
       ...(cursor === undefined ? {} : { cursor }),
     },
   });

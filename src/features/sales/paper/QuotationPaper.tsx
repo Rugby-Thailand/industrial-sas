@@ -227,6 +227,15 @@ export function QuotationPaper({
               ? `${terms.paymentDays} วัน / days`
               : "เงินสด / Cash"}
           </Fact>
+          {order?.pays ? (
+            <Fact label={<Two th="เรียกเก็บเงิน" en="Billed" />}>
+              {order.pays === "EACH" ? (
+                <Two th="ทุกครั้งที่ส่ง" en="each delivery" />
+              ) : (
+                <Two th="ครั้งเดียวเมื่อสั่ง" en="with the order" />
+              )}
+            </Fact>
+          ) : null}
           {(names.sentBy ?? names.preparedBy) ? (
             <Fact label={<Two th="พนักงานขาย" en="Sales" />}>
               {names.sentBy ?? names.preparedBy}

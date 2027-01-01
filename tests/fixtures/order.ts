@@ -319,3 +319,65 @@ export const depositOrder: Order = {
     came: [],
   },
 };
+
+type FollowAnswer = FunctionReturnType<typeof api.sales.ordersFollow.get>;
+export type Follow = NonNullable<Extract<FollowAnswer, { ok: true }>["value"]>;
+export type FollowLine = Follow["lines"][number];
+export type FollowDelivery = FollowLine["deliveries"][number];
+
+const PRODUCT = "p1" as Id<"finishedGoodsProducts">;
+
+/** It runs, and Customer contact may send some of what waits. */
+export const runningOrder: Order = {
+  ...readyOrder,
+  status: "RUNNING",
+  agreement: "NOT_NEEDED",
+  actions: ["sendSome"],
+  questions: [],
+  versions: [
+    { versionNo: 1, confirmed: { by: "Nok Dee", at: 4, way: "PRINT" } },
+  ],
+};
+
+export const followDelivery = (
+  over: Partial<FollowDelivery> = {},
+): FollowDelivery => ({
+  kind: "DELIVERY",
+  no: 2,
+  state: "WAITING",
+  pieces: 8000,
+  on: "2027-01-13",
+  place: "Dock 2",
+  here: 0,
+  left: 0,
+  arrived: 0,
+  short: 0,
+  jobs: [],
+  shipments: [],
+  mayTakeBack: false,
+  ...over,
+});
+
+export const followLine = (over: Partial<FollowLine> = {}): FollowLine => ({
+  no: 1,
+  kind: "PRODUCT",
+  productId: PRODUCT,
+  text: "Mailer box\n260 × 180 × 60 mm",
+  unit: "pcs",
+  quantity: { units: 12_000, scale: 0 },
+  make: { productId: PRODUCT, perPallet: 1200 },
+  tracked: true,
+  left: 0,
+  arrived: 0,
+  deliveries: [followDelivery()],
+  waits: { pieces: 4000, here: 0, toMake: 4000, jobs: [] },
+  otherJobs: [],
+  ...over,
+});
+
+/** 8,000 have a day; the other 4,000 are still being made and wait. */
+export const runningFollow: Follow = {
+  revision: 2,
+  more: false,
+  lines: [followLine()],
+};

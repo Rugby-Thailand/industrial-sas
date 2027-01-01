@@ -59,3 +59,23 @@ it("carries no cost and no profit, and is not there for the Planner", () => {
   );
   expect(paperOf(plannerOrder)).toBeNull();
 });
+
+it("says how it is billed only when it goes in more than one part", () => {
+  expect(text(readyOrder)).not.toContain("Billed");
+  const parts = {
+    ...readyOrder,
+    offer: { ...readyOrder.offer!, pays: "EACH" as const },
+  };
+  expect(text(parts)).toContain("เรียกเก็บเงิน");
+  expect(text(parts)).toContain("each delivery");
+  // What is chosen on the page shows before it is confirmed.
+  const chosen = orderPaperOf(
+    readyOrder,
+    () => "2027-01-02",
+    "2027-01-01",
+    "ORDER",
+  );
+  expect(
+    render(<QuotationPaper paper={chosen!} />).container.textContent,
+  ).toContain("with the order");
+});

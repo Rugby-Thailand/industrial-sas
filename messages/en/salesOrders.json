@@ -16,6 +16,7 @@
     },
     "tabs": {
       "check": "Check",
+      "deliveries": "Deliveries",
       "confirm": "Confirm",
       "follow": "Follow"
     },
@@ -53,6 +54,7 @@
       "nothingWaits": "Nothing waits for you",
       "nothingWaitsBody": "What needs you next comes here by itself.",
       "withOthers": "With somebody else",
+      "waitsForThem": "Bought, and wait until they need them",
       "running": "Being made",
       "done": "Done",
       "nothingFound": "Nothing found",
@@ -256,16 +258,114 @@
       "startAnyway": "Start before they agreed",
       "startAnywayMeans": "The jobs are made now. If they say no later, the goods may be made for nothing.",
       "startWithout": "Start before the deposit came",
-      "startWithoutMeans": "The jobs are made now. If the deposit never comes, the goods may be made for nothing."
+      "startWithoutMeans": "The jobs are made now. If the deposit never comes, the goods may be made for nothing.",
+      "changeDeliveries": "Change the deliveries",
+      "makeMissing": "Make the missing ones"
+    },
+    "deliveries": {
+      "noItems": "Add an item first, under Check.",
+      "free": "{amount} pieces free in stock",
+      "freeOrMore": "{amount} pieces or more free in stock",
+      "when": "When does {item} go?",
+      "onDay": "On a day",
+      "later": "Later",
+      "pieces": "Pieces of day {number}",
+      "day": "Day {number}",
+      "remove": "Remove day {number}",
+      "weHave": "We have {day}",
+      "place": "Where day {number} goes",
+      "takeStock": "Take {amount} from stock",
+      "fromStock": "From stock",
+      "stockPieces": "Pieces from stock",
+      "onlyFree": "Only {amount} are free.",
+      "waits": "{amount} without a day",
+      "allDated": "All have a day",
+      "giveDay": "Give a day",
+      "split": "Split",
+      "monthly": "{amount} every month",
+      "allWait": "All of it waits until they need it.",
+      "makeNow": "Make them now and keep them here",
+      "willMake": "We make {amount}",
+      "nothingNow": "Nothing to make now",
+      "willTake": "{amount} from stock",
+      "willMakeLater": "{amount} made later",
+      "followShows": "Follow shows how far each one is.",
+      "ofStock": "{amount} pieces from stock",
+      "madeLater": "made when they need it",
+      "madeNow": "made now and kept"
+    },
+    "place": {
+      "words": "Where to, such as dock 2",
+      "none": "No place said",
+      "gone": "A place no longer in use",
+      "other": "Another place"
+    },
+    "pays": {
+      "title": "When do they pay?",
+      "EACH": "With each delivery",
+      "ORDER": "Once, with the order",
+      "chosen": {
+        "EACH": "Billed with each delivery.",
+        "ORDER": "Billed once, with the order."
+      }
+    },
+    "send": {
+      "item": "Which item",
+      "title": "Send {item}",
+      "send": "Send {amount}",
+      "none": "Send",
+      "pieces": "How many",
+      "day": "On",
+      "ofWaits": "{amount} {unit} wait now.",
+      "place": "Where to",
+      "source": "From where",
+      "kept": "Made for them",
+      "stock": "Stock ({amount})",
+      "goesFromStock": "It goes from free stock.",
+      "goesNow": "It is ready for that day.",
+      "notAllMade": "Some is not made yet. The jobs get this day.",
+      "planSays": "Some is not made yet. {name} says if this day is possible."
+    },
+    "keep": {
+      "title": "Keep {item} until when?",
+      "until": "Keep until",
+      "save": "Keep"
     },
     "follow": {
-      "jobs": "Jobs for the factory",
       "noJobs": "No jobs yet",
       "noJobsBody": "They are made when the order is confirmed and nothing waits for the customer.",
-      "pieces": "{pieces}, {perPallet} on a pallet",
-      "noDay": "No day yet",
-      "closed": "Closed",
-      "nothingToMake": "Nothing to make"
+      "nothingToMake": "Nothing to make",
+      "moreArrived": "More may have arrived than is shown here.",
+      "jobs": "{count, plural, one {Job} other {Jobs}}",
+      "sent": "{sent} of {total} {unit} sent",
+      "otherJobs": "Not of this order: {count, plural, one {job {numbers}} other {jobs {numbers}}}, for the same product. It changes nothing here.",
+      "askedFor": "They asked for {day}",
+      "jobDay": "Job {number} now says {day}",
+      "fromStock": "From stock, shipment {numbers}",
+      "short": "{amount} pieces have no job and no stock now. Check the Jobs page or the storage map.",
+      "takeBack": "Take back",
+      "waits": "{amount} {unit} without a day",
+      "readyLong": "{amount} pieces are ready since {day}. Ask them when they need them.",
+      "keptHere": "{amount} ready and kept here",
+      "toMake": "{amount} still being made",
+      "madeWhenNeeded": "{amount} made when they need it",
+      "nobodyMakes": "{amount} have no job",
+      "keptUntil": "Kept until {day}",
+      "remindsOn": "Ask them again on {day}",
+      "sendSome": "Send some",
+      "askedThem": "I asked them",
+      "keepUntil": "Keep until a day",
+      "state": {
+        "toAnswer": "Your answer",
+        "asked": "{name} checks the day",
+        "packed": "{amount} packed",
+        "partLeft": "{amount} left",
+        "here": "Ready here",
+        "NO_DAY": "No day",
+        "WAITING": "Not ready",
+        "LEFT": "On the way",
+        "ARRIVED": "Arrived"
+      }
     },
     "band": {
       "refused": "They did not agree to version {versionNo}",
@@ -390,7 +490,7 @@
       "NO_DAYS": "There is no day to ask about.",
       "LINE_MISSING": "Add an item first.",
       "TOO_MANY_LINES": "There are too many items for one order.",
-      "TOO_MANY_DELIVERIES": "One order can have 60 days in all. Use fewer days, or a second order.",
+      "TOO_MANY_DELIVERIES": "This order cannot take more days. One order can have 60 days, and 120 sends once it is confirmed.",
       "QUANTITY_MISSING": "{item}: type how many.",
       "DAY_QUANTITY_MISSING": "{item}: type how many come on each day.",
       "STEP_IS_OVER": "The order went on already. The page shows how it is now.",
@@ -402,7 +502,7 @@
         "JOB_TOO_MANY_PALLETS": "it needs too many pallets. Check the number of pieces, and how many go on a pallet.",
         "PIECES_INVALID": "the number of pieces cannot be used. Check it, and how many go on a pallet.",
         "PRODUCT_NOT_FOUND": "its product is not in use any more. Look under Check.",
-        "JOB_CUSTOMER_NEEDED": "the customer is not in use any more.",
+        "JOB_CUSTOMER_NEEDED": "the customer is archived, so no new job can be made. Bring the customer back first.",
         "JOB_EXISTS": "there is a job with this number already.",
         "JOB_HAS_SHEETS": "sheets with this job number are in stock already.",
         "JOB_SHEETS_NOT_READY": "the sheets in stock are still being counted. Try again in a minute.",
@@ -414,6 +514,15 @@
         "PALLET_IS_SHARED": "a pallet has boxes of another job too.",
         "TOO_MANY_PALLETS": "there are too many pallets at once. Close one item at a time.",
         "OTHER": "the stock refused it. Look at the pallets of this order."
+      },
+      "field": {
+        "quantity": "{item}: this number of pieces cannot be used.",
+        "on": "{item}: choose a day from today, at most two years ahead.",
+        "until": "{item}: choose a day after today, at most two years ahead.",
+        "wantedOn": "{item}: one of its days cannot be used. Choose another day.",
+        "place": "{item}: this place cannot be used. Choose it again.",
+        "fromStock": "{item}: more is to come from stock than one of its days has.",
+        "line": "{item}: nothing of this item can be sent. Open the page again."
       }
     }
   }
