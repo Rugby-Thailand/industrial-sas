@@ -13,9 +13,9 @@ import {
 } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/IconButton";
 import { ErrorNotice } from "@/components/ui/Notice";
+import { QrCode } from "@/components/ui/QrCode";
 import {
   answerOf,
-  QrCode,
   readStockAnswer,
   useStockTexts,
 } from "@/features/storageKit";

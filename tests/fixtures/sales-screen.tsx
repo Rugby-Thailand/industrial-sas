@@ -1,5 +1,5 @@
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
-import { QuotationScreen } from "@/features/sales";
+import { QuotationScreen } from "@/features/sales/QuotationScreen";
 import {
   STEP_PERMISSION,
   type Step,

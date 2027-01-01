@@ -280,12 +280,15 @@ function useSalesWait(
 ): Waits | "PENDING" | null {
   const t = useTranslations("Home.waiting");
   const counted = useCounted();
+  const { authenticated, readiness } = useWorkspace();
   const may = useMayOpen(available)(PLACE[line]);
+  const asks = may && authenticated;
   const answer = useQuery_experimental({
     query: salesRefs[line],
-    args: may ? {} : "skip",
+    args: asks ? {} : "skip",
   });
   if (!may) return null;
+  if (!authenticated) return readiness.kind === "LOADING" ? "PENDING" : null;
   if (answer.status === "pending") return "PENDING";
   if (answer.status === "error")
     return { href: ROUTES[line], facts: [t("unknown")] };

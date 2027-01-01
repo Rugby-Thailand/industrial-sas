@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 // The encoder loads with the first code shown, not with the screens that can
-// show one (the catalogue and Job scan reach this through shared parts).
+// show one.
 const QRCodeSVG = lazy(() =>
   import("qrcode.react").then((module) => ({ default: module.QRCodeSVG })),
 );
