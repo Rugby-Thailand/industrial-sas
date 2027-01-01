@@ -79,3 +79,35 @@ it("says how it is billed only when it goes in more than one part", () => {
     render(<QuotationPaper paper={chosen!} />).container.textContent,
   ).toContain("with the order");
 });
+
+it("names an item once over its days, and puts them before the totals", () => {
+  const long = "ก".repeat(200);
+  const [line] = readyOrder.lines;
+  const order = {
+    ...readyOrder,
+    lines: [
+      {
+        ...line!,
+        text: long,
+        deliveries: [
+          { ...line!.deliveries[0]!, no: 1, on: "2027-01-11", place: long },
+          { ...line!.deliveries[0]!, no: 2, on: "2027-02-10" },
+        ],
+      },
+    ],
+  };
+  const { getByRole, getByTestId } = render(
+    <QuotationPaper paper={paperOf(order)!} />,
+  );
+  const days = getByRole("table", { name: "กำหนดส่ง / Deliveries" });
+  expect(days.textContent!.split(long)).toHaveLength(3);
+  expect(days.querySelectorAll("tbody")).toHaveLength(1);
+  expect(days.querySelectorAll("tbody tr")).toHaveLength(3);
+  // The days break over pages by themselves; the totals stay with signatures.
+  const paper = getByTestId("quotation-paper");
+  const closing = paper.lastElementChild!;
+  expect(closing.contains(days)).toBe(false);
+  expect(
+    days.compareDocumentPosition(closing) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});

@@ -350,14 +350,12 @@ function DeskView({
           <ChangeLine desk={desk} />
           <OrderBand desk={desk} />
           {tab === "check" || tab === "deliveries" ? null : (
-            <SentByHand
-              desk={desk}
-              onPrint={print}
-              besidePaper={tab === "confirm"}
-            />
+            <SentByHand desk={desk} onPrint={print} />
           )}
           <div
             {...tabPanelProps(id, tab, { shared: true })}
+            ref={desk.box}
+            tabIndex={-1}
             className="min-w-0"
           >
             {tab === "check" ? <CheckTab desk={desk} /> : null}
@@ -407,9 +405,16 @@ function Versions({
   const newest = order.versionNo;
   return (
     <ActionMenu
-      actions={versions.map(({ versionNo }) => ({
+      actions={versions.map(({ versionNo, givenUp }) => ({
         id: String(versionNo),
-        label: t("version", { versionNo }),
+        label: t(
+          givenUp
+            ? "versionGivenUp"
+            : order.status === "RUNNING" && versionNo === newest
+              ? "versionRuns"
+              : "version",
+          { versionNo },
+        ),
         current: versionNo === shown,
         onSelect: () => onVersion(versionNo === newest ? undefined : versionNo),
       }))}

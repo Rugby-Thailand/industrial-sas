@@ -127,7 +127,17 @@ export function OrderBand({ desk }: { readonly desk: OrderDesk }) {
                 : t("agreed"),
             }
           : null;
-      case "CLOSED":
+      case "CLOSED": {
+        // Nothing was sent, so what came of the deposit is theirs to ask back.
+        const came = order.deposit?.cameSatang ?? 0;
+        if (order.closed?.empty)
+          return {
+            tone: came > 0 ? "warning" : "muted",
+            title: t("closedEmpty"),
+            ...(came > 0
+              ? { body: t("giveBack", { amount: satangText(came) }) }
+              : {}),
+          };
         return {
           tone: "success",
           title: t(
@@ -136,6 +146,7 @@ export function OrderBand({ desk }: { readonly desk: OrderDesk }) {
               : "allArrived",
           ),
         };
+      }
       case "DROPPED":
         return {
           tone: "muted",

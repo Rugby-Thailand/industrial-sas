@@ -278,6 +278,15 @@ describe("the days of each item", () => {
     });
   });
 
+  it("says at least so many when not all of the stock was read", () => {
+    mocks.answers[STOCK] = [{ productId: "p1", pieces: 5000, more: true }];
+    open();
+    expect(
+      screen.getByText("At least 5,000 pieces free in stock"),
+    ).toBeVisible();
+    expect(screen.queryByText(/^Only .* are free/)).toBeNull();
+  });
+
   it("is only read by the Planner, with no price and no places asked", () => {
     const { container } = show(plannerOrder, "PLAN");
     tab("Deliveries");
@@ -591,6 +600,12 @@ describe("sending some of what waits", () => {
     expect(dialog().queryByRole("radio", { name: /^Stock/ })).toBeNull();
   });
 
+  it("offers stock of which not all was read as at least so many", () => {
+    mocks.answers[STOCK] = [{ productId: "p1", pieces: 5000, more: true }];
+    open();
+    expect(choice("Stock (at least 5,000)")).toBeVisible();
+  });
+
   it("can come from stock, when somebody says so", async () => {
     mocks.answers[STOCK] = [{ productId: "p1", pieces: 5000, more: false }];
     const send = writes("send");
@@ -773,5 +788,82 @@ describe("the days of the reminder", () => {
       await dialog().findByText(/A sales setting was saved just now/),
     ).toBeVisible();
     expect(screen.getByLabelText("Days")).toHaveValue("14");
+  });
+});
+
+describe("what came back and what is made another", () => {
+  it.each([
+    [
+      { state: "ARRIVED", left: 8000, arrived: 8000, returned: 8000 },
+      "Arrived",
+    ],
+    [{ state: "LEFT", left: 8000, returned: 8000 }, "On the way"],
+  ] as const)(
+    "is where a delivery is when all came back: %o",
+    (over, words) => {
+      follow({ lines: [followLine({ deliveries: [followDelivery(over)] })] });
+      expect(line().getByText("8,000 came back")).toBeVisible();
+      expect(line().queryByText(words)).toBeNull();
+    },
+  );
+
+  it("is said under the delivery and the item when some came back", () => {
+    const part = {
+      state: "ARRIVED",
+      left: 8000,
+      arrived: 8000,
+      returned: 200,
+    } as const;
+    follow({
+      lines: [
+        followLine({ returned: 200, deliveries: [followDelivery(part)] }),
+      ],
+    });
+    expect(line().getByText("Arrived")).toBeVisible();
+    expect(line().getAllByText("200 came back")).toHaveLength(2);
+  });
+
+  it("names the product that a job makes now", () => {
+    follow({
+      lines: [
+        followLine({
+          otherJobs: [
+            {
+              jobId: "job-9" as Order["jobs"][number]["jobId"],
+              warehouseId: "w1" as Order["jobs"][number]["warehouseId"],
+              number: "SO-0004-9",
+              deliveryOn: null,
+              status: "OPEN",
+              cancelled: false,
+              ordered: 100,
+              here: 0,
+              left: 0,
+              otherProduct: { name: "Lid" },
+            } as never,
+          ],
+        }),
+      ],
+    });
+    expect(line().getByText("Job SO-0004-9 makes Lid now")).toBeVisible();
+  });
+});
+
+describe("focus after a step that takes its button away", () => {
+  it("goes to the page under the tabs", async () => {
+    writes("takeBack");
+    follow({
+      lines: [
+        followLine({
+          deliveries: [
+            followDelivery({ kind: "SEND", no: 4, mayTakeBack: true }),
+          ],
+        }),
+      ],
+    });
+    const back = button("Take back");
+    back.focus();
+    back.blur();
+    fireEvent.click(back);
+    await waitFor(() => expect(screen.getByRole("tabpanel")).toHaveFocus());
   });
 });

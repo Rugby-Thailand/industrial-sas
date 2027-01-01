@@ -29,6 +29,7 @@ import {
   readyOrder,
   runningFollow,
   changeableOrder,
+  sentOrder,
   type Order,
 } from "@tests/fixtures/order";
 
@@ -377,12 +378,13 @@ describe("another price from the Price setter", () => {
 });
 
 describe("confirming an order that takes a deposit", () => {
-  const confirmWith = (depositSatang: number) => {
+  const confirmWith = (depositSatang: number, over: Partial<Order> = {}) => {
     const offer = approverOrder.offer!;
     show(
       {
         ...readyOrder,
         offer: { ...offer, money: { ...offer.money, depositSatang } },
+        ...over,
       },
       "CONTACT",
     );
@@ -403,8 +405,14 @@ describe("confirming an order that takes a deposit", () => {
     expect(screen.queryByText(/jobs are made/)).toBeNull();
   });
 
+  it("says on a change that does not wait for one that confirming does", () => {
+    showChange();
+    fireEvent.click(screen.getByRole("tab", { name: /Confirm/ }));
+    expect(screen.getByText(/jobs change when you confirm/)).toBeVisible();
+  });
+
   it("says they wait for the money too when there is one", () => {
-    confirmWith(500_000);
+    confirmWith(500_000, { depositFirst: true });
     expect(
       screen.getByText(/agree to this and the deposit came/),
     ).toBeVisible();
@@ -1201,5 +1209,189 @@ describe("Back on the steps over an order", () => {
     noButton("Check the change");
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(window.location.search).toBe("?from=list"));
+  });
+});
+
+/* ---------- the words of a change ---------- */
+
+describe("a day of a change", () => {
+  it("marks the version that runs and one that was given up", async () => {
+    show(
+      {
+        ...changeableOrder,
+        versionNo: 3,
+        versions: [
+          { versionNo: 3 },
+          { versionNo: 2, givenUp: { at: 1, by: "Nok Dee" } },
+          { versionNo: 1 },
+        ],
+      },
+      "CONTACT",
+    );
+    fireEvent.keyDown(screen.getByRole("button", { name: "Versions" }), {
+      key: "Enter",
+    });
+    for (const name of [
+      "version 3, runs now",
+      "version 2, given up",
+      "version 1",
+    ])
+      expect(await screen.findByRole("menuitem", { name })).toBeVisible();
+  });
+
+  it("is set against what we agreed", () => {
+    const day = plannerOrder.questions.find(({ kind }) => kind === "DAY")!;
+    showChange({ questions: [day] }, {}, "PLAN");
+    const card = within(screen.getByTestId("order-question-DAY"));
+    expect(card.getByText("We agreed")).toBeVisible();
+    expect(card.queryByText("We quoted")).toBeNull();
+  });
+});
+
+describe("a job that somebody gave another product", () => {
+  it("says that, and not the same numbers twice", () => {
+    const job = { pieces: 8000, deliveryOn: "2027-01-13" };
+    mocks.answers[WORK] = {
+      jobs: [
+        {
+          kind: "CHANGE",
+          line: 1,
+          jobId: "job-1",
+          number: "FO-1193",
+          now: job,
+          will: { pieces: 6000, deliveryOn: "2027-01-13" },
+          byHand: {
+            told: job,
+            cancelled: false,
+            otherProduct: true,
+            rev: 4,
+          },
+        },
+      ],
+      stock: [],
+    };
+    showChange();
+    confirmTab();
+    expect(screen.getByText(/another product/)).toBeVisible();
+    expect(screen.queryByText(/order said/i)).toBeNull();
+  });
+});
+
+/* ---------- going on while the deposit is still to come ---------- */
+
+const confirmTab = () =>
+  fireEvent.click(screen.getByRole("tab", { name: /Confirm/ }));
+const selected = (name: RegExp) =>
+  expect(screen.getByRole("tab", { name, selected: true })).toBeVisible();
+
+describe("going on before they agreed when a deposit comes first", () => {
+  it("says what really happens, and stays where the money is written down", async () => {
+    const start = writes("startAnyway", () => saved({ status: "DEPOSIT" }));
+    show({ ...sentOrder, depositFirst: true }, "CONTACT");
+    expect(
+      screen.getByText("The jobs are made when the deposit came."),
+    ).toBeVisible();
+    noButton("Start before they agreed");
+    press("Go on before they agreed");
+    await only(start);
+    selected(/Confirm/);
+  });
+
+  it("keeps their yes beside the money, and stays after it", async () => {
+    const agree = writes("agree", () => saved({ status: "DEPOSIT" }));
+    show(
+      {
+        ...depositOrder,
+        agreement: "STARTED_ANYWAY",
+        actions: ["agree", "refuse", "deposit"],
+      },
+      "CONTACT",
+    );
+    expect(button("Money came")).toBeVisible();
+    type("Who said so", "Khun Dao");
+    press("They agreed");
+    expect(await only(agree)).toMatchObject({ name: "Khun Dao" });
+    selected(/Confirm/);
+  });
+
+  it("starts the work first after the yes to less, with the money beside it", () => {
+    show(
+      {
+        ...depositOrder,
+        actions: ["refuse", "startAnyway", "deposit"],
+        deposit: withDeposit({
+          needsYes: true,
+          ask: {
+            by: "Nok Dee",
+            at: 6,
+            answer: { yes: true, by: "Korn", at: 7 },
+          },
+        }),
+      },
+      "CONTACT",
+    );
+    expect(button("Start the work")).toBeVisible();
+    expect(button("Money came")).toBeVisible();
+    noButton("Start before the deposit came");
+  });
+});
+
+describe("an order that ended with nothing sent", () => {
+  const ended = (cameSatang: number) =>
+    show(
+      {
+        ...changeableOrder,
+        status: "CLOSED",
+        actions: [],
+        closed: { because: "REST_CLOSED", at: 9, empty: true },
+        deposit: withDeposit({
+          cameSatang,
+          came: cameSatang ? [came] : [],
+        }),
+      },
+      "CONTACT",
+    );
+
+  it("says so, and what to do with the deposit that came", () => {
+    ended(1_000_000);
+    const band = screen.getByTestId("order-band");
+    expect(band).toHaveTextContent("Nothing of it was sent");
+    expect(band).toHaveTextContent(
+      "10,000.00 of the deposit came. Give it back",
+    );
+    expect(panel().getByText("10,000.00 came")).toBeVisible();
+    confirmTab();
+    expect(
+      screen.getByRole("region", { name: "What we agree" }),
+    ).not.toHaveTextContent("53,928.00");
+  });
+
+  it("asks for no money when none came", () => {
+    ended(0);
+    expect(screen.getByTestId("order-band")).not.toHaveTextContent("deposit");
+    expect(screen.queryByTestId("order-deposit")).toBeNull();
+  });
+});
+
+describe("an item that a change took out", () => {
+  it.each([
+    [
+      { code: "LESS_THAN_PACKED", packed: 500 },
+      "Lid: 500 pieces are packed or sent already, so it cannot be taken out.",
+    ],
+    [
+      { code: "HAS_LATER_DAYS", numbers: { wanted: 0, left: 300 } },
+      "Lid: 300 pieces have a day that was given later, so it cannot be taken out.",
+    ],
+    [{ code: "ON_A_TRUCK" }, "Some of Lid is on a truck now."],
+  ])("is named in what stands in the way: %o", (refusal, words) => {
+    mocks.answers[WORK] = {
+      refused: { ...refusal, field: "lines", item: "Lid" },
+      jobs: [],
+      stock: [],
+    };
+    showChange();
+    confirmTab();
+    expect(screen.getByText(words, { exact: false })).toBeVisible();
   });
 });

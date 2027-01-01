@@ -41,7 +41,7 @@ export const showsDeposit = ({ order }: Pick<OrderDesk, "order">) =>
   order.deposit !== undefined &&
   (order.status === "DEPOSIT" ||
     order.status === "RUNNING" ||
-    order.status === "CLOSED" ||
+    (order.status === "CLOSED" && !order.closed?.empty) ||
     order.deposit.came.length > 0);
 
 export function DepositPanel({ desk }: { readonly desk: OrderDesk }) {
@@ -66,11 +66,14 @@ export function DepositPanel({ desk }: { readonly desk: OrderDesk }) {
         <p className="font-semibold tabular-nums">
           {/* A change may leave a smaller deposit than what came. */}
           {t(
-            cameSatang > dueSatang
-              ? "moreCame"
-              : complete
-                ? "allCame"
-                : "dueCame",
+            // Nothing is due on an order that ended with nothing sent.
+            order.closed?.empty
+              ? "cameOnly"
+              : cameSatang > dueSatang
+                ? "moreCame"
+                : complete
+                  ? "allCame"
+                  : "dueCame",
             figures,
           )}
         </p>
@@ -160,7 +163,11 @@ export function DepositPanel({ desk }: { readonly desk: OrderDesk }) {
               takeBack({ ...ids, expectedRevision: revision, depositId }),
             // A dialog that closes while its write holds the page asks
             // whether to discard.
-            () => command.complete(() => setTakes(undefined)),
+            () =>
+              command.complete(() => {
+                setTakes(undefined);
+                desk.land();
+              }),
           );
         }}
       />
@@ -206,7 +213,10 @@ function LessDeposit({ desk }: { readonly desk: OrderDesk }) {
           yes,
           ...(said.trim() ? { words: said } : {}),
         }),
-      close,
+      () => {
+        close();
+        desk.land();
+      },
     );
 
   return (
@@ -308,7 +318,10 @@ function LessDeposit({ desk }: { readonly desk: OrderDesk }) {
                     expectedRevision: revision,
                     ...(words.trim() ? { reason: words } : {}),
                   }),
-                close,
+                () => {
+                  close();
+                  desk.land();
+                },
               )
             }
           />

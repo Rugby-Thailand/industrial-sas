@@ -107,13 +107,20 @@ export function ChangeWork({ desk }: { readonly desk: OrderDesk }) {
     byHand: NonNullable<Job["byHand"]> | NonNullable<Stock["byHand"]>,
     now: { readonly pieces: number; readonly day: string | null } | null,
   ) => {
-    const told = said(
-      byHand.told.pieces,
-      "deliveryOn" in byHand.told ? byHand.told.deliveryOn : byHand.told.on,
-    );
-    return byHand.cancelled
-      ? t("byHandCancelled", { told })
-      : t("byHand", { told, now: now ? said(now.pieces, now.day) : "" });
+    const day =
+      "deliveryOn" in byHand.told ? byHand.told.deliveryOn : byHand.told.on;
+    const told = said(byHand.told.pieces, day);
+    if (byHand.cancelled) return t("byHandCancelled", { told });
+    const product = "otherProduct" in byHand && byHand.otherProduct === true;
+    const numbers =
+      now && (now.pieces !== byHand.told.pieces || now.day !== day);
+    // With only another product, the numbers would read as the same twice.
+    return [
+      ...(product ? [t("byHandProduct")] : []),
+      ...(numbers || !product
+        ? [t("byHand", { told, now: now ? said(now.pieces, now.day) : "" })]
+        : []),
+    ].join(" ");
   };
   const row = (
     key: string,
