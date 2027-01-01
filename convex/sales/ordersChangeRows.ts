@@ -15,6 +15,7 @@ import {
 } from "./ordersContent";
 import { madeFor } from "./ordersPrices";
 import type { Order, OrderChange } from "./ordersShared";
+import { defined } from "./shared";
 
 /** An answer about how an item is made is still true in a change. */
 const staysTrue = ({ kind }: QuestionRow) => kind === "MAKE";
@@ -72,12 +73,15 @@ export const agreedDrafts = (
       ...draft,
       theirSatang: undefined,
       asksPrice: false,
-      known: row?.price && {
-        ...madeFor(draft.quantity, { ...row, price: row.price }),
-        from: { kind: "ORDER" as const, number },
-        quoted: true,
-        ask: false,
-      },
+      known:
+        row?.price &&
+        defined({
+          ...madeFor(draft.quantity, { ...row, price: row.price }),
+          from: { kind: "ORDER" as const, number },
+          quoted: true,
+          ask: false,
+          agreed: true as const,
+        }),
       deliveries: draft.deliveries.map((delivery) => ({
         ...delivery,
         wantedOn: deliveries.find(({ no }) => no === delivery.no)?.on,

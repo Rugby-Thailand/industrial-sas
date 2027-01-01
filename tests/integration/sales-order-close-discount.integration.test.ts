@@ -347,10 +347,14 @@ describe("the low-price rule when the rest is closed", () => {
     const orderId = await boxes(w);
     // A tool of 4,000 baht, paid once: fine for 10,000 and too much for 1,000.
     await w.world.t.run(async (ctx) => {
+      const extras = [
+        { name: "Tool", amountE4: 40_000_000, per: "ONCE" as const },
+      ];
       for (const { _id } of await ctx.db.query("salesOrderCosts").collect())
-        await ctx.db.patch(_id, {
-          extras: [{ name: "Tool", amountE4: 40_000_000, per: "ONCE" }],
-        });
+        await ctx.db.patch(_id, { extras });
+      // Another number has the cost that the quotation says for it.
+      for (const { _id } of await ctx.db.query("salesLineCosts").collect())
+        await ctx.db.patch(_id, { extras });
     });
     await packed(w, "SO-0001-1", 1);
     const profit = async () => (await w.read(orderId, w.korn.as)).profit!;

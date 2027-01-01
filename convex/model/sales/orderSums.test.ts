@@ -13,6 +13,7 @@ const compared = (open: readonly Question[] = [], priced = true): Compared => ({
   questions: open,
   open,
   prices: new Map([[1, priced ? { eachSatang: 290 } : null]]),
+  made: new Map(),
   makes: new Map(),
   days: new Map(),
   discount: undefined,
@@ -66,11 +67,25 @@ describe("over the credit limit", () => {
       );
   });
 
+  const owing = (owedSatang: number, totalSatang?: number): SumsFacts => ({
+    ...bakery(totalSatang),
+    credit: { ...bakery().credit!, owedSatang },
+  });
+  it("is asked again when they owe more, also for a smaller order", () => {
+    for (const [facts, open] of [
+      [owing(4_500_001), ["credit"]],
+      [owing(5_000_000, 18_118_001), ["credit"]],
+      // Not more over the limit than was allowed.
+      [owing(5_000_000, 18_118_000), []],
+      [owing(4_000_000), []],
+      // Less is owed, but the order itself is bigger.
+      [owing(4_000_000, 18_618_001), ["credit"]],
+    ] as const)
+      expect(keys(withSums(compared(), facts, answered()))).toEqual(open);
+  });
+
   it("does not take a new answer to sums that changed meanwhile", () => {
-    const facts = {
-      ...bakery(),
-      credit: { ...bakery().credit!, owedSatang: 5_000_000 },
-    };
+    const facts = owing(4_000_000);
     expect(keys(withSums(compared(), facts, answered()))).toEqual([]);
     expect(
       keys(withSums(compared(), facts, answered({ isNew: true }))),

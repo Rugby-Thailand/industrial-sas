@@ -144,6 +144,8 @@ export const ORDER_LIMITS = {
  * Price setter says the price again.
  */
 export const MANY_MORE = 2;
+/** The same the other way: for so many times fewer it is said again too. */
+export const FAR_FEWER = 2;
 
 /* ---------- amounts ---------- */
 
@@ -226,9 +228,32 @@ export interface KnownPrice extends Price {
   };
   /** In the quotation this order was made from. */
   readonly quoted: boolean;
-  /** It ran out, or its discount was for another number: ask again. */
+  /**
+   * Ask again: it ran out, its discount was for another number, or it was for
+   * words and somebody chose a product for them.
+   */
   readonly ask: boolean;
+  /** Who made it. Missing in what was saved before this was kept. */
+  readonly by?: string | undefined;
+  /** The product somebody chose for the words it was for: a yes is for it. */
+  readonly chosen?: string | undefined;
+  /** In a change: agreed for exactly this number, whatever it was made for. */
+  readonly agreed?: true | undefined;
 }
+/**
+ * Whether a price we know says nothing about this number of pieces. Something
+ * for nothing was given once, for that number and in that quotation.
+ */
+export const isNotFor = (known: KnownPrice, amount: number) => {
+  const was = amountOf(known.quantity);
+  return (
+    !known.agreed &&
+    (amount >= MANY_MORE * was ||
+      amount * FAR_FEWER <= was ||
+      (paysEach(priceAt(known, amount), amount) === 0 &&
+        !(known.quoted && amount === was)))
+  );
+};
 /** Why no job can be made of an item yet. */
 export const MAKE_REASONS = ["NO_PRODUCT", "NO_PIECES_PER_PALLET"] as const;
 export type MakeReason = (typeof MAKE_REASONS)[number];
@@ -249,6 +274,8 @@ export interface LineFacts {
   readonly kind: "PRODUCT" | "TEXT";
   readonly product?:
     { readonly id: string; readonly perPallet: number | null } | undefined;
+  /** What it is, and its unit: a price somebody says is for that. */
+  readonly item: readonly string[];
   readonly theirSatang?: number | undefined;
   readonly known?: KnownPrice | undefined;
   /** Customer contact asked for a new price. */
@@ -291,7 +318,7 @@ interface QuestionRule {
 export const QUESTIONS = {
   /** They wrote another price than we quoted. */
   PRICE_DIFFERS: { step: "PRICE", money: true },
-  /** No price yet, one that ran out, or many more pieces. */
+  /** No price yet, one that ran out, or many more or far fewer pieces. */
   PRICE_NEEDED: { step: "PRICE", money: true },
   /** Not in the quotation, but sold to them before. */
   NEW_ITEM: { step: "CONTACT", money: true },
@@ -380,18 +407,24 @@ export interface Question {
         /** What they pay for one with the price we know. */
         readonly ourSatang?: number | undefined;
         readonly from?: KnownPrice["from"] | undefined;
+        /** Ours was made for so many, when that is another number. */
+        readonly madeFor?: Decimal | undefined;
       }
     | undefined;
   readonly discount?: WholeDiscount | undefined;
   readonly day?: { readonly theirs: string; readonly ours: string } | undefined;
   readonly reason?: MakeReason | undefined;
   readonly credit?: Credit | undefined;
+  /** With a low price: an item with a known cost went, see `orderSums.ts`. */
+  readonly replaced?: true | undefined;
 }
 export type Answers = ReadonlyMap<
   string,
   {
     readonly basis: string;
     readonly answer?: Answer | undefined;
+    /** Who gave it. */
+    readonly by?: string | undefined;
     readonly credit?: Credit | undefined;
     /** It is given with this change, for the sums its person saw. */
     readonly isNew?: boolean;
@@ -420,19 +453,31 @@ function priceQuestion(
   { fromQuotation }: OrderFacts,
   line: LineFacts,
 ): Question | null {
-  const { no, amount, known, theirSatang } = line;
+  const { no, amount, item, known, theirSatang } = line;
   const ourSatang = known && paysEach(priceAt(known, amount), amount);
   const of = (kind: QuestionKind, ...more: unknown[]): Question => ({
     key: lineKey("price", no),
     kind,
     line: no,
     basis: basisOf(kind, theirSatang ?? null, ourSatang ?? null, ...more),
-    price: { theirSatang, ourSatang, from: known?.from },
+    price: {
+      theirSatang,
+      ourSatang,
+      from: known?.from,
+      madeFor:
+        kind === "PRICE_NEEDED" && known && amountOf(known.quantity) !== amount
+          ? known.quantity
+          : undefined,
+    },
   });
-  const many = known && amount >= MANY_MORE * amountOf(known.quantity);
-  // A price is said for a number of pieces, so another number asks again.
-  if (!known || known.ask || many || line.asksPrice)
-    return of("PRICE_NEEDED", amount);
+  // A price is said for a number of pieces, so another number asks again. One
+  // we know is of this item already; else it is said for the item as well.
+  if (!known || known.ask || isNotFor(known, amount) || line.asksPrice)
+    return of(
+      "PRICE_NEEDED",
+      amount,
+      ...(known ? (known.chosen ? [known.chosen] : []) : item),
+    );
   if (theirSatang !== undefined && theirSatang !== ourSatang)
     return of("PRICE_DIFFERS", amount);
   return fromQuotation && !known.quoted ? of("NEW_ITEM") : null;
@@ -455,7 +500,42 @@ function priceOf(
   return answer || question.kind !== "PRICE_NEEDED" ? ours : null;
 }
 
-const samePrice = (one: Price | null, other: Price | undefined) =>
+/** Who said the price a line has, and for how many. */
+export interface PriceMade {
+  readonly by?: string | undefined;
+  readonly quantity: Decimal;
+  /** In this order, and not only before it. */
+  readonly here: boolean;
+}
+/**
+ * Whether an answer says a price. Keeping the one we know says nothing new,
+ * unless the Price setter was asked if it still counts.
+ */
+export const saysPrice = (
+  kind: QuestionKind,
+  answer: Pick<Answer, "choice"> | undefined,
+) =>
+  answer !== undefined &&
+  (kind === "PRICE_NEEDED" ||
+    ((kind === "PRICE_DIFFERS" || kind === "NEW_ITEM") &&
+      answer.choice !== "KEEP"));
+function madeOf(
+  { amount, known }: LineFacts,
+  question: Question | null,
+  answers: Answers,
+): PriceMade | null {
+  if (question && saysPrice(question.kind, answerTo(answers, question)))
+    return {
+      by: answers.get(question.key)?.by,
+      quantity: quantityOf(amount),
+      here: true,
+    };
+  return known && question?.kind !== "PRICE_NEEDED"
+    ? { by: known.by, quantity: known.quantity, here: false }
+    : null;
+}
+
+export const samePrice = (one: Price | null, other: Price | undefined) =>
   one !== null &&
   other !== undefined &&
   one.eachSatang === other.eachSatang &&
@@ -581,6 +661,8 @@ export interface Compared {
   readonly open: readonly Question[];
   /** By the number of the line. */
   readonly prices: ReadonlyMap<number, Price | null>;
+  /** The same for who made them; `null` where there is no price. */
+  readonly made: ReadonlyMap<number, PriceMade | null>;
   readonly makes: ReadonlyMap<number, Make | null>;
   /** By the number of the delivery. */
   readonly days: ReadonlyMap<number, string | undefined>;
@@ -654,6 +736,12 @@ export function compareOrder(order: OrderFacts, answers: Answers): Compared {
     questions,
     open: questions.filter((question) => !answerTo(answers, question)),
     prices,
+    made: new Map(
+      lines.map((line, index) => [
+        line.no,
+        madeOf(line, asked[index]!, answers),
+      ]),
+    ),
     makes,
     days,
     discount:

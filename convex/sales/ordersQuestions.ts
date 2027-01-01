@@ -371,7 +371,7 @@ export const answer = mutationWithOrg({
                 ? await settle(
                     ctx,
                     { ...step, actor: savedBy ?? step.actor },
-                    await refusedLowPrice(ctx, step),
+                    await refusedLowPrice(ctx, step, about),
                   )
                 : await settle(ctx, step, {
                     given: new Map([[args.key, checked.value]]),

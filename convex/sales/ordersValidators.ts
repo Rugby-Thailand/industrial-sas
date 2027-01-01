@@ -59,6 +59,13 @@ export const knownPrice = v.object({
   quoted: v.boolean(),
   ask: v.boolean(),
 });
+/** As it is saved. Nobody is told the rest: it is for the questions. */
+export const savedKnownPrice = v.object({
+  ...knownPrice.fields,
+  by: v.optional(v.id("users")),
+  chosen: v.optional(v.id("finishedGoodsProducts")),
+  agreed: v.optional(v.literal(true)),
+});
 
 /** What an answer says besides who gave it. */
 export const answerValues = {
@@ -87,12 +94,19 @@ export const questionFacts = {
       theirSatang: v.optional(v.number()),
       ourSatang: v.optional(v.number()),
       from: v.optional(priceFrom),
+      /** Ours was made for so many, when that is another number. */
+      madeFor: v.optional(v.object(quantityFields)),
     }),
   ),
   discount: v.optional(wholeDiscount),
   day: v.optional(v.object({ theirs: v.string(), ours: v.string() })),
   reason: v.optional(makeReason),
   credit: v.optional(v.object(creditFields)),
+  /**
+   * Only with `LOW_PRICE`, which only who may see profit gets: an item with a
+   * known cost went, and one without has a price somebody said here.
+   */
+  replaced: v.optional(v.literal(true)),
   /** Some of what waits, and the day somebody asks for. */
   send: v.optional(
     v.object({

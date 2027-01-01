@@ -30,12 +30,15 @@ import {
 import { DELIVERY_LIMITS } from "../model/sales/deliveries";
 import { LOW_PRICE_KEY, withSums } from "../model/sales/orderSums";
 import { productForJob } from "../stock";
+import { itemKey } from "./ordersPrices";
 import type { Order, OrderChange } from "./ordersShared";
 import {
   creditFacts,
+  customerCredit,
   lowPriceFacts,
   lowPriceLimit,
   priceMakers,
+  type CustomerCredit,
 } from "./ordersSums";
 import { defined, refuse, wholeNumber, type Refusal } from "./shared";
 
@@ -262,9 +265,14 @@ export async function judgeOrder(
     given = new Map(),
     rows: from,
     by,
+    creditOf = (customerId) => customerCredit(ctx, customerId),
   }: Pick<Judged, "drafts" | "sums" | "asksDays"> &
     Partial<Pick<Judged, "given" | "rows">> & {
       readonly by?: Id<"users">;
+      /** Read once for several orders of one customer. */
+      readonly creditOf?: (
+        customerId: Id<"customers">,
+      ) => Promise<CustomerCredit>;
     },
 ): Promise<Result<Judged, Refusal>> {
   const agreed = order.running?.versionId
@@ -303,6 +311,7 @@ export async function judgeOrder(
       {
         basis,
         answer: given.has(key) ? (given.get(key) ?? undefined) : answer,
+        by: given.has(key) ? by : answer?.byUserId,
         credit,
         isNew: given.has(key),
       },
@@ -322,6 +331,7 @@ export async function judgeOrder(
         ...draft,
         amount: amountOf(draft.quantity),
         product: products[index],
+        item: itemKey(draft),
         deliveries: draft.deliveries.map(({ no, quantity, wantedOn }) => ({
           no,
           amount: amountOf(quantity),
@@ -334,6 +344,7 @@ export async function judgeOrder(
   );
   const makers = priceMakers(
     rows.filter(({ key, kind }) => kind === "LOW_PRICE" || !given.has(key)),
+    [...alone.made.values()].filter((made) => made !== null),
   );
   const limitBps = await lowPriceLimit(
     ctx,
@@ -359,12 +370,14 @@ export async function judgeOrder(
   const { totalSatang } = before.money;
   const isMore = !agreed || totalSatang > agreed.sums.money.totalSatang;
   const [credit, low] = await Promise.all([
-    isMore ? creditFacts(ctx, order) : undefined,
+    isMore
+      ? creditOf(order.customerId).then((one) => creditFacts(one, order._id))
+      : undefined,
     lowPriceFacts(
       ctx,
       order,
       drafts,
-      { prices: alone.prices, discount: alone.discount, earlyBps },
+      { ...alone, earlyBps },
       before.profit,
       agreed,
     ),
@@ -518,6 +531,7 @@ const questionFields = (question: Question) => ({
   day: question.day,
   reason: question.reason,
   credit: question.credit,
+  replaced: question.replaced,
 });
 
 /**
@@ -601,6 +615,7 @@ export async function writeOrder(
     new Map(
       drafts.map(({ no: line, theirSatang, known, asksPrice }) => {
         const price = compared.prices.get(line);
+        const made = price ? compared.made.get(line) : undefined;
         return [
           line,
           {
@@ -610,6 +625,8 @@ export async function writeOrder(
             known,
             asksPrice,
             price: price ? defined(price) : undefined,
+            by: made?.by,
+            madeFor: made?.quantity,
           },
         ];
       }),
