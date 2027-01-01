@@ -9,10 +9,11 @@ overrides:
   next>sharp: 0.35.5
   proxy-addr: 2.0.8
   source-map-js: 1.2.2
-  "js-yaml@>=4.0.0 <4.3.2": 4.3.2
+  "js-yaml@>=4.0.0 <4.3.3": 4.3.3
   "brace-expansion@>=1.0.0 <1.1.21": 1.1.22
   "brace-expansion@>=5.0.0 <5.0.12": 5.0.12
   "jsdom>undici": 8.12.2
+  "jsdom>parse5": 8.1.1
   "@modelcontextprotocol/sdk@<1.32.0": 1.32.0
   "body-parser@>=2.0.0 <2.4.0": 2.4.0
   "zod@>=4.0.0 <4.6.6": 4.6.6
@@ -24,8 +25,8 @@ overrides:
   # @sentry/nextjs's bundler plugin) only call minimatch(path, pattern, opts)
   # and glob(patterns, { absolute, nodir, root, ignore }), which both majors
   # keep. Remove when those parents are bumped to releases that need them.
-  "minimatch@>=10.0.0 <11.0.8": 11.0.18
-  "glob@>=13.0.0 <14.0.6": 14.0.9
+  "minimatch@>=10.0.0 <11.0.25": 11.0.30
+  "glob@>=13.0.0 <15.0.14": 15.0.18
   # convex-helpers 0.1.137+ needs convex ^1.49; keep R2 on the 1.48-compatible line until the Convex bump.
   "@convex-dev/r2>convex-helpers": 0.1.136
 
