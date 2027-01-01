@@ -278,6 +278,31 @@ describe("the days of each item", () => {
     });
   });
 
+  it("keeps the stock field while another number is typed, and drops it when left empty", async () => {
+    mocks.answers[STOCK] = [{ productId: "p1", pieces: 5000, more: false }];
+    const save = writes("save");
+    open();
+    const clear = () => {
+      fireEvent.click(button("Take 5,000 from stock"));
+      const field = screen.getByLabelText("Pieces from stock");
+      fireEvent.focus(field);
+      fireEvent.change(field, { target: { value: "" } });
+      expect(field).toBeVisible();
+      expect(field).toHaveValue("");
+      return field;
+    };
+    fireEvent.blur(clear());
+    expect(screen.queryByLabelText("Pieces from stock")).toBeNull();
+
+    const field = clear();
+    fireEvent.change(field, { target: { value: "2000" } });
+    fireEvent.blur(field);
+    expect(field).toHaveValue("2,000");
+    expect((await savedLine(save)).deliveries[0]).toMatchObject({
+      fromStock: { units: 2000, scale: 0 },
+    });
+  });
+
   it("says at least so many when not all of the stock was read", () => {
     mocks.answers[STOCK] = [{ productId: "p1", pieces: 5000, more: true }];
     open();
@@ -550,6 +575,29 @@ describe("boxes that are kept for them", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("sends the opening revision when keeping until a day after another save", async () => {
+    const keep = writes("keep");
+    const view = due();
+    fireEvent.click(button("Keep until a day"));
+    type("Keep until", "2027-02-01");
+    mocks.answers[GET] = {
+      ...runningOrder,
+      revision: runningOrder.revision + 1,
+    };
+    view.rerender(
+      <EffectiveGrantsProvider
+        value={{ ready: true, grantedCodes: codesOf(["CONTACT"]) }}
+      >
+        <OrderScreen orderId={ORDER_ID} />
+      </EffectiveGrantsProvider>,
+    );
+    fireEvent.click(dialog().getByRole("button", { name: "Keep" }));
+    expect(await sent(keep)).toMatchObject({
+      until: "2027-02-01",
+      expectedRevision: runningOrder.revision,
+    });
+  });
+
   it.each([
     [
       "FIELD_INVALID",
@@ -722,6 +770,49 @@ describe("sending some of what waits", () => {
     await sent(send);
     expect(send).toHaveBeenCalledTimes(1);
     finish(saved());
+  });
+
+  it("sends the opening revision when another send landed meanwhile", async () => {
+    const send = writes("send");
+    const view = follow({ lines: [here(0)] });
+    fireEvent.click(button("Send some"));
+    mocks.answers[GET] = {
+      ...runningOrder,
+      revision: runningOrder.revision + 1,
+    };
+    view.rerender(
+      <EffectiveGrantsProvider
+        value={{ ready: true, grantedCodes: codesOf(["CONTACT"]) }}
+      >
+        <OrderScreen orderId={ORDER_ID} />
+      </EffectiveGrantsProvider>,
+    );
+    submit("Send 4,000");
+    expect(await sent(send)).toMatchObject({
+      expectedRevision: runningOrder.revision,
+    });
+  });
+
+  it("closes for good when nothing waits any more instead of reopening later", async () => {
+    const view = follow({ lines: [here(0)] });
+    fireEvent.click(button("Send some"));
+    expect(screen.getByRole("dialog")).toBeVisible();
+    const rerender = () =>
+      view.rerender(
+        <EffectiveGrantsProvider
+          value={{ ready: true, grantedCodes: codesOf(["CONTACT"]) }}
+        >
+          <OrderScreen orderId={ORDER_ID} />
+        </EffectiveGrantsProvider>,
+      );
+    const { waits: _, ...allSent } = followLine();
+    mocks.answers[FOLLOW] = { ...runningFollow, lines: [allSent] };
+    rerender();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // When pieces wait again later, it must stay closed.
+    mocks.answers[FOLLOW] = { ...runningFollow, lines: [here(0)] };
+    rerender();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

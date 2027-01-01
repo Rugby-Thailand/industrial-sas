@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 import { useGrantedPermissions } from "@/components/shell/search/useGrantedPermissions";
 import { Button } from "@/components/ui/button";
@@ -83,6 +83,8 @@ const onEnter = (run: () => void) => ({
 
 /** Another price each, with the profit it leaves while somebody types. */
 export function AnswerPrice({
+  desk,
+  question,
   command,
   give,
   profitAt,
@@ -95,7 +97,9 @@ export function AnswerPrice({
 }) {
   const t = useTranslations("SalesOrders.question");
   const id = useId();
-  const [text, setText] = useState("");
+  const text = desk.questionDraft(question.key).price ?? "";
+  const setText = (price: string) =>
+    desk.setQuestionDraft(question.key, (now) => ({ ...now, price }));
   const satang = readSatang(text);
   // Nothing is a price too, for a free sample. Only the Price setter has this field.
   const good = satang !== null && satang >= 0 && satang <= LIMITS.eachSatang;
@@ -108,7 +112,7 @@ export function AnswerPrice({
         <Named id={id} label={t("priceEach")} className="w-32">
           <Input
             id={id}
-            autoFocus={autoFocus}
+            autoFocus={autoFocus && text === ""}
             inputMode="decimal"
             autoComplete="off"
             aria-invalid={wrong || undefined}
@@ -135,11 +139,16 @@ export function AnswerPrice({
   );
 }
 
-export function AnswerDiscount({ command, give }: FieldProps) {
+export function AnswerDiscount({ desk, question, command, give }: FieldProps) {
   const t = useTranslations("SalesOrders.question");
   const id = useId();
-  const [kind, setKind] = useState<WholeDiscount["kind"]>("PERCENT");
-  const [text, setText] = useState("");
+  const qDraft = desk.questionDraft(question.key);
+  const kind = qDraft.discountKind ?? "PERCENT";
+  const text = qDraft.discount ?? "";
+  const setKind = (discountKind: WholeDiscount["kind"]) =>
+    desk.setQuestionDraft(question.key, (now) => ({ ...now, discountKind }));
+  const setText = (discount: string) =>
+    desk.setQuestionDraft(question.key, (now) => ({ ...now, discount }));
   const value = kind === "PERCENT" ? readBps(text) : readSatang(text);
   const good =
     value !== null && value > 0 && (kind === "AMOUNT" || value < WHOLE_BPS);
@@ -149,7 +158,7 @@ export function AnswerDiscount({ command, give }: FieldProps) {
       <Named id={id} label={t("discount")} className="w-28">
         <Input
           id={id}
-          autoFocus
+          autoFocus={text === ""}
           inputMode="decimal"
           autoComplete="off"
           aria-invalid={(text.trim() !== "" && !good) || undefined}
@@ -175,17 +184,20 @@ export function AnswerDiscount({ command, give }: FieldProps) {
   );
 }
 
-export function AnswerDate({ command, give, question }: FieldProps) {
+export function AnswerDate({ desk, command, give, question }: FieldProps) {
   const t = useTranslations("SalesOrders.question");
   const id = useId();
-  const [on, setOn] = useState(question.answer?.on ?? "");
+  const savedOn = question.answer?.on ?? "";
+  const on = desk.questionDraft(question.key).on ?? savedOn;
+  const setOn = (next: string) =>
+    desk.setQuestionDraft(question.key, (now) => ({ ...now, on: next }));
   return (
     <Row>
       <Named id={id} label={t("possibleOn")} className="w-40">
         <Input
           id={id}
           type="date"
-          autoFocus
+          autoFocus={on === savedOn}
           className={LOW_FIELD}
           value={on}
           onChange={(event) => setOn(event.target.value)}
@@ -199,7 +211,7 @@ export function AnswerDate({ command, give, question }: FieldProps) {
 }
 
 /** Another day for some of the deliveries; the others stay. */
-export function AnswerDays({ command, give, desk }: FieldProps) {
+export function AnswerDays({ command, give, desk, question }: FieldProps) {
   const t = useTranslations("SalesOrders.question");
   const id = useId();
   const dated = desk.order.lines.flatMap((line) =>
@@ -207,7 +219,7 @@ export function AnswerDays({ command, give, desk }: FieldProps) {
       on ? [{ no, quantity, on, line }] : [],
     ),
   );
-  const [typed, setTyped] = useState<Readonly<Record<number, string>>>({});
+  const typed = desk.questionDraft(question.key).days ?? {};
   const days = dated.flatMap(({ no, on }) =>
     typed[no] && typed[no] !== on ? [{ delivery: no, on: typed[no] }] : [],
   );
@@ -229,9 +241,13 @@ export function AnswerDays({ command, give, desk }: FieldProps) {
             type="date"
             className={cn(LOW_FIELD, "w-40 shrink-0")}
             value={typed[no] ?? on}
-            onChange={(event) =>
-              setTyped((now) => ({ ...now, [no]: event.target.value }))
-            }
+            onChange={(event) => {
+              const next = event.target.value;
+              desk.setQuestionDraft(question.key, (now) => ({
+                ...now,
+                days: { ...now.days, [no]: next },
+              }));
+            }}
           />
         </div>
       ))}
@@ -263,12 +279,17 @@ export function AnswerMake({ command, give, question, desk }: FieldProps) {
   });
   const found = queryValue(answer) ?? null;
   const products = found?.products ?? [];
-  const [chosen, setChosen] = useState<string>(
-    question.answer?.productId ?? "",
-  );
-  const [text, setText] = useState(
-    question.answer?.perPallet?.toString() ?? "",
-  );
+  const qDraft = desk.questionDraft(question.key);
+  const chosen = qDraft.productId ?? question.answer?.productId ?? "";
+  const text = qDraft.perPallet ?? question.answer?.perPallet?.toString() ?? "";
+  const setChosen = (productId: string) =>
+    desk.setQuestionDraft(question.key, (now) => ({
+      ...now,
+      productId,
+      perPallet: "",
+    }));
+  const setText = (perPallet: string) =>
+    desk.setQuestionDraft(question.key, (now) => ({ ...now, perPallet }));
   // The only one they have is most likely it, and the button still asks.
   const picked =
     chosen || (products.length === 1 ? products[0]!.productId : "");
@@ -315,10 +336,7 @@ export function AnswerMake({ command, give, question, desk }: FieldProps) {
             pending={answer.status === "pending"}
             className="min-h-9 py-1.5"
             value={picked}
-            onValueChange={(next) => {
-              setChosen(next);
-              setText("");
-            }}
+            onValueChange={setChosen}
             options={products.map(({ productId, name, sku }) => ({
               value: productId,
               label: name,

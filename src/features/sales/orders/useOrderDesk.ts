@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { useQuery_experimental } from "@/lib/convex/react";
 import type { Id } from "../../../../convex/_generated/dataModel";
+import type { WholeDiscount } from "../../../../convex/model/sales/money";
 import {
   orderSeen,
   QUESTIONS,
@@ -13,6 +14,8 @@ import {
   type OrderRights,
   type OrderStep,
 } from "../../../../convex/model/sales/orders";
+import { firstDeposit } from "../../../../convex/model/sales/orderSums";
+import { bpsText } from "../numbers";
 import type { Problem } from "../priceLine";
 import { useSavedDraft } from "../useSavedDraft";
 import { useTyping } from "../useTyping";
@@ -119,6 +122,61 @@ const takesPart = (change: OrderDetail, rights: OrderRights) =>
 /** The step of looking at an older version, which keeps what is typed. */
 export const versionScope = (orderId: string) => `order-version:${orderId}`;
 
+/** Typed words, prices, or days in an open question; kept across tabs. */
+export interface QuestionDraft {
+  readonly other?: boolean;
+  readonly refuses?: boolean;
+  readonly why?: string;
+  readonly price?: string;
+  readonly discountKind?: WholeDiscount["kind"];
+  readonly discount?: string;
+  readonly on?: string;
+  readonly days?: Readonly<Record<number, string>>;
+  readonly productId?: string;
+  readonly perPallet?: string;
+  readonly deposit?: string;
+}
+
+const questionDraftKey = (versionNo: number, key: string) =>
+  `${versionNo}:${key}`;
+
+function isQuestionDraftDirty(
+  order: OrderDetail,
+  question: OrderQuestion,
+  draft: QuestionDraft | undefined,
+): boolean {
+  if (!draft) return false;
+  if (draft.why?.trim()) return true;
+  if (draft.price?.trim()) return true;
+  if (draft.discount?.trim()) return true;
+  if (draft.on !== undefined && draft.on !== (question.answer?.on ?? ""))
+    return true;
+  if (draft.days) {
+    const dated = order.lines.flatMap((line) =>
+      line.deliveries.flatMap(({ no, on }) => (on ? [[no, on] as const] : [])),
+    );
+    if (dated.some(([no, on]) => draft.days?.[no] && draft.days[no] !== on))
+      return true;
+  }
+  if (
+    draft.productId !== undefined &&
+    draft.productId !== (question.answer?.productId ?? "")
+  )
+    return true;
+  if (
+    draft.perPallet !== undefined &&
+    draft.perPallet !== (question.answer?.perPallet?.toString() ?? "")
+  )
+    return true;
+  if (draft.deposit !== undefined) {
+    const first =
+      question.answer?.depositBps ??
+      firstDeposit(order.offer?.agreedDepositBps);
+    if (draft.deposit !== bpsText(first)) return true;
+  }
+  return false;
+}
+
 /**
  * One order at work: what is typed of it, one write at a time, and the tab.
  * While a running order is changed, `changed` is the change: every tab but
@@ -163,6 +221,12 @@ export function useOrderDesk(
   const [edits, setEdits] = useState(false);
   /** Chosen before confirming; stays while another tab is looked at. */
   const [pays, setPays] = useState<OrderPays>();
+  /** What is typed in the open questions. */
+  const [questionDrafts, setQuestionDrafts] = useState<
+    Readonly<Record<string, QuestionDraft>>
+  >({});
+  /** What they said when they said no; `null` while that box is closed. */
+  const [refusal, setRefusal] = useState<string | null>(null);
   const { box, land } = useLand();
   const save = useMutation(orderWrites.save);
 
@@ -195,6 +259,8 @@ export function useOrderDesk(
     typing.forget();
     command.clear();
     setEdits(false);
+    setQuestionDrafts({});
+    setRefusal(null);
   };
   async function saveDraft(): Promise<boolean> {
     if (typing.problem) return false;
@@ -216,12 +282,26 @@ export function useOrderDesk(
       },
     );
   }
+  const visibleOrders = changed ? [running, changed] : [running];
+  const hasQuestionWork = visibleOrders.some((one) =>
+    one.questions.some((question) =>
+      isQuestionDraftDirty(
+        one,
+        question,
+        questionDrafts[questionDraftKey(one.versionNo, question.key)],
+      ),
+    ),
+  );
+  const hasRefusalWork =
+    Boolean(refusal?.trim()) &&
+    visibleOrders.some((one) => one.actions.includes("refuse"));
+  const hasAnswers = hasQuestionWork || hasRefusalWork;
   useNavigationDraft({
-    dirty: draft.dirty,
+    dirty: draft.dirty || hasAnswers,
     pending: false,
     discard,
     workflowScope: versionScope(orderId),
-    save: saveDraft,
+    ...(hasAnswers ? {} : { save: saveDraft }),
   });
 
   const history = useQuery_experimental({
@@ -293,6 +373,25 @@ export function useOrderDesk(
     },
     save: saveDraft,
     discard,
+    questionDraft: (key: string): QuestionDraft =>
+      questionDrafts[questionDraftKey(order.versionNo, key)] ?? {},
+    setQuestionDraft: (
+      key: string,
+      change: (now: QuestionDraft) => QuestionDraft,
+    ) => {
+      const id = questionDraftKey(order.versionNo, key);
+      setQuestionDrafts((now) => ({ ...now, [id]: change(now[id] ?? {}) }));
+    },
+    clearQuestionDraft: (key: string) => {
+      const id = questionDraftKey(order.versionNo, key);
+      setQuestionDrafts((now) => {
+        if (!(id in now)) return now;
+        const { [id]: _, ...rest } = now;
+        return rest;
+      });
+    },
+    refusal,
+    setRefusal,
     questions,
     openOnes,
     /** Who has a question that this person may not know of. */

@@ -15,6 +15,7 @@ import { StatStrip } from "@/components/ui/StatStrip";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { ROUTES } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import { DeskBar } from "../DeskBar";
 import { satangText } from "../numbers";
 import { Lead, LOW } from "../parts";
@@ -34,9 +35,10 @@ import {
   piecesText,
   restOff,
   type CloseMade,
+  type MadeChoices,
 } from "./orderModel";
 import { SEND_WAY_ICON, SEND_WAYS } from "./OrderPaperDesk";
-import { itemName, useOrderCommand } from "./useOrderCommand";
+import { itemName, useOrderAsSeen, useOrderCommand } from "./useOrderCommand";
 
 /** Where a step over the order starts, for a keyboard and a screen reader. */
 const focusOnOpen = (node: HTMLElement | null) =>
@@ -108,7 +110,7 @@ export function CloseRest({
   const closeRest = useMutation(orderWrites.closeRest);
   /** Everything that can be closed is, until somebody says not this one. */
   const [left, setLeft] = useState<ReadonlySet<number>>(new Set());
-  const [made, setMade] = useState<Readonly<Record<number, CloseMade>>>({});
+  const [made, setMade] = useState<MadeChoices>({});
   const [chosenWay, setWay] = useState<SendWay>();
   const way = chosenWay ?? defaultSendWay(order.cameBy);
 
@@ -127,6 +129,7 @@ export function CloseRest({
     `${orderId}:close`,
     chosen.map(({ text }) => ({ text })),
   );
+  const { seen } = useOrderAsSeen(order, command);
   const discard = () => {
     setLeft(new Set());
     setMade({});
@@ -141,7 +144,7 @@ export function CloseRest({
   });
 
   function close() {
-    void command.write(order, "close", { lines, way }, closeRest, (saved) => {
+    void command.write(seen, "close", { lines, way }, closeRest, (saved) => {
       discard();
       onClosed(saved, command.complete);
     });
@@ -189,6 +192,8 @@ export function CloseRest({
           const name = itemName(row.text);
           const picked = canCloseRest(row) && !left.has(line);
           const off = restOff(row, madeOf(line));
+          // More were packed since somebody chose: they choose again.
+          const more = made[line] !== undefined && made[line].here !== here;
           return (
             <section
               key={line}
@@ -238,20 +243,29 @@ export function CloseRest({
                 <>
                   {here > 0 ? (
                     <div className="grid gap-1">
-                      <p className="text-sm">
+                      <p
+                        className={cn(
+                          "text-sm",
+                          more && "font-semibold text-warning",
+                        )}
+                      >
                         {t("madeHere", {
                           pieces: `${piecesText(here)} ${unit}`,
                         })}
                       </p>
-                      <Segmented
+                      <Segmented<CloseMade | "">
                         fill
                         label={t("madeHere", {
                           pieces: `${piecesText(here)} ${unit}`,
                         })}
-                        value={madeOf(line)}
-                        onValueChange={(value) => {
+                        value={more ? "" : madeOf(line)}
+                        onValueChange={(what) => {
+                          if (what === "") return;
                           command.clear();
-                          setMade((now) => ({ ...now, [line]: value }));
+                          setMade((now) => ({
+                            ...now,
+                            [line]: { what, here },
+                          }));
                         }}
                         options={[
                           { value: "KEEP", label: t("keep") },

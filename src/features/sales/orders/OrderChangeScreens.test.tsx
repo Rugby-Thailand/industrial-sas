@@ -566,6 +566,44 @@ describe("the deposit", () => {
     expect(await only(write)).toMatchObject({ depositId: "deposit-1" });
   });
 
+  it("sends the opening revision when a colleague wrote a deposit meanwhile", async () => {
+    let calls = 0;
+    const write = writes("came", () => {
+      calls += 1;
+      return calls === 1
+        ? refused("VERSION_CONFLICT", { changedBy: "Mai Dee" })
+        : saved({ status: "RUNNING" });
+    });
+    show(depositOrder, "CONTACT");
+    press("Money came");
+    type("Amount, baht", "10000");
+    mocks.answers[GET] = {
+      ...depositOrder,
+      revision: depositOrder.revision + 1,
+      deposit: withDeposit({ cameSatang: 1_000_000, came: [came] }),
+    };
+    act(push);
+    fireEvent.click(dialog().getByRole("button", { name: "Write it down" }));
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+    expect(write.mock.calls[0]![0]).toMatchObject({
+      amountSatang: 1_000_000,
+      expectedRevision: depositOrder.revision,
+    });
+    expect(await dialog().findByText("Mai Dee saved first.")).toBeVisible();
+    expect(
+      dialog().getByText("10,000.00 of 16,178.40 baht came"),
+    ).toBeVisible();
+    // They saw what came and still write another payment on purpose.
+    type("Amount, baht", "6178.40");
+    fireEvent.click(dialog().getByRole("button", { name: "Write it down" }));
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
+    expect(write.mock.calls[1]![0]).toMatchObject({
+      amountSatang: 617_840,
+      expectedRevision: depositOrder.revision + 1,
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("asks the Price approver to start with less", async () => {
     const write = writes("askLess");
     show(
@@ -713,6 +751,35 @@ describe("changing a running order", () => {
     });
   });
 
+  it("shows the newest order after Use theirs without dropping typed work on conflict", async () => {
+    const start = writes("startChange", () =>
+      saved({ status: "RUNNING", changing: "CHECK", versionNo: 1 }),
+    );
+    show(changeableOrder, "CONTACT");
+    press("Change the order");
+    await screen.findByRole("button", { name: "Check the change" });
+    type("Their PO number", "PO-MINE");
+    mocks.answers[GET] = {
+      ...changeableOrder,
+      revision: changeableOrder.revision + 1,
+      poNumber: "PO-THEIRS",
+    };
+    act(push);
+    expect(screen.getByText("Somebody else saved first.")).toBeVisible();
+    expect(screen.getByLabelText("Their PO number")).toHaveValue("PO-MINE");
+    press("Use theirs");
+    expect(screen.getByLabelText("Their PO number")).toHaveValue("PO-THEIRS");
+    fireEvent.change(screen.getByDisplayValue("12,000"), {
+      target: { value: "11,000" },
+    });
+    press("Check the change");
+    expect(await only(start)).toMatchObject({
+      expectedRevision: changeableOrder.revision + 1,
+      poNumber: "PO-THEIRS",
+    });
+    await waitFor(() => noButton("Check the change"));
+  });
+
   it("is offered only where the server says so", () => {
     show({ ...changeableOrder, actions: [] }, "CONTACT");
     noButton("Change the order");
@@ -741,6 +808,24 @@ describe("changing a running order", () => {
     const write = writes("giveUpChange", () => saved({ status: "RUNNING" }));
     showChange();
     press("Give up the change");
+    fireEvent.click(
+      dialog().getByRole("button", { name: "Give up the change" }),
+    );
+    expect(await only(write)).toMatchObject({
+      expectedRevision: changeVersionOrder.revision,
+    });
+  });
+
+  it("sends the opening revision when giving up a change after another save", async () => {
+    mocks.answers[WORK] = { jobs: [], stock: [] };
+    const write = writes("giveUpChange", () => saved({ status: "RUNNING" }));
+    showChange();
+    press("Give up the change");
+    mocks.answers[`${GET}#2`] = {
+      ...changeVersionOrder,
+      revision: changeVersionOrder.revision + 1,
+    };
+    act(push);
     fireEvent.click(
       dialog().getByRole("button", { name: "Give up the change" }),
     );
@@ -1052,6 +1137,65 @@ describe("closing the rest", () => {
       await screen.findByText(/Mailer box: 3,200 pieces are here now/),
     ).toBeVisible();
   });
+
+  it("sends the opening revision when the order moved on while closing", async () => {
+    mocks.answers[REST] = rest;
+    const close = writes("closeRest", () =>
+      saved({ status: "RUNNING", versionNo: 2 }),
+    );
+    await open();
+    mocks.answers[GET] = {
+      ...changeableOrder,
+      revision: changeableOrder.revision + 1,
+    };
+    act(push);
+    press("Close the rest");
+    expect(await only(close)).toMatchObject({
+      expectedRevision: changeableOrder.revision,
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByText("A closed order cannot be opened again by hand."),
+      ).toBeNull(),
+    );
+  });
+
+  it("sends the here count chosen for, shows the new one, and lets them choose again", async () => {
+    mocks.answers[REST] = [{ ...rest[0]!, here: 500, toMake: 9500 }, rest[1]!];
+    let calls = 0;
+    const close = writes("closeRest", () => {
+      calls += 1;
+      return calls === 1
+        ? refused("MADE_SINCE", { field: "lines.0", packed: 700 })
+        : saved({ status: "RUNNING", versionNo: 2 });
+    });
+    await open();
+    fireEvent.click(screen.getByLabelText("Free for others"));
+    // 200 more boxes are packed before they tap Close.
+    mocks.answers[REST] = [{ ...rest[0]!, here: 700, toMake: 9300 }, rest[1]!];
+    act(push);
+    expect(screen.getByText("700 pcs are made and here")).toBeVisible();
+    press("Close the rest");
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+    expect(close.mock.calls[0]![0]).toMatchObject({
+      lines: [{ line: 1, here: 500, made: "FREE" }],
+    });
+    expect(
+      await screen.findByText(/Mailer box: 700 pieces are here now/),
+    ).toBeVisible();
+    // Choosing again for 700 sends 700.
+    fireEvent.click(screen.getByLabelText("Free for others"));
+    press("Close the rest");
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(2));
+    expect(close.mock.calls[1]![0]).toMatchObject({
+      lines: [{ line: 1, here: 700, made: "FREE" }],
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByText("A closed order cannot be opened again by hand."),
+      ).toBeNull(),
+    );
+  });
 });
 
 describe("an order that was closed with nothing left to send", () => {
@@ -1093,13 +1237,13 @@ describe("Back on the steps over an order", () => {
       window.history.back();
       await new Promise((resolve) => setTimeout(resolve, 35));
     });
-  const guarded = (order: Order) => {
+  const guarded = (order: Order, ...steps: OrderStep[]) => {
     mocks.answers[GET] = order;
     return render(
       <NavigationGuardProvider>
         <OrderScreen orderId={ORDER_ID} />
       </NavigationGuardProvider>,
-      "CONTACT",
+      ...(steps.length ? steps : ["CONTACT" as const]),
     );
   };
 
@@ -1260,6 +1404,55 @@ describe("Back on the steps over an order", () => {
     noButton("Check the change");
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(window.location.search).toBe("?from=list"));
+  });
+
+  it("keeps words typed in a low-price refusal across tabs and asks before Back", async () => {
+    guarded(approverOrder, "APPROVE");
+    const low = within(screen.getByTestId("order-question-LOW_PRICE"));
+    fireEvent.click(low.getByRole("button", { name: "Say no" }));
+    fireEvent.change(low.getByPlaceholderText(/What should change/), {
+      target: { value: "At least 4.40" },
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /Deliveries/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Check/ }));
+    expect(screen.getByPlaceholderText(/What should change/)).toHaveValue(
+      "At least 4.40",
+    );
+    await back();
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(screen.getByPlaceholderText(/What should change/)).toHaveValue(
+      "At least 4.40",
+    );
+  });
+
+  it("keeps a day typed in an open question across tabs and asks before Back", async () => {
+    guarded(plannerOrder, "PLAN");
+    press("Another day");
+    type("Possible on", "2027-01-20");
+    fireEvent.click(screen.getByRole("tab", { name: /Deliveries/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Check/ }));
+    expect(screen.getByLabelText("Possible on")).toHaveValue("2027-01-20");
+    await back();
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(screen.getByLabelText("Possible on")).toHaveValue("2027-01-20");
+  });
+
+  it("keeps words typed in They said no across tabs and asks before Back", async () => {
+    guarded(sentOrder);
+    press("They said no");
+    fireEvent.change(screen.getByPlaceholderText(/What did they say/), {
+      target: { value: "Too much" },
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /Check/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Confirm/ }));
+    expect(screen.getByPlaceholderText(/What did they say/)).toHaveValue(
+      "Too much",
+    );
+    await back();
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(screen.getByPlaceholderText(/What did they say/)).toHaveValue(
+      "Too much",
+    );
   });
 });
 

@@ -70,6 +70,26 @@ describe("profit and low-price breakdown", () => {
     expect(lineProfit(qty, 0, cost, 1200)).toBeNull();
   });
 
+  it("compares line profit against the limit before rounding", () => {
+    const qty = { units: 1000, scale: 0 };
+    // 11,996 / 100,000 = 11.996%, which rounds to 12.00% (1200 bps) but is under 12%.
+    const justUnder = {
+      eachE4: 8800,
+      extras: [{ name: "die", amountE4: 400, per: "ONCE" as const }],
+    };
+    expect(lineProfit(qty, 100, justUnder, 1200)).toEqual({
+      profitSatang: 11_996,
+      bps: 1200,
+      bad: true,
+    });
+    // Exact 12.00% is allowed.
+    expect(lineProfit(qty, 100, { eachE4: 8800, extras: [] }, 1200)).toEqual({
+      profitSatang: 12_000,
+      bps: 1200,
+      bad: false,
+    });
+  });
+
   it("finds low-margin rows and detects early-payment discount tipping", () => {
     const low = lowPriceBreakdown({
       ...approverOrder,
@@ -121,7 +141,9 @@ describe("closing the rest", () => {
     expect(kept.ends).toBe(false);
     expect(kept.lines).toEqual([{ line: 1, here: 3000, made: "KEEP" }]);
 
-    const empty = closeRestPlan([row({ sent: 0 })], new Set(), { 1: "FREE" });
+    const empty = closeRestPlan([row({ sent: 0 })], new Set(), {
+      1: { what: "FREE", here: 500 },
+    });
     expect(empty.closes).toBe(true);
     expect(empty.ends).toBe(true);
 

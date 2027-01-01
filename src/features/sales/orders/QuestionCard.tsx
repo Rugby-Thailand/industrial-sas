@@ -2,7 +2,6 @@
 
 import { useMutation } from "convex/react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/Notice";
@@ -26,7 +25,7 @@ import { lineProfit } from "./orderModel";
 import { QuestionFacts, useChoiceLabel } from "./QuestionFacts";
 import { useAnswerWords } from "./useAnswerWords";
 import { useOrderCommand } from "./useOrderCommand";
-import type { OrderDesk } from "./useOrderDesk";
+import type { OrderDesk, QuestionDraft } from "./useOrderDesk";
 
 /**
  * One question. Who may answer has the choices the server gives them as
@@ -36,12 +35,15 @@ export function QuestionCard({
   desk,
   question,
   changes = false,
+  onReopen,
   onDone,
 }: {
   readonly desk: OrderDesk;
   readonly question: OrderQuestion;
   /** An answer that was given is given again. */
   readonly changes?: boolean;
+  /** Opens an answer of another role again instead of replacing it here. */
+  readonly onReopen?: () => void;
   readonly onDone?: () => void;
 }) {
   const t = useTranslations("SalesOrders.question");
@@ -59,14 +61,18 @@ export function QuestionCard({
   const askNewPrice = useMutation(orderWrites.askNewPrice);
   const words = useAnswerWords(format, order.lines);
   const label = useChoiceLabel(desk, question);
-  const [other, setOther] = useState(false);
-  const [refuses, setRefuses] = useState(false);
-  const [why, setWhy] = useState("");
+  const qDraft = desk.questionDraft(key);
+  const updateDraft = (change: (now: QuestionDraft) => QuestionDraft) =>
+    desk.setQuestionDraft(key, change);
+  const other = qDraft.other ?? false;
+  const refuses = qDraft.refuses ?? false;
+  const why = qDraft.why ?? "";
   const { orderId, lines } = order;
   const line = lines.find(({ no }) => no === question.line);
   const cost = order.costs?.find((one) => one.line === question.line);
 
   const done = () => {
+    desk.clearQuestionDraft(key);
     onDone?.();
     desk.land();
   };
@@ -164,12 +170,14 @@ export function QuestionCard({
           id={`why-not-${key}`}
           label={t("whyNot")}
           value={why}
-          onChange={setWhy}
+          onChange={(next) => updateDraft((now) => ({ ...now, why: next }))}
           send={label("REFUSE")}
           pending={command.doing("REFUSE")}
           disabled={command.busy}
           cancel={app("cancel")}
-          onCancel={() => setRefuses(false)}
+          onCancel={() =>
+            updateDraft(({ refuses: _, why: _w, ...rest }) => rest)
+          }
           onSend={() => give("REFUSE", { words: why })}
         />
       ) : null}
@@ -193,7 +201,9 @@ export function QuestionCard({
                 pending={command.doing(choice)}
                 pendingLabel={app("saving")}
                 onClick={() =>
-                  choice === "REFUSE" ? setRefuses(true) : give(choice)
+                  choice === "REFUSE"
+                    ? updateDraft((now) => ({ ...now, refuses: true }))
+                    : give(choice)
                 }
               >
                 {label(choice)}
@@ -204,6 +214,10 @@ export function QuestionCard({
               command={command}
               first={question.answer?.depositBps ?? firstDeposit(agreedBps)}
               least={agreedBps ?? 0}
+              value={qDraft.deposit}
+              onChange={(deposit) =>
+                updateDraft((now) => ({ ...now, deposit }))
+              }
               give={(depositBps) => give("DEPOSIT", { depositBps })}
             />
           ) : null}
@@ -236,7 +250,7 @@ export function QuestionCard({
               variant="ghost"
               className={LOW}
               disabled={command.busy}
-              onClick={() => setOther(true)}
+              onClick={() => updateDraft((now) => ({ ...now, other: true }))}
             >
               {label("OTHER")}
             </Button>
@@ -282,13 +296,29 @@ export function QuestionCard({
               {t("askPrice", { name: who("PRICE").name })}
             </Button>
           ) : null}
+          {changes && onReopen ? (
+            <Button
+              type="button"
+              variant="outline"
+              className={LOW}
+              disabled={command.busy || desk.command.busy}
+              pending={desk.command.doing(`reopen:${key}`)}
+              pendingLabel={app("saving")}
+              onClick={onReopen}
+            >
+              {t("askAgain")}
+            </Button>
+          ) : null}
           {changes ? (
             <Button
               type="button"
               variant="ghost"
               className={LOW}
-              disabled={command.busy}
-              onClick={onDone}
+              disabled={command.busy || desk.command.busy}
+              onClick={() => {
+                desk.clearQuestionDraft(key);
+                onDone?.();
+              }}
             >
               {app("cancel")}
             </Button>

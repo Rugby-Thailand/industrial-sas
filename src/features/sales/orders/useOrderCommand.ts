@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
 import type { Id } from "../../../../convex/_generated/dataModel";
 import type { Decimal } from "../../../../convex/model/procurement/money";
@@ -126,6 +127,12 @@ export interface OrderRevIds {
   readonly expectedRevision: number;
 }
 
+/** What a write is about: an order as it was at a revision. */
+interface OrderAt {
+  readonly orderId: Id<"salesOrders">;
+  readonly revision: number;
+}
+
 /** One write at a time on an order. */
 export function useOrderCommand(
   scope: string,
@@ -143,7 +150,7 @@ export function useOrderCommand(
     ...command,
     /** Runs a revision-checked write on an order, sharing one request ID per content. */
     write: <Args extends object>(
-      order: { readonly orderId: Id<"salesOrders">; readonly revision: number },
+      order: OrderAt,
       name: string,
       args: Args,
       mutate: (full: OrderRevIds & Args) => Promise<OrderAnswer>,
@@ -164,3 +171,22 @@ export function useOrderCommand(
   };
 }
 export type OrderCommand = ReturnType<typeof useOrderCommand>;
+
+/**
+ * The order as it was when somebody began, for a write that must not land on
+ * what a colleague did since: the same deposit is not written down twice. Once
+ * the conflict was said, the next try is about the order as it is now.
+ */
+export function useOrderAsSeen(
+  { orderId, revision }: OrderAt,
+  { failure }: Pick<OrderCommand, "failure">,
+) {
+  const [seen, setSeen] = useState(revision);
+  if (seen !== revision && failure?.code === "VERSION_CONFLICT")
+    setSeen(revision);
+  return {
+    seen: { orderId, revision: seen },
+    /** They begin now. */
+    look: () => setSeen(revision),
+  };
+}

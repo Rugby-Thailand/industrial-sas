@@ -30,7 +30,7 @@ import { AskBox } from "../DeskBar";
 import { readSatang, satangText } from "../numbers";
 import { Lead, LOW, LOW_FIELD, Named } from "../parts";
 import { orderWrites, type OrderDeposit } from "./orderApi";
-import { useOrderCommand } from "./useOrderCommand";
+import { useOrderAsSeen, useOrderCommand } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
 
 type Way = (typeof DEPOSIT_WAYS)[number];
@@ -349,6 +349,7 @@ function CameForm({ desk }: { readonly desk: OrderDesk }) {
   const command = useOrderCommand(`${orderId}:deposit`, order.lines, "", {
     on: t("notADay"),
   });
+  const { seen } = useOrderAsSeen(order, command);
   const [typed, setTyped] = useState<{
     readonly amount?: string;
     readonly on?: string;
@@ -396,7 +397,7 @@ function CameForm({ desk }: { readonly desk: OrderDesk }) {
           way,
           ...(note.trim() ? { note } : {}),
         };
-        void command.write(order, "came", args, came, (saved) => {
+        void command.write(seen, "came", args, came, (saved) => {
           finish();
           // With all of it the work that waited started in the same step.
           if (
@@ -412,6 +413,14 @@ function CameForm({ desk }: { readonly desk: OrderDesk }) {
         <DialogTitle>{t("cameTitle")}</DialogTitle>
       </DialogHeader>
       <div className="my-4 grid gap-3">
+        {deposit && deposit.cameSatang > 0 ? (
+          <p className="text-sm text-muted tabular-nums">
+            {t("dueCame", {
+              due: satangText(deposit.dueSatang),
+              came: satangText(deposit.cameSatang),
+            })}
+          </p>
+        ) : null}
         <div className="grid grid-cols-2 gap-2">
           <Named id={`${id}-amount`} label={t("amount")}>
             <Input

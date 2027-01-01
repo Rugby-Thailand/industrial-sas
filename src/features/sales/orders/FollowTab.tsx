@@ -46,6 +46,8 @@ export function FollowTab({
   const waiting = follow?.lines.filter(({ waits }) => waits) ?? [];
   // The one that somebody is to ask about comes first.
   const first = waiting.find(({ waits }) => waits?.ready?.due) ?? waiting[0];
+  // All of it was sent from another page: the dialog does not come back later.
+  if (sends !== undefined && follow && !first) setSends(undefined);
   return (
     <>
       <div className="grid max-w-2xl gap-3">

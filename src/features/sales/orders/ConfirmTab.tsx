@@ -2,7 +2,7 @@
 
 import { useMutation } from "convex/react";
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/Segmented";
@@ -127,7 +127,7 @@ function TheirWord({
 }) {
   const t = useTranslations("SalesOrders.confirm");
   const app = useTranslations("SalesOrders");
-  const { order, may, write, command } = desk;
+  const { order, may, write, command, refusal, setRefusal } = desk;
   const { versionNo } = order;
   const deposit = order.status === "DEPOSIT";
   // After a yes to a start with less, the bar has the button.
@@ -136,33 +136,32 @@ function TheirWord({
   const first = order.depositFirst === true;
   const id = useId();
   const refuse = useMutation(orderWrites.refuse);
-  const [no, setNo] = useState(false);
-  const [message, setMessage] = useState("");
   return (
     <div className="grid gap-3">
-      {no ? (
+      {refusal !== null ? (
         <div className="grid gap-1.5">
           <Lead>{t("saidNoWhat")}</Lead>
           <AskBox
             id={`${id}-no`}
             label={t("theirWords")}
-            value={message}
-            onChange={setMessage}
+            value={refusal}
+            onChange={setRefusal}
             optional
             send={t("openAgain")}
             pending={command.doing("refuse")}
             disabled={command.busy}
             cancel={app("cancel")}
-            onCancel={() => setNo(false)}
+            onCancel={() => setRefusal(null)}
             onSend={() =>
               void write(
                 "refuse",
                 {
                   versionNo,
-                  ...(message.trim() ? { message } : {}),
+                  ...(refusal.trim() ? { message: refusal } : {}),
                 },
                 refuse,
                 () => {
+                  setRefusal(null);
                   desk.open("check");
                   desk.land();
                 },
@@ -175,7 +174,7 @@ function TheirWord({
           <StepButton
             desk={desk}
             name="refuse-open"
-            onClick={() => setNo(true)}
+            onClick={() => setRefusal("")}
           >
             {t("saidNo")}
           </StepButton>

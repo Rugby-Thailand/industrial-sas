@@ -215,7 +215,8 @@
       "lossOf": "ขาดทุน {amount} ({percent}%)",
       "keepPrice": "ใช้ราคาเดิม {value}",
       "keepDay": "ใช้วันเดิม {value}",
-      "keepDiscount": "ใช้ส่วนลดเดิม {value}"
+      "keepDiscount": "ใช้ส่วนลดเดิม {value}",
+      "askAgain": "ถามใหม่"
     },
     "answer": {
       "theirs": "{value} ตามที่ลูกค้าเขียน",

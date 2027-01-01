@@ -676,6 +676,25 @@ describe("Customer contact", () => {
     noButton("Change");
   });
 
+  it("sends the opening revision when dropping after another save", async () => {
+    const drop = writes("drop", () => saved({ status: "DROPPED" }));
+    const view = show(contactOrder, "CONTACT");
+    fireEvent.click(button("Not an order after all"));
+    mocks.answers[GET] = {
+      ...contactOrder,
+      revision: contactOrder.revision + 1,
+    };
+    view.rerender(wrap(one, codesOf(["CONTACT"])));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Not an order",
+      }),
+    );
+    expect(await only(drop)).toMatchObject({
+      expectedRevision: contactOrder.revision,
+    });
+  });
+
   it("clears an earlier failure before opening the drop dialog", async () => {
     writes("askDays", () => refused("NO_DAYS"));
     show(contactOrder, "CONTACT");
@@ -727,6 +746,35 @@ describe("Customer contact", () => {
       target: { value: "PO-2" },
     });
     expect(screen.queryByText(/the days have more/)).toBeNull();
+  });
+
+  it("forgets a typing error when removing that day", () => {
+    show(contactOrder, "CONTACT");
+    fireEvent.click(button("Change"));
+    const quantities = screen.getAllByLabelText("How many");
+    fireEvent.change(quantities[2]!, { target: { value: "abc" } });
+    expect(screen.getByText("Type a number.")).toBeVisible();
+    expect(button("Save")).toBeDisabled();
+    fireEvent.click(button("Remove day 2"));
+    expect(screen.queryByText("Type a number.")).toBeNull();
+    expect(button("Save")).toBeEnabled();
+  });
+
+  it("lets Customer contact open another role's answered question again", async () => {
+    const reopen = writes("reopen");
+    show(readyOrder, "CONTACT");
+    fireEvent.click(screen.getByRole("tab", { name: /Check/ }));
+    const answered = within(screen.getByRole("region", { name: "Answered" }));
+    fireEvent.click(answered.getAllByRole("button", { name: "Change" })[0]!);
+    const card = question("DAY");
+    expect(card.getByRole("button", { name: "Keep Fri 15 Jan" })).toBeVisible();
+    fireEvent.click(card.getByRole("button", { name: "Ask again" }));
+    expect(await only(reopen)).toEqual({
+      requestId: expect.any(String),
+      orderId: ORDER_ID,
+      expectedRevision: 1,
+      key: "day:2027-01-13",
+    });
   });
 });
 

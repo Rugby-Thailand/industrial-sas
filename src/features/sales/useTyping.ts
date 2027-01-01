@@ -83,6 +83,8 @@ export function useTyping<Problem extends string>() {
 
   return {
     field,
+    /** The field somebody types in. */
+    at: typing?.id,
     problem: typing?.problem
       ? { id: typing.id, most: "", ...typing.problem }
       : null,
