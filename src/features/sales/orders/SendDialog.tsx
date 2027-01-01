@@ -10,11 +10,7 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { cn } from "@/lib/utils";
 import type { Id } from "../../../../convex/_generated/dataModel";
-import {
-  amountOf,
-  piecesOf,
-  quantityOf,
-} from "../../../../convex/model/sales/orders";
+import { amountOf, piecesOf } from "../../../../convex/model/sales/orders";
 import { quantityText, readQuantity } from "../numbers";
 import { LOW_FIELD, Named } from "../parts";
 import { firstDayToSend } from "./deliveryDraft";
@@ -22,9 +18,11 @@ import { FollowDialog } from "./FollowDialog";
 import {
   orderRefs,
   orderWrites,
+  queryValue,
   type FollowLine,
   type OrderFollow,
 } from "./orderApi";
+import { piecesText } from "./orderModel";
 import { PlaceField, usePlaces, type Where } from "./PlaceField";
 import { itemName, useOrderCommand } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
@@ -36,9 +34,6 @@ interface Typed {
   readonly where?: Where;
   readonly source?: "KEPT" | "STOCK";
 }
-
-const inPieces = (pieces: number) =>
-  quantityText(quantityOf(amountOf({ units: 1, scale: 0 }) * pieces));
 
 /** Where it went last time: this item first, then any other. */
 function lastPlace({ order }: OrderDesk, line: number): Where {
@@ -92,7 +87,7 @@ export function SendDialog({
             options={waiting.map(({ no, text, unit, waits }) => ({
               value: String(no),
               label: itemName(text),
-              detail: `${inPieces(waits!.pieces)} ${unit}`,
+              detail: `${piecesText(waits!.pieces)} ${unit}`,
             }))}
             onValueChange={(next) => setLine(Number(next))}
           />
@@ -133,14 +128,13 @@ function Fields({
         ? { productIds: [product], today: format.today }
         : "skip",
   });
-  const seen =
-    stock.status === "success" && stock.data.ok ? stock.data.value[0] : null;
+  const seen = queryValue(stock)?.[0] ?? null;
   const free = seen?.pieces ?? 0;
   // What is here and kept goes first; only the rest may come from stock.
   const mayUseStock = free > 0 && waiting > here;
   const source = mayUseStock ? (typed.source ?? "KEPT") : "KEPT";
 
-  const said = typed.pieces ?? inPieces(waiting);
+  const said = typed.pieces ?? piecesText(waiting);
   const quantity = readQuantity(said);
   const amount = quantity ? piecesOf(amountOf(quantity)) : 0;
   const on =
@@ -217,7 +211,7 @@ function Fields({
       <p className="text-xs text-muted">
         {quantity === null
           ? problems("NOT_A_NUMBER")
-          : t("ofWaits", { amount: inPieces(waiting), unit })}
+          : t("ofWaits", { amount: piecesText(waiting), unit })}
       </p>
       <PlaceField
         places={places}
@@ -235,7 +229,7 @@ function Fields({
             {
               value: "STOCK",
               label: t(seen?.more ? "stockMore" : "stock", {
-                amount: free.toLocaleString("en-US"),
+                amount: piecesText(free),
               }),
             },
           ]}

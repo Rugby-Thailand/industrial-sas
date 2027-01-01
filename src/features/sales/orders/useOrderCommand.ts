@@ -10,6 +10,7 @@ import {
 } from "../../../../convex/model/sales/orders";
 import { useSalesCommand, type SalesRefusal } from "../useSalesCommand";
 import type { OrderSaved } from "./orderApi";
+import { piecesText } from "./orderModel";
 
 /** The first line of what an item is. */
 export const itemName = (text: string | undefined) =>
@@ -69,8 +70,8 @@ export function useOrderRefusal(
       // So many pallets at once is too much: the numbers are pallets.
       if (reason === "TOO_MANY_PALLETS" && numbers && numbers.left > 0)
         return t("BOXES_TOO_MANY", {
-          wanted: numbers.wanted.toLocaleString("en-US"),
-          left: numbers.left.toLocaleString("en-US"),
+          wanted: piecesText(numbers.wanted),
+          left: piecesText(numbers.left),
         });
       const known = `boxes.${reason}`;
       return t("BOXES_NOT_FREE", {
@@ -99,10 +100,10 @@ export function useOrderRefusal(
     return t.has(code as never)
       ? t(code as "STOCK_IS_LESS", {
           item,
-          packed: (packed ?? 0).toLocaleString("en-US"),
-          wanted: (numbers?.wanted ?? 0).toLocaleString("en-US"),
-          left: (numbers?.left ?? 0).toLocaleString("en-US"),
-          lowest: (lowest ?? 0).toLocaleString("en-US"),
+          packed: piecesText(packed ?? 0),
+          wanted: piecesText(numbers?.wanted ?? 0),
+          left: piecesText(numbers?.left ?? 0),
+          lowest: piecesText(lowest ?? 0),
           lines: ORDER_LIMITS.lines,
         })
       : null;

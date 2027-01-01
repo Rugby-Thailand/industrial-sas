@@ -150,7 +150,8 @@ function Matches({ desk }: { readonly desk: OrderDesk }) {
     questions.some(({ line, kind }) => line === no && kinds.includes(kind));
   const quotedOn = order.quotation?.deliveryOn;
   const same = order.lines.flatMap((line) => {
-    const known = order.offer?.lines.find((one) => one.line === line.no)?.known;
+    const offerLine = order.offer?.lines.find((one) => one.line === line.no);
+    const known = offerLine?.known;
     const name = item(line.no);
     return [
       ...(known &&
@@ -158,10 +159,7 @@ function Matches({ desk }: { readonly desk: OrderDesk }) {
         ? [
             t("samePrice", {
               item: name,
-              price: satangText(
-                order.offer?.lines.find((one) => one.line === line.no)
-                  ?.paysSatang ?? 0,
-              ),
+              price: satangText(offerLine?.paysSatang ?? 0),
               number: known.from.number,
             }),
             ...(quantityText(known.quantity) === quantityText(line.quantity)

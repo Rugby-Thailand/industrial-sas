@@ -35,7 +35,13 @@ import { salesRefs, type SendWay } from "../salesApi";
 import { Agreed } from "./Agreed";
 import { ChangeWork } from "./ChangeWork";
 import { DepositPanel } from "./Deposit";
-import { orderWrites, type OrderDetail, type OrderSaved } from "./orderApi";
+import {
+  orderWrites,
+  queryValue,
+  type OrderDetail,
+  type OrderSaved,
+} from "./orderApi";
+import { defaultSendWay } from "./orderModel";
 import { orderPaperOf } from "./orderPaper";
 import type { OrderDesk } from "./useOrderDesk";
 
@@ -56,8 +62,7 @@ function useOrderPaper({ order, format, pays }: PaperDesk) {
     query: salesRefs.logo,
     args: order.offer ? {} : "skip",
   });
-  const logo =
-    answer.status === "success" && answer.data.ok ? answer.data.value : null;
+  const logo = queryValue(answer) ?? null;
   return {
     paper: orderPaperOf(order, format.dayOf, format.today, pays),
     logo: logo ? `data:${logo.mimeType};base64,${logo.base64}` : null,
@@ -523,8 +528,7 @@ function ConfirmBar({
   if (may("confirm")) {
     const ready = openOnes.length === 0;
     // The way it came in, unless there is only a paper or a call.
-    const first: SendWay =
-      cameBy === "LINE" || cameBy === "EMAIL" ? cameBy : "PRINT";
+    const first = defaultSendWay(cameBy);
     const Icon = WAY_ICON[first];
     const send = (way: SendWay) => starting.go({ kind: "confirm", way });
     return ready ? (

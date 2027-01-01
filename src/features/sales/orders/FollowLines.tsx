@@ -14,6 +14,7 @@ import type { StatusTone } from "@/components/ui/statusTones";
 import { canOpenTarget } from "@/lib/navigation";
 import { palletJobPath } from "@/lib/storageMapPaths";
 import { cn } from "@/lib/utils";
+import { amountOf, piecesOf } from "../../../../convex/model/sales/orders";
 import { Chip, LOW } from "../parts";
 import { KeepDialog } from "./KeepDialog";
 import {
@@ -22,10 +23,9 @@ import {
   type FollowLine,
   type OrderFollow,
 } from "./orderApi";
+import { piecesText } from "./orderModel";
 import { itemName, useOrderCommand } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
-
-const count = (pieces: number) => pieces.toLocaleString("en-US");
 
 /** Each item with how far each delivery is, and what still waits. */
 export function FollowLines({
@@ -120,7 +120,7 @@ function Line({
   const { left, returned } = line;
   const name = itemName(line.text);
   const command = useOrderCommand(`${desk.order.orderId}:${no}`, [], name);
-  const total = quantity.units / 10 ** quantity.scale;
+  const total = piecesOf(amountOf(quantity));
   const nothing = !tracked && deliveries.length === 0 && !waits;
   return (
     <section
@@ -135,13 +135,17 @@ function Line({
           </h2>
           <p className="shrink-0 text-sm font-semibold tabular-nums">
             {tracked
-              ? t("sent", { sent: count(left), total: count(total), unit })
-              : `${count(total)} ${unit}`}
+              ? t("sent", {
+                  sent: piecesText(left),
+                  total: piecesText(total),
+                  unit,
+                })
+              : `${piecesText(total)} ${unit}`}
           </p>
         </div>
         {returned ? (
           <p className="text-xs text-warning">
-            {t("cameBack", { amount: count(returned) })}
+            {t("cameBack", { amount: piecesText(returned) })}
           </p>
         ) : null}
         <Jobs desk={desk} line={no} />
@@ -233,7 +237,7 @@ function Delivery({
   } = delivery;
   // All of it came back: that is where it is now, not with them.
   const allBack = returned >= pieces;
-  const cameBack = t("cameBack", { amount: count(returned) });
+  const cameBack = t("cameBack", { amount: piecesText(returned) });
   const word = () => {
     if (allBack) return cameBack;
     switch (state) {
@@ -243,11 +247,11 @@ function Delivery({
           : t("state.asked", { name: who("PLAN").name });
       case "PACKED":
         return here === 0 && left > 0
-          ? t("state.partLeft", { amount: count(left) })
-          : t("state.packed", { amount: count(here) });
+          ? t("state.partLeft", { amount: piecesText(left) })
+          : t("state.packed", { amount: piecesText(here) });
       case "HERE":
         return left > 0
-          ? t("state.partLeft", { amount: count(left) })
+          ? t("state.partLeft", { amount: piecesText(left) })
           : t("state.here");
       default:
         return t(`state.${state}`);
@@ -266,7 +270,7 @@ function Delivery({
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <div className="min-w-0 text-sm">
           <p className="font-semibold tabular-nums">
-            {format.weekday(on)}, {count(pieces)} {unit}
+            {format.weekday(on)}, {piecesText(pieces)} {unit}
           </p>
           {place ? (
             <p className="text-xs wrap-anywhere text-muted">{place}</p>
@@ -318,7 +322,7 @@ function Delivery({
       ) : null}
       {short > 0 && !closed ? (
         <p className="text-xs text-danger">
-          {t("short", { amount: count(short) })}
+          {t("short", { amount: piecesText(short) })}
         </p>
       ) : null}
       {kind === "SEND" && mayTakeBack && may("sendSome") ? (
@@ -383,22 +387,24 @@ function Waits({
       )}
     >
       <p className="font-semibold tabular-nums">
-        {t("waits", { amount: count(pieces), unit: line.unit })}
+        {t("waits", { amount: piecesText(pieces), unit: line.unit })}
       </p>
       {ready?.due ? (
         <p className="text-warning">
-          {t("readyLong", { amount: count(here), day: day(ready.since) })}
+          {t("readyLong", { amount: piecesText(here), day: day(ready.since) })}
         </p>
       ) : (
         <ul className="text-xs text-muted">
-          {here > 0 ? <li>{t("keptHere", { amount: count(here) })}</li> : null}
+          {here > 0 ? (
+            <li>{t("keptHere", { amount: piecesText(here) })}</li>
+          ) : null}
           {toMake > 0 ? (
-            <li>{t("toMake", { amount: count(toMake) })}</li>
+            <li>{t("toMake", { amount: piecesText(toMake) })}</li>
           ) : null}
           {notMade > 0 && line.tracked ? (
             <li>
               {t(line.whenNeeded ? "madeWhenNeeded" : "nobodyMakes", {
-                amount: count(notMade),
+                amount: piecesText(notMade),
               })}
             </li>
           ) : null}

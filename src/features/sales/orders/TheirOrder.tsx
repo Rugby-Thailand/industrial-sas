@@ -7,12 +7,12 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { amountOf, quantityOf } from "../../../../convex/model/sales/orders";
 import { CAME_BY_ICON } from "../listParts";
 import { quantityText, satangText } from "../numbers";
 import { Lead, LOW } from "../parts";
 import { SalesFiles } from "../SalesFiles";
 import { orderWrites, type OrderLine } from "./orderApi";
+import { amountText, undatedAmount } from "./orderModel";
 import { OrderForm } from "./OrderForm";
 import type { OrderDesk } from "./useOrderDesk";
 import { itemName } from "./useOrderCommand";
@@ -72,12 +72,10 @@ export function TheirOrder({ desk }: { readonly desk: OrderDesk }) {
     const said = deliveries.filter(
       ({ wantedOn, place }) => wantedOn !== undefined || place,
     );
-    const waits = deliveries
-      .filter((one) => !said.includes(one))
-      .reduce(
-        (sum, { quantity }) => sum + amountOf(quantity),
-        later ? amountOf(later) : 0,
-      );
+    const waits = undatedAmount(
+      deliveries.filter((one) => !said.includes(one)),
+      later,
+    );
     const parts = said.map((delivery) => {
       const { quantity, wantedOn, place } = delivery;
       const open = openOnes.some(
@@ -105,7 +103,7 @@ export function TheirOrder({ desk }: { readonly desk: OrderDesk }) {
           <li key={`${no}-later`}>
             {said.length === 0
               ? t("noDay")
-              : `${quantityText(quantityOf(waits))} ${unit}, ${t("noDay")}`}
+              : `${amountText(waits)} ${unit}, ${t("noDay")}`}
           </li>
         ) : null}
       </ul>

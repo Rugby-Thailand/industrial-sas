@@ -35,13 +35,17 @@ import {
   waitsOf,
   withStock,
 } from "./deliveryDraft";
-import { orderRefs, type OrderLine, type OrderPlace } from "./orderApi";
+import {
+  orderRefs,
+  queryValue,
+  type OrderLine,
+  type OrderPlace,
+} from "./orderApi";
 import type { DayDraft, LineDraft } from "./orderDraft";
+import { amountText, piecesText, undatedAmount } from "./orderModel";
 import { PlaceField, usePlaces } from "./PlaceField";
 import { itemName } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
-
-const text = (amount: number) => quantityText(quantityOf(amount));
 
 /**
  * When each item goes: on a day, or later when they need it. Only Customer
@@ -108,8 +112,7 @@ function Editor({ desk }: { readonly desk: OrderDesk }) {
         ? { productIds: products, today: format.today }
         : "skip",
   });
-  const free =
-    stock.status === "success" && stock.data.ok ? stock.data.value : [];
+  const free = queryValue(stock) ?? [];
 
   if (draft.value.lines.length === 0)
     return <p className="text-sm text-muted">{t("noItems")}</p>;
@@ -212,7 +215,9 @@ function ItemDays({
           }}
         >
           <Warehouse aria-hidden="true" />
-          {chosen > 0 ? t("fromStock") : t("takeStock", { amount: text(most) })}
+          {chosen > 0
+            ? t("fromStock")
+            : t("takeStock", { amount: amountText(most) })}
         </Chip>
         {chosen > 0 ? (
           <Input
@@ -235,7 +240,7 @@ function ItemDays({
         {/* Not all places were looked at: there may be more than is seen. */}
         {chosen > stockFor(day) && !free?.more ? (
           <p className="text-xs text-danger">
-            {t("onlyFree", { amount: text(stockFor(day)) })}
+            {t("onlyFree", { amount: amountText(stockFor(day)) })}
           </p>
         ) : null}
       </div>
@@ -250,7 +255,7 @@ function ItemDays({
       {free && free.pieces > 0 ? (
         <p className="text-xs text-muted">
           {t(free.more ? "freeOrMore" : "free", {
-            amount: free.pieces.toLocaleString("en-US"),
+            amount: piecesText(free.pieces),
           })}
         </p>
       ) : null}
@@ -283,7 +288,7 @@ function ItemDays({
                   ? ""
                   : day.quantity === "REST"
                     ? amountOnDay(line, day) > 0
-                      ? text(amountOnDay(line, day))
+                      ? amountText(amountOnDay(line, day))
                       : ""
                     : quantityText(day.quantity);
               const agreed = saved?.deliveries.find(({ no }) => no === day.no);
@@ -377,9 +382,9 @@ function ItemDays({
               )}
             >
               {waits < 0
-                ? lines("tooMany", { quantity: text(-waits) })
+                ? lines("tooMany", { quantity: amountText(-waits) })
                 : waits > 0
-                  ? t("waits", { amount: text(waits) })
+                  ? t("waits", { amount: amountText(waits) })
                   : t("allDated")}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -396,7 +401,7 @@ function ItemDays({
                     change(everyMonth(line, room));
                   }}
                 >
-                  {t("monthly", { amount: text(monthly.amount) })}
+                  {t("monthly", { amount: amountText(monthly.amount) })}
                 </Chip>
               ) : null}
             </div>
@@ -430,13 +435,13 @@ function ItemDays({
         <p className="text-xs text-muted">
           {[
             made.make > 0
-              ? t("willMake", { amount: text(made.make) })
+              ? t("willMake", { amount: amountText(made.make) })
               : t("nothingNow"),
             ...(made.stock > 0
-              ? [t("willTake", { amount: text(made.stock) })]
+              ? [t("willTake", { amount: amountText(made.stock) })]
               : []),
             ...(made.later > 0
-              ? [t("willMakeLater", { amount: text(made.later) })]
+              ? [t("willMakeLater", { amount: amountText(made.later) })]
               : []),
           ].join(" · ")}
         </p>
@@ -478,13 +483,11 @@ function ReadDays({
 }) {
   const t = useTranslations("SalesOrders.deliveries");
   const noDay = deliveries.filter(({ on }) => on === undefined);
-  const waiting =
-    noDay.reduce((sum, one) => sum + amountOf(one.quantity), 0) +
-    (later ? amountOf(later) : 0);
+  const waiting = undatedAmount(noDay, later);
   const fromStock = (one: OrderLine["deliveries"][number]) =>
     one.fromStock
       ? t("ofStock", {
-          amount: piecesOf(amountOf(one.fromStock)).toLocaleString("en-US"),
+          amount: piecesText(piecesOf(amountOf(one.fromStock))),
         })
       : null;
   return (
@@ -506,7 +509,7 @@ function ReadDays({
       {waiting > 0 ? (
         <li className="text-muted">
           {[
-            t("waits", { amount: text(waiting) }),
+            t("waits", { amount: amountText(waiting) }),
             kind === "PRODUCT" ? t(whenNeeded ? "madeLater" : "madeNow") : null,
             ...noDay.map(fromStock),
           ]

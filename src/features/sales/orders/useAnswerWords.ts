@@ -6,6 +6,7 @@ import type { WholeDiscount } from "../../../../convex/model/sales/money";
 import { DEPOSIT_BPS } from "../../../../convex/model/sales/orderSums";
 import { bpsText, quantityText, satangText } from "../numbers";
 import type { OrderEvent, OrderLine, OrderQuestion } from "./orderApi";
+import { piecesText } from "./orderModel";
 import { itemName } from "./useOrderCommand";
 import type { OrderFormat } from "./useOrderFormat";
 
@@ -98,7 +99,7 @@ export function useAnswerWords(
           return given.perPallet === undefined
             ? said("product")
             : said("perPallet", {
-                quantity: given.perPallet.toLocaleString("en-US"),
+                quantity: piecesText(given.perPallet),
               });
       }
     },

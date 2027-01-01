@@ -37,7 +37,7 @@ type Way = (typeof DEPOSIT_WAYS)[number];
 type Came = OrderDeposit["came"][number];
 
 /** The order has a deposit that is more than a line on the paper. */
-export const showsDeposit = ({ order }: Pick<OrderDesk, "order">) =>
+const showsDeposit = ({ order }: Pick<OrderDesk, "order">) =>
   order.deposit !== undefined &&
   (order.status === "DEPOSIT" ||
     order.status === "RUNNING" ||

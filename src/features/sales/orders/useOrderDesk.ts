@@ -20,6 +20,7 @@ import { useOrderPeople } from "./orderAccess";
 import {
   orderRefs,
   orderWrites,
+  queryValue,
   type OrderAnswer,
   type OrderDetail,
   type OrderEvent,
@@ -67,7 +68,7 @@ export const asksToSend = ({ kind }: OrderQuestion) => kind === "SEND";
 export const isOpen = ({ state }: OrderQuestion) => state !== "ANSWERED";
 
 /** The tab with the next step for this person. */
-export function orderTabFor(
+function orderTabFor(
   {
     status,
     questions,
@@ -93,7 +94,7 @@ export function orderTabFor(
   }
 }
 
-export interface OrderIds {
+interface OrderIds {
   readonly requestId: string;
   readonly orderId: Id<"salesOrders">;
 }
@@ -222,10 +223,9 @@ export function useOrderDesk(
     args: draft.behind ? { orderId } : "skip",
   });
   /** Whose change came in between; an answer to a question is not one. */
-  const changedBy =
-    history.status === "success" && history.data.ok
-      ? history.data.value.events.find(({ kind }) => CHANGES.has(kind))?.by
-      : undefined;
+  const changedBy = queryValue(history)?.events.find(({ kind }) =>
+    CHANGES.has(kind),
+  )?.by;
 
   const may = (action: OrderAction) => order.actions.includes(action);
   const openOnes = questions.filter(isOpen);

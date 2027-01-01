@@ -20,7 +20,8 @@ import {
 import { ORDER_LIMITS as LIMITS } from "../../../../convex/model/sales/orders";
 import { quantityText, readBps, readQuantity, readSatang } from "../numbers";
 import { LOW, LOW_FIELD, Named } from "../parts";
-import { orderRefs, type OrderQuestion } from "./orderApi";
+import { orderRefs, queryValue, type OrderQuestion } from "./orderApi";
+import { piecesText } from "./orderModel";
 import type { OrderCommand } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
 
@@ -259,8 +260,7 @@ export function AnswerMake({ command, give, question, desk }: FieldProps) {
     query: orderRefs.products,
     args: { customerId: desk.order.customer.customerId },
   });
-  const found =
-    answer.status === "success" && answer.data.ok ? answer.data.value : null;
+  const found = queryValue(answer) ?? null;
   const products = found?.products ?? [];
   const [chosen, setChosen] = useState<string>(
     question.answer?.productId ?? "",
@@ -333,7 +333,7 @@ export function AnswerMake({ command, give, question, desk }: FieldProps) {
               id={id}
               inputMode="numeric"
               autoComplete="off"
-              placeholder={own?.toLocaleString("en-US")}
+              placeholder={own === null ? undefined : piecesText(own)}
               aria-invalid={(text.trim() !== "" && typed === null) || undefined}
               className={cn(LOW_FIELD, "tabular-nums")}
               value={text}

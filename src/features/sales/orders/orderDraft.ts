@@ -231,5 +231,4 @@ export const orderArgs = ({ poNumber, cameBy, said, lines }: OrderDraft) => ({
     }),
   })),
 });
-export type OrderArgs = ReturnType<typeof orderArgs>;
 export const isFull = (draft: OrderDraft) => draft.lines.length >= LIMITS.lines;

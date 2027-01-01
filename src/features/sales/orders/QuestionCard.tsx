@@ -7,7 +7,6 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/Notice";
 import { cn } from "@/lib/utils";
-import { costOfQuantity, shareBps } from "../../../../convex/model/sales/money";
 import {
   amountOf,
   paysEach,
@@ -19,6 +18,7 @@ import { AskBox } from "../DeskBar";
 import { bpsText, quantityText, satangText } from "../numbers";
 import { LOW } from "../parts";
 import { orderWrites, type OrderQuestion } from "./orderApi";
+import { lineProfit } from "./orderModel";
 import {
   AnswerDate,
   AnswerDays,
@@ -127,21 +127,18 @@ export function QuestionCard({
     );
   /** "18% profit", for who may see it. */
   const profitAt = (eachSatang: number) => {
-    const costs = line && cost ? costOfQuantity(line.quantity, cost) : null;
-    if (!line || costs === null) return null;
-    const pays = Math.round(
-      (eachSatang * line.quantity.units) / 10 ** line.quantity.scale,
-    );
-    const bps = shareBps(pays - costs, pays);
-    return bps === null
-      ? null
-      : {
+    const result = line
+      ? lineProfit(line.quantity, eachSatang, cost, order.profit?.limitBps ?? 0)
+      : null;
+    return result
+      ? {
           text: t("profitOf", {
-            amount: satangText(pays - costs),
-            percent: bpsText(bps, 1),
+            amount: satangText(result.profitSatang),
+            percent: bpsText(result.bps, 1),
           }),
-          bad: bps < (order.profit?.limitBps ?? 0),
-        };
+          bad: result.bad,
+        }
+      : null;
   };
   const side = (label: string, eachSatang: number) => {
     const profit = profitAt(eachSatang);
