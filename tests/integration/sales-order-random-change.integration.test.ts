@@ -93,7 +93,7 @@ async function addsUp(w: RunningWorld, orderId: OrderId) {
   return status;
 }
 
-it.each([7, 110, 306, 324, 1013, 1023])(
+it.each([7, 110, 306, 324, 1013, 1023, 5259])(
   "keeps every piece through changes and closing (%i)",
   async (seed) => {
     const w = await runningWorld();
