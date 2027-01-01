@@ -745,3 +745,73 @@ describe("the deposit", () => {
     );
   });
 });
+
+it("rejects an old credit approval after the question disappears and comes back", async () => {
+  const w = await orderWorld();
+  const order = await priced(w);
+  const { orderId } = order;
+  const old = await question(w, orderId, "credit", w.korn.as);
+  ordered(
+    await w.nok.as.mutation(sales.orders.save, {
+      ...w.atOrder(await w.read(orderId)),
+      lines: [
+        {
+          ...order.lines[0]!,
+          no: 1,
+          quantity: pieces(70000),
+          deliveries: [],
+          theirSatang: 290,
+        },
+      ],
+    }),
+  );
+  expect(await question(w, orderId, "credit")).toBeUndefined();
+  ordered(await w.answer(order, w.fah.as, "price:1", { choice: "TAKE" }));
+  const next = await question(w, orderId, "credit", w.korn.as);
+  expect(next!.credit!.overSatang).toBeGreaterThan(old!.credit!.overSatang);
+  expect(
+    allowed(
+      await w.korn.as.mutation(sales.ordersQuestions.answer, {
+        ...w.on(order),
+        key: "credit",
+        expectedRevision: old!.revision,
+        choice: "ALLOW",
+      }),
+    ),
+  ).toMatchObject({ code: "VERSION_CONFLICT" });
+  expect(next!.revision).toBeGreaterThan(old!.revision);
+});
+
+it("requires a fresh approval for the same deposit on a new version", async () => {
+  const w = await orderWorld();
+  const order = await priced(w);
+  const { orderId } = order;
+  const at = async () => w.atOrder(await w.read(orderId));
+  const wait = async () => {
+    ordered(await w.answer(order, w.nok.as, "credit", { choice: "DEPOSIT" }));
+    expect(ordered(await w.confirm(order)).status).toBe("DEPOSIT");
+  };
+  await wait();
+  ordered(await w.nok.as.mutation(sales.ordersDeposit.askLess, await at()));
+  ordered(
+    await w.korn.as.mutation(sales.ordersDeposit.answerLess, {
+      ...(await at()),
+      yes: true,
+    }),
+  );
+  expect((await w.read(orderId)).deposit?.mayStart).toBe(true);
+  ordered(
+    await w.nok.as.mutation(sales.ordersConfirm.refuseOrder, {
+      ...(await at()),
+      versionNo: 1,
+      name: "Malee",
+    }),
+  );
+  await wait();
+  expect((await w.read(orderId)).deposit?.mayStart).toBe(false);
+  expect(
+    allowed(
+      await w.nok.as.mutation(sales.ordersConfirm.startAnyway, await at()),
+    ),
+  ).toMatchObject({ code: "DEPOSIT_NEEDS_YES" });
+});

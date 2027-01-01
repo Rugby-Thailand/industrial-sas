@@ -614,3 +614,152 @@ describe("closing the rest with boxes from stock", () => {
     expect(line).not.toHaveProperty("waits");
   });
 });
+
+describe("giving kept boxes several days in one change", () => {
+  const first = "SO-0001-1";
+  it.each([
+    { packed: [500, 500], days: [500, 500] },
+    { packed: [400, 300, 300], days: [400, 300, 300] },
+    { packed: [1000], days: [400, 300, 300] },
+    { packed: [500, 100], days: [500, 500] },
+  ])(
+    "shares $packed over $days and makes only the rest",
+    async ({ packed, days }) => {
+      const w = await runningWorld();
+      const orderId = await w.running([w.line(w.box, 1000)]);
+      for (const count of packed) await w.pack(first, count);
+      const dates = [D10, D15, D20];
+      await w.startAnswered(orderId, [
+        await other(
+          w,
+          orderId,
+          ...days.map((count, i) => [null, count, dates[i]!] as const),
+        ),
+      ]);
+      const work = await w.work(orderId);
+      expect(work?.refused).toBeUndefined();
+      expect(work?.jobs).toHaveLength(days.length);
+      expect(await w.confirm(orderId)).toMatchObject({ versionNo: 2 });
+      const actual = await w.jobsOf(orderId);
+      for (const job of work!.jobs)
+        expect(actual[job.number]).toEqual([
+          job.will!.pieces,
+          job.will!.deliveryOn,
+        ]);
+      const deliveries = (await w.follow(orderId)).lines[0]!.deliveries;
+      expect(deliveries).toMatchObject(
+        days.map((pieces, i) => ({ on: dates[i], pieces, short: 0 })),
+      );
+      const total = packed.reduce((a, b) => a + b, 0);
+      expect(deliveries.reduce((sum, d) => sum + d.here, 0)).toBe(total);
+      if (total === 600)
+        expect(deliveries.map(({ here }) => here)).toEqual([500, 100]);
+      expect(
+        (await w.rows("stockPalletLines")).reduce(
+          (sum, l) => sum + l.pieces,
+          0,
+        ),
+      ).toBe(total);
+    },
+  );
+
+  it("keeps what left on its own job and splits what is here twice", async () => {
+    const w = await runningWorld();
+    const orderId = await w.running([w.line(w.box, 1000)]);
+    await w.byHand(first, { deliveryOn: D10 });
+    await w.send(await w.pack(first, 200));
+    await w.byHand(first, { deliveryOn: null });
+    await w.pack(first, 400);
+    await w.pack(first, 400);
+    expect(
+      await w.change(orderId, [
+        await other(
+          w,
+          orderId,
+          [null, 400, D10],
+          [null, 400, D15],
+          [null, 200, null],
+        ),
+      ]),
+    ).toMatchObject({ versionNo: 2 });
+    expect(await w.job(first)).toMatchObject({
+      left: 200,
+      here: 0,
+      ordered: 200,
+    });
+    expect((await w.follow(orderId)).lines[0]).toMatchObject({
+      left: 200,
+      deliveries: [
+        { here: 400, left: 0 },
+        { here: 400, left: 0 },
+      ],
+    });
+  });
+
+  it("fills room beside a dated job and keeps that job", async () => {
+    const w = await runningWorld();
+    const orderId = await w.running([w.line(w.box, 1200, { [D10]: 200 })]);
+    await w.pack(first, 200);
+    for (const count of [300, 700]) await w.pack("SO-0001-2", count);
+    expect(
+      await w.change(orderId, [
+        await other(w, orderId, [1, 500, D10], [null, 700, D15]),
+      ]),
+    ).toMatchObject({ versionNo: 2 });
+    expect(await w.job(first)).toMatchObject({
+      ordered: 200,
+      here: 200,
+      deliveryOn: D10,
+    });
+    expect((await w.follow(orderId)).lines[0]!.deliveries).toMatchObject([
+      { here: 500, short: 0 },
+      { here: 700, short: 0 },
+    ]);
+  });
+
+  it("refuses a fifth share on one pallet before moving any of it", async () => {
+    const w = await runningWorld();
+    const orderId = await w.running([w.line(w.box, 1000)]);
+    await w.pack(first, 1000);
+    const dates = [D10, D15, D20, day(25), day(30)];
+    const answer = await w.change(orderId, [
+      await other(w, orderId, ...dates.map((on) => [null, 200, on] as const)),
+    ]);
+    expect(answer).toMatchObject({
+      code: "JOB_NOT_POSSIBLE",
+      reason: "SHARED_PALLET_GOES_WHOLE",
+    });
+    expect(await w.jobsOf(orderId)).toEqual({ [first]: [1000, null] });
+  });
+
+  it("leaves the job intact when a pallet is already on a truck", async () => {
+    const w = await runningWorld();
+    const orderId = await w.running([w.line(w.box, 1000)]);
+    await w.byHand(first, { deliveryOn: D10 });
+    const loaded = await w.pack(first, 500);
+    await w.pack(first, 500);
+    await w.load([loaded]);
+    expect(
+      await w.change(orderId, [
+        await other(w, orderId, [null, 500, D10], [null, 500, D15]),
+      ]),
+    ).toMatchObject({ code: "ON_A_TRUCK" });
+    expect(await w.jobsOf(orderId)).toEqual({ [first]: [1000, D10] });
+  });
+});
+
+it("does not rebook a pallet that expired since its first booking", async () => {
+  const w = await runningWorld();
+  const [id] = await w.inStock(w.box, 1000, 1000);
+  const orderId = await w.running([parts(w, [1000, D10, 1000], [1000, D15])]);
+  await w.world.t.run((ctx) =>
+    ctx.db.patch("finishedGoodsPallets", id!, { expiresOn: "2000-01-01" }),
+  );
+  const line = await other(w, orderId, [1, 1000, D10], [2, 1000, D15, 1000]);
+  await w.startAnswered(orderId, [line]);
+  expect(await w.work(orderId)).toMatchObject({
+    refused: { code: "STOCK_IS_LESS" },
+  });
+  expect(await w.confirm(orderId)).toMatchObject({ code: "STOCK_IS_LESS" });
+  expect(await booked(w)).toEqual([[D10, 1000, 1]]);
+});

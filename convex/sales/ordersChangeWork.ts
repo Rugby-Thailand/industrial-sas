@@ -11,7 +11,7 @@ import { checked, changeJob, finishJob, keepForJob, splitJob } from "../stock";
 import { refuse, todayOf } from "./common";
 import { keeps, planChange, type PlannedChange } from "./ordersChangePlan";
 import { applyStock, type StockByHand } from "./ordersChangeStock";
-import { jobsNow, orderedOf, type Job } from "./ordersNow";
+import { jobsNow, orderedOf, type Job, type OrderJob } from "./ordersNow";
 import {
   type Order,
   type OrderChange,
@@ -75,14 +75,8 @@ export async function applyChange(
     }
     const { row, job } = step.now;
     if (!changed.includes(job.number)) changed.push(job.number);
-    if (step.kind === "CLOSE") {
-      // A part of it may have gone just now. Then the rest ends, as it is now.
-      const rest = restOf.get(job._id);
-      await endJob(
-        ctx,
-        rest ? { row: rest[0], job: await fresh({ _id: rest[1] }) } : step.now,
-      );
-    } else if (step.kind === "CHANGE") {
+    if (step.kind === "CLOSE") await endJob(ctx, step.now);
+    else if (step.kind === "CHANGE") {
       const [its, jobId] = restOf.get(job._id) ?? [row, job._id];
       await set(its, jobId, day, amount);
     } else if (step.kind === "SPLIT") {
@@ -135,7 +129,7 @@ export async function applyChange(
 /** No more is made of it. With nothing packed the order has it no longer. */
 export async function endJob(
   ctx: TenantFunctionContext,
-  { row, job }: { readonly row: Pick<JobRow, "_id">; readonly job: Job },
+  { row, job }: OrderJob,
 ) {
   if (job.closedBecause !== "CANCELLED") await checked(finishJob(ctx, job));
   if (packedOf(job) <= 0)

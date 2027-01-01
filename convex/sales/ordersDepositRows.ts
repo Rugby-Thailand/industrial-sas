@@ -41,9 +41,11 @@ export async function readDeposit(
   ctx: TenantFunctionContext,
   orderId: Id<"salesOrders">,
   {
+    versionId,
     money: { depositSatang: dueSatang },
     depositBps,
   }: {
+    readonly versionId: Id<"salesOrderVersions">;
     readonly money: Pick<OrderSums["money"], "depositSatang">;
     readonly depositBps?: number | undefined;
   },
@@ -62,7 +64,9 @@ export async function readDeposit(
     overCredit: depositBps !== undefined,
   });
   const ask =
-    newest?.dueSatang === dueSatang && newest.cameSatang === state.cameSatang
+    newest?.versionId === versionId &&
+    newest.dueSatang === dueSatang &&
+    newest.cameSatang === state.cameSatang
       ? newest
       : undefined;
   return {

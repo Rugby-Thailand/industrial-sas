@@ -179,6 +179,7 @@ export const askLess = mutationWithOrg({
           "salesOrderDepositAsks",
           defined({
             orderId: order._id,
+            versionId: step.version._id,
             dueSatang,
             cameSatang,
             reason,

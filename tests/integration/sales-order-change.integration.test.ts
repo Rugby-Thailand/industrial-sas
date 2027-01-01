@@ -252,7 +252,7 @@ describe("a change of a running order", () => {
     ).not.toContain("SO-0001-3");
   });
 
-  it("ends what is left of a job when its packed boxes get a day", async () => {
+  it("gives the day to a job that is not needed for what waits", async () => {
     const w = await runningWorld();
     const orderId = await w.running([w.line(w.box, 5_000, { [D10]: 1_000 })]);
     // Some goes on a day and waits again: two jobs keep what has none.
@@ -272,7 +272,8 @@ describe("a change of a running order", () => {
       "SO-0001-2": [3_000, null],
       "SO-0001-3": [1_000, null],
     });
-    // The 100 go on a day, and the other job is enough for what still waits.
+    // The 100 go on that day with their own job: nothing is made and ended at
+    // once, as the other job is enough for what still waits.
     const [box] = await w.asAgreed(orderId);
     const quantity = pieces(1_000);
     expect(
@@ -288,7 +289,6 @@ describe("a change of a running order", () => {
       "SO-0001-1": [1_000, D10],
       "SO-0001-2": [1_000, D15],
       "SO-0001-3": [900, null],
-      "SO-0001-4": [2_000, null, "CANCELLED"],
     });
     expect(await w.job("SO-0001-2")).toMatchObject({ here: 100 });
   });

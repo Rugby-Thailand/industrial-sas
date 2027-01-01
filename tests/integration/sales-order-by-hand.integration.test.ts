@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import * as jobFunctions from "../../convex/stock/jobs";
 import * as shipments from "../../convex/stock/shipments";
+import { call, expectRefused } from "../fixtures/domain-results";
 import { chance } from "../fixtures/chance";
 import { runningWorld, type RunningWorld } from "../fixtures/order-running";
 import { day, pieces } from "../fixtures/order-world";
@@ -42,6 +43,7 @@ async function bookByHand(
   const was = (await planned(w)).find(({ _id }) => _id === shipmentId)!;
   await w.floor(shipments.save, {
     ...{ shipmentId, buildingId: was.buildingId, leavesOn, byHand: [] },
+    to: was.to,
     lines: was.lines.map((line) => ({ ...line, quantity })),
     acceptShort: true,
   });
@@ -412,3 +414,141 @@ it.each([113, 203, 211, 215, 302, 311])(
   },
   60_000,
 );
+
+describe("the customer of the order on the floor", () => {
+  it("cannot be changed on its job", async () => {
+    const w = await runningWorld();
+    await w.running([w.line(w.box, 500, { [D10]: 500 })]);
+    const job = await w.job("SO-0001-1");
+    const customerId = await w.customer("XYZ", "Somebody else");
+    expectRefused(
+      await call(w.world, jobFunctions.change, {
+        warehouseId: w.warehouseId,
+        requestId: w.requestId(),
+        jobId: job._id,
+        rev: job.updatedAt,
+        customerId,
+      }),
+      "ORDER_JOB_CUSTOMER",
+    );
+    expect((await w.job(job.number)).customerId).toBe(w.customerId);
+  });
+  it("allows another dock of the same customer only", async () => {
+    const w = await runningWorld();
+    await w.inStock(w.box, 500, 500);
+    await w.running([
+      w.line(
+        w.box,
+        500,
+        {},
+        {
+          deliveries: [
+            { quantity: pieces(500), fromStock: pieces(500), wantedOn: D10 },
+          ],
+        },
+      ),
+    ]);
+    const [was] = await planned(w);
+    const customerId = await w.customer("XYZ", "Other");
+    const args = {
+      warehouseId: w.warehouseId,
+      shipmentId: was!._id,
+      buildingId: w.buildingId,
+      lines: was!.lines,
+      byHand: [],
+      leavesOn: D10,
+    };
+    for (const to of [
+      { kind: "CUSTOMER", name: "", customerId },
+      { kind: "CUSTOMER", name: "Other" },
+      { kind: "BUILDING", buildingId: w.buildingId, name: "" },
+      undefined,
+    ]) {
+      expectRefused(
+        await call(w.world, shipments.save, {
+          ...args,
+          requestId: w.requestId(),
+          ...(to ? { to } : {}),
+        }),
+        "ORDER_SHIPMENT_CUSTOMER",
+      );
+    }
+    const siteId = await w.world.t.run((ctx) =>
+      ctx.db.insert("customerSites", {
+        orgId: w.world.orgA,
+        customerId: w.customerId,
+        label: "Dock 5",
+        line: "99 Moo 4",
+        subdistrict: "Pluak Daeng",
+        district: "Pluak Daeng",
+        province: "Rayong",
+        postcode: "21140",
+        isDefault: true,
+        status: "ACTIVE",
+        version: 1,
+        createdAt: 1,
+        createdByUserId: w.world.userA,
+        updatedAt: 1,
+        updatedByUserId: w.world.userA,
+      }),
+    );
+    await w.floor(shipments.save, {
+      ...args,
+      to: { kind: "CUSTOMER", name: "", customerId: w.customerId, siteId },
+    });
+    expect((await planned(w))[0]?.to).toMatchObject({
+      customerId: w.customerId,
+      siteId,
+    });
+  });
+  it("cannot send a pallet of the job to somebody else on an unrelated shipment", async () => {
+    const w = await runningWorld();
+    const id = await w.running([w.line(w.box, 500, { [D10]: 500 })]);
+    const palletId = await w.pack("SO-0001-1", 500);
+    const customerId = await w.customer("XYZ", "Other");
+    const { documentId } = await w.floor(shipments.save, {
+      buildingId: w.buildingId,
+      lines: [],
+      byHand: [palletId],
+      leavesOn: D10,
+      to: { kind: "CUSTOMER", customerId, name: "" },
+    });
+    expectRefused(
+      await call(w.world, shipments.send, {
+        warehouseId: w.warehouseId,
+        requestId: w.requestId(),
+        shipmentId: documentId,
+        palletIds: [palletId],
+        rest: "KEEP",
+      }),
+      "ORDER_SHIPMENT_CUSTOMER",
+    );
+    expect((await w.follow(id)).lines[0]?.left).toBe(0);
+  });
+  it("lets boxes too many go to anybody once the order let them go", async () => {
+    const w = await runningWorld();
+    const id = await w.running([w.line(w.box, 500, { [D10]: 500 })]);
+    await w.byHand("SO-0001-1", { ordered: 700 });
+    const own = await w.pack("SO-0001-1", 500);
+    const extra = await w.pack("SO-0001-1", 200);
+    await w.send(own);
+    expect(
+      await w.close(id, [{ line: 1, here: 200, made: "FREE" }]),
+    ).toMatchObject({ status: "CLOSED" });
+    const customerId = await w.customer("XYZ", "Other");
+    const { documentId } = await w.floor(shipments.save, {
+      buildingId: w.buildingId,
+      lines: [],
+      byHand: [extra],
+      leavesOn: D10,
+      to: { kind: "CUSTOMER", customerId, name: "" },
+    });
+    await w.floor(shipments.send, {
+      shipmentId: documentId,
+      palletIds: [extra],
+      rest: "KEEP",
+    });
+    await w.told();
+    expect((await w.read(id)).status).toBe("CLOSED");
+  });
+});

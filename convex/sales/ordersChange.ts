@@ -12,7 +12,7 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
 import { isIsoDate } from "../model/hr/calendar";
 import { ok } from "../model/result";
-import { amountOf, piecesOf } from "../model/sales/orders";
+import { piecesOf } from "../model/sales/orders";
 import { defined } from "./common";
 import { orderContent, readTyped } from "./orders";
 import { lessThanPacked, planChange, type JobStep } from "./ordersChangePlan";
@@ -24,6 +24,7 @@ import {
   setQuestionsAside,
 } from "./ordersChangeRows";
 import { doneOrClosed } from "./ordersClosing";
+import { discountLine } from "./ordersPrices";
 import { judgeOrder } from "./ordersJudge";
 import {
   atWork,
@@ -83,9 +84,7 @@ export const start = mutationWithOrg({
               },
               quoted: discount && {
                 discount,
-                amounts: agreed.drafts.map(({ quantity }) =>
-                  amountOf(quantity),
-                ),
+                lines: agreed.drafts.map(discountLine),
               },
             },
             asksDays: false,
@@ -173,10 +172,13 @@ const withSplits = (steps: readonly JobStep[]): JobStep[] =>
     const ofJob = steps.filter(
       (one) => one.kind !== "ADD" && one.now === step.now,
     );
-    const split = ofJob.find((one) => one.kind === "SPLIT");
+    // Only the last split can give the old number to the part that goes.
+    const split = ofJob.find(
+      (one) =>
+        one.kind === "SPLIT" && (one.part === "goes") !== one.split.newGoes,
+    );
     const changed = ofJob.find((one) => one.kind === "CHANGE");
-    if (!split || !changed || (split.part === "goes") === split.split.newGoes)
-      return step;
+    if (!split || !changed || (step !== split && step !== changed)) return step;
     const { amount, day } = step === split ? changed : split;
     return { ...step, amount, day };
   });

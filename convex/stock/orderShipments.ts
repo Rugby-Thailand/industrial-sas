@@ -6,7 +6,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { stamp } from "../finishedGoods";
-import { roundPieces } from "../model/stock/shipping";
+import { isExpired, roundPieces } from "../model/stock/shipping";
 import { recordedChange } from "./command";
 import { checked } from "./orderJobs";
 import { seating } from "./seating";
@@ -61,7 +61,10 @@ export async function planShipment(
     shipmentId,
     productId,
     pieces,
+    today,
   }: {
+    /** null when closing: nothing released will be booked again. */
+    readonly today: string | null;
     readonly warehouseId: Id<"warehouses">;
     readonly shipmentId: Id<"stockShipments">;
     readonly productId: Id<"finishedGoodsProducts">;
@@ -75,8 +78,13 @@ export async function planShipment(
     productId,
     buildingId: found.shipment.buildingId,
     pallets: frees
-      // One that is held back, or that somebody chose, is not for another.
-      .filter(({ row, pallet }) => !row.byHand && !pallet.holdReason)
+      .filter(
+        ({ row, pallet }) =>
+          today !== null &&
+          !row.byHand &&
+          !pallet.holdReason &&
+          !isExpired({ expires: pallet.expiresOn }, today),
+      )
       .map(({ pallet }) => ({ palletId: pallet._id, pieces: pallet.quantity })),
   };
 }

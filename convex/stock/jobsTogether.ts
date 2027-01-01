@@ -6,6 +6,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { holding } from "../model/stock/palletParts";
+import { isUnfinished } from "./ordersTold";
 import type { JobId, PalletLine } from "./palletJobs";
 import { refused, rowOf, type StockRefusal } from "./shared";
 
@@ -41,6 +42,8 @@ export async function goWithJob(
     if (ids.size > MAX_TOGETHER) return tooMany();
     const one = await rowOf<Job>(ctx, "stockPackJobs", job.warehouseId, jobId);
     if (!one) return refused("JOB_NOT_FOUND");
+    if (one.orderId && (await isUnfinished(ctx, one.orderId)))
+      return refused("ORDER_JOB_CUSTOMER", undefined, "customerId");
     jobs.push(one);
     const { rows, truncated } = await ctx.tenantDb
       .byIndex<PalletLine>("stockPalletLines", "by_orgId_jobId_shares", [

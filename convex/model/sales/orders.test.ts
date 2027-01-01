@@ -463,3 +463,50 @@ describe("who", () => {
       );
   });
 });
+
+describe("what an answer belongs to", () => {
+  it.each(["PRICE_DIFFERS", "NEW_ITEM"])(
+    "asks %s again for another item or amount",
+    (kind) => {
+      const before = {
+        ...line,
+        known: { ...quoted, quoted: false },
+        ...(kind === "PRICE_DIFFERS" ? { theirSatang: 410 } : {}),
+      };
+      const [old] = compareOrder(order([before]), NONE).questions;
+      expect(old?.kind).toBe(kind);
+      const answers = new Map([
+        [old!.key, { basis: old!.basis, answer: { choice: "KEEP" as const } }],
+      ]);
+      for (const edit of [{ item: ["p2", "ใบ"] }, { amount: pieces(12001) }])
+        expect(
+          compareOrder(order([{ ...before, ...edit }]), answers).open,
+        ).toMatchObject([{ kind }]);
+    },
+  );
+  it("asks the Planner again for new words or another unit without a product", () => {
+    const before = { ...line, product: undefined };
+    const [old] = compareOrder(order([before]), NONE).questions;
+    const answers = new Map([
+      [
+        old!.key,
+        {
+          basis: old!.basis,
+          answer: {
+            choice: "OTHER" as const,
+            productId: "box",
+            perPallet: 100,
+          },
+        },
+      ],
+    ]);
+    expect(compareOrder(order([before]), answers).open).toEqual([]);
+    for (const item of [
+      ["p2", "ใบ"],
+      ["p1", "ชุด"],
+    ])
+      expect(
+        compareOrder(order([{ ...before, item }]), answers).open,
+      ).toMatchObject([{ kind: "MAKE" }]);
+  });
+});
