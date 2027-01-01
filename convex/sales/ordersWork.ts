@@ -12,11 +12,14 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { ok, type Result } from "../model/result";
 import { DELIVERY_LIMITS } from "../model/sales/deliveries";
 import {
+  amountIn,
+  sum,
   amountOf,
   ORDER_LIMITS as LIMITS,
   piecesOf,
 } from "../model/sales/orders";
 import {
+  checked,
   addJob,
   bookFromStock,
   freeStock,
@@ -25,8 +28,9 @@ import {
   productForJob,
 } from "../stock";
 import { defined, refuse, todayOf } from "./common";
-import { readGoods } from "./ordersContent";
+import { productOf, readGoods } from "./ordersContent";
 import {
+  ofStock,
   tooFew,
   type Order,
   type OrderChange,
@@ -36,8 +40,8 @@ import {
 type Tenant = Pick<TenantFunctionContext, "tenantDb">;
 type JobRow = Doc<"salesOrderJobs">;
 type ShipmentRow = Doc<"salesOrderShipments">;
-type Free = ReturnType<typeof freeStock>;
-type Taken = Awaited<ReturnType<Free["take"]>>;
+type Taken = Awaited<ReturnType<ReturnType<typeof freeStock>["take"]>>;
+export type NumberFor = Awaited<ReturnType<typeof numbersOf>>;
 type Quantity = { readonly units: number; readonly scale: number };
 
 /** A line as it was agreed. */
@@ -132,30 +136,22 @@ export async function planWork(
     throw new Error("An order makes its first jobs once");
   const jobs: PlannedJob[] = [];
   const shipments: PlannedShipment[] = [];
-  const stocks = new Map<string, Free>();
   const today = todayOf(ctx, Date.now());
   const numberFor = await numbersOf(ctx, order);
   const products = new Set(
-    lines.flatMap(({ make, productId, deliveries }) =>
-      deliveries.some(({ fromStock }) => fromStock)
-        ? [make?.productId ?? productId]
-        : [],
-    ),
+    lines
+      .filter(({ deliveries }) => deliveries.some((one) => one.fromStock))
+      .map(productOf),
   ).size;
+  const stockIn = freeStocks(ctx, { products });
   for (const [index, line] of lines.entries()) {
     const { make } = line;
     // A text line, or the Planner said that it needs no job.
     if (!make && !line.deliveries.some(({ fromStock }) => fromStock)) continue;
     const field = `lines.${index}`;
-    const productId = make?.productId ?? line.productId;
-    const found = productId && (await productForJob(ctx, productId));
-    if (!found) return ofStock("PRODUCT_NOT_FOUND", field);
-    const { warehouseId } = found.product;
-    if (!(await canAccessWarehouse(ctx, warehouseId)))
-      return refuse("WAREHOUSE_NOT_YOURS", field);
-    const stock =
-      stocks.get(warehouseId) ?? freeStock(ctx, warehouseId, { products });
-    stocks.set(warehouseId, stock);
+    const maker = await makerOf(ctx, line, field);
+    if (!maker.ok) return maker;
+    const { productId, warehouseId } = maker.value;
 
     /** To make, by the day it goes; `null` is what has no day. */
     const days = new Map<string | null, number>();
@@ -176,7 +172,7 @@ export async function planWork(
         const wanted = piecesOf(amountOf(delivery.fromStock));
         if (day !== null && day < today)
           return ofStock("DATE_IN_THE_PAST", where);
-        const taken = await stock.take(productId, wanted, {
+        const taken = await stockIn(warehouseId).take(productId, wanted, {
           whole: day === null,
         });
         const less = lessStock(
@@ -186,7 +182,7 @@ export async function planWork(
           makeMissing && make !== undefined,
         );
         if (!less.ok) return less;
-        here = Math.round(taken.pieces * 10 ** LIMITS.quantityScale);
+        here = amountIn(taken.pieces);
         const pallets = taken.buildings.flatMap((one) => one.pallets);
         if (day === null) {
           keeps.push(...pallets.map(({ palletId }) => palletId));
@@ -209,33 +205,91 @@ export async function planWork(
     days.set(null, (days.get(null) ?? 0) + rest);
     if (line.whenNeeded || !make) days.set(null, kept);
 
-    const perPallet = make?.perPallet ?? found.perPallet;
-    for (const [deliveryOn, amount] of days) {
-      if (amount <= 0 || (!make && deliveryOn !== null)) continue;
-      if (!perPallet) return ofStock("PRODUCT_NOT_FOUND", field);
-      const job = {
-        customerId: order.customerId,
-        productId,
-        ordered: piecesOf(amount),
-        perPallet,
-      };
-      const { number, problem, sheetsOf } = await numberFor(warehouseId, {
-        ...job,
-        deliveryOn: deliveryOn ?? undefined,
+    for (const [day, amount] of days) {
+      if (amount <= 0 || (!make && day !== null)) continue;
+      const job = await planJob(order, line, maker.value, {
+        day,
+        amount,
+        field,
+        numberFor,
       });
-      if (problem) return ofStock(problem.error.code, field);
-      const fields = { ...job, number, deliveryOn };
-      jobs.push({
-        line: line.no,
-        warehouseId,
-        fields,
-        sheetsOf,
-        keeps: deliveryOn === null ? keeps : [],
-      });
+      if (!job.ok) return job;
+      jobs.push(day === null ? { ...job.value, keeps } : job.value);
     }
   }
   return ok({ jobs, shipments });
 }
+/** What is free in each warehouse, looked at once. */
+export function freeStocks(
+  ctx: TenantFunctionContext,
+  options: Parameters<typeof freeStock>[2],
+) {
+  const stocks = new Map<string, ReturnType<typeof freeStock>>();
+  return (warehouseId: Id<"warehouses">) => {
+    const stock =
+      stocks.get(warehouseId) ?? freeStock(ctx, warehouseId, options);
+    stocks.set(warehouseId, stock);
+    return stock;
+  };
+}
+
+/** Where an item is made, and how many go on a pallet. */
+interface Maker {
+  readonly productId: Id<"finishedGoodsProducts">;
+  readonly warehouseId: Id<"warehouses">;
+  readonly perPallet: number | null;
+}
+/** `toMake`: it has to be known how many go on a pallet. */
+export async function makerOf(
+  ctx: TenantFunctionContext,
+  line: Pick<AgreedLine, "make" | "productId">,
+  field: string,
+  { toMake = false }: { readonly toMake?: boolean } = {},
+): Promise<Result<Maker, OrderRefusal>> {
+  const productId = productOf(line);
+  const found = productId && (await productForJob(ctx, productId));
+  if (!found) return ofStock("PRODUCT_NOT_FOUND", field);
+  const perPallet = line.make?.perPallet ?? found.perPallet;
+  if (toMake && !perPallet) return ofStock("PRODUCT_NOT_FOUND", field);
+  const { warehouseId } = found.product;
+  return (await canAccessWarehouse(ctx, warehouseId))
+    ? ok({ productId, warehouseId, perPallet })
+    : refuse("WAREHOUSE_NOT_YOURS", field);
+}
+/** A new job of an order, checked by the rules of the stock. */
+export async function planJob(
+  { customerId }: Pick<Order, "customerId">,
+  { no }: Pick<AgreedLine, "no">,
+  { productId, warehouseId, perPallet }: Maker,
+  {
+    day,
+    amount,
+    field,
+    numberFor,
+  }: {
+    readonly day: string | null;
+    readonly amount: number;
+    readonly field: string;
+    readonly numberFor: NumberFor;
+  },
+): Promise<Result<PlannedJob, OrderRefusal>> {
+  if (!perPallet) return ofStock("PRODUCT_NOT_FOUND", field);
+  const job = { customerId, productId, ordered: piecesOf(amount), perPallet };
+  const { number, problem, sheetsOf } = await numberFor(warehouseId, {
+    ...job,
+    deliveryOn: day ?? undefined,
+  });
+  return problem
+    ? ofStock(problem.error.code, field)
+    : ok({
+        line: no,
+        warehouseId,
+        fields: { ...job, number, deliveryOn: day },
+        sheetsOf,
+        keeps: [],
+      });
+}
+
 /**
  * Less is free than was chosen. Only then somebody may have the rest made
  * (`makeMissing`): not when nobody could look at all of it, as the boxes may
@@ -254,16 +308,6 @@ export function lessStock(
     ? ok(null)
     : tooFew("STOCK_IS_LESS", field, { wanted, left });
 }
-export const ofStock = (
-  reason: string,
-  field: string,
-): Result<never, OrderRefusal> => {
-  const refused = refuse("JOB_NOT_POSSIBLE", field);
-  return refused.ok
-    ? refused
-    : { ...refused, error: { ...refused.error, reason } };
-};
-
 /** The items of a version as they were confirmed. */
 export async function agreedLines(
   ctx: TenantFunctionContext,
@@ -367,14 +411,9 @@ export async function makeJob(
     sheetsOf,
   }: Omit<PlannedJob, "keeps"> & { readonly send?: number },
 ) {
-  const added = await addJob(
-    ctx,
-    warehouseId,
-    { ...fields, orderId: order._id },
-    sheetsOf,
+  const { jobId } = await checked(
+    addJob(ctx, warehouseId, { ...fields, orderId: order._id }, sheetsOf),
   );
-  if ("written" in added)
-    throw new Error(`A checked job was refused: ${added.error.code}`);
   await ctx.tenantDb.insert(
     "salesOrderJobs",
     defined({
@@ -383,12 +422,12 @@ export async function makeJob(
       deliveryOn:
         send === undefined ? (fields.deliveryOn ?? undefined) : undefined,
       send,
-      jobId: added.jobId,
+      jobId,
       warehouseId,
       at: now,
     }),
   );
-  return added.jobId;
+  return jobId;
 }
 
 /** Where a shipment of an order goes, as the storage map says it. */
@@ -449,5 +488,5 @@ export async function sendStock(
         at: now,
       }),
     );
-  return made.reduce((sum, { pieces }) => sum + pieces, 0);
+  return sum(made.map(({ pieces }) => pieces));
 }

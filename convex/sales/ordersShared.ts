@@ -9,6 +9,7 @@ import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { fail, ok, type Result } from "../model/result";
 import {
+  piecesOf,
   GROUP,
   mayDoOrder,
   ORDER_STEP_PERMISSION,
@@ -66,6 +67,12 @@ export const aboutGone = <T>(
   result.ok || gone === undefined
     ? result
     : fail({ ...result.error, item: gone });
+/** So much is packed already. */
+export const withPacked = (code: string, field: string, amount: number) =>
+  fail<OrderRefusal>({ code, field, packed: piecesOf(amount) });
+/** The stock says no, and why. */
+export const ofStock = (reason: string, field: string) =>
+  fail<OrderRefusal>({ code: "JOB_NOT_POSSIBLE", field, reason });
 /** So many were asked for, and so many there are. In pieces. */
 export const tooFew = (
   code: string,

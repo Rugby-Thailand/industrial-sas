@@ -18,24 +18,24 @@ import { changeJobs, type JobChange } from "../model/sales/orderChange";
 import { sum, amountIn, amountOf, piecesOf } from "../model/sales/orders";
 import { packedOf } from "../model/stock/packJobs";
 import {
+  checked,
   changeJob,
   finishJob,
   jobProblem,
   keepForJob,
   palletsOfJob,
   planJobSplit,
-  productForJob,
   splitJob,
+  type JobSplit,
 } from "../stock";
 import { refuse, todayOf } from "./common";
 import {
   applyStock,
-  lessThan,
   planStock,
   type PlannedStock,
   type StockByHand,
 } from "./ordersChangeStock";
-import { shortText, type OrderDraft } from "./ordersContent";
+import { productOf, shortText, type OrderDraft } from "./ordersContent";
 import {
   jobsNow,
   orderedOf,
@@ -47,6 +47,8 @@ import {
 } from "./ordersNow";
 import { readSends, type Send } from "./ordersProgress";
 import {
+  ofStock,
+  withPacked,
   aboutGone,
   tooFew,
   type Order,
@@ -54,24 +56,20 @@ import {
   type OrderRefusal,
 } from "./ordersShared";
 import {
+  makerOf,
+  planJob,
   agreedLines,
   makeJob,
   numbersOf,
-  ofStock,
   planWork,
   sendStock,
   startWork,
+  type NumberFor,
   type AgreedLine,
   type PlannedJob,
 } from "./ordersWork";
 
 type JobRow = Doc<"salesOrderJobs">;
-type Split = Exclude<
-  Awaited<ReturnType<typeof planJobSplit>>,
-  { readonly written: unknown }
->;
-type NumberFor = Awaited<ReturnType<typeof numbersOf>>;
-
 /* ---------- what has to stay ---------- */
 
 interface Now extends OrderWork {
@@ -135,7 +133,7 @@ function lessThanMade(
       sum(own.map(({ job }) => packedAmount(job))) +
       sum(booked.map(({ left, fixed }) => left + fixed));
     if (made > (same ? item.amount : 0))
-      return aboutGone(gone, lessThan(made, field));
+      return aboutGone(gone, withPacked("LESS_THAN_PACKED", field, made));
     const later =
       sum(
         sends
@@ -202,7 +200,7 @@ export type JobStep = (
   | {
       readonly kind: "SPLIT";
       readonly now: OrderJob;
-      readonly split: Split;
+      readonly split: JobSplit;
       /** The part that gets the day of this step. */
       readonly part: "goes" | "stays";
     }
@@ -228,8 +226,6 @@ export interface PlannedChange {
 }
 
 type ByDay = Map<string | null, number>;
-const productOf = (line: AgreedLine | undefined) =>
-  line?.make?.productId ?? line?.productId;
 const dated = (line: AgreedLine) => line.deliveries.filter(({ on }) => on);
 /** Nothing is made for what waits; the job only keeps what is there. */
 const onlyKeeps = ({ whenNeeded, make }: AgreedLine) => whenNeeded || !make;
@@ -349,7 +345,11 @@ export async function planChange(
       })),
       same,
     );
-    if (!changed.ok) return aboutGone(gone, lessThan(changed.packed, field));
+    if (!changed.ok)
+      return aboutGone(
+        gone,
+        withPacked("LESS_THAN_PACKED", field, changed.packed),
+      );
     const jobOf = (id: string) => own.find(({ job }) => job._id === id)!;
     // Boxes that left for a day that is gone now are of what has no day.
     const dayOf = new Map(
@@ -441,12 +441,15 @@ async function planSteps(
 ): Promise<Result<JobStep[], OrderRefusal>> {
   const steps: JobStep[] = [];
   const add = async (day: string | null, amount: number) => {
-    const planned = await newJob(ctx, order, line!, {
-      day,
-      amount,
-      field,
-      numberFor,
-    });
+    const maker = await makerOf(ctx, line!, field, { toMake: true });
+    const planned = maker.ok
+      ? await planJob(order, line!, maker.value, {
+          day,
+          amount,
+          field,
+          numberFor,
+        })
+      : maker;
     if (planned.ok)
       steps.push({
         kind: "ADD",
@@ -540,57 +543,7 @@ async function planSteps(
   return ok(steps);
 }
 
-/** A job for a day that had none, by the rules of the first ones. */
-async function newJob(
-  ctx: TenantFunctionContext,
-  order: Pick<Order, "number" | "customerId">,
-  line: AgreedLine,
-  {
-    day,
-    amount,
-    field,
-    numberFor,
-  }: {
-    readonly day: string | null;
-    readonly amount: number;
-    readonly field: string;
-    readonly numberFor: NumberFor;
-  },
-): Promise<Result<PlannedJob, OrderRefusal>> {
-  const productId = productOf(line);
-  const found = productId && (await productForJob(ctx, productId));
-  const perPallet = line.make?.perPallet ?? (found && found.perPallet);
-  if (!found || !perPallet) return ofStock("PRODUCT_NOT_FOUND", field);
-  const { warehouseId } = found.product;
-  if (!(await canAccessWarehouse(ctx, warehouseId)))
-    return refuse("WAREHOUSE_NOT_YOURS", field);
-  const job = {
-    customerId: order.customerId,
-    productId,
-    ordered: piecesOf(amount),
-    perPallet,
-    deliveryOn: day ?? undefined,
-  };
-  const { number, problem, sheetsOf } = await numberFor(warehouseId, job);
-  return problem
-    ? ofStock(problem.error.code, field)
-    : ok({
-        line: line.no,
-        warehouseId,
-        fields: { ...job, number, deliveryOn: day },
-        sheetsOf,
-        keeps: [],
-      });
-}
-
 /* ---------- doing it ---------- */
-
-/** A checked change of a job: a refusal now undoes everything. */
-async function must<T extends object>(change: Promise<T>): Promise<T> {
-  const done = await change;
-  if ("written" in done) throw new Error("A checked change was refused");
-  return done;
-}
 
 /** Do it. What is booked for a day that is gone comes free first. */
 export async function applyChange(
@@ -611,7 +564,7 @@ export async function applyChange(
   ) => {
     const job = await fresh({ _id: jobId });
     if (orderedOf(job) !== amount || (job.deliveryOn ?? null) !== day)
-      await must(
+      await checked(
         changeJob(ctx, {
           warehouseId: job.warehouseId,
           jobId,
@@ -696,7 +649,7 @@ export async function endJob(
   ctx: TenantFunctionContext,
   { row, job }: OrderJob,
 ) {
-  if (job.closedBecause !== "CANCELLED") await must(finishJob(ctx, job));
+  if (job.closedBecause !== "CANCELLED") await checked(finishJob(ctx, job));
   if (packedOf(job) <= 0)
     await ctx.tenantDb.patch("salesOrderJobs", row._id, { over: true });
 }

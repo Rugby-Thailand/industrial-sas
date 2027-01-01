@@ -29,6 +29,7 @@ import {
   type Answer,
 } from "../model/sales/orders";
 import {
+  checked,
   changeJob,
   dropShipment,
   finishJob,
@@ -37,10 +38,10 @@ import {
   jobProblem,
   palletsOfJob,
   planJobSplit,
-  productForJob,
   readOnceWriter,
   readyIn,
   splitJob,
+  type JobSplit,
 } from "../stock";
 import { defined, refuse, todayOf } from "./common";
 import { quantityOk, shortText, type QuestionRow } from "./ordersContent";
@@ -66,6 +67,7 @@ import {
   type Send,
 } from "./ordersProgress";
 import {
+  ofStock,
   changeOrder,
   onOrder,
   orderArgs,
@@ -78,21 +80,17 @@ import {
   type OrderRefusal,
 } from "./ordersShared";
 import {
+  makerOf,
+  planJob,
   lessStock,
   makeJob,
   numbersOf,
-  ofStock,
   readJobs,
   sendStock,
   type PlannedJob,
   type PlannedShipment,
 } from "./ordersWork";
 import { quantityFields } from "./validators";
-
-type Split = Exclude<
-  Awaited<ReturnType<typeof planJobSplit>>,
-  { readonly written: unknown }
->;
 
 /** A day somebody can still send on. A later one is a typing mistake. */
 const dayIsOk = (on: string | undefined, today: string): on is string =>
@@ -101,20 +99,12 @@ const dayIsOk = (on: string | undefined, today: string): on is string =>
   on >= today &&
   on <= addDays(today, DELIVERY_LIMITS.daysAhead);
 
-/** A checked change of the stock: a refusal now undoes everything. */
-async function must<T extends object>(change: Promise<T>): Promise<T> {
-  const answer = await change;
-  if ("written" in answer) throw new Error("A checked change was refused");
-  return answer;
-}
-
 /* ---------- the jobs behind it ---------- */
 
 interface SendPlan {
   readonly whole: readonly Job[];
-  readonly splits: readonly Split[];
-  readonly make?:
-    Pick<PlannedJob, "warehouseId" | "fields" | "sheetsOf"> | undefined;
+  readonly splits: readonly JobSplit[];
+  readonly make?: PlannedJob | undefined;
   /**
    * All of it is packed and here, and no other delivery that the Planner was
    * asked about needs it: nobody has to be asked.
@@ -178,7 +168,7 @@ async function planSend(
   }
 
   const numberFor = await numbersOf(ctx, order);
-  const splits: Split[] = [];
+  const splits: JobSplit[] = [];
   for (const { job, amount: gives } of parts) {
     const { number, sheetsOf } = await numberFor(job.warehouseId, job);
     const planned = await planJobSplit(ctx, job, {
@@ -193,23 +183,16 @@ async function planSend(
   }
   let make: SendPlan["make"];
   if (taking.make > 0) {
-    const productId = line.make?.productId ?? line.productId;
-    const found = productId && (await productForJob(ctx, productId));
-    const perPallet = line.make?.perPallet ?? (found && found.perPallet);
-    if (!found || !perPallet) return ofStock("PRODUCT_NOT_FOUND", "line");
-    const { warehouseId } = found.product;
-    if (!(await canAccessWarehouse(ctx, warehouseId)))
-      return refuse("WAREHOUSE_NOT_YOURS", "line");
-    const job = {
-      customerId: order.customerId,
-      productId,
-      ordered: piecesOf(taking.make),
-      perPallet,
-      deliveryOn: on,
-    };
-    const { number, problem, sheetsOf } = await numberFor(warehouseId, job);
-    if (problem) return ofStock(problem.error.code, "quantity");
-    make = { warehouseId, fields: { ...job, number }, sheetsOf };
+    const maker = await makerOf(ctx, line, "line", { toMake: true });
+    if (!maker.ok) return maker;
+    const planned = await planJob(order, line, maker.value, {
+      day: on,
+      amount: taking.make,
+      field: "quantity",
+      numberFor,
+    });
+    if (!planned.ok) return planned;
+    make = planned.value;
   }
   const readyOf = (id: Id<"stockPackJobs">, most: number) =>
     Math.min(most, keptBy(id).ready);
@@ -241,7 +224,7 @@ async function carryOut(
     await ctx.tenantDb.patch("salesOrderJobs", row._id, { send });
   };
   for (const { _id: jobId, warehouseId, updatedAt: rev } of whole) {
-    await must(changeJob(ctx, { warehouseId, jobId, rev, deliveryOn: on }));
+    await checked(changeJob(ctx, { warehouseId, jobId, rev, deliveryOn: on }));
     await giveTo(jobId);
   }
   const made: string[] = [];
@@ -263,7 +246,7 @@ async function carryOut(
     made.push(split.fields.number);
   }
   if (make) {
-    await makeJob(ctx, order, now, { line, send, ...make });
+    await makeJob(ctx, order, now, { ...make, send });
     made.push(make.fields.number);
   }
   return made;
@@ -283,12 +266,9 @@ async function planFromStock(
   on: string,
   siteId: Id<"customerSites"> | undefined,
 ): Promise<Result<StockPlan, OrderRefusal>> {
-  const productId = line.make?.productId ?? line.productId;
-  const found = productId && (await productForJob(ctx, productId));
-  if (!found) return ofStock("PRODUCT_NOT_FOUND", "line");
-  const { warehouseId } = found.product;
-  if (!(await canAccessWarehouse(ctx, warehouseId)))
-    return refuse("WAREHOUSE_NOT_YOURS", "line");
+  const maker = await makerOf(ctx, line, "line");
+  if (!maker.ok) return maker;
+  const { productId, warehouseId } = maker.value;
   const jobs = keeping.filter(isKeeping);
   const notHere = Math.max(0, waits - here);
   if (amount > notHere)
@@ -329,7 +309,7 @@ async function makeLess(
 ) {
   const { _id: jobId, warehouseId, updatedAt: rev } = job;
   const ordered = piecesOf(amountIn(job.ordered) - amount);
-  await must(
+  await checked(
     ordered > 0
       ? changeJob(ctx, { warehouseId, jobId, rev, ordered })
       : finishJob(ctx, job),
@@ -578,9 +558,7 @@ type Part = LineProgress["parts"][number];
 interface BackPlan {
   /** Boxes from stock are free again, so the job makes them after all. */
   readonly more?:
-    | { readonly job: Job; readonly ordered: number }
-    | Pick<PlannedJob, "warehouseId" | "fields" | "sheetsOf">
-    | undefined;
+    { readonly job: Job; readonly ordered: number } | PlannedJob | undefined;
 }
 async function planBack(
   ctx: TenantFunctionContext,
@@ -627,29 +605,15 @@ async function planBack(
       ? ofStock(problem.error.code, "send")
       : ok({ more: { job: first, ordered } });
   }
-  const found = await productForJob(ctx, make.productId);
-  const perPallet = make.perPallet ?? found?.perPallet;
-  if (!found || !perPallet) return ofStock("PRODUCT_NOT_FOUND", "send");
-  const { warehouseId } = found.product;
-  const job = {
-    customerId: order.customerId,
-    productId: make.productId,
-    ordered: piecesOf(missing),
-    perPallet,
-  };
-  if (!(await canAccessWarehouse(ctx, warehouseId)))
-    return refuse("WAREHOUSE_NOT_YOURS", "send");
-  const numberFor = await numbersOf(ctx, order);
-  const { number, problem, sheetsOf } = await numberFor(warehouseId, job);
-  return problem
-    ? ofStock(problem.error.code, "send")
-    : ok({
-        more: {
-          warehouseId,
-          fields: { ...job, number, deliveryOn: null },
-          sheetsOf,
-        },
-      });
+  const maker = await makerOf(ctx, line, "send", { toMake: true });
+  if (!maker.ok) return maker;
+  const planned = await planJob(order, line, maker.value, {
+    day: null,
+    amount: missing,
+    field: "send",
+    numberFor: await numbersOf(ctx, order),
+  });
+  return planned.ok ? ok({ more: planned.value }) : planned;
 }
 
 async function giveBack(
@@ -666,10 +630,10 @@ async function giveBack(
     const { _id: jobId, warehouseId, updatedAt: rev } = job;
     // Nobody is to make them now. What is packed already is kept.
     if (line.whenNeeded && job.here <= 0) {
-      await must(finishJob(ctx, job));
+      await checked(finishJob(ctx, job));
       continue;
     }
-    await must(
+    await checked(
       changeJob(ctx, {
         warehouseId,
         jobId,
@@ -689,8 +653,8 @@ async function giveBack(
   if (!more) return;
   if ("job" in more) {
     const { _id: jobId, warehouseId, updatedAt: rev } = more.job;
-    await must(
+    await checked(
       changeJob(ctx, { warehouseId, jobId, rev, ordered: more.ordered }),
     );
-  } else await makeJob(ctx, order, now, { line: line.no, ...more });
+  } else await makeJob(ctx, order, now, more);
 }

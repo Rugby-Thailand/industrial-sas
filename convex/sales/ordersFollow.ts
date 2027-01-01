@@ -14,16 +14,17 @@ import {
 import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
 import { isIsoDate } from "../model/hr/calendar";
 import { ORDER_LIMITS as LIMITS, piecesOf } from "../model/sales/orders";
-import { arrivalReader, freeStock, productForJob } from "../stock";
+import { arrivalReader, productForJob } from "../stock";
 import { defined } from "./common";
 import { makesAnother } from "./ordersChangeWork";
+import { productOf } from "./ordersContent";
 import { readKept } from "./ordersKept";
 import type { Job } from "./ordersNow";
 import { placesOf } from "./ordersPlaces";
 import { readProgress, type LineProgress } from "./ordersProgress";
 import { loadOrder } from "./ordersShared";
 import { deliveryState, make } from "./ordersValidators";
-import { readJobs } from "./ordersWork";
+import { freeStocks, readJobs } from "./ordersWork";
 import { lineFields, quantityFields } from "./validators";
 
 const anyOrder = {
@@ -70,8 +71,6 @@ const shipment = v.object({
   returned: v.optional(v.number()),
 });
 type JobView = Infer<typeof job>;
-const productOf = ({ make, productId }: LineProgress["line"]) =>
-  make?.productId ?? productId;
 const jobView = (one: Job): JobView => ({
   jobId: one._id,
   warehouseId: one.warehouseId,
@@ -381,19 +380,18 @@ export const stock = queryWithOrg({
   ),
   handler: async (ctx, { productIds, today }) => {
     if (!isIsoDate(today)) return [];
-    const stocks = new Map<string, ReturnType<typeof freeStock>>();
     const found = [];
     const asked = [...new Set(productIds)].slice(0, LIMITS.lines);
+    const stockIn = freeStocks(ctx, { products: asked.length, today });
     for (const productId of asked) {
       const product = await productForJob(ctx, productId);
       if (!product) continue;
       const { warehouseId } = product.product;
       if (!(await canAccessWarehouse(ctx, warehouseId))) continue;
-      const free =
-        stocks.get(warehouseId) ??
-        freeStock(ctx, warehouseId, { products: asked.length, today });
-      stocks.set(warehouseId, free);
-      found.push({ productId, ...(await free.free(productId)) });
+      found.push({
+        productId,
+        ...(await stockIn(warehouseId).free(productId)),
+      });
     }
     return found;
   },
