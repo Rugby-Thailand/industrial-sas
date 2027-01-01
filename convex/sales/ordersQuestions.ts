@@ -117,7 +117,11 @@ async function settle(
     readonly asksDays?: boolean;
     readonly given?: ReadonlyMap<string, Answer | null>;
     /** The question that is answered, as the person saw it. */
-    readonly about?: QuestionRow;
+    readonly about?: {
+      readonly row: QuestionRow;
+      /** What it asks is another thing now, and nobody here changed it. */
+      readonly changedOutside: () => void;
+    };
     /** Whose change others read it as. */
     readonly savedBy?: Id<"users"> | undefined;
     readonly askNow?: ReadonlySet<string>;
@@ -146,12 +150,15 @@ async function settle(
   });
   // What it was about changed outside of the order, such as the product. The
   // page has to show that, so it is saved although the answer is refused.
-  return about &&
-    !judged.value.compared.questions.some(
-      ({ key, basis }) => key === about.key && basis === about.basis,
+  if (
+    !about ||
+    judged.value.compared.questions.some(
+      ({ key, basis }) => key === about.row.key && basis === about.row.basis,
     )
-    ? refuse("VERSION_CONFLICT")
-    : ok(done);
+  )
+    return ok(done);
+  about.changedOutside();
+  return refuse("VERSION_CONFLICT");
 }
 
 /** What an answer has to say, checked; nothing else of it is kept. */
@@ -180,7 +187,8 @@ async function checkAnswer(
     case "NEW_ITEM": {
       const { eachSatang } = given;
       return eachSatang !== undefined &&
-        wholeNumber(eachSatang, 1, LIMITS.eachSatang)
+        // Nothing is a price too, for a free sample.
+        wholeNumber(eachSatang, 0, LIMITS.eachSatang)
         ? ok({ choice, eachSatang })
         : refuse("FIELD_INVALID", "eachSatang");
     }
@@ -260,6 +268,23 @@ const loadQuestion = (
     ])
     .unique();
 
+/**
+ * Who changed a question that somebody else had open. Nobody did when the
+ * product or something else outside of the order changed what it asks: then
+ * the row only says who looked at it last.
+ */
+function whoChanged(
+  ctx: TenantFunctionContext,
+  args: Parameters<typeof loadQuestion>[1],
+) {
+  let outside = false;
+  return {
+    nobody: () => void (outside = true),
+    changed: async () =>
+      outside ? undefined : (await loadQuestion(ctx, args))?.updatedByUserId,
+  };
+}
+
 /** What the history says of a question. Its kind decides who reads it. */
 const told = (
   question: QuestionRow,
@@ -310,8 +335,9 @@ export const answer = mutationWithOrg({
   },
   returns: orderOutcome,
   writer: inventoryWriter,
-  handler: async (ctx, args) =>
-    withChangedBy(
+  handler: async (ctx, args) => {
+    const who = whoChanged(ctx, args);
+    return withChangedBy(
       ctx,
       isSendKey(args.key)
         ? await answerRunning(ctx, args)
@@ -349,7 +375,7 @@ export const answer = mutationWithOrg({
                   )
                 : await settle(ctx, step, {
                     given: new Map([[args.key, checked.value]]),
-                    about,
+                    about: { row: about, changedOutside: who.nobody },
                     savedBy,
                   });
             if (done.ok)
@@ -362,8 +388,9 @@ export const answer = mutationWithOrg({
               });
             return done;
           }),
-      async () => (await loadQuestion(ctx, args))?.updatedByUserId,
-    ),
+      who.changed,
+    );
+  },
 });
 
 /** Take an answer back, to ask or answer again. */
@@ -372,8 +399,9 @@ export const reopen = mutationWithOrg({
   target: onOrder,
   args: ofQuestion,
   returns: orderOutcome,
-  handler: async (ctx, args) =>
-    withChangedBy(
+  handler: async (ctx, args) => {
+    const who = whoChanged(ctx, args);
+    return withChangedBy(
       ctx,
       await whileChecked(ctx, "reopen", args, async (step) => {
         const question = await questionOf(ctx, args, step.rights);
@@ -385,7 +413,7 @@ export const reopen = mutationWithOrg({
         if (about.state !== "ANSWERED") return refuse("STEP_IS_OVER");
         const done = await settle(ctx, step, {
           given: new Map([[args.key, null]]),
-          about,
+          about: { row: about, changedOutside: who.nobody },
           savedBy:
             about.kind === "LOW_PRICE" ? about.asked?.byUserId : undefined,
           reopenTo: rights.has("CONTACT") ? "NEW" : "ASKED",
@@ -398,8 +426,9 @@ export const reopen = mutationWithOrg({
           );
         return done;
       }),
-      async () => (await loadQuestion(ctx, args))?.updatedByUserId,
-    ),
+      who.changed,
+    );
+  },
 });
 
 /**

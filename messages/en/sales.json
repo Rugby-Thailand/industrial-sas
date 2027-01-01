@@ -72,6 +72,19 @@
       "yours": "For your own prices {percent}% counts until another Price approver saves this one too.",
       "theirs": "{name} lowered it. For their own prices {percent}% counts until you save this one too."
     },
+    "reminder": {
+      "now": "{days, plural, one {Kept boxes come back to you after # day} other {Kept boxes come back to you after # days}}",
+      "change": "Change",
+      "title": "When to ask about kept boxes",
+      "body": "Boxes that are ready and wait for the customer come back to Customer contact after this many days.",
+      "field": "Days",
+      "invalid": "Type whole days from 1 to 365.",
+      "notSaved": "The days were not saved. Try again.",
+      "conflict": "A sales setting was saved just now. Check the number, then save again.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving"
+    },
     "new": {
       "title": "New quotation",
       "who": "Who is it for?",

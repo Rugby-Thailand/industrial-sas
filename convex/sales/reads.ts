@@ -70,6 +70,8 @@ const MAX_PAGE = 50;
 /** Counted for a badge, which then reads "99+". */
 const MAX_COUNTED = 100;
 const MAX_FOUND = 20;
+/** Looked at for them: some may not be this person's to open. */
+const MAX_LOOKED_AT = 100;
 const MAX_FOUND_CUSTOMERS = 5;
 const MAX_VERSIONS = 50;
 
@@ -253,7 +255,7 @@ export const find = queryWithOrg({
           [],
           startsWith("number", digits ?? typed.toUpperCase()),
         )
-        .take(MAX_FOUND),
+        .take(MAX_LOOKED_AT),
       tenantDb
         .byIndex<Doc<"customers">>(
           "customers",
@@ -264,17 +266,29 @@ export const find = queryWithOrg({
         .take(MAX_FOUND_CUSTOMERS),
     ]);
     const byCustomer = await Promise.all(
-      customers.map(({ _id }) => ofCustomer(ctx, _id).take(MAX_FOUND, "desc")),
+      customers.map(({ _id }) =>
+        ofCustomer(ctx, _id).take(MAX_LOOKED_AT, "desc"),
+      ),
     );
-    const found = new Map(
-      [...byNumber, ...byCustomer.flat()].map((one) => [one._id, one]),
-    );
-    const rows = await Promise.all(
-      [...found.values()]
-        .slice(0, MAX_FOUND)
-        .map(rowReader(ctx, await rightsOf(ctx))),
-    );
-    return rows.filter(present);
+    const found = [
+      ...new Map(
+        [...byNumber, ...byCustomer.flat()].map((one) => [one._id, one]),
+      ).values(),
+    ];
+    const read = rowReader(ctx, await rightsOf(ctx));
+    const rows = [];
+    // Mostly the first ones are enough.
+    for (
+      let from = 0;
+      rows.length < MAX_FOUND && from < found.length;
+      from += MAX_FOUND
+    )
+      rows.push(
+        ...(
+          await Promise.all(found.slice(from, from + MAX_FOUND).map(read))
+        ).filter(present),
+      );
+    return rows.slice(0, MAX_FOUND);
   },
 });
 

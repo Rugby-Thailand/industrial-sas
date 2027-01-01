@@ -5,6 +5,7 @@ import { readableProducts } from "../customers";
 import { mutationWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { ok } from "../model/result";
+import { discountFits } from "../model/sales/orders";
 import { QUOTATION_LIMITS as LIMITS } from "../model/sales/quotations";
 import {
   anyCost,
@@ -85,10 +86,14 @@ export const save = mutationWithOrg({
           const cost = checkCost(input, input.quantities.length, at);
           if (!cost.ok) return cost;
           const counted = line?.quantities[line.chosen];
+          const chosen = counted
+            ? input.quantities.findIndex((quantity) =>
+                sameQuantity(quantity, counted),
+              )
+            : 0;
           drafts.push({
             lineId,
             kind: input.kind,
-            productId: input.productId,
             ...text.value,
             quantities: input.quantities.map((quantity) => {
               const eachSatang = line?.quantities.find((other) =>
@@ -96,15 +101,11 @@ export const save = mutationWithOrg({
               )?.eachSatang;
               return defined({ ...quantity, eachSatang });
             }),
-            chosen: counted
-              ? Math.max(
-                  0,
-                  input.quantities.findIndex((quantity) =>
-                    sameQuantity(quantity, counted),
-                  ),
-                )
-              : 0,
-            discount: line?.discount,
+            chosen: Math.max(0, chosen),
+            // An amount off was given for the number that is gone.
+            discount: discountFits(line?.discount, chosen >= 0)
+              ? line?.discount
+              : undefined,
             addedBy: line?.addedBy ?? "COST",
             cost: cost.value,
           });

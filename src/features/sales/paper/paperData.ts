@@ -23,6 +23,8 @@ export interface PaperOrder {
   /** Their own number, and the quotation it came from. */
   readonly poNumber?: string | undefined;
   readonly quotation?: string | undefined;
+  /** When they pay, for an order that goes in more than one part. */
+  readonly pays?: "EACH" | "ORDER" | undefined;
   /** What we confirm otherwise than they wrote it. */
   readonly differs: {
     readonly prices: readonly {

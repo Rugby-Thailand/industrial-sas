@@ -57,6 +57,12 @@ export function useOrderCommand(
         ),
       });
     }
+    if (code === "FIELD_INVALID") {
+      // A field has its own sentence; a place of the app is a place too.
+      const last = field?.split(".").at(-1);
+      const known = `field.${last === "siteId" ? "place" : last}`;
+      if (t.has(known as never)) return t(known as "field.quantity", { item });
+    }
     if (code === "VERSION_CONFLICT" && field === "answers")
       return changedBy
         ? t("ANSWERED_BY", { name: changedBy })

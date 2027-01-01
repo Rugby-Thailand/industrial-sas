@@ -198,6 +198,32 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
         if ((await owner(pallet))?.day) kept.delete(pallet._id);
   };
 
+  /** Pallets whose jobs were looked at one by one. */
+  const asked = new Set<string>();
+  const ownerOf = ownerReader(ctx);
+  /**
+   * With more jobs than one read holds, a pallet says itself if it is kept.
+   * Only asked of those that would leave. Whether one of these is.
+   */
+  const markOthers = async (order: readonly Leaving[]) => {
+    if (!otherJobs || onlyFree || toBuilding) return false;
+    const found = await Promise.all(
+      order.map(async ({ seat: { pallet } }) => {
+        if (asked.has(pallet.id) || kept.has(pallet.id)) return false;
+        asked.add(pallet.id);
+        const owner = await ownerOf(
+          await ctx.tenantDb.getX<Pallet>("finishedGoodsPallets", pallet.id),
+        );
+        const stays =
+          owner?.day === null &&
+          owner.all.some(({ job }) => job.status === "OPEN");
+        if (stays) kept.add(pallet.id);
+        return stays;
+      }),
+    );
+    return found.includes(true);
+  };
+
   const known = new Map<string, ReturnType<typeof readCandidates>>();
   const candidates = (productId: string) => {
     const list = known.get(productId) ?? readCandidates(productId);
@@ -292,15 +318,20 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
         await open(batch.map(({ pallet }) => pallet));
         if (line.unit === "PIECES")
           await markWhole(batch.map(({ pallet }) => pallet));
-        const order = leaveOrder([...opened.values()], {
-          productId: line.productId,
-          shipmentId,
-          today,
-          dayOf: day,
-          taken: kept.size && !onlyFree ? new Set([...taken, ...kept]) : taken,
-          stays: onlyFree ? kept : undefined,
-          unfinished: await holding(),
-        });
+        const unfinished = await holding();
+        const look = () =>
+          leaveOrder([...opened.values()], {
+            productId: line.productId,
+            shipmentId,
+            today,
+            dayOf: day,
+            taken:
+              kept.size && !onlyFree ? new Set([...taken, ...kept]) : taken,
+            stays: onlyFree ? kept : undefined,
+            unfinished,
+          });
+        let order = look();
+        while (await markOthers(order)) order = look();
         const next = list[from + BATCH];
         if (!next || full) return order;
         if (all) continue;
