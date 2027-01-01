@@ -52,17 +52,24 @@ The deploy turns nothing on. Nobody has a sales role until an administrator give
 - a file of a quotation or an order.
 
 The Convex deploy of a plain revert then fails, and the web build stops with it.
-Fix forward if you can. If you must go back, revert everything except these, so
-the database still fits:
+**Fix forward.** Going back is a piece of work, not a click. The revert has to
+keep these, so the database still fits:
 
-| Keep                                                                     | Why                                             |
-| ------------------------------------------------------------------------ | ----------------------------------------------- |
-| `convex/schema.ts`, `convex/lib/schemaPolicy.ts`                         | They name the sales tables                      |
-| `convex/sales/`: `schema.ts`, `ordersSchema.ts`, both `validators` files | The tables the other rows point at              |
-| `convex/model/sales/`                                                    | Those files read their lists of values there    |
-| `convex/stock/schema.ts`                                                 | Job without a day, job and delivery of an order |
-| `convex/customers/schema.ts`                                             | File state `SALES`                              |
-| `convex/customerLine/schema.ts`                                          | LINE messages of quotations                     |
+| Keep                                                                      | Why                                             |
+| ------------------------------------------------------------------------- | ----------------------------------------------- |
+| `convex/schema.ts`, `convex/lib/schemaPolicy.ts`                          | They name the sales tables                      |
+| `convex/sales/`: `schema.ts`, `ordersSchema.ts`, both `validators` files  | The tables the other rows point at              |
+| `convex/model/sales/`                                                     | Those files read their lists of values there    |
+| `convex/model/authorization/`: `featureRegistry`, `navigationPermissions` | `convex/model/sales/` reads the rights there    |
+| `convex/stock/schema.ts`                                                  | Job without a day, job and delivery of an order |
+| `convex/customers/schema.ts`                                              | File state `SALES`                              |
+| `convex/customerLine/schema.ts`                                           | LINE messages of quotations                     |
 
-Before that, give every open job without a day a day. The old screens show such a
-job wrong, and an old print station stops on it.
+That is still not enough to deploy. The old code takes a job's day as always
+there and no longer type-checks, and the deploy checks types: `customers/due.ts`,
+`dashboard/`, `lib/dailyHistory.ts` and `stock/` must each handle a job without a
+day first.
+
+And before the revert, while the new version still runs, give every open job
+without a day a day. The old screens show such a job wrong, and an old print
+station stops on it.
