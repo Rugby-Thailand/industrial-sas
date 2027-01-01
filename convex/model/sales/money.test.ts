@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   costOfQuantity,
+  offeredMoney,
   priceForMargin,
   quotationMoney,
   shareBps,
@@ -240,5 +241,70 @@ describe("rounding and edges", () => {
         { limitBps: LIMIT },
       ),
     ).toBeNull();
+  });
+});
+
+describe("every quantity that is offered", () => {
+  const FEW = pieces(1_000);
+  /** 10.00 for 1,000 at a cost of 9.00: 10%, under the limit. */
+  const few = (eachSatang: number, discount?: LineDiscount): PricedLine => ({
+    quantity: FEW,
+    eachSatang,
+    discount,
+    costSatang: 900_000,
+  });
+  const offered = (
+    chosen: PricedLine,
+    others: readonly PricedLine[],
+    more: { discount?: WholeDiscount; earlyBps?: number } = {},
+  ) => offeredMoney([{ chosen, others }], { limitBps: LIMIT, ...more })!;
+
+  it("counts for the limit, and changes none of the sums", () => {
+    const alone = quotationMoney([box(420)], { limitBps: LIMIT })!;
+    expect(alone.profit.under).toBe(false);
+    expect(offered(box(420), [few(1_030)])).toEqual(alone);
+    const low = offered(box(420), [few(1_030), few(1_000)]);
+    expect(low.money).toEqual(alone.money);
+    expect(low.profit).toEqual({ ...alone.profit, under: true });
+  });
+
+  it("counts with what goes off everything, and off the line in percent only", () => {
+    const fine = few(1_030);
+    expect(offered(box(420), [fine], { earlyBps: 200 }).profit.under).toBe(
+      true,
+    );
+    const two = { kind: "PERCENT", value: 200 } as const;
+    expect(offered(box(420), [fine], { discount: two }).profit.under).toBe(
+      true,
+    );
+    expect(offered(box(420), [{ ...fine, discount: two }]).profit.under).toBe(
+      true,
+    );
+    // Given for the chosen number alone.
+    for (const discount of [
+      { kind: "AMOUNT", value: 500_000 },
+      { kind: "EACH", value: 500 },
+    ] as const)
+      expect(offered(box(420), [{ ...fine, discount }]).profit.under).toBe(
+        false,
+      );
+  });
+
+  it("looks at the whole quotation, with the least of every line", () => {
+    const line = (chosen: PricedLine, others: readonly PricedLine[] = []) => ({
+      chosen,
+      others,
+    });
+    const at = (lines: Parameters<typeof offeredMoney>[0]) =>
+      offeredMoney(lines, { limitBps: LIMIT })!.profit.under;
+    // What one line leaves above the limit can carry another.
+    expect(at([line(few(1_030), [few(1_000)]), line(box(600))])).toBe(false);
+    expect(
+      at([line(few(1_030), [few(1_000)]), line(box(600), [box(392)])]),
+    ).toBe(true);
+    // Without a cost nothing is known, so nothing is low.
+    expect(
+      at([line(box(420, undefined, null), [box(1, undefined, null)])]),
+    ).toBe(false);
   });
 });

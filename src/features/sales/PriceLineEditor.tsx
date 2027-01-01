@@ -48,6 +48,7 @@ import {
   type PriceLine,
   type Problem,
   type Typed,
+  offeredFor,
 } from "./priceLine";
 import { UnitSwitch } from "./UnitSwitch";
 import { useLineFacts } from "./useLineFacts";
@@ -508,6 +509,11 @@ function Quantities({
       {line.quantities.map((quantity, index) => {
         const sums = lineSums(line, desk.limitBps, undefined, index);
         const on = index === line.chosen;
+        const { under } = lineSums(
+          offeredFor(line, index),
+          desk.limitBps,
+          desk.price.value.terms.earlyBps,
+        );
         return (
           <button
             key={index}
@@ -533,7 +539,14 @@ function Quantities({
             <span className="block text-sm font-semibold">
               {quantity.eachSatang === null ? "–" : satangText(sums.paysSatang)}
             </span>
-            <span className="block text-xs text-muted">
+            <span
+              className={cn(
+                "block text-xs",
+                quantity.eachSatang !== null && under
+                  ? "text-warning"
+                  : "text-muted",
+              )}
+            >
               {sums.costSatang === null
                 ? t("noCost")
                 : t("profit", { baht: signed(sums.profitSatang) })}

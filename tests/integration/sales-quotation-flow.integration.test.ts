@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Doc } from "../../convex/_generated/dataModel";
+import { orderWorld } from "../fixtures/order-world";
 import {
   allowed,
   BOX,
@@ -217,6 +218,61 @@ describe("one request through four people", () => {
       );
     },
   );
+
+  it("keeps the customer once an item is one of their products", async () => {
+    const w = await orderWorld();
+    const other = await w.customer("XYZ", "Other");
+    const asked = await w.requested();
+    const cost = saved(
+      await w.beam.as.mutation(sales.costs.save, {
+        ...w.at(asked),
+        lines: [{ ...BOX, ...BOX_COST }],
+        finish: false,
+      }),
+    );
+    const change = async (from: typeof asked, customerId: typeof other) =>
+      allowed(
+        await w.nok.as.mutation(sales.requests.saveRequest, {
+          ...w.at(from),
+          request: REQUEST,
+          customerId,
+        }),
+      );
+    const ask = async (from: typeof asked) =>
+      saved(
+        await w.beam.as.mutation(sales.costs.askContact, {
+          ...w.at(from),
+          question: "Whose box is it?",
+        }),
+      );
+    // Words belong to nobody.
+    const moved = saved({
+      ok: true,
+      value: await change(await ask(cost), other),
+    });
+    const again = saved(
+      await w.nok.as.mutation(sales.requests.askForCost, {
+        ...w.at(moved),
+        answer: "To Other",
+      }),
+    );
+    const product = await w.product("XYZ-BOX", "Their box", {
+      customerId: other,
+    });
+    const office = await w.member("Office", "ORG_ADMIN", "SALES_COST");
+    const chosen = saved(
+      await office.as.mutation(sales.costs.save, {
+        ...w.at(again),
+        lines: [{ ...BOX, productId: product, ...BOX_COST }],
+        finish: false,
+      }),
+    );
+    expect(await change(await ask(chosen), w.customerId)).toEqual({
+      ok: false,
+      code: "PRODUCTS_BELONG_TO_CUSTOMER",
+      field: "customerId",
+    });
+  });
 
   it("asks back, answers, and the other way round", async () => {
     const w = await salesWorld();

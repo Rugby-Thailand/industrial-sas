@@ -86,7 +86,7 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 - `terms` is `{paymentDays, depositBps?, earlyBps?, earlyDays?, toleranceBps?, validUntil?, deliveryOn?}`.
 - `costs.save` and `prices.save` take the whole list of lines. A line that is left out goes away, except that the Price setter's own lines stay when a Cost maker leaves them out.
 - The `note` of `costs.save` is the [note with the cost](#the-note-with-the-cost), the `note` of `prices.save` is the "Note on the paper", which the customer reads. Each save takes its note whole: left out, it goes away.
-- In `prices.save`, `cost` is for the Price setter's own lines: left out keeps it, `null` clears it.
+- In `prices.save`, `cost` is for the Price setter's own lines: left out keeps it, `null` clears it. Once a Cost maker gives such a line another cost, it is the Cost maker's (`addedBy: COST`).
 
 **The answer.** `{ok: true, quotationId, revision, status, versionNo, replayed}`; send `revision` with the next save. Or `{ok: false, code, field?, changedBy?}`, and then nothing was saved. `settings.save` answers `{written: true, documentId, replayed}` or `{written: false, error: {code, field?}}`. The same `requestId` again gives the first answer with `replayed: true`.
 
@@ -98,6 +98,7 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 | `FIELD_INVALID`                                       | `field` says which, such as `lines.0.text`                                                          |
 | `REQUEST_ARGUMENT_CONFLICT`                           | One `requestId` was used for two different saves                                                    |
 | `CUSTOMER_ARCHIVED`                                   | Choose an active customer                                                                           |
+| `PRODUCTS_BELONG_TO_CUSTOMER`                         | The customer cannot change once an item is one of their products; make a new quotation              |
 | `FILES_BELONG_TO_CUSTOMER`                            | The customer cannot change once there are files                                                     |
 | `QUOTATION_CUSTOMER_FIXED`                            | The customer cannot change once a version was sent or a link was made                               |
 | `NO_COST_TO_USE`                                      | The earlier quotation has no cost                                                                   |
@@ -207,7 +208,7 @@ What the Cost maker tells the Price setter, such as "Board is up, ask me above 2
 
 ## A low price
 
-- **What counts:** the profit of the whole price, with the discount for paying early (`terms.earlyBps`) taken off. Only `profit.under` counts it; the profit that is shown does not.
+- **What counts:** the profit of the whole price, with the discount for paying early (`terms.earlyBps`) taken off. It counts for every quantity on the paper, as the customer may take each of them at its price: of every line the one that leaves the least (`offeredMoney`). The sums and the profit that are shown stay those of the chosen ones. Only `profit.under` counts it; the profit that is shown does not.
 - **Another line for one of the Cost maker's** needs the same yes, whatever its profit, as its cost is not what the Cost maker said. When somebody without the right to a cost takes such a line away, the version keeps `costLineTaken` and the history says who took which line. The yes is needed when a line of the Price setter's own has a price (`replacesCost`); only taking one away needs none. A new version copies the mark, and the next `costs.save` clears it.
 - **A limit somebody lowered does not count for their own prices** until another Price approver saves it too, also the same number. Until then the one from before all their changes in a row counts (`limitFor`, `salesSettings.lowPriceChange`). The only Price approver goes by the new one at once, as they may say yes alone. `profit.limitBps` is the limit that counted.
 - **Who finished the price** is on the version (`readyBy`, who asked when it needed a yes). An [order](orders.md#a-low-price-in-an-order) takes it with the price, so nobody allows a price of their own there. No answer has it.
@@ -242,7 +243,7 @@ Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 | `NOT_FOUND`         | "This link is closed." Closed, never a code, customer archived, business not active: always the same |
 | `TOO_OFTEN`         | Try again in ten minutes                                                                             |
 | `VERSION_CONFLICT`  | There is another price: `open` again                                                                 |
-| `STEP_IS_OVER`      | Answered already, or another price is worked on: `open` again                                        |
+| `STEP_IS_OVER`      | Answered already, or another price is worked on or may still be taken back: `open` again             |
 | `PRICE_ENDED`       | Offer to ask for a new price                                                                         |
 | `FIELD_INVALID`     | `field` says which                                                                                   |
 

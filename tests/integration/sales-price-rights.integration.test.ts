@@ -111,6 +111,137 @@ describe("what a Cost maker priced", () => {
   });
 });
 
+describe("a line of the Price setter that the Cost maker priced", () => {
+  const TEXT = {
+    kind: "TEXT" as const,
+    text: "Custom box",
+    unit: "ใบ",
+    quantities: [{ units: 1_000, scale: 0 }],
+  };
+  const price = (eachSatang: number) => ({
+    ...TEXT,
+    quantities: [{ ...TEXT.quantities[0]!, eachSatang }],
+    chosen: 0,
+  });
+  /** They add it without a cost, and ask the Cost maker for one. */
+  async function start(eachE4: number | null) {
+    const w = await salesWorld();
+    const save = async (from: At, lines: unknown[], more = {}) =>
+      allowed(
+        await w.fah.as.mutation(sales.prices.save, {
+          ...w.at(from),
+          lines: lines as never,
+          terms: TERMS,
+          ready: true,
+          ...more,
+        }),
+      );
+    const asked = saved(
+      await w.nok.as.mutation(sales.requests.create, {
+        requestId: w.requestId(),
+        customerId: w.customerId,
+        request: { what: "Custom box" },
+        askForCost: false,
+      }),
+    );
+    const begun = saved(
+      await w.fah.as.mutation(sales.prices.startWithoutCost, w.at(asked)),
+    );
+    const own = saved({
+      ok: true,
+      value: await save(begun, [price(100)], { ready: false }),
+    });
+    const sent = saved(
+      await w.fah.as.mutation(sales.prices.askCostMaker, {
+        ...w.at(own),
+        question: "What does it cost?",
+      }),
+    );
+    const { lineId } = (await see(w.fah.as, sent.quotationId)).lines[0]!;
+    const cost = saved(
+      await w.beam.as.mutation(sales.costs.save, {
+        ...w.at(sent),
+        lines: [
+          { ...TEXT, lineId, eachE4: [eachE4], extras: [] },
+          { ...BOX, ...BOX_COST },
+        ],
+        finish: true,
+      }),
+    );
+    const box = (await see(w.fah.as, sent.quotationId)).lines[1]!;
+    return { ...w, save, cost, lineId, box };
+  }
+
+  it("is the Cost maker's from then on", async () => {
+    const { save, cost, lineId } = await start(100_000);
+    for (const other of [null, { eachE4: [1], extras: [] }])
+      expect(
+        await save(cost, [{ ...price(100), lineId, cost: other }]),
+      ).toEqual({
+        ok: false,
+        code: "COST_MAKER_NEEDED",
+        field: "lines.0.cost",
+      });
+    // At a price under what it costs, or as another line: a yes is needed.
+    expect(await save(cost, [{ ...price(100), lineId }])).toEqual(NEEDS_YES);
+    expect(await save(cost, [price(100)])).toEqual(NEEDS_YES);
+  });
+
+  it("stays theirs when the Cost maker says nothing about it", async () => {
+    const { save, cost, lineId, box } = await start(null);
+    const kept = {
+      lineId: box.lineId,
+      kind: box.kind,
+      text: box.text,
+      unit: box.unit,
+      quantities: box.quantities.map((one) => ({ ...one, eachSatang: 430 })),
+      chosen: 0,
+    };
+    expect(
+      await save(cost, [
+        { ...price(100), lineId, cost: { eachE4: [5_000], extras: [] } },
+        kept,
+      ]),
+    ).toMatchObject({ status: "READY" });
+  });
+});
+
+describe("another quantity on the paper", () => {
+  it("needs the same yes when it is under the limit, and is no other price then", async () => {
+    const w = await salesWorld();
+    const cost = await w.costed();
+    const save = async (from: At, prices: number[], more = {}) =>
+      allowed(
+        await w.fah.as.mutation(sales.prices.save, {
+          ...(await w.priceArgs(from, prices)),
+          ...more,
+        }),
+      );
+    // 12,000 counts in the total and is fine; 8,000 is offered at a loss.
+    expect(await save(cost, [100, 420])).toEqual(NEEDS_YES);
+    const ask = saved({
+      ok: true,
+      value: await save(cost, [100, 420], { reason: REASON }),
+    });
+    expect(ask.status).toBe("TO_APPROVE");
+    expect(await see(w.korn.as, ask.quotationId)).toMatchObject({
+      offer: { money: { netSatang: 5_040_000 } },
+      profit: { profitSatang: 907_200, under: true },
+    });
+    const yes = saved(
+      await w.korn.as.mutation(sales.approvals.answer, {
+        ...w.at(ask),
+        yes: true,
+      }),
+    );
+    const back = saved(
+      await w.fah.as.mutation(sales.prices.takeBack, w.at(yes)),
+    );
+    expect(await save(back, [99, 420])).toEqual(NEEDS_YES);
+    expect(await save(back, [100, 420])).toMatchObject({ status: "READY" });
+  });
+});
+
 describe("a line of the Cost maker that is taken away", () => {
   const OWN = {
     kind: "TEXT" as const,
