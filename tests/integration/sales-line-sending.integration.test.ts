@@ -189,8 +189,8 @@ describe("what arrives in the customer's group", () => {
         "เรียน Rayong Wiring Systems",
         "ใบเสนอราคา QT-0001",
         "ยอดรวม 53,928.00 บาท (รวมภาษีมูลค่าเพิ่มแล้ว)",
-        "ราคานี้ใช้ได้ถึงวันที่ 31 มกราคม 2642",
-        "ขอบคุณที่ให้เราเสนอราคา",
+        "ยืนราคาถึงวันที่ 31 มกราคม 2642",
+        "ขอบคุณที่ไว้วางใจให้เราเสนอราคา",
       ].join("\n"),
     });
     expect(text).toBe(line.arrived[0]!.text);
@@ -306,7 +306,7 @@ describe("one message for each version and group", () => {
     await w.sendLine(priced, w.groupId);
     await w.settle();
     expect(line.arrived).toHaveLength(3);
-    expect(line.arrived[2]!.text).toContain("(ฉบับแก้ไขครั้งที่ 1)");
+    expect(line.arrived[2]!.text).toContain("(ฉบับที่ 2)");
   });
 });
 

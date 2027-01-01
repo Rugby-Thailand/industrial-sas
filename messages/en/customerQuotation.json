@@ -10,7 +10,7 @@
     "line": "{quantity} {unit} × {price}",
     "lineLess": "{quantity} {unit} × {price}, less {off}",
     "discount": "Discount",
-    "deposit": "Deposit first",
+    "deposit": "Deposit",
     "holds": "Price holds until",
     "paper": {
       "see": "See the paper",
@@ -37,7 +37,7 @@
       "title": "Accept this quotation",
       "what": "{number}, version {versionNo}, {total} baht with tax",
       "name": "Your name",
-      "poNumber": "Your PO number, if you have it",
+      "poNumber": "Your PO number (if you have it)",
       "send": "Accept {total} baht"
     },
     "ask": {
@@ -47,7 +47,7 @@
       "titleNew": "Ask for a new price",
       "quantity": "How many",
       "each": "Price each",
-      "message": "Message, if you want",
+      "message": "Message (if you want)",
       "send": "Send"
     },
     "no": {
