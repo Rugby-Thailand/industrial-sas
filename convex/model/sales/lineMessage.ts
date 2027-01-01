@@ -30,7 +30,7 @@ function thaiDay(date: string) {
   return `${day} ${MONTHS[month! - 1]} ${year! + 543}`;
 }
 
-const THANKS = "ขอบคุณที่ให้เราเสนอราคา";
+const THANKS = "ขอบคุณที่ไว้วางใจให้เราเสนอราคา";
 
 export function quotationLineMessage(paper: {
   readonly number: string;
@@ -40,13 +40,12 @@ export function quotationLineMessage(paper: {
   readonly totalSatang: number;
   readonly validUntil: string;
 }): string {
-  const version =
-    paper.versionNo > 1 ? ` (ฉบับแก้ไขครั้งที่ ${paper.versionNo - 1})` : "";
+  const version = paper.versionNo > 1 ? ` (ฉบับที่ ${paper.versionNo})` : "";
   return [
     `เรียน ${paper.customerName}`,
     `ใบเสนอราคา ${paper.number}${version}`,
     `ยอดรวม ${baht(paper.totalSatang)} บาท (รวมภาษีมูลค่าเพิ่มแล้ว)`,
-    `ราคานี้ใช้ได้ถึงวันที่ ${thaiDay(paper.validUntil)}`,
+    `ยืนราคาถึงวันที่ ${thaiDay(paper.validUntil)}`,
     THANKS,
   ].join("\n");
 }

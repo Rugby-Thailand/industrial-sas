@@ -239,7 +239,7 @@ describe("by LINE", () => {
     showQuotation("CONTACT");
     fireEvent.click(button("Send on LINE"));
     expect(await screen.findByText("Which group gets it?")).toBeVisible();
-    expect(screen.getByText(/without the link/)).toBeVisible();
+    expect(screen.getByText(/without the customer's link/)).toBeVisible();
     expect(button("Send now")).toBeDisabled();
     expect(screen.getByRole("radio", { name: /Old.*paused/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("radio", { name: "Factory" }));

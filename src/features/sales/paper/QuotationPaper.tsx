@@ -23,7 +23,7 @@ function termsOf({ terms, note }: PaperData): readonly [string, string][] {
     ...(deliveryOn
       ? ([
           [
-            `ส่งของวันที่ ${thaiDay(deliveryOn)} หลังยืนยันสั่งซื้อและแบบพิมพ์${deposit ? "และรับมัดจำ" : ""}`,
+            `ส่งของวันที่ ${thaiDay(deliveryOn)} หลังยืนยันสั่งซื้อ${deposit ? ", รับมัดจำ" : ""} และอนุมัติแบบพิมพ์`,
             `Delivery ${englishDay(deliveryOn)}, after order${deposit ? ", deposit" : ""} and artwork approval`,
           ],
         ] as [string, string][])
@@ -198,7 +198,7 @@ export function QuotationPaper({
         </div>
         <div className={styles.facts}>
           <Fact label={<Two th="เลขที่" en="No." />}>{paper.number}</Fact>
-          <Fact label={<Two th="ฉบับแก้ไข" en="Version" />}>
+          <Fact label={<Two th="ฉบับที่" en="Version" />}>
             {paper.versionNo}
           </Fact>
           <Fact label={<Two th="วันที่" en="Date" />}>
@@ -353,7 +353,7 @@ export function QuotationPaper({
               </>
             ) : (
               <Sum
-                label={<Two th="รวมเงิน" en="Before tax" />}
+                label={<Two th="รวมเงินก่อนภาษี" en="Before tax" />}
                 satang={money.netSatang}
               />
             )}
