@@ -19,9 +19,10 @@ import {
   shipmentProgress,
 } from "../stock";
 import { amountIn } from "./ordersProgress";
-import { tooFew, type Order, type OrderRefusal } from "./ordersShared";
+import { type Order, type OrderRefusal } from "./ordersShared";
 import {
   goesTo,
+  lessStock,
   ofStock,
   readShipments,
   type AgreedLine,
@@ -39,6 +40,8 @@ export interface OrderStock {
   /** Booked and not on a truck, and what stands on one. */
   readonly here: number;
   readonly fixed: number;
+  /** Pallets that are booked for it. */
+  readonly pallets: number;
 }
 export async function stockNow(
   ctx: Pick<TenantFunctionContext, "tenantDb">,
@@ -58,6 +61,7 @@ export async function stockNow(
         left: amountIn(now?.left ?? 0),
         here: onTruck ? 0 : here,
         fixed: onTruck ? here : 0,
+        pallets: now?.pallets ?? 0,
       };
     }),
   );
@@ -106,6 +110,12 @@ export interface PlannedStock {
   readonly booked: (delivery: number) => number;
 }
 
+/**
+ * Pallets that one change frees, moves or books. With more of them it would
+ * read more than Convex allows in one go, in a warehouse with many places.
+ */
+export const MAX_MOVED = 200;
+
 const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
 const productOf = (line: AgreedLine | undefined) =>
   line?.make?.productId ?? line?.productId;
@@ -128,8 +138,17 @@ export async function planStock(
   const told = new Map<number, number>();
   const booked = new Map<number, number>();
   const stocks = new Map<string, ReturnType<typeof freeStock>>();
+  /** Those of which something comes free or is taken. */
+  const products = new Set([
+    ...now.map(({ row }) => row.productId),
+    ...after
+      .filter(({ deliveries }) => deliveries.some((one) => one.fromStock))
+      .map(productOf),
+  ]).size;
   const stockIn = (warehouseId: Id<"warehouses">) => {
-    const known = stocks.get(warehouseId) ?? freeStock(ctx, warehouseId, today);
+    const known =
+      stocks.get(warehouseId) ??
+      freeStock(ctx, warehouseId, { products, today });
     stocks.set(warehouseId, known);
     return known;
   };
@@ -226,7 +245,7 @@ export async function planStock(
           pieces,
         });
         if ("written" in plan) return ofStock(plan.error.code, field);
-        await stockIn(warehouseId).release(plan);
+        stockIn(warehouseId).release(plan);
         const on = next?.on ?? shipment.leavesOn;
         if (gets > 0 && on < today && on !== shipment.leavesOn)
           return ofStock("DATE_IN_THE_PAST", field);
@@ -274,11 +293,13 @@ export async function planStock(
     const taken = await stockIn(warehouseId).take(productId, wanted, {
       whole: on === undefined,
     });
-    if (taken.pieces < wanted) {
-      if (taken.tooMany) return refuse("TOO_MANY_PALLETS", field);
-      if (!makeMissing || !line.make)
-        return tooFew("STOCK_IS_LESS", field, { wanted, left: taken.pieces });
-    }
+    const less = lessStock(
+      taken,
+      wanted,
+      field,
+      makeMissing && line.make !== undefined,
+    );
+    if (!less.ok) return less;
     if (taken.pieces <= 0) continue;
     if (on === undefined) {
       const has = keeps.get(line.no);
@@ -302,6 +323,15 @@ export async function planStock(
       taken,
     });
   }
+  const moved =
+    sum(steps.map(({ now: { pallets } }) => pallets)) +
+    sum(
+      takes
+        .flatMap(({ taken }) => taken.buildings)
+        .map(({ pallets }) => pallets.length),
+    ) +
+    sum([...keeps.values()].map(({ palletIds }) => palletIds.length));
+  if (moved > MAX_MOVED) return refuse("TOO_MANY_PALLETS", "lines");
   return ok({
     steps,
     takes,

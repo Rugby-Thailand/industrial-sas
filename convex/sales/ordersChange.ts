@@ -64,7 +64,7 @@ export const start = mutationWithOrg({
           change.now,
         );
         if (!typed.ok) return typed;
-        const less = await lessThanPacked(ctx, order, typed.value);
+        const less = await lessThanPacked(ctx, order, agreed, typed.value);
         if (less) return less;
         const { drafts, head, said } = typed.value;
         const { terms, depositBps, discount } = agreed.sums;
@@ -222,6 +222,8 @@ export const work = queryWithOrg({
               told: jobSaid,
               /** It was cancelled, and comes back with the change. */
               cancelled: v.boolean(),
+              /** It makes another product than the order has. */
+              otherProduct: v.optional(v.literal(true)),
               rev: v.number(),
             }),
           ),
@@ -308,6 +310,7 @@ export const work = queryWithOrg({
               deliveryOn: told.told.day,
             },
             cancelled: job.closedBecause === "CANCELLED",
+            ...(told.otherProduct && { otherProduct: true as const }),
             rev: job.updatedAt,
           },
         });

@@ -504,3 +504,91 @@ describe("Somebody changes a job by hand", () => {
     ]);
   });
 });
+
+describe("More leaves than was sent", () => {
+  /** 600 of a pallet of 1,000 go, and the others are asked for. */
+  async function asked(amount: number, more?: number) {
+    const w = await orderStockWorld();
+    const orderId = await w.bangPu();
+    const pallet = await w.pack((await jobOf(w, 2))._id, 1_000);
+    ordered(await w.send(orderId, 600));
+    ordered(await w.send(orderId, amount, { on: day(20) }));
+    if (more) ordered(await w.send(orderId, more, { on: day(21) }));
+    return { w, orderId, pallet };
+  }
+  const askedNow = async (w: OrderStockWorld, orderId: OrderId) =>
+    (await w.read(orderId, w.krit.as)).questions.flatMap(({ kind, send }) =>
+      kind === "SEND" ? [send!.quantity.units] : [],
+    );
+
+  it("asks the Planner for what still waits, and no more is made", async () => {
+    const { w, orderId, pallet } = await asked(7_400);
+    expect(await askedNow(w, orderId)).toEqual([7_400]);
+    await w.leave(await w.load([pallet]));
+    await w.told();
+
+    expect(await askedNow(w, orderId)).toEqual([7_000]);
+    expect(await trays(w, orderId)).toMatchObject({
+      left: 1_000,
+      deliveries: [{ pieces: 600 }, { state: "ASKED", pieces: 7_000 }],
+    });
+    ordered(
+      await w.answer({ orderId }, w.krit.as, "send:2", { choice: "TAKE" }),
+    );
+    const made = (await w.jobsOf(orderId)).filter(({ no }) => no > 1);
+    expect(made.reduce((sum, job) => sum + job.ordered, 0)).toBe(8_000);
+  });
+
+  it("does not take a yes to the number from before", async () => {
+    const { w, orderId, pallet } = await asked(7_400);
+    const old = (await w.read(orderId, w.krit.as)).questions.find(
+      ({ key }) => key === "send:2",
+    )!;
+    await w.leave(await w.load([pallet]));
+    await w.told();
+    expect(
+      allowed(
+        await w.krit.as.mutation(sales.ordersQuestions.answer, {
+          ...w.on({ orderId }),
+          key: old.key,
+          expectedRevision: old.revision,
+          choice: "TAKE",
+        }),
+      ),
+    ).toMatchObject({ ok: false, code: "VERSION_CONFLICT" });
+  });
+
+  it("takes the last one that was asked away when nothing is left for it", async () => {
+    const { w, orderId, pallet } = await asked(7_050, 350);
+    await w.leave(await w.load([pallet]));
+    await w.told();
+    expect(await askedNow(w, orderId)).toEqual([7_000]);
+    expect((await w.rows("salesOrders"))[0]!.open).toEqual([
+      { step: "PLAN", count: 1 },
+    ]);
+    expect((await trays(w, orderId)).deliveries).toMatchObject([
+      { no: 1 },
+      { no: 2, pieces: 7_000 },
+    ]);
+  });
+
+  it("looks again with the yes, when the order did not hear of the truck yet", async () => {
+    const { w, orderId, pallet } = await asked(7_400);
+    await w.leave(await w.load([pallet]));
+    await w.told();
+    // As it was before the order heard of it.
+    await w.world.t.run(async (ctx) => {
+      for (const one of await ctx.db.query("salesOrderSends").collect())
+        if (one.no === 2)
+          await ctx.db.patch(one._id, { quantity: pieces(7_400) });
+    });
+    ordered(
+      await w.answer({ orderId }, w.krit.as, "send:2", { choice: "TAKE" }),
+    );
+    expect(await trays(w, orderId)).toMatchObject({
+      deliveries: [{ pieces: 600 }, { pieces: 7_000, short: 0 }],
+    });
+    const made = (await w.jobsOf(orderId)).filter(({ no }) => no > 1);
+    expect(made.reduce((sum, job) => sum + job.ordered, 0)).toBe(8_000);
+  });
+});

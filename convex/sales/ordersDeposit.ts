@@ -7,7 +7,6 @@
  */
 import { v } from "convex/values";
 
-import { inventoryWriter } from "../lib/inventoryWriter";
 import {
   mutationWithOrg,
   type TenantFunctionContext,
@@ -16,6 +15,7 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { addDays, isIsoDate } from "../model/hr/calendar";
 import { ok } from "../model/result";
 import { ORDER_LIMITS as LIMITS } from "../model/sales/orders";
+import { readOnceWriter } from "../stock";
 import { begin } from "./ordersConfirm";
 import { readMoney } from "./ordersContent";
 import {
@@ -88,7 +88,7 @@ export const came = mutationWithOrg({
   target: onOrder,
   args: { ...orderArgs, ...depositFields },
   returns: orderOutcome,
-  writer: inventoryWriter,
+  writer: readOnceWriter,
   handler: (ctx, args) =>
     changeOrder(
       ctx,
@@ -130,7 +130,7 @@ export const takeBack = mutationWithOrg({
   target: onOrder,
   args: { ...orderArgs, depositId: v.id("salesOrderDeposits") },
   returns: orderOutcome,
-  writer: inventoryWriter,
+  writer: readOnceWriter,
   handler: (ctx, args) =>
     changeOrder(
       ctx,
@@ -162,7 +162,7 @@ export const askLess = mutationWithOrg({
   target: onOrder,
   args: { ...orderArgs, reason: v.optional(v.string()) },
   returns: orderOutcome,
-  writer: inventoryWriter,
+  writer: readOnceWriter,
   handler: (ctx, args) =>
     changeOrder(
       ctx,
@@ -201,7 +201,7 @@ export const answerLess = mutationWithOrg({
   target: onOrder,
   args: { ...orderArgs, yes: v.boolean(), words: v.optional(v.string()) },
   returns: orderOutcome,
-  writer: inventoryWriter,
+  writer: readOnceWriter,
   handler: (ctx, args) =>
     changeOrder(
       ctx,
