@@ -188,9 +188,11 @@ async function whyNotOne(
     (entry.endedJob && !(await mayEndJobs(ctx)))
   )
     return { code: "NOT_ALLOWED" };
+  if (entry.byOrder) return { code: "BY_ORDER" };
   const problem = await undoProblem(ctx, entry);
   if (problem) return problem;
   const records = (await recordsOf(ctx, entry)) ?? [];
+  if (await orderWantsLess(ctx, records)) return { code: "BY_ORDER" };
   if (await endsBlock(ctx, records)) return { code: "RELEASE_WITH_REASON" };
   if ((await changesCost(ctx, records)) && !(await holdsOneOf(ctx, [seeCosts])))
     return { code: "NOT_ALLOWED" };
@@ -205,6 +207,35 @@ async function whyNotOne(
     (await takesMore(ctx, records)) ??
     (await datedOn(ctx, records));
   return subject === null ? null : changedSince(ctx, entry, subject);
+}
+
+/**
+ * A planned shipment of a customer's order comes back with more than the order
+ * has in it since: it was changed or cancelled here, and then the order was
+ * changed and booked or made other boxes instead. These would go to nobody.
+ */
+async function orderWantsLess(
+  ctx: TenantFunctionContext,
+  records: readonly StoredRecord[],
+) {
+  const { load } = loadsAfter(ctx, records);
+  for (const { table, id, was } of records) {
+    if (table !== "stockShipments" || was !== "CHANGED") continue;
+    const shipment = await load(id);
+    if (!shipment?.orderId || shipment.status !== "PLANNED") continue;
+    const own = await ctx.tenantDb
+      .byIndex<Doc<"salesOrderShipments">>(
+        "salesOrderShipments",
+        "by_orgId_shipmentId",
+        [{ field: "shipmentId", value: id }],
+      )
+      .unique();
+    const asked = shipment.lines.find(
+      ({ productId }) => productId === own?.productId,
+    );
+    if (!own || (asked && asked.quantity > own.pieces)) return true;
+  }
+  return false;
 }
 
 /** Whoever ends a cancelled block says why, which undoing does not ask for. */

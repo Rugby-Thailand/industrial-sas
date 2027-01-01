@@ -314,7 +314,7 @@ describe("a day for some of what waits", () => {
       "CONTACT",
     );
     expect(card().getByText(/^With Krit since/)).toBeVisible();
-    noButton(/^Yes|Another day/);
+    noButton(/^(?:Yes|Another day)/);
     expect(screen.getByRole("tab", { name: /Check.*done/ })).toBeVisible();
     fireEvent.click(screen.getByRole("tab", { name: /Check/ }));
     expect(screen.queryByTestId("order-question-SEND")).toBeNull();

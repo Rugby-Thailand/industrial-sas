@@ -301,6 +301,7 @@ export async function bookFromStock(
             key: "flows.shipmentPlanned",
             values: { number, pallets: pallets.length },
             party: fields.to.name,
+            byOrder: true,
           },
         };
       }),
@@ -375,9 +376,12 @@ export const dropShipment = (
   shipmentId: Id<"stockShipments">,
 ) =>
   checked(
-    recordedChange(ctx, warehouseId, (inner) =>
-      cancelShipment(inner, { warehouseId, shipmentId }),
-    ),
+    recordedChange(ctx, warehouseId, async (inner) => {
+      const done = await cancelShipment(inner, { warehouseId, shipmentId });
+      return "event" in done && done.event
+        ? { ...done, event: { ...done.event, byOrder: true as const } }
+        : done;
+    }),
   );
 
 /** Pallets whose trucks one read looks at, over all jobs of an order. */

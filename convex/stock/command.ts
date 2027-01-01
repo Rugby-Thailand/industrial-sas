@@ -50,6 +50,8 @@ export interface StockEvent {
   readonly fromSheets?: History["fromSheets"];
   /** Jobs that were done with fewer, and are not with this change. */
   readonly openedJobs?: History["openedJobs"] | undefined;
+  /** A customer's order did it, so it is changed there and not undone here. */
+  readonly byOrder?: true;
 }
 
 export interface StockChange {
@@ -354,6 +356,7 @@ async function writeHistory(
     ...(event.endedJob ? { endedJob: event.endedJob } : {}),
     ...(event.fromSheets ? { fromSheets: event.fromSheets } : {}),
     ...(event.openedJobs?.length ? { openedJobs: event.openedJobs } : {}),
+    ...(event.byOrder ? { byOrder: event.byOrder } : {}),
   });
   const subjects = new Set<string>([
     documentId,

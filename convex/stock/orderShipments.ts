@@ -149,6 +149,7 @@ export const changeShipment = (
           key: "flows.shipmentChanged",
           values: { number: shipment.number, pallets: stays },
           party: to.name,
+          byOrder: true,
         },
       };
     }),
