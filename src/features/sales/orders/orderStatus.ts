@@ -61,6 +61,9 @@ export function orderTag(
         return { tone: "warning", key: "toAnswer", count: days };
       if (countOf(open, "CONTACT") > 0 && rights.has("CONTACT"))
         return { tone: "warning", key: "askCustomer", count: 0 };
+      // What the change asks of this person.
+      const asked = mineOf(change?.open ?? [], rights);
+      if (asked > 0) return { tone: "warning", key: "toAnswer", count: asked };
       if (change) return { tone: "accent", key: "changing", count: 0 };
       if (onlyWaits) return { tone: "neutral", key: "onlyWaits", count: 0 };
       return agreement === "STARTED_ANYWAY" && rights.has("CONTACT")

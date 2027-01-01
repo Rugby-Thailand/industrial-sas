@@ -381,3 +381,40 @@ export const runningFollow: Follow = {
   more: false,
   lines: [followLine()],
 };
+
+/** The same for a change or a close, with the job that was made of it. */
+export const changeableOrder: Order = {
+  ...runningOrder,
+  actions: ["change", "closeRest"],
+  jobs: [
+    {
+      jobId: "job-1" as Id<"stockPackJobs">,
+      warehouseId: "warehouse-1" as Id<"warehouses">,
+      number: "FO-1193",
+      line: 1,
+      pieces: 8000,
+      perPallet: 1200,
+      deliveryOn: "2027-01-13",
+      status: "OPEN",
+    },
+  ],
+};
+
+/** While it is changed, as it runs. */
+export const changedRunningOrder: Order = {
+  ...changeableOrder,
+  actions: [],
+  change: { status: "CHECK", versionNo: 2, open: [] },
+  versions: [{ versionNo: 2 }, ...changeableOrder.versions],
+};
+
+/** Its change: 10,000 pieces for 12,000, every question answered. */
+export const changeVersionOrder: Order = {
+  ...readyOrder,
+  actions: ["save", "ask", "confirm", "giveUp"],
+  change: { status: "CHECK", versionNo: 2, open: [] },
+  versionNo: 2,
+  versions: changedRunningOrder.versions,
+  questions: [],
+  differs: { days: [], prices: [] },
+};
