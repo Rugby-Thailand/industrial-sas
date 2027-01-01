@@ -19,7 +19,8 @@ import {
   shipmentProgress,
 } from "../stock";
 import { amountIn } from "./ordersProgress";
-import { type Order, type OrderRefusal } from "./ordersShared";
+import { shortText } from "./ordersContent";
+import { aboutGone, type Order, type OrderRefusal } from "./ordersShared";
 import {
   goesTo,
   lessStock,
@@ -180,6 +181,7 @@ export async function planStock(
           : at < 0
             ? `lines.${index}.deliveries`
             : `lines.${index}.deliveries.${at}.fromStock`;
+      const name = index < 0 && was ? shortText(was.text) : undefined;
       const own = now.filter(({ row }) => row.delivery === delivery);
       const had = sum(own.map(({ row }) => amountIn(row.pieces)));
       told.set(delivery, had);
@@ -205,34 +207,36 @@ export async function planStock(
       const gone = sum(own.map(({ left }) => left));
       const onTruck = sum(own.map(({ fixed }) => fixed));
       if (onTruck > 0 && (moves || !same || wanted < gone + onTruck))
-        return refuse("ON_A_TRUCK", field);
-      if (wanted < gone) return lessThan(gone, field);
+        return aboutGone(name, refuse("ON_A_TRUCK", field));
+      if (wanted < gone) return aboutGone(name, lessThan(gone, field));
       let rest = wanted - gone - onTruck;
       const live = sum(own.map(({ here }) => here)) + gone + onTruck;
       for (const one of own) {
         const { row, shipment, here } = one;
         const { warehouseId, productId } = row;
         if (!(await canAccessWarehouse(ctx, warehouseId)))
-          return refuse("WAREHOUSE_NOT_YOURS", field);
-        if (
-          live !== had ||
-          (shipment.status !== "SENT" &&
-            shipment.status !== "CANCELLED" &&
-            shipment.leavesOn !== old?.on)
-        )
-          byHand.push({
-            line: no,
-            delivery,
-            shipment,
-            told: { pieces: row.pieces, on: old?.on ?? shipment.leavesOn },
-          });
-        if (one.fixed > 0 || shipment.status !== "PLANNED") {
-          // One that is gone as a whole has nothing for the order any more.
-          if (one.fixed === 0 && amountIn(row.pieces) !== one.left)
-            steps.push({
-              ...{ line: no, delivery, now: one, pieces: 0 },
-              on: shipment.leavesOn,
+          return aboutGone(name, refuse("WAREHOUSE_NOT_YOURS", field));
+        // Only one that the change does something to, or counts otherwise
+        // than the order booked it, has to be looked at.
+        const step = (does: Pick<StockStep, "pieces" | "on" | "siteId">) => {
+          steps.push({ line: no, delivery, now: one, ...does });
+          if (
+            live !== had ||
+            (shipment.status !== "SENT" &&
+              shipment.status !== "CANCELLED" &&
+              shipment.leavesOn !== old?.on)
+          )
+            byHand.push({
+              line: no,
+              delivery,
+              shipment,
+              told: { pieces: row.pieces, on: old?.on ?? shipment.leavesOn },
             });
+        };
+        if (one.fixed > 0 || shipment.status !== "PLANNED") {
+          // What left or stands on a truck stays, and is counted as it is.
+          if (amountIn(row.pieces) !== one.left + one.fixed)
+            step({ pieces: piecesOf(one.fixed), on: shipment.leavesOn });
           continue;
         }
         const gets = same ? Math.min(here, rest) : 0;
@@ -244,7 +248,8 @@ export async function planStock(
           productId,
           pieces,
         });
-        if ("written" in plan) return ofStock(plan.error.code, field);
+        if ("written" in plan)
+          return aboutGone(name, ofStock(plan.error.code, field));
         stockIn(warehouseId).release(plan);
         const on = next?.on ?? shipment.leavesOn;
         if (gets > 0 && on < today && on !== shipment.leavesOn)
@@ -254,11 +259,7 @@ export async function planStock(
           gets === here &&
           on === shipment.leavesOn &&
           next?.siteId === old?.siteId;
-        if (!stays)
-          steps.push({
-            ...{ line: no, delivery, now: one, pieces, on },
-            siteId: next?.siteId,
-          });
+        if (!stays) step({ pieces, on, siteId: next?.siteId });
       }
       if (rest > 0) {
         booked.set(delivery, wanted - rest);
@@ -349,9 +350,9 @@ export async function applyStock(
   { steps }: Pick<PlannedStock, "steps">,
 ) {
   for (const { now, pieces, on, siteId } of steps) {
-    const { row, shipment, left } = now;
+    const { row, shipment, left, fixed } = now;
     const { warehouseId, productId } = row;
-    if (shipment.status === "PLANNED")
+    if (shipment.status === "PLANNED" && fixed === 0)
       if (pieces > 0)
         await changeShipment(ctx, {
           ...{ warehouseId, shipmentId: shipment._id, productId, pieces },

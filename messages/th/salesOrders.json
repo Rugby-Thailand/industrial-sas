@@ -477,6 +477,7 @@
       "STOCK_USED": "ใช้ของในสต็อก {pieces} ชิ้น",
       "SENDS": "{by} ให้ส่ง {item} {quantity} {day}",
       "SENDS_ASKS": "{by} ถามว่าส่ง {item} {quantity} {day} ได้ไหม",
+      "SEND_LESS": "รถเอา {item} ไปมากกว่าที่สั่ง จึงขอส่ง {day} เหลือ {quantity}",
       "SEND_TAKEN_BACK": "{by} ยกเลิกการส่ง {item} {quantity} {day}",
       "ASKED_CUSTOMER": "{by} ถามลูกค้าแล้วว่าจะรับ {item} เมื่อไร",
       "KEPT_LONGER": "{by} เก็บ {item} ต่อถึง {until}",

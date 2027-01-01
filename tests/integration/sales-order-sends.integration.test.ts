@@ -539,6 +539,34 @@ describe("More leaves than was sent", () => {
     expect(made.reduce((sum, job) => sum + job.ordered, 0)).toBe(8_000);
   });
 
+  it("is in the history, with the number that is asked now", async () => {
+    const { w, orderId, pallet } = await asked(7_050, 350);
+    const events = async () =>
+      allowed(
+        await w.krit.as.query(sales.ordersReads.history, { orderId }),
+      ).events.filter(({ kind }) => kind.startsWith("SEND_"));
+    expect(await events()).toEqual([]);
+    await w.leave(await w.load([pallet]));
+    await w.told();
+    const facts = { item: "Tray insert", by: expect.any(String) };
+    expect(await events()).toHaveLength(2);
+    expect(await events()).toEqual(
+      expect.arrayContaining([
+        // Nothing is left for the last one, and it had 350.
+        expect.objectContaining({
+          ...facts,
+          kind: "SEND_TAKEN_BACK",
+          send: { no: 3, quantity: pieces(350), on: day(21) },
+        }),
+        expect.objectContaining({
+          ...facts,
+          kind: "SEND_LESS",
+          send: { no: 2, quantity: pieces(7_000), on: day(20) },
+        }),
+      ]),
+    );
+  });
+
   it("does not take a yes to the number from before", async () => {
     const { w, orderId, pallet } = await asked(7_400);
     const old = (await w.read(orderId, w.krit.as)).questions.find(

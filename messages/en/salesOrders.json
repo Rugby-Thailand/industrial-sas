@@ -477,6 +477,7 @@
       "STOCK_USED": "{pieces} pieces come from stock",
       "SENDS": "{by} sends {quantity} {item} on {day}",
       "SENDS_ASKS": "{by} asked if {quantity} {item} can go on {day}",
+      "SEND_LESS": "A truck took more of {item}, so {quantity} are asked for {day}",
       "SEND_TAKEN_BACK": "{by} took back {quantity} {item} for {day}",
       "ASKED_CUSTOMER": "{by} asked the customer when they need {item}",
       "KEPT_LONGER": "{by} keeps {item} until {until}",
