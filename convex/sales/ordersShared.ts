@@ -96,8 +96,9 @@ export const orderOutcome = v.union(
     /** Pieces that are packed or sent, when that is what is in the way. */
     packed: v.optional(v.number()),
     /**
-     * Pieces, with `STOCK_IS_LESS`, `MORE_THAN_WAITS`, `KEPT_ARE_HERE` and
-     * `HAS_LATER_DAYS`.
+     * Pieces, with `STOCK_IS_LESS`, `STOCK_NOT_ALL_SEEN`, `MORE_THAN_WAITS`,
+     * `KEPT_ARE_HERE` and `HAS_LATER_DAYS`. Pallets, with `TOO_MANY_PALLETS`
+     * as the `reason` of `BOXES_NOT_FREE`.
      */
     numbers: v.optional(v.object({ wanted: v.number(), left: v.number() })),
     /** With `VERSION_CONFLICT`: who saved in between. */

@@ -8,7 +8,6 @@ import { v, type Infer } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
-import { inventoryWriter } from "../lib/inventoryWriter";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -27,15 +26,20 @@ import {
   quantityOf,
 } from "../model/sales/orders";
 import { toMakeOf } from "../model/stock/packJobs";
-import { dropShipment, freePallets, planFreeing, planShipment } from "../stock";
+import {
+  dropShipment,
+  freePallets,
+  planFreeing,
+  planShipment,
+  readOnceWriter,
+} from "../stock";
 import { newVersion } from "./ordersChangeRows";
 import { stockNow, toldPieces, type OrderStock } from "./ordersChangeStock";
 import { endJob, jobsNow, type OrderJob } from "./ordersChangeWork";
 import { doneOrClosed } from "./ordersClosing";
-import { endKept, settle } from "./ordersKept";
+import { endKept, endSend, settle } from "./ordersKept";
 import { amountIn, readSends, type Job, type Send } from "./ordersProgress";
 import { madeFor } from "./ordersPrices";
-import { endSend } from "./ordersSends";
 import {
   readGoods,
   readOrderContent,
@@ -68,6 +72,15 @@ const closing = v.object({
 });
 
 const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
+
+/**
+ * Convex stops a change after 4,096 reads, so one that frees boxes stays well
+ * below it. So many take a job that ends, a later delivery that ends, a
+ * shipment that is dropped, a pallet that comes free, and all the rest.
+ * `sales-order-size` measures them on the largest order there is.
+ */
+const MOST_READS = 3_000;
+const READS = { job: 4, send: 1, shipment: 9, pallet: 15, rest: 30 } as const;
 interface Parts {
   readonly jobs: readonly OrderJob[];
   readonly stock: readonly OrderStock[];
@@ -274,6 +287,27 @@ async function planRest(
         })),
       });
   }
+  const pallets =
+    sum(freeing.map(({ job }) => job.palletsHere)) +
+    sum(drops.map((one) => one.pallets));
+  /** Together, made for them or booked: with less to end there are more. */
+  const most = Math.floor(
+    (MOST_READS -
+      READS.rest -
+      READS.job * ends.length -
+      READS.send * sends.length -
+      READS.shipment * drops.length) /
+      READS.pallet,
+  );
+  if (pallets > most)
+    return {
+      ok: false,
+      error: {
+        code: "BOXES_NOT_FREE",
+        reason: "TOO_MANY_PALLETS",
+        numbers: { wanted: pallets, left: most },
+      },
+    };
   const plan = await planFreeing(
     ctx,
     freeing.map(({ job }) => job),
@@ -460,7 +494,7 @@ export const closeRest = mutationWithOrg({
     way: sentWay,
   },
   returns: orderOutcome,
-  writer: inventoryWriter,
+  writer: readOnceWriter,
   handler: (ctx, args) =>
     changeOrder(
       ctx,

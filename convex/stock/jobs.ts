@@ -36,6 +36,7 @@ import { recordedChange, stockCommand, type StockChange } from "./command";
 import { piecesOk } from "./handlingPallets";
 import { jobOf, jobReader, signedCustomerReader } from "./jobsReading";
 import { goWithJob } from "./jobsTogether";
+import { tellOrders } from "./ordersTold";
 import { peopleReader } from "./people";
 import {
   MAX_PIECES,
@@ -262,9 +263,11 @@ export async function addJob(
     readonly deliveryOn: string | null;
     readonly orderId?: Id<"salesOrders"> | undefined;
   },
+  /** As in `jobProblem`, for who looked at the old sheets already. */
+  sheetsOf?: Parameters<typeof jobProblem>[4],
 ): Promise<StockRefusal | { readonly jobId: Id<"stockPackJobs"> }> {
   const job = { ...fields, deliveryOn: deliveryOn ?? undefined };
-  const problem = await jobProblem(ctx, warehouseId, job);
+  const problem = await jobProblem(ctx, warehouseId, job, undefined, sheetsOf);
   if (problem) return problem;
   const jobId = await insertJob(
     ctx,
@@ -582,6 +585,11 @@ const changed = (ctx: TenantFunctionContext, args: ChangeOfJob) =>
         customerId,
         updatedAt: Math.max(now, other.updatedAt + 1),
         updatedByUserId: ctx.tenant.actor._id,
+      });
+    if (was.orderId && job.productId !== was.productId)
+      await tellOrders(ctx, [was.orderId], {
+        number: job.number,
+        ...productOfChange(job.productId),
       });
     const fewer = job.ordered < (was.orderedFirst ?? 0);
     const { status, closedAt, closedBecause } = stateOf(

@@ -361,6 +361,46 @@ async function layoutOf(
   return parent ? { zone: parent, position } : null;
 }
 
+/** The place is an area without exact positions: then only it is read. */
+async function areaAt(
+  ctx: TenantFunctionContext,
+  zoneId: string,
+  locationId: string,
+): Promise<Layout | null> {
+  const zone = await ctx.tenantDb.get<Doc<"storageZones">>(
+    "storageZones",
+    zoneId,
+  );
+  return zone?.locationId === locationId && (zone.mode ?? "SIMPLE") === "SIMPLE"
+    ? { zone, position: null }
+    : null;
+}
+
+/** Of a whole building. With more, each place is asked for its own. */
+const MAX_MARKS = 1_000;
+async function marksIn(ctx: TenantFunctionContext, buildingId: string) {
+  const [settings, lines] = await Promise.all([
+    ctx.tenantDb
+      .byIndex<Doc<"stockPlaceSettings">>(
+        "stockPlaceSettings",
+        "by_orgId_buildingId",
+        [{ field: "buildingId", value: buildingId }],
+      )
+      .upTo(MAX_MARKS),
+    ctx.tenantDb
+      .byIndex<Doc<"stockCountLines">>(
+        "stockCountLines",
+        "by_orgId_buildingId_active",
+        [
+          { field: "buildingId", value: buildingId },
+          { field: "active", value: true },
+        ],
+      )
+      .upTo(MAX_MARKS),
+  ]);
+  return { settings, lines };
+}
+
 /** Is the area divided into exact positions? Only those from before layouts. */
 async function hasExactPositions(
   ctx: TenantFunctionContext,
@@ -412,7 +452,17 @@ export async function siteOf(
 export function openPlaces(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
-  options: Parameters<typeof zoneStockReader>[2] = {},
+  {
+    together = false,
+    ...options
+  }: Parameters<typeof zoneStockReader>[2] & {
+    /**
+     * For many places in one call: what is set and what is counted is read
+     * once for each building, and a place costs half as many reads. It then
+     * also looks again when something is set or counted elsewhere in there.
+     */
+    readonly together?: boolean;
+  } = {},
 ) {
   const stock = zoneStockReader(ctx, warehouseId, options);
   const opened = new Map<string, Promise<OpenPlace | null>>();
@@ -428,20 +478,42 @@ export function openPlaces(
     return found;
   };
 
-  const load = async (locationId: string): Promise<OpenPlace | null> => {
-    const layout = await layoutOf(ctx, locationId);
+  const marked = new Map<string, ReturnType<typeof marksIn>>();
+  /** What was set for a place, and the open counts' lines for it. */
+  const marksOf = async (buildingId: string, locationId: string) => {
+    const all =
+      together &&
+      (await once(marked, buildingId, () => marksIn(ctx, buildingId)));
+    const at = (row: { readonly locationId: string }) =>
+      row.locationId === locationId;
+    return Promise.all([
+      all && !all.settings.truncated
+        ? (all.settings.rows.find(at) ?? null)
+        : placeSettingsRow(ctx, locationId),
+      all && !all.lines.truncated
+        ? all.lines.rows.filter(at)
+        : activeCountLines(ctx, locationId),
+    ]);
+  };
+
+  const load = async (
+    locationId: string,
+    zoneId: string | undefined,
+  ): Promise<OpenPlace | null> => {
+    const layout =
+      (together && zoneId ? await areaAt(ctx, zoneId, locationId) : null) ??
+      (await layoutOf(ctx, locationId));
     if (layout?.zone.warehouseId !== warehouseId) return null;
     const { zone, position } = layout;
     const db = ctx.tenantDb;
-    const [building, floor, settings, lines, held] = await Promise.all([
+    const [building, floor, [settings, lines], held] = await Promise.all([
       once(buildings, zone.buildingId, () =>
         db.get<Doc<"storageBuildings">>("storageBuildings", zone.buildingId),
       ),
       once(floors, zone.floorId, () =>
         db.get<Doc<"storageFloors">>("storageFloors", zone.floorId),
       ),
-      placeSettingsRow(ctx, locationId),
-      activeCountLines(ctx, locationId),
+      marksOf(zone.buildingId, locationId),
       stock(zone._id),
     ]);
     if (!building || !floor) return null;
@@ -472,8 +544,9 @@ export function openPlaces(
         (!exact || position.status === "ACTIVE"),
     };
   };
-  const open = (locationId: string) =>
-    once(opened, locationId, () => load(locationId));
+  /** `zoneId`: the area a pallet of it stands in, when that is known. */
+  const open = (locationId: string, zoneId?: string) =>
+    once(opened, locationId, () => load(locationId, zoneId));
 
   return {
     open,

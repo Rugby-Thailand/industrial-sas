@@ -49,6 +49,11 @@ export interface Taken {
   readonly buildings: readonly BuildingTake[];
   /** There is more, but not in one shipment or one change. */
   readonly tooMany: boolean;
+  /**
+   * It is less than was asked for, and nobody knows if there is more: the
+   * product stands in more places than one look goes through.
+   */
+  readonly notSeen: boolean;
 }
 
 interface Free {
@@ -67,22 +72,29 @@ const buildingOf = ({ place }: Leaving) =>
  * What is free in a warehouse, and what is taken of it in one change. Free is
  * a pallet in a spot that no job, shipment or move has, that is not on hold,
  * not too old, needs no machine any more and can be got at. `take` only takes
- * it off the list; `bookFromStock` and `keepForJob` write it.
+ * it off the list; `bookFromStock` and `keepForJob` write it. `products`: how
+ * many are asked for in this change. They share what one look goes through.
  */
 export function freeStock(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
-  today = dayOf(ctx),
+  {
+    products,
+    today = dayOf(ctx),
+  }: { readonly products: number; readonly today?: string },
 ) {
   const reader = leavingReader(ctx, {
     warehouseId,
     buildingId: null,
     today,
-    places: openPlaces(ctx, warehouseId),
+    places: openPlaces(ctx, warehouseId, { together: true }),
     toBuilding: false,
     onlyFree: true,
+    products,
   });
   const lists = new Map<ProductId, Free[]>();
+  /** What comes free with the change goes first. */
+  const released = new Map<ProductId, Free[]>();
   let booked = 0;
   const listOf = async (productId: ProductId) => {
     const known = lists.get(productId);
@@ -92,36 +104,60 @@ export function freeStock(
       new Set(),
       { all: true },
     );
-    const list = order.map((item) => ({
+    const found = order.map((item) => ({
       stack: stackOf(item),
       palletId: item.seat.pallet.id as PalletId,
       buildingId: buildingOf(item),
       pieces: item.seat.pallet.pieces,
     }));
+    const list = [...(released.get(productId) ?? []), ...found];
     lists.set(productId, list);
     return list;
+  };
+  /** Those that never had a job. */
+  const neverPacked = async (productId: ProductId, list: readonly Free[]) => {
+    const pallets = new Map(
+      (await reader.stored(productId)).map((pallet) => [pallet._id, pallet]),
+    );
+    const ids = await Promise.all(
+      list.map(async ({ palletId }) => {
+        // One that the change itself takes off a shipment is not among them.
+        const pallet =
+          pallets.get(palletId) ??
+          (await ctx.tenantDb.getX<Doc<"finishedGoodsPallets">>(
+            "finishedGoodsPallets",
+            palletId,
+          ));
+        return wasPacked(pallet) || (await jobLinesOf(ctx, palletId)).length
+          ? []
+          : [palletId];
+      }),
+    );
+    return new Set(ids.flat());
   };
   const sum = (list: readonly Free[]) =>
     list.reduce((all, { pieces }) => roundPieces(all + pieces), 0);
 
   return {
     /** Pallets that the same change takes off a shipment are free for it too. */
-    async release({ productId, buildingId, pallets }: Released) {
-      lists.set(productId, [
+    release({ productId, buildingId, pallets }: Released) {
+      // Nobody has to look for more of it when nothing is taken.
+      const all = lists.has(productId) ? lists : released;
+      all.set(productId, [
         ...pallets.map(({ palletId, pieces }) => ({
           stack: `released|${palletId}`,
           palletId,
           buildingId,
           pieces,
         })),
-        ...(await listOf(productId)),
+        ...(all.get(productId) ?? []),
       ]);
     },
     async free(productId: ProductId) {
       return {
         pieces: sum(await listOf(productId)),
-        /** There was more stock than one look goes through. */
-        more: reader.cut(),
+        /** It may be more: one look does not go through all there is. */
+        more: reader.mayBeMore(productId),
       };
     },
     /**
@@ -135,23 +171,7 @@ export function freeStock(
       { whole = false }: { readonly whole?: boolean } = {},
     ): Promise<Taken> {
       const list = await listOf(productId);
-      const fits = whole
-        ? new Set(
-            (
-              await Promise.all(
-                list.map(async ({ palletId }) => {
-                  const pallet = await ctx.tenantDb.getX<
-                    Doc<"finishedGoodsPallets">
-                  >("finishedGoodsPallets", palletId);
-                  return wasPacked(pallet) ||
-                    (await jobLinesOf(ctx, palletId)).length
-                    ? null
-                    : palletId;
-                }),
-              )
-            ).filter((id) => id !== null),
-          )
-        : null;
+      const fits = whole ? await neverPacked(productId, list) : null;
       const buildings = new Map<Id<"storageBuildings">, Free[]>();
       for (const one of fits
         ? list.filter(({ palletId }) => fits.has(palletId))
@@ -227,7 +247,12 @@ export function freeStock(
           ({ palletId, stack }) => !gone.has(palletId) && !stacks.has(stack),
         ),
       );
-      return { pieces: roundPieces(pieces - need), buildings: found, tooMany };
+      return {
+        pieces: roundPieces(pieces - need),
+        buildings: found,
+        tooMany,
+        notSeen: need > 0 && !tooMany && reader.mayBeMore(productId),
+      };
     },
   };
 }
@@ -327,6 +352,8 @@ export async function shipmentProgress(
     here,
     left,
     arrived,
+    /** Pallets that are booked for it, of any product. */
+    pallets: booked.length,
     /** A pallet of it is on the truck already. */
     loaded: booked.some(({ row }) => row.loadedAt !== undefined),
   };

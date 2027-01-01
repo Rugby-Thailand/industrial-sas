@@ -118,6 +118,7 @@ const keeps = ({ row }: OrderJob) =>
  */
 function lessThanMade(
   { jobs, stock, sends }: Now,
+  before: readonly Pick<AgreedLine, "no" | "productId">[],
   items: readonly {
     readonly no: number;
     /** It is no product, such as a text line. */
@@ -136,7 +137,8 @@ function lessThanMade(
     const booked = stock.filter(({ row }) => row.line === line);
     const index = items.findIndex(({ no }) => no === line);
     const item = items[index];
-    const product = own[0]?.job.productId ?? booked[0]?.row.productId;
+    // As the order has it: a job that makes another one now still counts.
+    const product = before.find(({ no }) => no === line)?.productId;
     const same =
       item !== undefined &&
       !item.isText &&
@@ -171,10 +173,12 @@ function lessThanMade(
 export async function lessThanPacked(
   ctx: TenantFunctionContext,
   order: Pick<Order, "_id">,
+  agreed: { readonly drafts: readonly OrderDraft[] },
   { drafts }: { readonly drafts: readonly OrderDraft[] },
 ) {
   return lessThanMade(
     await readNow(ctx, order._id),
+    agreed.drafts,
     drafts.map(({ no, kind, productId, quantity, deliveries }) => ({
       no,
       isText: kind === "TEXT",
@@ -189,11 +193,19 @@ export async function lessThanPacked(
 
 /* ---------- what it does ---------- */
 
+/** Somebody gave the job another product on the Jobs page. Its pieces count. */
+export const makesAnother = (
+  { productId }: Pick<Job, "productId">,
+  ours: Job["productId"],
+) => productId !== undefined && ours !== undefined && productId !== ours;
+
 /** What somebody changed on the Jobs page since the order told the job. */
 export interface ByHand {
   readonly job: Job;
   readonly line: number;
   readonly told: { readonly amount: number; readonly day: string | null };
+  /** It makes another product than the order has. */
+  readonly otherProduct: boolean;
 }
 export type JobStep = (
   | { readonly kind: "ADD"; readonly planned: PlannedJob }
@@ -250,6 +262,7 @@ export async function planChange(
   const now = await readNow(ctx, order._id);
   const less = lessThanMade(
     now,
+    before.map((line) => ({ no: line.no, productId: productOf(line) })),
     after.map((line) => ({
       no: line.no,
       isText: productOf(line) === undefined,
@@ -390,15 +403,17 @@ export async function planChange(
       const other = all - (told.get(day) ?? all);
       for (const { job } of group) {
         const cancelled = job.closedBecause === "CANCELLED";
+        const otherProduct = makesAnother(job, productOf(was));
         if (
           cancelled
             ? other < 0
-            : other !== 0 || (job.deliveryOn ?? null) !== day
+            : other !== 0 || (job.deliveryOn ?? null) !== day || otherProduct
         )
           byHand.push({
             job,
             line: no,
             told: { amount: Math.max(0, orderedOf(job) - other), day },
+            otherProduct,
           });
       }
     }
@@ -562,13 +577,14 @@ async function newJob(
     perPallet,
     deliveryOn: day ?? undefined,
   };
-  const { number, problem } = await numberFor(warehouseId, job);
+  const { number, problem, sheetsOf } = await numberFor(warehouseId, job);
   return problem
     ? ofStock(problem.error.code, field)
     : ok({
         line: line.no,
         warehouseId,
         fields: { ...job, number, deliveryOn: day },
+        sheetsOf,
         keeps: [],
       });
 }

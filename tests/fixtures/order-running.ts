@@ -58,7 +58,8 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
     world.t.run((ctx) => ctx.db.query(table).collect()) as Promise<Doc<T>[]>;
   const box = await w.product("BPT-SHIP", "Shipping box");
   const tray = await w.product("BPT-TRAY", "Tray insert");
-  for (const id of [box, tray]) await usualPallet(world, id);
+  const lid = await w.product("BPT-LID", "Lid of the box");
+  for (const id of [box, tray, lid]) await usualPallet(world, id);
 
   /** Orders look at what the stock told them right after it was saved. */
   const told = async () => {
@@ -153,7 +154,11 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
   /** Somebody of the office changes a job on the Jobs page. */
   const byHand = async (
     number: string,
-    change: { ordered?: number; deliveryOn?: string | null },
+    change: {
+      ordered?: number;
+      deliveryOn?: string | null;
+      productId?: ProductId;
+    },
   ) => {
     const { _id: jobId, updatedAt: rev } = await job(number);
     await floor(jobFunctions.change, { jobId, rev, ...change });
@@ -358,7 +363,7 @@ export async function runningWorld(arrive: "off" | "must" = "off") {
 
   return {
     ...w,
-    ...{ warehouseId, buildingId, box, tray, floor, rows, told },
+    ...{ warehouseId, buildingId, box, tray, lid, floor, rows, told },
     ...{ job, pack, load, send, arrived, byHand, inStock, sendPlanned, tick },
     ...{ line, running, changed, at, asAgreed, start, confirm, work },
     ...{ startAnswered, change, follow, sendSome, rest, close, jobsOf, events },

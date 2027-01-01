@@ -9,9 +9,9 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { recordedChange } from "./command";
-import { heldParts, type PalletLine } from "./palletJobs";
+import { holding } from "../model/stock/palletParts";
+import type { PalletLine } from "./palletJobs";
 import { refused, type StockRefusal } from "./shared";
-import { bookingOf } from "./shipmentsBooking";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Job = Doc<"stockPackJobs">;
@@ -25,13 +25,14 @@ export const MAX_FREED = 200;
  */
 export async function planFreeing(
   ctx: TenantFunctionContext,
-  jobs: readonly Pick<Job, "_id">[],
+  jobs: readonly Pick<Job, "_id" | "palletsHere">[],
 ): Promise<
   StockRefusal | { readonly palletIds: Id<"finishedGoodsPallets">[] }
 > {
   const own = new Set<string>(jobs.map(({ _id }) => _id));
   const palletIds = new Set<Id<"finishedGoodsPallets">>();
-  for (const { _id } of jobs) {
+  for (const { _id, palletsHere } of jobs) {
+    if (palletsHere <= 0) continue;
     const { rows, truncated } = await ctx.tenantDb
       .byIndex<PalletLine>("stockPalletLines", "by_orgId_jobId_here_no", [
         { field: "jobId", value: _id },
@@ -49,9 +50,10 @@ export async function planFreeing(
     );
     if (pallet.transferId)
       return refused("PALLET_ON_THE_WAY", { pallet: pallet.code });
-    if (await bookingOf(ctx, palletId))
+    if (pallet.shipmentId)
       return refused("PALLET_BOOKED", { pallet: pallet.code });
-    if ((await heldParts(ctx, pallet)).some(({ jobId }) => !own.has(jobId)))
+    // Without them all of it is of the job whose line says that it is here.
+    if (holding(pallet.jobs ?? []).some(({ jobId }) => !own.has(jobId)))
       return refused("PALLET_IS_SHARED", { pallet: pallet.code });
   }
   return { palletIds: [...palletIds] };
