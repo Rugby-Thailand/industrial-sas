@@ -100,7 +100,7 @@ export function loweredLimit(settings: Doc<"salesSettings"> | null) {
 export async function limitFor(
   ctx: TenantFunctionContext,
   settings: Doc<"salesSettings"> | null,
-  makers: readonly Id<"users">[],
+  makers: readonly string[],
   now: number | undefined,
 ): Promise<number> {
   const lowered = loweredLimit(settings);

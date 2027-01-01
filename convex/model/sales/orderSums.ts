@@ -41,14 +41,19 @@ export interface SumsFacts {
     | {
         /** Stands for exactly these prices, costs, discounts and numbers. */
         readonly priceKey: string;
+        /**
+         * Asked whatever the profit: an item with a known cost went, and one
+         * without a known cost has a price that was said in this order.
+         */
+        readonly replaced?: boolean;
       }
     | undefined;
 }
 
 /**
- * Asked once every item has a price. A yes counts for a total up to the one it
- * was given for, so it is asked again when the order gets bigger and not when
- * it gets smaller, nor when another order comes after it.
+ * Asked once every item has a price. A yes counts for a total, and for a sum
+ * over the limit, up to those it was given for. So it is asked again when the
+ * order gets bigger or they owe more, and not when either gets smaller.
  */
 function creditQuestion(
   { totalSatang, credit }: SumsFacts,
@@ -58,18 +63,19 @@ function creditQuestion(
   const { limitSatang, owedSatang, more } = credit;
   const overSatang = owedSatang + totalSatang - limitSatang;
   if (overSatang <= 0 && !more) return null;
-  const given = answers.get(CREDIT_KEY);
-  const stands =
-    given?.answer !== undefined &&
-    !given.isNew &&
-    given.credit !== undefined &&
-    given.credit.totalSatang >= totalSatang;
   const facts: Credit = {
     limitSatang,
     owedSatang,
     totalSatang,
     overSatang: Math.max(0, overSatang),
   };
+  const given = answers.get(CREDIT_KEY);
+  const stands =
+    given?.answer !== undefined &&
+    !given.isNew &&
+    given.credit !== undefined &&
+    given.credit.totalSatang >= totalSatang &&
+    given.credit.overSatang >= facts.overSatang;
   return {
     key: CREDIT_KEY,
     kind: "CREDIT",
@@ -111,7 +117,12 @@ export function withSums(
   const credit = (priced ? creditQuestion : creditKept)(facts, answers);
   const low: Question | null =
     settled && facts.low
-      ? { key: LOW_PRICE_KEY, kind: "LOW_PRICE", basis: facts.low.priceKey }
+      ? {
+          key: LOW_PRICE_KEY,
+          kind: "LOW_PRICE",
+          basis: facts.low.priceKey,
+          replaced: facts.low.replaced ? true : undefined,
+        }
       : null;
   const more = [credit, low].filter((question) => question !== null);
   const answer = credit && answerTo(answers, credit);

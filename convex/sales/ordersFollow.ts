@@ -147,6 +147,7 @@ const follow = v.object({
       /**
        * Open jobs of this product for this customer that are not of this
        * order, such as one an import made again. They change nothing here.
+       * Only of warehouses this person may work with.
        */
       otherJobs: v.array(job),
     }),
@@ -309,7 +310,8 @@ async function otherJobs(
     const id = productOf(line);
     if (id === undefined || products.has(id)) continue;
     const found = await productForJob(ctx, id);
-    if (found) products.set(id, found.product.warehouseId);
+    if (found && (await canAccessWarehouse(ctx, found.product.warehouseId)))
+      products.set(id, found.product.warehouseId);
   }
   const rows = (
     await Promise.all(

@@ -264,7 +264,7 @@ export const save = mutationWithOrg({
           terms: args.terms,
           note,
           costLineTaken,
-          ...(ready ? { readyAt: now } : {}),
+          ...(ready ? { readyAt: now, readyBy: actor } : {}),
         });
         if (taken.length > 0)
           await log(quotation, "COST_LINE_TAKEN", {
@@ -345,6 +345,7 @@ export const takeBack = mutationWithOrg({
       async ({ quotation, version, actor, log }) => {
         await ctx.tenantDb.patch("salesQuotationVersions", version._id, {
           readyAt: undefined,
+          readyBy: undefined,
         });
         await log(
           quotation,

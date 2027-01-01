@@ -6,7 +6,6 @@ import {
   agreement,
   answerValues,
   depositFields,
-  knownPrice,
   make,
   orderCameBy,
   orderEventKind,
@@ -18,6 +17,7 @@ import {
   questionFacts,
   questionKind,
   questionState,
+  savedKnownPrice,
   summaryItem,
 } from "./ordersValidators";
 import {
@@ -206,10 +206,13 @@ export const salesOrderTables = {
       line: v.number(),
       /** What the customer wrote. */
       theirSatang: v.optional(v.number()),
-      known: v.optional(knownPrice),
+      known: v.optional(savedKnownPrice),
       asksPrice: v.boolean(),
       /** The price now, after the answers; missing until somebody says one. */
       price: v.optional(v.object(priceFields)),
+      /** Who made that price, and for how many. Missing in old rows. */
+      by: v.optional(v.id("users")),
+      madeFor: v.optional(v.object(quantityFields)),
     }),
   ).index("by_orgId_versionId", byOrg("versionId")),
 

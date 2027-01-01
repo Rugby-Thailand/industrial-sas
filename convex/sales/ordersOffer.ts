@@ -10,6 +10,13 @@ import { shownLowPriceLimit } from "./ordersSums";
 import { paperParties } from "./paper";
 import { defined } from "./shared";
 
+const shownKnown = ({
+  by: _by,
+  chosen: _chosen,
+  agreed: _agreed,
+  ...known
+}: NonNullable<Doc<"salesOrderPrices">["known"]>) => known;
+
 /** Prices and sums, for who may see them. */
 export async function offerOf(
   ctx: TenantFunctionContext,
@@ -19,8 +26,8 @@ export async function offerOf(
   profit: boolean,
   nameOf: (userId: string) => Promise<string>,
 ) {
-  const [{ prices, sums }, files, paper, costs, limitBps] = await Promise.all([
-    readMoney(ctx, version._id),
+  const { prices, sums } = await readMoney(ctx, version._id);
+  const [files, paper, costs, limitBps] = await Promise.all([
     readOrderFiles(ctx, order._id),
     version.paper ??
       paperParties(ctx, order.customerId).then((parties) => ({
@@ -30,7 +37,7 @@ export async function offerOf(
     profit ? readOrderCosts(ctx, version._id) : null,
     profit
       ? readQuestions(ctx, order._id).then((questions) =>
-          shownLowPriceLimit(ctx, questions),
+          shownLowPriceLimit(ctx, questions, prices),
         )
       : 0,
   ]);
@@ -67,7 +74,7 @@ export async function offerOf(
         return defined({
           line: no,
           theirSatang,
-          known,
+          known: known && shownKnown(known),
           asksPrice,
           price,
           paysSatang: price && paysEach(price, amountOf(quantity)),
