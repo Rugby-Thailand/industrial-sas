@@ -451,9 +451,9 @@ describe("words of the server", () => {
 });
 
 describe("Customer contact", () => {
-  it("is not told why it waits for the Price approver, nor sent on", () => {
-    show({ ...readyOrder, open: [{ step: "APPROVE", count: 1 }] }, "CONTACT");
-    expect(screen.getByText("Waits for Korn")).toBeVisible();
+  it("is not told of a low price, nor sent on while it waits", () => {
+    show({ ...readyOrder, open: [{ step: "PRICE", count: 1 }] }, "CONTACT");
+    expect(screen.getByText("Waits for Fah")).toBeVisible();
     expect(screen.queryByText("Ready to confirm")).toBeNull();
     noButton("See what we confirm");
     fireEvent.click(screen.getByRole("tab", { name: "Confirm" }));
@@ -461,10 +461,27 @@ describe("Customer contact", () => {
   });
 
   it("sees how much of the deposit came, and what a start without it means", () => {
-    show(depositOrder, "CONTACT");
+    const view = show(depositOrder, "CONTACT");
     expect(screen.getByText("Waits for the deposit")).toBeVisible();
-    expect(screen.getByText("5,000.00 of 16,178.40 came.")).toBeVisible();
+    expect(screen.getByText("0.00 of 16,178.40 came.")).toBeVisible();
+    expect(screen.getByText(/If the deposit never comes/)).toBeVisible();
     expect(button("Start before the deposit came")).toBeEnabled();
+    view.unmount();
+    // A part came: the Price approver is asked first.
+    show(
+      {
+        ...depositOrder,
+        actions: ["refuse", "deposit", "askLess"],
+        deposit: {
+          ...depositOrder.deposit!,
+          cameSatang: 500_000,
+          needsYes: true,
+        },
+      },
+      "CONTACT",
+    );
+    expect(screen.getByText("5,000.00 of 16,178.40 came.")).toBeVisible();
+    noButton("Start before the deposit came");
   });
 
   it("finds a closed order closed, and a changed one running", () => {

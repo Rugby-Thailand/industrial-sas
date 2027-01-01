@@ -201,7 +201,7 @@ export function ConfirmTab({
 function TheirWord({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.confirm");
   const app = useTranslations("SalesOrders");
-  const { order, run, command } = desk;
+  const { order, may, run, command } = desk;
   const { versionNo, revision } = order;
   const deposit = order.status === "DEPOSIT";
   const id = useId();
@@ -252,30 +252,32 @@ function TheirWord({ desk }: { readonly desk: OrderDesk }) {
           </StepButton>
         </div>
       )}
-      <div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className={cn(LOW, "-ml-2")}
-          disabled={command.busy}
-          pending={command.doing("startAnyway")}
-          pendingLabel={app("saving")}
-          onClick={() =>
-            void run(
-              "startAnyway",
-              revision,
-              (ids) => startAnyway({ ...ids, expectedRevision: revision }),
-              () => desk.open("follow"),
-            )
-          }
-        >
-          {t(deposit ? "startWithout" : "startAnyway")}
-        </Button>
-        <p className="text-xs text-muted">
-          {t(deposit ? "startWithoutMeans" : "startAnywayMeans")}
-        </p>
-      </div>
+      {may("startAnyway") ? (
+        <div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={cn(LOW, "-ml-2")}
+            disabled={command.busy}
+            pending={command.doing("startAnyway")}
+            pendingLabel={app("saving")}
+            onClick={() =>
+              void run(
+                "startAnyway",
+                revision,
+                (ids) => startAnyway({ ...ids, expectedRevision: revision }),
+                () => desk.open("follow"),
+              )
+            }
+          >
+            {t(deposit ? "startWithout" : "startAnyway")}
+          </Button>
+          <p className="text-xs text-muted">
+            {t(deposit ? "startWithoutMeans" : "startAnywayMeans")}
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }

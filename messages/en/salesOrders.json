@@ -256,7 +256,7 @@
       "startAnyway": "Start before they agreed",
       "startAnywayMeans": "The jobs are made now. If they say no later, the goods may be made for nothing.",
       "startWithout": "Start before the deposit came",
-      "startWithoutMeans": "The jobs are made now. The Price approver has to say yes to it first."
+      "startWithoutMeans": "The jobs are made now. If the deposit never comes, the goods may be made for nothing."
     },
     "follow": {
       "jobs": "Jobs for the factory",

@@ -305,17 +305,17 @@ export const approverOrder: Order = {
   profit: { ...priceOrder.profit!, marginBps: 800, under: true },
 };
 
-/** Agreed, and a part of the deposit came. */
+/** Agreed, and nothing of the deposit came yet. */
 export const depositOrder: Order = {
   ...sentOrder,
   status: "DEPOSIT",
   agreement: "AGREED",
-  actions: ["refuse", "startAnyway", "deposit", "askLess", "giveUp"],
+  actions: ["refuse", "startAnyway", "deposit"],
   deposit: {
     dueSatang: 1_617_840,
-    cameSatang: 500_000,
+    cameSatang: 0,
     complete: false,
-    needsYes: true,
+    needsYes: false,
     came: [],
   },
 };
