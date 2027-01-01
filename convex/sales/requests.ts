@@ -17,7 +17,6 @@ import {
 } from "../model/sales/quotations";
 import {
   draftOf,
-  limitOf,
   readContent,
   readCostNote,
   readSettings,
@@ -26,6 +25,7 @@ import {
   writeCostNote,
   type LineDraft,
 } from "./content";
+import { limitFor } from "./lowPrice";
 import {
   changeQuotation,
   commandArgs,
@@ -284,8 +284,8 @@ export const useEarlierCost = mutationWithOrg({
         ]);
         const sums = workOut(drafts, {
           discount: version.discount,
-          depositBps: version.terms.depositBps,
-          limitBps: limitOf(settings),
+          terms: version.terms,
+          limitBps: await limitFor(ctx, settings, [change.actor], change.now),
         });
         if (!sums.ok) return sums;
         await ctx.tenantDb.patch("salesQuotationVersions", version._id, {

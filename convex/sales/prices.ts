@@ -8,12 +8,14 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
 import { ok, type Result } from "../model/result";
 import { WHOLE_BPS } from "../model/sales/money";
-import { QUOTATION_LIMITS as LIMITS } from "../model/sales/quotations";
+import {
+  QUOTATION_LIMITS as LIMITS,
+  replacesCost,
+} from "../model/sales/quotations";
 import {
   checkCost,
   checkLine,
   draftOf,
-  limitOf,
   readContent,
   readCostNote,
   readSettings,
@@ -25,7 +27,7 @@ import {
   type LineCost,
   type LineDraft,
 } from "./content";
-import { askApprover, judgeLowPrice, priceKeyOf } from "./lowPrice";
+import { askApprover, judgeLowPrice, limitFor, priceKeyOf } from "./lowPrice";
 import {
   changeQuotation,
   defined,
@@ -97,7 +99,8 @@ function checkReady(
  * Save the whole price, and with `ready` finish it. Under the limit, `reason`
  * asks a Price approver first, for exactly these prices and costs. A line that
  * is not in `lines` goes. Only somebody who may set a cost changes the cost of
- * a line the Cost maker wrote, and with it that line's quantities.
+ * a line the Cost maker wrote, and with it that line's quantities. Who may not
+ * can take it away, and needs a yes to put another in its place.
  */
 export const save = mutationWithOrg({
   permissionCode: CODE.quotations.setPrice,
@@ -206,10 +209,16 @@ export const save = mutationWithOrg({
         }
         const sums = workOut(drafts, {
           discount: args.discount,
-          depositBps: args.terms.depositBps,
-          limitBps: limitOf(settings),
+          terms: args.terms,
+          limitBps: await limitFor(ctx, settings, [actor], now),
         });
         if (!sums.ok) return sums;
+        // What is left was not in `lines`.
+        const taken = rights.has("COST")
+          ? []
+          : [...old.values()].filter(({ addedBy }) => addedBy === "COST");
+        const costLineTaken =
+          taken.length > 0 ? (true as const) : version.costLineTaken;
 
         let allowed;
         let asked;
@@ -217,10 +226,15 @@ export const save = mutationWithOrg({
         if (args.ready) {
           const whole = checkReady(drafts, args.terms, todayOf(ctx, now));
           if (!whole.ok) return whole;
-          const priceKey = await priceKeyOf(drafts, args.discount);
+          const replaced = replacesCost(costLineTaken, drafts);
+          const priceKey = await priceKeyOf(drafts, args.discount, {
+            earlyBps: args.terms.earlyBps,
+            replaced,
+          });
           const verdict = await judgeLowPrice(ctx, {
             versionId: version._id,
             profit: sums.value.profit,
+            replaced,
             priceKey,
             rights,
             now,
@@ -249,8 +263,15 @@ export const save = mutationWithOrg({
           discount: args.discount,
           terms: args.terms,
           note,
+          costLineTaken,
           ...(ready ? { readyAt: now } : {}),
         });
+        if (taken.length > 0)
+          await log(quotation, "COST_LINE_TAKEN", {
+            text: taken
+              .map(({ text }) => text.split("\n")[0]!.slice(0, LIMITS.short))
+              .join("\n"),
+          });
         if (asked) {
           await askApprover(ctx, change, asked);
           return ok({ priceUserId: actor, status: "TO_APPROVE" as const });
@@ -362,8 +383,8 @@ export const newVersion = mutationWithOrg({
         }));
         const sums = workOut(drafts, {
           discount: version.discount,
-          depositBps: version.terms.depositBps,
-          limitBps: limitOf(settings),
+          terms: version.terms,
+          limitBps: await limitFor(ctx, settings, [actor], now),
         });
         if (!sums.ok) return sums;
         const versionNo = version.no + 1;
@@ -376,6 +397,7 @@ export const newVersion = mutationWithOrg({
             terms: version.terms,
             note: version.note,
             money: version.money,
+            costLineTaken: version.costLineTaken,
             createdAt: now,
           }),
         )) as Id<"salesQuotationVersions">;

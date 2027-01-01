@@ -52,6 +52,8 @@ export function Band({
   const t = useTranslations("Sales.band");
   const { quotation, may, who, rights } = desk;
   const { status, question, answer, waitsFor, offer } = quotation;
+  // Not low when the yes is only for a line that was replaced.
+  const low = quotation.profit?.under !== false;
   const wishText = useWishText();
   const orderRights = useOrderRights();
   const mine = (rights as ReadonlySet<string>).has(waitsFor);
@@ -131,8 +133,10 @@ export function Band({
         return {
           tone: "warning",
           title: may("answerLowPrice")
-            ? t("lowForYou", { name: firstName(quotation.lowPrice?.by ?? "") })
-            : t("lowWaits", {
+            ? t(low ? "lowForYou" : "priceForYou", {
+                name: firstName(quotation.lowPrice?.by ?? ""),
+              })
+            : t(low ? "lowWaits" : "priceWaits", {
                 name: rights.has("APPROVE")
                   ? t("otherApprover")
                   : who("APPROVE").any,

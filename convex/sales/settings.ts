@@ -23,7 +23,8 @@ import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermiss
 import { DELIVERY_LIMITS, REMIND_DAYS } from "../model/sales/deliveries";
 import { WHOLE_BPS } from "../model/sales/money";
 import { limitOf, readSettings } from "./content";
-import { wholeNumber } from "./shared";
+import { limitFor, loweredLimit } from "./lowPrice";
+import { defined, wholeNumber } from "./shared";
 
 type Settings = Doc<"salesSettings">;
 
@@ -36,20 +37,52 @@ export const PRICE_READERS = [
 export const get = queryWithOrg({
   anyPermissionCodes: PRICE_READERS,
   target: { table: "salesSettings" },
-  args: {},
+  args: {
+    /**
+     * The reader's time, rounded (`reads.people`). Without it nobody is taken
+     * for the only Price approver.
+     */
+    at: v.optional(v.number()),
+  },
   returns: v.object({
     /** Hundredths of a percent of the price. */
     lowPriceBps: v.number(),
+    /** What counts for a price the reader makes; higher after `lowered`. */
+    mineBps: v.number(),
+    /**
+     * Somebody lowered it, and no other Price approver saved it since: for
+     * their own prices `fromBps` counts.
+     */
+    lowered: v.optional(
+      v.object({ by: v.string(), mine: v.boolean(), fromBps: v.number() }),
+    ),
     /** 0 before anybody saved: the default counts. */
     version: v.number(),
   }),
-  handler: async (ctx) => {
+  handler: async (ctx, { at }) => {
     const settings = await readSettings(ctx);
-    return { lowPriceBps: limitOf(settings), version: settings?.version ?? 0 };
+    const me = ctx.tenant.actor._id;
+    const lowered = loweredLimit(settings);
+    return defined({
+      lowPriceBps: limitOf(settings),
+      mineBps: await limitFor(ctx, settings, [me], at),
+      lowered: lowered
+        ? {
+            by: (await ctx.members.displayName(lowered.byUserId)) ?? "—",
+            mine: lowered.byUserId === me,
+            fromBps: lowered.beforeBps,
+          }
+        : undefined,
+      version: settings?.version ?? 0,
+    });
   },
 });
 
-/** Counts from the next save of a price; a finished price keeps its yes. */
+/**
+ * Counts from the next save of a price; a finished price keeps its yes. For
+ * the prices of who lowers it, it counts after another Price approver saved it
+ * too, also the same number (`limitFor`).
+ */
 export const save = mutationWithOrg({
   permissionCode: CODE.quotations.approvePrice,
   target: { table: "salesSettings" },
@@ -73,7 +106,18 @@ export const save = mutationWithOrg({
     if (replay.value) return written({ ...replay.value, replayed: true });
     if (!wholeNumber(args.lowPriceBps, 0, WHOLE_BPS - 1))
       return refusal({ code: "FIELD_INVALID", field: "lowPriceBps" });
-    return saveSettings(ctx, context, args, { lowPriceBps: args.lowPriceBps });
+    return saveSettings(ctx, context, args, (settings) => {
+      const byUserId = context.actorUserId;
+      const last = settings?.lowPriceChange;
+      return {
+        lowPriceBps: args.lowPriceBps,
+        lowPriceChange: {
+          byUserId,
+          beforeBps:
+            last?.byUserId === byUserId ? last.beforeBps : limitOf(settings),
+        },
+      };
+    });
   },
 });
 
@@ -82,14 +126,16 @@ async function saveSettings(
   ctx: TenantFunctionContext,
   context: ReturnType<typeof writeContextOf>,
   args: { readonly expectedVersion: number },
-  changed: Partial<Pick<Settings, "lowPriceBps" | "remindDays">>,
+  changed: (
+    settings: Settings | null,
+  ) => Partial<Pick<Settings, "lowPriceBps" | "lowPriceChange" | "remindDays">>,
 ) {
   const settings = await readSettings(ctx);
   if ((settings?.version ?? 0) !== args.expectedVersion)
     return refusal({ code: "VERSION_CONFLICT" });
   const fields = {
     lowPriceBps: limitOf(settings),
-    ...changed,
+    ...changed(settings),
     version: args.expectedVersion + 1,
     updatedAt: context.now,
     updatedByUserId: context.actorUserId,
@@ -154,6 +200,8 @@ export const saveReminder = mutationWithOrg({
     if (replay.value) return written({ ...replay.value, replayed: true });
     if (!wholeNumber(args.remindDays, 1, DELIVERY_LIMITS.remindDays))
       return refusal({ code: "FIELD_INVALID", field: "remindDays" });
-    return saveSettings(ctx, context, args, { remindDays: args.remindDays });
+    return saveSettings(ctx, context, args, () => ({
+      remindDays: args.remindDays,
+    }));
   },
 });

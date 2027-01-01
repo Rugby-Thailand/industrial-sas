@@ -5,6 +5,10 @@
  * to their own price, except the only person who has that right. A yes is for
  * one version with exactly these prices, costs and discounts (`priceKeyOf`),
  * so it still counts after the price was taken back and not changed.
+ *
+ * The same yes is needed when a line of the Cost maker was replaced
+ * (`replacesCost`), and a limit somebody lowered does not count for what they
+ * price themselves (`limitFor`).
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import {
@@ -15,7 +19,7 @@ import { sha256Hex } from "../lib/idempotency";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { QuotationProfit } from "../model/sales/money";
 import { STEP_PERMISSION, type Rights } from "../model/sales/quotations";
-import type { LineDraft, Profit } from "./content";
+import { limitOf, type LineDraft, type Profit } from "./content";
 import type { Change, Quotation, Version } from "./shared";
 
 export type LowPriceAsk = Doc<"salesLowPriceAsks">;
@@ -28,6 +32,13 @@ export const priceKeyOf = (
     "quantities" | "chosen" | "discount" | "cost"
   >[],
   discount: Version["discount"],
+  {
+    earlyBps,
+    replaced = false,
+  }: {
+    readonly earlyBps?: number | undefined;
+    readonly replaced?: boolean;
+  } = {},
 ) =>
   sha256Hex(
     JSON.stringify([
@@ -47,20 +58,57 @@ export const priceKeyOf = (
           : null,
       ]),
       discount ? [discount.kind, discount.value] : null,
+      // Without them it is the key a yes was given for before they counted.
+      ...(earlyBps ? [["EARLY", earlyBps]] : []),
+      ...(replaced ? ["REPLACED"] : []),
     ]),
   );
 
-/** Whether this person is the only one who may say yes to a low price. */
-export async function isOnlyApprover(
+/** The only person who may say yes to a low price, when there is one. */
+async function onlyApprover(
   ctx: TenantFunctionContext,
   now: number,
-): Promise<boolean> {
+): Promise<Id<"users"> | undefined> {
+  const reader = tenantAccessAdministratorReader(ctx.tenantDb);
   const approvers = await permissionHolders(
-    tenantAccessAdministratorReader(ctx.tenantDb),
+    reader,
     STEP_PERMISSION.APPROVE,
     now,
   );
-  return approvers.size === 1 && approvers.has(ctx.tenant.membership._id);
+  const [only] = approvers.keys();
+  return approvers.size === 1 && only
+    ? (await reader.membership(only))?.userId
+    : undefined;
+}
+/** Whether this person is that one. */
+export const isOnlyApprover = async (
+  ctx: TenantFunctionContext,
+  now: number,
+): Promise<boolean> => (await onlyApprover(ctx, now)) === ctx.tenant.actor._id;
+
+/** What the limit was for who lowered it, while nobody else saved it. */
+export function loweredLimit(settings: Doc<"salesSettings"> | null) {
+  const change = settings?.lowPriceChange;
+  return change && change.beforeBps > limitOf(settings) ? change : null;
+}
+/**
+ * The limit for a price these people made. One that somebody lowered does not
+ * count for their own price, until another Price approver saves it too. The
+ * only Price approver has nobody for that, and would say yes alone anyway.
+ * Without `now` nobody is taken for the only one.
+ */
+export async function limitFor(
+  ctx: TenantFunctionContext,
+  settings: Doc<"salesSettings"> | null,
+  makers: readonly Id<"users">[],
+  now: number | undefined,
+): Promise<number> {
+  const lowered = loweredLimit(settings);
+  return lowered &&
+    makers.includes(lowered.byUserId) &&
+    (now === undefined || (await onlyApprover(ctx, now)) !== lowered.byUserId)
+    ? lowered.beforeBps
+    : limitOf(settings);
 }
 
 type LowPriceVerdict =
@@ -77,18 +125,21 @@ export async function judgeLowPrice(
   {
     versionId,
     profit,
+    replaced,
     priceKey,
     rights,
     now,
   }: {
     readonly versionId: VersionId;
     readonly profit: Pick<QuotationProfit, "under">;
+    /** See `replacesCost`. */
+    readonly replaced: boolean;
     readonly priceKey: string;
     readonly rights: Rights;
     readonly now: number;
   },
 ): Promise<LowPriceVerdict> {
-  if (!profit.under) return { kind: "NOT_LOW" };
+  if (!profit.under && !replaced) return { kind: "NOT_LOW" };
   // After a yes nobody asks for the same again, so it is the newest.
   const [same] = await ctx.tenantDb
     .byIndex<LowPriceAsk>(

@@ -58,8 +58,9 @@ Nobody has the Planner's role after a deploy; an administrator gives it in Acces
 
 ## A low price in an order
 
-- The rule is the one of a [quotation](quotations.md): the profit of the whole order against `sales.settings`, for exactly these prices, costs, discounts and numbers. An item without a cost counts in the total and not in the profit. An order of which no cost is known asks nobody.
+- The rule is the one of a [quotation](quotations.md): the profit of the whole order against `sales.settings`, for exactly these prices, costs, discounts and numbers. An item without a cost counts in the total and not in the profit. An order of which no cost is known asks nobody. The discount for paying early counts when the order has it from its quotation.
 - An order exactly as quoted does not ask: the quotation had its yes, or needed none.
+- A limit somebody lowered does not count for an order whose prices they made, as with a quotation. Who made them: whoever set a price, a discount or a cost there, asked for the yes, or changes the items now (`priceMakers` and `lowPriceLimit` in `ordersSums.ts`).
 - Nobody says `ALLOW` to a price they made themselves (`own: true`, refusal `OWN_LOW_PRICE`), unless they are the only Price approver. `REFUSE` puts it back to the Price setter with `words`.
 - Who may not see profit is never told: the question is not in `questions`, its key answers `QUESTION_IS_GONE`, `open` says `PRICE`, and history has no line of it.
 

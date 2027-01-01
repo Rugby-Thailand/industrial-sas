@@ -25,18 +25,36 @@ import { useQuery_experimental } from "@/lib/convex/react";
 import { WHOLE_BPS } from "../../../convex/model/sales/money";
 import { bpsText, readBps } from "./numbers";
 import { LOW, LOW_FIELD } from "./parts";
+import { firstName, useRoundedNow } from "./salesAccess";
 import { salesRefs, salesWrites } from "./salesApi";
 
 /** Under how much profit a price needs a yes: only the approver sets it. */
 export function LimitSetting() {
   const t = useTranslations("Sales.limit");
-  const answer = useQuery_experimental({ query: salesRefs.limit, args: {} });
+  const at = useRoundedNow();
+  const answer = useQuery_experimental({
+    query: salesRefs.limit,
+    args: { at },
+  });
   const [open, setOpen] = useState(false);
   if (answer.status !== "success" || !answer.data.ok) return null;
-  const { lowPriceBps, version } = answer.data.value;
+  const { lowPriceBps, mineBps, lowered, version } = answer.data.value;
+  // Somebody else's yes to a lower limit is saving it, as it is or changed.
+  const waitsForMe = lowered !== undefined && !lowered.mine;
+  const note = waitsForMe
+    ? t("theirs", {
+        name: firstName(lowered.by),
+        percent: bpsText(lowered.fromBps),
+      })
+    : mineBps === lowPriceBps
+      ? null
+      : t("yours", { percent: bpsText(mineBps) });
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
-      <span>{t("now", { percent: bpsText(lowPriceBps) })}</span>
+      <div className="min-w-0 flex-1">
+        <p>{t("now", { percent: bpsText(lowPriceBps) })}</p>
+        {note ? <p className="text-xs text-muted">{note}</p> : null}
+      </div>
       <Button
         type="button"
         variant="ghost"
@@ -50,6 +68,7 @@ export function LimitSetting() {
           <LimitForm
             bps={lowPriceBps}
             version={version}
+            maySaveSame={waitsForMe}
             onSaved={() => setOpen(false)}
           />
         </DialogContent>
@@ -61,10 +80,12 @@ export function LimitSetting() {
 function LimitForm({
   bps,
   version,
+  maySaveSame,
   onSaved,
 }: {
   readonly bps: number;
   readonly version: number;
+  readonly maySaveSame: boolean;
   readonly onSaved: () => void;
 }) {
   const t = useTranslations("Sales.limit");
@@ -142,7 +163,7 @@ function LimitForm({
         </DialogClose>
         <Button
           type="submit"
-          disabled={!valid || typed === undefined}
+          disabled={!valid || (typed === undefined && !maySaveSame)}
           pending={operation.busy}
           pendingLabel={t("saving")}
         >

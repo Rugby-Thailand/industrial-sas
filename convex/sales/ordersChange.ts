@@ -89,6 +89,7 @@ export const start = mutationWithOrg({
             },
             asksDays: false,
             rows: await questionsKept(ctx, order._id),
+            by: change.actor,
           },
         );
         if (!judged.ok) return judged;

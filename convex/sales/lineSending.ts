@@ -33,6 +33,7 @@ import {
   takeBackMessage,
   type LineMessage,
 } from "../customerLine";
+import { sha256Hex } from "../lib/idempotency";
 import { randomCode } from "../lib/randomCode";
 import { mintRequestId } from "../lib/requestId";
 import { toPublicDenial } from "../lib/tenantContext";
@@ -53,7 +54,7 @@ import { ok, type Result } from "../model/result";
 import { quotationLineMessage, withLink } from "../model/sales/lineMessage";
 import { CODE_BYTES } from "../model/sales/links";
 import { readLinks } from "./fileRows";
-import { linkForMessage, messageHasLink } from "./links";
+import { linkAddress, linkForMessage, messageHasLink } from "./links";
 import { buildPaper } from "./paper";
 import {
   changeQuotation,
@@ -469,24 +470,29 @@ async function noteFailure(ctx: MutationCtx, message: LineMessage) {
 }
 
 /**
- * Takes the message for one try, and adds the customer's link. Each try has a
- * code of its own, as nothing keeps one; LINE goes by the retry key and shows
- * the first that arrives. When the try fails, the link it opened stays: nobody
- * has the code, so nobody can open it, and the next message uses that link.
+ * Takes the message for one try, and keeps the code of the customer's link
+ * that goes with it. Only its hash comes here, as a log may hold arguments and
+ * answers: `hasLink` tells `deliver` to put the link into the words. Each try
+ * has a code of its own, as nothing keeps one; LINE goes by the retry key and
+ * shows the first that arrives. When the try fails, the link it opened stays:
+ * nobody has the code, so nobody can open it, and the next message uses that
+ * link.
  */
 export const claim = internalMutation({
-  args: { messageId: work.messageId, linkCode: v.string() },
+  args: { messageId: work.messageId, codeHash: v.string() },
   returns: v.union(
     v.null(),
     v.object({
       to: v.string(),
       tokenCiphertext: v.string(),
+      /** Without the link. */
       text: v.string(),
+      hasLink: v.boolean(),
       retryKey: v.string(),
       leaseId: v.string(),
     }),
   ),
-  handler: async (ctx, { messageId, linkCode }) => {
+  handler: async (ctx, { messageId, codeHash }) => {
     const claimed = await claimMessage(
       ctx,
       messageId,
@@ -497,14 +503,13 @@ export const claim = internalMutation({
     if (!claimed?.send) return null;
     const message = (await ctx.db.get("customerLineMessages", messageId))!;
     const db = tenantDbOf(ctx, message);
-    const link = await linkForMessage(
+    const hasLink = await linkForMessage(
       ctx,
       db,
       await db.getX<Quotation>("salesQuotations", message.sourceId),
-      { linkCode, byUserId: message.queuedByUserId },
+      { codeHash, byUserId: message.queuedByUserId },
     );
-    const { send } = claimed;
-    return link === null ? send : { ...send, text: withLink(send.text, link) };
+    return { ...claimed.send, hasLink };
   },
 });
 
@@ -554,13 +559,16 @@ export const deliver = internalAction({
   args: { messageId: work.messageId },
   returns: v.null(),
   handler: async (ctx, { messageId }): Promise<null> => {
-    const send = await ctx.runMutation(internal.sales.lineSending.claim, {
+    const code = randomCode(CODE_BYTES);
+    const claimed = await ctx.runMutation(internal.sales.lineSending.claim, {
       messageId,
-      linkCode: randomCode(CODE_BYTES),
+      codeHash: await sha256Hex(code),
     });
-    if (send === null) return null;
+    if (claimed === null) return null;
+    const { hasLink, ...send } = claimed;
+    const text = hasLink ? withLink(send.text, linkAddress(code)) : send.text;
     const mine = { messageId, leaseId: send.leaseId };
-    const tried = await pushMessage(send, () =>
+    const tried = await pushMessage({ ...send, text }, () =>
       ctx
         .runQuery(internal.sales.lineSending.authorize, mine)
         .catch(() => false),

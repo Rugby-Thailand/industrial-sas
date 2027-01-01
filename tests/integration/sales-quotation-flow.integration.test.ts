@@ -189,6 +189,34 @@ describe("one request through four people", () => {
     ).toEqual({ ok: false, code: "STEP_IS_OVER" });
   });
 
+  it("opens it for the Cost maker when the cost is taken back", async () => {
+    const w = await salesWorld();
+    const mai = await w.member("Mai", "SALES_COST", "SALES_PRICE");
+    const made = saved(
+      await w.nok.as.mutation(sales.requests.create, {
+        requestId: w.requestId(),
+        customerId: w.customerId,
+        request: { what: "Mailer box" },
+      }),
+    );
+    // Nobody asked for a cost, so Beam has nothing of it.
+    const pricing = saved(
+      await mai.as.mutation(sales.prices.startWithoutCost, w.at(made)),
+    );
+    const { quotationId } = pricing;
+    saved(await mai.as.mutation(sales.costs.takeBack, w.at(pricing)));
+    // What Home counts can be opened.
+    expect(
+      allowed(await w.beam.as.query(sales.reads.waitingCount, {})),
+    ).toEqual({ count: 1, more: false });
+    expect(
+      allowed(await w.beam.as.query(sales.reads.waiting, {})),
+    ).toMatchObject([{ step: "COST", quotations: [{ quotationId }] }]);
+    expect(
+      allowed(await w.beam.as.query(sales.reads.get, { quotationId }))?.status,
+    ).toBe("COSTING");
+  });
+
   it("drops what is no price request, and brings it back", async () => {
     const w = await salesWorld();
     const made = saved(
@@ -504,6 +532,7 @@ describe("what a price may do", () => {
     const w = await salesWorld();
     expect(allowed(await w.fah.as.query(sales.settings.get, {}))).toEqual({
       lowPriceBps: 1_200,
+      mineBps: 1_200,
       version: 0,
     });
     const args = {

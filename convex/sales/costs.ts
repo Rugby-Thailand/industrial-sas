@@ -11,7 +11,6 @@ import {
   checkCost,
   checkLine,
   draftOf,
-  limitOf,
   readContent,
   readSettings,
   sameQuantity,
@@ -20,6 +19,7 @@ import {
   writeCostNote,
   type LineDraft,
 } from "./content";
+import { limitFor } from "./lowPrice";
 import {
   changeQuotation,
   defined,
@@ -118,8 +118,8 @@ export const save = mutationWithOrg({
           return refuse("COST_MISSING", "lines");
         const sums = workOut(drafts, {
           discount: version.discount,
-          depositBps: version.terms.depositBps,
-          limitBps: limitOf(settings),
+          terms: version.terms,
+          limitBps: await limitFor(ctx, settings, [actor], now),
         });
         if (!sums.ok) return sums;
         await ctx.tenantDb.patch("salesQuotationVersions", version._id, {
@@ -131,6 +131,8 @@ export const save = mutationWithOrg({
             sums: sums.value,
             change,
           }),
+          // These are the lines and the costs as the Cost maker wants them.
+          costLineTaken: undefined,
         });
         await writeCostNote(
           ctx,
@@ -185,7 +187,12 @@ export const takeBack = mutationWithOrg({
       { action: "takeCostBack", args },
       async ({ quotation, actor, log }) => {
         await log(quotation, "COST_TAKEN_BACK");
-        return ok({ status: "COSTING" as const, costUserId: actor });
+        // Nobody may have asked for one yet, and now it waits for a Cost maker.
+        return ok({
+          status: "COSTING" as const,
+          costAsked: true,
+          costUserId: actor,
+        });
       },
     ),
 });

@@ -85,7 +85,10 @@ export interface LineSums {
   readonly profitSatang: number;
   readonly marginBps: number | null;
   readonly markupBps: number | null;
-  /** Under the limit on its own. The whole quotation is what counts. */
+  /**
+   * Under the limit on its own, also paid early. The whole quotation is what
+   * counts.
+   */
   readonly under: boolean;
   /** The lowest price each that keeps the limit. */
   readonly lowestSatang: number | null;
@@ -97,10 +100,11 @@ const perPiece = (satang: number, { units, scale }: Decimal) =>
 export function lineSums(
   line: PriceLine,
   limitBps: number,
+  earlyBps = 0,
   index = line.chosen,
 ): LineSums {
   const priced = pricedLine(line, index);
-  const sums = quotationMoney([priced], { limitBps });
+  const sums = quotationMoney([priced], { limitBps, earlyBps });
   const cost = costAt(line, index);
   const none = { goodsSatang: 0, offSatang: 0, netSatang: 0 };
   const money = sums?.money.lines[0] ?? none;
@@ -117,7 +121,8 @@ export function lineSums(
     markupBps:
       priced.costSatang === null ? null : shareBps(profit, priced.costSatang),
     under: sums?.profit.under ?? false,
-    lowestSatang: cost && priceForMargin(priced.quantity, cost, limitBps),
+    lowestSatang:
+      cost && priceForMargin(priced.quantity, cost, limitBps, earlyBps),
   };
 }
 

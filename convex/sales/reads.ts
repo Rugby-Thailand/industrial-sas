@@ -470,6 +470,8 @@ const detail = v.object({
       ...profitFields,
       /** Who let it pass under the limit. */
       allowed: v.optional(v.object({ by: v.string(), at: v.number() })),
+      /** The Price setter took a line of the Cost maker away (`replacesCost`). */
+      costLineTaken: v.optional(v.literal(true)),
     }),
   ),
 });
@@ -678,6 +680,7 @@ export const get = queryWithOrg({
               by: await nameOf(profit.allowed.byUserId),
               at: profit.allowed.at,
             },
+            costLineTaken: version.costLineTaken,
           })
         : undefined,
     });

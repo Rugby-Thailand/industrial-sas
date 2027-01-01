@@ -24,20 +24,20 @@ The server of the quotations is in `convex/sales`, the pure rules in `convex/mod
 
 ## Statuses
 
-| Status         | Waits for  | Meaning                                                           |
-| -------------- | ---------- | ----------------------------------------------------------------- |
-| `REQUEST`      | `CONTACT`  | Written down, no cost asked yet                                   |
-| `COSTING`      | `COST`     | The cost is being worked out                                      |
-| `QUESTION`     | `CONTACT`  | The Cost maker asked something                                    |
-| `PRICING`      | `PRICE`    | The price is being set                                            |
-| `TO_APPROVE`   | `APPROVE`  | Under the limit; a Price approver is asked. Others read `PRICING` |
-| `READY`        | `CONTACT`  | Finished, not sent                                                |
-| `SENT`         | `CUSTOMER` |                                                                   |
-| `CHANGE_ASKED` | `PRICE`    | The customer wants something else                                 |
-| `ACCEPTED`     | `CONTACT`  | The customer said yes; `orders.fromQuotation` makes the order     |
-| `ORDERED`      | `NOBODY`   | The [order](orders.md) was made; nothing changes here any more    |
-| `LOST`         | `NOBODY`   |                                                                   |
-| `DROPPED`      | `NOBODY`   | Not a price request after all                                     |
+| Status         | Waits for  | Meaning                                                                |
+| -------------- | ---------- | ---------------------------------------------------------------------- |
+| `REQUEST`      | `CONTACT`  | Written down, no cost asked yet                                        |
+| `COSTING`      | `COST`     | The cost is being worked out                                           |
+| `QUESTION`     | `CONTACT`  | The Cost maker asked something                                         |
+| `PRICING`      | `PRICE`    | The price is being set                                                 |
+| `TO_APPROVE`   | `APPROVE`  | A Price approver is asked ([why](#a-low-price)). Others read `PRICING` |
+| `READY`        | `CONTACT`  | Finished, not sent                                                     |
+| `SENT`         | `CUSTOMER` |                                                                        |
+| `CHANGE_ASKED` | `PRICE`    | The customer wants something else                                      |
+| `ACCEPTED`     | `CONTACT`  | The customer said yes; `orders.fromQuotation` makes the order          |
+| `ORDERED`      | `NOBODY`   | The [order](orders.md) was made; nothing changes here any more         |
+| `LOST`         | `NOBODY`   |                                                                        |
+| `DROPPED`      | `NOBODY`   | Not a price request after all                                          |
 
 ## Changing something
 
@@ -95,7 +95,7 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 | `COST_MISSING`                                        | Finish needs a cost on at least one line                                        |
 | `COST_MAKER_NEEDED`                                   | A quantity or cost of the Cost maker's line changed; use `prices.askCostMaker`  |
 | `LINE_MISSING`, `PRICE_MISSING`, `VALID_UNTIL_NEEDED` | Not ready: no line, a quantity without a price, no last day or one that is past |
-| `LOW_PRICE_NEEDS_YES`                                 | Under the limit: save again with a `reason`                                     |
+| `LOW_PRICE_NEEDS_YES`                                 | [A low price](#a-low-price): save again with a `reason`                         |
 | `LINE_…`                                              | See [LINE](#line)                                                               |
 | `OWN_LOW_PRICE`                                       | They asked for this yes themselves, and somebody else can give it               |
 | `NOT_SENT`, `TOO_OFTEN`, `TOO_MANY_CODES`             | See [The customer's link](#the-customers-link)                                  |
@@ -104,22 +104,22 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 
 ## Reading
 
-| Function                                        | Who                     | Answer                                                                                                                                              |
-| ----------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reads.waiting {}`                              | any                     | For each of my steps `{step, quotations: row[], more}`, the longest wait first, at most 50                                                          |
-| `reads.waitingCount {}`                         | any                     | `{count, more}` for Home                                                                                                                            |
-| `reads.list {group, pageSize, cursor?}`         | any                     | `{quotations: row[], cursor?}`. `OPEN` leaves out what waits for me; `DONE` is ordered, lost and dropped                                            |
-| `reads.find {text}`                             | any                     | `row[]`, at most 20, by the start of the number or the customer's name                                                                              |
-| `reads.get {quotationId, versionNo?}`           | any                     | One quotation in full, or `null`. An older version has no `actions`                                                                                 |
-| `reads.history {quotationId, cursor?}`          | any                     | `{events: [{kind, versionNo, by, at, way?, text?}], cursor?}`, the newest first                                                                     |
-| `reads.people {at}`                             | any                     | `[{step, names, more}]`: who has each role. `at` is the page's time, rounded                                                                        |
-| `reads.logo {}`                                 | any                     | `{mimeType, base64}` or `null`, for the paper                                                                                                       |
-| `reads.earlier {quotationId}`                   | CONTACT                 | Earlier quotations of this customer that have a cost, never what it is                                                                              |
-| `lineSending.get {quotationId}`                 | CONTACT                 | `{groups, problem?, lastWay?, text?, hasLink, messages}`: where it can go in LINE, how this customer got the last one, and what happened, or `null` |
-| `lineSending.checkLimit {quotationId, groupId}` | CONTACT                 | `{room: ENOUGH, NOT_ENOUGH or NOT_KNOWN, left?, needs?}` (an action, as it asks LINE)                                                               |
-| `links.get {quotationId}`                       | CONTACT, PRICE, APPROVE | `{linkNo, open, mayChange, madeBy?, madeAt?, opened?: {versionNo, at}}`, or `null` before a version was sent                                        |
-| `settings.get {}`                               | PRICE, APPROVE          | `{lowPriceBps, version}`; 1,200 before anybody saved                                                                                                |
-| `files.sign {quotationId, documentIds}`         | any                     | `[{documentId, url, expiresAt}]` (a mutation, so an old link never comes from a cache)                                                              |
+| Function                                        | Who                     | Answer                                                                                                                                                                      |
+| ----------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reads.waiting {}`                              | any                     | For each of my steps `{step, quotations: row[], more}`, the longest wait first, at most 50                                                                                  |
+| `reads.waitingCount {}`                         | any                     | `{count, more}` for Home                                                                                                                                                    |
+| `reads.list {group, pageSize, cursor?}`         | any                     | `{quotations: row[], cursor?}`. `OPEN` leaves out what waits for me; `DONE` is ordered, lost and dropped                                                                    |
+| `reads.find {text}`                             | any                     | `row[]`, at most 20, by the start of the number or the customer's name                                                                                                      |
+| `reads.get {quotationId, versionNo?}`           | any                     | One quotation in full, or `null`. An older version has no `actions`                                                                                                         |
+| `reads.history {quotationId, cursor?}`          | any                     | `{events: [{kind, versionNo, by, at, way?, text?}], cursor?}`, the newest first                                                                                             |
+| `reads.people {at}`                             | any                     | `[{step, names, more}]`: who has each role. `at` is the page's time, rounded                                                                                                |
+| `reads.logo {}`                                 | any                     | `{mimeType, base64}` or `null`, for the paper                                                                                                                               |
+| `reads.earlier {quotationId}`                   | CONTACT                 | Earlier quotations of this customer that have a cost, never what it is                                                                                                      |
+| `lineSending.get {quotationId}`                 | CONTACT                 | `{groups, problem?, lastWay?, text?, hasLink, messages}`: where it can go in LINE, how this customer got the last one, and what happened, or `null`                         |
+| `lineSending.checkLimit {quotationId, groupId}` | CONTACT                 | `{room: ENOUGH, NOT_ENOUGH or NOT_KNOWN, left?, needs?}` (an action, as it asks LINE)                                                                                       |
+| `links.get {quotationId}`                       | CONTACT, PRICE, APPROVE | `{linkNo, open, mayChange, madeBy?, madeAt?, opened?: {versionNo, at}}`, or `null` before a version was sent                                                                |
+| `settings.get {at?}`                            | PRICE, APPROVE          | `{lowPriceBps, mineBps, lowered?: {by, mine, fromBps}, version}`; 1,200 before anybody saved. `mineBps` is what counts for a price of the reader. `at` as in `reads.people` |
+| `files.sign {quotationId, documentIds}`         | any                     | `[{documentId, url, expiresAt}]` (a mutation, so an old link never comes from a cache)                                                                                      |
 
 A row is `{quotationId, number, status, waitsFor, waitsSince, updatedAt, versionNo, customer, request, offer?: {totalSatang, validUntil?}}`.
 
@@ -151,7 +151,7 @@ A message is `{messageId, groupId, groupName, state, reason?, by, queuedAt, fini
 | `LINE_BUSY`, `LINE_REFUSED`              | `reason`          | LINE was busy each time; LINE said no                                                                      |
 | `LINE_NOT_SURE`                          | `reason`, `send`  | LINE never confirmed: look in the group. Sending again is safe until `sendAgainUntil` and refused after it |
 
-- **The link** is added when the message leaves, as a mutation has no random numbers that nobody can work out. `deliver` draws a code, and `claim` keeps its hash on the open link, or opens the first one, and gives the words back with `<app>/quotation#<code>`. So no row holds a code, and `customerLineMessages.text` has the words without it.
+- **The link** is added when the message leaves, as a mutation has no random numbers that nobody can work out. `deliver` draws a code and puts `<app>/quotation#<code>` into the words itself. `claim` gets only its hash and keeps it on the open link, or opens the first one (`hasLink`). So no row and no log of arguments or answers holds a code, and `customerLineMessages.text` has the words without it.
   - It needs only the sender's right, asked at that moment, and does not count for the 30 of a person.
   - Each try has its own code and all of them open the link. LINE goes by the retry key alone, so the group gets one message, with the code of the try that arrived.
   - After a failure a link it opened stays open. That is harmless: the code was only in the memory of that try, so nobody has it, and the next message or `make` uses the same link. A message that is stopped before a try makes none.
@@ -172,13 +172,13 @@ A part somebody may not have is **not in the answer at all**, and is not read fr
 | `costs`: `[{lineId, eachE4, extras}]`                                                                                                                      | never                      | yes                        | yes          | yes            |
 | `costNote`: `{text, by, mine}`, the note with the cost                                                                                                     | never                      | yes                        | yes          | yes            |
 | `lowPrice`: `reason, by, at, answer?: {yes, words?, by, at}`, the last time a yes was asked for this version                                               | never                      | never                      | yes          | yes            |
-| `profit`: `costSatang, baseSatang, profitSatang, marginBps, under, linesWithoutCost, limitBps, allowed?`                                                   | never                      | never                      | yes          | yes            |
+| `profit`: `costSatang, baseSatang, profitSatang, marginBps, under, linesWithoutCost, limitBps, allowed?, costLineTaken?`                                   | never                      | never                      | yes          | yes            |
 
 - `offer` in a row follows the same rule.
 - `lines` has text, unit and quantities, no money. `offer.lines` and `costs` name the line by `lineId`.
 - `actions` holds what this person may do now. Show buttons by it.
 - In the history, the words of a question to the Cost maker are not for Customer contact, and the words of a customer's answer are not for the Cost maker. A line or an `answer` with `byLink: true` came from the customer by the link; `by` is then the customer's name.
-- Only who may see profit hears of a low price. Everybody else reads `TO_APPROVE` as `PRICING`, with `waitsSince` as if nobody had asked, no `LOW_PRICE_…` line in the history, and the Price setter's name on a finished price and in `changedBy`. They may do exactly what they may do while a price is set. `shownStatus` and `turnOf` do this: never give out `status`, `waitsFor` or `waitsSince` of the row itself.
+- Only who may see profit hears of a low price. Everybody else reads `TO_APPROVE` as `PRICING`, with `waitsSince` as if nobody had asked, no `LOW_PRICE_…` or `COST_LINE_TAKEN` line in the history, and the Price setter's name on a finished price and in `changedBy`. They may do exactly what they may do while a price is set. `shownStatus` and `turnOf` do this: never give out `status`, `waitsFor` or `waitsSince` of the row itself.
 - A Price approver who asked does not have the question in `waiting` or `waitingCount`; it is in `list`.
 - Files are one list for everybody who may open the quotation, and also show on the customer's page. A file with a supplier's price in it would show that price to Customer contact.
 
@@ -197,14 +197,17 @@ What the Cost maker tells the Price setter, such as "Board is up, ask me above 2
 
 ## A low price
 
-- `prices.save` with `ready` under the limit answers `LOW_PRICE_NEEDS_YES` and saves nothing. The same save with a `reason` saves the price and asks.
-- A yes is for one version and these exact quantities, prices, costs and discounts (`priceKeyOf` in `convex/sales/lowPrice.ts`). When the price is taken back and finished again without changing them, it still counts. Words and conditions do not matter.
+- **What counts:** the profit of the whole price, with the discount for paying early (`terms.earlyBps`) taken off. Only `profit.under` counts it; the profit that is shown does not.
+- **Another line for one of the Cost maker's** needs the same yes, whatever its profit, as its cost is not what the Cost maker said. When somebody without the right to a cost takes such a line away, the version keeps `costLineTaken` and the history says who took which line. The yes is needed when a line of the Price setter's own has a price (`replacesCost`); only taking one away needs none. A new version copies the mark, and the next `costs.save` clears it.
+- **A limit somebody lowered does not count for their own prices** until another Price approver saves it too, also the same number. Until then the one from before all their changes in a row counts (`limitFor`, `salesSettings.lowPriceChange`). The only Price approver goes by the new one at once, as they may say yes alone. `profit.limitBps` is the limit that counted.
+- `prices.save` with `ready` and a price that needs a yes answers `LOW_PRICE_NEEDS_YES` and saves nothing. The same save with a `reason` saves the price and asks.
+- A yes is for one version and these exact quantities, prices, costs and discounts, the one for paying early too (`priceKeyOf` in `convex/sales/lowPrice.ts`). When the price is taken back and finished again without changing them, it still counts. Words and conditions do not matter.
 - Nobody answers their own question (`OWN_LOW_PRICE`), except the only Price approver, who also finishes their own low price without asking. Somebody who became the only one after asking takes the question back and finishes it.
 - Nothing changes a price while it waits. `prices.takeBack` and `costs.takeBack` end the question.
 
 ## The customer's link
 
-`links.make` answers `{ok: true, linkNo, replayed, linkCode?}`. **`linkCode` is given this one time**: only its hash is kept. The page is `QUOTATION_PATH#<code>` (`convex/model/sales/links.ts`); after `#` no server, log or link preview gets it. The link stays with the quotation and always shows the last version that was sent.
+`links.make` answers `{ok: true, linkNo, replayed, linkCode?}`. **`linkCode` is given this one time**: only its hash is kept. The page is `QUOTATION_PATH#<code>` (`convex/model/sales/links.ts`); after `#` no server, log or link preview gets it. The link stays with the quotation and always shows the last version that was sent. While a LINE message can still be taken back and nothing else went out, that is the version before, and an answer gets `VERSION_CONFLICT` (`versionForCustomer`).
 
 - **One open link, many codes.** `make` while the link is open adds a code to it, and all codes stay good: the QR code on the printed paper, the message in LINE and a later version by mail each have their own. The limits for looks and answers are for the link, whatever the code. The history has `LINK_MADE` for the first code only.
 - **`links.close` stops all of them at once**, and is the only way. After it, `make` opens the next link.
@@ -256,7 +259,7 @@ Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 - A write goes through `changeQuotation` in `convex/sales/shared.ts`: right, organization, step, revision, repeated call, history and audit. The audit row names fields, never words or sums.
 - A version that was sent never changes, and keeps the names and addresses of that day in `paper`. The next change is `prices.newVersion`.
 - A price under the limit needs a yes; `convex/sales/lowPrice.ts` decides. `profit.allowed` and the history keep who gave it. The limit is compared before rounding.
-- A new limit counts from the next save of a price.
+- A new limit counts from the next save of a price, and later for who lowered it (`limitFor`). Never compare a price with `limitOf`.
 - Numbers are `QT-0001` and up, from `convex/lib/documentNumbers.ts`, without gaps for one organization.
 
 ## Screens
@@ -267,7 +270,7 @@ Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 - Buttons follow `actions` from the server (`desk.may`), and the tabs follow the rights. A step that is over opens the tab of the next one this person has.
 - `priceLine.ts` and `priceDraft.ts` turn what is typed into `quotationMoney`, so the figures on the page are the server's.
 - `paper/QuotationPaper.tsx` draws the paper from `PaperData` alone: no cost, no profit, no user. `paperOf` makes that from `reads.get`, sums included (`money`). The page of the customer and the order confirmation give their own `PaperData`, with `title` for another kind of paper, `accepted` for the customer's yes and `corner` for a QR code. `PaperView` fits it to the screen; `PaperPrint` prints it through `PrintSheet`. `paper/index.ts` is for whoever is not our own people, so nothing it exports may import how a price is made.
-- **Low price.** `PriceTab.tsx` asks for the reason in the bar, right above "Ask …" (`desk.savePrice(true, true)`). It also asks when the server refuses with `LOW_PRICE_NEEDS_YES`, as a yes or the limit may have changed. `Decide.tsx` is the whole price for whoever may answer, by `actions`. `Band.tsx` has who asks and why, and the words of a no.
+- **Low price.** `PriceTab.tsx` asks for the reason in the bar, right above "Ask …" (`desk.savePrice(true, true)`). It also asks when the server refuses with `LOW_PRICE_NEEDS_YES`, as a yes or the limit may have changed. The page goes by `mineBps`, and says when a line was replaced or only the discount for paying early brings it under. `Decide.tsx` is the whole price for whoever may answer, by `actions`. `Band.tsx` has who asks and why, and the words of a no.
 - **Sending.** `useSending.ts` holds every way out. The first way is `lastWay` of `lineSending.get`, then how the request came. `LineSheet.tsx` shows the words before a LINE message, and `LineState.tsx` says for each group where it is, with Undo from `canTakeBack`. When LINE cannot be used, paper comes first and the reason stands next to it.
 - **Link.** `useCustomerLink.ts` makes a code only on a tap: copy, QR code or print. `LinkCard.tsx` shows it, and `paper/ScanCorner.tsx` is the QR code on the printed paper. A print marks the version as sent first, as there is no link before that, and prints without a code when none can be made.
 - A dialog that opens or closes after a write waits for `command.complete`. Before that the write still holds the page, and Back would ask to discard.

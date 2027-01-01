@@ -128,7 +128,8 @@ export function withSums(
 
 /**
  * The items a low price comes from: those that are under the limit with their
- * part of the discount on the whole. When the whole is under it, one is.
+ * part of the discount on the whole and the one for paying early. When the
+ * whole is under it, one is.
  */
 export function linesUnder(
   {
@@ -138,8 +139,12 @@ export function linesUnder(
   }: Pick<QuotationMoney, "lines" | "subtotalSatang" | "netSatang">,
   costs: readonly (number | null)[],
   limitBps: number,
+  earlyBps = 0,
 ): number[] {
-  const part = subtotalSatang === 0 ? 0 : netSatang / subtotalSatang;
+  const part =
+    subtotalSatang === 0
+      ? 0
+      : (netSatang / subtotalSatang) * (1 - earlyBps / WHOLE_BPS);
   const known = lines.flatMap((_, index) => (costs[index] ? [index] : []));
   const under = known.filter((index) => {
     const pays = lines[index]!.netSatang * part;

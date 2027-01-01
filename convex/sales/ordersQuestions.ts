@@ -97,6 +97,10 @@ const whileChecked = (
     },
   );
 
+/** About a price, and not for the yes to it. */
+const isPrice = ({ kind }: Pick<QuestionRow, "kind">) =>
+  QUESTIONS[kind].money && QUESTIONS[kind].step !== "APPROVE";
+
 /** Work the order out again after a question changed, and save it. */
 async function settle(
   ctx: TenantFunctionContext,
@@ -125,6 +129,7 @@ async function settle(
     sums: content.sums,
     asksDays,
     ...(given ? { given } : {}),
+    ...(about && isPrice(about) ? { by: change.actor } : {}),
   });
   if (!judged.ok) return judged;
   const { row, waitsFor } = await writeOrder(ctx, {
@@ -340,7 +345,7 @@ export const answer = mutationWithOrg({
                 ? await settle(
                     ctx,
                     { ...step, actor: savedBy ?? step.actor },
-                    await refusedLowPrice(ctx, step.content),
+                    await refusedLowPrice(ctx, step),
                   )
                 : await settle(ctx, step, {
                     given: new Map([[args.key, checked.value]]),

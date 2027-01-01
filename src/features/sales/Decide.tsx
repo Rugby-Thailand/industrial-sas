@@ -6,11 +6,15 @@ import { useId, useRef } from "react";
 import { DescriptionList } from "@/components/ui/DescriptionList";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { QUOTATION_LIMITS as LIMITS } from "../../../convex/model/sales/quotations";
+import {
+  QUOTATION_LIMITS as LIMITS,
+  replacesCost,
+} from "../../../convex/model/sales/quotations";
 import { CostNote } from "./CostNote";
 import { DeskBar, StepButton } from "./DeskBar";
 import { bahtText, bpsText, quantityText, satangText } from "./numbers";
 import { BarFigure, LOW_FIELD, Named } from "./parts";
+import { underByEarly } from "./priceDraft";
 import { chosenQuantity, lineSums } from "./priceLine";
 import { useLineFacts } from "./PriceLineEditor";
 import { firstName } from "./salesAccess";
@@ -34,17 +38,24 @@ export function Decide({
   const price = useTranslations("Sales.price");
   const id = useId();
   const words = useRef<HTMLTextAreaElement>(null);
-  const { quotation, limitBps, command, reply, setReply } = desk;
+  const { quotation, command, reply, setReply } = desk;
+  // What it was held against, which is not always what counts for the reader.
+  const { limitBps } = profit;
   const { offer, request, lowPrice } = quotation;
-  const facts = useLineFacts(limitBps);
+  const draft = desk.price.value;
+  const { lines } = draft;
+  const { earlyBps, earlyDays } = draft.terms;
+  const facts = useLineFacts(limitBps, earlyBps);
   const asker = firstName(lowPrice?.by ?? "");
   const { profitSatang, marginBps, costSatang, baseSatang } = profit;
   const loses = profitSatang < 0;
-  const { lines } = desk.price.value;
   return (
     <>
       <div className="grid gap-4">
         <CostNote quotation={quotation} />
+        {replacesCost(profit.costLineTaken, lines) ? (
+          <p className="text-sm text-warning">{price("replaced")}</p>
+        ) : null}
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border">
           <div className="min-w-0 bg-accent-surface px-2.5 py-2 text-link">
             <p className="text-xs font-semibold">{t("beforeTax")}</p>
@@ -71,7 +82,11 @@ export function Decide({
         <ul className="divide-y divide-border rounded-lg border border-border">
           {lines.map((line, index) => {
             const { math, net } = facts(line);
-            const { lowestSatang, paysSatang } = lineSums(line, limitBps);
+            const { lowestSatang, paysSatang } = lineSums(
+              line,
+              limitBps,
+              earlyBps,
+            );
             return (
               <li
                 key={line.lineId ?? index}
@@ -106,23 +121,40 @@ export function Decide({
               value: (
                 <span className={cn(loses && "text-danger")}>
                   {marginBps === null
-                    ? t("limit", { limit: bpsText(profit.limitBps) })
+                    ? t("limit", { limit: bpsText(limitBps) })
                     : t("shareAndLimit", {
                         share: signed(
                           marginBps,
                           bpsText(Math.abs(marginBps), 1),
                         ),
-                        limit: bpsText(profit.limitBps),
+                        limit: bpsText(limitBps),
                       })}
                 </span>
               ),
             },
             { label: price("cost"), value: bahtText(costSatang) },
+            ...(earlyBps
+              ? [
+                  {
+                    label: t("early"),
+                    value:
+                      earlyDays === undefined
+                        ? `${bpsText(earlyBps)}%`
+                        : t("earlyIn", {
+                            percent: bpsText(earlyBps),
+                            days: earlyDays,
+                          }),
+                  },
+                ]
+              : []),
             ...(request.hopedSatang === undefined
               ? []
               : [{ label: t("hope"), value: satangText(request.hopedSatang) }]),
           ]}
         />
+        {underByEarly(draft, limitBps) ? (
+          <p className="text-sm text-warning">{price("withEarly")}</p>
+        ) : null}
         {profit.linesWithoutCost > 0 ? (
           <p className="text-xs text-muted">
             {price("withoutCost", { count: profit.linesWithoutCost })}

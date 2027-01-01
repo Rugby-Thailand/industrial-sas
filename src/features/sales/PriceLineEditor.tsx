@@ -46,11 +46,11 @@ const signed = (satang: number) =>
   satang < 0 ? `−${bahtText(-satang)}` : bahtText(satang);
 
 /** "12,000 × 4.20, 5% off" and what is left of it. */
-export function useLineFacts(limitBps: number) {
+export function useLineFacts(limitBps: number, earlyBps: number | undefined) {
   const t = useTranslations("Sales.price");
   return (line: PriceLine) => {
     const quantity = chosenQuantity(line);
-    const sums = lineSums(line, limitBps);
+    const sums = lineSums(line, limitBps, earlyBps);
     const share = discountValue(line, limitBps);
     const off =
       sums.offSatang === 0
@@ -148,7 +148,8 @@ export function PriceLineEditor({
   const t = useTranslations("Sales.price");
   const id = useId();
   const { limitBps, typing, command, quotation, who } = desk;
-  const facts = useLineFacts(limitBps)(line);
+  const { earlyBps } = desk.price.value.terms;
+  const facts = useLineFacts(limitBps, earlyBps)(line);
   const { sums } = facts;
   const [writes, setWrites] = useState(false);
   const own = line.addedBy === "PRICE";
@@ -396,6 +397,7 @@ export function PriceLineEditor({
             <Hint
               line={line}
               limitBps={limitBps}
+              earlyBps={earlyBps}
               hoped={hoped}
               onPays={(satang) => {
                 const next = setPays(line, satang);
@@ -458,16 +460,18 @@ export function UnitSwitch({
 function Hint({
   line,
   limitBps,
+  earlyBps,
   hoped,
   onPays,
 }: {
   readonly line: PriceLine;
   readonly limitBps: number;
+  readonly earlyBps: number | undefined;
   readonly hoped: number | undefined;
   readonly onPays: (satang: number) => void;
 }) {
   const t = useTranslations("Sales.price");
-  const sums = lineSums(line, limitBps);
+  const sums = lineSums(line, limitBps, earlyBps);
   const { lowestSatang } = sums;
   const words =
     sums.costSatang === null
@@ -532,7 +536,7 @@ function Quantities({
       className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-px rounded-lg bg-raised"
     >
       {line.quantities.map((quantity, index) => {
-        const sums = lineSums(line, desk.limitBps, index);
+        const sums = lineSums(line, desk.limitBps, undefined, index);
         const on = index === line.chosen;
         return (
           <button

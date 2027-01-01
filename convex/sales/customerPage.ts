@@ -43,7 +43,7 @@ import { ACTIONS, type QuotationStatus } from "../model/sales/quotations";
 import { checkAnswer, isSameAnswer, takeAnswer } from "./answers";
 import { readLines } from "./content";
 import { readDocuments } from "./fileRows";
-import { lastSentVersion, type Link } from "./links";
+import { versionForCustomer, type Link } from "./links";
 import {
   defined,
   historyOf,
@@ -81,8 +81,10 @@ interface Opened {
   readonly now: number;
   readonly link: Link;
   readonly quotation: Quotation;
-  /** The last one that was sent, which may not be the newest. */
+  /** What the customer has, which may not be the newest. */
   readonly version: Version;
+  /** A newer one is on its way and may still be taken back. */
+  readonly held: boolean;
 }
 
 /** What the code opens, for a business and a customer that are active. */
@@ -118,12 +120,12 @@ async function find(
   if (!link?.open) return null;
   const quotation = await loadQuotation(ctx, link.quotationId);
   if (!quotation) return null;
-  const [customer, version] = await Promise.all([
+  const [customer, { version, held }] = await Promise.all([
     ctx.tenantDb.get<Doc<"customers">>("customers", quotation.customerId),
-    lastSentVersion(ctx, quotation._id),
+    versionForCustomer(ctx, quotation, now),
   ]);
   if (customer?.status !== "ACTIVE" || !version?.paper) return null;
-  return { ok: true, ctx, now, link, quotation, version };
+  return { ok: true, ctx, now, link, quotation, version, held };
 }
 
 /**
@@ -142,29 +144,30 @@ async function opened(
   const now = Date.now();
   const { ip } = await requestCaller(ctx);
   const callerHash = ip && (await sha256Hex(callerOf(ip)));
-  const caller =
-    callerHash &&
-    (await ctx.db
-      .query("salesLinkCallers")
-      .withIndex("by_callerHash", (q) => q.eq("callerHash", callerHash))
-      .unique());
+  const caller = callerHash
+    ? await ctx.db
+        .query("salesLinkCallers")
+        .withIndex("by_callerHash", (q) => q.eq("callerHash", callerHash))
+        .unique()
+    : null;
   const { wrong } = LINK_LIMITS;
-  const tried = usedInWindow(caller || null, wrong, now);
+  const tried = usedInWindow(caller, wrong, now);
   if (!tried) return no("TOO_OFTEN");
   const found = await find(ctx, code, now);
   if (!found) {
     if (caller) await ctx.db.patch("salesLinkCallers", caller._id, tried);
-    else if (callerHash) {
-      const callerId = await ctx.db.insert("salesLinkCallers", {
-        callerHash,
-        ...tried,
-      });
+    const callerId =
+      caller?._id ??
+      (callerHash &&
+        (await ctx.db.insert("salesLinkCallers", { callerHash, ...tried })));
+    // Once for each window, by whoever starts it.
+    const { windowStart } = tried;
+    if (callerId && caller?.windowStart !== windowStart)
       await ctx.scheduler.runAt(
-        tried.windowStart + wrong.windowMs,
+        windowStart + wrong.windowMs,
         internal.sales.customerPage.forgetCaller,
-        { callerId },
+        { callerId, windowStart },
       );
-    }
     return no("NOT_FOUND");
   }
   const used = usedInWindow(found.link[use], LINK_LIMITS[use], now);
@@ -175,11 +178,13 @@ async function opened(
   return found;
 }
 
+/** Not when they tried again since: that is the count of the next window. */
 export const forgetCaller = internalMutation({
-  args: { callerId: v.id("salesLinkCallers") },
+  args: { callerId: v.id("salesLinkCallers"), windowStart: v.number() },
   returns: v.null(),
-  handler: async (ctx, { callerId }) => {
-    if (await ctx.db.get("salesLinkCallers", callerId))
+  handler: async (ctx, { callerId, windowStart }) => {
+    const caller = await ctx.db.get("salesLinkCallers", callerId);
+    if (caller?.windowStart === windowStart)
       await ctx.db.delete("salesLinkCallers", callerId);
     return null;
   },
@@ -302,7 +307,9 @@ const isOpen = (
 
 function stateOf(
   open: Opened,
-  answer: Quotation["answer"] = open.quotation.answer,
+  answer: Quotation["answer"] = open.held
+    ? open.quotation.answerBefore
+    : open.quotation.answer,
 ): typeof state.type {
   const ended = isEnded(open);
   const mayAnswer = isOpen(open);
@@ -383,7 +390,8 @@ export const answer = publicMutation({
     const found = await opened(raw, args.code, "answers");
     if (!found.ok) return found;
     const { ctx, now, link, quotation, version } = found;
-    if (args.versionNo !== version.no) return no("VERSION_CONFLICT");
+    if (found.held || args.versionNo !== version.no)
+      return no("VERSION_CONFLICT");
     const ended = isEnded(found);
     const checked = await checkAnswer(ctx, version, args, {
       mayBeEmpty: ended,

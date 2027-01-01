@@ -103,6 +103,11 @@ export const salesTables = {
       terms: v.object(termsFields),
       note: v.optional(v.string()),
       money: v.object(moneyFields),
+      /**
+       * The Price setter took a line of the Cost maker away, until the next
+       * cost is saved (`replacesCost`). Only for who may see profit.
+       */
+      costLineTaken: v.optional(v.literal(true)),
       readyAt: v.optional(v.number()),
       sentAt: v.optional(v.number()),
       paper: v.optional(v.object(paperFields)),
@@ -236,6 +241,13 @@ export const salesTables = {
     tenantFields({
       /** A quotation with less profit than this needs a yes. */
       lowPriceBps: v.number(),
+      /**
+       * Who changed it last, and what it was before all their changes in a
+       * row. Missing: it counts for everybody (`limitFor`).
+       */
+      lowPriceChange: v.optional(
+        v.object({ byUserId: v.id("users"), beforeBps: v.number() }),
+      ),
       /** Days that kept boxes wait before Customer contact asks about them. */
       remindDays: v.optional(v.number()),
       version: v.number(),

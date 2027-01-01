@@ -31,7 +31,12 @@ import { DELIVERY_LIMITS } from "../model/sales/deliveries";
 import { LOW_PRICE_KEY, withSums } from "../model/sales/orderSums";
 import { productForJob } from "../stock";
 import type { Order, OrderChange } from "./ordersShared";
-import { creditFacts, lowPriceFacts, lowPriceLimit } from "./ordersSums";
+import {
+  creditFacts,
+  lowPriceFacts,
+  lowPriceLimit,
+  priceMakers,
+} from "./ordersSums";
 import { defined, refuse, wholeNumber, type Refusal } from "./shared";
 
 type Line = Doc<"salesOrderLines">;
@@ -240,7 +245,8 @@ export interface Judged {
  * Compare the order as it would be with what we quoted. Writes nothing.
  * `given` are answers that come with this change; `null` takes one back. With
  * `running` it is compared with what is agreed there, so only what is changed
- * is asked, and the sums only when they got bigger or other than agreed.
+ * is asked, and the sums only when they got bigger or other than agreed. `by`
+ * is who changes the items or a price with it (`lowPriceLimit`).
  */
 export async function judgeOrder(
   ctx: TenantFunctionContext,
@@ -254,8 +260,11 @@ export async function judgeOrder(
     asksDays,
     given = new Map(),
     rows: from,
+    by,
   }: Pick<Judged, "drafts" | "sums" | "asksDays"> &
-    Partial<Pick<Judged, "given" | "rows">>,
+    Partial<Pick<Judged, "given" | "rows">> & {
+      readonly by?: Id<"users">;
+    },
 ): Promise<Result<Judged, Refusal>> {
   const agreed = order.running?.versionId
     ? await readOrderContent(ctx, order.running.versionId)
@@ -322,7 +331,15 @@ export async function judgeOrder(
     },
     answers,
   );
-  const limitBps = await lowPriceLimit(ctx);
+  const makers = priceMakers(
+    rows.filter(({ key, kind }) => kind === "LOW_PRICE" || !given.has(key)),
+  );
+  const limitBps = await lowPriceLimit(
+    ctx,
+    by ? [...makers, by] : makers,
+    Date.now(),
+  );
+  const { earlyBps } = sums.terms;
   const workOut = (depositBps: number | undefined) =>
     quotationMoney(
       drafts.map(({ no, quantity, cost }) => {
@@ -334,7 +351,7 @@ export async function judgeOrder(
           costSatang: cost && costOfQuantity(quantity, cost),
         };
       }),
-      { discount: alone.discount, depositBps, limitBps },
+      { discount: alone.discount, depositBps, earlyBps, limitBps },
     );
   const before = workOut(sums.terms.depositBps);
   if (before === null) return refuse("TOO_LARGE");
@@ -342,7 +359,14 @@ export async function judgeOrder(
   const isMore = !agreed || totalSatang > agreed.sums.money.totalSatang;
   const [credit, low] = await Promise.all([
     isMore ? creditFacts(ctx, order) : undefined,
-    lowPriceFacts(ctx, order, drafts, alone, before.profit, agreed),
+    lowPriceFacts(
+      ctx,
+      order,
+      drafts,
+      { prices: alone.prices, discount: alone.discount, earlyBps },
+      before.profit,
+      agreed,
+    ),
   ]);
   const compared = withSums(alone, { totalSatang, credit, low }, answers);
   const worked =
