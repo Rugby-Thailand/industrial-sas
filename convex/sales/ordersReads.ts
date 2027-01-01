@@ -46,6 +46,7 @@ import {
   namesOf,
   offerOf,
   stamp,
+  waits,
 } from "./ordersDetail";
 import { madeLowPrice } from "./ordersLowPrice";
 import { poKeyOf } from "./orders";
@@ -95,7 +96,6 @@ const present = <T>(value: T | null): value is T => value !== null;
 
 /* ---------- lists ---------- */
 
-const waits = v.array(v.object({ step: orderStep, count: v.number() }));
 const row = v.object({
   orderId: v.id("salesOrders"),
   number: v.string(),

@@ -53,6 +53,7 @@ export const customer = v.object({
   customerId: v.id("customers"),
   name: v.string(),
 });
+export const waits = v.array(v.object({ step: orderStep, count: v.number() }));
 /** A running order that is changed: how far the change is, and its version. */
 export const changing = v.object({
   status: orderStatus,
