@@ -116,8 +116,8 @@ function Line({
   readonly onSend?: () => void;
 }) {
   const t = useTranslations("SalesOrders.follow");
-  const { no, unit, quantity, tracked, deliveries, waits, otherJobs, left } =
-    line;
+  const { no, unit, quantity, tracked, deliveries, waits, otherJobs } = line;
+  const { left, returned } = line;
   const name = itemName(line.text);
   const command = useOrderCommand(`${desk.order.orderId}:${no}`, [], name);
   const total = quantity.units / 10 ** quantity.scale;
@@ -139,6 +139,11 @@ function Line({
               : `${count(total)} ${unit}`}
           </p>
         </div>
+        {returned ? (
+          <p className="text-xs text-warning">
+            {t("cameBack", { amount: count(returned) })}
+          </p>
+        ) : null}
         <Jobs desk={desk} line={no} />
         <OtherProducts jobs={[...(waits?.jobs ?? []), ...otherJobs]} />
         {nothing ? (
@@ -220,12 +225,17 @@ function Delivery({
     place,
     here,
     left,
+    returned = 0,
     short,
     jobs,
     shipments,
     mayTakeBack,
   } = delivery;
+  // All of it came back: that is where it is now, not with them.
+  const allBack = returned >= pieces;
+  const cameBack = t("cameBack", { amount: count(returned) });
   const word = () => {
+    if (allBack) return cameBack;
     switch (state) {
       case "ASKED":
         return rights.has("PLAN")
@@ -261,8 +271,8 @@ function Delivery({
           ) : null}
         </div>
         {tracked ? (
-          <Tag tone={closed ? "neutral" : TONE[state]}>
-            {closed ? t("state.closed") : word()}
+          <Tag tone={allBack ? "warning" : closed ? "neutral" : TONE[state]}>
+            {closed && !allBack ? t("state.closed") : word()}
           </Tag>
         ) : null}
       </div>
@@ -272,10 +282,16 @@ function Delivery({
           className="h-1.5 overflow-hidden rounded-full bg-data-track"
         >
           <div
-            className={cn("h-full", done ? "bg-success" : "bg-data-1")}
+            className={cn(
+              "h-full",
+              allBack ? "bg-badge-warning" : done ? "bg-success" : "bg-data-1",
+            )}
             style={{ width: `${Math.round(gone * 100)}%` }}
           />
         </div>
+      ) : null}
+      {returned > 0 && !(allBack && tracked) ? (
+        <p className="text-xs text-warning">{cameBack}</p>
       ) : null}
       {wantedOn ? (
         <p className="text-xs text-muted">

@@ -38,16 +38,23 @@ export function useOrderRefusal(
     changedBy,
     numbers,
     packed,
+    item: gone,
   }: SalesRefusal) {
-    // A change of an item meets these otherwise than a single delivery does.
+    const ofItem = field?.startsWith("lines.") || gone !== undefined;
+    // A change of an item meets these otherwise than a single delivery does,
+    // and an item that was taken out has no number or days to change.
     const code =
-      field?.startsWith("lines.") && sent === "ON_A_TRUCK"
+      ofItem && sent === "ON_A_TRUCK"
         ? "ON_A_TRUCK_NOW"
-        : field?.startsWith("lines.") && sent === "KEPT_ARE_HERE"
+        : ofItem && sent === "KEPT_ARE_HERE"
           ? "KEPT_ARE_MADE"
-          : sent;
+          : gone !== undefined &&
+              (sent === "LESS_THAN_PACKED" || sent === "HAS_LATER_DAYS")
+            ? `${sent}_GONE`
+            : sent;
     const index = /^lines\.(\d+)/u.exec(field ?? "")?.[1];
     const item =
+      itemName(gone) ||
       itemName(index === undefined ? "" : lines[Number(index)]?.text) ||
       about ||
       t("anItem");

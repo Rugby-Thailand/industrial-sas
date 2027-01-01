@@ -49,7 +49,9 @@ export function Agreed({
   readonly desk: Pick<OrderDesk, "order" | "format">;
 }) {
   const t = useTranslations("SalesOrders.agreed");
-  const { lines, offer } = desk.order;
+  const { lines, offer, closed } = desk.order;
+  // Nothing of it was sent, so no sum of it is to be paid.
+  const empty = closed?.empty === true;
   const days = useDayWords(desk);
   const missing = offer?.lines.filter(({ price }) => !price).length ?? 0;
   return (
@@ -76,7 +78,7 @@ export function Agreed({
                   ].join(" · ")}
                 </p>
               </div>
-              {money ? (
+              {money && !empty ? (
                 <span className="shrink-0 font-semibold tabular-nums">
                   {money.price ? (
                     satangText(money.netSatang)
@@ -90,7 +92,7 @@ export function Agreed({
             </li>
           );
         })}
-        {offer && missing < lines.length ? (
+        {offer && !empty && missing < lines.length ? (
           <li className="flex items-baseline justify-between gap-3 px-3 py-2 text-sm">
             <span>
               {t("total")}

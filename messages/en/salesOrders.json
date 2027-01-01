@@ -289,7 +289,10 @@
       "startWithoutMeans": "The jobs are made now. If the deposit never comes, the goods may be made for nothing.",
       "changeDeliveries": "Change the deliveries",
       "makeMissing": "Make the missing ones",
-      "startNow": "Start the work"
+      "startNow": "Start the work",
+      "goOnAnyway": "Go on before they agreed",
+      "goOnMeans": "The jobs are made when the deposit came.",
+      "goOnChangeMeans": "The jobs change when the deposit came."
     },
     "deliveries": {
       "noItems": "Add an item first, under Check.",
@@ -397,7 +400,8 @@
         "ARRIVED": "Arrived",
         "closed": "Not sent"
       },
-      "otherProduct": "Job {number} makes {name} now"
+      "otherProduct": "Job {number} makes {name} now",
+      "cameBack": "{amount} came back"
     },
     "band": {
       "refused": "They did not agree to version {versionNo}",
@@ -419,7 +423,9 @@
       "allArrived": "Everything arrived",
       "restClosed": "The rest was closed",
       "dropped": "This was not an order after all",
-      "quotationFree": "{number} can become an order again."
+      "quotationFree": "{number} can become an order again.",
+      "closedEmpty": "Nothing of it was sent, so the order ended",
+      "giveBack": "{amount} of the deposit came. Give it back, or agree with them what to do with it."
     },
     "desk": {
       "tabs": "Parts of the order",
@@ -561,7 +567,9 @@
         "fromStock": "{item}: more is to come from stock than one of its days has.",
         "line": "{item}: nothing of this item can be sent. Open the page again."
       },
-      "BOXES_TOO_MANY": "Nothing was closed. {wanted} pallets would be freed, and at most {left} can go at once. Close one item, then the others after it."
+      "BOXES_TOO_MANY": "Nothing was closed. {wanted} pallets would be freed, and at most {left} can go at once. Close one item, then the others after it.",
+      "LESS_THAN_PACKED_GONE": "Nothing was changed. {item}: {packed} pieces are packed or sent already, so it cannot be taken out.",
+      "HAS_LATER_DAYS_GONE": "Nothing was changed. {item}: {left} pieces have a day that was given later, so it cannot be taken out. Take those days back first."
     },
     "change": {
       "title": "Change the order",
@@ -676,7 +684,8 @@
       "cancel": "Cancel",
       "made": "{count, plural, one {The deposit came. One job was made.} other {The deposit came. # jobs were made.}}",
       "madeNone": "The deposit came. There is nothing to make now.",
-      "stuck": "All of it came, but a job could not be made. Start the work to see why."
+      "stuck": "All of it came, but a job could not be made. Start the work to see why.",
+      "cameOnly": "{came} came"
     }
   },
   "CreditLimit": {

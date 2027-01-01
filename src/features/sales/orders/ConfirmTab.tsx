@@ -129,11 +129,9 @@ function Differs({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.confirm");
   const { order, item, format } = desk;
   const { prices = [], days } = order.differs;
-  // While money is missing the jobs wait for it, not only for the yes. A change
-  // has its jobs already, so it says that they change.
-  const money =
-    (order.offer?.money.depositSatang ?? 0) >
-    (desk.running.deposit?.cameSatang ?? 0);
+  // While a deposit is still to come the jobs wait for it, not only for the
+  // yes. A change has its jobs already, so it says that they change.
+  const { depositFirst: money } = order;
   const when = desk.changing
     ? money
       ? ({ same: "sameOnChangeMoney", waits: "waitsOnChangeMoney" } as const)
@@ -219,11 +217,13 @@ function useStarting(desk: OrderDesk, onPrint: () => void) {
     const missing = makeMissing ? ({ makeMissing } as const) : {};
     /** What somebody changed by hand, as the page of a change shows it. */
     const { seen } = desk.work;
-    /** A change that is not through yet stays on this page. */
+    /** What waits for money, or a change not through yet, stays on this page. */
     const done = ({ status, changing }: OrderSaved) => {
-      if (!desk.changing) desk.open("follow");
+      if ((changing ?? status) === "DEPOSIT") desk.land();
+      else if (!desk.changing) desk.open("follow");
       else if (status === "RUNNING" && changing === undefined)
         desk.open("follow", "CHANGED");
+      else desk.land();
     };
     switch (step.kind) {
       case "confirm": {
@@ -346,6 +346,11 @@ export function ConfirmTab({
   );
 }
 
+/** All of the deposit came, or an approver said yes to a start with less. */
+const saidYes = ({ deposit }: OrderDetail) =>
+  deposit !== undefined &&
+  (deposit.complete || deposit.ask?.answer?.yes === true);
+
 /** The two quiet ways on while the work waits for their yes. */
 function TheirWord({
   desk,
@@ -359,6 +364,10 @@ function TheirWord({
   const { order, may, run, command } = desk;
   const { versionNo, revision } = order;
   const deposit = order.status === "DEPOSIT";
+  // After a yes to a start with less, the bar has the button.
+  const inBar = deposit && saidYes(order);
+  // Going on only leads to the deposit, which the work waits for anyway.
+  const first = order.depositFirst === true;
   const id = useId();
   const refuse = useMutation(orderWrites.refuse);
   const [no, setNo] = useState(false);
@@ -409,7 +418,7 @@ function TheirWord({
           </StepButton>
         </div>
       )}
-      {may("startAnyway") && !order.deposit?.complete ? (
+      {may("startAnyway") && !order.deposit?.complete && !inBar ? (
         <div>
           <Button
             type="button"
@@ -421,10 +430,18 @@ function TheirWord({
             pendingLabel={app("saving")}
             onClick={() => starting.go({ kind: "startAnyway" })}
           >
-            {t(deposit ? "startWithout" : "startAnyway")}
+            {t(deposit ? "startWithout" : first ? "goOnAnyway" : "startAnyway")}
           </Button>
           <p className="text-xs text-muted">
-            {t(deposit ? "startWithoutMeans" : "startAnywayMeans")}
+            {t(
+              deposit
+                ? "startWithoutMeans"
+                : first
+                  ? desk.changing
+                    ? "goOnChangeMeans"
+                    : "goOnMeans"
+                  : "startAnywayMeans",
+            )}
           </p>
         </div>
       ) : null}
@@ -551,53 +568,62 @@ function ConfirmBar({
       </DeskBar>
     );
   }
-  // The work waits for money: it is written down here, or started when all came.
+  const whoAgreed = (
+    <Named id={`${id}-name`} label={t("whoAgreed")} className="w-36">
+      <Input
+        id={`${id}-name`}
+        autoComplete="off"
+        maxLength={LIMITS.short}
+        className={LOW_FIELD}
+        value={starting.name}
+        onChange={(event) => starting.setName(event.target.value)}
+      />
+    </Named>
+  );
+  // The work waits for money: it is written down here, or started when all came
+  // or an approver said yes to less. Their yes may still be missing too.
   if (order.status === "DEPOSIT" && deposit) {
-    if (may("deposit") && !deposit.complete)
+    const record = may("deposit") && !deposit.complete;
+    const start = may("startAnyway") && saidYes(order);
+    if (record || start)
       return (
-        <DeskBar desk={desk} figure={figure}>
-          <StepButton
-            desk={desk}
-            name="record"
-            main
-            onClick={() => desk.setRecording(true)}
-          >
-            {app("deposit.record")}
-          </StepButton>
-        </DeskBar>
-      );
-    if (may("startAnyway") && deposit.complete)
-      return (
-        <DeskBar desk={desk} figure={figure}>
-          <StepButton
-            desk={desk}
-            name="startAnyway"
-            main
-            off={workUnseen(desk)}
-            onClick={() => starting.go({ kind: "startAnyway" })}
-          >
-            {t("startNow")}
-          </StepButton>
+        <DeskBar desk={desk} figure={may("agree") ? whoAgreed : figure}>
+          {may("agree") ? (
+            <StepButton
+              desk={desk}
+              name="agree"
+              onClick={() => starting.go({ kind: "agree" })}
+            >
+              {t("agreed")}
+            </StepButton>
+          ) : null}
+          {record ? (
+            <StepButton
+              desk={desk}
+              name="record"
+              main={!start}
+              onClick={() => desk.setRecording(true)}
+            >
+              {app("deposit.record")}
+            </StepButton>
+          ) : null}
+          {start ? (
+            <StepButton
+              desk={desk}
+              name="startAnyway"
+              main
+              off={workUnseen(desk)}
+              onClick={() => starting.go({ kind: "startAnyway" })}
+            >
+              {t("startNow")}
+            </StepButton>
+          ) : null}
         </DeskBar>
       );
   }
   if (!may("agree")) return <DeskBar desk={desk} />;
   return (
-    <DeskBar
-      desk={desk}
-      figure={
-        <Named id={`${id}-name`} label={t("whoAgreed")} className="w-36">
-          <Input
-            id={`${id}-name`}
-            autoComplete="off"
-            maxLength={LIMITS.short}
-            className={LOW_FIELD}
-            value={starting.name}
-            onChange={(event) => starting.setName(event.target.value)}
-          />
-        </Named>
-      }
-    >
+    <DeskBar desk={desk} figure={whoAgreed}>
       <StepButton
         desk={desk}
         name="agree"
