@@ -32,6 +32,7 @@ export interface Given {
   readonly days?: { readonly delivery: number; readonly on: string }[];
   readonly productId?: Id<"finishedGoodsProducts">;
   readonly perPallet?: number;
+  readonly depositBps?: number;
   /** Why not, for the Price setter. */
   readonly words?: string;
 }
@@ -94,7 +95,8 @@ export function AnswerPrice({
   const id = useId();
   const [text, setText] = useState("");
   const satang = readSatang(text);
-  const good = satang !== null && satang > 0 && satang <= LIMITS.eachSatang;
+  // Nothing is a price too, for a free sample. Only the Price setter has this field.
+  const good = satang !== null && satang >= 0 && satang <= LIMITS.eachSatang;
   const wrong = text.trim() !== "" && !good;
   const profit = good ? profitAt(satang) : null;
   const send = () => (good ? give({ eachSatang: satang }) : undefined);

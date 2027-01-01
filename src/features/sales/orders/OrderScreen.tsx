@@ -21,13 +21,18 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { TabList, tabPanelProps } from "@/components/ui/Tabs";
 import { Tag } from "@/components/ui/Tag";
 import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
+import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { readAuthorizationRefusal } from "@/lib/authorization/refusalMessage";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { ROUTES } from "@/lib/navigation";
 import type { OrderRights } from "../../../../convex/model/sales/orders";
+import { CreditLimitDialog } from "../CreditLimit";
 import { LOW } from "../parts";
 import { Agreed } from "./Agreed";
+import { ChangeLine } from "./ChangeLine";
+import { ChangeOrder } from "./ChangeOrder";
 import { CheckTab } from "./CheckTab";
+import { CloseRest } from "./CloseRest";
 import {
   ConfirmTab,
   confirmedOf,
@@ -36,6 +41,7 @@ import {
   SentByHand,
 } from "./ConfirmTab";
 import { DeliveriesTab } from "./DeliveriesTab";
+import { DepositDialog } from "./Deposit";
 import { FollowTab } from "./FollowTab";
 import { OrderGate } from "./orderAccess";
 import { orderRefs, type OrderDetail } from "./orderApi";
@@ -76,10 +82,23 @@ function OneOrder({
     query: orderRefs.get,
     args: versionNo === undefined ? "skip" : { orderId, versionNo },
   });
+  // A running order that is changed: the change is a version of its own.
+  const changeNo =
+    answer.status === "success" && answer.data.ok
+      ? answer.data.value?.change?.versionNo
+      : undefined;
+  const change = useQuery_experimental({
+    query: orderRefs.get,
+    args: changeNo === undefined ? "skip" : { orderId, versionNo: changeNo },
+  });
+  /** The page was up once, so a change that starts does not take it away. */
+  const [opened, setOpened] = useState(false);
   const header = (
     <PageHeader title={t("title")} backFallbackHref={ROUTES.orders} />
   );
-  if (answer.status === "pending")
+  // The first page is the one of the next step, so the change is waited for.
+  const waits = changeNo !== undefined && change.status === "pending";
+  if (answer.status === "pending" || (waits && !opened))
     return (
       <>
         {header}
@@ -127,6 +146,11 @@ function OneOrder({
     older.data.ok
       ? older.data.value
       : null;
+  if (!opened) setOpened(true);
+  const changed =
+    changeNo !== undefined && change.status === "success" && change.data.ok
+      ? change.data.value
+      : null;
   return (
     <>
       {old ? (
@@ -142,6 +166,7 @@ function OneOrder({
         <DeskView
           key={order.orderId}
           order={order}
+          changed={changed}
           rights={rights}
           onVersion={setVersionNo}
         />
@@ -177,21 +202,31 @@ function isDone(tab: OrderTab, order: OrderDetail): boolean {
   }
 }
 function DeskView({
-  order,
+  order: running,
+  changed,
   rights,
   onVersion,
 }: {
+  /** As it is agreed, also while it is changed. */
   readonly order: OrderDetail;
+  readonly changed: OrderDetail | null;
   readonly rights: OrderRights;
   readonly onVersion: (versionNo: number | undefined) => void;
 }) {
   const t = useTranslations("SalesOrders");
   const id = useId();
-  const desk = useOrderDesk(order, rights);
+  const desk = useOrderDesk(running, rights, changed);
   const [prints, setPrints] = useState(false);
-  const { tab } = desk;
+  const { tab, order } = desk;
+  const { orderId } = running;
   const tabs = orderTabsOf(rights);
-  const tag = orderTag(order, rights);
+  const tag = orderTag(running, rights);
+  // Both are whole views over the page, and Back leaves them.
+  const contact = rights.has("CONTACT");
+  const change = useWorkflowStep("change", `order-change:${orderId}`, contact);
+  const close = useWorkflowStep("close", `order-close:${orderId}`, contact);
+  /** What the steps of Check and Confirm are at. */
+  const pages = changed ?? running;
   const print = () => setPrints(true);
   // Another tab, or the next step after mine, starts at its top.
   const top = useRef<HTMLDivElement>(null);
@@ -204,95 +239,151 @@ function DeskView({
 
   return (
     <>
-      <div ref={top}>
-        <PageHeader
-          compact
-          title={order.customer.name}
-          meta={
-            <>
-              <span className="tabular-nums">
-                {[
-                  order.number,
-                  ...(order.poNumber
-                    ? [t("list.theirs", { number: order.poNumber })]
-                    : []),
-                  ...(order.versionNo > 1
-                    ? [t("desk.version", { versionNo: order.versionNo })]
-                    : []),
-                ].join(" · ")}
-              </span>
-              <Tag tone={tag.tone}>
-                {t(`status.${tag.key}`, {
-                  count: tag.count,
-                  name: tag.step ? desk.who(tag.step).name : "",
-                })}
-              </Tag>
-            </>
+      {change.active ? (
+        <ChangeOrder
+          order={running}
+          onCancel={change.back}
+          onStarted={(complete) =>
+            complete(() => change.complete(() => desk.open("check")))
           }
-          backFallbackHref={ROUTES.orders}
-          leading={
-            <span className="mr-1 hidden sm:inline-flex">
-              <EntityAvatar
-                name={order.customer.name}
-                seed={order.customer.customerId}
-                shape="company"
-              />
-            </span>
+        />
+      ) : close.active ? (
+        <CloseRest
+          order={running}
+          onCancel={close.back}
+          onClosed={({ status }, complete) =>
+            complete(() =>
+              close.complete(() =>
+                desk.open(
+                  "follow",
+                  status === "RUNNING" ? "CLOSED_SOME" : undefined,
+                ),
+              ),
+            )
           }
-        >
-          <Versions order={order} onVersion={onVersion} />
-        </PageHeader>
-      </div>
-      <TabList
-        id={id}
-        low
-        onePanel
-        label={t("desk.tabs")}
-        className="[&>button]:max-sm:flex-1 [&>button]:max-sm:justify-center [&>button]:max-sm:px-1"
-        tabs={tabs.map((value) => {
-          const done = value !== tab && isDone(value, order);
-          const Icon = done ? Check : ICONS[value];
-          return {
-            value,
-            label: (
+        />
+      ) : null}
+      {/* Stays, so typed work is there behind a step over it. */}
+      <div hidden={change.active || close.active}>
+        <div ref={top}>
+          <PageHeader
+            compact
+            title={running.customer.name}
+            meta={
               <>
-                <Icon
-                  aria-hidden="true"
-                  className="size-4 shrink-0 max-sm:hidden"
-                />
-                {t(`tabs.${value}`)}
-                {done ? (
-                  <span className="sr-only">{t("desk.done")}</span>
-                ) : null}
+                <span className="tabular-nums">
+                  {[
+                    running.number,
+                    ...(running.poNumber
+                      ? [t("list.theirs", { number: running.poNumber })]
+                      : []),
+                    ...(running.versionNo > 1
+                      ? [t("desk.version", { versionNo: running.versionNo })]
+                      : []),
+                  ].join(" · ")}
+                </span>
+                <Tag tone={tag.tone}>
+                  {t(`status.${tag.key}`, {
+                    count: tag.count,
+                    name: tag.step ? desk.who(tag.step).name : "",
+                  })}
+                </Tag>
               </>
-            ),
-          };
-        })}
-        value={tab}
-        onValueChange={(next) => {
-          if (!desk.command.busy) desk.open(next);
-        }}
-      />
-      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3">
-        <OrderBand desk={desk} />
-        {tab === "check" || tab === "deliveries" ? null : (
-          <SentByHand
-            desk={desk}
-            onPrint={print}
-            besidePaper={tab === "confirm"}
-          />
-        )}
-        <div {...tabPanelProps(id, tab, { shared: true })} className="min-w-0">
-          {tab === "check" ? <CheckTab desk={desk} /> : null}
-          {tab === "deliveries" ? <DeliveriesTab desk={desk} /> : null}
-          {tab === "confirm" ? (
-            <ConfirmTab desk={desk} onPrint={print} />
-          ) : null}
-          {tab === "follow" ? <FollowTab desk={desk} /> : null}
+            }
+            backFallbackHref={ROUTES.orders}
+            leading={
+              <span className="mr-1 hidden sm:inline-flex">
+                <EntityAvatar
+                  name={running.customer.name}
+                  seed={running.customer.customerId}
+                  shape="company"
+                />
+              </span>
+            }
+          >
+            <Versions
+              order={running}
+              shown={order.versionNo}
+              onVersion={(versionNo) => {
+                // The change is worked on, not only looked at.
+                if (versionNo === undefined) desk.open("follow");
+                else if (versionNo === running.change?.versionNo)
+                  desk.open("check");
+                else onVersion(versionNo);
+              }}
+            />
+          </PageHeader>
+        </div>
+        <TabList
+          id={id}
+          low
+          onePanel
+          label={t("desk.tabs")}
+          className="[&>button]:max-sm:flex-1 [&>button]:max-sm:justify-center [&>button]:max-sm:px-1"
+          tabs={tabs.map((value) => {
+            const done = value !== tab && isDone(value, pages);
+            const Icon = done ? Check : ICONS[value];
+            return {
+              value,
+              label: (
+                <>
+                  <Icon
+                    aria-hidden="true"
+                    className="size-4 shrink-0 max-sm:hidden"
+                  />
+                  {t(`tabs.${value}`)}
+                  {done ? (
+                    <span className="sr-only">{t("desk.done")}</span>
+                  ) : null}
+                </>
+              ),
+            };
+          })}
+          value={tab}
+          onValueChange={(next) => {
+            if (!desk.command.busy) desk.open(next);
+          }}
+        />
+        <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3">
+          <ChangeLine desk={desk} />
+          <OrderBand desk={desk} />
+          {tab === "check" || tab === "deliveries" ? null : (
+            <SentByHand
+              desk={desk}
+              onPrint={print}
+              besidePaper={tab === "confirm"}
+            />
+          )}
+          <div
+            {...tabPanelProps(id, tab, { shared: true })}
+            className="min-w-0"
+          >
+            {tab === "check" ? <CheckTab desk={desk} /> : null}
+            {tab === "deliveries" ? <DeliveriesTab desk={desk} /> : null}
+            {tab === "confirm" ? (
+              <ConfirmTab desk={desk} onPrint={print} />
+            ) : null}
+            {tab === "follow" ? (
+              <FollowTab
+                desk={desk}
+                onChange={change.enter}
+                onClose={close.enter}
+              />
+            ) : null}
+          </div>
         </div>
       </div>
       {prints && confirmedOf(order) ? (
         <PrintOrderPaper desk={desk} onDone={() => setPrints(false)} />
+      ) : null}
+      <DepositDialog desk={desk} />
+      {rights.has("APPROVE") ? (
+        <CreditLimitDialog
+          customerId={running.customer.customerId}
+          name={running.customer.name}
+          open={desk.limits}
+          onOpenChange={desk.setLimits}
+        />
       ) : null}
     </>
   );

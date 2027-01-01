@@ -1,6 +1,7 @@
 import { setRequestLocale } from "next-intl/server";
 
 import { CustomerWorkspace } from "@/features/customers/CustomerWorkspace";
+import { CustomerCreditLimit } from "@/features/sales/CreditLimit";
 
 export default async function CustomerPage({
   params,
@@ -9,5 +10,10 @@ export default async function CustomerPage({
 }) {
   const { locale, customerId } = await params;
   setRequestLocale(locale);
-  return <CustomerWorkspace customerId={customerId} />;
+  return (
+    <CustomerWorkspace
+      customerId={customerId}
+      creditLimit={<CustomerCreditLimit customerId={customerId} />}
+    />
+  );
 }

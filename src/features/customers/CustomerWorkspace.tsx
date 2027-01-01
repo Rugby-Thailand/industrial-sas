@@ -6,7 +6,7 @@ import { SectionCard } from "@/components/ui/SectionCard";
 import { useQuery } from "@/lib/convex/react";
 import { Images, List, PencilLine, Phone, Warehouse } from "lucide-react";
 import { NextIntlClientProvider, useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { api } from "../../../convex/_generated/api";
 import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -92,8 +92,11 @@ function workspaceHref(
 
 export function CustomerWorkspace({
   customerId,
+  creditLimit,
 }: {
   readonly customerId: string;
+  /** Sales' card, which shows itself to the Price approver only. */
+  readonly creditLimit?: ReactNode;
 }) {
   const t = useTranslations("Customers");
   return (
@@ -107,7 +110,11 @@ export function CustomerWorkspace({
       }
     >
       <CustomerWriteSession>
-        <CustomerWorkspaceQuery key={customerId} customerId={customerId} />
+        <CustomerWorkspaceQuery
+          key={customerId}
+          customerId={customerId}
+          creditLimit={creditLimit}
+        />
       </CustomerWriteSession>
     </CustomerGate>
   );
@@ -115,8 +122,10 @@ export function CustomerWorkspace({
 
 function CustomerWorkspaceQuery({
   customerId,
+  creditLimit,
 }: {
   readonly customerId: string;
+  readonly creditLimit: ReactNode;
 }) {
   const t = useTranslations("Customers");
   const params = useQueryParams();
@@ -152,6 +161,7 @@ function CustomerWorkspaceQuery({
         customer={outcome.value}
         selection={selection}
         shellOutcome={shellOutcome}
+        creditLimit={creditLimit}
       />
     );
   return (
@@ -185,7 +195,9 @@ function WorkspaceContent({
   customer,
   selection,
   shellOutcome,
+  creditLimit,
 }: {
+  readonly creditLimit: ReactNode;
   readonly customer: CustomerDetailRow;
   readonly selection: CustomerWorkspaceUrlState;
   readonly shellOutcome: ReturnType<
@@ -574,6 +586,7 @@ function WorkspaceContent({
               </div>
               <div className="min-w-0 space-y-4">
                 {requirements ? requirementsCard : null}
+                {creditLimit}
                 {places ? (
                   <DefaultSiteCard
                     places={places}

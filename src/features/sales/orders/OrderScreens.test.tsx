@@ -419,10 +419,11 @@ describe("the Price approver", () => {
       ),
     ).toBeVisible();
     expect(credit.getByRole("button", { name: "Let it go" })).toBeEnabled();
-    fireEvent.click(
-      credit.getByRole("button", { name: "Ask for a deposit first" }),
-    );
-    expect(await only(answer)).toMatchObject({ choice: "DEPOSIT" });
+    fireEvent.click(credit.getByRole("button", { name: "Ask for 30% first" }));
+    expect(await only(answer)).toMatchObject({
+      choice: "DEPOSIT",
+      depositBps: 3000,
+    });
   });
 });
 

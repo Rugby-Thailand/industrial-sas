@@ -106,12 +106,15 @@ export function StepButton({
   desk,
   name,
   main = false,
+  off = false,
   children,
   onClick,
 }: {
   readonly desk: BarDesk;
   readonly name: string;
   readonly main?: boolean;
+  /** Something on the page stands in its way. */
+  readonly off?: boolean;
   readonly children: ReactNode;
   readonly onClick: () => void;
 }) {
@@ -122,6 +125,7 @@ export function StepButton({
       variant={main ? "default" : "outline"}
       className={LOW}
       disabled={
+        off ||
         desk.command.busy ||
         desk.typing.problem !== null ||
         desk.conflict !== null

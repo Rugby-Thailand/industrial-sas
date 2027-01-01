@@ -7,9 +7,10 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useQuery_experimental } from "@/lib/convex/react";
-import { DeskBar } from "../DeskBar";
+import { DeskBar, StepButton } from "../DeskBar";
 import { NotRead, Rooms } from "../listParts";
 import { LOW } from "../parts";
+import { DepositPanel } from "./Deposit";
 import { FollowLines } from "./FollowLines";
 import { orderRefs } from "./orderApi";
 import { OrderHistory } from "./OrderHistory";
@@ -21,7 +22,15 @@ import type { OrderDesk } from "./useOrderDesk";
  * How far each delivery is, some of what waits to send, and what happened so
  * far.
  */
-export function FollowTab({ desk }: { readonly desk: OrderDesk }) {
+export function FollowTab({
+  desk,
+  onChange,
+  onClose,
+}: {
+  readonly desk: OrderDesk;
+  readonly onChange: () => void;
+  readonly onClose: () => void;
+}) {
   const t = useTranslations("SalesOrders.follow");
   const { order, may } = desk;
   // A closed order still shows what went.
@@ -51,6 +60,9 @@ export function FollowTab({ desk }: { readonly desk: OrderDesk }) {
             ))}
           </div>
         ) : null}
+        {order.deposit?.complete === false ? (
+          <DepositPanel desk={desk} />
+        ) : null}
         {!running ? (
           order.status === "DROPPED" ? null : (
             <EmptyState title={t("noJobs")} body={t("noJobsBody")} />
@@ -64,18 +76,12 @@ export function FollowTab({ desk }: { readonly desk: OrderDesk }) {
         )}
         <OrderHistory desk={desk} />
       </div>
-      <DeskBar desk={desk}>
-        {may("sendSome") && first ? (
-          <Button
-            type="button"
-            className={LOW}
-            onClick={() => setSends(first.no)}
-          >
-            <Truck aria-hidden="true" />
-            {t("sendSome")}
-          </Button>
-        ) : null}
-      </DeskBar>
+      <FollowBar
+        desk={desk}
+        onChange={onChange}
+        onClose={onClose}
+        onSend={may("sendSome") && first ? () => setSends(first.no) : undefined}
+      />
       {sends !== undefined && follow ? (
         <SendDialog
           desk={desk}
@@ -85,5 +91,71 @@ export function FollowTab({ desk }: { readonly desk: OrderDesk }) {
         />
       ) : null}
     </>
+  );
+}
+
+/**
+ * What can still be done with the order as a whole. Only one of the buttons is
+ * the next step: money that is missing, then a change that waits, then sending.
+ */
+function FollowBar({
+  desk,
+  onChange,
+  onClose,
+  onSend,
+}: {
+  readonly desk: OrderDesk;
+  readonly onChange: () => void;
+  readonly onClose: () => void;
+  /** Missing: nothing waits that could go. */
+  readonly onSend: (() => void) | undefined;
+}) {
+  const t = useTranslations("SalesOrders");
+  const { order, may, hasChange } = desk;
+  const record = may("deposit") && order.deposit?.complete === false;
+  return (
+    <DeskBar desk={desk}>
+      {may("closeRest") ? (
+        <StepButton desk={desk} name="closeRest" onClick={onClose}>
+          {t("close.start")}
+        </StepButton>
+      ) : null}
+      {may("change") ? (
+        <StepButton desk={desk} name="change" onClick={onChange}>
+          {t("change.start")}
+        </StepButton>
+      ) : null}
+      {hasChange ? (
+        <StepButton
+          desk={desk}
+          name="toChange"
+          main={!record}
+          onClick={() => desk.open("check")}
+        >
+          {t("change.toChange")}
+        </StepButton>
+      ) : null}
+      {onSend ? (
+        <Button
+          type="button"
+          variant={record || hasChange ? "outline" : "default"}
+          className={LOW}
+          onClick={onSend}
+        >
+          <Truck aria-hidden="true" />
+          {t("follow.sendSome")}
+        </Button>
+      ) : null}
+      {record ? (
+        <StepButton
+          desk={desk}
+          name="record"
+          main
+          onClick={() => desk.setRecording(true)}
+        >
+          {t("deposit.record")}
+        </StepButton>
+      ) : null}
+    </DeskBar>
   );
 }

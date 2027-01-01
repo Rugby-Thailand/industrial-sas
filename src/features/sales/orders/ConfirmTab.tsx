@@ -33,7 +33,9 @@ import {
 } from "../parts";
 import { salesRefs, type SendWay } from "../salesApi";
 import { Agreed } from "./Agreed";
-import { orderWrites, type OrderDetail } from "./orderApi";
+import { ChangeWork } from "./ChangeWork";
+import { DepositPanel } from "./Deposit";
+import { orderWrites, type OrderDetail, type OrderSaved } from "./orderApi";
 import { orderPaperOf } from "./orderPaper";
 import type { OrderDesk } from "./useOrderDesk";
 
@@ -126,9 +128,21 @@ function Differs({ desk }: { readonly desk: OrderDesk }) {
   const t = useTranslations("SalesOrders.confirm");
   const { order, item, format } = desk;
   const { prices = [], days } = order.differs;
+  // While money is missing the jobs wait for it, not only for the yes. A change
+  // has its jobs already, so it says that they change.
+  const money =
+    (order.offer?.money.depositSatang ?? 0) >
+    (desk.running.deposit?.cameSatang ?? 0);
+  const when = desk.changing
+    ? money
+      ? ({ same: "sameOnChangeMoney", waits: "waitsOnChangeMoney" } as const)
+      : ({ same: "sameOnChange", waits: "waitsOnChange" } as const)
+    : money
+      ? ({ same: "sameWithDeposit", waits: "waitsForDeposit" } as const)
+      : ({ same: "sameAsTheirs", waits: "waitsForYes" } as const);
   if (prices.length + days.length === 0)
     return order.status === "CHECK" ? (
-      <p className="text-sm text-muted">{t("sameAsTheirs")}</p>
+      <p className="text-sm text-muted">{t(when.same)}</p>
     ) : null;
   return (
     <section
@@ -167,7 +181,7 @@ function Differs({ desk }: { readonly desk: OrderDesk }) {
         })}
       </ul>
       {order.status === "CHECK" ? (
-        <p className="text-xs text-muted">{t("waitsForYes")}</p>
+        <p className="text-xs text-muted">{t(when.waits)}</p>
       ) : null}
     </section>
   );
@@ -177,6 +191,10 @@ type Step =
   | { readonly kind: "confirm"; readonly way: SendWay }
   | { readonly kind: "agree" }
   | { readonly kind: "startAnyway" };
+
+/** A change is not applied before what it does to the jobs is on the page. */
+const workUnseen = ({ changing, work }: OrderDesk) =>
+  changing && (!work.plan || work.plan.refused !== undefined);
 
 /**
  * The three taps that start the work. When stock is less than was chosen, the
@@ -193,16 +211,25 @@ function useStarting(desk: OrderDesk, onPrint: () => void) {
   const [name, setName] = useState("");
   const [tried, setTried] = useState<Step>();
 
-  function go(step: Step, makeMissing = false) {
+  function go(step: Step, again = false) {
     setTried(step);
+    // Said for this try, or for a change whose jobs are shown with it.
+    const makeMissing = again || desk.makesMissing;
     const missing = makeMissing ? ({ makeMissing } as const) : {};
-    const done = () => desk.open("follow");
+    /** What somebody changed by hand, as the page of a change shows it. */
+    const { seen } = desk.work;
+    /** A change that is not through yet stays on this page. */
+    const done = ({ status, changing }: OrderSaved) => {
+      if (!desk.changing) desk.open("follow");
+      else if (status === "RUNNING" && changing === undefined)
+        desk.open("follow", "CHANGED");
+    };
     switch (step.kind) {
       case "confirm": {
         const { way } = step;
         return void run(
           "confirm",
-          [revision, answers, way, pays, makeMissing],
+          [revision, answers, way, pays, makeMissing, seen],
           (ids) =>
             confirm({
               ...ids,
@@ -211,17 +238,18 @@ function useStarting(desk: OrderDesk, onPrint: () => void) {
               way,
               ...(pays ? { pays } : {}),
               ...missing,
+              ...seen,
             }),
-          ({ status }) => {
+          (saved) => {
             if (way === "PRINT") onPrint();
-            if (status === "RUNNING") done();
+            if (saved.status === "RUNNING") done(saved);
           },
         );
       }
       case "agree":
         return void run(
           "agree",
-          [revision, name, makeMissing],
+          [revision, name, makeMissing, seen],
           (ids) =>
             agree({
               ...ids,
@@ -229,20 +257,27 @@ function useStarting(desk: OrderDesk, onPrint: () => void) {
               versionNo,
               ...(name.trim() ? { name } : {}),
               ...missing,
+              ...seen,
             }),
           done,
         );
       case "startAnyway":
         return void run(
           "startAnyway",
-          [revision, makeMissing],
+          [revision, makeMissing, seen],
           (ids) =>
-            startAnyway({ ...ids, expectedRevision: revision, ...missing }),
+            startAnyway({
+              ...ids,
+              expectedRevision: revision,
+              ...missing,
+              ...seen,
+            }),
           done,
         );
     }
   }
-  const short = command.failure?.code === "STOCK_IS_LESS";
+  // The jobs of a change say it before the tap, not after a refusal.
+  const short = !desk.changing && command.failure?.code === "STOCK_IS_LESS";
   return {
     go,
     name,
@@ -295,6 +330,8 @@ export function ConfirmTab({
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(22rem,27rem)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-3">
           <Differs desk={desk} />
+          {desk.changing ? <ChangeWork desk={desk} /> : null}
+          <DepositPanel desk={desk} />
           {may("refuse") || may("startAnyway") ? (
             <TheirWord desk={desk} starting={starting} />
           ) : null}
@@ -372,14 +409,14 @@ function TheirWord({
           </StepButton>
         </div>
       )}
-      {may("startAnyway") ? (
+      {may("startAnyway") && !order.deposit?.complete ? (
         <div>
           <Button
             type="button"
             variant="ghost"
             size="sm"
             className={cn(LOW, "-ml-2")}
-            disabled={command.busy}
+            disabled={command.busy || workUnseen(desk)}
             pending={command.doing("startAnyway")}
             pendingLabel={app("saving")}
             onClick={() => starting.go({ kind: "startAnyway" })}
@@ -405,7 +442,7 @@ function ConfirmBar({
   const t = useTranslations("SalesOrders.confirm");
   const app = useTranslations("SalesOrders");
   const { order, may, command, openOnes, conflict } = desk;
-  const { cameBy } = order;
+  const { cameBy, deposit } = order;
   const id = useId();
   const total = order.offer?.money.totalSatang;
   const figure = total ? (
@@ -438,6 +475,31 @@ function ConfirmBar({
         </Button>
       </DeskBar>
     );
+  // Less stock than a change takes: say to make them, then look at the jobs.
+  if (desk.changing && desk.work.plan?.refused?.code === "STOCK_IS_LESS")
+    return (
+      <DeskBar desk={desk} figure={figure}>
+        {may("save") ? (
+          <StepButton
+            desk={desk}
+            name="toDeliveries"
+            onClick={() => desk.open("deliveries")}
+          >
+            {t("changeDeliveries")}
+          </StepButton>
+        ) : null}
+        {desk.makesMissing ? null : (
+          <StepButton
+            desk={desk}
+            name="makeMissing"
+            main
+            onClick={desk.makeMissing}
+          >
+            {t("makeMissing")}
+          </StepButton>
+        )}
+      </DeskBar>
+    );
   // The band says with whom it is.
   if (may("confirm") && desk.hidden.length > 0)
     return <DeskBar desk={desk} figure={figure} />;
@@ -462,7 +524,12 @@ function ConfirmBar({
             onSelect: () => send(way),
           }))}
           othersLabel={t("otherWay")}
-          disabled={command.busy || conflict !== null || desk.draft.dirty}
+          disabled={
+            command.busy ||
+            conflict !== null ||
+            desk.draft.dirty ||
+            workUnseen(desk)
+          }
           pending={command.doing("confirm")}
           pendingLabel={app("saving")}
           onClick={() => send(first)}
@@ -483,6 +550,36 @@ function ConfirmBar({
         </StepButton>
       </DeskBar>
     );
+  }
+  // The work waits for money: it is written down here, or started when all came.
+  if (order.status === "DEPOSIT" && deposit) {
+    if (may("deposit") && !deposit.complete)
+      return (
+        <DeskBar desk={desk} figure={figure}>
+          <StepButton
+            desk={desk}
+            name="record"
+            main
+            onClick={() => desk.setRecording(true)}
+          >
+            {app("deposit.record")}
+          </StepButton>
+        </DeskBar>
+      );
+    if (may("startAnyway") && deposit.complete)
+      return (
+        <DeskBar desk={desk} figure={figure}>
+          <StepButton
+            desk={desk}
+            name="startAnyway"
+            main
+            off={workUnseen(desk)}
+            onClick={() => starting.go({ kind: "startAnyway" })}
+          >
+            {t("startNow")}
+          </StepButton>
+        </DeskBar>
+      );
   }
   if (!may("agree")) return <DeskBar desk={desk} />;
   return (
@@ -505,6 +602,7 @@ function ConfirmBar({
         desk={desk}
         name="agree"
         main
+        off={workUnseen(desk)}
         onClick={() => starting.go({ kind: "agree" })}
       >
         {t("agreed")}

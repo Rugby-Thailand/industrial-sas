@@ -143,7 +143,7 @@ function Line({
           ))}
         </ul>
       ) : null}
-      {waits ? (
+      {waits && desk.order.status !== "CLOSED" ? (
         <Waits
           desk={desk}
           line={line}
@@ -231,6 +231,8 @@ function Delivery({
     (job) => !job.cancelled && job.deliveryOn !== null && job.deliveryOn !== on,
   );
   const done = state === "LEFT" || state === "ARRIVED";
+  // When closing left nothing, the order keeps its deliveries. They are not late.
+  const closed = order.status === "CLOSED" && !done;
   const gone = done ? 1 : Math.min(1, (here + left) / pieces);
   return (
     <li className="grid gap-1 border-t border-border px-3 py-2.5">
@@ -243,9 +245,13 @@ function Delivery({
             <p className="text-xs wrap-anywhere text-muted">{place}</p>
           ) : null}
         </div>
-        {tracked ? <Tag tone={TONE[state]}>{word()}</Tag> : null}
+        {tracked ? (
+          <Tag tone={closed ? "neutral" : TONE[state]}>
+            {closed ? t("state.closed") : word()}
+          </Tag>
+        ) : null}
       </div>
-      {tracked ? (
+      {tracked && !closed ? (
         <div
           aria-hidden="true"
           className="h-1.5 overflow-hidden rounded-full bg-data-track"
@@ -276,7 +282,7 @@ function Delivery({
           })}
         </p>
       ) : null}
-      {short > 0 ? (
+      {short > 0 && !closed ? (
         <p className="text-xs text-danger">
           {t("short", { amount: count(short) })}
         </p>

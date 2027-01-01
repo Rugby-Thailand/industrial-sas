@@ -9,6 +9,7 @@ import { ErrorNotice } from "@/components/ui/Notice";
 import { cn } from "@/lib/utils";
 import { costOfQuantity, shareBps } from "../../../../convex/model/sales/money";
 import { QUESTIONS, type Choice } from "../../../../convex/model/sales/orders";
+import { firstDeposit } from "../../../../convex/model/sales/orderSums";
 import { AskBox } from "../DeskBar";
 import { bpsText, quantityText, satangText } from "../numbers";
 import { LOW } from "../parts";
@@ -21,6 +22,7 @@ import {
   AnswerPrice,
   type Given,
 } from "./AnswerFields";
+import { AnswerDeposit, LowPriceFacts } from "./ApproverAnswers";
 import { discountText, useAnswerWords } from "./useAnswerWords";
 import { useOrderCommand } from "./useOrderCommand";
 import type { OrderDesk } from "./useOrderDesk";
@@ -141,6 +143,7 @@ export function QuestionCard({
     );
   };
   const from = price?.from?.number;
+  const agreedBps = order.offer?.terms.depositBps;
 
   const facts: ReactNode = (() => {
     switch (kind) {
@@ -265,19 +268,7 @@ export function QuestionCard({
           </ul>
         );
       case "LOW_PRICE":
-        return (
-          <div className="text-sm text-muted">
-            {order.profit && order.profit.marginBps !== null ? (
-              <p>
-                {t("profitIs", {
-                  percent: bpsText(order.profit.marginBps, 1),
-                  limit: bpsText(order.profit.limitBps),
-                })}
-              </p>
-            ) : null}
-            {question.own ? <p>{t("ownPrice")}</p> : null}
-          </div>
-        );
+        return <LowPriceFacts desk={desk} own={question.own === true} />;
       case "CREDIT":
         return credit ? (
           <p className="text-sm text-muted">
@@ -307,7 +298,10 @@ export function QuestionCard({
       case "REFUSE":
         return t("refusePrice");
       case "DEPOSIT":
-        return t("depositFirst");
+        // Once answered, the agreed percent is not sent apart from the answer.
+        return question.answer
+          ? t("depositFirst")
+          : t("askDeposit", { percent: bpsText(firstDeposit(agreedBps)) });
       case "TAKE":
         return kind === "DAY"
           ? t("yesDay", { day: day ? format.weekday(day.theirs) : "" })
@@ -349,6 +343,8 @@ export function QuestionCard({
   };
   // Nothing to choose from: the field itself is the question.
   const onlyOther = choices.length === 1 && choices[0] === "OTHER";
+  // Another percent than the one filled in is the Price approver's.
+  const otherDeposit = choices.includes("DEPOSIT") && rights.has("APPROVE");
   const typed =
     choices.includes("OTHER") && (other || onlyOther || kind === "MAKE") ? (
       kind === "DAY" || kind === "SEND" ? (
@@ -417,7 +413,10 @@ export function QuestionCard({
         changes ? (
         <div className="flex flex-wrap gap-2">
           {choices
-            .filter((choice) => choice !== "OTHER")
+            .filter(
+              (choice) =>
+                choice !== "OTHER" && !(choice === "DEPOSIT" && otherDeposit),
+            )
             .map((choice) => (
               <Button
                 key={choice}
@@ -434,6 +433,24 @@ export function QuestionCard({
                 {label(choice)}
               </Button>
             ))}
+          {otherDeposit ? (
+            <AnswerDeposit
+              command={command}
+              first={question.answer?.depositBps ?? firstDeposit(agreedBps)}
+              least={question.answer ? 0 : (agreedBps ?? 0)}
+              give={(depositBps) => give("DEPOSIT", { depositBps })}
+            />
+          ) : null}
+          {kind === "CREDIT" && rights.has("APPROVE") ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className={LOW}
+              onClick={() => desk.setLimits(true)}
+            >
+              {t("creditLimit")}
+            </Button>
+          ) : null}
           {kind === "DISCOUNT" && choices.includes("OTHER") ? (
             <Button
               type="button"
