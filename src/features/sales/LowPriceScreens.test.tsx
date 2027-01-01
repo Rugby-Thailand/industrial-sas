@@ -76,7 +76,7 @@ describe("the Price setter", () => {
     registerTestMutation(salesWrites.savePrice, save);
     showQuotation("PRICE");
     expect(screen.queryByLabelText(/Why so low/)).toBeNull();
-    type("Customer pays", "3.60");
+    type("Customer pays each", "3.60");
     // Without a word the approver has nothing to go by.
     fireEvent.click(button("Ask Boss"));
     expect(screen.getByText("Write why the price is so low.")).toBeVisible();
@@ -102,7 +102,7 @@ describe("the Price setter", () => {
     mocks.answers[GET] = quotation();
     approvers("Boss Dee", "Korn Dee");
     const view = showQuotation("PRICE");
-    type("Customer pays", "3.60");
+    type("Customer pays each", "3.60");
     expect(button("Ask Boss or Korn")).toBeVisible();
     view.rerender(oneQuotation("PRICE", "APPROVE"));
     expect(button("Ask another Price approver")).toBeVisible();
@@ -114,7 +114,7 @@ describe("the Price setter", () => {
     const save = vi.fn(async (_: unknown) => savedAs("READY"));
     registerTestMutation(salesWrites.savePrice, save);
     showQuotation("PRICE", "APPROVE");
-    type("Customer pays", "3.60");
+    type("Customer pays each", "3.60");
     expect(screen.queryByLabelText(/Why so low/)).toBeNull();
     fireEvent.click(button("Give to Nok"));
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
