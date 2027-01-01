@@ -132,9 +132,21 @@ function Desk({
   const back = () => void (view && steps[view].back());
 
   const leave = useRef(back);
+  const look = useRef(answering.look);
+  const free = useRef(true);
   useEffect(() => {
     leave.current = back;
+    look.current = answering.look;
+    free.current = view === undefined || view === "paper";
   });
+  useEffect(() => {
+    const seen = () => {
+      if (document.visibilityState === "visible")
+        void look.current(() => free.current);
+    };
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, []);
   useEffect(() => {
     if (settled) leave.current();
   }, [settled]);
