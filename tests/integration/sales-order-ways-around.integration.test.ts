@@ -818,3 +818,76 @@ describe("9. The limit of a customer with many open orders", () => {
     });
   });
 });
+
+describe("An answer about a price we do not know", () => {
+  const SAID = { choice: "OTHER", eachSatang: 1 } as const;
+  const sticker: Typed = {
+    kind: "PRODUCT",
+    text: "Round sticker",
+    unit: "ใบ",
+    amount: 10_000,
+  };
+  /** 0.01 is said for the sticker on line `no`, which then is other things. */
+  async function becomesOthers(w: World, orderId: OrderId, no: number) {
+    const key = `price:${no}`;
+    const of = (more: Partial<Typed>): Typed => ({ ...sticker, no, ...more });
+    const others = (await now(w, orderId)).lines.flatMap(
+      ({ no: other, kind, productId, text, unit, quantity }): Typed[] =>
+        other === no
+          ? []
+          : [
+              {
+                ...{ no: other, kind, text, unit, amount: quantity.units },
+                ...(productId ? { productId } : {}),
+              },
+            ],
+    );
+    const stays = async (item: Typed) => {
+      await save(w, orderId, [...others, item]);
+      return (await question(w, orderId, key))!.state === "ANSWERED";
+    };
+    const asksAgain = async (item: Typed) => {
+      expect([item, await stays(item)]).toEqual([item, false]);
+      ordered(await say(w, orderId, w.fah.as, key, SAID));
+    };
+    ordered(await say(w, orderId, w.fah.as, key, SAID));
+    // The same words, as somebody else types them.
+    expect(await stays(of({ text: " round  STICKER" }))).toBe(true);
+    await asksAgain(of({ text: "Wooden crate" }));
+    await asksAgain(of({ text: "Wooden crate", unit: "กล่อง" }));
+    const crate = await w.product("RWS-CRATE", "Wooden crate");
+    const tray = await w.product("RWS-TRAY", "Tray");
+    await asksAgain(of({ text: "Wooden crate", productId: crate }));
+    // With a product the words are only what the paper says.
+    expect(await stays(of({ text: "Crate, big", productId: crate }))).toBe(
+      true,
+    );
+    await asksAgain(of({ text: "Crate, big", productId: tray }));
+  }
+
+  it("is for that item, before the order is confirmed", async () => {
+    const w = await orderWorld();
+    await becomesOthers(w, await create(w, [sticker]), 1);
+  });
+
+  it("is for that item, in a change", async () => {
+    const w = await orderWorld();
+    const { orderId, item } = await runningBox(w);
+    await change(w, orderId, [item(), sticker]);
+    await becomesOthers(w, orderId, 2);
+  });
+
+  it("stays when the Planner says what is made", async () => {
+    const w = await orderWorld();
+    const orderId = await create(w, [sticker]);
+    ordered(await say(w, orderId, w.fah.as, "price:1", SAID));
+    ordered(
+      await w.answer({ orderId }, w.krit.as, "make:1", {
+        choice: "OTHER",
+        productId: await w.product("RWS-STICK", "Label, round"),
+        perPallet: 1_000,
+      }),
+    );
+    expect(await asked(w, orderId)).toEqual([]);
+  });
+});

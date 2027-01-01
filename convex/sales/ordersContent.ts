@@ -30,6 +30,7 @@ import {
 import { DELIVERY_LIMITS } from "../model/sales/deliveries";
 import { LOW_PRICE_KEY, withSums } from "../model/sales/orderSums";
 import { productForJob } from "../stock";
+import { itemKey } from "./ordersPrices";
 import type { Order, OrderChange } from "./ordersShared";
 import {
   creditFacts,
@@ -330,6 +331,7 @@ export async function judgeOrder(
         ...draft,
         amount: amountOf(draft.quantity),
         product: products[index],
+        item: itemKey(draft),
         deliveries: draft.deliveries.map(({ no, quantity, wantedOn }) => ({
           no,
           amount: amountOf(quantity),

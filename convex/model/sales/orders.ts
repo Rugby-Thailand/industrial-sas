@@ -274,6 +274,8 @@ export interface LineFacts {
   readonly kind: "PRODUCT" | "TEXT";
   readonly product?:
     { readonly id: string; readonly perPallet: number | null } | undefined;
+  /** What it is, and its unit: a price somebody says is for that. */
+  readonly item: readonly string[];
   readonly theirSatang?: number | undefined;
   readonly known?: KnownPrice | undefined;
   /** Customer contact asked for a new price. */
@@ -451,7 +453,7 @@ function priceQuestion(
   { fromQuotation }: OrderFacts,
   line: LineFacts,
 ): Question | null {
-  const { no, amount, known, theirSatang } = line;
+  const { no, amount, item, known, theirSatang } = line;
   const ourSatang = known && paysEach(priceAt(known, amount), amount);
   const of = (kind: QuestionKind, ...more: unknown[]): Question => ({
     key: lineKey("price", no),
@@ -468,9 +470,14 @@ function priceQuestion(
           : undefined,
     },
   });
-  // A price is said for a number of pieces, so another number asks again.
+  // A price is said for a number of pieces, so another number asks again. One
+  // we know is of this item already; else it is said for the item as well.
   if (!known || known.ask || isNotFor(known, amount) || line.asksPrice)
-    return of("PRICE_NEEDED", amount, ...(known?.chosen ? [known.chosen] : []));
+    return of(
+      "PRICE_NEEDED",
+      amount,
+      ...(known ? (known.chosen ? [known.chosen] : []) : item),
+    );
   if (theirSatang !== undefined && theirSatang !== ourSatang)
     return of("PRICE_DIFFERS", amount);
   return fromQuotation && !known.quoted ? of("NEW_ITEM") : null;

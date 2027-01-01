@@ -64,6 +64,11 @@ export const sameItem = (one: Item, other: Item) =>
   (one.productId !== undefined && other.productId !== undefined
     ? one.productId === other.productId
     : sameWords(one.text, other.text));
+/** The same for one item alone: another product, word or unit is another. */
+export const itemKey = ({ productId, text, unit }: Item): string[] => [
+  productId ?? plain(text),
+  plain(unit),
+];
 /** What an item of an order is: the Planner may have said the product. */
 export const itemOf = ({
   make,
