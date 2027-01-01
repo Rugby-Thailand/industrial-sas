@@ -151,18 +151,25 @@ function Desk({
     if (settled) leave.current();
   }, [settled]);
 
-  // Back on the page: the button that opened the step, or what came of it.
+  // Back on the page: what came of the answer, or the button that opened the
+  // step.
   const main = useRef<HTMLDivElement>(null);
-  const [before, setBefore] = useState(view);
-  const [returned, setReturned] = useState<View>();
-  if (before !== view) {
-    setBefore(view);
-    setReturned(view ? undefined : before);
+  const status = useRef<HTMLDivElement>(null);
+  const [before, setBefore] = useState({ view, settled });
+  const [returned, setReturned] = useState<{ readonly from?: View }>();
+  if (before.view !== view || (!view && before.settled !== settled)) {
+    setBefore({ view, settled });
+    if (view) setReturned(undefined);
+    else if (before.view && before.settled === settled)
+      setReturned({ from: before.view });
+    else setReturned({});
   }
   useEffect(() => {
     if (!returned) return;
-    const opener = document.getElementById(buttonOf(returned));
-    (opener ?? main.current)?.focus();
+    const place = returned.from
+      ? document.getElementById(buttonOf(returned.from))
+      : status.current;
+    (place ?? main.current)?.focus();
   }, [returned]);
 
   // The name of the PDF, and of the page in the list of open ones.
@@ -206,7 +213,6 @@ function Desk({
       type="button"
       variant="ghost"
       className={cn(LOW, "-mr-2 px-2")}
-      aria-pressed={fullSize}
       onClick={() => setFullSize((on) => !on)}
     >
       {fullSize ? (
@@ -217,6 +223,8 @@ function Desk({
       {t(fullSize ? "paper.smaller" : "paper.larger")}
     </Button>
   );
+  /** Said on top, but not while an answer is typed. */
+  const says = view === undefined || view === "paper";
   return (
     <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 lg:p-6">
       <PaperForPrinter {...sheet} />
@@ -251,6 +259,24 @@ function Desk({
           </div>
           <Languages />
         </header>
+        {/* On the page all the time: a region that comes already filled is not
+            read out. */}
+        <div
+          ref={status}
+          role="status"
+          tabIndex={-1}
+          className={cn(
+            "grid gap-3 outline-none",
+            !(says && (news || state.answer || !can.length))
+              ? "sr-only"
+              : view === "paper" && "max-lg:sr-only",
+          )}
+        >
+          {says && news ? (
+            <Notice role="none" tone="warning" title={t(`news.${news}`)} />
+          ) : null}
+          {says ? <Said page={page} /> : null}
+        </div>
         {view === "accept" ? (
           <AcceptForm {...form} />
         ) : view === "ask" ? (
@@ -271,12 +297,6 @@ function Desk({
             <div
               className={cn("grid gap-4", view === "paper" && "hidden lg:grid")}
             >
-              <div role="status" className="grid gap-3 empty:hidden">
-                {news ? (
-                  <Notice tone="warning" title={t(`news.${news}`)} />
-                ) : null}
-                <Said page={page} />
-              </div>
               {ended &&
               paper.terms.validUntil &&
               state.answer?.kind !== "YES" ? (

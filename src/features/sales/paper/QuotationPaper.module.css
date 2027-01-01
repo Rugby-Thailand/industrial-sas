@@ -221,9 +221,9 @@
   font-weight: 600;
   text-align: center;
 }
+/* A long note goes on over the page instead of leaving one half empty. */
 .terms {
   padding-top: 12px;
-  break-inside: avoid;
 }
 .terms ol {
   margin-top: 3px;

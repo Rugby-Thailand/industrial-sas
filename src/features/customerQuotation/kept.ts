@@ -23,10 +23,19 @@ export function useQuotationCode() {
     onCode,
     () =>
       (window as { readonly quotationCode?: string }).quotationCode ??
-      read(CODE),
+      (read(CODE) || window.location.hash.slice(1) || null),
     () => undefined,
   );
   return code && isLinkCode(code) ? code : code === undefined ? code : null;
+}
+
+/** Kept in the address when this tab cannot store the code itself. */
+export function useKeptHash() {
+  return useSyncExternalStore(
+    onCode,
+    () => window.location.hash,
+    () => "",
+  );
 }
 
 /** What the customer typed, as text: a number is read when it is sent. */

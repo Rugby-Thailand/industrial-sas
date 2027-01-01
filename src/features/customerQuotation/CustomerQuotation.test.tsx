@@ -203,6 +203,33 @@ describe("the code in the address", () => {
     );
   });
 
+  it("stays after # and on the language links when sessionStorage throws", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("Blocked", "SecurityError");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Blocked", "SecurityError");
+    });
+    follow(code);
+    expect(window.location.hash).toBe(`#${code}`);
+    const { unmount } = show();
+    await button("Accept");
+    expect(screen.getByRole("link", { name: "EN" })).toHaveAttribute(
+      "href",
+      `/quotation/en#${code}`,
+    );
+    expect(screen.getByRole("link", { name: "ไทย" })).toHaveAttribute(
+      "href",
+      `/quotation#${code}`,
+    );
+    // A reload or "Try again" runs PAGE_SCRIPT again with the hash still there.
+    unmount();
+    delete (window as { quotationCode?: string }).quotationCode;
+    new Function(PAGE_SCRIPT)();
+    show("th");
+    await button("ตอบรับ");
+  });
+
   it("is asked about once, however often somebody looks away", async () => {
     follow(code);
     show();
@@ -326,6 +353,36 @@ describe("the page", () => {
     expect(
       screen.getByRole("link", { name: "Open in the browser" }),
     ).toHaveAttribute("href", `/quotation/en?openExternalBrowser=1#${code}`);
+  });
+
+  it("shows a selectable link field in another app when copying is refused", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Linux; Android 13; wv) AppleWebKit/537.36",
+    );
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: vi
+          .fn()
+          .mockRejectedValue(new DOMException("Denied", "NotAllowedError")),
+      },
+      configurable: true,
+    });
+    follow(code);
+    show();
+    await press("Save as PDF or print");
+    await screen.findByText("This app cannot save or print this page.");
+    const expected = new URL(
+      `/quotation/en?openExternalBrowser=1#${code}`,
+      window.location.origin,
+    ).href;
+    const field = screen.getByRole("textbox") as HTMLInputElement;
+    expect(field).toHaveAttribute("readonly");
+    expect(field).toHaveValue(expected);
+    await press("Copy the link");
+    await screen.findByText("Selected. Copy it by hand.");
+    expect(field).toHaveFocus();
+    expect(field.selectionStart).toBe(0);
+    expect(field.selectionEnd).toBe(expected.length);
   });
 
   it("says that nothing came back, and tries again when asked", async () => {
@@ -592,6 +649,167 @@ describe("a change", () => {
     await screen.findByText("Nothing was sent. The price has ended.");
     await button("Ask for a new price");
     expect((await see()).status).toBe("SENT");
+  });
+
+  it("allows asking for a change or a new price when an item is free (0.00 or 100% off)", async () => {
+    const next = saved(
+      await w.fah.as.mutation(sales.prices.newVersion, await at()),
+    );
+    const args = await w.priceArgs(next, [430, 420]);
+    const ready = saved(
+      await w.fah.as.mutation(sales.prices.save, {
+        ...args,
+        lines: [
+          ...args.lines,
+          {
+            kind: "TEXT" as const,
+            text: "Sample proof",
+            unit: "set",
+            quantities: [{ units: 1, scale: 0, eachSatang: 100 }],
+            chosen: 0,
+            discount: { kind: "PERCENT" as const, value: 10_000 },
+          },
+        ],
+      }),
+    );
+    saved(
+      await w.nok.as.mutation(sales.sending.send, {
+        ...w.at(ready),
+        way: "PRINT",
+      }),
+    );
+    follow(code);
+    const { unmount } = show();
+    await press("Ask for a change");
+    const prices = screen.getAllByLabelText("Price each");
+    expect(prices[1]).toHaveValue("0.00");
+    type("Message (if you want)", "Can you deliver sooner?");
+    await press("Send");
+    await screen.findByText("You asked for a change");
+    expect(answers()).toEqual([
+      {
+        code,
+        versionNo: 2,
+        sentAt: expect.any(Number),
+        kind: "CHANGE",
+        message: "Can you deliver sooner?",
+      },
+    ]);
+    // After the last day, asking for a new price also works with the free item untouched.
+    unmount();
+    await endPrice();
+    show();
+    await press("Ask for a new price");
+    await press("Send");
+    await screen.findByText("You asked for a new price");
+    expect(answers().at(-1)).toEqual({
+      code,
+      versionNo: 2,
+      sentAt: expect.any(Number),
+      kind: "CHANGE",
+    });
+  });
+
+  it("refuses a misplaced comma such as 4,50 instead of reading it as 450", async () => {
+    follow(code);
+    show();
+    await press("Ask for a change");
+    type("Price each", "4,50");
+    await press("Send");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/^Type a price/);
+    expect(answers()).toEqual([]);
+    // A valid thousands separator is still accepted.
+    type("How many", "10,000");
+    type("Price each", "4.00");
+    await press("Send");
+    await screen.findByText("You asked for a change");
+    expect(answers()).toEqual([
+      {
+        code,
+        versionNo: 1,
+        sentAt: expect.any(Number),
+        kind: "CHANGE",
+        wishes: [
+          {
+            position: 0,
+            quantity: { units: 10_000, scale: 0 },
+            eachSatang: 400,
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("marks and focuses the refused line field when the server rejects wishes.N", async () => {
+    follow(code);
+    show();
+    await press("Ask for a change");
+    type("Price each", "2,000,000");
+    await press("Send");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "These numbers are too large. Check the quantity or price.",
+    );
+    const price = screen.getByLabelText("Price each");
+    const quantity = screen.getByLabelText("How many");
+    expect(price).toBeInvalid();
+    expect(quantity).toBeValid();
+    await waitFor(() => expect(price).toHaveFocus());
+    // When both quantity and price changed on the refused line, both are marked.
+    type("How many", "2,000,000,000");
+    await press("Send");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "These numbers are too large. Check the quantity or price.",
+    );
+    expect(quantity).toBeInvalid();
+    expect(price).toBeInvalid();
+    await waitFor(() => expect(quantity).toHaveFocus());
+  });
+});
+
+describe("status announcements and focus", () => {
+  it("keeps one status region mounted across a form and focuses it when settled", async () => {
+    follow(code);
+    show();
+    await button("Ask for a change");
+    const status = screen.getByRole("status");
+    await press("Ask for a change");
+    expect(status).toBeInTheDocument();
+    type("Price each", "4");
+    await press("Send");
+    await waitFor(() =>
+      expect(status).toHaveTextContent("You asked for a change"),
+    );
+    expect(status).toBeInTheDocument();
+    expect(status.querySelector('[role="status"]')).toBeNull();
+    await waitFor(() => expect(status).toHaveFocus());
+    // Back still returns focus to the button that opened the form.
+    await press("Ask for a change");
+    await press("Back");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Ask for a change" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("announces and focuses a newer version in the same status region without nesting", async () => {
+    follow(code);
+    show();
+    await button("Accept");
+    const status = screen.getByRole("status");
+    await press("Accept");
+    expect(status).toBeInTheDocument();
+    type("Your name", "Khun Anan");
+    await sendNewer([430, 410]);
+    await press(`Accept ${total} baht`);
+    await waitFor(() =>
+      expect(status).toHaveTextContent(
+        "There is a new version. Look at it before you answer.",
+      ),
+    );
+    expect(status).toBeInTheDocument();
+    expect(status.querySelector('[role="status"]')).toBeNull();
+    await waitFor(() => expect(status).toHaveFocus());
   });
 });
 

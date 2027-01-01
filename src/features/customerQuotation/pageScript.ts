@@ -15,12 +15,12 @@ export const PAGE_SCRIPT = `(function () {
   function take() {
     var code = location.hash.slice(1);
     if (!code) return;
-    history.replaceState(history.state, "", location.pathname);
     window.quotationCode = code;
     try {
       if (sessionStorage.getItem("${CODE}") !== code)
         sessionStorage.removeItem("${TYPED}");
       sessionStorage.setItem("${CODE}", code);
+      history.replaceState(history.state, "", location.pathname);
     } catch (error) {}
   }
   take();
