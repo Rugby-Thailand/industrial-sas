@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { keepTyped, keptTyped, typedFor, type Typed } from "./kept";
 import {
@@ -16,6 +16,9 @@ const isNews = (code: Refused["code"]): code is News =>
   code === "VERSION_CONFLICT" ||
   code === "STEP_IS_OVER" ||
   code === "PRICE_ENDED";
+
+/** Every look counts on the server: switching between two apps is not one. */
+const LOOK_AGAIN_MS = 60_000;
 
 /**
  * What the customer types and sends, and how the quotation stands after it.
@@ -79,8 +82,29 @@ export function useAnswering(
     busy.current = false;
     setSending(false);
   }
+  const looked = useRef<number>(undefined);
+  useEffect(() => {
+    looked.current = Date.now();
+  }, [page]);
+  /**
+   * They are back on the page, and our answer may be there. `free`: no form is
+   * open, now and when it arrives, so no price changes under a finger.
+   */
+  async function look(free: () => boolean) {
+    const rests = () => free() && !busy.current;
+    if (!rests() || Date.now() - (looked.current ?? 0) < LOOK_AGAIN_MS) return;
+    looked.current = Date.now();
+    const now = await openQuotation(code);
+    if (!rests()) return;
+    if (now.ok) {
+      setPage(now);
+      setTyped((mine) => typedFor(mine, now.paper.versionNo, now.paper.sentAt));
+    } else if (now.code === "NOT_FOUND") onClosed(now);
+    // Without a signal, what stands here stays.
+  }
   return {
     page,
+    look,
     typed,
     type,
     sending,

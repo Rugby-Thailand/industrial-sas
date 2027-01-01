@@ -45,7 +45,7 @@ const timed: typeof fetch = async (input, init) => {
 
 const url = process.env.NEXT_PUBLIC_CONVEX_URL?.trim();
 /**
- * Single calls and no open line: the page asks once and then says one thing.
+ * Single calls and no open line: the page asks, and then says one thing.
  * Nobody signs in here, so there is no token to send.
  */
 const client = url

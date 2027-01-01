@@ -203,7 +203,7 @@ describe("the code in the address", () => {
     );
   });
 
-  it("is asked about once, however often somebody comes back", async () => {
+  it("is asked about once, however often somebody looks away", async () => {
     follow(code);
     show();
     await button("Accept");
@@ -213,6 +213,34 @@ describe("the code in the address", () => {
     await press("Back");
     await button("Accept");
     expect(calls).toHaveLength(1);
+  });
+
+  it("is asked about again after a minute away: our answer may be there", async () => {
+    follow(code);
+    show();
+    await button("Accept");
+    await sendNewer([430, 410]);
+    const now = Date.now.bind(Date);
+    vi.spyOn(Date, "now").mockImplementation(() => now() + 61_000);
+    const title = () => screen.getByRole("heading", { level: 1 });
+    const comeBack = () => fireEvent(document, new Event("visibilitychange"));
+    // No price changes under somebody who answers.
+    await press("Accept");
+    comeBack();
+    expect(calls).toHaveLength(1);
+    await press("Back");
+    await button("Accept");
+    // Without a signal the page stays as it is.
+    instead = () => Promise.reject(new TypeError("Failed to fetch"));
+    comeBack();
+    await waitFor(() => expect(calls).toHaveLength(2));
+    await button("Accept");
+    expect(title()).toHaveTextContent("version 1");
+    instead = undefined;
+    vi.spyOn(Date, "now").mockImplementation(() => now() + 122_000);
+    comeBack();
+    await waitFor(() => expect(title()).toHaveTextContent("version 2"));
+    expect(calls).toHaveLength(3);
   });
 
   it("is missing, or was cut off: says so, and asks nobody", async () => {
