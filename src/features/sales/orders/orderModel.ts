@@ -137,6 +137,7 @@ export function closeRestPlan(
   left: ReadonlySet<number>,
   made: Readonly<Record<number, CloseMade>>,
 ) {
+  // An order with only items without a job is closed as a whole.
   const allNoJob = rows !== null && rows.every(({ noJob }) => noJob);
   const madeOf = (line: number): CloseMade => made[line] ?? "KEEP";
   const chosen = (rows ?? []).filter((row) =>
