@@ -13,6 +13,7 @@ import { PaperPrint, PaperView } from "./paper/PaperView";
 import { paperOf, paperOfDraft, type PaperData } from "./paper/paperData";
 import { salesRefs } from "./salesApi";
 import { ScanCorner } from "./paper/ScanCorner";
+import { queryValue } from "./queryAnswer";
 import { SendButton, useSendNote } from "./SendButton";
 import type { Desk } from "./useQuotationDesk";
 import type { Sending } from "./useSending";
@@ -28,8 +29,7 @@ export function usePaper(desk: Desk): {
     query: salesRefs.logo,
     args: quotation.offer ? {} : "skip",
   });
-  const found =
-    answer.status === "success" && answer.data.ok ? answer.data.value : null;
+  const found = queryValue(answer) ?? null;
   const editing = may("savePrice");
   const said = quotation.answer;
   const saved = editing

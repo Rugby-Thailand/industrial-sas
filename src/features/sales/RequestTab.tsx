@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { quantityText, satangText } from "./numbers";
 import { Chip, Lead, LOW, LOW_FIELD } from "./parts";
 import { DeskBar, StepButton } from "./DeskBar";
+import { queryValue } from "./queryAnswer";
 import { QuotationFiles } from "./QuotationFiles";
 import { QuotationHistory } from "./QuotationHistory";
 import { requestArgs } from "./requestDraft";
@@ -263,8 +264,7 @@ function EarlierCosts({
       ? { quotationId: quotation.quotationId }
       : "skip",
   });
-  const rows =
-    answer.status === "success" && answer.data.ok ? answer.data.value : [];
+  const rows = queryValue(answer) ?? [];
   if (rows.length === 0) return null;
   return (
     <section className="grid gap-1.5">

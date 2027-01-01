@@ -9,12 +9,8 @@ import { useQuery_experimental } from "@/lib/convex/react";
 import { Pages, type ListPage } from "../listParts";
 import { Lead, LOW } from "../parts";
 import { quantityText, satangText } from "../numbers";
-import {
-  orderRefs,
-  queryFailed,
-  queryValue,
-  type OrderEvent,
-} from "./orderApi";
+import { queryFailed, queryValue } from "../queryAnswer";
+import { orderRefs, type OrderEvent } from "./orderApi";
 import { piecesText } from "./orderModel";
 import { useAnswerWords } from "./useAnswerWords";
 import { itemName } from "./useOrderCommand";

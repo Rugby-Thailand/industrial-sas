@@ -19,11 +19,10 @@ import { DeskBar } from "../DeskBar";
 import { satangText } from "../numbers";
 import { Lead, LOW } from "../parts";
 import type { SendWay } from "../salesApi";
+import { queryFailed, queryValue } from "../queryAnswer";
 import {
   orderRefs,
   orderWrites,
-  queryFailed,
-  queryValue,
   type OrderDetail,
   type OrderOffer,
   type OrderSaved,

@@ -17,10 +17,10 @@ import type { Problem } from "../priceLine";
 import { useSavedDraft } from "../useSavedDraft";
 import { useTyping } from "../useTyping";
 import { useOrderPeople } from "./orderAccess";
+import { queryValue } from "../queryAnswer";
 import {
   orderRefs,
   orderWrites,
-  queryValue,
   type OrderAnswer,
   type OrderDetail,
   type OrderEvent,

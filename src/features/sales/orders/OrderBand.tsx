@@ -6,7 +6,8 @@ import { Notice } from "@/components/ui/Notice";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { satangText } from "../numbers";
 import { firstName } from "../salesAccess";
-import { orderRefs, queryValue } from "./orderApi";
+import { queryValue } from "../queryAnswer";
+import { orderRefs } from "./orderApi";
 import { useBaht } from "./useAnswerWords";
 import type { OrderDesk } from "./useOrderDesk";
 

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { QUOTATION_LIMITS as LIMITS } from "../../../convex/model/sales/quotations";
-import { FieldProblem } from "./CostTab";
+import { FieldProblem } from "./FieldProblem";
 import { CustomerAnswer } from "./CustomerAnswer";
 import { DeskBar, StepButton } from "./DeskBar";
 import { LineState } from "./LineState";

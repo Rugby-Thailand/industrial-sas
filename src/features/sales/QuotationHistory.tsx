@@ -9,6 +9,7 @@ import { Timeline } from "@/components/ui/Timeline";
 import { useQuery_experimental } from "@/lib/convex/react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Lead, LOW } from "./parts";
+import { queryValue } from "./queryAnswer";
 import { salesRefs, type HistoryEvent } from "./salesApi";
 import { useSalesFormat } from "./useSalesFormat";
 
@@ -64,9 +65,9 @@ function HistoryPart({
         <Skeleton className="h-5 rounded-sm" />
       </div>
     );
-  if (answer.status === "error" || !answer.data.ok)
-    return <p className="text-sm text-muted">{t("notRead")}</p>;
-  const { events, cursor: next } = answer.data.value;
+  const page = queryValue(answer);
+  if (!page) return <p className="text-sm text-muted">{t("notRead")}</p>;
+  const { events, cursor: next } = page;
   return (
     <>
       <Timeline
@@ -121,8 +122,7 @@ export function useLastWords(
     query: salesRefs.history,
     args: wanted ? { quotationId } : "skip",
   });
-  if (answer.status !== "success" || !answer.data.ok) return null;
-  const last = answer.data.value.events.find(
+  const last = queryValue(answer)?.events.find(
     (event) => !event.kind.startsWith("FILE_"),
   );
   return last?.kind === kind && last.text

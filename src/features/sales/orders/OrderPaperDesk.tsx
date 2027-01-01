@@ -18,7 +18,8 @@ import { cn } from "@/lib/utils";
 import { PaperPrint, PaperView } from "../paper/PaperView";
 import { Chip, LOW } from "../parts";
 import { salesRefs, type SendWay } from "../salesApi";
-import { queryValue, type OrderDetail } from "./orderApi";
+import { queryValue } from "../queryAnswer";
+import { type OrderDetail } from "./orderApi";
 import { orderPaperOf } from "./orderPaper";
 import type { OrderDesk } from "./useOrderDesk";
 

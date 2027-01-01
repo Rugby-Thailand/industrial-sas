@@ -7,6 +7,7 @@ import { useQuery_experimental } from "@/lib/convex/react";
 import { WHOLE_BPS } from "../../../convex/model/sales/money";
 import { bpsText, readBps } from "./numbers";
 import { NumberSetting } from "./NumberSetting";
+import { queryValue } from "./queryAnswer";
 import { firstName, useRoundedNow } from "./salesAccess";
 import { salesRefs, salesWrites } from "./salesApi";
 
@@ -20,8 +21,9 @@ export function LimitSetting() {
     args: { at },
   });
   const save = useMutation(salesWrites.saveLimit);
-  if (answer.status !== "success" || !answer.data.ok) return null;
-  const { lowPriceBps, mineBps, lowered, version } = answer.data.value;
+  const setting = queryValue(answer);
+  if (!setting) return null;
+  const { lowPriceBps, mineBps, lowered, version } = setting;
   // Somebody else's yes to a lower limit is saving it, as it is or changed.
   const waitsForMe = lowered !== undefined && !lowered.mine;
   const note = waitsForMe

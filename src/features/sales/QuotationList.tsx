@@ -27,6 +27,7 @@ import {
 } from "./listParts";
 import { satangText } from "./numbers";
 import { LOW } from "./parts";
+import { queryFailed, queryValue } from "./queryAnswer";
 import { ReminderSetting } from "./ReminderSetting";
 import { SalesGate, usePeople } from "./salesAccess";
 import { salesRefs, type QuotationRow } from "./salesApi";
@@ -46,8 +47,7 @@ function Lists({ rights }: { readonly rights: Rights }) {
   const settled = useDebouncedSearch(text.trim());
   const finds = text.trim() !== "";
   const onlyCost = rights.size === 1 && rights.has("COST");
-  const mine =
-    waiting.status === "success" && waiting.data.ok ? waiting.data.value : null;
+  const mine = queryValue(waiting) ?? null;
   // Somebody waits for a yes with a price that is ready: that goes first.
   const steps = [...(mine ?? [])].sort(
     (a, b) => Number(b.step === "APPROVE") - Number(a.step === "APPROVE"),
@@ -138,17 +138,13 @@ function Found({
     query: salesRefs.find,
     args: text === "" ? "skip" : { text },
   });
-  if (
-    found.status === "error" ||
-    (found.status === "success" && !found.data.ok)
-  )
-    return <NotRead />;
-  if (!settled || found.status !== "success" || !found.data.ok)
-    return <Rooms />;
-  return found.data.value.length === 0 ? (
+  if (queryFailed(found)) return <NotRead />;
+  const matches = queryValue(found);
+  if (!settled || matches === undefined) return <Rooms />;
+  return matches.length === 0 ? (
     <EmptyState title={t("nothingFound")} body={t("nothingFoundBody")} />
   ) : (
-    <Rows rows={found.data.value} rights={rights} />
+    <Rows rows={matches} rights={rights} />
   );
 }
 
@@ -190,10 +186,10 @@ function RestPage({
     },
   });
   if (page.status === "pending") return title === null ? <Rooms /> : null;
-  if (page.status === "error" || !page.data.ok)
-    return <Notice tone="warning" title={t("notRead")} />;
-  const { cursor: next } = page.data.value;
-  const quotations = page.data.value.quotations.filter(
+  const value = queryValue(page);
+  if (!value) return <Notice tone="warning" title={t("notRead")} />;
+  const { cursor: next } = value;
+  const quotations = value.quotations.filter(
     ({ quotationId }) => !shown?.has(quotationId),
   );
   // A page of only what waits for me has nothing to add but may have more.

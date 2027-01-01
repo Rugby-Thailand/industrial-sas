@@ -7,6 +7,7 @@ import { useQuery_experimental } from "@/lib/convex/react";
 import { DELIVERY_LIMITS } from "../../../convex/model/sales/deliveries";
 import { NumberSetting } from "./NumberSetting";
 import { orderRefs, orderWrites } from "./orders/orderApi";
+import { queryValue } from "./queryAnswer";
 
 /** A whole number of days the server takes. */
 const readDays = (text: string) => {
@@ -25,8 +26,9 @@ export function ReminderSetting() {
     args: {},
   });
   const save = useMutation(orderWrites.saveReminder);
-  if (answer.status !== "success" || !answer.data.ok) return null;
-  const { remindDays, version } = answer.data.value;
+  const setting = queryValue(answer);
+  if (!setting) return null;
+  const { remindDays, version } = setting;
   return (
     <NumberSetting
       scope="sales-reminder"

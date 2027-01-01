@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 
 import type { DialogCompletionHandle } from "@/components/ui/dialog";
 import { useQuery_experimental } from "@/lib/convex/react";
+import { queryValue } from "./queryAnswer";
 import {
   salesRefs,
   type LineMessage,
@@ -65,8 +66,7 @@ export function useSending(desk: Desk) {
     query: salesRefs.line,
     args: asked ? { quotationId } : "skip",
   });
-  const found =
-    answer.status === "success" && answer.data.ok ? answer.data.value : null;
+  const found = queryValue(answer) ?? null;
   const line: Line | null =
     found ?? (asked && answer.status !== "pending" ? UNKNOWN : null);
   const [lineOpen, setLineOpen] = useState(false);

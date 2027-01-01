@@ -13,6 +13,7 @@ import {
   type Rights,
   type Step,
 } from "../../../convex/model/sales/quotations";
+import { queryValue } from "./queryAnswer";
 import { salesRefs } from "./salesApi";
 
 /** The steps of a kind this person has; `null` until that is known. */
@@ -110,10 +111,7 @@ export function usePeople(): (step: Step) => Person {
     query: salesRefs.people,
     args: { at },
   });
-  return usePersonOf(
-    answer.status === "success" && answer.data.ok ? answer.data.value : [],
-    t,
-  );
+  return usePersonOf(queryValue(answer) ?? [], t);
 }
 /** One name for each step, or the name of its role. */
 export function usePersonOf<Name extends string>(

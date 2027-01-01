@@ -239,6 +239,16 @@ export function useQuotationDesk(
       },
     );
   }
+  /**
+   * Saves what is typed of it, before a step that leaves it with somebody
+   * else. The revision to go on from, or `null` when it was not saved.
+   */
+  async function keepTyped(part: "cost" | "price"): Promise<number | null> {
+    const typed = part === "cost" ? cost : price;
+    if (!typed.dirty) return quotation.revision;
+    const saved = part === "cost" ? saveCost(false) : savePrice(false);
+    return (await saved) ? typed.revision + 1 : null;
+  }
 
   /** Yes or no to a low price. A no without words helps nobody. */
   async function decide(yes: boolean): Promise<boolean> {
@@ -369,6 +379,7 @@ export function useQuotationDesk(
     saveRequest,
     saveCost,
     savePrice,
+    keepTyped,
     reason,
     setReason,
     reply,
