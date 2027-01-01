@@ -14,6 +14,7 @@ import * as dashboardStock from "../../convex/dashboard/stock";
 import { inventoryWriter } from "../../convex/lib/inventoryWriter";
 import { mutationWithOrg } from "../../convex/lib/tenantFunctions";
 import { CODE } from "../../convex/model/authorization/featureRegistry";
+import { ORDER_PERMISSION } from "../../convex/model/authorization/navigationPermissions";
 import * as dayChecks from "../../convex/stock/dayChecks";
 import * as fetching from "../../convex/stock/fetching";
 import * as floor from "../../convex/stock/floor";
@@ -43,6 +44,8 @@ type JobId = Id<"stockPackJobs">;
 type PalletId = Id<"finishedGoodsPallets">;
 type Values = Record<string, unknown>;
 
+/** Only who has a right on orders makes a job without a day. */
+const ORDER_RIGHT = ORDER_PERMISSION.plan;
 const YESTERDAY = "2026-12-27";
 const TODAY = "2026-12-28";
 const TOMORROW = "2026-12-29";
@@ -55,8 +58,8 @@ afterEach(() => void vi.useRealTimers());
 
 let requests = 0;
 /** Four jobs of one customer, each with one of its two pallets packed. */
-async function noDayWorld() {
-  const world = await createStockWorld();
+async function noDayWorld(grants: readonly string[] = [ORDER_RIGHT]) {
+  const world = await createStockWorld({ grants });
   const { warehouseId, buildingId, products } = world;
   await usualPallet(world, products.film);
   const customerId = await world.t.run((ctx) =>
@@ -403,7 +406,7 @@ describe("A planned truck", () => {
       changeJob: set,
       saving,
       read,
-    } = await planWorld();
+    } = await planWorld(undefined, { grants: [ORDER_RIGHT] });
     await set(hana, { deliveryOn: null });
     const { jobs: choices } = await read<{ jobs: { id: string }[] }>(
       plans.jobs,
@@ -422,7 +425,7 @@ describe("A planned truck", () => {
       told,
       truckOf,
       changeJob: set,
-    } = await planWorld();
+    } = await planWorld(undefined, { grants: [ORDER_RIGHT] });
     const truck = await plan([[siam], [hana]]);
     await set(hana, { deliveryOn: null });
     expect(await told(truck)).toBe("Siam 3");

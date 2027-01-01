@@ -23,7 +23,7 @@ import {
   type OrderRights,
 } from "../model/sales/orders";
 import { defined } from "./common";
-import { customersOf, namesOf, present } from "./lists";
+import { customersOf, namesOf } from "./lists";
 import {
   factsOf,
   readGoods,
@@ -42,7 +42,7 @@ import {
   type Order,
   type OrderVersion,
 } from "./ordersShared";
-import { readJobs } from "./ordersWork";
+import { jobsNow, type OrderJob } from "./ordersNow";
 
 const MAX_VERSIONS = 50;
 
@@ -153,34 +153,18 @@ function lineShown(
   });
 }
 
-async function jobsShown(
-  ctx: TenantFunctionContext,
-  links: readonly Doc<"salesOrderJobs">[],
-) {
-  const jobs = await Promise.all(
-    links
-      .filter(({ over }) => !over)
-      .map(async ({ line, jobId, warehouseId, send }) => {
-        const job = await ctx.tenantDb.get<Doc<"stockPackJobs">>(
-          "stockPackJobs",
-          jobId,
-        );
-        return job === null
-          ? null
-          : defined({
-              send,
-              jobId,
-              warehouseId,
-              number: job.number,
-              line,
-              pieces: job.ordered,
-              perPallet: job.perPallet,
-              deliveryOn: job.deliveryOn ?? null,
-              status: job.status,
-            });
-      }),
-  );
-  return jobs.filter(present);
+function jobShown({ row: { line, jobId, warehouseId, send }, job }: OrderJob) {
+  return defined({
+    send,
+    jobId,
+    warehouseId,
+    number: job.number,
+    line,
+    pieces: job.ordered,
+    perPallet: job.perPallet,
+    deliveryOn: job.deliveryOn ?? null,
+    status: job.status,
+  });
 }
 
 async function depositShown({ ask, rows, ...deposit }: Deposit, by: ById) {
@@ -255,7 +239,7 @@ export async function readDetail(
     customersOf(ctx)(order.customerId),
     nameOf(order.contactUserId),
     isNewest ? questionsOf(ctx, order) : [],
-    readJobs(ctx, order._id),
+    jobsNow(ctx, order._id),
     sees.money
       ? offerOf(ctx, order, version, lines, sees.profit, nameOf)
       : null,
@@ -347,7 +331,7 @@ export async function readDetail(
         ),
     ),
     differs: sees.money ? differs : { days: differs.days },
-    jobs: await jobsShown(ctx, jobs),
+    jobs: jobs.map(jobShown),
     offer: money
       ? defined({ ...money.offer, pays: version.pays, paysSuggested })
       : undefined,

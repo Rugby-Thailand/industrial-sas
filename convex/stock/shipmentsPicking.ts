@@ -194,6 +194,8 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
   let undated: Promise<readonly Job[]> | undefined;
   /** There are more jobs than one read holds, so not all are known. */
   let otherJobs = false;
+  /** Products with more jobs that have a day than one read holds. */
+  const moreOrders = new Set<string>();
   const keeping = async () => {
     const jobs = onlyFree
       ? await openPalletJobs(ctx.tenantDb, warehouseId)
@@ -248,6 +250,7 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
       warehouseId,
       productId,
     ).upTo(MAX_OPEN_PALLET_JOBS);
+    if (ordered.truncated) moreOrders.add(productId);
     const others = ordered.rows.filter((job) => job.customerId !== customerId);
     for (const id of await palletsOf(others)) kept.add(id);
   };
@@ -259,8 +262,9 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
    * With more jobs than one read holds, a pallet says itself if it is kept.
    * Only asked of those that would leave. Whether one of these is.
    */
-  const markOthers = async (order: readonly Leaving[]) => {
-    if (!otherJobs || onlyFree || toBuilding) return false;
+  const markOthers = async (productId: string, order: readonly Leaving[]) => {
+    if (onlyFree || toBuilding || (!otherJobs && !moreOrders.has(productId)))
+      return false;
     const found = await Promise.all(
       order.map(async ({ seat: { pallet } }) => {
         if (asked.has(pallet.id) || kept.has(pallet.id)) return false;
@@ -269,8 +273,9 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
           await ctx.tenantDb.getX<Pallet>("finishedGoodsPallets", pallet.id),
         );
         const stays =
-          owner?.day === null &&
-          owner.all.some(({ job }) => job.status === "OPEN");
+          isOfOtherOrder(owner, customerId) ||
+          (owner?.day === null &&
+            owner.all.some(({ job }) => job.status === "OPEN"));
         if (stays) kept.add(pallet.id);
         return stays;
       }),
@@ -393,7 +398,7 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
             unfinished,
           });
         let order = look();
-        while (await markOthers(order)) order = look();
+        while (await markOthers(line.productId, order)) order = look();
         const next = list[from + BATCH];
         if (!next || full) return order;
         if (all) continue;
@@ -486,6 +491,9 @@ async function handPick(
     return refused(unfinished.error.code, unfinished.error.values, "byHand");
   if (!scope.toBuilding) {
     const owner = await ownerReader(ctx)(pallet);
+    // It counts for its order by its job already.
+    if (scope.onlyFree && owner)
+      return refused("PALLET_HAS_JOB", values, "byHand");
     if (isOfOtherOrder(owner, scope.customerId))
       return refused("ORDER_SHIPMENT_CUSTOMER", undefined, "byHand");
     const waits = !own && (await keptHere(ctx, owner, "byHand"));
@@ -544,16 +552,14 @@ export async function planPicks(
         cut: false,
       };
   }
+  const picking = { ...scope, onlyFree: was?.orderId !== undefined };
   const picks: Pick[] = [];
   for (const id of byHand) {
-    const pick = await handPick(ctx, scope, id);
+    const pick = await handPick(ctx, picking, id);
     if ("written" in pick) return pick;
     picks.push(pick);
   }
-  const reader = leavingReader(ctx, {
-    ...scope,
-    onlyFree: was?.orderId !== undefined,
-  });
+  const reader = leavingReader(ctx, picking);
   const found = await pickLines(
     reader,
     lines,

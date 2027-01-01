@@ -193,6 +193,7 @@ export async function salesWorld(
     });
     return {
       ...ids,
+      subject,
       as: world.t.withIdentity({ subject, org_id: "org_fixture_a" }),
     };
   };

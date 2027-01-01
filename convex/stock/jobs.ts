@@ -19,6 +19,7 @@ import {
 } from "../lib/tenantFunctions";
 import { customerPartKey } from "../model/customers/partNumbers";
 import { CODE } from "../model/authorization/featureRegistry";
+import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
 import {
   JOB_TICKET_CODE_LIMITS,
   JOB_TICKET_TEXT_LIMITS,
@@ -35,7 +36,7 @@ import { palletCount } from "../model/stock/receiving";
 import { recordedChange, stockCommand, type StockChange } from "./command";
 import { piecesOk } from "./handlingPallets";
 import { jobOf, jobReader, signedCustomerReader } from "./jobsReading";
-import { goWithJob } from "./jobsTogether";
+import { goWithJob, orderForCustomer } from "./jobsTogether";
 import { tellOrders } from "./ordersTold";
 import { peopleReader } from "./people";
 import {
@@ -295,6 +296,15 @@ export async function productForJob(
   return { product, perPallet };
 }
 
+/**
+ * Only who has a right on orders makes a job without a day, as on the screens
+ * (`useOrderRight`): before the first sales role there are none.
+ */
+const noDayProblem = async (ctx: TenantFunctionContext) =>
+  (await grantedPermissionsAmong(ctx, ORDER_PERMISSION_CODES)).length > 0
+    ? null
+    : refused("NOT_ALLOWED", undefined, "deliveryOn");
+
 export const create = mutationWithOrg({
   args: { ...writeArgs, ...jobFields, deliveryOn: dayOrNone },
   returns: v.any(),
@@ -309,6 +319,9 @@ export const create = mutationWithOrg({
       "stock.jobs.create",
       "stockPackJobs",
       async (inner) => {
+        const problem =
+          args.deliveryOn === null ? await noDayProblem(inner) : null;
+        if (problem) return problem;
         const added = await addJob(inner, args.warehouseId, args);
         return "written" in added ? added : { documentId: added.jobId };
       },
@@ -583,11 +596,13 @@ const changed = (ctx: TenantFunctionContext, args: ChangeOfJob) =>
     for (const other of others)
       await ctx.tenantDb.patch("stockPackJobs", other._id, {
         customerId,
+        orderId: await orderForCustomer(ctx, other, customerId),
         updatedAt: Math.max(now, other.updatedAt + 1),
         updatedByUserId: ctx.tenant.actor._id,
       });
-    if (was.orderId && job.productId !== was.productId)
-      await tellOrders(ctx, [was.orderId], {
+    const orderId = await orderForCustomer(ctx, was, customerId);
+    if (orderId && job.productId !== was.productId)
+      await tellOrders(ctx, [orderId], {
         number: job.number,
         ...productOfChange(job.productId),
       });
@@ -598,6 +613,7 @@ const changed = (ctx: TenantFunctionContext, args: ChangeOfJob) =>
     );
     return {
       ...job,
+      orderId,
       // Left out of `job` when there is none: then it is taken off the row.
       deliveryOn: job.deliveryOn,
       numberKey: numberKey(job.number),
@@ -637,8 +653,19 @@ export const change = mutationWithOrg({
   warehouseId: ofWarehouse,
   writer: inventoryWriter,
   handler: async (ctx, args) =>
-    stockCommand(ctx, args, "stock.jobs.change", "stockPackJobs", (inner) =>
-      changed(inner, args),
+    stockCommand(
+      ctx,
+      args,
+      "stock.jobs.change",
+      "stockPackJobs",
+      async (inner) => {
+        const loses =
+          args.deliveryOn === null &&
+          (await jobOf(inner, args))?.deliveryOn !== undefined;
+        return (
+          (loses ? await noDayProblem(inner) : null) ?? changed(inner, args)
+        );
+      },
     ),
 });
 

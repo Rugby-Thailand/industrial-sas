@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
+import { ORDER_PERMISSION } from "../../convex/model/authorization/navigationPermissions";
 import * as handling from "../../convex/stock/handling";
 import * as jobs from "../../convex/stock/jobs";
 import * as packing from "../../convex/stock/packing";
@@ -33,7 +34,8 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers());
 
 async function pickWorld() {
-  const world = await createStockWorld();
+  // Only who has a right on orders makes a job without a day.
+  const world = await createStockWorld({ grants: [ORDER_PERMISSION.plan] });
   const { warehouseId, products } = world;
   const film = products.film;
   await usualPallet(world, film);
