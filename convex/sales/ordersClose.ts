@@ -4,7 +4,7 @@
  * made and here if the customer still gets them or anybody may have them. The
  * order gets a version with the smaller numbers. Nothing is asked for that.
  */
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { canAccessWarehouse } from "../customers";
@@ -17,9 +17,15 @@ import {
 import { CODE } from "../model/authorization/featureRegistry";
 import { ORDER_PERMISSION_CODES } from "../model/authorization/navigationPermissions";
 import { ok, type Result } from "../model/result";
-import { quotationMoney } from "../model/sales/money";
+import { quotationMoney, type WholeDiscount } from "../model/sales/money";
 import { closeRest as restOf } from "../model/sales/orderChange";
-import { amountOf, piecesOf, quantityOf } from "../model/sales/orders";
+import {
+  amountOf,
+  partOf,
+  piecesOf,
+  priceAt,
+  quantityOf,
+} from "../model/sales/orders";
 import { toMakeOf } from "../model/stock/packJobs";
 import { dropShipment, freePallets, planFreeing, planShipment } from "../stock";
 import { newVersion } from "./ordersChangeRows";
@@ -28,6 +34,7 @@ import { endJob, jobsNow, type OrderJob } from "./ordersChangeWork";
 import { doneOrClosed } from "./ordersClosing";
 import { endKept, settle } from "./ordersKept";
 import { amountIn, readSends, type Job, type Send } from "./ordersProgress";
+import { madeFor } from "./ordersPrices";
 import { endSend } from "./ordersSends";
 import {
   readGoods,
@@ -48,15 +55,17 @@ import {
 } from "./ordersShared";
 import { nameOnPaper, paperParties } from "./paper";
 import { defined, refuse, todayOf } from "./shared";
-import { sentWay } from "./validators";
+import { moneyFields, sentWay } from "./validators";
 
 /** Made for this customer and still here: for them, or for anybody. */
 const made = v.union(v.literal("KEEP"), v.literal("FREE"));
-type Chosen = {
-  readonly line: number;
-  readonly here: number;
-  readonly made?: "KEEP" | "FREE";
-};
+const closing = v.object({
+  line: v.number(),
+  /** What `rest` said is made and here. */
+  here: v.number(),
+  /** Needed when there is something. */
+  made: v.optional(made),
+});
 
 const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
 interface Parts {
@@ -165,7 +174,7 @@ async function planRest(
   { drafts, lines, deliveries }: OrderContent,
   parts: Parts,
   allSends: readonly Send[],
-  chosen: readonly Chosen[],
+  chosen: readonly Infer<typeof closing>[],
 ): Promise<Result<RestPlan, OrderRefusal>> {
   const stays = new Map(drafts.map((draft) => [draft.no, draft]));
   const ends: OrderJob[] = [];
@@ -315,37 +324,83 @@ const withPacked = (
   error: { code, field, packed: piecesOf(amount) },
 });
 
-/** The agreed version with these items: the same prices, and nothing to ask. */
+/** Off the whole for items of this much, counted from what was agreed first. */
+function wholeOf(
+  { discount, discountWas, money }: OrderContent["sums"],
+  subtotalSatang: number,
+): {
+  readonly discount: WholeDiscount | undefined;
+  readonly discountWas?: OrderContent["sums"]["discountWas"];
+} {
+  const was =
+    discountWas ??
+    (discount?.kind === "AMOUNT"
+      ? { satang: discount.value, subtotalSatang: money.subtotalSatang }
+      : undefined);
+  if (was === undefined || was.subtotalSatang === 0) return { discount };
+  const value = partOf(was.satang, subtotalSatang, was.subtotalSatang);
+  return {
+    discount: value > 0 ? { kind: "AMOUNT", value } : undefined,
+    discountWas: was,
+  };
+}
+
+/**
+ * The agreed version with these items. They pay for one what was agreed, so a
+ * discount in baht gets smaller: on an item with its number, and on the whole
+ * by what is left of the sums of the items. Nothing of it is asked.
+ */
 function smaller(
-  { prices, lines, sums }: OrderContent,
+  { drafts: agreed, prices, lines, sums }: OrderContent,
   drafts: readonly OrderDraft[],
   days: ReadonlyMap<number, string | undefined>,
 ): Judged {
-  const priceOf = (no: number) =>
-    prices.find(({ line }) => line === no)?.price ?? null;
-  const worked = quotationMoney(
-    drafts.map(({ no, quantity }) => ({
-      quantity,
-      eachSatang: priceOf(no)?.eachSatang ?? 0,
-      discount: priceOf(no)?.discount,
-      costSatang: null,
-    })),
-    {
-      discount: sums.discount,
-      depositBps: sums.depositBps ?? sums.terms.depositBps,
-      limitBps: 0,
-    },
+  const priceOf = new Map(
+    drafts.map(({ no, quantity }) => {
+      const row = prices.find(({ line }) => line === no);
+      const was = agreed.find((one) => one.no === no)!;
+      return [
+        no,
+        row?.price
+          ? priceAt(
+              madeFor(was.quantity, { ...row, price: row.price }),
+              amountOf(quantity),
+            )
+          : null,
+      ];
+    }),
   );
-  if (worked === null) throw new Error("A smaller order became too large");
+  const workOut = (discount?: WholeDiscount) => {
+    const worked = quotationMoney(
+      drafts.map(({ no, quantity }) => ({
+        quantity,
+        eachSatang: priceOf.get(no)?.eachSatang ?? 0,
+        discount: priceOf.get(no)?.discount,
+        costSatang: null,
+      })),
+      {
+        discount,
+        depositBps: sums.depositBps ?? sums.terms.depositBps,
+        limitBps: 0,
+      },
+    );
+    if (worked === null) throw new Error("A smaller order became too large");
+    return worked;
+  };
+  const { discount, discountWas } = wholeOf(
+    sums,
+    workOut().money.subtotalSatang,
+  );
+  const worked = workOut(discount);
   const { lines: _lines, ...money } = worked.money;
   return {
     drafts,
-    sums,
+    sums: { ...sums, discountWas },
     asksDays: false,
     compared: {
       questions: [],
       open: [],
-      prices: new Map(drafts.map(({ no }) => [no, priceOf(no)])),
+      prices: priceOf,
       makes: new Map(
         drafts.map(({ no }) => [
           no,
@@ -353,7 +408,7 @@ function smaller(
         ]),
       ),
       days,
-      discount: sums.discount,
+      discount,
       depositBps: sums.depositBps,
     },
     money,
@@ -362,6 +417,33 @@ function smaller(
     given: new Map(),
   };
 }
+
+/**
+ * What the order comes to when the rest of these items is closed like this,
+ * to show before the last tap: the same sums that `closeRest` saves. `null`
+ * when it would refuse, as when more was made since.
+ */
+export const moneyAfter = queryWithOrg({
+  permissionCode: CODE.quotations.contactCustomer,
+  target: { table: "salesOrders" },
+  args: { orderId: v.string(), lines: v.array(closing) },
+  returns: v.union(v.null(), v.object(moneyFields)),
+  handler: async (ctx, args) => {
+    const order = await loadOrder(ctx, args.orderId);
+    // Nothing of it is closed while somebody changes it.
+    if (order?.status !== "RUNNING" || order.change || !order.versionId)
+      return null;
+    const [content, parts, sends] = await Promise.all([
+      readOrderContent(ctx, order.versionId),
+      partsNow(ctx, order._id),
+      readSends(ctx, order._id),
+    ]);
+    const plan = await planRest(ctx, content, parts, sends, args.lines);
+    return plan.ok
+      ? smaller(content, plan.value.drafts, plan.value.days).money
+      : null;
+  },
+});
 
 /**
  * Close the rest of these items; all of them for the whole order. It is one
@@ -373,15 +455,7 @@ export const closeRest = mutationWithOrg({
   target: onOrder,
   args: {
     ...orderArgs,
-    lines: v.array(
-      v.object({
-        line: v.number(),
-        /** What `rest` said is made and here. */
-        here: v.number(),
-        /** Needed when there is something. */
-        made: v.optional(made),
-      }),
-    ),
+    lines: v.array(closing),
     /** How they get the version with the smaller numbers. */
     way: sentWay,
   },

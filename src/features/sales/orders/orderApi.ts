@@ -19,6 +19,7 @@ export const orderRefs = {
   reminder: typedClientRef(api.sales.settings.reminder),
   work: typedClientRef(api.sales.ordersChange.work),
   rest: typedClientRef(api.sales.ordersClose.rest),
+  moneyAfter: typedClientRef(api.sales.ordersClose.moneyAfter),
 };
 export const orderWrites = {
   create: api.sales.orders.create,

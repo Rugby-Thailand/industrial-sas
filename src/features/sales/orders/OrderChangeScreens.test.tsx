@@ -93,6 +93,7 @@ vi.mock("@/i18n/navigation", () => ({
 const GET = "sales/ordersReads:get";
 const WORK = "sales/ordersChange:work";
 const REST = "sales/ordersClose:rest";
+const AFTER = "sales/ordersClose:moneyAfter";
 const LIMIT = "sales/creditLimits:get";
 
 const wrap = (page: React.ReactNode, steps: readonly OrderStep[]) => (
@@ -181,6 +182,7 @@ beforeEach(() => {
     "sales/ordersReads:products": { products: [], more: false },
     "sales/ordersReads:known": [],
     "sales/reads:logo": null,
+    [AFTER]: null,
   };
 });
 afterEach(cleanup);
@@ -862,6 +864,14 @@ const rest = [
 const off = () => screen.getByTestId("order-close-off-1").textContent;
 
 describe("closing the rest", () => {
+  const now = changeableOrder.offer!.money;
+  beforeEach(() => {
+    mocks.answers[AFTER] = {
+      ...now,
+      totalSatang: 1_605_000,
+      offSatang: 15_000,
+    };
+  });
   const open = async () => {
     show(changeableOrder, "CONTACT");
     press("Close the rest");
@@ -885,6 +895,24 @@ describe("closing the rest", () => {
       way: "LINE",
       expectedRevision: changeableOrder.revision,
     });
+  });
+
+  it("shows the total and the discount that the server gives for it", async () => {
+    mocks.answers[REST] = rest;
+    await open();
+    const sums = screen.getByTestId("order-close-sums");
+    expect(sums).toHaveTextContent("New total with tax 16,050.00 baht");
+    expect(sums).toHaveTextContent("Discount 150.00 baht");
+  });
+
+  it("waits for the new total before it can be closed", async () => {
+    mocks.answers[REST] = rest;
+    delete mocks.answers[AFTER];
+    await open();
+    expect(button("Close the rest")).toBeDisabled();
+    mocks.answers[AFTER] = now;
+    act(push);
+    expect(button("Close the rest")).toBeEnabled();
   });
 
   it("has nothing to send when no item is picked", async () => {

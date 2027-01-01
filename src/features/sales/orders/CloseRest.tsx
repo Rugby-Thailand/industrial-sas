@@ -13,15 +13,18 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
 import { StatStrip } from "@/components/ui/StatStrip";
+import type { RefValue } from "@/lib/convex/clientRef";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { ROUTES } from "@/lib/navigation";
 import { DeskBar } from "../DeskBar";
+import { satangText } from "../numbers";
 import { Lead, LOW } from "../parts";
 import type { SendWay } from "../salesApi";
 import {
   orderRefs,
   orderWrites,
   type OrderDetail,
+  type OrderOffer,
   type OrderSaved,
   type RestLine,
 } from "./orderApi";
@@ -40,6 +43,39 @@ const offOf = ({ toMake, here }: RestLine, made: Made) =>
 /** Something can be said about it: pieces to make, or boxes that are here. */
 const canClose = ({ toMake, here, noJob }: RestLine) =>
   !noJob && toMake + here > 0;
+
+/** The total after closing, and the discount on the whole when it changes. */
+function NewSums({
+  sums,
+  now,
+}: {
+  /** `null`: closing this would be refused. `undefined`: it was not read. */
+  readonly sums: RefValue<typeof orderRefs.moneyAfter> | undefined;
+  readonly now: OrderOffer["money"] | undefined;
+}) {
+  const t = useTranslations("SalesOrders.close");
+  if (sums === undefined)
+    return <p className="text-muted">{t("totalNotRead")}</p>;
+  if (sums === null || !now) return null;
+  return (
+    <div className="tabular-nums" data-testid="order-close-sums">
+      <p className="font-semibold">
+        {t("newTotal", {
+          total: satangText(sums.totalSatang),
+          now: satangText(now.totalSatang),
+        })}
+      </p>
+      {sums.offSatang === now.offSatang ? null : (
+        <p className="text-muted">
+          {t("newDiscount", {
+            discount: satangText(sums.offSatang),
+            now: satangText(now.offSatang),
+          })}
+        </p>
+      )}
+    </div>
+  );
+}
 
 /**
  * The rest of a running order will not come any more. For each item what is
@@ -87,6 +123,17 @@ export function CloseRest({
   );
   const takesOff =
     allNoJob || chosen.some((row) => offOf(row, madeOf(row.line)) > 0);
+  const lines = chosen.map(({ line, here }) => ({
+    line,
+    here,
+    ...(here > 0 ? { made: madeOf(line) } : {}),
+  }));
+  const closes = lines.length > 0 && takesOff;
+  // What the order comes to then. The server works it out, as it will save it.
+  const after = useQuery_experimental({
+    query: orderRefs.moneyAfter,
+    args: closes ? { orderId, lines } : "skip",
+  });
   // A refusal counts the items as they are sent.
   const command = useOrderCommand(
     `${orderId}:close`,
@@ -106,11 +153,6 @@ export function CloseRest({
   });
 
   function close() {
-    const lines = chosen.map(({ line, here }) => ({
-      line,
-      here,
-      ...(here > 0 ? { made: madeOf(line) } : {}),
-    }));
     void command.run(
       "close",
       [revision, lines, way],
@@ -159,6 +201,8 @@ export function CloseRest({
       </>
     );
 
+  const sums =
+    after.status === "success" && after.data.ok ? after.data.value : undefined;
   const number = (pieces: number) => pieces.toLocaleString("en-US");
   return (
     <>
@@ -167,7 +211,7 @@ export function CloseRest({
         {rows.map((row) => {
           const { line, unit, ordered, sent, here, toMake, noJob } = row;
           const name = itemName(row.text);
-          const closes = canClose(row) && !left.has(line);
+          const picked = canClose(row) && !left.has(line);
           const off = offOf(row, madeOf(line));
           return (
             <section
@@ -182,7 +226,7 @@ export function CloseRest({
                 {canClose(row) ? (
                   <AnimatedToggle
                     label={t("pick", { item: name })}
-                    checked={closes}
+                    checked={picked}
                     onChange={(on) => {
                       command.clear();
                       setLeft((now) => {
@@ -214,7 +258,7 @@ export function CloseRest({
                 <p className="text-xs text-muted">{t("noJob")}</p>
               ) : !canClose(row) ? (
                 <p className="text-xs text-muted">{t("nothing")}</p>
-              ) : !closes ? null : (
+              ) : !picked ? null : (
                 <>
                   {here > 0 ? (
                     <div className="grid gap-1">
@@ -276,7 +320,14 @@ export function CloseRest({
       </div>
       <DeskBar
         desk={{ command, typing: { problem: null }, conflict: null }}
-        above={<p className="text-sm font-medium text-warning">{t("final")}</p>}
+        above={
+          <div className="grid gap-1 text-sm">
+            {!closes || after.status === "pending" ? null : (
+              <NewSums sums={sums} now={order.offer?.money} />
+            )}
+            <p className="font-medium text-warning">{t("final")}</p>
+          </div>
+        }
       >
         <Button
           type="button"
@@ -294,7 +345,8 @@ export function CloseRest({
           type="button"
           variant="destructive"
           className={LOW}
-          disabled={command.busy || chosen.length === 0 || !takesOff}
+          // Not before the new total is on the page.
+          disabled={command.busy || !closes || after.status === "pending"}
           pending={command.doing("close")}
           pendingLabel={app("saving")}
           onClick={close}

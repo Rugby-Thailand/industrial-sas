@@ -591,6 +591,9 @@
       "free": "Free for others",
       "comeOff": "{pieces} come off the order",
       "nothingOff": "Nothing comes off",
+      "newTotal": "New total with tax {total} baht (now {now})",
+      "newDiscount": "Discount {discount} baht (now {now})",
+      "totalNotRead": "The new total could not be read.",
       "way": "How the customer is told",
       "ways": {
         "PRINT": "On paper",

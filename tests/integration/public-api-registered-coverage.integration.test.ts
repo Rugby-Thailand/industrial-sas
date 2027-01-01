@@ -118,9 +118,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 223 representative functions, not every public export
+    // The inventory covers 231 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(230);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(231);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -726,6 +726,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "sales/ordersDeposit:askLess": { ok: false, code: "NOT_FOUND" },
       "sales/ordersChange:giveUp": { ok: false, code: "NOT_FOUND" },
       "sales/ordersClose:rest": null,
+      "sales/ordersClose:moneyAfter": null,
       "sales/ordersSends:takeBack": { ok: false, code: "NOT_FOUND" },
       "sales/ordersKept:keep": { ok: false, code: "NOT_FOUND" },
       "sales/ordersFollow:get": null,

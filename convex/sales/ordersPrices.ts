@@ -130,20 +130,33 @@ function once<T>(read: () => Promise<T>) {
 }
 
 /**
- * The number the price of an item was made for. Fewer are left when the rest
- * of an order is closed, and a discount in baht is still for the first number.
+ * The price of an item with the number it was made for. When the rest of an
+ * order is closed fewer are left, and a discount in baht is only a part of the
+ * one that was given: here it is that one, with its number. A price for any
+ * number is one for the number that is left.
  */
-export const pricedFor = (
+export const madeFor = (
   quantity: Doc<"salesOrderLines">["quantity"],
-  { price, known }: Pick<Doc<"salesOrderPrices">, "price" | "known">,
-) =>
-  discountFits(price?.discount, false)
-    ? quantity
-    : (known?.quantity ?? quantity);
+  {
+    price,
+    known,
+  }: {
+    readonly price: NonNullable<Doc<"salesOrderPrices">["price"]>;
+    readonly known?: Doc<"salesOrderPrices">["known"];
+  },
+) => {
+  const was = known?.discount;
+  return was === undefined ||
+    discountFits(price.discount, false) ||
+    price.discount?.kind !== was.kind
+    ? { ...price, quantity }
+    : { ...price, discount: was, quantity: known!.quantity };
+};
 
 /**
  * What is agreed in a running order, for a change of it. A discount in baht
- * was given for one number, so for another one the price is asked again.
+ * was given for one number, and fewer have their part of it when the rest was
+ * closed. For a number that is neither, the price is asked again.
  */
 export const agreedItems = (
   number: string,
@@ -152,7 +165,10 @@ export const agreedItems = (
   drafts.flatMap((draft) => {
     const row = prices.find(({ line }) => line === draft.no);
     if (row?.price === undefined) return [];
-    const { eachSatang, discount } = row.price;
+    const { eachSatang, discount, quantity } = madeFor(draft.quantity, {
+      ...row,
+      price: row.price,
+    });
     return [
       {
         no: draft.no,
@@ -165,13 +181,14 @@ export const agreedItems = (
         priceFor: (amount) => {
           const fits = discountFits(
             discount,
-            amount === amountOf(draft.quantity),
+            amount === amountOf(draft.quantity) ||
+              amount === amountOf(quantity),
           );
           return {
             known: {
               eachSatang,
               ...(fits && discount ? { discount } : {}),
-              quantity: pricedFor(draft.quantity, row),
+              quantity,
               from: { kind: "ORDER", number },
               quoted: true,
               ask: !fits,
@@ -312,8 +329,10 @@ async function orderedItems(
   return lines.flatMap((line): Sold[] => {
     const row = prices.find((one) => one.line === line.no);
     if (row?.price === undefined) return [];
-    const { eachSatang, discount } = row.price;
-    const quantity = pricedFor(line.quantity, row);
+    const { eachSatang, discount, quantity } = madeFor(line.quantity, {
+      ...row,
+      price: row.price,
+    });
     return [
       {
         ...defined({ productId: line.make?.productId ?? line.productId }),
