@@ -131,6 +131,93 @@ describe("one request through four people", () => {
     ).toBe("QT-0002");
   });
 
+  it.each(["second version", "first send taken back"])(
+    "keeps the customer through a question and a dropped request (%s)",
+    async (scenario) => {
+      const w = await salesWorld();
+      const customerId = await w.world.t.run(async (ctx) => {
+        const { _id, _creationTime, ...row } = (await ctx.db.get(
+          w.customerId,
+        ))!;
+        return ctx.db.insert("customers", { ...row, code: "CAP" });
+      });
+      const sent = await w.sent();
+      const { quotationId } = sent;
+      let price;
+      if (scenario === "second version") {
+        price = saved(
+          await w.fah.as.mutation(sales.prices.newVersion, w.at(sent)),
+        );
+      } else {
+        const link = await w.nok.as.action(sales.links.make, {
+          requestId: w.requestId(),
+          quotationId,
+          linkNo: 1,
+        });
+        expect(link).toMatchObject({ value: { ok: true } });
+        const { messages } = allowed(
+          await w.nok.as.query(sales.lineSending.get, { quotationId }),
+        )!;
+        const back = saved(
+          await w.nok.as.mutation(sales.lineSending.takeBack, {
+            ...w.at(sent),
+            messageId: messages[0]!.messageId,
+          }),
+        );
+        price = saved(
+          await w.fah.as.mutation(sales.prices.takeBack, w.at(back)),
+        );
+      }
+      const costing = saved(
+        await w.fah.as.mutation(sales.prices.askCostMaker, {
+          ...w.at(price),
+          question: "Check the board",
+        }),
+      );
+      const asked = saved(
+        await w.beam.as.mutation(sales.costs.askContact, {
+          ...w.at(costing),
+          question: "Which size?",
+        }),
+      );
+      const change = async (from: typeof asked) => {
+        const args = { ...w.at(from), customerId, request: REQUEST };
+        expect(
+          allowed(await w.nok.as.mutation(sales.requests.saveRequest, args)),
+        ).toEqual({
+          ok: false,
+          code: "QUOTATION_CUSTOMER_FIXED",
+          field: "customerId",
+        });
+        // Neither of the other commands accepts a customer field.
+        await expect(
+          w.nok.as.mutation(sales.requests.askForCost, args),
+        ).rejects.toThrow(/customerId/);
+        await expect(
+          w.nok.as.mutation(sales.requests.useEarlierCost, {
+            ...args,
+            earlierId: quotationId,
+          }),
+        ).rejects.toThrow(/customerId/);
+      };
+      await change(asked);
+      const dropped = saved(
+        await w.nok.as.mutation(sales.requests.drop, w.at(asked)),
+      );
+      const back = saved(
+        await w.nok.as.mutation(sales.requests.bringBack, w.at(dropped)),
+      );
+      await change(back);
+      saved(
+        await w.nok.as.mutation(sales.requests.saveRequest, {
+          ...w.at(back),
+          customerId: w.customerId,
+          request: REQUEST,
+        }),
+      );
+    },
+  );
+
   it("asks back, answers, and the other way round", async () => {
     const w = await salesWorld();
     const asked = saved(

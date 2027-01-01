@@ -45,6 +45,7 @@ export function paperOf({ paper, state: { answer } }: OpenedPage): PaperData {
   const {
     number,
     versionNo,
+    sentAt: _sentAt,
     lines,
     discount,
     terms,

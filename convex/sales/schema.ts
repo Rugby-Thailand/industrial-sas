@@ -111,6 +111,11 @@ export const salesTables = {
       readyAt: v.optional(v.number()),
       /** Who made the price that is ready. Missing in old rows. */
       readyBy: v.optional(v.id("users")),
+      /**
+       * The `sentAt` of an earlier sending that was taken back, so the next
+       * sending of this version always gets a newer `sentAt`.
+       */
+      sentBefore: v.optional(v.number()),
       sentAt: v.optional(v.number()),
       paper: v.optional(v.object(paperFields)),
       createdAt: v.number(),

@@ -77,12 +77,13 @@ export async function answerQuotation(
 export async function fetchFile(
   code: string,
   versionNo: number,
+  sentAt: number,
   place: number,
 ): Promise<{ readonly ok: true; readonly blob: Blob } | Refused> {
   try {
     const answer = await fetch(`${convexSiteOrigin()}${QUOTATION_FILE_PATH}`, {
       method: "POST",
-      body: JSON.stringify({ code, versionNo, place }),
+      body: JSON.stringify({ code, versionNo, sentAt, place }),
       credentials: "omit",
     });
     if (answer.ok) return { ok: true, blob: await answer.blob() };

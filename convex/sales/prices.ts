@@ -52,6 +52,8 @@ import {
   wholeDiscount,
 } from "./validators";
 
+const firstLine = (text: string) => text.split("\n")[0]!.slice(0, LIMITS.short);
+
 function checkDiscount(
   discount: Line["discount"],
   field: string,
@@ -157,6 +159,7 @@ export const save = mutationWithOrg({
         const old = new Map(before.lines.map((line) => [line._id, line]));
         const readProduct = readableProducts(ctx);
         const drafts: LineDraft[] = [];
+        const reworded: string[] = [];
         for (const [index, input] of args.lines.entries()) {
           const at = `lines.${index}`;
           const { lineId, quantities, chosen } = input;
@@ -164,8 +167,25 @@ export const save = mutationWithOrg({
           // Gone, or named twice.
           if (lineId !== undefined && !line) return refuse("NOT_FOUND", at);
           if (line) old.delete(line._id);
+          const mayCost = line?.addedBy !== "COST" || rights.has("COST");
+          if (line && !mayCost) {
+            if (input.kind !== line.kind)
+              return refuse("COST_MAKER_NEEDED", `${at}.kind`);
+            const nextProductId =
+              input.kind === "PRODUCT" ? input.productId : undefined;
+            if (nextProductId !== line.productId)
+              return refuse("COST_MAKER_NEEDED", `${at}.productId`);
+          }
           const text = await checkLine(readProduct, quotation, input, line, at);
           if (!text.ok) return text;
+          if (line && !mayCost) {
+            if (text.value.unit !== line.unit)
+              return refuse("COST_MAKER_NEEDED", `${at}.unit`);
+            if (text.value.text !== line.text)
+              reworded.push(
+                `${firstLine(line.text)} → ${firstLine(text.value.text)}`,
+              );
+          }
           for (const [place, { eachSatang }] of quantities.entries())
             if (
               eachSatang !== undefined &&
@@ -181,7 +201,6 @@ export const save = mutationWithOrg({
           let cost: LineCost | null = saved
             ? { eachE4: saved.eachE4, extras: saved.extras }
             : null;
-          const mayCost = line?.addedBy !== "COST" || rights.has("COST");
           if (input.cost !== undefined) {
             if (!mayCost) return refuse("COST_MAKER_NEEDED", `${at}.cost`);
             const typed =
@@ -270,9 +289,11 @@ export const save = mutationWithOrg({
         });
         if (taken.length > 0)
           await log(quotation, "COST_LINE_TAKEN", {
-            text: taken
-              .map(({ text }) => text.split("\n")[0]!.slice(0, LIMITS.short))
-              .join("\n"),
+            text: taken.map(({ text }) => firstLine(text)).join("\n"),
+          });
+        if (reworded.length > 0)
+          await log(quotation, "COST_LINE_REWORDED", {
+            text: reworded.join("\n"),
           });
         if (asked) {
           await askApprover(ctx, change, asked);

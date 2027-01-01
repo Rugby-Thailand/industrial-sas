@@ -91,7 +91,7 @@ async function linked(
   w: World,
   start?: { quotationId: Id<"salesQuotations"> },
 ) {
-  const { quotationId } = start ?? (await w.sent());
+  const { quotationId } = start ?? (await w.sent("PRINT"));
   return { quotationId, code: await codeOf(w, quotationId, 1) };
 }
 // Without `withIdentity`: a phone that nobody signed in on.
@@ -102,8 +102,29 @@ const opened = async (w: World, code: string) => {
   if (!page.ok) throw new Error(JSON.stringify(page));
   return page;
 };
-const say = (w: World, code: string, said: Said, versionNo = 1) =>
-  w.world.t.mutation(sales.customerPage.answer, { code, versionNo, ...said });
+const say = (
+  w: World,
+  code: string,
+  said: Said,
+  versionNo = 1,
+  sentAt?: number,
+) =>
+  w.world.t
+    .run(async (ctx) => {
+      if (sentAt !== undefined) return sentAt;
+      const version = (
+        await ctx.db.query("salesQuotationVersions").collect()
+      ).find(({ no }) => no === versionNo);
+      return version?.sentAt ?? 0;
+    })
+    .then((at) =>
+      w.world.t.mutation(sales.customerPage.answer, {
+        code,
+        versionNo,
+        sentAt: at,
+        ...said,
+      }),
+    );
 const see = async (as: Person, quotationId: Id<"salesQuotations">) =>
   allowed(await as.query(sales.reads.get, { quotationId }))!;
 const events = async (as: Person, quotationId: Id<"salesQuotations">) =>
@@ -170,7 +191,7 @@ describe("what a stranger with the link gets", () => {
     saved(
       await w.nok.as.mutation(sales.sending.send, {
         ...w.at(ready),
-        way: "LINE",
+        way: "PRINT",
       }),
     );
     const { code } = await linked(w, ready);
@@ -180,6 +201,7 @@ describe("what a stranger with the link gets", () => {
       paper: {
         number: "QT-0001",
         versionNo: 1,
+        sentAt: expect.any(Number),
         date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         company: null,
         customer: { name: "Rayong Wiring Systems" },
@@ -297,7 +319,7 @@ describe("what a stranger with the link gets", () => {
 
   it("holds nothing that our people wrote down for themselves", async () => {
     const w = await salesWorld();
-    const sent = await w.sent();
+    const sent = await w.sent("PRINT");
     const { code } = await linked(w, sent);
     saved(
       await w.nok.as.mutation(sales.sending.answer, {
@@ -370,7 +392,7 @@ describe("what a customer answers", () => {
 
   it("asks for a change, changes their mind, and an old page of ours is refused", async () => {
     const w = await salesWorld();
-    const sent = await w.sent();
+    const sent = await w.sent("PRINT");
     const { quotationId, code } = await linked(w, sent);
     const change = {
       kind: "CHANGE",
@@ -479,6 +501,14 @@ describe("what a customer answers", () => {
     }
     await forget(w);
     expect(await say(w, code, YES, Number.NaN)).toEqual({
+      ok: false,
+      code: "VERSION_CONFLICT",
+    });
+    expect(await say(w, code, YES, 1, 1)).toEqual({
+      ok: false,
+      code: "VERSION_CONFLICT",
+    });
+    expect(await say(w, code, YES, 1, Number.NaN)).toEqual({
       ok: false,
       code: "VERSION_CONFLICT",
     });
@@ -779,7 +809,7 @@ describe("our people and the link", () => {
 
   it("have many codes for one link, and closing it stops them all", async () => {
     const w = await salesWorld();
-    const { quotationId } = await w.sent();
+    const { quotationId } = await w.sent("PRINT");
     const mint = await w.member("Mint", "SALES_CONTACT");
     // Two people at the same time, before there is any.
     const codes = await Promise.all([
@@ -895,7 +925,7 @@ describe("a file for the customer", () => {
     saved(
       await w.nok.as.mutation(sales.sending.send, {
         ...w.at(ready),
-        way: "LINE",
+        way: "PRINT",
       }),
     );
     return { ...ids, ...(await linked(w, ready)) };
@@ -904,6 +934,7 @@ describe("a file for the customer", () => {
   it("comes through us, so that nobody sees where it is stored", async () => {
     const w = await salesWorld();
     const { code } = await withFiles(w);
+    const { sentAt } = (await opened(w, code)).paper;
     const asked: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
       asked.push(url);
@@ -912,7 +943,7 @@ describe("a file for the customer", () => {
       });
     });
     try {
-      const file = await post(w, { code, versionNo: 1, place: 0 });
+      const file = await post(w, { code, versionNo: 1, sentAt, place: 0 });
       expect(file.status).toBe(200);
       expect(await file.text()).toBe("the drawing");
       const headers = Object.fromEntries(file.headers);
@@ -928,9 +959,10 @@ describe("a file for the customer", () => {
 
       // Not marked, not there, a wrong code, or nothing that can be read.
       for (const body of [
-        { code, versionNo: 1, place: 1 },
-        { code, versionNo: 1, place: -1 },
-        { code: "a".repeat(43), versionNo: 1, place: 0 },
+        { code, versionNo: 1, sentAt, place: 1 },
+        { code, versionNo: 1, sentAt, place: -1 },
+        { code: "a".repeat(43), versionNo: 1, sentAt, place: 0 },
+        { code, versionNo: 1, place: 0 },
         { code },
         "{",
         "x".repeat(2_000),
@@ -941,9 +973,13 @@ describe("a file for the customer", () => {
           NOT_FOUND,
         ]);
       }
-      expect((await post(w, { code, versionNo: 2, place: 0 })).status).toBe(
-        409,
-      );
+      expect(
+        (await post(w, { code, versionNo: 2, sentAt, place: 0 })).status,
+      ).toBe(409);
+      expect(
+        (await post(w, { code, versionNo: 1, sentAt: sentAt - 1, place: 0 }))
+          .status,
+      ).toBe(409);
       expect(asked).toHaveLength(1);
     } finally {
       vi.unstubAllGlobals();
@@ -953,6 +989,7 @@ describe("a file for the customer", () => {
   it("goes from the page as soon as it is not for them any more", async () => {
     const w = await salesWorld();
     const { code, quotationId, drawing } = await withFiles(w);
+    const { sentAt } = (await opened(w, code)).paper;
     const titles = async () =>
       (await opened(w, code)).paper.files.map(({ title }) => title);
     expect(await titles()).toEqual(["แบบกล่อง"]);
@@ -965,7 +1002,9 @@ describe("a file for the customer", () => {
       }),
     );
     expect(await titles()).toEqual([]);
-    expect((await post(w, { code, versionNo: 1, place: 0 })).status).toBe(404);
+    expect(
+      (await post(w, { code, versionNo: 1, sentAt, place: 0 })).status,
+    ).toBe(404);
     await w.world.t.run(async (ctx) => {
       const [link] = await ctx.db.query("salesQuotationFiles").collect();
       await ctx.db.patch(link!._id, { toCustomer: true });

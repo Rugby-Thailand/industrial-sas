@@ -206,6 +206,8 @@ async function unsendVersion(
     if (link.sent && !went.has(link.documentId))
       await tenantDb.patch("salesQuotationFiles", link._id, { sent: false });
   await tenantDb.patch("salesQuotationVersions", version._id, {
+    sentBefore:
+      Math.max(version.sentBefore ?? 0, version.sentAt ?? 0) || undefined,
     sentAt: undefined,
     paper: undefined,
   });

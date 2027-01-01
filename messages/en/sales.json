@@ -402,7 +402,8 @@
       "ANSWERED_YES_LINK": "The customer said yes by the link",
       "ANSWERED_NO_LINK": "The customer said no by the link",
       "ANSWERED_CHANGE_LINK": "The customer asked for a change by the link",
-      "COST_LINE_TAKEN": "{by} took away what the Cost maker wrote"
+      "COST_LINE_TAKEN": "{by} took away what the Cost maker wrote",
+      "COST_LINE_REWORDED": "{by} changed the words of the Cost maker's line"
     },
     "problems": {
       "ABOVE_ZERO": "Type more than 0.",
@@ -426,6 +427,7 @@
       "REQUEST_ARGUMENT_CONFLICT": "This was already saved with different details. Try again.",
       "CUSTOMER_ARCHIVED": "This customer is archived. Bring the customer back first.",
       "FILES_BELONG_TO_CUSTOMER": "There are files of this customer, so the customer stays.",
+      "QUOTATION_CUSTOMER_FIXED": "This quotation already went out or has a link, so the customer stays. Make a new quotation for the other customer.",
       "NO_COST_TO_USE": "That quotation has no cost to use.",
       "COST_MISSING": "Type a cost first.",
       "COST_MAKER_NEEDED": "Only the Cost maker can change this cost. Ask them.",

@@ -90,25 +90,26 @@ Every function is under `api.sales`. All take `requestId`. Those marked • also
 
 **The answer.** `{ok: true, quotationId, revision, status, versionNo, replayed}`; send `revision` with the next save. Or `{ok: false, code, field?, changedBy?}`, and then nothing was saved. `settings.save` answers `{written: true, documentId, replayed}` or `{written: false, error: {code, field?}}`. The same `requestId` again gives the first answer with `replayed: true`.
 
-| `code`                                                | Meaning                                                                         |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `VERSION_CONFLICT`                                    | Somebody else saved first; `changedBy` is their name                            |
-| `STEP_IS_OVER`                                        | The quotation is past this step                                                 |
-| `NOT_FOUND`                                           | Not there, in another organization, or not theirs to open                       |
-| `FIELD_INVALID`                                       | `field` says which, such as `lines.0.text`                                      |
-| `REQUEST_ARGUMENT_CONFLICT`                           | One `requestId` was used for two different saves                                |
-| `CUSTOMER_ARCHIVED`                                   | Choose an active customer                                                       |
-| `FILES_BELONG_TO_CUSTOMER`                            | The customer cannot change once there are files                                 |
-| `NO_COST_TO_USE`                                      | The earlier quotation has no cost                                               |
-| `COST_MISSING`                                        | Finish needs a cost on at least one line                                        |
-| `COST_MAKER_NEEDED`                                   | A quantity or cost of the Cost maker's line changed; use `prices.askCostMaker`  |
-| `LINE_MISSING`, `PRICE_MISSING`, `VALID_UNTIL_NEEDED` | Not ready: no line, a quantity without a price, no last day or one that is past |
-| `LOW_PRICE_NEEDS_YES`                                 | [A low price](#a-low-price): save again with a `reason`                         |
-| `LINE_…`                                              | See [LINE](#line)                                                               |
-| `OWN_LOW_PRICE`                                       | They asked for this yes themselves, and somebody else can give it               |
-| `NOT_SENT`, `TOO_OFTEN`, `TOO_MANY_CODES`             | See [The customer's link](#the-customers-link)                                  |
-| `TOO_MANY_LINES`, `TOO_LARGE`                         | More than 20 lines; a sum that is too large                                     |
-| `TOO_MANY_FILES`, `UPLOAD_EXPIRED`, `FILE_WAS_SENT`   | More than 20 files; upload again; a file the customer has stays                 |
+| `code`                                                | Meaning                                                                                             |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `VERSION_CONFLICT`                                    | Somebody else saved first; `changedBy` is their name                                                |
+| `STEP_IS_OVER`                                        | The quotation is past this step                                                                     |
+| `NOT_FOUND`                                           | Not there, in another organization, or not theirs to open                                           |
+| `FIELD_INVALID`                                       | `field` says which, such as `lines.0.text`                                                          |
+| `REQUEST_ARGUMENT_CONFLICT`                           | One `requestId` was used for two different saves                                                    |
+| `CUSTOMER_ARCHIVED`                                   | Choose an active customer                                                                           |
+| `FILES_BELONG_TO_CUSTOMER`                            | The customer cannot change once there are files                                                     |
+| `QUOTATION_CUSTOMER_FIXED`                            | The customer cannot change once a version was sent or a link was made                               |
+| `NO_COST_TO_USE`                                      | The earlier quotation has no cost                                                                   |
+| `COST_MISSING`                                        | Finish needs a cost on at least one line                                                            |
+| `COST_MAKER_NEEDED`                                   | A product, kind, unit, quantity or cost of the Cost maker's line changed; use `prices.askCostMaker` |
+| `LINE_MISSING`, `PRICE_MISSING`, `VALID_UNTIL_NEEDED` | Not ready: no line, a quantity without a price, no last day or one that is past                     |
+| `LOW_PRICE_NEEDS_YES`                                 | [A low price](#a-low-price): save again with a `reason`                                             |
+| `LINE_…`                                              | See [LINE](#line)                                                                                   |
+| `OWN_LOW_PRICE`                                       | They asked for this yes themselves, and somebody else can give it                                   |
+| `NOT_SENT`, `TOO_OFTEN`, `TOO_MANY_CODES`             | See [The customer's link](#the-customers-link)                                                      |
+| `TOO_MANY_LINES`, `TOO_LARGE`                         | More than 20 lines; a sum that is too large                                                         |
+| `TOO_MANY_FILES`, `UPLOAD_EXPIRED`, `FILE_WAS_SENT`   | More than 20 files; upload again; a file the customer has stays                                     |
 
 ## Reading
 
@@ -187,7 +188,7 @@ A part somebody may not have is **not in the answer at all**, and is not read fr
 - `lines` has text, unit and quantities, no money. `offer.lines` and `costs` name the line by `lineId`.
 - `actions` holds what this person may do now. Show buttons by it.
 - In the history, the words of a question to the Cost maker are not for Customer contact, and the words of a customer's answer are not for the Cost maker. A line or an `answer` with `byLink: true` came from the customer by the link; `by` is then the customer's name.
-- Only who may see profit hears of a low price. Everybody else reads `TO_APPROVE` as `PRICING`, with `waitsSince` as if nobody had asked, no `LOW_PRICE_…` or `COST_LINE_TAKEN` line in the history, and the Price setter's name on a finished price and in `changedBy`. They may do exactly what they may do while a price is set. `shownStatus` and `turnOf` do this: never give out `status`, `waitsFor` or `waitsSince` of the row itself.
+- Only who may see profit hears of a low price. Everybody else reads `TO_APPROVE` as `PRICING`, with `waitsSince` as if nobody had asked, no `LOW_PRICE_…`, `COST_LINE_TAKEN` or `COST_LINE_REWORDED` line in the history, and the Price setter's name on a finished price and in `changedBy`. They may do exactly what they may do while a price is set. `shownStatus` and `turnOf` do this: never give out `status`, `waitsFor` or `waitsSince` of the row itself.
 - A Price approver who asked does not have the question in `waiting` or `waitingCount`; it is in `list`.
 - Files are one list for everybody who may open the quotation, and also show on the customer's page. A file with a supplier's price in it would show that price to Customer contact.
 
@@ -217,7 +218,7 @@ What the Cost maker tells the Price setter, such as "Board is up, ask me above 2
 
 ## The customer's link
 
-`links.make` answers `{ok: true, linkNo, replayed, linkCode?}`. **`linkCode` is given this one time**: only its hash is kept. The page is `QUOTATION_PATH#<code>` (`convex/model/sales/links.ts`); after `#` no server, log or link preview gets it. The link stays with the quotation and always shows the last version that was sent. While a LINE message can still be taken back and nothing else went out, that is the version before, and an answer gets `VERSION_CONFLICT` (`versionForCustomer`).
+`links.make` answers `{ok: true, linkNo, replayed, linkCode?}`. **`linkCode` is given this one time**: only its hash is kept. The page is `QUOTATION_PATH#<code>` (`convex/model/sales/links.ts`); after `#` no server, log or link preview gets it. The link stays with the quotation and always shows the last version that was sent. While it only went by LINE and its message can still be taken back, that is the version before (or none for the first), and an answer gets `VERSION_CONFLICT` (`versionForCustomer`).
 
 - **One open link, many codes.** `make` while the link is open adds a code to it, and all codes stay good: the QR code on the printed paper, the message in LINE and a later version by mail each have their own. The limits for looks and answers are for the link, whatever the code. The history has `LINK_MADE` for the first code only.
 - **`links.close` stops all of them at once**, and is the only way. After it, `make` opens the next link.
@@ -226,13 +227,13 @@ What the Cost maker tells the Price setter, such as "Board is up, ask me above 2
 
 Functions of the page, without a login, all in `convex/sales/customerPage.ts`:
 
-| Function                                                                                            | Answer                                                |
-| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `customerPage.open {code}` (a mutation)                                                             | `{ok: true, paper, logo, state}`                      |
-| `customerPage.answer {code, versionNo, kind, name?, poNumber?, message?, wishes?}`                  | `{ok: true, state}`                                   |
-| `POST` to `QUOTATION_FILE_PATH` on the Convex site address, with `{code, versionNo, place}` as text | the file, or the refusal as JSON with 404, 409 or 429 |
+| Function                                                                                                    | Answer                                                |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `customerPage.open {code}` (a mutation)                                                                     | `{ok: true, paper, logo, state}`                      |
+| `customerPage.answer {code, versionNo, sentAt, kind, name?, poNumber?, message?, wishes?}`                  | `{ok: true, state}`                                   |
+| `POST` to `QUOTATION_FILE_PATH` on the Convex site address, with `{code, versionNo, sentAt, place}` as text | the file, or the refusal as JSON with 404, 409 or 429 |
 
-- `paper` is what the paper says: `number, versionNo, date, company, customer, preparedBy, sentBy, lines[{text, unit, quantities, chosen, discount?, netSatang}], discount?, terms, note?, money, files[{place, title, mimeType}]`. `note` is the "Note on the paper", which our own paper prints too. `preparedBy` and `sentBy` are real names or missing: `nameOnPaper` (`convex/sales/paper.ts`) leaves out an email address, an id and a deleted user.
+- `paper` is what the paper says: `number, versionNo, sentAt, date, company, customer, preparedBy, sentBy, lines[{text, unit, quantities, chosen, discount?, netSatang}], discount?, terms, note?, money, files[{place, title, mimeType}]`. `note` is the "Note on the paper", which our own paper prints too. `preparedBy` and `sentBy` are real names or missing: `nameOnPaper` (`convex/sales/paper.ts`) leaves out an email address, an id and a deleted user.
 - `state` is `{can, ended, answer?}`. Show buttons by `can`. It is empty after a yes or a no and while another price is worked on. After the last day (`ended`) it has no `YES`, and `CHANGE` needs no words: "ask for a new price". `answer` has words only when they were typed on this page.
 - A `YES` needs a `name`. The same answer again answers the same and does nothing.
 
