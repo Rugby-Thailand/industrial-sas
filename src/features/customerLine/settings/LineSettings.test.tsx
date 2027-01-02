@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { ConvexError } from "convex/values";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -34,7 +35,9 @@ import { LineSettingsScreen } from "./LineSettingsScreen";
 const PAGE = "/en/master-data/customers/line/settings";
 const OK = { ok: true, value: null } as const;
 const CONNECTED = { ok: true, value: ACCOUNT } as const;
-const code = (name: string) => ({ ok: true, value: { code: name } }) as const;
+/** How an action of the account refuses; a mutation answers with the code. */
+const refusal = (code: string) =>
+  new ConvexError({ code, requestId: "request-1" });
 const { testSentAt: _sent, ...untested } = ACCOUNT;
 const SETUP: Account = { ...untested, state: "setup" };
 
@@ -100,7 +103,9 @@ describe("the keys", () => {
   it("are asked for both, and say what LINE did not take", async () => {
     const connect = registerTestMutation(
       lineActions.connect,
-      vi.fn(async () => code("LINE_BOT_VERIFICATION_FAILED")),
+      vi.fn(async () => {
+        throw refusal("LINE_BOT_VERIFICATION_FAILED");
+      }),
     );
     show(<LineSettingsScreen />);
     await fill(secret(), "secret-7");
@@ -177,7 +182,9 @@ describe("the account", () => {
     ];
     const test = registerTestMutation(
       lineActions.test,
-      vi.fn(async () => code("LINE_TEST_UNCONFIRMED")),
+      vi.fn(async () => {
+        throw refusal("LINE_TEST_UNCONFIRMED");
+      }),
     );
     show(<LineSettingsScreen />);
     expect(button("Send the test")).toBeDisabled();
