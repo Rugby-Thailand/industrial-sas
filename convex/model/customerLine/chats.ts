@@ -32,6 +32,21 @@ export const CHAT_LIMITS = Object.freeze({
 export const PHOTO_TYPES: readonly string[] = ["image/jpeg", "image/png"];
 export const PDF_TYPE = "application/pdf";
 
+/** Also one that is still on its way, whose type nobody knows yet. */
+export const isPhoto = (kind: string, type: string | undefined) =>
+  type === undefined ? kind === "IMAGE" : type.startsWith("image/");
+
+/** Words, or something to look at or to listen to: a problem can come from it. */
+export const saysSomething = (kind: string) =>
+  ["TEXT", "IMAGE", "VIDEO", "AUDIO", "FILE"].includes(kind);
+
+/** Shown in the browser. Anything else is saved under its name. */
+export const isShown = (type: string | undefined) =>
+  type !== undefined &&
+  (PHOTO_TYPES.includes(type) ||
+    type === PDF_TYPE ||
+    /^(?:image\/(?:gif|webp)|video\/|audio\/)/.test(type));
+
 const isSize = (size: number, limit: number) =>
   Number.isSafeInteger(size) && size >= 1 && size <= limit;
 

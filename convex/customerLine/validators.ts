@@ -33,6 +33,11 @@ const chatFields = {
       archived: v.boolean(),
     }),
   ),
+  /**
+   * The day it was first known. Only of a chat that is not a customer's, as
+   * nothing else is left to know it by.
+   */
+  firstAt: v.optional(v.number()),
   /** The account is not in the group, or the person blocked it. */
   away: v.boolean(),
   /** Missing: LINE never said. With `lastInAt`: whether a message may fail. */
@@ -55,6 +60,8 @@ const chatFields = {
       deleted: v.boolean(),
       /** Who wrote it. Null: LINE did not say. */
       by: v.union(v.string(), v.null()),
+      /** The reader did. */
+      mine: v.boolean(),
     }),
   ),
   /** Send back with every change of the chat. */
@@ -74,8 +81,12 @@ export const messageView = v.object({
   kind: messageKind,
   /** Who wrote it. Null: LINE did not say, or the app did. */
   by: v.union(v.string(), v.null()),
+  /** Who in the chat: two people in a group may have the same name. */
+  personId: v.optional(v.id("customerLinePeople")),
   /** The reader sent it. */
   mine: v.boolean(),
+  /** What their browser sent it with, so the screen knows its own again. */
+  clientId: v.optional(v.string()),
   text: v.optional(v.string()),
   place: v.optional(place),
   /** In their order; `chatMessages.files` gives the addresses. */
@@ -90,6 +101,8 @@ export const messageView = v.object({
   editedAt: v.optional(v.number()),
   /** The customer deleted it; only the row is left. */
   deleted: v.boolean(),
+  /** A problem was saved from it. */
+  savedAsProblem: v.optional(v.literal(true)),
   paper: v.optional(
     v.object({
       quotationId: v.id("salesQuotations"),

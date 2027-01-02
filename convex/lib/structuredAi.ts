@@ -10,7 +10,7 @@ import {
   type ImageProviderPolicy,
 } from "./imageProvider";
 import { OPENROUTER_CHAT_URL } from "./searchProvider";
-import type { TenantActionFunctionContext } from "./tenantFunctions";
+import type { TenantActionFunctionContext } from "./tenantActionContext";
 import type { Feature } from "../model/aiUsage/usage";
 import type { StructuredResult } from "../model/result";
 

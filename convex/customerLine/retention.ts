@@ -5,7 +5,7 @@ import type { Doc } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import type { TenantDocumentAccess } from "../lib/tenantDb";
 import { r2Configured } from "../lib/ticketPhotoStorage";
-import { chatDb, deleteMessage, dropObject } from "./chatRows";
+import { chatDb, deleteMessage, dropObject, NOBODY_WAITS } from "./chatRows";
 import { isForgotten } from "./forget";
 import type { Chat, Message } from "./policy";
 
@@ -93,11 +93,15 @@ const messages: Step = async (ctx, db, now) => {
     .take(fileBatch);
   const ids = new Set(rows.map(({ _id }) => _id));
   for (const row of rows) await deleteMessage(ctx, db, row, now);
-  // The list shows a line of the last message, which must not outlive it.
+  // The list shows a line of the last message, which must not outlive it, and
+  // nobody waits for an answer to nothing.
   for (const chatId of new Set(rows.map((row) => row.chatId))) {
     const chat = await db.get<Chat>("customerLineChats", chatId);
     if (chat?.last && ids.has(chat.last.messageId))
-      await db.patch("customerLineChats", chatId, { last: undefined });
+      await db.patch("customerLineChats", chatId, {
+        ...NOBODY_WAITS,
+        last: undefined,
+      });
   }
   return rows.length === fileBatch;
 };

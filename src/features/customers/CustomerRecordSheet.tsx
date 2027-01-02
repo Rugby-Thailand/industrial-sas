@@ -25,6 +25,8 @@ import {
   type SheetCompletionHandle,
 } from "@/components/ui/sheet";
 import { useFinishSaved } from "@/hooks/useFinishSaved";
+import { useKeyboardCover } from "@/hooks/useKeyboardCover";
+import { cn } from "@/lib/utils";
 import { useCustomerCommand, type CustomerCommand } from "./useCustomerCommand";
 
 /** Whether a record's panel or question is open, from `useRecordEditor`. */
@@ -63,16 +65,24 @@ function useRecordSheet() {
 export function CustomerRecordSheet({
   title,
   description,
+  draftScope,
+  focusPanel = false,
   children,
   ...control
 }: RecordSheetControl & {
   readonly title: string;
   readonly description?: string;
+  /** Shared with a step inside it, so leaving either asks about the form. */
+  readonly draftScope?: string;
+  /** When its first control would take something away. */
+  readonly focusPanel?: boolean;
   readonly children: ReactNode;
 }) {
   const t = useTranslations("CustomerProfile");
   const completion = useRef<SheetCompletionHandle | null>(null);
   const [pending, setPending] = useState(false);
+  const keyboard = useKeyboardCover();
+  const opener = useRef<Element | null>(null);
   return (
     <Sheet
       open={control.open}
@@ -80,11 +90,29 @@ export function CustomerRecordSheet({
       completionRef={completion}
       backPending={pending}
       backRevocationEpoch={control.revocationEpoch}
+      {...(draftScope === undefined ? {} : { draftScope })}
     >
       <SheetContent
         showCloseButton={!pending}
-        className="max-w-lg gap-0 data-[side=right]:w-full"
+        className={cn(
+          "max-w-lg gap-0 data-[side=right]:w-full",
+          // Screen readers say its title; nothing to see on a whole panel.
+          focusPanel && "outline-none",
+        )}
+        // Save stays in sight while somebody types on a phone.
+        style={{ paddingBottom: keyboard }}
         closeLabel={t("close")}
+        // It has no trigger of its own, so it returns the focus itself.
+        onOpenAutoFocus={(event) => {
+          opener.current = document.activeElement;
+          if (!focusPanel) return;
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (opener.current instanceof HTMLElement) opener.current.focus();
+        }}
         {...(description ? {} : { "aria-describedby": undefined })}
       >
         <SheetHeader className="shrink-0 border-b border-border pr-14">
@@ -164,8 +192,12 @@ export function useRecordDraft<Row extends { readonly version: number }, Form>(
     form,
     /** What the draft started from. */
     saved,
-    set: (change: Partial<Form>) =>
-      setForm((current) => ({ ...current, ...change })),
+    set: (change: Partial<Form> | ((current: Form) => Form)) =>
+      setForm((current) =>
+        typeof change === "function"
+          ? change(current)
+          : { ...current, ...change },
+      ),
     dirty: JSON.stringify(form) !== JSON.stringify(saved),
     version: base.version,
     /** Someone else's version has arrived for `load` to show. */
@@ -186,7 +218,9 @@ export function RecordForm({
   onSubmit,
   latest,
   submitLabel,
+  cancelLabel,
   savable = dirty,
+  missing,
   locked = false,
   secondary,
   onCancel,
@@ -200,9 +234,14 @@ export function RecordForm({
   /** The record's draft, to load what someone else saved meanwhile. */
   readonly latest?: {
     readonly hasNewer: boolean;
-    readonly load: () => void;
+    /** `leave` closes the form, for a record that takes no change any more. */
+    readonly load: (leave: () => void) => void;
   };
   readonly submitLabel?: string;
+  /** For a panel where "Cancel" could be read as undoing the record. */
+  readonly cancelLabel?: string;
+  /** Says what Save still waits for. */
+  readonly missing?: string | undefined;
   /** False keeps Save off; a new record can be saved only once filled in. */
   readonly savable?: boolean;
   /** AI is filling the fields: nothing is typed or saved until it is done. */
@@ -229,7 +268,9 @@ export function RecordForm({
     if (finish) finish(close);
     else close();
   });
-  const conflict = failure?.code === "VERSION_CONFLICT" && latest;
+  const conflict =
+    latest &&
+    (failure?.code === "VERSION_CONFLICT" || failure?.code === "PROBLEM_DONE");
   // Nothing typed yet, but what is shown is no longer what is saved.
   const outdated = !failure && !busy && !dirty && latest?.hasNewer;
   const loadLatest = latest ? (
@@ -241,7 +282,7 @@ export function RecordForm({
       disabled={!latest.hasNewer}
       onClick={() => {
         command.clear();
-        latest.load();
+        latest.load(done);
       }}
     >
       {t(dirty ? "loadLatest" : "showLatest")}
@@ -282,6 +323,7 @@ export function RecordForm({
             action={loadLatest}
           />
         ) : null}
+        {missing ? <p className="text-xs text-muted">{missing}</p> : null}
         <div className="flex flex-wrap items-center justify-end gap-2">
           {secondary && !dirty ? (
             <div className="mr-auto">{secondary}</div>
@@ -293,12 +335,12 @@ export function RecordForm({
               disabled={busy}
               onClick={onCancel}
             >
-              {t("cancel")}
+              {cancelLabel ?? t("cancel")}
             </Button>
           ) : (
             <SheetClose asChild>
               <Button type="button" variant="outline" disabled={busy}>
-                {t("cancel")}
+                {cancelLabel ?? t("cancel")}
               </Button>
             </SheetClose>
           )}

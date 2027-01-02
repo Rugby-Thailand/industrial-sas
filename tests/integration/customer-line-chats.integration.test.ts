@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   ALICE,
@@ -126,7 +126,11 @@ describe("who may", () => {
         clientId: crypto.randomUUID(),
         text: "x",
       }),
-      await w.other.mutation(chatMessages.again, { chatId, messageId: seen }),
+      await w.other.mutation(chatMessages.again, {
+        chatId,
+        messageId: seen,
+        seen,
+      }),
       await w.other.mutation(chatMessages.startFile, {
         chatId,
         name: "x",
@@ -304,9 +308,18 @@ describe("a chat that is not with a customer", () => {
     expect(await w.messages()).toEqual([]);
     expect((await w.chatRow()).last).toBeUndefined();
     expect(fake.servers.replies).toEqual([]);
-    expect((await w.list("NOT_CUSTOMER")).map(({ _id }) => _id)).toEqual([
-      chatId,
-    ]);
+    const [left, ...others] = await w.list("NOT_CUSTOMER");
+    expect(others).toEqual([]);
+    // All that is left to know it by, for the list in the settings.
+    expect(left).toEqual({
+      _id: chatId,
+      kind: "GROUP",
+      state: "NOT_CUSTOMER",
+      firstAt: expect.any(Number),
+      away: expect.any(Boolean),
+      reminded: false,
+      version: expect.any(Number),
+    });
 
     // It was one after all: from now on it is saved.
     const again = (await w.chatRow()).version;
@@ -334,12 +347,17 @@ describe("a chat that is not with a customer", () => {
     await w.admin.mutation(chats.notCustomer, own(version));
     await w.admin.mutation(chats.useAgain, own(version + 1));
     // The next message is there before the first step of the deletion.
-    await w.pass(1);
+    vi.setSystemTime(Date.now() + 5);
     await w.hear(says("New", inGroup));
     expect((await w.messages()).map(({ text }) => text)).toEqual([
       "Kept",
       "New",
     ]);
+    // Who wrote it is known too.
+    expect((await w.thread(chatId))[0]).toMatchObject({
+      text: "New",
+      by: "Alice",
+    });
   });
 
   it("asks LINE again when leaving the group failed, and not for a person", async () => {
@@ -435,6 +453,52 @@ describe("who waits", () => {
     expect((await w.chatRow()).waitingSince).toBe(START);
   });
 
+  it("takes a chat without any message off the list too", async () => {
+    const w = await chatsWorld();
+    await w.hear(joins());
+    const { _id: chatId } = await w.chatRow();
+    await w.admin.mutation(chats.remind, { chatId, remindAt: START + HOUR });
+    await w.pass(HOUR);
+    expect(await w.list("NEEDS_YOU")).toHaveLength(1);
+    await w.admin.mutation(chats.noAnswer, { chatId });
+    expect(await w.list("NEEDS_YOU")).toEqual([]);
+  });
+
+  it("has a chat in one of the lists, and lets go of the time with the answer", async () => {
+    const w = await chatsWorld();
+    await w.hear(says("Call me tomorrow", inGroup));
+    const { _id: chatId, last } = await w.chatRow();
+    const seen = last!.messageId;
+    const putOff = () =>
+      w.admin.mutation(chats.remind, { chatId, remindAt: START + DAY });
+    const times = async () => {
+      const { waitingSince, remindAt } = await w.chatRow();
+      return { waitingSince, remindAt };
+    };
+    await putOff();
+    await w.admin.mutation(chats.noAnswer, { chatId, seen });
+    expect(await times()).toEqual({});
+    await w.admin.mutation(chats.noAnswer, { chatId, seen, undo: START });
+    expect(await times()).toEqual({ waitingSince: START });
+    await putOff();
+    await w.answer(chatId);
+    expect(await times()).toEqual({});
+
+    // A time that came with an answer stays, whatever is said after it.
+    await w.answer(chatId, { remindAt: START + DAY });
+    await w.answer(chatId, { text: "And thank you." });
+    expect(await times()).toEqual({ remindAt: START + DAY });
+    // An answer that did not arrive has to be looked at now.
+    await w.pass(MINUTE);
+    await w.hear(says("Hello?", inGroup));
+    fake.servers.answers.push.push(status(400));
+    const { waitingSince } = await times();
+    await w.answer(chatId, { remindAt: START + DAY });
+    expect(await times()).toEqual({ remindAt: START + DAY });
+    await w.now();
+    expect(await times()).toEqual({ waitingSince });
+  });
+
   it("puts a chat off, and brings it back at its time", async () => {
     const w = await chatsWorld();
     await w.hear(says("Call me tomorrow", { ...inGroup, at: START - HOUR }));
@@ -496,6 +560,13 @@ describe("an answer", () => {
     expect(await w.chatRow()).toMatchObject({
       last: { from: "STAFF", text: "Tomorrow at nine." },
     });
+    for (const [reader, mine] of [
+      [w.admin, true],
+      [w.second, false],
+    ] as const)
+      expect(
+        allowed(await reader.query(chats.get, { chatId }))?.last,
+      ).toMatchObject({ by: "Fixture A", mine });
     expect((await w.chatRow()).waitingSince).toBeUndefined();
     await w.now();
     expect(await w.answer(chatId, { clientId, text: "Other words" })).toEqual(
@@ -509,7 +580,11 @@ describe("an answer", () => {
       by: "Fixture A",
       mine: true,
     });
-    expect((await w.thread(chatId, w.second))[0]!.mine).toBe(false);
+    // The browser that sent it knows it again; nobody else is told.
+    expect((await w.thread(chatId))[0]).toMatchObject({ clientId });
+    const [theirs] = await w.thread(chatId, w.second);
+    expect(theirs).toMatchObject({ mine: false });
+    expect(theirs).not.toHaveProperty("clientId");
   });
 
   it("is refused when a colleague answered what was on the screen", async () => {
@@ -522,12 +597,12 @@ describe("an answer", () => {
     ]);
     expect(mine).toHaveProperty("messageId");
     expect(theirs).toEqual({ code: "ANSWERED_ALREADY", by: "Fixture A" });
+    // One's own earlier answer stops nobody.
+    expect(await w.answer(chatId, { seen, text: "More" })).toHaveProperty(
+      "messageId",
+    );
     // After they saw it, they can add something.
     expect(await w.answer(chatId, {}, w.second)).toHaveProperty("messageId");
-    // One's own earlier answer stops nobody.
-    expect(
-      await w.answer(chatId, { seen, text: "More" }, w.second),
-    ).toMatchObject({ code: "ANSWERED_ALREADY" });
   });
 
   it("lets a colleague answer when the first answer did not arrive", async () => {
@@ -549,8 +624,10 @@ describe("an answer", () => {
     await w.pass(MINUTE);
     await w.hear(says("And when does it come?", inGroup));
     await w.pass(MINUTE);
-    await w.answer(chatId, { seen });
-    expect((await w.chatRow()).waitingSince).toBe(START + MINUTE);
+    await w.answer(chatId, { seen, remindAt: START + DAY });
+    const row = await w.chatRow();
+    expect(row.waitingSince).toBe(START + MINUTE);
+    expect(row.remindAt).toBeUndefined();
   });
 
   it("can bring the chat back later", async () => {
@@ -594,6 +671,19 @@ describe("an answer", () => {
     expect(fake.servers.pushes).toHaveLength(2);
     expect(fake.servers.arrived).toHaveLength(1);
     expect(await sent(w)).toMatchObject({ state: "SENT", uncertain: false });
+  });
+
+  it("goes out although its fourth try never started", async () => {
+    const w = await chatsWorld();
+    const { chatId } = await w.linked();
+    fake.servers.answers.push.push(status(429), status(429), status(429));
+    await w.answer(chatId);
+    await w.pass(5 * MINUTE);
+    expect(fake.servers.pushes).toHaveLength(3);
+    await w.lose("customerLine/answers:deliver");
+    await w.pass(10 * MINUTE);
+    expect(fake.servers.pushes).toHaveLength(4);
+    expect(await sent(w)).toMatchObject({ state: "SENT" });
   });
 
   it("goes out with the same key after the one who sent it stopped", async () => {
@@ -660,7 +750,13 @@ describe("an answer", () => {
     expect((await w.chatRow()).waitingSince).toBe(since);
     const { _id: messageId, retryKey } = await sent(w);
     const again = async (as = w.second) =>
-      allowed(await as.mutation(chatMessages.again, { chatId, messageId }));
+      allowed(
+        await as.mutation(chatMessages.again, {
+          chatId,
+          messageId,
+          seen: messageId,
+        }),
+      );
     expect(await again()).toBeNull();
     expect(await again()).toBeNull();
     expect((await w.chatRow()).waitingSince).toBeUndefined();
@@ -675,6 +771,44 @@ describe("an answer", () => {
       queuedByUserId: w.colleague.userId,
     });
   });
+
+  it.each([false, true])(
+    "goes again only when no colleague answered since, and wakes up nothing (somebody waits: %s)",
+    async (waits) => {
+      const w = await chatsWorld();
+      const { chatId } = await w.linked();
+      fake.servers.answers.push.push(status(400));
+      await w.answer(chatId, { text: "First try" });
+      await w.now();
+      const { _id: messageId } = await sent(w);
+      await w.pass(MINUTE);
+      await w.hear(says("Anybody there?", inGroup));
+      await w.pass(MINUTE);
+      await w.answer(chatId, { text: "Here I am." }, w.second);
+      await w.now();
+      const again = async (seen: Doc<"customerLineMessages">["_id"]) =>
+        allowed(
+          await w.admin.mutation(chatMessages.again, {
+            chatId,
+            messageId,
+            seen,
+          }),
+        );
+      expect(await again(messageId)).toMatchObject({
+        code: "ANSWERED_ALREADY",
+      });
+      // Seen, and sent all the same. The second question was answered already.
+      if (waits) await w.hear(says("One more thing", inGroup));
+      const { waitingSince } = await w.chatRow();
+      expect(waitingSince).toBe(waits ? Date.now() : undefined);
+      expect(await again((await sent(w))._id)).toBeNull();
+      expect((await w.chatRow()).waitingSince).toBe(waitingSince);
+      await w.now();
+      expect(
+        fake.servers.arrived.map(({ messages }) => messages[0]!.text),
+      ).toEqual(["Here I am.", "First try"]);
+    },
+  );
 
   it("does not wait again when a later answer arrived", async () => {
     const w = await chatsWorld();
@@ -743,6 +877,7 @@ describe("an answer", () => {
         await w.admin.mutation(chatMessages.again, {
           chatId,
           messageId: message!._id,
+          seen: message!._id,
         }),
       );
     await w.pass(12 * HOUR);
@@ -811,5 +946,26 @@ describe("an answer", () => {
       "LINE_CONNECTION_CLOSED",
     ]);
     expect(fake.servers.pushes).toEqual([]);
+  });
+
+  it("stays here when the group is closed between its turn and the call", async () => {
+    const w = await chatsWorld();
+    const { chatId } = await w.linked();
+    await w.answer(chatId);
+    const decrypt = crypto.subtle.decrypt.bind(crypto.subtle);
+    // Its turn has come: it opens the key of the account, and then asks again.
+    vi.spyOn(crypto.subtle, "decrypt").mockImplementationOnce(
+      async (...args) => {
+        await w.change({ away: true });
+        return decrypt(...args);
+      },
+    );
+    await w.now();
+    expect(fake.servers.pushes).toEqual([]);
+    expect(await sent(w)).toMatchObject({
+      state: "FAILED",
+      reason: "LINE_CHAT_CLOSED",
+      uncertain: false,
+    });
   });
 });

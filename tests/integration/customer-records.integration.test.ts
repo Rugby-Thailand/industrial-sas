@@ -7,7 +7,6 @@ import * as placesBackfill from "../../convex/customers/placesBackfill";
 import * as records from "../../convex/customers/records";
 import * as requirements from "../../convex/customers/requirements";
 import * as writes from "../../convex/customers/writes";
-import { NAVIGATION_PERMISSION } from "../../convex/model/authorization/navigationPermissions";
 import { customerWorld, FLOOR_STAFF } from "../fixtures/customer-world";
 import { call, expectDenied } from "../fixtures/domain-results";
 
@@ -444,7 +443,7 @@ describe("a customer form edit and its places", () => {
   });
 });
 
-describe("notes, complaints and containers", () => {
+describe("notes and containers", () => {
   it("adds and removes a note", async () => {
     const { world, save, seed } = await customerWorld();
     const note = await save(records.addCustomerNote, { text: " Call first " });
@@ -508,56 +507,6 @@ describe("notes, complaints and containers", () => {
     expect(
       await world.t.run((ctx) => ctx.db.query("customerNotes").collect()),
     ).toHaveLength(2);
-  });
-
-  it("neither names nor links a product without Buildings read", async () => {
-    const { world, customerId, run, save, product } = await customerWorld({
-      roleA: "CUSTOMER_EDITOR",
-      extraRoles: [
-        {
-          key: "CUSTOMER_EDITOR",
-          permissionCodes: [
-            NAVIGATION_PERMISSION.customers,
-            NAVIGATION_PERMISSION.customerManage,
-          ],
-        },
-      ],
-    });
-    const [linked, fresh] = [await product("P-1"), await product("P-2")];
-    const complaint = {
-      receivedOn: "2026-12-01",
-      words: "Wet",
-      status: "OPEN",
-      jobs: [],
-    };
-    const { documentId } = await save(records.saveCustomerComplaint, {
-      ...complaint,
-      expectedVersion: 0,
-      productIds: [],
-    });
-    await world.t.run((ctx) =>
-      ctx.db.patch(documentId as Id<"customerComplaints">, {
-        productIds: [linked],
-      }),
-    );
-    expect(
-      await run(records.listCustomerComplaints, { customerId }),
-    ).toMatchObject([{ products: [{ productId: linked }] }]);
-    expect(
-      JSON.stringify(await run(records.listCustomerComplaints, { customerId })),
-    ).not.toContain("Product P-1");
-    const edit = (productIds: string[]) =>
-      save(records.saveCustomerComplaint, {
-        ...complaint,
-        complaintId: documentId,
-        expectedVersion: 1,
-        productIds,
-      });
-    expect(await edit([linked, fresh])).toMatchObject({
-      code: "FIELD_INVALID",
-      field: "productIds",
-    });
-    expect(await edit([linked])).toMatchObject({ ok: true });
   });
 
   it("does not bring back or remove again what was removed", async () => {
@@ -624,57 +573,6 @@ describe("notes, complaints and containers", () => {
     expect(move).toMatchObject({
       createdAt: (container as { updatedAt: number }).updatedAt,
     });
-  });
-
-  it("moves a complaint from open to closed with its jobs and products", async () => {
-    const { customerId, run, save, seed, product } = await customerWorld();
-    const mine = await product("P-1");
-    const theirs = await product("P-2", {
-      customerId: await seed((_ctx, { customer }) => customer("B", "Beta")),
-    });
-    const complaint = {
-      receivedOn: "2026-12-01",
-      words: "Boxes arrived wet",
-      status: "OPEN",
-      jobs: [" FO-1 ", "FO-1", ""],
-      productIds: [mine],
-    };
-    expect(
-      await save(records.saveCustomerComplaint, {
-        ...complaint,
-        expectedVersion: 0,
-        productIds: [theirs],
-      }),
-    ).toMatchObject({ code: "FIELD_INVALID", field: "productIds" });
-    const saved = await save(records.saveCustomerComplaint, {
-      ...complaint,
-      expectedVersion: 0,
-    });
-    expect(saved).toMatchObject({ ok: true });
-    const close = (fields: object) =>
-      save(records.saveCustomerComplaint, {
-        ...complaint,
-        complaintId: saved.documentId,
-        expectedVersion: 1,
-        status: "CLOSED",
-        containment: "Sorted",
-        rootCause: "Leak",
-        correctiveAction: "Truck check",
-        ...fields,
-      });
-    expect(await close({})).toMatchObject({ field: "closedOn" });
-    expect(await close({ closedOn: "2026-12-05" })).toMatchObject({ ok: true });
-    expect(
-      await run(records.listCustomerComplaints, { customerId }),
-    ).toMatchObject([
-      {
-        status: "CLOSED",
-        closedOn: "2026-12-05",
-        jobs: ["FO-1"],
-        products: [{ productId: mine, name: "Product P-1" }],
-        version: 2,
-      },
-    ]);
   });
 
   it("counts containers held on each side and never below zero", async () => {

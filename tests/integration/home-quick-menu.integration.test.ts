@@ -327,8 +327,8 @@ describe("workspace/quickMenus:current", () => {
         await world.t.withIdentity(ACTOR).query(currentRef, {}),
       ),
     ).toMatchObject({
-      availableKeys: ["planner.customers"],
-      pinnedKeys: ["planner.customers"],
+      availableKeys: ["planner.customers", "planner.customerProblems"],
+      pinnedKeys: ["planner.customers", "planner.customerProblems"],
     });
   });
 

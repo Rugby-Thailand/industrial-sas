@@ -6,6 +6,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 import { EntryCounts, StandsInForTime } from "@/components/shell/entryCounts";
 import {
+  CUSTOMER_LINE_PERMISSION,
   ORDER_PERMISSION,
   SALES_PERMISSION,
 } from "../../../convex/model/authorization/navigationPermissions";
@@ -75,6 +76,8 @@ const FLOOR = "stock/floor:today";
 const ROAD = "stock/road:due";
 const DUE = "customers/due:listDueCustomers";
 const NAMES = "customers/linking:reviewSummary";
+const CHATS = "customerLine/chats:counts";
+const PROBLEMS = "customers/problems:waitingCount";
 const QUOTATIONS = "sales/reads:waitingCount";
 const ORDERS = "sales/ordersReads:waitingCount";
 const floor = (over: object = {}) =>
@@ -269,6 +272,8 @@ it("reads and shows only what the reader may open", () => {
     [ROAD]: "skip",
     [DUE]: "skip",
     [NAMES]: "skip",
+    [CHATS]: "skip",
+    [PROBLEMS]: "skip",
     [QUOTATIONS]: "skip",
     [ORDERS]: "skip",
   });
@@ -323,6 +328,25 @@ it("shows nothing of the warehouse without a chosen one", () => {
   expect(screen.queryByRole("region")).toBeNull();
 });
 
+it("counts the problems the reader looks after, and opens those", () => {
+  mocks.answers[PROBLEMS] = ok({ count: 2, more: false });
+  // Nobody needs the warehouse for them.
+  mocks.granted = [CUSTOMERS[0]!];
+  const view = show(["planner.customerProblems"]);
+  expect(lines()).toEqual([
+    [
+      "/master-data/customers/problems?mine=1",
+      "Customer problems2 wait for you",
+    ],
+  ]);
+  mocks.answers[PROBLEMS] = { status: "error", error: new Error("offline") };
+  view.rerender(ui(["planner.customerProblems"]));
+  expect(lines()[0]![1]).toBe("Customer problemsCould not be counted");
+  mocks.answers[PROBLEMS] = ok({ count: 0, more: false });
+  view.rerender(ui(["planner.customerProblems"]));
+  expect(screen.queryByRole("region")).toBeNull();
+});
+
 it("counts orders for the Planner, and no quotations", () => {
   mocks.answers[ORDERS] = ok({ count: 100, more: true });
   mocks.granted = [ORDER_PERMISSION.plan];
@@ -342,6 +366,33 @@ it("counts quotations only for somebody with a step in them", () => {
   expect(lines()).toEqual([["/sales/quotations", "Quotations2 wait for you"]]);
   mocks.answers[QUOTATIONS] = ok({ count: 0, more: false });
   view.rerender(ui(["sales.quotations"]));
+  expect(screen.queryByRole("region")).toBeNull();
+});
+
+it("counts the customers who wait for an answer, only for who may give one", () => {
+  mocks.answers[CHATS] = ok({
+    needsYou: { count: 50, more: true },
+    followUp: { count: 7, more: false },
+  });
+  mocks.granted = [CUSTOMERS[0]!, CUSTOMER_LINE_PERMISSION.read];
+  const view = show([]);
+  expect(mocks.calls[CHATS]).toBe("skip");
+  expect(screen.queryByRole("region")).toBeNull();
+  mocks.granted = [...mocks.granted, CUSTOMER_LINE_PERMISSION.send];
+  view.rerender(ui([]));
+  expect(lines()).toEqual([
+    ["/master-data/customers/line", "Customer chats50+ wait for you"],
+  ]);
+  mocks.answers[CHATS] = { status: "error", error: new Error("offline") };
+  view.rerender(ui([]));
+  expect(lines()).toEqual([
+    ["/master-data/customers/line", "Customer chatsCould not be counted"],
+  ]);
+  mocks.answers[CHATS] = ok({
+    needsYou: { count: 0, more: false },
+    followUp: { count: 7, more: false },
+  });
+  view.rerender(ui([]));
   expect(screen.queryByRole("region")).toBeNull();
 });
 

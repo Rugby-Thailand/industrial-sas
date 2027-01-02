@@ -422,6 +422,9 @@ it("keeps the runner unregistered and limits production imports to chat tools", 
     "../../convex/chat/tools/inventory.ts",
     "../../convex/chat/tools/people.ts",
     "../../convex/chat/tools/purchases.ts",
+    // `match` looks up what the AI read with the caller's own sign-in and
+    // rights, as an action cannot read by itself.
+    "../../convex/customers/problemAi.ts",
     // `limitTarget` finds the LINE group with the caller's own sign-in and
     // rights. It is internal, as its answer holds the sealed LINE key.
     "../../convex/sales/lineSending.ts",

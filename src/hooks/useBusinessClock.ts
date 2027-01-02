@@ -23,7 +23,8 @@ function notifyMinute() {
   for (const listener of minuteListeners) listener();
 }
 
-function subscribeMinute(refresh: () => void) {
+/** For a label that says how long something takes, without a clock of its own. */
+export function subscribeMinute(refresh: () => void) {
   minuteListeners.add(refresh);
   if (minuteListeners.size === 1) {
     const whenVisible = () => {

@@ -122,7 +122,9 @@ describe("message catalogues", () => {
         ROUTE_NAMESPACES["(desktop)/master-data/customers/line"],
       );
       expect(line).toHaveProperty("CustomerLine");
-      expect(line).not.toHaveProperty("CustomerProfile");
+      // A problem is saved over the chat, in the form of the problems page.
+      expect(line).toHaveProperty("CustomerProblems");
+      expect(line).not.toHaveProperty("CustomerWork");
     }
   });
 
@@ -283,8 +285,23 @@ describe("message catalogues", () => {
       // Only puts two others next to each other.
       "SalesOrders.work.part",
     ];
+    const exempt = new Set([
+      // These too, or they add a unit that Thai writes the same.
+      "CustomerLine.numbered",
+      "CustomerLine.when.at",
+      "CustomerLine.preview.from",
+      "CustomerLine.file.mb",
+      "CustomerLine.file.kb",
+      // What to look for on LINE's own pages, which have it in English only.
+      "CustomerLine.settings.secret",
+      "CustomerLine.settings.token",
+      "CustomerLine.settings.inLine.webhook",
+      "CustomerLine.settings.inLine.redelivery",
+      "CustomerLine.settings.inLine.groups",
+    ]);
 
     for (const [key, message] of FLATTENED.get("th") ?? []) {
+      if (exempt.has(key)) continue;
       if (exemptPrefixes.some((prefix) => key.startsWith(prefix))) continue;
       expect(thaiCharacters.test(message), `${key} = ${message}`).toBe(true);
     }

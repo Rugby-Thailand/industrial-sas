@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   hr: {} as Record<string, unknown>,
   granted: [] as string[],
   answer: { status: "pending" } as unknown,
+  chats: { status: "pending" } as unknown,
   asked: [] as unknown[],
 }));
 
@@ -24,8 +25,9 @@ vi.mock("convex/react", () => ({
     args: unknown;
   }) => {
     if (args === "skip") return { status: "pending" };
-    state.asked.push([getFunctionName(query), args]);
-    return state.answer;
+    const name = getFunctionName(query);
+    state.asked.push([name, args]);
+    return name === "customerLine/chats:counts" ? state.chats : state.answer;
   },
 }));
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => state.pathname }));
@@ -51,6 +53,7 @@ vi.mock("@/components/shell/search/useGrantedPermissions", () => ({
 
 import { DESKTOP_NAVIGATION } from "@/lib/navigation";
 
+import { CUSTOMER_LINE_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import { ApprovalsCount } from "./ApprovalsCount";
 import { StandsInForTime, useEntryCount } from "./entryCounts";
 import { useVisibleNavigation } from "./useVisibleNavigation";
@@ -63,6 +66,9 @@ function Probe() {
     <>
       <output aria-label="number">
         {useEntryCount("hr.approvals") ?? "none"}
+      </output>
+      <output aria-label="chats">
+        {useEntryCount("planner.customerLine") ?? "none"}
       </output>
       <output aria-label="menu">
         {hr?.items.map((item) => item.key).join(" ")}
@@ -100,6 +106,7 @@ beforeEach(() => {
   Object.assign(state, {
     pathname: "/hr/today",
     answer: { status: "pending" },
+    chats: { status: "pending" },
     asked: [],
   });
   as(SELF, REVIEW);
@@ -128,6 +135,40 @@ describe("how many decisions wait", () => {
     state.asked = [];
     as("inventory.read");
     show();
+    expect(state.asked).toEqual([]);
+  });
+});
+
+describe("how many chats with customers wait", () => {
+  const CUSTOMERS = "masterData.customer.read";
+  const { read: READ, send: SEND } = CUSTOMER_LINE_PERMISSION;
+  const counted = (count: number, more = false) => ({
+    status: "success",
+    data: {
+      ok: true,
+      value: { needsYou: { count, more }, followUp: { count: 7, more: false } },
+    },
+  });
+  const chats = () => screen.getByLabelText("chats").textContent;
+
+  it.each([
+    ["a number", counted(3), "3"],
+    ["more than can be counted", counted(50, true), "99+"],
+    ["nothing", counted(0), "none"],
+    ["refused", { status: "success", data: { ok: false } }, "none"],
+    ["failed", { status: "error", error: new Error("down") }, "none"],
+  ])("%s", (_case, answer, shown) => {
+    as(CUSTOMERS, READ, SEND);
+    state.chats = answer;
+    show();
+    expect(chats()).toBe(shown);
+  });
+
+  it("is asked only for somebody who may answer them", () => {
+    as(CUSTOMERS, READ);
+    state.chats = counted(3);
+    show();
+    expect(chats()).toBe("none");
     expect(state.asked).toEqual([]);
   });
 });

@@ -30,6 +30,8 @@ function queryState() {
     denied: new Set<string>(),
     warehouseId: "warehouse-a",
     permissions: finishedGoodsWorkspace.navigationPermissions,
+    /** Undefined for somebody who may read no warehouse. */
+    organization: finishedGoodsWorkspace.organization,
     revision: 0,
   };
 }
@@ -120,6 +122,7 @@ vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
   ...(await original<typeof WorkspaceModule>()),
   useWorkspace: () => ({
     ...finishedGoodsWorkspace,
+    organization: server.organization,
     navigationPermissions: server.permissions,
   }),
 }));

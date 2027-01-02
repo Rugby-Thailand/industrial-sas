@@ -441,11 +441,15 @@
       "UPLOAD_FAILED": "The file could not be uploaded. Check your connection and try again.",
       "UPLOAD_LIMITED": "You reached today’s upload limit. Try again tomorrow.",
       "CONTAINER_NOT_EMPTY": "There is still a balance. Record the returns before removing it.",
-      "UNKNOWN": "The change could not be saved. Check your connection and try again.",
       "SIGN_TAKEN": "Another customer has this colour now. Choose again.",
       "COMPANY_NOT_FOUND": "That company is gone.",
       "SIGN_INVALID": "This colour can't be used.",
-      "COMPANY_LIMIT": "No more than 8 companies."
+      "COMPANY_LIMIT": "No more than 8 companies.",
+      "PROBLEM_DONE": "Somebody already wrote what was done.",
+      "PROBLEM_OPEN": "This problem is open already.",
+      "NOT_A_PHOTO": "This photo can’t be used. Choose another one.",
+      "MESSAGE_NOT_THERE": "A message is not in the chat any more. Save again to go on without it.",
+      "UNKNOWN": "The change could not be saved. Check your connection and try again."
     },
     "requirements": {
       "title": "Shipping requirements",
@@ -724,8 +728,11 @@
             "update": "Document details changed",
             "remove": "Document removed"
           },
-          "complaint": {
-            "save": "Complaint recorded"
+          "problem": {
+            "save": "Problem saved",
+            "done": "Problem done",
+            "reopen": "Problem opened again",
+            "passOn": "Problem passed on"
           },
           "container": {
             "save": "Returnable container changed",
@@ -786,53 +793,6 @@
         "productId": "This product no longer belongs to this customer. Choose again."
       }
     },
-    "complaints": {
-      "title": "Complaints",
-      "complaint": "Complaint",
-      "add": "Add complaint",
-      "hint": "Start with what the customer reported. The cause and the fix can be added later.",
-      "empty": "No complaints yet.",
-      "wordsHint": "In the customer’s own words.",
-      "jobsHint": "One job number per line.",
-      "addProduct": "Choose a product",
-      "removeProduct": "Remove {product}",
-      "otherProduct": "Product in another warehouse",
-      "fields": {
-        "receivedOn": "Date reported",
-        "words": "What the customer reported",
-        "quantity": "Quantity affected",
-        "jobs": "Jobs affected",
-        "products": "Products affected",
-        "owner": "Person responsible",
-        "status": "Status",
-        "containment": "Containment",
-        "rootCause": "Root cause",
-        "correctiveAction": "Corrective action",
-        "closedOn": "Date closed"
-      },
-      "status": {
-        "OPEN": "Open",
-        "CONTAINED": "Contained",
-        "CLOSED": "Closed"
-      },
-      "statusHint": {
-        "OPEN": "Still needs containment.",
-        "CONTAINED": "Needs the containment filled in.",
-        "CLOSED": "Needs containment, root cause, corrective action and the date closed."
-      },
-      "fieldErrors": {
-        "receivedOn": "Choose the date it was reported.",
-        "words": "Enter what the customer reported.",
-        "quantity": "Enter a number from 0 to 1,000,000.",
-        "jobs": "Enter up to 20 job numbers.",
-        "productIds": "A product no longer belongs to this customer. Remove it and try again.",
-        "owner": "Use up to 200 characters.",
-        "containment": "Enter the containment.",
-        "rootCause": "Enter the root cause.",
-        "correctiveAction": "Enter the corrective action.",
-        "closedOn": "Choose the date closed, not before it was reported."
-      }
-    },
     "containers": {
       "title": "Returnable containers",
       "add": "Add container",
@@ -874,7 +834,7 @@
       "menu": "Add",
       "note": "Note",
       "document": "Document",
-      "complaint": "Complaint",
+      "problem": "Problem",
       "requirements": "Shipping requirements",
       "container": "Returnable container"
     }
@@ -944,6 +904,148 @@
       "close": "Close",
       "codeUsed": "Another company has this code.",
       "nowIn": "Now in {company}. Saving moves them here."
+    }
+  },
+  "CustomerProblems": {
+    "title": "Problems",
+    "problem": "Problem",
+    "save": "Save a problem",
+    "edit": "Edit",
+    "close": "Close",
+    "done": "Done",
+    "gone": "This problem is not here any more.",
+    "pieces": "{count, plural, one {# piece} other {# pieces}}",
+    "photoCount": "{count, plural, one {# photo} other {# photos}}",
+    "kinds": {
+      "MISSING": "Missing",
+      "TOO_MANY": "Too many",
+      "BAD_QUALITY": "Bad quality",
+      "WRONG_PRODUCT": "Wrong product",
+      "OTHER": "Something else"
+    },
+    "fixes": {
+      "SENT_AGAIN": "Sent again",
+      "TOOK_BACK": "Took it back",
+      "MONEY_BACK": "Gave money back",
+      "EXPLAINED": "Explained it"
+    },
+    "isDone": "Done",
+    "doneBy": "{date} · by {name}",
+    "triedBefore": "Done before",
+    "whatWeDid": "What did we do?",
+    "fixWords": "In your own words",
+    "reopen": "Open again",
+    "with": "Who looks after it",
+    "you": "You",
+    "me": "{name} (you)",
+    "noName": "Name not known",
+    "nobody": "Nobody",
+    "left": "Whoever looked after this can’t any more. Choose somebody else.",
+    "choosePerson": "Choose a person",
+    "savedBy": "{date} · saved by {name}",
+    "openChat": "Open the chat",
+    "none": "No problems yet.",
+    "openMore": "Only the {count, number} oldest open ones are shown.",
+    "doneMore": "Only the last {count, number} that are done are shown.",
+    "tabs": {
+      "open": "Open",
+      "done": "Done",
+      "month": "Month"
+    },
+    "whose": "Whose problems",
+    "all": "All",
+    "mine": "Mine",
+    "more": "Show more",
+    "empty": {
+      "OPEN": "No open problems",
+      "MINE": "Nothing waits for you",
+      "DONE": "Nothing is done yet"
+    },
+    "form": {
+      "words": "What did the customer say?",
+      "wordsPlaceholder": "Type it, or paste their message",
+      "kind": "What is wrong?",
+      "customer": "Customer",
+      "findCustomer": "Find a customer",
+      "clear": "Clear",
+      "customers": "Customers found",
+      "noCustomer": "No customer with this name",
+      "customersNotRead": "Customers can’t be read right now. Try again.",
+      "moreCustomers": "Type more to find others.",
+      "change": "Change",
+      "quantity": "Pieces",
+      "jobs": "Job number",
+      "more": "Date and products",
+      "receivedOn": "Day they told us",
+      "products": "Products",
+      "addProduct": "Add a product",
+      "removeProduct": "Remove {product}",
+      "otherProduct": "Product in another warehouse",
+      "check": "Please check",
+      "onlyTheStart": "Only the first 2,000 characters were kept.",
+      "staysInChat": "{count, plural, one {Another file stays in the chat. Open it there.} other {# other files stay in the chat. Open them there.}}",
+      "missing": "Still needed: {what}",
+      "missingWords": "what the customer said",
+      "missingKind": "what is wrong",
+      "missingCustomer": "the customer",
+      "fieldErrors": {
+        "words": "Use up to 2,000 characters.",
+        "receivedOn": "Choose a day that is not in the future.",
+        "quantity": "Enter a whole number from 1 to 1,000,000.",
+        "jobs": "Enter up to 20 job numbers, with commas between them.",
+        "productIds": "A product is not this customer’s any more. Remove it and try again."
+      }
+    },
+    "photos": {
+      "title": "Photos",
+      "photo": "Photo {number}",
+      "add": "Add a photo",
+      "paste": "or press Ctrl+V to paste a screenshot",
+      "remove": "Remove {photo}",
+      "sending": "Sending {photo}",
+      "again": "Try again",
+      "inChat": {
+        "DELETED": "Deleted by the sender",
+        "GONE": "Not there any more",
+        "TOO_LARGE": "Only in LINE"
+      }
+    },
+    "reading": {
+      "reading": "Reading… You can go on.",
+      "filled": "Filled in. Please check it.",
+      "nothing": "Nothing to fill in was found.",
+      "fill": "Fill in the rest",
+      "errors": {
+        "PROMPT_INVALID": "This can’t be read. Fill it in yourself.",
+        "AI_UNAVAILABLE": "This can’t be read right now. Fill it in yourself.",
+        "AI_TIMEOUT": "Reading took too long. Fill it in yourself.",
+        "AI_UNREADABLE": "This couldn’t be read. Fill it in yourself.",
+        "RATE_LIMITED": "Fill it in yourself. Reading works again in {minutes, plural, one {# minute} other {# minutes}}."
+      }
+    },
+    "month": {
+      "back": "Back to the month",
+      "earlier": "Month before",
+      "later": "Month after",
+      "none": "No problems this month",
+      "truncated": "There were more than {count, number} problems. Only the first {count, number} of the month are counted.",
+      "numbers": "The month in numbers",
+      "all": "All problems",
+      "pieces": "Pieces",
+      "withoutPieces": "{count, plural, one {{shown} problem says no number} other {{shown} problems say no number}}",
+      "byKind": "What was wrong",
+      "byCustomer": "Customers",
+      "byProduct": "Products",
+      "moreCustomers": "{count, plural, one {And {shown} more customer} other {And {shown} more customers}}",
+      "moreProducts": "{count, plural, one {And {shown} more product} other {And {shown} more products}}",
+      "maybeMoreProducts": "There may be more products.",
+      "hiddenProducts": "Products in another warehouse",
+      "noProduct": "No product given",
+      "problems": "{count, plural, one {{shown} problem} other {{shown} problems}}",
+      "ofPieces": "{count, plural, one {{shown} piece} other {{shown} pieces}}",
+      "lastOnly": "Only the last {count, number} are shown.",
+      "ofFirst": "Only from the first {count, number} problems of the month.",
+      "cutOff": "Only {count, number} of them are shown."
     }
   }
 }

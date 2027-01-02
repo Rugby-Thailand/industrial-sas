@@ -546,7 +546,7 @@ export async function finishMessage(
     leaseId: undefined,
     leaseExpiresAt: undefined,
   });
-  await ctx.scheduler.runAfter(wait, worker, { messageId: message._id });
+  await startWorker(ctx, worker, message._id, wait);
   return null;
 }
 

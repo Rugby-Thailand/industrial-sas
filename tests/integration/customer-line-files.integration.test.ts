@@ -206,6 +206,17 @@ describe("files customers send", () => {
     expect((await w.chatRow()).waitingSince).toBeDefined();
   });
 
+  it("starts again on its own when the first run never started", async () => {
+    const w = await chatsWorld();
+    fake.servers.files.set(PHOTO, () => bytes(7));
+    await w.call([photo()]);
+    await w.lose("customerLine/incomingFetch:run");
+    await w.now();
+    expect(await fileOf(w)).toEqual({ state: "LOADING" });
+    await w.pass(FETCH.leaseMs);
+    expect(await fileOf(w)).toMatchObject({ state: "READY" });
+  });
+
   it("starts again on its own when the one who fetched it stopped", async () => {
     const w = await chatsWorld();
     fake.servers.files.set(PHOTO, () => bytes(7));
@@ -314,6 +325,25 @@ const open = (w: ChatsWorld, address: string) => {
 };
 
 describe("files staff send", () => {
+  it("takes none for a chat that cannot be answered", async () => {
+    const w = await chatsWorld();
+    const { chatId } = await w.linked();
+    await w.t.run((ctx) =>
+      ctx.db.patch("customerLineChats", chatId, { away: true }),
+    );
+    expect(
+      allowed(
+        await w.admin.mutation(chatMessages.startFile, {
+          chatId,
+          name: "offer.pdf",
+          contentType: "application/pdf",
+          size: 9,
+        }),
+      ),
+    ).toEqual({ code: "LINE_CHAT_CLOSED" });
+    expect(await w.rows("customerLineUploads")).toEqual([]);
+  });
+
   it("sends text, photo and PDF in one push, and each code opens its one file", async () => {
     const w = await chatsWorld();
     const { chatId } = await w.linked();

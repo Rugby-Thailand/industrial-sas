@@ -14,7 +14,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CHAT_LIMITS, cleanName } from "../model/customerLine/chats";
-import { NOBODY_WAITS, waitedSince } from "./chatRows";
+import { NOBODY_WAITS, waitedSince, waitsSince } from "./chatRows";
 import { holds, primaryConnection, refused } from "./connection";
 import {
   CAPABILITY_GRANTS,
@@ -66,6 +66,7 @@ export function readersOf(ctx: TenantFunctionContext) {
     };
   };
   return {
+    me: ctx.tenant.actor._id,
     customer: once((id) => ctx.tenantDb.get<Doc<"customers">>("customers", id)),
     /** Who wrote a message, or null when LINE did not say. */
     person: once(
@@ -104,6 +105,7 @@ async function projectChat(
     away: chat.away,
     reminded: chat.reminded === true,
     version: chat.version,
+    ...(chat.state === "NOT_CUSTOMER" ? { firstAt: chat._creationTime } : {}),
     ...known(
       "name",
       "lineName",
@@ -133,6 +135,7 @@ async function projectChat(
             ...(last.text === undefined ? {} : { text: last.text }),
             deleted: last.deleted === true,
             by,
+            mine: last.userId === rows.me,
           },
         }),
   };
@@ -483,8 +486,8 @@ export const noAnswer = mutationWithOrg({
   ...sendGate,
   args: {
     chatId: v.string(),
-    /** The last message on the screen, or in the list. */
-    seen: v.id("customerLineMessages"),
+    /** The last message on the screen, or in the list; without when empty. */
+    seen: v.optional(v.id("customerLineMessages")),
     undo: v.optional(v.number()),
   },
   returns: v.union(
@@ -500,14 +503,17 @@ export const noAnswer = mutationWithOrg({
       if (!Number.isFinite(undo) || undo <= 0 || undo > Date.now())
         return refused("INVALID_TIME");
       if (before === null)
-        await ctx.tenantDb.patch("customerLineChats", chat._id, {
-          waitingSince: undo,
-        });
+        await ctx.tenantDb.patch(
+          "customerLineChats",
+          chat._id,
+          waitsSince(chat, undo),
+        );
       return { waitedSince: before };
     }
     if (before !== null)
       await ctx.tenantDb.patch("customerLineChats", chat._id, {
         ...NOBODY_WAITS,
+        remindAt: undefined,
         waitingSince: firstUnseen(await messagesAfter(ctx, chat, seen)),
       });
     return { waitedSince: before };

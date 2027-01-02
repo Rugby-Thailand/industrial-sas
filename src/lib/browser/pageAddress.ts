@@ -99,9 +99,11 @@ function writeWaiting() {
 export function updatePageAddress(
   change: (query: URLSearchParams) => void,
   mode: "push" | "replace" = "replace",
+  /** What this entry of the history is to remember. */
+  metadata: Readonly<Record<string, unknown>> = {},
 ) {
   if (isGuardTraversal()) {
-    const write = () => updatePageAddress(change, mode);
+    const write = () => updatePageAddress(change, mode, metadata);
     waiting = [...waiting, { path: committedPathname(), write }];
     // The guard says so with this event once it is done.
     window.addEventListener(browserQueryEvent, writeWaiting);
@@ -112,7 +114,7 @@ export function updatePageAddress(
   const here = appHistoryIndex() ?? 0;
   if (!cover) {
     onlyUnder(here);
-    updateBrowserQuery(change, { mode });
+    updateBrowserQuery(change, { mode, metadata });
     return;
   }
   const { keys, first } = cover;
@@ -126,19 +128,22 @@ export function updatePageAddress(
     change(query);
     updateBrowserQuery(() => {}, {
       rawSearch: `?${query}`,
-      metadata: Object.fromEntries(
-        keys.flatMap((key) =>
-          ["Origin", "OriginIndex", "Entry"].map((name) => [
-            key + name,
-            undefined,
-          ]),
+      metadata: {
+        ...metadata,
+        ...Object.fromEntries(
+          keys.flatMap((key) =>
+            ["Origin", "OriginIndex", "Entry"].map((name) => [
+              key + name,
+              undefined,
+            ]),
+          ),
         ),
-      ),
+      },
     });
     return;
   }
   const before = new URLSearchParams(window.location.search);
-  updateBrowserQuery(change, { mode });
+  updateBrowserQuery(change, { mode, metadata });
   if (mode === "push") return;
   const path = window.location.pathname;
   let below = belows.find((one) => one.first === first && one.path === path);

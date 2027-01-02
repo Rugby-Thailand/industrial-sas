@@ -252,6 +252,7 @@ async function handleLineWebhook(
     if (events.length === 0 && payload.events.length > 0) {
       return new Response(null, { status: 200 });
     }
+    let failed = false;
     // One call in practice. An empty list still proves the address.
     for (
       let from = 0;
@@ -267,11 +268,11 @@ async function handleLineWebhook(
           events: events.slice(from, from + LIMITS.events),
         },
       );
-      // LINE sends all of them again, and the ones that are here do nothing.
-      if (accepted.status !== "ok" || accepted.failed > 0)
-        return new Response(null, { status: 503 });
+      if (accepted.status !== "ok") return new Response(null, { status: 503 });
+      failed ||= accepted.failed > 0;
     }
-    return new Response(null, { status: 200 });
+    // LINE sends all of them again, and the ones that are here do nothing.
+    return new Response(null, { status: failed ? 503 : 200 });
   } catch {
     return new Response(null, { status: 503 });
   }

@@ -1,6 +1,6 @@
 # Customer chats in LINE
 
-Everything a customer writes to the company's LINE Official Account, in a group or one-to-one, is saved and can be answered in the app, under **Customers → LINE**. Start with a test group, then one customer, then all of them.
+Everything a customer writes to the company's LINE Official Account, in a group or one-to-one, is saved and can be answered in the app, under **Customer chats**. Start with a test group, then one customer, then all of them.
 
 Use an account of its own for customers, not the one of the staff bot. LINE allows one Official Account in a group at a time. [LINE's rules for groups](https://developers.line.biz/en/docs/messaging-api/group-chats/)
 
@@ -9,13 +9,15 @@ Use an account of its own for customers, not the one of the staff bot. LINE allo
 1. On the Convex deployment, set `LINE_SECRETS_KEY`: 32 random bytes in base64. Keep a copy in the secret manager. With another key the saved LINE keys cannot be read any more.
 2. Files need the R2 variables of the deployment (`R2_*`). Photos and links we send also need `CONVEX_SITE_URL`, which Convex sets by itself. The notice links to the privacy page with `STAFF_LINE_APP_ORIGIN`.
 3. Run `customerLine/provision:grantOrgAdminLineAccess` with the `orgId` of the company. It gives the four LINE rights to the administrator role. Give other people theirs in Access: read, answer, say whose chat it is, connect the account.
-4. In **Customers → LINE → Settings**, paste the channel secret and the channel access token, and check the name of the account.
+4. In **Customer chats**, open the settings (the gear at the top). Paste the channel secret and the channel access token there, and check the name of the account.
 5. Copy the webhook address from there into the account's Messaging API settings, and press **Verify** there. [LINE's check of the address](https://developers.line.biz/en/docs/messaging-api/verify-webhook-url/)
-6. Invite the account into the test group. In the settings, send the test message to that group. It goes only to a chat that nobody linked yet, so no customer gets it. After it arrived the account is on.
+6. Invite the account into the test group. In the settings, send the test message to that group. Whoever does this also needs the right to read customer chats, to choose the group. The choice is there only until the account is on. It goes only to a chat that nobody linked yet, so no customer gets it. After it arrived the account is on.
 
-Messages are saved from step 5 on. Only answers wait for the test.
+The settings show which of the three are done: the keys, the webhook and the test. Messages are saved from step 5 on. Only answers wait for the test.
 
 ### LINE's own settings
+
+The app cannot read these, so its settings page lists them too.
 
 | Where                         | Setting                               | Must be |
 | ----------------------------- | ------------------------------------- | ------- |
@@ -59,8 +61,12 @@ Try it in the test group first: link the group with a made-up customer, send a t
 
 ## Every day
 
+- **Needs you** has the chats that wait for an answer, the longest wait first. An answer takes a chat off the list, and so does **No answer needed**. Home and the menu count them for people who may answer.
+- **Follow up** has the chats with a reminder that somebody set with the clock beside the answer. When the time comes, the chat is under **Needs you** again.
+- **A colleague answered already**: the app shows their answer and keeps your words. Send again when yours is still needed.
 - **A new chat** asks whose it is. Look at the members in LINE when you are not sure, because everybody in the group reads every answer.
-- **Not a customer** deletes what was saved and leaves the group. Nothing more is saved until somebody presses **Use again**.
+- **Something went wrong with a delivery**: open the menu beside the customer's message and choose **Save as problem**. The form is filled with what that person sent in a row, their photos too. Needs the right to change customers. The message then says "Saved as a problem".
+- **Not a customer** deletes what was saved and leaves the group. Messages of a saved problem stay with the problem. Nothing more is saved until somebody presses **Use again**.
 - **The wrong customer**: choose another one in the same place. Messages that were sent before stay where they are.
 - **The account was removed from a group**: the chat stays and can be read, and answers are refused. Invite the account again and it is the same chat with the same customer.
 - **"Not sure"**: LINE never said whether it arrived. Look in the chat. Sending it again is safe for 23 hours, as LINE knows it by the same key. After that it is refused.
@@ -69,14 +75,14 @@ Try it in the test group first: link the group with a made-up customer, send a t
 
 ## What is kept, and how long
 
-| What                                             | How long                                                 |
-| ------------------------------------------------ | -------------------------------------------------------- |
-| Messages and files                               | 2 years. What a saved problem uses stays                 |
-| A chat that nobody linked                        | 30 days after its last message                           |
-| A message the customer deleted in LINE           | Its words and file go at once; "deleted a message" stays |
-| LINE's name of a group                           | Until the chat is linked                                 |
-| A file somebody picked for an answer, never sent | 1 day                                                    |
-| Files over 50 MB                                 | Never saved. They can be opened in LINE                  |
+| What                                             | How long                                               |
+| ------------------------------------------------ | ------------------------------------------------------ |
+| Messages and files                               | 2 years. What a saved problem uses stays               |
+| A chat that nobody linked                        | 30 days after its last message                         |
+| A message the customer deleted in LINE           | Its words and file go at once, also those of a problem |
+| LINE's name of a group                           | Until the chat is linked                               |
+| A file somebody picked for an answer, never sent | 1 day                                                  |
+| Files over 50 MB                                 | Never saved. They can be opened in LINE                |
 
 The daily job is `customerLine/retention:dispatch`. Without R2 it leaves messages alone, because the rows are how their files are found.
 

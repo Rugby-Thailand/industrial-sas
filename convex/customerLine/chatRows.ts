@@ -96,10 +96,14 @@ export const NOBODY_WAITS = Object.freeze({
 export const waitedSince = ({ waitingSince, putOffSince }: Chat) =>
   waitingSince ?? putOffSince;
 
-/** The customer waits since then, or since longer. */
+/**
+ * The customer waits since then, or since longer. A chat is in "Needs you" or
+ * it comes back at a time, never both.
+ */
 export const waitsSince = (chat: Chat, at: number) => ({
   waitingSince: Math.min(waitedSince(chat) ?? at, at),
   putOffSince: undefined,
+  remindAt: undefined,
 });
 
 const WAITING_READ = 100;

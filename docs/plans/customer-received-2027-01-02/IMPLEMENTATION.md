@@ -12,8 +12,8 @@ file counts.
 | 2   | `feat/customer-problems` | 3 and 5           | C server and screen     | nothing   |
 | 3   | `feat/on-the-road`       | 4                 | D server and screen     | nothing   |
 
-C and D do not touch `convex/customerLine` or `src/features/customerLine`. What joins them to the chats is a last commit in PR 2
-("Save as problem" on a message) and in PR 3 (the question to the customer), made after PR 1 is on `main`.
+C and D do not touch `convex/customerLine` or `src/features/customerLine`. Two things join them to the chats: "Save as problem" on
+a message, which is in PR 1 because PR 2 was on `main` first, and the question to the customer, the last commit of PR 3.
 
 Every part: audit by a second agent that did not write it, fixes, green `check`, merge. A merge deploys production.
 
@@ -164,7 +164,9 @@ goes. Design: `final-plan.html`, also as a phone.
 - Answer: text, photo, PDF. The draft stays for each chat (`sessionStorage`). "Remind me": today 16:00, tomorrow 9:00, or a time.
   Enter sends on a computer, Shift and Enter is a new line; on a phone Enter is a new line. Thai input must not send while it is
   being composed.
-- Beside it: last delivery, open orders, problems. Each only when the reader may see it, from functions that are there.
+- Beside it: last delivery, open orders, problems. Each only when the reader may see it, from functions that are there. Only the
+  last delivery has one of its own, `customers/activity.getLastDelivery`: the customer's activity reads the chats too, so every
+  new message would run it again.
 - Home and the menu: how many wait (`DashboardWaiting.tsx`, `ApprovalsCount.tsx`), only for people who may answer.
 - The customer's page opens that customer's chats.
 - Settings: the words of the notice, the chats that are "not a customer" with "Use again", and a checklist of LINE's own
@@ -193,7 +195,7 @@ A problem is what a customer says went wrong. It is a complaint that is quick to
   `containment`, `rootCause`, `correctiveAction` and `CONTAINED` go. Done can be opened again.
 - `files`: photos through `startUpload` and `finishUpload` of `convex/customers/documents.ts`, marked so that they are not listed
   among the customer's documents. Up to 10.
-- `messageIds` for messages of a chat (last commit).
+- `messages`: the messages of a chat it was saved from, each with whether it is a photo (in PR 1, below).
 
 It changes no stock, no job and no bill.
 
@@ -216,6 +218,20 @@ answer never writes anything. Without AI the form works by hand.
 - The customer's page shows their problems where the complaints are today.
 
 Rights: the customer read and edit rights, as today.
+
+### "Save as problem" on a customer's message (in PR 1)
+
+- In the menu of a message of the customer with words, a photo, a video, a voice message or a file. For people who may edit
+  customers. It takes along what the same person sent right before and after it, at most 20 messages and 10 photos, the nearest
+  first.
+- The form opens over the chat with the customer, the words, the photos and the day of the message. AI reads the words and no
+  photo. Videos and other files stay in the chat, and the form says so.
+- `problems.save` takes `messageIds` for a new problem. `messagesToKeep` of `convex/customerLine` checks that they are words or
+  files of the customer, in one chat of this organization, not deleted, and that the reader may read chats. `keep` is set in the
+  same mutation. Nothing is copied.
+- Everybody who may read the problem sees its photos (`problems.signChatPhotos`). "Open the chat" is there for people who may
+  read chats. A photo that its sender deleted, or that LINE no longer had, says so in its place.
+- The mark "Saved as a problem" comes from `keep` on the message. Saving again is possible.
 
 ## PR 3: on the road
 

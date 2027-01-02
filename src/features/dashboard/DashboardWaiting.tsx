@@ -19,38 +19,61 @@ import { useBusinessClock, useBusinessDate } from "@/hooks/useBusinessClock";
 import { clientRef } from "@/lib/convex/clientRef";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { floorRefs, roadRefs } from "@/lib/convex/stockApi";
-import { canOpenTarget, customersDuePath, ROUTES } from "@/lib/navigation";
+import {
+  canOpenTarget,
+  customersDuePath,
+  myCustomerProblemsPath,
+  ROUTES,
+  type StaticDestinationKey,
+} from "@/lib/navigation";
 import { navigationIcon } from "@/lib/navigationIcons";
 import { cn } from "@/lib/utils";
 import { api } from "../../../convex/_generated/api";
-import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import {
+  CUSTOMER_LINE_PERMISSION,
+  NAVIGATION_PERMISSION,
+} from "../../../convex/model/authorization/navigationPermissions";
 import type { QuickMenuKey } from "../../../convex/model/home/quickMenu";
 import { isPast } from "../../../convex/model/stock/road";
 
 const dueRef = clientRef(api.customers.due.listDueCustomers);
-const salesRefs = {
-  quotations: clientRef(api.sales.reads.waitingCount),
-  orders: clientRef(api.sales.ordersReads.waitingCount),
+/** Pages that count what waits for the reader themselves. */
+const COUNTED = {
+  problems: {
+    ref: clientRef(api.customers.problems.waitingCount),
+    href: myCustomerProblemsPath(),
+  },
+  quotations: {
+    ref: clientRef(api.sales.reads.waitingCount),
+    href: ROUTES.quotations,
+  },
+  orders: {
+    ref: clientRef(api.sales.ordersReads.waitingCount),
+    href: ROUTES.orders,
+  },
 };
 const namesRef = clientRef(api.customers.linking.reviewSummary);
+const chatsRef = clientRef(api.customerLine.chats.counts);
 
 type Line =
   | "pallets"
   | "jobs"
   | "road"
   | "customers"
-  | "quotations"
-  | "orders"
+  | "chats"
+  | keyof typeof COUNTED
   | "approvals";
 const PLACE = {
   pallets: "planner.palletFloor",
   jobs: "planner.palletJobs",
   road: "planner.palletJobs",
   customers: "planner.customers",
+  chats: "planner.customerLine",
+  problems: "planner.customerProblems",
   quotations: "sales.quotations",
   orders: "sales.orders",
   approvals: "hr.approvals",
-} as const satisfies Record<Line, QuickMenuKey>;
+} as const satisfies Record<Line, StaticDestinationKey>;
 
 /** What a line says: nothing when nothing waits there. */
 interface Waits {
@@ -76,11 +99,14 @@ export function DashboardWaiting({
 }) {
   const t = useTranslations("Home.waiting");
   const nav = useTranslations("Navigation");
+  const places: readonly string[] = available;
   const stock = useStockWaits(available);
   const road = useRoadWaits(available);
   const customers = useCustomersWait(available);
-  const quotations = useSalesWait("quotations", available);
-  const orders = useSalesWait("orders", available);
+  const chats = useChatsWait();
+  const problems = useCountedWait("problems", available);
+  const quotations = useCountedWait("quotations", available);
+  const orders = useCountedWait("orders", available);
   const approvals = useApprovalsWait(available);
   const lines: readonly (readonly [Line, string, Waits | "PENDING" | null])[] =
     [
@@ -88,6 +114,8 @@ export function DashboardWaiting({
       ["jobs", nav("palletJobs"), stock.jobs],
       ["road", t("road"), road],
       ["customers", nav("customers"), customers],
+      ["chats", nav("customerLine"), chats],
+      ["problems", nav("customerProblems"), problems],
       ["quotations", nav("quotations"), quotations],
       ["orders", nav("orders"), orders],
       ["approvals", nav("bar.hr.approvals"), approvals],
@@ -95,7 +123,7 @@ export function DashboardWaiting({
   const rows = lines.flatMap(([line, title, waits]): ReactNode[] => {
     if (waits === null) return [];
     if (waits === "PENDING" || !ready)
-      return available.includes(PLACE[line]) ? [<Room key={line} />] : [];
+      return places.includes(PLACE[line]) ? [<Room key={line} />] : [];
     const { href, facts, late } = waits;
     if (facts.length === 0 && late === undefined) return [];
     const Icon = line === "road" ? Truck : navigationIcon(PLACE[line]);
@@ -169,7 +197,7 @@ function Room() {
 /** The grants once they are known, the server's list of places before that. */
 function useMayOpen(available: readonly QuickMenuKey[]) {
   const granted = useGrantedPermissions();
-  return (key: (typeof PLACE)[Line]) =>
+  return (key: QuickMenuKey & StaticDestinationKey) =>
     available.includes(key) || canOpenTarget({ key }, granted);
 }
 
@@ -332,9 +360,33 @@ function useCustomersWait(
   };
 }
 
-/** Quotations or orders with a step for the reader, for whoever has one. */
-function useSalesWait(
-  line: "quotations" | "orders",
+/** Customers who wait for an answer in LINE, for whoever may give one. */
+function useChatsWait(): Waits | "PENDING" | null {
+  const t = useTranslations("Home.waiting");
+  const counted = useCounted();
+  const granted = useGrantedPermissions();
+  const may =
+    canOpenTarget({ key: PLACE.chats }, granted) &&
+    granted.includes(CUSTOMER_LINE_PERMISSION.send);
+  const answer = useQuery_experimental({
+    query: chatsRef,
+    args: may ? {} : "skip",
+  });
+  // It is no tile, so the place is known only together with the right.
+  if (!may || answer.status === "pending") return null;
+  if (answer.status === "error")
+    return { href: ROUTES.customerLine, facts: [t("unknown")] };
+  if (!answer.data.ok) return null;
+  const { count, more } = answer.data.value.needsYou;
+  return {
+    href: ROUTES.customerLine,
+    facts: count > 0 ? [t("approvals", counted(count, more))] : [],
+  };
+}
+
+/** Problems, quotations or orders that wait for the reader. */
+function useCountedWait(
+  line: keyof typeof COUNTED,
   available: readonly QuickMenuKey[],
 ): Waits | "PENDING" | null {
   const t = useTranslations("Home.waiting");
@@ -343,18 +395,18 @@ function useSalesWait(
   const may = useMayOpen(available)(PLACE[line]);
   const asks = may && authenticated;
   const answer = useQuery_experimental({
-    query: salesRefs[line],
+    query: COUNTED[line].ref,
     args: asks ? {} : "skip",
   });
   if (!may) return null;
   if (!authenticated) return readiness.kind === "LOADING" ? "PENDING" : null;
   if (answer.status === "pending") return "PENDING";
   if (answer.status === "error")
-    return { href: ROUTES[line], facts: [t("unknown")] };
+    return { href: COUNTED[line].href, facts: [t("unknown")] };
   if (!answer.data.ok) return null;
   const { count, more } = answer.data.value;
   return {
-    href: ROUTES[line],
+    href: COUNTED[line].href,
     facts: count > 0 ? [t("approvals", counted(count, more))] : [],
   };
 }

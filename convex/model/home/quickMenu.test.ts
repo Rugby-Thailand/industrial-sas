@@ -24,8 +24,17 @@ import {
 describe("home quick-menu catalog", () => {
   /** Menu entries that are not Home tiles: the customer list leads to both. */
   const NOT_TILES = ["planner.customerReview", "planner.customerLine"];
-  /** Tiles whose page left the menu: another entry or the bell leads there. */
-  const TILES_ONLY = ["hr.time", "hr.leave", "hr.holidays", "hr.notifications"];
+  /**
+   * Tiles whose page left the menu: another entry or the bell leads there. And
+   * one that starts a task on the page of another tile.
+   */
+  const TILES_ONLY = [
+    "planner.newProblem",
+    "hr.time",
+    "hr.leave",
+    "hr.holidays",
+    "hr.notifications",
+  ];
 
   it("offers the menu's destinations in menu order, then the pages that left the menu", () => {
     const standard = QUICK_MENU_CATALOG.filter(
@@ -149,15 +158,24 @@ describe("home quick-menu catalog", () => {
     expect(availableQuickMenuKeys(["masterData.storageLayout.read"])).toEqual(
       [],
     );
-    expect(availableQuickMenuKeys(["masterData.customer.read"])).toEqual([
-      "planner.customers",
-    ]);
+    const CUSTOMER_TILES = ["planner.customers", "planner.customerProblems"];
+    expect(availableQuickMenuKeys(["masterData.customer.read"])).toEqual(
+      CUSTOMER_TILES,
+    );
     expect(
       availableQuickMenuKeys([
         "masterData.warehouse.read",
         "masterData.customer.read",
       ]),
-    ).toEqual(["planner.customers"]);
+    ).toEqual(CUSTOMER_TILES);
+    // Saving a problem asks for both: to edit customers, and to see them.
+    expect(availableQuickMenuKeys(["masterData.customer.manage"])).toEqual([]);
+    expect(
+      availableQuickMenuKeys([
+        "masterData.customer.read",
+        "masterData.customer.manage",
+      ]),
+    ).toEqual([...CUSTOMER_TILES, "planner.newProblem"]);
     expect(availableQuickMenuKeys(["hr.team.review"])).toEqual([]);
     expect(
       availableQuickMenuKeys(["hr.self.access", "hr.team.review"]),
@@ -232,6 +250,15 @@ describe("home quick-menu catalog", () => {
       "planner.jobScan",
       "planner.storageLocations",
     ]);
+    // Whoever may change customers saves their problems from Home.
+    expect(
+      tiles([
+        ...warehouse,
+        "hr.self.access",
+        "masterData.customer.read",
+        "masterData.customer.manage",
+      ]),
+    ).toEqual([...lead, "planner.newProblem", "hr.today"]);
     expect(tiles(["hr.self.access"])).toEqual([
       "hr.announcements",
       "hr.leave",

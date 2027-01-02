@@ -698,6 +698,109 @@ it("lists what happened with a customer, newest first", async () => {
   );
 });
 
+describe("the last delivery of a customer", () => {
+  type Last = { last: { jobs: number; factoryOrders: string[] } | null };
+
+  it("is the newest of every warehouse, on sheets or pallets, however much came since", async () => {
+    const { world, customerId, run, save, seed, seeEveryWarehouse } =
+      await customerWorld();
+    await seeEveryWarehouse();
+    const read = () => run<Last>(activity.getLastDelivery, { customerId });
+    expect(await read()).toEqual({ last: null });
+
+    await seed(async (_ctx, { scan, customer }) => {
+      await scan("HERE", "2026-12-07", { customerId });
+      await scan("OTHER", "2026-12-01", {
+        customerId: await customer("B", "Beta"),
+        shippedAt: at("2026-12-08"),
+      });
+      for (const [job, warehouseId, day] of [
+        ["A-1", world.warehouses.alphaA, "2026-12-03"],
+        ["B-1", world.warehouses.bravoA, "2026-12-04"],
+        ["B-2", world.warehouses.bravoA, "2026-12-04"],
+      ] as const)
+        await scan(job, "2026-12-01", {
+          customerId,
+          warehouseId,
+          shippedAt: at(day),
+        });
+    });
+    for (let i = 0; i < 21; i += 1)
+      await save(records.addCustomerNote, { text: `Note ${i}` });
+    // The activity has 20 newer things to say.
+    expect(
+      (
+        await run<{ kind: string }[]>(activity.getCustomerActivity, {
+          customerId,
+        })
+      ).some(({ kind }) => kind === "SHIPPED"),
+    ).toBe(false);
+    expect(await read()).toEqual({
+      last: {
+        at: at("2026-12-04"),
+        jobs: 2,
+        factoryOrders: expect.arrayContaining(["B-1", "B-2"]),
+      },
+    });
+
+    await insertPackJob(world, "P-1", {
+      customerId,
+      firstPackedAt: at("2026-12-01"),
+      lastLeftAt: at("2026-12-05"),
+      status: "CLOSED",
+      closedBecause: "ALL_LEFT",
+    });
+    expect(await read()).toEqual({
+      last: { at: at("2026-12-05"), jobs: 1, factoryOrders: ["P-1"] },
+    });
+    // The whole day counts, and nothing of the night before.
+    for (const [job, time] of [
+      ["P-MORNING", "2026-12-05T00:10:00+07:00"],
+      ["P-BEFORE", "2026-12-04T23:50:00+07:00"],
+    ] as const)
+      await insertPackJob(world, job, {
+        customerId,
+        firstPackedAt: at("2026-12-01"),
+        lastLeftAt: Date.parse(time),
+        status: "CLOSED",
+        closedBecause: "ALL_LEFT",
+      });
+    expect(await read()).toEqual({
+      last: {
+        at: at("2026-12-05"),
+        jobs: 2,
+        factoryOrders: ["P-1", "P-MORNING"],
+      },
+    });
+    // Some of its pallets left, and the others are still to come.
+    await insertPackJob(world, "P-2", {
+      customerId,
+      firstPackedAt: at("2026-12-01"),
+      lastLeftAt: at("2026-12-06"),
+      palletsHere: 2,
+    });
+    expect(await read()).toEqual({
+      last: { at: at("2026-12-06"), jobs: 1, factoryOrders: ["P-2"] },
+    });
+  });
+
+  it("is nothing, and not “none”, for somebody who sees no warehouse", async () => {
+    const { customerId, run, seed } = await customerWorld({
+      roleA: "CHATS",
+      extraRoles: [
+        { key: "CHATS", permissionCodes: ["masterData.customer.read"] },
+      ],
+    });
+    await seed((_ctx, { scan }) =>
+      scan("GONE", "2026-12-01", {
+        customerId,
+        shippedAt: at("2026-12-03"),
+      }),
+    );
+    expect(await run(activity.getLastDelivery, { customerId })).toBeNull();
+  });
+});
+
 describe("where a customer's activity stops", () => {
   type Event = { kind: string; at: number; [field: string]: unknown };
   /** A note at each time; nothing else in the feed. */
