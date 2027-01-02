@@ -67,6 +67,7 @@ const answer = (
       ? (value as (args: Record<string, unknown>) => unknown)
       : () => value;
 };
+const NO_PROBLEMS = { open: [], openMore: false, done: [], doneMore: false };
 const bounded = (count: number) => ({ count, complete: true });
 const stock = {
   due: { late: 2, today: 1, soon: 3, later: 4, undated: 1 },
@@ -144,7 +145,7 @@ beforeEach(() => {
     sites: [],
     contacts: [],
   });
-  answer(customers.records.listCustomerComplaints, []);
+  answer(customers.problems.listOfCustomer, NO_PROBLEMS);
   answer(customers.records.listCustomerContainers, []);
   answer(customers.documents.listCustomerDocuments, []);
   answer(customers.due.getCustomerWork, {
@@ -186,7 +187,7 @@ describe("customer page", () => {
       "Due",
       "Shipping requirements",
       "Shipped on time",
-      "Complaints",
+      "Problems",
       "Returnable containers",
     ])
       expect(screen.queryByRole("region", { name })).toBeNull();
@@ -478,25 +479,35 @@ describe("customer page", () => {
     expect(card("Shipped on time")).not.toHaveTextContent(/pallet job/i);
   });
 
-  it("puts an open complaint among what needs attention", async () => {
-    answer(customers.records.listCustomerComplaints, [
-      {
-        complaintId: "complaint-1",
-        status: "OPEN",
-        receivedOn: "2026-06-01",
-        words: "Wrong label on two boxes",
-        jobs: ["FO-9"],
-        products: [],
-        version: 1,
-        updatedAt: 1,
-        updatedBy: null,
-      },
-    ]);
+  it("puts an open problem among what needs attention", async () => {
+    answer(customers.problems.listOfCustomer, {
+      ...NO_PROBLEMS,
+      open: [
+        {
+          problemId: "problem-1",
+          customer: { customerId: "customer-a", name: "Siam Steel" },
+          kind: "WRONG_PRODUCT",
+          words: "Wrong label on two boxes",
+          receivedOn: "2026-06-01",
+          photos: 0,
+          status: "OPEN",
+          responsible: {
+            userId: "user-b",
+            name: "Mali",
+            isMe: false,
+            left: false,
+          },
+        },
+      ],
+    });
+    answer(customers.problems.get, null);
     openPage();
-    await userEvent.click(
-      screen.getByRole("button", { name: /Wrong label on two boxes/ }),
+    const row = screen.getByRole("button", { name: /Wrong label on two/ });
+    expect(row).toHaveTextContent(/Wrong product · Jun 1, 2026.*Mali/);
+    await userEvent.click(row);
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      "This problem is not here any more.",
     );
-    expect(await screen.findByRole("dialog")).toHaveTextContent("Containment");
     await nativeBack();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(href()).toBe(PAGE);
@@ -930,16 +941,16 @@ describe("records under a customer", () => {
     expect(press("All1")).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("waits for requirements, complaints and containers instead of calling them empty", async () => {
+  it("waits for requirements, problems and containers instead of calling them empty", async () => {
     for (const query of [
       customers.requirements.getCustomerRequirements,
-      customers.records.listCustomerComplaints,
+      customers.problems.listOfCustomer,
       customers.records.listCustomerContainers,
     ])
       delete server.answers[getFunctionName(query)];
     const { user } = openSection("details");
     const loading = screen.getAllByTestId("panel-LOADING").length;
-    expect(screen.queryByText("No complaints yet.")).toBeNull();
+    expect(screen.queryByText("No problems yet.")).toBeNull();
     expect(screen.queryByText("No lent containers yet.")).toBeNull();
     // Nor can requirements be started over what may already be saved.
     await user.click(press("Add"));
@@ -948,10 +959,10 @@ describe("records under a customer", () => {
     ).toBeNull();
     live(() => {
       answer(customers.requirements.getCustomerRequirements, requirements);
-      answer(customers.records.listCustomerComplaints, []);
+      answer(customers.problems.listOfCustomer, NO_PROBLEMS);
       answer(customers.records.listCustomerContainers, []);
     });
-    expect(screen.getByText("No complaints yet.")).toBeInTheDocument();
+    expect(screen.getByText("No problems yet.")).toBeInTheDocument();
     // The page's other cards, which this test gives no answer, still load.
     expect(screen.queryAllByTestId("panel-LOADING")).toHaveLength(loading - 3);
   });
@@ -1061,28 +1072,6 @@ describe("records under a customer", () => {
       "Packing manual · Rev 5",
     );
     expect(press("Review changes", assist)).toBeEnabled();
-  });
-
-  it("checks a complaint's quantity before it is sent", async () => {
-    const { user } = openSection("details");
-    await user.click(press("Add complaint"));
-    const sheet = await screen.findByRole("dialog", { name: "Add complaint" });
-    expect(within(sheet).getByLabelText(/^Date reported/)).not.toHaveValue("");
-    await user.type(
-      within(sheet).getByRole("textbox", {
-        name: /^What the customer reported/,
-      }),
-      "Wrong label",
-    );
-    const quantity = within(sheet).getByRole("textbox", { name: /Quantity/ });
-    for (const wrong of ["1000001", "Infinity", "-1"]) {
-      await user.clear(quantity);
-      await user.type(quantity, wrong);
-      expect(press("Save", sheet)).toBeDisabled();
-    }
-    await user.clear(quantity);
-    await user.type(quantity, "2.5");
-    expect(press("Save", sheet)).toBeEnabled();
   });
 });
 
