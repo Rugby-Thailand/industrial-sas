@@ -197,12 +197,16 @@ describe("the question", () => {
         byApp("waits", { leavesAt: NOON + HOUR }, { state: "WAITING" }),
         byApp("pressed", { answered: { at: NOON, by: "Ann", counts: true } }),
         byApp("short", { said: { at: NOON, by: "Nok", all: false } }),
+        byApp("late", {}, { state: "FAILED", reason: "LINE_NOT_ALLOWED" }),
       ],
     };
     const { container } = show(<ChatsScreen />, "th");
     expect(row("waits")).toHaveTextContent(/^ระบบ.*จะส่ง วันนี้ 13:00$/);
     expect(row("pressed")).toHaveTextContent(/Ann กด “ถึงครบ” · 12:00$/);
     expect(row("short")).toHaveTextContent(/Nok แจ้งว่าถึงไม่ครบ · 12:00$/);
+    expect(row("late")).toHaveTextContent(
+      /คนที่ปล่อยรถหรือแจ้งว่าส่งถึง ไม่มีสิทธิ์จัดการของแล้ว$/,
+    );
     expect((await axe(container)).violations).toEqual([]);
   });
 });

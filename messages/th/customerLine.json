@@ -144,7 +144,7 @@
       "LINE_CUSTOMER_CHANGED": "เปลี่ยนลูกค้าแล้ว หรือลูกค้าถูกเก็บถาวร",
       "LINE_NOT_NEEDED": "ไม่ต้องส่งแล้ว",
       "LINE_NOT_ALLOWED": "ผู้ส่งไม่มีสิทธิ์ตอบแล้ว",
-      "LINE_APP_NOT_ALLOWED": "ผู้ส่งของไม่มีสิทธิ์ส่งของแล้ว",
+      "LINE_APP_NOT_ALLOWED": "คนที่ปล่อยรถหรือแจ้งว่าส่งถึง ไม่มีสิทธิ์จัดการของแล้ว",
       "LINE_LIMIT_REACHED": "ข้อความ LINE ของเดือนนี้หมดแล้ว",
       "LINE_BUSY": "LINE ไม่ว่าง",
       "LINE_REFUSED": "LINE ไม่รับข้อความนี้",
