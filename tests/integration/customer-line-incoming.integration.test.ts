@@ -25,6 +25,7 @@ import {
   withFakeServers,
 } from "../fixtures/chats-world";
 import { api } from "../../convex/_generated/api";
+import { LIMITS } from "../../convex/customerLine/policy";
 
 /** What customers write, from LINE's signed call to the chats staff see. */
 const fake = withFakeServers();
@@ -285,6 +286,19 @@ describe("events twice, at once and in the wrong order", () => {
       "Broken",
     ]);
     expect(await w.messages()).toHaveLength(2);
+
+    // Nor do the ones of a long call wait behind it.
+    const more = Array.from({ length: LIMITS.events }, (_, i) =>
+      says(`Later ${i}`, { ...inGroup, at: START + i }),
+    );
+    await w.t.run(async (ctx) => {
+      const row = (await ctx.db.query("customerLineChats").first())!;
+      const { _id, _creationTime, ...rest } = row;
+      await ctx.db.insert("customerLineChats", rest);
+    });
+    const failing = says("Broken too", { group: OTHER_GROUP, at: START });
+    expect((await w.call([failing, ...more])).status).toBe(503);
+    expect(await w.messages()).toHaveLength(2 + more.length);
   });
 });
 
@@ -360,8 +374,13 @@ describe("what the customer changes", () => {
     expect(await w.messages(OTHER_GROUP)).toMatchObject([
       { text: "New words", at: START - 4, editedAt: START - 2 },
     ]);
-    // An edit brings nothing back.
+    expect(await w.chatRow(OTHER_GROUP)).toMatchObject({
+      waitingSince: START - 4,
+      last: { text: "New words", at: START - 4 },
+    });
+    // An edit brings nothing back, and nobody waits for it any more.
     await w.hear(unsends("3002", { group: OTHER_GROUP }));
+    expect((await w.chatRow(OTHER_GROUP)).waitingSince).toBeUndefined();
     await w.hear(edits("3002", "Back again", { group: OTHER_GROUP }));
     const [deleted] = await w.messages(OTHER_GROUP);
     expect(deleted!.text).toBeUndefined();
@@ -413,6 +432,11 @@ describe("coming and going", () => {
     // A message that was written before the block says nothing about it.
     await w.hear(says("Late", { at: START - 8 }));
     expect((await w.chatRow(ALICE)).away).toBe(true);
+    // Who stops blocking it and writes is a friend, also when LINE says the
+    // one after the other.
+    await w.hear(says("I am back", { at: START - 5 }));
+    await w.hear(follows(ALICE, START - 6));
+    expect(await w.list("ALL")).toMatchObject([{ friend: true, away: false }]);
   });
 });
 
