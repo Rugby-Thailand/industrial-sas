@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Customer chats and deliveries: final plan</title>
+    <style>
+      @layer alone {
+        :root {
+          color-scheme: light dark;
+          --background: light-dark(#fff, #161616);
+          --foreground: light-dark(#1c1c1c, #ededed);
+          --muted-foreground: light-dark(#666, #a0a0a0);
+          --card: light-dark(#fff, #1d1d1d);
+          --secondary: light-dark(#f1f1f1, #2a2a2a);
+          --border: light-dark(#dedede, #383838);
+          --primary: light-dark(#1f5fd0, #7aa7ff);
+          --primary-foreground: light-dark(#fff, #101828);
+          --ring: light-dark(#1f5fd0, #7aa7ff);
+          --warning: light-dark(#9a5b00, #f0b45a);
+          --success: light-dark(#17753a, #67c98a);
+          --radius: 10px;
+        }
+        body {
+          background: var(--background);
+          font-family: system-ui, sans-serif;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --soft: color-mix(in srgb, var(--foreground) 8%, var(--card));
+      }
+      body {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--foreground);
+      }
+      h2 {
+        font-size: 18px;
+        line-height: 1.3;
+        font-weight: 650;
+        margin: 44px 0 6px;
+        letter-spacing: -0.01em;
+      }
+      h2 + p {
+        margin: 0 0 16px;
+        color: var(--muted-foreground);
+        max-width: 62ch;
+      }
+      ol,
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 3px;
+        text-decoration-color: var(--muted-foreground);
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+      svg {
+        flex: none;
+      }
+      .lead {
+        font-size: 17px;
+        line-height: 1.45;
+        margin: 0 0 22px;
+        max-width: 56ch;
+      }
+      /* flow */
+      .fl {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr) 34px minmax(
+            0,
+            1.15fr
+          );
+        align-items: center;
+      }
+      .col {
+        display: grid;
+        gap: 10px;
+      }
+      .bx {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 11px 13px;
+        background: var(--card);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        line-height: 1.3;
+        min-height: 62px;
+      }
+      .bx b {
+        font-weight: 600;
+        display: block;
+      }
+      .bx span {
+        font-size: 12.5px;
+        color: var(--muted-foreground);
+        display: block;
+      }
+      .bx svg {
+        color: var(--muted-foreground);
+      }
+      .bx.mid {
+        border: 1.5px solid var(--primary);
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        min-height: 134px;
+        gap: 4px;
+      }
+      .bx.mid svg {
+        color: var(--primary);
+      }
+      .ar {
+        display: grid;
+        place-items: center;
+        color: var(--muted-foreground);
+      }
+      /* example */
+      .app {
+        display: grid;
+        grid-template-columns: 196px minmax(0, 1fr) 158px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow: hidden;
+        background: var(--card);
+        height: 540px;
+        font-size: 13px;
+        line-height: 1.4;
+      }
+      .list {
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: auto;
+      }
+      .tabs {
+        display: flex;
+        border-bottom: 1px solid var(--border);
+        padding: 0 4px;
+        position: sticky;
+        top: 0;
+        background: var(--card);
+        flex: none;
+      }
+      .tabs button {
+        flex: auto;
+        border: 0;
+        background: none;
+        padding: 12px 3px 10px;
+        font-size: 12px;
+        color: var(--muted-foreground);
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+        white-space: nowrap;
+      }
+      .tabs button[aria-selected="true"] {
+        color: var(--foreground);
+        font-weight: 600;
+        border-color: var(--foreground);
+      }
+      .it {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: 0;
+        border-bottom: 1px solid var(--border);
+        background: none;
+        padding: 10px 12px;
+      }
+      .it[aria-current="true"] {
+        background: var(--soft);
+      }
+      .it div {
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        align-items: center;
+      }
+      .it b {
+        font-weight: 600;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        min-width: 0;
+      }
+      .it b svg {
+        color: var(--muted-foreground);
+      }
+      .it small {
+        font-size: 11.5px;
+        color: var(--muted-foreground);
+        white-space: nowrap;
+      }
+      .it small.w {
+        color: var(--warning);
+        font-weight: 600;
+      }
+      .it p {
+        margin: 2px 0 0;
+        color: var(--muted-foreground);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .none {
+        padding: 16px 12px;
+        color: var(--muted-foreground);
+      }
+      .th {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+      }
+      .hd {
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 57px;
+      }
+      .hd > div {
+        flex: 1;
+        min-width: 0;
+      }
+      .hd b {
+        font-size: 15px;
+        font-weight: 600;
+        display: block;
+        line-height: 1.25;
+      }
+      .hd span {
+        color: var(--muted-foreground);
+        font-size: 12px;
+      }
+      .back {
+        display: none;
+        border: 0;
+        background: none;
+        padding: 6px 8px 6px 0;
+      }
+      .ask {
+        padding: 10px 14px 12px;
+        border-bottom: 1px solid var(--border);
+        background: var(--soft);
+      }
+      .ask b {
+        font-weight: 600;
+      }
+      .ask div {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 7px;
+      }
+      .ms {
+        flex: 1;
+        overflow: auto;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        min-height: 0;
+      }
+      .m {
+        max-width: 88%;
+      }
+      .m small {
+        color: var(--muted-foreground);
+        font-size: 11.5px;
+        display: block;
+        margin: 0 0 2px 2px;
+      }
+      .b {
+        background: var(--soft);
+        border-radius: 13px;
+        padding: 8px 11px;
+        display: inline-block;
+        overflow-wrap: anywhere;
+      }
+      .m.me {
+        align-self: flex-end;
+        text-align: right;
+      }
+      .m.me .b {
+        background: var(--primary);
+        color: var(--primary-foreground);
+        text-align: left;
+      }
+      .ph {
+        width: 150px;
+        height: 84px;
+        border-radius: 13px;
+        background: var(--soft);
+        display: grid;
+        place-items: center;
+        color: var(--muted-foreground);
+      }
+      .fi {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .btn {
+        border: 1px solid var(--border);
+        background: var(--background);
+        border-radius: 8px;
+        min-height: 32px;
+        padding: 4px 10px;
+        font-weight: 500;
+        line-height: 1.2;
+      }
+      .m .btn {
+        margin-top: 6px;
+        display: block;
+      }
+      .btn.pri {
+        background: var(--primary);
+        color: var(--primary-foreground);
+        border-color: transparent;
+      }
+      .btn[aria-pressed="true"] {
+        border-color: var(--foreground);
+        box-shadow: inset 0 0 0 1px var(--foreground);
+      }
+      .sys {
+        text-align: center;
+        color: var(--muted-foreground);
+        font-size: 12px;
+      }
+      .card {
+        border: 1px solid var(--warning);
+        border-radius: 11px;
+        padding: 10px 12px;
+      }
+      .card.ok {
+        border-color: var(--border);
+      }
+      .card b {
+        font-weight: 600;
+        display: block;
+      }
+      .card span {
+        color: var(--muted-foreground);
+      }
+      .card div {
+        display: flex;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .cm {
+        border-top: 1px solid var(--border);
+        padding: 10px 12px;
+        display: grid;
+        gap: 8px;
+      }
+      .cm .rw {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .cm input {
+        flex: 1;
+        min-width: 0;
+        height: 38px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0 11px;
+        background: var(--background);
+      }
+      .cm .snd {
+        height: 38px;
+        border: 0;
+        border-radius: 10px;
+        padding: 0 14px;
+        font-weight: 600;
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+      .cm .lb {
+        font-size: 12px;
+        color: var(--muted-foreground);
+      }
+      .cm .rw .btn {
+        min-height: 28px;
+        font-size: 12px;
+      }
+      .sd {
+        border-left: 1px solid var(--border);
+        padding: 12px 13px;
+        overflow: auto;
+      }
+      .sd h4 {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted-foreground);
+        margin: 0 0 3px;
+      }
+      .sd h4:not(:first-child) {
+        margin-top: 16px;
+      }
+      .sd p {
+        margin: 0;
+      }
+      .sd i {
+        font-style: normal;
+        color: var(--muted-foreground);
+        font-size: 12px;
+        display: block;
+      }
+      .sd i.w {
+        color: var(--warning);
+        font-weight: 600;
+      }
+      .note {
+        font-size: 12.5px;
+        color: var(--muted-foreground);
+        margin: 10px 0 0;
+      }
+      /* steps */
+      .st > li {
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr) 190px;
+        gap: 2px 14px;
+        padding: 15px 0;
+        border-top: 1px solid var(--border);
+      }
+      .st .no {
+        font-size: 18px;
+        font-weight: 650;
+        line-height: 1.25;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted-foreground);
+      }
+      .st b {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .st p {
+        margin: 2px 0 0;
+        max-width: 54ch;
+      }
+      .st .nd {
+        font-size: 13px;
+        color: var(--muted-foreground);
+      }
+      .st .nd b {
+        display: block;
+        font-size: 12px;
+        color: var(--foreground);
+      }
+      .st .live {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 0 14px 44px;
+        grid-template-columns: none;
+        border: 0;
+        color: var(--success);
+        font-weight: 600;
+      }
+      .st .live span {
+        font-weight: 400;
+        color: var(--foreground);
+      }
+      /* tables and rules */
+      .tw {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+      }
+      th {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--muted-foreground);
+        text-align: right;
+        padding: 0 0 8px 14px;
+        vertical-align: bottom;
+      }
+      td {
+        border-top: 1px solid var(--border);
+        padding: 10px 0 10px 14px;
+        text-align: right;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+        padding-left: 0;
+      }
+      td:first-child {
+        font-weight: 600;
+      }
+      td small {
+        font-size: 12.5px;
+        font-weight: 400;
+        color: var(--muted-foreground);
+        display: block;
+      }
+      .ru {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px 32px;
+      }
+      .ru b {
+        display: block;
+        font-weight: 600;
+      }
+      .ru p {
+        margin: 1px 0 0;
+        color: var(--muted-foreground);
+      }
+      .sv {
+        display: grid;
+        grid-template-columns: 168px minmax(0, 1fr);
+      }
+      .sv dt {
+        padding-right: 14px !important;
+      }
+      .sv dt,
+      .sv dd {
+        margin: 0;
+        padding: 9px 0;
+        border-top: 1px solid var(--border);
+      }
+      .sv dt {
+        font-weight: 600;
+      }
+      @media (max-width: 640px) {
+        .fl {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .ar {
+          height: 30px;
+        }
+        .ar svg {
+          transform: rotate(90deg);
+        }
+        .bx.mid {
+          min-height: 84px;
+        }
+        .app {
+          grid-template-columns: minmax(0, 1fr);
+          height: auto;
+        }
+        .list,
+        .sd {
+          border: 0;
+        }
+        .th {
+          height: 500px;
+        }
+        .sd {
+          border-top: 1px solid var(--border);
+          display: grid;
+          gap: 12px;
+        }
+        .sd h4:not(:first-child) {
+          margin-top: 0;
+        }
+        .app.l .th,
+        .app.l .sd,
+        .app.t .list {
+          display: none;
+        }
+        .list {
+          min-height: 300px;
+        }
+        .back {
+          display: block;
+        }
+        .it {
+          padding: 12px;
+        }
+        .st > li {
+          grid-template-columns: 24px minmax(0, 1fr);
+          gap: 4px 10px;
+        }
+        .st .nd {
+          grid-column: 2;
+        }
+        .st .live {
+          padding-left: 34px;
+          align-items: flex-start;
+        }
+        .ru {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+        .sv {
+          grid-template-columns: 118px minmax(0, 1fr);
+        }
+        th {
+          white-space: normal;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <p class="lead">
+      Everything a customer writes to your company on LINE lands in one list in
+      the app. Staff answer there. One tap turns a message into a problem, and
+      it stays on Home until somebody has dealt with it.
+    </p>
+
+    <div class="fl">
+      <div class="col">
+        <div class="bx">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="9" cy="8" r="3.4" />
+            <path
+              d="M2.5 20c.4-4 3-6 6.500-6s6.100 2 6.500 6M16 5a3.200 3.200 0 010 6.200M18 14.500c2 .8 3.200 2.700 3.500 5.500"
+            />
+          </svg>
+          <div><b>LINE group</b><span>with your OA in it</span></div>
+        </div>
+        <div class="bx">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="8" r="3.600" />
+            <path d="M4.500 20c.5-4 3.500-6 7.500-6s7 2 7.500 6" />
+          </svg>
+          <div><b>One-to-one chat</b><span>with your OA</span></div>
+        </div>
+      </div>
+      <div class="ar">
+        <svg
+          width="22"
+          height="12"
+          viewBox="0 0 22 12"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M1 6h19M15 1l5 5-5 5" />
+        </svg>
+      </div>
+      <div class="bx mid">
+        <b>One list in the app</b
+        ><span
+          >Every message, photo and file is saved, with the customer’s orders
+          beside it</span
+        >
+      </div>
+      <div class="ar">
+        <svg
+          width="22"
+          height="12"
+          viewBox="0 0 22 12"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M1 6h19M15 1l5 5-5 5" />
+        </svg>
+      </div>
+      <div class="col">
+        <div class="bx">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 7L4 12l5 5M4 12h11c3 0 5 2 5 5v1" />
+          </svg>
+          <div><b>Answer</b><span>goes back to the same chat</span></div>
+        </div>
+        <div class="bx">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 4l9 16H3zM12 10v4.500M12 17.300v.1" />
+          </svg>
+          <div><b>Problem</b><span>waits on Home until it is done</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h2>The screen</h2>
+    <p>
+      A working example with made-up customers. Try an answer, “Save as
+      problem”, and the new chat from Ploy.
+    </p>
+    <div class="app l" id="app">
+      <div class="list" id="l"></div>
+      <div class="th" id="t"></div>
+      <div class="sd" id="s"></div>
+    </div>
+    <p class="note">
+      The customer who has waited longest is on top. An answer takes the chat
+      off the list, so nobody has to press “Done”.
+    </p>
+
+    <h2>The order of work</h2>
+    <p>
+      Each step is one release, and it is tested before the next one starts.
+    </p>
+    <ol class="st">
+      <li>
+        <span class="no">1</span>
+        <div>
+          <b>Keep and show every chat</b>
+          <p>
+            Groups and one-to-one, with photos, voice, video and files. Staff
+            say once which customer a chat belongs to.
+          </p>
+        </div>
+        <div class="nd"><b>From you</b>Nothing</div>
+      </li>
+      <li>
+        <span class="no">2</span>
+        <div>
+          <b>Answer from the app</b>
+          <p>
+            Text, photos, and PDFs as a link. “Remind me” for a promise. If a
+            colleague answered first, you see it before yours goes out. Home
+            shows how many customers wait.
+          </p>
+        </div>
+        <div class="nd">
+          <b>From you</b>Your OA for customers, and who may answer
+        </div>
+      </li>
+      <li class="live">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.200"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12.500l4.500 4.500L19 7.500" />
+        </svg>
+        <div>
+          Chats go live
+          <span
+            >in a test group first, then with one customer, then with all</span
+          >
+        </div>
+      </li>
+      <li>
+        <span class="no">3</span>
+        <div>
+          <b>Save a problem</b>
+          <p>
+            From a message in the chat. Also from a screenshot or a phone call,
+            for customers who write to a sales person’s own LINE. One person is
+            responsible until somebody writes what was done.
+          </p>
+        </div>
+        <div class="nd"><b>From you</b>Nothing</div>
+      </li>
+      <li>
+        <span class="no">4</span>
+        <div>
+          <b>After the truck leaves</b>
+          <p>
+            A list of what is on the road, with the delivery company and the
+            expected time. Staff press “Delivered”, or the expected time passes.
+            Then the app asks in the chat: “Did everything arrive?”
+          </p>
+        </div>
+        <div class="nd">
+          <b>From you</b>Names of your delivery companies, and which have an API
+        </div>
+      </li>
+      <li>
+        <span class="no">5</span>
+        <div>
+          <b>Look back once a month</b>
+          <p>
+            Problems by kind, product and customer. With real cases in front of
+            us, we decide what should happen after a problem, and which packing
+            rules you need.
+          </p>
+        </div>
+        <div class="nd"><b>From you</b>A short look together</div>
+      </li>
+    </ol>
+
+    <h2>What is saved</h2>
+    <p>
+      LINE sends the app every message from these chats. The app copies photos
+      and files at once, because LINE deletes them after a while.
+    </p>
+    <dl class="sv">
+      <dt>Text</dt>
+      <dd>
+        All of it. If a customer edits a message, the new words replace the old
+        ones.
+      </dd>
+      <dt>Photos, voice, video, files</dt>
+      <dd>Kept in your own file storage</dd>
+      <dt>Deleted by the customer</dt>
+      <dd>
+        Deleted here too, as
+        <a
+          href="https://developers.line.biz/en/docs/messaging-api/receiving-messages/#webhook-unsend-message"
+          >LINE recommends</a
+        >
+      </dd>
+      <dt>Not a customer</dt>
+      <dd>The chat is deleted, and nothing more from it is saved</dd>
+      <dt>How long</dt>
+      <dd>
+        2 years is my suggestion. A saved problem keeps its message and photos.
+      </dd>
+    </dl>
+
+    <h2>What LINE costs</h2>
+    <p>
+      Receiving is free. An answer counts once for each person who gets it, so a
+      group of five uses five. Quotations sent by LINE count too.
+    </p>
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>LINE plan</th>
+            <th>Baht a month</th>
+            <th>Messages</th>
+            <th>Answers to one person</th>
+            <th>Answers to a group of 5</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Free</td>
+            <td>0</td>
+            <td>300</td>
+            <td>300</td>
+            <td>60</td>
+          </tr>
+          <tr>
+            <td>Basic<small>my suggestion</small></td>
+            <td>1,280</td>
+            <td>15,000</td>
+            <td>15,000</td>
+            <td>3,000</td>
+          </tr>
+          <tr>
+            <td>Pro</td>
+            <td>1,780</td>
+            <td>35,000</td>
+            <td>35,000</td>
+            <td>7,000</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      Free is enough for the test. Basic is for when customers are connected.
+      Prices are before VAT.
+      <a
+        href="https://lineforbusiness.com/th/service/line-oa-features/broadcast-message"
+        >LINE Thailand’s prices</a
+      >, seen on 2 January 2027.
+    </p>
+
+    <h2>Rules that shaped the plan</h2>
+    <p>Most of these come from LINE. The app takes care of them.</p>
+    <div class="ru">
+      <div>
+        <b>Answer only in the app</b>
+        <p>
+          LINE does not say that we would receive what staff type in LINE’s own
+          OA app. So we switch that chat off. Customers then see “Read” at once.
+        </p>
+      </div>
+      <div>
+        <b>Customers are told that the chat is saved</b>
+        <p>
+          <a
+            href="https://terms2.line.me/LINE_Developers_user_data_policy?lang=en"
+            >LINE requires it</a
+          >
+          when messages are kept for more than 24 hours. The app sends one short
+          note when it joins a chat.
+        </p>
+      </div>
+      <div>
+        <b>No list of group members</b>
+        <p>
+          LINE does not allow group information to be kept for more than 24
+          hours. We keep the messages and who wrote them.
+        </p>
+      </div>
+      <div>
+        <b>If our server is down</b>
+        <p>
+          LINE can send missed messages again. That is
+          <a
+            href="https://developers.line.biz/en/docs/messaging-api/receiving-messages/#webhook-redelivery"
+            >off by default</a
+          >, so we switch it on.
+        </p>
+      </div>
+      <div>
+        <b>PDFs go out as a link</b>
+        <p>
+          LINE
+          <a href="https://developers.line.biz/en/faq/"
+            >does not let an app send a PDF</a
+          >.
+        </p>
+      </div>
+      <div>
+        <b>Seven days to answer some people</b>
+        <p>
+          Someone who has not added your OA as a friend can only be
+          <a
+            href="https://developers.line.biz/en/reference/messaging-api/#send-push-message"
+            >answered within 7 days</a
+          >. The app shows the time left.
+        </p>
+      </div>
+      <div>
+        <b>One OA in each group</b>
+        <p>
+          If a customer’s group already has another company’s OA, yours
+          <a
+            href="https://developers.line.biz/en/docs/messaging-api/group-chats/"
+            >cannot join</a
+          >. Use a one-to-one chat there.
+        </p>
+      </div>
+      <div>
+        <b>A problem changes no stock and no bill</b>
+        <p>It is only written down, until you decide what should happen.</p>
+      </div>
+    </div>
+
+    <h2>Not in this plan</h2>
+    <p style="margin: 0">
+      Answers written by AI, email and Facebook, packing rules, and loose boxes.
+      Email and Facebook can join the same list later.
+    </p>
+
+    <script>
+      const I = {
+        g: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" role="img" aria-label="Group"><circle cx="9" cy="8" r="3.400"/><path d="M2.500 20c.4-4 3-6 6.500-6s6.100 2 6.500 6M16 5a3.200 3.200 0 010 6.200M18 14.500c2 .8 3.200 2.700 3.500 5.500"/></svg>',
+        p: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" role="img" aria-label="One person"><circle cx="12" cy="8" r="3.600"/><path d="M4.500 20c.5-4 3.500-6 7.500-6s7 2 7.500 6"/></svg>',
+        img: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Photo of crushed boxes"><rect x="3" y="4" width="18" height="16" rx="2.500"/><circle cx="8.500" cy="9.500" r="1.500"/><path d="M21 16l-5-5-9 9"/></svg>',
+        f: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg>',
+        b: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+      };
+      const esc = (s) =>
+        s.replace(
+          /[&<>"]/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+        );
+      const C = [
+        {
+          n: "Rayong Wiring",
+          k: "g",
+          g: "Group, 6 people",
+          q: 0,
+          w: "42 min",
+          m: [
+            ["sys", "Truck left Thu 10:00 with 8 pallets"],
+            ["Anan", "Received, thank you"],
+            ["Anan", null, "img"],
+            ["Anan", "About 150 boxes are crushed", "bad"],
+          ],
+          d: ["FO-1187, 8 pallets", "Yesterday 15:10"],
+          o: ["OR-0231, 12,000 boxes", "Leaves Fri 15"],
+        },
+        {
+          n: "Ploy",
+          k: "p",
+          g: "New one-to-one chat",
+          q: 0,
+          w: "18 min",
+          nw: 1,
+          m: [
+            ["sys", "Ploy was told that this chat is saved"],
+            ["Ploy", "Hello, this is Ploy from Siam Foods. I am the new buyer"],
+            ["Ploy", "Order list January.pdf", "file"],
+          ],
+        },
+        {
+          n: "Hana",
+          k: "g",
+          g: "Group, 3 people",
+          q: 0,
+          w: "5 min",
+          m: [
+            ["Ken", "Can you send 2 pallets earlier?"],
+            ["sys", "Ken deleted a message"],
+          ],
+          d: ["FO-1150, 3 pallets", "Fri 8"],
+          o: ["OR-0219, 4,500 boxes", "Leaves Wed 20"],
+        },
+        {
+          n: "Siam Foods",
+          k: "p",
+          g: "One-to-one, May",
+          q: 1,
+          w: "Today 16:00",
+          m: [
+            ["May", "When does our order leave?"],
+            ["me", "I will ask the planner and tell you today"],
+          ],
+          d: ["FO-1169, 5 pallets", "Mon 11"],
+          o: ["OR-0228, 6,000 boxes", "Leaves tomorrow"],
+        },
+        {
+          n: "Eastern Parts",
+          k: "g",
+          g: "Group, 4 people",
+          q: 2,
+          w: "Mon",
+          m: [["Lek", "All 6 pallets arrived, thank you"]],
+          d: ["FO-1142, 6 pallets", "Mon 11"],
+          o: null,
+        },
+      ];
+      const T = ["Needs you", "Follow up", "All"],
+        $ = (i) => document.getElementById(i);
+      let tab = 0,
+        at = 0,
+        rem = null,
+        wide = 0;
+      const inTab = (x) => tab === 2 || x.q === tab,
+        last = (c) => {
+          const y = c.m
+            .filter((x) => x[1] && x[0] !== "sys" && x[0] !== "card")
+            .at(-1);
+          return (y[0] === "me" ? "You: " : "") + y[1];
+        };
+      function draw(f) {
+        const c = C[at];
+        $("l").innerHTML =
+          `<div class="tabs" role="tablist">${T.map((n, i) => {
+            const k = i < 2 ? C.filter((x) => x.q === i).length : 0;
+            return `<button role="tab" aria-selected="${i === tab}" data-tab="${i}">${n}${k ? " " + k : ""}</button>`;
+          }).join("")}</div>` +
+          (C.map((x, i) =>
+            inTab(x)
+              ? `<button class="it" aria-current="${i === at}" data-at="${i}"><div><b>${I[x.k]}${esc(x.n)}</b><small class="${x.q === 0 ? "w" : ""}">${x.w}</small></div><p>${esc(last(x))}</p></button>`
+              : "",
+          ).join("") || `<div class="none">Nobody is waiting</div>`);
+        $("t").innerHTML =
+          `<div class="hd"><button class="back" data-back aria-label="Back to the list">${I.b}</button><div><b>${esc(c.n)}</b><span>${c.g}</span></div>${c.q < 2 ? `<button class="btn" data-skip>No answer needed</button>` : ""}</div>${c.nw ? `<div class="ask"><b>Which customer is this?</b><div><button class="btn pri" data-link>Siam Foods</button><button class="btn" data-link>Another customer</button><button class="btn" data-not>Not a customer</button></div></div>` : ""}<div class="ms" id="ms">${c.m.map(([a, x, k]) => (a === "sys" ? `<div class="sys">${esc(x)}</div>` : a === "card" ? card(c) : `<div class="m ${a === "me" ? "me" : ""}">${a === "me" ? "" : `<small>${a}</small>`}${k === "img" ? `<div class="ph">${I.img}</div>` : k === "file" ? `<span class="b fi">${I.f}${esc(x)}</span>` : `<span class="b">${esc(x)}</span>`}${k === "bad" && !c.p ? `<button class="btn" data-save>Save as problem</button>` : ""}</div>`)).join("")}</div><form class="cm" id="f"><div class="rw"><input id="i" aria-label="Your answer" placeholder="${c.k === "g" ? "Write to the group" : "Write to " + (c.g.split(", ")[1] || c.n)}" autocomplete="off"><button class="snd">Send</button></div><div class="rw"><span class="lb">Remind me</span>${["Today 16:00", "Tomorrow 9:00"].map((x) => `<button type="button" class="btn" aria-pressed="${rem === x}" data-rem="${x}">${x}</button>`).join("")}</div></form>`;
+        $("s").innerHTML = c.nw
+          ? `<h4>Orders and deliveries</h4><p><i>Shown when you have chosen the customer</i></p>`
+          : `<div><h4>Last delivery</h4><p>${c.d[0]}<i>${c.d[1]}</i></p></div><div style="margin-top:14px"><h4>Open order</h4><p>${c.o ? `${c.o[0]}<i>${c.o[1]}</i>` : "<i>None</i>"}</p></div><div style="margin-top:14px"><h4>Problems</h4><p>${c.p === 2 ? `150 crushed<i class="w">Waits for Nok</i>` : "<i>None</i>"}</p></div>`;
+        const m = $("ms");
+        m.scrollTop = m.scrollHeight;
+        if (f) $(f)?.focus({ preventScroll: true });
+      }
+      const card = (c) =>
+        c.p === 1
+          ? `<div class="card"><b>Is this right?</b><span>Bad quality, 150 pieces<br>FO-1187, with the photo</span><div><button class="btn pri" data-yes>Save</button><button class="btn" data-no>Cancel</button></div></div>`
+          : `<div class="card ok"><b>Problem saved</b><span>150 pieces, FO-1187. Nok is responsible.</span></div>`;
+      const next = () => {
+        const i = C.findIndex(inTab);
+        if (i >= 0) at = i;
+        $("app").className = "app l";
+      };
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const d = b.dataset,
+          c = C[at];
+        if (d.tab) {
+          tab = +d.tab;
+          if (!inTab(C[at])) next();
+        } else if (d.at) {
+          at = +d.at;
+          rem = null;
+          $("app").className = "app t";
+        } else if ("back" in d) $("app").className = "app l";
+        else if (d.rem) rem = rem === d.rem ? null : d.rem;
+        else if ("link" in d) {
+          const other = b.textContent !== "Siam Foods";
+          c.nw = 0;
+          c.g = "One-to-one, Ploy";
+          c.n = other ? "Lanna Crafts" : "Siam Foods";
+          c.d = other
+            ? ["FO-1131, 2 pallets", "Thu 7"]
+            : ["FO-1169, 5 pallets", "Mon 11"];
+          c.o = other ? null : ["OR-0228, 6,000 boxes", "Leaves tomorrow"];
+        } else if ("not" in d) {
+          C.splice(at, 1);
+          at = 0;
+          next();
+        } else if ("save" in d) {
+          c.p = 1;
+          c.m.push(["card"]);
+        } else if ("yes" in d) c.p = 2;
+        else if ("no" in d) {
+          c.p = null;
+          c.m = c.m.filter((x) => x[0] !== "card");
+        } else if ("skip" in d) {
+          c.q = 2;
+          c.w = "Now";
+          next();
+        } else return;
+        const v = $("i")?.value;
+        draw();
+        if (d.rem && v) $("i").value = v;
+        if (d.rem) $("i").focus({ preventScroll: true });
+      });
+      document.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const v = $("i").value.trim();
+        if (!v) return;
+        const c = C[at];
+        c.m.push(["me", v]);
+        c.q = rem ? 1 : 2;
+        c.w = rem || "Now";
+        c.m.push(["sys", rem ? `Back on the list: ${rem}` : "Answered"]);
+        rem = null;
+        draw("i");
+      });
+      draw();
+    </script>
+  </body>
+</html>

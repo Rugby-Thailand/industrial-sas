@@ -9,38 +9,37 @@ import {
   StickyNote,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { Id } from "../../../convex/_generated/dataModel";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/button";
 import { NoteSheet } from "./CustomerActivity";
-import { ComplaintSheet } from "./CustomerComplaints";
 import { ContainerSheet } from "./CustomerContainers";
 import { useRecordEditor } from "./CustomerRecordSheet";
 import { DocumentSheet } from "./DocumentSheet";
+import type { ProblemCustomer } from "./problemDraft";
+import { NewProblemSheet } from "./ProblemForm";
 
-type Kind = "note" | "document" | "complaint" | "container";
+type Kind = "note" | "document" | "problem" | "container";
 
 /** Everything that can be put on file for this customer, from any tab. */
 export function CustomerAddMenu({
-  customerId,
-  today,
+  customer,
   onAddRequirements,
 }: {
-  readonly customerId: Id<"customers">;
-  readonly today: string | undefined;
+  readonly customer: ProblemCustomer;
   /** Absent once the customer has requirements; they are edited on their card. */
   readonly onAddRequirements?: (() => void) | undefined;
 }) {
   const t = useTranslations("CustomerProfile.add");
   const { key, edit, control } = useRecordEditor<Kind>();
+  const controlOf = (kind: Kind) => ({
+    ...control,
+    open: control.open && key === kind,
+    onOpenChange: (open: boolean) =>
+      open ? edit(kind) : control.onOpenChange(false),
+  });
   const sheet = (kind: Kind) => ({
-    control: {
-      ...control,
-      open: control.open && key === kind,
-      onOpenChange: (open: boolean) =>
-        open ? edit(kind) : control.onOpenChange(false),
-    },
-    customerId,
+    control: controlOf(kind),
+    customerId: customer.customerId,
   });
   return (
     <>
@@ -59,10 +58,10 @@ export function CustomerAddMenu({
             onSelect: () => edit("document"),
           },
           {
-            id: "complaint",
-            label: t("complaint"),
+            id: "problem",
+            label: t("problem"),
             icon: MessageSquareWarning,
-            onSelect: () => edit("complaint"),
+            onSelect: () => edit("problem"),
           },
           ...(onAddRequirements
             ? [
@@ -93,12 +92,7 @@ export function CustomerAddMenu({
         document={undefined}
         replace={false}
       />
-      <ComplaintSheet
-        {...sheet("complaint")}
-        complaint={undefined}
-        canEdit
-        today={today}
-      />
+      <NewProblemSheet control={controlOf("problem")} start={{ customer }} />
       <ContainerSheet {...sheet("container")} container={undefined} />
     </>
   );

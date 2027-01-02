@@ -1,5 +1,5 @@
 import { createPermissionGrants } from "./navigationGrants";
-import { createAiUsagePort, type AiUsagePort } from "./aiUsage";
+import { createAiUsagePort } from "./aiUsage";
 import {
   actionGeneric,
   internalMutationGeneric,
@@ -9,6 +9,7 @@ import {
   type ArgsArrayForOptionalValidator,
   type ArgsArrayToObject,
   type DefaultArgsForOptionalValidator,
+  type FunctionReference,
   type GenericActionCtx,
   type GenericMutationCtx,
   type GenericQueryCtx,
@@ -78,6 +79,7 @@ import {
   type WarehouseId,
 } from "./tenantContext";
 import { createConvexTenantContextLookups } from "./tenantContextLookups";
+import type { TenantActionFunctionContext } from "./tenantActionContext";
 import {
   createTenantDocumentAccess,
   TenantDbError,
@@ -141,22 +143,6 @@ export interface AdditionalPermissionGate {
   readonly permissionCode: string;
   readonly target: { readonly table: TenantTableName };
   readonly entitlementKey?: string;
-}
-
-export interface TenantActionFunctionContext {
-  readonly aiUsage: AiUsagePort;
-  readonly requestId: string;
-  readonly identity: UserIdentity;
-  readonly tenant: ActiveTenantContext;
-  readonly permission: PermissionDefinition;
-  /** The declared target's status; null when it is missing or another tenant's. */
-  readonly targetStatus: string | null;
-  /**
-   * Present when the action declares `rateLimit`: the persisted per-actor
-   * quota consumed by the authorization preflight. The handler must refuse
-   * the work when `allowed` is false.
-   */
-  readonly quota?: ActionQuotaVerdict;
 }
 
 interface TenantPolicyContext {
@@ -286,6 +272,8 @@ type TenantActionDefinition<
 
   /** A persisted per-actor quota, consumed only after authorization passes. */
   readonly rateLimit?: ActionRateLimit;
+  /** All it may read: a query that asks for the caller's right itself. */
+  readonly reads?: FunctionReference<"query">;
   readonly handler: (
     ctx: TenantActionFunctionContext,
     ...args: OneOrZeroArgs
@@ -763,6 +751,7 @@ async function runTenantAction<Args extends readonly unknown[], ReturnValue>(
   warehouseId: ((args: Args[0]) => WarehouseId | undefined) | undefined,
   spec: AuthorizationSpec<Args>,
   rateLimit: ActionRateLimit | undefined,
+  reads: FunctionReference<"query"> | undefined,
   handler: (ctx: TenantActionFunctionContext, ...args: Args) => ReturnValue,
 ): Promise<TenantFunctionOutcome<Awaited<ReturnValue>>> {
   const requestId = mintRequestId();
@@ -819,6 +808,9 @@ async function runTenantAction<Args extends readonly unknown[], ReturnValue>(
     identity,
     tenant: verdict.context,
     targetStatus: verdict.targetStatus,
+    ...(reads && {
+      read: (of: Record<string, unknown>) => rawContext.runQuery(reads, of),
+    }),
     aiUsage: createAiUsagePort(rawContext, {
       orgId: verdict.context.organization._id,
       actorUserId: verdict.context.actor._id,
@@ -1093,6 +1085,7 @@ export function actionWithOrg<
         definition.warehouseId,
         spec,
         definition.rateLimit,
+        definition.reads,
         definition.handler,
       ) as unknown as ReturnValue,
   }) as unknown as RegisteredAction<

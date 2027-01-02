@@ -18,25 +18,42 @@ import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { clientRef } from "@/lib/convex/clientRef";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { floorRefs } from "@/lib/convex/stockApi";
-import { canOpenTarget, customersDuePath, ROUTES } from "@/lib/navigation";
+import {
+  canOpenTarget,
+  customersDuePath,
+  myCustomerProblemsPath,
+  ROUTES,
+} from "@/lib/navigation";
 import { navigationIcon } from "@/lib/navigationIcons";
 import { api } from "../../../convex/_generated/api";
 import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import type { QuickMenuKey } from "../../../convex/model/home/quickMenu";
 
 const dueRef = clientRef(api.customers.due.listDueCustomers);
-const salesRefs = {
-  quotations: clientRef(api.sales.reads.waitingCount),
-  orders: clientRef(api.sales.ordersReads.waitingCount),
+/** Pages that count what waits for the reader themselves. */
+const COUNTED = {
+  problems: {
+    ref: clientRef(api.customers.problems.waitingCount),
+    href: myCustomerProblemsPath(),
+  },
+  quotations: {
+    ref: clientRef(api.sales.reads.waitingCount),
+    href: ROUTES.quotations,
+  },
+  orders: {
+    ref: clientRef(api.sales.ordersReads.waitingCount),
+    href: ROUTES.orders,
+  },
 };
 const namesRef = clientRef(api.customers.linking.reviewSummary);
 
 type Line =
-  "pallets" | "jobs" | "customers" | "quotations" | "orders" | "approvals";
+  "pallets" | "jobs" | "customers" | keyof typeof COUNTED | "approvals";
 const PLACE = {
   pallets: "planner.palletFloor",
   jobs: "planner.palletJobs",
   customers: "planner.customers",
+  problems: "planner.customerProblems",
   quotations: "sales.quotations",
   orders: "sales.orders",
   approvals: "hr.approvals",
@@ -68,14 +85,16 @@ export function DashboardWaiting({
   const nav = useTranslations("Navigation");
   const stock = useStockWaits(available);
   const customers = useCustomersWait(available);
-  const quotations = useSalesWait("quotations", available);
-  const orders = useSalesWait("orders", available);
+  const problems = useCountedWait("problems", available);
+  const quotations = useCountedWait("quotations", available);
+  const orders = useCountedWait("orders", available);
   const approvals = useApprovalsWait(available);
   const lines: readonly (readonly [Line, string, Waits | "PENDING" | null])[] =
     [
       ["pallets", nav("palletFloor"), stock.pallets],
       ["jobs", nav("palletJobs"), stock.jobs],
       ["customers", nav("customers"), customers],
+      ["problems", nav("customerProblems"), problems],
       ["quotations", nav("quotations"), quotations],
       ["orders", nav("orders"), orders],
       ["approvals", nav("bar.hr.approvals"), approvals],
@@ -273,9 +292,9 @@ function useCustomersWait(
   };
 }
 
-/** Quotations or orders with a step for the reader, for whoever has one. */
-function useSalesWait(
-  line: "quotations" | "orders",
+/** Problems, quotations or orders that wait for the reader. */
+function useCountedWait(
+  line: keyof typeof COUNTED,
   available: readonly QuickMenuKey[],
 ): Waits | "PENDING" | null {
   const t = useTranslations("Home.waiting");
@@ -284,18 +303,18 @@ function useSalesWait(
   const may = useMayOpen(available)(PLACE[line]);
   const asks = may && authenticated;
   const answer = useQuery_experimental({
-    query: salesRefs[line],
+    query: COUNTED[line].ref,
     args: asks ? {} : "skip",
   });
   if (!may) return null;
   if (!authenticated) return readiness.kind === "LOADING" ? "PENDING" : null;
   if (answer.status === "pending") return "PENDING";
   if (answer.status === "error")
-    return { href: ROUTES[line], facts: [t("unknown")] };
+    return { href: COUNTED[line].href, facts: [t("unknown")] };
   if (!answer.data.ok) return null;
   const { count, more } = answer.data.value;
   return {
-    href: ROUTES[line],
+    href: COUNTED[line].href,
     facts: count > 0 ? [t("approvals", counted(count, more))] : [],
   };
 }

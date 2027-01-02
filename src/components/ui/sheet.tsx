@@ -100,11 +100,14 @@ function Sheet({
   onOpenChange,
   backPending = false,
   backRevocationEpoch,
+  draftScope,
   completionRef,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Root> & {
   backPending?: boolean;
   backRevocationEpoch?: number;
+  /** For a caller whose own step inside the sheet shares its drafts. */
+  draftScope?: string;
   completionRef?: React.Ref<SheetCompletionHandle>;
 }) {
   const [local, setLocal] = React.useState(defaultOpen);
@@ -119,6 +122,7 @@ function Sheet({
       ...(backRevocationEpoch === undefined
         ? {}
         : { revocationEpoch: backRevocationEpoch }),
+      ...(draftScope === undefined ? {} : { draftScope }),
     },
   );
   useCompletionHandle(

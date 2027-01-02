@@ -145,6 +145,8 @@ export const FEATURE_REGISTRY = {
       customers("activity"),
       customers("due"),
       customers("setupAi"),
+      customers("problems"),
+      customers("problemAi"),
     ],
     cells: {
       read: "masterData.customer.read",

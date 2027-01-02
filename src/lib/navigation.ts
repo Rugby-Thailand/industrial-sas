@@ -173,6 +173,8 @@ export type StaticDestinationKey =
   | "sales.quotations"
   | "sales.orders"
   | "planner.customerReview"
+  | "planner.customerProblems"
+  | "planner.newProblem"
   | "planner.customerLine"
   | "planner.palletFloor"
   | "planner.palletJobs"
@@ -580,6 +582,10 @@ export const PURCHASING_NEW_REQUEST_ITEM = {
 
 export const customerEditPath = (customerId: string): string =>
   `${customerPath(customerId)}/edit`;
+
+/** The open problems the reader looks after. */
+export const myCustomerProblemsPath = (): string =>
+  `${ROUTES.customerProblems}?mine=1`;
 
 /** The customer list on its Due tab, as the list keeps it in its address. */
 export const customersDuePath = (): string =>

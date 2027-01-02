@@ -3,7 +3,6 @@ import { v } from "convex/values";
 
 import { byOrg, tenantFields } from "../lib/tenantTable";
 import {
-  complaintFields,
   contactFields,
   containerOwner,
   customerAliasFields,
@@ -11,6 +10,9 @@ import {
   customerFields,
   customerTagFields,
   documentKind,
+  problemFields,
+  problemFix,
+  problemStatus,
   requirementFields,
   requirementRule,
   siteFields,
@@ -142,7 +144,8 @@ export const customerTables = {
   /** Files the customer's rules come from, and packing reference photos. */
   customerDocuments: defineTable(
     tenantFields({
-      ...customer,
+      /** Missing for the photo of a problem that is not saved yet. */
+      customerId: v.optional(v.id("customers")),
       kind: documentKind,
       title: v.string(),
       revision: v.optional(v.string()),
@@ -164,6 +167,11 @@ export const customerTables = {
          * the customer's page: only `convex/sales` opens it, for who sees them.
          */
         v.literal("SALES"),
+        /**
+         * The photo of a problem: only that problem shows it, and it is not
+         * among the customer's documents (`problems.ts`).
+         */
+        v.literal("PROBLEM"),
       ),
       /** A pending upload that never finished is removed after this. */
       expiresAt: v.optional(v.number()),
@@ -187,17 +195,38 @@ export const customerTables = {
       createdByUserId: v.id("users"),
     }),
   ).index("by_orgId_customerId_createdAt", byOrg("customerId", "createdAt")),
-  /** Complaints as the customer raised them, through to the closed action. */
+  /** What customers say went wrong, until somebody writes what was done. */
   customerComplaints: defineTable(
     tenantFields({
       ...customer,
-      ...complaintFields,
-      /** Job numbers affected, as written on the ticket. */
-      jobs: v.array(v.string()),
-      productIds: v.array(v.id("finishedGoodsProducts")),
+      ...problemFields,
+      /** One person, until it is passed on. */
+      responsibleUserId: v.id("users"),
+      status: problemStatus,
+      /** Kept when it is opened again: what was tried before. */
+      done: v.optional(
+        v.object({
+          what: problemFix,
+          words: v.optional(v.string()),
+          at: v.number(),
+          byUserId: v.id("users"),
+        }),
+      ),
       ...versionedFields,
     }),
-  ).index("by_orgId_customerId_receivedOn", byOrg("customerId", "receivedOn")),
+  )
+    .index(
+      "by_orgId_customerId_status_receivedOn",
+      byOrg("customerId", "status", "receivedOn"),
+    )
+    .index("by_orgId_status_receivedOn", byOrg("status", "receivedOn"))
+    .index(
+      "by_orgId_status_responsibleUserId_receivedOn",
+      byOrg("status", "responsibleUserId", "receivedOn"),
+    )
+    /** A problem that is done does not change, so this is when it was done. */
+    .index("by_orgId_status_updatedAt", byOrg("status", "updatedAt"))
+    .index("by_orgId_receivedOn", byOrg("receivedOn")),
   /** Racks, boxes and pallets one side lends the other, with their balance. */
   customerContainers: defineTable(
     tenantFields({

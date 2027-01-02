@@ -160,6 +160,7 @@ const report = {
     }),
     STAFF_CHAT: metrics(),
     CUSTOMER_SETUP: metrics(),
+    CUSTOMER_PROBLEM: metrics(),
     AI_SEARCH: metrics(),
   },
   models: [],
@@ -347,6 +348,7 @@ describe("AiUsageScreen statement and feature strip", () => {
     ["LOCATION_LABEL_SCAN", "2 photos", "Average per photo"],
     ["AI_SEARCH", "2 searches", "Average per search"],
     ["CUSTOMER_SETUP", "2 requests", "Average per request"],
+    ["CUSTOMER_PROBLEM", "2 requests", "Average per request"],
     ["STAFF_CHAT", "2 requests", "Average per request"],
   ])("counts %s as %s", (kind, count, average) => {
     withReport({
@@ -388,6 +390,7 @@ describe("AiUsageScreen statement and feature strip", () => {
         }),
         STAFF_CHAT: metrics(),
         CUSTOMER_SETUP: metrics(),
+        CUSTOMER_PROBLEM: metrics(),
         AI_SEARCH: metrics(),
       },
     });
@@ -498,6 +501,7 @@ describe("AiUsageScreen statement and feature strip", () => {
         LOCATION_LABEL_SCAN: metrics(),
         STAFF_CHAT: metrics(),
         CUSTOMER_SETUP: metrics(),
+        CUSTOMER_PROBLEM: metrics(),
         AI_SEARCH: metrics({
           operationCount: 1,
           attemptCount: 1,

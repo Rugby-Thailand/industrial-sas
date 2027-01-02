@@ -48,6 +48,10 @@ const CLEANUP_BATCH = 50;
 /** Most links one call signs. */
 const MAX_SIGNED = 50;
 
+/** On the customer's page. The other files belong to an order or a problem. */
+const isListed = (row: Row) =>
+  row.state === "CURRENT" || row.state === "SUPERSEDED";
+
 const detailArgs = {
   kind: documentKind,
   title: v.string(),
@@ -243,32 +247,52 @@ export async function startUpload(
     (await atDocumentLimit(ctx, args.customerId))
   )
     return refused({ code: "TOO_MANY_DOCUMENTS" });
+  return startFile(
+    ctx,
+    args,
+    {
+      customerId: args.customerId,
+      ...Object.fromEntries(
+        Object.entries(details.value).filter(
+          ([, value]) => value !== undefined,
+        ),
+      ),
+      ...(args.replacesId ? { replacesId: args.replacesId } : {}),
+    },
+    { key: "customers.documentUpload", limit: 100, windowMs: 86_400_000 },
+  );
+}
+
+/**
+ * A signed PUT for a file whose details were checked. Its row is removed with
+ * the file when nobody finishes it in time.
+ */
+export async function startFile(
+  ctx: TenantFunctionContext,
+  {
+    contentType,
+    size,
+  }: { readonly contentType: string; readonly size: number },
+  details: Record<string, unknown>,
+  limit: Parameters<typeof consumeActionQuota>[2],
+) {
   if (!ctx.customerFiles) throw new Error("File storage unavailable");
   const now = Date.now();
-  const quota = await consumeActionQuota(
-    ctx.tenantDb,
-    ctx.tenant.actor._id,
-    { key: "customers.documentUpload", limit: 100, windowMs: 86_400_000 },
-    now,
-  );
+  const actor = ctx.tenant.actor._id;
+  const quota = await consumeActionQuota(ctx.tenantDb, actor, limit, now);
   if (!quota.allowed)
     return { status: "limited" as const, retryAt: now + quota.retryAfterMs };
   const r2Key = ctx.customerFiles.newKey();
   const uploadUrl = await ctx.customerFiles.signUpload(
     r2Key,
-    args.contentType,
-    args.size,
+    contentType,
+    size,
   );
-  const actor = ctx.tenant.actor._id;
   const documentId = (await ctx.tenantDb.insert(TABLE, {
-    customerId: args.customerId,
-    ...Object.fromEntries(
-      Object.entries(details.value).filter(([, value]) => value !== undefined),
-    ),
-    ...(args.replacesId ? { replacesId: args.replacesId } : {}),
+    ...details,
     r2Key,
-    mimeType: args.contentType,
-    size: args.size,
+    mimeType: contentType,
+    size,
     state: "PENDING",
     expiresAt: now + UPLOAD_GRACE_MS,
     version: 0,
@@ -281,7 +305,7 @@ export async function startUpload(
     status: "pending" as const,
     documentId,
     uploadUrl,
-    contentType: args.contentType,
+    contentType,
   };
 }
 
@@ -370,10 +394,7 @@ export const updateCustomerDocument = mutationWithOrg({
       operation: "customer.document.update",
       documentId: args.documentId,
       fields: async (before) =>
-        !before ||
-        before.state === "PENDING" ||
-        before.state === "ARCHIVED" ||
-        before.state === "SALES"
+        !before || !isListed(before)
           ? fail({ code: "NOT_FOUND" })
           : documentDetails(ctx, args, before.mimeType, before),
     }),
@@ -398,9 +419,7 @@ export function removeDocument(
     fields: async (before) => {
       if (
         !before ||
-        before.state === "PENDING" ||
-        before.state === "ARCHIVED" ||
-        (before.state === "SALES") !== (args.onlySales === true)
+        !(args.onlySales ? before.state === "SALES" : isListed(before))
       )
         return fail({ code: "NOT_FOUND" });
       if (before.state === "CURRENT" && before.replacesId)
@@ -438,7 +457,20 @@ export const signedDocument = v.object({
 });
 
 /** Links to files the caller has already been allowed to read. */
-export async function signDocuments(
+export const signDocuments = (
+  ctx: TenantFunctionContext,
+  ids: readonly Id<typeof TABLE>[],
+  allowed: (row: Row) => boolean,
+) =>
+  signFiles(
+    ctx,
+    ids,
+    (row) =>
+      row.state !== "PENDING" && row.state !== "ARCHIVED" && allowed(row),
+  );
+
+/** The same, also for one that is still on its way: `allowed` says whose. */
+export async function signFiles(
   ctx: TenantFunctionContext,
   ids: readonly Id<typeof TABLE>[],
   allowed: (row: Row) => boolean,
@@ -449,13 +481,7 @@ export async function signDocuments(
   const signed = await Promise.all(
     [...new Set(ids)].map(async (documentId) => {
       const row = await ctx.tenantDb.get<Row>(TABLE, documentId);
-      if (
-        !row ||
-        row.state === "PENDING" ||
-        row.state === "ARCHIVED" ||
-        !allowed(row)
-      )
-        return null;
+      if (!row || !allowed(row)) return null;
       return { documentId, ...(await files.signView(row.r2Key)) };
     }),
   );
@@ -471,7 +497,7 @@ export const signCustomerDocuments = mutationWithOrg({
     signDocuments(
       ctx,
       documentIds,
-      (row) => row.customerId === customerId && row.state !== "SALES",
+      (row) => row.customerId === customerId && isListed(row),
     ),
 });
 
