@@ -28,14 +28,15 @@ import {
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { nativeBack } from "@tests/fixtures/native-back";
 import { chooseOption } from "@tests/fixtures/select-control";
-import { lineActions, lineRefs, lineWrites } from "../lineApi";
+import { lineActions, lineRefs, lineWrites, type Account } from "../lineApi";
 import { LineSettingsScreen } from "./LineSettingsScreen";
 
 const PAGE = "/en/master-data/customers/line/settings";
 const OK = { ok: true, value: null } as const;
 const CONNECTED = { ok: true, value: ACCOUNT } as const;
 const code = (name: string) => ({ ok: true, value: { code: name } }) as const;
-const SETUP = { ...ACCOUNT, state: "setup", testSentAt: undefined } as never;
+const { testSentAt: _sent, ...untested } = ACCOUNT;
+const SETUP: Account = { ...untested, state: "setup" };
 
 beforeEach(() => {
   openDesk();
@@ -145,7 +146,8 @@ describe("the keys", () => {
 
 describe("the account", () => {
   it("shows its three steps and the address for LINE", () => {
-    desk.account = { ...SETUP, webhookVerifiedAt: undefined };
+    const { webhookVerifiedAt: _verified, ...account } = SETUP;
+    desk.account = account;
     show(<LineSettingsScreen />);
     expect(screen.getByText("Not ready yet")).toBeInTheDocument();
     expect(screen.getAllByText("Not yet")).toHaveLength(2);
@@ -165,12 +167,12 @@ describe("the account", () => {
       chat("one", {
         state: "NEW",
         lineName: "Our test",
-        customer: undefined as never,
+        customer: undefined,
       }),
       chat("two", {
         state: "NEW",
         lineName: "Other",
-        customer: undefined as never,
+        customer: undefined,
       }),
     ];
     const test = registerTestMutation(
@@ -272,20 +274,15 @@ describe("the account", () => {
 describe("the first message in a new chat", () => {
   const words = () =>
     screen.getByRole<HTMLTextAreaElement>("textbox", { name: "What it says" });
-  let setNote: ReturnType<typeof vi.fn>;
+  const setNote = vi.fn(async ({ note }: { note: string }) => {
+    commit((now) => {
+      now.account = { ...ACCOUNT, ...(note === "" ? {} : { note }) };
+    });
+    return OK;
+  });
   beforeEach(() => {
-    setNote = registerTestMutation(
-      lineWrites.setNote,
-      vi.fn(async ({ note }: { note: string }) => {
-        commit((now) => {
-          now.account = {
-            ...ACCOUNT,
-            ...(note === "" ? {} : { note }),
-          };
-        });
-        return OK;
-      }),
-    );
+    setNote.mockClear();
+    registerTestMutation(lineWrites.setNote, setNote);
   });
 
   it("has the standard words until somebody writes others", async () => {
@@ -326,7 +323,7 @@ describe("chats that are not a customer's", () => {
     desk.chats = [
       chat("gone", {
         state: "NOT_CUSTOMER",
-        customer: undefined as never,
+        customer: undefined,
         firstAt: NOON - 40 * DAY,
         version: 7,
       }),

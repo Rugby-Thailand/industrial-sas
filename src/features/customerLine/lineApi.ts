@@ -2,37 +2,37 @@ import { convexSiteOrigin } from "@/lib/convex/siteOrigin";
 import { typedClientRef, type RefValue } from "@/lib/convex/clientRef";
 import { api } from "../../../convex/_generated/api";
 
-const { chats, chatMessages, connection, transport } = api.customerLine;
-
 export const lineRefs = {
-  viewer: typedClientRef(connection.viewer),
-  account: typedClientRef(connection.getPrimaryConnection),
-  summary: typedClientRef(connection.getPrimaryConnectionSummary),
-  chats: typedClientRef(chats.list),
-  counts: typedClientRef(chats.counts),
-  chat: typedClientRef(chats.get),
-  messages: typedClientRef(chatMessages.list),
+  viewer: typedClientRef(api.customerLine.connection.viewer),
+  account: typedClientRef(api.customerLine.connection.getPrimaryConnection),
+  summary: typedClientRef(
+    api.customerLine.connection.getPrimaryConnectionSummary,
+  ),
+  chats: typedClientRef(api.customerLine.chats.list),
+  counts: typedClientRef(api.customerLine.chats.counts),
+  chat: typedClientRef(api.customerLine.chats.get),
+  messages: typedClientRef(api.customerLine.chatMessages.list),
 };
 export const lineWrites = {
-  link: chats.link,
-  rename: chats.rename,
-  notCustomer: chats.notCustomer,
-  useAgain: chats.useAgain,
-  noAnswer: chats.noAnswer,
-  remind: chats.remind,
-  files: chatMessages.files,
-  startFile: chatMessages.startFile,
-  finishFile: chatMessages.finishFile,
-  send: chatMessages.send,
-  again: chatMessages.again,
-  setNote: connection.setNote,
-  disconnect: connection.disconnectConnection,
+  link: api.customerLine.chats.link,
+  rename: api.customerLine.chats.rename,
+  notCustomer: api.customerLine.chats.notCustomer,
+  useAgain: api.customerLine.chats.useAgain,
+  noAnswer: api.customerLine.chats.noAnswer,
+  remind: api.customerLine.chats.remind,
+  files: api.customerLine.chatMessages.files,
+  startFile: api.customerLine.chatMessages.startFile,
+  finishFile: api.customerLine.chatMessages.finishFile,
+  send: api.customerLine.chatMessages.send,
+  again: api.customerLine.chatMessages.again,
+  setNote: api.customerLine.connection.setNote,
+  disconnect: api.customerLine.connection.disconnectConnection,
 };
 /** These ask LINE, so they are actions. */
 export const lineActions = {
-  connect: transport.connectPrimary,
-  test: transport.testConnection,
-  checkLimit: transport.checkLimit,
+  connect: api.customerLine.transport.connectPrimary,
+  test: api.customerLine.transport.testConnection,
+  checkLimit: api.customerLine.transport.checkLimit,
 };
 
 export type Viewer = RefValue<typeof lineRefs.viewer>;

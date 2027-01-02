@@ -174,17 +174,22 @@ export const THAI_BOX = {
   archived: false,
 } as NonNullable<OpenChat["customer"]>;
 
-export const chat = (id: string, fields: Partial<OpenChat> = {}): OpenChat => ({
-  _id: id as OpenChat["_id"],
-  kind: "GROUP",
-  state: "LINKED",
-  customer: THAI_BOX,
-  away: false,
-  reminded: false,
-  lastAt: NOON - HOUR,
-  version: 3,
-  ...fields,
-});
+/** `undefined` takes a fact away. */
+type ChatFields = {
+  readonly [Field in keyof OpenChat]?: OpenChat[Field] | undefined;
+};
+export const chat = (id: string, fields: ChatFields = {}) =>
+  ({
+    _id: id,
+    kind: "GROUP",
+    state: "LINKED",
+    customer: THAI_BOX,
+    away: false,
+    reminded: false,
+    lastAt: NOON - HOUR,
+    version: 3,
+    ...fields,
+  }) as OpenChat;
 export const message = (
   id: string,
   fields: Partial<ChatMessage> = {},
@@ -246,11 +251,11 @@ function pageOf<T>(all: readonly T[], size: number, cursor: unknown) {
 const waiting = () =>
   desk.chats
     .filter(({ waitingSince }) => waitingSince !== undefined)
-    .toSorted((a, b) => a.waitingSince! - b.waitingSince!);
+    .sort((a, b) => a.waitingSince! - b.waitingSince!);
 const later = () =>
   desk.chats
     .filter((one) => one.remindAt !== undefined && !one.waitingSince)
-    .toSorted((a, b) => a.remindAt! - b.remindAt!);
+    .sort((a, b) => a.remindAt! - b.remindAt!);
 
 const server: Record<string, (args: Args) => unknown> = {
   "customerLine/connection:viewer": () => desk.viewer,
@@ -279,7 +284,7 @@ const server: Record<string, (args: Args) => unknown> = {
                   (customerId === undefined ||
                     one.customer?.customerId === customerId),
               )
-              .toSorted((a, b) => (b.lastAt ?? 0) - (a.lastAt ?? 0)),
+              .sort((a, b) => (b.lastAt ?? 0) - (a.lastAt ?? 0)),
       desk.pageSize,
       cursor,
     ),
@@ -291,7 +296,7 @@ const server: Record<string, (args: Args) => unknown> = {
     const end = cursor === undefined ? all.length : Number(cursor);
     const from = Math.max(0, end - desk.messagePage);
     return {
-      page: all.slice(from, end).toReversed(),
+      page: all.slice(from, end).reverse(),
       continueCursor: from === 0 ? null : String(from),
     };
   },
@@ -346,16 +351,16 @@ export function commit(next: (now: typeof desk) => void) {
   live.version += 1;
   for (const listener of live.listeners) listener();
 }
-export const commitChat = (id: string, fields: Partial<OpenChat>) =>
+export const commitChat = (id: string, fields: ChatFields) =>
   commit((now) => {
     now.chats = now.chats.map((one) =>
-      one._id === id ? { ...one, ...fields } : one,
+      one._id === id ? chat(id, { ...one, ...fields }) : one,
     );
   });
 /** The same, while somebody looks at the screen. */
 export const change = (next: (now: typeof desk) => void) =>
   act(async () => commit(next));
-export const changeChat = (id: string, fields: Partial<OpenChat>) =>
+export const changeChat = (id: string, fields: ChatFields) =>
   act(async () => commitChat(id, fields));
 export const say = (chatId: string, ...more: ChatMessage[]) =>
   change((now) => {

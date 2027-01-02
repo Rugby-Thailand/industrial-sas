@@ -458,7 +458,9 @@ describe("an answer that did not go", () => {
     expect(log().getByText("May not have arrived")).toBeInTheDocument();
     expect(buttons()).toHaveLength(1);
     unmount();
-    delete desk.messages["a"]![0]!.sendAgainUntil;
+    desk.messages = {
+      a: [ours("unsure", { state: "FAILED", reason: "LINE_NOT_SURE" })],
+    };
     show(<ChatsScreen />);
     expect(log().queryByRole("button", { name: "Send again" })).toBeNull();
     expect(
@@ -530,7 +532,7 @@ describe("whose chat it is", () => {
 
   it("is said with one choice for a new chat, without a warehouse too", async () => {
     withoutWarehouse();
-    desk.chats = [chat("a", { state: "NEW", customer: undefined as never })];
+    desk.chats = [chat("a", { state: "NEW", customer: undefined })];
     const link = registerTestMutation(
       lineWrites.link,
       vi.fn(async () => {
@@ -582,7 +584,7 @@ describe("whose chat it is", () => {
 
   it("is not asked of somebody who cannot say it", () => {
     desk.viewer = { ...desk.viewer, canManageGroups: false };
-    desk.chats = [chat("a", { state: "NEW", customer: undefined as never })];
+    desk.chats = [chat("a", { state: "NEW", customer: undefined })];
     show(<ChatsScreen />);
     expect(
       screen.getByText("Nobody has said yet which customer this is"),
