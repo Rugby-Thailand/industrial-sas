@@ -75,8 +75,10 @@ changes no stock, job or bill.
   what was tried before.
 - Its month is the month of the day the customer said it, and not the day it was
   saved or done.
-- The month counts its first 1,000 problems. With more, the page says so and
-  every number on it has a plus.
+- The month counts its first 1,000 problems. With more, the page says so, every
+  number on it has a plus, and the list behind a number says that it is from
+  those 1,000. It looks up 500 products to know which ones the reader may see.
+  With more, the number of other products and of hidden ones gets a plus too.
 - Photos are stored like documents, and are never listed or counted as such. A
   photo that is taken out of a problem goes with the next cleanup.
 

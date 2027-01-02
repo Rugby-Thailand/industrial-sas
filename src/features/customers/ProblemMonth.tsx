@@ -19,9 +19,11 @@ import type { RefValue } from "@/lib/convex/clientRef";
 import { useQuery } from "@/lib/convex/react";
 import { PROBLEM_ICONS } from "./ProblemParts";
 import { ProblemRow } from "./ProblemRows";
-import { usePieces } from "./ProblemSheet";
 
 type Behind = FunctionArgs<typeof api.customers.problems.listOfMonth>["behind"];
+
+/** A number as it may be told, and the count its word goes with. */
+type Counted = { readonly count: number; readonly shown: string };
 
 const STEP = 50;
 /** The server gives no more behind one bar. */
@@ -131,9 +133,12 @@ function Numbers({
     );
   const found = outcome.value;
   if (found.problems === 0) return <EmptyState title={t("none")} />;
-  /** A plus where not every problem of the month was counted. */
-  const atLeast = (count: number) =>
-    `${format.number(count)}${found.truncated ? "+" : ""}`;
+  /** With a plus where not everything was counted: "1+" is more than one. */
+  const atLeast = (count: number, more = found.truncated): Counted => ({
+    count: more ? Math.max(2, count) : count,
+    shown: `${format.number(count)}${more ? "+" : ""}`,
+  });
+  const ofAllProducts = found.truncated || found.productsTruncated;
   const most = (bars: readonly { readonly problems: number }[]) =>
     Math.max(1, ...bars.map(({ problems }) => problems));
   const kinds = found.kinds;
@@ -144,6 +149,7 @@ function Numbers({
             id: "hidden",
             label: t("hiddenProducts"),
             problems: found.hiddenProducts,
+            counted: atLeast(found.hiddenProducts, ofAllProducts),
             what: { of: "HIDDEN_PRODUCTS" } as const,
           },
         ]
@@ -154,6 +160,7 @@ function Numbers({
             id: "none",
             label: t("noProduct"),
             problems: found.noProduct,
+            counted: atLeast(found.noProduct),
             what: { of: "NO_PRODUCT" } as const,
           },
         ]
@@ -164,6 +171,7 @@ function Numbers({
       id: productId as string,
       label: name,
       problems,
+      counted: atLeast(problems),
       what: { of: "PRODUCT", productId } as const,
     })),
     ...noProduct,
@@ -182,19 +190,19 @@ function Numbers({
           {
             id: "problems",
             label: all("title"),
-            value: atLeast(found.problems),
+            value: atLeast(found.problems).shown,
             onOpen: () => onBehind(t("all"), { of: "ALL" }),
           },
           {
             id: "pieces",
             label: t("pieces"),
-            value: atLeast(found.pieces),
+            value: atLeast(found.pieces).shown,
           },
         ]}
       />
       {found.withoutPieces > 0 ? (
         <p className="-mt-2 text-xs text-muted">
-          {t("withoutPieces", { count: found.withoutPieces })}
+          {t("withoutPieces", atLeast(found.withoutPieces))}
         </p>
       ) : null}
       <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -212,9 +220,8 @@ function Numbers({
                   />
                 }
                 label={label}
-                problems={problems}
-                shown={atLeast(problems)}
-                pieces={pieces}
+                problems={atLeast(problems)}
+                pieces={pieces > 0 ? atLeast(pieces) : undefined}
                 share={problems / most(kinds)}
                 onOpen={() => onBehind(label, { of: "KIND", kind })}
               />
@@ -225,7 +232,7 @@ function Numbers({
           title={t("byCustomer")}
           more={
             found.moreCustomers > 0
-              ? t("moreCustomers", { count: found.moreCustomers })
+              ? t("moreCustomers", atLeast(found.moreCustomers))
               : undefined
           }
         >
@@ -235,9 +242,8 @@ function Numbers({
               <Bar
                 key={customerId}
                 label={label}
-                problems={problems}
-                shown={atLeast(problems)}
-                pieces={pieces}
+                problems={atLeast(problems)}
+                pieces={pieces > 0 ? atLeast(pieces) : undefined}
                 share={problems / most(found.customers)}
                 onOpen={() => onBehind(label, { of: "CUSTOMER", customerId })}
               />
@@ -248,16 +254,17 @@ function Numbers({
           title={t("byProduct")}
           more={
             found.moreProducts > 0
-              ? t("moreProducts", { count: found.moreProducts })
-              : undefined
+              ? t("moreProducts", atLeast(found.moreProducts, ofAllProducts))
+              : found.productsTruncated
+                ? t("maybeMoreProducts")
+                : undefined
           }
         >
-          {ofProducts.map(({ id, label, problems, what }) => (
+          {ofProducts.map(({ id, label, problems, counted, what }) => (
             <Bar
               key={id}
               label={label}
-              problems={problems}
-              shown={atLeast(problems)}
+              problems={counted}
               share={problems / most(ofProducts)}
               onOpen={() => onBehind(label, what)}
             />
@@ -292,22 +299,18 @@ function Bar({
   icon,
   label,
   problems,
-  shown,
   pieces,
   share,
   onOpen,
 }: {
   readonly icon?: ReactNode;
   readonly label: string;
-  readonly problems: number;
-  /** The number of problems, as it may be told. */
-  readonly shown: string;
-  readonly pieces?: number;
+  readonly problems: Counted;
+  readonly pieces?: Counted | undefined;
   readonly share: number;
   readonly onOpen: () => void;
 }) {
   const t = useTranslations("CustomerProblems.month");
-  const ofPieces = usePieces();
   return (
     <li>
       <button
@@ -320,11 +323,9 @@ function Bar({
           <span className="line-clamp-2 min-w-0 wrap-anywhere">{label}</span>
         </span>
         <span className="text-right text-sm tabular-nums">
-          <span className="font-semibold">
-            {t("problems", { count: problems, shown })}
-          </span>
+          <span className="font-semibold">{t("problems", problems)}</span>
           {pieces ? (
-            <span className="text-muted"> · {ofPieces(pieces)}</span>
+            <span className="text-muted"> · {t("ofPieces", pieces)}</span>
           ) : null}
         </span>
         <ChevronRight aria-hidden="true" className="size-4 text-muted" />
@@ -369,9 +370,14 @@ function BehindList({
       />
     );
   if (!found) return <LedgerPanelStatus state={{ kind: "LOADING" }} />;
-  const { problems, total } = found;
+  const { problems, total, ofFirst } = found;
   return (
     <>
+      {ofFirst === undefined ? null : (
+        <p className="text-xs text-muted">
+          {t("month.ofFirst", { count: ofFirst })}
+        </p>
+      )}
       <RowList>
         {problems.map((problem) => (
           <ProblemRow
@@ -393,7 +399,9 @@ function BehindList({
           </Button>
         ) : (
           <p className="text-xs text-muted">
-            {t("month.lastOnly", { count: problems.length })}
+            {t(ofFirst === undefined ? "month.lastOnly" : "month.cutOff", {
+              count: problems.length,
+            })}
           </p>
         )
       ) : null}

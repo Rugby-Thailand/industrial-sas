@@ -1023,16 +1023,20 @@
       "numbers": "ตัวเลขของเดือน",
       "all": "ปัญหาทั้งหมด",
       "pieces": "จำนวนชิ้น",
-      "withoutPieces": "{count, plural, other {# รายการไม่ได้บอกจำนวน}}",
+      "withoutPieces": "{count, plural, other {{shown} รายการไม่ได้บอกจำนวน}}",
       "byKind": "ปัญหาอะไร",
       "byCustomer": "ลูกค้า",
       "byProduct": "สินค้า",
-      "moreCustomers": "{count, plural, other {และลูกค้าอีก # ราย}}",
-      "moreProducts": "{count, plural, other {และสินค้าอีก # รายการ}}",
+      "moreCustomers": "{count, plural, other {และลูกค้าอีก {shown} ราย}}",
+      "moreProducts": "{count, plural, other {และสินค้าอีก {shown} รายการ}}",
+      "maybeMoreProducts": "อาจมีสินค้าอีก",
       "hiddenProducts": "สินค้าในคลังอื่น",
       "noProduct": "ไม่ได้บอกสินค้า",
       "problems": "{count, plural, other {{shown} ปัญหา}}",
-      "lastOnly": "แสดงเฉพาะ {count, number} รายการล่าสุด"
+      "ofPieces": "{count, plural, other {{shown} ชิ้น}}",
+      "lastOnly": "แสดงเฉพาะ {count, number} รายการล่าสุด",
+      "ofFirst": "ดูจาก {count, number} รายการแรกของเดือนเท่านั้น",
+      "cutOff": "แสดงเฉพาะ {count, number} รายการ"
     }
   }
 }

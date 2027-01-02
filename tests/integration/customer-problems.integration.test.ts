@@ -777,13 +777,39 @@ describe("the month", () => {
       );
     await rows(1_000);
     const month = () => run<Month>(problems.month, { month: "2026-12" });
+    const behind = () =>
+      run<{ total: number }>(problems.listOfMonth, {
+        month: "2026-12",
+        behind: { of: "KIND", kind: "MISSING" },
+        take: 1,
+      });
     expect(await month()).toMatchObject({ problems: 1_000, truncated: false });
+    expect(await behind()).not.toHaveProperty("ofFirst");
     await rows(1);
+    expect(await behind()).toMatchObject({ total: 1_000, ofFirst: 1_000 });
     expect(await month()).toMatchObject({
       problems: 1_000,
       pieces: 1_000,
       truncated: true,
     });
+  });
+
+  it("is nothing for anything but one month", async () => {
+    const { customerId, world, run } = await office();
+    await seedProblems(world, [{ customerId, receivedOn: "2026-12-01" }]);
+    for (const month of ["2026", "2026-1", "2026-13", ""]) {
+      expect(await run(problems.month, { month })).toMatchObject({
+        problems: 0,
+        customers: [],
+      });
+      expect(
+        await run(problems.listOfMonth, {
+          month,
+          behind: { of: "ALL" },
+          take: 50,
+        }),
+      ).toEqual({ problems: [], total: 0 });
+    }
   });
 
   it("keeps the products of a warehouse without access apart from the others", async () => {

@@ -1023,16 +1023,20 @@
       "numbers": "The month in numbers",
       "all": "All problems",
       "pieces": "Pieces",
-      "withoutPieces": "{count, plural, one {# problem says no number} other {# problems say no number}}",
+      "withoutPieces": "{count, plural, one {{shown} problem says no number} other {{shown} problems say no number}}",
       "byKind": "What was wrong",
       "byCustomer": "Customers",
       "byProduct": "Products",
-      "moreCustomers": "{count, plural, one {And # more customer} other {And # more customers}}",
-      "moreProducts": "{count, plural, one {And # more product} other {And # more products}}",
+      "moreCustomers": "{count, plural, one {And {shown} more customer} other {And {shown} more customers}}",
+      "moreProducts": "{count, plural, one {And {shown} more product} other {And {shown} more products}}",
+      "maybeMoreProducts": "There may be more products.",
       "hiddenProducts": "Products in another warehouse",
       "noProduct": "No product given",
       "problems": "{count, plural, one {{shown} problem} other {{shown} problems}}",
-      "lastOnly": "Only the last {count, number} are shown."
+      "ofPieces": "{count, plural, one {{shown} piece} other {{shown} pieces}}",
+      "lastOnly": "Only the last {count, number} are shown.",
+      "ofFirst": "Only from the first {count, number} problems of the month.",
+      "cutOff": "Only {count, number} of them are shown."
     }
   }
 }

@@ -102,6 +102,27 @@ const open = {
   createdAt: 1,
   createdBy: "Nid",
 };
+const month = {
+  problems: 3,
+  pieces: 250,
+  withoutPieces: 1,
+  truncated: false,
+  kinds: [
+    { kind: "MISSING", problems: 2, pieces: 250 },
+    { kind: "OTHER", problems: 1, pieces: 0 },
+  ],
+  customers: [
+    { customerId: "siam", name: "Siam Steel", problems: 2, pieces: 200 },
+    { customerId: "gone", name: null, problems: 1, pieces: 50 },
+  ],
+  moreCustomers: 0,
+  products: [{ productId: "lid", name: "Lid", problems: 1 }],
+  moreProducts: 2,
+  hiddenProducts: 1,
+  productsTruncated: false,
+  noProduct: 1,
+};
+
 const saved = {
   ok: true,
   value: { ok: true, documentId: "problem-1", replayed: false },
@@ -647,26 +668,6 @@ describe("an open problem", () => {
 });
 
 describe("the lists and the month", () => {
-  const month = {
-    problems: 3,
-    pieces: 250,
-    withoutPieces: 1,
-    truncated: false,
-    kinds: [
-      { kind: "MISSING", problems: 2, pieces: 250 },
-      { kind: "OTHER", problems: 1, pieces: 0 },
-    ],
-    customers: [
-      { customerId: "siam", name: "Siam Steel", problems: 2, pieces: 200 },
-      { customerId: "gone", name: null, problems: 1, pieces: 50 },
-    ],
-    moreCustomers: 0,
-    products: [{ productId: "lid", name: "Lid", problems: 1 }],
-    moreProducts: 2,
-    hiddenProducts: 1,
-    noProduct: 1,
-  };
-
   it("shows the open ones, mine, and those that are done", async () => {
     answer(problems.list, ({ view }: Record<string, unknown>) =>
       view === "MINE"
@@ -744,16 +745,94 @@ describe("the lists and the month", () => {
     expect(here()).toBe(`${PAGE}?tab=month&month=2026-10`);
   });
 
-  it("says “more than” when it could not count them all", () => {
-    answer(problems.month, { ...month, problems: 1000, truncated: true });
-    openPage("?tab=month");
+  it("says “more than” beside every number when it could not count them all", async () => {
+    answer(problems.month, {
+      ...month,
+      problems: 1000,
+      truncated: true,
+      moreCustomers: 1,
+    });
+    answer(problems.listOfMonth, {
+      problems: [row("problem-1")],
+      total: 1,
+      ofFirst: 1000,
+    });
+    const { user } = openPage("?tab=month");
     expect(
       screen.getByText(/^There were more than 1,000 problems\./),
     ).toBeVisible();
     expect(screen.getByLabelText("The month in numbers")).toHaveTextContent(
       /Problems.*1,000\+.*250\+/,
     );
-    expect(press(/^Missing/)).toHaveTextContent("2+ problems");
+    const bars = screen
+      .getAllByRole("listitem")
+      .filter((item) => within(item).queryByRole("button"))
+      .map((bar) => bar.textContent);
+    expect(bars).toEqual([
+      "Missing2+ problems · 250+ pieces",
+      // More than one, as nobody knows.
+      "Something else1+ problems",
+      "Siam Steel2+ problems · 200+ pieces",
+      "Name not known1+ problems · 50+ pieces",
+      "Lid1+ problems",
+      "Products in another warehouse1+ problems",
+      "No product given1+ problems",
+    ]);
+    for (const text of [
+      "1+ problems say no number",
+      "And 1+ more customers",
+      "And 2+ more products",
+    ])
+      expect(screen.getByText(text)).toBeVisible();
+
+    await user.click(press(/^Missing/));
+    expect(
+      await screen.findByText(
+        "Only from the first 1,000 problems of the month.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("says that there may be more products when not all were looked up", () => {
+    answer(problems.month, { ...month, productsTruncated: true });
+    openPage("?tab=month");
+    expect(screen.getByText("And 2+ more products")).toBeVisible();
+    const products = screen.getByRole("list", { name: "Products" });
+    expect(products).toHaveTextContent(
+      "Products in another warehouse1+ problemsNo product given1 problem",
+    );
+    live(() =>
+      answer(problems.month, {
+        ...month,
+        moreProducts: 0,
+        productsTruncated: true,
+      }),
+    );
+    expect(screen.getByText("There may be more products.")).toBeVisible();
+  });
+
+  it("does not call the last ones of a part the last ones of the month", async () => {
+    answer(problems.month, month);
+    const behind = (more: object = {}) =>
+      answer(problems.listOfMonth, {
+        problems: [row("problem-1"), row("problem-2")],
+        total: 600,
+        ...more,
+      });
+    behind();
+    const { user } = openPage("?tab=month");
+    await user.click(press(/^Missing/));
+    for (let more = 0; more < 3; more += 1)
+      await user.click(
+        await screen.findByRole("button", { name: "Show more" }),
+      );
+    expect(screen.getByText("Only the last 2 are shown.")).toBeVisible();
+    live(() => behind({ ofFirst: 1_000 }));
+    expect(screen.queryByText(/the last/)).toBeNull();
+    expect(screen.getByText("Only 2 of them are shown.")).toBeVisible();
+    expect(
+      screen.getByText("Only from the first 1,000 problems of the month."),
+    ).toBeVisible();
   });
 
   it.each(["en", "th"] as const)("is accessible in %s", async (locale) => {

@@ -23,6 +23,7 @@ import {
 import { CODE } from "../model/authorization/featureRegistry";
 import {
   PROBLEM_LIMITS,
+  isMonth,
   monthRange,
   preview,
   summarizeMonth,
@@ -662,6 +663,9 @@ export const passOn = mutationWithOrg({
 
 /** The same rows for the numbers and for what is behind them. */
 async function readMonth(ctx: TenantFunctionContext, month: string) {
+  // "2026" would be a whole year.
+  if (!isMonth(month))
+    return { rows: [], truncated: false, counts: summarizeMonth([]) };
   const { first, last } = monthRange(month);
   const { rows, truncated } = await ctx.tenantDb
     .byIndex<Problem>(TABLE, "by_orgId_receivedOn", [], {
@@ -784,7 +788,12 @@ export const listOfMonth = queryWithOrg({
     behind: oneNumber,
     take: v.number(),
   },
-  returns: v.object({ problems: v.array(listed), total: v.number() }),
+  returns: v.object({
+    problems: v.array(listed),
+    total: v.number(),
+    /** There were more in the month: only so many, the first, were read. */
+    ofFirst: v.optional(v.number()),
+  }),
   handler: async (ctx, { behind, take, ...args }) => {
     const found = await readMonth(ctx, args.month);
     const rows = await rowsBehind(ctx, found, behind);
@@ -792,6 +801,7 @@ export const listOfMonth = queryWithOrg({
     return {
       problems: await rowsOf(ctx)([...rows].reverse().slice(0, limit)),
       total: rows.length,
+      ...(found.truncated ? { ofFirst: found.rows.length } : {}),
     };
   },
 });
