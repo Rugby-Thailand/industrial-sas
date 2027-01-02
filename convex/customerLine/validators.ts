@@ -32,6 +32,11 @@ const chatFields = {
       archived: v.boolean(),
     }),
   ),
+  /**
+   * The day it was first known. Only of a chat that is not a customer's, as
+   * nothing else is left to know it by.
+   */
+  firstAt: v.optional(v.number()),
   /** The account is not in the group, or the person blocked it. */
   away: v.boolean(),
   /** Missing: LINE never said. With `lastInAt`: whether a message may fail. */
@@ -54,6 +59,8 @@ const chatFields = {
       deleted: v.boolean(),
       /** Who wrote it. Null: LINE did not say. */
       by: v.union(v.string(), v.null()),
+      /** The reader did. */
+      mine: v.boolean(),
     }),
   ),
   /** Send back with every change of the chat. */

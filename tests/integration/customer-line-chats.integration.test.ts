@@ -308,9 +308,18 @@ describe("a chat that is not with a customer", () => {
     expect(await w.messages()).toEqual([]);
     expect((await w.chatRow()).last).toBeUndefined();
     expect(fake.servers.replies).toEqual([]);
-    expect((await w.list("NOT_CUSTOMER")).map(({ _id }) => _id)).toEqual([
-      chatId,
-    ]);
+    const [left, ...others] = await w.list("NOT_CUSTOMER");
+    expect(others).toEqual([]);
+    // All that is left to know it by, for the list in the settings.
+    expect(left).toEqual({
+      _id: chatId,
+      kind: "GROUP",
+      state: "NOT_CUSTOMER",
+      firstAt: expect.any(Number),
+      away: expect.any(Boolean),
+      reminded: false,
+      version: expect.any(Number),
+    });
 
     // It was one after all: from now on it is saved.
     const again = (await w.chatRow()).version;
@@ -551,6 +560,13 @@ describe("an answer", () => {
     expect(await w.chatRow()).toMatchObject({
       last: { from: "STAFF", text: "Tomorrow at nine." },
     });
+    for (const [reader, mine] of [
+      [w.admin, true],
+      [w.second, false],
+    ] as const)
+      expect(
+        allowed(await reader.query(chats.get, { chatId }))?.last,
+      ).toMatchObject({ by: "Fixture A", mine });
     expect((await w.chatRow()).waitingSince).toBeUndefined();
     await w.now();
     expect(await w.answer(chatId, { clientId, text: "Other words" })).toEqual(

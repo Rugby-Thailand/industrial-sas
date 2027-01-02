@@ -66,6 +66,7 @@ export function readersOf(ctx: TenantFunctionContext) {
     };
   };
   return {
+    me: ctx.tenant.actor._id,
     customer: once((id) => ctx.tenantDb.get<Doc<"customers">>("customers", id)),
     /** Who wrote a message, or null when LINE did not say. */
     person: once(
@@ -104,6 +105,7 @@ async function projectChat(
     away: chat.away,
     reminded: chat.reminded === true,
     version: chat.version,
+    ...(chat.state === "NOT_CUSTOMER" ? { firstAt: chat._creationTime } : {}),
     ...known(
       "name",
       "lineName",
@@ -133,6 +135,7 @@ async function projectChat(
             ...(last.text === undefined ? {} : { text: last.text }),
             deleted: last.deleted === true,
             by,
+            mine: last.userId === rows.me,
           },
         }),
   };
