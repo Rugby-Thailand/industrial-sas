@@ -56,6 +56,13 @@ it.each([
     ARRIVAL_NOT_ASKED: {},
     MORE_CAME_BACK: { pallet: "P-000001", pieces: 100 },
     ARRIVAL_SAID: {},
+    DELIVERY_SAID: {},
+    EXPECTED_TIME: {},
+    CARRIER_GONE: {},
+    CARRIERS_COUNT: { most: 20 },
+    CARRIER_NAME: {},
+    CARRIER_PAGE: {},
+    CARRIER_HOURS: { most: 336 },
     ARRIVAL_CHANGED_SINCE: {},
   }))
     expect(say(`errors.${key}`, values)).not.toMatch(/[{}]|StockFlows/);

@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 
+import { internal } from "../../convex/_generated/api";
 import * as arrivals from "../../convex/stock/arrivals";
 import * as history from "../../convex/stock/history";
 import * as settings from "../../convex/stock/settings";
@@ -36,7 +37,6 @@ it.each(["stock", "job"] as const)(
   "reopens a short optional arrival from %s and closes again on undo",
   async (from) => {
     const w = await runningWorld();
-    await w.floor(settings.save, { set: { flow: { arrive: "skip" } } });
     const { orderId, palletId, shipmentId } = await shipped(w, from);
     expect((await w.read(orderId)).status).toBe("CLOSED");
     await w.arrived(shipmentId, [{ palletId, arrived: 400 }]);
@@ -61,6 +61,33 @@ it.each(["stock", "job"] as const)(
     expect((await w.read(orderId)).status).toBe("CLOSED");
   },
 );
+
+it("closes when the customer says in LINE that it arrived, as theirs", async () => {
+  const w = await runningWorld("must");
+  const { orderId } = await shipped(w, "stock");
+  const sending = (await w.rows("stockDispatches"))[0]!;
+  const messageId = await w.world.t.run(async (ctx) => {
+    const chat = (await ctx.db.query("customerLineChats").first())!;
+    return ctx.db.insert("customerLineMessages", {
+      ...{ orgId: w.world.orgA, connectionId: chat.connectionId },
+      ...{ chatId: chat._id, customerId: w.customerId, at: Date.now() },
+      ...{ from: "APP", kind: "QUESTION", state: "SENT" },
+      ...{ dispatchId: sending._id, warehouseId: sending.warehouseId },
+      queuedByUserId: sending.sentByUserId,
+    });
+  });
+  const { orgA: orgId } = w.world;
+  expect(
+    await w.world.t.mutation(internal.stock.asking.tapped, {
+      ...{ orgId, messageId },
+    }),
+  ).toMatchObject({ counts: true });
+  await w.told();
+  expect((await w.read(orderId)).status).toBe("CLOSED");
+  expect((await w.events(orderId))[0]).toMatchObject({
+    ...{ kind: "CLOSED", by: "Rayong Wiring Systems (LINE)" },
+  });
+});
 
 it("waits for a customer's own rule until it too is lifted", async () => {
   const w = await runningWorld("must");
@@ -89,7 +116,6 @@ it("checks older orders too when the first arrival setting is undone", async () 
 
 it("keeps an old shortage closed after closing the rest by hand", async () => {
   const w = await runningWorld();
-  await w.floor(settings.save, { set: { flow: { arrive: "skip" } } });
   const { orderId, shipmentId, palletId } = await shipped(w, "stock");
   await w.arrived(shipmentId, [{ palletId, arrived: 0 }]);
   expect(await w.close(orderId, [{ line: 1, here: 0 }])).toMatchObject({

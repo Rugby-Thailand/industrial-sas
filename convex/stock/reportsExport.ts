@@ -7,8 +7,9 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { historyPage, periodOf } from "./historyEntries";
 import { productNamer } from "./reportsReads";
 import { type Building } from "./reportsStock";
+import { whoReader } from "./byWhom";
 import type { HistoryKind } from "./command";
-import { maySeeCosts, peopleReader } from "./people";
+import { maySeeCosts } from "./people";
 
 interface ExportArgs extends Building {
   readonly kinds?: readonly HistoryKind[] | undefined;
@@ -33,7 +34,7 @@ export async function exportHistory(
     ),
     maySeeCosts(ctx),
   ]);
-  const person = peopleReader(ctx);
+  const who = whoReader(ctx);
   const named = productNamer(ctx, args.warehouseId);
   return {
     items: await Promise.all(
@@ -42,7 +43,7 @@ export async function exportHistory(
         .map(async (entry) => ({
           at: entry.at,
           kind: entry.kind,
-          by: await person(entry.byUserId),
+          by: await who(entry, entry.party),
           text: entry.text,
           ...(entry.reason ? { reason: entry.reason } : {}),
           lines: await Promise.all(

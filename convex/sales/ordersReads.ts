@@ -376,6 +376,7 @@ export const history = queryWithOrg({
       args,
     );
     const nameOf = namesOf(ctx);
+    const customerOf = customersOf(ctx);
     const events = await Promise.all(
       found.rows.map(async (event) => {
         const seen = orderEventSeen(event, sees);
@@ -383,7 +384,9 @@ export const history = queryWithOrg({
         return defined({
           kind: event.kind,
           versionNo: event.versionNo,
-          by: await nameOf(event.byUserId),
+          by: event.byCustomer
+            ? `${(await customerOf(order.customerId)).name} (LINE)`
+            : await nameOf(event.byUserId),
           at: event.at,
           question: event.question,
           step: event.step,

@@ -5,7 +5,7 @@ import {
   mapPalletPath,
   mapProductPath,
   mapSpotPath,
-  palletArrivalPath,
+  palletRoadPath,
   palletJobPath,
   palletLoadPath,
   palletPackingPath,
@@ -27,6 +27,14 @@ it("opens a job or a truck on its pages", () => {
   expect(palletJobPath("j1")).toBe("/storage-map/jobs?job=j1");
   expect(palletPackingPath("j1")).toBe("/storage-map/pack?job=j1");
   expect(palletLoadPath("s1")).toBe("/storage-map/load?truck=s1");
-  expect(palletArrivalPath("s1")).toBe("/storage-map/arrive?truck=s1");
-  expect(palletArrivalPath()).toBe("/storage-map/arrive");
+  expect(palletRoadPath({ truckId: "s1" })).toBe(
+    "/storage-map/arrive?truck=s1",
+  );
+  expect(palletRoadPath({ sendingId: "d1" })).toBe(
+    "/storage-map/arrive?sending=d1",
+  );
+  expect(palletRoadPath({ sendingId: "d1", warehouseId: "w2" })).toBe(
+    "/storage-map/arrive?warehouseId=w2&sending=d1",
+  );
+  expect(palletRoadPath()).toBe("/storage-map/arrive");
 });

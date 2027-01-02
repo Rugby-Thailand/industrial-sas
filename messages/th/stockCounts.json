@@ -15,7 +15,7 @@
       "bayRemoved": "ลบจุดแพ็ก: {name}",
       "bayRenamed": "เปลี่ยนชื่อจุดแพ็ก: {name} เป็น {to}",
       "sticker": "สติกเกอร์: {what, select, customerOn {แสดงชื่อลูกค้า} customerOff {ไม่แสดงชื่อลูกค้า} barcodeOn {แสดงบาร์โค้ด} barcodeOff {ไม่แสดงบาร์โค้ด} madeOnOn {แสดงวันผลิต} madeOnOff {ไม่แสดงวันผลิต} copies1 {พาเลทละ 1 ใบ} copies2 {พาเลทละ 2 ใบ} colourHand {ติดจุดสีเอง} colourPrinter {พิมพ์สี} colourNone {ใช้เลขสี} other {เปลี่ยนแล้ว}}",
-      "customer": "{customer}{scan, select, on { สแกนทุกพาเลท} off { ไม่ต้องสแกนทุกพาเลท} other {}}{arrive, select, on { นับที่ลูกค้า} off { ไม่ต้องนับที่ลูกค้า} other {}}{sheet, select, on { พิมพ์ใบเก่าด้วย} off { ไม่พิมพ์ใบเก่า} other {}}"
+      "customer": "{customer}{scan, select, on { สแกนทุกพาเลท} off { ไม่ต้องสแกนทุกพาเลท} other {}}{arrive, select, on { เช็กว่าถึงลูกค้า} off { ไม่ต้องเช็กว่าถึงลูกค้า} other {}}{sheet, select, on { พิมพ์ใบเก่าด้วย} off { ไม่พิมพ์ใบเก่า} other {}}"
     },
     "errors": {
       "UNKNOWN": "บันทึกไม่ได้ ลองอีกครั้ง",

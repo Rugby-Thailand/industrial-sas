@@ -11,11 +11,13 @@ import type { TenantTableName } from "../lib/tenantDb";
 import { ON_PALLET } from "../model/stock/oldSheets";
 import { roundPieces } from "../model/stock/shipping";
 import { undoRecord } from "../model/stock/undo";
+import { byWhom } from "./byWhom";
 import { followCodes } from "./driverEnding";
 import { followJobs, ordersOf } from "./followJobs";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
 import { tellOrders } from "./ordersTold";
 import { followPlans, type PlanFollowed } from "./plansFollowing";
+import { followRoad } from "./question";
 import { readOnce } from "./readOnce";
 import { changesOf, recordWrites, type RecordedChange } from "./recorder";
 import { dayOf, rollBack, type StockRefusal } from "./shared";
@@ -165,6 +167,7 @@ export async function recordedChange(
     jobIds: [...recorder.jobIds(), ...turned],
   });
   await followCodes(own, warehouseId, changes, { plans: plans.length > 0 });
+  await followRoad(own, changes);
   const historyId =
     event &&
     (await writeHistory(own, warehouseId, documentId, event, changes, [
@@ -348,7 +351,7 @@ async function writeHistory(
     ...(event.reason === undefined ? {} : { reason: event.reason }),
     ...(event.party === undefined ? {} : { party: event.party }),
     at: now,
-    byUserId: ctx.tenant.actor._id,
+    ...byWhom(ctx),
     lines,
     palletIds: [...touched].slice(0, MAX_LISTED),
     locationIds: places.slice(0, MAX_LISTED),

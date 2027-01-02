@@ -41,6 +41,8 @@ export const messageKind = v.union(
   v.literal("PLACE"),
   /** A quotation. */
   v.literal("PAPER"),
+  /** Whether a delivery arrived, with a button that says yes. */
+  v.literal("QUESTION"),
   /** Written by the app in the thread only, never sent. */
   v.literal("NOTE"),
   /** Something LINE made since. Its words are only in LINE. */
@@ -54,6 +56,8 @@ export const fileState = v.union(
   /** LINE does not have it any more, or never gave it. */
   v.literal("GONE"),
 );
+/** What a note says of a delivery: it left, or it was delivered. */
+export const deliveryNote = v.union(v.literal("LEFT"), v.literal("DELIVERED"));
 /** Where the customer says something is. */
 export const place = v.object({
   title: v.optional(v.string()),
@@ -238,6 +242,28 @@ export const customerLineTables = {
       paperNumber: v.optional(v.string()),
       customerId: v.optional(v.id("customers")),
 
+      /**
+       * The delivery that a note or the question is about, with what the thread
+       * shows of it. A question has no `about`.
+       */
+      dispatchId: v.optional(v.id("stockDispatches")),
+      delivery: v.optional(
+        v.object({
+          about: v.optional(deliveryNote),
+          number: v.string(),
+          pallets: v.number(),
+        }),
+      ),
+      /** Of the code behind the button of a question. */
+      codeHash: v.optional(v.string()),
+      /** Somebody in the chat pressed it. It counts once. */
+      answered: v.optional(
+        v.object({
+          at: v.number(),
+          personId: v.optional(v.id("customerLinePeople")),
+        }),
+      ),
+
       state: v.optional(messageState),
       reason: v.optional(messageReason),
       /** From the browser: one tap sends once. */
@@ -246,6 +272,8 @@ export const customerLineTables = {
       waitedSince: v.optional(v.number()),
       /** The right its sender must still have when it leaves. */
       permissionCode: v.optional(v.string()),
+      /** And where, when it is a right in one warehouse: that of a delivery. */
+      warehouseId: v.optional(v.id("warehouses")),
       queuedAt: v.optional(v.number()),
       queuedByUserId: v.optional(v.id("users")),
       /** Nothing leaves before this. */
@@ -273,6 +301,8 @@ export const customerLineTables = {
       "by_orgId_sourceId_versionNo_chatId",
       byOrg("sourceId", "versionNo", "chatId"),
     )
+    .index("by_orgId_dispatchId", byOrg("dispatchId"))
+    .index("by_orgId_chatId_codeHash", byOrg("chatId", "codeHash"))
     /** Daily retention, without what a problem uses (retention.ts). */
     .index("by_orgId_keep_at", byOrg("keep", "at")),
   /** A file somebody picked for an answer, until the answer takes it. */

@@ -8,6 +8,7 @@ import * as lots from "../../convex/stock/lots";
 import * as papers from "../../convex/stock/papers";
 import * as products from "../../convex/stock/products";
 import * as returns from "../../convex/stock/returns";
+import * as road from "../../convex/stock/road";
 import * as settings from "../../convex/stock/settings";
 import * as shipments from "../../convex/stock/shipments";
 import * as transfers from "../../convex/stock/transfers";
@@ -174,6 +175,19 @@ async function everything() {
       "stock.goods.handle",
     ],
     [
+      "road.change",
+      road.change,
+      { dispatchId, set: { trackingNumber: "TH-1" } },
+      "stock.goods.handle",
+    ],
+    ["road.delivered", road.delivered, { dispatchId }, "stock.goods.handle"],
+    [
+      "road.notDelivered",
+      road.notDelivered,
+      { dispatchId },
+      "stock.goods.handle",
+    ],
+    [
       "arrivals.confirm",
       arrivals.confirm,
       { dispatchId, notAll: [] },
@@ -212,12 +226,16 @@ async function everything() {
     ],
   ];
   const at = { buildingId };
-  const reads: readonly [string, unknown, object][] = [
+  /** The last one: what it answers where there is nothing, unless null. */
+  const reads: readonly [string, unknown, object, object?][] = [
     ["shipments.list", shipments.list, at],
     ["shipments.get", shipments.get, { shipmentId }],
     ["shipments.sent", shipments.sent, at],
     ["shipments.dispatch", shipments.dispatch, { dispatchId }],
+    ["road.list", road.list, {}, { items: [], more: false }],
+    ["road.due", road.due, {}, { times: [], moreAt: null }],
     ["arrivals.truck", arrivals.truck, { shipmentId: left.documentId }],
+    ["arrivals.sending", arrivals.sending, { dispatchId }],
     ["transfers.coming", transfers.coming, at],
     ["transfers.leaving", transfers.leaving, at],
     ["deliveries.list", deliveries.list, at],
@@ -422,11 +440,11 @@ describe("another warehouse", () => {
         error: { code: expect.stringMatching(/_NOT_FOUND$/) as unknown },
       });
     expect(await world.rows("stockHistory")).toEqual(before);
-    for (const [name, fn, args] of reads) {
+    for (const [name, fn, args, nothing = null] of reads) {
       expect(
         await query(world, fn, { ...args, warehouseId }),
         name,
-      ).toMatchObject({ ok: true, value: null });
+      ).toMatchObject({ ok: true, value: nothing });
       expect(expectAllowed(await query(world, fn, args)), name).not.toBeNull();
     }
     const codes = ["FR-1"];

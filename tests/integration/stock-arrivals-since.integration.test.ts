@@ -6,7 +6,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
-import * as arrivals from "../../convex/stock/arrivals";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
 import * as jobs from "../../convex/stock/jobs";
@@ -236,13 +235,13 @@ describe("The trucks that wait", () => {
     ).toEqual([]);
     at(HOUR);
     await w.goes(truck);
-    expect(await w.read(arrivals.open)).toMatchObject({
+    expect(await w.onRoad()).toMatchObject({
       more: false,
-      items: [{ id: truck }],
+      items: [{ id: (await w.sendingOf(truck))._id }],
     });
   }, 60_000);
 
-  it("has the newest ones, the oldest of them first, and says there are more", async () => {
+  it("has the newest ones, and says there are more", async () => {
     const w = await begin();
     const first = await w.sent([w.s[0]!]);
     const { _id, _creationTime, ...row } = (await w.sendingsOf(first))[0]!;
@@ -255,15 +254,19 @@ describe("The trucks that wait", () => {
     });
     // Nobody is asked any more, but for one customer.
     await w.rule({ arrive: "off" });
-    expect(await w.read(arrivals.open)).toEqual({ items: [], more: true });
+    // Nothing says when these should be there, so none of them is late.
+    expect(await w.onRoad()).toEqual({ items: [], more: true, moreAt: null });
     expectWritten(await w.only(w.hana, { arrive: true }));
     at(HOUR);
     const [one, two] = [await w.sent([w.h[0]!]), await w.put([w.h[1]!])];
     at(2 * HOUR);
     await w.goes(two);
-    expect(await w.read(arrivals.open)).toMatchObject({
-      ...{ more: true, items: [{ id: one }, { id: two }] },
-    });
+    const ids = (await w.onRoad()).items.map(({ id }) => id);
+    expect(ids).toEqual(
+      await Promise.all(
+        [two, one].map(async (truck) => (await w.sendingOf(truck, w.hana))._id),
+      ),
+    );
   });
 });
 

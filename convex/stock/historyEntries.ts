@@ -5,6 +5,7 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { businessDayStart } from "../model/finishedGoods/dailyHistory";
 import { addDays, isIsoDate } from "../model/hr/calendar";
 import { CODE } from "../model/authorization/featureRegistry";
+import { whoReader } from "./byWhom";
 import type { HistoryKind } from "./command";
 import { productReader } from "./rules";
 import { mayRead, peopleReader, type Person } from "./people";
@@ -153,19 +154,18 @@ export async function historyPeople(
 ) {
   const person = peopleReader(ctx);
   const people: Promise<Person>[] = [];
-  let last: Id<"users"> | undefined;
+  // Entries of customers have no user, and "" is before every id.
+  let last: Id<"users"> | "" = "";
   while (people.length < MAX_PEOPLE) {
     const [row]: readonly History[] = await ctx.tenantDb
       .byIndex<History>(
         "stockHistory",
         "by_orgId_buildingId_byUserId_at",
         [{ field: "buildingId", value: buildingId }],
-        last === undefined
-          ? undefined
-          : { field: "byUserId", lower: { value: last, inclusive: false } },
+        { field: "byUserId", lower: { value: last, inclusive: false } },
       )
       .take(1);
-    if (!row) break;
+    if (!row?.byUserId) break;
     last = row.byUserId;
     people.push(person(last));
   }
@@ -247,13 +247,14 @@ export async function entryViews(
 ) {
   const costs = await mayRead(ctx, CODE.stock.seeCosts);
   const person = peopleReader(ctx);
+  const who = whoReader(ctx);
   const products = productReader(ctx, warehouseId);
   return Promise.all(
     entries.map(async (entry) => ({
       id: entry._id,
       buildingId: entry.buildingId,
       at: entry.at,
-      by: await person(entry.byUserId),
+      by: await who(entry, entry.party),
       kind: entry.kind,
       text: entry.text,
       ...(entry.reason === undefined ? {} : { reason: entry.reason }),

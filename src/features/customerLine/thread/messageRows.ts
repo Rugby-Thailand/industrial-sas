@@ -45,9 +45,12 @@ export function withNewest(known: Known, answer: MessagePage): Known {
   if (known.newest === null || answer.continueCursor === null) return starts;
   // So much came at once that the pages do not touch: read on from here.
   if (!known.rows.some(({ _id }) => inFresh.has(_id))) return starts;
-  const from = fresh[0]!.at;
+  const { _id: first, at: from } = fresh[0]!;
+  // Of the same moment as the first one, only what stood before it.
+  const place = known.rows.findIndex(({ _id }) => _id === first);
   const before = known.rows.filter(
-    (row) => !inFresh.has(row._id) && row.at <= from,
+    ({ _id, at }, index) =>
+      !inFresh.has(_id) && (at < from || (at === from && index < place)),
   );
   return { ...known, rows: [...before, ...fresh], newest: answer };
 }
@@ -116,6 +119,18 @@ export const goesOn = (
   writerOf(first) === writerOf(second) &&
   second.at - first.at < TOGETHER_MS;
 
+/** A line about a delivery, between the messages. */
+const isNote = ({ kind }: ChatMessage) => kind === "NOTE";
+/**
+ * Nobody wrote it. A note can go away again, and a question moves to when it
+ * leaves, so neither is news or a place in the chat to hold on to.
+ */
+export const isByApp = ({ from }: Pick<ChatMessage, "from">) => from === "APP";
+/** The last that somebody wrote. */
+export const newestOf = <Row extends Pick<ChatMessage, "from">>(
+  rows: readonly Row[],
+) => rows.filter((row) => !isByApp(row)).at(-1);
+
 /** Whether a problem can be saved from it. */
 export const mayBeProblem = ({ from, deleted, kind }: ChatMessage) =>
   from === "CUSTOMER" && !deleted && saysSomething(kind);
@@ -138,9 +153,10 @@ export function photoOnItsWay({
  * more than one problem can have, those nearest to it.
  */
 export function takenAlong(
-  rows: readonly ChatMessage[],
+  all: readonly ChatMessage[],
   messageId: string,
 ): readonly ChatMessage[] {
+  const rows = all.filter((row) => !isNote(row));
   const at = rows.findIndex(({ _id }) => _id === messageId);
   if (at < 0) return [];
   let from = at;

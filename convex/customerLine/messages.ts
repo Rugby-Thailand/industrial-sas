@@ -297,6 +297,7 @@ async function blockerOf(
       message.orgId,
       message.queuedByUserId,
       grantsOf(message),
+      message.warehouseId,
     ))
   )
     return "LINE_NOT_ALLOWED";
@@ -366,6 +367,31 @@ async function giveUp(
   return (await ctx.db.get("customerLineMessages", message._id)) as LineMessage;
 }
 
+/** It can leave now: it waits, its time has come, and nobody has it. */
+const isDue = (message: Message | null, now: number): message is LineMessage =>
+  isSending(message) &&
+  message.state === "WAITING" &&
+  now >= message.leavesAt &&
+  now >= (message.leaseExpiresAt ?? 0);
+
+/**
+ * Not now: it leaves at that time. What an earlier try left behind stays as it
+ * is, so one that LINE may have goes with the same key, or not at all once
+ * LINE forgot that key.
+ */
+export async function putOffMessage(
+  ctx: MutationCtx,
+  messageId: Id<"customerLineMessages">,
+  leavesAt: number,
+  worker: Worker,
+) {
+  const message = await ctx.db.get("customerLineMessages", messageId);
+  const now = Date.now();
+  if (!isDue(message, now)) return;
+  await ctx.db.patch("customerLineMessages", messageId, { leavesAt });
+  await startWorker(ctx, worker, messageId, leavesAt - now);
+}
+
 /**
  * Takes the message for one try. `failed` is the row after it was given up,
  * for the owner of the paper. `null`: not its time, or somebody has it.
@@ -378,13 +404,7 @@ export async function claimMessage(
 ) {
   const message = await ctx.db.get("customerLineMessages", messageId);
   const now = Date.now();
-  if (
-    !isSending(message) ||
-    message.state !== "WAITING" ||
-    now < message.leavesAt ||
-    now < (message.leaseExpiresAt ?? 0)
-  )
-    return null;
+  if (!isDue(message, now)) return null;
   // A lease that nobody finished may have sent it before it stopped.
   const uncertain = message.uncertain || message.leaseId !== undefined;
   const blocker =
@@ -448,6 +468,45 @@ export async function pushMessage(
   return pushLineMessage(token, { ...to, messages });
 }
 
+/** It is in the chat since then, and nobody tries again. */
+async function isThere(
+  ctx: MutationCtx,
+  message: LineMessage,
+  finishedAt: number,
+  acceptedRequestId?: string,
+) {
+  await ctx.db.patch("customerLineMessages", message._id, {
+    state: "SENT",
+    reason: undefined,
+    ...(isPaper(message) ? { text: undefined } : {}),
+    waitedSince: undefined,
+    uncertain: false,
+    leaseId: undefined,
+    leaseExpiresAt: undefined,
+    finishedAt,
+    ...(acceptedRequestId ? { acceptedRequestId } : {}),
+  });
+  // An answer is in the list from the start. The others could be taken back.
+  const chat = await ctx.db.get("customerLineChats", message.chatId);
+  // Somebody said meanwhile that it is no customer's: no list has it any more.
+  if (chat === null || chat.state === "NOT_CUSTOMER") return;
+  if (isPaper(message) || message.from === "APP")
+    await ctx.db.patch(
+      "customerLineChats",
+      chat._id,
+      withLast(
+        chat,
+        isPaper(message) ? { ...message, text: undefined } : message,
+      ),
+    );
+}
+
+/** The customer used what is in it, so it arrived, whatever LINE answered. */
+export async function provedThere(ctx: MutationCtx, message: Message) {
+  if (isSending(message) && message.state !== "SENT")
+    await isThere(ctx, message, message.at);
+}
+
 /** Writes down how a try ended. Returns the row when it was given up. */
 export async function finishMessage(
   ctx: MutationCtx,
@@ -465,26 +524,7 @@ export async function finishMessage(
     return null;
   const now = Date.now();
   if (tried.state === "accepted") {
-    await ctx.db.patch("customerLineMessages", message._id, {
-      state: "SENT",
-      ...(isPaper(message) ? { text: undefined } : {}),
-      waitedSince: undefined,
-      uncertain: false,
-      leaseId: undefined,
-      leaseExpiresAt: undefined,
-      finishedAt: now,
-      ...(tried.acceptedRequestId
-        ? { acceptedRequestId: tried.acceptedRequestId }
-        : {}),
-    });
-    // An answer is in the list from the start. A paper could be taken back.
-    const chat = await ctx.db.get("customerLineChats", message.chatId);
-    if (chat !== null && isPaper(message))
-      await ctx.db.patch(
-        "customerLineChats",
-        chat._id,
-        withLast(chat, { ...message, text: undefined }),
-      );
+    await isThere(ctx, message, now, tried.acceptedRequestId);
     return null;
   }
   const uncertain = message.uncertain || tried.state === "unknown";

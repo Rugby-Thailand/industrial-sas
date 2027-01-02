@@ -90,8 +90,12 @@ configure({ asyncUtilTimeout: 10_000 });
 vi.setConfig({ testTimeout: 40_000 });
 
 /** An office that plans, on a page that was opened from the jobs. */
-export async function planPage(flow?: ChosenFlow) {
-  const own = await planWorld(flow, { modules: MODULES });
+export async function planPage(
+  flow?: ChosenFlow,
+  /** Rights on the server that an administrator does not have by itself. */
+  grants: readonly string[] = [],
+) {
+  const own = await planWorld(flow, { modules: MODULES, grants });
   const { world } = own;
   // One building, as most sites have.
   await world.t.run((ctx) =>

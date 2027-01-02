@@ -97,6 +97,7 @@ const STOCK_MODULES = [
   stock("plans"),
   stock("fetching"),
   stock("arrivals"),
+  stock("road"),
   stock("dayChecks"),
   stock("driverCodes"),
   stock("jobs"),

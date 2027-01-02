@@ -124,7 +124,7 @@ export function usePreview() {
             ? last.mine
               ? t("you")
               : (last.by ?? t("colleague"))
-            : null;
+            : t("app");
       return name === null ? text : t("preview.from", { name, text });
     },
     [t],
@@ -160,6 +160,13 @@ export const reasonIn = <Code extends string>(
   kind === "PERSON" && code === "LINE_CHAT_CLOSED"
     ? "LINE_PERSON_CLOSED"
     : code;
+
+/** When somebody answered a message: only the time on the same day. */
+export function useAnsweredAt() {
+  const { dayOf, time, full } = useTimes();
+  return (at: number, messageAt: number) =>
+    dayOf(at) === dayOf(messageAt) ? time(at) : full(at);
+}
 
 /** Why something did not work, in words that say what to do about it. */
 export function refusalWords(

@@ -6,7 +6,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { arrivedOf, missingOf } from "../model/stock/arrivals";
-import { peopleReader } from "./people";
+import { whoReader } from "./byWhom";
 
 type Dispatch = Doc<"stockDispatches">;
 
@@ -62,7 +62,7 @@ export async function arrivalOf(
   if (!arrival) return null;
   return {
     at: arrival.at,
-    by: await peopleReader(ctx)(arrival.byUserId),
+    by: await whoReader(ctx)(arrival, sending.to?.name),
     /** Pieces the customer got, and those that nobody knows where they are. */
     pieces: arrivedOf(pallet),
     missing: missingOf(pallet),

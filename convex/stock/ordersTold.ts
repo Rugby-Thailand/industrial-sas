@@ -8,6 +8,7 @@
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import type { ByCustomer } from "./byWhom";
 import { arrivalRequired, customerIdOf } from "./customerFloor";
 import { jobLinesOf, type JobId } from "./palletJobs";
 import { changesOf, type RecordedChange } from "./recorder";
@@ -17,7 +18,7 @@ type Job = Doc<"stockPackJobs">;
 type Shipment = Doc<"stockShipments">;
 
 export async function tellOrders(
-  ctx: TenantFunctionContext,
+  ctx: TenantFunctionContext & ByCustomer,
   orderIds: Iterable<Id<"salesOrders">>,
   /** Somebody gave this job another product: the order's history says it. */
   otherProduct?: Pick<Job, "number" | "productId">,
@@ -27,6 +28,7 @@ export async function tellOrders(
       orgId: ctx.tenant.organization._id,
       orderId,
       byUserId: ctx.tenant.actor._id,
+      ...(ctx.byCustomer ? { byCustomer: true as const } : {}),
       ...(otherProduct ? { otherProduct } : {}),
     });
 }

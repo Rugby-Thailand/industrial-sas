@@ -12,8 +12,17 @@ import { v } from "convex/values";
 import { jobPieces } from "../lib/inventorySchemaValidators";
 import { byOrg, tenantFields } from "../lib/tenantTable";
 import { imported, jobImportTables } from "./jobsImportSchema";
-import { stamps, warehouse } from "./schemaFields";
-import { areas, flow, languages, pole, signs, sticker } from "./settingsSchema";
+import { byWhom, stamps, warehouse } from "./schemaFields";
+import {
+  areas,
+  flow,
+  languages,
+  pole,
+  signs,
+  sticker,
+  trucks,
+  truckSize,
+} from "./settingsSchema";
 
 const building = { ...warehouse, buildingId: v.id("storageBuildings") };
 /** One product of a shipment: whole pallets, or a number of pieces. */
@@ -147,13 +156,6 @@ const historyText = v.object({
   values: v.record(v.string(), v.union(v.string(), v.number())),
 });
 
-/** A size of truck, see `model/stock/trucks.ts`. */
-export const truckSize = v.object({
-  id: v.string(),
-  name: v.optional(v.string()),
-  pallets: v.number(),
-  kg: v.optional(v.number()),
-});
 /** A customer a truck visits, with its jobs: see `model/stock/truckPlan.ts`. */
 const plannedStop = v.object({
   customerId: v.id("customers"),
@@ -225,16 +227,7 @@ export const stockTables = {
       /** What was chosen for the sticker; a missing switch keeps its default. */
       sticker: v.optional(sticker),
       /** What was chosen about trucks, see `model/stock/trucks.ts`. */
-      trucks: v.optional(
-        v.object({
-          evening: v.optional(v.boolean()),
-          hour: v.optional(v.number()),
-          late: v.optional(v.boolean()),
-          undo: v.optional(v.boolean()),
-          driver: v.optional(v.boolean()),
-          sizes: v.optional(v.array(truckSize)),
-        }),
-      ),
+      trucks: v.optional(trucks),
       /** False: no new paper sheets. Missing is on. */
       sheets: v.optional(v.boolean()),
       ...stamps,
@@ -494,14 +487,25 @@ export const stockTables = {
       /** Undone: the pallets are back in stock. */
       undoneAt: v.optional(v.number()),
       /**
+       * Who drives it, with the name of then, the number that company gave it,
+       * and when it should be there. Only of what goes to a customer.
+       */
+      carrier: v.optional(v.object({ id: v.string(), name: v.string() })),
+      trackingNumber: v.optional(v.string()),
+      expectedAt: v.optional(v.number()),
+      /**
+       * Somebody saw that it was delivered. What the customer got of it is
+       * only known once there is an `arrival`.
+       */
+      deliveredAt: v.optional(v.number()),
+      deliveredByUserId: v.optional(v.id("users")),
+      /**
        * Nobody said yet what arrived, and it must be said or can be, as the
        * rule and the customer were when it left.
        */
       awaits: v.optional(v.union(v.literal("skip"), v.literal("must"))),
       /** Somebody said what arrived: all of it, but for `short`. */
-      arrival: v.optional(
-        v.object({ at: v.number(), byUserId: v.id("users") }),
-      ),
+      arrival: v.optional(v.object({ at: v.number(), ...byWhom })),
     }),
   )
     .index("by_orgId_buildingId_sentAt", byOrg("buildingId", "sentAt"))
@@ -509,6 +513,10 @@ export const stockTables = {
     .index(
       "by_orgId_warehouseId_awaits_sentAt",
       byOrg("warehouseId", "awaits", "sentAt"),
+    )
+    .index(
+      "by_orgId_warehouseId_awaits_deliveredAt_expectedAt",
+      byOrg("warehouseId", "awaits", "deliveredAt", "expectedAt"),
     ),
 
   /**
@@ -881,7 +889,7 @@ export const stockTables = {
       /** Customer, supplier, team or building. */
       party: v.optional(v.string()),
       at: v.number(),
-      byUserId: v.id("users"),
+      ...byWhom,
       lines: v.array(historyLine),
       /** The first pallets and places it touched, for the entry's page. */
       palletIds: v.array(v.id("finishedGoodsPallets")),

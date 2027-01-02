@@ -42,6 +42,7 @@ import type {
 } from "../model/stock/board";
 import { roomIn } from "../model/stock/fit";
 import { importParts } from "../model/stock/importRows";
+import { OFFERED_DAYS } from "../model/stock/road";
 import { MAX_PALLETS, stockFunctions } from "../stock";
 import { seedJobs, SPOTS_FOR_JOBS } from "./jobsDemo";
 import { SHEET_SPOTS, seedSheets } from "./sheetsDemo";
@@ -907,7 +908,13 @@ export const moveBack = internalMutation({
     for (const row of await recent("stockHistory"))
       await db.patch(row._id, { at: early(row.at) });
     for (const row of await recent("stockDispatches"))
-      await db.patch(row._id, { sentAt: early(row.sentAt) });
+      await db.patch(row._id, {
+        sentAt: early(row.sentAt),
+        // Nobody is asked any more about a truck of weeks ago.
+        ...(row.awaits === "skip" && days >= OFFERED_DAYS
+          ? { awaits: undefined }
+          : {}),
+      });
     for (const row of await recent("stockReceipts"))
       await db.patch(row._id, { receivedAt: early(row.receivedAt) });
     for (const row of await recent("stockLots"))

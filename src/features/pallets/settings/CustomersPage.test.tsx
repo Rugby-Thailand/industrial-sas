@@ -156,7 +156,7 @@ describe("one customer of the wall", () => {
     show();
     await choose("Siam");
     fireEvent.click(await toggle("Siam", "Scan every pallet"));
-    const count = await toggle("Siam", "Count at the customer");
+    const count = await toggle("Siam", "Check that it arrived");
     // Nothing is switched off while it saves.
     expect(count).toBeEnabled();
     fireEvent.click(count);
@@ -178,7 +178,7 @@ describe("one customer of the wall", () => {
     expect(scan).toHaveAttribute("aria-checked", "true");
     expect(scan).toBeDisabled();
     expect(screen.getAllByText("Already a must for everybody")).toHaveLength(1);
-    expect(await toggle("Siam", "Count at the customer")).toBeEnabled();
+    expect(await toggle("Siam", "Check that it arrived")).toBeEnabled();
   });
 
   it("is found under Others without a company", async () => {
@@ -187,7 +187,7 @@ describe("one customer of the wall", () => {
     fireEvent.mouseDown(await screen.findByRole("tab", { name: "Others" }));
     fireEvent.click(screen.getByRole("tab", { name: "Others" }));
     await choose("Hana");
-    fireEvent.click(await toggle("Hana", "Count at the customer"));
+    fireEvent.click(await toggle("Hana", "Check that it arrived"));
     await waitFor(async () =>
       expect(await floorOf(w.hana)).toEqual({ arrive: true }),
     );

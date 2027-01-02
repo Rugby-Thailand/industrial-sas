@@ -4,6 +4,7 @@ import type { ChatMessage, MessagePage } from "../lineApi";
 import {
   daysOf,
   goesOn,
+  newestOf,
   NOTHING,
   numbersOf,
   takenAlong,
@@ -70,6 +71,43 @@ describe("the messages of a chat", () => {
     expect(ids(known)).toBe("m2 m3 m5");
   });
 
+  it.each([
+    ["with only the newest page read", false],
+    ["with the page before it read too", true],
+  ])(
+    "drops one that is gone from the edge, where two are of one moment, %s",
+    (_what, older) => {
+      const twin = message(3, { _id: "twin" });
+      const before = { page: [message(3), message(2)], continueCursor: null };
+      // The twin came after m3, and is the first one of the newest page.
+      let known = withNewest(NOTHING, {
+        page: [message(5), message(4), twin],
+        continueCursor: "before twin",
+      });
+      if (older) known = withOlder(known, "before twin", before);
+      const was = older ? "m2 m3 twin m4 m5" : "twin m4 m5";
+      expect(ids(known)).toBe(was);
+      known = withNewest(known, {
+        page: [message(5), message(4), message(3)],
+        continueCursor: "before m3",
+      });
+      expect(ids(known)).toBe(older ? "m2 m3 m4 m5" : "m3 m4 m5");
+    },
+  );
+
+  it("keeps one of the same moment that only moved to the page before", () => {
+    const twin = message(3, { _id: "twin" });
+    let known = withNewest(NOTHING, {
+      page: [message(4), twin, message(3)],
+      continueCursor: "before m3",
+    });
+    known = withNewest(known, {
+      page: [message(5), message(4), twin],
+      continueCursor: "before twin",
+    });
+    expect(ids(known)).toBe("m3 twin m4 m5");
+  });
+
   it("starts again where so much came that the pages do not touch", () => {
     let known = withNewest(NOTHING, page(1, 3, null));
     known = withNewest(known, page(20, 22, "before 20"));
@@ -107,6 +145,14 @@ describe("who wrote", () => {
   });
 });
 
+it("finds the newest one that somebody wrote, and not the app", () => {
+  const note = (n: number) => message(n, { from: "APP", kind: "NOTE" });
+  const asked = message(3, { from: "APP", kind: "QUESTION" });
+  const staff = message(1, { from: "STAFF" });
+  expect(newestOf([staff, note(2), asked, note(4)])?._id).toBe("m1");
+  expect(newestOf([note(1), asked])).toBeUndefined();
+});
+
 describe("what a problem takes along", () => {
   const photo = (n: number, fields: Partial<ChatMessage> = {}) =>
     message(n, {
@@ -133,6 +179,20 @@ describe("what a problem takes along", () => {
       expect(taken(rows, id)).toEqual(["m20", "m21", "m24"]);
     expect(taken(rows, "m26")).toEqual(["m26"]);
     expect(taken(rows, "m9")).toEqual([]);
+  });
+
+  it("goes on past a line about a delivery, which it leaves out", () => {
+    const app = { from: "APP", by: "Nok", personId: undefined } as const;
+    const rows = [
+      message(20),
+      message(21, { ...app, kind: "NOTE" }),
+      photo(22),
+      message(23, { ...app, kind: "QUESTION" }),
+      message(24),
+    ];
+    expect(taken(rows, "m22")).toEqual(["m20", "m22"]);
+    expect(taken(rows, "m24")).toEqual(["m24"]);
+    expect(taken(rows, "m21")).toEqual([]);
   });
 
   it("is never more than a problem has, and the nearest ones first", () => {

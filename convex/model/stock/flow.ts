@@ -21,7 +21,7 @@ export const FLOW_RULES = [
   { id: "order", parent: "plan", later: true, fallback: "off" },
   { id: "fetch", later: true, fallback: "off" },
   { id: "scan", fallback: "skip" },
-  { id: "arrive", later: true, fallback: "off" },
+  { id: "arrive", fallback: "skip" },
 ] as const;
 
 export type FlowRule = (typeof FLOW_RULES)[number]["id"];

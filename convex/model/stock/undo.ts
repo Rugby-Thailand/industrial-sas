@@ -14,7 +14,10 @@ export interface UndoRecord {
   readonly digest: string;
 }
 
-/** Set by the database or by every write, so they never count as a change. */
+/**
+ * Set by the database or by every write, or only what somebody noted beside
+ * it, so they never count as a change.
+ */
 const STAMPS = new Set([
   "_id",
   "_creationTime",
@@ -28,6 +31,10 @@ const STAMPS = new Set([
   "loadedAt",
   "loadedByUserId",
   "scannedAt",
+  // Who drives a truck, and until when: it can still not have left.
+  "carrier",
+  "trackingNumber",
+  "expectedAt",
 ]);
 
 /**

@@ -1,9 +1,12 @@
 /** Trucks at their customers: what arrived is said, and goods come back. */
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import type { ChosenFlow } from "../../convex/model/stock/flow";
+import { flowRules, type ChosenFlow } from "../../convex/model/stock/flow";
+import type { ChosenTrucks } from "../../convex/model/stock/trucks";
 import * as arrivals from "../../convex/stock/arrivals";
+import * as dayChecks from "../../convex/stock/dayChecks";
 import * as handling from "../../convex/stock/handling";
 import * as returns from "../../convex/stock/returns";
+import * as road from "../../convex/stock/road";
 import * as settings from "../../convex/stock/settings";
 import { sharedWorld, written } from "./shared-world";
 import { expectAllowed, type StockWorldOptions } from "./stock-world";
@@ -17,6 +20,16 @@ export interface NotAll {
   readonly arrived: number;
   readonly jobs?: readonly { readonly jobId: JobId; readonly pieces: number }[];
   readonly back?: string;
+}
+
+export interface RoadRow {
+  readonly id: Dispatch["_id"];
+  readonly number: string;
+  readonly customer: { readonly name: string } | null;
+  readonly pallets: number;
+  readonly carrier: string | null;
+  readonly expectedAt: number | null;
+  readonly deliveredAt: number | null;
 }
 
 /** The world of trucks with the step "what arrived" switched as asked. */
@@ -34,7 +47,7 @@ export async function arrivalWorld(
       await ask(settings.save, { expectedVersion: version, set: { flow } }),
     );
   };
-  if (arrive && arrive !== "off") await rule({ arrive });
+  if (arrive && arrive !== flowRules(null).arrive) await rule({ arrive });
   const customerOf = async (jobId: JobId) =>
     (await world.get(jobId))!.customerId;
   /** What the floor does for one customer only. */
@@ -67,24 +80,36 @@ export async function arrivalWorld(
     written(await saying(dispatch, notAll));
   const unsaying = (dispatch: Dispatch) =>
     ask(arrivals.takeBack, { dispatchId: dispatch._id });
-  /** The trucks that wait to be confirmed. */
-  const waiting = async () =>
-    (
-      await read<{
-        items: readonly {
-          id: LoadId;
-          must: boolean;
-          waiting: number;
-          pallets: number;
-          customers: readonly { name: string }[];
-        }[];
-      }>(arrivals.open)
-    ).items;
-  const page = (truck: LoadId) =>
-    read<{ sendings: readonly Values[] } | null>(arrivals.truck, {
-      shipmentId: truck,
-      today: undefined,
-    });
+  /** What is on the road: a row for each customer who was not asked yet. */
+  const onRoad = () =>
+    read<{
+      items: readonly RoadRow[];
+      more: boolean;
+      moreAt: number | null;
+    }>(road.list);
+  const waiting = async () => (await onRoad()).items;
+  /** Every customer of a truck, as the page of each has it. */
+  const page = async (truck: LoadId) => {
+    const found = await read<{ sendings: readonly RoadRow[] } | null>(
+      arrivals.truck,
+      { shipmentId: truck, today: undefined },
+    );
+    const sendings: Values[] = [];
+    for (const { id } of found?.sendings ?? [])
+      sendings.push(await sendingPage(id));
+    return found && { ...found, sendings };
+  };
+  const sendingPage = (dispatchId: string) =>
+    read<Values>(arrivals.sending, { dispatchId, today: undefined });
+  /** Somebody in the office follows a sending. */
+  const follow = (dispatch: Dispatch, set: object) =>
+    ask(road.change, { dispatchId: dispatch._id, set });
+  const delivered = (dispatch: Dispatch) =>
+    ask(road.delivered, { dispatchId: dispatch._id });
+  const notDelivered = (dispatch: Dispatch) =>
+    ask(road.notDelivered, { dispatchId: dispatch._id });
+  /** The settings about trucks, as their page saves them. */
+  const trucks = (set: ChosenTrucks) => ask(dayChecks.saveSettings, { set });
   /** Weeks later, on the page for goods that come back. */
   const returning = (
     dispatch: Dispatch,
@@ -128,6 +153,7 @@ export async function arrivalWorld(
     ...at,
     ...{ rule, only, customerOf, sendingsOf, sendingOf, sent, saying },
     ...{ arrived, unsaying, waiting, page, returning, release, job, charts },
+    ...{ onRoad, sendingPage, follow, delivered, notDelivered, trucks },
     ...{ flow, siam, hana, day, expectAllowed },
   };
 }

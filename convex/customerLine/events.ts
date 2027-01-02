@@ -20,7 +20,8 @@ import {
 } from "./chatRows";
 import { FETCH } from "./incoming";
 import { askNames } from "./names";
-import { claimNotice } from "./notice";
+import { provedThere } from "./messages";
+import { answerTap, claimNotice } from "./notice";
 import {
   LIMITS,
   type Chat,
@@ -336,6 +337,42 @@ async function waitsWithout(db: TenantDocumentAccess, chat: Chat, at: number) {
   return { waitingSince: first };
 }
 
+/**
+ * Somebody pressed the button of a question. It counts once, and only in the
+ * chat that got it, as long as that is still the customer's. Also one that does
+ * not count says that the question arrived. Whatever else comes here, such as a
+ * code that somebody made up, does nothing at all.
+ */
+async function onTap(arrived: Arrived) {
+  const { ctx, db, connection, e } = arrived;
+  if (e.codeHash === undefined) return;
+  const chat = await chatWith(arrived);
+  if (chat?.state !== "LINKED") return;
+  const question = await db
+    .byIndex<Message>("customerLineMessages", "by_orgId_chatId_codeHash", [
+      { field: "chatId", value: chat._id },
+      { field: "codeHash", value: e.codeHash },
+    ])
+    .unique();
+  if (question === null || question.customerId !== chat.customerId) return;
+  await provedThere(ctx, question);
+  const { counts, text } = await ctx.runMutation(internal.stock.asking.tapped, {
+    orgId: connection.orgId,
+    messageId: question._id,
+  });
+  if (counts) {
+    const person = await personOf(arrived, chat);
+    await db.patch("customerLineMessages", question._id, {
+      answered: {
+        at: Math.min(e.timestamp, arrived.now),
+        ...(person === null ? {} : { personId: person._id }),
+      },
+    });
+    await askNames(ctx, db, chat, person, arrived.now);
+  }
+  await answerTap(ctx, connection, e.replyToken, text);
+}
+
 /** One event. `false`: it was here before. */
 export const acceptEvent = internalMutation({
   args: { connectionId: v.id("customerLineConnections"), event: lineEvent },
@@ -374,6 +411,9 @@ export const acceptEvent = internalMutation({
         break;
       case "unsend":
         await onUnsend(arrived);
+        break;
+      case "tap":
+        await onTap(arrived);
         break;
       default:
         chat = await onMoved(arrived);

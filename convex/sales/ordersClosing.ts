@@ -93,7 +93,16 @@ export async function closeIfDone(
   ctx: Tenant,
   orderId: Id<"salesOrders">,
   /** Whose step it was: the history names them. */
-  { now, actor }: { readonly now: number; readonly actor: Id<"users"> },
+  {
+    now,
+    actor,
+    byCustomer,
+  }: {
+    readonly now: number;
+    readonly actor: Id<"users">;
+    /** The customer's own, in LINE: the last truck arrived. */
+    readonly byCustomer?: true | undefined;
+  },
 ): Promise<boolean> {
   const order = await loadOrder(ctx, orderId);
   // While it is changed there may be more to come.
@@ -121,6 +130,7 @@ export async function closeIfDone(
       versionNo: order.versionNo,
       kind,
       byUserId: actor,
+      ...(byCustomer ? { byCustomer } : {}),
       at: now,
     });
   };
@@ -187,6 +197,7 @@ export const follow = internalMutation({
     orgId: v.id("organizations"),
     orderId: v.id("salesOrders"),
     byUserId: v.id("users"),
+    byCustomer: v.optional(v.literal(true)),
     /** They gave this job of it another product. */
     otherProduct: v.optional(
       v.object({
@@ -196,9 +207,12 @@ export const follow = internalMutation({
     ),
   },
   returns: v.null(),
-  handler: async (raw, { orgId, orderId, byUserId, otherProduct }) => {
+  handler: async (
+    raw,
+    { orgId, orderId, byUserId, byCustomer, otherProduct },
+  ) => {
     const ctx = tenantOf(raw, orgId);
-    const change = { now: Date.now(), actor: byUserId };
+    const change = { now: Date.now(), actor: byUserId, byCustomer };
     if (otherProduct) await sayProduct(ctx, orderId, change, otherProduct);
     if (!(await closeIfDone(ctx, orderId, change)))
       await lookAgain(ctx, orderId, byUserId);

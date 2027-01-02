@@ -21,6 +21,7 @@ import * as plans from "./plans";
 import * as prints from "./prints";
 import * as problems from "./problems";
 import * as products from "./products";
+import * as road from "./road";
 import * as settings from "./settings";
 import * as shipments from "./shipments";
 
@@ -49,6 +50,7 @@ export const stockFunctions = {
   prints,
   problems,
   products,
+  road,
   settings,
   shipments,
 };

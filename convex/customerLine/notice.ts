@@ -1,7 +1,8 @@
 /**
- * The notice: a chat is told once that its messages are saved. It goes out
- * with the free answer of an event, so it costs nothing and has one minute.
- * When it does not go, the next event tries again.
+ * What goes out with the free answer of an event, so it costs nothing and has
+ * one minute: the notice, which tells a chat once that its messages are saved,
+ * and the thanks for a tap on a button. When the notice does not go, the next
+ * event tries again.
  */
 import { v } from "convex/values";
 
@@ -104,6 +105,46 @@ export const send = internalAction({
       ...claim,
       told,
     });
+    return null;
+  },
+});
+
+/** A few words back to whoever pressed a button. */
+export async function answerTap(
+  ctx: MutationCtx,
+  { _id: connectionId }: Connection,
+  replyToken: string | undefined,
+  text: string,
+) {
+  if (replyToken !== undefined)
+    await ctx.scheduler.runAfter(0, internal.customerLine.notice.reply, {
+      connectionId,
+      replyToken,
+      text,
+    });
+}
+
+export const senderOf = internalQuery({
+  args: { connectionId: v.id("customerLineConnections") },
+  returns: v.union(v.null(), v.string()),
+  handler: async (ctx, { connectionId }) =>
+    (await ctx.db.get("customerLineConnections", connectionId))?.sealedSender ??
+    null,
+});
+
+export const reply = internalAction({
+  args: {
+    connectionId: v.id("customerLineConnections"),
+    replyToken: v.string(),
+    text: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, { connectionId, replyToken, text }): Promise<null> => {
+    const sealed = await ctx.runQuery(internal.customerLine.notice.senderOf, {
+      connectionId,
+    });
+    const token = sealed && (await openToken(sealed));
+    if (token) await replyLineMessage(token, replyToken, text);
     return null;
   },
 });

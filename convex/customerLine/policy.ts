@@ -64,8 +64,10 @@ export async function actorHoldsAll(
   orgId: Id<"organizations">,
   actorUserId: Id<"users">,
   codes: readonly string[],
-  now = Date.now(),
+  /** Where a right counts that somebody can have in one warehouse only. */
+  warehouseId?: Id<"warehouses">,
 ): Promise<boolean> {
+  const now = Date.now();
   const [organization, user] = await Promise.all([
     db.get("organizations", orgId),
     db.get("users", actorUserId),
@@ -81,12 +83,21 @@ export async function actorHoldsAll(
   if (membership === null) return false;
   for (const code of codes) {
     const permission = PERMISSIONS_BY_CODE.get(code);
-    if (permission === undefined || permission.scope !== "ORG") return false;
+    if (
+      permission === undefined ||
+      (permission.scope !== "ORG" && warehouseId === undefined)
+    )
+      return false;
+    const where =
+      permission.scope === "ORG" || warehouseId === undefined
+        ? {}
+        : { targetWarehouseId: warehouseId };
     const facts = await resolveAuthorizationFacts({
       permission,
       orgId,
       actorUserId,
       membershipId: membership._id,
+      ...where,
       now,
       lookups,
     });
@@ -96,6 +107,7 @@ export async function actorHoldsAll(
       actorUserId,
       facts: facts.facts,
       policy: NO_AUTHORIZATION_POLICY_FACTS,
+      ...where,
       now,
     });
     if (!decision.allowed) return false;

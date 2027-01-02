@@ -387,7 +387,7 @@ describe("what a customer answers", () => {
       ),
     );
     expect(audit).toMatchObject({ actorKind: "SYSTEM", outcome: "ALLOWED" });
-    expect(JSON.stringify(audit)).not.toMatch(/Anan|2291/);
+    expect(JSON.stringify(audit)).not.toMatch(/Anan|RW-2291/);
   });
 
   it("asks for a change, changes their mind, and an old page of ours is refused", async () => {

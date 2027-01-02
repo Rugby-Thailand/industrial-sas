@@ -28,6 +28,10 @@ export async function holds(
   return codes.every((code) => granted.includes(code));
 }
 
+/** Whether this person may answer customers in LINE. */
+export const mayAnswer = (ctx: TenantFunctionContext) =>
+  holds(ctx, CAPABILITY_GRANTS.send);
+
 export async function primaryConnection(
   ctx: TenantFunctionContext,
 ): Promise<Connection | null> {

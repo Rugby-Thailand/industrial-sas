@@ -1,5 +1,6 @@
 "use client";
 
+import { Truck } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useContext, type ReactNode } from "react";
 
@@ -14,10 +15,10 @@ import { useGrantedPermissions } from "@/components/shell/search/useGrantedPermi
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { RollingText } from "@/components/ui/RollingText";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useBusinessDate } from "@/hooks/useBusinessClock";
+import { useBusinessClock, useBusinessDate } from "@/hooks/useBusinessClock";
 import { clientRef } from "@/lib/convex/clientRef";
 import { useQuery_experimental } from "@/lib/convex/react";
-import { floorRefs } from "@/lib/convex/stockApi";
+import { floorRefs, roadRefs } from "@/lib/convex/stockApi";
 import {
   canOpenTarget,
   customersDuePath,
@@ -26,12 +27,14 @@ import {
   type StaticDestinationKey,
 } from "@/lib/navigation";
 import { navigationIcon } from "@/lib/navigationIcons";
+import { cn } from "@/lib/utils";
 import { api } from "../../../convex/_generated/api";
 import {
   CUSTOMER_LINE_PERMISSION,
   NAVIGATION_PERMISSION,
 } from "../../../convex/model/authorization/navigationPermissions";
 import type { QuickMenuKey } from "../../../convex/model/home/quickMenu";
+import { isPast } from "../../../convex/model/stock/road";
 
 const dueRef = clientRef(api.customers.due.listDueCustomers);
 /** Pages that count what waits for the reader themselves. */
@@ -55,6 +58,7 @@ const chatsRef = clientRef(api.customerLine.chats.counts);
 type Line =
   | "pallets"
   | "jobs"
+  | "road"
   | "customers"
   | "chats"
   | keyof typeof COUNTED
@@ -62,6 +66,7 @@ type Line =
 const PLACE = {
   pallets: "planner.palletFloor",
   jobs: "planner.palletJobs",
+  road: "planner.palletJobs",
   customers: "planner.customers",
   chats: "planner.customerLine",
   problems: "planner.customerProblems",
@@ -96,6 +101,7 @@ export function DashboardWaiting({
   const nav = useTranslations("Navigation");
   const places: readonly string[] = available;
   const stock = useStockWaits(available);
+  const road = useRoadWaits(available);
   const customers = useCustomersWait(available);
   const chats = useChatsWait();
   const problems = useCountedWait("problems", available);
@@ -106,6 +112,7 @@ export function DashboardWaiting({
     [
       ["pallets", nav("palletFloor"), stock.pallets],
       ["jobs", nav("palletJobs"), stock.jobs],
+      ["road", t("road"), road],
       ["customers", nav("customers"), customers],
       ["chats", nav("customerLine"), chats],
       ["problems", nav("customerProblems"), problems],
@@ -119,7 +126,7 @@ export function DashboardWaiting({
       return places.includes(PLACE[line]) ? [<Room key={line} />] : [];
     const { href, facts, late } = waits;
     if (facts.length === 0 && late === undefined) return [];
-    const Icon = navigationIcon(PLACE[line]);
+    const Icon = line === "road" ? Truck : navigationIcon(PLACE[line]);
     return [
       <ListRow
         key={line}
@@ -131,13 +138,20 @@ export function DashboardWaiting({
         title={<span className="text-lg">{title}</span>}
         facts={
           <span className="text-sm">
-            <RollingText value={facts.join()}>{facts.join(" · ")}</RollingText>
+            {facts.length === 0 ? null : (
+              <RollingText value={facts.join()}>
+                {facts.join(" · ")}
+              </RollingText>
+            )}
             {late === undefined ? null : (
               <>
                 {" "}
                 <RollingText
                   value={late}
-                  className="ml-1 font-semibold whitespace-nowrap text-danger"
+                  className={cn(
+                    "font-semibold whitespace-nowrap text-danger",
+                    facts.length > 0 && "ml-1",
+                  )}
                 >
                   {late}
                 </RollingText>
@@ -252,6 +266,46 @@ function useStockWaits(available: readonly QuickMenuKey[]): {
           ? t("late", counted(jobs.late, jobs.more && jobs.today === 0))
           : undefined,
     },
+  };
+}
+
+/** What left and should have been at the customer by now. */
+function useRoadWaits(
+  available: readonly QuickMenuKey[],
+): Waits | "PENDING" | null {
+  const t = useTranslations("Home.waiting");
+  const counted = useCounted();
+  const { readiness, selectedWarehouseId, organization } = useWorkspace();
+  const clock = useBusinessClock(organization?.timezone);
+  const may = useMayOpen(available)(PLACE.road);
+  const warehouseId =
+    may && readiness.kind === "READY_TO_QUERY"
+      ? selectedWarehouseId
+      : undefined;
+  const answer = useQuery_experimental({
+    query: roadRefs.due,
+    args:
+      warehouseId === undefined || clock === undefined
+        ? "skip"
+        : { warehouseId, today: clock.today },
+  });
+  if (!may) return null;
+  if (readiness.kind === "LOADING") return "PENDING";
+  if (warehouseId === undefined) return null;
+  if (answer.status === "pending" || !clock) return "PENDING";
+  const href = ROUTES.palletArrival;
+  if (answer.status === "error") return { href, facts: [t("unknown")] };
+  if (!answer.data.ok) return null;
+  const { times, moreAt } = answer.data.value;
+  const isLate = (at: number) =>
+    isPast(at, clock, organization?.timezone ?? "UTC");
+  const late = times.filter(isLate).length;
+  // Those that were not read only count when they are late too.
+  const more = moreAt !== null && isLate(moreAt);
+  return {
+    href,
+    facts: more && !late ? [t("unknown")] : [],
+    late: late > 0 ? t("late", counted(late, more)) : undefined,
   };
 }
 

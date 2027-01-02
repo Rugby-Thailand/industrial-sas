@@ -59,6 +59,7 @@ vi.mock("@/components/shell/search/useGrantedPermissions", () => ({
 }));
 vi.mock("@/hooks/useBusinessClock", () => ({
   useBusinessDate: () => TODAY,
+  useBusinessClock: () => ({ today: TODAY, weekday: "WED", time: "12:00" }),
 }));
 vi.mock("@/components/shell/search/recent", () => ({
   useRecentDestinations: mocks.recent,
@@ -72,6 +73,7 @@ const ok = (value: unknown) => ({
   data: { ok: true, value },
 });
 const FLOOR = "stock/floor:today";
+const ROAD = "stock/road:due";
 const DUE = "customers/due:listDueCustomers";
 const NAMES = "customers/linking:reviewSummary";
 const CHATS = "customerLine/chats:counts";
@@ -87,6 +89,10 @@ const floor = (over: object = {}) =>
     fetch: null,
     ...over,
   });
+const road = (times: readonly string[] = [], moreAt?: string) => {
+  const at = (time: string) => Date.parse(`${time}:00+07:00`);
+  return ok({ times: times.map(at), moreAt: moreAt ? at(moreAt) : null });
+};
 const due = (dueCustomerCount: number, complete = true) =>
   ok({ customers: [], dueCustomerCount, complete });
 const names = (unresolvedNameCount: number, canReview = true) =>
@@ -129,7 +135,10 @@ const lines = () =>
 const rooms = () => document.querySelectorAll("[data-home-waiting-room]");
 
 beforeEach(() => {
-  mocks.answers = { [FLOOR]: floor(), [DUE]: due(6), [NAMES]: names(1) };
+  mocks.answers = {
+    ...{ [FLOOR]: floor(), [ROAD]: road() },
+    ...{ [DUE]: due(6), [NAMES]: names(1) },
+  };
   mocks.calls = {};
   mocks.granted = [...PLANNER, ...CUSTOMERS];
   mocks.authenticated = true;
@@ -172,9 +181,41 @@ it("leaves out what does not wait, and the whole list when nothing does", () => 
     // Only names wait, so the line opens their page.
     ["/master-data/customers/review", "Customers1 name to link"],
   ]);
-  mocks.answers = { [FLOOR]: NOTHING, [DUE]: due(0), [NAMES]: names(0) };
+  mocks.answers = {
+    [FLOOR]: NOTHING,
+    [ROAD]: road(),
+    [DUE]: due(0),
+    [NAMES]: names(0),
+  };
   view.rerender(ui());
   expect(screen.queryByRole("region")).toBeNull();
+});
+
+it("counts only the trucks that should be there by now, and opens their page", () => {
+  mocks.answers = {
+    [FLOOR]: NOTHING,
+    [ROAD]: road(),
+    [DUE]: due(0),
+    [NAMES]: names(0),
+  };
+  mocks.answers[ROAD] = road([
+    ...[`2026-12-28T09:00`, `${TODAY}T12:00`],
+    `${TODAY}T12:01`,
+  ]);
+  const view = show();
+  expect(lines()).toEqual([["/storage-map/arrive", "On the road 2 late"]]);
+  expect(mocks.calls[ROAD]).toEqual({ warehouseId: "wh-1", today: TODAY });
+  // A plus says that more are late, and not that more come today.
+  mocks.answers[ROAD] = road([`2026-12-28T09:00`], `${TODAY}T12:00`);
+  view.rerender(ui());
+  expect(lines()).toEqual([["/storage-map/arrive", "On the road 1+ late"]]);
+  mocks.answers[ROAD] = road([`2026-12-28T09:00`], `${TODAY}T18:00`);
+  view.rerender(ui());
+  expect(lines()).toEqual([["/storage-map/arrive", "On the road 1 late"]]);
+  // What is not late yet waits for nobody.
+  mocks.answers[ROAD] = road([`${TODAY}T12:01`]);
+  view.rerender(ui());
+  expect(lines()).toEqual([]);
 });
 
 it("marks a count that stopped early with a plus", () => {
@@ -194,10 +235,27 @@ it("marks the jobs that may be more, and never a late count that is whole", () =
   expect(lines()[1]![1]).toBe("Pallet jobs 500+ late");
 });
 
+it("says that the trucks on the road could not be counted", () => {
+  mocks.answers = { [FLOOR]: NOTHING, [DUE]: due(0), [NAMES]: names(0) };
+  mocks.answers[ROAD] = { status: "error", error: new Error("offline") };
+  const view = show();
+  const unknown = [["/storage-map/arrive", "On the roadCould not be counted"]];
+  expect(lines()).toEqual(unknown);
+  // Nobody is asked about those that were read, and the next one is late.
+  mocks.answers[ROAD] = road([], `2026-12-28T09:00`);
+  view.rerender(ui());
+  expect(lines()).toEqual(unknown);
+});
+
 it.each([DUE, NAMES])(
   "says that the customers could not be counted when %s fails",
   (failed) => {
-    mocks.answers = { [FLOOR]: NOTHING, [DUE]: due(0), [NAMES]: names(0) };
+    mocks.answers = {
+      [FLOOR]: NOTHING,
+      [ROAD]: road(),
+      [DUE]: due(0),
+      [NAMES]: names(0),
+    };
     mocks.answers[failed] = { status: "error", error: new Error("offline") };
     show();
     expect(lines()).toEqual([
@@ -211,6 +269,7 @@ it("reads and shows only what the reader may open", () => {
   const view = show([]);
   expect(mocks.calls).toEqual({
     [FLOOR]: "skip",
+    [ROAD]: "skip",
     [DUE]: "skip",
     [NAMES]: "skip",
     [CHATS]: "skip",
@@ -237,7 +296,7 @@ it("keeps room for a line until its count is known", () => {
   mocks.readiness = "LOADING";
   mocks.hr = "LOADING";
   const view = show(EVERY, { ready: false });
-  expect(rooms()).toHaveLength(4);
+  expect(rooms()).toHaveLength(5);
   expect(lines()).toEqual([]);
   mocks.readiness = "READY_TO_QUERY";
   mocks.hr = "READY";

@@ -419,7 +419,7 @@ describe("what left", () => {
     ).toHaveLength(2);
     expect(
       screen.getByRole("link", { name: "What arrived at the customer" }),
-    ).toHaveAttribute("href", "/storage-map/arrive?truck=s1");
+    ).toHaveAttribute("href", "/storage-map/arrive?sending=d1");
   });
 
   it("does not speak of an arrival that nobody asks for", () => {

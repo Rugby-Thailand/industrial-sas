@@ -82,11 +82,24 @@ export const palletFetchPath = (
 export const palletPlanPath = (truckId?: string) =>
   `${ROUTES.palletPlan}${truckId ? `?${new URLSearchParams({ truck: truckId })}` : ""}`;
 
-/** What arrived: of one truck, or the list of those nobody confirmed yet. */
-export const palletArrivalPath = (truckId?: string) =>
-  truckId === undefined
-    ? ROUTES.palletArrival
-    : `${ROUTES.palletArrival}?${new URLSearchParams({ truck: truckId })}`;
+/**
+ * What is on the road, the customers of one truck, or one of those;
+ * `warehouseId` as above.
+ */
+export const palletRoadPath = (
+  target: {
+    readonly truckId?: string | undefined;
+    readonly sendingId?: string | undefined;
+    readonly warehouseId?: string | undefined;
+  } = {},
+) => {
+  const params = new URLSearchParams();
+  if (target.warehouseId) params.set("warehouseId", target.warehouseId);
+  if (target.truckId) params.set("truck", target.truckId);
+  if (target.sendingId) params.set("sending", target.sendingId);
+  const query = params.toString();
+  return `${ROUTES.palletArrival}${query ? `?${query}` : ""}`;
+};
 
 /**
  * Storing with a phone. With a pallet it opens on that pallet, and with a spot

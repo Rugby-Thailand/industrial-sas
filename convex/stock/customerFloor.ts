@@ -6,22 +6,25 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { arrivalFor } from "../model/stock/arrivals";
+import { usualDelivery } from "../model/stock/carriers";
 import { flowRules, type StepState } from "../model/stock/flow";
+import { truckRules } from "../model/stock/trucks";
 import { stockSettingsRow } from "./rules";
 import { refused, type StockRefusal } from "./shared";
 import type { Booked } from "./shipmentsBooking";
 
 type Dispatch = Doc<"stockDispatches">;
 type CustomerId = Id<"customers">;
+type OnItsWay = Pick<Dispatch, "awaits" | "carrier" | "expectedAt">;
 
 /** Reads the rules once and each customer once, however many are asked for. */
 export function floorReader(
   ctx: Pick<TenantFunctionContext, "tenantDb">,
   warehouseId: Id<"warehouses">,
 ) {
-  let rules: Promise<ReturnType<typeof flowRules>> | undefined;
-  const flow = () =>
-    (rules ??= stockSettingsRow(ctx, warehouseId).then(flowRules));
+  let row: ReturnType<typeof stockSettingsRow> | undefined;
+  const settings = () => (row ??= stockSettingsRow(ctx, warehouseId));
+  const flow = async () => flowRules(await settings());
   const customers = new Map<string, Promise<Doc<"customers"> | null>>();
   const customerOf = (id: CustomerId | undefined) => {
     if (!id) return null;
@@ -42,10 +45,18 @@ export function floorReader(
   };
   return {
     arrival,
-    /** What a sending that leaves now keeps about it. */
-    awaits: async (to: Dispatch["to"]): Promise<Pick<Dispatch, "awaits">> => {
+    /**
+     * What a sending that leaves now keeps about the way to its customer: the
+     * usual company drives it, so nobody has to type that at the door.
+     */
+    leaves: async (to: Dispatch["to"], sentAt: number): Promise<OnItsWay> => {
       const asked = await arrival(to);
-      return asked === "off" ? {} : { awaits: asked };
+      if (asked === "off") return {};
+      const { carriers } = truckRules(await settings());
+      return {
+        awaits: asked,
+        ...(to?.kind === "CUSTOMER" ? usualDelivery(carriers, sentAt) : {}),
+      };
     },
     /** Whether the sticker of every pallet is read at the truck. */
     scans: async (id: CustomerId | undefined): Promise<boolean> =>
@@ -60,7 +71,7 @@ export type FloorReader = ReturnType<typeof floorReader>;
 
 /**
  * Whether somebody must still say what arrived with a truck. The rule can be
- * another one since it left, and then nobody is asked (`waitingTrucks`).
+ * another one since it left, and then nobody is asked (`roadReading`).
  */
 export function arrivalRequired(ctx: Pick<TenantFunctionContext, "tenantDb">) {
   const floors = new Map<Id<"warehouses">, FloorReader>();

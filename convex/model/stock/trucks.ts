@@ -1,9 +1,12 @@
 /**
  * What a business chose about its trucks: whether the app asks in the evening
  * what left, whether late jobs have a row, whether a truck can be taken back,
- * whether drivers use their own phone, and which sizes it has. The server and
- * the settings page both use it.
+ * whether drivers use their own phone, which sizes it has, which companies
+ * drive them, and whether the customer is asked. The server and the settings
+ * page both use it.
  */
+import type { Carrier } from "./carriers";
+
 export interface TruckSize {
   readonly id: string;
   /** Missing for the sizes everybody has: they are named by their wheels. */
@@ -26,6 +29,12 @@ export interface TruckRules {
   readonly driver: boolean;
   /** The trucks a plan can choose from, the smallest first. */
   readonly sizes: readonly TruckSize[];
+  /** The companies that drive them, see `carriers.ts`. */
+  readonly carriers: readonly Carrier[];
+  /** "Ask the customer in LINE" whether all of it arrived, see `question.ts`. */
+  readonly ask: boolean;
+  /** Since when they are asked. Nobody asks about a truck that left before. */
+  readonly askSince?: number;
 }
 
 export const TRUCK_HOURS = { min: 12, max: 23 } as const;
@@ -103,13 +112,22 @@ export const DEFAULT_TRUCK_RULES: TruckRules = {
   undo: true,
   driver: false,
   sizes: DEFAULT_TRUCK_SIZES,
+  carriers: [],
+  ask: false,
 };
 
-export type ChosenTrucks = Readonly<Partial<TruckRules>>;
+/** What somebody can choose. */
+export type ChosenTrucks = Readonly<Partial<Omit<TruckRules, "askSince">>>;
+/** What is kept of it: whether customers are asked is since when they are. */
+type KeptTrucks = Readonly<Partial<Omit<TruckRules, "ask">>>;
 
 export const truckRules = (
-  row: { readonly trucks?: ChosenTrucks | undefined } | null,
-): TruckRules => ({ ...DEFAULT_TRUCK_RULES, ...row?.trucks });
+  row: { readonly trucks?: KeptTrucks | undefined } | null,
+): TruckRules => ({
+  ...DEFAULT_TRUCK_RULES,
+  ...row?.trucks,
+  ask: row?.trucks?.askSince !== undefined,
+});
 
 /** `HH:mm` of the business's clock: the question is asked from its hour on. */
 export const isAsked = ({ evening, hour }: TruckRules, time: string) =>

@@ -29,6 +29,7 @@ const MODULES = {
     import("../../convex/sales/ordersQuestions"),
   "../convex/sales/ordersReads.ts": () =>
     import("../../convex/sales/ordersReads"),
+  "../convex/stock/asking.ts": () => import("../../convex/stock/asking"),
 };
 
 // Loaded before the first test, which has a time limit.

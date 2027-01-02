@@ -105,7 +105,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(199);
+    expect(coveredModules).toHaveLength(200);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -118,9 +118,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 239 representative functions, not every public export
+    // The inventory covers 241 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(239);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(241);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -406,7 +406,9 @@ describe("representative registered payloads and safe HR capability gates", () =
       },
       // The store rule is "skip" here, and the pallet waits: nothing to rank by.
       "stock/storing:suggest": { none: null },
-      "stock/arrivals:open": { items: [], more: false },
+      "stock/arrivals:sending": null,
+      "stock/road:list": { items: [], more: false, moreAt: null },
+      "stock/road:due": { times: [], moreAt: null },
       "stock/dayChecks:rows": { late: null, days: [], hour: 17 },
       "stock/dayChecks:question": {
         building: { id: world.buildingId },

@@ -21,7 +21,7 @@ type ShipmentId = Id<"stockShipments">;
 const SIZE = { widthMm: 1_100, depthMm: 1_000, heightMm: 1_000 };
 
 /** `arrive: "must"`: somebody has to say that a truck arrived. */
-export async function orderFloor(arrive: "off" | "must") {
+export async function orderFloor(arrive: "skip" | "must") {
   const w = await orderWorld();
   const { world } = w;
   const warehouseId = world.warehouses.alphaA;

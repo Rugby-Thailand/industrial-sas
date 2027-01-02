@@ -121,6 +121,32 @@ export async function verifyLineSignature(
   return crypto.subtle.verify("HMAC", key, signature, body);
 }
 
+/**
+ * The code behind the button of a message. Every try of one message has the
+ * same one, as LINE shows the try that came first; nobody without the key can
+ * work it out, and it says nothing.
+ */
+export async function buttonCode(
+  messageId: string,
+  envKey: string | undefined,
+): Promise<string> {
+  const bytes = envKey?.length === 44 ? decodeBase64(envKey) : null;
+  if (!bytes) throw new Error("LINE secret storage is unavailable.");
+  const key = await crypto.subtle.importKey(
+    "raw",
+    bytes,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const code = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    utf8.encode(`customer-line:v1:button:${messageId}`),
+  );
+  return encodeBase64(new Uint8Array(code));
+}
+
 /** The access token of a connection, or null when it cannot be opened. */
 export const openToken = (sealed: string): Promise<string | null> =>
   decryptLineCredential(

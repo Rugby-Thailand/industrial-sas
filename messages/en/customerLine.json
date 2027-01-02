@@ -78,6 +78,7 @@
       "PLACE": "Location",
       "PAPER": "Quotation",
       "NOTE": "Note",
+      "QUESTION": "Asked whether all arrived",
       "OTHER": "A message you can only see in LINE",
       "TEXT": "Message",
       "deleted": "Deleted a message",
@@ -109,7 +110,12 @@
       "goneHint": "It may be marked as not a customer.",
       "menu": "Menu for the message of {name}, {time}",
       "saveAsProblem": "Save as problem",
-      "savedAsProblem": "Saved as a problem"
+      "savedAsProblem": "Saved as a problem",
+      "LEFT": "Truck left · <strong>{number}</strong> · {pallets, plural, one {# pallet} other {# pallets}} · {time}",
+      "DELIVERED": "Delivered · <strong>{number}</strong> · {pallets, plural, one {# pallet} other {# pallets}} · {time}",
+      "pressedAll": "{name} pressed “All arrived” · {time}",
+      "saidAll": "{name} confirmed that all arrived · {time}",
+      "saidNotAll": "{name} said that not all arrived · {time}"
     },
     "file": {
       "LOADING": "Loading",
@@ -124,6 +130,7 @@
     },
     "state": {
       "WAITING": "On its way",
+      "leaves": "Goes out: {time}",
       "SENT": "Sent",
       "FAILED": "Not sent",
       "unsure": "May not have arrived",
@@ -137,6 +144,7 @@
       "LINE_CUSTOMER_CHANGED": "The customer changed, or is archived.",
       "LINE_NOT_NEEDED": "It was not needed any more.",
       "LINE_NOT_ALLOWED": "The sender no longer has the right to answer.",
+      "LINE_APP_NOT_ALLOWED": "Whoever sent the goods no longer has the right to do that.",
       "LINE_LIMIT_REACHED": "The company's LINE messages for this month are used up.",
       "LINE_BUSY": "LINE was too busy.",
       "LINE_REFUSED": "LINE did not take it.",
