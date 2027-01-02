@@ -1,6 +1,6 @@
 # Customer records
 
-Requirements, delivery sites, contacts, documents, notes, complaints and
+Requirements, delivery sites, contacts, documents, notes, problems and
 returnable containers for a customer. The code is described in the
 [module map](../architecture/module-map.md#customer-records).
 
@@ -45,27 +45,50 @@ returnable containers for a customer. The code is described in the
 
 ## Settings it uses
 
-| Needed for                 | Setting                                                                               | Without it                                              |
-| -------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Document and photo uploads | The existing `R2_*` settings; files go under `org/<id>/customer-documents/`           | Uploading is refused; everything else works             |
-| Set up with AI             | `OPENROUTER_API_KEY`; the model is `OPENROUTER_SEARCH_MODEL`, else `OPENROUTER_MODEL` | The button answers that AI is unavailable; typing works |
+| Needed for                 | Setting                                                                               | Without it                                       |
+| -------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Document and photo uploads | The existing `R2_*` settings; files go under `org/<id>/customer-documents/`           | Uploading is refused; everything else works      |
+| Set up with AI, problems   | `OPENROUTER_API_KEY`; the model is `OPENROUTER_SEARCH_MODEL`, else `OPENROUTER_MODEL` | Both answer that AI is unavailable; typing works |
 
 An hourly job, `delete abandoned customer document uploads`, removes uploads
-that were not finished within 24 hours. It looks for organizations that have
-some, then cleans each one up in its own batches of 50.
+that were not finished within 24 hours, and photos that were not saved with a
+problem in that time. It looks for organizations that have some, then cleans
+each one up in its own batches of 50.
 
 Set up with AI sends the pasted text or the chosen document to the AI provider.
 Its use is counted under Customer setup on the AI usage page. One person can ask
-30 times in 10 minutes.
+30 times in 10 minutes. The form for a problem does the same with pasted words
+and screenshots, counted under Customer problem with its own 30 times.
+
+## Problems
+
+What a customer says went wrong: pieces missing, too many, bad quality, the
+wrong product, or something else. It is the table `customerComplaints`. It
+changes no stock, job or bill.
+
+- Customer, kind and the customer's words are enough to save.
+- One person looks after it until somebody writes what was done. That is whoever
+  saved it, until it is passed on to another member who may see customers. When
+  that person leaves the organization, the problem stays open and asks for
+  somebody else.
+- A problem that is done is not edited. It can be opened again, and then shows
+  what was tried before.
+- Its month is the month of the day the customer said it, and not the day it was
+  saved or done.
+- The month counts its first 1,000 problems. With more, the page says so and
+  every number on it has a plus.
+- Photos are stored like documents, and are never listed or counted as such. A
+  photo that is taken out of a problem goes with the next cleanup.
 
 ## Who can see what
 
 - Reading these records needs customer read; changing them needs customer edit.
 - Due, stock and on-time figures also need access to the warehouse. The page
   counts only the warehouses the member can see.
-- Naming or choosing a product on a document or complaint needs Buildings read
+- Naming or choosing a product on a document or problem needs Buildings read
   and access to the product's warehouse. A link that is already there stays when
-  someone without that access edits the record.
+  someone without that access edits the record. In the month, such products are
+  counted together, without names.
 - People who pack or ship see the customer's name, requirement lines and
   delivery sites for the job or product in front of them, without customer
   read. They never see contacts, the tax ID or notes there.
