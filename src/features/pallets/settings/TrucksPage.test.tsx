@@ -170,6 +170,22 @@ it("only shows who drives to somebody who may not change it", async () => {
   expect(screen.queryByRole("button", { name: "Add a company" })).toBeNull();
 });
 
+const asks = () =>
+  screen.findByRole("switch", { name: "Ask the customer in LINE" });
+
+it("asks customers in LINE only once somebody switched it on", async () => {
+  await open({});
+  expect(await asks()).not.toBeChecked();
+  fireEvent.click(await asks());
+  await waitFor(async () => {
+    const [settings] = (await own.world.rows(
+      "stockSettings",
+    )) as Doc<"stockSettings">[];
+    expect(settings?.trucks).toMatchObject({ ask: true });
+  });
+  expect(await asks()).toBeChecked();
+});
+
 it("asks for no company where nobody follows what left", async () => {
   await open({ arrive: "off" });
   expect(await screen.findByText("Ask what left today")).toBeVisible();
@@ -177,4 +193,5 @@ it("asks for no company where nobody follows what left", async () => {
   expect(
     screen.queryByRole("heading", { name: "Delivery companies" }),
   ).toBeNull();
+  expect(screen.queryByText("Ask the customer in LINE")).toBeNull();
 });

@@ -3,6 +3,7 @@
 import {
   Bell,
   CalendarClock,
+  MessageCircleQuestion,
   Minus,
   Moon,
   Plus,
@@ -95,7 +96,7 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
   const choose = (set: ChosenTrucks) => queue(set, { chosen });
   const flow = steps && flowRules({ flow: steps.chosen });
   const toggle = (
-    key: "evening" | "undo" | "late" | "driver",
+    key: "evening" | "undo" | "late" | "driver" | "ask",
     icon: LucideIcon,
     why?: string,
   ) => (
@@ -143,6 +144,9 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
           Smartphone,
           t(flow?.scan === "must" ? "driverScan" : "driverWhy"),
         )}
+        {flow && flow.arrive !== "off"
+          ? toggle("ask", MessageCircleQuestion, t("askWhy"))
+          : null}
       </ul>
       {flow && flow.plan !== "off" ? (
         <TruckSizes

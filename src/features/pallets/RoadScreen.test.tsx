@@ -68,8 +68,10 @@ import { arrivalWorld } from "@tests/fixtures/arrival-world";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { ORG_A } from "@tests/fixtures/hr-backend";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { lineChat, lineConnection } from "@tests/fixtures/sales-world";
 import { expectWritten } from "@tests/fixtures/stock-world";
 import type { LoadId } from "@tests/fixtures/truck-world";
+import type { Carrier } from "../../../convex/model/stock/carriers";
 import { FloorScreen, JobsPage, JobsScreen, LoadScreen, RoadScreen } from ".";
 import { nativeBack } from "@tests/fixtures/native-back";
 
@@ -371,6 +373,93 @@ describe("what one customer gets", () => {
       await screen.findByRole("button", { name: "ส่งถึงแล้ว" }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "ถึงครบ" })).toBeVisible();
+  });
+});
+
+describe("the question in LINE", () => {
+  const rowOf = async (title: string) =>
+    (await screen.findByText(title)).closest("li")!;
+  /** A question to Siam, as the queue leaves it. */
+  const question = async (truck: LoadId, state: "SENT" | "FAILED") => {
+    const { _id, warehouseId, sentByUserId } = await w.sendingOf(truck);
+    const customerId = (await w.customerOf(w.siam))!;
+    const connectionId = await lineConnection(w.world);
+    const chatId = await lineChat(w.world, 1, { connectionId, customerId });
+    await w.world.t.run((ctx) =>
+      ctx.db.insert("customerLineMessages", {
+        ...{ orgId: w.world.orgA, connectionId, chatId, customerId },
+        ...{ from: "APP", kind: "QUESTION", at: Date.now(), state },
+        ...{ uncertain: state === "FAILED", finishedAt: Date.now() },
+        ...{ dispatchId: _id, warehouseId, queuedByUserId: sentByUserId },
+      }),
+    );
+  };
+  const ask = async (carriers: readonly Carrier[] = [OWN]) =>
+    expectWritten(await w.trucks({ ask: true, carriers }));
+
+  it("says nothing of it where customers are not asked", async () => {
+    await begin("skip");
+    await siamOnly();
+    show();
+    await heading("Siam");
+    expect(screen.queryByText(/LINE/)).toBeNull();
+  });
+
+  it("has somebody call a customer without a chat", async () => {
+    await begin("skip");
+    await ask();
+    await siamOnly();
+    const { container } = show();
+    expect(await rowOf("Not asked in LINE")).toHaveTextContent("Ask by phone");
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("says when it goes out, by the time or once it is delivered", async () => {
+    await begin("skip");
+    await ask([{ ...CHAI, hours: 24 * 7 }]);
+    const truck = await siamOnly();
+    const connectionId = await lineConnection(w.world);
+    await lineChat(w.world, 1, {
+      connectionId,
+      customerId: (await w.customerOf(w.siam))!,
+    });
+    show();
+    expect(await rowOf("Asks in LINE")).toHaveTextContent(/\d\d:\d\d$/);
+    expectWritten(
+      await w.follow(await w.sendingOf(truck), { expectedAt: null }),
+    );
+    await act(refresh);
+    await waitFor(async () =>
+      expect(await rowOf("Asks in LINE")).toHaveTextContent(
+        "Once it is delivered",
+      ),
+    );
+  });
+
+  it("says when it was asked, and that the customer said what arrived", async () => {
+    await begin("skip");
+    await ask();
+    const truck = await siamOnly();
+    await question(truck, "SENT");
+    show();
+    expect(await rowOf("Asked in LINE")).toHaveTextContent(/Today \d\d:\d\d$/);
+    const { _id } = await w.sendingOf(truck);
+    await w.world.t.run((ctx) =>
+      ctx.db.patch(_id, { arrival: { at: Date.now(), byCustomer: true } }),
+    );
+    await act(refresh);
+    expect(await rowOf("All arrived")).toHaveTextContent("Siam (LINE)");
+    expect(screen.queryByText("Asked in LINE")).toBeNull();
+  });
+
+  it("does not say it was asked when nobody knows", async () => {
+    await begin("skip");
+    await ask();
+    await question(await siamOnly(), "FAILED");
+    show();
+    expect(await rowOf("Maybe not asked in LINE")).toHaveTextContent(
+      "Ask by phone",
+    );
   });
 });
 

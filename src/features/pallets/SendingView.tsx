@@ -5,7 +5,9 @@ import {
   CircleCheck,
   ClockAlert,
   ExternalLink,
+  MessageCircleQuestion,
   PackageCheck,
+  Phone,
   TriangleAlert,
   Truck,
   Undo2,
@@ -29,7 +31,7 @@ import { useQuery } from "@/lib/convex/react";
 import { arrivalRefs, roadRefs, type SendingPage } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
 import { navigateBack } from "@/lib/navigationGuard";
-import { roadPart } from "../../../convex/model/stock/road";
+import { isPast, roadPart } from "../../../convex/model/stock/road";
 import { ARRIVAL_SCOPE, ArrivedPieces, type NotAll } from "./ArrivedPieces";
 import { CustomerMark } from "./CustomerSign";
 import { DeliveryForm } from "./DeliveryForm";
@@ -220,6 +222,7 @@ function Sending({
               }
             />
           )}
+          <AskedRow sending={sending} clock={clock} />
           {said ? (
             <SaidRow
               said={said}
@@ -361,6 +364,38 @@ function DeliveryRow({
           </Button>
         )
       }
+    />
+  );
+}
+
+/** Whether the customer is asked in LINE, or somebody has to call them. */
+function AskedRow({
+  sending: { asked, deliveredAt },
+  clock,
+}: {
+  readonly sending: SendingPage;
+  readonly clock: BusinessClock;
+}) {
+  const t = useTranslations("PalletsFloor.road.asked");
+  const { organization } = useWorkspace();
+  const expected = useExpected(clock);
+  if (!asked) return null;
+  const { state, at } = asked;
+  const call = state === "NOT_ASKED" || state === "NOT_SURE";
+  const Icon = call ? Phone : MessageCircleQuestion;
+  // Without a time, or when it went by before there was a chat.
+  const open =
+    at === null ||
+    (state === "ASKS" &&
+      deliveredAt === null &&
+      isPast(at, clock, organization?.timezone ?? "UTC"));
+  return (
+    <ListRow
+      leading={
+        <Icon aria-hidden="true" className="size-5 shrink-0 text-muted" />
+      }
+      title={t(state)}
+      facts={call ? t("call") : open ? t("then") : expected(at)}
     />
   );
 }

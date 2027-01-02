@@ -777,6 +777,14 @@
       "see": "See where it is",
       "delivered": "Delivered",
       "undoDelivered": "Undo: delivered",
+      "asked": {
+        "ASKED": "Asked in LINE",
+        "ASKS": "Asks in LINE",
+        "then": "Once it is delivered",
+        "NOT_ASKED": "Not asked in LINE",
+        "NOT_SURE": "Maybe not asked in LINE",
+        "call": "Ask by phone"
+      },
       "off": "Nobody has to say what arrived here",
       "mayNot": "You may only look at this",
       "form": {
@@ -1172,6 +1180,8 @@
       "driver": "Drivers use their own phone",
       "driverWhy": "A code at the door, no login. The driver sees the names of the customers of that truck. Without a planned truck: of everybody whose goods are due",
       "driverScan": "Does nothing now: here every pallet has to be scanned, and a driver cannot do that",
+      "ask": "Ask the customer in LINE",
+      "askWhy": "Once for each delivery: did everything arrive?",
       "asks": "Asks at {time}",
       "off": "Does not ask",
       "sizes": "Your trucks",
