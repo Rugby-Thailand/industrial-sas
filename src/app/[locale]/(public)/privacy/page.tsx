@@ -131,11 +131,13 @@ export default async function Page({
       <p>
         We use <strong>Clerk</strong> for authentication and account management,{" "}
         <strong>Convex</strong> for application data and backend processing,{" "}
-        <strong>Cloudflare</strong> for the storage of photos and files, and{" "}
-        <strong>Vercel</strong> for hosting and delivery.{" "}
-        <strong>Google</strong> processes Google sign-in under its own policies.
-        These providers process information needed for their respective
-        services.
+        <strong>Cloudflare</strong> for the storage of photos and files,{" "}
+        <strong>Vercel</strong> for hosting and delivery, and{" "}
+        <strong>OpenRouter</strong> and <strong>OpenAI</strong> for functions
+        that use artificial intelligence, such as reading a job sheet or filling
+        in a form. <strong>Google</strong> processes Google sign-in under its
+        own policies. These providers process information needed for their
+        respective services.
       </p>
       <p>
         Authorized members and administrators of your organization can access

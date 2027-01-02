@@ -20,6 +20,7 @@ import {
   DAY,
   desk,
   EVERYTHING,
+  grant,
   held,
   NOON,
   openAt,
@@ -438,10 +439,18 @@ describe("who may do what", () => {
 });
 
 it("leads to the chats with Back, when it was opened by a link", async () => {
+  grant("customerLine.groups.read");
   openAt("", undefined, PAGE);
   show(<LineSettingsScreen />);
   await click(button("Back"));
   expect(address()).toBe("/en/master-data/customers/line");
+});
+
+it("leads to the customers with Back for somebody who may not read the chats", async () => {
+  openAt("", undefined, PAGE);
+  show(<LineSettingsScreen />);
+  await click(button("Back"));
+  expect(address()).toBe("/en/master-data/customers");
 });
 
 it("is in Thai", () => {

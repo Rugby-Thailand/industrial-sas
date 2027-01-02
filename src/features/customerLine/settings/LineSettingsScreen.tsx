@@ -7,6 +7,7 @@ import { Notice } from "@/components/ui/Notice";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CustomerGate, CustomerWriteSession } from "@/features/customers";
+import { useCan } from "@/hooks/useCan";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { ROUTES } from "@/lib/navigation";
 import { hasFailed, lineRefs, valueOf } from "../lineApi";
@@ -21,11 +22,13 @@ const NONE = {};
 /** The company's LINE account for customers, and what it says and leaves out. */
 export function LineSettingsScreen() {
   const t = useTranslations("CustomerLine");
+  const reads = useCan("customerLine", "read");
   return (
     <PageContainer size="form">
       <PageHeader
         title={t("settingsTitle")}
-        backFallbackHref={ROUTES.customerLine}
+        // Somebody may look after the account and not read its chats.
+        backFallbackHref={reads ? ROUTES.customerLine : ROUTES.customers}
       />
       <CustomerGate loadingLabel={t("loading")}>
         <CustomerWriteSession>
