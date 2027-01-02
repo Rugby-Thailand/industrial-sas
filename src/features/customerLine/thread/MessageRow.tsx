@@ -145,7 +145,7 @@ function Content({ message, sender, when, opensPapers }: MessageRowProps) {
 }
 
 /** Text as it was written, and its web addresses as links that open safely. */
-export function Words({ text }: { readonly text: string }) {
+function Words({ text }: { readonly text: string }) {
   return textParts(text).map((part, index) =>
     "href" in part ? (
       <a

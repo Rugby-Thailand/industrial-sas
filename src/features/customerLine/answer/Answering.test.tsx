@@ -12,6 +12,7 @@ import {
   chat,
   chooseFrom,
   closeDesk,
+  commitChat,
   DAY,
   desk,
   EVERYTHING,
@@ -516,13 +517,22 @@ describe("a time to come back to the chat", () => {
   });
   const choose = (time: string) => chooseFrom("Remind me", time);
 
-  it("counts at once without words", async () => {
+  it("counts at once without words, is said once, and goes with a later answer", async () => {
+    const remindAt = NOON + 21 * HOUR;
+    remind.mockImplementation(async () => {
+      commitChat("a", { waitingSince: undefined, remindAt });
+      return { ok: true, value: null };
+    });
     show(<ChatsScreen />);
     await choose("Tomorrow 09:00");
-    expect(remind).toHaveBeenCalledWith({
-      chatId: "a",
-      remindAt: NOON + 21 * HOUR,
-    });
+    expect(remind).toHaveBeenCalledWith({ chatId: "a", remindAt });
+    expect(screen.getByText(/^Back on the list:/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Remind me:/)).toBeNull();
+    // An answer clears the time that was saved, so this one brings it again.
+    await type("We look into it");
+    expect(screen.getByText("Remind me: Tomorrow 09:00")).toBeInTheDocument();
+    await press();
+    expect(sent[0]).toMatchObject({ remindAt });
   });
 
   it("goes with the words, and can be taken back before", async () => {

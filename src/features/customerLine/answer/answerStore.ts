@@ -4,7 +4,7 @@ import { CHAT_LIMITS } from "../../../../convex/model/customerLine/chats";
 import type { Refusal } from "../lineApi";
 
 /** A file that is in storage and waits for its answer. */
-export interface AnswerFile {
+interface AnswerFile {
   readonly fileId: Id<"customerLineUploads">;
   readonly name: string;
   readonly type: string;

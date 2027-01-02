@@ -168,7 +168,7 @@ export const ACCOUNT = {
   testSentAt: NOON - DAY + 2 * MINUTE,
   defaultNote: "We save the messages of this chat.",
 } as const satisfies Account;
-export const THAI_BOX = {
+const THAI_BOX = {
   customerId: "customer-1",
   name: "Thai Box",
   archived: false,

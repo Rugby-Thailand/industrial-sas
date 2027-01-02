@@ -92,6 +92,12 @@ export function AnswerBox({
     !uploading &&
     !long &&
     (box.text.trim() !== "" || box.files.length > 0);
+  // The line over the messages says it already, until there is an answer that
+  // it goes with.
+  const saved =
+    box.remindAt === chat.remindAt &&
+    box.text === "" &&
+    box.files.length + box.uploads.length === 0;
   const now = useMinute();
   const notFriend =
     chat.kind === "PERSON" &&
@@ -156,7 +162,7 @@ export function AnswerBox({
           ))}
         </ul>
       ) : null}
-      {box.remindAt === undefined ? null : (
+      {box.remindAt === undefined || saved ? null : (
         <p className="flex min-h-8 items-center gap-1.5 text-sm text-text">
           <AlarmClock aria-hidden="true" className="size-4 text-pending" />
           {t("answer.reminder", { time: times.full(box.remindAt) })}
