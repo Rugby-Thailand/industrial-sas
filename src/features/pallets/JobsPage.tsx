@@ -1,18 +1,13 @@
 "use client";
 
-import { useWorkspace } from "@/components/providers/WorkspaceProvider";
-import { useBrowserQuery } from "@/hooks/useBrowserQuery";
-import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import { JobsScreen } from "./JobsScreen";
+import { LinkedWarehouse } from "./LinkedWarehouse";
 
-/** The jobs page. A link can name a job of another warehouse, and that one opens. */
+/** The jobs page. A link can name a job of another warehouse. */
 export function JobsPage() {
-  const { selectedWarehouseId = "" } = useWorkspace();
-  const { search } = useBrowserQuery();
-  const { warehouseId } = useEffectiveWarehouse(
-    selectedWarehouseId,
-    new URLSearchParams(search).get("warehouseId") ?? undefined,
+  return (
+    <LinkedWarehouse>
+      <JobsScreen />
+    </LinkedWarehouse>
   );
-  // Until it is the chosen one, the job would be looked for in the wrong one.
-  return warehouseId === selectedWarehouseId ? <JobsScreen /> : null;
 }

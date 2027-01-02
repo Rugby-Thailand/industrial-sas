@@ -11,6 +11,7 @@ import { useBusinessClock, type BusinessClock } from "@/hooks/useBusinessClock";
 import { useQuery } from "@/lib/convex/react";
 import { arrivalRefs, roadRefs } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
+import { LinkedWarehouse } from "./LinkedWarehouse";
 import { PackHeader } from "./PackHeader";
 import { RoadParts, TruckStops } from "./RoadRows";
 import { SendingView } from "./SendingView";
@@ -25,9 +26,13 @@ export function RoadScreen() {
   const t = useTranslations("PalletsFloor.road");
   return (
     <PageContainer size="compact" actionInset="responsive">
-      <QueryGate scope="WAREHOUSE" loadingLabel={t("loading")}>
-        {(warehouseId) => <Road key={warehouseId} warehouseId={warehouseId} />}
-      </QueryGate>
+      <LinkedWarehouse>
+        <QueryGate scope="WAREHOUSE" loadingLabel={t("loading")}>
+          {(warehouseId) => (
+            <Road key={warehouseId} warehouseId={warehouseId} />
+          )}
+        </QueryGate>
+      </LinkedWarehouse>
     </PageContainer>
   );
 }

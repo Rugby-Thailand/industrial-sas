@@ -12,29 +12,57 @@ import {
 } from "@testing-library/react";
 import { makeFunctionReference } from "convex/server";
 import { axe } from "jest-axe";
-import type { ComponentProps, ReactNode } from "react";
+import {
+  useSyncExternalStore,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { refresh, refused, signIn } from "@tests/fixtures/live-convex";
 
 const who = vi.hoisted(() => ({
+  /** The chosen warehouse, and who listens when another one is. */
   warehouseId: "",
+  warehouses: [] as { id: string }[],
+  listeners: new Set<() => void>(),
+  /** The warehouses the page was drawn for. */
+  drawn: new Set<string>(),
   rights: new Set<string>(),
 }));
+const choose = (id: string) => {
+  who.warehouseId = id;
+  for (const listener of who.listeners) listener();
+};
+const useChosen = () =>
+  useSyncExternalStore(
+    (listener) => {
+      who.listeners.add(listener);
+      return () => who.listeners.delete(listener);
+    },
+    () => who.warehouseId,
+  );
+const useDrawn = () => {
+  const warehouseId = useChosen();
+  who.drawn.add(warehouseId);
+  return warehouseId;
+};
 vi.mock("@/hooks/useCan", () => ({
   useCan: (feature: string, action: string) =>
     who.rights.has(`${feature}.${action}`),
 }));
 vi.mock("@/components/system/QueryGate", () => ({
   QueryGate: ({ children }: { children: (id: string) => ReactNode }) =>
-    children(who.warehouseId),
+    children(useDrawn()),
 }));
 vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
   ...(await original<object>()),
   useWorkspace: () => ({
     organization: { timezone: "Asia/Bangkok" },
     readiness: { kind: "READY_TO_QUERY" },
-    selectedWarehouseId: who.warehouseId,
+    warehouses: who.warehouses,
+    selectedWarehouseId: useChosen(),
+    selectWarehouse: choose,
     navigationPermissions: ["masterData.customer.read"],
   }),
 }));
@@ -64,6 +92,7 @@ vi.mock("@/i18n/navigation", () => {
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { arrivalRefs, loadRefs, roadRefs } from "@/lib/convex/stockApi";
+import { palletRoadPath } from "@/lib/storageMapPaths";
 import { arrivalWorld } from "@tests/fixtures/arrival-world";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { ORG_A } from "@tests/fixtures/hr-backend";
@@ -355,6 +384,25 @@ describe("what one customer gets", () => {
       new RegExp(await codeOf(0)),
     ])
       expect(screen.queryByRole("button", { name })).toBeNull();
+  });
+
+  it("opens in its own warehouse, and Back is where the link was", async () => {
+    await begin();
+    const truck = await w.sent([w.s[0]!]);
+    const { _id: sendingId } = await w.sendingOf(truck);
+    const { warehouseId } = w;
+    const other = w.world.warehouses.bravoA;
+    who.warehouses = [{ id: other }, { id: warehouseId }];
+    who.warehouseId = other;
+    who.drawn.clear();
+    goTo(`/en${palletRoadPath({ sendingId, warehouseId })}`);
+    show();
+    await heading("Siam");
+    expect(who.warehouseId).toBe(warehouseId);
+    // In the other one it would say that the truck is not here any more.
+    expect([...who.drawn]).toEqual([warehouseId]);
+    await nativeBack();
+    expect(url()).toBe(LOAD);
   });
 
   it.each(["truck", "sending"])(

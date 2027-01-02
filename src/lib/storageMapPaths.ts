@@ -82,14 +82,19 @@ export const palletFetchPath = (
 export const palletPlanPath = (truckId?: string) =>
   `${ROUTES.palletPlan}${truckId ? `?${new URLSearchParams({ truck: truckId })}` : ""}`;
 
-/** What is on the road, the customers of one truck, or one of those. */
+/**
+ * What is on the road, the customers of one truck, or one of those;
+ * `warehouseId` as above.
+ */
 export const palletRoadPath = (
   target: {
     readonly truckId?: string | undefined;
     readonly sendingId?: string | undefined;
+    readonly warehouseId?: string | undefined;
   } = {},
 ) => {
   const params = new URLSearchParams();
+  if (target.warehouseId) params.set("warehouseId", target.warehouseId);
   if (target.truckId) params.set("truck", target.truckId);
   if (target.sendingId) params.set("sending", target.sendingId);
   const query = params.toString();

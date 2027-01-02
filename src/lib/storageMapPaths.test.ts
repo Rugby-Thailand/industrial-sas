@@ -33,5 +33,8 @@ it("opens a job or a truck on its pages", () => {
   expect(palletRoadPath({ sendingId: "d1" })).toBe(
     "/storage-map/arrive?sending=d1",
   );
+  expect(palletRoadPath({ sendingId: "d1", warehouseId: "w2" })).toBe(
+    "/storage-map/arrive?warehouseId=w2&sending=d1",
+  );
   expect(palletRoadPath()).toBe("/storage-map/arrive");
 });
