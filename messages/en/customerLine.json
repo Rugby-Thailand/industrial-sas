@@ -26,7 +26,7 @@
       "NEEDS_YOU": "Needs you",
       "FOLLOW_UP": "Follow up",
       "ALL": "All",
-      "counted": "{total} chats",
+      "counted": "{count, plural, one {{total} chat} other {{total} chats}}",
       "WAITING": "Waiting"
     },
     "empty": {

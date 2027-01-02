@@ -38,6 +38,9 @@ export function useChatName() {
   );
 }
 
+/** A day within this many days needs no year to be clear. */
+const NEAR = 300;
+
 /** Times as people say them: “14:02”, “Yesterday 14:02”, “Mon 4 Jan 14:02”. */
 export function useTimes() {
   const t = useTranslations("CustomerLine.when");
@@ -46,7 +49,7 @@ export function useTimes() {
   const today = useBusinessDate(timezone);
   return useMemo(() => {
     const dayOf = (at: number) => businessDateIn(at, timezone);
-    const day = (date: string) =>
+    const nameOf = (date: string, weekday: boolean) =>
       date === today
         ? t("today")
         : date === addDays(today, 1)
@@ -54,22 +57,24 @@ export function useTimes() {
           : date === addDays(today, -1)
             ? t("yesterday")
             : dateFormat(intlLocale(locale), {
-                weekday: "short",
+                ...(weekday ? { weekday: "short" } : {}),
                 day: "numeric",
                 month: "short",
-                ...(date.slice(0, 4) === today.slice(0, 4)
+                ...(date > addDays(today, -NEAR) && date < addDays(today, NEAR)
                   ? {}
                   : { year: "numeric" }),
                 timeZone: "UTC",
               }).format(new Date(`${date}T00:00:00Z`));
+    const day = (date: string) => nameOf(date, true);
     const time = (at: number) => formatTime(at, locale, timezone);
     return {
       today,
       dayOf,
       day,
       time,
-      /** The time of today, else the day. */
-      short: (at: number) => (dayOf(at) === today ? time(at) : day(dayOf(at))),
+      /** The time of today, else the day in few letters. */
+      short: (at: number) =>
+        dayOf(at) === today ? time(at) : nameOf(dayOf(at), false),
       full: (at: number) => t("at", { day: day(dayOf(at)), time: time(at) }),
     };
   }, [t, locale, timezone, today]);

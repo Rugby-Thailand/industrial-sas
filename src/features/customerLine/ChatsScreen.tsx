@@ -298,6 +298,7 @@ function Lists({
                 {...number}
                 tone={list === "NEEDS_YOU" && maySend ? "accent" : "neutral"}
                 label={t("counted", {
+                  count: number.count,
                   total: `${number.count}${number.more ? "+" : ""}`,
                 })}
               />
