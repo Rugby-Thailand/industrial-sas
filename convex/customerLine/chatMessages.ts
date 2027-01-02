@@ -69,6 +69,26 @@ const UPLOADS = {
   windowMs: 24 * HOUR,
 };
 
+/** What one of us said of a delivery. What the customer said is in the row. */
+async function saidHere(
+  ctx: TenantFunctionContext,
+  dispatchId: Id<"stockDispatches">,
+  rows: ReturnType<typeof readersOf>,
+) {
+  const sending = await ctx.tenantDb.get<Doc<"stockDispatches">>(
+    "stockDispatches",
+    dispatchId,
+  );
+  const { at, byUserId } = sending?.arrival ?? {};
+  return sending && at !== undefined && byUserId
+    ? {
+        at,
+        by: await rows.member(byUserId),
+        all: sending.pallets.every(({ short }) => short === undefined),
+      }
+    : null;
+}
+
 async function projectMessage(
   ctx: TenantFunctionContext,
   message: Message,
@@ -76,8 +96,13 @@ async function projectMessage(
 ): Promise<Infer<typeof messageView>> {
   const { personId, queuedByUserId, clientId } = message;
   const { dispatchId, delivery, answered } = message;
-  const mine = queuedByUserId === ctx.tenant.actor._id;
-  const again = sendAgainUntil(message);
+  const byStaff = message.from === "STAFF";
+  const mine = byStaff && queuedByUserId === ctx.tenant.actor._id;
+  const again = byStaff ? sendAgainUntil(message) : undefined;
+  const said =
+    message.kind === "QUESTION" && dispatchId
+      ? await saidHere(ctx, dispatchId, rows)
+      : null;
   const defined = <
     Key extends "text" | "place" | "editedAt" | "state" | "reason",
   >(
@@ -141,6 +166,7 @@ async function projectMessage(
                   },
                 }
               : {}),
+            ...(said ? { said } : {}),
           },
         }
       : {}),

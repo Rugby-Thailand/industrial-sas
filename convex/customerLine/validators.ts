@@ -128,6 +128,14 @@ export const messageView = v.object({
           by: v.union(v.string(), v.null()),
         }),
       ),
+      /** Of a question: when one of us said what arrived, and whether all did. */
+      said: v.optional(
+        v.object({
+          at: v.number(),
+          by: v.union(v.string(), v.null()),
+          all: v.boolean(),
+        }),
+      ),
     }),
   ),
   /** What became of one of ours. */

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   ALICE,
+  allowed,
   BOB,
   chatsIn,
   GROUP,
@@ -22,6 +23,7 @@ import {
   withFakeServers,
   type Event,
 } from "@tests/fixtures/chats-world";
+import { api } from "../../convex/_generated/api";
 import type { Doc } from "../../convex/_generated/dataModel";
 import { CODE } from "../../convex/model/authorization/featureRegistry";
 import type { ChosenFlow } from "../../convex/model/stock/flow";
@@ -854,6 +856,112 @@ describe("The notes in the thread", () => {
     expect(await notes()).toEqual([]);
     // Nobody waits for an answer to a note, and no list shows it.
     expect(await w.chats.chatRow()).toEqual(before);
+  });
+
+  it("and the question make nobody wait, and take nobody off the list", async () => {
+    const w = await askingWorld();
+    const { _id: chatId, waitingSince } = await w.chats.chatRow();
+    const waits = async () => {
+      const { waitingSince, putOffSince, remindAt, reminded } =
+        await w.chats.chatRow();
+      return { waitingSince, putOffSince, remindAt, reminded };
+    };
+    const counts = async () =>
+      allowed(await w.chats.admin.query(api.customerLine.chats.counts, {}));
+    /** One that arrives, one that does not, and the tap on the first. */
+    const everything = async (nth: number) => {
+      const sending = await w.sending(nth);
+      await w.road(w.stock.delivered(sending));
+      await w.chats.pass(MINUTE);
+      await w.chats.hear(presses(w.code(), { group: GROUP }));
+      expect((await w.chats.chatRow()).last).toMatchObject({
+        ...{ kind: "QUESTION", from: "APP" },
+      });
+    };
+
+    // The customer wrote, and waits as long as before.
+    expect(waitingSince).toBeTypeOf("number");
+    const before = await waits();
+    await everything(0);
+    expect(await waits()).toEqual(before);
+    expect(await counts()).toMatchObject({ needsYou: { count: 1 } });
+
+    // Somebody took it off the list, and there it stays.
+    const [last] = await w.chats.thread(chatId);
+    allowed(
+      await w.chats.admin.mutation(api.customerLine.chats.noAnswer, {
+        ...{ chatId, seen: last!._id },
+      }),
+    );
+    const off = await waits();
+    expect(off.waitingSince).toBeUndefined();
+    await everything(1);
+    line.servers.answers.push.push(reset, reset, reset, reset);
+    const failed = await w.sending(2);
+    await w.road(w.stock.delivered(failed));
+    await w.chats.pass(HOUR);
+    expect((await w.chats.thread(chatId))[0]).toMatchObject({
+      ...{ kind: "QUESTION", state: "FAILED" },
+    });
+    expect(await waits()).toEqual(off);
+    expect(await counts()).toMatchObject({
+      ...{ needsYou: { count: 0 }, followUp: { count: 0 } },
+    });
+  });
+
+  it("name who of us said what arrived, and nobody as its writer", async () => {
+    const w = await askingWorld();
+    const sending = await w.sendingAsked();
+    const { _id: chatId } = await w.chats.chatRow();
+    const asked = async () =>
+      (await w.chats.thread(chatId)).find(({ kind }) => kind === "QUESTION")!;
+    // It went out for the one who reads it here, who did not write it.
+    expect(await asked()).toMatchObject({ from: "APP", mine: false });
+    expect(
+      (await w.chats.list("ALL")).find(({ _id }) => _id === chatId)?.last,
+    ).toMatchObject({ kind: "QUESTION", mine: false });
+    expect((await asked()).delivery).not.toHaveProperty("said");
+
+    const said = { at: Date.now(), by: "Fixture A" };
+    await w.road(w.stock.saying(sending));
+    expect((await asked()).delivery).toMatchObject({
+      said: { ...said, all: true },
+    });
+    await w.road(w.stock.unsaying(sending));
+    expect((await asked()).delivery).not.toHaveProperty("said");
+    await w.chats.hear(presses(w.code(), { group: GROUP }));
+    const pressed = (await asked()).delivery;
+    expect(pressed).toMatchObject({ answered: { by: "Alice" } });
+    // Only what one of us said. The customer's answer is its own.
+    expect(pressed).not.toHaveProperty("said");
+    await w.road(w.stock.unsaying(sending));
+    const { palletId } = sending.pallets[0]!;
+    await w.road(w.stock.saying(sending, [{ palletId, arrived: 100 }]));
+    expect((await asked()).delivery).toMatchObject({
+      ...{ answered: { by: "Alice" }, said: { ...said, all: false } },
+    });
+  });
+
+  it("never offer to ask again, also when it may not have arrived", async () => {
+    const w = await askingWorld();
+    line.servers.answers.push.push(line.servers.lost, reset, reset, reset);
+    await w.sendingAsked();
+    await w.chats.pass(HOUR);
+    const { _id: chatId } = await w.chats.chatRow();
+    const [question] = await w.chats.thread(chatId);
+    expect(question).toMatchObject({
+      ...{ kind: "QUESTION", state: "FAILED", reason: "LINE_NOT_SURE" },
+    });
+    expect(question).not.toHaveProperty("sendAgainUntil");
+    expect(
+      allowed(
+        await w.chats.admin.mutation(api.customerLine.chatMessages.again, {
+          ...{ chatId, messageId: question!._id, seen: question!._id },
+        }),
+      ),
+    ).toEqual({ code: "MESSAGE_NOT_FOUND" });
+    await w.chats.pass(HOUR);
+    expect(line.servers.pushes).toHaveLength(4);
   });
 
   it("are not written without a chat, and never stop the work", async () => {

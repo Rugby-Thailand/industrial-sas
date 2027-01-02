@@ -135,7 +135,7 @@ async function projectChat(
             ...(last.text === undefined ? {} : { text: last.text }),
             deleted: last.deleted === true,
             by,
-            mine: last.userId === rows.me,
+            mine: last.from === "STAFF" && last.userId === rows.me,
           },
         }),
   };
