@@ -7,7 +7,7 @@ import { ok } from "../model/result";
 import { checkAnswer, takeAnswer } from "./answers";
 import { refuse, todayOf } from "./common";
 import { readLinks } from "./fileRows";
-import { chooseLineGroup, sendByLine } from "./lineSending";
+import { chooseLineChat, sendByLine } from "./lineSending";
 import { buildPaper, nameOnPaper } from "./paper";
 import { changeQuotation, onQuotation, outcome, quotationArgs } from "./shared";
 import { answerFields, sentWay } from "./validators";
@@ -15,7 +15,7 @@ import { answerFields, sentWay } from "./validators";
 /**
  * Mark the finished version as sent. The first time keeps the paper as it is
  * now, for good; the same version by another way only adds the way. By LINE
- * it goes to the customer's group, once for each version and group
+ * it goes to the customer's chat, once for each version and chat
  * (`lineSending.ts`). LINE again after a failure sends it again.
  */
 export const send = mutationWithOrg({
@@ -24,8 +24,8 @@ export const send = mutationWithOrg({
   args: {
     ...quotationArgs,
     way: sentWay,
-    /** With LINE. Needed when more than one group can be used. */
-    groupId: v.optional(v.id("customerLineGroups")),
+    /** With LINE. Needed when more than one chat can be used. */
+    chatId: v.optional(v.id("customerLineChats")),
   },
   returns: outcome,
   handler: (ctx, args) =>
@@ -34,24 +34,24 @@ export const send = mutationWithOrg({
       { action: "send", args, fields: ["sentWays"] },
       async ({ quotation, version, now, actor, log }) => {
         const byLine = args.way === "LINE";
-        if (!byLine && args.groupId) return refuse("FIELD_INVALID", "groupId");
+        if (!byLine && args.chatId) return refuse("FIELD_INVALID", "chatId");
         const today = todayOf(ctx, now);
         if (
           (byLine || version.sentAt === undefined) &&
           (version.terms.validUntil ?? "") < today
         )
           return refuse("VALID_UNTIL_NEEDED", "terms.validUntil");
-        const group = byLine
-          ? await chooseLineGroup(ctx, quotation, args.groupId)
+        const chat = byLine
+          ? await chooseLineChat(ctx, quotation, args.chatId)
           : null;
-        if (group?.ok === false) return group;
+        if (chat?.ok === false) return chat;
         const queue = async (paper: NonNullable<typeof version.paper>) =>
-          group
+          chat
             ? await sendByLine(ctx, {
                 quotation,
                 version,
                 paper,
-                groupId: group.value,
+                chatId: chat.value,
                 now,
               })
             : ok(!quotation.sentWays.includes(args.way));

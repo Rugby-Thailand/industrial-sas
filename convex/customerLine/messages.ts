@@ -1,34 +1,58 @@
 /**
- * Messages the app writes itself and sends to a customer's LINE group. This
- * file knows how one goes out, once, and nothing of what it says: the feature
- * that owns the paper gives the words, the right of its sender, and whether
- * the message is still wanted when it is about to leave.
+ * Messages that go out to a customer's chat in LINE: a quotation, or what
+ * staff write (`answers.ts`). This file knows how one goes out, once, and
+ * nothing of what it says: whoever owns it gives the words, the right of its
+ * sender, and whether it is still wanted when it is about to leave.
  *
- * Once means: one row for each version and LINE group, one retry key while an
- * attempt may have reached LINE, and one lease at a time.
+ * Once means: one row for each push, one retry key while an attempt may have
+ * reached LINE, and one lease at a time.
  */
 import type { FunctionReference } from "convex/server";
 import type { Infer } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { CUSTOMER_LINE_PERMISSION } from "../lib/permissions";
 import type { TenantDocumentAccess } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { primaryConnection } from "./groups";
+import { chatDb, waitsSince, withLast } from "./chatRows";
+import { primaryConnection } from "./connection";
 import {
   actorHoldsAll,
+  CAPABILITY_GRANTS,
   LIMITS,
-  replyBlocker,
+  sendProblem,
+  type Chat,
   type Connection,
-  type Group,
+  type Message,
 } from "./policy";
 import type { messageReason } from "./schema";
-import { decryptLineCredential } from "./transportCrypto";
-import { lineGroupRoom, pushLineGroupMessage } from "./transportProvider";
+import { openToken } from "./transportCrypto";
+import {
+  lineChatRoom,
+  pushLineMessage,
+  type LineMessagePart,
+} from "./transportProvider";
+import type { triedPush } from "./validators";
 
-export type LineMessage = Doc<"customerLineMessages">;
+/** What the queue knows of a message. Nothing that came in has it. */
+type Sending = Required<
+  Pick<
+    Message,
+    | "state"
+    | "permissionCode"
+    | "queuedAt"
+    | "queuedByUserId"
+    | "leavesAt"
+    | "retryKey"
+    | "keyMadeAt"
+    | "attempts"
+    | "uncertain"
+  >
+>;
+export type LineMessage = Message & Sending;
 type Reason = Infer<typeof messageReason>;
-type Source = Pick<LineMessage, "sourceId" | "versionNo">;
+type Source = Required<Pick<Message, "sourceId" | "versionNo">>;
 type Worker = FunctionReference<
   "action",
   "internal",
@@ -36,41 +60,32 @@ type Worker = FunctionReference<
   null
 >;
 
-/** Time to take a message back. Nothing leaves before it is over. */
+const isSending = (message: Message | null): message is LineMessage =>
+  message?.state !== undefined;
+const isPaper = ({ sourceId }: Message) => sourceId !== undefined;
+
+/** Time to take a quotation back. It does not leave before this is over. */
 export const MESSAGE_HOLD_MS = 5_000;
 const RULES = Object.freeze({
   /** Between tries, when LINE was busy or did not answer. */
   waitsMs: [10_000, 60_000, 10 * 60_000],
-  /** Groups of one customer, and groups one version went to. */
-  groups: 20,
+  /** Chats of one customer, and chats one version went to. */
+  chats: 20,
+  /** Messages read after one that failed. */
+  later: 100,
 });
 
-function problemOf(
-  group: Group | null,
-  connection: Connection | null,
-  customer: Doc<"customers"> | null,
-): Reason | null {
-  switch (replyBlocker(group, connection, customer)) {
-    case null:
-      return null;
-    case "GROUP_NOT_ACTIVE":
-      return group?.state === "paused"
-        ? "LINE_GROUP_PAUSED"
-        : "LINE_GROUP_CLOSED";
-    case "CONNECTION_NOT_READY":
-      return "LINE_CONNECTION_CLOSED";
-    case "CUSTOMER_UNAVAILABLE":
-      return "LINE_CUSTOMER_CHANGED";
-    default:
-      return "LINE_GROUP_CLOSED";
-  }
-}
+/** What a chat is called: by staff, by LINE for a person, or by its customer. */
+export const chatName = (
+  chat: Pick<Chat, "name" | "lineName">,
+  customer: Pick<Doc<"customers">, "name"> | null,
+) => chat.name ?? chat.lineName ?? customer?.name;
 
 /**
- * The groups somebody connected with this customer, the last active first,
- * each with why nothing can go there. `problem` is set when none is usable.
+ * The chats somebody linked with this customer, the last active first, each
+ * with why nothing can go there. `problem` is set when none is usable.
  */
-export async function customerGroups(
+export async function customerChats(
   ctx: TenantFunctionContext,
   customerId: Id<"customers">,
 ) {
@@ -79,66 +94,117 @@ export async function customerGroups(
     ctx.tenantDb.get<Doc<"customers">>("customers", customerId),
   ]);
   if (connection === null)
-    return { groups: [], problem: "LINE_NOT_CONNECTED" as const };
+    return { chats: [], problem: "LINE_NOT_CONNECTED" as const };
   const rows = await ctx.tenantDb
-    .byIndex<Group>(
-      "customerLineGroups",
-      "by_orgId_connectionId_customerId_current_lastActivityAt",
+    .byIndex<Chat>(
+      "customerLineChats",
+      "by_orgId_connectionId_customerId_lastAt",
       [
         { field: "connectionId", value: connection._id },
         { field: "customerId", value: customerId },
-        { field: "current", value: true },
       ],
     )
-    .take(RULES.groups, "desc");
-  const groups = rows.map((group) => ({
-    groupId: group._id,
-    name: group.name,
-    problem: problemOf(group, connection, customer),
+    .take(RULES.chats, "desc");
+  const chats = rows.map((chat) => ({
+    chatId: chat._id,
+    kind: chat.kind,
+    name: chatName(chat, customer),
+    problem: sendProblem(chat, connection, customer, customerId),
   }));
-  const problem = groups.every((group) => group.problem !== null)
-    ? (groups[0]?.problem ?? ("LINE_NO_GROUP" as const))
+  const problem = chats.every((chat) => chat.problem !== null)
+    ? (chats[0]?.problem ?? ("LINE_NO_CHAT" as const))
     : null;
-  return { groups, problem };
+  return { chats, problem };
 }
 
-/** What was sent, or tried, for one version. */
-export const messagesOf = (
+/** What was sent, or tried, for one version of a paper. */
+export const messagesOf = async (
   db: TenantDocumentAccess,
   { sourceId, versionNo }: Source,
-) =>
-  db
-    .byIndex<LineMessage>(
-      "customerLineMessages",
-      "by_orgId_sourceId_versionNo_lineGroupId",
-      [
-        { field: "sourceId", value: sourceId },
-        { field: "versionNo", value: versionNo },
-      ],
-    )
-    .take(RULES.groups);
+): Promise<LineMessage[]> =>
+  (
+    await db
+      .byIndex<Message>(
+        "customerLineMessages",
+        "by_orgId_sourceId_versionNo_chatId",
+        [
+          { field: "sourceId", value: sourceId },
+          { field: "versionNo", value: versionNo },
+        ],
+      )
+      .take(RULES.chats)
+  ).filter(isSending);
 
-/** In the group, on its way, or nobody knows. */
-export const mayHaveArrived = ({ state, uncertain }: LineMessage) =>
-  state === "SENT" || state === "WAITING" || uncertain;
+/** In the chat, on its way, or nobody knows. */
+export const mayHaveArrived = ({
+  state,
+  uncertain,
+}: Pick<Message, "state" | "uncertain">) =>
+  state === "SENT" || state === "WAITING" || uncertain === true;
 /** Certain that nothing left, and nothing is leaving now. */
 export const mayTakeBack = ({ state, uncertain, leaseId }: LineMessage) =>
   state === "WAITING" && !uncertain && leaseId === undefined;
 /** After this a second message could be a double, so it is refused. */
-export const sendAgainUntil = ({ state, uncertain, keyMadeAt }: LineMessage) =>
-  state === "FAILED" && uncertain
+export const sendAgainUntil = ({
+  state,
+  uncertain,
+  keyMadeAt,
+}: Pick<Message, "state" | "uncertain" | "keyMadeAt">) =>
+  state === "FAILED" && uncertain && keyMadeAt !== undefined
     ? keyMadeAt + LIMITS.retryWindowMs
     : undefined;
 
 /**
- * Puts one message in the queue. `false`: this version is already in the
- * group or on its way, so nothing was done. After a failure it goes again:
- * with the same key and words when LINE may have the first one.
+ * The fields of a message that starts on its way. After a try that LINE may
+ * have, it goes with the same key, and cannot be taken back.
  */
-export async function queueMessage(
+export function startSending(
+  earlier: LineMessage | null,
+  input: {
+    readonly actorId: Id<"users">;
+    readonly permissionCode: string;
+    readonly now: number;
+    readonly holdMs: number;
+  },
+) {
+  const { now, permissionCode, actorId } = input;
+  const same = earlier?.uncertain ? earlier : null;
+  return {
+    state: "WAITING" as const,
+    reason: undefined,
+    finishedAt: undefined,
+    permissionCode,
+    queuedAt: now,
+    queuedByUserId: actorId,
+    leavesAt: same ? now : now + input.holdMs,
+    retryKey: same?.retryKey ?? crypto.randomUUID(),
+    keyMadeAt: same?.keyMadeAt ?? now,
+    attempts: 0,
+    uncertain: same !== null,
+  };
+}
+
+export async function startWorker(
+  ctx: TenantFunctionContext,
+  worker: Worker,
+  messageId: Id<"customerLineMessages">,
+  waitMs: number,
+) {
+  await ctx.scheduler!.runAfter(waitMs, worker, { messageId });
+  // Again on its own, in case the first run stops before it claims.
+  await ctx.scheduler!.runAfter(waitMs + LIMITS.leaseMs, worker, { messageId });
+}
+
+/**
+ * Puts a paper in the queue. `false`: this version is already in the chat or
+ * on its way, so nothing was done. After a failure it goes again: with the
+ * same key and words when LINE may have the first one.
+ */
+export async function queuePaper(
   ctx: TenantFunctionContext,
   input: Source & {
-    readonly groupId: Id<"customerLineGroups">;
+    readonly paperNumber: string;
+    readonly chatId: Id<"customerLineChats">;
     readonly customerId: Id<"customers">;
     readonly text: string;
     readonly permissionCode: string;
@@ -146,57 +212,52 @@ export async function queueMessage(
     readonly worker: Worker;
   },
 ): Promise<boolean | "LINE_NOT_SURE"> {
-  const { groupId, worker, now, ...fields } = input;
-  const { lineGroupId } = await ctx.tenantDb.getX<Group>(
-    "customerLineGroups",
-    groupId,
+  const { worker, now, permissionCode, ...fields } = input;
+  const { connectionId } = await ctx.tenantDb.getX<Chat>(
+    "customerLineChats",
+    input.chatId,
   );
-  const earlier = await ctx.tenantDb
-    .byIndex<LineMessage>(
+  const found = await ctx.tenantDb
+    .byIndex<Message>(
       "customerLineMessages",
-      "by_orgId_sourceId_versionNo_lineGroupId",
+      "by_orgId_sourceId_versionNo_chatId",
       [
         { field: "sourceId", value: input.sourceId },
         { field: "versionNo", value: input.versionNo },
-        { field: "lineGroupId", value: lineGroupId },
+        { field: "chatId", value: input.chatId },
       ],
     )
     .unique();
+  const earlier = isSending(found) ? found : null;
   if (earlier?.state === "WAITING" || earlier?.state === "SENT") return false;
-  const same = earlier?.uncertain ? earlier : null;
-  if (same && now > sendAgainUntil(same)!) return "LINE_NOT_SURE";
+  if (earlier?.uncertain && now > sendAgainUntil(earlier)!)
+    return "LINE_NOT_SURE";
+  const sending = startSending(earlier, {
+    actorId: ctx.tenant.actor._id,
+    permissionCode,
+    now,
+    holdMs: MESSAGE_HOLD_MS,
+  });
   const row = {
     ...fields,
-    groupId,
-    lineGroupId,
-    text: same?.text ?? input.text,
-    state: "WAITING" as const,
-    queuedAt: now,
-    queuedByUserId: ctx.tenant.actor._id,
-    // One that may be there already cannot be taken back.
-    leavesAt: same ? now : now + MESSAGE_HOLD_MS,
-    retryKey: same?.retryKey ?? crypto.randomUUID(),
-    keyMadeAt: same?.keyMadeAt ?? now,
-    attempts: 0,
-    uncertain: same !== null,
+    ...sending,
+    connectionId,
+    from: "STAFF" as const,
+    kind: "PAPER" as const,
+    at: now,
+    text: (earlier?.uncertain ? earlier.text : undefined) ?? input.text,
   };
   let messageId = earlier?._id;
   if (earlier)
-    await ctx.tenantDb.patch("customerLineMessages", earlier._id, {
-      ...row,
-      reason: undefined,
-      finishedAt: undefined,
-    });
-  else
+    await ctx.tenantDb.patch("customerLineMessages", earlier._id, row);
+  else {
+    const { reason: _reason, finishedAt: _finishedAt, ...first } = row;
     messageId = (await ctx.tenantDb.insert(
       "customerLineMessages",
-      row,
+      first,
     )) as Id<"customerLineMessages">;
-  const work = { messageId: messageId! };
-  const wait = row.leavesAt - now;
-  await ctx.scheduler!.runAfter(wait, worker, work);
-  // Again on its own, in case the first run stops before it claims.
-  await ctx.scheduler!.runAfter(wait + LIMITS.leaseMs, worker, work);
+  }
+  await startWorker(ctx, worker, messageId!, sending.leavesAt - now);
   return true;
 }
 
@@ -218,6 +279,12 @@ export async function takeBackMessage(
 /** Whether what the message is about still wants it sent. */
 type Wanted = (message: LineMessage) => Promise<boolean>;
 
+/** An answer needs all that its button needed. */
+const grantsOf = ({ permissionCode }: LineMessage) =>
+  permissionCode === CUSTOMER_LINE_PERMISSION.send
+    ? CAPABILITY_GRANTS.send
+    : [permissionCode];
+
 async function blockerOf(
   ctx: QueryCtx,
   message: LineMessage,
@@ -225,17 +292,57 @@ async function blockerOf(
 ): Promise<Reason | null> {
   if (!(await wanted(message))) return "LINE_NOT_NEEDED";
   if (
-    !(await actorHoldsAll(ctx.db, message.orgId, message.queuedByUserId, [
-      message.permissionCode,
-    ]))
+    !(await actorHoldsAll(
+      ctx.db,
+      message.orgId,
+      message.queuedByUserId,
+      grantsOf(message),
+    ))
   )
     return "LINE_NOT_ALLOWED";
-  const group = await ctx.db.get("customerLineGroups", message.groupId);
+  const chat = await ctx.db.get("customerLineChats", message.chatId);
+  const customerId = message.customerId ?? chat?.customerId;
   const [connection, customer] = await Promise.all([
-    group && ctx.db.get("customerLineConnections", group.connectionId),
-    ctx.db.get("customers", message.customerId),
+    chat && ctx.db.get("customerLineConnections", chat.connectionId),
+    customerId === undefined ? null : ctx.db.get("customers", customerId),
   ]);
-  return problemOf(group, connection, customer);
+  return sendProblem(chat, connection, customer, message.customerId);
+}
+
+/**
+ * An answer did not arrive, so the customer waits as before. When somebody
+ * answered after it, that answer counts, or has to if it arrives.
+ */
+async function waitsAgain(ctx: MutationCtx, message: LineMessage) {
+  const since = message.waitedSince;
+  if (since === undefined) return;
+  const db = chatDb(ctx, message.orgId);
+  const later = (
+    await db
+      .byIndex<Message>(
+        "customerLineMessages",
+        "by_orgId_chatId_at",
+        [{ field: "chatId", value: message.chatId }],
+        { field: "at", lower: { value: message.at, inclusive: true } },
+      )
+      .take(RULES.later, "desc")
+  ).filter(
+    (row) => row._id !== message._id && row.from === "STAFF" && !isPaper(row),
+  );
+  await db.patch("customerLineMessages", message._id, {
+    waitedSince: undefined,
+  });
+  if (later.some(({ state }) => state === "SENT")) return;
+  const next = later.find(({ state }) => state === "WAITING");
+  if (next !== undefined) {
+    await db.patch("customerLineMessages", next._id, {
+      waitedSince: Math.min(next.waitedSince ?? since, since),
+    });
+    return;
+  }
+  const chat = await db.get<Chat>("customerLineChats", message.chatId);
+  if (chat !== null && chat.state !== "NOT_CUSTOMER")
+    await db.patch("customerLineChats", chat._id, waitsSince(chat, since));
 }
 
 async function giveUp(
@@ -243,18 +350,20 @@ async function giveUp(
   message: LineMessage,
   reason: Reason,
   uncertain: boolean,
-) {
+): Promise<LineMessage> {
   await ctx.db.patch("customerLineMessages", message._id, {
     state: "FAILED",
     // A later refusal says nothing about an earlier try that may be there.
     reason: uncertain ? "LINE_NOT_SURE" : reason,
     uncertain,
-    ...(uncertain ? {} : { text: undefined }),
+    // The words of a paper are made again from the paper.
+    ...(uncertain || !isPaper(message) ? {} : { text: undefined }),
     leaseId: undefined,
     leaseExpiresAt: undefined,
     finishedAt: Date.now(),
   });
-  return (await ctx.db.get("customerLineMessages", message._id))!;
+  await waitsAgain(ctx, message);
+  return (await ctx.db.get("customerLineMessages", message._id)) as LineMessage;
 }
 
 /**
@@ -270,8 +379,8 @@ export async function claimMessage(
   const message = await ctx.db.get("customerLineMessages", messageId);
   const now = Date.now();
   if (
-    message?.state !== "WAITING" ||
-    message.text === undefined ||
+    !isSending(message) ||
+    message.state !== "WAITING" ||
     now < message.leavesAt ||
     now < (message.leaseExpiresAt ?? 0)
   )
@@ -285,10 +394,10 @@ export async function claimMessage(
       : await blockerOf(ctx, message, wanted);
   if (blocker !== null)
     return { failed: await giveUp(ctx, message, blocker, uncertain) };
-  const group = (await ctx.db.get("customerLineGroups", message.groupId))!;
+  const chat = (await ctx.db.get("customerLineChats", message.chatId))!;
   const connection = (await ctx.db.get(
     "customerLineConnections",
-    group.connectionId,
+    chat.connectionId,
   ))!;
   const leaseId = crypto.randomUUID();
   await ctx.db.patch("customerLineMessages", messageId, {
@@ -299,10 +408,10 @@ export async function claimMessage(
   });
   await ctx.scheduler.runAfter(LIMITS.leaseMs, worker, { messageId });
   return {
+    message,
     send: {
-      to: group.lineGroupId,
+      to: chat.lineId,
       tokenCiphertext: connection.sealedSender!,
-      text: message.text,
       retryKey: message.retryKey,
       leaseId,
     },
@@ -317,33 +426,27 @@ export async function authorizeMessage(
 ): Promise<boolean> {
   const message = await ctx.db.get("customerLineMessages", work.messageId);
   return (
-    message?.state === "WAITING" &&
+    isSending(message) &&
+    message.state === "WAITING" &&
     message.leaseId === work.leaseId &&
     (await blockerOf(ctx, message, wanted)) === null
   );
 }
 
-type Sent = Awaited<ReturnType<typeof pushLineGroupMessage>>;
-/** `blocked`: the last check said no, so nothing was sent. */
-type Tried = Sent | { readonly state: "blocked" };
+type Tried = Infer<typeof triedPush>;
 
 /** One call to LINE, in an action. */
 export async function pushMessage(
-  send: { to: string; tokenCiphertext: string; text: string; retryKey: string },
+  send: { to: string; tokenCiphertext: string; retryKey: string },
+  messages: readonly LineMessagePart[],
   authorize: () => Promise<boolean>,
 ): Promise<Tried> {
-  const token = await openToken(send.tokenCiphertext);
+  const { tokenCiphertext, ...to } = send;
+  const token = await openToken(tokenCiphertext);
   if (token === null) return { state: "failed", unauthorized: true };
   if (!(await authorize())) return { state: "blocked" };
-  return pushLineGroupMessage(token, send);
+  return pushLineMessage(token, { ...to, messages });
 }
-
-const openToken = (sealed: string) =>
-  decryptLineCredential(
-    sealed,
-    "access-token",
-    process.env.LINE_SECRETS_KEY,
-  ).catch(() => null);
 
 /** Writes down how a try ended. Returns the row when it was given up. */
 export async function finishMessage(
@@ -354,13 +457,18 @@ export async function finishMessage(
   worker: Worker,
 ): Promise<LineMessage | null> {
   const message = await ctx.db.get("customerLineMessages", work.messageId);
-  if (message?.state !== "WAITING" || message.leaseId !== work.leaseId)
+  if (
+    !isSending(message) ||
+    message.state !== "WAITING" ||
+    message.leaseId !== work.leaseId
+  )
     return null;
   const now = Date.now();
   if (tried.state === "accepted") {
     await ctx.db.patch("customerLineMessages", message._id, {
       state: "SENT",
-      text: undefined,
+      ...(isPaper(message) ? { text: undefined } : {}),
+      waitedSince: undefined,
       uncertain: false,
       leaseId: undefined,
       leaseExpiresAt: undefined,
@@ -369,6 +477,14 @@ export async function finishMessage(
         ? { acceptedRequestId: tried.acceptedRequestId }
         : {}),
     });
+    // An answer is in the list from the start. A paper could be taken back.
+    const chat = await ctx.db.get("customerLineChats", message.chatId);
+    if (chat !== null && isPaper(message))
+      await ctx.db.patch(
+        "customerLineChats",
+        chat._id,
+        withLast(chat, { ...message, text: undefined }),
+      );
     return null;
   }
   const uncertain = message.uncertain || tried.state === "unknown";
@@ -396,26 +512,40 @@ export async function finishMessage(
   return null;
 }
 
-/** Where a message to this group goes. Never for a public answer. */
+/** Where a message to this chat goes. Never for a public answer. */
 export async function messageTarget(
   ctx: TenantFunctionContext,
-  groupId: Id<"customerLineGroups">,
+  chatId: Id<"customerLineChats">,
 ) {
-  const group = await ctx.tenantDb.getX<Group>("customerLineGroups", groupId);
+  const chat = await ctx.tenantDb.getX<Chat>("customerLineChats", chatId);
   const { sealedSender } = await ctx.tenantDb.getX<Connection>(
     "customerLineConnections",
-    group.connectionId,
+    chat.connectionId,
   );
   return sealedSender === undefined
     ? null
-    : { to: group.lineGroupId, tokenCiphertext: sealedSender };
+    : { to: chat.lineId, tokenCiphertext: sealedSender };
 }
 
-/** LINE's count of the month for one more message; null when not known. */
-export async function messageRoom(target: {
-  to: string;
-  tokenCiphertext: string;
-}) {
-  const token = await openToken(target.tokenCiphertext);
-  return token === null ? null : await lineGroupRoom(token, target.to);
+export interface MessageRoom {
+  /** `NOT_KNOWN`: LINE did not say. Sending still answers for itself. */
+  readonly room: "ENOUGH" | "NOT_ENOUGH" | "NOT_KNOWN";
+  /** Messages left this month, and how many this one counts for. */
+  readonly left?: number;
+  readonly needs?: number;
+}
+
+/** Whether LINE's monthly limit leaves room for one more message. */
+export async function messageRoom(
+  target: { to: string; tokenCiphertext: string } | null,
+): Promise<MessageRoom> {
+  const token = target && (await openToken(target.tokenCiphertext));
+  const found = token ? await lineChatRoom(token, target!.to) : null;
+  if (found === null) return { room: "NOT_KNOWN" };
+  const { left, needs } = found;
+  return {
+    room: left === null || left >= needs ? "ENOUGH" : "NOT_ENOUGH",
+    needs,
+    ...(left === null ? {} : { left }),
+  };
 }
