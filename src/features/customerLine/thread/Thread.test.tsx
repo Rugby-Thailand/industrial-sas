@@ -31,10 +31,12 @@ import {
   ours,
   say,
   show,
+  withoutWarehouse,
 } from "@tests/fixtures/chat-desk";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { chooseOption } from "@tests/fixtures/select-control";
 import { nativeBack } from "@tests/fixtures/native-back";
+import { isGuardTraversal } from "@/lib/navigationGuard";
 import { ChatsScreen } from "../ChatsScreen";
 import { lineRefs, lineWrites, type ChatMessage } from "../lineApi";
 
@@ -526,7 +528,8 @@ describe("whose chat it is", () => {
     );
   };
 
-  it("is said with one choice for a new chat", async () => {
+  it("is said with one choice for a new chat, without a warehouse too", async () => {
+    withoutWarehouse();
     desk.chats = [chat("a", { state: "NEW", customer: undefined as never })];
     const link = registerTestMutation(
       lineWrites.link,
@@ -569,6 +572,9 @@ describe("whose chat it is", () => {
     expect(
       within(screen.getByRole("dialog")).getByRole("alert"),
     ).toHaveTextContent("Somebody changed this chat");
+    // While it was saved the page could not be left; that step goes first.
+    await waitFor(() => expect(isGuardTraversal()).toBe(false));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     await nativeBack();
     await closed();
     expect(address()).toBe("/en/master-data/customers/line?chat=a");
@@ -687,4 +693,37 @@ describe("the customer", () => {
     show(<ChatsScreen />);
     expect(screen.getAllByText("Archived").length).toBeGreaterThan(0);
   });
+});
+
+it("stays above the keyboard of a phone, and fills the page again after", async () => {
+  onPhone();
+  const viewport = Object.assign(new EventTarget(), {
+    scale: 1,
+    height: 740,
+    offsetTop: 0,
+  });
+  vi.stubGlobal("visualViewport", viewport);
+  const page = vi
+    .spyOn(document.documentElement, "clientHeight", "get")
+    .mockReturnValue(740);
+  const resize = (height: number, offsetTop: number) =>
+    act(async () => {
+      Object.assign(viewport, { height, offsetTop });
+      viewport.dispatchEvent(new Event("resize"));
+    });
+  show(<ChatsScreen />);
+  const { style } = screen.getByRole("region", { name: "Dock" });
+  // The toolbar of a browser is no keyboard.
+  await resize(680, 0);
+  expect(style.position).toBe("");
+  await resize(400, 60);
+  expect(style).toMatchObject({
+    position: "fixed",
+    top: "60px",
+    height: "400px",
+  });
+  await resize(740, 0);
+  expect(style.position).toBe("");
+  expect(style.height).toBe("");
+  page.mockRestore();
 });

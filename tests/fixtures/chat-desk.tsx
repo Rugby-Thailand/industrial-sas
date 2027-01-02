@@ -32,6 +32,7 @@ const live = vi.hoisted(() => ({
   open: new Map<string, number>(),
   auth: { isLoaded: true, userId: "user-a", orgId: "org-a", sessionId: "s-a" },
   grants: [] as string[],
+  warehouse: true,
 }));
 
 vi.mock("convex/react", async (importOriginal) => {
@@ -86,10 +87,16 @@ vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
   useWorkspace: () => ({
     organization: { timezone: "Asia/Bangkok" },
     authenticated: true,
-    readiness: { kind: "READY_TO_QUERY" },
-    permissionsReady: true,
-    navigationPermissions: live.grants,
+    readiness: { kind: live.warehouse ? "READY_TO_QUERY" : "DENIED" },
+    permissionsReady: live.warehouse,
+    navigationPermissions: live.warehouse ? live.grants : [],
     warehouses: [],
+  }),
+}));
+vi.mock("@/components/providers/CustomerNavigationAccessProvider", () => ({
+  useCustomerNavigationAccess: () => ({
+    permissions: live.warehouse ? [] : live.grants,
+    loading: false,
   }),
 }));
 // What Next does: the address it reads follows every change of the history.
@@ -376,6 +383,10 @@ export const onTablet = () => {
 export const signedInAs = (userId: string) => {
   live.auth = { ...live.auth, userId };
 };
+/** Somebody of the office who has no warehouse. */
+export const withoutWarehouse = () => {
+  live.warehouse = false;
+};
 export const grant = (...permissions: string[]) => {
   live.grants = [...live.grants, ...permissions];
 };
@@ -416,6 +427,7 @@ export function openDesk() {
   live.open.clear();
   live.auth = { ...live.auth, userId: "user-a" };
   live.grants = ["masterData.customer.read"];
+  live.warehouse = true;
   Object.assign(screenNow, { width: 1440, touch: false });
   reloadBoxes();
   window.sessionStorage.clear();
