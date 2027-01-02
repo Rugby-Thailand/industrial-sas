@@ -109,7 +109,7 @@ export function readBox(key: string | null): Box {
   const known = boxes.get(key);
   if (known) return known;
   const saved = sessionDrafts.read(key, decode, EMPTY);
-  boxes.set(key, saved);
+  if (saved !== EMPTY) boxes.set(key, saved);
   return saved;
 }
 export const noBox = () => EMPTY;
@@ -120,7 +120,15 @@ const isFilled = ({ text, files }: Pick<Draft, "text" | "files">) =>
 function change(key: string, next: (box: Box) => Box) {
   const box = next(readBox(key));
   const { text, files, remindAt, sending, tried } = box;
-  boxes.set(key, box);
+  // Every chat that was ever open would leave an empty one.
+  if (
+    isFilled(box) ||
+    sending.length + box.uploads.length > 0 ||
+    box.refusal !== undefined ||
+    remindAt !== undefined
+  )
+    boxes.set(key, box);
+  else boxes.delete(key);
   if (isFilled(box) || sending.length > 0)
     // A time on its own is saved with the chat already.
     sessionDrafts.write(key, { text, files, remindAt, sending, tried });
@@ -155,10 +163,7 @@ export function leaveBox(key: string) {
   if (!isFilled(box) && box.remindAt !== undefined) setReminder(key, undefined);
 }
 /** Nothing of a chat that was deleted is kept. */
-export function forgetBox(key: string) {
-  change(key, () => EMPTY);
-  boxes.delete(key);
-}
+export const forgetBox = (key: string) => change(key, () => EMPTY);
 
 /** An answer that did not go: its words and files are back in the box. */
 function giveBack(box: Box, one: Sending, refusal: Refusal): Box {

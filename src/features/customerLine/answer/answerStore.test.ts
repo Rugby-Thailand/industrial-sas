@@ -75,6 +75,21 @@ describe("the draft", () => {
     expect(window.sessionStorage).toHaveLength(0);
   });
 
+  it("is no longer kept once nothing is in it", async () => {
+    const nothing = readBox("answer:never-written-in:user");
+    write(A, "words");
+    write(A, "");
+    expect(readBox(A)).toBe(nothing);
+
+    const { send, answer } = server();
+    write(A, "yes");
+    const sent = sendBox(A, send);
+    expect(readBox(A)).not.toBe(nothing);
+    answer(null);
+    await sent;
+    expect(readBox(A)).toBe(nothing);
+  });
+
   it("does not trip over what somebody else left in the storage", () => {
     window.sessionStorage.setItem(
       A,
