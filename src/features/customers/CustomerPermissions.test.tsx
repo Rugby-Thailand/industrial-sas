@@ -140,7 +140,7 @@ vi.mock("convex/react", () => ({
         },
       };
     }
-    if (name === "customerLine/groups:viewer") {
+    if (name === "customerLine/connection:viewer") {
       return { ok: true, value: { canRead: false } };
     }
     if (name === "customers/tags:listCustomerTags")

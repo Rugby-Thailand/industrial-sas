@@ -6,6 +6,13 @@ export const isLineGroupId = (value: unknown): value is string =>
 export const isLineUserId = (value: unknown): value is string =>
   typeof value === "string" && /^U[A-Fa-f0-9]{32}$/.test(value);
 
+/** A group or a person: what a message can be sent to. */
+export const isLineChatId = (value: unknown): value is string =>
+  isLineGroupId(value) || isLineUserId(value);
+
+export const isReplyToken = (value: unknown): value is string =>
+  typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+
 export const isRetryKey = (value: string): boolean =>
   /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 

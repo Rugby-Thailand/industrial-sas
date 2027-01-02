@@ -19,7 +19,7 @@ import { useBusinessDateText } from "@/hooks/useBusinessClock";
 import { useCan } from "@/hooks/useCan";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useMutation, useQuery } from "@/lib/convex/react";
-import { customerPath } from "@/lib/navigation";
+import { customerPath, ROUTES } from "@/lib/navigation";
 import {
   CustomerRecordSheet,
   RecordForm,
@@ -28,7 +28,13 @@ import {
 import { answered, type Problem } from "./customerRecords";
 import { keptWords } from "./problemDraft";
 import { ProblemForm } from "./ProblemForm";
-import { Choices, OnlyTheStart, SavedPhotos } from "./ProblemParts";
+import {
+  Choices,
+  OnlyTheStart,
+  PhotoList,
+  SavedChatPhotos,
+  SavedPhotos,
+} from "./ProblemParts";
 import { useCustomerCommand } from "./useCustomerCommand";
 
 /** What is done most often; anything else is written down. */
@@ -215,7 +221,22 @@ function Details({
       <blockquote className="border-l-[3px] border-border-strong/40 pl-3 text-base wrap-anywhere whitespace-pre-line">
         {problem.words}
       </blockquote>
-      <SavedPhotos files={problem.files} />
+      {problem.chatPhotos.length + problem.files.length > 0 ? (
+        <PhotoList>
+          <SavedChatPhotos problem={problem} />
+          <SavedPhotos
+            files={problem.files}
+            before={problem.chatPhotos.length}
+          />
+        </PhotoList>
+      ) : null}
+      {problem.chatId ? (
+        <TextLink
+          href={`${ROUTES.customerLine}?${new URLSearchParams({ chat: problem.chatId })}`}
+        >
+          {t("openChat")}
+        </TextLink>
+      ) : null}
       <DescriptionList
         items={facts.flatMap(([id, label, value]) =>
           value ? [{ id, label, value }] : [],

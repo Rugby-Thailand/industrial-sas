@@ -1,5 +1,5 @@
 /**
- * The paper goes to the customer's LINE group. How a message goes out once is
+ * The paper goes to the customer's chat in LINE. How a message goes out once is
  * in `customerLine/messages.ts`; here is what it says, who may send it, when
  * it is still wanted, and what a failure does to the quotation.
  */
@@ -17,8 +17,10 @@ import {
 } from "../_generated/server";
 import {
   authorizeMessage,
+  chatKind,
+  chatName,
   claimMessage,
-  customerGroups,
+  customerChats,
   finishMessage,
   mayHaveArrived,
   mayTakeBack,
@@ -28,10 +30,12 @@ import {
   messageState,
   messageTarget,
   pushMessage,
-  queueMessage,
+  queuePaper,
   sendAgainUntil,
   takeBackMessage,
+  triedPush,
   type LineMessage,
+  type MessageRoom,
 } from "../customerLine";
 import { sha256Hex } from "../lib/idempotency";
 import { randomCode } from "../lib/randomCode";
@@ -72,7 +76,7 @@ import { sentWay } from "./validators";
 
 const MAY_SEND = CODE.quotations.contactCustomer;
 type Paper = NonNullable<Version["paper"]>;
-type GroupId = Id<"customerLineGroups">;
+type ChatId = Id<"customerLineChats">;
 
 const wordsOf = (quotation: Quotation, version: Version, paper: Paper) =>
   quotationLineMessage({
@@ -83,23 +87,23 @@ const wordsOf = (quotation: Quotation, version: Version, paper: Paper) =>
     validUntil: version.terms.validUntil!,
   });
 
-/** The group it goes to: the chosen one, or the only one that can be used. */
-export async function chooseLineGroup(
+/** The chat it goes to: the chosen one, or the only one that can be used. */
+export async function chooseLineChat(
   ctx: TenantFunctionContext,
   { customerId }: Quotation,
-  groupId: GroupId | undefined,
-): Promise<Result<GroupId, Refusal>> {
-  const { groups, problem } = await customerGroups(ctx, customerId);
-  if (groupId !== undefined) {
-    const chosen = groups.find((group) => group.groupId === groupId);
-    if (!chosen) return refuse(problem ?? "LINE_GROUP_CLOSED", "groupId");
-    return chosen.problem ? refuse(chosen.problem, "groupId") : ok(groupId);
+  chatId: ChatId | undefined,
+): Promise<Result<ChatId, Refusal>> {
+  const { chats, problem } = await customerChats(ctx, customerId);
+  if (chatId !== undefined) {
+    const chosen = chats.find((chat) => chat.chatId === chatId);
+    if (!chosen) return refuse(problem ?? "LINE_CHAT_CLOSED", "chatId");
+    return chosen.problem ? refuse(chosen.problem, "chatId") : ok(chatId);
   }
-  if (problem) return refuse(problem, "groupId");
-  const usable = groups.filter((group) => group.problem === null);
+  if (problem) return refuse(problem, "chatId");
+  const usable = chats.filter((chat) => chat.problem === null);
   return usable.length === 1
-    ? ok(usable[0]!.groupId)
-    : refuse("LINE_CHOOSE_GROUP", "groupId");
+    ? ok(usable[0]!.chatId)
+    : refuse("LINE_CHOOSE_CHAT", "chatId");
 }
 
 /** `false`: this version is already there or on its way. */
@@ -109,22 +113,23 @@ export async function sendByLine(
     readonly quotation: Quotation;
     readonly version: Version;
     readonly paper: Paper;
-    readonly groupId: GroupId;
+    readonly chatId: ChatId;
     readonly now: number;
   },
 ): Promise<Result<boolean, Refusal>> {
-  const { quotation, version, paper, groupId, now } = input;
-  const queued = await queueMessage(ctx, {
+  const { quotation, version, paper, chatId, now } = input;
+  const queued = await queuePaper(ctx, {
     sourceId: quotation._id,
     versionNo: version.no,
-    groupId,
+    paperNumber: quotation.number,
+    chatId,
     customerId: quotation.customerId,
     text: wordsOf(quotation, version, paper),
     permissionCode: MAY_SEND,
     now,
     worker: internal.sales.lineSending.deliver,
   });
-  return typeof queued === "string" ? refuse(queued, "groupId") : ok(queued);
+  return typeof queued === "string" ? refuse(queued, "chatId") : ok(queued);
 }
 
 /** LINE stays a way it went while one message is, or may be, there. */
@@ -240,6 +245,22 @@ async function lastWayTo(
   return others.find(({ sentWays }) => sentWays.length > 0)?.sentWays.at(-1);
 }
 
+/** The chat may be somebody else's by now, or gone. */
+async function nameOfChat(
+  { tenantDb }: TenantFunctionContext,
+  { chatId, customerId }: LineMessage,
+  quotation: Quotation,
+) {
+  const [chat, customer] = await Promise.all([
+    tenantDb.get<Doc<"customerLineChats">>("customerLineChats", chatId),
+    tenantDb.get<Doc<"customers">>(
+      "customers",
+      customerId ?? quotation.customerId,
+    ),
+  ]);
+  return (chat && chatName(chat, customer)) ?? customer?.name ?? NO_NAME;
+}
+
 /** Where this quotation can go in LINE, and what happened to each message. */
 export const get = queryWithOrg({
   permissionCode: MAY_SEND,
@@ -248,10 +269,11 @@ export const get = queryWithOrg({
   returns: v.union(
     v.null(),
     v.object({
-      /** The groups of this customer, the last active first. */
-      groups: v.array(
+      /** The chats of this customer, the last active first. */
+      chats: v.array(
         v.object({
-          groupId: v.id("customerLineGroups"),
+          chatId: v.id("customerLineChats"),
+          kind: chatKind,
           name: v.string(),
           /** Why nothing can go there now. */
           problem: v.optional(messageReason),
@@ -262,7 +284,7 @@ export const get = queryWithOrg({
         v.union(
           messageReason,
           v.literal("LINE_NOT_CONNECTED"),
-          v.literal("LINE_NO_GROUP"),
+          v.literal("LINE_NO_CHAT"),
         ),
       ),
       /** The words, once the price is finished. Without the link. */
@@ -271,12 +293,12 @@ export const get = queryWithOrg({
       hasLink: v.boolean(),
       /** How a quotation went to this customer last time, by any way. */
       lastWay: v.optional(sentWay),
-      /** Of the version people work on now; one for each group. */
+      /** Of the version people work on now; one for each chat. */
       messages: v.array(
         v.object({
           messageId: v.id("customerLineMessages"),
-          groupId: v.id("customerLineGroups"),
-          groupName: v.string(),
+          chatId: v.id("customerLineChats"),
+          chatName: v.string(),
           state: messageState,
           reason: v.optional(messageReason),
           by: v.string(),
@@ -293,9 +315,9 @@ export const get = queryWithOrg({
     const quotation = await loadQuotation(ctx, args.quotationId);
     if (quotation === null) return null;
     const version = await loadVersion(ctx, quotation);
-    const [{ groups, problem }, messages, paper, hasLink, lastWay] =
+    const [{ chats, problem }, messages, paper, hasLink, lastWay] =
       await Promise.all([
-        customerGroups(ctx, quotation.customerId),
+        customerChats(ctx, quotation.customerId),
         messagesOf(ctx.tenantDb, {
           sourceId: quotation._id,
           versionNo: version.no,
@@ -305,8 +327,12 @@ export const get = queryWithOrg({
         lastWayTo(ctx, quotation),
       ]);
     return defined({
-      groups: groups.map((group) =>
-        defined({ ...group, problem: group.problem ?? undefined }),
+      chats: chats.map((chat) =>
+        defined({
+          ...chat,
+          name: chat.name ?? NO_NAME,
+          problem: chat.problem ?? undefined,
+        }),
       ),
       problem: problem ?? undefined,
       text:
@@ -319,14 +345,8 @@ export const get = queryWithOrg({
         messages.map(async (message) =>
           defined({
             messageId: message._id,
-            groupId: message.groupId,
-            groupName:
-              (
-                await ctx.tenantDb.get<Doc<"customerLineGroups">>(
-                  "customerLineGroups",
-                  message.groupId,
-                )
-              )?.name ?? NO_NAME,
+            chatId: message.chatId,
+            chatName: await nameOfChat(ctx, message, quotation),
             state: message.state,
             reason: message.reason,
             by: await personName(ctx, message.queuedByUserId),
@@ -344,7 +364,7 @@ export const get = queryWithOrg({
 type Target = Awaited<ReturnType<typeof messageTarget>>;
 const limitArgs = {
   quotationId: v.string(),
-  groupId: v.id("customerLineGroups"),
+  chatId: v.id("customerLineChats"),
 };
 /** Not exported, so nobody can call it: only `limitTarget` below runs it. */
 const readTarget = queryWithOrg({
@@ -352,11 +372,11 @@ const readTarget = queryWithOrg({
   target: { table: "salesQuotations" },
   args: limitArgs,
   returns: v.any(),
-  handler: async (ctx, { quotationId, groupId }): Promise<Target> => {
+  handler: async (ctx, { quotationId, chatId }): Promise<Target> => {
     const quotation = await loadQuotation(ctx, quotationId);
     if (quotation === null) return null;
-    const group = await chooseLineGroup(ctx, quotation, groupId);
-    return group.ok ? await messageTarget(ctx, group.value) : null;
+    const chat = await chooseLineChat(ctx, quotation, chatId);
+    return chat.ok ? await messageTarget(ctx, chat.value) : null;
   },
 });
 export const limitTarget = internalQuery({
@@ -370,22 +390,14 @@ export const limitTarget = internalQuery({
     )) as TenantFunctionOutcome<Target>,
 });
 
-interface Room {
-  /** `NOT_KNOWN`: LINE did not say. Sending still answers for itself. */
-  readonly room: "ENOUGH" | "NOT_ENOUGH" | "NOT_KNOWN";
-  /** Messages left this month, and how many this one counts for. */
-  readonly left?: number;
-  readonly needs?: number;
-}
-
 /**
- * Whether LINE's monthly limit leaves room for one message to this group.
+ * Whether LINE's monthly limit leaves room for one message to this chat.
  * An action, as it asks LINE; it sends nothing.
  */
 export const checkLimit = publicAction({
   args: limitArgs,
   returns: v.any(),
-  handler: async (ctx, args): Promise<TenantFunctionOutcome<Room>> => {
+  handler: async (ctx, args): Promise<TenantFunctionOutcome<MessageRoom>> => {
     if (!(await ctx.auth.getUserIdentity()))
       throw new ConvexError(
         toPublicDenial({
@@ -399,20 +411,7 @@ export const checkLimit = publicAction({
       args,
     );
     if (!target.ok) return target;
-    const found = target.value && (await messageRoom(target.value));
-    return {
-      ...target,
-      value: found
-        ? {
-            room:
-              found.left === null || found.left >= found.needs
-                ? "ENOUGH"
-                : "NOT_ENOUGH",
-            needs: found.needs,
-            ...(found.left === null ? {} : { left: found.left }),
-          }
-        : { room: "NOT_KNOWN" },
-    };
+    return { ...target, value: await messageRoom(target.value) };
   },
 });
 
@@ -425,7 +424,10 @@ const work = {
 
 /** A new version, or an answer, makes a message that still waits pointless. */
 const wantedBy = (ctx: QueryCtx) => async (message: LineMessage) => {
-  const quotation = await ctx.db.get("salesQuotations", message.sourceId);
+  const quotation =
+    message.sourceId === undefined
+      ? null
+      : await ctx.db.get("salesQuotations", message.sourceId);
   return (
     quotation?.orgId === message.orgId &&
     quotation.versionNo === message.versionNo &&
@@ -448,9 +450,10 @@ function tenantDbOf(ctx: MutationCtx, { orgId }: LineMessage) {
 async function noteFailure(ctx: MutationCtx, message: LineMessage) {
   const db = tenantDbOf(ctx, message);
   const now = message.finishedAt ?? Date.now();
+  const quotationId = message.sourceId!;
   await db.insert("salesQuotationEvents", {
-    quotationId: message.sourceId,
-    versionNo: message.versionNo,
+    quotationId,
+    versionNo: message.versionNo!,
     kind: "LINE_NOT_SENT",
     text: message.reason!,
     way: "LINE",
@@ -458,10 +461,7 @@ async function noteFailure(ctx: MutationCtx, message: LineMessage) {
     at: now,
   });
   if (!(await wantedBy(ctx)(message))) return;
-  const quotation = await db.getX<Quotation>(
-    "salesQuotations",
-    message.sourceId,
-  );
+  const quotation = await db.getX<Quotation>("salesQuotations", quotationId);
   await db.patch("salesQuotations", quotation._id, {
     sentWays: await waysNow(db, quotation),
     waitsFor: "CONTACT",
@@ -502,15 +502,15 @@ export const claim = internalMutation({
     );
     if (claimed?.failed) await noteFailure(ctx, claimed.failed);
     if (!claimed?.send) return null;
-    const message = (await ctx.db.get("customerLineMessages", messageId))!;
+    const { message, send } = claimed;
     const db = tenantDbOf(ctx, message);
     const hasLink = await linkForMessage(
       ctx,
       db,
-      await db.getX<Quotation>("salesQuotations", message.sourceId),
+      await db.getX<Quotation>("salesQuotations", message.sourceId!),
       { codeHash, byUserId: message.queuedByUserId },
     );
-    return { ...claimed.send, hasLink };
+    return { ...send, text: message.text!, hasLink };
   },
 });
 
@@ -521,26 +521,7 @@ export const authorize = internalQuery({
 });
 
 export const finish = internalMutation({
-  args: {
-    ...work,
-    tried: v.union(
-      v.object({
-        state: v.literal("accepted"),
-        acceptedRequestId: v.optional(v.string()),
-      }),
-      v.object({
-        state: v.literal("failed"),
-        unauthorized: v.optional(v.literal(true)),
-      }),
-      v.object({
-        state: v.literal("rate_limited"),
-        monthlyLimit: v.optional(v.literal(true)),
-      }),
-      v.object({
-        state: v.union(v.literal("unknown"), v.literal("blocked")),
-      }),
-    ),
-  },
+  args: { ...work, tried: triedPush },
   returns: v.null(),
   handler: async (ctx, { tried, ...args }) => {
     const failed = await finishMessage(
@@ -566,10 +547,10 @@ export const deliver = internalAction({
       codeHash: await sha256Hex(code),
     });
     if (claimed === null) return null;
-    const { hasLink, ...send } = claimed;
-    const text = hasLink ? withLink(send.text, linkAddress(code)) : send.text;
+    const { hasLink, text: words, ...send } = claimed;
+    const text = hasLink ? withLink(words, linkAddress(code)) : words;
     const mine = { messageId, leaseId: send.leaseId };
-    const tried = await pushMessage({ ...send, text }, () =>
+    const tried = await pushMessage(send, [{ type: "text", text }], () =>
       ctx
         .runQuery(internal.sales.lineSending.authorize, mine)
         .catch(() => false),

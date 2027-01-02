@@ -76,9 +76,9 @@ export const REQUEST = {
   cameBy: "LINE" as const,
 };
 
-const lineId = (prefix: "U" | "C", seed: number) =>
+export const lineId = (prefix: "U" | "C", seed: number) =>
   `${prefix}${seed.toString(16).padStart(32, "0")}`;
-type LineRow<T extends "customerLineConnections" | "customerLineGroups"> =
+type LineRow<T extends "customerLineConnections" | "customerLineChats"> =
   Partial<Omit<Doc<T>, "_id" | "_creationTime">>;
 
 /** The organization's LINE account. Its token opens nothing by default. */
@@ -104,26 +104,23 @@ const lineConnection = (
       ...fields,
     }),
   );
-/** A LINE group somebody connected with a customer. */
-export const lineGroup = (
+/** A LINE group somebody linked with a customer. */
+export const lineChat = (
   world: ConvexTenantWorld,
   seed: number,
-  fields: LineRow<"customerLineGroups"> &
-    Pick<Doc<"customerLineGroups">, "connectionId">,
+  fields: LineRow<"customerLineChats"> &
+    Pick<Doc<"customerLineChats">, "connectionId">,
 ) =>
   world.t.run((ctx) =>
-    ctx.db.insert("customerLineGroups", {
+    ctx.db.insert("customerLineChats", {
       orgId: world.orgA,
-      lineGroupId: lineId("C", seed),
-      current: true,
+      lineId: lineId("C", seed),
+      kind: "GROUP",
+      state: "LINKED",
       name: `Group ${seed}`,
-      state: "active",
+      away: false,
+      lastAt: seed,
       version: 1,
-      joinedAt: 0,
-      lifecycleAt: 0,
-      lastActivityAt: seed,
-      contactCount: 0,
-      updatedAt: 0,
       ...fields,
     }),
   );
@@ -155,7 +152,7 @@ export async function salesWorld(
     dashboardRows(ctx, world).customer("RWS", "Rayong Wiring Systems"),
   );
   const connectionId = await lineConnection(world);
-  const groupId = await lineGroup(world, 1, { connectionId, customerId });
+  const chatId = await lineChat(world, 1, { connectionId, customerId });
   await world.t.run(async (ctx) => {
     await ctx.db.insert("membershipRoles", {
       orgId: world.orgB,
@@ -314,7 +311,7 @@ export async function salesWorld(
     world,
     customerId,
     connectionId,
-    groupId,
+    chatId,
     fileRow,
     rolesA,
     member,

@@ -34,6 +34,8 @@ interface Values {
   readonly receivedOn: string;
   /** Photos that are saved with the problem already. */
   readonly files: readonly Id<"customerDocuments">[];
+  /** Photos of the chat that a new problem does not take along. */
+  readonly leftOut: readonly Id<"customerLineMessages">[];
 }
 export type ProblemField = keyof Values;
 export interface ProblemDraft extends Values {
@@ -58,6 +60,7 @@ export const EMPTY_PROBLEM: ProblemDraft = {
   products: [],
   receivedOn: "",
   files: [],
+  leftOut: [],
   marks: {},
   cut: false,
 };

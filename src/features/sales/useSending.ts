@@ -21,22 +21,22 @@ export type Line = Omit<LineSending, "problem"> & {
 };
 /** LINE's state could not be read: say so, and offer the other ways. */
 const UNKNOWN: Line = {
-  groups: [],
+  chats: [],
   problem: "OTHER",
   hasLink: false,
   messages: [],
 };
 
-/** In the group or on its way: this version does not go there again. */
+/** In the chat or on its way: this version does not go there again. */
 export const isThere = ({ state }: LineMessage) =>
   state === "SENT" || state === "WAITING";
 
-/** The groups that can be used and do not have this version yet. */
-export const openGroups = ({ groups, messages }: Line) =>
-  groups.filter(
-    ({ groupId, problem }) =>
+/** The chats that can be used and do not have this version yet. */
+export const openChats = ({ chats, messages }: Line) =>
+  chats.filter(
+    ({ chatId, problem }) =>
       !problem &&
-      !messages.some((one) => one.groupId === groupId && isThere(one)),
+      !messages.some((one) => one.chatId === chatId && isThere(one)),
   );
 
 /** Sending after the price ended asks the Price setter, not this person. */
@@ -118,14 +118,14 @@ export function useSending(desk: Desk) {
       command.clear();
       setLineOpen(true);
     },
-    /** To one group. What the server says about it shows where they are. */
-    sendLine: (groupId: LineMessage["groupId"]) =>
+    /** To one chat. What the server says about it shows where they are. */
+    sendLine: (chatId: LineMessage["chatId"]) =>
       void desk.run(
-        `line:${groupId}`,
-        groupId,
+        `line:${chatId}`,
+        chatId,
         revision,
         (ids) =>
-          sendAnswer(() => desk.writes.send({ ...ids, way: "LINE", groupId })),
+          sendAnswer(() => desk.writes.send({ ...ids, way: "LINE", chatId })),
         (saved) => {
           const done = () => {
             setLineOpen(false);

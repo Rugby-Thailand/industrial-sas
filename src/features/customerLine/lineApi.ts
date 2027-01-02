@@ -1,165 +1,81 @@
-import { formatBoundedCount } from "@/lib/boundedCount";
-import { clientRef, type RefValue } from "@/lib/convex/clientRef";
 import { convexSiteOrigin } from "@/lib/convex/siteOrigin";
+import { typedClientRef, type RefValue } from "@/lib/convex/clientRef";
 import { api } from "../../../convex/_generated/api";
 
-export const CUSTOMER_LINE_PATH = "/master-data/customers/line";
-export const CUSTOMER_LINE_SETTINGS_PATH =
-  "/master-data/customers/line/settings";
+export const lineRefs = {
+  viewer: typedClientRef(api.customerLine.connection.viewer),
+  account: typedClientRef(api.customerLine.connection.getPrimaryConnection),
+  summary: typedClientRef(
+    api.customerLine.connection.getPrimaryConnectionSummary,
+  ),
+  chats: typedClientRef(api.customerLine.chats.list),
+  counts: typedClientRef(api.customerLine.chats.counts),
+  chat: typedClientRef(api.customerLine.chats.get),
+  messages: typedClientRef(api.customerLine.chatMessages.list),
+};
+export const lineWrites = {
+  link: api.customerLine.chats.link,
+  rename: api.customerLine.chats.rename,
+  notCustomer: api.customerLine.chats.notCustomer,
+  useAgain: api.customerLine.chats.useAgain,
+  noAnswer: api.customerLine.chats.noAnswer,
+  remind: api.customerLine.chats.remind,
+  files: api.customerLine.chatMessages.files,
+  startFile: api.customerLine.chatMessages.startFile,
+  finishFile: api.customerLine.chatMessages.finishFile,
+  send: api.customerLine.chatMessages.send,
+  again: api.customerLine.chatMessages.again,
+  setNote: api.customerLine.connection.setNote,
+  disconnect: api.customerLine.connection.disconnectConnection,
+};
+/** These ask LINE, so they are actions. */
+export const lineActions = {
+  connect: api.customerLine.transport.connectPrimary,
+  test: api.customerLine.transport.testConnection,
+  checkLimit: api.customerLine.transport.checkLimit,
+};
 
-export function customerLineGroupPath(
-  groupId: string,
-  customerId?: string,
-): string {
-  const path = `${CUSTOMER_LINE_PATH}/${encodeURIComponent(groupId)}`;
-  return customerId ? `${path}?${new URLSearchParams({ customerId })}` : path;
+export type Viewer = RefValue<typeof lineRefs.viewer>;
+export type Chat = RefValue<typeof lineRefs.chats>["page"][number];
+export type OpenChat = NonNullable<RefValue<typeof lineRefs.chat>>;
+export type MessagePage = RefValue<typeof lineRefs.messages>;
+export type ChatMessage = MessagePage["page"][number];
+export type MessageFile = ChatMessage["files"][number];
+export type Account = NonNullable<RefValue<typeof lineRefs.account>>;
+export type ChatList = "NEEDS_YOU" | "FOLLOW_UP" | "ALL";
+
+type QueryAnswer<T> =
+  | { readonly status: "pending" }
+  | { readonly status: "error" }
+  | {
+      readonly status: "success";
+      readonly data:
+        { readonly ok: true; readonly value: T } | { readonly ok: false };
+    };
+/** What a query said; `undefined` while it is asked and when it failed. */
+export const valueOf = <T>(answer: QueryAnswer<T>): T | undefined =>
+  answer.status === "success" && answer.data.ok ? answer.data.value : undefined;
+export const hasFailed = <T>(answer: QueryAnswer<T>): boolean =>
+  answer.status === "error" || (answer.status === "success" && !answer.data.ok);
+
+/** Why a write was refused, and who was faster where that is the reason. */
+export interface Refusal {
+  readonly code: string;
+  readonly by?: string | undefined;
 }
-
-const groups = api.customerLine.groups;
-const transport = api.customerLine.transport;
-
-// Adapt projections with document IDs to the string IDs used by the UI.
-export const customerLineRefs = {
-  viewer: groups.viewer,
-  listGroups: clientRef(groups.listGroups),
-  countPendingGroups: groups.countPendingGroups,
-  countCustomerOpenQuestions: groups.countCustomerOpenQuestions,
-  listPendingGroups: clientRef(groups.listPendingGroups),
-  getGroup: clientRef(groups.getGroup),
-  listQuestions: clientRef(groups.listQuestions),
-  listContacts: clientRef(groups.listContacts),
-  getPrimaryConnectionSummary: groups.getPrimaryConnectionSummary,
-  getPrimaryConnection: clientRef(groups.getPrimaryConnection),
-  approveGroup: groups.approveGroup,
-  setGroupState: groups.setGroupState,
-  setContact: groups.setContact,
-  queueReply: groups.queueReply,
-  disconnectConnection: groups.disconnectConnection,
-  connectPrimary: clientRef(transport.connectPrimary),
-  testConnection: transport.testConnection,
-} as const;
-
-export type LineViewer = RefValue<typeof customerLineRefs.viewer>;
-export type LineGroup = NonNullable<RefValue<typeof customerLineRefs.getGroup>>;
-export type LineQuestion = RefValue<
-  typeof customerLineRefs.listQuestions
->["page"][number];
-export type LineContact = RefValue<
-  typeof customerLineRefs.listContacts
->["page"][number];
-export type LinePrimaryConnectionSummary = NonNullable<
-  RefValue<typeof customerLineRefs.getPrimaryConnectionSummary>
->;
-export type LinePrimaryConnection = NonNullable<
-  RefValue<typeof customerLineRefs.getPrimaryConnection>
->;
-
-export type LineGroupState = LineGroup["state"];
-export type LineBoundedCount = RefValue<
-  typeof customerLineRefs.countPendingGroups
->;
-/** Server-side list filters on the all-groups inbox. */
-export type LineGroupFilter = "needsReply" | "pending";
-export type LineProviderDeparture = NonNullable<LineGroup["providerDeparture"]>;
-export type LineQuestionState = LineQuestion["state"];
-export type LineContactState = LineContact["state"];
-export type LineConnectionState = LinePrimaryConnectionSummary["state"];
-
-const LINE_ERROR_CODES = [
-  "DENIED",
-  "FORBIDDEN",
-  "VERSION_CONFLICT",
-  "NOT_FOUND",
-  "PROVIDER_LEFT",
-  "CONNECTION_NOT_READY",
-  "CONNECTION_NOT_FOUND",
-  "GROUP_STALE",
-  "GROUP_NOT_PENDING",
-  "GROUP_DISCONNECTED",
-  "GROUP_NOT_ACTIVE",
-  "CUSTOMER_UNAVAILABLE",
-  "INVALID_TRANSITION",
-  "CONTACT_NOT_FOUND",
-  "CONTACT_LEFT",
-  "INVALID_NAME",
-  "NAME_REQUIRED",
-  "INVALID_TEXT",
-  "QUESTION_NOT_FOUND",
-  "DELIVERY_UNCERTAIN",
-  "QUESTION_NOT_OPEN",
-  "INVALID_STATE",
-  "INVALID_INPUT",
-  "INVALID_CREDENTIALS",
-  "BOT_CONFLICT",
-  "PROVIDER_ERROR",
-  "LINE_CREDENTIALS_INVALID",
-  "LINE_STORAGE_UNAVAILABLE",
-  "LINE_PROVIDER_UNAVAILABLE",
-  "LINE_BOT_VERIFICATION_FAILED",
-  "LINE_CONNECTION_UNAVAILABLE",
-  "LINE_TEST_TARGET_UNAVAILABLE",
-  "LINE_TEST_UNCONFIRMED",
-  "LINE_TEST_FAILED",
-  "LINE_TEST_PROOF_UNAVAILABLE",
-  "UNKNOWN",
-] as const;
-
-export type LineErrorCode = (typeof LINE_ERROR_CODES)[number];
-
-export { formatBoundedCount };
-
-export function normalizeLineErrorCode(code: unknown): LineErrorCode {
-  if (typeof code === "string") {
-    const normalized = code.trim().toUpperCase();
-    if ((LINE_ERROR_CODES as readonly string[]).includes(normalized)) {
-      return normalized as LineErrorCode;
-    }
-  }
-  return "UNKNOWN";
-}
-
-export type LineWriteOutcome =
-  { readonly ok: true } | { readonly ok: false; readonly code: LineErrorCode };
-
-/**
- * Interprets a Convex `TenantFunctionOutcome` from `customerLine` mutations and actions.
- * Core mutation success returns `outcome.value === null`; any nested string `code`
- * (even without `ok: false`) or `ok: false` is treated as failure.
- */
-export function readLineWriteOutcome(outcome: unknown): LineWriteOutcome {
-  if (typeof outcome !== "object" || outcome === null) {
-    return { ok: false, code: "UNKNOWN" };
-  }
-  const envelope = outcome as {
-    ok?: unknown;
-    value?: unknown;
-    denial?: { code?: unknown };
-  };
-  if (envelope.ok !== true) {
-    return { ok: false, code: "DENIED" };
-  }
-  const value = envelope.value;
-  if (value === null || value === true || value === undefined) {
-    return { ok: true };
-  }
-  if (typeof value === "object") {
-    const record = value as { ok?: unknown; code?: unknown; error?: unknown };
-    if (
-      typeof record.code === "string" ||
-      record.ok === false ||
-      typeof record.error === "string"
-    ) {
-      return {
-        ok: false,
-        code: normalizeLineErrorCode(record.code ?? record.error),
-      };
-    }
-    return { ok: true };
-  }
-  if (value === false) {
-    return { ok: false, code: "UNKNOWN" };
-  }
-  return { ok: true };
+/** The refusal inside an answer of a write, or null when it was done. */
+export function refusalIn(
+  answer:
+    { readonly ok: true; readonly value: unknown } | { readonly ok: false },
+): Refusal | null {
+  if (!answer.ok) return { code: "FORBIDDEN" };
+  const { value } = answer;
+  return typeof value === "object" &&
+    value !== null &&
+    "code" in value &&
+    typeof value.code === "string"
+    ? (value as Refusal)
+    : null;
 }
 
 /**

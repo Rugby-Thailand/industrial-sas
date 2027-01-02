@@ -102,8 +102,8 @@
     "hrShifts": "Shifts",
     "hrPayslipFiles": "Payslip files",
     "customerReview": "Customers to check",
+    "customerLine": "Customer chats",
     "customerProblems": "Customer problems",
-    "customerLine": "Customer LINE",
     "hrToday": "Today",
     "hrTime": "Attendance history",
     "hrProfile": "My details",
@@ -187,7 +187,7 @@
         "customers": "Customers",
         "customerProblems": "Problems",
         "customerReview": "To check",
-        "customerLine": "LINE",
+        "customerLine": "Chats",
         "palletFloor": "Pallets",
         "palletJobs": "Jobs"
       },

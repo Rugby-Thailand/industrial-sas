@@ -41,12 +41,17 @@ import {
 import { CustomerField } from "./ProblemCustomer";
 import {
   AddPhoto,
+  ChatPhotos,
   Choices,
   NewPhotoTile,
   OnlyTheStart,
+  PhotoList,
   PleaseCheck,
   PROBLEM_ICONS,
+  SavedChatPhotos,
   SavedPhotos,
+  type ChatPhoto,
+  type SignPhotos,
 } from "./ProblemParts";
 import { useCustomerCommand } from "./useCustomerCommand";
 import { useOrganizationZone } from "./useOrganizationZone";
@@ -59,6 +64,20 @@ export interface ProblemStart {
   /** What the customer wrote; read by AI like pasted words. */
   readonly words?: string;
   readonly photos?: readonly File[];
+  /** The day the customer said it; without one, today. */
+  readonly receivedOn?: string;
+  /** The messages of a chat it comes from. */
+  readonly chat?: {
+    /** Those that are still there, also while the form is open. */
+    readonly messages: readonly {
+      readonly messageId: Id<"customerLineMessages">;
+      /** Of a message with a photo. AI does not read it. */
+      readonly photo?: ChatPhoto["state"];
+    }[];
+    readonly signPhotos: SignPhotos;
+    /** Something else, such as a video, can only be opened in the chat. */
+    readonly otherFiles: number;
+  };
 }
 
 /** The panel for a new problem, from wherever it is opened. */
@@ -68,7 +87,11 @@ export function NewProblemSheet({
 }: RecordSheetProps<{ readonly start?: ProblemStart }>) {
   const t = useTranslations("CustomerProblems");
   return (
-    <CustomerRecordSheet {...control} title={t("save")}>
+    <CustomerRecordSheet
+      {...control}
+      title={t("save")}
+      focusPanel={start?.chat !== undefined}
+    >
       <ProblemForm start={start} />
     </CustomerRecordSheet>
   );
@@ -113,6 +136,7 @@ export function ProblemForm({
           })),
           receivedOn: row.receivedOn,
           files: row.files,
+          leftOut: [],
           marks: {},
           cut: false,
         }
@@ -124,6 +148,7 @@ export function ProblemForm({
                 name: start.customer.name,
               }
             : null,
+          receivedOn: start?.receivedOn ?? "",
           ...keptWords(start?.words ?? ""),
         },
   );
@@ -138,6 +163,27 @@ export function ProblemForm({
     },
     enough: !!form.words.trim() && form.kind !== null && form.customer !== null,
   });
+  const wanted = problem
+    ? []
+    : (start?.chat?.messages ?? []).filter(
+        ({ messageId }) => !form.leftOut.includes(messageId),
+      );
+  // A file can turn out to be a photo while the form is open: one too many.
+  const tooMany = new Set(
+    wanted
+      .filter(({ photo }) => photo)
+      .slice(PROBLEM_LIMITS.files - photos.photos.length),
+  );
+  const taken = wanted.filter((message) => !tooMany.has(message));
+  const chatPhotos =
+    problem?.chatPhotos ??
+    taken.flatMap(({ messageId, photo }) =>
+      photo ? [{ messageId, state: photo }] : [],
+    );
+  const savedPhotos = chatPhotos.length + form.files.length;
+  // The same tap in the chat fills it again, so leaving it loses nothing.
+  const asFilledIn =
+    !!start?.chat && !Object.values(form.marks).includes("TYPED");
   const [read, setRead] = useState("");
   const [more, setMore] = useState<boolean>();
 
@@ -150,8 +196,7 @@ export function ProblemForm({
     reading.read({ text: words }, form.customer?.customerId);
   }
   function addPhotos(files: readonly File[]) {
-    const room =
-      PROBLEM_LIMITS.files - form.files.length - photos.photos.length;
+    const room = PROBLEM_LIMITS.files - savedPhotos - photos.photos.length;
     for (const { sent, isThere } of photos.add(files, room))
       if (!problem)
         reading.read(
@@ -214,7 +259,9 @@ export function ProblemForm({
 
   return (
     <RecordForm
-      dirty={!sameProblem(form, saved) || photos.photos.length > 0}
+      dirty={
+        (!asFilledIn && !sameProblem(form, saved)) || photos.photos.length > 0
+      }
       discard={() => {
         reading.cancel();
         photos.clear();
@@ -245,6 +292,9 @@ export function ProblemForm({
           customerId: form.customer.customerId,
           expectedVersion: version,
           ...(problem ? { problemId: problem.problemId } : {}),
+          ...(taken.length
+            ? { messageIds: taken.map(({ messageId }) => messageId) }
+            : {}),
           receivedOn,
           kind: form.kind,
           words: form.words,
@@ -261,28 +311,49 @@ export function ProblemForm({
                 return { ok: true, value: { ok: false, code: sent.code } };
               added.push(sent.photo.fileId);
             }
-            return save({
+            const answer = await save({
               ...args,
               files: [...form.files, ...added],
               requestId,
             });
+            if (answer.ok && "gone" in answer.value) {
+              const { gone } = answer.value;
+              set((now) => ({ ...now, leftOut: [...now.leftOut, ...gone] }));
+            }
+            return answer;
           },
           done,
         );
       }}
     >
-      <SavedPhotos
-        files={form.files}
-        onRemove={(file) =>
-          change({ files: form.files.filter((kept) => kept !== file) })
-        }
-      >
-        <NewPhotos
-          photos={photos}
-          before={form.files.length}
-          onAdd={addPhotos}
-        />
-      </SavedPhotos>
+      <div className="space-y-2">
+        <PhotoList>
+          {problem ? (
+            <SavedChatPhotos problem={problem} />
+          ) : start?.chat ? (
+            <ChatPhotos
+              photos={chatPhotos}
+              sign={start.chat.signPhotos}
+              onRemove={(messageId) =>
+                change({ leftOut: [...form.leftOut, messageId] })
+              }
+            />
+          ) : null}
+          <SavedPhotos
+            files={form.files}
+            before={chatPhotos.length}
+            onRemove={(file) =>
+              change({ files: form.files.filter((kept) => kept !== file) })
+            }
+          />
+          <NewPhotos photos={photos} before={savedPhotos} onAdd={addPhotos} />
+        </PhotoList>
+        {start?.chat?.otherFiles ? (
+          <p className="text-xs text-muted">
+            {t("staysInChat", { count: start.chat.otherFiles })}
+          </p>
+        ) : null}
+      </div>
       <div className="space-y-1.5">
         <FormField
           id={`${id}-words`}

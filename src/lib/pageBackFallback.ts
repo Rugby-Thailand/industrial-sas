@@ -76,6 +76,9 @@ function selectedListParent(url: URL): string | null {
   // What a scan found is a view of the start screen of the floor.
   if (url.pathname === ROUTES.palletFloor && url.searchParams.has("seen"))
     owned = ["seen"];
+  // On a phone the open chat lies over the list of chats.
+  else if (url.pathname === ROUTES.customerLine && url.searchParams.has("chat"))
+    owned = ["chat"];
   else if (
     url.pathname === ROUTES.hrEmployees &&
     readEmployeesUrl(url.searchParams).mode !== "LIST"
@@ -134,9 +137,9 @@ export function moduleBackFallback(currentHref: string): string | null {
   if (/^\/hr\/employees\/[^/]+$/.test(path)) return ROUTES.hrEmployees;
   if (/^\/hr\/periods\/[^/]+$/.test(path)) return ROUTES.hrPeriods;
   if (/^\/hr\/time\/[^/]+$/.test(path)) return ROUTES.hrTime;
+  if (path === ROUTES.customerLineSettings) return ROUTES.customerLine;
   if (path.startsWith(`${ROUTES.customers}/`)) {
     const suffix = path.slice(ROUTES.customers.length + 1).split("/");
-    if (suffix.length === 2 && suffix[0] === "line") return ROUTES.customerLine;
     if (suffix.length === 2 && suffix[1] === "edit")
       return `${ROUTES.customers}/${suffix[0]}`;
     return ROUTES.customers;

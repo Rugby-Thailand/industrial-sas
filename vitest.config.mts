@@ -36,6 +36,7 @@ const a11yTests = "src/**/*.a11y.test.{ts,tsx}";
 // Every other `.test.ts` under `src/`, `convex/model/` and `convex/lib/` is pure and runs in
 // Node without the DOM setup; one that reaches for `window` fails loudly there.
 const domUnitTests = [
+  "src/features/customerLine/answer/answerStore.test.ts",
   "src/features/pallets/kept/sendKept.test.ts",
   "src/lib/browser/history.test.ts",
   "src/lib/browser/pageAddress.test.ts",

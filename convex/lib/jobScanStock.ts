@@ -80,9 +80,12 @@ export function jobScanListReader(
   {
     customerId,
     dueBy,
+    shippedSince = 0,
   }: {
     readonly customerId?: string | undefined;
     readonly dueBy?: string | undefined;
+    /** Of one customer: shipped then or later. */
+    readonly shippedSince?: number | undefined;
   } = {},
 ) {
   if (filter !== "SHIPPED" && dueBy !== undefined)
@@ -97,7 +100,10 @@ export function jobScanListReader(
             { field: "customerId", value: customerId },
             LIVE,
           ],
-          { field: "shippedAt", lower: { value: 0, inclusive: true } },
+          {
+            field: "shippedAt",
+            lower: { value: shippedSince, inclusive: true },
+          },
         )
       : customerStockJobs(
           db,

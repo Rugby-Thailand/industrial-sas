@@ -24,6 +24,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useSignedLinks } from "@/hooks/useSignedLinks";
 import { useMutation } from "@/lib/convex/react";
 import { cn } from "@/lib/utils";
+import type { Problem } from "./customerRecords";
 import type { NewPhoto } from "./useProblemPhotos";
 
 /** One picture per kind, for whoever reads slowly. */
@@ -149,56 +150,151 @@ function Picture({
   );
 }
 
-/** The photos of a saved problem, each opened in full by a tap. */
+/** The photos of one problem: those of the chat, then the added ones. */
+export function PhotoList({ children }: { readonly children: ReactNode }) {
+  const t = useTranslations("CustomerProblems.photos");
+  return (
+    <ul aria-label={t("title")} className="flex flex-wrap gap-2.5">
+      {children}
+    </ul>
+  );
+}
+
+/** A photo that is saved, opened in full by a tap. */
+function PhotoTile({
+  url,
+  name,
+  onBroken,
+  onRemove,
+}: {
+  readonly url: string | undefined;
+  readonly name: string;
+  readonly onBroken: () => void;
+  readonly onRemove: (() => void) | undefined;
+}) {
+  const t = useTranslations("CustomerProblems.photos");
+  const picture = <Picture url={url} alt={name} onBroken={onBroken} />;
+  return (
+    <li className="relative">
+      {url && !onRemove ? (
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          className={cn(TILE, "focus-ring")}
+        >
+          {picture}
+        </a>
+      ) : (
+        <span className={TILE}>{picture}</span>
+      )}
+      {onRemove ? (
+        <RemoveTile label={t("remove", { photo: name })} onClick={onRemove} />
+      ) : null}
+    </li>
+  );
+}
+
+/** The photos somebody added to a saved problem. */
 export function SavedPhotos({
   files,
+  before = 0,
   onRemove,
-  children,
 }: {
   readonly files: readonly Id<"customerDocuments">[];
+  /** How many stand before them. */
+  readonly before?: number;
   /** For the form; absent where they are only shown. */
   readonly onRemove?: (file: Id<"customerDocuments">) => void;
-  readonly children?: ReactNode;
 }) {
   const t = useTranslations("CustomerProblems.photos");
   const sign = useMutation(api.customers.problems.signPhotos);
   const { links, invalidate } = useSignedLinks(files, (ids) =>
     sign({ fileIds: ids as Id<"customerDocuments">[] }),
   );
-  if (!files.length && !children) return null;
+  return files.map((file, index) => (
+    <PhotoTile
+      key={file}
+      url={links.get(file)}
+      name={t("photo", { number: before + index + 1 })}
+      onBroken={() => invalidate(file)}
+      onRemove={onRemove && (() => onRemove(file))}
+    />
+  ));
+}
+
+export type ChatPhoto = Problem["chatPhotos"][number];
+export type SignPhotos = Parameters<typeof useSignedLinks>[1];
+
+/** Photos that stay in the customer's chat, and what became of them there. */
+export function ChatPhotos({
+  photos,
+  sign,
+  onRemove,
+}: {
+  readonly photos: readonly ChatPhoto[];
+  /** Their addresses, by the ID of the message. */
+  readonly sign: SignPhotos;
+  /** For a new problem: one that is saved keeps them. */
+  readonly onRemove?: (messageId: ChatPhoto["messageId"]) => void;
+}) {
+  const t = useTranslations("CustomerProblems.photos");
+  const { links, invalidate } = useSignedLinks(
+    photos.flatMap(({ messageId, state }) =>
+      state === "READY" ? [messageId] : [],
+    ),
+    sign,
+  );
+  return photos.map(({ messageId, state }, index) => {
+    const name = t("photo", { number: index + 1 });
+    return state === "READY" || state === "LOADING" ? (
+      <PhotoTile
+        key={messageId}
+        url={links.get(messageId)}
+        name={name}
+        onBroken={() => invalidate(messageId)}
+        onRemove={onRemove && (() => onRemove(messageId))}
+      />
+    ) : (
+      <li key={messageId}>
+        <span
+          className={cn(
+            TILE,
+            "content-center gap-1 px-1 text-center text-[0.6875rem] leading-3",
+          )}
+        >
+          <ImageOff aria-hidden="true" className="size-4" />
+          <span className="sr-only">{name}</span>
+          {t(`inChat.${state}`)}
+        </span>
+      </li>
+    );
+  });
+}
+
+/** The same for a saved problem: signed for whoever may read it. */
+export function SavedChatPhotos({
+  problem: { problemId, chatPhotos },
+}: {
+  readonly problem: Pick<Problem, "problemId" | "chatPhotos">;
+}) {
+  const sign = useMutation(api.customers.problems.signChatPhotos);
   return (
-    <ul aria-label={t("title")} className="flex flex-wrap gap-2.5">
-      {files.map((file, index) => {
-        const url = links.get(file);
-        const name = t("photo", { number: index + 1 });
-        const picture = (
-          <Picture url={url} alt={name} onBroken={() => invalidate(file)} />
-        );
-        return (
-          <li key={file} className="relative">
-            {url && !onRemove ? (
-              <a
-                href={url}
-                target="_blank"
-                rel="noreferrer"
-                className={cn(TILE, "focus-ring")}
-              >
-                {picture}
-              </a>
-            ) : (
-              <span className={TILE}>{picture}</span>
-            )}
-            {onRemove ? (
-              <RemoveTile
-                label={t("remove", { photo: name })}
-                onClick={() => onRemove(file)}
-              />
-            ) : null}
-          </li>
-        );
-      })}
-      {children}
-    </ul>
+    <ChatPhotos
+      photos={chatPhotos}
+      sign={async () => {
+        const signed = await sign({ problemId });
+        return signed.ok
+          ? {
+              ok: true,
+              value: signed.value.map(({ messageId, url }) => ({
+                documentId: messageId,
+                url,
+              })),
+            }
+          : { ok: false };
+      }}
+    />
   );
 }
 

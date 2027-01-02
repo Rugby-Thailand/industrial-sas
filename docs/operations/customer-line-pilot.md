@@ -1,35 +1,81 @@
-# Customer LINE group pilot
+# Customer chats in LINE
 
-Use a dedicated LINE Official Account and a test group. Open **Customers → LINE** to manage the organization's primary account. Each connected account has its own webhook and outgoing message queue. LINE allows one OA in a group at a time. [LINE group setup](https://developers.line.biz/en/docs/messaging-api/group-chats/)
+Everything a customer writes to the company's LINE Official Account, in a group or one-to-one, is saved and can be answered in the app, under **Customer chats**. Start with a test group, then one customer, then all of them.
 
-## Prepare the account and verify the first group
+Use an account of its own for customers, not the one of the staff bot. LINE allows one Official Account in a group at a time. [LINE's rules for groups](https://developers.line.biz/en/docs/messaging-api/group-chats/)
 
-An operator enables the pilot organization using `customerLine/provision:grantOrgAdminLineAccess` on its Convex deployment with the internal `orgId`. This only grants LINE access to the eligible seeded organization administrator role. Confirm the intended group's staff have the appropriate LINE read, manage, or send grants. The accounts and groups are still disconnected until an admin completes setup.
+## Connect the account
 
-1. Set `LINE_SECRETS_KEY` on the pilot Convex deployment to a stable, base64-encoded 32-byte key. Keep a recoverable copy in the deployment's secret manager. Changing that key makes existing encrypted LINE credentials unreadable.
-2. In **Customers → LINE → Settings**, enter the OA's channel secret and channel access token. Confirm the displayed OA name and handle. Copy the webhook URL into the account's Messaging API settings in the LINE Developers Console. Enable **Use webhook**, **Webhook redelivery**, and **Allow bot to join group chats**. Turn off LINE's automatic greeting and response if they would interfere with the test. [LINE webhook verification](https://developers.line.biz/en/docs/messaging-api/verify-webhook-url/)
-3. Verify the webhook in LINE Developers Console and invite the account into the test group. In Yongkit, select that group for the connection test. Confirm the neutral test message in LINE. This is the only setup step that sends a message to the group. If this is a dedicated test chat, use **Ignore join** after the test to clear it from pending review.
+1. On the Convex deployment, set `LINE_SECRETS_KEY`: 32 random bytes in base64. Keep a copy in the secret manager. With another key the saved LINE keys cannot be read any more.
+2. Files need the R2 variables of the deployment (`R2_*`). Photos and links we send also need `CONVEX_SITE_URL`, which Convex sets by itself. The notice links to the privacy page with `STAFF_LINE_APP_ORIGIN`.
+3. Run `customerLine/provision:grantOrgAdminLineAccess` with the `orgId` of the company. It gives the four LINE rights to the administrator role. Give other people theirs in Access: read, answer, say whose chat it is, connect the account.
+4. In **Customer chats**, open the settings (the gear at the top). Paste the channel secret and the channel access token there, and check the name of the account.
+5. Copy the webhook address from there into the account's Messaging API settings, and press **Verify** there. [LINE's check of the address](https://developers.line.biz/en/docs/messaging-api/verify-webhook-url/)
+6. Invite the account into the test group. In the settings, send the test message to that group. Whoever does this also needs the right to read customer chats, to choose the group. The choice is there only until the account is on. It goes only to a chat that nobody linked yet, so no customer gets it. After it arrived the account is on.
 
-## Connect a customer group
+The settings show which of the three are done: the keys, the webhook and the test. Messages are saved from step 5 on. Only answers wait for the test.
 
-1. A staff member opens the customer’s LINE group and invites the bot. If the staff member hasn’t added the bot as a friend, use **Open bot in LINE** on the customer’s LINE page first.
-2. Back on that same page, open the group under **Groups ready to review**. Check its name and members in LINE. If there’s any doubt, confirm it with a known company contact.
-3. Review the preselected customer and select **Confirm and connect**. Everyone in the group can see replies. Verify employees separately before giving them a named contact role.
+### LINE's own settings
 
-If the group hasn’t appeared, check the LINE member list. If the bot is already in the chat, look for an existing link under **View all LINE groups**. LINE permits one Official Account per group. If you invited the bot into the wrong chat, choose **Ignore join** and remove the bot in LINE if needed. Reopen an ignored join using **Review join again** under **View all LINE groups**. If you connected the wrong customer, choose **Change customer** from the group. This stops messaging before you choose the correct customer, and prior questions and contacts stay in the original enrollment.
+The app cannot read these, so its settings page lists them too.
 
-## Check both sides of a conversation
+| Where                         | Setting                               | Must be |
+| ----------------------------- | ------------------------------------- | ------- |
+| LINE Developers Console       | Use webhook                           | On      |
+| LINE Developers Console       | Webhook redelivery                    | On      |
+| LINE Developers Console       | Allow bot to join group chats         | On      |
+| LINE Official Account Manager | Chat                                  | Off     |
+| LINE Official Account Manager | Greeting message, auto-reply messages | Off     |
 
-Have two group members mention the OA with different questions. Check that the inbox creates one request per question, ordinary group chat stays out of the inbox, and group-safe staff replies go back to the same group. Check each reply on both LINE clients. **Sent to LINE** records acceptance of the API request.
+- Redelivery is off when LINE makes the account. Without it, a message that comes while our server is down is lost.
+- With Chat on, somebody can answer from LINE's own app, and that answer is not saved here.
 
-Use a synthetic name and order number. Keep personal data, invoices, and other restricted information in a separately authorized channel. If a verified contact leaves the company, revoke the role. A signed LINE member departure also revokes the role, so returning members need fresh verification. The customer manages who remains a member in LINE. Pause replies that reveal customer details until the audience is confirmed if a former employee remains in the group.
+## Try in the test group
 
-## Pause, disconnect, and resume
+Do these four before a customer's group is connected. LINE's reference does not settle them.
 
-- **Pause a group** to stop its intake and sends. Resume for new questions.
-- **Disconnect a group** to end the customer link. If the OA remains in the group, use **Reconnect group** to start a fresh enrollment. If the OA leaves, invite it again and approve the new join. Each new enrollment has its own questions and verified contacts.
-- **Disconnect the OA** to stop the account's sends. Record the prior webhook endpoint before a change to an existing OA, so it can be restored during an agreed cutover. On reconnect, check the OA identity, signed webhook, and test group again before using it. If the OA remains in every existing group, use a dedicated new test group or request reapproval for an existing test group.
+1. With Chat off, nobody can answer from LINE's own app.
+2. A photo we sent still opens a day later, on a phone that did not open it before.
+3. The name of somebody who writes from LINE on a computer. Without one the message says "Someone in the group".
+4. Who tapped a button in a group. The reference says both yes and no. Only the question after a delivery needs it.
 
-A LINE request already in flight when staff pause or disconnect may still be accepted. Recheck the outgoing state before sending the same answer manually if a request timed out. [LINE retry keys](https://developers.line.biz/en/docs/messaging-api/retrying-api-request/)
+Then also check, with two people in the group:
 
-To end a pilot, disconnect its Official Account before running `customerLine/provision:revokeOrgAdminLineAccess` for the organization. Disconnecting stops intake and outgoing replies. Revoking the grants removes LINE access from the seeded administrator role.
+- Each message is there once, with its name, photo, file or voice. Edit one, and delete one.
+- An answer with text, a photo and a PDF arrives. Open the PDF on a phone without a login.
+- The notice came once, when the account joined.
+- Write to the account one-to-one, and answer there.
+
+## Every day
+
+- **Needs you** has the chats that wait for an answer, the longest wait first. An answer takes a chat off the list, and so does **No answer needed**. Home and the menu count them for people who may answer.
+- **Follow up** has the chats with a reminder that somebody set with the clock beside the answer. When the time comes, the chat is under **Needs you** again.
+- **A colleague answered already**: the app shows their answer and keeps your words. Send again when yours is still needed.
+- **A new chat** asks whose it is. Look at the members in LINE when you are not sure, because everybody in the group reads every answer.
+- **Something went wrong with a delivery**: open the menu beside the customer's message and choose **Save as problem**. The form is filled with what that person sent in a row, their photos too. Needs the right to change customers. The message then says "Saved as a problem".
+- **Not a customer** deletes what was saved and leaves the group. Messages of a saved problem stay with the problem. Nothing more is saved until somebody presses **Use again**.
+- **The wrong customer**: choose another one in the same place. Messages that were sent before stay where they are.
+- **The account was removed from a group**: the chat stays and can be read, and answers are refused. Invite the account again and it is the same chat with the same customer.
+- **"Not sure"**: LINE never said whether it arrived. Look in the chat. Sending it again is safe for 23 hours, as LINE knows it by the same key. After that it is refused.
+- **The month is used up**: LINE counts a message once for each person in the chat. Answers start again with the next month or a larger plan.
+- **Somebody who is no friend of the account** gets answers only for 7 days after their last message. LINE accepts later ones too and does not deliver them.
+
+## What is kept, and how long
+
+| What                                             | How long                                               |
+| ------------------------------------------------ | ------------------------------------------------------ |
+| Messages and files                               | 2 years. What a saved problem uses stays               |
+| A chat that nobody linked                        | 30 days after its last message                         |
+| A message the customer deleted in LINE           | Its words and file go at once, also those of a problem |
+| LINE's name of a group                           | Until the chat is linked                               |
+| A file somebody picked for an answer, never sent | 1 day                                                  |
+| Files over 50 MB                                 | Never saved. They can be opened in LINE                |
+
+The daily job is `customerLine/retention:dispatch`. Without R2 it leaves messages alone, because the rows are how their files are found.
+
+## Change the keys, or stop
+
+- **New keys for the same account**: paste them in the settings. Messages are saved meanwhile; send the test message to a new group or person again before answers go out.
+- **Another account** takes the place of the old one. The old chats are not shown any more, and their messages that wait are not sent.
+- **Disconnect** stops saving and answering, and deletes the keys. What was saved can still be read. A message that LINE is taking at that moment may still arrive.
+- **End**: disconnect first, then run `customerLine/provision:revokeOrgAdminLineAccess`.

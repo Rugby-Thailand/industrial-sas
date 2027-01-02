@@ -1,9 +1,11 @@
-import { LIMITS } from "./policy";
+import { CHAT_LIMITS, cleanName } from "../model/customerLine/chats";
 import {
   boundedProviderId,
   boundedText,
+  isLineChatId,
   isLineGroupId,
   isLineUserId,
+  isReplyToken,
   isRetryKey,
   jsonRecord,
   parseJson,
@@ -11,10 +13,12 @@ import {
 } from "./transportInput";
 
 const lineOrigin = "https://api.line.me";
-/** LINE serves rich menu images from a separate host. */
+/** LINE serves files of messages and rich menu images from a separate host. */
 const lineDataOrigin = "https://api-data.line.me";
 const requestTimeoutMs = 5_000;
-const summaryTimeoutMs = 1_500;
+const nameTimeoutMs = 3_000;
+/** A video of 50 MB on a slow day, well inside an action of ten minutes. */
+const contentTimeoutMs = 4 * 60_000;
 const maxProviderJsonBytes = 16 * 1024;
 
 type BotInfo = {
@@ -35,9 +39,15 @@ type LineSendResult =
   | { state: "rate_limited"; monthlyLimit?: true }
   | { state: "unknown" };
 
-type GroupMessage = {
+/** What one push may hold here. */
+export type LineMessagePart =
+  | { type: "text"; text: string }
+  | { type: "image"; originalContentUrl: string; previewImageUrl: string };
+
+export type LinePush = {
+  /** A group or a person. */
   to: string;
-  text: string;
+  messages: readonly LineMessagePart[];
   retryKey: string;
 };
 
@@ -89,23 +99,134 @@ export async function getLineBotInfo(token: string): Promise<BotInfo | null> {
   });
 }
 
-export async function getLineGroupName(
+/**
+ * A name from LINE. `null`: LINE has none for us, such as of somebody who left
+ * or blocked the account. Throws when LINE did not answer.
+ */
+async function lineName(
+  path: string,
   token: string,
-  groupId: string,
-): Promise<string | undefined> {
-  if (!isLineGroupId(groupId)) return undefined;
+  field: "groupName" | "displayName",
+): Promise<string | null> {
   return providerRequest(
-    `/v2/bot/group/${groupId}/summary`,
+    path,
     token,
     {},
     async (response) => {
+      if (response.status === 404 || response.status === 403) return null;
       const info = await readProviderJson(response);
-      return info?.groupId === groupId
-        ? boundedText(info.groupName, LIMITS.groupName)
-        : undefined;
+      if (info === null) throw new Error("LINE did not give a name.");
+      const name = info[field];
+      return (typeof name === "string" && cleanName(name)) || null;
     },
-    summaryTimeoutMs,
+    nameTimeoutMs,
   );
+}
+
+/** What LINE calls a group, or the person of a one-to-one chat. */
+export const getLineChatName = (token: string, lineId: string) =>
+  isLineGroupId(lineId)
+    ? lineName(`/v2/bot/group/${lineId}/summary`, token, "groupName")
+    : getLinePersonName(token, lineId);
+
+/** Somebody in a group need not be a friend, so LINE is asked by the group. */
+export async function getLinePersonName(
+  token: string,
+  lineUserId: string,
+  groupId?: string,
+): Promise<string | null> {
+  if (!isLineUserId(lineUserId)) return null;
+  if (groupId !== undefined && !isLineGroupId(groupId)) return null;
+  return lineName(
+    groupId === undefined
+      ? `/v2/bot/profile/${lineUserId}`
+      : `/v2/bot/group/${groupId}/member/${lineUserId}`,
+    token,
+    "displayName",
+  );
+}
+
+/** `true` also when the account is not in the group any more. */
+export async function leaveLineGroup(
+  token: string,
+  groupId: string,
+): Promise<boolean> {
+  if (!isLineGroupId(groupId)) return false;
+  return providerRequest(
+    `/v2/bot/group/${groupId}/leave`,
+    token,
+    { method: "POST" },
+    (response) => response.ok || response.status === 404,
+  );
+}
+
+type LineContent =
+  | { state: "ready"; bytes: Uint8Array<ArrayBuffer>; type: string }
+  /** LINE is still preparing a large video or voice message. */
+  | { state: "waiting" }
+  | { state: "too_large" }
+  /** Unsent, or so old that LINE let go of it. */
+  | { state: "gone" }
+  | { state: "failed" };
+
+/** The file of one message, at once and whole. */
+export async function getLineContent(
+  token: string,
+  messageId: string,
+  maxBytes: number = CHAT_LIMITS.incomingBytes,
+): Promise<LineContent> {
+  if (boundedProviderId(messageId) === undefined) return { state: "gone" };
+  try {
+    return await providerRequest<LineContent>(
+      `/v2/bot/message/${messageId}/content`,
+      token,
+      {},
+      async (response) => {
+        if (response.status === 202) return { state: "waiting" };
+        if (response.status === 404 || response.status === 410)
+          return { state: "gone" };
+        if (!response.ok) return { state: "failed" };
+        const bytes = await readBoundedBody(response, maxBytes);
+        if (bytes === null) return { state: "too_large" };
+        if (bytes.byteLength === 0) return { state: "failed" };
+        const type = response.headers.get("content-type")?.split(";")[0];
+        return {
+          state: "ready",
+          bytes,
+          type: /^[\w.+-]{1,60}\/[\w.+-]{1,60}$/.test(type ?? "")
+            ? type!.toLowerCase()
+            : "application/octet-stream",
+        };
+      },
+      contentTimeoutMs,
+      "data",
+    );
+  } catch {
+    return { state: "failed" };
+  }
+}
+
+/**
+ * A free answer to an event, which LINE takes once and only within a minute.
+ * It has no retry key, so nothing may be sent this way that must arrive once.
+ */
+export async function replyLineMessage(
+  token: string,
+  replyToken: string,
+  text: string,
+): Promise<boolean> {
+  if (!isReplyToken(replyToken) || !isSendable({ type: "text", text }))
+    return false;
+  return providerRequest(
+    "/v2/bot/message/reply",
+    token,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ replyToken, messages: [{ type: "text", text }] }),
+    },
+    (response) => response.ok,
+  ).catch(() => false);
 }
 
 /** LINE's words for a used-up month, on the same 429 as "too fast". */
@@ -121,21 +242,23 @@ async function monthlyLimitReached(response: Response): Promise<boolean> {
 }
 
 /**
- * What one message to this group needs of the month, and what is left.
- * LINE counts a group message once for each member. `left` is null without a
- * limit; the whole answer is null when LINE did not tell.
+ * What one push to this chat needs of the month, and what is left. LINE counts
+ * a push once for each person who gets it. `left` is null without a limit; the
+ * whole answer is null when LINE did not tell.
  */
-export async function lineGroupRoom(
+export async function lineChatRoom(
   token: string,
-  groupId: string,
+  lineId: string,
 ): Promise<{ left: number | null; needs: number } | null> {
-  if (!isLineGroupId(groupId)) return null;
+  if (!isLineChatId(lineId)) return null;
   const read = (path: string) =>
     providerRequest(path, token, {}, readProviderJson);
   const [quota, used, members] = await Promise.all([
     read("/v2/bot/message/quota"),
     read("/v2/bot/message/quota/consumption"),
-    read(`/v2/bot/group/${groupId}/members/count`),
+    isLineGroupId(lineId)
+      ? read(`/v2/bot/group/${lineId}/members/count`)
+      : { count: 1 },
   ]).catch(() => [null, null, null]);
   const needs = members?.count;
   if (typeof needs !== "number") return null;
@@ -145,14 +268,25 @@ export async function lineGroupRoom(
   return { left: Math.max(0, quota.value - used.totalUsage), needs };
 }
 
-export async function pushLineGroupMessage(
+const isOpenAddress = (url: string) =>
+  url.length <= 2_000 && URL.canParse(url) && url.startsWith("https://");
+const isSendable = (part: LineMessagePart) =>
+  part.type === "text"
+    ? part.text.trim() !== "" && part.text.length <= CHAT_LIMITS.text
+    : isOpenAddress(part.originalContentUrl) &&
+      isOpenAddress(part.previewImageUrl);
+
+/** One push to a group or a person, with the key that makes it arrive once. */
+export async function pushLineMessage(
   token: string,
-  { to, text, retryKey }: GroupMessage,
+  { to, messages, retryKey }: LinePush,
 ): Promise<LineSendResult> {
   if (
-    !isLineGroupId(to) ||
+    !isLineChatId(to) ||
     !isRetryKey(retryKey) ||
-    !boundedText(text, LIMITS.replyText)
+    messages.length === 0 ||
+    messages.length > 5 ||
+    !messages.every(isSendable)
   ) {
     return { state: "failed" };
   }
@@ -166,7 +300,7 @@ export async function pushLineGroupMessage(
           "content-type": "application/json",
           "x-line-retry-key": retryKey,
         },
-        body: JSON.stringify({ to, messages: [{ type: "text", text }] }),
+        body: JSON.stringify({ to, messages }),
       },
       async (response) => {
         if (response.ok || response.status === 409) {
@@ -200,21 +334,4 @@ export async function pushLineGroupMessage(
     // Network errors and timeouts can occur after LINE accepted the request.
     return { state: "unknown" };
   }
-}
-
-export async function deliverLineReply(
-  token: string,
-  message: GroupMessage,
-  authorize: () => Promise<boolean>,
-): Promise<LineSendResult | null> {
-  if (!(await authorize())) return null;
-  const result = await pushLineGroupMessage(token, message);
-  if (result.state !== "unknown" || !(await authorize())) return result;
-  // A short retry stays within LINE's retry window. A later definite rejection
-  // cannot establish what happened to the first, ambiguous request. A rate
-  // limit is no answer either: the worker retries later with the same key.
-  const retry = await pushLineGroupMessage(token, message);
-  return retry.state === "accepted" || retry.state === "rate_limited"
-    ? retry
-    : result;
 }

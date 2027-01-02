@@ -105,7 +105,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(197);
+    expect(coveredModules).toHaveLength(199);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -118,9 +118,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 236 representative functions, not every public export
+    // The inventory covers 239 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(236);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(239);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -251,6 +251,10 @@ describe("representative registered payloads and safe HR capability gates", () =
     await world.t.mutation(internal.staffLine.provision.enableForOrganization, {
       orgId: world.orgA,
     });
+    await world.t.mutation(
+      internal.customerLine.provision.grantOrgAdminLineAccess,
+      { orgId: world.orgA },
+    );
     const expected: Readonly<Record<string, object | null>> = {
       "staffLine/admin:status": { connection: null },
       // Seeded when Staff LINE is enabled; amounts only, never chat text.
@@ -263,12 +267,18 @@ describe("representative registered payloads and safe HR capability gates", () =
         ],
       },
       "staffLine/self:confirmLink": { ok: false, code: "LINK_UNAVAILABLE" },
-      "customerLine/groups:viewer": {
-        canRead: false,
-        canManageGroups: false,
-        canSend: false,
-        canManageConnection: false,
+      "customerLine/connection:viewer": {
+        canRead: true,
+        canManageGroups: true,
+        canSend: true,
+        canManageConnection: true,
       },
+      // No LINE account is connected, and nobody wrote.
+      "customerLine/chats:counts": {
+        needsYou: { count: 0, more: false },
+        followUp: { count: 0, more: false },
+      },
+      "customerLine/chatMessages:list": { page: [], continueCursor: null },
       "customers/catalogue:viewer": { canManage: true },
       "customers/catalogue:listCustomersPage": {
         status: "ready",
@@ -486,6 +496,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "customers/problems:list": { problems: [] },
       "customers/problems:month": { problems: 0, truncated: false, kinds: [] },
       "customers/activity:getCustomerActivity": null,
+      "customers/activity:getLastDelivery": null,
       "customers/due:listDueCustomers": { customers: [], complete: true },
       "finishedGoods/jobRequirements:forJobs": [],
       "finishedGoods/attachments:beginUpload": {

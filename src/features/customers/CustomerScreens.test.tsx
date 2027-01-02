@@ -3782,8 +3782,8 @@ describe("customer workspace navigation", () => {
   const filter = () =>
     screen.getByRole("combobox", { name: "Location status" });
 
-  it("shows the LINE group entry for its separate grant and preserves the actual customer origin", async () => {
-    const viewer = getFunctionName(api.customerLine.groups.viewer);
+  it("shows the LINE entry for its separate grant and preserves the actual customer origin", async () => {
+    const viewer = getFunctionName(api.customerLine.connection.viewer);
     const current = `${WORKSPACE_URL}?tab=kept#customer`;
     const view = withWorkspace(current);
     expect(screen.queryByRole("link", { name: "LINE" })).toBeNull();

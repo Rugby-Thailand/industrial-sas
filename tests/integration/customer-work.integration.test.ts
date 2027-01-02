@@ -698,6 +698,109 @@ it("lists what happened with a customer, newest first", async () => {
   );
 });
 
+describe("the last delivery of a customer", () => {
+  type Last = { last: { jobs: number; factoryOrders: string[] } | null };
+
+  it("is the newest of every warehouse, on sheets or pallets, however much came since", async () => {
+    const { world, customerId, run, save, seed, seeEveryWarehouse } =
+      await customerWorld();
+    await seeEveryWarehouse();
+    const read = () => run<Last>(activity.getLastDelivery, { customerId });
+    expect(await read()).toEqual({ last: null });
+
+    await seed(async (_ctx, { scan, customer }) => {
+      await scan("HERE", "2026-12-07", { customerId });
+      await scan("OTHER", "2026-12-01", {
+        customerId: await customer("B", "Beta"),
+        shippedAt: at("2026-12-08"),
+      });
+      for (const [job, warehouseId, day] of [
+        ["A-1", world.warehouses.alphaA, "2026-12-03"],
+        ["B-1", world.warehouses.bravoA, "2026-12-04"],
+        ["B-2", world.warehouses.bravoA, "2026-12-04"],
+      ] as const)
+        await scan(job, "2026-12-01", {
+          customerId,
+          warehouseId,
+          shippedAt: at(day),
+        });
+    });
+    for (let i = 0; i < 21; i += 1)
+      await save(records.addCustomerNote, { text: `Note ${i}` });
+    // The activity has 20 newer things to say.
+    expect(
+      (
+        await run<{ kind: string }[]>(activity.getCustomerActivity, {
+          customerId,
+        })
+      ).some(({ kind }) => kind === "SHIPPED"),
+    ).toBe(false);
+    expect(await read()).toEqual({
+      last: {
+        at: at("2026-12-04"),
+        jobs: 2,
+        factoryOrders: expect.arrayContaining(["B-1", "B-2"]),
+      },
+    });
+
+    await insertPackJob(world, "P-1", {
+      customerId,
+      firstPackedAt: at("2026-12-01"),
+      lastLeftAt: at("2026-12-05"),
+      status: "CLOSED",
+      closedBecause: "ALL_LEFT",
+    });
+    expect(await read()).toEqual({
+      last: { at: at("2026-12-05"), jobs: 1, factoryOrders: ["P-1"] },
+    });
+    // The whole day counts, and nothing of the night before.
+    for (const [job, time] of [
+      ["P-MORNING", "2026-12-05T00:10:00+07:00"],
+      ["P-BEFORE", "2026-12-04T23:50:00+07:00"],
+    ] as const)
+      await insertPackJob(world, job, {
+        customerId,
+        firstPackedAt: at("2026-12-01"),
+        lastLeftAt: Date.parse(time),
+        status: "CLOSED",
+        closedBecause: "ALL_LEFT",
+      });
+    expect(await read()).toEqual({
+      last: {
+        at: at("2026-12-05"),
+        jobs: 2,
+        factoryOrders: ["P-1", "P-MORNING"],
+      },
+    });
+    // Some of its pallets left, and the others are still to come.
+    await insertPackJob(world, "P-2", {
+      customerId,
+      firstPackedAt: at("2026-12-01"),
+      lastLeftAt: at("2026-12-06"),
+      palletsHere: 2,
+    });
+    expect(await read()).toEqual({
+      last: { at: at("2026-12-06"), jobs: 1, factoryOrders: ["P-2"] },
+    });
+  });
+
+  it("is nothing, and not “none”, for somebody who sees no warehouse", async () => {
+    const { customerId, run, seed } = await customerWorld({
+      roleA: "CHATS",
+      extraRoles: [
+        { key: "CHATS", permissionCodes: ["masterData.customer.read"] },
+      ],
+    });
+    await seed((_ctx, { scan }) =>
+      scan("GONE", "2026-12-01", {
+        customerId,
+        shippedAt: at("2026-12-03"),
+      }),
+    );
+    expect(await run(activity.getLastDelivery, { customerId })).toBeNull();
+  });
+});
+
 describe("where a customer's activity stops", () => {
   type Event = { kind: string; at: number; [field: string]: unknown };
   /** A note at each time; nothing else in the feed. */
@@ -738,7 +841,7 @@ describe("where a customer's activity stops", () => {
     const read = async () =>
       (await run<Event[]>(activity.getCustomerActivity, { customerId })).map(
         ({ kind, text, factoryOrders, jobs, more }) =>
-          kind === "NOTE" || kind === "LINE_QUESTION"
+          kind === "NOTE" || kind === "LINE_MESSAGE"
             ? text
             : kind === "CHANGED"
               ? kind
@@ -833,7 +936,7 @@ describe("where a customer's activity stops", () => {
     ]);
   });
 
-  it("reads Customer LINE questions past unsent ones, for an active customer", async () => {
+  it("reads what the customer wrote in LINE past deleted messages, also once archived", async () => {
     const { world, customerId, seed, note, read } = await feed({
       roleA: "LINE_READER",
       extraRoles: [
@@ -843,7 +946,7 @@ describe("where a customer's activity stops", () => {
         },
       ],
     });
-    const groupIds = await seed(async (ctx) => {
+    const { connectionId, chatIds } = await seed(async (ctx) => {
       const { orgA: orgId, userA } = world;
       const connectionId = await ctx.db.insert("customerLineConnections", {
         orgId,
@@ -858,54 +961,58 @@ describe("where a customer's activity stops", () => {
         updatedAt: 0,
         updatedByUserId: userA,
       });
-      const ids: Id<"customerLineGroups">[] = [];
+      const chatIds: Id<"customerLineChats">[] = [];
       for (let i = 1; i <= 6; i += 1)
-        ids.push(
-          await ctx.db.insert("customerLineGroups", {
+        chatIds.push(
+          await ctx.db.insert("customerLineChats", {
             orgId,
             connectionId,
-            lineGroupId: `C${i}`,
-            current: true,
-            name: `Group ${i}`,
-            state: "active",
+            lineId: `C${i}`,
+            kind: "GROUP",
+            state: "LINKED",
             customerId,
+            away: false,
+            // Only the first chat is older than the five that are read.
+            lastAt: i * 1_000,
             version: 1,
-            joinedAt: 0,
-            lifecycleAt: 0,
-            // Only the first group is older than the five that are read.
-            lastActivityAt: i * 1_000,
-            contactCount: 0,
-            updatedAt: 0,
           }),
         );
-      return ids;
+      return { connectionId, chatIds };
     });
-    const ask = (group: number, text: string, createdAt: number) =>
+    const write = (chat: number, at: number, fields: object) =>
       seed((ctx) =>
-        ctx.db.insert("customerLineQuestions", {
+        ctx.db.insert("customerLineMessages", {
           orgId: world.orgA,
-          groupId: groupIds[group - 1]!,
-          messageId: `m-${createdAt}`,
-          text,
-          senderLabel: "Buyer",
-          createdAt,
-          state: "open",
-          attempts: 0,
+          connectionId,
+          chatId: chatIds[chat - 1]!,
+          at,
+          from: "CUSTOMER",
+          kind: "TEXT",
+          ...fields,
         }),
       );
     await note("Older", 500);
     await note("Newer", 1_500);
-    await ask(1, "Unread group", 900);
-    await ask(2, "Where is it?", 1_800);
+    await write(1, 900, { text: "Chat that is not read" });
+    await write(2, 1_800, { text: "Where is it?" });
+    // What we wrote is no news about the customer.
+    await write(2, 1_900, { from: "STAFF", text: "On its way" });
     expect(await read()).toEqual(["Where is it?", "Newer"]);
 
-    // Every question read in this group was unsent by its sender.
-    for (let i = 0; i < 21; i += 1) await ask(6, "", 5_000 + i);
+    // Every message read in this chat was deleted by who wrote it.
+    for (let i = 0; i < 21; i += 1) await write(6, 5_000 + i, { deletedAt: 1 });
     await note("Newest", 9_000);
     expect(await read()).toEqual(["Newest"]);
+    await seed(async (ctx) => {
+      for (const { _id, deletedAt } of await ctx.db
+        .query("customerLineMessages")
+        .collect())
+        if (deletedAt !== undefined) await ctx.db.delete(_id);
+    });
 
+    // Nobody can answer an archived customer, and what they wrote can be read.
     await seed((ctx) => ctx.db.patch(customerId, { status: "ARCHIVED" }));
-    expect(await read()).toEqual(["Newest", "Newer", "Older"]);
+    expect(await read()).toEqual(["Newest", "Where is it?", "Newer"]);
   });
 });
 

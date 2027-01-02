@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import { open as openChatFile } from "../../convex/customerLine/openFile";
 import { WEBHOOK_PATH_PREFIX } from "../../convex/customerLine/policy";
 import { lineWebhook } from "../../convex/customerLine/transportWebhook";
 import { staffLineWebhook } from "../../convex/staffLine/webhook";
 import http from "../../convex/http";
 import { clerkWebhook } from "../../convex/lib/clerkWebhook";
+import { FILE_PATH } from "../../convex/model/customerLine/chats";
 
 describe("public Convex HTTP surface", () => {
-  it("exposes only the reviewed webhooks and the file of a quotation", () => {
+  it("exposes only the reviewed webhooks, the file of a quotation and one of a LINE message", () => {
     expect([...http.exactRoutes.keys()]).toEqual([
       "/webhooks/clerk",
       "/quotation/file",
@@ -20,6 +22,7 @@ describe("public Convex HTTP surface", () => {
           ["/webhooks/staff-line/", staffLineWebhook],
         ]),
       ],
+      ["GET", new Map([[FILE_PATH, openChatFile]])],
     ]);
 
     const methods = http.exactRoutes.get("/webhooks/clerk");

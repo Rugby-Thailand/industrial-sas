@@ -40,6 +40,8 @@ describe("uniqueness and bounded-lookup contracts", () => {
           "users",
           "permissions",
           "customerLineRoutes",
+          // A file's code opens one file, and names no business either.
+          "customerLineFileRoutes",
           "staffLineRoutes",
           // The phone of a driver names no business, only its code.
           "stockDriverRoutes",

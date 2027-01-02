@@ -5,10 +5,21 @@
  * A photo is there before anybody knows whose problem it is, so its file has
  * no customer until the problem is saved (`startPhoto`). One that never gets a
  * problem is removed like any upload nobody finished (`documents.ts`).
+ *
+ * A problem that was saved from a chat names its messages (`messages`). Their
+ * photos stay in the chat and are never copied.
  */
 import { v, type Infer } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
+import {
+  chatOfKept,
+  keepMessages,
+  keptPhoto,
+  keptPhotos,
+  messagesToKeep,
+  signKeptPhotos,
+} from "../customerLine";
 import {
   permissionHolders,
   tenantAccessAdministratorReader,
@@ -83,6 +94,10 @@ const MAX_PEOPLE = 200;
 
 const invalid = (field: string) => fail({ code: "FIELD_INVALID", field });
 const refuse = (code: string) => fail({ code });
+
+/** The messages whose photo belongs to the problem. */
+const chatPhotos = ({ messages = [] }: Pick<Problem, "messages">) =>
+  messages.flatMap(({ messageId, photo }) => (photo ? [messageId] : []));
 
 const onProblems = { table: TABLE } as const;
 const onProblem = {
@@ -225,7 +240,7 @@ function rowsOf(ctx: TenantFunctionContext) {
         words: preview(row.words),
         ...(row.quantity === undefined ? {} : { quantity: row.quantity }),
         receivedOn: row.receivedOn,
-        photos: row.files.length,
+        photos: row.files.length + chatPhotos(row).length,
         status: row.status,
         responsible: await personOf(row.responsibleUserId),
         ...(row.status === "DONE" && row.done
@@ -350,6 +365,10 @@ export const get = queryWithOrg({
         }),
       ),
       files: v.array(v.id(FILES)),
+      /** Photos that stay in the chat it was saved from. */
+      chatPhotos: v.array(keptPhoto),
+      /** That chat, for whoever may read it. */
+      chatId: v.optional(v.id("customerLineChats")),
       status: problemStatus,
       responsible: person,
       /** On an open problem: what was done before it was opened again. */
@@ -374,6 +393,8 @@ export const get = queryWithOrg({
     if (!row || !customer) return null;
     const nameOf = memberNames(ctx);
     const productOf = readableProducts(ctx);
+    const chatId =
+      row.messages?.[0] && (await chatOfKept(ctx, row.messages[0].messageId));
     return {
       problemId: row._id,
       customer: {
@@ -394,6 +415,8 @@ export const get = queryWithOrg({
         }),
       ),
       files: row.files,
+      chatPhotos: await keptPhotos(ctx, chatPhotos(row)),
+      ...(chatId ? { chatId } : {}),
       status: row.status,
       responsible: await peopleOf(ctx)(row.responsibleUserId),
       ...(row.done
@@ -459,15 +482,56 @@ export const signPhotos = mutationWithOrg({
   },
 });
 
+/** The same for the photos that stay in a chat: who reads the problem sees them. */
+export const signChatPhotos = mutationWithOrg({
+  ...readCustomerRecords,
+  target: onProblem,
+  args: { problemId: v.id(TABLE) },
+  returns: v.array(
+    v.object({
+      messageId: v.id("customerLineMessages"),
+      url: v.string(),
+      expiresAt: v.number(),
+    }),
+  ),
+  handler: async (ctx, { problemId }) => {
+    const row = await ctx.tenantDb.get<Problem>(TABLE, problemId);
+    return row ? signKeptPhotos(ctx, chatPhotos(row)) : [];
+  },
+});
+
+const MESSAGE_NOT_THERE = "MESSAGE_NOT_THERE";
+type MessageId = Id<"customerLineMessages">;
+/** The messages a new problem comes from. A saved one keeps those it has. */
+async function messagesOf(
+  ctx: TenantFunctionContext,
+  wanted: readonly MessageId[] = [],
+  before: Problem | null,
+  /** Called with those it has to go on without. */
+  onGone: (messageIds: MessageId[]) => void,
+): Promise<Result<NonNullable<Problem["messages"]>, FieldFailure>> {
+  if (before)
+    return wanted.length ? invalid("messageIds") : ok(before.messages ?? []);
+  const messageIds = [...new Set(wanted)];
+  if (messageIds.length === 0) return ok([]);
+  if (messageIds.length > PROBLEM_LIMITS.messages) return invalid("messageIds");
+  const { taken, gone } = await messagesToKeep(ctx, messageIds);
+  if (gone.length === 0) return ok(taken);
+  onGone(gone);
+  return refuse(MESSAGE_NOT_THERE);
+}
+
 /** What the problem's photos become, and what has to change for it. */
 async function photosOf(
   ctx: TenantFunctionContext,
   wanted: readonly Id<typeof FILES>[],
   before: Problem | null,
+  /** How many it has from a chat: one limit for both. */
+  inChat: number,
   now: number,
 ): Promise<Result<{ files: Id<typeof FILES>[] }, FieldFailure>> {
   const files = [...new Set(wanted)];
-  if (files.length > PROBLEM_LIMITS.files) return invalid("files");
+  if (files.length + inChat > PROBLEM_LIMITS.files) return invalid("files");
   const added = await Promise.all(
     files
       .filter((id) => !before?.files.includes(id))
@@ -493,12 +557,24 @@ export const save = mutationWithOrg({
   args: {
     ...childWriteArgs,
     problemId: v.optional(v.id(TABLE)),
+    /** Of a new one: the customer's messages it is saved from. */
+    messageIds: v.optional(v.array(v.id("customerLineMessages"))),
     ...problemFields,
   },
-  returns: childOutcome,
-  handler: (ctx, args) => {
+  returns: v.union(
+    childOutcome,
+    v.object({
+      ok: v.literal(false),
+      code: v.literal(MESSAGE_NOT_THERE),
+      /** What the form leaves out: a page of old messages is not live. */
+      gone: v.array(v.id("customerLineMessages")),
+    }),
+  ),
+  handler: async (ctx, args) => {
     let was: Problem | null = null;
-    return writeCustomerChild<Problem>(ctx, args, {
+    let gone: MessageId[] = [];
+    let messages: NonNullable<Problem["messages"]> = [];
+    const answer = await writeCustomerChild<Problem>(ctx, args, {
       table: TABLE,
       operation: "customer.problem.save",
       documentId: args.problemId,
@@ -511,7 +587,21 @@ export const save = mutationWithOrg({
         if (!valid.ok) return valid;
         const productIds = await productsOf(ctx, args, before);
         if (!productIds.ok) return productIds;
-        const photos = await photosOf(ctx, args.files, before, now);
+        const fromChat = await messagesOf(
+          ctx,
+          args.messageIds,
+          before,
+          (messageIds) => (gone = messageIds),
+        );
+        if (!fromChat.ok) return fromChat;
+        messages = fromChat.value;
+        const photos = await photosOf(
+          ctx,
+          args.files,
+          before,
+          chatPhotos({ messages }).length,
+          now,
+        );
         if (!photos.ok) return photos;
         return ok({
           ...valid.value,
@@ -519,12 +609,24 @@ export const save = mutationWithOrg({
           files: photos.value.files,
           ...(before
             ? {}
-            : { status: "OPEN", responsibleUserId: ctx.tenant.actor._id }),
+            : {
+                status: "OPEN",
+                responsibleUserId: ctx.tenant.actor._id,
+                ...(messages.length ? { messages } : {}),
+              }),
         });
       },
       after: async (_problemId, now) => {
         const moved = was?.customerId !== args.customerId;
         await Promise.all([
+          ...(was
+            ? []
+            : [
+                keepMessages(
+                  ctx,
+                  messages.map(({ messageId }) => messageId),
+                ),
+              ]),
           ...args.files
             .filter((id) => moved || !was?.files.includes(id))
             .map((id) =>
@@ -547,6 +649,9 @@ export const save = mutationWithOrg({
         ]);
       },
     });
+    return answer.ok || gone.length === 0
+      ? answer
+      : { ok: false as const, code: MESSAGE_NOT_THERE, gone };
   },
 });
 

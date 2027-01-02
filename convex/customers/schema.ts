@@ -12,6 +12,7 @@ import {
   documentKind,
   problemFields,
   problemFix,
+  problemMessage,
   problemStatus,
   requirementFields,
   requirementRule,
@@ -200,6 +201,7 @@ export const customerTables = {
     tenantFields({
       ...customer,
       ...problemFields,
+      messages: v.optional(v.array(problemMessage)),
       /** One person, until it is passed on. */
       responsibleUserId: v.id("users"),
       status: problemStatus,

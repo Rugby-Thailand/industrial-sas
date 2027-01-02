@@ -1,20 +1,21 @@
 import { Buffer } from "node:buffer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { internal } from "../../convex/_generated/api";
+import { api, internal } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { encryptLineCredential } from "../../convex/customerLine/transportCrypto";
 import { LINK_LIMITS } from "../../convex/model/sales/links";
 import {
   allowed,
-  lineGroup,
+  lineChat,
+  lineId,
   sales,
   salesWorld,
   saved,
 } from "../fixtures/sales-world";
 
 /**
- * The paper in the customer's LINE group. LINE is a stand-in for `fetch`, with
+ * The paper in the customer's LINE chat. LINE is a stand-in for `fetch`, with
  * its rule for retry keys; no message leaves the test.
  */
 const TOKEN = "line-access-token-fixture";
@@ -100,18 +101,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function lineWorld() {
-  const w = await salesWorld();
+async function lineWorld(...more: Parameters<typeof salesWorld>) {
+  const w = await salesWorld(...more);
   const sealedSender = await encryptLineCredential(TOKEN, "access-token", KEY);
   const { t } = w.world;
   await t.run((ctx) => ctx.db.patch(w.connectionId, { sealedSender }));
   type At = Awaited<ReturnType<typeof w.ready>>;
-  const sendLine = async (from: At, groupId?: Id<"customerLineGroups">) =>
+  const sendLine = async (from: At, chatId?: Id<"customerLineChats">) =>
     allowed(
       await w.nok.as.mutation(sales.sending.send, {
         ...w.at(from),
         way: "LINE",
-        ...(groupId ? { groupId } : {}),
+        ...(chatId ? { chatId } : {}),
       }),
     );
   const look = async (quotationId: string) =>
@@ -153,10 +154,11 @@ async function lineWorld() {
     throw new Error("The worker never stops planning itself");
   };
   const change = (
-    fields: Partial<Omit<Doc<"customerLineGroups">, "leftAt">> & {
-      leftAt?: number | undefined;
+    fields: Partial<Omit<Doc<"customerLineChats">, "customerId" | "lastAt">> & {
+      customerId?: Id<"customers"> | undefined;
+      lastAt?: number | undefined;
     },
-  ) => t.run((ctx) => ctx.db.patch(w.groupId, fields));
+  ) => t.run((ctx) => ctx.db.patch(w.chatId, fields));
   return {
     ...w,
     t,
@@ -198,7 +200,7 @@ describe("what arrives in the customer's group", () => {
     expect(messages).toEqual([
       expect.objectContaining({
         state: "SENT",
-        groupName: "Group 1",
+        chatName: "Group 1",
         by: "Nok",
         canTakeBack: false,
       }),
@@ -281,17 +283,17 @@ describe("one message for each version and group", () => {
 
   it("sends a new version again, and one version to a second group", async () => {
     const w = await lineWorld();
-    const second = await lineGroup(w.world, 2, {
+    const second = await lineChat(w.world, 2, {
       connectionId: w.connectionId,
       customerId: w.customerId,
     });
     const ready = await w.ready();
     expect(await w.sendLine(ready)).toEqual({
       ok: false,
-      code: "LINE_CHOOSE_GROUP",
-      field: "groupId",
+      code: "LINE_CHOOSE_CHAT",
+      field: "chatId",
     });
-    const one = await w.sendLine(ready, w.groupId);
+    const one = await w.sendLine(ready, w.chatId);
     if (!one.ok) throw new Error("Expected the first group to get it");
     const two = await w.sendLine(one, second);
     if (!two.ok) throw new Error("Expected the second group to get it");
@@ -303,7 +305,7 @@ describe("one message for each version and group", () => {
     const priced = saved(
       await w.fah.as.mutation(sales.prices.save, await w.priceArgs(next)),
     );
-    await w.sendLine(priced, w.groupId);
+    await w.sendLine(priced, w.chatId);
     await w.settle();
     expect(line.arrived).toHaveLength(3);
     expect(line.arrived[2]!.text).toContain("(ฉบับที่ 2)");
@@ -697,7 +699,7 @@ describe("the customer's link in the message", () => {
     const w = await linkWorld();
     const sent = await w.sendLine(await w.ready());
     if (!sent.ok) throw new Error("Expected it to be queued");
-    await w.change({ state: "paused" });
+    await w.change({ away: true });
     await w.settle();
     expect(line.calls).toEqual([]);
     expect(await w.links()).toEqual([]);
@@ -973,11 +975,11 @@ describe("the customer's link in the message", () => {
 
   it("holds a version sent by LINE again after a failure, and opens once one of two groups leaves", async () => {
     const w = await linkWorld();
-    const secondGroup = await lineGroup(w.world, 2, {
+    const secondChat = await lineChat(w.world, 2, {
       connectionId: w.connectionId,
       customerId: w.customerId,
     });
-    const first = await w.sendLine(await w.ready(), w.groupId);
+    const first = await w.sendLine(await w.ready(), w.chatId);
     if (!first.ok) throw new Error("Expected it to be queued");
     await w.settle();
     const code = codeIn(line.arrived[0]!);
@@ -994,7 +996,7 @@ describe("the customer's link in the message", () => {
     );
     // First try fails definitely (400): sentWays is now empty, cannot be taken back.
     line.answers.push(status(400, "Bad request"));
-    const v2 = await w.sendLine(ready2, w.groupId);
+    const v2 = await w.sendLine(ready2, w.chatId);
     if (!v2.ok) throw new Error("Expected it to be queued");
     await w.settle();
     expect((await w.page(quotationId)).offer!.sentWays).toEqual([]);
@@ -1002,10 +1004,10 @@ describe("the customer's link in the message", () => {
     vi.setSystemTime(Date.now() + 60_000);
     const retry = await w.sendLine(
       { ...v2, ...(await w.page(quotationId)) },
-      w.groupId,
+      w.chatId,
     );
     if (!retry.ok) throw new Error("Expected it to be queued");
-    const alsoSecond = await w.sendLine(retry, secondGroup);
+    const alsoSecond = await w.sendLine(retry, secondChat);
     if (!alsoSecond.ok) throw new Error("Expected second group to be queued");
     expect(await w.open(code)).toMatchObject({
       paper: { versionNo: 1 },
@@ -1013,7 +1015,7 @@ describe("the customer's link in the message", () => {
     });
     // Claiming only one group means version 2 can no longer be taken back, so it opens.
     const msg1 = (await w.messages()).find(
-      ({ versionNo, groupId }) => versionNo === 2 && groupId === w.groupId,
+      ({ versionNo, chatId }) => versionNo === 2 && chatId === w.chatId,
     )!;
     vi.setSystemTime(Date.now() + HOLD);
     expect(
@@ -1080,16 +1082,12 @@ describe("where it can go", () => {
       expect(await w.sendLine(ready)).toEqual({
         ok: false,
         code,
-        field: "groupId",
+        field: "chatId",
       });
     };
-    await w.change({ state: "paused" });
-    await refusedWith("LINE_GROUP_PAUSED");
-    await w.change({ state: "disconnected" });
-    await refusedWith("LINE_GROUP_CLOSED");
-    await w.change({ state: "active", leftAt: START });
-    await refusedWith("LINE_GROUP_CLOSED");
-    await w.change({ leftAt: undefined });
+    await w.change({ away: true });
+    await refusedWith("LINE_CHAT_CLOSED");
+    await w.change({ away: false });
     const connection = (fields: Partial<Doc<"customerLineConnections">>) =>
       w.t.run((ctx) => ctx.db.patch(w.connectionId, fields));
     await connection({ state: "disconnected" });
@@ -1102,8 +1100,8 @@ describe("where it can go", () => {
     await customer("ARCHIVED");
     await refusedWith("LINE_CUSTOMER_CHANGED");
     await customer("ACTIVE");
-    await w.change({ current: false });
-    await refusedWith("LINE_NO_GROUP");
+    await w.change({ state: "NEW", customerId: undefined });
+    await refusedWith("LINE_NO_CHAT");
     expect(await w.page(quotationId)).toMatchObject({
       status: "READY",
       revision: ready.revision,
@@ -1111,7 +1109,7 @@ describe("where it can go", () => {
     expect(await w.messages()).toEqual([]);
   });
 
-  it("names only this customer's groups, and refuses any other", async () => {
+  it("names only this customer's chats, and refuses any other", async () => {
     const w = await lineWorld();
     const someoneElse = await w.t.run(async (ctx) => {
       const { _id, _creationTime, ...rest } = (await ctx.db.get(w.customerId))!;
@@ -1122,26 +1120,28 @@ describe("where it can go", () => {
         normalizedName: "bang na bakery",
       });
     });
-    const theirs = await lineGroup(w.world, 7, {
+    const theirs = await lineChat(w.world, 7, {
       connectionId: w.connectionId,
       customerId: someoneElse,
     });
     const ready = await w.ready();
-    const { groups, problem } = await w.look(ready.quotationId);
-    expect(groups).toEqual([{ groupId: w.groupId, name: "Group 1" }]);
+    const { chats, problem } = await w.look(ready.quotationId);
+    expect(chats).toEqual([
+      { chatId: w.chatId, kind: "GROUP", name: "Group 1" },
+    ]);
     expect(problem).toBeUndefined();
     expect(await w.sendLine(ready, theirs)).toMatchObject({
-      code: "LINE_GROUP_CLOSED",
+      code: "LINE_CHAT_CLOSED",
     });
     expect(
       allowed(
         await w.nok.as.mutation(sales.sending.send, {
           ...w.at(ready),
           way: "PRINT",
-          groupId: w.groupId,
+          chatId: w.chatId,
         }),
       ),
-    ).toMatchObject({ code: "FIELD_INVALID", field: "groupId" });
+    ).toMatchObject({ code: "FIELD_INVALID", field: "chatId" });
     // The group is given to the other customer while the message waits.
     await w.sendLine(ready);
     await w.change({ customerId: someoneElse });
@@ -1151,6 +1151,60 @@ describe("where it can go", () => {
       state: "FAILED",
       reason: "LINE_CUSTOMER_CHANGED",
     });
+  });
+
+  it("goes to one person too, when the customer writes one-to-one", async () => {
+    const w = await lineWorld();
+    const person = lineId("U", 7);
+    await w.change({ kind: "PERSON", lineId: person, name: "Khun Fon" });
+    const ready = await w.ready();
+    expect((await w.look(ready.quotationId)).chats).toEqual([
+      { chatId: w.chatId, kind: "PERSON", name: "Khun Fon" },
+    ]);
+    await w.sendLine(ready);
+    await w.settle();
+    expect(line.arrived).toMatchObject([{ to: person }]);
+  });
+
+  it("is in the chat for who reads it there, without its words and price", async () => {
+    const w = await lineWorld({
+      "../convex/customerLine/chats.ts": () =>
+        import("../../convex/customerLine/chats"),
+      "../convex/customerLine/chatMessages.ts": () =>
+        import("../../convex/customerLine/chatMessages"),
+      "../convex/customerLine/provision.ts": () =>
+        import("../../convex/customerLine/provision"),
+    });
+    await w.t.mutation(
+      internal.customerLine.provision.grantOrgAdminLineAccess,
+      { orgId: w.world.orgA },
+    );
+    const { chats, chatMessages } = api.customerLine;
+    const sent = await w.sendLine(await w.ready());
+    if (!sent.ok) throw new Error("Expected it to be queued");
+    const read = async () => {
+      const { page } = allowed(
+        await w.admin.query(chatMessages.list, { chatId: w.chatId }),
+      );
+      const list = allowed(await w.admin.query(chats.list, { view: "ALL" }));
+      return { page, all: JSON.stringify([page, list]) };
+    };
+    const { text } = (await w.messages())[0]!;
+    const [price] = /\d[\d,]*\.\d\d/.exec(text!)!;
+    expect(price).toBe("53,928.00");
+    for (const state of ["WAITING", "SENT"]) {
+      const { page, all } = await read();
+      expect(page).toMatchObject([
+        {
+          kind: "PAPER",
+          state,
+          paper: { quotationId: sent.quotationId, versionNo: 1 },
+        },
+      ]);
+      expect(page[0]).not.toHaveProperty("text");
+      expect(all).not.toContain(price);
+      await w.settle();
+    }
   });
 
   it("checks again right before the call to LINE", async () => {
@@ -1165,7 +1219,7 @@ describe("where it can go", () => {
     const mine = { messageId: message!._id, leaseId };
     const may = () => w.t.query(internal.sales.lineSending.authorize, mine);
     expect(await may()).toBe(true);
-    await w.change({ state: "disconnected" });
+    await w.change({ away: true });
     expect(await may()).toBe(false);
     await w.t.mutation(internal.sales.lineSending.finish, {
       ...mine,
@@ -1173,7 +1227,7 @@ describe("where it can go", () => {
     });
     expect((await w.messages())[0]).toMatchObject({
       state: "FAILED",
-      reason: "LINE_GROUP_CLOSED",
+      reason: "LINE_CHAT_CLOSED",
       uncertain: false,
     });
   });
@@ -1210,7 +1264,7 @@ describe("where it can go", () => {
       allowed(
         await w.nok.as.action(sales.lineSending.checkLimit, {
           quotationId,
-          groupId: w.groupId,
+          chatId: w.chatId,
         }),
       );
     // A group message counts once for each of its four members.
@@ -1233,7 +1287,7 @@ describe("who may", () => {
     if (!sent.ok) throw new Error("Expected it to be queued");
     const { quotationId } = sent;
     const [message] = await w.messages();
-    const target = { quotationId, groupId: w.groupId };
+    const target = { quotationId, chatId: w.chatId };
     for (const as of [w.beam.as, w.fah.as, w.korn.as, w.admin])
       for (const answer of [
         await as.query(sales.lineSending.get, { quotationId }),

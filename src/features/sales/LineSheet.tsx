@@ -13,16 +13,16 @@ import { Lead, LOW } from "./parts";
 import { salesActions, type LineMessage, type SendWay } from "./salesApi";
 import { WAY_ICON } from "./SendButton";
 import type { Desk } from "./useQuotationDesk";
-import { isThere, openGroups, type Line, type Sending } from "./useSending";
+import { isThere, openChats, type Line, type Sending } from "./useSending";
 
-type GroupId = LineMessage["groupId"];
+type ChatId = LineMessage["chatId"];
 interface Room {
   readonly room: "ENOUGH" | "NOT_ENOUGH" | "NOT_KNOWN";
   readonly left?: number;
   readonly needs?: number;
 }
 
-/** What goes to the customer's LINE group, to look at before it does. */
+/** What goes to the customer's LINE chat, to look at before it does. */
 export function LineSheet({
   desk,
   sending,
@@ -49,14 +49,12 @@ function OpenLineSheet({
   const app = useTranslations("Sales");
   const why = useTranslations("Sales.lineWhy");
   const { quotation, command } = desk;
-  const { groups, problem, text, hasLink } = line;
-  const free = openGroups(line);
-  const [picked, setPicked] = useState<GroupId>();
-  const group =
-    free.length === 1
-      ? free[0]
-      : free.find(({ groupId }) => groupId === picked);
-  const room = useRoom(quotation.quotationId, group?.groupId);
+  const { chats, problem, text, hasLink } = line;
+  const free = openChats(line);
+  const [picked, setPicked] = useState<ChatId>();
+  const chat =
+    free.length === 1 ? free[0] : free.find(({ chatId }) => chatId === picked);
+  const room = useRoom(quotation.quotationId, chat?.chatId);
   const full = room?.room === "NOT_ENOUGH" ? room : null;
   const cannot = problem !== undefined || full !== null;
   const ways: readonly Exclude<SendWay, "LINE">[] = ["PRINT", "EMAIL"];
@@ -69,16 +67,16 @@ function OpenLineSheet({
       size="md"
       completionRef={sending.sheet}
       testId="sales-line-sheet"
-      title={group ? t("title", { group: group.name }) : t("titleWithoutGroup")}
+      title={chat ? t("title", { chat: chat.name }) : t("titleWithoutChat")}
       cancelLabel={t("cancel")}
       confirmLabel={t("send")}
       pendingLabel={app("saving")}
       confirmIcon={<WAY_ICON.LINE aria-hidden="true" />}
       pending={command.busy}
-      confirmDisabled={cannot || group === undefined}
+      confirmDisabled={cannot || chat === undefined}
       error={command.failure?.message}
       onConfirm={() => {
-        if (group) sending.sendLine(group.groupId);
+        if (chat) sending.sendLine(chat.chatId);
       }}
     >
       <div className="grid gap-3">
@@ -98,8 +96,8 @@ function OpenLineSheet({
             })}
           />
         ) : null}
-        {!problem && groups.length > 1 ? (
-          <Groups line={line} value={group?.groupId} onChange={setPicked} />
+        {!problem && chats.length > 1 ? (
+          <Chats line={line} value={chat?.chatId} onChange={setPicked} />
         ) : null}
         {text && !problem ? (
           <div className="grid gap-1">
@@ -144,14 +142,14 @@ function OpenLineSheet({
 }
 
 /** Asked only when there is a choice. One that cannot be used says why. */
-function Groups({
-  line: { groups, messages },
+function Chats({
+  line: { chats, messages },
   value,
   onChange,
 }: {
   readonly line: Line;
-  readonly value: GroupId | undefined;
-  readonly onChange: (groupId: GroupId) => void;
+  readonly value: ChatId | undefined;
+  readonly onChange: (chatId: ChatId) => void;
 }) {
   const t = useTranslations("Sales.line");
   const why = useTranslations("Sales.lineWhy");
@@ -161,28 +159,28 @@ function Groups({
       <legend className="mb-1.5 text-xs font-medium text-muted">
         {t("which")}
       </legend>
-      {groups.map(({ groupId, name: group, problem }) => {
+      {chats.map(({ chatId, name: chat, problem }) => {
         const there = messages.some(
-          (one) => one.groupId === groupId && isThere(one),
+          (one) => one.chatId === chatId && isThere(one),
         );
         const off = problem ? why(problem) : there ? t("hasIt") : null;
         return (
           <label
-            key={groupId}
+            key={chatId}
             className={cn(
               "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md border border-border px-3 py-1.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:text-muted",
-              value === groupId && SELECTED,
+              value === chatId && SELECTED,
             )}
           >
             <input
               type="radio"
               name={name}
-              checked={value === groupId}
+              checked={value === chatId}
               disabled={off !== null}
-              onChange={() => onChange(groupId)}
+              onChange={() => onChange(chatId)}
             />
             <span className="min-w-0 wrap-anywhere">
-              {group}
+              {chat}
               {off ? <span className="block text-xs">{off}</span> : null}
             </span>
           </label>
@@ -192,28 +190,28 @@ function Groups({
   );
 }
 
-/** Whether LINE's month has room for this group. It only asks. */
+/** Whether LINE's month has room for this chat. It only asks. */
 function useRoom(
   quotationId: Desk["quotation"]["quotationId"],
-  groupId: GroupId | undefined,
+  chatId: ChatId | undefined,
 ): Room | undefined {
   const check = useAction(salesActions.checkLineLimit);
   const [answer, setAnswer] = useState<{
-    readonly groupId: GroupId;
+    readonly chatId: ChatId;
     readonly room: Room;
   }>();
   useEffect(() => {
-    if (groupId === undefined) return;
+    if (chatId === undefined) return;
     let open = true;
-    check({ quotationId, groupId })
+    check({ quotationId, chatId })
       .then((found) => {
-        if (open && found.ok) setAnswer({ groupId, room: found.value });
+        if (open && found.ok) setAnswer({ chatId, room: found.value });
       })
       // Not known: sending answers for itself.
       .catch(() => {});
     return () => {
       open = false;
     };
-  }, [check, quotationId, groupId]);
-  return answer?.groupId === groupId ? answer?.room : undefined;
+  }, [check, quotationId, chatId]);
+  return answer?.chatId === chatId ? answer?.room : undefined;
 }

@@ -92,8 +92,9 @@ export function DesktopShell({
   const pathname = usePathname();
   const usageReport = pathname === ROUTES.aiUsage;
   const home = pathname === ROUTES.dashboard;
-  // The map takes what is left of the window and scrolls inside itself.
-  const fills = pathname === ROUTES.storageMap;
+  // These take what is left of the window and scroll inside themselves.
+  const fills =
+    pathname === ROUTES.storageMap || pathname === ROUTES.customerLine;
   const menuOpener = useRef<HTMLButtonElement>(null);
   return (
     <TooltipProvider>
@@ -124,9 +125,16 @@ export function DesktopShell({
                       {/* On a short viewport (a phone in landscape, large text)
                     the header and page share one scroll flow, so wrapped
                     notices and navigation cannot take all the height. */}
-                      <SidebarInset className="min-w-0 overflow-hidden [@media(max-height:30rem)]:overflow-y-auto">
-                        <header className="shrink-0 border-b border-border bg-surface px-3 py-2 lg:px-6">
-                          <div className="flex items-center gap-1 sm:gap-2">
+                      <SidebarInset className="group/inset min-w-0 overflow-hidden [@media(max-height:30rem)]:overflow-y-auto">
+                        {/* On a phone an open chat (`data-covers-page`) takes
+                            the whole screen; only a notice stays over it. */}
+                        <header
+                          className={cn(
+                            "shrink-0 border-b border-border bg-surface px-3 py-2 lg:px-6",
+                            "max-md:group-has-data-covers-page/inset:border-0 max-md:group-has-data-covers-page/inset:py-0",
+                          )}
+                        >
+                          <div className="flex items-center gap-1 max-md:group-has-data-covers-page/inset:hidden sm:gap-2">
                             <MobileNavigationDisclosure
                               menuOpener={menuOpener}
                             />
@@ -154,6 +162,7 @@ export function DesktopShell({
                                 ? "bg-surface px-3.5 py-5 sm:px-6 sm:py-6 lg:px-9 lg:py-7"
                                 : "p-3 sm:p-4 lg:px-6 lg:py-4",
                             home && "bg-surface",
+                            "max-md:group-has-data-covers-page/inset:p-0",
                           )}
                         >
                           <NavigationContent>{children}</NavigationContent>

@@ -30,7 +30,10 @@ export const PROBLEM_LIMITS = {
   jobs: 20,
   jobNumber: 60,
   products: 20,
+  /** Photos, also those that stay in a chat. */
   files: 10,
+  /** Messages of a chat that one problem comes from. */
+  messages: 20,
   quantity: 1_000_000,
   /** Characters of the words a list shows. */
   preview: 160,

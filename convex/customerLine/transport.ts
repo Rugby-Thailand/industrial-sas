@@ -1,31 +1,26 @@
 import { ConvexError, v, type Validator } from "convex/values";
-import { action, internalAction, type ActionCtx } from "../_generated/server";
+
+import { internal } from "../_generated/api";
+import {
+  action,
+  internalAction,
+  internalQuery,
+  type ActionCtx,
+} from "../_generated/server";
 import { toPublicAuthorizationDenial } from "../lib/authorization";
-import { mintRequestId } from "../lib/tenantFunctions";
+import {
+  mintRequestId,
+  type TenantFunctionOutcome,
+} from "../lib/tenantFunctions";
+import { messageRoom } from "./messages";
+import { CAPABILITY_GRANTS, trustedActor, type TrustedActor } from "./policy";
 import {
   decryptLineCredential,
   encryptLineCredential,
   lineCredential,
 } from "./transportCrypto";
 import { isLocalId } from "./transportInput";
-import {
-  deliverLineReply,
-  getLineBotInfo,
-  getLineGroupName,
-  pushLineGroupMessage,
-} from "./transportProvider";
-import {
-  authorizeConnection,
-  authorizeReply,
-  claimReply,
-  finishConnectionTest,
-  finishReply,
-  findConnection,
-  lineViewer,
-  readConnectionTest,
-  saveConnection,
-  updateGroupNames,
-} from "./transportReferences";
+import { getLineBotInfo, pushLineMessage } from "./transportProvider";
 import { connectionView } from "./validators";
 
 const TEST_MESSAGE = "ข้อความทดสอบการเชื่อมต่อ LINE จาก Yongkit";
@@ -46,13 +41,14 @@ function outcome<Value>(value: Validator<Value, "required", string>) {
   );
 }
 
-async function currentConnectionActor(ctx: ActionCtx) {
+async function currentConnectionActor(
+  ctx: ActionCtx,
+): Promise<TrustedActor | null> {
   if (!(await ctx.auth.getUserIdentity())) return null;
-  const viewer = await ctx.runQuery(lineViewer, {});
-  if (!viewer.ok || !viewer.value.canManageConnection) {
-    return null;
-  }
-  return await ctx.runQuery(authorizeConnection, {});
+  return await ctx.runQuery(
+    internal.customerLine.setup.authorizeConnection,
+    {},
+  );
 }
 
 function denied(requestId: string) {
@@ -71,7 +67,7 @@ async function connectAccount(
   ctx: ActionCtx,
   args: { channelSecret: string; accessToken: string },
   primary: boolean,
-) {
+): Promise<TenantFunctionOutcome<typeof connectionView.type>> {
   const requestId = mintRequestId();
   const actor = await currentConnectionActor(ctx).catch(() => null);
   if (!actor) return denied(requestId);
@@ -94,7 +90,7 @@ async function connectAccount(
   if (!info) throw lineFailure("LINE_BOT_VERIFICATION_FAILED", requestId);
 
   const result = await ctx
-    .runMutation(saveConnection, {
+    .runMutation(internal.customerLine.setup.saveConnection, {
       ...actor,
       ...info,
       secretCiphertext,
@@ -133,18 +129,18 @@ export const connectAdditional = internalAction({
 });
 
 export const testConnection = action({
-  args: { connectionId: v.string(), groupId: v.string() },
+  args: { connectionId: v.string(), chatId: v.string() },
   returns: outcome(v.null()),
   handler: async (ctx, args) => {
     const requestId = mintRequestId();
     const actor = await currentConnectionActor(ctx).catch(() => null);
     if (!actor) return denied(requestId);
-    if (!isLocalId(args.connectionId) || !isLocalId(args.groupId)) {
+    if (!isLocalId(args.connectionId) || !isLocalId(args.chatId)) {
       throw lineFailure("LINE_TEST_TARGET_UNAVAILABLE", requestId);
     }
     const target = { ...actor, ...args };
     const initial = await ctx
-      .runQuery(readConnectionTest, target)
+      .runQuery(internal.customerLine.setup.readConnectionTest, target)
       .catch(() => null);
     if (!initial) throw lineFailure("LINE_TEST_TARGET_UNAVAILABLE", requestId);
     const token = await decryptLineCredential(
@@ -156,19 +152,19 @@ export const testConnection = action({
     });
 
     const current = await ctx
-      .runQuery(readConnectionTest, target)
+      .runQuery(internal.customerLine.setup.readConnectionTest, target)
       .catch(() => null);
     if (
       !current ||
       initial.revision !== current.revision ||
-      initial.groupVersion !== current.groupVersion ||
+      initial.chatVersion !== current.chatVersion ||
       initial.to !== current.to
     ) {
       throw lineFailure("LINE_TEST_TARGET_UNAVAILABLE", requestId);
     }
-    const result = await pushLineGroupMessage(token, {
+    const result = await pushLineMessage(token, {
       to: current.to,
-      text: TEST_MESSAGE,
+      messages: [{ type: "text", text: TEST_MESSAGE }],
       retryKey: crypto.randomUUID(),
     });
     if (result.state !== "accepted") {
@@ -181,10 +177,10 @@ export const testConnection = action({
     }
 
     const recorded = await ctx
-      .runMutation(finishConnectionTest, {
+      .runMutation(internal.customerLine.setup.finishConnectionTest, {
         ...target,
         revision: current.revision,
-        groupVersion: current.groupVersion,
+        chatVersion: current.chatVersion,
       })
       .catch(() => false);
     if (!recorded) throw lineFailure("LINE_TEST_PROOF_UNAVAILABLE", requestId);
@@ -192,68 +188,73 @@ export const testConnection = action({
   },
 });
 
-/** Optional names load after acknowledging the signed join. */
-export const lookupGroupNames = internalAction({
-  args: {
-    webhookKey: v.string(),
-    revision: v.number(),
-    groups: v.array(v.object({ groupId: v.string(), timestamp: v.number() })),
-  },
-  returns: v.null(),
-  handler: async (ctx, { webhookKey, revision, groups }) => {
-    if (groups.length > 5) return null;
-    const connection = await ctx.runQuery(findConnection, { webhookKey });
-    if (!connection?.tokenCiphertext || connection.revision !== revision)
-      return null;
-    const token = await decryptLineCredential(
-      connection.tokenCiphertext,
-      "access-token",
-      process.env.LINE_SECRETS_KEY,
-    ).catch(() => null);
-    if (!token) return null;
-    const summaries = await Promise.all(
-      groups.map(async (group) => {
-        const name = await getLineGroupName(token, group.groupId).catch(
-          () => undefined,
-        );
-        return name ? { ...group, name } : null;
-      }),
+/** Where a message to this chat would go, for somebody who may send one. */
+export const roomTarget = internalQuery({
+  args: { chatId: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      target: v.union(
+        v.null(),
+        v.object({ to: v.string(), tokenCiphertext: v.string() }),
+      ),
+    }),
+  ),
+  handler: async (ctx, { chatId }) => {
+    const actor = await trustedActor(ctx, CAPABILITY_GRANTS.send);
+    if (actor === null) return null;
+    const id = ctx.db.normalizeId("customerLineChats", chatId);
+    const chat = id && (await ctx.db.get("customerLineChats", id));
+    if (chat?.orgId !== actor.orgId) return { target: null };
+    const connection = await ctx.db.get(
+      "customerLineConnections",
+      chat.connectionId,
     );
-    const names = summaries.filter((summary) => summary !== null);
-    if (names.length > 0)
-      await ctx.runMutation(updateGroupNames, {
-        connectionId: connection._id,
-        revision,
-        names,
-      });
-    return null;
+    return {
+      target:
+        connection?.orgId === actor.orgId &&
+        connection.sealedSender !== undefined
+          ? { to: chat.lineId, tokenCiphertext: connection.sealedSender }
+          : null,
+    };
   },
 });
 
-export const deliverReply = internalAction({
-  args: { questionId: v.string() },
-  returns: v.null(),
-  handler: async (ctx, { questionId }) => {
-    const claim = await ctx.runMutation(claimReply, { questionId });
-    if (!claim) return null;
-    const work = { questionId, leaseId: claim.leaseId };
-    const token = await decryptLineCredential(
-      claim.tokenCiphertext,
-      "access-token",
-      process.env.LINE_SECRETS_KEY,
-    ).catch(() => null);
-    const result = token
-      ? await deliverLineReply(token, claim, () =>
-          ctx.runQuery(authorizeReply, work).catch(() => false),
-        )
+const room = v.object({
+  /** `NOT_KNOWN`: LINE did not say. Sending still answers for itself. */
+  room: v.union(
+    v.literal("ENOUGH"),
+    v.literal("NOT_ENOUGH"),
+    v.literal("NOT_KNOWN"),
+  ),
+  /** Messages left this month, and how many one answer here counts for. */
+  left: v.optional(v.number()),
+  needs: v.optional(v.number()),
+});
+
+/**
+ * How many messages LINE's month has left, and what one more to this chat
+ * needs: one for each person who gets it. It sends nothing.
+ */
+export const checkLimit = action({
+  args: { chatId: v.string() },
+  returns: outcome(room),
+  handler: async (
+    ctx,
+    { chatId },
+  ): Promise<TenantFunctionOutcome<typeof room.type>> => {
+    const requestId = mintRequestId();
+    const found = (await ctx.auth.getUserIdentity())
+      ? await ctx.runQuery(internal.customerLine.transport.roomTarget, {
+          chatId,
+        })
       : null;
-    const acceptedRequestId =
-      result?.state === "accepted" ? result.acceptedRequestId : undefined;
-    await ctx.runMutation(finishReply, {
-      ...work,
-      state: result?.state ?? "failed",
-      ...(acceptedRequestId ? { acceptedRequestId } : {}),
-    });
-    return null;
+    return found === null
+      ? denied(requestId)
+      : {
+          ok: true as const,
+          requestId,
+          value: await messageRoom(found.target),
+        };
   },
 });

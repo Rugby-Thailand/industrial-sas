@@ -13,7 +13,7 @@ const LINE_DEFINITIONS = CUSTOMER_LINE_PERMISSION_CODES.map((code) =>
 );
 
 /**
- * Opt one organization into customer LINE groups: add the LINE grants to its
+ * Opt one organization into the customers' LINE chats: add the LINE grants to its
  * seeded, active ORG_ADMIN role when that role already holds both customer
  * grants. Other roles and customized administrators are reported, never
  * broadened. Idempotent; run per pilot organization after deployment.

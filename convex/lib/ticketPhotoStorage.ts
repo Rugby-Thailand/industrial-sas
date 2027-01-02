@@ -35,6 +35,11 @@ export function customerFilePrefix(orgId: string): string {
   return `org/${orgId}/customer-documents/`;
 }
 
+/** Files of the chats with customers in LINE, both ways. */
+export function chatFilePrefix(orgId: string): string {
+  return `org/${orgId}/customer-chats/`;
+}
+
 function r2Config() {
   const endpoint = process.env.R2_ENDPOINT?.trim();
   const bucket = process.env.R2_BUCKET?.trim();
@@ -88,9 +93,13 @@ export async function signTicketPhotoUpload(
   return (await signer.sign()).url.href;
 }
 
-/** A stable cache key for this UTC hour, valid through the following hour. */
+/**
+ * A stable cache key for this UTC hour, valid through the following hour. With
+ * a name the browser saves the file under it instead of showing it.
+ */
 export async function signTicketPhotoView(
   key: string,
+  saveAs?: string,
 ): Promise<{ readonly url: string; readonly expiresAt: number }> {
   const start = Math.floor(Date.now() / HOUR_MS) * HOUR_MS;
   const { url, ...options } = photoSigningOptions(
@@ -98,6 +107,11 @@ export async function signTicketPhotoView(
     TICKET_PHOTO_VIEW_TTL_SECONDS,
   );
   url.searchParams.set("response-cache-control", PHOTO_CACHE_CONTROL);
+  if (saveAs !== undefined)
+    url.searchParams.set(
+      "response-content-disposition",
+      contentDisposition("attachment", saveAs),
+    );
   const signer = new AwsV4Signer({
     ...options,
     url: url.href,
@@ -109,6 +123,19 @@ export async function signTicketPhotoView(
     expiresAt: start + TICKET_PHOTO_VIEW_TTL_SECONDS * 1000,
   };
 }
+
+/** The header that gives a file its name, in any language. */
+export const contentDisposition = (
+  how: "attachment" | "inline",
+  name: string,
+) =>
+  `${how}; filename*=UTF-8''${encodeURIComponent(
+    // Half of an emoji has no encoding.
+    name.replace(/\p{Cs}/gu, ""),
+  ).replace(
+    /['()*]/g,
+    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  )}`;
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 

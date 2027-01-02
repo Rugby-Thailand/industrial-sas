@@ -1,6 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 
-import { CustomerLineSettings } from "@/features/customerLine/CustomerLineSettings";
+import { LineSettingsScreen } from "@/features/customerLine/settings/LineSettingsScreen";
 
 export default async function CustomerLineSettingsPage({
   params,
@@ -9,5 +9,5 @@ export default async function CustomerLineSettingsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <CustomerLineSettings />;
+  return <LineSettingsScreen />;
 }
