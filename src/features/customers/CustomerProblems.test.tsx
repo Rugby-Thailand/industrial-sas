@@ -633,6 +633,8 @@ describe("an open problem", () => {
     openPage("?new=1");
     expect(screen.queryByRole("button", { name: "Save a problem" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
+    // No hidden step that Back would have to leave first.
+    expect(here()).toBe(`${PAGE}?new=1`);
     await userEvent.click(press(/Siam Steel/));
     const sheet = await screen.findByRole("dialog");
     expect(sheet).toHaveTextContent("Who looks after it You");

@@ -137,7 +137,7 @@ it("gives back no customer, job or product that is not here", async () => {
   // The same number, in the other organization and in a warehouse not seen.
   await job("W26-1", customerId, { orgId: world.orgB });
   await job("W26-1", customerId, { warehouseId: world.warehouses.bravoA });
-  await seed((_ctx, { customer }) =>
+  const gone = await seed((_ctx, { customer }) =>
     customer("G", "Gamma Gone", { status: "ARCHIVED" }),
   );
   const text = "Nobody Ltd or Gamma Gone, job W26-1, 5 pieces";
@@ -148,6 +148,13 @@ it("gives back no customer, job or product that is not here", async () => {
       quantity: { value: 5, sure: true },
     });
   }
+  // A job here whose customer is archived: the job, and nobody to save it for.
+  await job("W26-3", gone);
+  says({ kind: "MISSING", jobs: ["W26-3"] });
+  expect(await read("Job W26-3")).toEqual({
+    kind: { value: "MISSING", sure: true },
+    jobs: { value: ["W26-3"], sure: false },
+  });
   // Made up altogether: none of it is in the words.
   says({
     kind: "OTHER",
