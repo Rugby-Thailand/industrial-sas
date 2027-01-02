@@ -93,6 +93,31 @@ async function askingWorld({
     await chats.pass(MINUTE);
     return one;
   };
+  /** One right, for every role that has it: taken away, and given again. */
+  const right = (code: string) => {
+    let had: Doc<"rolePermissions">[] = [];
+    const rights = () =>
+      stock.world.t.run(async (ctx) =>
+        (await ctx.db.query("rolePermissions").collect()).filter(
+          ({ permissionCode }) => permissionCode === code,
+        ),
+      );
+    return {
+      take: async () => {
+        had = await rights();
+        await stock.world.t.run(async (ctx) => {
+          for (const { _id } of had) await ctx.db.delete(_id);
+        });
+      },
+      give: () =>
+        stock.world.t.run(async (ctx) => {
+          for (const { _id, _creationTime, ...row } of had) {
+            void [_id, _creationTime];
+            await ctx.db.insert("rolePermissions", row);
+          }
+        }),
+    };
+  };
   /** Everything a tap could change. */
   const everything = () =>
     stock.world.t.run(async (ctx) => ({
@@ -109,7 +134,7 @@ async function askingWorld({
   };
   return {
     ...{ stock, chats, customerId, sending, road, row, asked, code },
-    ...{ sendingAsked, changesNothing },
+    ...{ sendingAsked, changesNothing, right },
   };
 }
 
@@ -434,31 +459,29 @@ describe("The question", () => {
     const w = await askingWorld({ trucks: { ask: false } });
     const settings = () =>
       w.stock.read<{ ask: boolean; mayAsk: boolean }>(dayChecks.settings);
-    const right = (on: boolean) =>
-      w.chats.t.run(async (ctx) => {
-        const roles = await ctx.db.query("rolePermissions").collect();
-        const own = roles.filter(
-          ({ permissionCode }) => permissionCode === CUSTOMER_LINE.sendReply,
-        );
-        const { _id, _creationTime, ...row } = own[0] ?? taken!;
-        void [_id, _creationTime];
-        taken = own[0] ?? taken;
-        if (on) await ctx.db.insert("rolePermissions", row);
-        else for (const one of own) await ctx.db.delete(one._id);
-      });
-    let taken: Doc<"rolePermissions"> | undefined;
-    await right(false);
+    const answers = w.right(CUSTOMER_LINE.sendReply);
+    await answers.take();
     expect(await settings()).toMatchObject({ ask: false, mayAsk: false });
     const refusal = await w.stock.trucks({ ask: true, late: true });
     expectRefused(refusal, "NOT_ALLOWED");
     expect(await settings()).toMatchObject({ ask: false, late: false });
     expectWritten(await w.stock.trucks({ late: true }));
-    await right(true);
+    await answers.give();
     expect(await settings()).toMatchObject({ mayAsk: true });
     expectWritten(await w.stock.trucks({ ask: true }));
-    await right(false);
+    await answers.take();
     expectWritten(await w.stock.trucks({ ask: false }));
     expectRefused(await w.stock.trucks({ ask: true }), "NOT_ALLOWED");
+  });
+
+  it("is only for the eyes of who handles goods", async () => {
+    const w = await askingWorld();
+    const sending = await w.sendingAsked();
+    expect(await w.asked(sending)).toMatchObject({ state: "ASKED" });
+    await w.right(CODE.stock.handleGoods).take();
+    expect(await w.stock.sendingPage(sending._id)).toMatchObject({
+      ...{ number: sending.number, asked: null },
+    });
   });
 
   it("is not asked for a customer nobody has to ask", async () => {

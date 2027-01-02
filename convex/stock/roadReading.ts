@@ -7,6 +7,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantIndexRange } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { CODE } from "../model/authorization/featureRegistry";
 import { businessDayStart } from "../model/finishedGoods/dailyHistory";
 import { addDays, type IsoDate } from "../model/hr/calendar";
 import { carrierPage } from "../model/stock/carriers";
@@ -16,6 +17,7 @@ import { arrivalView, palletReader } from "./arrivalsReading";
 import { sentTo } from "./arrivalsWriting";
 import { customerIdOf, floorReader, type FloorReader } from "./customerFloor";
 import { trucksOf } from "./dayChecksRules";
+import { mayAlso } from "./handlingPallets";
 import { signedCustomerReader } from "./jobsReading";
 import { peopleReader } from "./people";
 import { questionView } from "./question";
@@ -254,8 +256,10 @@ export async function sendingOnTheRoad(
       deliveredAt !== undefined && deliveredByUserId
         ? await peopleReader(ctx)(deliveredByUserId)
         : null,
-    /** Whether they are asked in LINE. Null: nobody asks there. */
-    asked: await questionView(ctx, row),
+    /** Whether they are asked in LINE. Only who handles goods hears of it. */
+    asked: (await mayAlso(ctx, CODE.stock.handleGoods))
+      ? await questionView(ctx, row)
+      : null,
     /** Who else could drive it, and how long each usually takes. */
     carriers: carriers.map(({ id, name, hours = null }) => ({
       id,

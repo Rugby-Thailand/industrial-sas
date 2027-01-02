@@ -618,6 +618,14 @@ describe("the list", () => {
     ]);
   });
 
+  it("says in Thai that a later day is after today, not the next day", async () => {
+    await begin("must", HERE.replace("/en/", "/th/"));
+    const { _id } = await w.sendingOf(await w.sent([w.s[0]!]));
+    await expected(_id, Date.now() + 8 * 24 * 60 * 60 * 1000);
+    show(undefined, "th");
+    expect(await heading(/^หลังวันนี้/)).toBeVisible();
+  });
+
   it("opens a sending, and Back is the list again", async () => {
     await begin("must", HERE);
     const sending = await w.sendingOf(await w.sent([w.s[0]!]));
