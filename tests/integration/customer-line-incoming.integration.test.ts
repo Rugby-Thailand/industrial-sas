@@ -469,6 +469,12 @@ describe("the notice", () => {
     const sending = w.pass(0);
     await slow.arrived;
     expect((await w.call([says("Two", inGroup)])).status).toBe(200);
+    const tries = await w.t.run(async (ctx) =>
+      (await ctx.db.system.query("_scheduled_functions").collect()).filter(
+        ({ name }) => name === "customerLine/notice:send",
+      ),
+    );
+    expect(tries).toHaveLength(1);
     slow.go();
     await sending;
     await w.now();

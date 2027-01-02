@@ -131,6 +131,11 @@ describe("the test of an account", () => {
       ok: true,
       connection: { state: "setup" },
     });
+    // LINE found the new address already, and only the test was before that.
+    await w.t.run((ctx) =>
+      ctx.db.patch(w.connectionId, { webhookVerifiedAt: START }),
+    );
+    expect(await read(w)).toMatchObject({ revision: proof.revision + 1 });
     expect(
       await w.admin.mutation(setup.finishConnectionTest, {
         ...(await target(w)),

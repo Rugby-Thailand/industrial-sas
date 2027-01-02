@@ -229,6 +229,8 @@ describe("a file the customer deletes", () => {
     const w = await chatsWorld();
     const slow = held(() => bytes(7));
     fake.servers.files.set(PHOTO, slow.reply);
+    const store = vi.fn(() => new Response(null));
+    fake.servers.answers.store.push(store);
     await w.call([photo()]);
     const fetching = w.pass(0);
     await slow.arrived;
@@ -236,6 +238,8 @@ describe("a file the customer deletes", () => {
     slow.go();
     await fetching;
     await w.now();
+    // Not for a moment: our storage was never asked.
+    expect(store).not.toHaveBeenCalled();
     expect(fake.servers.stored.size).toBe(0);
     expect(await fileOf(w)).toBeUndefined();
   });

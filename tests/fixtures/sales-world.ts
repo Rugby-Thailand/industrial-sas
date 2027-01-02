@@ -76,7 +76,7 @@ export const REQUEST = {
   cameBy: "LINE" as const,
 };
 
-const lineId = (prefix: "U" | "C", seed: number) =>
+export const lineId = (prefix: "U" | "C", seed: number) =>
   `${prefix}${seed.toString(16).padStart(32, "0")}`;
 type LineRow<T extends "customerLineConnections" | "customerLineChats"> =
   Partial<Omit<Doc<T>, "_id" | "_creationTime">>;

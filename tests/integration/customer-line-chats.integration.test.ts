@@ -625,6 +625,26 @@ describe("an answer", () => {
     expect(await sent(w)).toMatchObject({ state: "SENT" });
   });
 
+  it("is not sure when the one who sent it stopped and nothing can follow", async () => {
+    const w = await chatsWorld();
+    const { chatId } = await w.linked();
+    await w.answer(chatId);
+    const { _id: messageId } = await sent(w);
+    await w.t.mutation(internal.customerLine.answers.claim, {
+      messageId,
+      codeHashes: [],
+    });
+    // It may have gone out. Then the account leaves, and no second try can.
+    await w.hear(leaves(GROUP));
+    await w.pass(LIMITS.leaseMs);
+    await w.now();
+    expect(fake.servers.pushes).toEqual([]);
+    expect(await sent(w)).toMatchObject({
+      state: "FAILED",
+      reason: "LINE_NOT_SURE",
+    });
+  });
+
   it("lets the customer wait again when it did not arrive, and goes again", async () => {
     const w = await chatsWorld();
     const { chatId } = await w.linked();

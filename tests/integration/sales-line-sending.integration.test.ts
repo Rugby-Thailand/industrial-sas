@@ -1,20 +1,21 @@
 import { Buffer } from "node:buffer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { internal } from "../../convex/_generated/api";
+import { api, internal } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { encryptLineCredential } from "../../convex/customerLine/transportCrypto";
 import { LINK_LIMITS } from "../../convex/model/sales/links";
 import {
   allowed,
   lineChat,
+  lineId,
   sales,
   salesWorld,
   saved,
 } from "../fixtures/sales-world";
 
 /**
- * The paper in the customer's LINE group. LINE is a stand-in for `fetch`, with
+ * The paper in the customer's LINE chat. LINE is a stand-in for `fetch`, with
  * its rule for retry keys; no message leaves the test.
  */
 const TOKEN = "line-access-token-fixture";
@@ -100,8 +101,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function lineWorld() {
-  const w = await salesWorld();
+async function lineWorld(...more: Parameters<typeof salesWorld>) {
+  const w = await salesWorld(...more);
   const sealedSender = await encryptLineCredential(TOKEN, "access-token", KEY);
   const { t } = w.world;
   await t.run((ctx) => ctx.db.patch(w.connectionId, { sealedSender }));
@@ -1150,6 +1151,60 @@ describe("where it can go", () => {
       state: "FAILED",
       reason: "LINE_CUSTOMER_CHANGED",
     });
+  });
+
+  it("goes to one person too, when the customer writes one-to-one", async () => {
+    const w = await lineWorld();
+    const person = lineId("U", 7);
+    await w.change({ kind: "PERSON", lineId: person, name: "Khun Fon" });
+    const ready = await w.ready();
+    expect((await w.look(ready.quotationId)).chats).toEqual([
+      { chatId: w.chatId, kind: "PERSON", name: "Khun Fon" },
+    ]);
+    await w.sendLine(ready);
+    await w.settle();
+    expect(line.arrived).toMatchObject([{ to: person }]);
+  });
+
+  it("is in the chat for who reads it there, without its words and price", async () => {
+    const w = await lineWorld({
+      "../convex/customerLine/chats.ts": () =>
+        import("../../convex/customerLine/chats"),
+      "../convex/customerLine/chatMessages.ts": () =>
+        import("../../convex/customerLine/chatMessages"),
+      "../convex/customerLine/provision.ts": () =>
+        import("../../convex/customerLine/provision"),
+    });
+    await w.t.mutation(
+      internal.customerLine.provision.grantOrgAdminLineAccess,
+      { orgId: w.world.orgA },
+    );
+    const { chats, chatMessages } = api.customerLine;
+    const sent = await w.sendLine(await w.ready());
+    if (!sent.ok) throw new Error("Expected it to be queued");
+    const read = async () => {
+      const { page } = allowed(
+        await w.admin.query(chatMessages.list, { chatId: w.chatId }),
+      );
+      const list = allowed(await w.admin.query(chats.list, { view: "ALL" }));
+      return { page, all: JSON.stringify([page, list]) };
+    };
+    const { text } = (await w.messages())[0]!;
+    const [price] = /\d[\d,]*\.\d\d/.exec(text!)!;
+    expect(price).toBe("53,928.00");
+    for (const state of ["WAITING", "SENT"]) {
+      const { page, all } = await read();
+      expect(page).toMatchObject([
+        {
+          kind: "PAPER",
+          state,
+          paper: { quotationId: sent.quotationId, versionNo: 1 },
+        },
+      ]);
+      expect(page[0]).not.toHaveProperty("text");
+      expect(all).not.toContain(price);
+      await w.settle();
+    }
   });
 
   it("checks again right before the call to LINE", async () => {
