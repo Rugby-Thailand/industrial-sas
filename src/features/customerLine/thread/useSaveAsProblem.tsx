@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -64,7 +65,10 @@ export function useSaveAsProblem(
   }, []);
 
   // The customer can still delete one in LINE while the form is open.
-  const current = new Map(rows.map((row) => [row._id, row]));
+  const current = useMemo(
+    () => new Map(rows.map((row) => [row._id, row])),
+    [rows],
+  );
   const messages = (from?.messages ?? [])
     .map((message) => current.get(message._id) ?? message)
     .filter(({ deleted }) => !deleted);

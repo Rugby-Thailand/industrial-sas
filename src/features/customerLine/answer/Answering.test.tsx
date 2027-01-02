@@ -33,9 +33,16 @@ import {
 } from "@tests/fixtures/chat-desk";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { clearActorDrafts } from "@/lib/browser/actorDrafts";
+import type * as DateFormat from "@/lib/dateFormat";
+import { formatTime } from "@/lib/dateFormat";
 import { ChatsScreen } from "../ChatsScreen";
 import { lineActions, lineWrites } from "../lineApi";
 import { reloadBoxes } from "./answerStore";
+
+vi.mock("@/lib/dateFormat", async (original) => {
+  const real = await original<typeof DateFormat>();
+  return { ...real, formatTime: vi.fn(real.formatTime) };
+});
 
 interface Sent {
   readonly chatId: string;
@@ -171,6 +178,32 @@ describe("before the messages are there", () => {
     await press();
     expect(sent).toHaveLength(1);
     expect(sent[0]).not.toHaveProperty("seen");
+  });
+});
+
+describe("a long chat", () => {
+  it("is not drawn again with every key, nor for a dialog over it", async () => {
+    const at = NOON - 42 * MINUTE;
+    const remindAt = NOON + 42 * MINUTE;
+    desk.chats = [chat("a", { name: "Dock", remindAt })];
+    desk.messages["a"] = [message("m0", { at }), message("m1")];
+    show(<ChatsScreen />);
+    // A message, and the line over them that says when it comes back.
+    const drawnAt = (one: number) =>
+      vi.mocked(formatTime).mock.calls.filter(([time]) => time === one).length;
+    const drawn = () => drawnAt(at);
+    expect(drawn()).toBeGreaterThan(0);
+    const before = drawn();
+    await type("W");
+    const around = drawnAt(remindAt);
+    expect(around).toBeGreaterThan(0);
+    await type("We");
+    expect(box()).toHaveValue("We");
+    expect(drawn()).toBe(before);
+    expect(drawnAt(remindAt)).toBe(around);
+    await chooseFrom("Remind me", "Another time");
+    await screen.findByRole("dialog");
+    expect(drawn()).toBe(before);
   });
 });
 

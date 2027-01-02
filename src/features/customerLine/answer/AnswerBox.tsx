@@ -43,10 +43,11 @@ import {
   removeUpload,
   uploadAgain,
   write,
+  type Box,
   type Upload,
 } from "./answerStore";
 import { usualTimes } from "./reminderTimes";
-import type { AnswerBoxState } from "./useAnswerBox";
+import { useBox, type AnswerBoxState } from "./useAnswerBox";
 import type { Room } from "./useRoom";
 
 /** Too few left to answer this chat this many times: worth a word. */
@@ -85,7 +86,8 @@ export function AnswerBox({
   readonly onOtherTime: () => void;
 }) {
   const t = useTranslations("CustomerLine");
-  const { key, box, put } = answer;
+  const { key, put } = answer;
+  const box = useBox(key);
   const times = useTimes();
   const timezone = useTimezone();
   const id = useId();
@@ -141,7 +143,10 @@ export function AnswerBox({
       }}
       className="grid grid-cols-1 gap-1.5"
     >
-      <Notices {...{ chat, name, answer, room, notFriend, long }} />
+      <Notices
+        {...{ chat, name, room, notFriend, long }}
+        refusal={box.refusal}
+      />
       {box.files.length + box.uploads.length > 0 ? (
         <ul aria-label={t("answer.files")} className="flex flex-wrap gap-1.5">
           {box.files.map((file) => (
@@ -267,20 +272,19 @@ export function AnswerBox({
 function Notices({
   chat,
   name,
-  answer: { box },
+  refusal,
   room,
   notFriend,
   long,
 }: {
   readonly chat: OpenChat;
   readonly name: string;
-  readonly answer: AnswerBoxState;
+  readonly refusal: Box["refusal"];
   readonly room: Room | null;
   readonly notFriend: boolean;
   readonly long: boolean;
 }) {
   const t = useTranslations("CustomerLine");
-  const { refusal } = box;
   const numbers =
     room?.left === undefined || room.needs === undefined
       ? null

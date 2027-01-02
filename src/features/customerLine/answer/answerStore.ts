@@ -114,7 +114,8 @@ export function readBox(key: string | null): Box {
 }
 export const noBox = () => EMPTY;
 
-const isFilled = ({ text, files }: Pick<Draft, "text" | "files">) =>
+/** Words or files that somebody would miss. */
+export const isFilled = ({ text, files }: Pick<Draft, "text" | "files">) =>
   text !== "" || files.length > 0;
 /** There is an answer, or one to come: a time in the box goes with it. */
 export const hasAnswer = ({

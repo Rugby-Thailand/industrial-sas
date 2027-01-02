@@ -13,6 +13,7 @@ import {
   type Refusal,
 } from "../lineApi";
 import {
+  isFilled,
   noBox,
   readBox,
   sendBox,
@@ -25,13 +26,29 @@ import { prepareFile } from "./prepareFile";
 /** 15 MB over a weak mobile connection. */
 const UPLOAD_MS = 180_000;
 
+/** All that is in a box, for the box itself: each key draws it again. */
+export const useBox = (key: string | null) =>
+  useSyncExternalStore(subscribeBoxes, () => readBox(key), noBox);
+/** The answers on their way, for the chat: it does not follow the words. */
+export const useSending = (key: string | null) =>
+  useSyncExternalStore(
+    subscribeBoxes,
+    () => readBox(key).sending,
+    () => noBox().sending,
+  );
+export const useHasDraft = (key: string | null) =>
+  useSyncExternalStore(
+    subscribeBoxes,
+    () => isFilled(readBox(key)),
+    () => false,
+  );
+
 /**
  * What somebody prepared for this chat. It belongs to the chat and the person:
  * whatever else is opened meanwhile, it can only go to this one.
  */
 export function useAnswerBox(chatId: string, rows: readonly ChatMessage[]) {
   const key = useDraftKey(`${CHAT_ANSWER_DRAFTS}:${chatId}`);
-  const box = useSyncExternalStore(subscribeBoxes, () => readBox(key), noBox);
   const startFile = useMutation(lineWrites.startFile);
   const finishFile = useMutation(lineWrites.finishFile);
   const dispatch = useMutation(lineWrites.send);
@@ -92,6 +109,6 @@ export function useAnswerBox(chatId: string, rows: readonly ChatMessage[]) {
           ),
         );
 
-  return { key, box, put, send, settle };
+  return { key, put, send, settle };
 }
 export type AnswerBoxState = ReturnType<typeof useAnswerBox>;

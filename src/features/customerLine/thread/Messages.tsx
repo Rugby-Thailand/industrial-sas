@@ -1,7 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -39,8 +46,11 @@ const asMessage = ({ clientId, text, files, at }: Sending): ChatMessage => ({
   state: "WAITING",
 });
 
-/** The messages of a chat, the newest at the end, a line for each day. */
-export function Messages({
+/**
+ * The messages of a chat, the newest at the end, a line for each day. A chat
+ * can be long, so they are drawn again only when they change.
+ */
+export const Messages = memo(function Messages({
   chat,
   messages,
   sending,
@@ -151,7 +161,7 @@ export function Messages({
       </ol>
     </>
   );
-}
+});
 
 /**
  * Sends a failed answer again. One at a time, as each tap could be a message.

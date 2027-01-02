@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { useQuery_experimental } from "@/lib/convex/react";
@@ -34,27 +34,35 @@ export function useMessages(chatId: string) {
   if (cursor !== null && cursor !== now.next && now.older?.cursor !== cursor)
     setCursor(null);
 
-  const { next } = now;
+  const { rows, next } = now;
   const loadOlder = useCallback(() => {
     if (next !== null) setCursor(next);
   }, [next]);
   const asked = cursor !== null && cursor === now.next;
   const loading = asked && older.status === "pending";
-  return {
-    rows: now.rows,
-    ready: now.newest !== null,
-    failed: now.newest === null && hasFailed(newest),
-    /** There is more before these. */
-    more: now.next !== null,
-    loading,
-    olderFailed: asked && hasFailed(older),
-    /** When somebody comes near the top; what failed is left alone. */
-    loadOlder,
-    /** A tap on the line that says so. What failed is asked once more. */
-    askOlder: () => {
-      // Convex asks again only after everybody let go of the answer.
-      if (asked && hasFailed(older)) flushSync(() => setCursor(null));
-      loadOlder();
-    },
-  };
+  const olderFailed = asked && hasFailed(older);
+  const askOlder = useCallback(() => {
+    // Convex asks again only after everybody let go of the answer.
+    if (olderFailed) flushSync(() => setCursor(null));
+    loadOlder();
+  }, [olderFailed, loadOlder]);
+  const ready = now.newest !== null;
+  const failed = !ready && hasFailed(newest);
+  // The same object until something of it changes: see `Messages`.
+  return useMemo(
+    () => ({
+      rows,
+      ready,
+      failed,
+      /** There is more before these. */
+      more: next !== null,
+      loading,
+      olderFailed,
+      /** When somebody comes near the top; what failed is left alone. */
+      loadOlder,
+      /** A tap on the line that says so. What failed is asked once more. */
+      askOlder,
+    }),
+    [rows, ready, failed, next, loading, olderFailed, loadOlder, askOlder],
+  );
 }

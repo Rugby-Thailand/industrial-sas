@@ -3,6 +3,7 @@
 import { ArrowDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
+  memo,
   useEffect,
   useRef,
   useState,
@@ -33,7 +34,7 @@ import {
   readBox,
   setReminder,
 } from "./answer/answerStore";
-import { useAnswerBox } from "./answer/useAnswerBox";
+import { useAnswerBox, useHasDraft, useSending } from "./answer/useAnswerBox";
 import { useRoom } from "./answer/useRoom";
 import { ChatCustomer } from "./ChatCustomer";
 import {
@@ -146,7 +147,9 @@ function OpenThread({
   const { rows } = messages;
   const newestId = rows.at(-1)?._id;
   const answer = useAnswerBox(chatId, rows);
-  const { key, box, put, settle } = answer;
+  const { key, put, settle } = answer;
+  const sending = useSending(key);
+  const hasDraft = useHasDraft(key);
   const room = useRoom(chatId);
   const scroll = useThreadScroll({ rows, onNearTop: messages.loadOlder });
   const { seen } = scroll;
@@ -250,7 +253,6 @@ function OpenThread({
     if (event.type === "drop" && key !== null)
       addFiles(key, [...event.dataTransfer.files], put);
   };
-  const hasDraft = box.text !== "" || box.files.length > 0;
   const closed =
     chat.problem === undefined
       ? null
@@ -325,7 +327,7 @@ function OpenThread({
                 <Messages
                   chat={chat}
                   messages={messages}
-                  sending={box.sending}
+                  sending={sending}
                   mayAnswer={maySend && chat.problem === undefined}
                   seen={seen}
                   onAnswered={scroll.showNewest}
@@ -466,7 +468,7 @@ function ToNewest({
 }
 
 /** Reads out what somebody else writes while the chat is open, and only that. */
-function NewestSpoken({
+const NewestSpoken = memo(function NewestSpoken({
   chat,
   rows,
   ready,
@@ -498,4 +500,4 @@ function NewestSpoken({
         : ""}
     </p>
   );
-}
+});
