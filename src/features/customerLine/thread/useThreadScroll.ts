@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import type { ChatMessage } from "../lineApi";
+import { newestOf } from "./messageRows";
 
 /** This close to the end still counts as reading the newest. */
 const END_PX = 48;
@@ -16,6 +17,41 @@ const END_PX = 48;
 const TOP_PX = 600;
 /** A message has to be there this long before anybody can have read it. */
 const READ_MS = 1_000;
+
+interface Anchor {
+  readonly id: string;
+  readonly top: number;
+}
+
+/**
+ * The rows to hold on to: those in view that stay, or else the next one that
+ * does, or the last one before, as what the app wrote can fill a phone.
+ */
+function anchorsIn(box: HTMLElement): readonly Anchor[] {
+  const rows = [...box.querySelectorAll<HTMLElement>("[data-row]")];
+  const top = box.scrollTop;
+  // The rows are in order, so the first one in view is found by halving.
+  let low = 0;
+  let high = rows.length - 1;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    const row = rows[middle]!;
+    if (row.offsetTop + row.offsetHeight > top) high = middle;
+    else low = middle + 1;
+  }
+  const stays = (row: HTMLElement) => row.dataset.moves === undefined;
+  const held: HTMLElement[] = [];
+  for (const row of rows.slice(low).filter(stays)) {
+    if (held.length && row.offsetTop >= top + box.clientHeight) break;
+    held.push(row);
+  }
+  const before = rows.slice(0, low).filter(stays).at(-1) ?? rows[low];
+  if (!held.length && before) held.push(before);
+  return held.map((row) => ({
+    id: row.dataset.row!,
+    top: row.offsetTop - top,
+  }));
+}
 
 /**
  * Opens at the newest message and stays there while new ones come. Somebody
@@ -29,14 +65,15 @@ export function useThreadScroll({
   readonly rows: readonly Pick<ChatMessage, "_id" | "from">[];
   readonly onNearTop: () => void;
 }) {
-  // What the app wrote is no mark of how far somebody read: a note can go away
-  // again, and a question moves down to when it leaves.
-  const newestId = rows.filter(({ from }) => from !== "APP").at(-1)?._id;
+  const newestId = newestOf(rows)?._id;
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
-  /** The first message in view, and how far below the top edge it is. */
-  const anchor = useRef<{ readonly id: string; readonly top: number }>(null);
+  /**
+   * The messages in view that stay where they are, and how far below the top
+   * edge each of them is. The others are for when the first one is deleted.
+   */
+  const anchors = useRef<readonly Anchor[]>([]);
   const [away, setAway] = useState(false);
   const nearTop = useRef(onNearTop);
   useLayoutEffect(() => {
@@ -47,12 +84,17 @@ export function useThreadScroll({
     const box = scroller.current;
     if (!box) return;
     if (atEnd.current) box.scrollTop = box.scrollHeight;
-    else if (anchor.current) {
-      const { id, top } = anchor.current;
-      const row = box.querySelector<HTMLElement>(
-        `[data-row=${JSON.stringify(id)}]`,
-      );
-      if (row) box.scrollTop = row.offsetTop - top;
+    else {
+      for (const { id, top } of anchors.current) {
+        const row = box.querySelector<HTMLElement>(
+          `[data-row=${JSON.stringify(id)}]`,
+        );
+        if (!row) continue;
+        box.scrollTop = row.offsetTop - top;
+        break;
+      }
+      // What came between them, or went, moved the others.
+      anchors.current = anchorsIn(box);
     }
     if (box.scrollTop < TOP_PX) nearTop.current();
   }, []);
@@ -63,20 +105,7 @@ export function useThreadScroll({
     const end = box.scrollHeight - box.clientHeight - box.scrollTop <= END_PX;
     atEnd.current = end;
     setAway(!end);
-    const rows = box.querySelectorAll<HTMLElement>("[data-row]");
-    // The rows are in order, so the first one in view is found by halving.
-    let low = 0;
-    let high = rows.length - 1;
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      const row = rows[middle]!;
-      if (row.offsetTop + row.offsetHeight > box.scrollTop) high = middle;
-      else low = middle + 1;
-    }
-    const first = rows[low];
-    anchor.current = first
-      ? { id: first.dataset.row!, top: first.offsetTop - box.scrollTop }
-      : null;
+    anchors.current = anchorsIn(box);
     if (box.scrollTop < TOP_PX) nearTop.current();
   }, []);
 

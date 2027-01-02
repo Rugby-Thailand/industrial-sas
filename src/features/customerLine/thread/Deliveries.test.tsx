@@ -253,13 +253,29 @@ describe("what is read out", () => {
       .map(({ textContent }) => textContent)
       .join("");
 
-  it("is the question, and no note", async () => {
+  it("is nothing from the app, and no old message when that goes away", async () => {
     desk.messages = { a: [message("m1")] };
     show(<ChatsScreen />);
     await say("a", byApp("n", DELIVERED));
+    await say("a", byApp("q", {}, { state: "WAITING" }));
     expect(spoken()).toBe("");
-    await say("a", byApp("q"));
-    expect(spoken()).toBe("The app: Did everything arrive?");
+    await change((now) => {
+      now.messages.a = [message("m1")];
+    });
+    expect(spoken()).toBe("");
+    await say("a", message("m2"));
+    expect(spoken()).toBe("Wipa: Words of m2");
+  });
+
+  it("is no old message when a question that was there first goes away", async () => {
+    desk.messages = {
+      a: [message("m1"), byApp("q", {}, { state: "WAITING" })],
+    };
+    show(<ChatsScreen />);
+    await change((now) => {
+      now.messages.a = [message("m1")];
+    });
+    expect(spoken()).toBe("");
   });
 });
 
@@ -294,8 +310,9 @@ describe("the line in the list", () => {
   });
 });
 
-it("says that new messages came only for the question, not for a note", async () => {
-  desk.messages = { a: [message("m1"), ours("m2")] };
+it("says that new messages came for what somebody wrote, not for the app", async () => {
+  const q = byApp("q", {}, { state: "WAITING" });
+  desk.messages = { a: [message("m1"), ours("m2"), q] };
   show(<ChatsScreen />);
   const scroller = document.querySelector<HTMLElement>("[data-thread]")!;
   Object.defineProperties(scroller, {
@@ -306,11 +323,20 @@ it("says that new messages came only for the question, not for a note", async ()
     scroller.scrollTop = 100;
     fireEvent.scroll(scroller);
   });
+  const nothingNew = () =>
+    expect(
+      screen.getByRole("button", { name: "Newest message" }),
+    ).toBeInTheDocument();
   await say("a", byApp("n", LEFT));
-  expect(
-    screen.getByRole("button", { name: "Newest message" }),
-  ).toBeInTheDocument();
-  await say("a", byApp("q"));
+  nothingNew();
+  // The question is taken back, and another one comes.
+  await change((now) => {
+    now.messages.a = now.messages.a!.filter(({ _id }) => _id !== q._id);
+  });
+  nothingNew();
+  await say("a", byApp("q2"));
+  nothingNew();
+  await say("a", message("m3"));
   expect(
     screen.getByRole("button", { name: "New messages" }),
   ).toBeInTheDocument();

@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   address,
   askedNow,
+  byApp,
   change,
   chooseFrom,
   commitChat,
@@ -187,6 +188,68 @@ describe("scrolling", () => {
     expect(page.place("n73")).toBe(-60);
     await page.grow("n50", 300);
     expect(page.place("n73")).toBe(-60);
+  });
+
+  /** Without these, and with these at the end. */
+  const swap = (gone: readonly string[], ...more: ChatMessage[]) =>
+    change((now) => {
+      now.messages.a = [
+        ...now.messages.a!.filter(({ _id }) => !gone.includes(_id)),
+        ...more,
+      ];
+    });
+  /** The chat with these after its 90th message, and the first one on top. */
+  const readingAt = async (...rows: readonly ChatMessage[]) => {
+    desk.messages = { a: [...many(1, 90), ...rows, ...many(91, 100)] };
+    show(<ChatsScreen />);
+    await page.scrollTo(1_000);
+    const { _id: first } = rows[0]!;
+    await page.scrollTo(1_000 + page.place(first) + 50);
+    expect(page.place(first)).toBe(-50);
+  };
+  const soon = NOON - 5 * HOUR + 90 * MINUTE;
+
+  it("stays where somebody reads when a note goes away", async () => {
+    await readingAt(byApp("note", { about: "LEFT" }, { at: soon }));
+    const before = page.place("n91");
+    await swap(["note"]);
+    expect(page.place("n91")).toBe(before);
+  });
+
+  it("stays there when a question moves down to when it leaves", async () => {
+    const q = byApp("q", {}, { at: soon, state: "WAITING" });
+    await readingAt(q);
+    const before = page.place("n91");
+    await swap(["q"], { ...q, at: NOON, state: "SENT" });
+    expect(page.place("n91")).toBe(before);
+  });
+
+  it("stays there when the message on top is deleted, each time", async () => {
+    await readingAt(message("x", { at: soon }), message("y", { at: soon }));
+    const before = page.place("n91");
+    await swap(["x"]);
+    expect(page.place("n91")).toBe(before);
+    // Something comes between, and then all above it go at once.
+    await change((now) => {
+      const rows = now.messages.a!;
+      const place = rows.findIndex(({ _id }) => _id === "n92");
+      rows.splice(place, 0, byApp("between", { about: "LEFT" }, { at: soon }));
+      now.messages.a = [...rows];
+    });
+    expect(page.place("n91")).toBe(before);
+    const below = page.place("n92");
+    await swap(["n90", "y", "n91"]);
+    expect(page.place("n92")).toBe(below);
+  });
+
+  it("stays there when all that is in view is from the app", async () => {
+    const notes = Array.from({ length: 8 }, (_, i) =>
+      byApp(`note${i}`, { about: "LEFT" }, { at: soon }),
+    );
+    await readingAt(...notes);
+    const before = page.place("note5");
+    await swap(["note0", "note1"]);
+    expect(page.place("note5")).toBe(before);
   });
 
   it("asks for two pages at most, however far somebody reads", async () => {

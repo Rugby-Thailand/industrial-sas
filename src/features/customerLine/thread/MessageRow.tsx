@@ -24,7 +24,7 @@ import type { Chat, ChatMessage } from "../lineApi";
 import { Arrived, Note, OnItsWay } from "./DeliveryParts";
 import { useFileLinks } from "./fileLinks";
 import { MessageFiles } from "./MessageFiles";
-import { textParts } from "./messageRows";
+import { isByApp, textParts } from "./messageRows";
 
 export interface MessageRowProps {
   readonly message: ChatMessage;
@@ -64,7 +64,12 @@ export const MessageRow = memo(function MessageRow(props: MessageRowProps) {
       element && hasFiles ? watch(id, element) : undefined,
     [watch, id, hasFiles],
   );
-  const row = { "data-row": id, ref };
+  const row = {
+    "data-row": id,
+    // No place to hold on to: see `useThreadScroll`.
+    "data-moves": isByApp(message) ? "" : undefined,
+    ref,
+  };
   if (message.delivery?.about)
     return (
       <li {...row} className="flex justify-center">
@@ -317,7 +322,7 @@ function Footer({
     const unsure = reason === "LINE_NOT_SURE";
     const mayGo = !unsure || sendAgainUntil !== undefined;
     // What the app asked by itself is never sent again.
-    const byApp = message.from === "APP";
+    const byApp = isByApp(message);
     return (
       <div className="flex max-w-[85%] flex-col items-end gap-1 px-1">
         <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
