@@ -295,6 +295,34 @@ describe("saving a problem", () => {
     expect(here()).toBe(PAGE);
   });
 
+  it("works for somebody who may read no warehouse, on the factory's day", async () => {
+    server.organization = undefined;
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 31, 18) });
+    const save = vi.fn(async (_args: unknown) => saved);
+    registerTestMutation(problems.save, save);
+    answer(problems.month, { ...month, problems: 7 });
+    try {
+      const { user } = openPage("?tab=month");
+      // Already the next year there.
+      expect(
+        screen.getByRole("heading", { name: "January 2027" }),
+      ).toBeVisible();
+      expect(screen.getByLabelText("The month in numbers")).toHaveTextContent(
+        /Problems.*7/,
+      );
+      await user.click(press("Save a problem"));
+      const sheet = await screen.findByRole("dialog");
+      await fillIn(user, sheet);
+      await user.click(press("Save", sheet));
+      await closed();
+      expect(save).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ receivedOn: "2027-01-01" }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("takes no wrong number of pieces", async () => {
     const { user, sheet } = await openForm();
     await user.type(words(sheet), "Missing");

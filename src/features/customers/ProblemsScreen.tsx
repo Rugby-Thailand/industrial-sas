@@ -11,7 +11,6 @@ import {
 } from "react";
 import { api } from "../../../convex/_generated/api";
 import { isMonth } from "../../../convex/model/customers/problems";
-import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -31,6 +30,7 @@ import { NewProblemSheet } from "./ProblemForm";
 import { ProblemMonth } from "./ProblemMonth";
 import { ProblemRow } from "./ProblemRows";
 import { ProblemSheet } from "./ProblemSheet";
+import { useOrganizationZone } from "./useOrganizationZone";
 
 const TABS = ["open", "done", "month"] as const;
 type Tab = (typeof TABS)[number];
@@ -41,8 +41,7 @@ const isTab = (value: string | null): value is Tab =>
 export function ProblemsScreen() {
   const t = useTranslations("CustomerProblems");
   const locale = useLocale();
-  const { organization } = useWorkspace();
-  const timezone = organization?.timezone;
+  const timezone = useOrganizationZone();
   return (
     <CustomerGate
       loadingLabel={t("title")}
@@ -51,10 +50,7 @@ export function ProblemsScreen() {
       }
     >
       <CustomerWriteSession>
-        <NextIntlClientProvider
-          locale={locale}
-          {...(timezone === undefined ? {} : { timeZone: timezone })}
-        >
+        <NextIntlClientProvider locale={locale} timeZone={timezone}>
           <Problems timezone={timezone} />
         </NextIntlClientProvider>
       </CustomerWriteSession>
@@ -62,7 +58,7 @@ export function ProblemsScreen() {
   );
 }
 
-function Problems({ timezone }: { readonly timezone: string | undefined }) {
+function Problems({ timezone }: { readonly timezone: string }) {
   const t = useTranslations("CustomerProblems");
   const canEdit = useCan("customers", "update");
   const today = useBusinessDate(timezone);
@@ -139,18 +135,14 @@ function Problems({ timezone }: { readonly timezone: string | undefined }) {
           className="space-y-3"
         >
           {view.tab === "month" ? (
-            today ? (
-              <ProblemMonth
-                today={today}
-                month={view.month || today.slice(0, 7)}
-                onMonth={(month) =>
-                  show({ month: month === today.slice(0, 7) ? "" : month })
-                }
-                onOpen={opened.edit}
-              />
-            ) : (
-              <LedgerPanelStatus state={{ kind: "LOADING" }} />
-            )
+            <ProblemMonth
+              today={today}
+              month={view.month || today.slice(0, 7)}
+              onMonth={(month) =>
+                show({ month: month === today.slice(0, 7) ? "" : month })
+              }
+              onOpen={opened.edit}
+            />
           ) : (
             <>
               {view.tab === "open" ? (

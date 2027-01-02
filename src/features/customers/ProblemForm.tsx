@@ -9,7 +9,6 @@ import {
   PROBLEM_KINDS,
   PROBLEM_LIMITS,
 } from "../../../convex/model/customers/problems";
-import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { FormField } from "@/components/ui/FormField";
@@ -50,6 +49,7 @@ import {
   SavedPhotos,
 } from "./ProblemParts";
 import { useCustomerCommand } from "./useCustomerCommand";
+import { useOrganizationZone } from "./useOrganizationZone";
 import { useProblemPhotos } from "./useProblemPhotos";
 import { useProblemReading, type ProblemReading } from "./useProblemReading";
 
@@ -90,8 +90,7 @@ export function ProblemForm({
   const t = useTranslations("CustomerProblems.form");
   const kinds = useTranslations("CustomerProblems.kinds");
   const id = useId();
-  const { organization } = useWorkspace();
-  const today = useBusinessDate(organization?.timezone) ?? "";
+  const today = useBusinessDate(useOrganizationZone());
   const save = useMutation(api.customers.problems.save);
   const command = useCustomerCommand(`problem:${problem?.problemId ?? "new"}`);
   const draft = useRecordDraft<
@@ -235,7 +234,6 @@ export function ProblemForm({
         : {})}
       savable={
         missing.length === 0 &&
-        receivedOn !== "" &&
         pieces !== null &&
         (!problem || !sameProblem(form, saved) || photos.photos.length > 0)
       }
@@ -403,7 +401,7 @@ export function ProblemForm({
             <Input
               {...props}
               type="date"
-              max={today || undefined}
+              max={today}
               value={receivedOn}
               onChange={(event) => change({ receivedOn: event.target.value })}
             />
