@@ -13,6 +13,7 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { isArrival } from "../model/stock/arrivals";
 import { piecesOf } from "../model/stock/palletParts";
 import { roundPieces } from "../model/stock/shipping";
+import { whoReader } from "./byWhom";
 import type { HistoryKind } from "./command";
 import { jobOf, jobPallet, jobReader } from "./jobsReading";
 import { counts, packedAtOf } from "./jobTimes";
@@ -164,6 +165,7 @@ const together = (a: number, b: number) => Math.abs(a - b) <= 1_000;
 function palletRecorder(ctx: TenantFunctionContext) {
   const db = ctx.tenantDb;
   const person = peopleReader(ctx);
+  const who = whoReader(ctx);
   const trucksOf = palletTrucks(ctx);
   // A truck is one change of all pallets that left with it.
   const entries = new Map<string, Promise<History | null>>();
@@ -173,7 +175,7 @@ function palletRecorder(ctx: TenantFunctionContext) {
     return entry;
   };
   const signed = async (entry: History | undefined) =>
-    entry ? { at: entry.at, by: (await person(entry.byUserId)).name } : null;
+    entry ? { at: entry.at, by: (await who(entry, entry.party)).name } : null;
 
   /** The first and the last changes of a pallet, the oldest first. */
   const bookOf = async (palletId: string) => {
@@ -263,7 +265,7 @@ function palletRecorder(ctx: TenantFunctionContext) {
           .map(async (entry) => ({
             id: entry._id,
             at: entry.at,
-            by: (await person(entry.byUserId)).name,
+            by: (await who(entry, entry.party)).name,
             text: entry.text,
             reason: entry.reason ?? null,
             undone:

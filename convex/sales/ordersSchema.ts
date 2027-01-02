@@ -437,6 +437,8 @@ export const salesOrderTables = {
       deposit: v.optional(v.object(depositFields)),
       text: v.optional(v.string()),
       ...by,
+      /** The customer did it in LINE, and not the user it is kept with. */
+      byCustomer: v.optional(v.literal(true)),
     }),
   ).index("by_orgId_orderId_at", byOrg("orderId", "at")),
 };

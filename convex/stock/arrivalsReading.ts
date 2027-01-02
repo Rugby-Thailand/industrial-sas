@@ -7,10 +7,10 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { arrivedOf, backOf, missingOf } from "../model/stock/arrivals";
 import { holding } from "../model/stock/palletParts";
 import { roundPieces } from "../model/stock/shipping";
+import { whoReader } from "./byWhom";
 import { sentBackOf, type Left } from "./comingBack";
 import type { FloorReader } from "./customerFloor";
 import { jobLinesOf } from "./palletJobs";
-import { peopleReader } from "./people";
 import { labelReader } from "./productsShared";
 
 type Dispatch = Doc<"stockDispatches">;
@@ -35,7 +35,7 @@ export async function arrivalView(
   return {
     said: {
       at: arrival.at,
-      by: await peopleReader(ctx)(arrival.byUserId),
+      by: await whoReader(ctx)(arrival, to?.name),
       pieces: sumOf(pallets, arrivedOf),
       pallets: pallets.filter((one) => arrivedOf(one) > 0).length,
       missing: sumOf(pallets, missingOf),

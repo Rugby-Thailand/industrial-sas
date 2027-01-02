@@ -12,7 +12,7 @@ import { v } from "convex/values";
 import { jobPieces } from "../lib/inventorySchemaValidators";
 import { byOrg, tenantFields } from "../lib/tenantTable";
 import { imported, jobImportTables } from "./jobsImportSchema";
-import { stamps, warehouse } from "./schemaFields";
+import { byWhom, stamps, warehouse } from "./schemaFields";
 import {
   areas,
   flow,
@@ -505,9 +505,7 @@ export const stockTables = {
        */
       awaits: v.optional(v.union(v.literal("skip"), v.literal("must"))),
       /** Somebody said what arrived: all of it, but for `short`. */
-      arrival: v.optional(
-        v.object({ at: v.number(), byUserId: v.id("users") }),
-      ),
+      arrival: v.optional(v.object({ at: v.number(), ...byWhom })),
     }),
   )
     .index("by_orgId_buildingId_sentAt", byOrg("buildingId", "sentAt"))
@@ -891,7 +889,7 @@ export const stockTables = {
       /** Customer, supplier, team or building. */
       party: v.optional(v.string()),
       at: v.number(),
-      byUserId: v.id("users"),
+      ...byWhom,
       lines: v.array(historyLine),
       /** The first pallets and places it touched, for the entry's page. */
       palletIds: v.array(v.id("finishedGoodsPallets")),

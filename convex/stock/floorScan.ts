@@ -15,7 +15,7 @@ import { pageAbout } from "./historyEntries";
 import { signedCustomerReader } from "./jobsReading";
 import { palletsEndingIn } from "./packingFind";
 import { ownerReader } from "./palletJobs";
-import { peopleReader } from "./people";
+import { whoReader } from "./byWhom";
 import { buildingReader, labelReader } from "./productsShared";
 import { stockRules } from "./rules";
 import { arrivalOf, lastSending } from "./sendings";
@@ -248,7 +248,7 @@ async function heldBy(ctx: TenantFunctionContext, pallet: Pallet) {
   return {
     reason: pallet.holdReason ?? "",
     at: entry?.at ?? null,
-    by: entry ? (await peopleReader(ctx)(entry.byUserId)).name : null,
+    by: entry ? (await whoReader(ctx)(entry, entry.party)).name : null,
   };
 }
 

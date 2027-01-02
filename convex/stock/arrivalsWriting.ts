@@ -21,12 +21,12 @@ import {
 import { RETURN_REASONS } from "../model/stock/reasons";
 import { roundPieces } from "../model/stock/shipping";
 import { bringBack, type Left } from "./comingBack";
+import { byWhom, whoReader } from "./byWhom";
 import type { StockChange } from "./command";
 import { floorReader } from "./customerFloor";
 import { piecesOk } from "./handlingPallets";
 import { whyNotUndo } from "./historyUndo";
 import { jobLinesOf, type Part } from "./palletJobs";
-import { peopleReader } from "./people";
 import { productReader, unitOf } from "./rules";
 import { MAX_PALLETS, refused, rowOf, type StockRefusal } from "./shared";
 import { undoChange } from "./undoing";
@@ -71,12 +71,13 @@ export async function sentTo(
 /** Somebody else was faster, and this is what they said. */
 export async function saidAlready(
   ctx: TenantFunctionContext,
-  { at, byUserId }: NonNullable<Dispatch["arrival"]>,
+  { to }: Pick<Dispatch, "to">,
+  arrival: NonNullable<Dispatch["arrival"]>,
 ) {
   const { timezone } = ctx.tenant.organization.settings;
   return refused("ARRIVED_ALREADY", {
-    name: (await peopleReader(ctx)(byUserId)).name,
-    time: businessClock(timezone, at).time,
+    name: (await whoReader(ctx)(arrival, to?.name)).name,
+    time: businessClock(timezone, arrival.at).time,
   });
 }
 
@@ -169,7 +170,7 @@ export async function sayArrived(
 ): Promise<StockRefusal | StockChange> {
   const dispatch = await sentTo(ctx, args);
   if (!dispatch) return refused("DISPATCH_NOT_FOUND");
-  if (dispatch.arrival) return saidAlready(ctx, dispatch.arrival);
+  if (dispatch.arrival) return saidAlready(ctx, dispatch, dispatch.arrival);
   const { warehouseId, to } = dispatch;
   if ((await floorReader(ctx, warehouseId).arrival(to)) === "off")
     return refused("ARRIVAL_NOT_ASKED");
@@ -206,7 +207,7 @@ export async function sayArrived(
     };
   });
   await ctx.tenantDb.patch("stockDispatches", dispatch._id, {
-    arrival: { at: Date.now(), byUserId: ctx.tenant.actor._id },
+    arrival: { at: Date.now(), ...byWhom(ctx) },
     awaits: undefined,
     // One that all arrived is as it was: a return from before stays apart.
     ...(short.length ? { pallets } : {}),

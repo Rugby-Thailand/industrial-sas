@@ -672,6 +672,7 @@ import type * as stock_arrivals from "../stock/arrivals.js";
 import type * as stock_arrivalsReading from "../stock/arrivalsReading.js";
 import type * as stock_arrivalsWriting from "../stock/arrivalsWriting.js";
 import type * as stock_board from "../stock/board.js";
+import type * as stock_byWhom from "../stock/byWhom.js";
 import type * as stock_comingBack from "../stock/comingBack.js";
 import type * as stock_command from "../stock/command.js";
 import type * as stock_counts from "../stock/counts.js";
@@ -1470,6 +1471,7 @@ declare const fullApi: ApiFromModules<{
   "stock/arrivalsReading": typeof stock_arrivalsReading;
   "stock/arrivalsWriting": typeof stock_arrivalsWriting;
   "stock/board": typeof stock_board;
+  "stock/byWhom": typeof stock_byWhom;
   "stock/comingBack": typeof stock_comingBack;
   "stock/command": typeof stock_command;
   "stock/counts": typeof stock_counts;

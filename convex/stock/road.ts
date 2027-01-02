@@ -60,7 +60,7 @@ async function stillOut(
 ): Promise<Dispatch | StockRefusal> {
   const row = await sentTo(ctx, args);
   if (!row) return refused("DISPATCH_NOT_FOUND");
-  if (row.arrival) return saidAlready(ctx, row.arrival);
+  if (row.arrival) return saidAlready(ctx, row, row.arrival);
   return (await floorReader(ctx, row.warehouseId).arrival(row.to)) === "off"
     ? refused("ARRIVAL_NOT_ASKED")
     : row;

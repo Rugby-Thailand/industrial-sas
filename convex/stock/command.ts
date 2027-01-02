@@ -11,6 +11,7 @@ import type { TenantTableName } from "../lib/tenantDb";
 import { ON_PALLET } from "../model/stock/oldSheets";
 import { roundPieces } from "../model/stock/shipping";
 import { undoRecord } from "../model/stock/undo";
+import { byWhom } from "./byWhom";
 import { followCodes } from "./driverEnding";
 import { followJobs, ordersOf } from "./followJobs";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
@@ -348,7 +349,7 @@ async function writeHistory(
     ...(event.reason === undefined ? {} : { reason: event.reason }),
     ...(event.party === undefined ? {} : { party: event.party }),
     at: now,
-    byUserId: ctx.tenant.actor._id,
+    ...byWhom(ctx),
     lines,
     palletIds: [...touched].slice(0, MAX_LISTED),
     locationIds: places.slice(0, MAX_LISTED),
