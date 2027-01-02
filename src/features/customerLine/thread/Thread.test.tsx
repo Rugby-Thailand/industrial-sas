@@ -675,7 +675,37 @@ describe("whose chat it is", () => {
     expect(screen.getByText("No chats yet")).toBeInTheDocument();
     // Its words are gone from the browser too.
     expect(JSON.stringify({ ...window.sessionStorage })).not.toContain("Words");
+    // Opening the chat was a step of its own, and it is over.
+    await waitFor(() => expect(isGuardTraversal()).toBe(false));
+    await nativeBack();
+    expect(address()).toBe("/en/dashboard");
   });
+
+  it.each([
+    ["a link", "?list=ALL&chat=a", "/en/dashboard"],
+    ["a link outside the app", "?list=ALL&chat=a", undefined],
+  ])(
+    "leaves the list behind when it was opened by %s",
+    async (_by, to, from) => {
+      onPhone();
+      openAt(to, from);
+      registerTestMutation(lineWrites.notCustomer, async () => {
+        commitChat("a", { state: "NOT_CUSTOMER" });
+        return OK;
+      });
+      show(<ChatsScreen />);
+      await menu("Not a customer");
+      await click(button("Delete the chat"));
+      await waitFor(() =>
+        expect(address()).toBe("/en/master-data/customers/line?list=ALL"),
+      );
+      expect(screen.getByText("No chats yet")).toBeInTheDocument();
+      if (from === undefined) return;
+      await waitFor(() => expect(isGuardTraversal()).toBe(false));
+      await nativeBack();
+      expect(address()).toBe(from);
+    },
+  );
 });
 
 describe("the customer", () => {

@@ -16,11 +16,15 @@ import { CustomerGate, CustomerWriteSession } from "@/features/customers";
 import { useCursorStack } from "@/hooks/useCursorStack";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { Link } from "@/i18n/navigation";
+import {
+  getCommittedBrowserQuery,
+  removeBrowserQueryKeys,
+} from "@/lib/browser/history";
 import { inPageAddress, updatePageAddress } from "@/lib/browser/pageAddress";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { useQueryParams } from "@/lib/deepLink";
 import { ROUTES } from "@/lib/navigation";
-import { guardedNavigate } from "@/lib/navigationGuard";
+import { guardedNavigate, traverseBack } from "@/lib/navigationGuard";
 import { cn } from "@/lib/utils";
 import { ChatList } from "./ChatList";
 import {
@@ -34,6 +38,16 @@ import { Thread } from "./Thread";
 
 const LISTS = ["NEEDS_YOU", "FOLLOW_UP", "ALL"] as const;
 const NONE = {};
+/** The list that a chat was opened from, kept with the chat's own entry. */
+const UNDER = "customerChatUnder";
+
+/** Leaves a chat that is gone: the list is the entry below, or takes its place. */
+function closeChat() {
+  const { search, state } = getCommittedBrowserQuery();
+  if (state?.[UNDER] === removeBrowserQueryKeys(search, ["chat"]))
+    traverseBack();
+  else updatePageAddress((query) => query.delete("chat"));
+}
 
 /** The chats customers have with the company's LINE account. */
 export function ChatsScreen() {
@@ -108,8 +122,8 @@ function Chats({ viewer }: { readonly viewer: Viewer }) {
   /** The row that was opened, for the way back to it on a phone. */
   const opener = useRef<Element | null>(null);
   const listing = useRef<HTMLDivElement>(null);
-  const goTo = useCallback((chatId: string, how: "push" | "replace") => {
-    updatePageAddress((query) => query.set("chat", chatId), how);
+  const goTo = useCallback((chatId: string) => {
+    updatePageAddress((query) => query.set("chat", chatId));
   }, []);
   const open = useCallback(
     (chatId: string) => {
@@ -118,7 +132,11 @@ function Chats({ viewer }: { readonly viewer: Viewer }) {
       guardedNavigate(() => {
         takeFocusRef.current = true;
         // Another chat beside the list is no step of its own.
-        goTo(chatId, inPageAddress("chat") === null ? "push" : "replace");
+        if (inPageAddress("chat") !== null) goTo(chatId);
+        else
+          updatePageAddress((query) => query.set("chat", chatId), "push", {
+            [UNDER]: window.location.search,
+          });
       });
     },
     [goTo],
@@ -140,7 +158,7 @@ function Chats({ viewer }: { readonly viewer: Viewer }) {
       inPageAddress("chat") === null &&
       (beside || onlyOne)
     )
-      goTo(firstId, "replace");
+      goTo(firstId);
   }, [list, firstId, beside, onlyOne, goTo]);
 
   const was = useRef(openId);
@@ -246,7 +264,7 @@ function Chats({ viewer }: { readonly viewer: Viewer }) {
             back={beside ? null : listHref}
             customerBeside={roomy}
             takeFocusRef={takeFocusRef}
-            onClosed={() => updatePageAddress((query) => query.delete("chat"))}
+            onClosed={closeChat}
           />
         ) : beside ? (
           <div className="grid min-w-0 flex-1 place-content-center justify-items-center gap-2 bg-canvas text-sm text-muted">
