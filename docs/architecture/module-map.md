@@ -180,6 +180,20 @@ A delivery company drives most trucks, and nobody here follows the road itself. 
 - The page of a company is a link with the number filled in (`carrierPage`): HTTPS only, and the number never in the host. The server never opens it.
 - The step `arrive` can be skipped by default. Off: nothing is asked and the page is empty.
 
+#### The question in LINE
+
+With `trucks.ask` of `stockSettings` on ("Ask the customer in LINE", off by default), the customer gets one question about a delivery, with one button: "All arrived". One per sending and no reminder. No answer never counts as an answer.
+
+- **When:** a minute after somebody pressed "Delivered", so that can be undone first, or when `expectedAt` comes and nobody did. Only from 08:00 to 20:00 of the business; what comes later waits for the morning. When its time is already over, such as after somebody took back what arrived, there is a minute again (`leavesAt`). The times and words are in `convex/model/stock/question.ts`.
+- **Who looks:** `followRoad` in `convex/stock/question.ts`, at the end of every stock change and every Undo, schedules `asking.ts#follow` for a sending that left, was delivered, moved, confirmed or taken back, and once more at `expectedAt`. `follow` brings the chat in line with the sending and can run any number of times. Without a LINE account nothing is scheduled.
+- **Once:** the question is a `QUESTION` in the queue of the chats, one row for each sending (`askOnce`). One that is, or may be, in a chat is never sent again. `askTime` is asked again right before it leaves, so a truck that was taken back or confirmed meanwhile gets none.
+- **Where:** the chat of that customer that was used last, of those that can be written to. It goes under the right to load of whoever pressed "Delivered", or else sent the truck, in that warehouse. Without a chat or an account the page of the delivery says that somebody has to call.
+- **The tap** comes through the signed webhook as a `tap`. `onTap` in `customerLine/events.ts` wants the same chat, still of the same customer, and the code of that question. `asking.ts#tapped` then calls `sayArrived` for the customer, when nobody said anything yet. Everything else changes nothing and gets a few words back, and a wrong code gets no answer at all. The answer is LINE's free reply.
+- **The code** behind the button is an HMAC of the row with `LINE_SECRETS_KEY`, so every try of one message has the same. Only its hash is stored.
+- **Who did it:** `arrival` and the entry in `stockHistory` have `byCustomer` instead of `byUserId` (`byWhom.ts`), and the screens show "Name (LINE)". Use `whoReader` for both. A record that must have a user, such as the last change of a job, gets the one the question went out for.
+
+The thread also has a `NOTE` when the truck left and when it was delivered, whether customers are asked or not. They are rows without words: `delivery` has the facts, and the screen writes the sentence. Nobody waits because of one, and it does not change the line in the list. A truck that was taken back takes its notes along.
+
 ### What arrived
 
 On the same page somebody says what a customer got. It is kept on the sending, because it is a fact of that sending: a pallet can leave twice. `arrival` says who and when, and `short` of a pallet how many pieces the customer does not have. With `back` they came back, without it they are missing. `arrivedOf`, `missingOf` and `backOf` in `convex/model/stock/arrivals.ts` read them; never count with `pieces` where the customer's side is meant.
@@ -347,6 +361,7 @@ To deploy these records, follow [customer records](../operations/customer-record
 | `incoming.ts`, `incomingFetch.ts`, `names.ts`, `notice.ts`     | What happens after the answer to LINE: files, names, and telling the chat once that it is saved             |
 | `chats.ts`, `chatMessages.ts`, `connection.ts`, `transport.ts` | The public functions                                                                                        |
 | `messages.ts`                                                  | The one queue for everything that goes out. `answers.ts` and `convex/sales/lineSending.ts` own what it says |
+| `deliveries.ts`                                                | The notes and the one question about a delivery, for `convex/stock/asking.ts`                               |
 | `openFile.ts`                                                  | A file of an answer, opened by its code                                                                     |
 | `forget.ts`, `retention.ts`                                    | Deleting, in small steps                                                                                    |
 

@@ -44,6 +44,17 @@ Then also check, with two people in the group:
 - The notice came once, when the account joined.
 - Write to the account one-to-one, and answer there.
 
+## Ask after a delivery
+
+Off until somebody turns on **Ask the customer in LINE** in **Storage map → Settings → Trucks**. After a truck was delivered, or should have been, the customer's chat then gets one question with one button: "All arrived". When something is missing they write it, and it is a message like any other.
+
+- It needs a chat that is linked with the customer. Without one, the page of the delivery says to ask by phone.
+- It goes out from 08:00 to 20:00 only, once for each delivery.
+- LINE counts it like every message: once for each person in the chat. The thanks for a tap is free.
+- Whoever is in the group can press the button. The delivery then says the name of the customer and "(LINE)".
+
+Try it in the test group first: link the group with a made-up customer, send a truck to them, press **Delivered**, wait a minute, and press the button in LINE on a phone and on a computer.
+
 ## Every day
 
 - **A new chat** asks whose it is. Look at the members in LINE when you are not sure, because everybody in the group reads every answer.
