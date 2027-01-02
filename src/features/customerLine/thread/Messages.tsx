@@ -59,6 +59,7 @@ export const Messages = memo(function Messages({
   onAnswered,
   onProblem,
   opensPapers,
+  opensDeliveries,
 }: {
   readonly chat: Pick<Chat, "_id" | "kind" | "lineName">;
   readonly messages: ReturnType<typeof useMessages>;
@@ -72,6 +73,7 @@ export const Messages = memo(function Messages({
   /** Saves a problem from a message. Missing: this reader cannot. */
   readonly onProblem: ((messageId: string) => void) | undefined;
   readonly opensPapers: boolean;
+  readonly opensDeliveries: boolean;
 }) {
   const t = useTranslations("CustomerLine");
   const times = useTimes();
@@ -153,6 +155,7 @@ export const Messages = memo(function Messages({
                       !(next?.savedAsProblem && goesOn(message, next))
                     }
                     opensPapers={opensPapers}
+                    opensDeliveries={opensDeliveries}
                   />
                 );
               })}

@@ -21,6 +21,7 @@ import { quotationPath } from "@/lib/navigationSales";
 import { cn } from "@/lib/utils";
 import { reasonIn } from "../chatWords";
 import type { Chat, ChatMessage } from "../lineApi";
+import { Arrived, Note, OnItsWay } from "./DeliveryParts";
 import { useFileLinks } from "./fileLinks";
 import { MessageFiles } from "./MessageFiles";
 import { textParts } from "./messageRows";
@@ -46,8 +47,9 @@ export interface MessageRowProps {
   readonly onProblem: ((messageId: string) => void) | undefined;
   /** Says that a problem was saved from it, and from those before it. */
   readonly marked: boolean;
-  /** The reader may open quotations. */
+  /** The reader may open quotations, and deliveries. */
   readonly opensPapers: boolean;
+  readonly opensDeliveries: boolean;
 }
 
 /** One message. A row whose own facts are the same is not drawn again. */
@@ -64,13 +66,15 @@ export const MessageRow = memo(function MessageRow(props: MessageRowProps) {
     [watch, id, hasFiles],
   );
   const row = { "data-row": id, ref };
-  if (message.from === "APP" && message.kind === "NOTE")
+  if (message.delivery?.about)
     return (
-      <li
-        {...row}
-        className="mx-auto max-w-[85%] py-1 text-center text-xs wrap-anywhere whitespace-pre-wrap text-muted"
-      >
-        {message.text}
+      <li {...row} className="flex justify-center">
+        <Note
+          delivery={message.delivery}
+          about={message.delivery.about}
+          time={time}
+          opens={props.opensDeliveries}
+        />
       </li>
     );
   return (
@@ -133,6 +137,13 @@ export const MessageRow = memo(function MessageRow(props: MessageRowProps) {
           </span>
         ) : null}
       </Footer>
+      {message.delivery ? (
+        <Arrived
+          delivery={message.delivery}
+          at={message.at}
+          kind={props.kind}
+        />
+      ) : null}
     </li>
   );
 });
@@ -303,10 +314,12 @@ function Footer({
   readonly children: readonly ReactNode[];
 }) {
   const t = useTranslations("CustomerLine");
-  const { state, reason, sendAgainUntil } = message;
+  const { state, reason, sendAgainUntil, delivery } = message;
   if (state === "FAILED") {
     const unsure = reason === "LINE_NOT_SURE";
     const mayGo = !unsure || sendAgainUntil !== undefined;
+    // What the app asked by itself is never sent again.
+    const byApp = message.from === "APP";
     return (
       <div className="flex max-w-[85%] flex-col items-end gap-1 px-1">
         <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
@@ -316,7 +329,7 @@ function Footer({
             compact
           />
           <span className="text-xs text-muted">{time}</span>
-          {onAgain && mayGo && !message.paper ? (
+          {onAgain && mayGo && !message.paper && !byApp ? (
             <Button
               variant="outline"
               size="sm"
@@ -332,9 +345,11 @@ function Footer({
           {failure ??
             (reason === undefined
               ? null
-              : unsure && !mayGo
-                ? t("state.look")
-                : t(`why.${reasonIn(kind, reason)}`))}
+              : byApp && reason === "LINE_NOT_ALLOWED"
+                ? t("why.LINE_APP_NOT_ALLOWED")
+                : unsure && !mayGo && !byApp
+                  ? t("state.look")
+                  : t(`why.${reasonIn(kind, reason)}`))}
         </p>
       </div>
     );
@@ -347,7 +362,13 @@ function Footer({
       {state === "WAITING" ? (
         <>
           <Clock aria-hidden="true" className="size-3" />
-          <span>{t("state.WAITING")}</span>
+          <span>
+            {delivery?.leavesAt === undefined ? (
+              t("state.WAITING")
+            ) : (
+              <OnItsWay leavesAt={delivery.leavesAt} />
+            )}
+          </span>
         </>
       ) : state === "SENT" && ours ? (
         <>

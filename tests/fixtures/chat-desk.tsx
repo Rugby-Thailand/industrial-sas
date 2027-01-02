@@ -222,6 +222,32 @@ export const ours = (id: string, fields: Partial<ChatMessage> = {}) => {
   return rest;
 };
 
+/** What the app says of a delivery by itself: a note, or the question. */
+export const byApp = (
+  id: string,
+  delivery: Partial<NonNullable<ChatMessage["delivery"]>> = {},
+  fields: Partial<ChatMessage> = {},
+) => {
+  const { text: _text, state: _state, ...row } = ours(id, { from: "APP" });
+  return {
+    ...row,
+    ...(delivery.about
+      ? { kind: "NOTE" as const }
+      : {
+          kind: "QUESTION" as const,
+          state: "SENT" as const,
+          text: "Did everything arrive?",
+        }),
+    delivery: {
+      dispatchId: `sending-${id}` as never,
+      number: "S-0012",
+      pallets: 2,
+      ...delivery,
+    },
+    ...fields,
+  } satisfies ChatMessage;
+};
+
 const start = () => ({
   viewer: EVERYTHING,
   /** In any order: the lists sort them as the server does. */

@@ -8,6 +8,8 @@ import {
   useState,
 } from "react";
 
+import type { ChatMessage } from "../lineApi";
+
 /** This close to the end still counts as reading the newest. */
 const END_PX = 48;
 /** This far from the top the older messages are asked for. */
@@ -24,10 +26,12 @@ export function useThreadScroll({
   rows,
   onNearTop,
 }: {
-  readonly rows: readonly { readonly _id: string }[];
+  readonly rows: readonly Pick<ChatMessage, "_id" | "from">[];
   readonly onNearTop: () => void;
 }) {
-  const newestId = rows.at(-1)?._id;
+  // What the app wrote is no mark of how far somebody read: a note can go away
+  // again, and a question moves down to when it leaves.
+  const newestId = rows.filter(({ from }) => from !== "APP").at(-1)?._id;
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);

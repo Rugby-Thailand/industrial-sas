@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  byApp,
   address,
   change,
   changeChat,
@@ -133,7 +134,8 @@ describe("who can save one, and from what", () => {
         message("sticker", { kind: "STICKER" }),
         message("place", { kind: "PLACE" }),
         ours("answer"),
-        ours("note", { from: "APP", kind: "NOTE" }),
+        byApp("note", { about: "DELIVERED" }),
+        byApp("question"),
       ],
     };
     show(<ChatsScreen />);

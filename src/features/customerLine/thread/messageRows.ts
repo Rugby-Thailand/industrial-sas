@@ -116,6 +116,12 @@ export const goesOn = (
   writerOf(first) === writerOf(second) &&
   second.at - first.at < TOGETHER_MS;
 
+/** A line about a delivery, between the messages. Nobody wrote it. */
+export const isNote = ({ kind }: ChatMessage) => kind === "NOTE";
+/** The last that somebody wrote, or that went out. */
+export const newestOf = (rows: readonly ChatMessage[]) =>
+  rows.filter((row) => !isNote(row)).at(-1);
+
 /** Whether a problem can be saved from it. */
 export const mayBeProblem = ({ from, deleted, kind }: ChatMessage) =>
   from === "CUSTOMER" && !deleted && saysSomething(kind);
@@ -138,9 +144,10 @@ export function photoOnItsWay({
  * more than one problem can have, those nearest to it.
  */
 export function takenAlong(
-  rows: readonly ChatMessage[],
+  all: readonly ChatMessage[],
   messageId: string,
 ): readonly ChatMessage[] {
+  const rows = all.filter((row) => !isNote(row));
   const at = rows.findIndex(({ _id }) => _id === messageId);
   if (at < 0) return [];
   let from = at;

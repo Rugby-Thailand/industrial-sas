@@ -178,7 +178,7 @@ A delivery company drives most trucks, and nobody here follows the road itself. 
 - The companies are `trucks.carriers` of `stockSettings`, set on the page of the trucks. The usual one and its hours fill in `carrier` and `expectedAt` when a truck leaves (`floor.leaves` in `customerFloor.ts`), so loading gets no extra tap. The office changes them afterwards with `road.change`.
 - **Delivered is not "all arrived".** `road.delivered` says only that the truck was there, and changes no stock. What the customer got is still to be said.
 - No query knows the time. `list` and `due` give `expectedAt`, and the screen decides what is late with `roadPart` of `convex/model/stock/road.ts` and its own clock. Home counts the late ones the same way.
-- Only sendings of the last 14 days count (`FOLLOWED_DAYS`), at most 50 of each kind, and `more` says that there are others. Those with a time are read from the oldest on, so a late one is never left out for one of next week. Home gets at most 99 of a kind and, in `moreAt`, the time of the first one it did not get, so its plus means more late ones. So a warehouse that never confirms gets no pile of old trucks.
+- Only sendings of the last 14 days count (`FOLLOWED_DAYS`), at most 50 of each kind, and `more` says that there are others. Those with a time are read from the oldest on, so a late one is never left out for one of next week. Home gets at most 99 of a kind and, like the list, in `moreAt` the time of the first one it did not get, so the plus of both means more late ones. So a warehouse that never confirms gets no pile of old trucks.
 - The page of a company is a link with the number filled in (`carrierPage`): HTTPS only, and the number never in the host. The server never opens it.
 - The step `arrive` can be skipped by default. Off: nothing is asked and the page is empty.
 
@@ -197,6 +197,8 @@ With "Ask the customer in LINE" on (off by default), the customer gets one quest
 - **Who did it:** `arrival` and the entry in `stockHistory` have `byCustomer` instead of `byUserId` (`byWhom.ts`), and the screens show "Name (LINE)". Use `whoReader` for both. A record that must have a user, such as the last change of a job, gets the one the question went out for.
 
 The thread also has a `NOTE` when the truck left and when it was delivered, whether customers are asked or not. They are rows without words: `delivery` has the facts, and the screen writes the sentence. Nobody waits because of one, and it does not change the line in the list. A truck that was taken back takes its notes along.
+
+On the screen (`thread/DeliveryParts.tsx`) a note is a line that leads to the delivery, and the question is a message of "The app", with what was answered: `answered` is the tap of the customer, and `said` is read from the sending when one of us confirmed it. Nobody can send a question again from the chat. Neither is a mark of how far somebody read (`useThreadScroll`): a note can go away again, and a question moves down to when it leaves.
 
 ### What arrived
 

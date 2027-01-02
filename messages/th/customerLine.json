@@ -78,6 +78,7 @@
       "PLACE": "ตำแหน่ง",
       "PAPER": "ใบเสนอราคา",
       "NOTE": "บันทึก",
+      "QUESTION": "ถามว่าของถึงครบไหม",
       "OTHER": "ข้อความนี้ดูได้ใน LINE เท่านั้น",
       "TEXT": "ข้อความ",
       "deleted": "ลบข้อความแล้ว",
@@ -109,7 +110,12 @@
       "goneHint": "อาจมีคนระบุว่าไม่ใช่ลูกค้า",
       "menu": "เมนูข้อความของ {name} {time}",
       "saveAsProblem": "บันทึกปัญหา",
-      "savedAsProblem": "บันทึกเป็นปัญหาแล้ว"
+      "savedAsProblem": "บันทึกเป็นปัญหาแล้ว",
+      "LEFT": "รถออกแล้ว · <strong>{number}</strong> · {pallets} พาเลท · {time}",
+      "DELIVERED": "ส่งถึงแล้ว · <strong>{number}</strong> · {pallets} พาเลท · {time}",
+      "pressedAll": "{name} กด “ถึงครบ” · {time}",
+      "saidAll": "{name} ยืนยันว่าถึงครบ · {time}",
+      "saidNotAll": "{name} แจ้งว่าถึงไม่ครบ · {time}"
     },
     "file": {
       "LOADING": "กำลังโหลด",
@@ -124,6 +130,7 @@
     },
     "state": {
       "WAITING": "กำลังส่ง",
+      "leaves": "จะส่ง {time}",
       "SENT": "ส่งแล้ว",
       "FAILED": "ส่งไม่ได้",
       "unsure": "อาจส่งไม่ถึง",
@@ -137,6 +144,7 @@
       "LINE_CUSTOMER_CHANGED": "เปลี่ยนลูกค้าแล้ว หรือลูกค้าถูกเก็บถาวร",
       "LINE_NOT_NEEDED": "ไม่ต้องส่งแล้ว",
       "LINE_NOT_ALLOWED": "ผู้ส่งไม่มีสิทธิ์ตอบแล้ว",
+      "LINE_APP_NOT_ALLOWED": "ผู้ส่งของไม่มีสิทธิ์ส่งของแล้ว",
       "LINE_LIMIT_REACHED": "ข้อความ LINE ของเดือนนี้หมดแล้ว",
       "LINE_BUSY": "LINE ไม่ว่าง",
       "LINE_REFUSED": "LINE ไม่รับข้อความนี้",

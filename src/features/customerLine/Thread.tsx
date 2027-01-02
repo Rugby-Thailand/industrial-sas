@@ -56,7 +56,7 @@ import {
 } from "./lineApi";
 import { FileLinksProvider } from "./thread/fileLinks";
 import { Messages } from "./thread/Messages";
-import { numbersOf } from "./thread/messageRows";
+import { newestOf, numbersOf } from "./thread/messageRows";
 import {
   ThreadHeader,
   ThreadState,
@@ -145,7 +145,7 @@ function OpenThread({
   const { main, rest } = useChatName()(chat);
   const messages = useMessages(chatId);
   const { rows } = messages;
-  const newestId = rows.at(-1)?._id;
+  const newestId = newestOf(rows)?._id;
   const answer = useAnswerBox(chatId, rows);
   const { key, put, settle } = answer;
   const sending = useSending(key);
@@ -338,6 +338,10 @@ function OpenThread({
                     { key: "sales.quotations" },
                     granted,
                   )}
+                  opensDeliveries={canOpenTarget(
+                    { key: "planner.palletJobs" },
+                    granted,
+                  )}
                 />
               </FileLinksProvider>
             ) : messages.failed ? (
@@ -481,7 +485,7 @@ const NewestSpoken = memo(function NewestSpoken({
 }) {
   const t = useTranslations("CustomerLine");
   const senderOf = useSender(chat);
-  const newest = rows.at(-1);
+  const newest = newestOf(rows);
   const [first, setFirst] = useState<string | null>();
   if (ready && first === undefined) setFirst(newest?._id ?? null);
   const speaks =

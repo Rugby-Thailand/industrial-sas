@@ -4,6 +4,7 @@ import type { ChatMessage, MessagePage } from "../lineApi";
 import {
   daysOf,
   goesOn,
+  newestOf,
   NOTHING,
   numbersOf,
   takenAlong,
@@ -107,6 +108,14 @@ describe("who wrote", () => {
   });
 });
 
+it("finds the newest one that somebody wrote or got", () => {
+  const note = (n: number) => message(n, { from: "APP", kind: "NOTE" });
+  const asked = message(3, { from: "APP", kind: "QUESTION" });
+  expect(newestOf([message(1), note(2)])?._id).toBe("m1");
+  expect(newestOf([message(1), note(2), asked, note(4)])?._id).toBe("m3");
+  expect(newestOf([note(1)])).toBeUndefined();
+});
+
 describe("what a problem takes along", () => {
   const photo = (n: number, fields: Partial<ChatMessage> = {}) =>
     message(n, {
@@ -133,6 +142,20 @@ describe("what a problem takes along", () => {
       expect(taken(rows, id)).toEqual(["m20", "m21", "m24"]);
     expect(taken(rows, "m26")).toEqual(["m26"]);
     expect(taken(rows, "m9")).toEqual([]);
+  });
+
+  it("goes on past a line about a delivery, which it leaves out", () => {
+    const app = { from: "APP", by: "Nok", personId: undefined } as const;
+    const rows = [
+      message(20),
+      message(21, { ...app, kind: "NOTE" }),
+      photo(22),
+      message(23, { ...app, kind: "QUESTION" }),
+      message(24),
+    ];
+    expect(taken(rows, "m22")).toEqual(["m20", "m22"]);
+    expect(taken(rows, "m24")).toEqual(["m24"]);
+    expect(taken(rows, "m21")).toEqual([]);
   });
 
   it("is never more than a problem has, and the nearest ones first", () => {

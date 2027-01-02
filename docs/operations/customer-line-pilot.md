@@ -56,6 +56,7 @@ Off until somebody turns on **Ask the customer in LINE** in **Storage map → Se
 - It goes out from 08:00 to 20:00 only, once for each delivery.
 - LINE counts it like every message: once for each person in the chat. The thanks for a tap is free.
 - Whoever is in the group can press the button, for 30 days. The delivery then says the name of the customer and "(LINE)".
+- The chat shows the question as a message of "The app", with who pressed the button or which of us confirmed it. It cannot be sent again from there.
 
 Try it in the test group first: link the group with a made-up customer, send a truck to them, press **Delivered**, wait a minute, and press the button in LINE on a phone and on a computer.
 

@@ -1,0 +1,299 @@
+/** What the app says of a delivery by itself, on the page of the chats. */
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { axe } from "jest-axe";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  address,
+  byApp,
+  change,
+  chat,
+  closeDesk,
+  DAY,
+  desk,
+  grant,
+  HOUR,
+  message,
+  MINUTE,
+  NOON,
+  onPhone,
+  openAt,
+  openDesk,
+  ours,
+  say,
+  show,
+} from "@tests/fixtures/chat-desk";
+import { registerTestMutation } from "@tests/fixtures/convex-mutation";
+import { nativeBack } from "@tests/fixtures/native-back";
+import { CODE } from "../../../../convex/model/authorization/featureRegistry";
+import { ChatsScreen } from "../ChatsScreen";
+import { lineWrites, type ChatMessage } from "../lineApi";
+
+beforeEach(() => {
+  openDesk();
+  desk.chats = [chat("a", { name: "Dock" })];
+  openAt("?chat=a");
+});
+afterEach(closeDesk);
+
+const log = () => within(screen.getByRole("log"));
+const row = (id: string) => document.querySelector(`[data-row="${id}"]`)!;
+const click = (element: HTMLElement) =>
+  act(async () => {
+    fireEvent.click(element);
+  });
+const LEFT = { about: "LEFT" } as const;
+const DELIVERED = { about: "DELIVERED" } as const;
+const mayOpen = () => grant(CODE.buildings.read);
+
+describe("a note", () => {
+  beforeEach(() => {
+    desk.messages = {
+      a: [
+        message("m1"),
+        byApp("left", LEFT),
+        byApp("there", { ...DELIVERED, pallets: 1 }, { at: NOON }),
+      ],
+    };
+  });
+
+  it("is one line with what happened, and leads to the delivery", async () => {
+    mayOpen();
+    const { container } = show(<ChatsScreen />);
+    const left = log().getByRole("link", {
+      name: "Truck left · S-0012 · 2 pallets · 11:50",
+    });
+    expect(left).toHaveAttribute(
+      "href",
+      "/storage-map/arrive?sending=sending-left",
+    );
+    // Nobody wrote it, and it has no state of its own.
+    expect(row("left")).toHaveTextContent(
+      /^Truck left · S-0012 · 2 pallets · 11:50$/,
+    );
+    expect(row("there")).toHaveTextContent(
+      /^Delivered · S-0012 · 1 pallet · 12:00$/,
+    );
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("is only words for somebody who may not open it", () => {
+    show(<ChatsScreen />, "th");
+    expect(log().queryByRole("link")).toBeNull();
+    expect(row("left")).toHaveTextContent(
+      /^รถออกแล้ว · S-0012 · 2 พาเลท · 11:50$/,
+    );
+    expect(row("there")).toHaveTextContent(
+      /^ส่งถึงแล้ว · S-0012 · 1 พาเลท · 12:00$/,
+    );
+  });
+
+  it("goes back to the same chat, and from there to the list", async () => {
+    onPhone();
+    mayOpen();
+    openAt("?list=ALL", "/en/dashboard");
+    show(<ChatsScreen />);
+    await click(screen.getByRole("button", { name: /Dock/ }));
+    const link = log().getByRole("link", { name: /^Truck left/ });
+    const chatNow = address();
+    // What the link does in the app.
+    await act(async () => {
+      window.history.pushState({}, "", `/en${link.getAttribute("href")}`);
+      window.dispatchEvent(new Event("test:address"));
+    });
+    await nativeBack();
+    expect(address()).toBe(chatNow);
+    expect(log().getByText("Words of m1")).toBeInTheDocument();
+    await nativeBack();
+    expect(address()).toBe("/en/master-data/customers/line?list=ALL");
+  });
+});
+
+describe("the question", () => {
+  const only = (...asked: Parameters<typeof byApp>) => {
+    desk.messages = { a: [message("m1"), byApp(...asked)] };
+    return show(<ChatsScreen />);
+  };
+
+  it("says that the app sent it, and not a person", () => {
+    only("q");
+    expect(row("q")).toHaveTextContent(
+      /^The appDid everything arrive\?11:50Sent$/,
+    );
+  });
+
+  it("says when it goes out, until it is on its way", async () => {
+    only("q", { leavesAt: NOON + 20 * HOUR }, { state: "WAITING" });
+    expect(row("q")).toHaveTextContent(/11:50Goes out: Tomorrow 08:00$/);
+    await change((now) => {
+      now.messages.a = [
+        byApp("q", { leavesAt: NOON - MINUTE }, { state: "WAITING" }),
+      ];
+    });
+    expect(row("q")).toHaveTextContent(/11:50On its way$/);
+  });
+
+  it.each([
+    ["LINE_LIMIT_REACHED", /^Not sent11:50The company's LINE messages/],
+    ["LINE_NOT_ALLOWED", /^Not sent11:50Whoever sent the goods no longer/],
+    ["LINE_NOT_SURE", /^May not have arrived11:50LINE did not say whether/],
+  ] as const)("says why it did not go: %s", (reason, words) => {
+    // The server never gives it that time, and would refuse the tap.
+    const late = { sendAgainUntil: NOON + HOUR };
+    const { container } = only("q", {}, { state: "FAILED", reason, ...late });
+    expect(row("q").textContent?.split("arrive?")[1]).toMatch(words);
+    expect(log().queryByRole("button", { name: "Send again" })).toBeNull();
+    expect(container).not.toHaveTextContent("before you send it again");
+  });
+
+  it("says what was answered, by whom, and when", () => {
+    const at = NOON;
+    const by = "Ann";
+    const asked = (id: string, of: Parameters<typeof byApp>[1]) =>
+      byApp(id, of, { at: NOON - 10 * MINUTE });
+    desk.messages = {
+      a: [
+        asked("pressed", { answered: { at, by } }),
+        asked("somebody", { answered: { at, by: null } }),
+        asked("all", { said: { at, by: "Nok", all: true } }),
+        asked("short", {
+          answered: { at, by },
+          said: { at: NOON + DAY, by: "Nok", all: false },
+        }),
+      ],
+    };
+    show(<ChatsScreen />);
+    const end = (id: string) => row(id).textContent?.split("Sent").at(-1);
+    expect(end("pressed")).toBe("Ann pressed “All arrived” · 12:00");
+    expect(end("somebody")).toBe(
+      "Someone in the group pressed “All arrived” · 12:00",
+    );
+    expect(end("all")).toBe("Nok confirmed that all arrived · 12:00");
+    // The last word, which is a day later.
+    expect(end("short")).toBe("Nok said that not all arrived · Tomorrow 12:00");
+  });
+
+  it("does all of this in Thai", async () => {
+    desk.messages = {
+      a: [
+        byApp("waits", { leavesAt: NOON + HOUR }, { state: "WAITING" }),
+        byApp("pressed", { answered: { at: NOON, by: "Ann" } }),
+        byApp("short", { said: { at: NOON, by: "Nok", all: false } }),
+      ],
+    };
+    const { container } = show(<ChatsScreen />, "th");
+    expect(row("waits")).toHaveTextContent(/^ระบบ.*จะส่ง วันนี้ 13:00$/);
+    expect(row("pressed")).toHaveTextContent(/Ann กด “ถึงครบ” · 12:00$/);
+    expect(row("short")).toHaveTextContent(/Nok แจ้งว่าถึงไม่ครบ · 12:00$/);
+    expect((await axe(container)).violations).toEqual([]);
+  });
+});
+
+describe("what somebody has read", () => {
+  const NO_ANSWER = { ok: true, value: { waitedSince: NOON } } as const;
+  const noAnswer = () =>
+    registerTestMutation(
+      lineWrites.noAnswer,
+      vi.fn(async (_: { seen?: string }) => NO_ANSWER),
+    );
+
+  it("is never a line of the app, which can go away or move", async () => {
+    desk.chats = [chat("a", { waitingSince: NOON - HOUR })];
+    desk.messages = {
+      a: [
+        message("m1"),
+        byApp("q", {}, { state: "WAITING" }),
+        byApp("n", LEFT),
+      ],
+    };
+    const taken = noAnswer();
+    show(<ChatsScreen />);
+    await click(screen.getByRole("button", { name: "No answer needed" }));
+    expect(taken).toHaveBeenCalledWith({ chatId: "a", seen: "m1" });
+  });
+
+  it("is what the list has last in a chat where only the app wrote", async () => {
+    const q = byApp("q");
+    desk.chats = [
+      chat("a", {
+        ...{ waitingSince: NOON - HOUR, reminded: true },
+        last: { ...q, messageId: q._id },
+      }),
+    ];
+    desk.messages = { a: [q] };
+    const taken = noAnswer();
+    show(<ChatsScreen />);
+    await click(screen.getByRole("button", { name: "No answer needed" }));
+    expect(taken).toHaveBeenCalledWith({ chatId: "a", seen: "q" });
+  });
+});
+
+describe("what is read out", () => {
+  const spoken = () =>
+    within(screen.getByRole("region", { name: "Dock" }))
+      .getAllByRole("status")
+      .map(({ textContent }) => textContent)
+      .join("");
+
+  it("is the question, and no note", async () => {
+    desk.messages = { a: [message("m1")] };
+    show(<ChatsScreen />);
+    await say("a", byApp("n", DELIVERED));
+    expect(spoken()).toBe("");
+    await say("a", byApp("q"));
+    expect(spoken()).toBe("The app: Did everything arrive?");
+  });
+});
+
+describe("the line in the list", () => {
+  const list = (last: Partial<ChatMessage>, locale?: "en" | "th") => {
+    desk.messages = { a: [message("m1")] };
+    const shown = byApp("q", {}, last);
+    desk.chats = [
+      chat("a", {
+        ...{ kind: "PERSON", lineName: "Somchai", waitingSince: NOON },
+        last: { ...shown, messageId: shown._id },
+      }),
+    ];
+    show(<ChatsScreen />, locale);
+    return screen.getByTestId("chat-row");
+  };
+
+  it("says that the app asked, as nobody else did", () => {
+    expect(list({})).toHaveTextContent("The app: Did everything arrive?");
+  });
+
+  it("is never empty", () => {
+    expect(list({ text: undefined as never })).toHaveTextContent(
+      "The app: Asked whether all arrived",
+    );
+  });
+
+  it("is so in Thai", () => {
+    expect(list({ text: undefined as never }, "th")).toHaveTextContent(
+      "ระบบ: ถามว่าของถึงครบไหม",
+    );
+  });
+});
+
+it("says that new messages came only for the question, not for a note", async () => {
+  desk.messages = { a: [message("m1"), ours("m2")] };
+  show(<ChatsScreen />);
+  const scroller = document.querySelector<HTMLElement>("[data-thread]")!;
+  Object.defineProperties(scroller, {
+    scrollHeight: { configurable: true, value: 2_000 },
+    clientHeight: { configurable: true, value: 400 },
+  });
+  await act(async () => {
+    scroller.scrollTop = 100;
+    fireEvent.scroll(scroller);
+  });
+  await say("a", byApp("n", LEFT));
+  expect(
+    screen.getByRole("button", { name: "Newest message" }),
+  ).toBeInTheDocument();
+  await say("a", byApp("q"));
+  expect(
+    screen.getByRole("button", { name: "New messages" }),
+  ).toBeInTheDocument();
+});
