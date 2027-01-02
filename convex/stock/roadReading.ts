@@ -25,7 +25,7 @@ type Dispatch = Doc<"stockDispatches">;
 type Shipment = Doc<"stockShipments">;
 type Warehouse = Id<"warehouses">;
 
-/** Of each kind, the newest. There can be more, and that is said. */
+/** Of each kind. There can be more, and that is said. */
 const MAX_OF_A_KIND = 50;
 /** More late ones than this is "99 and more". */
 const MAX_LATE = 99;
@@ -43,10 +43,12 @@ const without = (field: string) => ({
 });
 
 /**
- * Sendings whose customer nobody asked yet, in one order of the index. Where
- * it only can be asked, those from before `since` are not offered any more.
+ * Sendings whose customer nobody asked yet, in one order of the index. By the
+ * time they should be there the oldest come first, so that none that is late
+ * is left out for one of next week. Of the others, the newest. Where it only
+ * can be asked, those from before `since` are not offered any more.
  */
-async function newest(
+async function unasked(
   ctx: TenantFunctionContext,
   warehouseId: Warehouse,
   awaits: Awaits,
@@ -83,8 +85,8 @@ async function newest(
       ],
       range,
     )
-    .take(most + 1, "desc");
-  return { rows: rows.slice(0, most), more: rows.length > most };
+    .take(most + 1, by === "expectedAt" ? "asc" : "desc");
+  return { rows: rows.slice(0, most), next: rows[most] };
 }
 
 /** The rule can be another one since it left, and then nobody is asked. */
@@ -115,14 +117,14 @@ export async function onTheRoad(
   const most = MAX_OF_A_KIND;
   const found = await Promise.all(
     AWAITS.flatMap((awaits) => [
-      newest(ctx, warehouseId, awaits, {
+      unasked(ctx, warehouseId, awaits, {
         ...{ where: [out], by: "expectedAt", since: followed, most },
       }),
-      newest(ctx, warehouseId, awaits, {
+      unasked(ctx, warehouseId, awaits, {
         where: [out, without("expectedAt")],
         ...{ by: "_creationTime", since: offered, most },
       }),
-      newest(ctx, warehouseId, awaits, {
+      unasked(ctx, warehouseId, awaits, {
         ...{ where: [], by: "deliveredAt", since: followed, most },
       }),
     ]),
@@ -133,7 +135,7 @@ export async function onTheRoad(
   );
   return {
     items: await Promise.all(rows.map(rowReader(ctx))),
-    more: found.some(({ more }) => more),
+    more: found.some(({ next }) => next),
   };
 }
 
@@ -148,7 +150,7 @@ export async function dueToday(
 ) {
   const found = await Promise.all(
     AWAITS.map((awaits) =>
-      newest(ctx, warehouseId, awaits, {
+      unasked(ctx, warehouseId, awaits, {
         where: [without("deliveredAt")],
         by: "expectedAt",
         since: daysAgo(ctx, today, FOLLOWED_DAYS),
@@ -161,9 +163,11 @@ export async function dueToday(
     floorReader(ctx, warehouseId),
     found.flatMap(({ rows }) => rows),
   );
+  const others = found.flatMap(({ next }) => next?.expectedAt ?? []);
   return {
     times: rows.flatMap(({ expectedAt }) => expectedAt ?? []),
-    more: found.some(({ more }) => more),
+    /** The first time that is not in `times`. There are more late ones then. */
+    moreAt: others.length ? Math.min(...others) : null,
   };
 }
 

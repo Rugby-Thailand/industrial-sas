@@ -176,7 +176,7 @@ A delivery company drives most trucks, and nobody here follows the road itself. 
 - The companies are `trucks.carriers` of `stockSettings`, set on the page of the trucks. The usual one and its hours fill in `carrier` and `expectedAt` when a truck leaves (`floor.leaves` in `customerFloor.ts`), so loading gets no extra tap. The office changes them afterwards with `road.change`.
 - **Delivered is not "all arrived".** `road.delivered` says only that the truck was there, and changes no stock. What the customer got is still to be said.
 - No query knows the time. `list` and `due` give `expectedAt`, and the screen decides what is late with `roadPart` of `convex/model/stock/road.ts` and its own clock. Home counts the late ones the same way.
-- Only sendings of the last 14 days count (`FOLLOWED_DAYS`), at most 50 of each kind, and `more` says that there are others. So a warehouse that never confirms gets no pile of old trucks.
+- Only sendings of the last 14 days count (`FOLLOWED_DAYS`), at most 50 of each kind, and `more` says that there are others. Those with a time are read from the oldest on, so a late one is never left out for one of next week. Home gets at most 99 of a kind and, in `moreAt`, the time of the first one it did not get, so its plus means more late ones. So a warehouse that never confirms gets no pile of old trucks.
 - The page of a company is a link with the number filled in (`carrierPage`): HTTPS only, and the number never in the host. The server never opens it.
 - The step `arrive` can be skipped by default. Off: nothing is asked and the page is empty.
 

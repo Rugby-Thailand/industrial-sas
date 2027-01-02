@@ -226,11 +226,14 @@ async function everything() {
     ],
   ];
   const at = { buildingId };
-  const reads: readonly [string, unknown, object][] = [
+  /** The last one: what it answers where there is nothing, unless null. */
+  const reads: readonly [string, unknown, object, object?][] = [
     ["shipments.list", shipments.list, at],
     ["shipments.get", shipments.get, { shipmentId }],
     ["shipments.sent", shipments.sent, at],
     ["shipments.dispatch", shipments.dispatch, { dispatchId }],
+    ["road.list", road.list, {}, { items: [], more: false }],
+    ["road.due", road.due, {}, { times: [], moreAt: null }],
     ["arrivals.truck", arrivals.truck, { shipmentId: left.documentId }],
     ["arrivals.sending", arrivals.sending, { dispatchId }],
     ["transfers.coming", transfers.coming, at],
@@ -437,11 +440,11 @@ describe("another warehouse", () => {
         error: { code: expect.stringMatching(/_NOT_FOUND$/) as unknown },
       });
     expect(await world.rows("stockHistory")).toEqual(before);
-    for (const [name, fn, args] of reads) {
+    for (const [name, fn, args, nothing = null] of reads) {
       expect(
         await query(world, fn, { ...args, warehouseId }),
         name,
-      ).toMatchObject({ ok: true, value: null });
+      ).toMatchObject({ ok: true, value: nothing });
       expect(expectAllowed(await query(world, fn, args)), name).not.toBeNull();
     }
     const codes = ["FR-1"];

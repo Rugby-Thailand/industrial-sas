@@ -37,7 +37,7 @@ async function roadWorld(
   const w = await arrivalWorld(arrive ?? "skip");
   if (carriers.length) expectWritten(await w.trucks({ carriers }));
   const due = () =>
-    w.read<{ times: readonly number[]; more: boolean }>(road.due);
+    w.read<{ times: readonly number[]; moreAt: number | null }>(road.due);
   const ids = async () => (await w.waiting()).map(({ id }) => id);
   return { ...w, due, ids };
 }
@@ -214,7 +214,7 @@ describe("Delivered", () => {
     expectWritten(await w.notDelivered(sending));
     expectWritten(await w.back(truck));
     expect(await w.onRoad()).toEqual({ items: [], more: false });
-    expect(await w.due()).toEqual({ times: [], more: false });
+    expect(await w.due()).toEqual({ times: [], moreAt: null });
     for (const change of [w.delivered(sending), w.follow(sending, {})])
       expectRefused(await change, "DISPATCH_NOT_FOUND");
     expect(await w.sendingPage(sending._id)).toBeNull();
@@ -263,7 +263,7 @@ describe("The list", () => {
     expect((await w.due()).times).toEqual([START + DAY]);
     at(15 * DAY);
     expect(await w.onRoad()).toEqual({ items: [], more: false });
-    expect(await w.due()).toEqual({ times: [], more: false });
+    expect(await w.due()).toEqual({ times: [], moreAt: null });
 
     await w.rule({ arrive: "must" });
     const must = await w.sendingOf(await w.sent([w.h[0]!]), w.hana);
@@ -279,31 +279,45 @@ describe("The list", () => {
     const midnight = Date.parse("2026-12-11T00:00:00+07:00");
     expectWritten(await w.follow(today, { expectedAt: midnight - 1 }));
     expectWritten(await w.follow(tomorrow, { expectedAt: midnight }));
-    expect(await w.due()).toEqual({ times: [midnight - 1], more: false });
+    expect(await w.due()).toEqual({ times: [midnight - 1], moreAt: null });
     expectWritten(await w.delivered(today));
-    expect(await w.due()).toEqual({ times: [], more: false });
+    expect(await w.due()).toEqual({ times: [], moreAt: null });
     at(DAY);
-    expect(await w.due()).toEqual({ times: [midnight], more: false });
+    expect(await w.due()).toEqual({ times: [midnight], moreAt: null });
   });
 
-  it("reads so many of each kind, the newest, and says there are more", async () => {
+  it("never leaves out a late one for those that come later", async () => {
     const w = await roadWorld("must");
-    const sending = await w.sendingOf(await w.sent([w.s[0]!]));
-    const { _id, _creationTime, ...row } = sending;
+    const first = await w.sendingOf(await w.sent([w.s[0]!]));
+    const { _id, _creationTime, ...row } = first;
     void [_id, _creationTime];
-    await w.world.t.run(async (ctx) => {
-      for (let i = 1; i <= 120; i++)
-        await ctx.db.insert("stockDispatches", {
-          ...{ ...row, expectedAt: START - i * DAY },
-        });
-    });
-    const { items, more } = await w.onRoad();
+    const more = (count: number, expectedAt: (i: number) => number) =>
+      w.world.t.run(async (ctx) => {
+        for (let i = 0; i < count; i++)
+          await ctx.db.insert("stockDispatches", {
+            ...{ ...row, expectedAt: expectedAt(i) },
+          });
+      });
+    const late = (times: readonly (number | null)[]) =>
+      times.filter((time) => time! < START).length;
+    // All are written after it: late ones, this evening, and next week.
+    await more(10, (i) => START - (i + 1) * HOUR);
+    await more(99, () => START + 8 * HOUR);
+    await more(50, (i) => START + 7 * DAY + i);
+    const { items, more: others } = await w.onRoad();
     expect(items).toHaveLength(50);
-    expect(items[0]).toMatchObject({ id: sending._id });
-    expect(more).toBe(true);
+    expect(others).toBe(true);
+    expect(late(items.map(({ expectedAt }) => expectedAt))).toBe(10);
+    expect(items[0]).toMatchObject({ expectedAt: START - 10 * HOUR });
+    // The first that Home does not get is of this evening: no late one more.
     const due = await w.due();
     expect(due.times).toHaveLength(99);
-    expect(due.more).toBe(true);
+    expect(late(due.times)).toBe(10);
+    expect(due.moreAt).toBe(START + 8 * HOUR);
+    await more(90, (i) => START - (i + 1) * DAY);
+    const all = await w.due();
+    expect(late(all.times)).toBe(99);
+    expect(all.moreAt).toBe(START - HOUR);
   });
 });
 

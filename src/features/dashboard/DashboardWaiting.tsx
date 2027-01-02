@@ -265,15 +265,18 @@ function useRoadWaits(
   if (readiness.kind === "LOADING") return "PENDING";
   if (warehouseId === undefined) return null;
   if (answer.status === "pending" || !clock) return "PENDING";
-  // The line of the pallets says already that it could not be counted.
-  if (answer.status === "error" || !answer.data.ok) return null;
-  const { times, more } = answer.data.value;
-  const late = times.filter((at) =>
-    isPast(at, clock, organization?.timezone ?? "UTC"),
-  ).length;
+  const href = ROUTES.palletArrival;
+  if (answer.status === "error") return { href, facts: [t("unknown")] };
+  if (!answer.data.ok) return null;
+  const { times, moreAt } = answer.data.value;
+  const isLate = (at: number) =>
+    isPast(at, clock, organization?.timezone ?? "UTC");
+  const late = times.filter(isLate).length;
+  // Those that were not read only count when they are late too.
+  const more = moreAt !== null && isLate(moreAt);
   return {
-    href: ROUTES.palletArrival,
-    facts: [],
+    href,
+    facts: more && !late ? [t("unknown")] : [],
     late: late > 0 ? t("late", counted(late, more)) : undefined,
   };
 }

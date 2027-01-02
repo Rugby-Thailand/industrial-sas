@@ -86,8 +86,10 @@ const floor = (over: object = {}) =>
     fetch: null,
     ...over,
   });
-const road = (times: readonly string[] = [], more = false) =>
-  ok({ times: times.map((at) => Date.parse(`${at}:00+07:00`)), more });
+const road = (times: readonly string[] = [], moreAt?: string) => {
+  const at = (time: string) => Date.parse(`${time}:00+07:00`);
+  return ok({ times: times.map(at), moreAt: moreAt ? at(moreAt) : null });
+};
 const due = (dueCustomerCount: number, complete = true) =>
   ok({ customers: [], dueCustomerCount, complete });
 const names = (unresolvedNameCount: number, canReview = true) =>
@@ -200,9 +202,13 @@ it("counts only the trucks that should be there by now, and opens their page", (
   const view = show();
   expect(lines()).toEqual([["/storage-map/arrive", "On the road 2 late"]]);
   expect(mocks.calls[ROAD]).toEqual({ warehouseId: "wh-1", today: TODAY });
-  mocks.answers[ROAD] = road([`2026-12-28T09:00`], true);
+  // A plus says that more are late, and not that more come today.
+  mocks.answers[ROAD] = road([`2026-12-28T09:00`], `${TODAY}T12:00`);
   view.rerender(ui());
   expect(lines()).toEqual([["/storage-map/arrive", "On the road 1+ late"]]);
+  mocks.answers[ROAD] = road([`2026-12-28T09:00`], `${TODAY}T18:00`);
+  view.rerender(ui());
+  expect(lines()).toEqual([["/storage-map/arrive", "On the road 1 late"]]);
   // What is not late yet waits for nobody.
   mocks.answers[ROAD] = road([`${TODAY}T12:01`]);
   view.rerender(ui());
@@ -224,6 +230,18 @@ it("marks the jobs that may be more, and never a late count that is whole", () =
   mocks.answers[FLOOR] = floor({ jobs: { today: 0, late: 500, more: true } });
   view.rerender(ui());
   expect(lines()[1]![1]).toBe("Pallet jobs 500+ late");
+});
+
+it("says that the trucks on the road could not be counted", () => {
+  mocks.answers = { [FLOOR]: NOTHING, [DUE]: due(0), [NAMES]: names(0) };
+  mocks.answers[ROAD] = { status: "error", error: new Error("offline") };
+  const view = show();
+  const unknown = [["/storage-map/arrive", "On the roadCould not be counted"]];
+  expect(lines()).toEqual(unknown);
+  // Nobody is asked about those that were read, and the next one is late.
+  mocks.answers[ROAD] = road([], `2026-12-28T09:00`);
+  view.rerender(ui());
+  expect(lines()).toEqual(unknown);
 });
 
 it.each([DUE, NAMES])(

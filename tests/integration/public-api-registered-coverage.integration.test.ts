@@ -408,7 +408,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "stock/storing:suggest": { none: null },
       "stock/arrivals:sending": null,
       "stock/road:list": { items: [], more: false },
-      "stock/road:due": { times: [], more: false },
+      "stock/road:due": { times: [], moreAt: null },
       "stock/dayChecks:rows": { late: null, days: [], hour: 17 },
       "stock/dayChecks:question": {
         building: { id: world.buildingId },
