@@ -18,10 +18,18 @@ import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { clientRef } from "@/lib/convex/clientRef";
 import { useQuery_experimental } from "@/lib/convex/react";
 import { floorRefs } from "@/lib/convex/stockApi";
-import { canOpenTarget, customersDuePath, ROUTES } from "@/lib/navigation";
+import {
+  canOpenTarget,
+  customersDuePath,
+  ROUTES,
+  type StaticDestinationKey,
+} from "@/lib/navigation";
 import { navigationIcon } from "@/lib/navigationIcons";
 import { api } from "../../../convex/_generated/api";
-import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import {
+  CUSTOMER_LINE_PERMISSION,
+  NAVIGATION_PERMISSION,
+} from "../../../convex/model/authorization/navigationPermissions";
 import type { QuickMenuKey } from "../../../convex/model/home/quickMenu";
 
 const dueRef = clientRef(api.customers.due.listDueCustomers);
@@ -30,17 +38,25 @@ const salesRefs = {
   orders: clientRef(api.sales.ordersReads.waitingCount),
 };
 const namesRef = clientRef(api.customers.linking.reviewSummary);
+const chatsRef = clientRef(api.customerLine.chats.counts);
 
 type Line =
-  "pallets" | "jobs" | "customers" | "quotations" | "orders" | "approvals";
+  | "pallets"
+  | "jobs"
+  | "customers"
+  | "chats"
+  | "quotations"
+  | "orders"
+  | "approvals";
 const PLACE = {
   pallets: "planner.palletFloor",
   jobs: "planner.palletJobs",
   customers: "planner.customers",
+  chats: "planner.customerLine",
   quotations: "sales.quotations",
   orders: "sales.orders",
   approvals: "hr.approvals",
-} as const satisfies Record<Line, QuickMenuKey>;
+} as const satisfies Record<Line, StaticDestinationKey>;
 
 /** What a line says: nothing when nothing waits there. */
 interface Waits {
@@ -66,8 +82,10 @@ export function DashboardWaiting({
 }) {
   const t = useTranslations("Home.waiting");
   const nav = useTranslations("Navigation");
+  const places: readonly string[] = available;
   const stock = useStockWaits(available);
   const customers = useCustomersWait(available);
+  const chats = useChatsWait();
   const quotations = useSalesWait("quotations", available);
   const orders = useSalesWait("orders", available);
   const approvals = useApprovalsWait(available);
@@ -76,6 +94,7 @@ export function DashboardWaiting({
       ["pallets", nav("palletFloor"), stock.pallets],
       ["jobs", nav("palletJobs"), stock.jobs],
       ["customers", nav("customers"), customers],
+      ["chats", nav("customerLine"), chats],
       ["quotations", nav("quotations"), quotations],
       ["orders", nav("orders"), orders],
       ["approvals", nav("bar.hr.approvals"), approvals],
@@ -83,7 +102,7 @@ export function DashboardWaiting({
   const rows = lines.flatMap(([line, title, waits]): ReactNode[] => {
     if (waits === null) return [];
     if (waits === "PENDING" || !ready)
-      return available.includes(PLACE[line]) ? [<Room key={line} />] : [];
+      return places.includes(PLACE[line]) ? [<Room key={line} />] : [];
     const { href, facts, late } = waits;
     if (facts.length === 0 && late === undefined) return [];
     const Icon = navigationIcon(PLACE[line]);
@@ -150,7 +169,7 @@ function Room() {
 /** The grants once they are known, the server's list of places before that. */
 function useMayOpen(available: readonly QuickMenuKey[]) {
   const granted = useGrantedPermissions();
-  return (key: (typeof PLACE)[Line]) =>
+  return (key: QuickMenuKey & StaticDestinationKey) =>
     available.includes(key) || canOpenTarget({ key }, granted);
 }
 
@@ -270,6 +289,30 @@ function useCustomersWait(
       customers > 0 && t("due", counted(customers, !list?.complete)),
       toLink > 0 && t("names", counted(toLink, review?.hasMore)),
     ].filter((fact) => fact !== false),
+  };
+}
+
+/** Customers who wait for an answer in LINE, for whoever may give one. */
+function useChatsWait(): Waits | "PENDING" | null {
+  const t = useTranslations("Home.waiting");
+  const counted = useCounted();
+  const granted = useGrantedPermissions();
+  const may =
+    canOpenTarget({ key: PLACE.chats }, granted) &&
+    granted.includes(CUSTOMER_LINE_PERMISSION.send);
+  const answer = useQuery_experimental({
+    query: chatsRef,
+    args: may ? {} : "skip",
+  });
+  // It is no tile, so the place is known only together with the right.
+  if (!may || answer.status === "pending") return null;
+  if (answer.status === "error")
+    return { href: ROUTES.customerLine, facts: [t("unknown")] };
+  if (!answer.data.ok) return null;
+  const { count, more } = answer.data.value.needsYou;
+  return {
+    href: ROUTES.customerLine,
+    facts: count > 0 ? [t("approvals", counted(count, more))] : [],
   };
 }
 
