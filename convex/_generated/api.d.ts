@@ -52,6 +52,7 @@ import type * as customerLine_chatMessages from "../customerLine/chatMessages.js
 import type * as customerLine_chatRows from "../customerLine/chatRows.js";
 import type * as customerLine_chats from "../customerLine/chats.js";
 import type * as customerLine_connection from "../customerLine/connection.js";
+import type * as customerLine_deliveries from "../customerLine/deliveries.js";
 import type * as customerLine_events from "../customerLine/events.js";
 import type * as customerLine_forget from "../customerLine/forget.js";
 import type * as customerLine_incoming from "../customerLine/incoming.js";
@@ -851,6 +852,7 @@ declare const fullApi: ApiFromModules<{
   "customerLine/chatRows": typeof customerLine_chatRows;
   "customerLine/chats": typeof customerLine_chats;
   "customerLine/connection": typeof customerLine_connection;
+  "customerLine/deliveries": typeof customerLine_deliveries;
   "customerLine/events": typeof customerLine_events;
   "customerLine/forget": typeof customerLine_forget;
   "customerLine/incoming": typeof customerLine_incoming;

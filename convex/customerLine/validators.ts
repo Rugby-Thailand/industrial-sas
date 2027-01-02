@@ -4,6 +4,7 @@ import {
   chatKind,
   chatState,
   connectionState,
+  deliveryNote,
   fileState,
   messageFrom,
   messageKind,
@@ -96,6 +97,26 @@ export const messageView = v.object({
       versionNo: v.number(),
     }),
   ),
+  /** What a note or a question is about. The words of a note are the screen's. */
+  delivery: v.optional(
+    v.object({
+      dispatchId: v.id("stockDispatches"),
+      /** Of a note. */
+      about: v.optional(deliveryNote),
+      number: v.string(),
+      pallets: v.number(),
+      /** Of a question that waits: not before this time. */
+      leavesAt: v.optional(v.number()),
+      /** Of a question: when somebody pressed "All arrived", and who. */
+      answered: v.optional(
+        v.object({
+          at: v.number(),
+          /** Null: LINE did not say. */
+          by: v.union(v.string(), v.null()),
+        }),
+      ),
+    }),
+  ),
   /** What became of one of ours. */
   state: v.optional(messageState),
   reason: v.optional(messageReason),
@@ -144,10 +165,13 @@ export const lineEvent = v.object({
     v.literal("message"),
     v.literal("edit"),
     v.literal("unsend"),
+    v.literal("tap"),
   ),
   /** Missing when LINE does not say who in the group. */
   senderId: v.optional(v.string()),
   messageId: v.optional(v.string()),
+  /** Of the code behind a button that somebody pressed. */
+  codeHash: v.optional(v.string()),
   /** Good for one free answer, for a minute. */
   replyToken: v.optional(v.string()),
   message: v.optional(

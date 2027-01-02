@@ -42,7 +42,21 @@ type LineSendResult =
 /** What one push may hold here. */
 export type LineMessagePart =
   | { type: "text"; text: string }
-  | { type: "image"; originalContentUrl: string; previewImageUrl: string };
+  | { type: "image"; originalContentUrl: string; previewImageUrl: string }
+  | LineButton;
+/** A few words with one button. `data` comes back when somebody presses it. */
+interface LineButton {
+  type: "template";
+  /** For the list of chats, and for a phone that cannot show a button. */
+  altText: string;
+  template: {
+    type: "buttons";
+    text: string;
+    actions: [
+      { type: "postback"; label: string; data: string; displayText: string },
+    ];
+  };
+}
 
 export type LinePush = {
   /** A group or a person. */
@@ -270,11 +284,26 @@ export async function lineChatRoom(
 
 const isOpenAddress = (url: string) =>
   url.length <= 2_000 && URL.canParse(url) && url.startsWith("https://");
-const isSendable = (part: LineMessagePart) =>
-  part.type === "text"
-    ? part.text.trim() !== "" && part.text.length <= CHAT_LIMITS.text
-    : isOpenAddress(part.originalContentUrl) &&
-      isOpenAddress(part.previewImageUrl);
+const fits = (text: string, most: number) =>
+  text.trim() !== "" && text.length <= most;
+/** LINE's limits. It refuses the whole push when one of them is passed. */
+function isSendable(part: LineMessagePart): boolean {
+  if (part.type === "text") return fits(part.text, CHAT_LIMITS.text);
+  if (part.type === "image")
+    return (
+      isOpenAddress(part.originalContentUrl) &&
+      isOpenAddress(part.previewImageUrl)
+    );
+  const { text, actions } = part.template;
+  const [{ label, data, displayText }] = actions;
+  return (
+    fits(part.altText, 1_500) &&
+    fits(text, 160) &&
+    fits(label, 20) &&
+    fits(data, 300) &&
+    fits(displayText, 300)
+  );
+}
 
 /** One push to a group or a person, with the key that makes it arrive once. */
 export async function pushLineMessage(

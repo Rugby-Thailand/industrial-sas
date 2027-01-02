@@ -297,6 +297,7 @@ async function blockerOf(
       message.orgId,
       message.queuedByUserId,
       grantsOf(message),
+      message.warehouseId,
     ))
   )
     return "LINE_NOT_ALLOWED";
@@ -477,13 +478,16 @@ export async function finishMessage(
         ? { acceptedRequestId: tried.acceptedRequestId }
         : {}),
     });
-    // An answer is in the list from the start. A paper could be taken back.
+    // An answer is in the list from the start. The others could be taken back.
     const chat = await ctx.db.get("customerLineChats", message.chatId);
-    if (chat !== null && isPaper(message))
+    if (chat !== null && (isPaper(message) || message.from === "APP"))
       await ctx.db.patch(
         "customerLineChats",
         chat._id,
-        withLast(chat, { ...message, text: undefined }),
+        withLast(
+          chat,
+          isPaper(message) ? { ...message, text: undefined } : message,
+        ),
       );
     return null;
   }

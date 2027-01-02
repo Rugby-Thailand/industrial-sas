@@ -74,7 +74,7 @@ async function projectMessage(
   message: Message,
   rows: ReturnType<typeof readersOf>,
 ): Promise<Infer<typeof messageView>> {
-  const { personId, queuedByUserId } = message;
+  const { personId, queuedByUserId, dispatchId, delivery, answered } = message;
   const again = sendAgainUntil(message);
   const defined = <
     Key extends "text" | "place" | "editedAt" | "state" | "reason",
@@ -118,6 +118,27 @@ async function projectMessage(
             versionNo: message.versionNo!,
           },
         }),
+    ...(dispatchId && delivery
+      ? {
+          delivery: {
+            dispatchId,
+            ...delivery,
+            ...(message.state === "WAITING"
+              ? { leavesAt: message.leavesAt! }
+              : {}),
+            ...(answered
+              ? {
+                  answered: {
+                    at: answered.at,
+                    by: answered.personId
+                      ? await rows.person(answered.personId)
+                      : null,
+                  },
+                }
+              : {}),
+          },
+        }
+      : {}),
     ...(again === undefined ? {} : { sendAgainUntil: again }),
   };
 }

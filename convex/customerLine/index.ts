@@ -1,3 +1,12 @@
+export { primaryConnection } from "./connection";
+export {
+  askOnce,
+  chatToAsk,
+  dropQuestion,
+  keepNotes,
+  questionAbout,
+  type ChatDelivery,
+} from "./deliveries";
 export { recentCustomerMessages } from "./recent";
 export {
   authorizeMessage,
@@ -23,6 +32,7 @@ export { triedPush } from "./validators";
 export { trustedActor, confirmActor } from "./policy";
 export { getLineBotInfo, providerRequest } from "./transportProvider";
 export {
+  buttonCode,
   lineSignature,
   verifyLineSignature,
   encryptLineCredential,
