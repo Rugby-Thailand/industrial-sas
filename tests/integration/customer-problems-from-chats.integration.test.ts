@@ -172,29 +172,53 @@ describe("saving", () => {
       return ctx.db.insert("customerLineMessages", { ...row, orgId: w.orgB });
     });
     const first = messageIds[0]!;
-    for (const wrong of [
-      [first, ...(await ids(w, OTHER_GROUP))],
-      [id(all.find(({ from }) => from === "STAFF"))],
-      [first, id(all.find(({ deletedAt }) => deletedAt !== undefined))],
-      [first, foreign],
-      [foreign],
-    ])
+    const elsewhere = await ids(w, OTHER_GROUP);
+    const ours = id(all.find(({ from }) => from === "STAFF"));
+    const deleted = id(all.find(({ deletedAt }) => deletedAt !== undefined));
+    for (const [wrong, gone] of [
+      [[first, ...elsewhere], elsewhere],
+      [[ours], [ours]],
+      [[deleted, first], [deleted]],
+      [[first, foreign], [foreign]],
+      [[foreign], [foreign]],
+    ] as const)
+      // The form learns what to leave out, and never more than that.
       expect(await save(w, wrong)).toEqual({
         ok: false,
         code: "MESSAGE_NOT_THERE",
+        gone,
       });
     // Who may change customers and may not read the chats takes nothing along.
     const editor = await chatsWorld(NO_CHATS);
     const theirs = await wrote(editor);
     expect(
       await save(editor, theirs.messageIds, {}, editor.admin),
-    ).toMatchObject({ code: "MESSAGE_NOT_THERE" });
+    ).toMatchObject({ code: "MESSAGE_NOT_THERE", gone: theirs.messageIds });
     for (const world of [w, editor]) {
       expect(await rows(world)).toEqual([]);
       expect(
         (await world.rows("customerLineMessages")).filter(({ keep }) => keep),
       ).toEqual([]);
     }
+  });
+
+  it("takes words and files only: a place or a sticker stays for two years at most", async () => {
+    const w = await chatsWorld();
+    await w.linked();
+    await w.hear(
+      sends(
+        { type: "location", title: "Dock", latitude: 13.7, longitude: 100.5 },
+        { ...inGroup, id: "41" },
+      ),
+      sends(
+        { type: "sticker", packageId: "1", stickerId: "2" },
+        { ...inGroup, id: "42" },
+      ),
+    );
+    const [, ...odd] = await ids(w);
+    expect(odd).toHaveLength(2);
+    expect(await save(w, odd)).toMatchObject({ gone: odd });
+    expect((await w.messages()).some(({ keep }) => keep)).toBe(false);
   });
 
   it("refuses a chat that is not a customer's any more", async () => {

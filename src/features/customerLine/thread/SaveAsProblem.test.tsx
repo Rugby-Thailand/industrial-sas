@@ -309,6 +309,55 @@ describe("the form", () => {
     ]);
   });
 
+  it("goes on without a message that is gone, though the page still has it", async () => {
+    show(<ChatsScreen />);
+    const sheet = await open("words");
+    await waitFor(() => expect(photosOf(sheet)).toHaveLength(2));
+    await act(async () => {
+      fireEvent.change(words(), { target: { value: "3 boxes are wet" } });
+    });
+    // Old pages are not live: only the server knows.
+    save.mockResolvedValueOnce({
+      ok: true,
+      value: {
+        ok: false,
+        code: "MESSAGE_NOT_THERE",
+        gone: ["words", "photo-1"],
+      },
+    });
+    await press("Save");
+    expect(photosOf(sheet)).toEqual(["https://files.test/photo-2/0"]);
+    await press("Save");
+    await closed();
+    expect(save.mock.calls[1]![0]).toMatchObject({
+      messageIds: ["photo-2", "more"],
+      words: "3 boxes are wet",
+    });
+  });
+
+  it("has 10 photos at most, also when a file turns out to be one", async () => {
+    const at = (minute: number) => YESTERDAY + minute * (MINUTE / 2);
+    const file = (fields: Partial<ChatMessage>) =>
+      photo("file", { at: at(0), kind: "FILE", ...fields });
+    const row = Array.from({ length: 10 }, (_, n) =>
+      photo(`p-${n}`, { at: at(n + 1) }),
+    );
+    desk.messages = { a: [file({ files: [{ state: "LOADING" }] }), ...row] };
+    show(<ChatsScreen />);
+    const sheet = await open("p-9");
+    await waitFor(() => expect(photosOf(sheet)).toHaveLength(10));
+    await act(async () => {
+      commit((now) => {
+        now.messages.a = [
+          file({ files: [{ state: "READY", type: "image/png" }] }),
+          ...row,
+        ];
+      });
+    });
+    fireEvent.change(words(), { target: { value: "All wet" } });
+    await waitFor(() => expect(photosOf(sheet)).toHaveLength(10));
+  });
+
   it("stays as it is when more messages come, and the chat gets a customer", async () => {
     show(<ChatsScreen />);
     const sheet = await open("words");

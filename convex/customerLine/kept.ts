@@ -7,7 +7,7 @@ import { v, type Infer } from "convex/values";
 
 import type { Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { isPhoto, isShown } from "../model/customerLine/chats";
+import { isPhoto, isShown, saysSomething } from "../model/customerLine/chats";
 import { primaryChat } from "./chats";
 import { holds } from "./connection";
 import { CAPABILITY_GRANTS, type Message } from "./policy";
@@ -29,35 +29,41 @@ function photoOf({ kind, files }: Message) {
 }
 
 /**
- * The messages a new problem takes along, or null: whoever saves it has to
- * read the chat, and each message is the customer's, in that one chat, and
- * still there.
+ * The messages a new problem takes along: whoever saves it has to read the
+ * chat, and each one is the customer's, in that one chat, and still there.
+ * `gone`: those that are not, for whatever reason. It goes on without them.
  */
 export async function messagesToKeep(
   ctx: TenantFunctionContext,
   messageIds: readonly MessageId[],
-): Promise<{ messageId: MessageId; photo: boolean }[] | null> {
-  if (!(await holds(ctx, CAPABILITY_GRANTS.read))) return null;
-  const messages = await Promise.all(
-    messageIds.map((id) => ctx.tenantDb.get<Message>(TABLE, id)),
-  );
-  const found = messages[0] && (await primaryChat(ctx, messages[0].chatId));
-  if (!found || found.chat.state === "NOT_CUSTOMER") return null;
-  const taken = [];
-  for (const message of messages) {
+): Promise<{
+  readonly taken: { messageId: MessageId; photo: boolean }[];
+  readonly gone: MessageId[];
+}> {
+  const messages = (await holds(ctx, CAPABILITY_GRANTS.read))
+    ? await Promise.all(
+        messageIds.map((id) => ctx.tenantDb.get<Message>(TABLE, id)),
+      )
+    : [];
+  const first = messages.find((message) => message !== null);
+  const found = first && (await primaryChat(ctx, first.chatId));
+  const chatId =
+    found && found.chat.state !== "NOT_CUSTOMER" ? found.chat._id : undefined;
+  const taken = messages.flatMap((message) => {
     if (
-      message?.chatId !== found.chat._id ||
+      message === null ||
+      message.chatId !== chatId ||
       message.from !== "CUSTOMER" ||
-      message.deletedAt !== undefined
+      message.deletedAt !== undefined ||
+      !saysSomething(message.kind)
     )
-      return null;
+      return [];
     const state = photoOf(message)?.state;
-    taken.push({
-      messageId: message._id,
-      photo: state === "READY" || state === "LOADING",
-    });
-  }
-  return taken;
+    const photo = state === "READY" || state === "LOADING";
+    return [{ messageId: message._id, photo }];
+  });
+  const is = new Set(taken.map(({ messageId }) => messageId));
+  return { taken, gone: messageIds.filter((id) => !is.has(id)) };
 }
 
 /** In the same transaction as the problem that uses them. */

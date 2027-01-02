@@ -163,11 +163,18 @@ export function ProblemForm({
     },
     enough: !!form.words.trim() && form.kind !== null && form.customer !== null,
   });
-  const taken = problem
+  const wanted = problem
     ? []
     : (start?.chat?.messages ?? []).filter(
         ({ messageId }) => !form.leftOut.includes(messageId),
       );
+  // A file can turn out to be a photo while the form is open: one too many.
+  const tooMany = new Set(
+    wanted
+      .filter(({ photo }) => photo)
+      .slice(PROBLEM_LIMITS.files - photos.photos.length),
+  );
+  const taken = wanted.filter((message) => !tooMany.has(message));
   const chatPhotos =
     problem?.chatPhotos ??
     taken.flatMap(({ messageId, photo }) =>
@@ -304,11 +311,16 @@ export function ProblemForm({
                 return { ok: true, value: { ok: false, code: sent.code } };
               added.push(sent.photo.fileId);
             }
-            return save({
+            const answer = await save({
               ...args,
               files: [...form.files, ...added],
               requestId,
             });
+            if (answer.ok && "gone" in answer.value) {
+              const { gone } = answer.value;
+              set((now) => ({ ...now, leftOut: [...now.leftOut, ...gone] }));
+            }
+            return answer;
           },
           done,
         );

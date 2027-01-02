@@ -500,19 +500,25 @@ export const signChatPhotos = mutationWithOrg({
   },
 });
 
+const MESSAGE_NOT_THERE = "MESSAGE_NOT_THERE";
+type MessageId = Id<"customerLineMessages">;
 /** The messages a new problem comes from. A saved one keeps those it has. */
 async function messagesOf(
   ctx: TenantFunctionContext,
-  wanted: readonly Id<"customerLineMessages">[] = [],
+  wanted: readonly MessageId[] = [],
   before: Problem | null,
+  /** Called with those it has to go on without. */
+  onGone: (messageIds: MessageId[]) => void,
 ): Promise<Result<NonNullable<Problem["messages"]>, FieldFailure>> {
   if (before)
     return wanted.length ? invalid("messageIds") : ok(before.messages ?? []);
   const messageIds = [...new Set(wanted)];
   if (messageIds.length === 0) return ok([]);
   if (messageIds.length > PROBLEM_LIMITS.messages) return invalid("messageIds");
-  const messages = await messagesToKeep(ctx, messageIds);
-  return messages ? ok(messages) : refuse("MESSAGE_NOT_THERE");
+  const { taken, gone } = await messagesToKeep(ctx, messageIds);
+  if (gone.length === 0) return ok(taken);
+  onGone(gone);
+  return refuse(MESSAGE_NOT_THERE);
 }
 
 /** What the problem's photos become, and what has to change for it. */
@@ -555,11 +561,20 @@ export const save = mutationWithOrg({
     messageIds: v.optional(v.array(v.id("customerLineMessages"))),
     ...problemFields,
   },
-  returns: childOutcome,
-  handler: (ctx, args) => {
+  returns: v.union(
+    childOutcome,
+    v.object({
+      ok: v.literal(false),
+      code: v.literal(MESSAGE_NOT_THERE),
+      /** What the form leaves out: a page of old messages is not live. */
+      gone: v.array(v.id("customerLineMessages")),
+    }),
+  ),
+  handler: async (ctx, args) => {
     let was: Problem | null = null;
+    let gone: MessageId[] = [];
     let messages: NonNullable<Problem["messages"]> = [];
-    return writeCustomerChild<Problem>(ctx, args, {
+    const answer = await writeCustomerChild<Problem>(ctx, args, {
       table: TABLE,
       operation: "customer.problem.save",
       documentId: args.problemId,
@@ -572,7 +587,12 @@ export const save = mutationWithOrg({
         if (!valid.ok) return valid;
         const productIds = await productsOf(ctx, args, before);
         if (!productIds.ok) return productIds;
-        const fromChat = await messagesOf(ctx, args.messageIds, before);
+        const fromChat = await messagesOf(
+          ctx,
+          args.messageIds,
+          before,
+          (messageIds) => (gone = messageIds),
+        );
         if (!fromChat.ok) return fromChat;
         messages = fromChat.value;
         const photos = await photosOf(
@@ -629,6 +649,9 @@ export const save = mutationWithOrg({
         ]);
       },
     });
+    return answer.ok || gone.length === 0
+      ? answer
+      : { ok: false as const, code: MESSAGE_NOT_THERE, gone };
   },
 });
 

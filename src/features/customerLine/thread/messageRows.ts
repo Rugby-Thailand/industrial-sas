@@ -1,4 +1,7 @@
-import { isPhoto } from "../../../../convex/model/customerLine/chats";
+import {
+  isPhoto,
+  saysSomething,
+} from "../../../../convex/model/customerLine/chats";
 import { PROBLEM_LIMITS } from "../../../../convex/model/customers/problems";
 import type { ChatMessage, MessagePage } from "../lineApi";
 
@@ -113,17 +116,9 @@ export const goesOn = (
   writerOf(first) === writerOf(second) &&
   second.at - first.at < TOGETHER_MS;
 
-/** Words, or something to look at or to listen to. */
-const SAYS_SOMETHING: ReadonlySet<ChatMessage["kind"]> = new Set([
-  "TEXT",
-  "IMAGE",
-  "VIDEO",
-  "AUDIO",
-  "FILE",
-]);
 /** Whether a problem can be saved from it. */
 export const mayBeProblem = ({ from, deleted, kind }: ChatMessage) =>
-  from === "CUSTOMER" && !deleted && SAYS_SOMETHING.has(kind);
+  from === "CUSTOMER" && !deleted && saysSomething(kind);
 
 /** The photo of a customer's message, if there is or will be one. */
 export function photoOnItsWay({

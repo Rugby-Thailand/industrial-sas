@@ -36,6 +36,10 @@ export const PDF_TYPE = "application/pdf";
 export const isPhoto = (kind: string, type: string | undefined) =>
   type === undefined ? kind === "IMAGE" : type.startsWith("image/");
 
+/** Words, or something to look at or to listen to: a problem can come from it. */
+export const saysSomething = (kind: string) =>
+  ["TEXT", "IMAGE", "VIDEO", "AUDIO", "FILE"].includes(kind);
+
 /** Shown in the browser. Anything else is saved under its name. */
 export const isShown = (type: string | undefined) =>
   type !== undefined &&
