@@ -1,5 +1,5 @@
 import { createPermissionGrants } from "./navigationGrants";
-import { createAiUsagePort, type AiUsagePort } from "./aiUsage";
+import { createAiUsagePort } from "./aiUsage";
 import {
   actionGeneric,
   internalMutationGeneric,
@@ -78,6 +78,7 @@ import {
   type WarehouseId,
 } from "./tenantContext";
 import { createConvexTenantContextLookups } from "./tenantContextLookups";
+import type { TenantActionFunctionContext } from "./tenantActionContext";
 import {
   createTenantDocumentAccess,
   TenantDbError,
@@ -141,27 +142,6 @@ export interface AdditionalPermissionGate {
   readonly permissionCode: string;
   readonly target: { readonly table: TenantTableName };
   readonly entitlementKey?: string;
-}
-
-export interface TenantActionFunctionContext {
-  readonly aiUsage: AiUsagePort;
-  /**
-   * For an internal query that is itself built with `queryWithOrg`: it asks
-   * for the caller's right again, and an action can read nothing else.
-   */
-  readonly runQuery: GenericActionCtx<DataModel>["runQuery"];
-  readonly requestId: string;
-  readonly identity: UserIdentity;
-  readonly tenant: ActiveTenantContext;
-  readonly permission: PermissionDefinition;
-  /** The declared target's status; null when it is missing or another tenant's. */
-  readonly targetStatus: string | null;
-  /**
-   * Present when the action declares `rateLimit`: the persisted per-actor
-   * quota consumed by the authorization preflight. The handler must refuse
-   * the work when `allowed` is false.
-   */
-  readonly quota?: ActionQuotaVerdict;
 }
 
 interface TenantPolicyContext {

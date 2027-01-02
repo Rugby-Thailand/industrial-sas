@@ -461,7 +461,7 @@ describe("one person, until it is done", () => {
         grantedAt: 0,
       });
     });
-    expect((await names()).toSorted()).toEqual(["Fixture A", "Fixture A2"]);
+    expect([...(await names())].sort()).toEqual(["Fixture A", "Fixture A2"]);
     expect(await passOn(packer.userId)).toMatchObject({ ok: true });
     expect(await list("MINE")).toEqual([]);
     expect(await list("MINE", SECOND)).toMatchObject([
@@ -643,7 +643,7 @@ describe("photos of a problem", () => {
       vi.useRealTimers();
     }
     expect((await files()).map(({ _id }) => _id)).toEqual([kept]);
-    expect(deleted.toSorted()).toEqual(gone.toSorted());
+    expect([...deleted].sort()).toEqual([...gone].sort());
   });
 });
 

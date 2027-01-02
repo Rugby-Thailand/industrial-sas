@@ -775,7 +775,7 @@ export const listOfMonth = queryWithOrg({
           });
     const limit = Math.min(Math.max(1, Math.trunc(take)), MAX_BEHIND_A_BAR);
     return {
-      problems: await rowsOf(ctx)(rows.toReversed().slice(0, limit)),
+      problems: await rowsOf(ctx)([...rows].reverse().slice(0, limit)),
       total: rows.length,
     };
   },

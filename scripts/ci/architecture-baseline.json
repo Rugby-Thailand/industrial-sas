@@ -8,7 +8,7 @@
     "convex/hr/self.ts": 1039,
     "convex/hr/shared.ts": 1620,
     "convex/lib/jobScanSearch.ts": 1273,
-    "convex/lib/tenantFunctions.ts": 1103,
+    "convex/lib/tenantFunctions.ts": 1089,
     "convex/model/finishedGoods/jobScans.ts": 1399,
     "convex/procurement/dispatch.ts": 1101,
     "convex/procurement/orders.ts": 2329,

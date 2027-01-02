@@ -77,9 +77,9 @@ import type * as customers_matching from "../customers/matching.js";
 import type * as customers_partMatches from "../customers/partMatches.js";
 import type * as customers_places from "../customers/places.js";
 import type * as customers_placesBackfill from "../customers/placesBackfill.js";
-import type * as customers_provision from "../customers/provision.js";
 import type * as customers_problemAi from "../customers/problemAi.js";
 import type * as customers_problems from "../customers/problems.js";
+import type * as customers_provision from "../customers/provision.js";
 import type * as customers_records from "../customers/records.js";
 import type * as customers_requirements from "../customers/requirements.js";
 import type * as customers_setupAi from "../customers/setupAi.js";
@@ -368,6 +368,7 @@ import type * as lib_signedCatalogueCursor from "../lib/signedCatalogueCursor.js
 import type * as lib_staffLineBindings from "../lib/staffLineBindings.js";
 import type * as lib_stockGuards from "../lib/stockGuards.js";
 import type * as lib_structuredAi from "../lib/structuredAi.js";
+import type * as lib_tenantActionContext from "../lib/tenantActionContext.js";
 import type * as lib_tenantContext from "../lib/tenantContext.js";
 import type * as lib_tenantContextLookups from "../lib/tenantContextLookups.js";
 import type * as lib_tenantDb from "../lib/tenantDb.js";
@@ -864,9 +865,9 @@ declare const fullApi: ApiFromModules<{
   "customers/partMatches": typeof customers_partMatches;
   "customers/places": typeof customers_places;
   "customers/placesBackfill": typeof customers_placesBackfill;
-  "customers/provision": typeof customers_provision;
   "customers/problemAi": typeof customers_problemAi;
   "customers/problems": typeof customers_problems;
+  "customers/provision": typeof customers_provision;
   "customers/records": typeof customers_records;
   "customers/requirements": typeof customers_requirements;
   "customers/setupAi": typeof customers_setupAi;
@@ -1155,6 +1156,7 @@ declare const fullApi: ApiFromModules<{
   "lib/staffLineBindings": typeof lib_staffLineBindings;
   "lib/stockGuards": typeof lib_stockGuards;
   "lib/structuredAi": typeof lib_structuredAi;
+  "lib/tenantActionContext": typeof lib_tenantActionContext;
   "lib/tenantContext": typeof lib_tenantContext;
   "lib/tenantContextLookups": typeof lib_tenantContextLookups;
   "lib/tenantDb": typeof lib_tenantDb;
