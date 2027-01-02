@@ -316,20 +316,25 @@ describe("the pictures this browser sent", () => {
         revokeObjectURL: (url: string) => alive.delete(url),
       }),
     );
-    const photo = async (name: string) => {
-      addFiles(A, [new File(["x"], name, { type: "image/png" })], put);
-      await vi.waitFor(() => expect(names(A)).toEqual([name]));
+    const photos = async () => {
+      const four = ["1", "2", "3", "4"].map((n) => `${n}.png`);
+      addFiles(
+        A,
+        four.map((name) => new File(["x"], name, { type: "image/png" })),
+        put,
+      );
+      await vi.waitFor(() => expect(names(A)).toEqual(four));
       const { asked, send, answer } = server();
       const sent = sendBox(A, send);
       answer(null);
       await sent;
       return asked[0]!.clientId;
     };
-    const first = await photo("first.png");
-    expect(alive).toContain(sentPicture(first, 0));
+    const first = await photos();
+    expect(alive).toContain(sentPicture(first, 3));
     let last = first;
-    for (let more = 0; more < 40; more += 1) last = await photo(`${more}.png`);
-    expect(sentPicture(first, 0)).toBeUndefined();
-    expect(alive).toContain(sentPicture(last, 0));
+    for (let more = 0; more < 10; more += 1) last = await photos();
+    expect(sentPicture(first, 3)).toBeUndefined();
+    expect(alive).toContain(sentPicture(last, 3));
   });
 });
