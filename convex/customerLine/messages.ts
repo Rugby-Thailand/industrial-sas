@@ -185,7 +185,7 @@ export function startSending(
 }
 
 export async function startWorker(
-  ctx: TenantFunctionContext,
+  ctx: Pick<TenantFunctionContext, "scheduler">,
   worker: Worker,
   messageId: Id<"customerLineMessages">,
   waitMs: number,
@@ -367,6 +367,31 @@ async function giveUp(
   return (await ctx.db.get("customerLineMessages", message._id)) as LineMessage;
 }
 
+/** It can leave now: it waits, its time has come, and nobody has it. */
+const isDue = (message: Message | null, now: number): message is LineMessage =>
+  isSending(message) &&
+  message.state === "WAITING" &&
+  now >= message.leavesAt &&
+  now >= (message.leaseExpiresAt ?? 0);
+
+/**
+ * Not now: it leaves at that time. What an earlier try left behind stays as it
+ * is, so one that LINE may have goes with the same key, or not at all once
+ * LINE forgot that key.
+ */
+export async function putOffMessage(
+  ctx: MutationCtx,
+  messageId: Id<"customerLineMessages">,
+  leavesAt: number,
+  worker: Worker,
+) {
+  const message = await ctx.db.get("customerLineMessages", messageId);
+  const now = Date.now();
+  if (!isDue(message, now)) return;
+  await ctx.db.patch("customerLineMessages", messageId, { leavesAt });
+  await startWorker(ctx, worker, messageId, leavesAt - now);
+}
+
 /**
  * Takes the message for one try. `failed` is the row after it was given up,
  * for the owner of the paper. `null`: not its time, or somebody has it.
@@ -379,13 +404,7 @@ export async function claimMessage(
 ) {
   const message = await ctx.db.get("customerLineMessages", messageId);
   const now = Date.now();
-  if (
-    !isSending(message) ||
-    message.state !== "WAITING" ||
-    now < message.leavesAt ||
-    now < (message.leaseExpiresAt ?? 0)
-  )
-    return null;
+  if (!isDue(message, now)) return null;
   // A lease that nobody finished may have sent it before it stopped.
   const uncertain = message.uncertain || message.leaseId !== undefined;
   const blocker =

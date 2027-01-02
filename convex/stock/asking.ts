@@ -24,6 +24,7 @@ import {
   finishMessage,
   keepNotes,
   pushMessage,
+  putOffMessage,
   triedPush,
   type LineMessage,
 } from "../customerLine";
@@ -38,6 +39,7 @@ import {
 } from "../lib/tenantStorage";
 import { CODE } from "../model/authorization/featureRegistry";
 import {
+  byDay,
   leavesAt,
   QUESTION_BUTTON,
   questionText,
@@ -191,6 +193,21 @@ const wantedBy =
     return (await askTime(ctx, row, Date.now())) !== null;
   };
 
+/**
+ * For how long this business writes to no customer, in ms. A try or a run that
+ * comes late can be in the night, also when its question was for the evening.
+ */
+async function untilDay(
+  { db }: Pick<QueryCtx, "db">,
+  messageId: Id<"customerLineMessages">,
+) {
+  const question = await db.get("customerLineMessages", messageId);
+  const organization =
+    question && (await db.get("organizations", question.orgId));
+  const now = Date.now();
+  return organization ? byDay(now, organization.settings.timezone) - now : 0;
+}
+
 export const claim = internalMutation({
   args: { messageId: work.messageId, codeHash: v.string() },
   returns: v.union(
@@ -204,12 +221,13 @@ export const claim = internalMutation({
     }),
   ),
   handler: async (ctx, { messageId, codeHash }) => {
-    const claimed = await claimMessage(
-      ctx,
-      messageId,
-      wantedBy(ctx),
-      internal.stock.asking.deliver,
-    );
+    const { deliver } = internal.stock.asking;
+    const night = await untilDay(ctx, messageId);
+    if (night) {
+      await putOffMessage(ctx, messageId, Date.now() + night, deliver);
+      return null;
+    }
+    const claimed = await claimMessage(ctx, messageId, wantedBy(ctx), deliver);
     if (!claimed?.send) return null;
     await ctx.db.patch("customerLineMessages", messageId, {
       codeHash,
@@ -223,7 +241,9 @@ export const claim = internalMutation({
 export const authorize = internalQuery({
   args: work,
   returns: v.boolean(),
-  handler: (ctx, args) => authorizeMessage(ctx, args, wantedBy(ctx)),
+  handler: async (ctx, args) =>
+    (await untilDay(ctx, args.messageId)) === 0 &&
+    (await authorizeMessage(ctx, args, wantedBy(ctx))),
 });
 
 export const finish = internalMutation({

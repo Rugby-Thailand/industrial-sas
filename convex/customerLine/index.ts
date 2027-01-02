@@ -21,6 +21,7 @@ export {
   mayTakeBack,
   MESSAGE_HOLD_MS,
   pushMessage,
+  putOffMessage,
   queuePaper,
   sendAgainUntil,
   takeBackMessage,

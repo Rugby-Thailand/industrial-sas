@@ -3,7 +3,7 @@
  * one tap: when the question goes out and when not, what a tap does, and what
  * the thread and the stock say of it.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   ALICE,
@@ -206,6 +206,76 @@ describe("The question", () => {
       .toEqual([questionText({ number: late.number, pallets: 1 })]);
     await w.chats.pass(4 * HOUR);
     expect(line.servers.pushes).toHaveLength(2);
+  });
+
+  it.each([
+    ["LINE may have it", () => line.servers.lost, 1],
+    ["LINE was busy", () => status(429), 0],
+  ] as const)(
+    "waits for the morning with its next try when %s",
+    async (_why, answer, there) => {
+      const w = await askingWorld();
+      const sending = await w.sending();
+      line.servers.answers.push.push(answer(), status(429));
+      await w.road(w.stock.follow(sending, { expectedAt: at(4, "19:59") }));
+      await w.chats.pass(at(4, "20:30") - START);
+      expect(line.servers.pushes).toHaveLength(2);
+      expect(line.servers.arrived).toHaveLength(there);
+      const morning = { state: "ASKS", at: at(5, "08:00") };
+      expect(await w.asked(sending)).toEqual(morning);
+      await w.chats.pass(at(5, "08:00") - Date.now() - 1);
+      expect(line.servers.pushes).toHaveLength(2);
+      await w.chats.pass(1);
+      // With the same key, so LINE knows it when it has it.
+      expect(line.servers.pushes).toHaveLength(3);
+      expect(new Set(line.servers.pushes.map(({ key }) => key)).size).toBe(1);
+      expect(line.servers.arrived).toHaveLength(1);
+      expect(await w.asked(sending)).toMatchObject({ state: "ASKED" });
+      await w.chats.pass(24 * HOUR);
+      expect(line.servers.pushes).toHaveLength(3);
+    },
+  );
+
+  it("does not go again in the morning when LINE forgot its key by then", async () => {
+    const w = await askingWorld();
+    const sending = await w.sending();
+    line.servers.answers.push.push(line.servers.lost, reset);
+    await w.road(w.stock.follow(sending, { expectedAt: at(4, "19:59") }));
+    await w.chats.pass(at(4, "20:30") - START);
+    await w.chats.t.run(async (ctx) => {
+      const [question] = (
+        await ctx.db.query("customerLineMessages").collect()
+      ).filter(({ kind }) => kind === "QUESTION");
+      await ctx.db.patch(question!._id, {
+        keyMadeAt: question!.keyMadeAt! - 12 * HOUR,
+      });
+    });
+    await w.chats.pass(24 * HOUR);
+    expect(line.servers.pushes).toHaveLength(2);
+    expect(await w.asked(sending)).toEqual({ state: "NOT_SURE", at: null });
+  });
+
+  it("is stopped at the last moment when it just became night", async () => {
+    const w = await askingWorld();
+    const sending = await w.sending();
+    const night = at(4, "20:00");
+    await w.road(w.stock.follow(sending, { expectedAt: night - 5 }));
+    // It is taken a moment before, and the night begins on its way to LINE.
+    let taken = night;
+    const decrypt = crypto.subtle.decrypt.bind(crypto.subtle);
+    vi.spyOn(crypto.subtle, "decrypt").mockImplementationOnce((...args) => {
+      taken = Date.now();
+      vi.setSystemTime(night);
+      return decrypt(...args);
+    });
+    await w.chats.pass(at(4, "20:30") - START);
+    expect(taken).toBeLessThan(night);
+    expect(line.servers.pushes).toEqual([]);
+    expect(await w.asked(sending)).toEqual({
+      ...{ state: "ASKS", at: at(5, "08:00") },
+    });
+    await w.chats.pass(at(5, "08:01") - Date.now());
+    expect(line.servers.arrived).toHaveLength(1);
   });
 
   it("can be taken back with 'Delivered', and still goes out once after", async () => {
