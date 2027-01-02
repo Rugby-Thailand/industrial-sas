@@ -83,19 +83,25 @@ interface Found {
   }[];
 }
 
+const NOTHING: Found = { customer: null, jobs: [], products: [] };
+
 interface FoundJob {
   readonly number: string;
   readonly customerId?: Id<"customers"> | undefined;
   readonly productId?: Id<"finishedGoodsProducts"> | undefined;
 }
 
-/** Jobs of these numbers in the reader's warehouses, packed or on sheets. */
+/**
+ * Jobs of these numbers in the reader's warehouses, packed or on sheets. None
+ * for somebody who only works with finished goods, as on the customer's page.
+ */
 async function jobsOf(
   ctx: TenantFunctionContext,
   numbers: readonly string[],
 ): Promise<readonly FoundJob[]> {
   if (numbers.length === 0) return [];
-  const { warehouses } = await allowedCustomerWarehouses(ctx);
+  const { hasWarehouseRead, warehouses } = await allowedCustomerWarehouses(ctx);
+  if (!hasWarehouseRead) return [];
   const found = await Promise.all(
     numbers.flatMap((number) =>
       warehouses.slice(0, MAX_WAREHOUSES).map(async ({ _id: warehouseId }) => {
@@ -168,6 +174,8 @@ const lookUp = queryWithOrg({
       (await ctx.tenantDb.get<Doc<"customers">>("customers", owner.customerId));
     const customer =
       owner && row?.status === "ACTIVE" ? { ...row, sure: owner.sure } : null;
+    // Asked about one customer, it says nothing of any other.
+    if (args.customerId !== undefined && !customer) return NOTHING;
     // A sheet may not say whose it is.
     const kept = jobs.filter(
       ({ customerId }) =>
@@ -275,13 +283,29 @@ export const propose = actionWithOrg({
         : args.text !== undefined && !args.photo
           ? { kind: "TEXT", text: args.text }
           : null;
+    /** What is here of what was read, for the customer it is about. */
+    const look = async (asked: {
+      readonly jobs: string[];
+      readonly name?: string;
+    }) => {
+      const answer = (await ctx.read?.({
+        ...asked,
+        ...(args.customerId === undefined
+          ? {}
+          : { customerId: args.customerId }),
+      })) as TenantFunctionOutcome<Found> | undefined;
+      // Their right may be taken away while the AI reads.
+      return answer?.ok ? answer.value : NOTHING;
+    };
     const valid =
       source !== null &&
       (source.kind === "TEXT"
         ? validSetupText(source.text)
         : source.contentType.startsWith("image/") &&
           DOCUMENT_TYPES.includes(source.contentType) &&
-          isCustomerFileLink(ctx.tenant.organization._id, source.url));
+          isCustomerFileLink(ctx.tenant.organization._id, source.url)) &&
+      (args.customerId === undefined ||
+        (await look({ jobs: [] })).customer !== null);
     const read = await runStructuredAi(ctx, {
       eventPrefix: "customer.problemAi",
       fallback: "MANUAL_EDIT",
@@ -299,15 +323,10 @@ export const propose = actionWithOrg({
     });
     if (!read.ok) return read;
     const { kind, quantity, words, customerName, jobs, unsure } = read.value;
-    const answer = (await ctx.read?.({
+    const found = await look({
       jobs: [...jobs],
-      ...(args.customerId === undefined ? {} : { customerId: args.customerId }),
       ...(customerName ? { name: customerName } : {}),
-    })) as TenantFunctionOutcome<Found> | undefined;
-    // Their right was taken away while the answer was on its way.
-    const found: Found = answer?.ok
-      ? answer.value
-      : { customer: null, jobs: [], products: [] };
+    });
     const isSure = (part: ProblemPart) => !unsure.includes(part);
     // Numbers of several customers are told apart by whoever saves it.
     const jobsSure = isSure("jobs") && found.customer !== null;

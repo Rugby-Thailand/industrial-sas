@@ -5,16 +5,18 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { CUSTOMER_PROBLEM_AI_RATE_LIMIT } from "../../convex/customers/problemAi";
 import * as problems from "../../convex/customers/problems";
 import { CODE } from "../../convex/model/authorization/featureRegistry";
+import { NAVIGATION_PERMISSION } from "../../convex/model/authorization/navigationPermissions";
 import { numberKey } from "../../convex/model/stock/packJobs";
 import { FLOOR_STAFF, customerWorld } from "../fixtures/customer-world";
 import { jobScan } from "../fixtures/dashboard-world";
 import { call, expectAllowed, expectDenied } from "../fixtures/domain-results";
 
 const transport = vi.fn<typeof fetch>();
-/** What the model says, whether it is true or not. */
-const says = (value: object) =>
-  transport.mockResolvedValueOnce(
-    new Response(
+/** What the model says, whether it is true or not, after something else. */
+const says = (value: object, meanwhile = async () => {}) =>
+  transport.mockImplementationOnce(async () => {
+    await meanwhile();
+    return new Response(
       JSON.stringify({
         choices: [
           {
@@ -33,8 +35,8 @@ const says = (value: object) =>
           },
         ],
       }),
-    ),
-  );
+    );
+  });
 
 beforeEach(() => {
   vi.stubGlobal("fetch", transport);
@@ -214,6 +216,35 @@ it("leaves out the jobs and products of another customer", async () => {
   });
 });
 
+it("asks no AI about a customer who is not here, and names nobody else's jobs", async () => {
+  const { world, beta, propose, read, job, seed } = await setup();
+  await job("W26-7", beta);
+  const [gone, foreign] = await seed(async (ctx, { customer }) => {
+    const other = await customer("F", "Foreign");
+    await ctx.db.patch(other, { orgId: world.orgB });
+    return [
+      await customer("G", "Gamma Gone", { status: "ARCHIVED" }),
+      other,
+    ] as const;
+  });
+  for (const customerId of [gone, foreign, "nobody"])
+    expect(
+      expectAllowed(
+        await propose({ text: "Job W26-7 is missing", customerId }),
+      ),
+    ).toMatchObject({ ok: false, error: { code: "PROMPT_INVALID" } });
+  expect(transport).not.toHaveBeenCalled();
+
+  // Archived while the AI was reading.
+  const soon = await seed((_ctx, { customer }) => customer("S", "Soon Gone"));
+  says({ kind: "MISSING", jobs: ["W26-7"] }, () =>
+    world.t.run((ctx) => ctx.db.patch(soon, { status: "ARCHIVED" })),
+  );
+  expect(await read("Job W26-7 is missing", { customerId: soon })).toEqual({
+    kind: { value: "MISSING", sure: true },
+  });
+});
+
 it("reads the picture that was just added, and no other address", async () => {
   const { world, propose } = await setup();
   const photo = expectAllowed(
@@ -257,27 +288,45 @@ it("reads the picture that was just added, and no other address", async () => {
 it("needs the right to change customers, and stops after its limit", async () => {
   const floor = await setup(FLOOR_STAFF);
   expectDenied(await floor.propose({ text: "20 missing" }));
-  // Sees customers but no warehouse, so a job is not confirmed to be there.
-  const office = await setup({
-    roleA: "CUSTOMER_EDITOR",
-    extraRoles: [
-      {
-        key: "CUSTOMER_EDITOR",
-        permissionCodes: [CODE.customers.read, CODE.customers.update],
-      },
-    ],
-  });
-  await office.job("W26-7", office.beta);
-  says({ kind: "MISSING", jobs: ["W26-7"] });
-  expect(await office.read("W26-7 missing")).toEqual({
-    kind: { value: "MISSING", sure: true },
-  });
-  for (let i = 1; i < CUSTOMER_PROBLEM_AI_RATE_LIMIT.limit; i += 1) {
+  // Sees customers but no warehouse, so a job is not confirmed to be there,
+  // not even for somebody who packs in it.
+  const sees = (key: string, ...more: string[]) =>
+    setup({
+      roleA: key,
+      extraRoles: [
+        {
+          key,
+          permissionCodes: [
+            CODE.customers.read,
+            CODE.customers.update,
+            ...more,
+          ],
+        },
+      ],
+    });
+  const packer = await sees(
+    "PACKING_EDITOR",
+    NAVIGATION_PERMISSION.finishedGoodsOperations,
+  );
+  const office = await sees("CUSTOMER_EDITOR");
+  for (const { job, beta, read } of [packer, office]) {
+    await job("W26-7", beta);
+    says({ kind: "MISSING", jobs: ["W26-7"] });
+    expect(await read("W26-7 missing")).toEqual({
+      kind: { value: "MISSING", sure: true },
+    });
+  }
+  transport.mockClear();
+  says({ kind: "MISSING" });
+  await office.propose({ text: "20 missing" });
+  for (let i = 2; i < CUSTOMER_PROBLEM_AI_RATE_LIMIT.limit; i += 1) {
     says({ kind: "MISSING" });
     await office.propose({ text: "20 missing" });
   }
   expect(
     expectAllowed(await office.propose({ text: "20 missing" })),
   ).toMatchObject({ ok: false, error: { code: "RATE_LIMITED" } });
-  expect(transport).toHaveBeenCalledTimes(CUSTOMER_PROBLEM_AI_RATE_LIMIT.limit);
+  expect(transport).toHaveBeenCalledTimes(
+    CUSTOMER_PROBLEM_AI_RATE_LIMIT.limit - 1,
+  );
 });
