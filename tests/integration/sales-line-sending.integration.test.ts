@@ -154,8 +154,11 @@ async function lineWorld(...more: Parameters<typeof salesWorld>) {
     throw new Error("The worker never stops planning itself");
   };
   const change = (
-    fields: Partial<Omit<Doc<"customerLineChats">, "customerId" | "lastAt">> & {
+    fields: Partial<
+      Omit<Doc<"customerLineChats">, "customerId" | "last" | "lastAt">
+    > & {
       customerId?: Id<"customers"> | undefined;
+      last?: undefined;
       lastAt?: number | undefined;
     },
   ) => t.run((ctx) => ctx.db.patch(w.chatId, fields));
@@ -1205,6 +1208,25 @@ describe("where it can go", () => {
       expect(all).not.toContain(price);
       await w.settle();
     }
+  });
+
+  it("brings no chat back that somebody said meanwhile is no customer's", async () => {
+    const w = await lineWorld();
+    const ready = await w.ready();
+    line.answers.push(async () => {
+      await w.change({
+        ...{ state: "NOT_CUSTOMER", customerId: undefined },
+        ...{ last: undefined, lastAt: undefined },
+      });
+      return Response.json({});
+    });
+    saved({ ok: true, value: await w.sendLine(ready) });
+    await w.settle();
+    // It went, and that is still on the record of the quotation.
+    expect((await w.messages())[0]).toMatchObject({ state: "SENT" });
+    const chat = await w.t.run((ctx) => ctx.db.get(w.chatId));
+    expect(chat).not.toHaveProperty("last");
+    expect(chat).not.toHaveProperty("lastAt");
   });
 
   it("checks again right before the call to LINE", async () => {

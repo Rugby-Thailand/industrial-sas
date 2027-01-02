@@ -1061,6 +1061,24 @@ describe("The notes in the thread", () => {
     expect(await answered()).toEqual({ ...pressed, counts: false });
   });
 
+  it("bring no chat back that somebody said is no customer's", async () => {
+    const w = await askingWorld();
+    line.servers.answers.push.push(async () => {
+      // On its way to LINE, before the messages of the chat are deleted.
+      await w.chats.change({
+        ...{ state: "NOT_CUSTOMER", customerId: undefined },
+        ...{ last: undefined, lastAt: undefined, waitingSince: undefined },
+      });
+      return Response.json({});
+    });
+    await w.sendingAsked();
+    expect(line.servers.pushes).toHaveLength(1);
+    const chat = await w.chats.chatRow();
+    expect(chat).not.toHaveProperty("last");
+    expect(chat).not.toHaveProperty("lastAt");
+    expect(await w.chats.list("ALL")).toEqual([]);
+  });
+
   it("never offer to ask again, also when it may not have arrived", async () => {
     const w = await askingWorld();
     line.servers.answers.push.push(line.servers.lost, reset, reset, reset);

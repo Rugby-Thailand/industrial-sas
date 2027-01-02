@@ -488,7 +488,9 @@ async function isThere(
   });
   // An answer is in the list from the start. The others could be taken back.
   const chat = await ctx.db.get("customerLineChats", message.chatId);
-  if (chat !== null && (isPaper(message) || message.from === "APP"))
+  // Somebody said meanwhile that it is no customer's: no list has it any more.
+  if (chat === null || chat.state === "NOT_CUSTOMER") return;
+  if (isPaper(message) || message.from === "APP")
     await ctx.db.patch(
       "customerLineChats",
       chat._id,
