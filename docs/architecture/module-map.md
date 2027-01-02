@@ -319,7 +319,7 @@ One customer has rows in several tables (`convex/customers/schema.ts`). Pure rul
 
 - Writes to a customer's own rows use `writeCustomerChild()` in `convex/customers/childWrites.ts`: replay, customer and version checks, audit row and receipt. Names, phone numbers and free text stay out of the audit row.
 - Warehouse staff get requirements through `convex/finishedGoods/jobRequirements.ts`. Access to the job or product is enough; customer read is not needed. It returns the name, requirement lines and delivery sites, never a contact, tax ID or note.
-- `src/features/customers` has one public import for other features: `CustomerPicker` from its `index.ts`. Wording that finished goods also shows is in `src/components/customers`.
+- Other features import from `index.ts` of `src/features/customers`: `CustomerPicker`, and for a screen about customers `CustomerGate` and `CustomerWriteSession`. Wording that finished goods also shows is in `src/components/customers`.
 
 To deploy these records, follow [customer records](../operations/customer-records.md).
 
@@ -348,6 +348,12 @@ To deploy these records, follow [customer records](../operations/customer-record
 - **Names.** LINE's name of a group is deleted when the chat is linked (LINE's User Data Policy 3.2.3). We keep no list of members or friends; somebody is in `customerLinePeople` once they wrote.
 
 Tests: `tests/integration/customer-line-*.integration.test.ts`, with stand-ins for LINE and R2 in `tests/fixtures/chats-world.ts`.
+
+The screens are in `src/features/customerLine`: `ChatsScreen.tsx` has the list and `Thread.tsx` the open chat, with its messages in `thread` and the answer in `answer`. `settings` has the page for the account.
+
+- **The address says which chat is open** (`?chat=`), which list (`?list=`) and whose chats (`?customerId=`). On a phone an open chat is a step of its own for Back, and covers the page: `data-covers-page` hides the header and the bar of `DesktopShell`.
+- **An answer lives outside the components**, in `answer/answerStore.ts`, one for each person and chat. So words typed for one customer cannot get into another chat. The words, the files that are uploaded and the `clientId` of a try are kept in the browser until the answer is saved.
+- **Only what is open is asked for.** However far somebody scrolls up, two pages of messages are live: the newest and the last older one. Both end when the chat closes. Addresses of files are asked for only near the screen (`thread/fileLinks.tsx`).
 
 ## Quotations and orders
 
