@@ -201,23 +201,23 @@ function OpenThread({
       () => setOff(undefined),
     );
   }
-  /** With words in the box it goes with them; without, it counts at once. */
-  function setTime(at: number | null) {
-    if (key === null) return;
-    const filled = box.text.trim() !== "" || box.files.length > 0;
-    const saved = chat.remindAt !== undefined;
-    if (at === null) {
-      const same = box.remindAt === chat.remindAt;
-      setReminder(key, undefined);
-      if (!saved || !same) return;
-    } else {
-      setReminder(key, at);
-      if (filled) return;
-    }
+  const saveTime = (at: number | null) =>
     void command.run(
       () => remind({ chatId, remindAt: at }),
       () => setOff(undefined),
     );
+  /** With words in the box it goes with them; without, it counts at once. */
+  function setTime(at: number | null) {
+    if (key === null) return;
+    setReminder(key, at ?? undefined);
+    const filled = box.text.trim() !== "" || box.files.length > 0;
+    const saved = chat.remindAt !== undefined && box.remindAt === chat.remindAt;
+    if (at === null ? saved : !filled) saveTime(at);
+  }
+  function cancelSavedTime() {
+    if (key !== null && box.remindAt === chat.remindAt)
+      setReminder(key, undefined);
+    saveTime(null);
   }
   async function send() {
     setOff(undefined);
@@ -280,7 +280,7 @@ function OpenThread({
         busy={command.busy}
         onNoAnswer={takeOff}
         onUndo={undo}
-        onCancelReminder={() => setTime(null)}
+        onCancelReminder={cancelSavedTime}
       />
       {command.error ? (
         <Notice
