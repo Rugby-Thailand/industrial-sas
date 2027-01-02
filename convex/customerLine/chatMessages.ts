@@ -327,12 +327,31 @@ const answerProblem = async (
       : await ctx.tenantDb.get<Doc<"customers">>("customers", chat.customerId),
   );
 
+/** A time to come back to what was answered. One to answer then is over. */
+const followUpOf = ({ remindAt, putOffSince }: Chat) =>
+  putOffSince === undefined ? remindAt : undefined;
+
 /** A colleague's answer that is, or may be, in the chat. */
 const isAnswerOfOther = (message: Message, me: Id<"users">) =>
   message.from === "STAFF" &&
   message.sourceId === undefined &&
   message.queuedByUserId !== me &&
   mayHaveArrived(message);
+
+/** A colleague answered what this person has not seen yet, and who it was. */
+async function answeredBy(
+  ctx: TenantFunctionContext,
+  after: readonly Message[],
+) {
+  const other = after.find((message) =>
+    isAnswerOfOther(message, ctx.tenant.actor._id),
+  );
+  if (other === undefined) return null;
+  const by = await ctx.members.displayName(other.queuedByUserId!);
+  return { code: "ANSWERED_ALREADY", ...(by === null ? {} : { by }) };
+}
+
+const sendRefusal = v.object({ code: v.string(), by: v.optional(v.string()) });
 
 /**
  * Answer a chat: a text, files, or both. `clientId` is a UUID the browser
@@ -352,7 +371,7 @@ export const send = mutationWithOrg({
   },
   returns: v.union(
     v.object({ messageId: v.id("customerLineMessages") }),
-    v.object({ code: v.string(), by: v.optional(v.string()) }),
+    sendRefusal,
   ),
   handler: async (ctx, args) => {
     const found = await chatToAnswer(ctx, args.chatId);
@@ -379,13 +398,9 @@ export const send = mutationWithOrg({
     const problem = await answerProblem(ctx, found);
     if (problem !== null) return refused(problem);
 
-    const actor = ctx.tenant.actor._id;
     const after = await messagesAfter(ctx, chat, args.seen);
-    const other = after.find((message) => isAnswerOfOther(message, actor));
-    if (other !== undefined) {
-      const by = await ctx.members.displayName(other.queuedByUserId!);
-      return { code: "ANSWERED_ALREADY", ...(by === null ? {} : { by }) };
-    }
+    const answered = await answeredBy(ctx, after);
+    if (answered !== null) return answered;
     const uploads = [];
     for (const fileId of fileIds) {
       const upload = await ownUpload(ctx, chat, fileId, now);
@@ -429,17 +444,20 @@ export const send = mutationWithOrg({
     })) as Id<"customerLineMessages">;
     for (const upload of uploads)
       await ctx.tenantDb.delete("customerLineUploads", upload._id);
+    // What came while this was written was not answered by it.
+    const waitingSince = firstUnseen(after);
     await ctx.tenantDb.patch("customerLineChats", chat._id, {
       ...withLast(
         chat,
         await ctx.tenantDb.getX<Message>("customerLineMessages", messageId),
       ),
       ...NOBODY_WAITS,
-      // What came while this was written was not answered by it.
-      waitingSince: firstUnseen(after),
-      ...(remindAt === undefined ? {} : { remindAt }),
+      waitingSince,
+      remindAt:
+        waitingSince === undefined ? (remindAt ?? followUpOf(chat)) : undefined,
     });
-    if (remindAt !== undefined) await scheduleReminder(ctx, chat._id, remindAt);
+    if (waitingSince === undefined && remindAt !== undefined)
+      await scheduleReminder(ctx, chat._id, remindAt);
     await sendAnswer(ctx, messageId);
     return { messageId };
   },
@@ -448,13 +466,17 @@ export const send = mutationWithOrg({
 /**
  * Send an answer that failed once more. When LINE may have it, it goes with
  * the same key, so it cannot arrive twice; after a day that is not possible
- * any more, and the answer is `LINE_NOT_SURE`.
+ * any more, and the answer is `LINE_NOT_SURE`. `seen` as in `send`.
  */
 export const again = mutationWithOrg({
   ...sendGate,
-  args: { chatId: v.string(), messageId: v.id("customerLineMessages") },
-  returns: mutationResult,
-  handler: async (ctx, { chatId, messageId }) => {
+  args: {
+    chatId: v.string(),
+    messageId: v.id("customerLineMessages"),
+    seen: v.id("customerLineMessages"),
+  },
+  returns: v.union(v.null(), sendRefusal),
+  handler: async (ctx, { chatId, messageId, seen }) => {
     const found = await chatToAnswer(ctx, chatId);
     if ("code" in found) return found;
     const { chat } = found;
@@ -474,22 +496,33 @@ export const again = mutationWithOrg({
     if (now > (sendAgainUntil(message) ?? now)) return refused("LINE_NOT_SURE");
     const problem = await answerProblem(ctx, found);
     if (problem !== null) return refused(problem);
+    const answered = await answeredBy(
+      ctx,
+      await messagesAfter(ctx, chat, seen),
+    );
+    if (answered !== null) return answered;
+    const waited = waitedSince(chat);
     const sending = {
       ...startAnswer(ctx, message as LineMessage, now),
       // One that may be in the chat already stays where it is.
       at: message.uncertain ? message.at : now,
-      waitedSince: waitedSince(chat),
+      waitedSince: waited,
     };
     await ctx.tenantDb.patch("customerLineMessages", messageId, sending);
+    // It answers what was there when it was written, and nothing after it.
+    const waitingSince =
+      waited === undefined
+        ? undefined
+        : await firstFromCustomer(
+            ctx.tenantDb,
+            chat._id,
+            Math.max(waited, message.at + 1),
+          );
     await ctx.tenantDb.patch("customerLineChats", chat._id, {
       ...withLast(chat, { ...message, ...sending }),
       ...NOBODY_WAITS,
-      // It answers what was there when it was written, and nothing after it.
-      waitingSince: await firstFromCustomer(
-        ctx.tenantDb,
-        chat._id,
-        message.at + 1,
-      ),
+      waitingSince,
+      remindAt: waitingSince === undefined ? followUpOf(chat) : undefined,
     });
     await sendAnswer(ctx, messageId);
     return null;

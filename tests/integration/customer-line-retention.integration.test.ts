@@ -147,6 +147,7 @@ describe("messages", () => {
     const chat = await w.chatRow();
     expect(chat).toMatchObject({ state: "LINKED" });
     expect(chat.last).toBeUndefined();
+    expect(chat.waitingSince).toBeUndefined();
   });
 });
 
@@ -161,6 +162,7 @@ describe("chats that nobody linked", () => {
       follows(lineId("U", 0x99)),
       joins(lineId("C", 0x98)),
       says("Kept for a problem"),
+      says("Said after it"),
     );
     await w.linked();
     const [used] = await w.messages(ALICE);
@@ -179,6 +181,10 @@ describe("chats that nobody linked", () => {
     expect(
       (await w.rows("customerLineMessages")).map(({ text }) => text),
     ).toEqual(["Kept for a problem", "Where is my order?"]);
+    // What was deleted is not in the list either, and nobody waits for it.
+    const kept = await w.chatRow(ALICE);
+    expect(kept.last).toBeUndefined();
+    expect(kept.waitingSince).toBeUndefined();
     expect(fake.servers.stored.size).toBe(0);
   });
 
@@ -236,9 +242,17 @@ describe("files that were never sent", () => {
 
 it("touches no chat while there is no storage to delete from", async () => {
   const w = await chatsWorld();
-  await w.hear(says("Old", inGroup));
-  await w.pass(messagesMs);
+  const { chatId } = await w.linked();
+  await w.hear(says("Nobody linked this", { group: OTHER_GROUP }));
+  await w.admin.mutation(api.customerLine.chatMessages.startFile, {
+    chatId,
+    name: "never-sent.png",
+    contentType: "image/png",
+    size: 5,
+  });
+  await w.pass(messagesMs + DAY);
   vi.stubEnv("R2_BUCKET", "");
   await clean(w);
-  expect(await w.messages()).toHaveLength(1);
+  expect(await w.rows("customerLineMessages")).toHaveLength(2);
+  expect(await w.rows("customerLineUploads")).toHaveLength(1);
 });

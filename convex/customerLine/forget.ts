@@ -12,7 +12,7 @@ import {
   internalMutation,
   internalQuery,
 } from "../_generated/server";
-import { chatDb, deleteMessage } from "./chatRows";
+import { chatDb, deleteMessage, NOBODY_WAITS } from "./chatRows";
 import type { Chat, Message, Person } from "./policy";
 import { openToken } from "./transportCrypto";
 import { leaveLineGroup } from "./transportProvider";
@@ -59,7 +59,17 @@ export const messages = internalMutation({
         await deleteMessage(ctx, db, message, now);
     }
     if (found.isDone) {
-      if (kept && unlessSince !== undefined) return null;
+      if (kept && unlessSince !== undefined) {
+        // What the list shows of it goes as well, like the message it is of.
+        const last =
+          chat.last &&
+          (await db.get<Message>("customerLineMessages", chat.last.messageId));
+        await db.patch("customerLineChats", chatId, {
+          ...NOBODY_WAITS,
+          ...(last ? {} : { last: undefined }),
+        });
+        return null;
+      }
       await ctx.scheduler.runAfter(0, internal.customerLine.forget.people, {
         chatId,
         before,
@@ -88,7 +98,12 @@ export const people = internalMutation({
     const { chatId, before, unlessSince, cursor } = args;
     const chat = await ctx.db.get("customerLineChats", chatId);
     if (chat === null) return null;
-    if (unlessSince !== undefined && !isForgotten(chat, unlessSince))
+    // Used again since: who wrote then may be who writes now.
+    if (
+      unlessSince === undefined
+        ? chat.state !== "NOT_CUSTOMER"
+        : !isForgotten(chat, unlessSince)
+    )
       return null;
     const db = chatDb(ctx, chat.orgId);
     const found = await db

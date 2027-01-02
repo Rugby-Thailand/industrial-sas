@@ -18,6 +18,7 @@ import {
   waitsSince,
   withLast,
 } from "./chatRows";
+import { FETCH } from "./incoming";
 import { askNames } from "./names";
 import { claimNotice } from "./notice";
 import {
@@ -215,8 +216,16 @@ async function onMessage(arrived: Arrived): Promise<Chat | null> {
   const earlier = await messageWith(arrived);
   if (earlier !== null) {
     // Its edit came first and had only its own time.
-    if (earlier.editedAt !== undefined && at < earlier.at)
+    if (earlier.editedAt !== undefined && at < earlier.at) {
       await db.patch("customerLineMessages", earlier._id, { at });
+      await db.patch("customerLineChats", chat._id, {
+        ...(chat.waitingSince === earlier.at ? { waitingSince: at } : {}),
+        ...(chat.putOffSince === earlier.at ? { putOffSince: at } : {}),
+        ...(chat.last?.messageId === earlier._id
+          ? { last: { ...chat.last, at } }
+          : {}),
+      });
+    }
     return null;
   }
   const unsent = await wasUnsent(arrived);
@@ -246,13 +255,19 @@ async function onMessage(arrived: Arrived): Promise<Chat | null> {
   const fields = {
     ...withLast(chat, message),
     ...(isBack ? { away: false, movedAt: e.timestamp } : {}),
-    ...(unsent ? {} : { ...waitsSince(chat, at), remindAt: undefined }),
+    // Nobody can write to an account they block, and who stops is a friend.
+    ...(isBack && chat.kind === "PERSON" ? { friend: true } : {}),
+    ...(unsent ? {} : waitsSince(chat, at)),
   };
   await db.patch("customerLineChats", chat._id, fields);
   if (message.files?.[0]?.state === "LOADING")
-    await ctx.scheduler.runAfter(0, internal.customerLine.incomingFetch.run, {
-      messageId,
-    });
+    // Again on its own, in case the first run stops before it claims.
+    for (const wait of [0, FETCH.leaseMs])
+      await ctx.scheduler.runAfter(
+        wait,
+        internal.customerLine.incomingFetch.run,
+        { messageId },
+      );
   await askNames(ctx, db, chat, person, now);
   return await db.getX<Chat>("customerLineChats", chat._id);
 }

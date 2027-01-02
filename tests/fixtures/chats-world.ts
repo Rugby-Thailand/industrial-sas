@@ -421,6 +421,16 @@ export async function chatsWorld(options: ConvexAuthorizationOptions = {}) {
         ({ state }) => state.kind === "inProgress" || state.kind === "pending",
       ),
     );
+  /** The next run of a planned action never starts, as Convex tries it once. */
+  const lose = (name: string) =>
+    t.run(async (ctx) => {
+      const [next] = (
+        await ctx.db.system.query("_scheduled_functions").collect()
+      )
+        .filter((run) => run.name === name && run.state.kind === "pending")
+        .sort((a, b) => a.scheduledTime - b.scheduledTime);
+      await ctx.scheduler.cancel(next!._id);
+    });
   /** The work that starts at once, and what that starts at once. */
   const now = async () => {
     let due = "";
@@ -572,6 +582,7 @@ export async function chatsWorld(options: ConvexAuthorizationOptions = {}) {
     second,
     other,
     call,
+    lose,
     hear,
     pass,
     now,
