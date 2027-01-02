@@ -67,7 +67,7 @@ export function Messages({
   const times = useTimes();
   const senderOf = useSender(chat);
   const again = useAgain(chat._id, seen, onAnswered);
-  const { rows, more, loading, olderFailed, loadOlder } = messages;
+  const { rows, more, loading, olderFailed, askOlder } = messages;
   const numbers = useMemo(() => numbersOf(rows), [rows]);
   const all = useMemo(() => {
     const here = new Set(rows.map(({ clientId }) => clientId));
@@ -86,7 +86,7 @@ export function Messages({
             variant="ghost"
             size="sm"
             disabled={loading}
-            onClick={loadOlder}
+            onClick={askOlder}
           >
             {loading ? <Spinner aria-hidden="true" /> : null}
             {t(

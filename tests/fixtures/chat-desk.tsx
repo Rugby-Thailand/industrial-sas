@@ -28,6 +28,8 @@ const live = vi.hoisted(() => ({
   version: 0,
   listeners: new Set<() => void>(),
   read: (_name: string, _args: unknown): unknown => ({ status: "pending" }),
+  /** Nobody reads this answer any more. */
+  dropped: (_key: string) => {},
   /** What is asked now, by every screen that is mounted. */
   open: new Map<string, number>(),
   auth: { isLoaded: true, userId: "user-a", orgId: "org-a", sessionId: "s-a" },
@@ -53,8 +55,11 @@ vi.mock("convex/react", async (importOriginal) => {
       live.open.set(key, (live.open.get(key) ?? 0) + 1);
       return () => {
         const left = live.open.get(key)! - 1;
-        if (left === 0) live.open.delete(key);
-        else live.open.set(key, left);
+        if (left > 0) live.open.set(key, left);
+        else {
+          live.open.delete(key);
+          live.dropped(key);
+        }
       };
     }, [key]);
     return args === "skip"
@@ -342,6 +347,10 @@ live.read = (name, args) => {
   // What did not change is the same object again, as from Convex.
   answers.set(key, answer);
   return answer;
+};
+// As in the app: an answer stays for a while, and a failure does not.
+live.dropped = (key) => {
+  if (answers.get(key)?.status === "error") answers.delete(key);
 };
 
 /** Changes what the server has, and tells the screens. For its own writes. */

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { useQuery_experimental } from "@/lib/convex/react";
 import { hasFailed, lineRefs, valueOf } from "../lineApi";
@@ -29,7 +30,14 @@ export function useMessages(chatId: string) {
   if (cursor !== null && olderPage && now.older?.answer !== olderPage)
     now = withOlder(now, cursor, olderPage);
   if (now !== known) setKnown(now);
+  // So much came at once that it is no longer before what is shown.
+  if (cursor !== null && cursor !== now.next && now.older?.cursor !== cursor)
+    setCursor(null);
 
+  const { next } = now;
+  const loadOlder = useCallback(() => {
+    if (next !== null) setCursor(next);
+  }, [next]);
   const asked = cursor !== null && cursor === now.next;
   const loading = asked && older.status === "pending";
   return {
@@ -40,8 +48,13 @@ export function useMessages(chatId: string) {
     more: now.next !== null,
     loading,
     olderFailed: asked && hasFailed(older),
-    loadOlder: () => {
-      if (now.next !== null && !loading) setCursor(now.next);
+    /** When somebody comes near the top; what failed is left alone. */
+    loadOlder,
+    /** A tap on the line that says so. What failed is asked once more. */
+    askOlder: () => {
+      // Convex asks again only after everybody let go of the answer.
+      if (asked && hasFailed(older)) flushSync(() => setCursor(null));
+      loadOlder();
     },
   };
 }

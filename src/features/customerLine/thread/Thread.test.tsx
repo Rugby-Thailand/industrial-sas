@@ -206,6 +206,33 @@ describe("scrolling", () => {
     await page.scrollTo(0);
     expect(button("Older messages did not load")).toBeEnabled();
   });
+
+  it("asks once more at a tap, and not by itself", async () => {
+    show(<ChatsScreen />);
+    desk.failed.add("customerLine/chatMessages:list");
+    await page.scrollTo(0);
+    await click(button("Older messages did not load"));
+    expect(button("Older messages did not load")).toBeEnabled();
+
+    desk.failed.clear();
+    await page.scrollTo(10);
+    expect(log().queryByText("Words of n70")).toBeNull();
+    await click(button("Older messages did not load"));
+    expect(log().getByText("Words of n70")).toBeInTheDocument();
+  });
+
+  it("lets go of them when so much came that they are not next to it", async () => {
+    show(<ChatsScreen />);
+    await page.scrollTo(0);
+    expect(askedNow(lineRefs.messages)).toHaveLength(2);
+    await page.scrollTo(5_000);
+    await say(
+      "a",
+      ...Array.from({ length: 40 }, (_, index) => message(`x${index}`)),
+    );
+    expect(log().queryByText("Words of n100")).toBeNull();
+    expect(askedNow(lineRefs.messages)).toEqual([{ chatId: "a" }]);
+  });
 });
 
 describe("who wrote", () => {
