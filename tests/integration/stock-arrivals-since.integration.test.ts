@@ -254,7 +254,8 @@ describe("The trucks that wait", () => {
     });
     // Nobody is asked any more, but for one customer.
     await w.rule({ arrive: "off" });
-    expect(await w.onRoad()).toEqual({ items: [], more: true });
+    // Nothing says when these should be there, so none of them is late.
+    expect(await w.onRoad()).toEqual({ items: [], more: true, moreAt: null });
     expectWritten(await w.only(w.hana, { arrive: true }));
     at(HOUR);
     const [one, two] = [await w.sent([w.h[0]!]), await w.put([w.h[1]!])];
