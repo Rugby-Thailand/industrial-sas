@@ -1,0 +1,78 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
+import { Notice } from "@/components/ui/Notice";
+import { PageContainer } from "@/components/ui/PageContainer";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { CustomerGate, CustomerWriteSession } from "@/features/customers";
+import { useQuery_experimental } from "@/lib/convex/react";
+import { ROUTES } from "@/lib/navigation";
+import { hasFailed, lineRefs, valueOf } from "../lineApi";
+import { AccountSection } from "./AccountSection";
+import { InLineSection } from "./InLineSection";
+import { NoteSection } from "./NoteSection";
+import { NotCustomersSection } from "./NotCustomersSection";
+
+const NONE = {};
+
+/** The company's LINE account for customers, and what it says and leaves out. */
+export function LineSettingsScreen() {
+  const t = useTranslations("CustomerLine");
+  return (
+    <PageContainer size="form">
+      <PageHeader
+        title={t("settingsTitle")}
+        backFallbackHref={ROUTES.customerLine}
+      />
+      <CustomerGate loadingLabel={t("loading")}>
+        <CustomerWriteSession>
+          <Sections />
+        </CustomerWriteSession>
+      </CustomerGate>
+    </PageContainer>
+  );
+}
+
+function Sections() {
+  const t = useTranslations("CustomerLine");
+  const answer = useQuery_experimental({ query: lineRefs.viewer, args: NONE });
+  const viewer = valueOf(answer);
+  if (answer.status === "error") return <Failed />;
+  if (viewer === undefined && !hasFailed(answer))
+    return (
+      <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
+    );
+  if (!viewer?.canManageConnection && !viewer?.canManageGroups)
+    return <Notice title={t("settings.denied")} />;
+  return (
+    <>
+      {viewer.canManageConnection ? <Account /> : null}
+      {viewer.canManageGroups ? <NotCustomersSection /> : null}
+    </>
+  );
+}
+
+function Account() {
+  const t = useTranslations("CustomerLine");
+  const answer = useQuery_experimental({ query: lineRefs.account, args: NONE });
+  const account = valueOf(answer);
+  if (hasFailed(answer)) return <Failed />;
+  if (account === undefined)
+    return (
+      <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
+    );
+  return (
+    <>
+      <AccountSection account={account} />
+      <InLineSection />
+      {account === null ? null : <NoteSection account={account} />}
+    </>
+  );
+}
+
+function Failed() {
+  const t = useTranslations("CustomerLine");
+  return <Notice tone="danger" title={t("failed")} body={t("failedHint")} />;
+}
