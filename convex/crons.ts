@@ -70,10 +70,10 @@ crons.cron(
   internal.chat.retention.dispatch,
   {},
 );
-// 03:30 Bangkok: delete Customer LINE event ids and unsend tombstones after
-// 30 days (questions, contacts and groups are kept).
+// 03:30 Bangkok: delete messages of customers' LINE chats after 2 years, chats
+// nobody linked and event ids after 30 days, and files nobody sent.
 crons.cron(
-  "delete customer LINE event records after 30 days",
+  "delete old customer LINE messages and events",
   "30 20 * * *",
   internal.customerLine.retention.dispatch,
   {},

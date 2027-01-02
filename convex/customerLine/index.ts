@@ -1,8 +1,9 @@
-export { recentCustomerQuestions } from "./groups";
+export { recentCustomerMessages } from "./recent";
 export {
   authorizeMessage,
+  chatName,
   claimMessage,
-  customerGroups,
+  customerChats,
   finishMessage,
   messageRoom,
   messagesOf,
@@ -11,12 +12,14 @@ export {
   mayTakeBack,
   MESSAGE_HOLD_MS,
   pushMessage,
-  queueMessage,
+  queuePaper,
   sendAgainUntil,
   takeBackMessage,
   type LineMessage,
+  type MessageRoom,
 } from "./messages";
-export { messageReason, messageState } from "./schema";
+export { chatKind, messageKind, messageReason, messageState } from "./schema";
+export { triedPush } from "./validators";
 export { trustedActor, confirmActor } from "./policy";
 export { getLineBotInfo, providerRequest } from "./transportProvider";
 export {

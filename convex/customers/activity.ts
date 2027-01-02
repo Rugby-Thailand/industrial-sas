@@ -1,6 +1,6 @@
 /**
  * A customer's recent activity, merged from what is already recorded: jobs
- * that came in and left, Customer LINE questions, changes to the customer (its
+ * that came in and left, messages in LINE, changes to the customer (its
  * audit events) and notes. Every source is one bounded read, newest first.
  *
  * A job on a sheet came in when it was scanned and left when it was shipped; a
@@ -9,7 +9,7 @@
 import { v, type Infer } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
-import { recentCustomerQuestions } from "../customerLine";
+import { messageKind, recentCustomerMessages } from "../customerLine";
 import { customerStockJobs, jobScanListReader } from "../lib/jobScanStock";
 import { leftPalletJobs, startedPalletJobs } from "../lib/palletJobs";
 import {
@@ -59,12 +59,16 @@ const activityEvent = v.union(
     siteName: v.optional(v.string()),
   }),
   v.object({
-    kind: v.literal("LINE_QUESTION"),
+    kind: v.literal("LINE_MESSAGE"),
     at: v.number(),
-    groupId: v.id("customerLineGroups"),
-    sender: v.string(),
-    text: v.string(),
-    open: v.boolean(),
+    chatId: v.id("customerLineChats"),
+    /** What it is: words, a photo, a voice message. */
+    messageKind,
+    /** Null: LINE did not say who. */
+    sender: v.union(v.string(), v.null()),
+    text: v.optional(v.string()),
+    /** Nobody answered it yet. */
+    waiting: v.boolean(),
   }),
   v.object({
     kind: v.literal("CHANGED"),
@@ -193,14 +197,14 @@ async function warehouseJobs(
   ];
 }
 
-async function questions(
+async function lineMessages(
   ctx: TenantFunctionContext,
   customerId: Id<"customers">,
 ): Promise<Source> {
-  const recent = await recentCustomerQuestions(ctx, customerId, EVENTS);
+  const recent = await recentCustomerMessages(ctx, customerId, EVENTS);
   return {
-    events: (recent?.questions ?? []).map((row) => ({
-      kind: "LINE_QUESTION" as const,
+    events: (recent?.messages ?? []).map((row) => ({
+      kind: "LINE_MESSAGE" as const,
       ...row,
     })),
     cutoffAt: recent?.cutoffAt,
@@ -293,7 +297,7 @@ export const getCustomerActivity = queryWithOrg({
       ...(allowed.hasWarehouseRead ? allowed.warehouses : [])
         .slice(0, MAX_WAREHOUSES)
         .map((warehouse) => warehouseJobs(ctx, customer._id, warehouse)),
-      questions(ctx, customer._id).then((source) => [source]),
+      lineMessages(ctx, customer._id).then((source) => [source]),
       changes(ctx, customer._id, nameOf).then((source) => [source]),
       notes(ctx, customer._id, nameOf).then((source) => [source]),
     ]);
