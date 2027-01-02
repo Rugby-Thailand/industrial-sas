@@ -102,7 +102,7 @@
     "hrShifts": "Shifts",
     "hrPayslipFiles": "Payslip files",
     "customerReview": "Customers to check",
-    "customerLine": "Customer LINE",
+    "customerLine": "Customer chats",
     "hrToday": "Today",
     "hrTime": "Attendance history",
     "hrProfile": "My details",
@@ -184,7 +184,7 @@
         "storageLocations": "Locations",
         "customers": "Customers",
         "customerReview": "To check",
-        "customerLine": "LINE",
+        "customerLine": "Chats",
         "palletFloor": "Pallets",
         "palletJobs": "Jobs"
       },

@@ -102,7 +102,7 @@
     "hrShifts": "กะการทำงาน",
     "hrPayslipFiles": "ไฟล์สลิป",
     "customerReview": "ลูกค้าที่ต้องตรวจ",
-    "customerLine": "LINE ลูกค้า",
+    "customerLine": "แชทลูกค้า",
     "hrToday": "วันนี้",
     "hrTime": "ประวัติการลงเวลา",
     "hrProfile": "ข้อมูลของฉัน",
@@ -184,7 +184,7 @@
         "storageLocations": "จุดเก็บ",
         "customers": "ลูกค้า",
         "customerReview": "ต้องตรวจ",
-        "customerLine": "LINE ลูกค้า",
+        "customerLine": "แชท",
         "palletFloor": "พาเลท",
         "palletJobs": "งานพาเลท"
       },

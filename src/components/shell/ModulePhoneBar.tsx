@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
  * fixed to the bottom of the screen, so an action bar sits on top of it.
  */
 const ROW =
-  "h-module-bar shrink-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden [@media(max-height:30rem)]:hidden";
+  "h-module-bar shrink-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden max-md:group-has-data-covers-page/inset:hidden print:hidden [@media(max-height:30rem)]:hidden";
 
 /**
  * The phone's bottom bar: two to five places of the module that is open, from

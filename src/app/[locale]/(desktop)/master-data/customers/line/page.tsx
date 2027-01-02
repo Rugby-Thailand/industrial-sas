@@ -1,6 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 
-import { CustomerLinePlaceholder } from "@/features/customerLine/CustomerLinePlaceholder";
+import { ChatsScreen } from "@/features/customerLine/ChatsScreen";
 
 export default async function CustomerLinePage({
   params,
@@ -9,5 +9,5 @@ export default async function CustomerLinePage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <CustomerLinePlaceholder page="chats" />;
+  return <ChatsScreen />;
 }

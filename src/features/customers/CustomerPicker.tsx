@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { api } from "../../../convex/_generated/api";
 import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import { useCustomerNavigationAccess } from "@/components/providers/CustomerNavigationAccessProvider";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { SelectControl } from "@/components/ui/SelectControl";
@@ -45,7 +46,9 @@ export function CustomerPicker({
 }: CustomerPickerProps) {
   const t = useTranslations("Customers");
   const { navigationPermissions } = useWorkspace();
-  const canReadCustomers = navigationPermissions.includes(
+  // Without a warehouse the grants of the organization say it.
+  const { permissions } = useCustomerNavigationAccess();
+  const canReadCustomers = [...navigationPermissions, ...permissions].includes(
     NAVIGATION_PERMISSION.customers,
   );
   const [search, setSearch] = useState("");
