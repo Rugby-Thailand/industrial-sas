@@ -753,6 +753,16 @@ describe("the last delivery of a customer", () => {
     expect(await read()).toEqual({
       last: { at: at("2026-12-05"), jobs: 1, factoryOrders: ["P-1"] },
     });
+    // Some of its pallets left, and the others are still to come.
+    await insertPackJob(world, "P-2", {
+      customerId,
+      firstPackedAt: at("2026-12-01"),
+      lastLeftAt: at("2026-12-06"),
+      palletsHere: 2,
+    });
+    expect(await read()).toEqual({
+      last: { at: at("2026-12-06"), jobs: 1, factoryOrders: ["P-2"] },
+    });
   });
 
   it("is nothing, and not “none”, for somebody who sees no warehouse", async () => {

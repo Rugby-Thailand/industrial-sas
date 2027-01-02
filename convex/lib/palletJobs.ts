@@ -184,11 +184,13 @@ export const startedPalletJobs = (
 /**
  * A customer's closed jobs of which something left, by the last time some of
  * it did. A job that was cancelled is not among them: nothing of it is out.
+ * `OPEN`: those of which a part left and the rest is still to come.
  */
 export const leftPalletJobs = (
   db: TenantDocumentAccess,
   warehouseId: Id<"warehouses">,
   customerId: Id<"customers">,
+  status: "OPEN" | "CLOSED" = "CLOSED",
 ) =>
   db.byIndex<PalletJob>(
     "stockPackJobs",
@@ -196,7 +198,7 @@ export const leftPalletJobs = (
     [
       inWarehouse(warehouseId),
       { field: "customerId", value: customerId },
-      { field: "status", value: "CLOSED" },
+      { field: "status", value: status },
     ],
     { field: "lastLeftAt", lower: { value: 0, inclusive: true } },
   );

@@ -21,6 +21,7 @@ import {
   newestEvents,
   type ActivitySource,
   type JobGroup,
+  type JobMoment,
 } from "../model/customers/activity";
 import { businessDate } from "../model/finishedGoods/dailyHistory";
 import {
@@ -121,35 +122,33 @@ async function jobsThatLeft(
   const left = bounded(leftRead, JOBS, (job) => job.lastLeftAt!);
   const { timezone } = ctx.tenant.organization.settings;
   const on = (at: number) => businessDate(timezone, at);
-  const deliveries = groupJobs(
-    [
-      ...shipped.rows.map((scan) => ({
-        at: scan.shippedAt!,
-        on: on(scan.shippedAt!),
-        factoryOrder: scan.factoryOrder,
-        shipmentRef: scan.shipmentRef,
-        siteName: scan.shipmentSiteName,
-      })),
-      ...left.rows.map(({ lastLeftAt, number }) => ({
-        at: lastLeftAt!,
-        on: on(lastLeftAt!),
-        factoryOrder: number,
-      })),
-    ],
-    [shipped.cutoffAt, left.cutoffAt].flatMap((at) =>
-      at === undefined ? [] : [on(at)],
-    ),
-  );
-  return { shipped, left, deliveries };
+  const moments: JobMoment[] = [
+    ...shipped.rows.map((scan) => ({
+      at: scan.shippedAt!,
+      on: on(scan.shippedAt!),
+      factoryOrder: scan.factoryOrder,
+      shipmentRef: scan.shipmentRef,
+      siteName: scan.shipmentSiteName,
+    })),
+    ...left.rows.map((job) => palletsLeft(job, on)),
+  ];
+  return { shipped, left, moments, on };
 }
+const palletsLeft = (
+  { lastLeftAt, number }: Pick<Doc<"stockPackJobs">, "lastLeftAt" | "number">,
+  on: (at: number) => string,
+): JobMoment => ({
+  at: lastLeftAt!,
+  on: on(lastLeftAt!),
+  factoryOrder: number,
+});
 
 async function warehouseJobs(
   ctx: TenantFunctionContext,
   customerId: Id<"customers">,
   warehouse: Doc<"warehouses">,
 ): Promise<Source[]> {
-  const { timezone } = ctx.tenant.organization.settings;
-  const [stockRead, packedRead, { shipped, left, deliveries }] =
+  const [stockRead, packedRead, { shipped, left, moments, on }] =
     await Promise.all([
       customerStockJobs(ctx.tenantDb, customerId, warehouse._id).take(
         JOBS + 1,
@@ -172,7 +171,6 @@ async function warehouseJobs(
       factoryOrders: [...group.factoryOrders],
       warehouseName: warehouse.name,
     }) as ActivityEvent;
-  const on = (at: number) => businessDate(timezone, at);
   // A job that left since came in too, so that is still an event.
   const cameIn = [
     ...[...inStock.rows, ...shipped.rows].map((scan) => ({
@@ -209,7 +207,9 @@ async function warehouseJobs(
       cutoffAt: latest(inStock.cutoffAt, packed.cutoffAt),
     },
     {
-      events: deliveries.map(line("SHIPPED")),
+      events: groupJobs(moments, days(shipped.cutoffAt, left.cutoffAt)).map(
+        line("SHIPPED"),
+      ),
       cutoffAt: latest(shipped.cutoffAt, left.cutoffAt),
     },
   ];
@@ -324,9 +324,10 @@ export const getCustomerActivity = queryWithOrg({
 });
 
 /**
- * What left for a customer last, for whoever talks to them. It reads jobs and
- * nothing else, so a message in a chat does not ask for it again. Null: the
- * member sees no warehouse, which is not the same as no delivery.
+ * What left for a customer last, for whoever talks to them, also when the rest
+ * of the job is still to come. It reads jobs and nothing else, so a message in
+ * a chat does not ask for it again. Null: the member sees no warehouse, which
+ * is not the same as no delivery.
  */
 export const getLastDelivery = queryWithOrg({
   ...readCustomerRecords,
@@ -351,13 +352,21 @@ export const getLastDelivery = queryWithOrg({
     ]);
     if (!customer || !hasWarehouseRead || warehouses.length === 0) return null;
     const left = await Promise.all(
-      warehouses
-        .slice(0, MAX_WAREHOUSES)
-        .map(({ _id }) => jobsThatLeft(ctx, customer._id, _id)),
+      warehouses.slice(0, MAX_WAREHOUSES).map(async ({ _id }) => {
+        const [{ moments, on }, started] = await Promise.all([
+          jobsThatLeft(ctx, customer._id, _id),
+          leftPalletJobs(ctx.tenantDb, _id, customer._id, "OPEN").take(
+            JOBS,
+            "desc",
+          ),
+        ]);
+        return groupJobs([
+          ...moments,
+          ...started.map((job) => palletsLeft(job, on)),
+        ]).slice(0, 1);
+      }),
     );
-    const [last] = left
-      .flatMap(({ deliveries }) => deliveries.slice(0, 1))
-      .sort((a, b) => b.at - a.at);
+    const [last] = left.flat().sort((a, b) => b.at - a.at);
     return {
       last: last
         ? {

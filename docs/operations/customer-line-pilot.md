@@ -11,7 +11,7 @@ Use an account of its own for customers, not the one of the staff bot. LINE allo
 3. Run `customerLine/provision:grantOrgAdminLineAccess` with the `orgId` of the company. It gives the four LINE rights to the administrator role. Give other people theirs in Access: read, answer, say whose chat it is, connect the account.
 4. In **Customer chats**, open the settings (the gear at the top). Paste the channel secret and the channel access token there, and check the name of the account.
 5. Copy the webhook address from there into the account's Messaging API settings, and press **Verify** there. [LINE's check of the address](https://developers.line.biz/en/docs/messaging-api/verify-webhook-url/)
-6. Invite the account into the test group. In the settings, send the test message to that group. The choice is there only until the account is on. It goes only to a chat that nobody linked yet, so no customer gets it. After it arrived the account is on.
+6. Invite the account into the test group. In the settings, send the test message to that group. Whoever does this also needs the right to read customer chats, to choose the group. The choice is there only until the account is on. It goes only to a chat that nobody linked yet, so no customer gets it. After it arrived the account is on.
 
 The settings show which of the three are done: the keys, the webhook and the test. Messages are saved from step 5 on. Only answers wait for the test.
 

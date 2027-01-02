@@ -164,7 +164,9 @@ goes. Design: `final-plan.html`, also as a phone.
 - Answer: text, photo, PDF. The draft stays for each chat (`sessionStorage`). "Remind me": today 16:00, tomorrow 9:00, or a time.
   Enter sends on a computer, Shift and Enter is a new line; on a phone Enter is a new line. Thai input must not send while it is
   being composed.
-- Beside it: last delivery, open orders, problems. Each only when the reader may see it, from functions that are there.
+- Beside it: last delivery, open orders, problems. Each only when the reader may see it, from functions that are there. Only the
+  last delivery has one of its own, `customers/activity.getLastDelivery`: the customer's activity reads the chats too, so every
+  new message would run it again.
 - Home and the menu: how many wait (`DashboardWaiting.tsx`, `ApprovalsCount.tsx`), only for people who may answer.
 - The customer's page opens that customer's chats.
 - Settings: the words of the notice, the chats that are "not a customer" with "Use again", and a checklist of LINE's own
