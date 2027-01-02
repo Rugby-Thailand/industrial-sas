@@ -33,6 +33,7 @@ import { LineSettingsScreen } from "./LineSettingsScreen";
 
 const PAGE = "/en/master-data/customers/line/settings";
 const OK = { ok: true, value: null } as const;
+const CONNECTED = { ok: true, value: ACCOUNT } as const;
 const code = (name: string) => ({ ok: true, value: { code: name } }) as const;
 const SETUP = { ...ACCOUNT, state: "setup", testSentAt: undefined } as never;
 
@@ -87,7 +88,7 @@ describe("the keys", () => {
       accessToken: "token-7",
     });
     expect(kept()).not.toMatch(/secret-7|token-7/);
-    await answer.give(OK);
+    await answer.give(CONNECTED);
     await change((now) => (now.account = SETUP));
     expect(document.body.innerHTML).not.toMatch(/secret-7|token-7/);
     for (const field of screen.queryAllByLabelText<HTMLInputElement>(/Channel/))
@@ -125,14 +126,20 @@ describe("the keys", () => {
     );
   });
 
-  it("are changed under a button once the account works", async () => {
+  it("are changed under a button once the account works, and cleared then", async () => {
     desk.account = ACCOUNT;
+    registerTestMutation(lineActions.connect, async () => CONNECTED);
     show(<LineSettingsScreen />);
-    const change = button("Change the keys");
-    expect(change).toHaveAttribute("aria-expanded", "false");
-    await click(change);
-    expect(secret()).toBeVisible();
+    const open = button("Change the keys");
+    expect(open).toHaveAttribute("aria-expanded", "false");
+    await click(open);
+    await fill(secret(), "secret-8");
+    await fill(token(), "token-8");
+    await click(button("Check and connect"));
+    expect(open).toHaveAttribute("aria-expanded", "false");
+    await click(open);
     expect(secret()).toHaveValue("");
+    expect(token()).toHaveValue("");
   });
 });
 
