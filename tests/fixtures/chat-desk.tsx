@@ -6,7 +6,7 @@
  * Import this file before the screen under test. Writes still go through
  * `registerTestMutation`.
  */
-import { act } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import type { ComponentProps, ReactElement } from "react";
 import { vi } from "vitest";
@@ -322,30 +322,34 @@ live.read = (name, args) => {
   return answer;
 };
 
-/** Changes what the server has, and tells the screens. */
-export const change = (next: (now: typeof desk) => void) =>
-  act(async () => {
-    const before = answers;
-    next(desk);
-    answers = new Map();
-    for (const [key, known] of before) {
-      const space = key.indexOf(" ");
-      const fresh = live.read(
-        key.slice(0, space),
-        JSON.parse(key.slice(space + 1)),
-      ) as Answer;
-      if (JSON.stringify(fresh) === JSON.stringify(known))
-        answers.set(key, known);
-    }
-    live.version += 1;
-    for (const listener of live.listeners) listener();
-  });
-export const changeChat = (id: string, fields: Partial<OpenChat>) =>
-  change((now) => {
+/** Changes what the server has, and tells the screens. For its own writes. */
+export function commit(next: (now: typeof desk) => void) {
+  const before = answers;
+  next(desk);
+  answers = new Map();
+  for (const [key, known] of before) {
+    const space = key.indexOf(" ");
+    const fresh = live.read(
+      key.slice(0, space),
+      JSON.parse(key.slice(space + 1)),
+    ) as Answer;
+    if (JSON.stringify(fresh) === JSON.stringify(known))
+      answers.set(key, known);
+  }
+  live.version += 1;
+  for (const listener of live.listeners) listener();
+}
+export const commitChat = (id: string, fields: Partial<OpenChat>) =>
+  commit((now) => {
     now.chats = now.chats.map((one) =>
       one._id === id ? { ...one, ...fields } : one,
     );
   });
+/** The same, while somebody looks at the screen. */
+export const change = (next: (now: typeof desk) => void) =>
+  act(async () => commit(next));
+export const changeChat = (id: string, fields: Partial<OpenChat>) =>
+  act(async () => commitChat(id, fields));
 export const say = (chatId: string, ...more: ChatMessage[]) =>
   change((now) => {
     now.messages[chatId] = [...(now.messages[chatId] ?? []), ...more];
@@ -470,4 +474,17 @@ export function held<T>() {
     give: (value: T) => act(async () => give(value)),
     fail: () => act(async () => fail(new Error("offline"))),
   };
+}
+
+/** Chooses from a menu. What it does comes once the menu has closed. */
+export async function chooseFrom(button: string, action: string) {
+  await act(async () => {
+    fireEvent.keyDown(screen.getByRole("button", { name: button }), {
+      key: "Enter",
+    });
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByRole("menuitem", { name: action }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
 }
