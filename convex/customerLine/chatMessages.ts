@@ -238,6 +238,8 @@ export const startFile = mutationWithOrg({
   handler: async (ctx, { chatId, name, contentType, size, preview }) => {
     const found = await chatToAnswer(ctx, chatId);
     if ("code" in found) return found;
+    const problem = await answerProblem(ctx, found);
+    if (problem !== null) return refused(problem);
     if (!isAnswerFile(contentType, size)) return refused("INVALID_FILE");
     if (preview && !isPreviewFile(preview.contentType, preview.size))
       return refused("INVALID_FILE");

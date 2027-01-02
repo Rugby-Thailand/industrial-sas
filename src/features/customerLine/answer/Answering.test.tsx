@@ -651,6 +651,44 @@ describe("somebody who cannot answer", () => {
     expect(screen.queryByText("offer.pdf")).toBeNull();
   });
 
+  it("sets a time for the chat itself, as the words cannot take it along", async () => {
+    const remind = registerTestMutation(
+      lineWrites.remind,
+      vi.fn(async () => ({ ok: true, value: null })),
+    );
+    show(<ChatsScreen />);
+    await type("Almost done");
+    await chooseFrom("Remind me", "Tomorrow 09:00");
+    expect(screen.getByText("Remind me: Tomorrow 09:00")).toBeInTheDocument();
+    expect(remind).not.toHaveBeenCalled();
+    await changeChat("a", { away: true, problem: "LINE_CHAT_CLOSED" });
+    // It was in the box, and the box goes nowhere.
+    expect(screen.queryByText(/^Remind me:/)).toBeNull();
+    await chooseFrom("Remind me", "Tomorrow 09:00");
+    expect(remind).toHaveBeenCalledExactlyOnceWith({
+      chatId: "a",
+      remindAt: NOON + 21 * HOUR,
+    });
+  });
+
+  it("does not offer to upload a file again", async () => {
+    registerTestMutation(lineWrites.startFile, async () => {
+      throw new Error("Offline");
+    });
+    show(<ChatsScreen />);
+    await act(async () => {
+      fireEvent.change(screen.getByTestId("answer-files"), {
+        target: {
+          files: [new File(["x"], "offer.pdf", { type: "application/pdf" })],
+        },
+      });
+    });
+    const again = { name: "Upload offer.pdf again" };
+    expect(await screen.findByRole("button", again)).toBeInTheDocument();
+    await changeChat("a", { away: true, problem: "LINE_CHAT_CLOSED" });
+    expect(screen.queryByRole("button", again)).toBeNull();
+  });
+
   it("is told that a person blocked the account, when it ends there", async () => {
     desk.chats = [chat("a", { kind: "PERSON", friend: true })];
     onSend = async () => refuse("LINE_CHAT_CLOSED");

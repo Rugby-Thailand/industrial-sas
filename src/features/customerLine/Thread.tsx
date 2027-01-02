@@ -226,7 +226,9 @@ function OpenThread({
   /** With an answer in the box it goes with that; without, it counts at once. */
   function setTime(at: number) {
     if (key === null) return;
-    if (hasAnswer(readBox(key))) return setReminder(key, at);
+    // Nothing leaves a closed chat, and a time in its box would wait for ever.
+    if (chat.problem === undefined && hasAnswer(readBox(key)))
+      return setReminder(key, at);
     setChosen(at);
     saveTime(at);
   }

@@ -105,8 +105,10 @@ export function AnswerBox({
     !uploading &&
     !long &&
     (box.text.trim() !== "" || box.files.length > 0);
-  // Without an answer the line over the messages says it.
-  const remindAt = box.remindAt ?? (hasAnswer(box) ? kept : undefined);
+  // Without an answer that can go, the line over the messages says it.
+  const remindAt = closed
+    ? undefined
+    : (box.remindAt ?? (hasAnswer(box) ? kept : undefined));
   const now = useMinute();
   const notFriend =
     chat.kind === "PERSON" &&
@@ -168,7 +170,9 @@ export function AnswerBox({
             <Uploading
               key={upload.id}
               upload={upload}
-              onAgain={() => key && uploadAgain(key, upload, put)}
+              onAgain={
+                closed ? undefined : () => key && uploadAgain(key, upload, put)
+              }
               onRemove={() => key && removeUpload(key, upload.id)}
             />
           ))}
@@ -398,7 +402,8 @@ function Uploading({
   onRemove,
 }: {
   readonly upload: Upload;
-  readonly onAgain: () => void;
+  /** Missing: nothing can be sent here now. */
+  readonly onAgain: (() => void) | undefined;
   readonly onRemove: () => void;
 }) {
   const t = useTranslations("CustomerLine");
@@ -421,7 +426,7 @@ function Uploading({
         <span role="status" className="sr-only">
           {t("answer.uploading", { name })}
         </span>
-      ) : failed === "UPLOAD_FAILED" ? (
+      ) : failed === "UPLOAD_FAILED" && onAgain ? (
         <ChipButton label={t("answer.uploadAgain", { name })} onClick={onAgain}>
           <RotateCcw aria-hidden="true" />
         </ChipButton>
