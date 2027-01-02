@@ -15,7 +15,7 @@ import { hasFailed, valueOf, type Chat } from "./lineApi";
 
 const refs = {
   work: typedClientRef(api.customers.due.getCustomerWork),
-  activity: typedClientRef(api.customers.activity.getCustomerActivity),
+  delivery: typedClientRef(api.customers.activity.getLastDelivery),
   problems: typedClientRef(api.customers.problems.listOfCustomer),
 };
 /** As many lines as help to answer; the customer's page has the rest. */
@@ -66,20 +66,19 @@ const Waiting = () => <Skeleton aria-hidden="true" className="h-5 w-32" />;
 function LastDelivery({ customerId }: { readonly customerId: string }) {
   const t = useTranslations("CustomerLine.beside");
   const times = useTimes();
-  const work = useWork(customerId);
   const answer = useQuery_experimental({
-    query: refs.activity,
+    query: refs.delivery,
     args: { customerId },
   });
-  // Without a warehouse the activity has no deliveries, and that is no “none”.
-  if (work.value === null || work.failed || hasFailed(answer)) return null;
-  const events = valueOf(answer);
-  const left = events?.find((event) => event.kind === "SHIPPED");
+  const delivery = valueOf(answer);
+  // Null: the reader has no warehouse, and that is no “none”.
+  if (delivery === null || hasFailed(answer)) return null;
+  const left = delivery?.last;
   return (
     <Part title={t("lastDelivery")}>
-      {events === undefined || events === null || work.value === undefined ? (
+      {delivery === undefined ? (
         <Waiting />
-      ) : left?.kind === "SHIPPED" ? (
+      ) : left ? (
         <p>
           <span className="block wrap-anywhere">
             {left.factoryOrders.slice(0, SHOWN).join(", ")}
@@ -96,21 +95,17 @@ function LastDelivery({ customerId }: { readonly customerId: string }) {
   );
 }
 
-/** Null: the reader has no warehouse. */
-function useWork(customerId: string) {
+function OpenJobs({ customerId }: { readonly customerId: string }) {
+  const t = useTranslations("CustomerLine.beside");
+  const times = useTimes();
   const today = useBusinessDate(useTimezone());
   const answer = useQuery_experimental({
     query: refs.work,
     args: { customerId, today },
   });
-  return { value: valueOf(answer), failed: hasFailed(answer) };
-}
-
-function OpenJobs({ customerId }: { readonly customerId: string }) {
-  const t = useTranslations("CustomerLine.beside");
-  const times = useTimes();
-  const { value: work, failed } = useWork(customerId);
-  if (failed || work === null || work?.stock === null) return null;
+  const work = valueOf(answer);
+  // Null: the reader has no warehouse.
+  if (hasFailed(answer) || work === null || work?.stock === null) return null;
   const jobs = work?.stock?.palletJobs;
   const more = jobs ? jobs.count - SHOWN : 0;
   return (

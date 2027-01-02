@@ -343,6 +343,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("customers/activity:getCustomerActivity", "query", () => ({
     customerId: "missing-customer",
   })),
+  example("customers/activity:getLastDelivery", "query", () => ({
+    customerId: "missing-customer",
+  })),
   example("customers/due:listDueCustomers", "query", () => ({
     today: "2026-12-10",
   })),

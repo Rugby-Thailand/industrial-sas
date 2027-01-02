@@ -729,6 +729,28 @@ describe("the customer", () => {
     expect(facts.getByText("More than 1 open")).toBeInTheDocument();
   });
 
+  it("says what left last, to somebody who sees a warehouse", async () => {
+    show(<ChatsScreen />);
+    const facts = within(
+      screen.getByRole("complementary", { name: "Customer" }),
+    );
+    expect(facts.queryByText("Last delivery")).toBeNull();
+    await change((now) => (now.delivery = { last: null }));
+    const part = () => facts.getByText("Last delivery").closest("section")!;
+    expect(part()).toHaveTextContent("None");
+    await change((now) => {
+      now.delivery = {
+        last: {
+          at: NOON - DAY,
+          jobs: 5,
+          factoryOrders: ["FO-1", "FO-2", "FO-3"],
+        },
+      };
+    });
+    expect(part()).toHaveTextContent("FO-1, FO-2, FO-3 and 2 more");
+    expect(part()).toHaveTextContent("Yesterday 12:00");
+  });
+
   it("opens over the chat where there is none, and Back closes it", async () => {
     onTablet();
     show(<ChatsScreen />);

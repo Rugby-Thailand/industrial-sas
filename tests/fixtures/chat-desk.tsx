@@ -240,6 +240,10 @@ const start = () => ({
     { customerId: "customer-1", code: "C-1", name: "Thai Box" },
     { customerId: "customer-2", code: "C-2", name: "Nakhon Tools" },
   ],
+  /** What left last. Null: the reader has no warehouse. */
+  delivery: null as {
+    last: { at: number; jobs: number; factoryOrders: string[] } | null;
+  } | null,
   /** Open problems of a customer, and whether there are more. */
   problems: [] as { words: string }[],
   moreProblems: false,
@@ -318,7 +322,7 @@ const server: Record<string, (args: Args) => unknown> = {
   }),
   // The reader has no warehouse.
   "customers/due:getCustomerWork": () => null,
-  "customers/activity:getCustomerActivity": () => [],
+  "customers/activity:getLastDelivery": () => desk.delivery,
   "customers/problems:listOfCustomer": () => ({
     open: desk.problems,
     openMore: desk.moreProblems,

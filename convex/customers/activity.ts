@@ -102,35 +102,69 @@ function bounded<Row>(
   };
 }
 
+/** The jobs of a customer that left a warehouse, on sheets and on pallets. */
+async function jobsThatLeft(
+  ctx: TenantFunctionContext,
+  customerId: Id<"customers">,
+  warehouseId: Id<"warehouses">,
+) {
+  const [shippedRead, leftRead] = await Promise.all([
+    jobScanListReader(ctx.tenantDb, warehouseId, "SHIPPED", {
+      customerId,
+    }).take(JOBS + 1, "desc"),
+    leftPalletJobs(ctx.tenantDb, warehouseId, customerId).take(
+      JOBS + 1,
+      "desc",
+    ),
+  ]);
+  const shipped = bounded(shippedRead, JOBS, (scan) => scan.shippedAt!);
+  const left = bounded(leftRead, JOBS, (job) => job.lastLeftAt!);
+  const { timezone } = ctx.tenant.organization.settings;
+  const on = (at: number) => businessDate(timezone, at);
+  const deliveries = groupJobs(
+    [
+      ...shipped.rows.map((scan) => ({
+        at: scan.shippedAt!,
+        on: on(scan.shippedAt!),
+        factoryOrder: scan.factoryOrder,
+        shipmentRef: scan.shipmentRef,
+        siteName: scan.shipmentSiteName,
+      })),
+      ...left.rows.map(({ lastLeftAt, number }) => ({
+        at: lastLeftAt!,
+        on: on(lastLeftAt!),
+        factoryOrder: number,
+      })),
+    ],
+    [shipped.cutoffAt, left.cutoffAt].flatMap((at) =>
+      at === undefined ? [] : [on(at)],
+    ),
+  );
+  return { shipped, left, deliveries };
+}
+
 async function warehouseJobs(
   ctx: TenantFunctionContext,
   customerId: Id<"customers">,
   warehouse: Doc<"warehouses">,
 ): Promise<Source[]> {
   const { timezone } = ctx.tenant.organization.settings;
-  const [stockRead, shippedRead, packedRead, leftRead] = await Promise.all([
-    customerStockJobs(ctx.tenantDb, customerId, warehouse._id).take(
-      JOBS + 1,
-      "desc",
-    ),
-    jobScanListReader(ctx.tenantDb, warehouse._id, "SHIPPED", {
-      customerId,
-    }).take(JOBS + 1, "desc"),
-    startedPalletJobs(ctx.tenantDb, warehouse._id, customerId).take(
-      JOBS + 1,
-      "desc",
-    ),
-    leftPalletJobs(ctx.tenantDb, warehouse._id, customerId).take(
-      JOBS + 1,
-      "desc",
-    ),
-  ]);
+  const [stockRead, packedRead, { shipped, left, deliveries }] =
+    await Promise.all([
+      customerStockJobs(ctx.tenantDb, customerId, warehouse._id).take(
+        JOBS + 1,
+        "desc",
+      ),
+      startedPalletJobs(ctx.tenantDb, warehouse._id, customerId).take(
+        JOBS + 1,
+        "desc",
+      ),
+      jobsThatLeft(ctx, customerId, warehouse._id),
+    ]);
   // Stock is read by the time it came in and shipments by the time they left,
   // so each cutoff is on its own clock.
   const inStock = bounded(stockRead, JOBS, (scan) => scan.createdAt);
-  const shipped = bounded(shippedRead, JOBS, (scan) => scan.shippedAt!);
   const packed = bounded(packedRead, JOBS, (job) => job.firstPackedAt!);
-  const left = bounded(leftRead, JOBS, (job) => job.lastLeftAt!);
   const line = (kind: "SCANNED" | "SHIPPED") => (group: JobGroup) =>
     ({
       kind,
@@ -175,23 +209,7 @@ async function warehouseJobs(
       cutoffAt: latest(inStock.cutoffAt, packed.cutoffAt),
     },
     {
-      events: groupJobs(
-        [
-          ...shipped.rows.map((scan) => ({
-            at: scan.shippedAt!,
-            on: on(scan.shippedAt!),
-            factoryOrder: scan.factoryOrder,
-            shipmentRef: scan.shipmentRef,
-            siteName: scan.shipmentSiteName,
-          })),
-          ...left.rows.map(({ lastLeftAt, number }) => ({
-            at: lastLeftAt!,
-            on: on(lastLeftAt!),
-            factoryOrder: number,
-          })),
-        ],
-        days(shipped.cutoffAt, left.cutoffAt),
-      ).map(line("SHIPPED")),
+      events: deliveries.map(line("SHIPPED")),
       cutoffAt: latest(shipped.cutoffAt, left.cutoffAt),
     },
   ];
@@ -302,5 +320,52 @@ export const getCustomerActivity = queryWithOrg({
       notes(ctx, customer._id, nameOf).then((source) => [source]),
     ]);
     return [...newestEvents<ActivityEvent>(sources.flat(), EVENTS)];
+  },
+});
+
+/**
+ * What left for a customer last, for whoever talks to them. It reads jobs and
+ * nothing else, so a message in a chat does not ask for it again. Null: the
+ * member sees no warehouse, which is not the same as no delivery.
+ */
+export const getLastDelivery = queryWithOrg({
+  ...readCustomerRecords,
+  args: customerReadArgs,
+  returns: v.union(
+    v.null(),
+    v.object({
+      last: v.union(
+        v.null(),
+        v.object({
+          at: v.number(),
+          jobs: v.number(),
+          factoryOrders: v.array(v.string()),
+        }),
+      ),
+    }),
+  ),
+  handler: async (ctx, { customerId }) => {
+    const [customer, { hasWarehouseRead, warehouses }] = await Promise.all([
+      ctx.tenantDb.get<Doc<"customers">>("customers", customerId),
+      allowedCustomerWarehouses(ctx),
+    ]);
+    if (!customer || !hasWarehouseRead || warehouses.length === 0) return null;
+    const left = await Promise.all(
+      warehouses
+        .slice(0, MAX_WAREHOUSES)
+        .map(({ _id }) => jobsThatLeft(ctx, customer._id, _id)),
+    );
+    const [last] = left
+      .flatMap(({ deliveries }) => deliveries.slice(0, 1))
+      .sort((a, b) => b.at - a.at);
+    return {
+      last: last
+        ? {
+            at: last.at,
+            jobs: last.jobs,
+            factoryOrders: [...last.factoryOrders],
+          }
+        : null,
+    };
   },
 });

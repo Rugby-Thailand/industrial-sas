@@ -107,6 +107,7 @@
   "customerLine/transport:roomTarget": "internal",
   "customerLine/transport:testConnection": "public",
   "customers/activity:getCustomerActivity": "public",
+  "customers/activity:getLastDelivery": "public",
   "customers/catalogue:findSimilarCustomers": "public",
   "customers/catalogue:getCustomer": "public",
   "customers/catalogue:listCustomerRowDetails": "public",
