@@ -487,6 +487,59 @@ describe("one person, until it is done", () => {
     });
   });
 
+  it("waits for nobody when its person may not read customers any more, or is switched off", async () => {
+    const { world, add, step, list, run } = await office();
+    const editor = await seedSecondActorForOrgA(world, "CUSTOMER_EDITOR");
+    const problemId = await add();
+    await step(problems.passOn, problemId, { userId: editor.userId });
+    const left = async () => {
+      const [listed] = await list("OPEN");
+      const opened = await run<Row>(problems.get, { problemId });
+      expect(opened.responsible).toEqual(listed!.responsible);
+      return listed!.responsible.left;
+    };
+    const names = async () =>
+      (
+        await run<{ people: { name: string }[] }>(problems.people, {
+          at: Date.now(),
+        })
+      ).people.map(({ name }) => name);
+    const passOn = () =>
+      step(problems.passOn, problemId, { userId: editor.userId });
+    expect(await left()).toBe(false);
+
+    const user = (status: "ACTIVE" | "DEACTIVATED") =>
+      world.t.run((ctx) => ctx.db.patch(editor.userId, { status }));
+    await user("DEACTIVATED");
+    expect(await left()).toBe(true);
+    // Who is offered is who it can be passed on to.
+    expect(await names()).toEqual(["Fixture A"]);
+    expect(await passOn()).toMatchObject({ field: "userId" });
+    await user("ACTIVE");
+    expect(await left()).toBe(false);
+    expect([...(await names())].sort()).toEqual(["Fixture A", "Fixture A2"]);
+
+    // Still a member, with another job.
+    await world.t.run(async (ctx) => {
+      const packer = await ctx.db
+        .query("roles")
+        .withIndex("by_orgId_key", (q) =>
+          q.eq("orgId", world.orgA).eq("key", "PACKER"),
+        )
+        .unique();
+      const held = await ctx.db
+        .query("membershipRoles")
+        .withIndex("by_orgId_membershipId_roleId", (q) =>
+          q.eq("orgId", world.orgA).eq("membershipId", editor.membershipId),
+        )
+        .unique();
+      await ctx.db.patch(held!._id, { roleId: packer!._id });
+    });
+    expect(await left()).toBe(true);
+    expect(await names()).toEqual(["Fixture A"]);
+    expect(await passOn()).toMatchObject({ field: "userId" });
+  });
+
   it("can be ended, but not added or changed, for an archived customer", async () => {
     const { world, customerId, add, save, step } = await office();
     const problemId = await add();

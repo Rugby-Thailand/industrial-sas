@@ -939,7 +939,7 @@
     "me": "{name} (you)",
     "noName": "Name not known",
     "nobody": "Nobody",
-    "left": "Whoever looked after this has left. Choose somebody else.",
+    "left": "Whoever looked after this can’t any more. Choose somebody else.",
     "choosePerson": "Choose a person",
     "savedBy": "{date} · saved by {name}",
     "none": "No problems yet.",

@@ -550,7 +550,7 @@ describe("an open problem", () => {
     );
   });
 
-  it("asks for somebody else when the person has left", async () => {
+  it("asks for somebody else when the person can't look after it any more", async () => {
     answer(problems.list, {
       problems: [
         row("problem-1", { responsible: { ...me, isMe: false, left: true } }),
@@ -565,7 +565,7 @@ describe("an open problem", () => {
     expect(listed).toHaveTextContent("Nobody");
     await user.click(listed);
     const sheet = await screen.findByRole("dialog");
-    expect(sheet).toHaveTextContent(/has left\. Choose somebody else/);
+    expect(sheet).toHaveTextContent(/can’t any more\. Choose somebody else/);
     expect(
       within(sheet).getByLabelText("Who looks after it"),
     ).toHaveTextContent("Choose a person");

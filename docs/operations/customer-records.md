@@ -69,8 +69,8 @@ changes no stock, job or bill.
 - Customer, kind and the customer's words are enough to save.
 - One person looks after it until somebody writes what was done. That is whoever
   saved it, until it is passed on to another member who may see customers. When
-  that person leaves the organization, the problem stays open and asks for
-  somebody else.
+  that person leaves the organization or may not see customers any more, the
+  problem stays open and asks for somebody else.
 - A problem that is done is not edited. It can be opened again, and then shows
   what was tried before.
 - Its month is the month of the day the customer said it, and not the day it was

@@ -13,7 +13,8 @@ import {
   permissionHolders,
   tenantAccessAdministratorReader,
 } from "../lib/accessAdministrators";
-import { grantedPermissionsForMembership } from "../lib/navigationGrants";
+import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
+import { roleGrants } from "../lib/navigationGrants";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -89,40 +90,55 @@ const person = v.object({
   userId: v.id("users"),
   name: v.union(v.string(), v.null()),
   isMe: v.boolean(),
-  /** Not in the organization any more: somebody else has to take it. */
+  /** They cannot look after it any more: somebody else has to take it. */
   left: v.boolean(),
 });
 
+/** Whether a member has the right to read customers. Each role is read once. */
+function customerReaders(ctx: TenantFunctionContext) {
+  const gives = readOnce(async (roleId: Id<"roles">) => {
+    const role = await ctx.tenantDb.get<Doc<"roles">>("roles", roleId);
+    return (
+      role !== null &&
+      (await roleGrants(ctx.tenantDb, role, CODE.customers.read))
+    );
+  });
+  return async (membershipId: Id<"memberships">) => {
+    const held = await ctx.tenantDb
+      .byIndex<Doc<"membershipRoles">>(
+        "membershipRoles",
+        "by_orgId_membershipId_roleId",
+        [{ field: "membershipId", value: membershipId }],
+      )
+      .take(MEMBERSHIP_ROLE_LIMIT);
+    return (
+      await Promise.all(held.map(({ roleId }) => gives(roleId)))
+    ).includes(true);
+  };
+}
+
+/** Each person is looked up once, however many problems they have. */
 function peopleOf(ctx: TenantFunctionContext) {
   const nameOf = memberNames(ctx);
-  // The day somebody's time ends is not looked at, as a read has no clock.
-  const isMember = readOnce(
-    async (userId: string) =>
-      (await ctx.tenantDb
-        .byIndex<Doc<"memberships">>("memberships", "by_orgId_status_userId", [
-          { field: "status", value: "ACTIVE" },
-          { field: "userId", value: userId },
-        ])
-        .first()) !== null,
-  );
+  const mayRead = customerReaders(ctx);
+  const canStill = readOnce(async (userId: Id<"users">) => {
+    // A read has no clock, so the day somebody's time ends is not looked at.
+    const membershipId = await ctx.members.activeMembership(userId);
+    return membershipId !== null && (await mayRead(membershipId));
+  });
   return async (userId: Id<"users">) => ({
     userId,
     name: await nameOf(userId),
     isMe: userId === ctx.tenant.actor._id,
-    left: !(await isMember(userId)),
+    left: !(await canStill(userId)),
   });
 }
 
-/** Whether this member can open the customer's problems. */
+/** Whether this member can open the customer's problems now. */
 async function canLookAfter(ctx: TenantFunctionContext, userId: string) {
   const member = await ctx.members.get(userId);
   return (
-    member?.active === true &&
-    (
-      await grantedPermissionsForMembership(ctx.tenantDb, member.membershipId, [
-        CODE.customers.read,
-      ])
-    ).length > 0
+    member?.active === true && (await customerReaders(ctx)(member.membershipId))
   );
 }
 
@@ -145,7 +161,10 @@ export const people = queryWithOrg({
       holders.slice(0, MAX_PEOPLE).map(async (id) => {
         const membership = await reader.membership(id);
         const name = membership && (await ctx.members.nameOf(membership));
-        return membership && name
+        // Nor somebody whose account is off: it could not be passed to them.
+        return membership &&
+          name &&
+          (await ctx.members.activeMembership(membership.userId)) === id
           ? [
               {
                 userId: membership.userId,
