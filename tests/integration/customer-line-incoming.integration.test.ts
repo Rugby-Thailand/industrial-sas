@@ -181,6 +181,27 @@ describe("what is saved", () => {
     ]);
     expect((await w.chatRow()).waitingSince).toBe(START - 2);
   });
+
+  it("tells two people with one name apart", async () => {
+    const w = await chatsWorld();
+    fake.servers.names.set(BOB, "Alice");
+    await w.hear(
+      says("One", { ...inGroup, at: START - 3 }),
+      says("Two", { ...inGroup, by: BOB, at: START - 2 }),
+      says("One again", { ...inGroup, at: START - 1 }),
+      says("Somebody", { ...inGroup, by: null }),
+    );
+    const { _id: chatId } = await w.chatRow();
+    const [nobody, again, two, one] = await w.thread(chatId);
+    expect([one, two, again].map((row) => row!.by)).toEqual([
+      "Alice",
+      "Alice",
+      "Alice",
+    ]);
+    expect(two!.personId).not.toBe(one!.personId);
+    expect(again!.personId).toBe(one!.personId);
+    expect(nobody).not.toHaveProperty("personId");
+  });
 });
 
 describe("events twice, at once and in the wrong order", () => {

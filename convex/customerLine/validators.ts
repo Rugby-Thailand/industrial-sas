@@ -73,8 +73,12 @@ export const messageView = v.object({
   kind: messageKind,
   /** Who wrote it. Null: LINE did not say, or the app did. */
   by: v.union(v.string(), v.null()),
+  /** Who in the chat: two people in a group may have the same name. */
+  personId: v.optional(v.id("customerLinePeople")),
   /** The reader sent it. */
   mine: v.boolean(),
+  /** What their browser sent it with, so the screen knows its own again. */
+  clientId: v.optional(v.string()),
   text: v.optional(v.string()),
   place: v.optional(place),
   /** In their order; `chatMessages.files` gives the addresses. */

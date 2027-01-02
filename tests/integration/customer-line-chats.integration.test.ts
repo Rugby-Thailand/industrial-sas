@@ -509,7 +509,11 @@ describe("an answer", () => {
       by: "Fixture A",
       mine: true,
     });
-    expect((await w.thread(chatId, w.second))[0]!.mine).toBe(false);
+    // The browser that sent it knows it again; nobody else is told.
+    expect((await w.thread(chatId))[0]).toMatchObject({ clientId });
+    const [theirs] = await w.thread(chatId, w.second);
+    expect(theirs).toMatchObject({ mine: false });
+    expect(theirs).not.toHaveProperty("clientId");
   });
 
   it("is refused when a colleague answered what was on the screen", async () => {

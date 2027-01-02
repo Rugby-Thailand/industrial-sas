@@ -74,7 +74,8 @@ async function projectMessage(
   message: Message,
   rows: ReturnType<typeof readersOf>,
 ): Promise<Infer<typeof messageView>> {
-  const { personId, queuedByUserId } = message;
+  const { personId, queuedByUserId, clientId } = message;
+  const mine = queuedByUserId === ctx.tenant.actor._id;
   const again = sendAgainUntil(message);
   const defined = <
     Key extends "text" | "place" | "editedAt" | "state" | "reason",
@@ -97,7 +98,9 @@ async function projectMessage(
         : queuedByUserId !== undefined
           ? await rows.member(queuedByUserId)
           : null,
-    mine: queuedByUserId === ctx.tenant.actor._id,
+    ...(personId === undefined ? {} : { personId }),
+    mine,
+    ...(mine && clientId !== undefined ? { clientId } : {}),
     files: (message.files ?? []).map(({ state, name, type, size }) => ({
       state,
       ...(name === undefined ? {} : { name }),
