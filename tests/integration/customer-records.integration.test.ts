@@ -443,7 +443,7 @@ describe("a customer form edit and its places", () => {
   });
 });
 
-describe("notes, complaints and containers", () => {
+describe("notes and containers", () => {
   it("adds and removes a note", async () => {
     const { world, save, seed } = await customerWorld();
     const note = await save(records.addCustomerNote, { text: " Call first " });

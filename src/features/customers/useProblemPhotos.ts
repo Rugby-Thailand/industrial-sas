@@ -137,4 +137,3 @@ export function useProblemPhotos() {
       ),
   };
 }
-export type ProblemPhotos = ReturnType<typeof useProblemPhotos>;
