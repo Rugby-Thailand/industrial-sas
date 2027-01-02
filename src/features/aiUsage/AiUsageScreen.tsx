@@ -45,6 +45,7 @@ const FEATURE_LABEL_KEYS: Readonly<Record<Feature, string>> = Object.freeze({
   LOCATION_LABEL_SCAN: "locationScan",
   AI_SEARCH: "search",
   CUSTOMER_SETUP: "customerSetup",
+  CUSTOMER_PROBLEM: "customerProblem",
   STAFF_CHAT: "staffChat",
 });
 

@@ -1,6 +1,6 @@
 /**
  * The write path every record under a customer shares (requirements, sites,
- * contacts, documents, notes, complaints, containers): replay, the customer
+ * contacts, documents, notes, problems, containers): replay, the customer
  * and version checks, an audit row and the idempotency receipt.
  */
 import { v } from "convex/values";
@@ -29,7 +29,7 @@ export type ChildTable =
   | "customerContainers";
 type Versioned = TenantOwnedDocument & {
   readonly _id: string;
-  readonly customerId: Id<"customers">;
+  readonly customerId?: Id<"customers">;
   readonly version?: number;
 };
 export type FieldFailure = { readonly code: string; readonly field?: string };
@@ -78,7 +78,7 @@ const REDACTED: Partial<Record<ChildTable, readonly string[]>> = {
   customerContacts: ["name", "position", "phone", "email"],
   customerSites: ["line", "subdistrict", "district", "province", "postcode"],
   customerNotes: ["text"],
-  customerComplaints: ["words"],
+  customerComplaints: ["words", "done"],
 };
 
 export async function writeCustomerChild<Row extends Versioned>(
@@ -94,6 +94,8 @@ export async function writeCustomerChild<Row extends Versioned>(
     documentId,
     current,
     uniqueness,
+    evenArchived = false,
+    moves = false,
     fields,
     after,
   }: {
@@ -106,6 +108,10 @@ export async function writeCustomerChild<Row extends Versioned>(
     readonly uniqueness?: (
       fields: Record<string, unknown>,
     ) => readonly UniquenessCheck[];
+    /** Work that was open when the customer was archived can still be ended. */
+    readonly evenArchived?: boolean;
+    /** The record may come from another customer, and is this one's now. */
+    readonly moves?: boolean;
     readonly fields: (
       before: Row | null,
       now: number,
@@ -135,13 +141,16 @@ export async function writeCustomerChild<Row extends Versioned>(
     args.customerId,
   );
   if (!customer) return childFailure({ code: "NOT_FOUND" });
-  if (customer.status === "ARCHIVED")
+  if (customer.status === "ARCHIVED" && !evenArchived)
     return childFailure({ code: "CUSTOMER_ARCHIVED" });
   const before =
     documentId === undefined
       ? ((await current?.()) ?? null)
       : await ctx.tenantDb.get<Row>(table, documentId);
-  if (documentId !== undefined && before?.customerId !== args.customerId)
+  if (
+    documentId !== undefined &&
+    (moves ? before === null : before?.customerId !== args.customerId)
+  )
     return childFailure({ code: "NOT_FOUND" });
   if ((before?.version ?? 0) !== args.expectedVersion)
     return childFailure({ code: "VERSION_CONFLICT" });
@@ -160,7 +169,11 @@ export async function writeCustomerChild<Row extends Versioned>(
         documentId: before._id,
         fingerprint: args,
         uniqueness: checks,
-        patch: { ...next.value, ...stamps },
+        patch: {
+          ...next.value,
+          ...(moves ? { customerId: args.customerId } : {}),
+          ...stamps,
+        },
       })
     : await createMasterDataRow({
         ...context,

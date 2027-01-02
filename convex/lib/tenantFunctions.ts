@@ -145,6 +145,11 @@ export interface AdditionalPermissionGate {
 
 export interface TenantActionFunctionContext {
   readonly aiUsage: AiUsagePort;
+  /**
+   * For an internal query that is itself built with `queryWithOrg`: it asks
+   * for the caller's right again, and an action can read nothing else.
+   */
+  readonly runQuery: GenericActionCtx<DataModel>["runQuery"];
   readonly requestId: string;
   readonly identity: UserIdentity;
   readonly tenant: ActiveTenantContext;
@@ -819,6 +824,7 @@ async function runTenantAction<Args extends readonly unknown[], ReturnValue>(
     identity,
     tenant: verdict.context,
     targetStatus: verdict.targetStatus,
+    runQuery: rawContext.runQuery,
     aiUsage: createAiUsagePort(rawContext, {
       orgId: verdict.context.organization._id,
       actorUserId: verdict.context.actor._id,
