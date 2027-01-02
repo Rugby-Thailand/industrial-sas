@@ -15,7 +15,7 @@ type PalletId = Id<"finishedGoodsPallets">;
 type OrderId = Id<"salesOrders">;
 
 /** `arrive: "must"`: somebody has to say that a truck arrived. */
-export async function runningWorld(arrive: "off" | "must" = "off") {
+export async function runningWorld(arrive: "skip" | "must" = "skip") {
   const w = await orderFloor(arrive);
   const { tray, floor, rows, told, load } = w;
   const job = async (number: string) => {

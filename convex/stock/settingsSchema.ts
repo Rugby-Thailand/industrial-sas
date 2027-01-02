@@ -73,3 +73,28 @@ export const areas = v.array(
     height: v.optional(poleHeight),
   }),
 );
+
+/** A size of truck, see `model/stock/trucks.ts`. */
+export const truckSize = v.object({
+  id: v.string(),
+  name: v.optional(v.string()),
+  pallets: v.number(),
+  kg: v.optional(v.number()),
+});
+/** A company that drives trucks, see `model/stock/carriers.ts`. */
+export const carrier = v.object({
+  id: v.string(),
+  name: v.string(),
+  page: v.optional(v.string()),
+  hours: v.optional(v.number()),
+  usual: v.optional(v.literal(true)),
+});
+export const trucks = v.object({
+  evening: v.optional(v.boolean()),
+  hour: v.optional(v.number()),
+  late: v.optional(v.boolean()),
+  undo: v.optional(v.boolean()),
+  driver: v.optional(v.boolean()),
+  sizes: v.optional(v.array(truckSize)),
+  carriers: v.optional(v.array(carrier)),
+});

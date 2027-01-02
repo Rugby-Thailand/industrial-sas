@@ -207,17 +207,27 @@ export type PlannedTruck = NonNullable<PlanPage["truck"]>;
 export type PlannedStop = PlannedTruck["stops"][number];
 export type JobToPlan = RefValue<typeof planRefs.jobs>["jobs"][number];
 
-/** What arrived at the customers of a truck that left. */
+/** What is on its way to customers, and who of them has it. */
+export const roadRefs = {
+  list: typedClientRef(api.stock.road.list),
+  due: typedClientRef(api.stock.road.due),
+  change: typedClientRef(api.stock.road.change),
+  delivered: typedClientRef(api.stock.road.delivered),
+  notDelivered: typedClientRef(api.stock.road.notDelivered),
+};
+export type OnTheRoad = RefValue<typeof roadRefs.list>;
+export type RoadRow = OnTheRoad["items"][number];
+
+/** What arrived at a customer of a truck that left. */
 export const arrivalRefs = {
-  open: typedClientRef(api.stock.arrivals.open),
   truck: typedClientRef(api.stock.arrivals.truck),
+  sending: typedClientRef(api.stock.arrivals.sending),
   confirm: typedClientRef(api.stock.arrivals.confirm),
   takeBack: typedClientRef(api.stock.arrivals.takeBack),
 };
-export type WaitingTrucks = RefValue<typeof arrivalRefs.open>;
-export type ArrivalPage = NonNullable<RefValue<typeof arrivalRefs.truck>>;
-export type ArrivalSending = ArrivalPage["sendings"][number];
-export type ArrivalPallet = ArrivalSending["pallets"][number];
+export type TruckOnTheRoad = NonNullable<RefValue<typeof arrivalRefs.truck>>;
+export type SendingPage = NonNullable<RefValue<typeof arrivalRefs.sending>>;
+export type ArrivalPallet = SendingPage["pallets"][number];
 
 /** The evening question, the late jobs, and the settings of trucks. */
 export const dayCheckRefs = {

@@ -1,5 +1,5 @@
-import { ArriveScreen } from "@/features/pallets";
+import { RoadScreen } from "@/features/pallets";
 
 export default function Page() {
-  return <ArriveScreen />;
+  return <RoadScreen />;
 }

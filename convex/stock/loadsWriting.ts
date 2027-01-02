@@ -526,7 +526,7 @@ export async function truckLeaves(
       sentAt: now,
       sentByUserId: ctx.tenant.actor._id,
       pallets: palletIds.map((id): Dispatched => gone.get(id)!),
-      ...(await floor.awaits(to)),
+      ...(await floor.leaves(to, now)),
     });
   await seats.settle();
   const names = sendings.flatMap(({ to }) => (to ? [to.name] : []));

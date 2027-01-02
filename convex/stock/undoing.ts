@@ -69,6 +69,8 @@ export interface UndoProblem {
     | "BY_ORDER"
     /** Of its truck somebody said what arrived. That is taken back first. */
     | "ARRIVAL_SAID"
+    /** Of its truck somebody said that it was delivered. */
+    | "DELIVERY_SAID"
     /** Pieces of it are on a truck, so it was a pallet after all. */
     | "PARTLY_LEFT"
     /** A cancelled block is released instead. */
@@ -166,7 +168,10 @@ async function arrivedSince(
   for (const { table, was, id } of records) {
     if (table !== "stockDispatches" || was !== "CREATED") continue;
     const sent = await ctx.tenantDb.get<Doc<"stockDispatches">>(table, id);
-    if (!sent?.arrival) continue;
+    if (!sent?.arrival) {
+      if (sent?.deliveredAt === undefined) continue;
+      return { code: "DELIVERY_SAID" };
+    }
     const later = await laterChange(ctx, entry, [id]);
     return { code: "ARRIVAL_SAID", ...(later ? { later } : {}) };
   }

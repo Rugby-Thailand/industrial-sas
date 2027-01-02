@@ -8,6 +8,7 @@ import * as lots from "../../convex/stock/lots";
 import * as papers from "../../convex/stock/papers";
 import * as products from "../../convex/stock/products";
 import * as returns from "../../convex/stock/returns";
+import * as road from "../../convex/stock/road";
 import * as settings from "../../convex/stock/settings";
 import * as shipments from "../../convex/stock/shipments";
 import * as transfers from "../../convex/stock/transfers";
@@ -174,6 +175,19 @@ async function everything() {
       "stock.goods.handle",
     ],
     [
+      "road.change",
+      road.change,
+      { dispatchId, set: { trackingNumber: "TH-1" } },
+      "stock.goods.handle",
+    ],
+    ["road.delivered", road.delivered, { dispatchId }, "stock.goods.handle"],
+    [
+      "road.notDelivered",
+      road.notDelivered,
+      { dispatchId },
+      "stock.goods.handle",
+    ],
+    [
       "arrivals.confirm",
       arrivals.confirm,
       { dispatchId, notAll: [] },
@@ -218,6 +232,7 @@ async function everything() {
     ["shipments.sent", shipments.sent, at],
     ["shipments.dispatch", shipments.dispatch, { dispatchId }],
     ["arrivals.truck", arrivals.truck, { shipmentId: left.documentId }],
+    ["arrivals.sending", arrivals.sending, { dispatchId }],
     ["transfers.coming", transfers.coming, at],
     ["transfers.leaving", transfers.leaving, at],
     ["deliveries.list", deliveries.list, at],

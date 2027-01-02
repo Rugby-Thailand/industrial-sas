@@ -36,7 +36,6 @@ it.each(["stock", "job"] as const)(
   "reopens a short optional arrival from %s and closes again on undo",
   async (from) => {
     const w = await runningWorld();
-    await w.floor(settings.save, { set: { flow: { arrive: "skip" } } });
     const { orderId, palletId, shipmentId } = await shipped(w, from);
     expect((await w.read(orderId)).status).toBe("CLOSED");
     await w.arrived(shipmentId, [{ palletId, arrived: 400 }]);
@@ -89,7 +88,6 @@ it("checks older orders too when the first arrival setting is undone", async () 
 
 it("keeps an old shortage closed after closing the rest by hand", async () => {
   const w = await runningWorld();
-  await w.floor(settings.save, { set: { flow: { arrive: "skip" } } });
   const { orderId, shipmentId, palletId } = await shipped(w, "stock");
   await w.arrived(shipmentId, [{ palletId, arrived: 0 }]);
   expect(await w.close(orderId, [{ line: 1, here: 0 }])).toMatchObject({

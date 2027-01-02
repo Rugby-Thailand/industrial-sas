@@ -16,7 +16,8 @@ import { loadMemory } from "./loadMemory";
 import { LoadTruck } from "./LoadTruck";
 import { PackHeader } from "./PackHeader";
 import { PlannedTrucks } from "./PlanOnTruck";
-import { ArrivalsRow, FillingTrucks, LeftTrucks, useTrucks } from "./TruckRows";
+import { RoadEntry } from "./RoadRows";
+import { FillingTrucks, LeftTrucks, useTrucks } from "./TruckRows";
 import { useDeviceChoice } from "./useDeviceChoice";
 import { useInAddress } from "./useInAddress";
 import { WhereYouPack } from "./WhereYouPack";
@@ -138,7 +139,7 @@ function Load({ warehouseId }: { readonly warehouseId: string }) {
         today={today}
         onOpen={openTruck}
       />
-      <ArrivalsRow warehouseId={warehouseId} today={today} />
+      <RoadEntry warehouseId={warehouseId} />
     </>
   );
   if (buildingId === undefined)

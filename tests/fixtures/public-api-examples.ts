@@ -563,7 +563,16 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     warehouseId: w.warehouses.alphaA,
     today: "2026-12-10",
   })),
-  example("stock/arrivals:open", "query", (w) => ({
+  // An address that names nothing any more.
+  example("stock/arrivals:sending", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    dispatchId: "gone",
+  })),
+  example("stock/road:list", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    today: "2026-12-10",
+  })),
+  example("stock/road:due", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     today: "2026-12-10",
   })),

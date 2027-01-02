@@ -12,7 +12,7 @@ import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
 import { useQuery } from "@/lib/convex/react";
 import { loadRefs, type LeftPage } from "@/lib/convex/stockApi";
-import { mapPalletPath, palletArrivalPath } from "@/lib/storageMapPaths";
+import { mapPalletPath, palletRoadPath } from "@/lib/storageMapPaths";
 import { CustomerMark } from "./CustomerSign";
 import { DepartingTruck } from "./DepartingTruck";
 import { PackHeader } from "./PackHeader";
@@ -74,12 +74,6 @@ export function LeftScreen({
   /** Somebody can still say what arrived, or did. */
   const asks = arrivals.some(({ can }) => can);
   const said = arrivals.some((one) => one.said);
-  const toArrivals = (
-    <Link href={palletArrivalPath(truckId)}>
-      <Factory aria-hidden="true" />
-      {t(asks ? "atCustomer" : "arrivals")}
-    </Link>
-  );
   return (
     <>
       <PackHeader
@@ -116,25 +110,22 @@ export function LeftScreen({
               {t("undo")}
             </Button>
           ) : null}
-          {said && !asks ? (
-            <Button asChild variant="ghost">
-              {toArrivals}
+          {/* Nobody at the door knows yet what arrived: loading goes on. */}
+          {asks || said ? (
+            <Button asChild variant={asks ? "outline" : "ghost"}>
+              <Link href={palletRoadPath({ truckId })}>
+                <Factory aria-hidden="true" />
+                {t(asks ? "atCustomer" : "arrivals")}
+              </Link>
             </Button>
           ) : null}
           <Button
-            {...(asks
-              ? { variant: "outline" as const }
-              : { className: "h-14 text-lg" })}
+            className="h-14 text-lg"
             disabled={takeBack.busy}
             onClick={onNext}
           >
             {t("next")}
           </Button>
-          {asks ? (
-            <Button asChild className="h-14 text-lg [&_svg]:size-5">
-              {toArrivals}
-            </Button>
-          ) : null}
         </div>
       </StickyActionBar>
     </>

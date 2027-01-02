@@ -51,14 +51,15 @@ describe("What arrived", () => {
     const { s, h, siam, hana } = w;
     const truck = await w.sent([s[0]!, s[1]!, h[0]!]);
     expect(await w.waiting()).toMatchObject([
-      { id: truck, must: true, waiting: 2, pallets: 3 },
+      { customer: { name: "Hana" }, pallets: 1 },
+      { customer: { name: "Siam" }, pallets: 2 },
     ]);
     const before = [await w.job(), await w.job(hana)];
 
     at(HOUR);
     await w.arrived(await w.sendingOf(truck));
     expect(await w.waiting()).toMatchObject([
-      { waiting: 1, pallets: 1, customers: [{ name: "Hana" }] },
+      { pallets: 1, customer: { name: "Hana" } },
     ]);
     await w.arrived(await w.sendingOf(truck, hana));
     expect(await w.waiting()).toEqual([]);
@@ -590,9 +591,7 @@ describe("Whether it is asked", () => {
     const { s, h, siam, hana } = w;
     expectWritten(await w.only(hana, { arrive: true }));
     const truck = await w.sent([s[0]!, h[0]!]);
-    expect(await w.waiting()).toMatchObject([
-      { id: truck, must: true, waiting: 1, customers: [{ name: "Hana" }] },
-    ]);
+    expect(await w.waiting()).toMatchObject([{ customer: { name: "Hana" } }]);
     expectRefused(
       await w.saying(await w.sendingOf(truck, siam)),
       "ARRIVAL_NOT_ASKED",
@@ -612,7 +611,9 @@ describe("Whether it is asked", () => {
     clock();
     const w = await arrivalWorld("skip");
     const first = await w.sent([w.s[0]!]);
-    expect(await w.waiting()).toMatchObject([{ id: first, must: false }]);
+    expect(await w.waiting()).toMatchObject([
+      { id: (await w.sendingOf(first))._id },
+    ]);
     at(3 * DAY);
     expect(await w.waiting()).toEqual([]);
     // It can still be said from its own page.
@@ -622,7 +623,9 @@ describe("Whether it is asked", () => {
     expect(await w.waiting()).toEqual([]);
     const second = await w.sent([w.s[1]!]);
     at(9 * DAY);
-    expect(await w.waiting()).toMatchObject([{ id: second, must: true }]);
+    expect(await w.waiting()).toMatchObject([
+      { id: (await w.sendingOf(second))._id },
+    ]);
     await w.rule({ arrive: "off" });
     expect(await w.waiting()).toEqual([]);
   });

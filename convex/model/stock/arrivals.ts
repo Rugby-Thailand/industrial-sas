@@ -9,9 +9,6 @@ import type { StepState } from "./flow";
 import { holding, partsWithout, type JobPart } from "./palletParts";
 import { roundPieces } from "./shipping";
 
-/** A sending that can be confirmed only waits in the list for these days. */
-export const OFFERED_DAYS = 3;
-
 /** How the book calls it. */
 export const ARRIVED = "flows.atCustomer";
 export const ARRIVED_SHORT = "flows.atCustomerShort";

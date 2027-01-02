@@ -1,5 +1,5 @@
 export { PalletMini } from "./PalletMini";
-export { ArriveScreen } from "./ArriveScreen";
+export { RoadScreen } from "./RoadScreen";
 export { CustomerSettingsScreen } from "./settings/CustomersPage";
 export { DayRowsHere } from "./DayRows";
 export { EveningScreen } from "./EveningScreen";

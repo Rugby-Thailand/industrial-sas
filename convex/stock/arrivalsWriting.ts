@@ -69,7 +69,7 @@ export async function sentTo(
 }
 
 /** Somebody else was faster, and this is what they said. */
-async function saidAlready(
+export async function saidAlready(
   ctx: TenantFunctionContext,
   { at, byUserId }: NonNullable<Dispatch["arrival"]>,
 ) {

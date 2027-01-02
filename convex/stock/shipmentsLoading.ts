@@ -397,7 +397,7 @@ export async function sendShipment(
     sentAt: now,
     sentByUserId: ctx.tenant.actor._id,
     pallets: gone,
-    ...(await floorReader(ctx, warehouseId).awaits(to)),
+    ...(await floorReader(ctx, warehouseId).leaves(to, now)),
     ...(transferId ? { transferId } : {}),
   });
   await seats.settle();

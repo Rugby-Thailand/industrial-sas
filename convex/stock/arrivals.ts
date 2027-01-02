@@ -9,27 +9,16 @@ import { jobPieces } from "../lib/inventorySchemaValidators";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
-import { truckArrival, waitingTrucks } from "./arrivalsReading";
 import { sayArrived, takeArrivalBack } from "./arrivalsWriting";
 import { stockCommand, type StockOutcome } from "./command";
-import { todayArg, todayOf } from "./productsShared";
 import { readOnce } from "./readOnce";
+import { sendingOnTheRoad, truckOnTheRoad } from "./roadReading";
 import { ofWarehouse, warehouseArgs, writeArgs } from "./shared";
 
 const TABLE = "stockDispatches";
 const dispatchArgs = { ...writeArgs, dispatchId: v.id(TABLE) };
 
-/** The trucks of which nobody said yet what arrived. */
-export const open = queryWithOrg({
-  args: { ...warehouseArgs, ...todayArg },
-  returns: v.any(),
-  permissionCode: CODE.buildings.read,
-  target: { table: TABLE },
-  warehouseId: ofWarehouse,
-  handler: async (ctx, args) => waitingTrucks(ctx, args, todayOf(ctx, args)),
-});
-
-/** One truck with what each customer should have got. */
+/** The customers of one truck. */
 export const truck = queryWithOrg({
   // The truck comes from an address.
   args: { ...warehouseArgs, shipmentId: v.string() },
@@ -37,7 +26,18 @@ export const truck = queryWithOrg({
   permissionCode: CODE.buildings.read,
   target: { table: "stockShipments", id: (args) => args.shipmentId },
   warehouseId: ofWarehouse,
-  handler: async (ctx, args) => truckArrival(ctx, args),
+  handler: async (ctx, args) => truckOnTheRoad(ctx, args),
+});
+
+/** What one customer should get of a truck. */
+export const sending = queryWithOrg({
+  // It comes from an address too.
+  args: { ...warehouseArgs, dispatchId: v.string() },
+  returns: v.any(),
+  permissionCode: CODE.buildings.read,
+  target: { table: TABLE, id: (args) => args.dispatchId },
+  warehouseId: ofWarehouse,
+  handler: async (ctx, args) => sendingOnTheRoad(ctx, args),
 });
 
 /** All of it arrived at this customer, but for the pallets in `notAll`. */

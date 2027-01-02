@@ -1,9 +1,11 @@
 /**
  * What a business chose about its trucks: whether the app asks in the evening
  * what left, whether late jobs have a row, whether a truck can be taken back,
- * whether drivers use their own phone, and which sizes it has. The server and
- * the settings page both use it.
+ * whether drivers use their own phone, which sizes it has, and which companies
+ * drive them. The server and the settings page both use it.
  */
+import type { Carrier } from "./carriers";
+
 export interface TruckSize {
   readonly id: string;
   /** Missing for the sizes everybody has: they are named by their wheels. */
@@ -26,6 +28,8 @@ export interface TruckRules {
   readonly driver: boolean;
   /** The trucks a plan can choose from, the smallest first. */
   readonly sizes: readonly TruckSize[];
+  /** The companies that drive them, see `carriers.ts`. */
+  readonly carriers: readonly Carrier[];
 }
 
 export const TRUCK_HOURS = { min: 12, max: 23 } as const;
@@ -103,6 +107,7 @@ export const DEFAULT_TRUCK_RULES: TruckRules = {
   undo: true,
   driver: false,
   sizes: DEFAULT_TRUCK_SIZES,
+  carriers: [],
 };
 
 export type ChosenTrucks = Readonly<Partial<TruckRules>>;

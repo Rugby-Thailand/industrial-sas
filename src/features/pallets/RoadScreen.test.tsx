@@ -1,6 +1,6 @@
 /**
- * What arrived at the customers, on the real functions of the server: the
- * page of a truck, the way to it, and what the loading pages say of it.
+ * Trucks on the road and what arrived, on the real functions of the server:
+ * the list, one sending, the way there, and what the loading pages say of it.
  */
 import {
   act,
@@ -9,7 +9,6 @@ import {
   fireEvent,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import { makeFunctionReference } from "convex/server";
 import { axe } from "jest-axe";
@@ -64,14 +63,14 @@ vi.mock("@/i18n/navigation", () => {
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
-import { arrivalRefs, loadRefs } from "@/lib/convex/stockApi";
+import { arrivalRefs, loadRefs, roadRefs } from "@/lib/convex/stockApi";
 import { arrivalWorld } from "@tests/fixtures/arrival-world";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { ORG_A } from "@tests/fixtures/hr-backend";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { expectWritten } from "@tests/fixtures/stock-world";
 import type { LoadId } from "@tests/fixtures/truck-world";
-import { ArriveScreen, FloorScreen, JobsPage, JobsScreen, LoadScreen } from ".";
+import { FloorScreen, JobsPage, JobsScreen, LoadScreen, RoadScreen } from ".";
 import { nativeBack } from "@tests/fixtures/native-back";
 
 // The first answer waits for the server's files, also on a busy machine.
@@ -111,6 +110,9 @@ async function begin(
     [loadRefs.takeBack, "loads:takeBack"],
     [arrivalRefs.confirm, "arrivals:confirm"],
     [arrivalRefs.takeBack, "arrivals:takeBack"],
+    [roadRefs.change, "road:change"],
+    [roadRefs.delivered, "road:delivered"],
+    [roadRefs.notDelivered, "road:notDelivered"],
   ] as const)
     registerTestMutation(ref, async (args: Record<string, unknown>) => {
       const answer: unknown = await w.world.t
@@ -130,6 +132,20 @@ const mixed = async () => {
   goTo(`${HERE}?truck=${truck}`);
   return truck;
 };
+/** What Siam gets of that truck, on its own page. */
+const siamOnly = async () => {
+  const truck = await mixed();
+  const { _id } = await w.sendingOf(truck);
+  window.history.replaceState({}, "", `${HERE}?sending=${_id}`);
+  return truck;
+};
+const CHAI = {
+  ...{ id: "chai", name: "Chai Express", hours: 24, usual: true as const },
+  page: "https://track.example.com/parcel/{number}",
+};
+const { usual: _usual, ...NOT_USUAL } = CHAI;
+void _usual;
+const OWN = { id: "own", name: "Our own driver" };
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -142,7 +158,7 @@ afterEach(async () => {
 });
 
 const url = () => window.location.pathname + window.location.search;
-const show = (page: ReactNode = <ArriveScreen />, locale: "en" | "th" = "en") =>
+const show = (page: ReactNode = <RoadScreen />, locale: "en" | "th" = "en") =>
   renderWithIntl(<NavigationGuardProvider>{page}</NavigationGuardProvider>, {
     locale,
     workspace: false,
@@ -158,49 +174,54 @@ const heading = (name: string | RegExp) =>
 const pieces = (name: string | RegExp = /^Pieces that arrived/) =>
   screen.findByRole("textbox", { name });
 const codeOf = async (index: number) => (await w.world.get(w.s[index]!))!.code;
+const textOf = (row: HTMLElement) => row.textContent;
 const said = async (truck: LoadId) =>
   (await w.sendingsOf(truck)).map(({ arrival }) => arrival !== undefined);
 
-describe("a truck at its customers", () => {
-  it("is confirmed with one tap for each of them", async () => {
-    await begin();
-    const truck = await mixed();
+describe("what one customer gets", () => {
+  it("is delivered with one tap, which is not that all arrived", async () => {
+    await begin("skip");
+    const truck = await siamOnly();
     const { container } = show();
     await heading("Siam");
     expect((await axe(container)).violations).toEqual([]);
-    // The other one is a line below, and can be the first as well.
-    expect(screen.getByText("Hana")).toBeVisible();
+    expect(screen.queryByText(/^Delivered \d/)).toBeNull();
+    await press("Delivered");
+    expect(await screen.findByText(/^Delivered \d\d:\d\d$/)).toBeVisible();
+    expect(await said(truck)).toEqual([false, false]);
+    expect(await w.sendingOf(truck)).toHaveProperty("deliveredAt");
+    await press("Undo: delivered");
+    await waitFor(() => expect(screen.queryByText(/^Delivered \d/)).toBeNull());
+    expect(await w.sendingOf(truck)).not.toHaveProperty("deliveredAt");
+    await press("Delivered");
+    await screen.findByText(/^Delivered \d/);
+    expect(screen.queryByRole("button", { name: "Delivered" })).toBeNull();
     await press("All arrived");
-    await heading("Hana");
-    expect(await screen.findByText(/^Arrived, 800 pieces/)).toBeVisible();
-    await press("All arrived");
-    await press("Done");
-    expect(await said(truck)).toEqual([true, true]);
-    // Back where the way to this page began.
-    await waitFor(() => expect(url()).toBe(LOAD));
-    expect(await w.waiting()).toEqual([]);
+    await screen.findByRole("button", { name: "Done" });
+    expect(screen.getByText("All arrived")).toBeVisible();
+    expect(await said(truck)).toEqual([false, true]);
+    // What the customer said is taken back before "Delivered" can be.
+    expect(
+      screen.queryByRole("button", { name: "Undo: delivered" }),
+    ).toBeNull();
+    await press("Undo: what arrived");
+    await screen.findByRole("button", { name: "Undo: delivered" });
+    expect(await said(truck)).toEqual([false, false]);
   });
 
-  it("takes the customer that somebody taps first", async () => {
-    await begin();
-    const truck = await mixed();
+  it("can all be there before anybody looked, and ends where it began", async () => {
+    await begin("skip");
+    const truck = await siamOnly();
     show();
-    await heading("Siam");
-    await press(/^Hana/);
-    await heading("Hana");
     await press("All arrived");
-    await heading("Siam");
-    const [siam, hana] = [
-      await w.sendingOf(truck),
-      await w.sendingOf(truck, w.hana),
-    ];
-    expect(siam).not.toHaveProperty("arrival");
-    expect(hana).toHaveProperty("arrival");
+    await press("Done");
+    expect(await said(truck)).toEqual([false, true]);
+    await waitFor(() => expect(url()).toBe(LOAD));
   });
 
   it("asks for a number only where pieces are missing", async () => {
     await begin();
-    const truck = await mixed();
+    const truck = await siamOnly();
     show();
     const code = await codeOf(0);
     await press(new RegExp(code));
@@ -217,14 +238,15 @@ describe("a truck at its customers", () => {
     ).toBeVisible();
     expect(await said(truck)).toEqual([false, false]);
     await press("The rest is right");
-    await heading("Hana");
-    expect(await screen.findByText("10 missing")).toBeVisible();
+    expect(await screen.findByText("Arrived, 790 pieces")).toBeVisible();
+    // On the line that says it, and on the pallet.
+    expect(screen.getAllByText("10 missing")).toHaveLength(2);
     expect(await w.job()).toMatchObject({ left: 790, missing: 10 });
   });
 
   it("takes a pallet back that the customer does not want", async () => {
     await begin();
-    const truck = await mixed();
+    const truck = await siamOnly();
     const { container } = show();
     const code = await codeOf(0);
     await press(new RegExp(code));
@@ -239,7 +261,7 @@ describe("a truck at its customers", () => {
       await screen.findByRole("button", { name: /0 pcs, 400 back/ }),
     ).toBeVisible();
     await press("The rest is right");
-    await heading("Hana");
+    expect(await screen.findByText("1 pallet back")).toBeVisible();
     const pallet = (await w.world.get(w.s[0]!))!;
     expect(pallet).toMatchObject({ code, quantity: 400 });
     expect(pallet.holdReason).toBeDefined();
@@ -251,10 +273,10 @@ describe("a truck at its customers", () => {
 
   it("goes back one step at a time, and asks before notes are lost", async () => {
     await begin();
-    const truck = await mixed();
+    const truck = await siamOnly();
+    const page = url();
     show();
     const code = await codeOf(0);
-    const page = `${HERE}?truck=${truck}`;
     await press(new RegExp(code));
     await press("The customer sends it back");
     await heading(`${code} goes back`);
@@ -298,90 +320,209 @@ describe("a truck at its customers", () => {
     expect(await w.job(w.large)).toMatchObject({ left: 90, missing: 10 });
   });
 
-  it("is open again after an Undo", async () => {
+  it("follows what somebody else said meanwhile", async () => {
     await begin();
-    const truck = await mixed();
+    const truck = await siamOnly();
     show();
     await heading("Siam");
-    await press("All arrived");
-    await heading("Hana");
-    await press("Undo: Siam");
-    await heading("Siam");
-    await waitFor(async () =>
-      expect(await said(truck)).toEqual([false, false]),
-    );
-    expect(screen.queryByRole("button", { name: "Undo: Siam" })).toBeNull();
-  });
-
-  it("follows what somebody else confirmed meanwhile", async () => {
-    await begin();
-    const truck = await mixed();
-    show();
-    await heading("Siam");
+    expectWritten(await w.delivered(await w.sendingOf(truck)));
+    await act(refresh);
+    await screen.findByText(/^Delivered \d/);
     await w.arrived(await w.sendingOf(truck));
     await act(refresh);
-    await heading("Hana");
-    expect(screen.getByText(/^Arrived, 800 pieces/)).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Done" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "All arrived" })).toBeNull();
   });
 
   it("can only be looked at without the right", async () => {
     await begin();
     who.rights = new Set();
-    await mixed();
+    expectWritten(await w.trucks({ carriers: [CHAI] }));
+    await siamOnly();
     show();
     await heading("Siam");
-    expect(screen.getByText("You may not confirm this")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "All arrived" })).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: new RegExp(await codeOf(0)) }),
-    ).toBeNull();
+    expect(screen.getByText("You may only look at this")).toBeVisible();
+    for (const name of [
+      /arrived/,
+      /elivered/,
+      /Chai Express/,
+      new RegExp(await codeOf(0)),
+    ])
+      expect(screen.queryByRole("button", { name })).toBeNull();
   });
 
-  it("says that it is not here for a wrong address", async () => {
-    await begin("must", `${HERE}?truck=nothing`);
-    show();
-    expect(
-      await screen.findByText("This truck is not here any more"),
-    ).toBeVisible();
-  });
+  it.each(["truck", "sending"])(
+    "says that it is not here for a wrong %s in the address",
+    async (key) => {
+      await begin("must", `${HERE}?${key}=nothing`);
+      show();
+      expect(
+        await screen.findByText("This truck is not here any more"),
+      ).toBeVisible();
+    },
+  );
 
   it("speaks Thai", async () => {
     await begin();
-    await mixed();
+    await siamOnly();
     window.history.replaceState({}, "", url().replace("/en/", "/th/"));
     show(undefined, "th");
-    expect(await screen.findByRole("button", { name: "ถึงครบ" })).toBeVisible();
+    expect(
+      await screen.findByRole("button", { name: "ส่งถึงแล้ว" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "ถึงครบ" })).toBeVisible();
   });
 });
 
-describe("the way there", () => {
-  it("is one line below the trucks that left, only while something waits", async () => {
-    await begin();
-    const first = await w.sent([w.s[0]!, w.h[0]!]);
-    show(<LoadScreen />);
-    const line = await screen.findByRole("link", { name: /What arrived\?/ });
-    // With one truck there is nothing to choose.
-    expect(line).toHaveAttribute("href", `/storage-map/arrive?truck=${first}`);
-    expect(line).toHaveTextContent("1 truck");
-    const second = await w.sent([w.s[1]!]);
-    await act(refresh);
-    expect(
-      await screen.findByRole("link", { name: /What arrived\?.*2 trucks/ }),
-    ).toHaveAttribute("href", "/storage-map/arrive");
-    for (const truck of [first, second])
-      for (const sending of await w.sendingsOf(truck)) await w.arrived(sending);
-    await act(refresh);
-    await waitFor(() => expect(screen.queryByText("What arrived?")).toBeNull());
-    expect(screen.getByText("Left today")).toBeVisible();
+describe("who drives it", () => {
+  const change = async (label: RegExp, value: string) =>
+    fireEvent.change(await screen.findByLabelText(label), {
+      target: { value },
+    });
+  const choose = async (company: string) => {
+    fireEvent.click(
+      await screen.findByRole("combobox", { name: /Delivery company/ }),
+    );
+    fireEvent.click(await screen.findByRole("option", { name: company }));
+  };
+
+  it("is filled in by the office, with the way to the company's page", async () => {
+    await begin("skip");
+    expectWritten(await w.trucks({ carriers: [CHAI, OWN] }));
+    const truck = await siamOnly();
+    const { container } = show();
+    const row = await screen.findByRole("button", { name: /^Chai Express/ });
+    expect(row).toHaveTextContent("Add their number to see where it is");
+    expect(row).toHaveTextContent(/Tomorrow \d\d:\d\d/);
+    expect(screen.queryByRole("link")).toBeNull();
+    await press(/^Chai Express/);
+    await heading("Who drives it?");
+    expect((await axe(container)).violations).toEqual([]);
+    await change(/Their number/, "CE 12/7");
+    await press("Save");
+    const link = await screen.findByRole("link", { name: "See where it is" });
+    expect(link).toHaveAttribute(
+      "href",
+      "https://track.example.com/parcel/CE%2012%2F7",
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(await w.sendingOf(truck)).toMatchObject({
+      carrier: { id: "chai" },
+      trackingNumber: "CE 12/7",
+    });
   });
 
-  it("stands on the page of the jobs too", async () => {
-    await begin();
-    await w.sent([w.s[0]!]);
-    show(<JobsScreen />);
+  it("gives the time a company usually takes, and keeps one that is typed", async () => {
+    await begin("skip");
+    expectWritten(await w.trucks({ carriers: [NOT_USUAL, OWN] }));
+    const truck = await siamOnly();
+    show();
+    await press(/^Who drives it\?/);
+    await choose("Chai Express");
+    const { sentAt } = await w.sendingOf(truck);
+    const arrives = new Intl.DateTimeFormat("en-CA", {
+      ...{ timeZone: "Asia/Bangkok", dateStyle: "short" },
+    }).format(sentAt + 24 * 60 * 60 * 1000);
+    expect(screen.getByLabelText(/Should arrive on/)).toHaveValue(arrives);
+    await change(/Should arrive on/, "");
+    await press("Save");
+    expect(await screen.findByText("Enter the day too")).toBeVisible();
+    await change(/Should arrive on/, "2026-01-01");
     expect(
-      await screen.findByRole("link", { name: /What arrived\?/ }),
+      await screen.findByText("Choose a time after the truck left"),
     ).toBeVisible();
+    await change(/Should arrive on/, arrives);
+    await change(/^Time/, "08:30");
+    await press("Save");
+    await screen.findByRole("button", {
+      name: /^Chai Express.*Tomorrow 08:30/,
+    });
+    expect((await w.sendingOf(truck)).expectedAt).toBe(
+      Date.parse(`${arrives}T08:30:00+07:00`),
+    );
+  });
+
+  it("asks before something that was typed is lost, and goes back to the sending", async () => {
+    await begin("skip");
+    await siamOnly();
+    const page = url();
+    show();
+    await press(/^Who drives it\?/);
+    await change(/Their number/, "1");
+    await nativeBack();
+    await screen.findByRole("dialog");
+    await press("Discard changes");
+    await heading("Siam");
+    expect(url()).toBe(page);
+  });
+});
+
+describe("the list", () => {
+  /** Says when a sending should have been there, also before it left. */
+  const expected = (id: string, expectedAt: number) =>
+    w.world.t.run((ctx) => ctx.db.patch(id as never, { expectedAt } as never));
+
+  it("has who is late first, then the others, then who has to confirm", async () => {
+    await begin("must", HERE);
+    show();
+    expect(await screen.findByText("Nothing is on the road")).toBeVisible();
+    const truck = await w.sent([w.s[0]!, w.h[0]!]);
+    const second = await w.sent([w.s[1]!, w.h[1]!]);
+    const [siam, hana] = [
+      await w.sendingOf(truck),
+      await w.sendingOf(truck, w.hana),
+    ];
+    await expected(hana._id, Date.now() - 26 * 60 * 60 * 1000);
+    await expected(siam._id, Date.now() + 50 * 60 * 60 * 1000);
+    expectWritten(await w.delivered(await w.sendingOf(second)));
+    await act(refresh);
+    await waitFor(async () =>
+      expect(
+        (await screen.findAllByRole("heading", { level: 2 })).map(textOf),
+      ).toEqual([
+        "Late1",
+        "Later1",
+        "No time yet1",
+        "Delivered, not confirmed1",
+      ]),
+    );
+    expect(screen.getAllByRole("listitem").map(textOf)).toEqual([
+      expect.stringMatching(/^Hana1 palletYesterday \d\d:\d\d$/),
+      expect.stringMatching(/^Siam1 pallet\w{3}, \w{3} \d+ \d\d:\d\d$/),
+      expect.stringMatching(/^Hana1 palletLeft \d\d:\d\d$/),
+      expect.stringMatching(/^Siam1 palletDelivered \d\d:\d\d$/),
+    ]);
+  });
+
+  it("opens a sending, and Back is the list again", async () => {
+    await begin("must", HERE);
+    const sending = await w.sendingOf(await w.sent([w.s[0]!]));
+    await w.sent([w.h[0]!]);
+    show();
+    await press(/^Siam/);
+    await heading("Siam");
+    expect(url()).toBe(`${HERE}?sending=${sending._id}`);
+    await nativeBack();
+    expect(await screen.findAllByRole("listitem")).toHaveLength(2);
+    expect(url()).toBe(HERE);
+  });
+
+  it("has the customers of one truck, also who confirmed it", async () => {
+    await begin();
+    const truck = await mixed();
+    await w.arrived(await w.sendingOf(truck));
+    show();
+    await heading(/^Truck S-/);
+    expect(screen.getAllByRole("listitem").map(textOf)).toEqual([
+      "SiamArrived, 800 pieces",
+      expect.stringMatching(/^Hana1 pallet/),
+    ]);
+    await press(/^Hana/);
+    await heading("Hana");
+    await nativeBack();
+    await heading(/^Truck S-/);
+    expect(url()).toBe(`${HERE}?truck=${truck}`);
   });
 
   it("never says that nothing waits while there is more than it reads", async () => {
@@ -395,43 +536,70 @@ describe("the way there", () => {
     // Nobody is asked about those any more, but others can be behind them.
     await w.rule({ arrive: "off" });
     show();
-    const many = "There are more trucks than this list can show";
+    const many = "More is on the road than this list can show";
     expect(await screen.findByText(many)).toBeVisible();
-    expect(screen.queryByText("Nothing to confirm")).toBeNull();
+    expect(screen.queryByText("Nothing is on the road")).toBeNull();
     cleanup();
     show(<JobsScreen />);
     expect(
       await screen.findByRole("link", { name: new RegExp(many) }),
     ).toHaveAttribute("href", "/storage-map/arrive");
   });
+});
 
-  it("lists the trucks that wait, the oldest first", async () => {
-    await begin("must", HERE);
-    show();
-    expect(await screen.findByText("Nothing to confirm")).toBeVisible();
-    const first = await w.sent([w.s[0]!, w.s[1]!]);
-    await w.sent([w.h[0]!]);
+describe("the way there", () => {
+  it("is one line below the trucks that left, and says how many are late", async () => {
+    await begin();
+    const first = await w.sendingOf(await w.sent([w.s[0]!]));
+    show(<LoadScreen />);
+    const line = await screen.findByRole("link", { name: /On the road/ });
+    // With one there is nothing to choose.
+    expect(line).toHaveAttribute(
+      "href",
+      `/storage-map/arrive?sending=${first._id}`,
+    );
+    expect(line).toHaveTextContent("1 delivery");
+    expect(line).not.toHaveTextContent("late");
+    const second = await w.sendingOf(await w.sent([w.s[1]!]));
+    await w.world.t.run((ctx) =>
+      ctx.db.patch(first._id, { expectedAt: Date.now() - 1 }),
+    );
     await act(refresh);
-    const list = await screen.findByRole("list");
-    const rows = within(list).getAllByRole("listitem");
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent("2 pallets");
-    fireEvent.click(within(rows[0]!).getByRole("button"));
-    await heading("Siam");
-    expect(url()).toBe(`${HERE}?truck=${first}`);
-    await nativeBack();
-    expect(await screen.findAllByRole("listitem")).toHaveLength(2);
-    expect(url()).toBe(HERE);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("link", { name: /On the road/ }),
+      ).toHaveTextContent("2 deliveries · 1 late"),
+    );
+    expect(screen.getByRole("link", { name: /On the road/ })).toHaveAttribute(
+      "href",
+      "/storage-map/arrive",
+    );
+    for (const sending of [first, second]) await w.arrived(sending);
+    await act(refresh);
+    await waitFor(() => expect(screen.queryByText("On the road")).toBeNull());
+    expect(screen.getByText("Left today")).toBeVisible();
   });
 
-  it("is the main button once the truck has left", async () => {
+  it("stands on the page of the jobs too", async () => {
     await begin();
+    await w.sent([w.s[0]!]);
+    show(<JobsScreen />);
+    expect(
+      await screen.findByRole("link", { name: /On the road/ }),
+    ).toBeVisible();
+  });
+
+  it("does not stand before the next truck once one has left", async () => {
+    await begin("skip");
     const truck = await w.sent([w.s[0]!]);
     goTo(`${LOAD}?truck=${truck}`);
     show(<LoadScreen />);
-    expect(
-      await screen.findByRole("link", { name: "At the customer" }),
-    ).toHaveAttribute("href", `/storage-map/arrive?truck=${truck}`);
+    const next = await screen.findByRole("button", { name: "Next truck" });
+    const there = screen.getByRole("link", { name: "At the customer" });
+    expect(there).toHaveAttribute("href", `/storage-map/arrive?truck=${truck}`);
+    // The large button is the one that loading goes on with.
+    expect(next).toHaveClass("h-14");
+    expect(there).not.toHaveClass("h-14");
     await w.arrived(await w.sendingOf(truck), [
       { palletId: w.s[0]!, arrived: 390 },
     ]);
@@ -493,7 +661,7 @@ describe("while the step is off", () => {
     const truck = await w.sent([w.s[0]!]);
     show(<LoadScreen />);
     await screen.findByText("Left today");
-    expect(screen.queryByText("What arrived?")).toBeNull();
+    expect(screen.queryByText("On the road")).toBeNull();
     goTo(`${LOAD}?truck=${truck}`);
     await act(async () => {
       window.dispatchEvent(new PopStateEvent("popstate"));
@@ -504,12 +672,13 @@ describe("while the step is off", () => {
 
   it("its page says so for a truck, and asks nothing", async () => {
     await begin("off");
-    await mixed();
+    await siamOnly();
     show();
     expect(
       await screen.findByText("Nobody has to say what arrived here"),
     ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "All arrived" })).toBeNull();
+    for (const name of ["All arrived", "Delivered", /^Who drives it/])
+      expect(screen.queryByRole("button", { name })).toBeNull();
   });
 });
 

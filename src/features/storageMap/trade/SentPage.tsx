@@ -6,7 +6,7 @@ import { ListRow } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
 import { useCan } from "@/hooks/useCan";
 import type { DeliveryNote } from "@/lib/convex/stockApi";
-import { palletArrivalPath } from "@/lib/storageMapPaths";
+import { palletRoadPath } from "@/lib/storageMapPaths";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import type { DeskPage } from "../desk/pages";
@@ -113,7 +113,7 @@ function Sent({ dispatch }: { readonly dispatch: DeliveryNote }) {
               icon: Factory,
               label: t("arrivalShort"),
               said: t("arrival"),
-              href: palletArrivalPath(dispatch.shipmentId),
+              href: palletRoadPath({ sendingId: dispatch.id }),
             },
           mayHandle &&
             canComeBack(dispatch) && {

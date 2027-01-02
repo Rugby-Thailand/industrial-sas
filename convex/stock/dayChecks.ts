@@ -17,6 +17,11 @@ import {
 import { CODE } from "../model/authorization/featureRegistry";
 import { businessClock } from "../model/finishedGoods/dailyHistory";
 import type { IsoDate } from "../model/hr/calendar";
+import {
+  CARRIER_LIMITS,
+  carriersProblem,
+  sameCarriers,
+} from "../model/stock/carriers";
 import { DEFAULT_STOCK_SETTINGS } from "../model/stock/settings";
 import {
   isAsked,
@@ -42,7 +47,7 @@ import { peopleReader } from "./people";
 import { bookOf } from "./productsShared";
 import { readOnce } from "./readOnce";
 import { stockRules, stockSettingsRow } from "./rules";
-import { truckSize } from "./schema";
+import { carrier, truckSize } from "./settingsSchema";
 import { book, bookingsOf } from "./shipmentsBooking";
 import {
   buildingOf,
@@ -495,6 +500,8 @@ export const saveSettings = mutationWithOrg({
       driver: v.optional(v.boolean()),
       /** All of them: a size that is left out is not offered any more. */
       sizes: v.optional(v.array(truckSize)),
+      /** All of them too. What left with one keeps its name. */
+      carriers: v.optional(v.array(carrier)),
     }),
   },
   returns: v.any(),
@@ -531,6 +538,18 @@ export const saveSettings = mutationWithOrg({
             },
             "sizes",
           );
+        const company = set.carriers && carriersProblem(set.carriers);
+        if (company)
+          return refused(
+            company,
+            {
+              most:
+                company === "CARRIER_HOURS"
+                  ? CARRIER_LIMITS.hours
+                  : CARRIER_LIMITS.carriers,
+            },
+            "carriers",
+          );
         const [own, rules, buildingId] = await Promise.all([
           stockSettingsRow(ctx, warehouseId),
           trucksOf(ctx, warehouseId),
@@ -541,7 +560,9 @@ export const saveSettings = mutationWithOrg({
           (key) =>
             key === "sizes" && set.sizes
               ? !sameSizes(set.sizes, rules.sizes)
-              : set[key] !== rules[key],
+              : key === "carriers" && set.carriers
+                ? !sameCarriers(set.carriers, rules.carriers)
+                : set[key] !== rules[key],
         ).length;
         if (!changed) return refused("NOTHING_CHANGED");
         const trucks = { ...own?.trucks, ...set };

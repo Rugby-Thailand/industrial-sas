@@ -1,6 +1,6 @@
 /**
  * What the floor does for one customer although it is no must for everybody:
- * scan every pallet, count at the customer, print the old sheet.
+ * scan every pallet, check that it arrived, print the old sheet.
  */
 import { describe, expect, it } from "vitest";
 
