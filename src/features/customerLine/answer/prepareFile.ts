@@ -62,10 +62,10 @@ export async function prepareFile(
     const photo = isAnswerFile(file.type, file.size)
       ? file
       : await asJpeg(file, PHOTO_SIDE, CHAT_LIMITS.photoBytes);
-    if (photo === null) return { code: "FILE_TOO_LARGE" };
+    if (photo === null) return { code: "PHOTO_TOO_LARGE" };
     if (!needsPreview(photo.type, photo.size)) return { file: photo };
     const preview = await asJpeg(photo, PREVIEW_SIDE, CHAT_LIMITS.previewBytes);
-    return preview ? { file: photo, preview } : { code: "FILE_TOO_LARGE" };
+    return preview ? { file: photo, preview } : { code: "PHOTO_TOO_LARGE" };
   } catch {
     // This browser cannot read it, such as a photo of an iPhone on a computer.
     return { code: "INVALID_FILE" };

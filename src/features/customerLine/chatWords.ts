@@ -152,13 +152,26 @@ export function useSender(chat: Pick<Chat, "kind" | "lineName">) {
 }
 
 type Words = ReturnType<typeof useTranslations<"CustomerLine">>;
+/** A chat with one person is closed by that person, and a group is left. */
+export const reasonIn = <Code extends string>(
+  kind: Chat["kind"],
+  code: Code,
+): Code | "LINE_PERSON_CLOSED" =>
+  kind === "PERSON" && code === "LINE_CHAT_CLOSED"
+    ? "LINE_PERSON_CLOSED"
+    : code;
+
 /** Why something did not work, in words that say what to do about it. */
-export function refusalWords(t: Words, { code, by }: Refusal): string {
+export function refusalWords(
+  t: Words,
+  kind: Chat["kind"],
+  { code, by }: Refusal,
+): string {
   if (code === "ANSWERED_ALREADY")
     return by === undefined
       ? t("errors.ANSWERED_ALREADY_NOBODY")
       : t("errors.ANSWERED_ALREADY", { name: by });
-  const key = [`errors.${code}`, `why.${code}`].find((one) =>
+  const key = [`errors.${code}`, `why.${reasonIn(kind, code)}`].find((one) =>
     t.has(one as never),
   );
   return t((key ?? "errors.UNKNOWN") as never);

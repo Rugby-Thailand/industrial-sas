@@ -19,13 +19,16 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Link } from "@/i18n/navigation";
 import { quotationPath } from "@/lib/navigationSales";
 import { cn } from "@/lib/utils";
-import type { ChatMessage } from "../lineApi";
+import { reasonIn } from "../chatWords";
+import type { Chat, ChatMessage } from "../lineApi";
 import { useFileLinks } from "./fileLinks";
 import { MessageFiles } from "./MessageFiles";
 import { textParts } from "./messageRows";
 
 export interface MessageRowProps {
   readonly message: ChatMessage;
+  /** Of the chat it is in. */
+  readonly kind: Chat["kind"];
   readonly sender: string;
   /** Say who wrote it: the first of a few, where more than one may write. */
   readonly named: boolean;
@@ -282,6 +285,7 @@ function Place({
 /** When, and what became of ours. Only a problem is more than a small line. */
 function Footer({
   message,
+  kind,
   ours,
   last,
   time,
@@ -291,7 +295,7 @@ function Footer({
   children,
 }: Pick<
   MessageRowProps,
-  "message" | "last" | "time" | "sending" | "failure"
+  "message" | "kind" | "last" | "time" | "sending" | "failure"
 > & {
   readonly onAgain?: MessageRowProps["onAgain"];
   readonly ours: boolean;
@@ -330,7 +334,7 @@ function Footer({
               ? null
               : unsure && !mayGo
                 ? t("state.look")
-                : t(`why.${reason}`))}
+                : t(`why.${reasonIn(kind, reason)}`))}
         </p>
       </div>
     );

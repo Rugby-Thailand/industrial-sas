@@ -436,6 +436,23 @@ describe("an answer that did not go", () => {
   });
   const buttons = () => log().getAllByRole("button", { name: "Send again" });
 
+  it("says that the person blocked the account, where there is only one", async () => {
+    desk.chats = [chat("a", { kind: "PERSON", lineName: "Dock" })];
+    desk.messages = {
+      a: [ours("f1", { state: "FAILED", reason: "LINE_CHAT_CLOSED" })],
+    };
+    registerTestMutation(lineWrites.again, async () => ({
+      ok: true,
+      value: { code: "LINE_CHAT_CLOSED" },
+    }));
+    show(<ChatsScreen />);
+    const words = "This person blocked the company's LINE account.";
+    expect(log().getByText(words)).toBeInTheDocument();
+    await click(button("Send again"));
+    expect(log().getByText(words)).toBeInTheDocument();
+    expect(log().queryByText(/is not in this chat any more/)).toBeNull();
+  });
+
   it("says why, and goes again one at a time", async () => {
     const answer = held<unknown>();
     again.mockReturnValue(answer.promise);

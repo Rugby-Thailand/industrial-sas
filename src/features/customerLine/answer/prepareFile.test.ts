@@ -75,6 +75,16 @@ describe("a file for an answer", () => {
     expect(drawn[0]).toBeLessThanOrEqual(4_096);
   });
 
+  it.each([
+    ["itself", 20 * MB, () => CHAT_LIMITS.photoBytes + 1],
+    ["with its smaller copy", 3 * MB, () => CHAT_LIMITS.previewBytes + 1],
+  ])("says that a photo is too large %s", async (_what, size, bytes) => {
+    canvas(bytes);
+    await expect(prepareFile(file("image/jpeg", size))).resolves.toEqual({
+      code: "PHOTO_TOO_LARGE",
+    });
+  });
+
   it("says so when the browser cannot read a photo", async () => {
     vi.stubGlobal("createImageBitmap", async () => {
       throw new Error("no HEIC here");

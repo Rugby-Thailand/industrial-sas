@@ -76,7 +76,7 @@ export const Messages = memo(function Messages({
   const t = useTranslations("CustomerLine");
   const times = useTimes();
   const senderOf = useSender(chat);
-  const again = useAgain(chat._id, seen, onAnswered);
+  const again = useAgain(chat, seen, onAnswered);
   const { rows, more, loading, olderFailed, askOlder } = messages;
   const numbers = useMemo(() => numbersOf(rows), [rows]);
   const all = useMemo(() => {
@@ -129,6 +129,7 @@ export const Messages = memo(function Messages({
                     // One that is sent keeps its place when the chat has it.
                     key={message.clientId ?? message._id}
                     message={message}
+                    kind={chat.kind}
                     sender={senderOf(message, numbers)}
                     named={
                       first &&
@@ -168,7 +169,7 @@ export const Messages = memo(function Messages({
  * When a colleague was faster it waits for another tap.
  */
 function useAgain(
-  chatId: string,
+  { _id: chatId, kind }: Pick<Chat, "_id" | "kind">,
   seen: RefObject<string | undefined>,
   onAnswered: () => void,
 ) {
@@ -196,9 +197,9 @@ function useAgain(
       setGoing(undefined);
       if (refusal === null) return;
       if (refusal.code === "ANSWERED_ALREADY") onAnswered();
-      setFailed({ messageId, words: refusalWords(t, refusal) });
+      setFailed({ messageId, words: refusalWords(t, kind, refusal) });
     },
-    [again, chatId, seen, onAnswered, t],
+    [again, chatId, kind, seen, onAnswered, t],
   );
   return { going, failed, send };
 }

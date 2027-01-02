@@ -460,6 +460,33 @@ describe("files", () => {
     expect(sent[0]).toMatchObject({ text: "Look", fileIds: ["file-1"] });
   });
 
+  it("stay with the chat they were chosen in, also while they go up", async () => {
+    const going = held<Response>();
+    put.mockReturnValue(going.promise);
+    show(<ChatsScreen />);
+    await type("For the dock");
+    await choose(photo);
+    await open("Claims");
+    const list = () => screen.queryByRole("list", { name: "Files to send" });
+    expect(list()).toBeNull();
+    await type("For claims");
+    await going.give(new Response(null));
+    expect(list()).toBeNull();
+    await press();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ chatId: "b", text: "For claims" });
+    expect(sent[0]).not.toHaveProperty("fileIds");
+
+    await open("Dock");
+    expect(list()).toHaveTextContent("box.png");
+    await press();
+    expect(sent[1]).toMatchObject({
+      chatId: "a",
+      text: "For the dock",
+      fileIds: ["file-1"],
+    });
+  });
+
   it("say why one cannot go, and can be tried again", async () => {
     put.mockRejectedValueOnce(new Error("offline"));
     show(<ChatsScreen />);
@@ -539,6 +566,24 @@ describe("what somebody has to know before", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("is that too little is left for one answer, which may be tried", async () => {
+    registerTestMutation(lineActions.checkLimit, async () => ({
+      ok: true,
+      value: { room: "NOT_ENOUGH", left: 3, needs: 7 },
+    }));
+    show(<ChatsScreen />);
+    await act(async () => box().focus());
+    expect(
+      screen.getByText("Not enough LINE messages left this month"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("3 are left, and one answer here uses 7."),
+    ).toBeInTheDocument();
+    // LINE decides: its count may be newer than ours.
+    await type("Hello");
+    expect(sendButton()).toBeEnabled();
+  });
+
   it("is nothing while enough is left", async () => {
     show(<ChatsScreen />);
     await act(async () => box().focus());
@@ -590,6 +635,31 @@ describe("somebody who cannot answer", () => {
     expect(sendButton()).toBeDisabled();
     await press();
     expect(sent).toEqual([]);
+    // Nor does anything go up that cannot be sent.
+    const start = registerTestMutation(
+      lineWrites.startFile,
+      vi.fn(() => new Promise(() => undefined)),
+    );
+    await act(async () => {
+      fireEvent.paste(box(), {
+        clipboardData: {
+          files: [new File(["x"], "offer.pdf", { type: "application/pdf" })],
+        },
+      });
+    });
+    expect(start).not.toHaveBeenCalled();
+    expect(screen.queryByText("offer.pdf")).toBeNull();
+  });
+
+  it("is told that a person blocked the account, when it ends there", async () => {
+    desk.chats = [chat("a", { kind: "PERSON", friend: true })];
+    onSend = async () => refuse("LINE_CHAT_CLOSED");
+    show(<ChatsScreen />);
+    await type("Hello");
+    await press();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "This person blocked the company's LINE account.",
+    );
   });
 });
 

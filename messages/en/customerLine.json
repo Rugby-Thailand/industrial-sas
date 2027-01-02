@@ -193,6 +193,7 @@
       "UPLOAD_EXPIRED": "The files are too old. Choose them again.",
       "INVALID_FILE": "Only photos and PDFs can be sent.",
       "FILE_TOO_LARGE": "This file is too large. A PDF can have 15 MB.",
+      "PHOTO_TOO_LARGE": "This photo is too large. Send a smaller one.",
       "TOO_OFTEN": "Too many files today. Try again later.",
       "UPLOAD_FAILED": "The file did not upload.",
       "UNKNOWN": "It did not work. Try again.",

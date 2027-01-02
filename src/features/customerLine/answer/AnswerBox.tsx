@@ -130,7 +130,7 @@ export function AnswerBox({
     const { files } = event.clipboardData;
     if (files.length === 0) return;
     event.preventDefault();
-    pick(files);
+    if (!closed) pick(files);
   }
   const { today, tomorrow } = usualTimes(timezone, now);
 
@@ -298,7 +298,11 @@ function Notices({
         <Notice
           tone="warning"
           role="alert"
-          title={refusal ? refusalWords(t, refusal) : t("errors.INVALID_TEXT")}
+          title={
+            refusal
+              ? refusalWords(t, chat.kind, refusal)
+              : t("errors.INVALID_TEXT")
+          }
         />
       ) : null}
       {notFriend && chat.problem === undefined ? (
@@ -383,7 +387,7 @@ function Attached({
           {failed ?? sizeOf(size)}
         </span>
       </span>
-      <span className="flex shrink-0">{children}</span>
+      <span className="flex shrink-0 gap-2">{children}</span>
     </li>
   );
 }
