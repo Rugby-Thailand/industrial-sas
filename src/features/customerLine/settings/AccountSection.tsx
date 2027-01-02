@@ -34,34 +34,36 @@ export function AccountSection({
   readonly account: Account | null;
 }) {
   const t = useTranslations("CustomerLine.settings");
-  const times = useTimes();
-  if (account === null || account.state === "disconnected")
-    return (
-      <SectionCard
-        title={account?.name ?? t("keysTitle")}
-        meta={
-          account === null ? undefined : (
-            <StatusBadge tone="muted" label={t("state.disconnected")} />
-          )
-        }
-      >
-        <KeysForm />
-      </SectionCard>
-    );
+  const off = account === null || account.state === "disconnected";
   return (
     <SectionCard
-      title={account.name}
+      title={account?.name ?? t("keysTitle")}
       meta={
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted">{account.basicId}</span>
-          <StatusBadge
-            tone={TONE[account.state]}
-            label={t(`state.${account.state}`)}
-          />
-        </span>
+        account === null ? undefined : (
+          <span className="flex flex-wrap items-center gap-2">
+            {off ? null : (
+              <span className="text-xs text-muted">{account.basicId}</span>
+            )}
+            <StatusBadge
+              tone={TONE[account.state]}
+              label={t(`state.${account.state}`)}
+            />
+          </span>
+        )
       }
-      actions={<Disconnect account={account} />}
+      // Its question is still closing when the account is off already.
+      actions={account === null ? undefined : <Disconnect account={account} />}
     >
+      {off ? <KeysForm /> : <Ready account={account} />}
+    </SectionCard>
+  );
+}
+
+function Ready({ account }: { readonly account: Account }) {
+  const t = useTranslations("CustomerLine.settings");
+  const times = useTimes();
+  return (
+    <>
       <ol className="grid gap-3">
         <Step
           title={t("steps.keys")}
@@ -92,7 +94,7 @@ export function AccountSection({
         </Step>
       </ol>
       <ChangeKeys />
-    </SectionCard>
+    </>
   );
 }
 
@@ -189,17 +191,19 @@ function Disconnect({ account }: { readonly account: Account }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => {
-          command.clearError();
-          setOpen(true);
-        }}
-      >
-        <Unlink aria-hidden="true" />
-        {t("settings.disconnect")}
-      </Button>
+      {account.state === "disconnected" ? null : (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            command.clearError();
+            setOpen(true);
+          }}
+        >
+          <Unlink aria-hidden="true" />
+          {t("settings.disconnect")}
+        </Button>
+      )}
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}

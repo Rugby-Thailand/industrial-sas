@@ -81,9 +81,14 @@ export function Thread(props: ThreadProps) {
     args: { chatId },
   });
   const chat = valueOf(answer);
-  // The chat that was just deleted closes by itself.
-  if (chat && chat.state !== "NOT_CUSTOMER")
-    return <OpenThread {...props} chat={chat} />;
+  const open = chat && chat.state !== "NOT_CUSTOMER" ? chat : undefined;
+  const [last, setLast] = useState(open);
+  if (open && open !== last) setLast(open);
+  // Whoever deletes a chat closes it; until then it stays on the screen.
+  const [leaving, setLeaving] = useState(false);
+  const shown = open ?? (leaving ? last : undefined);
+  if (shown)
+    return <OpenThread {...props} chat={shown} onLeaving={setLeaving} />;
   return (
     <section
       aria-label={t("thread.label")}
@@ -120,7 +125,11 @@ function OpenThread({
   customerBeside,
   takeFocusRef,
   onClosed,
-}: ThreadProps & { readonly chat: OpenChat }) {
+  onLeaving,
+}: ThreadProps & {
+  readonly chat: OpenChat;
+  readonly onLeaving: (leaving: boolean) => void;
+}) {
   const t = useTranslations("CustomerLine");
   const granted = useGrantedPermissions();
   const maySend = viewer.canSend;
@@ -334,7 +343,7 @@ function OpenThread({
       <NewestSpoken chat={chat} rows={rows} ready={messages.ready} />
       <footer
         className={cn(
-          "grid gap-1.5 border-t border-border bg-surface px-3 py-2",
+          "grid grid-cols-1 gap-1.5 border-t border-border bg-surface px-3 py-2",
           back !== null && "pb-[max(.5rem,env(safe-area-inset-bottom))]",
         )}
       >
@@ -367,6 +376,7 @@ function OpenThread({
           <NotACustomer
             chat={chat}
             {...dialogOf("notCustomer")}
+            onLeaving={onLeaving}
             onDone={() => {
               if (key !== null) forgetBox(key);
               onClosed();

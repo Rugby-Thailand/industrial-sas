@@ -20,7 +20,7 @@ import { ErrorNotice } from "@/components/ui/Notice";
 import { CustomerPicker } from "@/features/customers";
 import { useMutation } from "@/lib/convex/react";
 import { CHAT_LIMITS } from "../../../convex/model/customerLine/chats";
-import { instantOf } from "./answer/reminderTimes";
+import { instantOf, usualTimes } from "./answer/reminderTimes";
 import { useTimes, useTimezone } from "./chatWords";
 import { lineWrites, type Chat } from "./lineApi";
 import { useChatCommand } from "./useChatCommand";
@@ -81,7 +81,7 @@ export function ChooseCustomer({
           expectedVersion: chat.version,
           customerId: next,
         }),
-      () => done.current?.complete(() => undefined),
+      () => command.complete(() => done.current?.complete(() => undefined)),
     );
   return (
     <Dialog {...dialog} backPending={command.busy} completionRef={done}>
@@ -151,7 +151,8 @@ export function RenameChat({
                   expectedVersion: chat.version,
                   name: name.trim(),
                 }),
-              () => done.current?.complete(() => undefined),
+              () =>
+                command.complete(() => done.current?.complete(() => undefined)),
             );
           }}
         >
@@ -200,9 +201,15 @@ export function RenameChat({
 /** It deletes the chat, so it is asked once more. */
 export function NotACustomer({
   chat,
+  onLeaving,
   onDone,
   ...dialog
-}: DialogProps & { readonly chat: Chat; readonly onDone: () => void }) {
+}: DialogProps & {
+  readonly chat: Chat;
+  /** The chat is gone before this dialog has closed; keep the page until then. */
+  readonly onLeaving: (leaving: boolean) => void;
+  readonly onDone: () => void;
+}) {
   const t = useTranslations("CustomerLine");
   const notCustomer = useMutation(lineWrites.notCustomer);
   const command = useChatCommand(`not-customer:${chat._id}`);
@@ -224,13 +231,22 @@ export function NotACustomer({
       pending={command.busy}
       completionRef={done}
       testId="not-a-customer"
-      onConfirm={() =>
-        void command.run(
-          () =>
-            notCustomer({ chatId: chat._id, expectedVersion: chat.version }),
-          () => done.current?.complete(onDone),
-        )
-      }
+      onConfirm={() => {
+        let gone = false;
+        onLeaving(true);
+        void command
+          .run(
+            () =>
+              notCustomer({ chatId: chat._id, expectedVersion: chat.version }),
+            () => {
+              gone = true;
+              command.complete(() => done.current?.complete(onDone));
+            },
+          )
+          .then(() => {
+            if (!gone) onLeaving(false);
+          });
+      }}
     />
   );
 }
@@ -242,10 +258,12 @@ export function ReminderTime({
 }: DialogProps & { readonly onChoose: (at: number) => void }) {
   const t = useTranslations("CustomerLine");
   const timezone = useTimezone();
-  const { today } = useTimes();
+  const { today, dayOf } = useTimes();
   const id = useId();
   const done = useRef<DialogCompletionHandle>(null);
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(() =>
+    dayOf(usualTimes(timezone, Date.now()).tomorrow),
+  );
   const [time, setTime] = useState("09:00");
   const [late, setLate] = useState(false);
   return (

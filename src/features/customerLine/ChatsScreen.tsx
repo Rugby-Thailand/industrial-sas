@@ -149,7 +149,8 @@ function Chats({ viewer }: { readonly viewer: Viewer }) {
     was.current = openId;
     if (before === null || openId !== null) return;
     const row = opener.current;
-    (row instanceof HTMLElement && row.isConnected
+    // An answered chat is no longer in the list.
+    (row instanceof HTMLElement && listing.current?.contains(row)
       ? row
       : listing.current
     )?.focus();

@@ -126,7 +126,7 @@ export function AnswerBox({
         event.preventDefault();
         if (ready) onSend();
       }}
-      className="grid gap-1.5"
+      className="grid grid-cols-1 gap-1.5"
     >
       <Notices {...{ chat, name, answer, room, notFriend, long }} />
       {box.files.length + box.uploads.length > 0 ? (
