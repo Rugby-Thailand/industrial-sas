@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   address,
   closeDesk,
+  grant,
   openAt,
   openDesk,
   show,
@@ -25,6 +26,7 @@ it.each([
 ])(
   "goes back from the LINE %s opened directly to the page above it",
   async (_page, path, parent, Page) => {
+    grant("customerLine.groups.read");
     openAt("", undefined, path);
     show(await Page({ params }));
     await act(async () => {
