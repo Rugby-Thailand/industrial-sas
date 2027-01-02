@@ -78,7 +78,7 @@ export function useProblemPhotos() {
     return sent;
   }
 
-  /** The uploads that were started, in the order of the files. */
+  /** The uploads that were started, in the order of the files, each until it is taken out. */
   function add(added: readonly File[], room: number = PROBLEM_LIMITS.files) {
     const rows = added
       .filter(({ type }) => type.startsWith("image/"))
@@ -92,7 +92,10 @@ export function useProblemPhotos() {
       ...all,
       ...rows.map(({ key, url }) => ({ key, url, state: "SENDING" as const })),
     ]);
-    return rows.map(({ key, file, url }) => send(key, file, url));
+    return rows.map(({ key, file, url }) => ({
+      sent: send(key, file, url),
+      isThere: () => files.current.has(key),
+    }));
   }
 
   function forget(key: string) {

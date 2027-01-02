@@ -122,13 +122,13 @@ export function filledIn(
   if (kind && free("kind")) put("kind", kind.value, kind.sure);
   if (quantity && free("quantity"))
     put("quantity", String(quantity.value), quantity.sure);
-  if (jobs && free("jobs")) put("jobs", jobs.value.join(", "), jobs.sure);
-  const whose = (values.customer ?? draft.customer)?.customerId;
-  if (
-    products &&
-    free("products") &&
-    whose === (customer?.customerId ?? askedFor)
-  )
+  // Both were looked up for one customer, who may have been changed since.
+  const sameCustomer =
+    (values.customer ?? draft.customer)?.customerId ===
+    (customer?.customerId ?? askedFor);
+  if (jobs && sameCustomer && free("jobs"))
+    put("jobs", jobs.value.join(", "), jobs.sure);
+  if (products && sameCustomer && free("products"))
     put("products", products.value, products.sure);
   let { cut } = draft;
   if (

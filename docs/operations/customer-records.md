@@ -58,7 +58,8 @@ each one up in its own batches of 50.
 Set up with AI sends the pasted text or the chosen document to the AI provider.
 Its use is counted under Customer setup on the AI usage page. One person can ask
 30 times in 10 minutes. The form for a problem does the same with pasted words
-and screenshots, counted under Customer problem with its own 30 times.
+and screenshots, counted under Customer problem with its own 30 times. A photo
+is read only while the words, the kind or the customer is still missing.
 
 ## Problems
 

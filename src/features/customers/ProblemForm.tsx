@@ -2,7 +2,7 @@
 
 import { Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import {
@@ -132,13 +132,15 @@ export function ProblemForm({
   const change = (values: Parameters<typeof typed>[1]) =>
     set((now) => typed(now, values));
   const photos = useProblemPhotos();
-  const reading = useProblemReading((found, askedFor) => {
-    set((now) => filledIn(now, found, askedFor));
-    return filledIn(form, found, askedFor) !== form;
+  const reading = useProblemReading({
+    onFound: (found, askedFor) => {
+      set((now) => filledIn(now, found, askedFor));
+      return filledIn(form, found, askedFor) !== form;
+    },
+    enough: !!form.words.trim() && form.kind !== null && form.customer !== null,
   });
   const [read, setRead] = useState("");
   const [more, setMore] = useState<boolean>();
-  const pasted = useRef(false);
 
   function readWords(text: string) {
     // What is read is what is kept.
@@ -151,10 +153,13 @@ export function ProblemForm({
   function addPhotos(files: readonly File[]) {
     const room =
       PROBLEM_LIMITS.files - form.files.length - photos.photos.length;
-    for (const sent of photos.add(files, room))
+    for (const { sent, isThere } of photos.add(files, room))
       if (!problem)
         reading.read(
-          { photo: sent.then((answer) => (answer.ok ? answer.photo : null)) },
+          {
+            photo: sent.then((answer) => (answer.ok ? answer.photo : null)),
+            isThere,
+          },
           form.customer?.customerId,
         );
   }
@@ -303,15 +308,12 @@ export function ProblemForm({
               rows={3}
               placeholder={t("wordsPlaceholder")}
               value={form.words}
-              onPaste={(event) => {
-                pasted.current =
-                  event.clipboardData.getData("text/plain").trim() !== "";
-              }}
               onChange={(event) => {
                 const words = event.target.value;
                 change({ words });
-                if (pasted.current) readWords(words);
-                pasted.current = false;
+                // The change itself says so: a paste can also change nothing.
+                const { inputType } = event.nativeEvent as InputEvent;
+                if (inputType === "insertFromPaste") readWords(words);
               }}
             />
           )}

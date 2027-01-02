@@ -9,13 +9,20 @@ import { useAction, useMutation } from "@/lib/convex/react";
 
 type Source =
   | { readonly text: string }
-  /** A photo is read once it was sent; null when it never was. */
-  | { readonly photo: Promise<SentPhoto | null> };
+  | {
+      /** A photo is read once it was sent; null when it never was. */
+      readonly photo: Promise<SentPhoto | null>;
+      /**
+       * False once it was taken out again or the form is gone: then nobody
+       * asks about it, and no answer counts.
+       */
+      readonly isThere: () => boolean;
+    };
 
 type Answer =
   | { readonly found: ProblemFound }
   | { readonly message: string }
-  /** The photo did not arrive, and says so itself. */
+  /** Not asked, or about a photo that did not arrive and says so itself. */
   | null;
 
 /**
@@ -23,9 +30,14 @@ type Answer =
  * read at once; `onFound` gets what they say in the order they were added, and
  * says whether it filled anything. It never saves, and never locks the form.
  */
-export function useProblemReading(
-  onFound: (found: ProblemFound, customerId: string | undefined) => boolean,
-) {
+export function useProblemReading(form: {
+  readonly onFound: (
+    found: ProblemFound,
+    customerId: string | undefined,
+  ) => boolean;
+  /** All that has to be there is there: a further photo is only a photo. */
+  readonly enough: boolean;
+}) {
   const t = useTranslations("CustomerProblems.reading");
   const propose = useAction(api.customers.problemAi.propose);
   const sign = useMutation(api.customers.problems.signPhotos);
@@ -35,9 +47,9 @@ export function useProblemReading(
   >();
   const order = useRef<Promise<unknown>>(Promise.resolve());
   const round = useRef(0);
-  const latest = useRef(onFound);
+  const latest = useRef(form);
   useEffect(() => {
-    latest.current = onFound;
+    latest.current = form;
   });
   useEffect(
     () => () => {
@@ -47,13 +59,15 @@ export function useProblemReading(
     [],
   );
 
-  /** What is asked about; null when there is no photo to read. */
+  /** What is asked about; null when there is nothing to ask any more. */
   async function argsOf(source: Source) {
     if ("text" in source) return source;
+    const isWanted = () => source.isThere() && !latest.current.enough;
     const photo = await source.photo;
-    const signed = photo && (await sign({ fileIds: [photo.fileId] }));
-    const url = signed?.ok ? signed.value[0]?.url : undefined;
-    return photo && url
+    if (!photo || !isWanted()) return null;
+    const signed = await sign({ fileIds: [photo.fileId] });
+    const url = signed.ok ? signed.value[0]?.url : undefined;
+    return url && isWanted()
       ? { photo: { url, contentType: photo.contentType } }
       : null;
   }
@@ -87,18 +101,19 @@ export function useProblemReading(
   }
 
   function read(source: Source, customerId: string | undefined) {
-    const mine = round.current;
+    if ("photo" in source && latest.current.enough) return;
+    const began = round.current;
     setResult(undefined);
     setWaiting((count) => count + 1);
     const answer = ask(source, customerId);
     order.current = order.current.then(async () => {
       const said = await answer;
-      if (mine !== round.current) return;
+      if (began !== round.current) return;
       setWaiting((count) => count - 1);
-      if (!said) return;
+      if (!said || ("photo" in source && !source.isThere())) return;
       if ("message" in said) setResult(said);
       else {
-        const filled = latest.current(said.found, customerId);
+        const filled = latest.current.onFound(said.found, customerId);
         // An earlier picture filled the form; this one had nothing to add.
         setResult((before) =>
           filled ? "FILLED" : before === "FILLED" ? before : "NOTHING",

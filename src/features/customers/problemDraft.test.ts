@@ -62,16 +62,20 @@ it("puts the words of a second screenshot under those of the first, once", () =>
   expect(filledIn(both, {}, undefined)).toBe(both);
 });
 
-it("gives a customer only their own products", () => {
+it("gives a customer only their own jobs and products", () => {
+  const theirs = { jobs: "FO-1, FO-2", products: [lid] };
+  const none = { jobs: "", products: [] };
   // Another customer was chosen while AI was still reading.
   expect(
-    filledIn(typed(EMPTY_PROBLEM, { customer: other }), found, undefined)
-      .products,
-  ).toEqual([]);
-  const asked = { products: found.products! };
-  const his = typed(EMPTY_PROBLEM, { customer: siam });
-  expect(filledIn(his, asked, siam.customerId).products).toEqual([lid]);
-  expect(filledIn(his, asked, other.customerId).products).toEqual([]);
+    filledIn(typed(EMPTY_PROBLEM, { customer: other }), found, undefined),
+  ).toMatchObject(none);
+  const asked = { jobs: found.jobs!, products: found.products! };
+  const chosen = typed(EMPTY_PROBLEM, { customer: siam });
+  expect(filledIn(chosen, asked, siam.customerId)).toMatchObject(theirs);
+  expect(filledIn(chosen, asked, other.customerId)).toMatchObject(none);
+  expect(filledIn(chosen, asked, undefined)).toMatchObject(none);
+  // Nobody knows whose they are: somebody has to look.
+  expect(filledIn(EMPTY_PROBLEM, asked, undefined)).toMatchObject(theirs);
 
   const filled = filledIn(EMPTY_PROBLEM, found, undefined);
   expect(typed(filled, { customer: null }).products).toEqual([]);

@@ -229,6 +229,25 @@ function uploads() {
   );
   return { put, start };
 }
+/** The three things that have to be there, as a person puts them in. */
+async function fillIn(
+  user: ReturnType<typeof userEvent.setup>,
+  sheet: HTMLElement,
+  text = "Wet boxes",
+) {
+  if (text) await user.type(words(sheet), text);
+  await user.click(press("Bad quality", sheet));
+  await user.type(within(sheet).getByRole("searchbox"), "siam");
+  await user.click(
+    await within(sheet).findByRole("button", { name: /Siam Steel/ }),
+  );
+}
+/** Something the test lets happen later. */
+function later<Value>() {
+  let arrive: (value: Value) => void = () => {};
+  const value = new Promise<Value>((resolve) => (arrive = resolve));
+  return { value, arrive: (given: Value) => act(async () => arrive(given)) };
+}
 const refused = (code: string) => ({ ok: true, value: { ok: false, code } });
 const screenshot = (name = "chat.png") =>
   new File(["picture"], name, { type: "image/png" });
@@ -382,6 +401,100 @@ describe("saving a problem", () => {
     );
   });
 
+  it("asks nothing about a photo that was taken out, and fills in nothing of it", async () => {
+    const { put } = uploads();
+    const sign = vi.fn(async (_args: unknown) => ({
+      ok: true,
+      value: [{ documentId: "photo-1", url: "https://files.test/1" }],
+    }));
+    registerTestMutation(problems.signPhotos, sign);
+    const propose = vi.fn(async (_args: unknown) => found({}));
+    registerTestMutation(problemAi.propose, propose);
+    const { user, sheet } = await openForm();
+    const remove = () => user.click(press("Remove Photo 1", sheet));
+    const photo = () => within(sheet).findByRole("img", { name: "Photo 1" });
+
+    // While it is being sent.
+    const sent = later<{ ok: boolean }>();
+    put.mockReturnValueOnce(sent.value);
+    pastePicture();
+    await photo();
+    await waitFor(() => expect(put).toHaveBeenCalledOnce());
+    await remove();
+    await sent.arrive({ ok: true });
+    expect(sign).not.toHaveBeenCalled();
+
+    // While its link is being made.
+    const signed = later<Awaited<ReturnType<typeof sign>>>();
+    sign.mockReturnValueOnce(signed.value);
+    pastePicture();
+    await photo();
+    await waitFor(() => expect(sign).toHaveBeenCalledOnce());
+    await remove();
+    await signed.arrive({
+      ok: true,
+      value: [{ documentId: "photo-2", url: "https://files.test/2" }],
+    });
+    expect(propose).not.toHaveBeenCalled();
+
+    // While it is being read.
+    const read = later<ReturnType<typeof found>>();
+    propose.mockReturnValueOnce(read.value as never);
+    pastePicture();
+    await photo();
+    await waitFor(() => expect(propose).toHaveBeenCalledOnce());
+    await remove();
+    await read.arrive(
+      found({
+        kind: { value: "MISSING", sure: true },
+        words: { value: "Of the photo that is gone", sure: true },
+      }),
+    );
+    expect(words(sheet)).toHaveValue("");
+    expect(press("Missing", sheet)).toHaveAttribute("aria-pressed", "false");
+    expect(sheet).not.toHaveTextContent(/Reading|Filled in/);
+  });
+
+  it("asks nothing once nothing is missing", async () => {
+    const { put } = uploads();
+    const propose = vi.fn(async (_args: unknown) => found({}));
+    registerTestMutation(problemAi.propose, propose);
+    const { user, sheet } = await openForm();
+    const first = later<{ ok: boolean }>();
+    put.mockReturnValueOnce(first.value);
+    pastePicture();
+    await waitFor(() => expect(put).toHaveBeenCalledOnce());
+    // Filled in by hand while the photo was on its way.
+    await fillIn(user, sheet);
+    await first.arrive({ ok: true });
+    // And one that is added after that is only a photo.
+    pastePicture();
+    await within(sheet).findByRole("img", { name: "Photo 2" });
+    expect(sheet).not.toHaveTextContent("Reading");
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(propose).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing after it was closed", async () => {
+    const { put } = uploads();
+    const sign = vi.fn(async (_args: unknown) => ({ ok: true, value: [] }));
+    registerTestMutation(problems.signPhotos, sign);
+    const { user } = await openForm();
+    // A photo that arrives although nobody waits for it.
+    const sent = later<{ ok: boolean }>();
+    put.mockReturnValueOnce(sent.value);
+    pastePicture();
+    await waitFor(() => expect(put).toHaveBeenCalledOnce());
+    await nativeBack();
+    await user.click(
+      await screen.findByRole("button", { name: /^(Discard|Leave)/ }),
+    );
+    await closed();
+    await sent.arrive({ ok: true });
+    expect(sign).not.toHaveBeenCalled();
+  });
+
   it("keeps the first 2,000 characters of a long message, says so, and reads those", async () => {
     const propose = vi.fn(async (_args: unknown) => found({}));
     registerTestMutation(problemAi.propose, propose);
@@ -405,6 +518,20 @@ describe("saving a problem", () => {
     expect(words(sheet)).toHaveAccessibleDescription(note);
     await waitFor(() => expect(propose).toHaveBeenCalledTimes(2));
     expect(propose).toHaveBeenLastCalledWith({ text: kept });
+  });
+
+  it("does not take a typed letter for a paste", async () => {
+    const propose = vi.fn(async (_args: unknown) => found({}));
+    registerTestMutation(problemAi.propose, propose);
+    const { user, sheet } = await openForm();
+    await user.type(words(sheet), "Same");
+    // The same words over themselves change nothing.
+    fireEvent.paste(words(sheet), {
+      clipboardData: { files: [], getData: () => "Same" },
+    });
+    await user.type(words(sheet), "!");
+    expect(words(sheet)).toHaveValue("Same!");
+    expect(propose).not.toHaveBeenCalled();
   });
 
   it("keeps everything when a photo can't be sent, and Save sends it again", async () => {
