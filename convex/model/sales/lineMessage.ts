@@ -1,5 +1,5 @@
 /**
- * The words the customer's LINE group gets. All of them are here, in Thai,
+ * The words the customer's LINE chat gets. All of them are here, in Thai,
  * and made only from what is on the paper: never a cost, a profit or a note
  * between our own people.
  */
