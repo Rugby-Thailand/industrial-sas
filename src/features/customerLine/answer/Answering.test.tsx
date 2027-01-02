@@ -32,6 +32,7 @@ import {
   signedInAs,
 } from "@tests/fixtures/chat-desk";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
+import { clearActorDrafts } from "@/lib/browser/actorDrafts";
 import { ChatsScreen } from "../ChatsScreen";
 import { lineActions, lineWrites } from "../lineApi";
 import { reloadBoxes } from "./answerStore";
@@ -256,6 +257,25 @@ describe("the words", () => {
     signedInAs("user-b");
     show(<ChatsScreen />);
     expect(box()).toHaveValue("");
+  });
+
+  it("go when this person signs out, and only theirs", async () => {
+    const words = async (userId: string, text: string) => {
+      signedInAs(userId);
+      const page = show(<ChatsScreen />);
+      await type(text);
+      page.unmount();
+    };
+    await words("user-b", "Of B");
+    await words("user-a", "Of A");
+    await clearActorDrafts("user-a");
+    reloadBoxes();
+    const first = show(<ChatsScreen />);
+    expect(box()).toHaveValue("");
+    first.unmount();
+    signedInAs("user-b");
+    show(<ChatsScreen />);
+    expect(box()).toHaveValue("Of B");
   });
 
   it("come back when it did not work, and go again as the same message", async () => {

@@ -8,6 +8,23 @@ import { clearScansOf } from "./scanOutbox";
  * `draftPhotos` under the same key.
  */
 export const JOB_SCAN_DRAFTS = "fg-job-scan-draft";
+/**
+ * Answers to customers that did not go yet, in this tab's own storage: one per
+ * `customer-line-answer:<chat>:<actor>`.
+ */
+export const CHAT_ANSWER_DRAFTS = "customer-line-answer";
+
+function removeKeys(storage: () => Storage, mine: (key: string) => boolean) {
+  try {
+    const kept = storage();
+    for (let index = kept.length - 1; index >= 0; index--) {
+      const key = kept.key(index);
+      if (key !== null && mine(key)) kept.removeItem(key);
+    }
+  } catch {
+    // Blocked storage holds nothing of ours.
+  }
+}
 
 /**
  * Explicit sign-out removes this person's unsaved drafts and photos, and the
@@ -20,14 +37,15 @@ export async function clearActorDrafts(
 ): Promise<void> {
   if (!actor) return;
   const prefix = `${JOB_SCAN_DRAFTS}:${actor}:`;
-  try {
-    for (let index = localStorage.length - 1; index >= 0; index--) {
-      const key = localStorage.key(index);
-      if (key?.startsWith(prefix)) localStorage.removeItem(key);
-    }
-  } catch {
-    // Blocked storage holds nothing of ours.
-  }
+  removeKeys(
+    () => localStorage,
+    (key) => key.startsWith(prefix),
+  );
+  removeKeys(
+    () => sessionStorage,
+    (key) =>
+      key.startsWith(`${CHAT_ANSWER_DRAFTS}:`) && key.endsWith(`:${actor}`),
+  );
   clearScansOf(actor);
   await dropDraftPhotos(prefix);
 }

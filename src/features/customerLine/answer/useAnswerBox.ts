@@ -3,6 +3,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 import { useDraftKey } from "@/hooks/useDraftKey";
+import { CHAT_ANSWER_DRAFTS } from "@/lib/browser/actorDrafts";
 import { useMutation } from "@/lib/convex/react";
 import { uploadSignedFile } from "@/lib/uploadSignedFile";
 import {
@@ -29,7 +30,7 @@ const UPLOAD_MS = 180_000;
  * whatever else is opened meanwhile, it can only go to this one.
  */
 export function useAnswerBox(chatId: string, rows: readonly ChatMessage[]) {
-  const key = useDraftKey(`customer-line-answer:${chatId}`);
+  const key = useDraftKey(`${CHAT_ANSWER_DRAFTS}:${chatId}`);
   const box = useSyncExternalStore(subscribeBoxes, () => readBox(key), noBox);
   const startFile = useMutation(lineWrites.startFile);
   const finishFile = useMutation(lineWrites.finishFile);

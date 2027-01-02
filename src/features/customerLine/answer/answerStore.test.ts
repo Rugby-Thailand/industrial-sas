@@ -114,6 +114,12 @@ describe("the draft", () => {
     expect(readBox(B).remindAt).toBe(5);
     removeUpload(B, readBox(B).uploads[0]!.id);
     expect(readBox(B).remindAt).toBeUndefined();
+
+    // Not for the next one either, while another is on its way.
+    void sendBox(A, server().send);
+    setReminder(A, 5);
+    write(A, "more words");
+    expect(readBox(A).remindAt).toBeUndefined();
   });
 });
 
