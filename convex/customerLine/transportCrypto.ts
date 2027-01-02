@@ -120,3 +120,11 @@ export async function verifyLineSignature(
   );
   return crypto.subtle.verify("HMAC", key, signature, body);
 }
+
+/** The access token of a connection, or null when it cannot be opened. */
+export const openToken = (sealed: string): Promise<string | null> =>
+  decryptLineCredential(
+    sealed,
+    "access-token",
+    process.env.LINE_SECRETS_KEY,
+  ).catch(() => null);
