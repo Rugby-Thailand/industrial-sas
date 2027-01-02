@@ -100,6 +100,8 @@ export const messageView = v.object({
   editedAt: v.optional(v.number()),
   /** The customer deleted it; only the row is left. */
   deleted: v.boolean(),
+  /** A problem was saved from it. */
+  savedAsProblem: v.optional(v.literal(true)),
   paper: v.optional(
     v.object({
       quotationId: v.id("salesQuotations"),

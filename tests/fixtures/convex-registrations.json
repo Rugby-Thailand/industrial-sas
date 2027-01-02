@@ -149,6 +149,7 @@
   "customers/problems:people": "public",
   "customers/problems:reopen": "public",
   "customers/problems:save": "public",
+  "customers/problems:signChatPhotos": "public",
   "customers/problems:signPhotos": "public",
   "customers/problems:startPhoto": "public",
   "customers/problems:waitingCount": "public",

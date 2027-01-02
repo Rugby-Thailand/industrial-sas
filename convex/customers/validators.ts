@@ -208,6 +208,14 @@ export const problemFields = {
   /** Photos, in the order they were added. */
   files: v.array(v.id("customerDocuments")),
 };
+/**
+ * A message of the customer that a problem was saved from. It stays in its
+ * chat (`convex/customerLine/kept.ts`), and so does its photo.
+ */
+export const problemMessage = v.object({
+  messageId: v.id("customerLineMessages"),
+  photo: v.boolean(),
+});
 export const containerOwner = literals(CONTAINER_OWNERS);
 
 /** Who changed a versioned customer record, and when. */

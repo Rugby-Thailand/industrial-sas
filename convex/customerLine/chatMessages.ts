@@ -14,8 +14,8 @@ import {
   cleanName,
   isAnswerFile,
   isPreviewFile,
+  isShown,
   needsPreview,
-  PDF_TYPE,
   PHOTO_TYPES,
   wellFormed,
 } from "../model/customerLine/chats";
@@ -108,6 +108,7 @@ async function projectMessage(
       ...(size === undefined ? {} : { size }),
     })),
     deleted: message.deletedAt !== undefined,
+    ...(message.keep === undefined ? {} : { savedAsProblem: true as const }),
     ...defined("place", "editedAt", "state", "reason"),
     // The words of a paper have its price, which not every reader may see.
     ...(message.sourceId === undefined
@@ -152,13 +153,6 @@ export const list = queryWithOrg({
     };
   },
 });
-
-/** Shown in the browser. Anything else is saved under its name. */
-const isShown = (type: string | undefined) =>
-  type !== undefined &&
-  (PHOTO_TYPES.includes(type) ||
-    type === PDF_TYPE ||
-    /^(?:image\/(?:gif|webp)|video\/|audio\/)/.test(type));
 
 /**
  * Addresses for the files of messages on the screen, good for an hour or more.

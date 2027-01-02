@@ -1,5 +1,13 @@
 export { recentCustomerMessages } from "./recent";
 export {
+  chatOfKept,
+  keepMessages,
+  keptPhoto,
+  keptPhotos,
+  messagesToKeep,
+  signKeptPhotos,
+} from "./kept";
+export {
   authorizeMessage,
   chatName,
   claimMessage,

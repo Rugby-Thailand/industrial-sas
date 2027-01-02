@@ -557,13 +557,13 @@ export async function chatsWorld(options: ConvexAuthorizationOptions = {}) {
     );
   };
   /** The customer's group wrote once, and staff said whose it is. */
-  const linked = async (name = "Siam Foods") => {
+  const linked = async (name = "Siam Foods", actor: Actor = admin) => {
     const customerId = await customer(name);
     await hear(joins(), says("Where is my order?", { group: GROUP }));
     const { _id: chatId, version } = await chatRow();
     expect(
       allowed(
-        await admin.mutation(line.chats.link, {
+        await actor.mutation(line.chats.link, {
           chatId,
           expectedVersion: version,
           customerId,

@@ -57,6 +57,7 @@ import type * as customerLine_forget from "../customerLine/forget.js";
 import type * as customerLine_incoming from "../customerLine/incoming.js";
 import type * as customerLine_incomingFetch from "../customerLine/incomingFetch.js";
 import type * as customerLine_index from "../customerLine/index.js";
+import type * as customerLine_kept from "../customerLine/kept.js";
 import type * as customerLine_messages from "../customerLine/messages.js";
 import type * as customerLine_names from "../customerLine/names.js";
 import type * as customerLine_notice from "../customerLine/notice.js";
@@ -856,6 +857,7 @@ declare const fullApi: ApiFromModules<{
   "customerLine/incoming": typeof customerLine_incoming;
   "customerLine/incomingFetch": typeof customerLine_incomingFetch;
   "customerLine/index": typeof customerLine_index;
+  "customerLine/kept": typeof customerLine_kept;
   "customerLine/messages": typeof customerLine_messages;
   "customerLine/names": typeof customerLine_names;
   "customerLine/notice": typeof customerLine_notice;
