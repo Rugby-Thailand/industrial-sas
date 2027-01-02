@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  change,
   chat,
   chooseFrom,
   closeDesk,
@@ -139,6 +140,36 @@ describe("the keys", () => {
     await press();
     expect(sent).toEqual([]);
     expect(sendButton()).toBeDisabled();
+  });
+});
+
+describe("before the messages are there", () => {
+  const MESSAGES = "customerLine/chatMessages:list";
+  it.each(["silent", "failed"] as const)(
+    "takes words and sends nothing while they are %s",
+    async (how) => {
+      desk[how].add(MESSAGES);
+      show(<ChatsScreen />);
+      await type("On its way");
+      await press();
+      await click(sendButton());
+      expect(sent).toEqual([]);
+      expect(sendButton()).toBeDisabled();
+      expect(box()).toHaveValue("On its way");
+
+      await change((now) => now[how].clear());
+      await press();
+      expect(sent).toEqual([expect.objectContaining({ seen: "m1" })]);
+    },
+  );
+
+  it("sends to a chat that has none, and says so to the server", async () => {
+    desk.messages = {};
+    show(<ChatsScreen />);
+    await type("Hello");
+    await press();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).not.toHaveProperty("seen");
   });
 });
 

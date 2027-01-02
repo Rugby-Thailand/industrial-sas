@@ -57,6 +57,7 @@ export function AnswerBox({
   name,
   answer,
   room,
+  loaded,
   fieldRef,
   onSend,
   onFocus,
@@ -68,6 +69,8 @@ export function AnswerBox({
   readonly name: string;
   readonly answer: AnswerBoxState;
   readonly room: Room | null;
+  /** The messages are there. Until then nobody can say what they have read. */
+  readonly loaded: boolean;
   readonly fieldRef: RefObject<HTMLTextAreaElement | null>;
   readonly onSend: () => void;
   readonly onFocus: () => void;
@@ -88,6 +91,7 @@ export function AnswerBox({
   const long = box.text.trim().length > CHAT_LIMITS.text;
   const ready =
     key !== null &&
+    loaded &&
     !closed &&
     !uploading &&
     !long &&

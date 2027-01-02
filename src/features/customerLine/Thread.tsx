@@ -364,6 +364,7 @@ function OpenThread({
             }
             answer={answer}
             room={room.room}
+            loaded={messages.ready}
             onFocus={room.ask}
             onSend={() => void send()}
             onRemind={setTime}
