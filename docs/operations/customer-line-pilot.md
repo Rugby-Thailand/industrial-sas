@@ -52,7 +52,8 @@ Then also check, with two people in the group:
 - **Follow up** has the chats with a reminder that somebody set with the clock beside the answer. When the time comes, the chat is under **Needs you** again.
 - **A colleague answered already**: the app shows their answer and keeps your words. Send again when yours is still needed.
 - **A new chat** asks whose it is. Look at the members in LINE when you are not sure, because everybody in the group reads every answer.
-- **Not a customer** deletes what was saved and leaves the group. Nothing more is saved until somebody presses **Use again**.
+- **Something went wrong with a delivery**: open the menu beside the customer's message and choose **Save as problem**. The form is filled with what that person sent in a row, their photos too. Needs the right to change customers. The message then says "Saved as a problem".
+- **Not a customer** deletes what was saved and leaves the group. Messages of a saved problem stay with the problem. Nothing more is saved until somebody presses **Use again**.
 - **The wrong customer**: choose another one in the same place. Messages that were sent before stay where they are.
 - **The account was removed from a group**: the chat stays and can be read, and answers are refused. Invite the account again and it is the same chat with the same customer.
 - **"Not sure"**: LINE never said whether it arrived. Look in the chat. Sending it again is safe for 23 hours, as LINE knows it by the same key. After that it is refused.
@@ -61,14 +62,14 @@ Then also check, with two people in the group:
 
 ## What is kept, and how long
 
-| What                                             | How long                                                 |
-| ------------------------------------------------ | -------------------------------------------------------- |
-| Messages and files                               | 2 years. What a saved problem uses stays                 |
-| A chat that nobody linked                        | 30 days after its last message                           |
-| A message the customer deleted in LINE           | Its words and file go at once; "deleted a message" stays |
-| LINE's name of a group                           | Until the chat is linked                                 |
-| A file somebody picked for an answer, never sent | 1 day                                                    |
-| Files over 50 MB                                 | Never saved. They can be opened in LINE                  |
+| What                                             | How long                                               |
+| ------------------------------------------------ | ------------------------------------------------------ |
+| Messages and files                               | 2 years. What a saved problem uses stays               |
+| A chat that nobody linked                        | 30 days after its last message                         |
+| A message the customer deleted in LINE           | Its words and file go at once, also those of a problem |
+| LINE's name of a group                           | Until the chat is linked                               |
+| A file somebody picked for an answer, never sent | 1 day                                                  |
+| Files over 50 MB                                 | Never saved. They can be opened in LINE                |
 
 The daily job is `customerLine/retention:dispatch`. Without R2 it leaves messages alone, because the rows are how their files are found.
 

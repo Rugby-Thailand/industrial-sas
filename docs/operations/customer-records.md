@@ -83,6 +83,10 @@ changes no stock, job or bill.
   With more, the number of other products and of hidden ones gets a plus too.
 - Photos are stored like documents, and are never listed or counted as such. A
   photo that is taken out of a problem goes with the next cleanup.
+- A problem that was saved from a customer's LINE messages keeps those messages
+  and their photos for as long as it exists, and shows the photos to everybody
+  who may see customers. They cannot be taken out later. When the customer
+  deletes one in LINE, the photo goes, and the words in the problem stay.
 
 ## Who can see what
 
