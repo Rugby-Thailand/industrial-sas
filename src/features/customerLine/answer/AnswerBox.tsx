@@ -37,6 +37,7 @@ import type { OpenChat } from "../lineApi";
 import { useFileSize } from "../thread/MessageFiles";
 import {
   addFiles,
+  hasAnswer,
   pictureOf,
   removeFile,
   removeUpload,
@@ -58,10 +59,12 @@ export function AnswerBox({
   answer,
   room,
   loaded,
+  kept,
   fieldRef,
   onSend,
   onFocus,
   onRemind,
+  onNoReminder,
   onOtherTime,
 }: {
   readonly chat: OpenChat;
@@ -71,10 +74,14 @@ export function AnswerBox({
   readonly room: Room | null;
   /** The messages are there. Until then nobody can say what they have read. */
   readonly loaded: boolean;
+  /** The time they saved for the chat just now; the answer takes it along. */
+  readonly kept: number | undefined;
   readonly fieldRef: RefObject<HTMLTextAreaElement | null>;
   readonly onSend: () => void;
   readonly onFocus: () => void;
-  readonly onRemind: (at: number | null) => void;
+  readonly onRemind: (at: number) => void;
+  /** The answer goes without the time it shows. */
+  readonly onNoReminder: () => void;
   readonly onOtherTime: () => void;
 }) {
   const t = useTranslations("CustomerLine");
@@ -96,12 +103,8 @@ export function AnswerBox({
     !uploading &&
     !long &&
     (box.text.trim() !== "" || box.files.length > 0);
-  // The line over the messages says it already, until there is an answer that
-  // it goes with.
-  const saved =
-    box.remindAt === chat.remindAt &&
-    box.text === "" &&
-    box.files.length + box.uploads.length === 0;
+  // Without an answer the line over the messages says it.
+  const remindAt = box.remindAt ?? (hasAnswer(box) ? kept : undefined);
   const now = useMinute();
   const notFriend =
     chat.kind === "PERSON" &&
@@ -166,14 +169,11 @@ export function AnswerBox({
           ))}
         </ul>
       ) : null}
-      {box.remindAt === undefined || saved ? null : (
+      {remindAt === undefined ? null : (
         <p className="flex min-h-8 items-center gap-1.5 text-sm text-text">
           <AlarmClock aria-hidden="true" className="size-4 text-pending" />
-          {t("answer.reminder", { time: times.full(box.remindAt) })}
-          <ChipButton
-            label={t("answer.removeReminder")}
-            onClick={() => onRemind(null)}
-          >
+          {t("answer.reminder", { time: times.full(remindAt) })}
+          <ChipButton label={t("answer.removeReminder")} onClick={onNoReminder}>
             <X aria-hidden="true" />
           </ChipButton>
         </p>

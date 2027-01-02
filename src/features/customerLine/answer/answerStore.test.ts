@@ -5,7 +5,6 @@ import type { Refusal } from "../lineApi";
 import {
   addFiles,
   forgetBox,
-  leaveBox,
   readBox,
   reloadBoxes,
   removeFile,
@@ -98,14 +97,23 @@ describe("the draft", () => {
     expect(readBox(A)).toMatchObject({ text: "", files: [], sending: [] });
   });
 
-  it("forgets a time without words when somebody leaves", () => {
+  it("has a time only as long as it has an answer", () => {
     setReminder(A, 5);
-    leaveBox(A);
     expect(readBox(A).remindAt).toBeUndefined();
-    write(B, "words");
+    write(A, "words");
+    expect(readBox(A).remindAt).toBeUndefined();
+    setReminder(A, 5);
+    write(A, "other words");
+    expect(readBox(A).remindAt).toBe(5);
+    write(A, "");
+    write(A, "words");
+    expect(readBox(A).remindAt).toBeUndefined();
+
+    addFiles(B, [pdf("b.pdf")], () => new Promise(() => undefined));
     setReminder(B, 5);
-    leaveBox(B);
     expect(readBox(B).remindAt).toBe(5);
+    removeUpload(B, readBox(B).uploads[0]!.id);
+    expect(readBox(B).remindAt).toBeUndefined();
   });
 });
 
@@ -249,11 +257,15 @@ describe("an answer that a reload cut off", () => {
   it("takes words out of the box that arrived although the answer got lost", async () => {
     const { asked, send, answer } = server();
     write(A, "yes");
+    setReminder(A, Date.now() + HOUR);
     const sent = sendBox(A, send);
     answer(new Error("offline"));
     await sent;
+    addFiles(A, [pdf("a.pdf")], () => new Promise(() => undefined));
     settleBox(A, new Set([asked[0]!.clientId]));
-    expect(readBox(A).text).toBe("");
+    // Its time went with it, and not with the next answer.
+    expect(readBox(A)).toMatchObject({ text: "", remindAt: undefined });
+    expect(readBox(A).uploads).toHaveLength(1);
   });
 });
 

@@ -26,7 +26,13 @@ import { useMutation, useQuery_experimental } from "@/lib/convex/react";
 import { canOpenTarget } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { AnswerBox } from "./answer/AnswerBox";
-import { addFiles, forgetBox, setReminder } from "./answer/answerStore";
+import {
+  addFiles,
+  forgetBox,
+  hasAnswer,
+  readBox,
+  setReminder,
+} from "./answer/answerStore";
 import { useAnswerBox } from "./answer/useAnswerBox";
 import { useRoom } from "./answer/useRoom";
 import { ChatCustomer } from "./ChatCustomer";
@@ -208,20 +214,28 @@ function OpenThread({
       () => remind({ chatId, remindAt: at }),
       () => setOff(undefined),
     );
-  /** With words in the box it goes with them; without, it counts at once. */
-  function setTime(at: number | null) {
+  /**
+   * The time they saved here before they wrote. An answer ends a time that put
+   * the chat off, so the one they write now brings it again.
+   */
+  const [chosen, setChosen] = useState<number>();
+  const kept = chosen === chat.remindAt ? chosen : undefined;
+  /** With an answer in the box it goes with that; without, it counts at once. */
+  function setTime(at: number) {
     if (key === null) return;
-    setReminder(key, at ?? undefined);
-    const filled = box.text.trim() !== "" || box.files.length > 0;
-    const saved = chat.remindAt !== undefined && box.remindAt === chat.remindAt;
-    if (at === null ? saved : !filled) saveTime(at);
+    if (hasAnswer(readBox(key))) return setReminder(key, at);
+    setChosen(at);
+    saveTime(at);
   }
-  function cancelSavedTime() {
-    if (key !== null && box.remindAt === chat.remindAt)
-      setReminder(key, undefined);
-    saveTime(null);
+  function answerWithoutTime() {
+    if (key === null) return;
+    setChosen(undefined);
+    if (readBox(key).remindAt === undefined) saveTime(null);
+    else setReminder(key, undefined);
   }
   async function send() {
+    if (key !== null && kept !== undefined && !readBox(key).remindAt)
+      setReminder(key, kept);
     setOff(undefined);
     scroll.toEnd();
     const refusal = await answer.send(seen.current);
@@ -282,7 +296,7 @@ function OpenThread({
         busy={command.busy}
         onNoAnswer={takeOff}
         onUndo={undo}
-        onCancelReminder={cancelSavedTime}
+        onCancelReminder={() => saveTime(null)}
       />
       {command.error ? (
         <Notice
@@ -365,9 +379,11 @@ function OpenThread({
             answer={answer}
             room={room.room}
             loaded={messages.ready}
+            kept={kept}
             onFocus={room.ask}
             onSend={() => void send()}
             onRemind={setTime}
+            onNoReminder={answerWithoutTime}
             onOtherTime={() => openDialog("time")}
           />
         ) : null}

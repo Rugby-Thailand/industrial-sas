@@ -566,6 +566,69 @@ describe("a time to come back to the chat", () => {
     expect(sent[0]).toMatchObject({ remindAt });
   });
 
+  it("is not there when it was not saved, and no answer takes it along", async () => {
+    const saving = held<unknown>();
+    remind.mockReturnValue(saving.promise);
+    show(<ChatsScreen />);
+    await choose("Tomorrow 09:00");
+    await type("We look into it");
+    expect(screen.queryByText(/^Remind me:/)).toBeNull();
+    await saving.give(refuse("INVALID_TIME"));
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText(/^Remind me:/)).toBeNull();
+    await press();
+    expect(sent[0]).not.toHaveProperty("remindAt");
+  });
+
+  it("does not stay without the words it was to go with", async () => {
+    show(<ChatsScreen />);
+    await type("We look into it");
+    await choose("Tomorrow 09:00");
+    await type("");
+    expect(screen.queryByText(/^Remind me:/)).toBeNull();
+    await type("Done");
+    expect(screen.queryByText(/^Remind me:/)).toBeNull();
+    expect(remind).not.toHaveBeenCalled();
+  });
+
+  it("can be taken off an answer that brings a saved one again", async () => {
+    remind.mockImplementation(async (args) => {
+      const { remindAt } = args as { remindAt: number | null };
+      commitChat("a", {
+        waitingSince: undefined,
+        remindAt: remindAt ?? undefined,
+      });
+      return { ok: true, value: null };
+    });
+    show(<ChatsScreen />);
+    await choose("Tomorrow 09:00");
+    await type("We look into it");
+    await click(screen.getByRole("button", { name: "Remove the reminder" }));
+    expect(remind).toHaveBeenLastCalledWith({ chatId: "a", remindAt: null });
+    expect(screen.queryByText(/^(Remind me|Back on the list):/)).toBeNull();
+    await press();
+    expect(sent[0]).not.toHaveProperty("remindAt");
+  });
+
+  it("waits for the file that the answer waits for", async () => {
+    const going = held<unknown>();
+    registerTestMutation(lineWrites.startFile, () => going.promise);
+    show(<ChatsScreen />);
+    await act(async () => {
+      fireEvent.change(screen.getByTestId("answer-files"), {
+        target: {
+          files: [new File(["x"], "offer.pdf", { type: "application/pdf" })],
+        },
+      });
+    });
+    await choose("Tomorrow 09:00");
+    expect(remind).not.toHaveBeenCalled();
+    expect(screen.getByText("Remind me: Tomorrow 09:00")).toBeInTheDocument();
+    // The file is the whole answer, so without it there is no time either.
+    await click(screen.getByRole("button", { name: "Remove offer.pdf" }));
+    expect(screen.queryByText(/^Remind me:/)).toBeNull();
+  });
+
   it("goes with the words, and can be taken back before", async () => {
     show(<ChatsScreen />);
     await type("We look into it");

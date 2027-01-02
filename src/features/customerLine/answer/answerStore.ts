@@ -116,21 +116,30 @@ export const noBox = () => EMPTY;
 
 const isFilled = ({ text, files }: Pick<Draft, "text" | "files">) =>
   text !== "" || files.length > 0;
+/** There is an answer, or one to come: a time in the box goes with it. */
+export const hasAnswer = ({
+  text,
+  files,
+  uploads,
+}: Pick<Box, "text" | "files" | "uploads">) =>
+  text.trim() !== "" || files.length + uploads.length > 0;
 
 function change(key: string, next: (box: Box) => Box) {
-  const box = next(readBox(key));
+  const changed = next(readBox(key));
+  // Without an answer nothing would ever save the time.
+  const box = hasAnswer(changed)
+    ? changed
+    : { ...changed, remindAt: undefined };
   const { text, files, remindAt, sending, tried } = box;
   // Every chat that was ever open would leave an empty one.
   if (
     isFilled(box) ||
     sending.length + box.uploads.length > 0 ||
-    box.refusal !== undefined ||
-    remindAt !== undefined
+    box.refusal !== undefined
   )
     boxes.set(key, box);
   else boxes.delete(key);
   if (isFilled(box) || sending.length > 0)
-    // A time on its own is saved with the chat already.
     sessionDrafts.write(key, { text, files, remindAt, sending, tried });
   else sessionDrafts.remove(key);
   for (const listener of listeners) listener();
@@ -148,6 +157,7 @@ const settled = (box: Box): Box =>
 
 export const write = (key: string, text: string) =>
   change(key, (box) => settled({ ...box, text }));
+/** A time that goes with the answer. Without one it is the chat's own. */
 export const setReminder = (key: string, remindAt: number | undefined) =>
   change(key, (box) => ({ ...box, remindAt }));
 export const removeFile = (key: string, fileId: string) =>
@@ -157,11 +167,6 @@ export const removeFile = (key: string, fileId: string) =>
       files: box.files.filter((file) => file.fileId !== fileId),
     }),
   );
-/** Leaving the chat: a time without an answer stays with the chat itself. */
-export function leaveBox(key: string) {
-  const box = readBox(key);
-  if (!isFilled(box) && box.remindAt !== undefined) setReminder(key, undefined);
-}
 /** Nothing of a chat that was deleted is kept. */
 export const forgetBox = (key: string) => change(key, () => EMPTY);
 
@@ -251,7 +256,14 @@ export function settleBox(key: string, arrived: ReadonlySet<string>) {
   if (cut.length === 0 && !late) return;
   change(key, (now) => {
     let next: Box = late
-      ? { ...now, text: "", files: [], tried: undefined, refusal: undefined }
+      ? {
+          ...now,
+          text: "",
+          files: [],
+          remindAt: undefined,
+          tried: undefined,
+          refusal: undefined,
+        }
       : now;
     for (const one of cut)
       next = arrived.has(one.clientId)

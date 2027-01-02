@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 import { useDraftKey } from "@/hooks/useDraftKey";
 import { useMutation } from "@/lib/convex/react";
@@ -12,7 +12,6 @@ import {
   type Refusal,
 } from "../lineApi";
 import {
-  leaveBox,
   noBox,
   readBox,
   sendBox,
@@ -35,11 +34,6 @@ export function useAnswerBox(chatId: string, rows: readonly ChatMessage[]) {
   const startFile = useMutation(lineWrites.startFile);
   const finishFile = useMutation(lineWrites.finishFile);
   const dispatch = useMutation(lineWrites.send);
-
-  useEffect(() => {
-    if (key === null) return;
-    return () => leaveBox(key);
-  }, [key]);
 
   const put: PutFile = async (original) => {
     const ready = await prepareFile(original);
