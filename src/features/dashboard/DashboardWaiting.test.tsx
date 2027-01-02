@@ -6,6 +6,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 import { EntryCounts, StandsInForTime } from "@/components/shell/entryCounts";
 import {
+  CUSTOMER_LINE_PERMISSION,
   ORDER_PERMISSION,
   SALES_PERMISSION,
 } from "../../../convex/model/authorization/navigationPermissions";
@@ -73,6 +74,7 @@ const ok = (value: unknown) => ({
 const FLOOR = "stock/floor:today";
 const DUE = "customers/due:listDueCustomers";
 const NAMES = "customers/linking:reviewSummary";
+const CHATS = "customerLine/chats:counts";
 const QUOTATIONS = "sales/reads:waitingCount";
 const ORDERS = "sales/ordersReads:waitingCount";
 const floor = (over: object = {}) =>
@@ -210,6 +212,7 @@ it("reads and shows only what the reader may open", () => {
     [FLOOR]: "skip",
     [DUE]: "skip",
     [NAMES]: "skip",
+    [CHATS]: "skip",
     [QUOTATIONS]: "skip",
     [ORDERS]: "skip",
   });
@@ -283,6 +286,33 @@ it("counts quotations only for somebody with a step in them", () => {
   expect(lines()).toEqual([["/sales/quotations", "Quotations2 wait for you"]]);
   mocks.answers[QUOTATIONS] = ok({ count: 0, more: false });
   view.rerender(ui(["sales.quotations"]));
+  expect(screen.queryByRole("region")).toBeNull();
+});
+
+it("counts the customers who wait for an answer, only for who may give one", () => {
+  mocks.answers[CHATS] = ok({
+    needsYou: { count: 50, more: true },
+    followUp: { count: 7, more: false },
+  });
+  mocks.granted = [CUSTOMERS[0]!, CUSTOMER_LINE_PERMISSION.read];
+  const view = show([]);
+  expect(mocks.calls[CHATS]).toBe("skip");
+  expect(screen.queryByRole("region")).toBeNull();
+  mocks.granted = [...mocks.granted, CUSTOMER_LINE_PERMISSION.send];
+  view.rerender(ui([]));
+  expect(lines()).toEqual([
+    ["/master-data/customers/line", "Customer chats50+ wait for you"],
+  ]);
+  mocks.answers[CHATS] = { status: "error", error: new Error("offline") };
+  view.rerender(ui([]));
+  expect(lines()).toEqual([
+    ["/master-data/customers/line", "Customer chatsCould not be counted"],
+  ]);
+  mocks.answers[CHATS] = ok({
+    needsYou: { count: 0, more: false },
+    followUp: { count: 7, more: false },
+  });
+  view.rerender(ui([]));
   expect(screen.queryByRole("region")).toBeNull();
 });
 

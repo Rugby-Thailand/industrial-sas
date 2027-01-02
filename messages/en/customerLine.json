@@ -56,8 +56,8 @@
     "newChat": "New",
     "archived": "Archived",
     "waits": {
-      "minutes": "{count} min",
-      "hours": "{count} h",
+      "minutes": "{number} min",
+      "hours": "{number} h",
       "days": "{count, plural, one {# day} other {# days}}",
       "now": "under 1 min",
       "waiting": "Waiting {time}",
@@ -241,7 +241,7 @@
       "problems": "Problems",
       "openProblems": "{count, plural, one {# open} other {# open}}",
       "none": "None",
-      "more": "and {count} more",
+      "more": "and {number} more",
       "leaves": "Delivery: {day}"
     },
     "settings": {

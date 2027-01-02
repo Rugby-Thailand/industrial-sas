@@ -26,7 +26,7 @@
       "NEEDS_YOU": "รอตอบ",
       "FOLLOW_UP": "ต้องติดตาม",
       "ALL": "ทั้งหมด",
-      "counted": "{total} แชท",
+      "counted": "{count, plural, other {{total} แชท}}",
       "WAITING": "รอคำตอบ"
     },
     "empty": {
@@ -56,8 +56,8 @@
     "newChat": "ใหม่",
     "archived": "เก็บถาวรแล้ว",
     "waits": {
-      "minutes": "{count} นาที",
-      "hours": "{count} ชม.",
+      "minutes": "{number} นาที",
+      "hours": "{number} ชม.",
       "days": "{count} วัน",
       "now": "ไม่ถึง 1 นาที",
       "waiting": "รอมา {time}",
@@ -241,7 +241,7 @@
       "problems": "ปัญหา",
       "openProblems": "ยังไม่เสร็จ {count} เรื่อง",
       "none": "ไม่มี",
-      "more": "และอีก {count}",
+      "more": "และอีก {number}",
       "leaves": "กำหนดส่ง {day}"
     },
     "settings": {

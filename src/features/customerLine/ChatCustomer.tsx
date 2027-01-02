@@ -84,7 +84,7 @@ function LastDelivery({ customerId }: { readonly customerId: string }) {
           <span className="block wrap-anywhere">
             {left.factoryOrders.slice(0, SHOWN).join(", ")}
             {left.jobs > SHOWN ? (
-              <> {t("more", { count: left.jobs - SHOWN })}</>
+              <> {t("more", { number: left.jobs - SHOWN })}</>
             ) : null}
           </span>
           <span className="text-muted">{times.full(left.at)}</span>
@@ -143,7 +143,7 @@ function OpenJobs({ customerId }: { readonly customerId: string }) {
               <TextLink
                 href={customerWorkspacePath(customerId, { section: "jobs" })}
               >
-                {t("more", { count: more })}
+                {t("more", { number: more })}
               </TextLink>
             </li>
           ) : null}

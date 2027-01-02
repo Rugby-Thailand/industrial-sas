@@ -100,9 +100,9 @@ export function useWaited(since: number): string {
   return ms < MINUTE
     ? t("now")
     : ms < HOUR
-      ? t("minutes", { count: minutes })
+      ? t("minutes", { number: minutes })
       : ms < DAY
-        ? t("hours", { count: Math.floor(ms / HOUR) })
+        ? t("hours", { number: Math.floor(ms / HOUR) })
         : t("days", { count: Math.floor(ms / DAY) });
 }
 
