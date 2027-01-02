@@ -82,6 +82,18 @@ it("changes, adds and removes a truck, and never waits for a save", async () => 
   expect(await list()).toHaveLength(3);
 });
 
+it("just closes a truck of which nothing changed", async () => {
+  await open({ plan: "skip" });
+  await press(/^6 wheels/);
+  await press("Save");
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull(),
+  );
+  await settled();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(await sizes()).toBeUndefined();
+});
+
 it("shows no sizes while trucks are not planned", async () => {
   await open({});
   expect(await screen.findByText("Ask what left today")).toBeVisible();

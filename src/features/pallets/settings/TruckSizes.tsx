@@ -9,6 +9,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { NumberBox, TextLine } from "@/features/storageKit";
 import {
+  sameSizes,
   SIZE_LIMITS,
   type TruckSize,
 } from "../../../../convex/model/stock/trucks";
@@ -36,9 +37,12 @@ export function TruckSizes({
   const [open, setOpen] = useState<string>();
   const keep = (size: TruckSize) => {
     setOpen(undefined);
-    onChange?.(
-      [...sizes.filter((one) => one.id !== size.id), size].sort(bySize),
-    );
+    const next = (
+      sizes.some((one) => one.id === size.id)
+        ? sizes.map((one) => (one.id === size.id ? size : one))
+        : [...sizes, size]
+    ).sort(bySize);
+    if (!sameSizes(next, sizes)) onChange?.(next);
   };
   const form = (size: TruckSize | undefined) => (
     <SizeForm
