@@ -25,7 +25,10 @@ import {
   CARRIER_LIMITS,
   expectedOf,
 } from "../../../convex/model/stock/carriers";
-import { instantOf } from "../../../convex/model/stock/road";
+import {
+  EXPECTED_WITHIN_MS,
+  instantOf,
+} from "../../../convex/model/stock/road";
 import { PackHeader } from "./PackHeader";
 
 /** When somebody gives only the day. */
@@ -75,15 +78,22 @@ export function DeliveryForm({
     discard: () => setNow(was),
   });
   const at = now.day ? instantOf(timezone, now.day, now.time) : null;
+  const last = leftAt + EXPECTED_WITHIN_MS;
+  /** Of the day, but for a time that is missing. */
   const wrong = !now.day
     ? now.time
       ? "needsDay"
       : null
-    : at === null
+    : !now.time
       ? "needsTime"
-      : changed.time && at <= leftAt
-        ? "tooEarly"
-        : null;
+      : !changed.time
+        ? null
+        : // A year with a digit too many is no day at all.
+          at === null || at > last
+          ? "tooFar"
+          : at <= leftAt
+            ? "tooEarly"
+            : null;
   // One that left Settings is still the one that drives this.
   const options =
     carrier && !carriers.some((one) => one.id === carrier.id)
@@ -156,13 +166,21 @@ export function DeliveryForm({
           <DayField
             label={t("day")}
             value={now.day}
-            min={businessClock(timezone, leftAt).today}
+            min={clockOf(leftAt).day}
+            max={clockOf(last).day}
             onValueChange={(day) =>
               fill({ day, time: day && !now.time ? END_OF_WORK : now.time })
             }
-            error={tried && wrong ? t(wrong) : undefined}
+            error={
+              tried && wrong && wrong !== "needsTime" ? t(wrong) : undefined
+            }
           />
-          <FormField id={ids.time} label={t("time")} className="min-w-0">
+          <FormField
+            id={ids.time}
+            label={t("time")}
+            error={tried && wrong === "needsTime" ? t(wrong) : undefined}
+            className="min-w-0"
+          >
             {(control) => (
               <Input
                 {...control}

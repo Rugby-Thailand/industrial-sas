@@ -120,7 +120,7 @@ export const change = mutationWithOrg({
         const long = tooLong({ trackingNumber: number }, CARRIER_LIMITS.number);
         if (long) return long;
         if (
-          expectedAt &&
+          typeof expectedAt === "number" &&
           !(
             Number.isSafeInteger(expectedAt) &&
             expectedAt > row.sentAt &&

@@ -143,6 +143,9 @@ describe("What the office fills in", () => {
       [{ expectedAt: START }, "EXPECTED_TIME"],
       [{ expectedAt: START + 400 * DAY }, "EXPECTED_TIME"],
       [{ expectedAt: START + 0.5 }, "EXPECTED_TIME"],
+      [{ expectedAt: 0 }, "EXPECTED_TIME"],
+      // No command takes what is no number, before it looks at it.
+      [{ expectedAt: Number.NaN }, "REQUEST_IDENTITY_INVALID"],
       [{ trackingNumber: "1".repeat(61) }, "TEXT_TOO_LONG"],
     ] as const)
       expectRefused(await w.follow(sending, set), code);

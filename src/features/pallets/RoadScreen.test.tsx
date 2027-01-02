@@ -532,6 +532,36 @@ describe("who drives it", () => {
     );
   });
 
+  it("says at the day or at the time what is wrong there", async () => {
+    await begin("skip");
+    const truck = await siamOnly();
+    show();
+    await press(/^Who drives it\?/);
+    const day = await screen.findByLabelText(/Should arrive on/);
+    const time = screen.getByLabelText(/^Time/);
+    const saying = async (at: HTMLElement, words: string) => {
+      await waitFor(() => expect(at).toHaveAccessibleDescription(words));
+      expect(at).toBeInvalid();
+      expect(at === day ? time : day).toBeValid();
+    };
+    // 2570 is what a calendar on the wall says for 2027.
+    await change(/Should arrive on/, "2570-01-05");
+    await press("Save");
+    await saying(day, "More than a year away. Check the year");
+    await change(/Should arrive on/, "20270-01-05");
+    await saying(day, "More than a year away. Check the year");
+    await change(/Should arrive on/, "2026-01-01");
+    await saying(day, "Choose a time after the truck left");
+    const { sentAt } = await w.sendingOf(truck);
+    await change(
+      /Should arrive on/,
+      new Date(sentAt + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    );
+    await change(/^Time/, "");
+    await saying(time, "Enter the time too");
+    expect(await w.sendingOf(truck)).not.toHaveProperty("expectedAt");
+  });
+
   it("asks before something that was typed is lost, and goes back to the sending", async () => {
     await begin("skip");
     await siamOnly();

@@ -213,7 +213,7 @@
       "MORE_CAME_BACK": "{pieces, number} of {pallet} came back already. At least that many arrived.",
       "ARRIVAL_SAID": "Somebody confirmed what arrived from this truck. Take that back first.",
       "DELIVERY_SAID": "This truck is marked as delivered. Take that back first.",
-      "EXPECTED_TIME": "Choose a time after the truck left",
+      "EXPECTED_TIME": "Choose a time after the truck left, within a year",
       "CARRIER_GONE": "This company is not in Settings any more",
       "CARRIERS_COUNT": "Keep at most {most, number} delivery companies",
       "CARRIER_NAME": "Each company needs a name of its own",
