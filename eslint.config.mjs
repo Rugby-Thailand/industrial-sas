@@ -483,6 +483,7 @@ export default tseslint.config(
   },
   {
     files: [
+      "convex/customerLine/openFile.ts",
       "convex/customerLine/transportWebhook.ts",
       "convex/staffLine/webhook.ts",
     ],
