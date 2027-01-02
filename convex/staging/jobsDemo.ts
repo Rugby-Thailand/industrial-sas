@@ -4,6 +4,7 @@
  */
 import type { Id } from "../_generated/dataModel";
 import { addDays } from "../model/hr/calendar";
+import type { Carrier } from "../model/stock/carriers";
 import { CANCELLED_BLOCK } from "../model/stock/reasons";
 import type { Call } from "./stockDemo";
 
@@ -50,7 +51,7 @@ export const SPOTS_FOR_JOBS = 12;
 const LEFT_TODAY = { FO69120043: 2, FO69120044: 1 } as const;
 /** And these are on a truck that is still being filled. */
 const ON_A_TRUCK = { FO69120038: 2 } as const;
-/** What some customers need although the step is off, see `customers.floor`. */
+/** What some customers need whatever the steps say, see `customers.floor`. */
 const NEEDS = [
   ["Northgate Foods", { arrive: true, sheet: true }],
   ["Kanda Motor", { scan: true }],
@@ -61,6 +62,19 @@ const NEEDS = [
  */
 const CONFIRMED = { FO69120036: 3 } as const;
 const MISSING = 20;
+/** Who drives the trucks. Nobody has these names, and no page is opened. */
+const CARRIERS: readonly Carrier[] = [
+  {
+    id: "chai",
+    name: "Chai Express",
+    page: "https://track.example.com/parcel/{number}",
+    hours: 24,
+    usual: true,
+  },
+  { id: "own", name: "Our own driver", hours: 4 },
+];
+/** One customer of that truck should have had it by now, so it is late. */
+const LATE = { trackingNumber: "CE 1207 445", afterMs: 60_000 } as const;
 
 export async function seedJobs(
   { read, write }: Call,
@@ -158,6 +172,10 @@ export async function seedJobs(
         packedOf.get(number)!.slice(-count),
       ),
     });
+  await write("dayChecks.saveSettings", {
+    buildingId,
+    set: { carriers: CARRIERS },
+  });
   for (const [name, set] of NEEDS)
     await write("settings.saveCustomer", {
       customerId: customerIds[names.indexOf(name)],
@@ -169,17 +187,34 @@ export async function seedJobs(
     return shipmentId;
   };
   const confirmed = await leave(CONFIRMED);
-  const { sendings } = await read<{
-    sendings: { id: string; pallets: { id: string; pieces: number }[] }[];
-  }>("arrivals.truck", { shipmentId: confirmed });
-  const [, short, refused] = sendings[0]!.pallets;
+  const sendingsOf = async (shipmentId: string) =>
+    (
+      await read<{ sendings: { id: string; leftAt: number }[] }>(
+        "arrivals.truck",
+        {
+          shipmentId,
+        },
+      )
+    ).sendings;
+  const dispatchId = (await sendingsOf(confirmed))[0]!.id;
+  const { pallets } = await read<{
+    pallets: { id: string; pieces: number }[];
+  }>("arrivals.sending", { dispatchId });
+  const [, short, refused] = pallets;
   await write("arrivals.confirm", {
-    dispatchId: sendings[0]!.id,
+    dispatchId,
     notAll: [
       { palletId: short!.id, arrived: short!.pieces - MISSING },
       { palletId: refused!.id, arrived: 0, back: "DAMAGED" },
     ],
   });
-  await leave(LEFT_TODAY);
+  const [late] = await sendingsOf(await leave(LEFT_TODAY));
+  await write("road.change", {
+    dispatchId: late!.id,
+    set: {
+      trackingNumber: LATE.trackingNumber,
+      expectedAt: late!.leftAt + LATE.afterMs,
+    },
+  });
   await fill(ON_A_TRUCK);
 }

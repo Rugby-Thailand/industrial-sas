@@ -168,12 +168,24 @@ The truck, job, pallet or spot that is open on a page is in its address. Write i
 
 A page that a link opens is drawn once with the address of the page before it. A page that would open what this device used last therefore asks `inPageAddress` in a layout effect, and not what it was drawn with: else the link to one truck opens another (`LoadScreen`, `PackScreen`). `ByLink` in `tests/fixtures/by-link.tsx` opens a page like that in a test.
 
+### On the road
+
+A delivery company drives most trucks, and nobody here follows the road itself. `/storage-map/arrive` shows what left and nobody confirmed: late first, then today, later, without a time, and delivered but not confirmed. One row is one customer of a truck, so one `stockDispatches` row.
+
+- `convex/stock/road.ts` has the functions and `roadReading.ts` the reads. The sending keeps `carrier` (id and name as they were that day), `trackingNumber`, `expectedAt`, and `deliveredAt` with who said it. Only a sending to a customer has them.
+- The companies are `trucks.carriers` of `stockSettings`, set on the page of the trucks. The usual one and its hours fill in `carrier` and `expectedAt` when a truck leaves (`floor.leaves` in `customerFloor.ts`), so loading gets no extra tap. The office changes them afterwards with `road.change`.
+- **Delivered is not "all arrived".** `road.delivered` says only that the truck was there, and changes no stock. What the customer got is still to be said.
+- No query knows the time. `list` and `due` give `expectedAt`, and the screen decides what is late with `roadPart` of `convex/model/stock/road.ts` and its own clock. Home counts the late ones the same way.
+- Only sendings of the last 14 days count (`FOLLOWED_DAYS`), at most 50 of each kind, and `more` says that there are others. So a warehouse that never confirms gets no pile of old trucks.
+- The page of a company is a link with the number filled in (`carrierPage`): HTTPS only, and the number never in the host. The server never opens it.
+- The step `arrive` can be skipped by default. Off: nothing is asked and the page is empty.
+
 ### What arrived
 
-At `/storage-map/arrive` somebody says what each customer of a truck got. It is kept on the sending (`stockDispatches`), because it is a fact of that sending: a pallet can leave twice. `arrival` says who and when, and `short` of a pallet how many pieces the customer does not have. With `back` they came back, without it they are missing. `arrivedOf`, `missingOf` and `backOf` in `convex/model/stock/arrivals.ts` read them; never count with `pieces` where the customer's side is meant.
+On the same page somebody says what a customer got. It is kept on the sending, because it is a fact of that sending: a pallet can leave twice. `arrival` says who and when, and `short` of a pallet how many pieces the customer does not have. With `back` they came back, without it they are missing. `arrivedOf`, `missingOf` and `backOf` in `convex/model/stock/arrivals.ts` read them; never count with `pieces` where the customer's side is meant.
 
 - `convex/stock/arrivals.ts` has the functions. `sayArrived` and `takeArrivalBack` in `arrivalsWriting.ts` check no right themselves, so a page without a session can call them behind its own check.
-- `awaits` on a sending is the rule of the moment the truck left, and is gone once it was said. The list (`waitingTrucks`) reads that index, the newest ones first. When `more` is true there are sendings it did not read, so a page never says then that nothing waits. A truck that did not leave after all loses its `awaits`. A rule that is lower now counts instead, so switching the step off empties the list. Trucks from before the step are never asked for.
+- `awaits` on a sending is the rule of the moment the truck left, and is gone once it was said. The lists read that index. A truck that did not leave after all loses its `awaits`. A rule that is lower now counts instead, so switching the step off empties the list. Trucks from before the step are never asked for.
 - A pallet that comes back whole keeps its number, at the customer and weeks later (`comeBack` in `returns.ts`): `comingBack.ts` puts it back on hold, waiting in its building, with `cameBackAt`. That is not an Undo: it is out on the day it left and in again on the day it came back. A part gets a new number. When it was not taken, its pieces are of its job again. Weeks later it is `noJob`: its line stays, and says for which job it was made, but no job counts it. So an older change of its pieces, such as a truck that took a part of it or a merge, is only undone after the return itself was (`cameBackSince` in `historyUndo.ts`).
 - So two sendings can name one pallet, and "left" is about the last one. A reader that looks for the sending of a pallet asks `sendings.ts`.
 - What is missing is `missing` on the line and the job, and no longer `left`. `followJobs` writes both from what `arrivalChanges` says, so the job is open and due again until the pieces are made or the office ends it.

@@ -115,4 +115,9 @@ it("fills the layouts with stock and work in every state", async () => {
   );
   expect(sendings.filter(({ awaits }) => awaits === "must")).toHaveLength(1);
   expect(sendings.filter(({ arrival }) => arrival)).toHaveLength(1);
+  // What is on the road left these days, and not weeks ago.
+  const offered = sendings.filter(({ awaits }) => awaits === "skip");
+  expect(offered.length).toBeGreaterThan(1);
+  for (const { sentAt } of offered)
+    expect(sentAt).toBeGreaterThan(Date.now() - 4 * 24 * 60 * 60_000);
 }, 180_000);
