@@ -194,19 +194,28 @@ const wantedBy =
     return (await askTime(ctx, row, Date.now())) !== null;
   };
 
+/** Longer than one try takes, from when it is taken to the call to LINE. */
+const TRY_MS = 60_000;
+
 /**
  * For how long this business writes to no customer, in ms. A try or a run that
  * comes late can be in the night, also when its question was for the evening.
+ * With `within`: also when the night starts that soon.
  */
 async function untilDay(
   { db }: Pick<QueryCtx, "db">,
   messageId: Id<"customerLineMessages">,
+  within = 0,
 ) {
   const question = await db.get("customerLineMessages", messageId);
   const organization =
     question && (await db.get("organizations", question.orgId));
+  if (!organization) return 0;
   const now = Date.now();
-  return organization ? byDay(now, organization.settings.timezone) - now : 0;
+  const { timezone } = organization.settings;
+  const day = byDay(now, timezone);
+  const end = byDay(day + within, timezone);
+  return (end === day + within ? day : end) - now;
 }
 
 export const claim = internalMutation({
@@ -223,7 +232,8 @@ export const claim = internalMutation({
   ),
   handler: async (ctx, { messageId, codeHash }) => {
     const { deliver } = internal.stock.asking;
-    const night = await untilDay(ctx, messageId);
+    // A try that the night stops on its way would be one less for the morning.
+    const night = await untilDay(ctx, messageId, TRY_MS);
     if (night) {
       await putOffMessage(ctx, messageId, Date.now() + night, deliver);
       return null;

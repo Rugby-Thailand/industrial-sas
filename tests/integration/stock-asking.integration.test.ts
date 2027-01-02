@@ -23,7 +23,7 @@ import {
   withFakeServers,
   type Event,
 } from "@tests/fixtures/chats-world";
-import { api } from "../../convex/_generated/api";
+import { api, internal } from "../../convex/_generated/api";
 import type { Doc } from "../../convex/_generated/dataModel";
 import { CODE } from "../../convex/model/authorization/featureRegistry";
 import type { ChosenFlow } from "../../convex/model/stock/flow";
@@ -245,7 +245,7 @@ describe("The question", () => {
       const w = await askingWorld();
       const sending = await w.sending();
       line.servers.answers.push.push(answer(), status(429));
-      await w.road(w.stock.follow(sending, { expectedAt: at(4, "19:59") }));
+      await w.road(w.stock.follow(sending, { expectedAt: at(4, "19:58") }));
       await w.chats.pass(at(4, "20:30") - START);
       expect(line.servers.pushes).toHaveLength(2);
       expect(line.servers.arrived).toHaveLength(there);
@@ -268,7 +268,7 @@ describe("The question", () => {
     const w = await askingWorld();
     const sending = await w.sending();
     line.servers.answers.push.push(line.servers.lost, reset);
-    await w.road(w.stock.follow(sending, { expectedAt: at(4, "19:59") }));
+    await w.road(w.stock.follow(sending, { expectedAt: at(4, "19:58") }));
     await w.chats.pass(at(4, "20:30") - START);
     await w.chats.t.run(async (ctx) => {
       const [question] = (
@@ -283,27 +283,54 @@ describe("The question", () => {
     expect(await w.asked(sending)).toEqual({ state: "NOT_SURE", at: null });
   });
 
-  it("is stopped at the last moment when it just became night", async () => {
+  it("is not tried in the last minute of the day, so the morning has every try", async () => {
     const w = await askingWorld();
     const sending = await w.sending();
     const night = at(4, "20:00");
-    await w.road(w.stock.follow(sending, { expectedAt: night - 5 }));
-    // It is taken a moment before, and the night begins on its way to LINE.
-    let taken = night;
-    const decrypt = crypto.subtle.decrypt.bind(crypto.subtle);
-    vi.spyOn(crypto.subtle, "decrypt").mockImplementationOnce((...args) => {
-      taken = Date.now();
-      vi.setSystemTime(night);
-      return decrypt(...args);
-    });
+    await w.road(w.stock.follow(sending, { expectedAt: night - MINUTE }));
     await w.chats.pass(at(4, "20:30") - START);
-    expect(taken).toBeLessThan(night);
-    expect(line.servers.pushes).toEqual([]);
-    expect(await w.asked(sending)).toEqual({
-      ...{ state: "ASKS", at: at(5, "08:00") },
+    const [question] = (await w.chats.messages()).filter(
+      ({ kind }) => kind === "QUESTION",
+    );
+    expect(question).toMatchObject({
+      ...{ state: "WAITING", attempts: 0, leavesAt: at(5, "08:00") },
     });
-    await w.chats.pass(at(5, "08:01") - Date.now());
+    // LINE is busy in the morning, and it goes as often as any other.
+    line.servers.answers.push.push(...Array<typeof reset>(4).fill(status(429)));
+    await w.chats.pass(at(5, "09:00") - Date.now());
+    expect(line.servers.pushes).toHaveLength(4);
+  });
+
+  it("still goes out a little before that", async () => {
+    const w = await askingWorld();
+    const expectedAt = at(4, "20:00") - MINUTE - 1_000;
+    await w.road(w.stock.follow(await w.sending(), { expectedAt }));
+    await w.chats.pass(expectedAt - START);
     expect(line.servers.arrived).toHaveLength(1);
+  });
+
+  it("is stopped at the last moment when a try takes until the night", async () => {
+    const w = await askingWorld();
+    const sending = await w.sending();
+    const night = at(4, "20:00");
+    await w.road(w.stock.follow(sending, { expectedAt: at(5, "12:00") }));
+    await w.chats.pass(night - 3 * MINUTE - START);
+    await w.road(w.stock.delivered(sending));
+    await w.chats.lose("stock/asking:deliver");
+    await w.chats.pass(MINUTE);
+    const { asking } = internal.stock;
+    const { _id: messageId } = (await w.chats.messages()).at(-1)!;
+    const taken = await w.chats.t.mutation(asking.claim, {
+      ...{ messageId, codeHash: "hash" },
+    });
+    const mayLeave = () =>
+      w.chats.t.query(asking.authorize, {
+        ...{ messageId, leaseId: taken!.leaseId },
+      });
+    vi.setSystemTime(night - 1);
+    expect(await mayLeave()).toBe(true);
+    vi.setSystemTime(night);
+    expect(await mayLeave()).toBe(false);
   });
 
   it("can be taken back with 'Delivered', and still goes out once after", async () => {
