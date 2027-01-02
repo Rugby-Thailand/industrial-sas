@@ -96,6 +96,7 @@ const open = {
   jobs: ["FO-9"],
   products: [{ productId: "lid" }],
   files: [] as string[],
+  chatPhotos: [] as { messageId: string; state: string }[],
   status: "OPEN",
   responsible: me,
   version: 3,
@@ -968,6 +969,91 @@ describe("an open problem", () => {
         .getAllByRole("button")
         .map((button) => button.textContent),
     ).toEqual(["Close"]);
+  });
+});
+
+describe("the photos of a chat", () => {
+  const SIGNED = {
+    ok: true,
+    value: [
+      {
+        messageId: "message-1",
+        url: "https://files.test/message-1",
+        expiresAt: 1,
+      },
+    ],
+  };
+  const fromChat = {
+    ...open,
+    files: ["photo-1"],
+    chatPhotos: [
+      { messageId: "message-1", state: "READY" },
+      { messageId: "message-2", state: "DELETED" },
+      { messageId: "message-3", state: "GONE" },
+    ],
+  };
+  const sign = vi.fn(async (_args: object) => SIGNED);
+  beforeEach(() => {
+    uploads();
+    sign.mockClear();
+    registerTestMutation(problems.signChatPhotos, sign);
+    answer(problems.get, { ...fromChat, chatId: "chat-1" });
+  });
+  async function openSheet() {
+    const view = openPage();
+    await view.user.click(press(/Words of problem-1/));
+    return { ...view, sheet: await screen.findByRole("dialog") };
+  }
+  const photosIn = (sheet: HTMLElement) =>
+    within(sheet).getByRole("list", { name: "Photos" });
+
+  it("are among the others, and say what became of them in the chat", async () => {
+    const { sheet } = await openSheet();
+    await waitFor(() =>
+      expect(
+        within(photosIn(sheet))
+          .getAllByRole("link")
+          .map((link) => link.getAttribute("href")),
+      ).toEqual(["https://files.test/message-1", "https://files.test/photo-1"]),
+    );
+    expect(sign).toHaveBeenCalledWith({ problemId: "problem-1" });
+    expect(photosIn(sheet)).toHaveTextContent("Deleted by the sender");
+    expect(within(sheet).getByRole("img", { name: "Photo 4" })).toBeVisible();
+    expect(
+      within(sheet).getByRole("link", { name: "Open the chat" }),
+    ).toHaveAttribute(
+      "href",
+      expect.stringContaining("/master-data/customers/line?chat=chat-1"),
+    );
+  });
+
+  it("are there without the chat for somebody who may not read chats", async () => {
+    answer(problems.get, fromChat);
+    const { sheet } = await openSheet();
+    expect(
+      await within(sheet).findByRole("img", { name: "Photo 1" }),
+    ).toBeVisible();
+    expect(
+      within(sheet).queryByRole("link", { name: "Open the chat" }),
+    ).toBeNull();
+  });
+
+  it("stay with the problem when it is corrected", async () => {
+    const { user, sheet } = await openSheet();
+    await user.click(press("Edit", sheet));
+    await within(sheet).findByRole("img", { name: "Photo 1" });
+    expect(
+      within(sheet)
+        .getAllByRole("button", { name: /^Remove Photo/ })
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual(["Remove Photo 4"]);
+    const save = vi.fn(async (_args: object) => saved);
+    registerTestMutation(problems.save, save);
+    await user.type(words(sheet), " now");
+    await user.click(press("Save", sheet));
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(save.mock.calls[0]![0]).toMatchObject({ files: ["photo-1"] });
+    expect(save.mock.calls[0]![0]).not.toHaveProperty("messageIds");
   });
 });
 

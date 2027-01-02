@@ -448,6 +448,7 @@
       "PROBLEM_DONE": "Somebody already wrote what was done.",
       "PROBLEM_OPEN": "This problem is open already.",
       "NOT_A_PHOTO": "This photo can’t be used. Choose another one.",
+      "MESSAGE_NOT_THERE": "A message is not in the chat any more. Save again to go on without it.",
       "UNKNOWN": "The change could not be saved. Check your connection and try again."
     },
     "requirements": {
@@ -942,6 +943,7 @@
     "left": "Whoever looked after this can’t any more. Choose somebody else.",
     "choosePerson": "Choose a person",
     "savedBy": "{date} · saved by {name}",
+    "openChat": "Open the chat",
     "none": "No problems yet.",
     "openMore": "Only the {count, number} oldest open ones are shown.",
     "doneMore": "Only the last {count, number} that are done are shown.",
@@ -981,6 +983,7 @@
       "otherProduct": "Product in another warehouse",
       "check": "Please check",
       "onlyTheStart": "Only the first 2,000 characters were kept.",
+      "staysInChat": "{count, plural, one {Another file stays in the chat. Open it there.} other {# other files stay in the chat. Open them there.}}",
       "missing": "Still needed: {what}",
       "missingWords": "what the customer said",
       "missingKind": "what is wrong",
@@ -1000,7 +1003,12 @@
       "paste": "or press Ctrl+V to paste a screenshot",
       "remove": "Remove {photo}",
       "sending": "Sending {photo}",
-      "again": "Try again"
+      "again": "Try again",
+      "inChat": {
+        "DELETED": "Deleted by the sender",
+        "GONE": "Not there any more",
+        "TOO_LARGE": "Only in LINE"
+      }
     },
     "reading": {
       "reading": "Reading… You can go on.",
