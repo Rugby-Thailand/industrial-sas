@@ -187,6 +187,8 @@ function openPage(query = "") {
 }
 const press = (name: string | RegExp, inside?: HTMLElement) =>
   (inside ? within(inside) : screen).getByRole("button", { name });
+const pageBack = () =>
+  screen.getByRole("button", { name: "Back", hidden: true });
 const here = () => window.location.pathname + window.location.search;
 const closed = () =>
   waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -227,6 +229,7 @@ function uploads() {
   );
   return { put, start };
 }
+const refused = (code: string) => ({ ok: true, value: { ok: false, code } });
 const screenshot = (name = "chat.png") =>
   new File(["picture"], name, { type: "image/png" });
 const pastePicture = (file = screenshot()) =>
@@ -526,8 +529,15 @@ describe("an open problem", () => {
     expect(here()).toBe(PAGE);
   });
 
-  it("is done with own words, which Back does not drop", async () => {
-    const finish = vi.fn(async (_args: unknown) => saved);
+  const finished = {
+    ...open,
+    status: "DONE",
+    version: 4,
+    done: { what: "TOOK_BACK", at: Date.UTC(2026, 11, 31, 3), by: "Mali" },
+  };
+
+  it("keeps own words when Back is pressed, and when somebody else was faster", async () => {
+    const finish = vi.fn(async (_args: unknown) => refused("PROBLEM_DONE"));
     registerTestMutation(problems.finish, finish);
     const { user, sheet } = await openProblem();
     await user.type(
@@ -539,17 +549,51 @@ describe("an open problem", () => {
       await screen.findByRole("button", { name: "Keep editing" }),
     );
     // Somebody else finished it: what was typed is still there.
-    live(() => answer(problems.get, { ...open, status: "DONE", version: 4 }));
-    expect(
-      within(sheet).getByRole("textbox", { name: "In your own words" }),
-    ).toHaveValue("New lids come on Monday");
+    live(() => answer(problems.get, finished));
+    const typed = () =>
+      within(sheet).getByRole("textbox", { name: "In your own words" });
+    expect(typed()).toHaveValue("New lids come on Monday");
     await user.click(press("Done", sheet));
-    await closed();
     expect(finish).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         what: "OTHER",
         words: "New lids come on Monday",
       }),
+    );
+    expect(
+      await within(sheet).findByText("Somebody already wrote what was done."),
+    ).toBeVisible();
+    expect(typed()).toHaveValue("New lids come on Monday");
+    // Nobody has to look after it any more.
+    expect(within(sheet).queryByLabelText("Who looks after it")).toBeNull();
+    await user.click(press("Discard my edits and load the latest", sheet));
+    expect(press("Open again", sheet)).toBeVisible();
+    expect(sheet).toHaveTextContent(/Took it back.*by Mali/);
+    await nativeBack();
+    await closed();
+    expect(here()).toBe(PAGE);
+  });
+
+  it("needs no newer version when somebody else changed it meanwhile", async () => {
+    const finish = vi
+      .fn(async (_args: unknown) => saved)
+      .mockResolvedValueOnce(refused("VERSION_CONFLICT") as never);
+    registerTestMutation(problems.finish, finish);
+    const { user, sheet } = await openProblem();
+    await user.click(press("Sent again", sheet));
+    await user.click(press("Done", sheet));
+    expect(
+      await within(sheet).findByText(/Someone else changed this/),
+    ).toBeVisible();
+    // Everything of an open one is shown live, so nothing has to be loaded.
+    expect(
+      within(sheet).queryByRole("button", { name: /load the latest/ }),
+    ).toBeNull();
+    live(() => answer(problems.get, { ...open, version: 4 }));
+    await user.click(press("Done", sheet));
+    await closed();
+    expect(finish).toHaveBeenLastCalledWith(
+      expect.objectContaining({ expectedVersion: 4, what: "SENT_AGAIN" }),
     );
   });
 
@@ -619,6 +663,86 @@ describe("an open problem", () => {
       productIds: ["lid"],
       files: [],
     });
+    await nativeBack();
+    await closed();
+    expect(here()).toBe(PAGE);
+  });
+
+  it.each([
+    ["Cancel", (sheet: HTMLElement) => userEvent.click(press("Cancel", sheet))],
+    // Under the panel, as on a wide screen.
+    ["the page's Back", async () => void fireEvent.click(pageBack())],
+    ["the browser's Back", () => nativeBack()],
+    ["Close", (sheet: HTMLElement) => userEvent.click(press("Close", sheet))],
+  ] as const)(
+    "asks before %s drops a correction that was not saved",
+    async (way, leave) => {
+      uploads();
+      const { user, sheet } = await openProblem();
+      await user.click(press("Edit", sheet));
+      // Words, and then only a photo.
+      const changes = [
+        async () => {
+          await user.type(words(sheet), " again");
+          return () =>
+            expect(words(sheet)).toHaveValue("200 pieces are missing again");
+        },
+        async () => {
+          await user.clear(words(sheet));
+          await user.type(words(sheet), "200 pieces are missing");
+          pastePicture();
+          await within(sheet).findByRole("img", { name: "Photo 1" });
+          return () =>
+            expect(
+              within(sheet).getByRole("img", { name: "Photo 1" }),
+            ).toBeVisible();
+        },
+      ];
+      for (const change of changes) {
+        const isKept = await change();
+        await leave(sheet);
+        await user.click(
+          await screen.findByRole("button", { name: "Keep editing" }),
+        );
+        isKept();
+      }
+      await leave(sheet);
+      await user.click(
+        await screen.findByRole("button", { name: /^(Discard|Leave)/ }),
+      );
+      if (way === "Close") {
+        await closed();
+        await waitFor(() => expect(here()).toBe(PAGE));
+        return;
+      }
+      // One step back: the problem as it was.
+      await waitFor(() => expect(press("Edit", sheet)).toBeVisible());
+      expect(sheet).toHaveTextContent("200 pieces are missing");
+      await nativeBack();
+      await closed();
+      expect(here()).toBe(PAGE);
+    },
+  );
+
+  it("keeps a correction when somebody finishes the problem meanwhile", async () => {
+    const save = vi.fn(async (_args: unknown) => refused("PROBLEM_DONE"));
+    registerTestMutation(problems.save, save);
+    const { user, sheet } = await openProblem();
+    await user.click(press("Edit", sheet));
+    await user.type(words(sheet), " again");
+    live(() => answer(problems.get, finished));
+    expect(words(sheet)).toHaveValue("200 pieces are missing again");
+    await user.click(press("Save", sheet));
+    expect(
+      await within(sheet).findByText("Somebody already wrote what was done."),
+    ).toBeVisible();
+    expect(words(sheet)).toHaveValue("200 pieces are missing again");
+    expect(save).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ expectedVersion: 3 }),
+    );
+    await user.click(press("Discard my edits and load the latest", sheet));
+    await waitFor(() => expect(press("Open again", sheet)).toBeVisible());
+    expect(sheet).toHaveTextContent(/Took it back.*by Mali/);
     await nativeBack();
     await closed();
     expect(here()).toBe(PAGE);

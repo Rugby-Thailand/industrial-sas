@@ -480,6 +480,14 @@ async function photosOf(
 
 /* Writing. */
 
+/** Refused when somebody else finished it, or opened it again, before. */
+const onlyWhile = (status: Problem["status"]) => (before: Problem) =>
+  before.status === status
+    ? undefined
+    : before.status === "DONE"
+      ? "PROBLEM_DONE"
+      : "PROBLEM_OPEN";
+
 export const save = mutationWithOrg({
   ...editCustomerRecords,
   args: {
@@ -496,9 +504,9 @@ export const save = mutationWithOrg({
       documentId: args.problemId,
       // A chat is easily read as the wrong customer's.
       moves: true,
+      refusal: onlyWhile("OPEN"),
       fields: async (before, now) => {
         was = before;
-        if (before?.status === "DONE") return refuse("PROBLEM_DONE");
         const valid = validateProblem(args as ProblemInput, now);
         if (!valid.ok) return valid;
         const productIds = await productsOf(ctx, args, before);
@@ -586,6 +594,7 @@ async function step(
     readonly expectedVersion: number;
   },
   operation: string,
+  from: Problem["status"],
   fields: (
     before: Problem,
     now: number,
@@ -601,6 +610,7 @@ async function step(
       operation,
       documentId: args.problemId,
       evenArchived: true,
+      refusal: onlyWhile(from),
       fields: async (before, now) =>
         before ? fields(before, now) : refuse("NOT_FOUND"),
     },
@@ -614,8 +624,7 @@ export const finish = mutationWithOrg({
   args: { ...stepArgs, what: problemFix, words: v.optional(v.string()) },
   returns: childOutcome,
   handler: (ctx, args) =>
-    step(ctx, args, "customer.problem.done", async (before, now) => {
-      if (before.status === "DONE") return refuse("PROBLEM_DONE");
+    step(ctx, args, "customer.problem.done", "OPEN", async (_before, now) => {
       const fix = validateFix(args);
       return fix.ok
         ? ok({
@@ -633,15 +642,13 @@ export const reopen = mutationWithOrg({
   args: stepArgs,
   returns: childOutcome,
   handler: (ctx, args) =>
-    step(ctx, args, "customer.problem.reopen", async (before) =>
-      before.status === "OPEN"
-        ? refuse("PROBLEM_OPEN")
-        : ok({
-            status: "OPEN",
-            ...((await canLookAfter(ctx, before.responsibleUserId))
-              ? {}
-              : { responsibleUserId: ctx.tenant.actor._id }),
-          }),
+    step(ctx, args, "customer.problem.reopen", "DONE", async (before) =>
+      ok({
+        status: "OPEN",
+        ...((await canLookAfter(ctx, before.responsibleUserId))
+          ? {}
+          : { responsibleUserId: ctx.tenant.actor._id }),
+      }),
     ),
 });
 
@@ -651,12 +658,11 @@ export const passOn = mutationWithOrg({
   args: { ...stepArgs, userId: v.id("users") },
   returns: childOutcome,
   handler: (ctx, args) =>
-    step(ctx, args, "customer.problem.passOn", async (before) => {
-      if (before.status === "DONE") return refuse("PROBLEM_DONE");
-      return (await canLookAfter(ctx, args.userId))
+    step(ctx, args, "customer.problem.passOn", "OPEN", async () =>
+      (await canLookAfter(ctx, args.userId))
         ? ok({ responsibleUserId: args.userId })
-        : invalid("userId");
-    }),
+        : invalid("userId"),
+    ),
 });
 
 /* The month. */

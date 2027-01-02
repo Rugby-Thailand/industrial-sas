@@ -96,6 +96,7 @@ export async function writeCustomerChild<Row extends Versioned>(
     uniqueness,
     evenArchived = false,
     moves = false,
+    refusal,
     fields,
     after,
   }: {
@@ -112,6 +113,8 @@ export async function writeCustomerChild<Row extends Versioned>(
     readonly evenArchived?: boolean;
     /** The record may come from another customer, and is this one's now. */
     readonly moves?: boolean;
+    /** Said before the version is looked at, as no newer one makes it right. */
+    readonly refusal?: (before: Row) => string | undefined;
     readonly fields: (
       before: Row | null,
       now: number,
@@ -152,6 +155,8 @@ export async function writeCustomerChild<Row extends Versioned>(
     (moves ? before === null : before?.customerId !== args.customerId)
   )
     return childFailure({ code: "NOT_FOUND" });
+  const refused = before && refusal?.(before);
+  if (refused) return childFailure({ code: refused });
   if ((before?.version ?? 0) !== args.expectedVersion)
     return childFailure({ code: "VERSION_CONFLICT" });
 

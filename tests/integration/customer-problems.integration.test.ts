@@ -542,6 +542,38 @@ describe("one person, until it is done", () => {
     expect(await passOn()).toMatchObject({ field: "userId" });
   });
 
+  it("says that somebody was faster, whatever version was read", async () => {
+    const { world, add, save, step, customerId } = await office();
+    const problemId = await add();
+    const change = {
+      ...PROBLEM,
+      customerId,
+      problemId,
+      requestId: "edit",
+      expectedVersion: 1,
+    };
+    expectAllowed(await call(world, problems.save, change));
+    await step(problems.finish, problemId, { what: "SENT_AGAIN" });
+    const old = { expectedVersion: 1 };
+    for (const refused of [
+      await save(problems.save, { ...PROBLEM, problemId, ...old }),
+      await step(problems.finish, problemId, { what: "EXPLAINED", ...old }),
+      await step(problems.passOn, problemId, { userId: world.userA, ...old }),
+    ])
+      expect(refused).toMatchObject({ ok: false, code: "PROBLEM_DONE" });
+    // An answer that was lost is still given when it is asked for again.
+    expect(
+      expectAllowed(await call(world, problems.save, change)),
+    ).toMatchObject({ ok: true, replayed: true });
+    await step(problems.reopen, problemId);
+    expect(await step(problems.reopen, problemId, old)).toMatchObject({
+      code: "PROBLEM_OPEN",
+    });
+    expect(
+      await save(problems.save, { ...PROBLEM, problemId, ...old }),
+    ).toMatchObject({ code: "VERSION_CONFLICT" });
+  });
+
   it("can be ended, but not added or changed, for an archived customer", async () => {
     const { world, customerId, add, save, step } = await office();
     const problemId = await add();

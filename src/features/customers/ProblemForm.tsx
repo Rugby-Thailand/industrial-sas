@@ -212,7 +212,14 @@ export function ProblemForm({
         reset();
       }}
       command={command}
-      {...(problem ? { latest: draft } : {})}
+      {...(problem
+        ? {
+            latest:
+              problem.status === "DONE"
+                ? { hasNewer: true, load: (leave: () => void) => leave() }
+                : draft,
+          }
+        : {})}
       {...(missing.length
         ? { missing: t("missing", { what: missing.join(", ") }) }
         : {})}

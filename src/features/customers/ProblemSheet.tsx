@@ -60,19 +60,23 @@ export function ProblemSheet({
     api.customers.problems.get,
     control.open && problemId !== null ? { problemId } : "skip",
   );
-  // The editor is a step over what was read: Back returns to it.
+  const id = useId().replaceAll(":", "");
+  // The editor is a step over what was read: Back returns to it. What is typed
+  // there is the panel's too, so leaving the step or the panel asks about it.
   const editing = useWorkflowStep(
-    "overlayProblemEdit",
-    "foreground:problem-edit",
+    `overlay${id}Edit`,
+    `foreground:${id}`,
     control.open && canEdit,
     undefined,
     { priority: 101 },
   );
   const problem = answered(outcome);
-  const edits = editing.active && problem?.status === "OPEN";
+  // Also when somebody finishes it meanwhile: what is typed here stays.
+  const edits = editing.active && problem !== undefined;
   return (
     <CustomerRecordSheet
       {...control}
+      draftScope={id}
       // The step goes first, or its entry would keep the panel open.
       onOpenChange={(open) => {
         if (!open && editing.active)
@@ -315,6 +319,7 @@ function FinishForm({
   const command = useCustomerCommand(`problem:${problem.problemId}:finish`);
   const [what, setWhat] = useState<ProblemFix | null>(null);
   const [words, setWords] = useState("");
+  const isDone = problem.status === "DONE";
   const dirty = what !== null || words.trim() !== "";
   return (
     <RecordForm
@@ -324,7 +329,8 @@ function FinishForm({
         setWords("");
       }}
       command={command}
-      latest={{ hasNewer: problem.status === "DONE", load: onShowLatest }}
+      // While it is open there is nothing newer: all of it is shown live.
+      {...(isDone ? { latest: { hasNewer: true, load: onShowLatest } } : {})}
       submitLabel={t("done")}
       cancelLabel={t("close")}
       {...(onEdit
@@ -348,7 +354,7 @@ function FinishForm({
       }}
     >
       {children}
-      <PassOn problem={problem} />
+      {isDone ? null : <PassOn problem={problem} />}
       <WhatWasDone problem={problem} />
       <div className="space-y-3 border-t border-border pt-4">
         <Choices
