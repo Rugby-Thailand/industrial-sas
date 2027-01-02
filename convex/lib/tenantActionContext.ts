@@ -1,6 +1,5 @@
-import type { GenericActionCtx, UserIdentity } from "convex/server";
+import type { UserIdentity } from "convex/server";
 
-import type { DataModel } from "../schema";
 import type { ActionQuotaVerdict } from "./actionQuota";
 import type { AiUsagePort } from "./aiUsage";
 import type { PermissionDefinition } from "./permissions";
@@ -9,11 +8,8 @@ import type { ActiveTenantContext } from "./tenantContext";
 /** What the handler of an `actionWithOrg` gets. */
 export interface TenantActionFunctionContext {
   readonly aiUsage: AiUsagePort;
-  /**
-   * For an internal query that is itself built with `queryWithOrg`: it asks
-   * for the caller's right again, and an action can read nothing else.
-   */
-  readonly runQuery: GenericActionCtx<DataModel>["runQuery"];
+  /** Runs the one query that the action declares as `reads`, if it does. */
+  readonly read?: (args: Record<string, unknown>) => Promise<unknown>;
   readonly requestId: string;
   readonly identity: UserIdentity;
   readonly tenant: ActiveTenantContext;

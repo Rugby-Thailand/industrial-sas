@@ -53,7 +53,7 @@ allowed. The sessionless ingress exceptions are:
 
 `convex/sales/lineSending.ts#checkLimit` uses the raw action context to ask LINE how many messages are left this month. An internal query checks Customer contact's right and the group before it hands over the sealed token, and nothing is sent.
 
-An action made with `actionWithOrg` has `ctx.runQuery` for one thing: an internal query that runs a `queryWithOrg` handler, so the caller's right is asked again and only their own rows come back. `convex/customers/problemAi.ts#propose` looks up the names and numbers the AI read through `#match` that way.
+An action made with `actionWithOrg` reads nothing, except one query it declares as `reads` and runs with `ctx.read`. That is an internal query that runs a `queryWithOrg` handler, so the caller's right is asked again and only their own rows come back. `convex/customers/problemAi.ts#propose` looks up the names and numbers the AI read through `#match` that way.
 
 `convex/staffLine/menus.ts` is internal only. It keeps per-user rich menus on the organization's Staff LINE bot in step with each linked member's chat topics: bindings carry the pending flag, `sync` drains them under a lease, and a nightly cron re-checks LINE's menu and alias lists. Rich menus are bot-wide and dev shares production's bot, so every LINE menu write needs the Convex variable `STAFF_LINE_MENU_WRITES=on` (see `.env.example`); without it sync logs and does nothing.
 

@@ -1,6 +1,6 @@
 import { seedFixtureAuthorization } from "../fixtures/policy-fixture-permissions";
 
-import { makeFunctionReference } from "convex/server";
+import { internalQueryGeneric, makeFunctionReference } from "convex/server";
 import { ConvexError, v, type GenericId, type Value } from "convex/values";
 import { describe, expect, it } from "vitest";
 
@@ -47,6 +47,24 @@ const throwingAction = actionWithOrg({
   },
 });
 
+/** Declares the one query it may run. */
+const readingAction = actionWithOrg({
+  args: { warehouseId: v.id("warehouses") },
+  returns: v.array(v.string()),
+  permissionCode: "fixture.label.print",
+  target: { table: "warehouses" },
+  warehouseId: ({ warehouseId }) => warehouseId,
+  reads: makeFunctionReference<"query">("testing/actionFixture:own"),
+  handler: async (ctx) => [
+    ...Object.keys(ctx).filter((key) => key.startsWith("r")),
+    (await ctx.read?.({ word: "here" })) as string,
+  ],
+});
+const own = internalQueryGeneric({
+  args: { word: v.string() },
+  handler: (_ctx, { word }) => `read ${word}`,
+});
+
 /** An OR gate: the seeded SUPERVISOR holds only the second code. */
 const anyGateAction = actionWithOrg({
   args: { codes: v.array(v.string()) },
@@ -73,6 +91,8 @@ const ACTION_MODULES: ConvexTestModuleMap = {
   "../convex/testing/actionFixture.ts": () =>
     Promise.resolve({
       inspectAction,
+      readingAction,
+      own,
       throwingAction,
       anyGateAction,
       deniedAnyGateAction,
@@ -94,6 +114,12 @@ const inspectReference = makeFunctionReference<
   },
   TenantFunctionOutcome<InspectionResult>
 >("testing/actionFixture:inspectAction");
+
+const readingReference = makeFunctionReference<
+  "action",
+  { warehouseId: GenericId<"warehouses"> },
+  TenantFunctionOutcome<readonly string[]>
+>("testing/actionFixture:readingAction");
 
 const throwingReference = makeFunctionReference<
   "action",
@@ -171,6 +197,17 @@ describe("tenant-bound Convex actions", () => {
       requestId: outcome.requestId,
     });
     expect(audit[0]).not.toHaveProperty("denialReason");
+  });
+
+  it("runs the one query it declares, and holds no other way to read", async () => {
+    const world = await actionWorld();
+    const outcome = await world.t
+      .withIdentity(identity("a"))
+      .action(readingReference, { warehouseId: world.warehouses.alphaA });
+    expect(outcome).toMatchObject({
+      ok: true,
+      value: ["requestId", "read", "read here"],
+    });
   });
 
   it("returns the resolver's safe anonymous denial", async () => {

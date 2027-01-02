@@ -4,9 +4,9 @@
  * not in this organization or that this person may not see. Saving goes
  * through the same function, right and checks as typing it in.
  */
+import { makeFunctionReference } from "convex/server";
 import { v, type Infer } from "convex/values";
 
-import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalQuery } from "../_generated/server";
 import { palletJobByNumber } from "../lib/palletJobs";
@@ -266,6 +266,8 @@ export const propose = actionWithOrg({
   },
   returns: outcome,
   rateLimit: CUSTOMER_PROBLEM_AI_RATE_LIMIT,
+  // By name: its type would otherwise depend on this file's own.
+  reads: makeFunctionReference<"query">("customers/problemAi:match"),
   handler: async (ctx, args): Promise<Infer<typeof outcome>> => {
     const source: SetupSource | null =
       args.photo && args.text === undefined
@@ -297,18 +299,13 @@ export const propose = actionWithOrg({
     });
     if (!read.ok) return read;
     const { kind, quantity, words, customerName, jobs, unsure } = read.value;
-    const answer: TenantFunctionOutcome<Found> = await ctx.runQuery(
-      internal.customers.problemAi.match,
-      {
-        jobs: [...jobs],
-        ...(args.customerId === undefined
-          ? {}
-          : { customerId: args.customerId }),
-        ...(customerName ? { name: customerName } : {}),
-      },
-    );
+    const answer = (await ctx.read?.({
+      jobs: [...jobs],
+      ...(args.customerId === undefined ? {} : { customerId: args.customerId }),
+      ...(customerName ? { name: customerName } : {}),
+    })) as TenantFunctionOutcome<Found> | undefined;
     // Their right was taken away while the answer was on its way.
-    const found: Found = answer.ok
+    const found: Found = answer?.ok
       ? answer.value
       : { customer: null, jobs: [], products: [] };
     const isSure = (part: ProblemPart) => !unsure.includes(part);

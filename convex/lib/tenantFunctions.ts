@@ -9,6 +9,7 @@ import {
   type ArgsArrayForOptionalValidator,
   type ArgsArrayToObject,
   type DefaultArgsForOptionalValidator,
+  type FunctionReference,
   type GenericActionCtx,
   type GenericMutationCtx,
   type GenericQueryCtx,
@@ -271,6 +272,8 @@ type TenantActionDefinition<
 
   /** A persisted per-actor quota, consumed only after authorization passes. */
   readonly rateLimit?: ActionRateLimit;
+  /** All it may read: a query that asks for the caller's right itself. */
+  readonly reads?: FunctionReference<"query">;
   readonly handler: (
     ctx: TenantActionFunctionContext,
     ...args: OneOrZeroArgs
@@ -748,6 +751,7 @@ async function runTenantAction<Args extends readonly unknown[], ReturnValue>(
   warehouseId: ((args: Args[0]) => WarehouseId | undefined) | undefined,
   spec: AuthorizationSpec<Args>,
   rateLimit: ActionRateLimit | undefined,
+  reads: FunctionReference<"query"> | undefined,
   handler: (ctx: TenantActionFunctionContext, ...args: Args) => ReturnValue,
 ): Promise<TenantFunctionOutcome<Awaited<ReturnValue>>> {
   const requestId = mintRequestId();
@@ -804,7 +808,9 @@ async function runTenantAction<Args extends readonly unknown[], ReturnValue>(
     identity,
     tenant: verdict.context,
     targetStatus: verdict.targetStatus,
-    runQuery: rawContext.runQuery,
+    ...(reads && {
+      read: (of: Record<string, unknown>) => rawContext.runQuery(reads, of),
+    }),
     aiUsage: createAiUsagePort(rawContext, {
       orgId: verdict.context.organization._id,
       actorUserId: verdict.context.actor._id,
@@ -1079,6 +1085,7 @@ export function actionWithOrg<
         definition.warehouseId,
         spec,
         definition.rateLimit,
+        definition.reads,
         definition.handler,
       ) as unknown as ReturnValue,
   }) as unknown as RegisteredAction<
