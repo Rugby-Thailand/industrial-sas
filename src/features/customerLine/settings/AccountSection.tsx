@@ -30,8 +30,11 @@ const TONE = {
  */
 export function AccountSection({
   account,
+  mayReadChats,
 }: {
   readonly account: Account | null;
+  /** The test goes to a chat, which somebody has to see to choose it. */
+  readonly mayReadChats: boolean;
 }) {
   const t = useTranslations("CustomerLine.settings");
   const off = account === null || account.state === "disconnected";
@@ -54,12 +57,22 @@ export function AccountSection({
       // Its question is still closing when the account is off already.
       actions={account === null ? undefined : <Disconnect account={account} />}
     >
-      {off ? <KeysForm /> : <Ready account={account} />}
+      {off ? (
+        <KeysForm />
+      ) : (
+        <Ready account={account} mayReadChats={mayReadChats} />
+      )}
     </SectionCard>
   );
 }
 
-function Ready({ account }: { readonly account: Account }) {
+function Ready({
+  account,
+  mayReadChats,
+}: {
+  readonly account: Account;
+  readonly mayReadChats: boolean;
+}) {
   const t = useTranslations("CustomerLine.settings");
   const times = useTimes();
   return (
@@ -90,7 +103,9 @@ function Ready({ account }: { readonly account: Account }) {
               : times.full(account.testSentAt)
           }
         >
-          {account.state === "setup" ? <TestMessage account={account} /> : null}
+          {account.state === "setup" ? (
+            <TestMessage account={account} mayReadChats={mayReadChats} />
+          ) : null}
         </Step>
       </ol>
       <ChangeKeys />

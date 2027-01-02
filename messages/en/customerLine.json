@@ -278,6 +278,7 @@
       "webhookHint": "Put this in the LINE Developers Console as the Webhook URL, then press Verify there.",
       "copy": "Copy",
       "testFirst": "Possible after Verify.",
+      "testNoRight": "To send a test you also need the right to read the chats.",
       "testHint": "Add the account to a LINE group of your own. Then you can send a test message there.",
       "testChat": "Send a test message to",
       "testChoose": "Choose a new chat",
@@ -311,6 +312,7 @@
         "title": "Not a customer",
         "hint": "Nothing from these chats is saved, not even the name.",
         "since": "First message: {day}",
+        "none": "No chat is marked “Not a customer” now.",
         "use": "Use again"
       }
     }

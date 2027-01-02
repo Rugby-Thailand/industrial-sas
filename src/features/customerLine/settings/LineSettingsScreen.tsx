@@ -11,6 +11,7 @@ import { useQuery_experimental } from "@/lib/convex/react";
 import { ROUTES } from "@/lib/navigation";
 import { hasFailed, lineRefs, valueOf } from "../lineApi";
 import { AccountSection } from "./AccountSection";
+import { Failed } from "./Failed";
 import { InLineSection } from "./InLineSection";
 import { NoteSection } from "./NoteSection";
 import { NotCustomersSection } from "./NotCustomersSection";
@@ -48,13 +49,17 @@ function Sections() {
     return <Notice title={t("settings.denied")} />;
   return (
     <>
-      {viewer.canManageConnection ? <Account /> : null}
-      {viewer.canManageGroups ? <NotCustomersSection /> : null}
+      {viewer.canManageConnection ? (
+        <Account mayReadChats={viewer.canRead} />
+      ) : null}
+      {viewer.canManageGroups ? (
+        <NotCustomersSection alone={!viewer.canManageConnection} />
+      ) : null}
     </>
   );
 }
 
-function Account() {
+function Account({ mayReadChats }: { readonly mayReadChats: boolean }) {
   const t = useTranslations("CustomerLine");
   const answer = useQuery_experimental({ query: lineRefs.account, args: NONE });
   const account = valueOf(answer);
@@ -65,14 +70,9 @@ function Account() {
     );
   return (
     <>
-      <AccountSection account={account} />
+      <AccountSection account={account} mayReadChats={mayReadChats} />
       <InLineSection />
       {account === null ? null : <NoteSection account={account} />}
     </>
   );
-}
-
-function Failed() {
-  const t = useTranslations("CustomerLine");
-  return <Notice tone="danger" title={t("failed")} body={t("failedHint")} />;
 }

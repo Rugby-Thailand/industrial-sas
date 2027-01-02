@@ -212,6 +212,36 @@ describe("the account", () => {
     });
   });
 
+  it("asks for no chats before LINE reached the app, or without the right to read them", async () => {
+    const { webhookVerifiedAt: _verified, ...account } = SETUP;
+    desk.account = account;
+    desk.viewer = { ...EVERYTHING, canRead: false, canManageGroups: false };
+    show(<LineSettingsScreen />);
+    expect(screen.getByText("Possible after Verify.")).toBeInTheDocument();
+    expect(askedNow(lineRefs.chats)).toEqual([]);
+
+    await change((now) => (now.account = SETUP));
+    expect(
+      screen.getByText(/you also need the right to read the chats/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Add the account to a LINE group/)).toBeNull();
+    expect(askedNow(lineRefs.chats)).toEqual([]);
+
+    await change((now) => (now.viewer = EVERYTHING));
+    expect(
+      screen.getByText(/Add the account to a LINE group/),
+    ).toBeInTheDocument();
+  });
+
+  it("says when the chats for a test did not load", () => {
+    desk.account = SETUP;
+    desk.viewer = { ...EVERYTHING, canManageGroups: false };
+    desk.failed.add("customerLine/chats:list");
+    show(<LineSettingsScreen />);
+    expect(screen.getByText("The chats did not open")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send the test" })).toBeNull();
+  });
+
   it("offers no test once it works", () => {
     show(<LineSettingsScreen />);
     expect(screen.getByText("Connected")).toBeInTheDocument();
@@ -357,6 +387,33 @@ describe("who may do what", () => {
     expect(screen.getByText("Not a customer")).toBeInTheDocument();
     expect(screen.queryByText("Connected")).toBeNull();
     expect(askedNow(lineRefs.account)).toEqual([]);
+  });
+
+  it("is never an empty page for somebody who may only manage chats", async () => {
+    desk.viewer = { ...EVERYTHING, canManageConnection: false };
+    desk.silent.add("customerLine/chats:list");
+    show(<LineSettingsScreen />);
+    const title = () =>
+      screen.queryByRole("heading", { name: "Not a customer" });
+    expect(title()).toBeInTheDocument();
+    expect(screen.getByText("Opening the chats")).toBeInTheDocument();
+
+    await change((now) => {
+      now.silent.clear();
+      now.failed.add("customerLine/chats:list");
+    });
+    expect(title()).toBeInTheDocument();
+    expect(screen.getByText("The chats did not open")).toBeInTheDocument();
+
+    await change((now) => now.failed.clear());
+    expect(title()).toBeInTheDocument();
+    expect(screen.getByText(/^No chat is marked/)).toBeInTheDocument();
+
+    // Beside the account it is there only when it has something to say.
+    await change((now) => (now.viewer = EVERYTHING));
+    expect(title()).toBeNull();
+    await change((now) => now.failed.add("customerLine/chats:list"));
+    expect(title()).toBeInTheDocument();
   });
 
   it("has nothing for a reader", () => {

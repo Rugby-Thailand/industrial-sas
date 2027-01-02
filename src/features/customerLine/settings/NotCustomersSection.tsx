@@ -4,6 +4,7 @@ import { User, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { CursorPagination } from "@/components/system/CursorPagination";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { ErrorNotice } from "@/components/ui/Notice";
@@ -11,12 +12,25 @@ import { SectionCard } from "@/components/ui/SectionCard";
 import { useCursorStack } from "@/hooks/useCursorStack";
 import { useMutation, useQuery_experimental } from "@/lib/convex/react";
 import { useTimes } from "../chatWords";
-import { lineRefs, lineWrites, valueOf, type Chat } from "../lineApi";
+import {
+  hasFailed,
+  lineRefs,
+  lineWrites,
+  valueOf,
+  type Chat,
+} from "../lineApi";
 import { useChatCommand } from "../useChatCommand";
+import { Failed } from "./Failed";
 
-/** Chats nothing is saved of, and the way back. Empty: it is not there. */
-export function NotCustomersSection() {
+/** Chats nothing is saved of, and the way back. */
+export function NotCustomersSection({
+  alone,
+}: {
+  /** All there is for this person. Else it is there only when it has chats. */
+  readonly alone: boolean;
+}) {
   const t = useTranslations("CustomerLine.settings.notCustomers");
+  const words = useTranslations("CustomerLine");
   const pages = useCursorStack();
   const answer = useQuery_experimental({
     query: lineRefs.chats,
@@ -30,7 +44,26 @@ export function NotCustomersSection() {
     list?.continueCursor,
     answer.status === "pending",
   );
-  if (page.page === 1 && !list?.page.length) return null;
+  const empty = page.page === 1 && !list?.page.length;
+  if (hasFailed(answer))
+    return (
+      <SectionCard title={t("title")}>
+        <Failed />
+      </SectionCard>
+    );
+  if (empty)
+    return alone ? (
+      <SectionCard title={t("title")}>
+        {list ? (
+          <p className="text-sm text-muted">{t("none")}</p>
+        ) : (
+          <LedgerPanelStatus
+            state={{ kind: "LOADING" }}
+            label={words("loading")}
+          />
+        )}
+      </SectionCard>
+    ) : null;
   return (
     <SectionCard title={t("title")}>
       <p className="text-sm text-muted">{t("hint")}</p>

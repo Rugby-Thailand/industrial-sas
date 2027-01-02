@@ -8,18 +8,34 @@ import { FormSelect } from "@/components/ui/FormSelect";
 import { ErrorNotice } from "@/components/ui/Notice";
 import { useAction, useQuery_experimental } from "@/lib/convex/react";
 import { useChatName } from "../chatWords";
-import { lineActions, lineRefs, valueOf, type Account } from "../lineApi";
+import {
+  hasFailed,
+  lineActions,
+  lineRefs,
+  valueOf,
+  type Account,
+} from "../lineApi";
 import { useChatCommand } from "../useChatCommand";
+import { Failed } from "./Failed";
 
 const ALL = { view: "ALL" } as const;
 
 /** One message to a chat nobody linked yet: the last step of connecting. */
-export function TestMessage({ account }: { readonly account: Account }) {
+export function TestMessage({
+  account,
+  mayReadChats,
+}: {
+  readonly account: Account;
+  readonly mayReadChats: boolean;
+}) {
   const t = useTranslations("CustomerLine.settings");
   const nameOf = useChatName();
-  const chats = valueOf(
-    useQuery_experimental({ query: lineRefs.chats, args: ALL }),
-  );
+  const verified = account.webhookVerifiedAt !== undefined;
+  const answer = useQuery_experimental({
+    query: lineRefs.chats,
+    args: verified && mayReadChats ? ALL : "skip",
+  });
+  const chats = valueOf(answer);
   const test = useAction(lineActions.test);
   const command = useChatCommand("test");
   const [picked, setPicked] = useState("");
@@ -32,8 +48,9 @@ export function TestMessage({ account }: { readonly account: Account }) {
     : open.length === 1
       ? open[0]!._id
       : "";
-  if (account.webhookVerifiedAt === undefined)
-    return <p className="text-muted">{t("testFirst")}</p>;
+  if (!verified) return <p className="text-muted">{t("testFirst")}</p>;
+  if (!mayReadChats) return <p className="text-muted">{t("testNoRight")}</p>;
+  if (hasFailed(answer)) return <Failed />;
   if (chats !== undefined && open.length === 0)
     return <p className="text-muted">{t("testHint")}</p>;
   return (
