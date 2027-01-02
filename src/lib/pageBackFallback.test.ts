@@ -47,10 +47,7 @@ describe("audited module parent destinations", () => {
       "/finished-goods/products/product-a",
     ],
     ["/th/master-data/customers/line", "/master-data/customers"],
-    [
-      "/en/master-data/customers/line/group-a?q=active",
-      "/master-data/customers/line",
-    ],
+    ["/en/master-data/customers/line?chat=chat-a", "/master-data/customers"],
     ["/en/master-data/customers/line/settings", "/master-data/customers/line"],
     ["/th/hr/employees/employee-a?tab=private#top", "/hr/employees"],
     ["/th/purchasing/requests/new", "/purchasing"],

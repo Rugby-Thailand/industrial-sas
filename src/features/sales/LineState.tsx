@@ -10,7 +10,7 @@ import type { Desk } from "./useQuotationDesk";
 import type { Line, Sending } from "./useSending";
 
 /**
- * Where the message is, for each group. The server says what can still be
+ * Where the message is, for each chat. The server says what can still be
  * done, so Undo is right after opening the page again too.
  */
 export function LineState({
@@ -56,9 +56,9 @@ function Message({
   const t = useTranslations("Sales.line");
   const why = useTranslations("Sales.lineWhy");
   const { quotation, may, format } = desk;
-  const { state, reason, groupId, groupName, canTakeBack, messageId } = message;
+  const { state, reason, chatId, chatName, canTakeBack, messageId } = message;
   const [now] = useState(Date.now);
-  const group = { group: groupName };
+  const chat = { chat: chatName };
   const unsure = reason === "LINE_NOT_SURE";
   // After that LINE no longer knows the message, and it could arrive twice.
   const tooLate = unsure && (message.sendAgainUntil ?? 0) < now;
@@ -74,13 +74,13 @@ function Message({
   let body: string | null = null;
   if (state === "SENT") {
     icon = <Check aria-hidden="true" className="text-success" />;
-    title = t("sent", { ...group, when: format.when(at) });
+    title = t("sent", { ...chat, when: format.when(at) });
   } else if (state === "WAITING") {
     icon = <Clock aria-hidden="true" className="text-pending" />;
-    title = t(canTakeBack ? "leaving" : "onItsWay", group);
+    title = t(canTakeBack ? "leaving" : "onItsWay", chat);
   } else {
     icon = <TriangleAlert aria-hidden="true" className="text-warning" />;
-    title = t(unsure ? "notSure" : "notSent", group);
+    title = t(unsure ? "notSure" : "notSent", chat);
     body = unsure
       ? t(tooLate ? "notSureLate" : "notSureBody")
       : why(reason ?? "OTHER");
@@ -117,9 +117,9 @@ function Message({
       ) : again ? (
         <StepButton
           desk={desk}
-          name={`line:${groupId}`}
+          name={`line:${chatId}`}
           main={!unsure}
-          onClick={() => sending.sendLine(groupId)}
+          onClick={() => sending.sendLine(chatId)}
         >
           {t(unsure ? "notThere" : "sendAgain")}
         </StepButton>

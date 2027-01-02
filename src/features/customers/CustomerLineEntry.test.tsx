@@ -24,7 +24,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => <a {...props} />,
 }));
 
-const COUNT = "customerLine/groups:countCustomerOpenQuestions";
+const COUNT = "customerLine/chats:counts";
 const render = (customerId?: string) =>
   renderWithIntl(
     <CustomerLineEntry {...(customerId ? { customerId } : {})} />,
@@ -34,38 +34,50 @@ const render = (customerId?: string) =>
 beforeEach(() => {
   mocks.queries.clear();
   mocks.args.clear();
-  mocks.queries.set("customerLine/groups:viewer", {
+  mocks.queries.set("customerLine/connection:viewer", {
     ok: true,
     value: { canRead: true },
   });
-  mocks.queries.set(COUNT, { ok: true, value: { count: 9, more: true } });
+  mocks.queries.set(COUNT, {
+    ok: true,
+    value: {
+      needsYou: { count: 99, more: true },
+      followUp: { count: 1, more: false },
+    },
+  });
 });
 
-it("badges a customer's LINE button with its bounded open-question count", () => {
+it("badges a customer's LINE button with its bounded count of waiting chats", () => {
   render("cust-7");
   const link = screen.getByTestId("customer-line-entry");
   expect(link).toHaveAttribute(
     "href",
     "/master-data/customers/line?customerId=cust-7",
   );
-  expect(link).toHaveTextContent("LINE9+");
-  expect(link).toHaveAccessibleName(/^LINE\s*Needs reply · 9\+$/);
+  expect(link).toHaveTextContent("LINE99+");
+  expect(link).toHaveAccessibleName(/^LINE\s*Needs reply · 99\+$/);
   expect(mocks.args.get(COUNT)).toEqual({ customerId: "cust-7" });
 });
 
-it("shows no count without a customer or without open questions", () => {
+it("shows no count without a customer or when nobody waits", () => {
   const list = render();
   expect(screen.getByTestId("customer-line-entry")).toHaveTextContent(/^LINE$/);
   expect(mocks.args.get(COUNT)).toBe("skip");
   list.unmount();
 
-  mocks.queries.set(COUNT, { ok: true, value: { count: 0, more: false } });
+  mocks.queries.set(COUNT, {
+    ok: true,
+    value: {
+      needsYou: { count: 0, more: false },
+      followUp: { count: 1, more: false },
+    },
+  });
   render("cust-7");
   expect(screen.getByTestId("customer-line-entry")).toHaveTextContent(/^LINE$/);
 });
 
 it("stays hidden and reads nothing without LINE read access", () => {
-  mocks.queries.set("customerLine/groups:viewer", {
+  mocks.queries.set("customerLine/connection:viewer", {
     ok: true,
     value: { canRead: false },
   });

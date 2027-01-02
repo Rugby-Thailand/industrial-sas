@@ -16,11 +16,10 @@ export function CustomerLineEntry({
   readonly customerId?: string;
 }) {
   const t = useTranslations("CustomerLine");
-  const viewer = useQuery(api.customerLine.groups.viewer, {});
+  const viewer = useQuery(api.customerLine.connection.viewer, {});
   const canRead = viewer?.ok === true && viewer.value.canRead;
-  // Only one customer's groups can be counted with bounded reads.
-  const open = useQuery(
-    api.customerLine.groups.countCustomerOpenQuestions,
+  const waiting = useQuery(
+    api.customerLine.chats.counts,
     canRead && customerId ? { customerId } : "skip",
   );
   if (!canRead) return null;
@@ -28,7 +27,8 @@ export function CustomerLineEntry({
   const href = customerId
     ? `${ROUTES.customerLine}?${new URLSearchParams({ customerId })}`
     : ROUTES.customerLine;
-  const count = open?.ok && open.value.count > 0 ? open.value : null;
+  const needsYou = waiting?.ok ? waiting.value.needsYou : null;
+  const count = needsYou && needsYou.count > 0 ? needsYou : null;
   const total = count ? formatBoundedCount(count) : "";
   return (
     <Button asChild variant="outline">

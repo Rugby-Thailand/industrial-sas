@@ -679,7 +679,7 @@
       "jobsAndMore": "{jobs} และอีก {count, number} งาน",
       "to": "ไป {site}",
       "reference": "ใบส่งของ {reference}",
-      "question": "{sender} ถามใน LINE",
+      "wrote": "{hasName, select, yes {{name} } other {มีคน}}{what, select, IMAGE {ส่งรูป} VIDEO {ส่งวิดีโอ} AUDIO {ส่งข้อความเสียง} FILE {ส่งไฟล์} STICKER {ส่งสติกเกอร์} PLACE {ส่งตำแหน่ง} other {เขียน}}ใน LINE",
       "waiting": "รอตอบ",
       "note": "{hasName, select, yes {บันทึกโดย {name}} other {บันทึก}}",
       "addNote": "เพิ่มบันทึก",

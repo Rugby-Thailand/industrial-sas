@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { LOW, SplitButton } from "./parts";
 import type { SendWay } from "./salesApi";
 import type { Desk } from "./useQuotationDesk";
-import { openGroups, type Sending } from "./useSending";
+import { openChats, type Sending } from "./useSending";
 
 export const WAY_ICON: Readonly<Record<SendWay, LucideIcon>> = {
   LINE: MessageCircle,
@@ -50,9 +50,9 @@ export function SendButton({
   const again = quotation.status === "SENT";
   const Icon = WAY_ICON[first];
   const off = command.busy || conflict !== null || !ready;
-  // With this version in every group LINE has nothing left to do.
+  // With this version in every chat LINE has nothing left to do.
   const lineDone =
-    line !== null && line.messages.length > 0 && openGroups(line).length === 0;
+    line !== null && line.messages.length > 0 && openChats(line).length === 0;
   // Again by mail says nothing new; a paper can be printed twice.
   const emailed = quotation.offer?.sentWays.includes("EMAIL") ?? false;
   const done = { LINE: lineDone, EMAIL: emailed, PRINT: false };

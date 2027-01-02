@@ -47,13 +47,13 @@ const noButton = (name: string | RegExp) =>
   expect(screen.queryByRole("button", { name })).toBeNull();
 const CODE = "c".repeat(43);
 
-const group = (groupId: string, name: string, problem?: string) => ({
-  groupId,
+const chat = (chatId: string, name: string, problem?: string) => ({
+  chatId,
   name,
   ...(problem ? { problem } : {}),
 });
 const line = (over: object = {}) => ({
-  groups: [group("g1", "Rayong buyers")],
+  chats: [chat("g1", "Rayong buyers")],
   text: "เรียน Rayong\nใบเสนอราคา QT-0001",
   hasLink: true,
   messages: [],
@@ -61,8 +61,8 @@ const line = (over: object = {}) => ({
 });
 const message = (over: object = {}) => ({
   messageId: "m1",
-  groupId: "g1",
-  groupName: "Rayong buyers",
+  chatId: "g1",
+  chatName: "Rayong buyers",
   state: "SENT",
   by: "Nok",
   queuedAt: 1,
@@ -171,12 +171,12 @@ describe("the Send button", () => {
 
   it("says why LINE cannot be used, and offers the other ways", async () => {
     mocks.answers[GET] = ready();
-    mocks.answers[LINE] = line({ groups: [], problem: "LINE_NO_GROUP" });
+    mocks.answers[LINE] = line({ chats: [], problem: "LINE_NO_CHAT" });
     showQuotation("CONTACT");
     expect(button("Print and hand over")).toBeEnabled();
     expect(
       screen.getByText(
-        /LINE cannot be used now. This customer has no LINE group/,
+        /LINE cannot be used now. This customer has no LINE chat/,
       ),
     ).toBeVisible();
     // Choosing it all the same is no dead end.
@@ -185,7 +185,7 @@ describe("the Send button", () => {
       await screen.findByRole("menuitem", { name: "Send on LINE" }),
     );
     const sheet = await screen.findByTestId("sales-line-sheet");
-    expect(within(sheet).getByText(/no LINE group here yet/)).toBeVisible();
+    expect(within(sheet).getByText(/no LINE chat here yet/)).toBeVisible();
     expect(
       within(sheet).getByRole("button", { name: "Send now" }),
     ).toBeDisabled();
@@ -230,7 +230,7 @@ describe("a second version", () => {
     await waitFor(() => expect(send).toHaveBeenCalledOnce());
     expect(send.mock.calls[0]![0]).toMatchObject({
       way: "LINE",
-      groupId: "g1",
+      chatId: "g1",
     });
   });
 });
@@ -240,52 +240,56 @@ describe("by LINE", () => {
     mocks.answers[GET] = ready();
     mocks.answers[LINE] = line();
     const check = room();
-    const send = sends(refusedWith("LINE_GROUP_PAUSED"));
+    const send = sends(refusedWith("LINE_CHAT_CLOSED"));
     showQuotation("CONTACT");
     fireEvent.click(button("Send on LINE"));
     const sheet = await screen.findByTestId("sales-line-sheet");
     expect(sheet).toHaveTextContent("Send to Rayong buyers");
     expect(sheet).toHaveTextContent("ใบเสนอราคา QT-0001");
     expect(sheet).toHaveTextContent("The customer's link is added to it.");
-    expect(screen.queryByText("Which group gets it?")).toBeNull();
+    expect(screen.queryByText("Which chat gets it?")).toBeNull();
     await waitFor(() => expect(check).toHaveBeenCalledOnce());
     expect(send).not.toHaveBeenCalled();
     fireEvent.click(button("Send now"));
     // A refusal stays here, with the words.
-    expect(await within(sheet).findByText(/group is paused/)).toBeVisible();
+    expect(
+      await within(sheet).findByText(/not in this chat any more/),
+    ).toBeVisible();
     fireEvent.click(button("Send now"));
     await waitFor(() => expect(send).toHaveBeenCalledTimes(2));
     expect(send.mock.calls[1]![0]).toMatchObject({
       way: "LINE",
-      groupId: "g1",
+      chatId: "g1",
     });
     await waitFor(() =>
       expect(screen.queryByTestId("sales-line-sheet")).toBeNull(),
     );
   });
 
-  it("asks for the group only when more than one can be used", async () => {
+  it("asks for the chat only when more than one can be used", async () => {
     mocks.answers[GET] = ready();
     mocks.answers[LINE] = line({
       hasLink: false,
-      groups: [
-        group("g1", "Buyers"),
-        group("g2", "Factory"),
-        group("g3", "Old", "LINE_GROUP_PAUSED"),
+      chats: [
+        chat("g1", "Buyers"),
+        chat("g2", "Factory"),
+        chat("g3", "Old", "LINE_CHAT_CLOSED"),
       ],
     });
     room();
     const send = sends();
     showQuotation("CONTACT");
     fireEvent.click(button("Send on LINE"));
-    expect(await screen.findByText("Which group gets it?")).toBeVisible();
+    expect(await screen.findByText("Which chat gets it?")).toBeVisible();
     expect(screen.getByText(/without the customer's link/)).toBeVisible();
     expect(button("Send now")).toBeDisabled();
-    expect(screen.getByRole("radio", { name: /Old.*paused/ })).toBeDisabled();
+    expect(
+      screen.getByRole("radio", { name: /Old.*not in this chat/ }),
+    ).toBeDisabled();
     fireEvent.click(screen.getByRole("radio", { name: "Factory" }));
     fireEvent.click(button("Send now"));
     await waitFor(() => expect(send).toHaveBeenCalledOnce());
-    expect(send.mock.calls[0]![0]).toMatchObject({ groupId: "g2" });
+    expect(send.mock.calls[0]![0]).toMatchObject({ chatId: "g2" });
   });
 
   it("says that the month has no room, and offers the other ways", async () => {
@@ -329,7 +333,7 @@ describe("by LINE", () => {
     expect(screen.getByText("On its way to Rayong buyers")).toBeVisible();
   });
 
-  it("says why it did not go, and sends it again to the same group", async () => {
+  it("says why it did not go, and sends it again to the same chat", async () => {
     mocks.answers[GET] = sent({ waitsFor: "CONTACT" }, []);
     mocks.answers[LINE] = line({
       messages: [message({ state: "FAILED", reason: "LINE_BUSY" })],
@@ -350,11 +354,11 @@ describe("by LINE", () => {
     await waitFor(() => expect(send).toHaveBeenCalledOnce());
     expect(send.mock.calls[0]![0]).toMatchObject({
       way: "LINE",
-      groupId: "g1",
+      chatId: "g1",
     });
   });
 
-  it("sends to look in the group first when nobody knows", () => {
+  it("sends to look in the chat first when nobody knows", () => {
     const unsure = (sendAgainUntil: number) =>
       line({
         messages: [
@@ -365,7 +369,7 @@ describe("by LINE", () => {
     mocks.answers[LINE] = unsure(Date.now() + 60_000);
     const view = showQuotation("CONTACT");
     expect(screen.getByText("It may be in Rayong buyers")).toBeVisible();
-    expect(screen.getByText(/Look in the group first/)).toBeVisible();
+    expect(screen.getByText(/Look in the chat first/)).toBeVisible();
     expect(button("It is not there, send again")).toBeEnabled();
     mocks.answers[LINE] = unsure(1);
     view.rerender(oneQuotation("CONTACT"));

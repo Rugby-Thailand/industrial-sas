@@ -679,7 +679,7 @@
       "jobsAndMore": "{jobs} and {count, number} more",
       "to": "to {site}",
       "reference": "Delivery note {reference}",
-      "question": "{sender} asked in LINE",
+      "wrote": "{hasName, select, yes {{name}} other {Somebody}} {what, select, IMAGE {sent a picture} VIDEO {sent a video} AUDIO {sent a voice message} FILE {sent a file} STICKER {sent a sticker} PLACE {sent a place} other {wrote}} in LINE",
       "waiting": "Waiting for a reply",
       "note": "{hasName, select, yes {Note by {name}} other {Note}}",
       "addNote": "Add note",

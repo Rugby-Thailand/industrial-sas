@@ -88,19 +88,25 @@ export function ActivityCard({
             .join(" · "),
         };
       }
-      case "LINE_QUESTION":
+      case "LINE_MESSAGE":
         return {
           title: (
             <span className="flex flex-wrap items-center gap-2">
               <TextLink
-                href={`${ROUTES.customerLine}?${new URLSearchParams({ customerId })}`}
+                href={`${ROUTES.customerLine}?${new URLSearchParams({ customerId, chat: event.chatId })}`}
               >
-                {t("question", { sender: event.sender })}
+                {t("wrote", {
+                  hasName: event.sender ? "yes" : "no",
+                  name: event.sender ?? "",
+                  what: event.messageKind,
+                })}
               </TextLink>
-              {event.open ? <Tag tone="warning">{t("waiting")}</Tag> : null}
+              {event.waiting ? <Tag tone="warning">{t("waiting")}</Tag> : null}
             </span>
           ),
-          detail: <span className="line-clamp-3">{event.text}</span>,
+          detail: event.text ? (
+            <span className="line-clamp-3">{event.text}</span>
+          ) : null,
         };
       case "CHANGED": {
         const key = `changed.${event.action}` as "changed.customer.update";

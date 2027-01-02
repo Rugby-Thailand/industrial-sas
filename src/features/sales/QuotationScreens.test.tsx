@@ -101,7 +101,7 @@ beforeEach(() => {
     "sales/reads:earlier": [],
     "sales/links:get": null,
     "sales/lineSending:get": {
-      groups: [{ groupId: "group-1", name: "Rayong" }],
+      chats: [{ chatId: "chat-1", name: "Rayong" }],
       hasLink: true,
       messages: [],
     },
@@ -398,7 +398,7 @@ describe("one quotation", () => {
   });
 
   it.each([
-    ["LINE_NO_GROUP", /has no LINE group here yet/],
+    ["LINE_NO_CHAT", /has no LINE chat here yet/],
     ["LINE_SOMETHING_NEW", /This was not sent by LINE/],
     ["SOMETHING_NEW", "It was not saved. Try again."],
   ])("says %s in plain words and stays ready to send", async (code, words) => {
@@ -413,7 +413,7 @@ describe("one quotation", () => {
     registerTestMutation(salesWrites.send, async () => ({
       ok: true,
       requestId: "r",
-      value: { ok: false, code, field: "groupId" },
+      value: { ok: false, code, field: "chatId" },
     }));
     registerTestMutation(salesActions.checkLineLimit, async () => ({
       ok: true,
