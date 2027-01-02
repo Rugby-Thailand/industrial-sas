@@ -6,7 +6,7 @@
  * no customer until the problem is saved (`startPhoto`). One that never gets a
  * problem is removed like any upload nobody finished (`documents.ts`).
  */
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import {
@@ -72,6 +72,11 @@ const MAX_COUNTED = 99;
 /** Read for one month. Past this the page says so beside every number. */
 const MAX_MONTH = 1_000;
 const MAX_BARS = 50;
+/**
+ * Products of a month that are looked up to know who may see them: about 1 KB
+ * each, beside the problems, where Convex reads 16 MiB at most.
+ */
+const MAX_PRODUCTS = 500;
 const MAX_BEHIND_A_BAR = 200;
 const MAX_PEOPLE = 200;
 
@@ -675,11 +680,13 @@ async function monthProducts(
 ) {
   const productOf = readableProducts(ctx);
   const found = await Promise.all(
-    counts.products.slice(0, MAX_BARS).map(async ({ key, problems }) => {
+    counts.products.slice(0, MAX_PRODUCTS).map(async ({ key, problems }) => {
       const productId = key as Id<"finishedGoodsProducts">;
-      const product = await productOf(productId);
-      return { productId, problems, name: product?.name };
+      return { productId, problems, name: (await productOf(productId))?.name };
     }),
+  );
+  const seen = found.flatMap(({ name, ...bar }) =>
+    name === undefined ? [] : [{ ...bar, name }],
   );
   const hidden = new Set<string>(
     found.flatMap(({ productId, name }) =>
@@ -687,10 +694,10 @@ async function monthProducts(
     ),
   );
   return {
-    products: found.flatMap(({ name, ...bar }) =>
-      name === undefined ? [] : [{ ...bar, name }],
-    ),
-    more: Math.max(0, counts.products.length - MAX_BARS),
+    products: seen.slice(0, MAX_BARS),
+    more: Math.max(0, seen.length - MAX_BARS),
+    /** Nobody looked at the others, so there may be more of both. */
+    truncated: counts.products.length > MAX_PRODUCTS,
     hidden: rows.filter(({ productIds }) =>
       productIds.some((id) => hidden.has(id)),
     ),
@@ -728,6 +735,8 @@ export const month = queryWithOrg({
     moreProducts: v.number(),
     /** Problems about a product in a warehouse the reader has no access to. */
     hiddenProducts: v.number(),
+    /** Not all were looked up: both numbers before may be higher. */
+    productsTruncated: v.boolean(),
     noProduct: v.number(),
   }),
   handler: async (ctx, args) => {
@@ -752,46 +761,33 @@ export const month = queryWithOrg({
       products: products.products,
       moreProducts: products.more,
       hiddenProducts: products.hidden.length,
+      productsTruncated: products.truncated,
       noProduct: counts.noProduct,
     };
   },
 });
+
+const oneNumber = v.union(
+  v.object({ of: v.literal("ALL") }),
+  v.object({ of: v.literal("KIND"), kind: problemKind }),
+  v.object({ of: v.literal("CUSTOMER"), customerId: v.string() }),
+  v.object({ of: v.literal("PRODUCT"), productId: v.string() }),
+  v.object({ of: v.literal("HIDDEN_PRODUCTS") }),
+  v.object({ of: v.literal("NO_PRODUCT") }),
+);
 
 /** The problems behind one number of the month, the newest first. */
 export const listOfMonth = queryWithOrg({
   ...readCustomerRecords,
   args: {
     month: v.string(),
-    behind: v.union(
-      v.object({ of: v.literal("ALL") }),
-      v.object({ of: v.literal("KIND"), kind: problemKind }),
-      v.object({ of: v.literal("CUSTOMER"), customerId: v.string() }),
-      v.object({ of: v.literal("PRODUCT"), productId: v.string() }),
-      v.object({ of: v.literal("HIDDEN_PRODUCTS") }),
-      v.object({ of: v.literal("NO_PRODUCT") }),
-    ),
+    behind: oneNumber,
     take: v.number(),
   },
   returns: v.object({ problems: v.array(listed), total: v.number() }),
   handler: async (ctx, { behind, take, ...args }) => {
     const found = await readMonth(ctx, args.month);
-    const rows =
-      behind.of === "HIDDEN_PRODUCTS"
-        ? (await monthProducts(ctx, found)).hidden
-        : found.rows.filter((row) => {
-            switch (behind.of) {
-              case "ALL":
-                return true;
-              case "KIND":
-                return row.kind === behind.kind;
-              case "CUSTOMER":
-                return row.customerId === behind.customerId;
-              case "PRODUCT":
-                return row.productIds.some((id) => id === behind.productId);
-              case "NO_PRODUCT":
-                return row.productIds.length === 0;
-            }
-          });
+    const rows = await rowsBehind(ctx, found, behind);
     const limit = Math.min(Math.max(1, Math.trunc(take)), MAX_BEHIND_A_BAR);
     return {
       problems: await rowsOf(ctx)([...rows].reverse().slice(0, limit)),
@@ -799,3 +795,31 @@ export const listOfMonth = queryWithOrg({
     };
   },
 });
+
+async function rowsBehind(
+  ctx: TenantFunctionContext,
+  found: Awaited<ReturnType<typeof readMonth>>,
+  behind: Infer<typeof oneNumber>,
+): Promise<readonly Problem[]> {
+  const { rows } = found;
+  switch (behind.of) {
+    case "ALL":
+      return rows;
+    case "KIND":
+      return rows.filter(({ kind }) => kind === behind.kind);
+    case "CUSTOMER":
+      return rows.filter(({ customerId }) => customerId === behind.customerId);
+    case "PRODUCT": {
+      const product = await readableProducts(ctx)(
+        behind.productId as Id<"finishedGoodsProducts">,
+      );
+      return product
+        ? rows.filter(({ productIds }) => productIds.includes(product._id))
+        : [];
+    }
+    case "HIDDEN_PRODUCTS":
+      return (await monthProducts(ctx, found)).hidden;
+    case "NO_PRODUCT":
+      return rows.filter(({ productIds }) => productIds.length === 0);
+  }
+}

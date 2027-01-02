@@ -59,7 +59,9 @@ type Month = {
   customers: { customerId: string; problems: number }[];
   moreCustomers: number;
   products: { productId: string; name: string; problems: number }[];
+  moreProducts: number;
   hiddenProducts: number;
+  productsTruncated: boolean;
   noProduct: number;
 };
 
@@ -730,6 +732,7 @@ describe("the month", () => {
       products: [{ productId: box, name: "Product P-1", problems: 1 }],
       moreProducts: 0,
       hiddenProducts: 0,
+      productsTruncated: false,
       noProduct: 2,
     });
     const behind = async (by: object, take = 50) => {
@@ -780,6 +783,91 @@ describe("the month", () => {
       problems: 1_000,
       pieces: 1_000,
       truncated: true,
+    });
+  });
+
+  it("keeps the products of a warehouse without access apart from the others", async () => {
+    // Sees the warehouse Alpha only.
+    const { world, customerId, run, product } = await office();
+    const many = async (name: string, count: number, fields: object = {}) => {
+      const made: Id<"finishedGoodsProducts">[] = [];
+      for (let i = 0; i < count; i += 1)
+        made.push(await product(`${name}-${i}`, fields));
+      return made;
+    };
+    const secret = await many("SECRET", 55, {
+      warehouseId: world.warehouses.bravoA,
+    });
+    const seen = await many("SEEN", 52);
+    await seedProblems(world, [
+      // The hidden ones have the most problems.
+      ...[...secret, ...secret, ...seen].map((id) => ({
+        customerId,
+        productIds: [id],
+      })),
+      { customerId, productIds: [secret[0]!, seen[0]!] },
+    ]);
+    const month = await run<Month>(problems.month, { month: "2026-12" });
+    expect(month.products).toHaveLength(50);
+    expect(month.products[0]).toEqual({
+      productId: seen[0],
+      name: "Product SEEN-0",
+      problems: 2,
+    });
+    expect(month).toMatchObject({
+      moreProducts: 2,
+      hiddenProducts: 111,
+      productsTruncated: false,
+    });
+    const behind = (by: object) =>
+      run<{ total: number; problems: unknown[] }>(problems.listOfMonth, {
+        month: "2026-12",
+        behind: by,
+        take: 50,
+      });
+    expect(await behind({ of: "PRODUCT", productId: seen[0] })).toMatchObject({
+      total: 2,
+    });
+    for (const productId of [secret[0], "no-product"])
+      expect(await behind({ of: "PRODUCT", productId })).toEqual({
+        problems: [],
+        total: 0,
+      });
+  });
+
+  it("looks up no more than 500 products, and says that there are others", async () => {
+    const { world, customerId, run, product } = await office();
+    const [lid, box] = [await product("LID"), await product("BOX")];
+    // Of no product that can be seen: removed since, so nobody may name them.
+    const gone = await world.t.run(async (ctx) => {
+      const { _id, _creationTime, ...fields } = (await ctx.db.get(box))!;
+      const ids: Id<"finishedGoodsProducts">[] = [];
+      for (let i = 0; i < 499; i += 1) {
+        ids.push(await ctx.db.insert("finishedGoodsProducts", fields));
+        await ctx.db.delete(ids[i]!);
+      }
+      return ids;
+    });
+    const about = (productIds: Id<"finishedGoodsProducts">[], times = 2) =>
+      seedProblems(
+        world,
+        Array.from({ length: times }, () => ({ customerId, productIds })),
+      );
+    await about([lid], 3);
+    for (let i = 0; i < gone.length; i += 20)
+      await about(gone.slice(i, i + 20));
+    const month = () => run<Month>(problems.month, { month: "2026-12" });
+    expect(await month()).toMatchObject({
+      products: [{ productId: lid }],
+      hiddenProducts: 50,
+      productsTruncated: false,
+    });
+    await about([box], 1);
+    expect(await month()).toMatchObject({
+      products: [{ productId: lid }],
+      moreProducts: 0,
+      hiddenProducts: 50,
+      productsTruncated: true,
     });
   });
 
