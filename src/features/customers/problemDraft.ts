@@ -4,6 +4,7 @@ import {
   PROBLEM_LIMITS,
   distinctJobs,
   isPieces,
+  startOf,
   type ProblemKind,
 } from "../../../convex/model/customers/problems";
 import type { RefValue } from "@/lib/convex/clientRef";
@@ -38,7 +39,15 @@ export type ProblemField = keyof Values;
 export interface ProblemDraft extends Values {
   /** TYPED: a person's own. UNSURE: read by AI, and somebody has to look. */
   readonly marks: Partial<Record<ProblemField, "TYPED" | "UNSURE">>;
+  /** There were more words than are kept. */
+  readonly cut: boolean;
 }
+
+/** As many of the words as can be saved, and whether that is not all. */
+export const keptWords = (words: string) => ({
+  words: startOf(words, PROBLEM_LIMITS.words),
+  cut: words.length > PROBLEM_LIMITS.words,
+});
 
 export const EMPTY_PROBLEM: ProblemDraft = {
   customer: null,
@@ -50,6 +59,7 @@ export const EMPTY_PROBLEM: ProblemDraft = {
   receivedOn: "",
   files: [],
   marks: {},
+  cut: false,
 };
 
 const isEmpty = (value: Values[ProblemField]) =>
@@ -69,7 +79,13 @@ export function typed(
   for (const field of Object.keys(change) as ProblemField[])
     marks[field] = "TYPED";
   if (moved) delete marks.products;
-  return { ...draft, ...(moved ? { products: [] } : {}), ...change, marks };
+  return {
+    ...draft,
+    ...(moved ? { products: [] } : {}),
+    ...change,
+    ...(change.words === undefined ? {} : keptWords(change.words)),
+    marks,
+  };
 }
 
 /**
@@ -114,20 +130,21 @@ export function filledIn(
     whose === (customer?.customerId ?? askedFor)
   )
     put("products", products.value, products.sure);
+  let { cut } = draft;
   if (
     words &&
     marks.words !== "TYPED" &&
     !draft.words.includes(words.value.trim())
-  )
-    put(
-      "words",
-      [draft.words, words.value.trim()]
-        .filter(Boolean)
-        .join("\n")
-        .slice(0, PROBLEM_LIMITS.words),
-      words.sure && marks.words !== "UNSURE",
+  ) {
+    const kept = keptWords(
+      [draft.words, words.value.trim()].filter(Boolean).join("\n"),
     );
-  return Object.keys(values).length ? { ...draft, ...values, marks } : draft;
+    cut = kept.cut;
+    put("words", kept.words, words.sure && marks.words !== "UNSURE");
+  }
+  return Object.keys(values).length
+    ? { ...draft, ...values, marks, cut }
+    : draft;
 }
 
 export const jobsOf = (draft: ProblemDraft) =>
@@ -142,5 +159,5 @@ export function piecesOf({ quantity }: ProblemDraft) {
 
 /** Whether there is anything to save that is not saved yet. */
 export const sameProblem = (one: ProblemDraft, other: ProblemDraft) =>
-  JSON.stringify({ ...one, marks: {} }) ===
-  JSON.stringify({ ...other, marks: {} });
+  JSON.stringify({ ...one, marks: {}, cut: false }) ===
+  JSON.stringify({ ...other, marks: {}, cut: false });

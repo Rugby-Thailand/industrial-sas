@@ -99,16 +99,22 @@ export function validateFix(input: {
   return ok({ what: input.what, ...(words ? { words } : {}) });
 }
 
-/** The start of the words, never cut before a Thai vowel or tone mark. */
-export function preview(words: string): string {
-  const line = words.replace(/\s+/gu, " ").trim();
-  if (line.length <= PROBLEM_LIMITS.preview) return line;
-  let end = PROBLEM_LIMITS.preview;
+/** At most so many characters, never cut before a Thai vowel or tone mark. */
+export function startOf(text: string, most: number): string {
+  let end = most;
   // Such a mark belongs to the letter before it; the second half of an emoji
   // belongs to the first.
-  while (end > 0 && /^[\p{M}\u{dc00}-\u{dfff}]/u.test(line.slice(end)))
+  while (end > 0 && /^[\p{M}\u{dc00}-\u{dfff}]/u.test(text.slice(end, end + 2)))
     end -= 1;
-  return `${line.slice(0, end).trimEnd()}…`;
+  return text.slice(0, end);
+}
+
+/** The start of the words, for a list. */
+export function preview(words: string): string {
+  const line = words.replace(/\s+/gu, " ").trim();
+  return line.length <= PROBLEM_LIMITS.preview
+    ? line
+    : `${startOf(line, PROBLEM_LIMITS.preview).trimEnd()}…`;
 }
 
 export const isMonth = (month: string) =>

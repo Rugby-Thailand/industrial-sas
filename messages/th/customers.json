@@ -980,6 +980,7 @@
       "removeProduct": "เอา {product} ออก",
       "otherProduct": "สินค้าในคลังอื่น",
       "check": "ตรวจอีกครั้ง",
+      "onlyTheStart": "เก็บไว้เฉพาะ 2,000 ตัวอักษรแรก",
       "missing": "ยังขาด: {what}",
       "missingWords": "ลูกค้าบอกว่าอะไร",
       "missingKind": "ปัญหาอะไร",

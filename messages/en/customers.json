@@ -980,6 +980,7 @@
       "removeProduct": "Remove {product}",
       "otherProduct": "Product in another warehouse",
       "check": "Please check",
+      "onlyTheStart": "Only the first 2,000 characters were kept.",
       "missing": "Still needed: {what}",
       "missingWords": "what the customer said",
       "missingKind": "what is wrong",

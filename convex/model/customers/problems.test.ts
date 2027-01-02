@@ -4,6 +4,7 @@ import {
   PROBLEM_LIMITS,
   isMonth,
   preview,
+  startOf,
   summarizeMonth,
   validateFix,
   validateProblem,
@@ -75,6 +76,9 @@ it("cuts a preview between characters, never under a Thai mark", () => {
   // The mark over the last letter that fits is the one that does not fit.
   const words = `${"ก".repeat(PROBLEM_LIMITS.preview - 1)}ที่ขาด`;
   expect(preview(words)).toBe(`${"ก".repeat(PROBLEM_LIMITS.preview - 1)}…`);
+  // Nor in the middle of a picture, which could not be saved then.
+  expect(startOf("ab😀", 3)).toBe("ab");
+  expect(startOf("ab😀", 4)).toBe("ab😀");
 });
 
 it("knows a month from other text", () => {

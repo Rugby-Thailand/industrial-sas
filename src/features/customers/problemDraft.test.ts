@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { PROBLEM_LIMITS } from "../../../convex/model/customers/problems";
 import {
   EMPTY_PROBLEM,
   filledIn,
@@ -87,6 +88,26 @@ it("reads pieces and job numbers as they are typed", () => {
     "FO-1",
     "FO-2",
   ]);
+});
+
+it("keeps as many words as can be saved, and says when that is not all", () => {
+  const long = "ก".repeat(PROBLEM_LIMITS.words - 3);
+  const fits = typed(EMPTY_PROBLEM, { words: long });
+  expect(fits).toMatchObject({ words: long, cut: false });
+  const more = typed(fits, { words: `${long}ขาด ๆ` });
+  expect(more).toMatchObject({ words: `${long}ขาด`, cut: true });
+  // Something else that is entered does not take the note away.
+  expect(typed(more, { quantity: "2" }).cut).toBe(true);
+  expect(typed(more, { words: long }).cut).toBe(false);
+
+  const read = (value: string) => ({ words: { value, sure: true } });
+  const first = filledIn(EMPTY_PROBLEM, read(long), undefined);
+  expect(first).toMatchObject({ words: long, cut: false });
+  expect(filledIn(first, read("กล่อง"), undefined)).toMatchObject({
+    // Never a letter without the mark over it.
+    words: `${long}\nก`,
+    cut: true,
+  });
 });
 
 it("counts a mark alone as no change", () => {

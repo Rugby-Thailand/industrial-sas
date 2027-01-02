@@ -101,16 +101,22 @@ export const Required = () => (
   </span>
 );
 
+const Careful = ({ children }: { readonly children: string }) => (
+  <span className="mr-2 inline-flex items-center gap-1 font-medium text-warning">
+    <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+    {children}
+  </span>
+);
+
 /** Under what AI read but could not be sure of, until somebody touches it. */
-export function PleaseCheck() {
-  const t = useTranslations("CustomerProblems.form");
-  return (
-    <span className="inline-flex items-center gap-1 font-medium text-warning">
-      <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
-      {t("check")}
-    </span>
-  );
-}
+export const PleaseCheck = () => (
+  <Careful>{useTranslations("CustomerProblems.form")("check")}</Careful>
+);
+
+/** Under words that were longer than what is kept of them. */
+export const OnlyTheStart = () => (
+  <Careful>{useTranslations("CustomerProblems.form")("onlyTheStart")}</Careful>
+);
 
 const TILE =
   "relative grid size-18 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-raised text-muted";

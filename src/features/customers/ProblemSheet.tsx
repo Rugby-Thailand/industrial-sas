@@ -5,10 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import {
-  PROBLEM_LIMITS,
-  type ProblemFix,
-} from "../../../convex/model/customers/problems";
+import type { ProblemFix } from "../../../convex/model/customers/problems";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { DescriptionList } from "@/components/ui/DescriptionList";
@@ -29,8 +26,9 @@ import {
   type RecordSheetControl,
 } from "./CustomerRecordSheet";
 import { answered, type Problem } from "./customerRecords";
+import { keptWords } from "./problemDraft";
 import { ProblemForm } from "./ProblemForm";
-import { Choices, SavedPhotos } from "./ProblemParts";
+import { Choices, OnlyTheStart, SavedPhotos } from "./ProblemParts";
 import { useCustomerCommand } from "./useCustomerCommand";
 
 /** What is done most often; anything else is written down. */
@@ -318,7 +316,7 @@ function FinishForm({
   const finish = useMutation(api.customers.problems.finish);
   const command = useCustomerCommand(`problem:${problem.problemId}:finish`);
   const [what, setWhat] = useState<ProblemFix | null>(null);
-  const [words, setWords] = useState("");
+  const [{ words, cut }, setWords] = useState(() => keptWords(""));
   const isDone = problem.status === "DONE";
   const dirty = what !== null || words.trim() !== "";
   return (
@@ -326,7 +324,7 @@ function FinishForm({
       dirty={dirty}
       discard={() => {
         setWhat(null);
-        setWords("");
+        setWords(keptWords(""));
       }}
       command={command}
       // While it is open there is nothing newer: all of it is shown live.
@@ -371,6 +369,7 @@ function FinishForm({
           id={`${id}-words`}
           label={t("fixWords")}
           srOnlyLabel
+          hint={cut ? <OnlyTheStart /> : undefined}
           error={
             command.failure?.field === "words"
               ? t("form.fieldErrors.words")
@@ -382,9 +381,8 @@ function FinishForm({
               {...props}
               rows={2}
               placeholder={t("fixWords")}
-              maxLength={PROBLEM_LIMITS.words}
               value={words}
-              onChange={(event) => setWords(event.target.value)}
+              onChange={(event) => setWords(keptWords(event.target.value))}
             />
           )}
         </FormField>

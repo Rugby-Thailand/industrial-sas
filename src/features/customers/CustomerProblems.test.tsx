@@ -382,6 +382,31 @@ describe("saving a problem", () => {
     );
   });
 
+  it("keeps the first 2,000 characters of a long message, says so, and reads those", async () => {
+    const propose = vi.fn(async (_args: unknown) => found({}));
+    registerTestMutation(problemAi.propose, propose);
+    const { user, sheet } = await openForm();
+    const long = `${"a".repeat(1_999)}😀 and more`;
+    const kept = "a".repeat(1_999);
+    const note = "Only the first 2,000 characters were kept.";
+    await user.click(words(sheet));
+    await user.paste(long);
+    expect(words(sheet)).toHaveValue(kept);
+    expect(words(sheet)).toHaveAccessibleDescription(note);
+    expect(propose).toHaveBeenLastCalledWith({ text: kept });
+    await user.clear(words(sheet));
+    expect(words(sheet)).not.toHaveAccessibleDescription();
+    // Pasted beside the fields.
+    act(() => words(sheet).blur());
+    fireEvent.paste(document.body, {
+      clipboardData: { files: [], getData: () => long },
+    });
+    expect(words(sheet)).toHaveValue(kept);
+    expect(words(sheet)).toHaveAccessibleDescription(note);
+    await waitFor(() => expect(propose).toHaveBeenCalledTimes(2));
+    expect(propose).toHaveBeenLastCalledWith({ text: kept });
+  });
+
   it("keeps everything when a photo can't be sent, and Save sends it again", async () => {
     const { put } = uploads();
     registerTestMutation(problemAi.propose, async () => found({}));

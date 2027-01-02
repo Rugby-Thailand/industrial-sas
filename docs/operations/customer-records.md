@@ -66,7 +66,8 @@ What a customer says went wrong: pieces missing, too many, bad quality, the
 wrong product, or something else. It is the table `customerComplaints`. It
 changes no stock, job or bill.
 
-- Customer, kind and the customer's words are enough to save.
+- Customer, kind and the customer's words are enough to save. Of a message
+  longer than 2,000 characters the start is kept, and the form says so.
 - One person looks after it until somebody writes what was done. That is whoever
   saved it, until it is passed on to another member who may see customers. When
   that person leaves the organization or may not see customers any more, the

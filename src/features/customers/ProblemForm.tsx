@@ -31,6 +31,7 @@ import {
   EMPTY_PROBLEM,
   filledIn,
   jobsOf,
+  keptWords,
   piecesOf,
   sameProblem,
   typed,
@@ -43,6 +44,7 @@ import {
   AddPhoto,
   Choices,
   NewPhotoTile,
+  OnlyTheStart,
   PleaseCheck,
   PROBLEM_ICONS,
   SavedPhotos,
@@ -113,6 +115,7 @@ export function ProblemForm({
           receivedOn: row.receivedOn,
           files: row.files,
           marks: {},
+          cut: false,
         }
       : {
           ...EMPTY_PROBLEM,
@@ -122,7 +125,7 @@ export function ProblemForm({
                 name: start.customer.name,
               }
             : null,
-          words: start?.words ?? "",
+          ...keptWords(start?.words ?? ""),
         },
   );
   const { form, saved, set, version, reset } = draft;
@@ -138,10 +141,12 @@ export function ProblemForm({
   const pasted = useRef(false);
 
   function readWords(text: string) {
+    // What is read is what is kept.
+    const words = keptWords(text).words.trim();
     // A saved problem was filled in by somebody already.
-    if (problem || !text.trim()) return;
-    setRead(text.trim());
-    reading.read({ text: text.trim() }, form.customer?.customerId);
+    if (problem || !words) return;
+    setRead(words);
+    reading.read({ text: words }, form.customer?.customerId);
   }
   function addPhotos(files: readonly File[]) {
     const room =
@@ -181,7 +186,7 @@ export function ProblemForm({
     if (field || !text) return;
     event.preventDefault();
     const words = [form.words, text].filter(Boolean).join("\n");
-    change({ words: words.slice(0, PROBLEM_LIMITS.words) });
+    change({ words });
     readWords(words);
   });
   useEffect(() => {
@@ -280,7 +285,16 @@ export function ProblemForm({
           id={`${id}-words`}
           label={t("words")}
           required
-          hint={look("words")}
+          hint={
+            form.cut ? (
+              <>
+                {look("words")}
+                <OnlyTheStart />
+              </>
+            ) : (
+              look("words")
+            )
+          }
           error={error("words")}
         >
           {(props) => (
@@ -288,7 +302,6 @@ export function ProblemForm({
               {...props}
               rows={3}
               placeholder={t("wordsPlaceholder")}
-              maxLength={PROBLEM_LIMITS.words}
               value={form.words}
               onPaste={(event) => {
                 pasted.current =
