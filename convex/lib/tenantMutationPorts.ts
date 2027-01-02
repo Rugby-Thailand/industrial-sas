@@ -3,6 +3,7 @@ import type { GenericMutationCtx, GenericQueryCtx } from "convex/server";
 import type { Id } from "../_generated/dataModel";
 import type { DataModel } from "../schema";
 import {
+  chatFilePrefix,
   customerFilePrefix,
   hrFilePrefix,
   signTicketPhotoUpload,
@@ -27,9 +28,13 @@ interface TenantPhotoObjects {
     contentType: string,
     size: number,
   ) => Promise<string>;
-  /** Signed GET (at least one hour) and when it stops working. */
+  /**
+   * Signed GET (at least one hour) and when it stops working. With a name the
+   * browser saves the file under it.
+   */
   readonly signView: (
     key: string,
+    saveAs?: string,
   ) => Promise<{ readonly url: string; readonly expiresAt: number }>;
 }
 
@@ -41,6 +46,8 @@ export interface MutationPorts {
   readonly hrFiles: TenantPhotoObjects;
   /** The same confinement for customer documents, under their own prefix. */
   readonly customerFiles: TenantPhotoObjects;
+  /** The same confinement for files of customers' chats in LINE. */
+  readonly chatFiles: TenantPhotoObjects;
 }
 
 function photoObjects(
@@ -56,7 +63,8 @@ function photoObjects(
     newKey,
     signUpload: (key: string, contentType: string, size: number) =>
       signTicketPhotoUpload(own(key), contentType, size),
-    signView: (key: string) => signTicketPhotoView(own(key)),
+    signView: (key: string, saveAs?: string) =>
+      signTicketPhotoView(own(key), saveAs),
   });
 }
 
@@ -69,6 +77,7 @@ export function mutationPorts(
     photos: photoObjects(ticketPhotoPrefix(orgId), () => ticketPhotoKey(orgId)),
     hrFiles: photoObjects(hrFilePrefix(orgId)),
     customerFiles: photoObjects(customerFilePrefix(orgId)),
+    chatFiles: photoObjects(chatFilePrefix(orgId)),
   };
 }
 

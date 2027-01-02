@@ -1,4 +1,5 @@
 import type { GenericDatabaseReader, UserIdentity } from "convex/server";
+import type { Infer } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import {
@@ -11,26 +12,23 @@ import {
   CUSTOMER_LINE_PERMISSION,
   PERMISSIONS_BY_CODE,
 } from "../lib/permissions";
+import { appOrigin } from "../lib/appOrigin";
 import { resolveTenantContext } from "../lib/tenantContext";
 import { createConvexTenantContextLookups } from "../lib/tenantContextLookups";
 import { NAVIGATION_PERMISSION } from "../model/authorization/navigationPermissions";
+import { defaultNote } from "../model/customerLine/chats";
 import type { DataModel } from "../schema";
+import type { messageReason } from "./schema";
 
 export const LIMITS = Object.freeze({
   page: 50,
   events: 100,
-  memberIds: 100,
-  questionText: 2000,
-  replyText: 2000,
-  groupName: 100,
+  accountName: 100,
   lineId: 64,
-  /** One provider attempt plus its single same-key retry fits in a lease. */
+  /** One call to LINE fits in a lease. */
   leaseMs: 60_000,
   /** LINE keeps a retry key for 24h; stay well inside it. */
   retryWindowMs: 23 * 60 * 60 * 1000,
-  attempts: 4,
-  /** Wait after LINE's 429, by attempts made; LINE sends no Retry-After. */
-  rateLimitBackoffMs: [60_000, 5 * 60_000, 30 * 60_000],
 });
 
 export const WEBHOOK_PATH_PREFIX = "/webhooks/customer-line/";
@@ -105,7 +103,7 @@ export async function actorHoldsAll(
   return true;
 }
 
-interface TrustedActor {
+export interface TrustedActor {
   readonly orgId: Id<"organizations">;
   readonly actorId: Id<"users">;
 }
@@ -150,85 +148,40 @@ export async function confirmActor(
 }
 
 export type Connection = Doc<"customerLineConnections">;
-export type Group = Doc<"customerLineGroups">;
-export type Contact = Doc<"customerLineContacts">;
-export type Question = Doc<"customerLineQuestions">;
-
-/** An enrollment staff may still act on: the latest, and the bot is in it. */
-export const isLiveEnrollment = (group: Group): boolean =>
-  group.current && group.leftAt === undefined;
+export type Chat = Doc<"customerLineChats">;
+/** What a function may write on a chat. */
+export type ChatFields = Partial<Omit<Chat, "_id" | "_creationTime" | "orgId">>;
+export type Person = Doc<"customerLinePeople">;
+export type Message = Doc<"customerLineMessages">;
 
 /**
- * Every condition for a reply to reach this group: the live enrollment of an
- * active OA that still owns it, approved for an active customer.
+ * Why nothing can be sent to this chat now, or null. A chat nobody linked can
+ * be answered, as the customer may be a new one. A paper is for one customer
+ * (`paperFor`), so it only goes to a chat that is theirs.
  */
-export function replyBlocker(
-  group: Group | null,
+export function sendProblem(
+  chat: Chat | null,
   connection: Connection | null,
   customer: Doc<"customers"> | null,
-): string | null {
-  if (group === null || !isLiveEnrollment(group)) return "GROUP_STALE";
-  if (group.state !== "active") return "GROUP_NOT_ACTIVE";
+  paperFor?: Id<"customers">,
+): Infer<typeof messageReason> | null {
+  if (chat === null || chat.state === "NOT_CUSTOMER" || chat.away)
+    return "LINE_CHAT_CLOSED";
   if (
-    connection === null ||
-    connection._id !== group.connectionId ||
-    connection.orgId !== group.orgId ||
+    connection?._id !== chat.connectionId ||
+    connection.orgId !== chat.orgId ||
     connection.state !== "active" ||
     connection.sealedSender === undefined
   )
-    return "CONNECTION_NOT_READY";
-  if (
-    customer === null ||
-    customer._id !== group.customerId ||
-    customer.orgId !== group.orgId ||
-    customer.status !== "ACTIVE"
-  )
-    return "CUSTOMER_UNAVAILABLE";
-  return null;
-}
-
-export function contactState(
-  contact: Contact,
-): "observed" | "verified" | "revoked" | "left" {
-  if (!contact.present) return "left";
-  if (contact.verification === "verified") return "verified";
-  if (contact.verification === "revoked") return "revoked";
-  return "observed";
-}
-
-export function projectGroup(group: Group, customerName?: string) {
-  const approved = group.state !== "pending";
-  return {
-    _id: group._id,
-    name: group.name,
-    state: group.state,
-    ...(approved && group.customerId !== undefined
-      ? { customerId: group.customerId }
-      : {}),
-    ...(approved && customerName !== undefined ? { customerName } : {}),
-    version: group.version,
-    lastActivityAt: group.lastActivityAt,
-    ...(group.providerDeparture === undefined
-      ? {}
-      : { providerDeparture: group.providerDeparture }),
-  };
-}
-
-export function projectQuestion(question: Question) {
-  return {
-    _id: question._id,
-    text: question.text,
-    senderLabel: question.senderLabel,
-    createdAt: question.createdAt,
-    state: question.state,
-    ...(question.replyText === undefined
-      ? {}
-      : { replyText: question.replyText }),
-  };
-}
-
-export function projectContact(contact: Contact) {
-  return { _id: contact._id, name: contact.name, state: contactState(contact) };
+    return "LINE_CONNECTION_CLOSED";
+  if (chat.state === "NEW" && paperFor === undefined) return null;
+  return customer !== null &&
+    customer._id === chat.customerId &&
+    customer.orgId === chat.orgId &&
+    customer.status === "ACTIVE" &&
+    (paperFor === undefined || paperFor === customer._id)
+    ? null
+    : "LINE_CUSTOMER_CHANGED";
 }
 
 export function projectConnection(connection: Connection) {
@@ -238,9 +191,6 @@ export function projectConnection(connection: Connection) {
     basicId: connection.basicId,
     state: connection.state,
     webhookPath: `${WEBHOOK_PATH_PREFIX}${connection.webhookKey}`,
-    ...(connection.intakeActiveDuringSetup
-      ? { intakeActiveDuringSetup: true }
-      : {}),
     identityVerifiedAt: connection.identityVerifiedAt,
     ...(connection.webhookVerifiedAt === undefined
       ? {}
@@ -248,5 +198,7 @@ export function projectConnection(connection: Connection) {
     ...(connection.testSentAt === undefined
       ? {}
       : { testSentAt: connection.testSentAt }),
+    ...(connection.note === undefined ? {} : { note: connection.note }),
+    defaultNote: defaultNote(connection.name, appOrigin()),
   };
 }

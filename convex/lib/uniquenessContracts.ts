@@ -493,15 +493,31 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "botUserId"],
     condition: ALWAYS,
   },
+  { table: "customerLineFileRoutes", key: ["codeHash"], condition: ALWAYS },
   {
-    table: "customerLineContacts",
-    key: ["orgId", "groupId", "lineUserId"],
+    table: "customerLineChats",
+    key: ["orgId", "connectionId", "lineId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "customerLinePeople",
+    key: ["orgId", "chatId", "lineUserId"],
     condition: ALWAYS,
   },
   {
     table: "customerLineMessages",
-    key: ["orgId", "sourceId", "versionNo", "lineGroupId"],
-    condition: ALWAYS,
+    key: ["orgId", "connectionId", "lineMessageId"],
+    condition: whenPresent("lineMessageId"),
+  },
+  {
+    table: "customerLineMessages",
+    key: ["orgId", "chatId", "clientId"],
+    condition: whenPresent("clientId"),
+  },
+  {
+    table: "customerLineMessages",
+    key: ["orgId", "sourceId", "versionNo", "chatId"],
+    condition: whenPresent("sourceId", "versionNo"),
   },
   {
     table: "customerLineEvents",

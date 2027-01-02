@@ -156,7 +156,7 @@ export const FEATURE_REGISTRY = {
       read: [
         customers("workspace"),
         customers("linking"),
-        "convex/customerLine/groups.ts",
+        "convex/customerLine/connection.ts",
       ],
       update: [
         customers("linking"),
@@ -276,7 +276,11 @@ export const FEATURE_REGISTRY = {
     route: "/master-data/customers/line",
     section: "planner",
     scope: "ORG",
-    modules: ["convex/customerLine/groups.ts"],
+    modules: [
+      "convex/customerLine/chats.ts",
+      "convex/customerLine/chatMessages.ts",
+      "convex/customerLine/connection.ts",
+    ],
     cells: {
       read: "customerLine.groups.read",
       update: "customerLine.groups.manage",

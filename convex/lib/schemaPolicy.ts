@@ -17,6 +17,7 @@ export const GLOBAL_TABLES = [
   "users",
   "permissions",
   "customerLineRoutes",
+  "customerLineFileRoutes",
   "staffLineRoutes",
   "stockDriverRoutes",
   "salesLinkRoutes",
@@ -51,10 +52,10 @@ export const TENANT_TABLES = [
   "staffLineMenuState",
   "staffLineReplyCounts",
   "customerLineConnections",
-  "customerLineGroups",
-  "customerLineContacts",
-  "customerLineQuestions",
+  "customerLineChats",
+  "customerLinePeople",
   "customerLineMessages",
+  "customerLineUploads",
   "customerLineEvents",
   "memberships",
   "membershipRoles",
@@ -372,13 +373,6 @@ export const BOUNDED_LOOKUP_CONTRACTS: readonly LookupContract[] = [
   { table: "customerAliases", key: ["orgId", "normalizedAlias"] },
   // Primary OA: at most one row is primary; reads take(2) and refuse ambiguity.
   { table: "customerLineConnections", key: ["orgId", "primary"] },
-  // Enrollment history of one LINE group on one OA; latest wins.
-  {
-    table: "customerLineGroups",
-    key: ["orgId", "connectionId", "lineGroupId"],
-  },
-  { table: "customerLineQuestions", key: ["orgId", "groupId", "messageId"] },
-  { table: "customerLineQuestions", key: ["orgId", "groupId", "state"] },
   {
     table: "customerLineEvents",
     key: ["orgId", "connectionId", "unsentMessageId"],
