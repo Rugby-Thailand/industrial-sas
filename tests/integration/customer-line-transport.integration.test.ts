@@ -8,7 +8,6 @@ import { api } from "../../convex/_generated/api";
 import {
   internalMutation,
   internalQuery,
-  query,
 } from "../../convex/_generated/server";
 import { WEBHOOK_PATH_PREFIX } from "../../convex/customerLine/policy";
 import {
@@ -16,10 +15,7 @@ import {
   encryptLineCredential,
 } from "../../convex/customerLine/transportCrypto";
 import { LINE_MAX_WEBHOOK_BYTES } from "../../convex/customerLine/transportInput";
-import {
-  deliverLineReply,
-  pushLineGroupMessage,
-} from "../../convex/customerLine/transportProvider";
+import { pushLineMessage } from "../../convex/customerLine/transportProvider";
 import {
   ADMIN,
   fixture as staffLineFixture,
@@ -34,8 +30,9 @@ const sender = `U${"2".repeat(32)}`;
 const group = `C${"3".repeat(32)}`;
 const key = "a84c0023-05dd-4ee8-ae71-10643dab62fb";
 const webhook = `${WEBHOOK_PATH_PREFIX}${key}`;
-const message = { to: group, text: "Reviewed reply", retryKey: key };
-const readinessTarget = { connectionId: "connection", groupId: "group" };
+const text = { type: "text" as const, text: "Reviewed reply" };
+const message = { to: group, messages: [text], retryKey: key };
+const readinessTarget = { connectionId: "connection", chatId: "chat" };
 
 afterEach(() => {
   vi.useRealTimers();
@@ -51,6 +48,8 @@ async function webhookFixture() {
     secretsKey,
   );
   const processed = vi.fn();
+  /** How many events of a call could not be saved. */
+  const failed = vi.fn(() => 0);
   const lookup = vi.fn();
   const findConnection = internalQuery({
     args: { webhookKey: v.string() },
@@ -76,7 +75,7 @@ async function webhookFixture() {
     },
     handler: (_ctx, args) => {
       processed(args);
-      return { status: "ok", applied: args.events.length, skipped: 0 };
+      return { status: "ok", failed: failed() };
     },
   });
   const test = convexTest({
@@ -95,7 +94,7 @@ async function webhookFixture() {
       body,
       headers: { "x-line-signature": signature },
     });
-  return { post, lookup, processed };
+  return { post, lookup, processed, failed };
 }
 
 function sign(body: string) {
@@ -120,60 +119,54 @@ describe("signed LINE webhook", () => {
     });
   });
 
-  it("accepts only actual OA mentions and normalized group lifecycle events", async () => {
+  it("passes on what customers write, and only what it needs of it", async () => {
     const { post, processed } = await webhookFixture();
     const timestamp = Date.now();
     const source = { type: "group", groupId: group, userId: sender };
-    const text = {
+    const wrote = {
       type: "message",
-      webhookEventId: "mentioned",
+      webhookEventId: "in-group",
       timestamp,
       source,
-      replyToken: "ignored-reply-token",
+      replyToken: "free-answer",
       message: {
         id: "sender-message",
         type: "text",
-        text: "@Fixture ขอทราบสถานะงาน",
-        mention: { mentionees: [{ type: "user", isSelf: true }] },
+        text: "ขอทราบสถานะงาน",
+        quoteToken: "not needed",
       },
     };
     const events = [
-      text,
+      wrote,
       {
-        ...text,
-        webhookEventId: "ordinary",
-        message: { ...text.message, mention: undefined },
-      },
-      {
-        ...text,
-        webhookEventId: "other-mention",
-        message: {
-          ...text.message,
-          mention: { mentionees: [{ userId: bot, isSelf: false }] },
-        },
-      },
-      {
-        ...text,
-        webhookEventId: "media",
-        message: { ...text.message, type: "image" },
-      },
-      {
-        ...text,
+        ...wrote,
         webhookEventId: "direct",
         source: { type: "user", userId: sender },
+        message: {
+          id: "photo",
+          type: "image",
+          contentProvider: { type: "line" },
+        },
       },
-      { ...text, webhookEventId: "standby", mode: "standby" },
+      { ...wrote, webhookEventId: "standby", mode: "standby" },
+      {
+        ...wrote,
+        webhookEventId: "room",
+        source: { type: "room", roomId: "R1" },
+      },
+      { ...wrote, webhookEventId: undefined },
+      null,
       {
         type: "join",
         webhookEventId: "joined",
-        timestamp,
+        timestamp: timestamp - 1,
         source,
         groupName: "untrusted",
       },
       {
         type: "unsend",
         webhookEventId: "unsent",
-        timestamp,
+        timestamp: timestamp + 1,
         source,
         unsend: { messageId: "sender-message" },
       },
@@ -181,31 +174,56 @@ describe("signed LINE webhook", () => {
     expect(
       (await post(JSON.stringify({ destination: bot, events }))).status,
     ).toBe(200);
+    const inGroup = { kind: "GROUP", lineId: group, senderId: sender };
     expect(processed).toHaveBeenCalledExactlyOnceWith({
       connectionId: "connection",
       destination: bot,
       revision: 3,
+      // In the order of LINE's clock, whatever order they came in.
       events: [
         {
-          type: "message",
-          eventId: "mentioned",
-          timestamp,
-          groupId: group,
-          senderId: sender,
-          messageId: "sender-message",
-          mentionsSelf: true,
-          text: text.message.text,
+          ...inGroup,
+          type: "join",
+          eventId: "joined",
+          timestamp: timestamp - 1,
         },
-        { type: "join", eventId: "joined", timestamp, groupId: group },
         {
+          ...inGroup,
+          type: "message",
+          eventId: "in-group",
+          timestamp,
+          replyToken: "free-answer",
+          messageId: "sender-message",
+          message: { kind: "TEXT", text: wrote.message.text },
+        },
+        {
+          kind: "PERSON",
+          lineId: sender,
+          senderId: sender,
+          type: "message",
+          eventId: "direct",
+          timestamp,
+          replyToken: "free-answer",
+          messageId: "photo",
+          message: { kind: "IMAGE", file: { atLine: true } },
+        },
+        {
+          ...inGroup,
           type: "unsend",
           eventId: "unsent",
-          timestamp,
-          groupId: group,
+          timestamp: timestamp + 1,
           messageId: "sender-message",
         },
       ],
     });
+  });
+
+  it("asks LINE to send a call again when one of its events was not saved", async () => {
+    const { post, failed } = await webhookFixture();
+    const body = `{"destination":"${bot}","events":[]}`;
+    failed.mockReturnValueOnce(1);
+    expect((await post(body)).status).toBe(503);
+    expect((await post(body)).status).toBe(200);
   });
 
   it("rejects unsigned and oversized requests before a route lookup", async () => {
@@ -220,7 +238,7 @@ describe("signed LINE webhook", () => {
 });
 
 describe("LINE provider boundary", () => {
-  it("retries an uncertain group push with the same payload and key and records the original acceptance", async () => {
+  it("pushes to a group with the key that LINE knows a second try by", async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
@@ -234,12 +252,11 @@ describe("LINE provider boundary", () => {
         }),
       );
     vi.stubGlobal("fetch", fetch);
-    const authorize = vi.fn(async () => true);
-    expect(await deliverLineReply(token, message, authorize)).toEqual({
+    expect(await pushLineMessage(token, message)).toEqual({ state: "unknown" });
+    expect(await pushLineMessage(token, message)).toEqual({
       state: "accepted",
       acceptedRequestId: "original-request",
     });
-    expect(authorize).toHaveBeenCalledTimes(2);
     expect(fetch).toHaveBeenCalledTimes(2);
     for (const [url, options] of fetch.mock.calls) {
       const request = new Request(url, options);
@@ -247,57 +264,62 @@ describe("LINE provider boundary", () => {
       expect(request.headers.get("authorization")).toBe(`Bearer ${token}`);
       expect(request.headers.get("x-line-retry-key")).toBe(key);
       expect(request.redirect).toBe("error");
-      expect(await request.json()).toEqual({
-        to: group,
-        messages: [{ type: "text", text: message.text }],
-      });
+      expect(await request.json()).toEqual({ to: group, messages: [text] });
     }
   });
 
-  it("keeps uncertainty after a definite retry rejection or when reauthorization blocks the retry", async () => {
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockRejectedValueOnce(new Error("simulated connection reset"))
-      .mockResolvedValueOnce(new Response(null, { status: 403 }))
-      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+  it("says apart what LINE refused, what it may have, and what can go later", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>();
     vi.stubGlobal("fetch", fetch);
-    expect(await deliverLineReply(token, message, async () => true)).toEqual({
-      state: "unknown",
-    });
-    const authorize = vi
-      .fn<() => Promise<boolean>>()
-      .mockResolvedValueOnce(true)
-      .mockResolvedValueOnce(false);
-    expect(await deliverLineReply(token, message, authorize)).toEqual({
-      state: "unknown",
-    });
-    expect(fetch).toHaveBeenCalledTimes(3);
-    expect(
-      await deliverLineReply(token, message, async () => false),
-    ).toBeNull();
-    expect(await pushLineGroupMessage(token, { ...message, to: bot })).toEqual({
-      state: "failed",
-    });
-    expect(fetch).toHaveBeenCalledTimes(3);
+    const answers = [
+      [403, {}, { state: "failed" }],
+      [401, {}, { state: "failed", unauthorized: true }],
+      [408, {}, { state: "unknown" }],
+      // Already sent, without a word about which request did it.
+      [409, {}, { state: "unknown" }],
+      [429, {}, { state: "rate_limited" }],
+      [
+        429,
+        { message: "You have reached your monthly limit." },
+        { state: "rate_limited", monthlyLimit: true },
+      ],
+    ] as const;
+    for (const [status, body, result] of answers) {
+      fetch.mockResolvedValueOnce(Response.json(body, { status }));
+      expect(await pushLineMessage(token, message)).toEqual(result);
+    }
+    fetch.mockRejectedValueOnce(new Error("simulated connection reset"));
+    expect(await pushLineMessage(token, message)).toEqual({ state: "unknown" });
   });
 
-  it("reports LINE's 429 as rate limited and leaves the retry to the worker", async () => {
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValueOnce(new Response(null, { status: 429 }))
-      .mockResolvedValueOnce(new Response(null, { status: 503 }))
-      .mockResolvedValueOnce(new Response(null, { status: 429 }));
+  it("sends nothing that LINE would refuse, or that is for nobody", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>();
     vi.stubGlobal("fetch", fetch);
-    expect(await deliverLineReply(token, message, async () => true)).toEqual({
-      state: "rate_limited",
+    const image = (originalContentUrl: string) => ({
+      type: "image" as const,
+      originalContentUrl,
+      previewImageUrl: "https://files.test/small",
     });
-    expect(fetch).toHaveBeenCalledTimes(1);
-    // An uncertain push whose short retry is rate limited is retried later
-    // with the same key, which also settles the first push's outcome.
-    expect(await deliverLineReply(token, message, async () => true)).toEqual({
-      state: "rate_limited",
-    });
-    expect(fetch).toHaveBeenCalledTimes(3);
+    for (const wrong of [
+      { to: "everybody" },
+      { retryKey: "again" },
+      { messages: [] },
+      { messages: Array.from({ length: 6 }, () => text) },
+      { messages: [{ type: "text" as const, text: " " }] },
+      { messages: [image("http://files.test/open")] },
+    ])
+      expect(await pushLineMessage(token, { ...message, ...wrong })).toEqual({
+        state: "failed",
+      });
+    expect(fetch).not.toHaveBeenCalled();
+    fetch.mockResolvedValueOnce(Response.json({}));
+    expect(
+      await pushLineMessage(token, {
+        ...message,
+        to: sender,
+        messages: [image("https://files.test/whole")],
+      }),
+    ).toEqual({ state: "accepted" });
   });
 
   it("aborts a stalled provider call and marks its acceptance unknown", async () => {
@@ -311,7 +333,7 @@ describe("LINE provider boundary", () => {
         }),
     );
     vi.stubGlobal("fetch", fetch);
-    const result = pushLineGroupMessage(token, message);
+    const result = pushLineMessage(token, message);
     await vi.advanceTimersByTimeAsync(5_000);
     expect(await result).toEqual({ state: "unknown" });
     expect(fetch.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
@@ -352,12 +374,12 @@ async function readinessFixture() {
       to: string;
       tokenCiphertext: string;
       revision: number;
-      groupVersion: number;
+      chatVersion: number;
     } | null> => ({
       to: group,
       tokenCiphertext,
       revision: 3,
-      groupVersion: 2,
+      chatVersion: 2,
     }),
   );
   const recordProof = vi.fn();
@@ -365,26 +387,14 @@ async function readinessFixture() {
     orgId: v.string(),
     actorId: v.string(),
     connectionId: v.string(),
-    groupId: v.string(),
+    chatId: v.string(),
   };
   const t = convexTest({
     modules: {
       "../convex/_generated/server.js": async () => ({}),
       "../convex/customerLine/transport.ts": () =>
         import("../../convex/customerLine/transport"),
-      "../convex/customerLine/groups.ts": async () => ({
-        viewer: query({
-          args: {},
-          handler: async (ctx) => ({
-            ok: true,
-            value: {
-              canManageConnection:
-                (await ctx.auth.getUserIdentity())?.subject === "staff",
-            },
-          }),
-        }),
-      }),
-      "../convex/customerLine/events.ts": async () => ({
+      "../convex/customerLine/setup.ts": async () => ({
         authorizeConnection: internalQuery({
           args: {},
           handler: async (ctx) =>
@@ -400,7 +410,7 @@ async function readinessFixture() {
           },
         }),
         finishConnectionTest: internalMutation({
-          args: { ...testArgs, revision: v.number(), groupVersion: v.number() },
+          args: { ...testArgs, revision: v.number(), chatVersion: v.number() },
           handler: (_ctx, args) => {
             recordProof(args);
             return true;
@@ -413,7 +423,7 @@ async function readinessFixture() {
 }
 
 describe("LINE readiness action", () => {
-  it("denies unauthorized callers and skips a group that changed before the send", async () => {
+  it("denies unauthorized callers and skips a chat that changed before the send", async () => {
     const { t, target, recordProof } = await readinessFixture();
     const fetch = vi.fn<typeof globalThis.fetch>();
     vi.stubGlobal("fetch", fetch);
@@ -439,7 +449,7 @@ describe("LINE readiness action", () => {
     expect(recordProof).not.toHaveBeenCalled();
   });
 
-  it("sends only the neutral test to the selected group and records proof on acceptance", async () => {
+  it("sends only the neutral test to the selected chat and records proof on acceptance", async () => {
     const { t, actor, recordProof } = await readinessFixture();
     const fetch = vi
       .fn<typeof globalThis.fetch>()
@@ -469,7 +479,7 @@ describe("LINE readiness action", () => {
       ...actor,
       ...readinessTarget,
       revision: 3,
-      groupVersion: 2,
+      chatVersion: 2,
     });
   });
 });

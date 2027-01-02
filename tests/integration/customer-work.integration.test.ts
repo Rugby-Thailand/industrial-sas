@@ -738,7 +738,7 @@ describe("where a customer's activity stops", () => {
     const read = async () =>
       (await run<Event[]>(activity.getCustomerActivity, { customerId })).map(
         ({ kind, text, factoryOrders, jobs, more }) =>
-          kind === "NOTE" || kind === "LINE_QUESTION"
+          kind === "NOTE" || kind === "LINE_MESSAGE"
             ? text
             : kind === "CHANGED"
               ? kind
@@ -833,7 +833,7 @@ describe("where a customer's activity stops", () => {
     ]);
   });
 
-  it("reads Customer LINE questions past unsent ones, for an active customer", async () => {
+  it("reads what the customer wrote in LINE past deleted messages, also once archived", async () => {
     const { world, customerId, seed, note, read } = await feed({
       roleA: "LINE_READER",
       extraRoles: [
@@ -843,7 +843,7 @@ describe("where a customer's activity stops", () => {
         },
       ],
     });
-    const groupIds = await seed(async (ctx) => {
+    const { connectionId, chatIds } = await seed(async (ctx) => {
       const { orgA: orgId, userA } = world;
       const connectionId = await ctx.db.insert("customerLineConnections", {
         orgId,
@@ -858,54 +858,58 @@ describe("where a customer's activity stops", () => {
         updatedAt: 0,
         updatedByUserId: userA,
       });
-      const ids: Id<"customerLineGroups">[] = [];
+      const chatIds: Id<"customerLineChats">[] = [];
       for (let i = 1; i <= 6; i += 1)
-        ids.push(
-          await ctx.db.insert("customerLineGroups", {
+        chatIds.push(
+          await ctx.db.insert("customerLineChats", {
             orgId,
             connectionId,
-            lineGroupId: `C${i}`,
-            current: true,
-            name: `Group ${i}`,
-            state: "active",
+            lineId: `C${i}`,
+            kind: "GROUP",
+            state: "LINKED",
             customerId,
+            away: false,
+            // Only the first chat is older than the five that are read.
+            lastAt: i * 1_000,
             version: 1,
-            joinedAt: 0,
-            lifecycleAt: 0,
-            // Only the first group is older than the five that are read.
-            lastActivityAt: i * 1_000,
-            contactCount: 0,
-            updatedAt: 0,
           }),
         );
-      return ids;
+      return { connectionId, chatIds };
     });
-    const ask = (group: number, text: string, createdAt: number) =>
+    const write = (chat: number, at: number, fields: object) =>
       seed((ctx) =>
-        ctx.db.insert("customerLineQuestions", {
+        ctx.db.insert("customerLineMessages", {
           orgId: world.orgA,
-          groupId: groupIds[group - 1]!,
-          messageId: `m-${createdAt}`,
-          text,
-          senderLabel: "Buyer",
-          createdAt,
-          state: "open",
-          attempts: 0,
+          connectionId,
+          chatId: chatIds[chat - 1]!,
+          at,
+          from: "CUSTOMER",
+          kind: "TEXT",
+          ...fields,
         }),
       );
     await note("Older", 500);
     await note("Newer", 1_500);
-    await ask(1, "Unread group", 900);
-    await ask(2, "Where is it?", 1_800);
+    await write(1, 900, { text: "Chat that is not read" });
+    await write(2, 1_800, { text: "Where is it?" });
+    // What we wrote is no news about the customer.
+    await write(2, 1_900, { from: "STAFF", text: "On its way" });
     expect(await read()).toEqual(["Where is it?", "Newer"]);
 
-    // Every question read in this group was unsent by its sender.
-    for (let i = 0; i < 21; i += 1) await ask(6, "", 5_000 + i);
+    // Every message read in this chat was deleted by who wrote it.
+    for (let i = 0; i < 21; i += 1) await write(6, 5_000 + i, { deletedAt: 1 });
     await note("Newest", 9_000);
     expect(await read()).toEqual(["Newest"]);
+    await seed(async (ctx) => {
+      for (const { _id, deletedAt } of await ctx.db
+        .query("customerLineMessages")
+        .collect())
+        if (deletedAt !== undefined) await ctx.db.delete(_id);
+    });
 
+    // Nobody can answer an archived customer, and what they wrote can be read.
     await seed((ctx) => ctx.db.patch(customerId, { status: "ARCHIVED" }));
-    expect(await read()).toEqual(["Newest", "Newer", "Older"]);
+    expect(await read()).toEqual(["Newest", "Where is it?", "Newer"]);
   });
 });
 

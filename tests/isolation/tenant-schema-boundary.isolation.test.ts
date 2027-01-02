@@ -50,6 +50,8 @@ describe("schema table classification", () => {
   it("limits tables without orgId to the global allowlist", () => {
     // `customerLineRoutes` resolves a signed webhook to its single owning
     // organization before any tenant row is read; it holds no tenant data.
+    // `customerLineFileRoutes` does it for the hash of a code that opens a file
+    // of an answer, for LINE, which has no login.
     // `stockDriverRoutes` does the same for the hash of a driver's code.
     // `salesLinkRoutes` does it for the customer's link, and `salesLinkCallers`
     // counts who tried codes that open nothing.
@@ -58,6 +60,7 @@ describe("schema table classification", () => {
       "users",
       "permissions",
       "customerLineRoutes",
+      "customerLineFileRoutes",
       "staffLineRoutes",
       "stockDriverRoutes",
       "salesLinkRoutes",

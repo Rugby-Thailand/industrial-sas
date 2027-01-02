@@ -266,7 +266,11 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     channelSecret: "synthetic-channel-secret",
     accessToken: "synthetic-channel-token",
   })),
-  example("customerLine/groups:viewer", "query", () => ({})),
+  example("customerLine/connection:viewer", "query", () => ({})),
+  example("customerLine/chats:counts", "query", () => ({})),
+  example("customerLine/chatMessages:list", "query", () => ({
+    chatId: "no-chat",
+  })),
   example("customerLine/transport:connectPrimary", "action", () => ({
     channelSecret: "synthetic-channel-secret",
     accessToken: "synthetic-channel-token",

@@ -23,7 +23,7 @@ export const screenAnswers = (): Record<string, unknown> => ({
   "sales/reads:history": { events: [] },
   "sales/reads:logo": null,
   "sales/reads:earlier": [],
-  [LINE]: { groups: [], problem: "LINE_NO_GROUP", hasLink: true, messages: [] },
+  [LINE]: { chats: [], problem: "LINE_NO_CHAT", hasLink: true, messages: [] },
   [LINK]: null,
 });
 
