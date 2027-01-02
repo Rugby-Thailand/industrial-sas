@@ -436,11 +436,12 @@ export const startPhoto = mutationWithOrg({
         },
 });
 
-/** A photo this person added and has not saved with a problem yet. */
-const isMyNewPhoto = (ctx: TenantFunctionContext, row: Photo) =>
+/** A photo this person added just now and has not saved with a problem yet. */
+const isMyNewPhoto = (ctx: TenantFunctionContext, row: Photo, now: number) =>
   row.state === "PENDING" &&
   row.customerId === undefined &&
-  row.createdByUserId === ctx.tenant.actor._id;
+  row.createdByUserId === ctx.tenant.actor._id &&
+  (row.expiresAt ?? 0) > now;
 
 /** A mutation, so a link is never served from a query cache after it expires. */
 export const signPhotos = mutationWithOrg({
@@ -448,12 +449,14 @@ export const signPhotos = mutationWithOrg({
   target: onProblems,
   args: { fileIds: v.array(v.id(FILES)) },
   returns: v.array(signedDocument),
-  handler: (ctx, { fileIds }) =>
-    signFiles(
+  handler: (ctx, { fileIds }) => {
+    const now = Date.now();
+    return signFiles(
       ctx,
       fileIds,
-      (row) => row.state === "PROBLEM" || isMyNewPhoto(ctx, row),
-    ),
+      (row) => row.state === "PROBLEM" || isMyNewPhoto(ctx, row, now),
+    );
+  },
 });
 
 /** What the problem's photos become, and what has to change for it. */
@@ -470,10 +473,7 @@ async function photosOf(
       .filter((id) => !before?.files.includes(id))
       .map((id) => ctx.tenantDb.get<Photo>(FILES, id)),
   );
-  return added.every(
-    (row) =>
-      row !== null && isMyNewPhoto(ctx, row) && (row.expiresAt ?? 0) > now,
-  )
+  return added.every((row) => row !== null && isMyNewPhoto(ctx, row, now))
     ? ok({ files })
     : refuse("UPLOAD_EXPIRED");
 }

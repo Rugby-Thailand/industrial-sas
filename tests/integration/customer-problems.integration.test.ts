@@ -661,6 +661,16 @@ describe("photos of a problem", () => {
     });
   });
 
+  it("are not shown or read once their time to be saved is over", async () => {
+    const { world, run, photo } = await office();
+    const file = await photo();
+    expect(await sign(run, [file])).toHaveLength(1);
+    await world.t.run((ctx) =>
+      ctx.db.patch(file, { expiresAt: Date.now() - 1 }),
+    );
+    expect(await sign(run, [file])).toEqual([]);
+  });
+
   it("takes pictures only", async () => {
     const { run } = await office();
     for (const file of [
