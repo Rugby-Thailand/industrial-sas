@@ -502,6 +502,7 @@ export const saveSettings = mutationWithOrg({
       sizes: v.optional(v.array(truckSize)),
       /** All of them too. What left with one keeps its name. */
       carriers: v.optional(v.array(carrier)),
+      ask: v.optional(v.boolean()),
     }),
   },
   returns: v.any(),

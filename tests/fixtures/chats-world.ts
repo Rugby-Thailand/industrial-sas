@@ -12,6 +12,7 @@ import {
   seedConvexAuthorization,
   seedSecondActorForOrgA,
   type ConvexAuthorizationOptions,
+  type ConvexTenantWorld,
 } from "./convex-tenant-world";
 
 /**
@@ -48,7 +49,8 @@ vi.mock("../../convex/lib/ticketPhotoStorage", async (importOriginal) => ({
   },
 }));
 
-const modules = Object.fromEntries(
+/** Everything that Convex can start by its name. */
+export const modules = Object.fromEntries(
   Object.entries(
     import.meta.glob([
       "../../convex/**/*.ts",
@@ -86,6 +88,11 @@ type Part = {
   text?: string;
   originalContentUrl?: string;
   previewImageUrl?: string;
+  altText?: string;
+  template?: {
+    text: string;
+    actions: { label: string; data: string }[];
+  };
 };
 type Push = { to: string; messages: Part[]; key: string };
 
@@ -303,6 +310,9 @@ export const sends = (message: object, from: From = {}) =>
   });
 export const says = (text: string, from: From = {}) =>
   sends({ type: "text", text }, from);
+/** Somebody presses the button of a message. */
+export const presses = (data: string, from: From = {}) =>
+  event("postback", from, { postback: { data } });
 export const edits = (id: string, text: string, from: From = {}) =>
   event("messageEdited", from, { message: { id, type: "text", text } });
 export const unsends = (messageId: string, from: From = {}) =>
@@ -341,16 +351,21 @@ const WEBHOOK_KEYS = {
 /** The seeded role that may do everything in Customer LINE. */
 const ADMIN = "ORG_ADMIN";
 
-/**
- * Two businesses, each with a LINE account that is on. `admin` and `second`
- * are two people of A who may do everything with its chats; `other` is B's.
- */
 export async function chatsWorld(options: ConvexAuthorizationOptions = {}) {
   const world = await createConvexTenantWorld(modules);
   const authorization = await seedConvexAuthorization(world, {
     roleA: ADMIN,
     ...options,
   });
+  return { ...(await chatsIn(world)), authorization };
+}
+
+/**
+ * Two businesses, each with a LINE account that is on. `admin` and `second`
+ * are two people of A who may do everything with its chats; `other` is B's.
+ * The world has to know all `modules`.
+ */
+export async function chatsIn(world: ConvexTenantWorld) {
   const { t, orgA, orgB } = world;
   for (const orgId of [orgA, orgB])
     await t.mutation(internal.customerLine.provision.grantOrgAdminLineAccess, {
@@ -546,11 +561,10 @@ export async function chatsWorld(options: ConvexAuthorizationOptions = {}) {
       }),
     );
   };
-  /** The customer's group wrote once, and staff said whose it is. */
-  const linked = async (name = "Siam Foods") => {
-    const customerId = await customer(name);
-    await hear(joins(), says("Where is my order?", { group: GROUP }));
-    const { _id: chatId, version } = await chatRow();
+  /** A group wrote once, and staff said whose it is. */
+  const link = async (customerId: Id<"customers">, group = GROUP) => {
+    await hear(joins(group), says("Where is my order?", { group }));
+    const { _id: chatId, version } = await chatRow(group);
     expect(
       allowed(
         await admin.mutation(line.chats.link, {
@@ -562,9 +576,9 @@ export async function chatsWorld(options: ConvexAuthorizationOptions = {}) {
     ).toBeNull();
     return { chatId, customerId };
   };
+  const linked = async (name = "Siam Foods") => link(await customer(name));
   return {
     ...world,
-    authorization,
     colleague,
     connectionId,
     connectionB,
@@ -584,6 +598,7 @@ export async function chatsWorld(options: ConvexAuthorizationOptions = {}) {
     thread,
     list,
     answer,
+    link,
     linked,
   };
 }

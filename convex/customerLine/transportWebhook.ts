@@ -2,6 +2,7 @@ import type { Infer } from "convex/values";
 
 import { internal } from "../_generated/api";
 import { httpAction, type ActionCtx } from "../_generated/server";
+import { sha256Hex } from "../lib/idempotency";
 import {
   cleanName,
   CHAT_LIMITS,
@@ -15,6 +16,7 @@ import {
 } from "./transportCrypto";
 import {
   boundedProviderId,
+  boundedText,
   isLineGroupId,
   isLineUserId,
   isReplyToken,
@@ -122,7 +124,9 @@ function chatOf(source: Record<string, unknown> | null) {
 /** LINE's clock may be a little before ours, and no more than that. */
 const CLOCK_MS = 5 * 60_000;
 
-function normalizeEvent(value: unknown): LineWebhookEvent | null {
+async function normalizeEvent(
+  value: unknown,
+): Promise<LineWebhookEvent | null> {
   const event = jsonRecord(value);
   const chat = chatOf(jsonRecord(event?.source));
   // In standby another system of the account answers.
@@ -167,15 +171,22 @@ function normalizeEvent(value: unknown): LineWebhookEvent | null {
       const messageId = messageIdOf(jsonRecord(event.unsend)?.messageId);
       return messageId ? { ...common, type: "unsend", messageId } : null;
     }
+    case "postback": {
+      const code = boundedText(jsonRecord(event.postback)?.data, 300);
+      // Only its hash goes on: a log may hold what a function was given.
+      return code
+        ? { ...common, type: "tap", codeHash: await sha256Hex(code) }
+        : null;
+    }
     default:
       return null;
   }
 }
 
 /** One event that cannot be read says nothing about the others. */
-function readEvent(value: unknown): LineWebhookEvent | null {
+async function readEvent(value: unknown): Promise<LineWebhookEvent | null> {
   try {
-    return normalizeEvent(value);
+    return await normalizeEvent(value);
   } catch {
     return null;
   }
@@ -233,8 +244,9 @@ async function handleLineWebhook(
       return new Response(null, { status: 401 });
     }
 
-    const events = (payload.events as unknown[])
-      .map(readEvent)
+    const events = (
+      await Promise.all((payload.events as unknown[]).map(readEvent))
+    )
       .filter((event) => event !== null)
       .sort((a, b) => a.timestamp - b.timestamp);
     if (events.length === 0 && payload.events.length > 0) {

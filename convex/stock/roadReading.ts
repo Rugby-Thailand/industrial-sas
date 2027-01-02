@@ -18,6 +18,7 @@ import { customerIdOf, floorReader, type FloorReader } from "./customerFloor";
 import { trucksOf } from "./dayChecksRules";
 import { signedCustomerReader } from "./jobsReading";
 import { peopleReader } from "./people";
+import { questionView } from "./question";
 import { rowOf } from "./shared";
 
 type Dispatch = Doc<"stockDispatches">;
@@ -249,6 +250,8 @@ export async function sendingOnTheRoad(
       deliveredAt !== undefined && deliveredByUserId
         ? await peopleReader(ctx)(deliveredByUserId)
         : null,
+    /** Whether they are asked in LINE. Null: nobody asks there. */
+    asked: await questionView(ctx, row),
     /** Who else could drive it, and how long each usually takes. */
     carriers: carriers.map(({ id, name, hours = null }) => ({
       id,

@@ -97,4 +97,5 @@ export const trucks = v.object({
   driver: v.optional(v.boolean()),
   sizes: v.optional(v.array(truckSize)),
   carriers: v.optional(v.array(carrier)),
+  ask: v.optional(v.boolean()),
 });

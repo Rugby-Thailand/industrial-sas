@@ -17,6 +17,7 @@ import { followJobs, ordersOf } from "./followJobs";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
 import { tellOrders } from "./ordersTold";
 import { followPlans, type PlanFollowed } from "./plansFollowing";
+import { followRoad } from "./question";
 import { readOnce } from "./readOnce";
 import { changesOf, recordWrites, type RecordedChange } from "./recorder";
 import { dayOf, rollBack, type StockRefusal } from "./shared";
@@ -166,6 +167,7 @@ export async function recordedChange(
     jobIds: [...recorder.jobIds(), ...turned],
   });
   await followCodes(own, warehouseId, changes, { plans: plans.length > 0 });
+  await followRoad(own, changes);
   const historyId =
     event &&
     (await writeHistory(own, warehouseId, documentId, event, changes, [

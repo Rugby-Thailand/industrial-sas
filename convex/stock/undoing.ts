@@ -47,6 +47,7 @@ import {
 } from "./places";
 import { isRecount } from "./palletJobs";
 import { followPlans, isFollowed, plansAmong } from "./plansFollowing";
+import { followRoad } from "./question";
 import { recordWrites, changesOf } from "./recorder";
 import { goneByTruck, openWhileFilled, unbook } from "./shipmentsBooking";
 import { rollBack } from "./shared";
@@ -350,6 +351,7 @@ async function takeBack(ctx: TenantFunctionContext, entry: History) {
     // Settings that go away are not among the changes.
     rules: records.some(({ table }) => table === "stockSettings"),
   });
+  await followRoad(ctx, changes);
   // Its place counts on what stands there, as for `handling.correct`.
   if (isRecount(entry.text.key))
     await refuseCountedPlaces(ctx, await standingOn(ctx, pallets));
