@@ -44,6 +44,7 @@ import {
   QUESTION_BUTTON,
   questionText,
   TAP_ANSWERS,
+  TAP_COUNTS_MS,
 } from "../model/stock/question";
 import { sayArrived, sentTo } from "./arrivalsWriting";
 import type { ByCustomer } from "./byWhom";
@@ -299,8 +300,9 @@ export const deliver = internalAction({
 /**
  * The customer pressed "All arrived", in the chat that got the question: that
  * is checked before (`customerLine/events.ts`). It counts when nobody said
- * anything yet about a truck that is still out, and is then the same as when
- * somebody here says it. Otherwise nothing changes, and the answer says so.
+ * anything yet about a truck that is still out, for a month, and is then the
+ * same as when somebody here says it. Otherwise nothing changes, and the answer
+ * says so.
  */
 export const tapped = internalMutation({
   args: {
@@ -321,6 +323,7 @@ export const tapped = internalMutation({
     const { dispatchId, warehouseId, answered, customerId } = question ?? {};
     if (!ctx || !question || !dispatchId || !warehouseId)
       return answer("NOT_NEEDED");
+    if (Date.now() > question.at + TAP_COUNTS_MS) return answer("NOT_NEEDED");
     const row = await sentTo(ctx, { warehouseId, dispatchId });
     if (!row || customerIdOf(row.to) !== customerId)
       return answer("NOT_NEEDED");

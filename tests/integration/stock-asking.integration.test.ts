@@ -29,6 +29,7 @@ import {
   QUESTION_BUTTON,
   questionText,
   TAP_ANSWERS,
+  TAP_COUNTS_MS,
 } from "../../convex/model/stock/question";
 import type { ChosenTrucks } from "../../convex/model/stock/trucks";
 import * as dayChecks from "../../convex/stock/dayChecks";
@@ -655,10 +656,94 @@ describe("The button 'All arrived'", () => {
     await w.road(
       w.stock.saying(sending, [{ palletId: pallet!.palletId, arrived: 100 }]),
     );
-    await w.chats.pass(30 * 24 * HOUR);
+    await w.chats.pass(TAP_COUNTS_MS);
     await w.changesNothing(presses(w.code(), { group: GROUP }));
     expect(line.servers.replies.at(-1)!.text).toBe(TAP_ANSWERS.KNOWN);
     expect((await w.row(sending)).arrival?.byUserId).toBe(w.chats.userA);
+  });
+
+  it("counts for a month, and says nothing of the day after that", async () => {
+    const w = await askingWorld();
+    const sending = await w.sendingAsked();
+    const code = w.code();
+    const press = () => presses(code, { group: GROUP });
+    const heard = () => line.servers.replies.at(-1)!.text;
+    await w.chats.pass(TAP_COUNTS_MS + 1);
+    await w.changesNothing(press());
+    expect(heard()).toBe(TAP_ANSWERS.NOT_NEEDED);
+    expect((await w.row(sending)).arrival).toBeUndefined();
+    await w.road(w.stock.saying(sending));
+    await w.changesNothing(press());
+    expect(heard()).toBe(TAP_ANSWERS.NOT_NEEDED);
+  });
+
+  it("still counts on the last day of that month", async () => {
+    const w = await askingWorld();
+    const sending = await w.sendingAsked();
+    await w.chats.pass(TAP_COUNTS_MS);
+    await w.chats.hear(presses(w.code(), { group: GROUP }));
+    expect((await w.row(sending)).arrival).toMatchObject({ byCustomer: true });
+  });
+
+  describe("says that the question arrived", () => {
+    const question = async (w: Awaited<ReturnType<typeof askingWorld>>) =>
+      (await w.chats.messages()).find(({ kind }) => kind === "QUESTION")!;
+    const IS_THERE = { state: "SENT", uncertain: false } as const;
+
+    it("after LINE's answer was lost every time", async () => {
+      const w = await askingWorld();
+      line.servers.answers.push.push(line.servers.lost, reset, reset, reset);
+      const sending = await w.sendingAsked();
+      await w.chats.pass(HOUR);
+      expect(await question(w)).toMatchObject({ reason: "LINE_NOT_SURE" });
+      expect((await w.chats.chatRow()).last).toMatchObject({ kind: "TEXT" });
+      await w.chats.hear(presses(w.code(), { group: GROUP }));
+      const sent = await question(w);
+      expect(sent).toMatchObject({ ...IS_THERE, at: START + MINUTE });
+      expect(sent).not.toHaveProperty("reason");
+      expect((await w.chats.chatRow()).last).toMatchObject({
+        ...{ kind: "QUESTION", at: START + MINUTE },
+      });
+      // Staff take it back, and the page knows that they were asked.
+      await w.road(w.stock.unsaying(sending));
+      expect(await w.asked(sending)).toEqual({
+        ...{ state: "ASKED", at: START + MINUTE },
+      });
+    });
+
+    it("while it is still tried, which ends with that", async () => {
+      const w = await askingWorld();
+      line.servers.answers.push.push(line.servers.lost);
+      await w.sendingAsked();
+      const { _id } = await question(w);
+      // A try that stopped before it wrote down how it ended.
+      await w.chats.t.run((ctx) =>
+        ctx.db.patch(_id, {
+          ...{ leaseId: "lease", leaseExpiresAt: Date.now() + MINUTE },
+        }),
+      );
+      await w.chats.hear(presses(w.code(), { group: GROUP }));
+      const sent = await question(w);
+      expect(sent).toMatchObject(IS_THERE);
+      expect(sent).not.toHaveProperty("leaseId");
+      expect(sent).not.toHaveProperty("leaseExpiresAt");
+      await w.chats.pass(HOUR);
+      expect(line.servers.pushes).toHaveLength(1);
+    });
+
+    it("also when somebody here said before what arrived", async () => {
+      const w = await askingWorld();
+      line.servers.answers.push.push(line.servers.lost, reset, reset, reset);
+      const sending = await w.sendingAsked();
+      await w.chats.pass(HOUR);
+      await w.road(w.stock.saying(sending));
+      await w.chats.hear(presses(w.code(), { group: GROUP }));
+      expect(line.servers.replies.at(-1)!.text).toBe(TAP_ANSWERS.KNOWN);
+      const sent = await question(w);
+      expect(sent).toMatchObject(IS_THERE);
+      expect(sent).not.toHaveProperty("answered");
+      expect((await w.row(sending)).arrival?.byUserId).toBe(w.chats.userA);
+    });
   });
 
   it("is not needed for a truck that had not left after all", async () => {

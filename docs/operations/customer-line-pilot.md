@@ -53,7 +53,7 @@ Off until somebody turns on **Ask the customer in LINE** in **Storage map → Se
 - It needs a chat that is linked with the customer. Without one, the page of the delivery says to ask by phone.
 - It goes out from 08:00 to 20:00 only, once for each delivery.
 - LINE counts it like every message: once for each person in the chat. The thanks for a tap is free.
-- Whoever is in the group can press the button. The delivery then says the name of the customer and "(LINE)".
+- Whoever is in the group can press the button, for 30 days. The delivery then says the name of the customer and "(LINE)".
 
 Try it in the test group first: link the group with a made-up customer, send a truck to them, press **Delivered**, wait a minute, and press the button in LINE on a phone and on a computer.
 

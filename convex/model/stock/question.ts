@@ -54,6 +54,9 @@ export const questionText = (sending: {
 /** LINE takes 20 characters. Also what the chat shows once it is pressed. */
 export const QUESTION_BUTTON = "ถึงครบ · All arrived";
 
+/** So long after it left. An older tap says nothing about today any more. */
+export const TAP_COUNTS_MS = 30 * 24 * 60 * 60 * 1000;
+
 /** What somebody hears who pressed it. */
 export const TAP_ANSWERS = {
   THANKS:
@@ -61,6 +64,6 @@ export const TAP_ANSWERS = {
   /** They, or somebody here, said before what arrived. */
   KNOWN:
     "เรื่องนี้บันทึกไว้แล้ว ถ้ามีอะไรไม่ครบ พิมพ์บอกในแชทนี้ได้เลย\nThis is noted already. If something is missing, write it here.",
-  /** The truck was taken back, or nobody asks any more. */
+  /** The truck was taken back, nobody asks any more, or it is long ago. */
   NOT_NEEDED: "เรื่องนี้ไม่ต้องตอบแล้ว\nThis does not need an answer any more.",
 } as const;
