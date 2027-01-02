@@ -76,6 +76,9 @@ export const ROUTE_NAMESPACES = {
     "AuthorizationRefusal",
     "Workspace",
     "Customers",
+    // A problem is saved from a message.
+    "CustomerProfile",
+    "CustomerProblems",
     "CustomerLine",
     "Pagination",
     "Panel",

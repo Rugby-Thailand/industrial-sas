@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { isPhoto } from "../../../../convex/model/customerLine/chats";
 import { sentPicture } from "../answer/answerStore";
 import type { ChatMessage, MessageFile } from "../lineApi";
 import { fileId, useFileLinks } from "./fileLinks";
@@ -35,8 +36,6 @@ export function useFileSize() {
       : t("kb", { size: format.number(Math.max(1, Math.round(size / 1_000))) });
 }
 
-const isPhoto = (message: ChatMessage, file: MessageFile) =>
-  file.type?.startsWith("image/") || (!file.type && message.kind === "IMAGE");
 const isVideo = (message: ChatMessage, file: MessageFile) =>
   file.type?.startsWith("video/") || (!file.type && message.kind === "VIDEO");
 const isVoice = (message: ChatMessage, file: MessageFile) =>
@@ -78,7 +77,7 @@ function OneFile({
   const sizeOf = useFileSize();
   const id = fileId(message._id, place);
   const url = links.get(id);
-  const photo = isPhoto(message, file);
+  const photo = isPhoto(message.kind, file.type);
   const video = isVideo(message, file);
   if (file.state !== "READY")
     return (

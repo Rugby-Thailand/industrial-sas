@@ -11,7 +11,7 @@ import type { Sending } from "../answer/answerStore";
 import { refusalWords, useSender, useTimes } from "../chatWords";
 import { lineWrites, refusalIn, type Chat, type ChatMessage } from "../lineApi";
 import { MessageRow } from "./MessageRow";
-import { daysOf, goesOn, numbersOf } from "./messageRows";
+import { daysOf, goesOn, mayBeProblem, numbersOf } from "./messageRows";
 import type { useMessages } from "./useMessages";
 
 /** An answer that is not in the chat yet, drawn as it will be there. */
@@ -47,6 +47,7 @@ export function Messages({
   mayAnswer,
   seen,
   onAnswered,
+  onProblem,
   opensPapers,
 }: {
   readonly chat: Pick<Chat, "_id" | "kind" | "lineName">;
@@ -58,6 +59,8 @@ export function Messages({
   readonly seen: RefObject<string | undefined>;
   /** A colleague answered meanwhile, which is to be read first. */
   readonly onAnswered: () => void;
+  /** Saves a problem from a message. Missing: this reader cannot. */
+  readonly onProblem: ((messageId: string) => void) | undefined;
   readonly opensPapers: boolean;
 }) {
   const t = useTranslations("CustomerLine");
@@ -109,6 +112,7 @@ export function Messages({
             <ol className="flex flex-col">
               {all.slice(from, to).map((message, place) => {
                 const index = from + place;
+                const next = all[index + 1];
                 const first = place === 0 || !goesOn(all[index - 1], message);
                 return (
                   <MessageRow
@@ -122,7 +126,7 @@ export function Messages({
                       (chat.kind === "GROUP" || message.from !== "CUSTOMER")
                     }
                     first={first}
-                    last={index === to - 1 || !goesOn(message, all[index + 1])}
+                    last={index === to - 1 || !goesOn(message, next)}
                     time={times.time(message.at)}
                     when={times.full(message.at)}
                     onAgain={mayAnswer ? again.send : undefined}
@@ -131,6 +135,11 @@ export function Messages({
                       again.failed?.messageId === message._id
                         ? again.failed.words
                         : undefined
+                    }
+                    onProblem={mayBeProblem(message) ? onProblem : undefined}
+                    marked={
+                      message.savedAsProblem === true &&
+                      !(next?.savedAsProblem && goesOn(message, next))
                     }
                     opensPapers={opensPapers}
                   />

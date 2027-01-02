@@ -122,7 +122,9 @@ describe("message catalogues", () => {
         ROUTE_NAMESPACES["(desktop)/master-data/customers/line"],
       );
       expect(line).toHaveProperty("CustomerLine");
-      expect(line).not.toHaveProperty("CustomerProfile");
+      // A problem is saved over the chat, in the form of the problems page.
+      expect(line).toHaveProperty("CustomerProblems");
+      expect(line).not.toHaveProperty("CustomerWork");
     }
   });
 

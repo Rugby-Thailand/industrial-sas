@@ -1,3 +1,5 @@
+import { isPhoto } from "../../../../convex/model/customerLine/chats";
+import { PROBLEM_LIMITS } from "../../../../convex/model/customers/problems";
 import type { ChatMessage, MessagePage } from "../lineApi";
 
 /**
@@ -110,6 +112,61 @@ export const goesOn = (
   writerOf(first) !== null &&
   writerOf(first) === writerOf(second) &&
   second.at - first.at < TOGETHER_MS;
+
+/** Words, or something to look at or to listen to. */
+const SAYS_SOMETHING: ReadonlySet<ChatMessage["kind"]> = new Set([
+  "TEXT",
+  "IMAGE",
+  "VIDEO",
+  "AUDIO",
+  "FILE",
+]);
+/** Whether a problem can be saved from it. */
+export const mayBeProblem = ({ from, deleted, kind }: ChatMessage) =>
+  from === "CUSTOMER" && !deleted && SAYS_SOMETHING.has(kind);
+
+/** The photo of a customer's message, if there is or will be one. */
+export function photoOnItsWay({
+  kind,
+  files: [file],
+}: ChatMessage): "READY" | "LOADING" | undefined {
+  return file &&
+    isPhoto(kind, file.type) &&
+    (file.state === "READY" || file.state === "LOADING")
+    ? file.state
+    : undefined;
+}
+
+/**
+ * What a problem takes along: the message, and what the same person wrote
+ * right before and after it, as people send words and photos in a row. Of
+ * more than one problem can have, those nearest to it.
+ */
+export function takenAlong(
+  rows: readonly ChatMessage[],
+  messageId: string,
+): readonly ChatMessage[] {
+  const at = rows.findIndex(({ _id }) => _id === messageId);
+  if (at < 0) return [];
+  let from = at;
+  while (goesOn(rows[from - 1], rows[from])) from -= 1;
+  let to = at;
+  while (goesOn(rows[to], rows[to + 1])) to += 1;
+  const nearest = rows
+    .slice(from, to + 1)
+    .map((message, place) => ({ message, away: Math.abs(from + place - at) }))
+    .filter(({ message }) => mayBeProblem(message))
+    .sort((a, b) => a.away - b.away);
+  const taken = new Set<string>();
+  let photos = 0;
+  for (const { message } of nearest) {
+    if (taken.size === PROBLEM_LIMITS.messages) break;
+    if (photoOnItsWay(message) && (photos += 1) > PROBLEM_LIMITS.files)
+      continue;
+    taken.add(message._id);
+  }
+  return rows.filter(({ _id }) => taken.has(_id));
+}
 
 /** The days of a chat: which messages, from the first to before the last. */
 export function daysOf(

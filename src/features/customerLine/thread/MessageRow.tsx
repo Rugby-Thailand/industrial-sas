@@ -1,10 +1,20 @@
 "use client";
 
-import { Check, Clock, FileText, MapPin, Smile } from "lucide-react";
+import {
+  Check,
+  Clock,
+  Ellipsis,
+  FileText,
+  MapPin,
+  MessageSquareWarning,
+  Smile,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { memo, useCallback, type ReactNode } from "react";
 
+import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/IconButton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Link } from "@/i18n/navigation";
 import { quotationPath } from "@/lib/navigationSales";
@@ -29,13 +39,17 @@ export interface MessageRowProps {
   readonly onAgain?: ((messageId: string) => Promise<void>) | undefined;
   readonly sending: boolean;
   readonly failure: string | undefined;
+  /** Saves a problem from it. Missing: not from this one, or not this reader. */
+  readonly onProblem: ((messageId: string) => void) | undefined;
+  /** Says that a problem was saved from it, and from those before it. */
+  readonly marked: boolean;
   /** The reader may open quotations. */
   readonly opensPapers: boolean;
 }
 
 /** One message. A row whose own facts are the same is not drawn again. */
 export const MessageRow = memo(function MessageRow(props: MessageRowProps) {
-  const { message, sender, named, first, last, time } = props;
+  const { message, sender, named, first, last, time, onProblem } = props;
   const t = useTranslations("CustomerLine");
   const { watch } = useFileLinks();
   const ours = message.from !== "CUSTOMER";
@@ -60,7 +74,7 @@ export const MessageRow = memo(function MessageRow(props: MessageRowProps) {
     <li
       {...row}
       className={cn(
-        "flex flex-col gap-0.5",
+        "group/message flex flex-col gap-0.5",
         ours ? "items-end" : "items-start",
         first ? "pt-3" : "pt-0.5",
       )}
@@ -74,17 +88,47 @@ export const MessageRow = memo(function MessageRow(props: MessageRowProps) {
         {sender}
       </p>
       <div
-        className={cn(
-          "flex max-w-[85%] min-w-0 flex-col gap-1 sm:max-w-[min(85%,34rem)]",
-          ours ? "items-end" : "items-start",
-        )}
+        className={cn("flex w-full items-center gap-1", ours && "justify-end")}
       >
-        <Content {...props} />
+        <div
+          className={cn(
+            "flex max-w-[85%] min-w-0 flex-col gap-1 sm:max-w-[min(85%,34rem)]",
+            ours ? "items-end" : "items-start",
+          )}
+        >
+          <Content {...props} />
+        </div>
+        {onProblem ? (
+          <ActionMenu
+            actions={[
+              {
+                id: "problem",
+                label: t("thread.saveAsProblem"),
+                icon: MessageSquareWarning,
+                onSelect: () => onProblem(id),
+              },
+            ]}
+          >
+            <IconButton
+              label={t("thread.menu", { name: sender, time })}
+              // Seen with a mouse when it is over the message, always on touch.
+              className="-my-2 shrink-0 text-muted pointer-fine:opacity-0 pointer-fine:group-focus-within/message:opacity-100 pointer-fine:group-hover/message:opacity-100 pointer-fine:data-[state=open]:opacity-100"
+            >
+              <Ellipsis aria-hidden="true" />
+            </IconButton>
+          </ActionMenu>
+        ) : null}
       </div>
       <Footer {...props} ours={ours} last={last} time={time}>
-        {message.editedAt === undefined || message.deleted
-          ? null
-          : t("thread.edited")}
+        {message.editedAt === undefined || message.deleted ? null : (
+          <span>{t("thread.edited")} ·</span>
+        )}
+        {props.marked ? (
+          <span className="flex items-center gap-1">
+            <MessageSquareWarning aria-hidden="true" className="size-3" />
+            {t("thread.savedAsProblem")} ·
+          </span>
+        ) : null}
       </Footer>
     </li>
   );
@@ -252,7 +296,7 @@ function Footer({
   readonly onAgain?: MessageRowProps["onAgain"];
   readonly ours: boolean;
   /** Such as “Edited”. */
-  readonly children: ReactNode;
+  readonly children: readonly ReactNode[];
 }) {
   const t = useTranslations("CustomerLine");
   const { state, reason, sendAgainUntil } = message;
@@ -291,10 +335,10 @@ function Footer({
       </div>
     );
   }
-  if (!last && state !== "WAITING" && !children) return null;
+  if (!last && state !== "WAITING" && !children.some(Boolean)) return null;
   return (
     <p className="flex items-center gap-1 px-1 text-[11px] leading-4 text-muted tabular-nums">
-      {children ? <span>{children} ·</span> : null}
+      {children}
       <span>{time}</span>
       {state === "WAITING" ? (
         <>

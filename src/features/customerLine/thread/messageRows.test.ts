@@ -6,6 +6,7 @@ import {
   goesOn,
   NOTHING,
   numbersOf,
+  takenAlong,
   textParts,
   withNewest,
   withOlder,
@@ -103,6 +104,53 @@ describe("who wrote", () => {
     const unnamed = { by: null, personId: undefined };
     expect(goesOn(message(1, unnamed), message(2, unnamed))).toBe(false);
     expect(goesOn(undefined, first)).toBe(false);
+  });
+});
+
+describe("what a problem takes along", () => {
+  const photo = (n: number, fields: Partial<ChatMessage> = {}) =>
+    message(n, {
+      kind: "IMAGE",
+      text: undefined,
+      files: [{ state: "READY", type: "image/jpeg" }],
+      ...fields,
+    });
+  const taken = (rows: readonly ChatMessage[], id: string) =>
+    takenAlong(rows, id).map(({ _id }) => _id);
+
+  it("is what one person sent in a row, from wherever they tap", () => {
+    const rows = [
+      message(1),
+      message(20),
+      photo(21),
+      message(22, { kind: "STICKER" }),
+      message(23, { deleted: true }),
+      photo(24),
+      message(25, { personId: "p2", by: "Ann" }),
+      message(26),
+    ];
+    for (const id of ["m20", "m21", "m24"])
+      expect(taken(rows, id)).toEqual(["m20", "m21", "m24"]);
+    expect(taken(rows, "m26")).toEqual(["m26"]);
+    expect(taken(rows, "m9")).toEqual([]);
+  });
+
+  it("is never more than a problem has, and the nearest ones first", () => {
+    const words = Array.from({ length: 30 }, (_, n) => message(n));
+    expect(taken(words, "m0")).toEqual(
+      words.slice(0, 20).map(({ _id }) => _id),
+    );
+    expect(taken(words, "m29")).toHaveLength(20);
+    expect(taken(words, "m29")[0]).toBe("m10");
+
+    const photos = [
+      ...Array.from({ length: 12 }, (_, n) => photo(n)),
+      message(12),
+    ];
+    // The words after too many photos still come along.
+    expect(taken(photos, "m11")).toEqual(
+      [...Array.from({ length: 10 }, (_, n) => n + 2), 12].map((n) => `m${n}`),
+    );
   });
 });
 

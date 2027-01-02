@@ -57,6 +57,7 @@ import {
 } from "./thread/ThreadHeader";
 import { useAboveKeyboard } from "./thread/useAboveKeyboard";
 import { useMessages } from "./thread/useMessages";
+import { useSaveAsProblem } from "./thread/useSaveAsProblem";
 import { useThreadScroll } from "./thread/useThreadScroll";
 import { useChatCommand } from "./useChatCommand";
 
@@ -143,6 +144,7 @@ function OpenThread({
   const room = useRoom(chatId);
   const scroll = useThreadScroll({ rows, onNearTop: messages.loadOlder });
   const { seen } = scroll;
+  const problem = useSaveAsProblem(chat, rows);
   const section = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -313,6 +315,7 @@ function OpenThread({
                   mayAnswer={maySend && chat.problem === undefined}
                   seen={seen}
                   onAnswered={scroll.showNewest}
+                  onProblem={problem.save}
                   opensPapers={canOpenTarget(
                     { key: "sales.quotations" },
                     granted,
@@ -385,6 +388,7 @@ function OpenThread({
           <ReminderTime {...dialogOf("time")} onChoose={setTime} />
         </div>
       )}
+      {problem.sheet}
       {customerBeside || !chat.customer ? null : (
         <Sheet open={customerOpen} onOpenChange={setCustomerOpen}>
           <SheetContent

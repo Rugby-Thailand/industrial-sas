@@ -106,7 +106,10 @@
       "other": "You can only see this message in LINE",
       "unfinished": "The messages did not open",
       "gone": "This chat is not here any more",
-      "goneHint": "It may be marked as not a customer."
+      "goneHint": "It may be marked as not a customer.",
+      "menu": "Menu for the message of {name}, {time}",
+      "saveAsProblem": "Save as problem",
+      "savedAsProblem": "Saved as a problem"
     },
     "file": {
       "LOADING": "Loading",

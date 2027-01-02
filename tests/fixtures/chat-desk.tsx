@@ -307,6 +307,10 @@ const server: Record<string, (args: Args) => unknown> = {
     ),
     hasMore: false,
   }),
+  "customers/records:listCustomerProductChoices": () => ({
+    products: [],
+    complete: true,
+  }),
   // The reader has no warehouse.
   "customers/due:getCustomerWork": () => null,
   "customers/activity:getCustomerActivity": () => [],
