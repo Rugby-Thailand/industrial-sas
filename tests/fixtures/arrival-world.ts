@@ -82,7 +82,11 @@ export async function arrivalWorld(
     ask(arrivals.takeBack, { dispatchId: dispatch._id });
   /** What is on the road: a row for each customer who was not asked yet. */
   const onRoad = () =>
-    read<{ items: readonly RoadRow[]; more: boolean }>(road.list);
+    read<{
+      items: readonly RoadRow[];
+      more: boolean;
+      moreAt: number | null;
+    }>(road.list);
   const waiting = async () => (await onRoad()).items;
   /** Every customer of a truck, as the page of each has it. */
   const page = async (truck: LoadId) => {

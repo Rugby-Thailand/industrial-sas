@@ -753,7 +753,7 @@
       "left": "Left {time}",
       "pallets": "{count, plural, one {# pallet} other {# pallets}}",
       "deliveries": "{count, plural, one {# delivery} other {# deliveries}}{more, select, true { and more} other {}}",
-      "late": "{count, number} late",
+      "late": "{shown} late",
       "noCustomer": "No customer",
       "arrived": "Arrived, {pieces, number} pieces",
       "complete": "All arrived",

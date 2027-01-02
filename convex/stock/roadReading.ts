@@ -91,6 +91,16 @@ async function unasked(
   return { rows: rows.slice(0, most), next: rows[most] };
 }
 
+/** When the first one that was not read should be there. Null: all were. */
+function firstUnread(
+  found: readonly { readonly next?: Dispatch | undefined }[],
+) {
+  const times = found.flatMap(({ next }) =>
+    next?.deliveredAt === undefined ? (next?.expectedAt ?? []) : [],
+  );
+  return times.length ? Math.min(...times) : null;
+}
+
 /** The rule can be another one since it left, and then nobody is asked. */
 async function stillAsked(floor: FloorReader, rows: readonly Dispatch[]) {
   const asked = await Promise.all(rows.map(({ to }) => floor.arrival(to)));
@@ -138,6 +148,8 @@ export async function onTheRoad(
   return {
     items: await Promise.all(rows.map(rowReader(ctx))),
     more: found.some(({ next }) => next),
+    /** There are more late ones than these once this has passed. */
+    moreAt: firstUnread(found),
   };
 }
 
@@ -165,11 +177,10 @@ export async function dueToday(
     floorReader(ctx, warehouseId),
     found.flatMap(({ rows }) => rows),
   );
-  const others = found.flatMap(({ next }) => next?.expectedAt ?? []);
   return {
     times: rows.flatMap(({ expectedAt }) => expectedAt ?? []),
     /** The first time that is not in `times`. There are more late ones then. */
-    moreAt: others.length ? Math.min(...others) : null,
+    moreAt: firstUnread(found),
   };
 }
 

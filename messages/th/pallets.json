@@ -753,7 +753,7 @@
       "left": "ออก {time}",
       "pallets": "{count, number} พาเลท",
       "deliveries": "{count, number} รายการ{more, select, true { ขึ้นไป} other {}}",
-      "late": "ช้า {count, number}",
+      "late": "ช้า {shown}",
       "noCustomer": "ไม่มีลูกค้า",
       "arrived": "ถึงแล้ว {pieces, number} ชิ้น",
       "complete": "ถึงครบ",

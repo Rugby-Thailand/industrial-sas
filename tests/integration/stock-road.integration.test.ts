@@ -216,7 +216,9 @@ describe("Delivered", () => {
     );
     expectWritten(await w.notDelivered(sending));
     expectWritten(await w.back(truck));
-    expect(await w.onRoad()).toEqual({ items: [], more: false });
+    expect(await w.onRoad()).toEqual({
+      ...{ items: [], more: false, moreAt: null },
+    });
     expect(await w.due()).toEqual({ times: [], moreAt: null });
     for (const change of [w.delivered(sending), w.follow(sending, {})])
       expectRefused(await change, "DISPATCH_NOT_FOUND");
@@ -265,7 +267,9 @@ describe("The list", () => {
     expect(await w.ids()).toEqual([timed._id]);
     expect((await w.due()).times).toEqual([START + DAY]);
     at(15 * DAY);
-    expect(await w.onRoad()).toEqual({ items: [], more: false });
+    expect(await w.onRoad()).toEqual({
+      ...{ items: [], more: false, moreAt: null },
+    });
     expect(await w.due()).toEqual({ times: [], moreAt: null });
 
     await w.rule({ arrive: "must" });
@@ -307,9 +311,11 @@ describe("The list", () => {
     await more(10, (i) => START - (i + 1) * HOUR);
     await more(99, () => START + 8 * HOUR);
     await more(50, (i) => START + 7 * DAY + i);
-    const { items, more: others } = await w.onRoad();
+    const { items, more: others, moreAt } = await w.onRoad();
     expect(items).toHaveLength(50);
     expect(others).toBe(true);
+    // The first that is left out is of this evening, so it has all late ones.
+    expect(moreAt).toBe(START + 8 * HOUR);
     expect(late(items.map(({ expectedAt }) => expectedAt))).toBe(10);
     expect(items[0]).toMatchObject({ expectedAt: START - 10 * HOUR });
     // The first that Home does not get is of this evening: no late one more.
@@ -321,6 +327,9 @@ describe("The list", () => {
     const all = await w.due();
     expect(late(all.times)).toBe(99);
     expect(all.moreAt).toBe(START - HOUR);
+    const list = await w.onRoad();
+    expect(late(list.items.map(({ expectedAt }) => expectedAt))).toBe(50);
+    expect(list.moreAt).toBe(START - 40 * DAY);
   });
 });
 

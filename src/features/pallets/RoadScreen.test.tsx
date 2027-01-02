@@ -711,6 +711,37 @@ describe("the way there", () => {
     expect(screen.getByText("Left today")).toBeVisible();
   });
 
+  it("says when more are late than it reads, and the page does too", async () => {
+    await begin();
+    const truck = await w.sent([w.s[0]!]);
+    const { _id, _creationTime, ...row } = await w.sendingOf(truck);
+    void _creationTime;
+    const late = (minutes: number) => ({
+      expectedAt: Date.now() - minutes * 60 * 1000,
+    });
+    // As many as it reads, and the one from this evening behind them is not.
+    await w.world.t.run(async (ctx) => {
+      await ctx.db.patch(_id, late(1));
+      for (let i = 2; i <= 50; i++)
+        await ctx.db.insert("stockDispatches", { ...row, ...late(i) });
+      await ctx.db.insert("stockDispatches", { ...row, ...late(-600) });
+    });
+    show(<JobsScreen />);
+    const line = () => screen.findByRole("link", { name: /On the road/ });
+    expect(await line()).toHaveTextContent("50 deliveries and more · 50 late");
+    await w.world.t.run((ctx) =>
+      ctx.db.insert("stockDispatches", { ...row, ...late(90) }),
+    );
+    await act(refresh);
+    await waitFor(async () =>
+      expect(await line()).toHaveTextContent(/and more · 50\+ late/),
+    );
+    cleanup();
+    goTo(HERE);
+    show();
+    expect(await heading(/^Late/)).toHaveTextContent("Late50+");
+  });
+
   it("stands on the page of the jobs too", async () => {
     await begin();
     await w.sent([w.s[0]!]);

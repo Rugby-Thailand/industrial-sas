@@ -25,6 +25,7 @@ import { palletRoadPath } from "@/lib/storageMapPaths";
 import { cn } from "@/lib/utils";
 import {
   byPart,
+  isPast,
   roadPart,
   type RoadPart,
 } from "../../../convex/model/stock/road";
@@ -42,9 +43,18 @@ const ICON: Record<RoadPart, LucideIcon> = {
   delivered: PackageCheck,
 };
 
+/** How many are late: “50+” where more of them are than the list has. */
+function useLateCount({ moreAt }: OnTheRoad, clock: BusinessClock) {
+  const format = useFormatter();
+  const { organization } = useWorkspace();
+  const more =
+    moreAt !== null && isPast(moreAt, clock, organization?.timezone ?? "UTC");
+  return (count: number) => `${format.number(count)}${more ? "+" : ""}`;
+}
+
 /** Every customer something is on its way to: who is late comes first. */
 export function RoadParts({
-  road: { items, more },
+  road,
   clock,
   onOpen,
 }: {
@@ -53,12 +63,23 @@ export function RoadParts({
   readonly onOpen: (sendingId: string) => void;
 }) {
   const t = useTranslations("PalletsFloor.road");
+  const format = useFormatter();
   const { organization } = useWorkspace();
+  const lateCount = useLateCount(road, clock);
+  const { items, more } = road;
   return (
     <div className="grid gap-4">
       {byPart(items, clock, organization?.timezone ?? "UTC").map(
         ({ part, rows }) => (
-          <Part key={part} part={part} count={rows.length}>
+          <Part
+            key={part}
+            part={part}
+            count={
+              part === "late"
+                ? lateCount(rows.length)
+                : format.number(rows.length)
+            }
+          >
             {rows.map((row) => (
               <Row
                 key={row.id}
@@ -82,11 +103,10 @@ function Part({
   children,
 }: {
   readonly part: RoadPart;
-  readonly count: number;
+  readonly count: string;
   readonly children: React.ReactNode;
 }) {
   const t = useTranslations("PalletsFloor.road");
-  const format = useFormatter();
   const id = useId();
   const Icon = ICON[part];
   return (
@@ -100,7 +120,7 @@ function Part({
       >
         <Icon aria-hidden="true" className="size-4 shrink-0" />
         {t(`parts.${part}`)}
-        <span className="tabular-nums">{format.number(count)}</span>
+        <span className="tabular-nums">{count}</span>
       </h2>
       <RowList flush>{children}</RowList>
     </section>
@@ -208,7 +228,6 @@ const MOST_SIGNS = 4;
  * Nothing while there is none, and so always where the step is off.
  */
 export function RoadEntry({ warehouseId }: { readonly warehouseId: string }) {
-  const t = useTranslations("PalletsFloor.road");
   const { organization } = useWorkspace();
   const clock = useBusinessClock(organization?.timezone);
   const road = valueOf(
@@ -217,7 +236,21 @@ export function RoadEntry({ warehouseId }: { readonly warehouseId: string }) {
       clock === undefined ? "skip" : { warehouseId, today: clock.today },
     ),
   );
-  if (!clock || !road || (!road.items.length && !road.more)) return null;
+  return clock && road && (road.items.length || road.more) ? (
+    <RoadLine road={road} clock={clock} />
+  ) : null;
+}
+
+function RoadLine({
+  road,
+  clock,
+}: {
+  readonly road: OnTheRoad;
+  readonly clock: BusinessClock;
+}) {
+  const t = useTranslations("PalletsFloor.road");
+  const { organization } = useWorkspace();
+  const lateCount = useLateCount(road, clock);
   const { items, more } = road;
   const timezone = organization?.timezone ?? "UTC";
   const late = items.filter((row) => roadPart(row, clock, timezone) === "late");
@@ -244,7 +277,7 @@ export function RoadEntry({ warehouseId }: { readonly warehouseId: string }) {
               {late.length ? (
                 <span className="font-semibold text-danger">
                   {" · "}
-                  {t("late", { count: late.length })}
+                  {t("late", { shown: lateCount(late.length) })}
                 </span>
               ) : null}
             </>
