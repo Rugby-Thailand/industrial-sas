@@ -94,3 +94,87 @@ it("only shows them to somebody who may not change them", async () => {
   expect(screen.queryByRole("button", { name: /wheels/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "Add a truck" })).toBeNull();
 });
+
+const carriers = async () => {
+  const [settings] = (await own.world.rows(
+    "stockSettings",
+  )) as Doc<"stockSettings">[];
+  return settings?.trucks?.carriers?.map(({ id: _, ...carrier }) => carrier);
+};
+
+it("keeps who drives the trucks, and which one they use most", async () => {
+  const { container } = await open({});
+  await press("Add a company");
+  // The first one is most likely the usual one.
+  expect(
+    await screen.findByRole("checkbox", {
+      name: "Most trucks go with this one",
+    }),
+  ).toBeChecked();
+  await type(/^Hours/, "400");
+  await type(/^Their page/, "http://track.example.com/{number}");
+  await press("Save");
+  expect(await screen.findByText("Give it a name")).toBeVisible();
+  expect(screen.getByText("Enter whole hours from 1 to 336")).toBeVisible();
+  expect(screen.getByText("Start with https://")).toBeVisible();
+  expect((await axe(container)).violations).toEqual([]);
+  await type(/^Name/, "Chai Express");
+  await type(/^Hours/, "24");
+  await type(/^Their page/, "https://track.example.com/{number}");
+  await press("Save");
+  expect(await button(/^Chai Express/)).toHaveTextContent(
+    /24 hours · has a page.*Usual/,
+  );
+
+  await press("Add a company");
+  await type(/^Name/, "chai express ");
+  await press("Save");
+  // Nobody could tell the two apart.
+  expect(await screen.findByText("This name is taken")).toBeVisible();
+  await type(/^Name/, "Our own driver");
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: "Most trucks go with this one" }),
+  );
+  await press("Save");
+  expect(await button(/^Our own driver/)).toHaveTextContent(/Usual/);
+  expect(await button(/^Chai Express/)).not.toHaveTextContent(/Usual/);
+  const page = "https://track.example.com/{number}";
+  await waitFor(async () =>
+    expect(await carriers()).toEqual([
+      { name: "Chai Express", page, hours: 24 },
+      { name: "Our own driver", usual: true },
+    ]),
+  );
+  await press(/^Chai Express/);
+  await press("Remove Chai Express");
+  await waitFor(async () => expect(await carriers()).toHaveLength(1));
+  expect(screen.queryByText("Chai Express")).toBeNull();
+});
+
+it("only shows who drives to somebody who may not change it", async () => {
+  own = await planPage({ plan: "skip" });
+  await own.world.t.run(async (ctx) => {
+    const settings = await ctx.db.query("stockSettings").first();
+    const trucks = {
+      ...settings!.trucks,
+      carriers: [
+        { id: "chai", name: "Chai Express", hours: 24, usual: true as const },
+      ],
+    };
+    await ctx.db.patch(settings!._id, { trucks });
+  });
+  own.mayDo("handleGoods");
+  own.show(<TruckSettingsScreen />, "settings/trucks");
+  expect(await screen.findByText("Chai Express")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Chai Express/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Add a company" })).toBeNull();
+});
+
+it("asks for no company where nobody follows what left", async () => {
+  await open({ arrive: "off" });
+  expect(await screen.findByText("Ask what left today")).toBeVisible();
+  await settled();
+  expect(
+    screen.queryByRole("heading", { name: "Delivery companies" }),
+  ).toBeNull();
+});

@@ -28,6 +28,7 @@ import {
   TRUCK_HOURS,
   type ChosenTrucks,
 } from "../../../../convex/model/stock/trucks";
+import { Carriers } from "./Carriers";
 import { SettingRow } from "./SettingRow";
 import { TruckSizes } from "./TruckSizes";
 import { useQueuedChoices } from "./useQueuedChoices";
@@ -63,11 +64,15 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
   const steps = valueOf(useQuery(stockSettingsRefs.get, { warehouseId }));
   // Shown and saved at once, so nothing is switched off while it saves.
   const { unsaved, choose: queue } = useQueuedChoices<ChosenTrucks>(
-    ({ sizes, ...set }, _version, done, refused) =>
+    ({ sizes, carriers, ...set }, _version, done, refused) =>
       save.run(
         {
           warehouseId,
-          set: { ...set, ...(sizes ? { sizes: [...sizes] } : {}) },
+          set: {
+            ...set,
+            ...(sizes ? { sizes: [...sizes] } : {}),
+            ...(carriers ? { carriers: [...carriers] } : {}),
+          },
         },
         done,
         refused,
@@ -143,6 +148,12 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
         <TruckSizes
           sizes={rules.sizes}
           onChange={mayChange ? (sizes) => choose({ sizes }) : undefined}
+        />
+      ) : null}
+      {flow && flow.arrive !== "off" ? (
+        <Carriers
+          carriers={rules.carriers}
+          onChange={mayChange ? (carriers) => choose({ carriers }) : undefined}
         />
       ) : null}
       <ErrorNotice message={save.failure?.message ?? null} />
