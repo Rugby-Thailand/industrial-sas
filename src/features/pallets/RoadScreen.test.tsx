@@ -377,6 +377,9 @@ describe("what one customer gets", () => {
     show();
     await heading("Siam");
     expect(screen.getByText("You may only look at this")).toBeVisible();
+    // Nobody here can add it.
+    expect(screen.getByText("Chai Express")).toBeVisible();
+    expect(screen.queryByText(/^Add their number/)).toBeNull();
     for (const name of [
       /arrived/,
       /elivered/,
@@ -384,6 +387,24 @@ describe("what one customer gets", () => {
       new RegExp(await codeOf(0)),
     ])
       expect(screen.queryByRole("button", { name })).toBeNull();
+  });
+
+  it("asks who drives it only where somebody can say so", async () => {
+    await begin();
+    const truck = await siamOnly();
+    show();
+    expect(await screen.findByText("Who drives it?")).toBeVisible();
+    const sending = await w.sendingOf(truck);
+    await w.arrived(sending);
+    await refresh();
+    expect(await screen.findByText("Not known yet")).toBeVisible();
+    expect(screen.queryByText("Who drives it?")).toBeNull();
+    cleanup();
+    expectWritten(await w.unsaying(sending));
+    who.rights = new Set();
+    show(undefined, "th");
+    expect(await screen.findByText("ยังไม่รู้")).toBeVisible();
+    expect(screen.queryByText("ใครไปส่ง")).toBeNull();
   });
 
   it("opens in its own warehouse, and Back is where the link was", async () => {

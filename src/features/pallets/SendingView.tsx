@@ -188,6 +188,7 @@ function Sending({
           <DeliveryRow
             sending={sending}
             clock={clock}
+            mayChange={maySay && can}
             onChange={
               maySay && can && !busy
                 ? () => {
@@ -307,10 +308,14 @@ const BIG = "h-14 text-lg [&_svg]:size-5";
 function DeliveryRow({
   sending,
   clock,
+  mayChange,
   onChange,
 }: {
   readonly sending: SendingPage;
   readonly clock: BusinessClock;
+  /** Only then is there something to ask. */
+  readonly mayChange: boolean;
+  /** Missing while something else is saved. */
   readonly onChange: (() => void) | undefined;
 }) {
   const t = useTranslations("PalletsFloor.road");
@@ -331,11 +336,11 @@ function DeliveryRow({
           className={`size-5 shrink-0 ${late ? "text-danger" : "text-link"}`}
         />
       }
-      title={carrier?.name ?? t("noCarrier")}
+      title={carrier?.name ?? t(mayChange ? "noCarrier" : "form.nobody")}
       facts={
         trackingNumber !== null
           ? t("number", { number: trackingNumber })
-          : needsNumber && !said
+          : needsNumber && mayChange
             ? t("noNumber")
             : null
       }
