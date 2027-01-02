@@ -75,6 +75,7 @@ const FLOOR = "stock/floor:today";
 const DUE = "customers/due:listDueCustomers";
 const NAMES = "customers/linking:reviewSummary";
 const CHATS = "customerLine/chats:counts";
+const PROBLEMS = "customers/problems:waitingCount";
 const QUOTATIONS = "sales/reads:waitingCount";
 const ORDERS = "sales/ordersReads:waitingCount";
 const floor = (over: object = {}) =>
@@ -213,6 +214,7 @@ it("reads and shows only what the reader may open", () => {
     [DUE]: "skip",
     [NAMES]: "skip",
     [CHATS]: "skip",
+    [PROBLEMS]: "skip",
     [QUOTATIONS]: "skip",
     [ORDERS]: "skip",
   });
@@ -264,6 +266,25 @@ it("shows nothing of the warehouse without a chosen one", () => {
   mocks.granted = PLANNER;
   show(["planner.palletFloor", "planner.palletJobs"]);
   expect(mocks.calls[FLOOR]).toBe("skip");
+  expect(screen.queryByRole("region")).toBeNull();
+});
+
+it("counts the problems the reader looks after, and opens those", () => {
+  mocks.answers[PROBLEMS] = ok({ count: 2, more: false });
+  // Nobody needs the warehouse for them.
+  mocks.granted = [CUSTOMERS[0]!];
+  const view = show(["planner.customerProblems"]);
+  expect(lines()).toEqual([
+    [
+      "/master-data/customers/problems?mine=1",
+      "Customer problems2 wait for you",
+    ],
+  ]);
+  mocks.answers[PROBLEMS] = { status: "error", error: new Error("offline") };
+  view.rerender(ui(["planner.customerProblems"]));
+  expect(lines()[0]![1]).toBe("Customer problemsCould not be counted");
+  mocks.answers[PROBLEMS] = ok({ count: 0, more: false });
+  view.rerender(ui(["planner.customerProblems"]));
   expect(screen.queryByRole("region")).toBeNull();
 });
 

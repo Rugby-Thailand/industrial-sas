@@ -70,6 +70,7 @@ const report = {
     LOCATION_LABEL_SCAN: metrics(),
     STAFF_CHAT: metrics(),
     CUSTOMER_SETUP: metrics(),
+    CUSTOMER_PROBLEM: metrics(),
     AI_SEARCH: metrics(),
   },
   breakdown: [],

@@ -2,10 +2,11 @@ import { v } from "convex/values";
 import { customerLinkSource } from "../lib/validators";
 import { CONTACT_ROLES, UNLOADING, VEHICLES } from "../model/customers/places";
 import {
-  COMPLAINT_STATUSES,
-  CONTAINER_OWNERS,
-  DOCUMENT_KINDS,
-} from "../model/customers/records";
+  PROBLEM_FIXES,
+  PROBLEM_KINDS,
+  PROBLEM_STATUSES,
+} from "../model/customers/problems";
+import { CONTAINER_OWNERS, DOCUMENT_KINDS } from "../model/customers/records";
 import {
   PALLET_TYPES,
   RULE_SCOPES,
@@ -190,16 +191,22 @@ export const contactFields = {
   email: v.optional(v.string()),
 };
 export const documentKind = literals(DOCUMENT_KINDS);
-export const complaintFields = {
+export const problemKind = literals(PROBLEM_KINDS);
+export const problemFix = literals(PROBLEM_FIXES);
+export const problemStatus = literals(PROBLEM_STATUSES);
+/** What whoever saves a problem fills in. */
+export const problemFields = {
   receivedOn: v.string(),
+  kind: problemKind,
+  /** What the customer said, in their words. */
   words: v.string(),
+  /** Pieces. */
   quantity: v.optional(v.number()),
-  containment: v.optional(v.string()),
-  rootCause: v.optional(v.string()),
-  correctiveAction: v.optional(v.string()),
-  owner: v.optional(v.string()),
-  status: literals(COMPLAINT_STATUSES),
-  closedOn: v.optional(v.string()),
+  /** Job numbers affected, as written on the ticket. */
+  jobs: v.array(v.string()),
+  productIds: v.array(v.id("finishedGoodsProducts")),
+  /** Photos, in the order they were added. */
+  files: v.array(v.id("customerDocuments")),
 };
 export const containerOwner = literals(CONTAINER_OWNERS);
 

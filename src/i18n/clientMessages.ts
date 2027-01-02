@@ -43,6 +43,7 @@ export const ROUTE_NAMESPACES = {
     "Workspace",
     "Customers",
     "CustomerProfile",
+    "CustomerProblems",
     "CustomerWork",
     // The Price approver's card of it.
     "CreditLimit",
@@ -58,6 +59,16 @@ export const ROUTE_NAMESPACES = {
     // Its sheets and their refusals are the customer record ones.
     "CustomerProfile",
     "Signs",
+    "Panel",
+  ],
+  "(desktop)/master-data/customers/problems": [
+    "App",
+    "AuthorizationRefusal",
+    "Workspace",
+    "Customers",
+    // Its sheets and their refusals are the customer record ones.
+    "CustomerProfile",
+    "CustomerProblems",
     "Panel",
   ],
   "(desktop)/master-data/customers/line": [

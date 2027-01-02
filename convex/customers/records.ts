@@ -1,6 +1,6 @@
 /**
- * What people record about a customer over time: notes, complaints (8D-light)
- * and the returnable containers one side lends the other.
+ * What people record about a customer over time: notes and the returnable
+ * containers one side lends the other. Problems are in `problems.ts`.
  */
 import { v } from "convex/values";
 
@@ -24,7 +24,6 @@ import {
   RECORD_LIMITS,
   containerBalance,
   requiredText,
-  validateComplaint,
 } from "../model/customers/records";
 import { fail, ok } from "../model/result";
 import {
@@ -39,14 +38,12 @@ import {
   writeCustomerChild,
 } from "./childWrites";
 import { customerProductRange } from "./linking";
-import { complaintFields, containerOwner } from "./validators";
-import { allowedCustomerWarehouses, readableProducts } from "./warehouseScope";
+import { containerOwner } from "./validators";
+import { allowedCustomerWarehouses } from "./warehouseScope";
 
 type Note = Doc<"customerNotes">;
-type Complaint = Doc<"customerComplaints">;
 type Container = Doc<"customerContainers">;
 type Move = Doc<"customerContainerMoves">;
-const COMPLAINTS_LISTED = 50;
 /** Products offered to pick from, over the warehouses the reader sees. */
 const PRODUCT_CHOICES = 100;
 const PRODUCT_CHOICE_WAREHOUSES = 20;
@@ -132,64 +129,7 @@ export const removeCustomerNote = mutationWithOrg({
   },
 });
 
-export const listCustomerComplaints = queryWithOrg({
-  ...readCustomerRecords,
-  args: customerReadArgs,
-  returns: v.array(
-    v.object({
-      complaintId: v.id("customerComplaints"),
-      ...complaintFields,
-      jobs: v.array(v.string()),
-      products: v.array(
-        v.object({
-          productId: v.id("finishedGoodsProducts"),
-          /** Absent when its warehouse is outside the reader's access. */
-          name: v.optional(v.string()),
-        }),
-      ),
-      version: v.number(),
-      updatedAt: v.number(),
-      updatedBy: v.union(v.string(), v.null()),
-    }),
-  ),
-  handler: async (ctx, { customerId }) => {
-    const nameOf = memberNames(ctx);
-    const productOf = readableProducts(ctx);
-    const rows = await ctx.tenantDb
-      .byIndex<Complaint>(
-        "customerComplaints",
-        "by_orgId_customerId_receivedOn",
-        [{ field: "customerId", value: customerId }],
-      )
-      .take(COMPLAINTS_LISTED, "desc");
-    return Promise.all(
-      rows.map(async (row) => {
-        const fields = Object.fromEntries(
-          Object.keys(complaintFields).flatMap((field) => {
-            const value = row[field as keyof typeof complaintFields];
-            return value === undefined ? [] : [[field, value]];
-          }),
-        ) as Pick<Complaint, keyof typeof complaintFields>;
-        return {
-          complaintId: row._id,
-          ...fields,
-          jobs: row.jobs,
-          products: await Promise.all(
-            row.productIds.map(async (productId) => {
-              const product = await productOf(productId);
-              return { productId, ...(product ? { name: product.name } : {}) };
-            }),
-          ),
-          version: row.version,
-          updatedAt: row.updatedAt,
-          updatedBy: await nameOf(row.updatedByUserId),
-        };
-      }),
-    );
-  },
-});
-
-/** The customer's products to link a document or a complaint to. */
+/** The customer's products to link a document or a problem to. */
 export const listCustomerProductChoices = queryWithOrg({
   ...readCustomerRecords,
   args: customerReadArgs,
@@ -226,55 +166,6 @@ export const listCustomerProductChoices = queryWithOrg({
     }
     return { products, complete };
   },
-});
-
-export const saveCustomerComplaint = mutationWithOrg({
-  ...editCustomerRecords,
-  args: {
-    ...childWriteArgs,
-    complaintId: v.optional(v.id("customerComplaints")),
-    ...complaintFields,
-    jobs: v.array(v.string()),
-    productIds: v.array(v.id("finishedGoodsProducts")),
-  },
-  returns: childOutcome,
-  handler: (ctx, args) =>
-    writeCustomerChild<Complaint>(ctx, args, {
-      table: "customerComplaints",
-      operation: "customer.complaint.save",
-      documentId: args.complaintId,
-      fields: async (before) => {
-        const valid = validateComplaint(args);
-        if (!valid.ok) return valid;
-        const jobs = [
-          ...new Set(args.jobs.map((job) => job.trim()).filter(Boolean)),
-        ];
-        if (
-          jobs.length > RECORD_LIMITS.complaintJobs ||
-          jobs.some((job) => job.length > RECORD_LIMITS.title)
-        )
-          return invalid("jobs");
-        const productIds = [...new Set(args.productIds)];
-        if (productIds.length > RECORD_LIMITS.complaintProducts)
-          return invalid("productIds");
-        const productOf = readableProducts(ctx);
-        const toCheck = productIds.filter(
-          // One already on the complaint stays, whoever edits it now.
-          (productId) => !before?.productIds.includes(productId),
-        );
-        const checked = await Promise.all(toCheck.map(productOf));
-        if (checked.some((product) => product?.customerId !== args.customerId))
-          return invalid("productIds");
-        return ok({
-          ...Object.fromEntries(
-            Object.keys(complaintFields).map((field) => [field, undefined]),
-          ),
-          ...valid.value,
-          jobs,
-          productIds,
-        });
-      },
-    }),
 });
 
 const activeContainers = (

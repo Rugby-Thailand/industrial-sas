@@ -240,6 +240,7 @@
       "pallets": "{left} of {all} pallets left the factory",
       "problems": "Problems",
       "openProblems": "{count, plural, one {# open} other {# open}}",
+      "moreOpenProblems": "More than {number} open",
       "none": "None",
       "more": "and {number} more",
       "leaves": "Delivery: {day}"

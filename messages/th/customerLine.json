@@ -240,6 +240,7 @@
       "pallets": "ออกจากโรงงานแล้ว {left} จาก {all} พาเลท",
       "problems": "ปัญหา",
       "openProblems": "ยังไม่เสร็จ {count} เรื่อง",
+      "moreOpenProblems": "ยังไม่เสร็จมากกว่า {number} เรื่อง",
       "none": "ไม่มี",
       "more": "และอีก {number}",
       "leaves": "กำหนดส่ง {day}"

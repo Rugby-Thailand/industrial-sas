@@ -59,8 +59,8 @@ type SectionProps = {
   readonly onFilter: (filter: CustomerWorkspaceJobFilter) => void;
   /** For the overview: ages of what is in stock, once read. */
   readonly stock?: CustomerWork["stock"] | undefined;
-  /** For the overview: open complaints, first under Needs attention. */
-  readonly complaints?: ReactNode;
+  /** For the overview: open problems, first under Needs attention. */
+  readonly problems?: ReactNode;
 };
 
 export function CustomerWarehouseSection({
@@ -73,13 +73,13 @@ export function CustomerWarehouseSection({
   onSection,
   onFilter,
   stock,
-  complaints,
+  problems,
 }: SectionProps) {
   const t = useTranslations("Customers.workspace");
   if (loading) return <LedgerPanelStatus state={{ kind: "LOADING" }} />;
   if (!shell?.access.canViewWarehouseData || !shell.scopeAvailable)
     return section === "overview" ? (
-      <AttentionCard complaints={complaints} />
+      <AttentionCard problems={problems} />
     ) : null;
   const args = {
     customerId,
@@ -88,7 +88,7 @@ export function CustomerWarehouseSection({
       : { warehouseId: warehouse as Id<"warehouses"> }),
   };
   if (section === "overview") {
-    const overview = { args, shell, onSection, stock, complaints };
+    const overview = { args, shell, onSection, stock, problems };
     return shell.overviewCursor ? (
       <ContinuedWarehouseOverview {...overview} cursor={shell.overviewCursor} />
     ) : (
@@ -130,7 +130,7 @@ type OverviewProps = {
   readonly args: ScopeArgs;
   readonly onSection: SectionProps["onSection"];
   readonly stock: SectionProps["stock"];
-  readonly complaints: ReactNode;
+  readonly problems: ReactNode;
 };
 
 /** Keep each activity page subscribed so inserts and removals update its totals. */
@@ -181,18 +181,18 @@ function ContinuedWarehouseOverview({
 }
 
 type AttentionProps = {
-  readonly complaints: ReactNode;
+  readonly problems: ReactNode;
   readonly review?: ReactNode;
   readonly unmapped?: ReactNode;
 };
 
-function AttentionCard({ complaints, review, unmapped }: AttentionProps) {
+function AttentionCard({ problems, review, unmapped }: AttentionProps) {
   const t = useTranslations("Customers.workspace");
-  if (!complaints && !review && !unmapped) return null;
+  if (!problems && !review && !unmapped) return null;
   return (
     <SectionCard title={t("attention")}>
       <RowList plain>
-        {complaints}
+        {problems}
         {review}
         {unmapped}
       </RowList>
@@ -304,13 +304,13 @@ function WarehouseOverview({
   args,
   onSection,
   stock,
-  complaints,
+  problems,
 }: OverviewProps) {
   const t = useTranslations("Customers.workspace");
   const profile = useTranslations("CustomerProfile.stock");
   const format = useFormatter();
   const rollup = shell.rollup;
-  if (!rollup) return <AttentionCard complaints={complaints} />;
+  if (!rollup) return <AttentionCard problems={problems} />;
   const showUnmapped =
     rollup.unmappedJobs.count > 0 || !rollup.unmappedJobs.complete;
   const bounded = ({
@@ -336,7 +336,7 @@ function WarehouseOverview({
       <WarehouseAttention
         args={args}
         canReview={shell.access.canReview}
-        complaints={complaints}
+        problems={problems}
         unmapped={
           showUnmapped ? (
             <ListRow

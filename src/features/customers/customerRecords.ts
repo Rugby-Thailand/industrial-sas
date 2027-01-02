@@ -12,9 +12,11 @@ export type Contact = Places["contacts"][number];
 export type CustomerDocument = RefValue<
   typeof api.customers.documents.listCustomerDocuments
 >[number];
-export type Complaint = RefValue<
-  typeof api.customers.records.listCustomerComplaints
->[number];
+/** A problem as it is opened, and as one row of a list. */
+export type Problem = NonNullable<RefValue<typeof api.customers.problems.get>>;
+export type ProblemRow = RefValue<
+  typeof api.customers.problems.list
+>["problems"][number];
 export type Container = RefValue<
   typeof api.customers.records.listCustomerContainers
 >[number];

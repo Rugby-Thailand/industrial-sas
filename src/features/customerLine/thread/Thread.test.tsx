@@ -652,11 +652,8 @@ describe("whose chat it is", () => {
 });
 
 describe("the customer", () => {
-  it("is beside the chat where there is room, with what went wrong", () => {
-    desk.problems = [
-      { status: "OPEN", words: "Wet boxes" },
-      { status: "CLOSED", words: "Late" },
-    ];
+  it("is beside the chat where there is room, with what went wrong", async () => {
+    desk.problems = [{ words: "Wet boxes" }];
     show(<ChatsScreen />);
     const facts = within(
       screen.getByRole("complementary", { name: "Customer" }),
@@ -666,8 +663,13 @@ describe("the customer", () => {
     expect(
       facts.getByRole("link", { name: "Open the customer" }),
     ).toHaveAttribute("href", "/master-data/customers/customer-1");
+    expect(facts.queryByText("Late")).toBeNull();
     // The reader has no warehouse, so nothing is said about jobs.
     expect(facts.queryByText("Open jobs")).toBeNull();
+    await change((now) => {
+      now.moreProblems = true;
+    });
+    expect(facts.getByText("More than 1 open")).toBeInTheDocument();
   });
 
   it("opens over the chat where there is none, and Back closes it", async () => {

@@ -281,11 +281,13 @@ describe("the other modules' bars", () => {
     expect(bar("customers", [read])).toEqual([
       "planner.customers",
       "planner.customerReview",
+      "planner.customerProblems",
     ]);
     expect(bar("customers", [read, CODE.customerLine.read])).toEqual([
       "planner.customers",
       "planner.customerReview",
       "planner.customerLine",
+      "planner.customerProblems",
     ]);
     expect(bar("customers", [CODE.customerLine.read])).toEqual([]);
   });

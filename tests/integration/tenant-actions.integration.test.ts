@@ -1,14 +1,17 @@
 import { seedFixtureAuthorization } from "../fixtures/policy-fixture-permissions";
 
-import { makeFunctionReference } from "convex/server";
+import { internalQueryGeneric, makeFunctionReference } from "convex/server";
 import { ConvexError, v, type GenericId, type Value } from "convex/values";
 import { describe, expect, it } from "vitest";
 
+import type { Doc } from "../../convex/_generated/dataModel";
 import { AuthorizationDeclarationError } from "../../convex/lib/authorization";
 import {
   actionWithOrg,
+  queryWithOrg,
   type TenantFunctionOutcome,
 } from "../../convex/lib/tenantFunctions";
+import { tenantHandler } from "../../convex/lib/tenantRegistry";
 import {
   createConvexTenantWorld,
   storedAuditEvents,
@@ -47,6 +50,40 @@ const throwingAction = actionWithOrg({
   },
 });
 
+/** What happens between the action's own check and its read. */
+let meanwhile: () => Promise<unknown> = async () => {};
+/** Declares the one query it may run. */
+const readingAction = actionWithOrg({
+  args: { warehouseId: v.id("warehouses"), asked: v.id("warehouses") },
+  returns: v.object({ capabilities: v.array(v.string()), read: v.any() }),
+  permissionCode: "fixture.label.print",
+  target: { table: "warehouses" },
+  warehouseId: ({ warehouseId }) => warehouseId,
+  reads: makeFunctionReference<"query">("testing/actionFixture:own"),
+  handler: async (ctx, { asked }) => {
+    await meanwhile();
+    return {
+      capabilities: Object.keys(ctx).sort(),
+      read: await ctx.read?.({ asked }),
+    };
+  },
+});
+const warehouseCode = queryWithOrg({
+  args: { asked: v.id("warehouses") },
+  returns: v.union(v.string(), v.null()),
+  permissionCode: "fixture.audit.read",
+  target: { table: "warehouses" },
+  handler: async (ctx, { asked }) =>
+    (await ctx.tenantDb.get<Doc<"warehouses">>("warehouses", asked))?.code ??
+    null,
+});
+/** As an action declares it: internal, and with the caller's own rights. */
+const own = internalQueryGeneric({
+  args: { asked: v.id("warehouses") },
+  handler: (ctx, args) =>
+    tenantHandler(warehouseCode)(ctx as never, { auth: ctx.auth }, args),
+});
+
 /** An OR gate: the seeded SUPERVISOR holds only the second code. */
 const anyGateAction = actionWithOrg({
   args: { codes: v.array(v.string()) },
@@ -73,6 +110,8 @@ const ACTION_MODULES: ConvexTestModuleMap = {
   "../convex/testing/actionFixture.ts": () =>
     Promise.resolve({
       inspectAction,
+      readingAction,
+      own,
       throwingAction,
       anyGateAction,
       deniedAnyGateAction,
@@ -94,6 +133,15 @@ const inspectReference = makeFunctionReference<
   },
   TenantFunctionOutcome<InspectionResult>
 >("testing/actionFixture:inspectAction");
+
+const readingReference = makeFunctionReference<
+  "action",
+  { warehouseId: GenericId<"warehouses">; asked: GenericId<"warehouses"> },
+  TenantFunctionOutcome<{
+    readonly capabilities: readonly string[];
+    readonly read: TenantFunctionOutcome<string | null>;
+  }>
+>("testing/actionFixture:readingAction");
 
 const throwingReference = makeFunctionReference<
   "action",
@@ -171,6 +219,47 @@ describe("tenant-bound Convex actions", () => {
       requestId: outcome.requestId,
     });
     expect(audit[0]).not.toHaveProperty("denialReason");
+  });
+
+  it("runs the one query it declares with the caller's rights, and holds no other way to read", async () => {
+    const world = await actionWorld();
+    const { alphaA: warehouseId, alphaB } = world.warehouses;
+    const ask = async (asked = warehouseId) => {
+      const outcome = await world.t
+        .withIdentity(identity("a"))
+        .action(readingReference, { warehouseId, asked });
+      if (!outcome.ok) throw new Error("expected an allowed action outcome");
+      return outcome.value;
+    };
+    expect(await ask()).toEqual({
+      capabilities: [
+        "aiUsage",
+        "identity",
+        "permission",
+        "read",
+        "requestId",
+        "targetStatus",
+        "tenant",
+      ],
+      read: { ok: true, value: "ALPHA", requestId: expect.any(String) },
+    });
+    // Of the other organization.
+    expect((await ask(alphaB)).read).toMatchObject({ ok: true, value: null });
+
+    // The right is asked for again, as it may be gone by then.
+    meanwhile = () =>
+      world.t.run(async (ctx) => {
+        for await (const held of ctx.db.query("membershipRoles"))
+          await ctx.db.delete(held._id);
+      });
+    try {
+      expect((await ask()).read).toMatchObject({
+        ok: false,
+        denial: { kind: "AUTHORIZATION_DENIED" },
+      });
+    } finally {
+      meanwhile = async () => {};
+    }
   });
 
   it("returns the resolver's safe anonymous denial", async () => {

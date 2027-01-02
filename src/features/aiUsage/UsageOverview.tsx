@@ -12,6 +12,7 @@ import {
   ImageIcon,
   Info,
   MessageCircle,
+  MessageSquareWarning,
   ScanText,
   Search,
   ShieldCheck,
@@ -42,6 +43,7 @@ const FEATURE_ICONS: Readonly<Record<Feature, LucideIcon>> = {
   LOCATION_LABEL_SCAN: ScanText,
   AI_SEARCH: Search,
   CUSTOMER_SETUP: ClipboardList,
+  CUSTOMER_PROBLEM: MessageSquareWarning,
   STAFF_CHAT: MessageCircle,
 };
 
@@ -56,6 +58,7 @@ const FEATURE_UNITS = {
   LOCATION_LABEL_SCAN: PHOTO,
   AI_SEARCH: { count: "unitSearches", average: "averageSearch" },
   CUSTOMER_SETUP: REQUEST,
+  CUSTOMER_PROBLEM: REQUEST,
   STAFF_CHAT: REQUEST,
 } as const satisfies Readonly<
   Record<Feature, { readonly count: string; readonly average: string }>

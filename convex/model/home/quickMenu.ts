@@ -85,6 +85,8 @@ const STANDARD_QUICK_MENU_KEYS = [
   "planner.inventoryDashboard",
   "planner.storageLocations",
   "planner.customers",
+  "planner.customerProblems",
+  "planner.newProblem",
   "hr.today",
   "hr.requests",
   "hr.payslips",
@@ -179,6 +181,8 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
       planner("planner.inventoryDashboard", CODE.inventoryDashboard.read),
       planner("planner.storageLocations"),
       planner("planner.customers", NAVIGATION_PERMISSION.customers),
+      planner("planner.customerProblems", NAVIGATION_PERMISSION.customers),
+      planner("planner.newProblem", NAVIGATION_PERMISSION.customerManage),
       hr("hr.today"),
       hr("hr.requests", undefined, "CORRECTION_DECIDED"),
       hr("hr.payslips", undefined, "PAYSLIPS"),
@@ -236,26 +240,31 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
 export const QUICK_MENU_BY_KEY: ReadonlyMap<QuickMenuKey, QuickMenuEntry> =
   new Map(QUICK_MENU_CATALOG.map((entry) => [entry.key, entry]));
 
-/** Tiles gated by their own grant alone, without the module entry grant. */
-const STANDALONE_QUICK_MENU_KEYS: ReadonlySet<QuickMenuKey> = new Set([
-  "planner.customers",
-  "admin.access",
+/** Tiles that do not ask for their module's entry grant, and what they ask. */
+const OTHER_ENTRY: ReadonlyMap<QuickMenuKey, string | null> = new Map([
+  // Their own grant is enough.
+  ["planner.customers", null],
+  ["planner.customerProblems", null],
+  ["admin.access", null],
   // Granted only with the staffLine entitlement (`visibleCodes`).
-  "admin.staffLine",
+  ["admin.staffLine", null],
+  // Whoever saves a problem has to see the customers too.
+  ["planner.newProblem", NAVIGATION_PERMISSION.customers],
 ]);
+
+/** What a tile asks for beside one of its own permissions. */
+function entryPermission(entry: QuickMenuEntry): string | null {
+  if (entry.module === "purchasing" || entry.module === "sales") return null;
+  const other = OTHER_ENTRY.get(entry.key);
+  return other === undefined ? MODULE_ENTRY_PERMISSION[entry.module] : other;
+}
 
 /** Permissions to examine for a tile, deduplicated. */
 export function quickMenuPermissions(entry: QuickMenuEntry): readonly string[] {
-  if (entry.module === "purchasing" || entry.module === "sales")
-    return entry.permissionCodes;
-  return STANDALONE_QUICK_MENU_KEYS.has(entry.key)
+  const needed = entryPermission(entry);
+  return needed === null
     ? entry.permissionCodes
-    : [
-        ...new Set([
-          MODULE_ENTRY_PERMISSION[entry.module],
-          ...entry.permissionCodes,
-        ]),
-      ];
+    : [...new Set([needed, ...entry.permissionCodes])];
 }
 
 /**
@@ -270,6 +279,8 @@ const DEFAULT_QUICK_MENU_LEAD: readonly QuickMenuKey[] = [
   "planner.palletJobs",
   "planner.storageMap",
   "planner.finishedGoods",
+  // For whoever may change customers: they hear it first.
+  "planner.newProblem",
   "hr.announcements",
   "hr.leave",
   "hr.payslips",
@@ -363,15 +374,14 @@ export function availableQuickMenuKeys(
   purchasingEnabled = false,
 ): QuickMenuKey[] {
   const held = new Set(granted);
-  return QUICK_MENU_CATALOG.filter(
-    (entry) =>
-      (entry.module === "purchasing"
-        ? purchasingEnabled
-        : entry.module === "sales" ||
-          STANDALONE_QUICK_MENU_KEYS.has(entry.key) ||
-          held.has(MODULE_ENTRY_PERMISSION[entry.module])) &&
-      entry.permissionCodes.some((code) => held.has(code)),
-  ).map((entry) => entry.key);
+  return QUICK_MENU_CATALOG.filter((entry) => {
+    const needed = entryPermission(entry);
+    return (
+      (entry.module !== "purchasing" || purchasingEnabled) &&
+      (needed === null || held.has(needed)) &&
+      entry.permissionCodes.some((code) => held.has(code))
+    );
+  }).map((entry) => entry.key);
 }
 
 export function defaultPinnedKeys(

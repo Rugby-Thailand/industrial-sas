@@ -328,9 +328,18 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("customers/documents:listCustomerDocuments", "query", () => ({
     customerId: "missing-customer",
   })),
-  example("customers/records:listCustomerComplaints", "query", () => ({
+  example("customers/records:listCustomerContainers", "query", () => ({
     customerId: "missing-customer",
   })),
+  example("customers/problems:get", "query", () => ({
+    problemId: "missing-problem",
+  })),
+  example("customers/problems:listOfCustomer", "query", () => ({
+    customerId: "missing-customer",
+  })),
+  example("customers/problems:list", "query", () => ({ view: "OPEN" })),
+  example("customers/problems:month", "query", () => ({ month: "2026-12" })),
+  example("customers/problemAi:propose", "action", () => ({ text: " " })),
   example("customers/activity:getCustomerActivity", "query", () => ({
     customerId: "missing-customer",
   })),

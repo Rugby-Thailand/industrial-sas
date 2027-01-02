@@ -16,7 +16,7 @@ import { hasFailed, valueOf, type Chat } from "./lineApi";
 const refs = {
   work: typedClientRef(api.customers.due.getCustomerWork),
   activity: typedClientRef(api.customers.activity.getCustomerActivity),
-  problems: typedClientRef(api.customers.records.listCustomerComplaints),
+  problems: typedClientRef(api.customers.problems.listOfCustomer),
 };
 /** As many lines as help to answer; the customer's page has the rest. */
 const SHOWN = 3;
@@ -160,7 +160,9 @@ function Problems({ customerId }: { readonly customerId: string }) {
     args: { customerId },
   });
   if (hasFailed(answer)) return null;
-  const open = valueOf(answer)?.filter(({ status }) => status === "OPEN");
+  const problems = valueOf(answer);
+  const open = problems?.open;
+  const number = open?.length ?? 0;
   return (
     <Part title={t("problems")}>
       {open === undefined ? (
@@ -170,7 +172,9 @@ function Problems({ customerId }: { readonly customerId: string }) {
       ) : (
         <>
           <p className="font-medium text-warning">
-            {t("openProblems", { count: open.length })}
+            {problems?.openMore
+              ? t("moreOpenProblems", { number })
+              : t("openProblems", { count: number })}
           </p>
           <p className="line-clamp-2 wrap-anywhere text-muted">
             {open[0]!.words}

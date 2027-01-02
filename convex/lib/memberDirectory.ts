@@ -35,6 +35,13 @@ export interface MemberDirectoryPort {
   readonly nameOf: (
     membership: Pick<Membership, "orgId" | "userId">,
   ) => Promise<string | null>;
+  /**
+   * The active membership of a user whose account is on. Like `displayName` it
+   * reads no clock: that its time has ended is for `get` to say.
+   */
+  readonly activeMembership: (
+    userId: string,
+  ) => Promise<GenericId<"memberships"> | null>;
   /** Active members in user order; null when more than `limit` exist. */
   readonly listActive: (
     limit: number,
@@ -139,6 +146,16 @@ export function createMemberDirectory(
       if (membership === null) return null;
       const user = await userOf(id);
       return user?.displayName ?? null;
+    },
+    activeMembership: async (userId: string) => {
+      const id = db.normalizeId("users", userId);
+      const membership = id === null ? null : await membershipOf(id);
+      return membership !== null &&
+        membership !== "ambiguous" &&
+        membership.status === "ACTIVE" &&
+        (await userOf(membership.userId))?.status === "ACTIVE"
+        ? membership._id
+        : null;
     },
     listActive: async (limit: number) => {
       const bounded = Math.min(

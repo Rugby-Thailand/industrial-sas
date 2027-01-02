@@ -19,6 +19,7 @@ export const FEATURES = Object.freeze([
   "LOCATION_LABEL_SCAN",
   "AI_SEARCH",
   "CUSTOMER_SETUP",
+  "CUSTOMER_PROBLEM",
   "STAFF_CHAT",
 ] as const);
 export type Feature = (typeof FEATURES)[number];

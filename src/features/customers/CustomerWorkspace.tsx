@@ -42,11 +42,11 @@ import { CustomerLineEntry } from "./CustomerLineEntry";
 import { CustomerRegistration } from "./CustomerProfileCards";
 import { ActivityCard } from "./CustomerActivity";
 import { CustomerAddMenu } from "./CustomerAddMenu";
-import { ComplaintsCard, useOpenComplaints } from "./CustomerComplaints";
 import { ContainersCard } from "./CustomerContainers";
 import { CustomerDirectory } from "./CustomerDirectory";
 import { CustomerDocuments } from "./CustomerDocuments";
 import { DefaultSiteCard, PlacesCards } from "./CustomerPlaces";
+import { ProblemsCard, useOpenProblems } from "./CustomerProblems";
 import { RequirementsAlert, RequirementsCard } from "./CustomerRequirements";
 import {
   CustomerWarehouseSection,
@@ -264,11 +264,11 @@ function WorkspaceContent({
   const places = answered(
     useQuery(api.customers.places.getCustomerPlaces, onProfile),
   );
-  const complaintsOutcome = useQuery(
-    api.customers.records.listCustomerComplaints,
+  const problemsOutcome = useQuery(
+    api.customers.problems.listOfCustomer,
     onProfile,
   );
-  const complaints = answered(complaintsOutcome);
+  const problems = answered(problemsOutcome);
   const containersOutcome = useQuery(
     api.customers.records.listCustomerContainers,
     onProfile,
@@ -294,12 +294,7 @@ function WorkspaceContent({
   );
   const linkedJobs = shell?.rollup?.linkedJobs ?? shell?.linkedJobsCount;
   const editor = useRequirementsEditor();
-  const openComplaints = useOpenComplaints({
-    customerId,
-    complaints,
-    canEdit,
-    today,
-  });
+  const openProblems = useOpenProblems(problems);
 
   useEffect(() => {
     if (access && !changingUrl && canonicalQuery !== query)
@@ -373,7 +368,7 @@ function WorkspaceContent({
       onSection={chooseSection}
       onFilter={chooseFilter}
       stock={work?.stock}
-      complaints={openComplaints.rows}
+      problems={openProblems.rows}
     />
   );
   const requirementsCard = requirements !== undefined && (
@@ -454,8 +449,7 @@ function WorkspaceContent({
               ) : null}
               {canEdit ? (
                 <CustomerAddMenu
-                  customerId={customerId}
-                  today={today}
+                  customer={customer}
                   onAddRequirements={
                     requirements === null ? editor.edit : undefined
                   }
@@ -608,7 +602,7 @@ function WorkspaceContent({
                   />
                 ) : null}
               </div>
-              {openComplaints.sheet}
+              {openProblems.sheet}
             </div>
           ) : section === "details" ? (
             <div className="grid items-start gap-4 xl:grid-cols-2">
@@ -643,15 +637,14 @@ function WorkspaceContent({
                     canEdit={canEdit}
                   />
                 ) : null}
-                {complaints ? (
-                  <ComplaintsCard
-                    customerId={customerId}
-                    complaints={complaints}
+                {problems ? (
+                  <ProblemsCard
+                    customer={customer}
+                    problems={problems}
                     canEdit={canEdit}
-                    today={today}
                   />
                 ) : null}
-                <CardLoading outcome={complaintsOutcome} />
+                <CardLoading outcome={problemsOutcome} />
                 {containers ? (
                   <ContainersCard
                     customerId={customerId}

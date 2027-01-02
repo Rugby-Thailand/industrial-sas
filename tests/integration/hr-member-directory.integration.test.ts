@@ -123,6 +123,28 @@ describe("member directory", () => {
     );
   });
 
+  it("gives the active membership of an account that is on, and no other", async () => {
+    const world = await createConvexTenantWorld();
+    const active = (userId: string, orgId?: Id<"organizations">) =>
+      directory(world, (m) => m.activeMembership(userId), orgId);
+    const person = await member(world, "Person", [
+      { status: "REVOKED" },
+      { status: "ACTIVE" },
+    ]);
+    expect(await active(person.userId)).toBe(person.ids[1]);
+    expect(await active(person.userId, world.orgB)).toBeNull();
+    expect(await active("not-an-id")).toBeNull();
+    for (const status of ["SUSPENDED", "REVOKED"] as const) {
+      await world.t.run((ctx) => ctx.db.patch(person.ids[1]!, { status }));
+      expect(await active(person.userId)).toBeNull();
+    }
+    await world.t.run(async (ctx) => {
+      await ctx.db.patch(person.ids[1]!, { status: "ACTIVE" });
+      await ctx.db.patch(person.userId, { status: "DEACTIVATED" });
+    });
+    expect(await active(person.userId)).toBeNull();
+  });
+
   it("answers another tenant's or an unknown user exactly as absent", async () => {
     const world = await createConvexTenantWorld();
     const outsider = await member(world, "Outsider", [{ status: "ACTIVE" }]);
@@ -167,10 +189,14 @@ describe("member directory", () => {
       const values = [
         await m.displayName(future.userId),
         await m.displayName(expired.userId),
+        await m.activeMembership(expired.userId),
       ];
       return { values, clockCalls: clock.mock.calls.length - before };
     });
-    expect(names).toEqual({ values: ["Future", "Expired"], clockCalls: 0 });
+    expect(names).toEqual({
+      values: ["Future", "Expired", expired.ids[0]],
+      clockCalls: 0,
+    });
     expect(
       await directory(world, async (m) => [
         (await m.get(future.userId))?.active,
