@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Id } from "../../../../convex/_generated/dataModel";
 import type { Refusal } from "../lineApi";
@@ -11,6 +11,7 @@ import {
   removeFile,
   removeUpload,
   sendBox,
+  sentPicture,
   setReminder,
   settleBox,
   uploadAgain,
@@ -280,5 +281,40 @@ describe("files", () => {
     await vi.waitFor(() => expect(names(A)).toEqual(["a.pdf"]));
     removeFile(A, readBox(A).files[0]!.fileId);
     expect(names(A)).toEqual([]);
+  });
+});
+
+describe("the pictures this browser sent", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("are shown until they are let go of, and never by an address that is dead", async () => {
+    const alive = new Set<string>();
+    let made = 0;
+    vi.stubGlobal(
+      "URL",
+      Object.assign(class extends URL {}, {
+        createObjectURL: () => {
+          const url = `blob:${(made += 1)}`;
+          alive.add(url);
+          return url;
+        },
+        revokeObjectURL: (url: string) => alive.delete(url),
+      }),
+    );
+    const photo = async (name: string) => {
+      addFiles(A, [new File(["x"], name, { type: "image/png" })], put);
+      await vi.waitFor(() => expect(names(A)).toEqual([name]));
+      const { asked, send, answer } = server();
+      const sent = sendBox(A, send);
+      answer(null);
+      await sent;
+      return asked[0]!.clientId;
+    };
+    const first = await photo("first.png");
+    expect(alive).toContain(sentPicture(first, 0));
+    let last = first;
+    for (let more = 0; more < 40; more += 1) last = await photo(`${more}.png`);
+    expect(sentPicture(first, 0)).toBeUndefined();
+    expect(alive).toContain(sentPicture(last, 0));
   });
 });

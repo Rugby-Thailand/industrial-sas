@@ -265,7 +265,8 @@ export function settleBox(key: string, arrived: ReadonlySet<string>) {
 
 /** The pictures this browser sent, so they stay while the chat loads its own. */
 const pictures = new Map<string, string>();
-const sentPictures = new Map<string, readonly (string | undefined)[]>();
+/** The files of the answers that had one; its picture can be gone since. */
+const sentFiles = new Map<string, readonly string[]>();
 const MAX_PICTURES = 40;
 const canShow = () => typeof URL.createObjectURL === "function";
 
@@ -278,15 +279,17 @@ function keepPicture(fileId: string, file: File) {
   URL.revokeObjectURL(url);
 }
 function rememberPhotos(clientId: string, files: readonly AnswerFile[]) {
-  const urls = files.map(({ fileId }) => pictures.get(fileId));
-  if (!urls.some((url) => url !== undefined)) return;
-  sentPictures.set(clientId, urls);
-  if (sentPictures.size > MAX_PICTURES)
-    sentPictures.delete(sentPictures.keys().next().value!);
+  if (!files.some(({ fileId }) => pictures.has(fileId))) return;
+  sentFiles.set(
+    clientId,
+    files.map(({ fileId }) => fileId),
+  );
+  if (sentFiles.size > MAX_PICTURES)
+    sentFiles.delete(sentFiles.keys().next().value!);
 }
 export const pictureOf = (fileId: string) => pictures.get(fileId);
 export const sentPicture = (clientId: string | undefined, place: number) =>
-  clientId === undefined ? undefined : sentPictures.get(clientId)?.[place];
+  pictureOf(sentFiles.get(clientId ?? "")?.[place] ?? "");
 
 /** Puts one file into storage; answers its ID, or why not. */
 export type PutFile = (
