@@ -7,6 +7,7 @@
       "toLoad": "รอขึ้นรถ {shown}",
       "late": "ช้า {shown}",
       "leaveToday": "{count, plural, other {ส่งวันนี้ {shown}}}",
+      "road": "ระหว่างส่ง",
       "due": "มีงานครบกำหนดส่ง {shown} ราย",
       "names": "{count, plural, other {รอเชื่อมชื่อ {shown}}}",
       "approvals": "{count, plural, other {รอคุณ {shown} รายการ}}",

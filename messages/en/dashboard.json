@@ -7,6 +7,7 @@
       "toLoad": "{shown} to load",
       "late": "{shown} late",
       "leaveToday": "{count, plural, one {{shown} leaves today} other {{shown} leave today}}",
+      "road": "On the road",
       "due": "{shown} with jobs due",
       "names": "{count, plural, one {{shown} name to link} other {{shown} names to link}}",
       "approvals": "{count, plural, one {{shown} waits for you} other {{shown} wait for you}}",
