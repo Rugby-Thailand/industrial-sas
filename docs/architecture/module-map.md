@@ -41,17 +41,18 @@ allowed. The sessionless ingress exceptions are:
 
 - `convex/lib/clerkWebhook.ts#clerkWebhook`: verifies the Clerk webhook signature.
 - `convex/customerLine/transportWebhook.ts#lineWebhook`: resolves the OA from its opaque route key, then verifies the raw-body signature and destination before applying events.
+- `convex/customerLine/openFile.ts#open`: one file of an answer, for LINE's servers and the customer's phone. The hash of the code in the address is the only way in ([Chats with customers](#chats-with-customers)).
 - `convex/staffLine/webhook.ts#staffLineWebhook`: the same checks for the Staff LINE OA (`/webhooks/staff-line/<key>`), with the `staffLine` entitlement required.
 - `convex/stock/driver.ts#look` and `#say`: the phone of a truck driver. The hash of the code at the door is the only way in, both read through a storage that refuses writes, and `#say` patches one row of its own ([The driver's own phone](#the-drivers-own-phone)).
 - `convex/sales/customerPage.ts#open`, `#answer` and `#file`: the customer's page of a quotation. The hash of the code in the link is the only way in, every try counts, and each answer names its parts one by one ([The customer's link](quotations.md#the-customers-link)).
 
-`convex/customerLine/transport.ts#connectPrimary` and `#testConnection` use the raw action context to call internal authorization and persistence across LINE API requests. Both require the active tenant actor and the LINE settings grant. The final mutation rechecks the actor and connection before recording setup. The exact registration owner test covers these actions. The authenticated internal `connectAdditional` action registers a separate account with its own webhook and credentials without changing the primary account shown in v1.
+`convex/customerLine/transport.ts#connectPrimary` and `#testConnection` use the raw action context to call internal authorization and persistence across LINE API requests. Both require the active tenant actor and the LINE settings grant. The final mutation rechecks the actor and connection before recording setup. The exact registration owner test covers these actions. The authenticated internal `connectAdditional` action registers a separate account with its own webhook and credentials without changing the primary account that the screens show. `#checkLimit` asks LINE how many messages are left this month, after an internal query checked the right to answer and the chat.
 
 `convex/staffLine/transport.ts#connect` and `#remove` follow the same pattern for the Staff LINE OA: they require the active tenant actor, `staffLine.manage` and the `staffLine` entitlement, and the final mutation rechecks the actor before writing the global route claim.
 
 `convex/stock/driverCodes.ts#make` uses the raw action context because only an action has random numbers that nobody can work out. It draws the code and hands its hash to an internal mutation, which asks for the right to load like every other command. `convex/sales/links.ts#make` does the same for the customer's link, with the right to contact the customer, and `convex/sales/lineSending.ts#deliver` for the link in a LINE message, where the right of its sender is asked.
 
-`convex/sales/lineSending.ts#checkLimit` uses the raw action context to ask LINE how many messages are left this month. An internal query checks Customer contact's right and the group before it hands over the sealed token, and nothing is sent.
+`convex/sales/lineSending.ts#checkLimit` uses the raw action context to ask LINE how many messages are left this month. An internal query checks Customer contact's right and the chat before it hands over the sealed token, and nothing is sent.
 
 `convex/staffLine/menus.ts` is internal only. It keeps per-user rich menus on the organization's Staff LINE bot in step with each linked member's chat topics: bindings carry the pending flag, `sync` drains them under a lease, and a nightly cron re-checks LINE's menu and alias lists. Rich menus are bot-wide and dev shares production's bot, so every LINE menu write needs the Convex variable `STAFF_LINE_MENU_WRITES=on` (see `.env.example`); without it sync logs and does nothing.
 
@@ -321,6 +322,32 @@ One customer has rows in several tables (`convex/customers/schema.ts`). Pure rul
 - `src/features/customers` has one public import for other features: `CustomerPicker` from its `index.ts`. Wording that finished goods also shows is in `src/components/customers`.
 
 To deploy these records, follow [customer records](../operations/customer-records.md).
+
+## Chats with customers
+
+`convex/customerLine` keeps what customers write to the company's LINE Official Account, and sends the answers. What the server and the screens both have to know is in `convex/model/customerLine/chats.ts`. How to connect an account is in [Customer chats in LINE](../operations/customer-line-pilot.md).
+
+| File                                                           | What it does                                                                                                |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `transportWebhook.ts`                                          | LINE's signed call, made into events of our own shape. Nothing of LINE's shape goes further                 |
+| `events.ts`                                                    | Saves the events. Each has a mutation of its own inside the call, so a bad one undoes nothing else          |
+| `chatRows.ts`                                                  | The rules several files need: the line in the list, since when somebody waits, how a message is deleted     |
+| `incoming.ts`, `incomingFetch.ts`, `names.ts`, `notice.ts`     | What happens after the answer to LINE: files, names, and telling the chat once that it is saved             |
+| `chats.ts`, `chatMessages.ts`, `connection.ts`, `transport.ts` | The public functions                                                                                        |
+| `messages.ts`                                                  | The one queue for everything that goes out. `answers.ts` and `convex/sales/lineSending.ts` own what it says |
+| `openFile.ts`                                                  | A file of an answer, opened by its code                                                                     |
+| `forget.ts`, `retention.ts`                                    | Deleting, in small steps                                                                                    |
+
+- **One chat** for each LINE group or person of one account, for good. `state` is `NEW`, `LINKED` or `NOT_CUSTOMER`. A group the account joins again keeps its customer.
+- **Who waits** is one field, `waitingSince`. A message sets it only when it is empty. An answer clears what was on the screen and keeps the old value, so a failed one can put it back.
+- **Twice and out of order** is normal. `customerLineEvents` stops a second copy, `lineMessageId` a second message, `movedAt` an old join or leave, and the row of an unsend stops a message that comes after it.
+- **Once out.** One row is one push with one retry key, also with four files and a text. `clientId` of the browser makes one tap one row. Rules of the key and of "not sure" are in [Quotations](quotations.md#line).
+- **Files** are under `org/<orgId>/customer-chats/` in R2, up to 50 MB. `incomingFetch.ts` runs in Node (`"use node"`), because the usual runtime has 64 MB for everything. The key is on the row before the first byte, so a deletion always finds the object.
+- **LINE cannot sign in**, and a signed R2 address ends and has the company's ID in it. So a file of an answer opens at `<Convex site>/customer-line/file/<code>`. Only the hash is stored, in the global table `customerLineFileRoutes`. A code opens one file as long as its message exists.
+- **Never public:** LINE's IDs, keys of files, codes, and anything sealed. The views in `validators.ts` name every field that leaves.
+- **Names.** LINE's name of a group is deleted when the chat is linked (LINE's User Data Policy 3.2.3). We keep no list of members or friends; somebody is in `customerLinePeople` once they wrote.
+
+Tests: `tests/integration/customer-line-*.integration.test.ts`, with stand-ins for LINE and R2 in `tests/fixtures/chats-world.ts`.
 
 ## Quotations and orders
 

@@ -66,7 +66,7 @@ keep these, so the database still fits:
 | `convex/model/authorization/`: `featureRegistry`, `navigationPermissions` | `convex/model/sales/` reads the rights there    |
 | `convex/stock/schema.ts`                                                  | Job without a day, job and delivery of an order |
 | `convex/customers/schema.ts`                                              | File state `SALES`                              |
-| `convex/customerLine/schema.ts`                                           | LINE messages of quotations                     |
+| `convex/customerLine/schema.ts`, `convex/model/customerLine/`             | Chats, and LINE messages of quotations          |
 
 That is still not enough to deploy. The old code takes a job's day as always
 there and no longer type-checks, and the deploy checks types: `customers/due.ts`,
