@@ -12,11 +12,14 @@ import {
   type PlanPageWorld,
 } from "@tests/fixtures/plan-page";
 import type { Doc } from "../../../../convex/_generated/dataModel";
+import { CODE } from "../../../../convex/model/authorization/featureRegistry";
 import { TruckSettingsScreen } from "..";
 
+/** To answer customers in LINE. */
+const ANSWERS = [CODE.customerLine.read, CODE.customerLine.sendReply];
 let own: PlanPageWorld;
-const open = async (flow: Parameters<typeof planPage>[0]) => {
-  own = await planPage(flow);
+const open = async (...[flow, grants]: Parameters<typeof planPage>) => {
+  own = await planPage(flow, grants);
   return own.show(<TruckSettingsScreen />, "settings/trucks");
 };
 afterEach(async () => {
@@ -38,7 +41,7 @@ const type = async (label: RegExp, value: string) =>
   });
 
 it("changes, adds and removes a truck, and never waits for a save", async () => {
-  const { container } = await open({ plan: "skip" });
+  const { container } = await open({ plan: "skip" }, ANSWERS);
   const list = async () =>
     within(
       (await screen.findByRole("heading", { name: "Your trucks" }))
@@ -145,10 +148,38 @@ it("keeps who drives the trucks, and which one they use most", async () => {
       { name: "Our own driver", usual: true },
     ]),
   );
+  // Nothing of it changed, which is no mistake: it just closes.
+  await press(/^Chai Express/);
+  await press("Save");
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull(),
+  );
+  await settled();
+  expect(screen.queryByRole("alert")).toBeNull();
   await press(/^Chai Express/);
   await press("Remove Chai Express");
   await waitFor(async () => expect(await carriers()).toHaveLength(1));
   expect(screen.queryByText("Chai Express")).toBeNull();
+});
+
+it("says that there are as many companies as it takes", async () => {
+  own = await planPage({ plan: "skip" });
+  const some = (count: number) =>
+    own.world.t.run(async (ctx) => {
+      const settings = (await ctx.db.query("stockSettings").first())!;
+      const carriers = Array.from({ length: count }, (_, i) => ({
+        ...{ id: `c-${i}`, name: `Company ${i}` },
+      }));
+      const trucks = { ...settings.trucks, carriers };
+      await ctx.db.patch(settings._id, { trucks });
+    });
+  await some(19);
+  own.show(<TruckSettingsScreen />, "settings/trucks");
+  expect(await button("Add a company")).toBeVisible();
+  expect(screen.queryByText("20 companies at most")).toBeNull();
+  await own.meanwhile(() => some(20));
+  expect(await screen.findByText("20 companies at most")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Add a company" })).toBeNull();
 });
 
 it("only shows who drives to somebody who may not change it", async () => {
@@ -173,25 +204,51 @@ it("only shows who drives to somebody who may not change it", async () => {
 const asks = () =>
   screen.findByRole("switch", { name: "Ask the customer in LINE" });
 
+const since = async () => {
+  const [settings] = (await own.world.rows(
+    "stockSettings",
+  )) as Doc<"stockSettings">[];
+  return settings?.trucks?.askSince;
+};
+const WHO = "Only people who may answer customers in LINE can turn it on";
+
 it("asks customers in LINE only once somebody switched it on", async () => {
-  await open({});
+  await open({}, ANSWERS);
   expect(await asks()).not.toBeChecked();
+  expect(screen.queryByText(WHO)).toBeNull();
+  const before = Date.now();
   fireEvent.click(await asks());
-  await waitFor(async () => {
-    const [settings] = (await own.world.rows(
-      "stockSettings",
-    )) as Doc<"stockSettings">[];
-    expect(settings?.trucks).toMatchObject({ ask: true });
-  });
+  await waitFor(async () =>
+    expect(await since()).toBeGreaterThanOrEqual(before),
+  );
   expect(await asks()).toBeChecked();
 });
 
-it("asks for no company where nobody follows what left", async () => {
-  await open({ arrive: "off" });
-  expect(await screen.findByText("Ask what left today")).toBeVisible();
-  await settled();
+it("is switched on by who may answer customers, and off by anybody here", async () => {
+  await open({ plan: "skip" });
+  expect(await asks()).toBeDisabled();
+  expect(screen.getByText(WHO)).toBeVisible();
+  await own.meanwhile(() =>
+    own.world.t.run(async (ctx) => {
+      const settings = (await ctx.db.query("stockSettings").first())!;
+      const trucks = { ...settings.trucks, askSince: 1 };
+      await ctx.db.patch(settings._id, { trucks });
+    }),
+  );
+  await waitFor(async () => expect(await asks()).toBeChecked());
+  expect(screen.getByText(WHO)).toBeVisible();
+  fireEvent.click(await asks());
+  await waitFor(async () => expect(await since()).toBeUndefined());
+  expect(await asks()).not.toBeChecked();
+  expect(await asks()).toBeDisabled();
+});
+
+it("has the companies and the question also where the step is off", async () => {
+  // One customer can have it on, and the page of a delivery leads here.
+  await open({ arrive: "off" }, ANSWERS);
   expect(
-    screen.queryByRole("heading", { name: "Delivery companies" }),
-  ).toBeNull();
-  expect(screen.queryByText("Ask the customer in LINE")).toBeNull();
+    await screen.findByRole("heading", { name: "Delivery companies" }),
+  ).toBeVisible();
+  expect(await button("Add a company")).toBeEnabled();
+  expect(await asks()).toBeEnabled();
 });

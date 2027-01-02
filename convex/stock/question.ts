@@ -9,6 +9,7 @@ import type { Doc } from "../_generated/dataModel";
 import {
   chatToAsk,
   mayHaveArrived,
+  mayTakeBack,
   primaryConnection,
   questionAbout,
 } from "../customerLine";
@@ -20,13 +21,20 @@ import { changesOf, type RecordedChange } from "./recorder";
 
 type Dispatch = Doc<"stockDispatches">;
 
-/** Whether customers are asked at all about a sending like this. */
-const isOn = async (
+/**
+ * Whether the customer is asked about this sending. `null`: nobody is asked
+ * here. `false`: it left before somebody switched that on, so never.
+ */
+async function isAskedAbout(
   ctx: TenantFunctionContext,
-  { warehouseId, to }: Dispatch,
-) =>
-  (await trucksOf(ctx, warehouseId)).ask &&
-  (await floorReader(ctx, warehouseId).arrival(to)) !== "off";
+  { warehouseId, to, sentAt }: Dispatch,
+): Promise<boolean | null> {
+  const { askSince } = await trucksOf(ctx, warehouseId);
+  return askSince === undefined ||
+    (await floorReader(ctx, warehouseId).arrival(to)) === "off"
+    ? null
+    : sentAt >= askSince;
+}
 
 const timeOf = (ctx: TenantFunctionContext, row: Dispatch) =>
   asksAt(
@@ -48,7 +56,10 @@ export async function askTime(
 ): Promise<number | null> {
   const { undoneAt, arrival, deliveredAt, expectedAt = Infinity } = row;
   const isTime = deliveredAt !== undefined || expectedAt <= now;
-  return undoneAt === undefined && !arrival && isTime && (await isOn(ctx, row))
+  return undoneAt === undefined &&
+    !arrival &&
+    isTime &&
+    (await isAskedAbout(ctx, row))
     ? timeOf(ctx, row)
     : null;
 }
@@ -59,8 +70,8 @@ const TOLD = ["undoneAt", "arrival", "deliveredAt", "expectedAt"] as const;
 /**
  * Looks at the customer's chat right after a truck left, was delivered or was
  * taken back, in a change of its own: the work on the floor never waits for a
- * chat. It looks again when a truck should be there. Costs one read, and that
- * only for a sending, as long as the business has no LINE account.
+ * chat. It looks again when a truck should be there, also when there is no
+ * LINE account yet: the page of the sending says so from the day there is one.
  */
 export async function followRoad(
   ctx: TenantFunctionContext,
@@ -71,19 +82,21 @@ export async function followRoad(
       customerIdOf(after.to) &&
       (!before || TOLD.some((field) => before[field] !== after[field])),
   );
-  if (!told.length || !ctx.scheduler || !(await primaryConnection(ctx))) return;
+  if (!told.length || !ctx.scheduler) return;
   const { follow } = internal.stock.asking;
+  const hasLine = (await primaryConnection(ctx)) !== null;
   for (const { before, after } of told) {
     const sending = {
       orgId: ctx.tenant.organization._id,
       dispatchId: after._id,
     };
-    await ctx.scheduler.runAfter(0, follow, sending);
+    if (hasLine) await ctx.scheduler.runAfter(0, follow, sending);
     const { expectedAt, undoneAt } = after;
     if (
       expectedAt !== undefined &&
       undoneAt === undefined &&
-      expectedAt !== before?.expectedAt
+      expectedAt !== before?.expectedAt &&
+      (await isAskedAbout(ctx, after))
     )
       await ctx.scheduler.runAt(expectedAt, follow, sending);
   }
@@ -96,16 +109,19 @@ export async function followRoad(
  */
 export async function questionView(ctx: TenantFunctionContext, row: Dispatch) {
   const customerId = customerIdOf(row.to);
-  if (row.arrival || !(await isOn(ctx, row))) return null;
+  const asks = await isAskedAbout(ctx, row);
+  if (row.arrival || asks === null) return null;
   const question = await questionAbout(ctx.tenantDb, row._id);
   if (question?.state === "SENT")
     return { state: "ASKED" as const, at: question.finishedAt ?? question.at };
-  if (question?.state === "WAITING")
+  if (question?.state === "WAITING" && asks)
     return { state: "ASKS" as const, at: question.leavesAt };
-  if (question && mayHaveArrived(question))
+  // One that waited when it was switched off does not leave any more.
+  if (question && mayHaveArrived(question) && !mayTakeBack(question))
     return { state: "NOT_SURE" as const, at: null };
-  // Delivered before somebody switched it on: nobody asks by itself any more.
-  return question?.state !== "FAILED" &&
+  // Delivered before they had a chat: nobody asks by itself any more.
+  return asks &&
+    question?.state !== "FAILED" &&
     row.deliveredAt === undefined &&
     customerId &&
     (await chatToAsk(ctx, customerId))

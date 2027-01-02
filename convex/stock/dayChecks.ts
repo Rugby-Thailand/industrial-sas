@@ -6,6 +6,7 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
+import { mayAnswer } from "../customerLine";
 import { command, created, stamp } from "../finishedGoods";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import { ANY_DAY, palletJobsByDay } from "../lib/palletJobs";
@@ -482,8 +483,14 @@ export const settings = queryWithOrg({
   permissionCode: CODE.buildings.read,
   target: { table: "stockSettings" },
   warehouseId: ofWarehouse,
-  handler: async (ctx, args): Promise<TruckRules> =>
-    trucksOf(ctx, args.warehouseId),
+  handler: async (
+    ctx,
+    args,
+  ): Promise<TruckRules & { readonly mayAsk: boolean }> => ({
+    ...(await trucksOf(ctx, args.warehouseId)),
+    /** Whether the reader may switch `ask` on. */
+    mayAsk: await mayAnswer(ctx),
+  }),
 });
 
 export const saveSettings = mutationWithOrg({
@@ -566,7 +573,12 @@ export const saveSettings = mutationWithOrg({
                 : set[key] !== rules[key],
         ).length;
         if (!changed) return refused("NOTHING_CHANGED");
-        const trucks = { ...own?.trucks, ...set };
+        const { ask = rules.ask, ...chosen } = set;
+        // It writes to customers by itself, as somebody who answers them does.
+        if (ask && !rules.ask && !(await mayAnswer(ctx)))
+          return refused("NOT_ALLOWED", undefined, "ask");
+        const { askSince = Date.now(), ...kept } = own?.trucks ?? {};
+        const trucks = { ...kept, ...chosen, ...(ask ? { askSince } : {}) };
         const documentId =
           own?._id ??
           (await ctx.tenantDb.insert("stockSettings", {

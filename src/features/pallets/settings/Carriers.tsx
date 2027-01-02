@@ -15,6 +15,7 @@ import {
   isCarrierHours,
   isCarrierPage,
   NUMBER_HERE,
+  sameCarriers,
   type Carrier,
 } from "../../../../convex/model/stock/carriers";
 
@@ -42,11 +43,10 @@ export function Carriers({
       const { usual: _, ...rest } = one;
       return rest;
     });
-    onChange?.(
-      carriers.some((one) => one.id === carrier.id)
-        ? others
-        : [...others, carrier],
-    );
+    const next = carriers.some((one) => one.id === carrier.id)
+      ? others
+      : [...others, carrier];
+    if (!sameCarriers(next, carriers)) onChange?.(next);
   };
   const form = (carrier: Carrier | undefined) => (
     <CarrierForm
@@ -109,8 +109,11 @@ export function Carriers({
       ) : open === NEW ? null : (
         <p className="text-sm text-muted">{t("noCarriers")}</p>
       )}
-      {!onChange || carriers.length >= CARRIER_LIMITS.carriers ? null : open ===
-        NEW ? (
+      {!onChange ? null : carriers.length >= CARRIER_LIMITS.carriers ? (
+        <p className="text-sm text-muted">
+          {t("mostCarriers", { most: CARRIER_LIMITS.carriers })}
+        </p>
+      ) : open === NEW ? (
         <div className="border-t border-border py-2">{form(undefined)}</div>
       ) : (
         <Button variant="ghost" onClick={() => setOpen(NEW)}>

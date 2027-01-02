@@ -92,13 +92,13 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
     );
   const chosen = outcome.value;
   const rules = { ...chosen, ...unsaved };
-  const disabled = !mayChange;
   const choose = (set: ChosenTrucks) => queue(set, { chosen });
   const flow = steps && flowRules({ flow: steps.chosen });
   const toggle = (
     key: "evening" | "undo" | "late" | "driver" | "ask",
     icon: LucideIcon,
     why?: string,
+    disabled = !mayChange,
   ) => (
     <SettingRow mark={mark(icon)} title={t(key)} why={why}>
       <AnimatedToggle
@@ -119,7 +119,7 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
             <span className="flex items-center gap-1">
               <IconButton
                 label={t("earlier")}
-                disabled={disabled || rules.hour <= TRUCK_HOURS.min}
+                disabled={!mayChange || rules.hour <= TRUCK_HOURS.min}
                 onClick={() => choose({ hour: rules.hour - 1 })}
               >
                 <Minus aria-hidden="true" />
@@ -129,7 +129,7 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
               </output>
               <IconButton
                 label={t("later")}
-                disabled={disabled || rules.hour >= TRUCK_HOURS.max}
+                disabled={!mayChange || rules.hour >= TRUCK_HOURS.max}
                 onClick={() => choose({ hour: rules.hour + 1 })}
               >
                 <Plus aria-hidden="true" />
@@ -144,9 +144,13 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
           Smartphone,
           t(flow?.scan === "must" ? "driverScan" : "driverWhy"),
         )}
-        {flow && flow.arrive !== "off"
-          ? toggle("ask", MessageCircleQuestion, t("askWhy"))
-          : null}
+        {toggle(
+          "ask",
+          MessageCircleQuestion,
+          t(chosen.mayAsk ? "askWhy" : "askWho"),
+          // Whoever may change the settings can always switch it off.
+          !mayChange || !(rules.ask || chosen.mayAsk),
+        )}
       </ul>
       {flow && flow.plan !== "off" ? (
         <TruckSizes
@@ -154,12 +158,10 @@ function Trucks({ warehouseId }: { readonly warehouseId: string }) {
           onChange={mayChange ? (sizes) => choose({ sizes }) : undefined}
         />
       ) : null}
-      {flow && flow.arrive !== "off" ? (
-        <Carriers
-          carriers={rules.carriers}
-          onChange={mayChange ? (carriers) => choose({ carriers }) : undefined}
-        />
-      ) : null}
+      <Carriers
+        carriers={rules.carriers}
+        onChange={mayChange ? (carriers) => choose({ carriers }) : undefined}
+      />
       <ErrorNotice message={save.failure?.message ?? null} />
     </div>
   );

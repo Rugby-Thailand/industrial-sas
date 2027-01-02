@@ -23,6 +23,7 @@ import {
   type Event,
 } from "@tests/fixtures/chats-world";
 import type { Doc } from "../../convex/_generated/dataModel";
+import { CODE } from "../../convex/model/authorization/featureRegistry";
 import type { ChosenFlow } from "../../convex/model/stock/flow";
 import {
   QUESTION_BUTTON,
@@ -30,6 +31,7 @@ import {
   TAP_ANSWERS,
 } from "../../convex/model/stock/question";
 import type { ChosenTrucks } from "../../convex/model/stock/trucks";
+import * as dayChecks from "../../convex/stock/dayChecks";
 import * as history from "../../convex/stock/history";
 import * as jobRecord from "../../convex/stock/jobRecord";
 import { arrivalWorld } from "@tests/fixtures/arrival-world";
@@ -38,6 +40,7 @@ import { expectWritten } from "@tests/fixtures/stock-world";
 
 type Sending = Doc<"stockDispatches">;
 
+const CUSTOMER_LINE = CODE.customerLine;
 const line = withFakeServers();
 /** 10:00 in the morning there. */
 const at = (day: number, time: string) =>
@@ -53,7 +56,9 @@ async function askingWorld({
   readonly arrive?: ChosenFlow["arrive"];
   readonly linked?: boolean;
 } = {}) {
-  const stock = await arrivalWorld(arrive, { modules });
+  const stock = await arrivalWorld(arrive, {
+    ...{ modules, grants: [CUSTOMER_LINE.read, CUSTOMER_LINE.sendReply] },
+  });
   expectWritten(
     await stock.trucks({
       ask: true,
@@ -291,6 +296,98 @@ describe("The question", () => {
     await w.chats.pass(24 * HOUR);
     expect(line.servers.pushes).toEqual([]);
     expect(await w.asked(sending)).toEqual({ state: "NOT_ASKED", at: null });
+  });
+
+  it("is never about a truck from before it was switched on", async () => {
+    const w = await askingWorld({ trucks: { ask: false } });
+    const [moved, seen] = [await w.sending(0), await w.sending(1)];
+    await w.chats.pass(HOUR);
+    expectWritten(await w.stock.trucks({ ask: true }));
+    await w.road(w.stock.follow(moved, { expectedAt: at(4, "15:00") }));
+    const notAsked = async () => {
+      for (const sending of [moved, seen])
+        expect(await w.asked(sending)) //
+          .toEqual({ state: "NOT_ASKED", at: null });
+    };
+    await notAsked();
+    await w.road(w.stock.delivered(seen));
+    await w.road(w.stock.saying(seen));
+    await w.road(w.stock.unsaying(seen));
+    await w.chats.pass(24 * HOUR);
+    expect(line.servers.pushes).toEqual([]);
+    await notAsked();
+    // Another setting of the trucks does not start it anew.
+    const next = await w.sending(2);
+    await w.chats.pass(1);
+    expectWritten(await w.stock.trucks({ late: true }));
+    await w.road(w.stock.delivered(next));
+    await w.chats.pass(MINUTE);
+    expect(line.servers.pushes).toHaveLength(1);
+  });
+
+  it("begins anew when it was off for a while", async () => {
+    const w = await askingWorld();
+    const [timed, waiting] = [await w.sending(0), await w.sending(1)];
+    await w.road(w.stock.follow(timed, { expectedAt: at(5, "12:00") }));
+    await w.road(w.stock.follow(waiting, { expectedAt: at(4, "21:00") }));
+    await w.chats.pass(at(4, "21:30") - START);
+    expect(await w.asked(waiting)).toMatchObject({ state: "ASKS" });
+    expectWritten(await w.stock.trucks({ ask: false }));
+    expect(await w.asked(waiting)).toBeNull();
+    expectWritten(await w.stock.trucks({ ask: true }));
+    for (const sending of [timed, waiting])
+      expect(await w.asked(sending)).toEqual({ state: "NOT_ASKED", at: null });
+    await w.chats.pass(48 * HOUR);
+    expect(line.servers.pushes).toEqual([]);
+  });
+
+  it("comes at its time for a truck that left before there was an account", async () => {
+    const w = await askingWorld();
+    const account = (primary: boolean) =>
+      w.chats.t.run((ctx) => ctx.db.patch(w.chats.connectionId, { primary }));
+    await account(false);
+    const sending = await w.sending();
+    expect(await w.asked(sending)).toEqual({ state: "NOT_ASKED", at: null });
+    await account(true);
+    expect(await w.asked(sending)).toEqual({
+      state: "ASKS",
+      at: START + 6 * HOUR,
+    });
+    await w.chats.pass(6 * HOUR - 1);
+    expect(line.servers.pushes).toEqual([]);
+    await w.chats.pass(1);
+    expect(line.servers.arrived).toHaveLength(1);
+  });
+
+  it("is switched on only by who may answer customers, and off by others", async () => {
+    const w = await askingWorld({ trucks: { ask: false } });
+    const settings = () =>
+      w.stock.read<{ ask: boolean; mayAsk: boolean }>(dayChecks.settings);
+    const right = (on: boolean) =>
+      w.chats.t.run(async (ctx) => {
+        const roles = await ctx.db.query("rolePermissions").collect();
+        const own = roles.filter(
+          ({ permissionCode }) => permissionCode === CUSTOMER_LINE.sendReply,
+        );
+        const { _id, _creationTime, ...row } = own[0] ?? taken!;
+        void [_id, _creationTime];
+        taken = own[0] ?? taken;
+        if (on) await ctx.db.insert("rolePermissions", row);
+        else for (const one of own) await ctx.db.delete(one._id);
+      });
+    let taken: Doc<"rolePermissions"> | undefined;
+    await right(false);
+    expect(await settings()).toMatchObject({ ask: false, mayAsk: false });
+    const refusal = await w.stock.trucks({ ask: true, late: true });
+    expectRefused(refusal, "NOT_ALLOWED");
+    expect(await settings()).toMatchObject({ ask: false, late: false });
+    expectWritten(await w.stock.trucks({ late: true }));
+    await right(true);
+    expect(await settings()).toMatchObject({ mayAsk: true });
+    expectWritten(await w.stock.trucks({ ask: true }));
+    await right(false);
+    expectWritten(await w.stock.trucks({ ask: false }));
+    expectRefused(await w.stock.trucks({ ask: true }), "NOT_ALLOWED");
   });
 
   it("is not asked for a customer nobody has to ask", async () => {

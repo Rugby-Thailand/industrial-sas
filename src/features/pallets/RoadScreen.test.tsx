@@ -71,6 +71,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { lineChat, lineConnection } from "@tests/fixtures/sales-world";
 import { expectWritten } from "@tests/fixtures/stock-world";
 import type { LoadId } from "@tests/fixtures/truck-world";
+import { CODE } from "../../../convex/model/authorization/featureRegistry";
 import type { Carrier } from "../../../convex/model/stock/carriers";
 import { FloorScreen, JobsPage, JobsScreen, LoadScreen, RoadScreen } from ".";
 import { nativeBack } from "@tests/fixtures/native-back";
@@ -98,7 +99,10 @@ async function begin(
   arrive: Parameters<typeof arrivalWorld>[0] = "must",
   address = LOAD,
 ) {
-  w = await arrivalWorld(arrive, { modules: MODULES });
+  const { read, sendReply } = CODE.customerLine;
+  w = await arrivalWorld(arrive, {
+    ...{ modules: MODULES, grants: [read, sendReply] },
+  });
   who.warehouseId = w.warehouseId;
   // One building, as most sites have.
   await w.world.t.run((ctx) =>

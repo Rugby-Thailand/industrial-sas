@@ -1,4 +1,4 @@
-export { primaryConnection } from "./connection";
+export { mayAnswer, primaryConnection } from "./connection";
 export {
   askOnce,
   chatToAsk,

@@ -48,6 +48,8 @@ Then also check, with two people in the group:
 
 Off until somebody turns on **Ask the customer in LINE** in **Storage map → Settings → Trucks**. After a truck was delivered, or should have been, the customer's chat then gets one question with one button: "All arrived". When something is missing they write it, and it is a message like any other.
 
+- Only somebody who may change the settings and answer customers in LINE can turn it on. Everybody who may change the settings can turn it off.
+- It is about trucks that leave from then on. Nobody is asked about one that left before, also after it was off for a while.
 - It needs a chat that is linked with the customer. Without one, the page of the delivery says to ask by phone.
 - It goes out from 08:00 to 20:00 only, once for each delivery.
 - LINE counts it like every message: once for each person in the chat. The thanks for a tap is free.
