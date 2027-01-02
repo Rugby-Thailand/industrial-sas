@@ -24,7 +24,7 @@ import {
   type Event,
 } from "@tests/fixtures/chats-world";
 import { api, internal } from "../../convex/_generated/api";
-import type { Doc } from "../../convex/_generated/dataModel";
+import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { CODE } from "../../convex/model/authorization/featureRegistry";
 import type { ChosenFlow } from "../../convex/model/stock/flow";
 import {
@@ -95,6 +95,29 @@ async function askingWorld({
     await chats.pass(MINUTE);
     return one;
   };
+  /** The person of these tests works in these warehouses only. */
+  const worksIn = (...warehouseIds: readonly Id<"warehouses">[]) =>
+    stock.world.t.run(async (ctx) => {
+      const [member] = await ctx.db
+        .query("memberships")
+        .withIndex("by_orgId_userId", (q) =>
+          q.eq("orgId", chats.orgA).eq("userId", chats.userA),
+        )
+        .collect();
+      const scope = { orgId: chats.orgA, membershipId: member!._id };
+      for (const { _id, membershipId } of await ctx.db
+        .query("membershipWarehouses")
+        .collect())
+        if (membershipId === member!._id) await ctx.db.delete(_id);
+      await ctx.db.patch(member!._id, { scopeMode: "WAREHOUSE_SCOPED" });
+      for (const warehouseId of warehouseIds)
+        await ctx.db.insert("membershipWarehouses", { ...scope, warehouseId });
+    });
+  /** What the thread says of it, the last one first. */
+  const inThread = async (kind: "NOTE" | "QUESTION") =>
+    (await chats.thread((await chats.chatRow())._id)).filter(
+      (message) => message.kind === kind,
+    );
   /** One right, for every role that has it: taken away, and given again. */
   const right = (code: string) => {
     let had: Doc<"rolePermissions">[] = [];
@@ -136,7 +159,7 @@ async function askingWorld({
   };
   return {
     ...{ stock, chats, customerId, sending, road, row, asked, code },
-    ...{ sendingAsked, changesNothing, right },
+    ...{ sendingAsked, changesNothing, right, worksIn, inThread },
   };
 }
 
@@ -553,36 +576,16 @@ describe("The question", () => {
 
   it("leaves under the right of who pressed, also in one warehouse only", async () => {
     const w = await askingWorld();
-    const scope = (on: boolean) =>
-      w.chats.t.run(async (ctx) => {
-        const [member] = await ctx.db
-          .query("memberships")
-          .withIndex("by_orgId_userId", (q) =>
-            q.eq("orgId", w.chats.orgA).eq("userId", w.chats.userA),
-          )
-          .collect();
-        const shops = (
-          await ctx.db.query("membershipWarehouses").collect()
-        ).filter(({ membershipId }) => membershipId === member!._id);
-        for (const { _id } of shops) await ctx.db.delete(_id);
-        await ctx.db.patch(member!._id, { scopeMode: "WAREHOUSE_SCOPED" });
-        if (on)
-          await ctx.db.insert("membershipWarehouses", {
-            orgId: w.chats.orgA,
-            membershipId: member!._id,
-            warehouseId: w.stock.warehouseId,
-          });
-      });
     const [may, mayNot] = [await w.sending(0), await w.sending(1)];
-    await scope(true);
+    await w.worksIn(w.stock.warehouseId);
     await w.road(w.stock.delivered(may));
     await w.chats.pass(MINUTE);
     expect(line.servers.pushes).toHaveLength(1);
     await w.road(w.stock.delivered(mayNot));
-    await scope(false);
+    await w.worksIn();
     await w.chats.pass(HOUR);
     expect(line.servers.pushes).toHaveLength(1);
-    await scope(true);
+    await w.worksIn(w.stock.warehouseId);
     expect(await w.asked(mayNot)).toEqual({ state: "NOT_ASKED", at: null });
   });
 
@@ -659,8 +662,8 @@ describe("The button 'All arrived'", () => {
       from: "APP",
       state: "SENT",
       delivery: {
-        ...{ dispatchId: sending._id, number: sending.number, pallets: 1 },
-        answered: { at: Date.now(), by: "Alice" },
+        ...{ number: sending.number, pallets: 1 },
+        answered: { at: Date.now(), by: "Alice", counts: true },
       },
     });
   });
@@ -860,14 +863,13 @@ describe("The notes in the thread", () => {
     const truck = await w.stock.sent([w.stock.s[0]!, w.stock.s[1]!]);
     await w.chats.now();
     const sending = await w.stock.sendingOf(truck);
-    const about = {
-      ...{ dispatchId: sending._id, number: sending.number, pallets: 2 },
-    };
+    const { _id: dispatchId, warehouseId, number } = sending;
+    const about = { page: { dispatchId, warehouseId }, number, pallets: 2 };
     const notes = async () =>
       (await w.chats.thread(before._id)).filter(({ kind }) => kind === "NOTE");
     expect(await notes()).toMatchObject([
       {
-        ...{ from: "APP", at: sending.sentAt, by: "Fixture A" },
+        ...{ from: "APP", at: sending.sentAt, by: null, mine: false },
         delivery: { about: "LEFT", ...about },
       },
     ]);
@@ -943,10 +945,11 @@ describe("The notes in the thread", () => {
     const asked = async () =>
       (await w.chats.thread(chatId)).find(({ kind }) => kind === "QUESTION")!;
     // It went out for the one who reads it here, who did not write it.
-    expect(await asked()).toMatchObject({ from: "APP", mine: false });
+    const nobody = { by: null, mine: false };
+    expect(await asked()).toMatchObject({ from: "APP", ...nobody });
     expect(
       (await w.chats.list("ALL")).find(({ _id }) => _id === chatId)?.last,
-    ).toMatchObject({ kind: "QUESTION", mine: false });
+    ).toMatchObject({ kind: "QUESTION", ...nobody });
     expect((await asked()).delivery).not.toHaveProperty("said");
 
     const said = { at: Date.now(), by: "Fixture A" };
@@ -967,6 +970,95 @@ describe("The notes in the thread", () => {
     expect((await asked()).delivery).toMatchObject({
       ...{ answered: { by: "Alice" }, said: { ...said, all: false } },
     });
+  });
+
+  /** A truck that was delivered, and staff said that a part is missing. */
+  const partMissing = async () => {
+    const w = await askingWorld();
+    const sending = await w.sendingAsked();
+    const { palletId } = sending.pallets[0]!;
+    await w.road(w.stock.saying(sending, [{ palletId, arrived: 100 }]));
+    const { warehouseId, _id: dispatchId } = sending;
+    return { ...w, page: { dispatchId, warehouseId } };
+  };
+  type PartMissing = Awaited<ReturnType<typeof partMissing>>;
+
+  it("lead to the delivery, and say what of it arrived, for who may open it", async () => {
+    const w = await partMissing();
+    const said = { at: Date.now(), by: "Fixture A", all: false };
+    for (const warehouses of [undefined, [w.page.warehouseId]]) {
+      if (warehouses) await w.worksIn(...warehouses);
+      for (const { delivery } of await w.inThread("NOTE"))
+        expect(delivery).toMatchObject({ page: w.page });
+      expect((await w.inThread("QUESTION"))[0]!.delivery).toMatchObject({
+        said,
+      });
+    }
+  });
+
+  it.each([
+    [
+      "may not read deliveries",
+      (w: PartMissing) => w.right(CODE.buildings.read).take(),
+    ],
+    [
+      "works in another warehouse",
+      (w: PartMissing) => w.worksIn(w.stock.world.warehouses.bravoA),
+    ],
+    [
+      "reads it once the chat is another customer's",
+      async (w: PartMissing) =>
+        w.chats.change({ customerId: await w.chats.customer("Another") }),
+    ],
+  ] as const)(
+    "are only what the customer knows for somebody who %s",
+    async (_who, happens) => {
+      const w = await partMissing();
+      const before = await w.inThread("NOTE");
+      await happens(w);
+      const notes = await w.inThread("NOTE");
+      expect(notes).toEqual(
+        before.map(({ delivery: { page: _page, ...words } = {}, ...row }) => ({
+          ...row,
+          delivery: words,
+        })),
+      );
+      expect(notes).toMatchObject([
+        { delivery: { about: "DELIVERED", pallets: 1 } },
+        { delivery: { about: "LEFT", pallets: 1 } },
+      ]);
+      const [asked] = await w.inThread("QUESTION");
+      expect(asked!.delivery).toEqual({
+        number: notes[0]!.delivery!.number,
+        pallets: 1,
+      });
+      // No other field has it either.
+      expect(JSON.stringify([...notes, asked])).not.toContain(
+        w.page.dispatchId,
+      );
+    },
+  );
+
+  it("say whether what the customer pressed still counts, to everybody", async () => {
+    const w = await askingWorld();
+    const sending = await w.sendingAsked();
+    await w.chats.hear(presses(w.code(), { group: GROUP }));
+    const pressed = { at: Date.now(), by: "Alice" };
+    await w.right(CODE.buildings.read).take();
+    const answered = async () =>
+      (await w.inThread("QUESTION"))[0]!.delivery!.answered;
+    expect(await answered()).toEqual({ ...pressed, counts: true });
+    // The truck was taken back, whatever was said of it before.
+    const truckIs = (undoneAt: number | undefined) =>
+      w.chats.t.run((ctx) => ctx.db.patch(sending._id, { undoneAt }));
+    await truckIs(Date.now());
+    expect(await answered()).toEqual({ ...pressed, counts: false });
+    await truckIs(undefined);
+    await w.road(w.stock.unsaying(sending));
+    expect(await answered()).toEqual({ ...pressed, counts: false });
+    // Staff said it then, and that is no answer of the customer.
+    await w.road(w.stock.saying(sending));
+    expect(await answered()).toEqual({ ...pressed, counts: false });
   });
 
   it("never offer to ask again, also when it may not have arrived", async () => {

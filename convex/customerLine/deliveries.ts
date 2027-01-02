@@ -28,6 +28,7 @@ type ChatId = Id<"customerLineChats">;
 export interface ChatDelivery {
   readonly customerId: Id<"customers">;
   readonly dispatchId: DispatchId;
+  readonly warehouseId: Id<"warehouses">;
   readonly number: string;
   readonly pallets: number;
 }
@@ -59,14 +60,17 @@ export const questionAbout = async (
 const aboutOf = async (
   { tenantDb }: TenantFunctionContext,
   chatId: ChatId,
-  { customerId, dispatchId, number, pallets }: ChatDelivery,
+  { customerId, dispatchId, warehouseId, number, pallets }: ChatDelivery,
 ) => {
   const { connectionId } = await tenantDb.getX<Doc<"customerLineChats">>(
     "customerLineChats",
     chatId,
   );
   return {
-    row: { connectionId, chatId, customerId, dispatchId, from: "APP" as const },
+    row: {
+      ...{ connectionId, chatId, customerId, dispatchId, warehouseId },
+      from: "APP" as const,
+    },
     delivery: { number, pallets },
   };
 };
@@ -129,10 +133,9 @@ export async function askOnce(
   of: ChatDelivery,
   input: {
     readonly text: string;
-    /** Under whose right it goes, which one, and where it has to count. */
+    /** Under whose right it goes, and which one it is in that warehouse. */
     readonly actorId: Id<"users">;
     readonly permissionCode: string;
-    readonly warehouseId: Id<"warehouses">;
     readonly leavesAt: number;
     readonly now: number;
     readonly worker: FunctionReference<
@@ -143,7 +146,7 @@ export async function askOnce(
     >;
   },
 ) {
-  const { text, warehouseId, leavesAt, now, worker, ...sender } = input;
+  const { text, leavesAt, now, worker, ...sender } = input;
   const earlier = await questionAbout(ctx.tenantDb, of.dispatchId);
   if (earlier && mayHaveArrived(earlier)) return;
   const chatId = await chatToAsk(ctx, of.customerId);
@@ -162,7 +165,6 @@ export async function askOnce(
     at: now,
     text,
     delivery,
-    warehouseId,
   };
   if (earlier)
     await ctx.tenantDb.patch("customerLineMessages", earlier._id, {

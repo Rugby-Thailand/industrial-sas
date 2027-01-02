@@ -134,8 +134,7 @@ export const follow = internalMutation({
     if (!ctx || !row || !customerId) return null;
     const { sentAt, sentByUserId, deliveredAt, deliveredByUserId } = row;
     const sending = {
-      customerId,
-      dispatchId,
+      ...{ customerId, dispatchId, warehouseId: row.warehouseId },
       number: row.number,
       pallets: row.pallets.length,
     };
@@ -162,7 +161,6 @@ export const follow = internalMutation({
         text: questionText(sending),
         actorId: deliveredByUserId ?? sentByUserId,
         permissionCode: CODE.stock.handleGoods,
-        warehouseId: row.warehouseId,
         leavesAt: leavesAt(at, now, ctx.tenant.organization.settings.timezone),
         now,
         worker: internal.stock.asking.deliver,

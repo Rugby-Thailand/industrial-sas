@@ -338,10 +338,6 @@ function OpenThread({
                     { key: "sales.quotations" },
                     granted,
                   )}
-                  opensDeliveries={canOpenTarget(
-                    { key: "planner.palletJobs" },
-                    granted,
-                  )}
                 />
               </FileLinksProvider>
             ) : messages.failed ? (

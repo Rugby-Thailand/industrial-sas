@@ -198,7 +198,9 @@ With "Ask the customer in LINE" on (off by default), the customer gets one quest
 
 The thread also has a `NOTE` when the truck left and when it was delivered, whether customers are asked or not. They are rows without words: `delivery` has the facts, and the screen writes the sentence. Nobody waits because of one, and it does not change the line in the list. A truck that was taken back takes its notes along.
 
-On the screen (`thread/DeliveryParts.tsx`) a note is a line that leads to the delivery, and the question is a message of "The app", with what was answered: `answered` is the tap of the customer, and `said` is read from the sending when one of us confirmed it. Nobody can send a question again from the chat. Neither is a mark of how far somebody read (`useThreadScroll`): a note can go away again, and a question moves down to when it leaves.
+On the screen (`thread/DeliveryParts.tsx`) a note is a line that leads to the delivery, and the question is a message of "The app", with what was answered: `answered` is the tap of the customer, and `said` is read from the sending when one of us confirmed it. Nobody can send a question again from the chat.
+
+Everybody who reads the chat gets the words of a note and the tap, as the customer knows them too. The link (`page`) and `said` are only for somebody who may open the page of the delivery: `buildings.read`, in its warehouse, and only while the chat is still of the customer the message went to. `deliveryReader` in `chatMessages.ts` decides that, so the screen asks for no right. After the arrival or the truck was taken back the tap stays in the thread, and `answered.counts` is false: the line is then grey and has no mark. Neither is a mark of how far somebody read (`useThreadScroll`): a note can go away again, and a question moves down to when it leaves.
 
 ### What arrived
 

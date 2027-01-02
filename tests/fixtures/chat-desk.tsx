@@ -239,7 +239,6 @@ export const byApp = (
           text: "Did everything arrive?",
         }),
     delivery: {
-      dispatchId: `sending-${id}` as never,
       number: "S-0012",
       pallets: 2,
       ...delivery,

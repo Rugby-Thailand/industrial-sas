@@ -47,9 +47,8 @@ export interface MessageRowProps {
   readonly onProblem: ((messageId: string) => void) | undefined;
   /** Says that a problem was saved from it, and from those before it. */
   readonly marked: boolean;
-  /** The reader may open quotations, and deliveries. */
+  /** The reader may open quotations. */
   readonly opensPapers: boolean;
-  readonly opensDeliveries: boolean;
 }
 
 /** One message. A row whose own facts are the same is not drawn again. */
@@ -73,7 +72,6 @@ export const MessageRow = memo(function MessageRow(props: MessageRowProps) {
           delivery={message.delivery}
           about={message.delivery.about}
           time={time}
-          opens={props.opensDeliveries}
         />
       </li>
     );

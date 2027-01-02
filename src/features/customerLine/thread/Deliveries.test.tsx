@@ -11,7 +11,6 @@ import {
   closeDesk,
   DAY,
   desk,
-  grant,
   HOUR,
   message,
   MINUTE,
@@ -25,7 +24,6 @@ import {
 } from "@tests/fixtures/chat-desk";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { nativeBack } from "@tests/fixtures/native-back";
-import { CODE } from "../../../../convex/model/authorization/featureRegistry";
 import { ChatsScreen } from "../ChatsScreen";
 import { lineWrites, type ChatMessage } from "../lineApi";
 
@@ -44,28 +42,31 @@ const click = (element: HTMLElement) =>
   });
 const LEFT = { about: "LEFT" } as const;
 const DELIVERED = { about: "DELIVERED" } as const;
-const mayOpen = () => grant(CODE.buildings.read);
+/** The server sends it to who may open it. */
+const page = { dispatchId: "s1", warehouseId: "w2" } as unknown as NonNullable<
+  ChatMessage["delivery"]
+>["page"] &
+  object;
 
 describe("a note", () => {
   beforeEach(() => {
     desk.messages = {
       a: [
         message("m1"),
-        byApp("left", LEFT),
+        byApp("left", { ...LEFT, page }),
         byApp("there", { ...DELIVERED, pallets: 1 }, { at: NOON }),
       ],
     };
   });
 
   it("is one line with what happened, and leads to the delivery", async () => {
-    mayOpen();
     const { container } = show(<ChatsScreen />);
     const left = log().getByRole("link", {
       name: "Truck left · S-0012 · 2 pallets · 11:50",
     });
     expect(left).toHaveAttribute(
       "href",
-      "/storage-map/arrive?sending=sending-left",
+      "/storage-map/arrive?warehouseId=w2&sending=s1",
     );
     // Nobody wrote it, and it has no state of its own.
     expect(row("left")).toHaveTextContent(
@@ -79,7 +80,8 @@ describe("a note", () => {
 
   it("is only words for somebody who may not open it", () => {
     show(<ChatsScreen />, "th");
-    expect(log().queryByRole("link")).toBeNull();
+    expect(log().getAllByRole("link")).toHaveLength(1);
+    expect(row("there").querySelector("a, .text-link")).toBeNull();
     expect(row("left")).toHaveTextContent(
       /^รถออกแล้ว · S-0012 · 2 พาเลท · 11:50$/,
     );
@@ -90,7 +92,6 @@ describe("a note", () => {
 
   it("goes back to the same chat, and from there to the list", async () => {
     onPhone();
-    mayOpen();
     openAt("?list=ALL", "/en/dashboard");
     show(<ChatsScreen />);
     await click(screen.getByRole("button", { name: /Dock/ }));
@@ -153,11 +154,11 @@ describe("the question", () => {
       byApp(id, of, { at: NOON - 10 * MINUTE });
     desk.messages = {
       a: [
-        asked("pressed", { answered: { at, by } }),
-        asked("somebody", { answered: { at, by: null } }),
+        asked("pressed", { answered: { at, by, counts: true } }),
+        asked("somebody", { answered: { at, by: null, counts: true } }),
         asked("all", { said: { at, by: "Nok", all: true } }),
         asked("short", {
-          answered: { at, by },
+          answered: { at, by, counts: false },
           said: { at: NOON + DAY, by: "Nok", all: false },
         }),
       ],
@@ -173,11 +174,28 @@ describe("the question", () => {
     expect(end("short")).toBe("Nok said that not all arrived · Tomorrow 12:00");
   });
 
+  it("only says what was pressed once it does not count any more", async () => {
+    const pressed = (counts: boolean) =>
+      byApp("q", { answered: { at: NOON, by: "Ann", counts } });
+    desk.messages = { a: [pressed(true)] };
+    show(<ChatsScreen />);
+    const line = () => log().getByText(/^Ann pressed/).parentElement!;
+    expect(line()).toHaveClass("text-success");
+    expect(line().querySelector("svg")).not.toBeNull();
+    await change((now) => {
+      now.messages.a = [pressed(false)];
+    });
+    expect(line()).toHaveTextContent("Ann pressed “All arrived” · 12:00");
+    expect(line()).toHaveClass("text-muted");
+    expect(line()).not.toHaveClass("text-success");
+    expect(line().querySelector("svg")).toBeNull();
+  });
+
   it("does all of this in Thai", async () => {
     desk.messages = {
       a: [
         byApp("waits", { leavesAt: NOON + HOUR }, { state: "WAITING" }),
-        byApp("pressed", { answered: { at: NOON, by: "Ann" } }),
+        byApp("pressed", { answered: { at: NOON, by: "Ann", counts: true } }),
         byApp("short", { said: { at: NOON, by: "Nok", all: false } }),
       ],
     };

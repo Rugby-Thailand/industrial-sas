@@ -55,16 +55,19 @@ export async function primaryChat(
     : { chat, connection };
 }
 
+export function once<Id extends string, Value>(
+  read: (id: Id) => Promise<Value>,
+) {
+  const values = new Map<Id, Promise<Value>>();
+  return (id: Id) => {
+    const value = values.get(id) ?? read(id);
+    values.set(id, value);
+    return value;
+  };
+}
+
 /** Each row once, however many chats name it. */
 export function readersOf(ctx: TenantFunctionContext) {
-  const once = <Value>(read: (id: string) => Promise<Value>) => {
-    const values = new Map<string, Promise<Value>>();
-    return (id: string) => {
-      const value = values.get(id) ?? read(id);
-      values.set(id, value);
-      return value;
-    };
-  };
   return {
     me: ctx.tenant.actor._id,
     customer: once((id) => ctx.tenantDb.get<Doc<"customers">>("customers", id)),
@@ -88,7 +91,7 @@ async function projectChat(
     chat.customerId === undefined ? null : rows.customer(chat.customerId),
     last?.personId !== undefined
       ? rows.person(last.personId)
-      : last?.userId !== undefined
+      : last?.from === "STAFF" && last.userId !== undefined
         ? rows.member(last.userId)
         : null,
   ]);

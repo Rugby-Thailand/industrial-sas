@@ -2,6 +2,7 @@
 import { v, type Infer } from "convex/values";
 
 import type { Id } from "../_generated/dataModel";
+import { canAccessWarehouse } from "../customers";
 import { consumeActionQuota } from "../lib/actionQuota";
 import { CUSTOMER_LINE_PERMISSION } from "../lib/permissions";
 import {
@@ -9,6 +10,7 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { CODE } from "../model/authorization/featureRegistry";
 import {
   CHAT_LIMITS,
   cleanName,
@@ -31,6 +33,7 @@ import {
   firstUnseen,
   isReminder,
   messagesAfter,
+  once,
   primaryChat,
   readersOf,
   scheduleReminder,
@@ -69,40 +72,82 @@ const UPLOADS = {
   windowMs: 24 * HOUR,
 };
 
-/** What one of us said of a delivery. What the customer said is in the row. */
-async function saidHere(
+/**
+ * What the thread says of deliveries, each of them and each warehouse read
+ * once. The words of a note, and what the customer pressed, are for everybody
+ * who reads the chat: the customer knows them too. Where its page is, and what
+ * one of us said of it, is only for who may open that page, and only while the
+ * chat is of the customer it went to.
+ */
+function deliveryReader(
   ctx: TenantFunctionContext,
-  dispatchId: Id<"stockDispatches">,
+  chat: Chat,
   rows: ReturnType<typeof readersOf>,
 ) {
-  const sending = await ctx.tenantDb.get<Doc<"stockDispatches">>(
-    "stockDispatches",
-    dispatchId,
+  const mayOpen = once(
+    async (warehouseId: Id<"warehouses">) =>
+      (await holds(ctx, [CODE.buildings.read])) &&
+      (await canAccessWarehouse(ctx, warehouseId)),
   );
-  const { at, byUserId } = sending?.arrival ?? {};
-  return sending && at !== undefined && byUserId
-    ? {
-        at,
-        by: await rows.member(byUserId),
-        all: sending.pallets.every(({ short }) => short === undefined),
-      }
-    : null;
+  const sendingOf = once((id: Id<"stockDispatches">) =>
+    ctx.tenantDb.get<Doc<"stockDispatches">>("stockDispatches", id),
+  );
+  return async (
+    message: Message,
+  ): Promise<Infer<typeof messageView>["delivery"]> => {
+    const { dispatchId, warehouseId, customerId, delivery, answered } = message;
+    if (!dispatchId || !delivery) return undefined;
+    const opens =
+      warehouseId !== undefined &&
+      customerId === chat.customerId &&
+      (await mayOpen(warehouseId));
+    if (message.kind === "NOTE")
+      return {
+        ...delivery,
+        ...(opens ? { page: { dispatchId, warehouseId } } : {}),
+      };
+    const sending = opens || answered ? await sendingOf(dispatchId) : null;
+    /** What was said of it, as long as nobody took that or the truck back. */
+    const arrival =
+      sending?.undoneAt === undefined ? sending?.arrival : undefined;
+    return {
+      ...delivery,
+      ...(message.state === "WAITING" ? { leavesAt: message.leavesAt! } : {}),
+      ...(answered
+        ? {
+            answered: {
+              at: answered.at,
+              by: answered.personId
+                ? await rows.person(answered.personId)
+                : null,
+              counts: arrival?.byCustomer === true,
+            },
+          }
+        : {}),
+      ...(opens && arrival?.byUserId
+        ? {
+            said: {
+              at: arrival.at,
+              by: await rows.member(arrival.byUserId),
+              all: sending!.pallets.every(({ short }) => short === undefined),
+            },
+          }
+        : {}),
+    };
+  };
 }
 
 async function projectMessage(
   ctx: TenantFunctionContext,
   message: Message,
   rows: ReturnType<typeof readersOf>,
+  deliveryOf: ReturnType<typeof deliveryReader>,
 ): Promise<Infer<typeof messageView>> {
   const { personId, queuedByUserId, clientId } = message;
-  const { dispatchId, delivery, answered } = message;
   const byStaff = message.from === "STAFF";
   const mine = byStaff && queuedByUserId === ctx.tenant.actor._id;
   const again = byStaff ? sendAgainUntil(message) : undefined;
-  const said =
-    message.kind === "QUESTION" && dispatchId
-      ? await saidHere(ctx, dispatchId, rows)
-      : null;
+  const delivery = await deliveryOf(message);
   const defined = <
     Key extends "text" | "place" | "editedAt" | "state" | "reason",
   >(
@@ -121,7 +166,7 @@ async function projectMessage(
     by:
       personId !== undefined
         ? await rows.person(personId)
-        : queuedByUserId !== undefined
+        : byStaff && queuedByUserId !== undefined
           ? await rows.member(queuedByUserId)
           : null,
     ...(personId === undefined ? {} : { personId }),
@@ -148,28 +193,7 @@ async function projectMessage(
             versionNo: message.versionNo!,
           },
         }),
-    ...(dispatchId && delivery
-      ? {
-          delivery: {
-            dispatchId,
-            ...delivery,
-            ...(message.state === "WAITING"
-              ? { leavesAt: message.leavesAt! }
-              : {}),
-            ...(answered
-              ? {
-                  answered: {
-                    at: answered.at,
-                    by: answered.personId
-                      ? await rows.person(answered.personId)
-                      : null,
-                  },
-                }
-              : {}),
-            ...(said ? { said } : {}),
-          },
-        }
-      : {}),
+    ...(delivery ? { delivery } : {}),
     ...(again === undefined ? {} : { sendAgainUntil: again }),
   };
 }
@@ -191,11 +215,12 @@ export const list = queryWithOrg({
       ])
       .page({ limit: LIMITS.page, cursor, order: "desc" });
     const rows = readersOf(ctx);
+    const deliveryOf = deliveryReader(ctx, found.chat, rows);
     return {
       page: await Promise.all(
         read.page
           .filter(({ state }) => state !== "TAKEN_BACK")
-          .map((message) => projectMessage(ctx, message, rows)),
+          .map((message) => projectMessage(ctx, message, rows, deliveryOf)),
       ),
       continueCursor: read.isDone ? null : read.continueCursor,
     };

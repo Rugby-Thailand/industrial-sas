@@ -272,7 +272,7 @@ export const customerLineTables = {
       waitedSince: v.optional(v.number()),
       /** The right its sender must still have when it leaves. */
       permissionCode: v.optional(v.string()),
-      /** And where, when it is a right in one warehouse. */
+      /** And where, when it is a right in one warehouse: that of a delivery. */
       warehouseId: v.optional(v.id("warehouses")),
       queuedAt: v.optional(v.number()),
       queuedByUserId: v.optional(v.id("users")),

@@ -13,15 +13,13 @@ type Delivery = NonNullable<ChatMessage["delivery"]>;
 
 /** What happened to a delivery: a quiet line between the messages. */
 export function Note({
-  delivery: { dispatchId, number, pallets },
+  delivery: { page, number, pallets },
   about,
   time,
-  opens,
 }: {
   readonly delivery: Delivery;
   readonly about: NonNullable<Delivery["about"]>;
   readonly time: string;
-  readonly opens: boolean;
 }) {
   const t = useTranslations("CustomerLine.thread");
   const Icon = about === "LEFT" ? Truck : PackageCheck;
@@ -32,7 +30,7 @@ export function Note({
         {t.rich(about, {
           // What there is to tap on.
           strong: (words) => (
-            <span className={opens ? "text-link" : undefined}>{words}</span>
+            <span className={page && "text-link"}>{words}</span>
           ),
           number,
           pallets,
@@ -43,9 +41,12 @@ export function Note({
   );
   const line =
     "flex min-h-8 max-w-[85%] items-center gap-1.5 text-xs text-muted tabular-nums";
-  return opens ? (
+  return page ? (
     <Link
-      href={palletRoadPath({ sendingId: dispatchId })}
+      href={palletRoadPath({
+        sendingId: page.dispatchId,
+        warehouseId: page.warehouseId,
+      })}
       className={cn(
         line,
         "relative rounded-sm px-1 underline-offset-4 focus-ring after:absolute after:-inset-1 after:content-[''] hover:underline",
@@ -58,7 +59,10 @@ export function Note({
   );
 }
 
-/** What was answered to the question, by the customer or by one of us. */
+/**
+ * What was answered to the question, by the customer or by one of us. What the
+ * customer pressed stays, and only says so once it does not count any more.
+ */
 export function Arrived({
   delivery: { said, answered },
   at,
@@ -75,15 +79,18 @@ export function Arrived({
   const answer = said ?? answered;
   if (!answer) return null;
   const all = said?.all ?? true;
+  const counts = said !== undefined || answered?.counts === true;
   const Icon = all ? CircleCheck : CircleAlert;
   return (
     <p
       className={cn(
         "flex max-w-[85%] items-center gap-1 px-1 text-xs tabular-nums",
-        all ? "text-success" : "text-warning",
+        !counts ? "text-muted" : all ? "text-success" : "text-warning",
       )}
     >
-      <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+      {counts ? (
+        <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+      ) : null}
       <span className="wrap-anywhere">
         {t(
           said
