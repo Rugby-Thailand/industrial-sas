@@ -23,7 +23,10 @@ import {
   type JobGroup,
   type JobMoment,
 } from "../model/customers/activity";
-import { businessDate } from "../model/finishedGoods/dailyHistory";
+import {
+  businessDate,
+  businessDayStart,
+} from "../model/finishedGoods/dailyHistory";
 import {
   customerReadArgs,
   memberNames,
@@ -123,17 +126,21 @@ async function jobsThatLeft(
   const { timezone } = ctx.tenant.organization.settings;
   const on = (at: number) => businessDate(timezone, at);
   const moments: JobMoment[] = [
-    ...shipped.rows.map((scan) => ({
-      at: scan.shippedAt!,
-      on: on(scan.shippedAt!),
-      factoryOrder: scan.factoryOrder,
-      shipmentRef: scan.shipmentRef,
-      siteName: scan.shipmentSiteName,
-    })),
+    ...shipped.rows.map((scan) => sheetLeft(scan, on)),
     ...left.rows.map((job) => palletsLeft(job, on)),
   ];
   return { shipped, left, moments, on };
 }
+const sheetLeft = (
+  scan: Doc<"finishedGoodsJobScans">,
+  on: (at: number) => string,
+): JobMoment => ({
+  at: scan.shippedAt!,
+  on: on(scan.shippedAt!),
+  factoryOrder: scan.factoryOrder,
+  shipmentRef: scan.shipmentRef,
+  siteName: scan.shipmentSiteName,
+});
 const palletsLeft = (
   { lastLeftAt, number }: Pick<Doc<"stockPackJobs">, "lastLeftAt" | "number">,
   on: (at: number) => string,
@@ -351,22 +358,45 @@ export const getLastDelivery = queryWithOrg({
       allowedCustomerWarehouses(ctx),
     ]);
     if (!customer || !hasWarehouseRead || warehouses.length === 0) return null;
-    const left = await Promise.all(
+    const { timezone } = ctx.tenant.organization.settings;
+    const on = (at: number) => businessDate(timezone, at);
+    const db = ctx.tenantDb;
+    const leftSince = async (
+      warehouseId: Id<"warehouses">,
+      since: number,
+      most: number,
+    ) => {
+      const pallets = (status: "OPEN" | "CLOSED") =>
+        leftPalletJobs(db, warehouseId, customer._id, status, since).take(
+          most,
+          "desc",
+        );
+      const [sheets, done, started] = await Promise.all([
+        jobScanListReader(db, warehouseId, "SHIPPED", {
+          customerId,
+          shippedSince: since,
+        }).take(most, "desc"),
+        pallets("CLOSED"),
+        pallets("OPEN"),
+      ]);
+      return [
+        ...sheets.map((scan) => sheetLeft(scan, on)),
+        ...[...done, ...started].map((job) => palletsLeft(job, on)),
+      ];
+    };
+    // The newest job of each warehouse says which day, and only that is read.
+    const newest = await Promise.all(
       warehouses.slice(0, MAX_WAREHOUSES).map(async ({ _id }) => {
-        const [{ moments, on }, started] = await Promise.all([
-          jobsThatLeft(ctx, customer._id, _id),
-          leftPalletJobs(ctx.tenantDb, _id, customer._id, "OPEN").take(
-            JOBS,
-            "desc",
-          ),
-        ]);
-        return groupJobs([
-          ...moments,
-          ...started.map((job) => palletsLeft(job, on)),
-        ]).slice(0, 1);
+        const moments = await leftSince(_id, 0, 1);
+        return { _id, at: Math.max(0, ...moments.map(({ at }) => at)) };
       }),
     );
-    const [last] = left.flat().sort((a, b) => b.at - a.at);
+    const { _id, at } = newest.reduce((a, b) => (b.at > a.at ? b : a));
+    const [last] = at
+      ? groupJobs(
+          await leftSince(_id, businessDayStart(timezone, on(at)), JOBS),
+        )
+      : [];
     return {
       last: last
         ? {

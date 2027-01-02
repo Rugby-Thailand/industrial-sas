@@ -753,6 +753,25 @@ describe("the last delivery of a customer", () => {
     expect(await read()).toEqual({
       last: { at: at("2026-12-05"), jobs: 1, factoryOrders: ["P-1"] },
     });
+    // The whole day counts, and nothing of the night before.
+    for (const [job, time] of [
+      ["P-MORNING", "2026-12-05T00:10:00+07:00"],
+      ["P-BEFORE", "2026-12-04T23:50:00+07:00"],
+    ] as const)
+      await insertPackJob(world, job, {
+        customerId,
+        firstPackedAt: at("2026-12-01"),
+        lastLeftAt: Date.parse(time),
+        status: "CLOSED",
+        closedBecause: "ALL_LEFT",
+      });
+    expect(await read()).toEqual({
+      last: {
+        at: at("2026-12-05"),
+        jobs: 2,
+        factoryOrders: ["P-1", "P-MORNING"],
+      },
+    });
     // Some of its pallets left, and the others are still to come.
     await insertPackJob(world, "P-2", {
       customerId,

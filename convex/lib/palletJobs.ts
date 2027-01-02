@@ -191,6 +191,7 @@ export const leftPalletJobs = (
   warehouseId: Id<"warehouses">,
   customerId: Id<"customers">,
   status: "OPEN" | "CLOSED" = "CLOSED",
+  since = 0,
 ) =>
   db.byIndex<PalletJob>(
     "stockPackJobs",
@@ -200,7 +201,7 @@ export const leftPalletJobs = (
       { field: "customerId", value: customerId },
       { field: "status", value: status },
     ],
-    { field: "lastLeftAt", lower: { value: 0, inclusive: true } },
+    { field: "lastLeftAt", lower: { value: since, inclusive: true } },
   );
 
 /** A job is in stock while a pallet of it is here, once, however many. */
