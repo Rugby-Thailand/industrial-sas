@@ -18,7 +18,7 @@ export default async function Page({
   return (
     <>
       <h1>Privacy Policy</h1>
-      <p>Last updated: September 21, 2026</p>
+      <p>Last updated: January 2, 2027</p>
       <p>
         Thai Property AI provides Yongkit, the warehouse and storage planning
         application at{" "}
@@ -80,6 +80,42 @@ export default async function Page({
         Google account information for advertising or training artificial
         intelligence models.
       </p>
+      <h2 id="line">Customer chats in LINE</h2>
+      <p>
+        A company that uses Yongkit can connect its LINE Official Account. Then
+        the messages, photos, files and voice messages in its chats with
+        customers are saved in the application, in a group and one-to-one, with
+        the LINE name of each person who writes. The company uses them to answer
+        its customers and look after their orders. Only people of that company
+        whom it has given access can read them.
+      </p>
+      <p>
+        Messages and files are deleted after 2 years. What belongs to a problem
+        that the company recorded for a customer can stay longer. When you
+        delete a message in LINE, its words and files are deleted here too. To
+        have more deleted, write to the company in the chat or to{" "}
+        <a href="mailto:rugbykritsakorn@gmail.com">rugbykritsakorn@gmail.com</a>
+        .
+      </p>
+      <div lang="th" className="space-y-4">
+        <h3 className="font-semibold">แชทลูกค้าใน LINE</h3>
+        <p>
+          บริษัทที่ใช้ Yongkit เชื่อมต่อบัญชี LINE Official Account ของตนได้
+          เมื่อเชื่อมต่อแล้ว ข้อความ รูป ไฟล์ และข้อความเสียงในแชทกับลูกค้า
+          ทั้งแชทกลุ่มและแชทส่วนตัว จะถูกบันทึกไว้ในระบบ พร้อมชื่อใน LINE
+          ของผู้ส่ง บริษัทใช้ข้อมูลนี้เพื่อตอบลูกค้าและดูแลคำสั่งซื้อ
+          ผู้ที่อ่านได้คือคนของบริษัทที่ได้รับสิทธิ์เท่านั้น
+        </p>
+        <p>
+          ข้อความและไฟล์จะถูกลบเมื่อครบ 2 ปี
+          ส่วนที่เป็นของปัญหาที่บริษัทบันทึกไว้ให้ลูกค้าอาจเก็บไว้นานกว่านั้น
+          เมื่อคุณยกเลิกข้อความใน LINE ข้อความและไฟล์นั้นจะถูกลบที่นี่ด้วย
+          หากต้องการให้ลบมากกว่านี้ แจ้งบริษัทในแชท หรือเขียนถึง{" "}
+          <a href="mailto:rugbykritsakorn@gmail.com">
+            rugbykritsakorn@gmail.com
+          </a>
+        </p>
+      </div>
       <h2>Who receives information</h2>
       <p>
         We use <strong>Clerk</strong> for authentication and account management,{" "}
